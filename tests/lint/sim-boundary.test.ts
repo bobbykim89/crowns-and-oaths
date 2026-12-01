@@ -22,10 +22,17 @@ const forbiddenImports = [
   "import * as PIXI from 'pixi.js'",
   "import React from 'react'",
   "import { createRoot } from 'react-dom/client'",
+  "const x = await import('../input/camera')",
+  "const x = await import('electron')",
+  "type x = import('electron').BrowserWindow",
 ]
 
+// Static imports break no-restricted-imports; import() expressions and types break no-restricted-syntax.
+const boundaryRules = ['no-restricted-imports', 'no-restricted-syntax']
+
 test.each(forbiddenImports)('src/sim rejects: %s', async (line) => {
-  expect(await errorsFor(`${line}\nexport const y = x`, simFile)).toContain('no-restricted-imports')
+  const errors = await errorsFor(`${line}\nexport const y = x`, simFile)
+  expect(errors.filter((rule) => boundaryRules.includes(rule))).not.toEqual([])
 })
 
 test.each(['window', 'document', 'navigator', 'localStorage'])(

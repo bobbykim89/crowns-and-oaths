@@ -43,6 +43,14 @@ export default defineConfig(
           ],
         },
       ],
+      // no-restricted-imports doesn't see import() expressions or import('x') types, and an
+      // import('electron') type would also pull Node's types into the sim program. Sim code has no
+      // reason to load modules dynamically, so both are banned outright.
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression', message: simMessage },
+        { selector: 'TSImportType', message: simMessage },
+      ],
       'no-restricted-globals': [
         'error',
         ...[
