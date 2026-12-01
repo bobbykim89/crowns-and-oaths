@@ -1,0 +1,69 @@
+# Roadmap
+
+Development is split into phases. Each phase ends with something new the developer can play-test, and is
+built through the workflow in [Tech and Workflow](18-tech-workflow.md): Claude Code writes a spec and a plan
+for the phase, implements it test-first, and opens a PR that the developer reviews and play-tests.
+
+Only the phase being worked on has a detailed spec. Later phases are outlines and can change as play-testing
+teaches us things. Agreed 2026-12-01.
+
+## Phases
+
+| # | Phase | What you can do at the end | Design docs |
+|---|---|---|---|
+| 1 | **App frame and map navigation** | Open the app on Windows, Mac or Linux. Move around and zoom a placeholder map with the mouse (edge-scrolling, dragging, wheel) and the keyboard (arrows, W A S D, + / -). See where every button sits and use every hotkey. Repository, CI and packaging are set up. | [UI and Controls](17-ui-controls.md), [Tech and Workflow](18-tech-workflow.md) |
+| 2 | **In-game wiki** | Press H to open the wiki, search by keyword, follow links between articles. Starts with articles on the controls. | [UI and Controls](17-ui-controls.md#in-game-wiki) |
+| 3 | **Simulation clock and game data** | Watch the date advance one day per tick. Pause and speeds 1-5 work for real. Behind the scenes: seeded dice, game data loaded from checked data files, player commands. | [Overview](00-overview.md#campaign-shape) |
+| 4 | **Provinces and map modes** | Click provinces to see owner, terrain and region. Switch between political and terrain map modes. The real map replaces the placeholder once the sketch is ready. | [Map and Provinces](03-map-and-provinces.md), [Factions](02-factions.md) |
+| 5 | **Economy and buildings** | Top-bar resources change with real numbers. Build buildings and watch tax, food, minerals, goods and luxuries flow. | [Resources and Economy](04-resources-economy.md), [Buildings](05-buildings.md) |
+| 6 | **Government** | Stability, corruption, advisors, population, manpower and rebels. | [Government](06-government.md) |
+| 7 | **Rulers, events and decisions** | Rulers age and die, heirs are born and chosen, event pop-ups fire, decisions can be taken. | [Leaders and Succession](07-leaders-succession.md), [Events and Decisions](14-events-decisions.md) |
+| 8 | **Diplomacy and trade** | Relations, diplomatic power, alliances and pacts, trade routes and embargoes. | [Diplomacy](08-diplomacy.md), [Trade](09-trade.md) |
+| 9 | **Armies and war** | Recruit and move armies, fight daily battles, siege, earn war points and make peace. | [Units](10-units.md), [Battle and War](11-battle-and-war.md) |
+| 10 | **Navy** | Build fleets, naval missions, convoys, raids and landings. | [Navy](12-navy.md) |
+| 11 | **Research** | The research trees and what they unlock. | [Research](13-research.md) |
+| 12 | **Faction mechanics** | Each faction's unique meter: Federation Dominance and coal, legitimacy and slaves, Bond with Colonies, Balance of Power, Merchant Council, caste rigidity. Kush unification. | [Faction Mechanics](15-faction-mechanics.md) |
+| 13 | **AI** | Other factions pursue their own goals: build, trade, ally, go to war. | [AI](16-ai.md) |
+| 14 | **Full game flow** | Title screen, faction select, difficulty, save and load, autosave, the year-500 choice and game over, settings and key rebinding. | [Overview](00-overview.md), [UI and Controls](17-ui-controls.md) |
+| 15 | **Art, sound and release** | Real art and music, polish, installers, and a Steam release if wanted. | [Tech and Workflow](18-tech-workflow.md) |
+
+```mermaid
+flowchart LR
+    P1[1 App frame] --> P2[2 Wiki]
+    P1 --> P3[3 Clock and data]
+    P3 --> P4[4 Provinces]
+    P4 --> P5[5 Economy]
+    P5 --> P6[6 Government]
+    P6 --> P7[7 Rulers and events]
+    P5 --> P8[8 Diplomacy and trade]
+    P6 --> P9[9 Armies and war]
+    P9 --> P10[10 Navy]
+    P5 --> P11[11 Research]
+    P7 --> P12[12 Faction mechanics]
+    P8 --> P12
+    P9 --> P12
+    P12 --> P13[13 AI]
+    P13 --> P14[14 Full game flow]
+    P14 --> P15[15 Art and release]
+```
+
+The game starts to feel like a game around Phase 9. Until Phase 13, other factions don't act on their own,
+so play-testing means playing any faction against a still world.
+
+## Done for every phase
+
+A phase is finished when all of these are true:
+
+- Its spec's completion criteria are met.
+- All tests pass in CI, along with linting and type checks.
+- **From Phase 2 on:** the in-game wiki has articles for everything the phase adds.
+- The design docs are updated wherever the phase changed or settled something, including `(Proposed)`
+  items that became decided.
+- The developer has play-tested it and merged the PR.
+
+## Not scheduled yet
+
+- **The real map** goes in as soon as the sketch arrives, during or after Phase 4.
+- **Kush kingdom names** and the Kush Empire name are needed by Phase 4's real map.
+- **Calendar months, federation rulers, Muberk's Patriarch:** needed by Phase 7's events.
+- **Music:** Phase 15.
