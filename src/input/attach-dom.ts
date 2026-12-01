@@ -34,7 +34,7 @@ export function attachInput(controller: InputController, mapHost: HTMLElement): 
       mapHost.setPointerCapture(e.pointerId)
     }
   }
-  const onPointerUp = (e: PointerEvent) => controller.pointerUp(e.button)
+  const onPointerUp = (e: PointerEvent) => controller.pointerUp(e.button, e.clientX, e.clientY)
   const onPointerCancel = () => controller.pointerCancel()
   const onContextMenu = (e: MouseEvent) => e.preventDefault()
   const onWheel = (e: WheelEvent) => {

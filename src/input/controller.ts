@@ -9,7 +9,7 @@ import {
   type Size,
 } from './camera'
 import { resolveAction, type KeyInput } from './keys'
-import { DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
+import { ClickTracker, DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
 import { MAX_FRAME_SECONDS, PAN_SPEED, ZOOM_HOLD_DELAY, ZOOM_HOLD_RATE, ZOOM_STEP } from './tuning'
 
 export interface InputControllerOptions {
@@ -38,10 +38,12 @@ export class InputController {
   private readonly bindings: KeyBindings
   private readonly home: Point
   private readonly listeners = new Set<(action: ActionId) => void>()
+  private readonly clickListeners = new Set<(x: number, y: number) => void>()
   /** Held hold-actions, keyed by physical key so a keyup releases them whatever `key` it reports. */
   private readonly held = new Map<string, { action: ActionId; seconds: number }>()
   private readonly drag = new DragTracker()
-  private cursor: Point | null = null
+  private readonly click = new ClickTracker()
+  private pointer: Point | null = null
   private windowSize: Size | null = null
   private focused = true
 
@@ -53,6 +55,17 @@ export class InputController {
 
   get camera(): Camera {
     return this.cam
+  }
+
+  /** The cursor in window coordinates, or null when it's unknown or outside the window. */
+  get cursor(): Point | null {
+    return this.cursorInWindow() ? { ...this.pointer! } : null
+  }
+
+  /** Subscribes to left clicks, in window coordinates. Returns a function that unsubscribes. */
+  onClick(listener: (x: number, y: number) => void): () => void {
+    this.clickListeners.add(listener)
+    return () => this.clickListeners.delete(listener)
   }
 
   /** Subscribes to press actions. Returns a function that unsubscribes. */
@@ -89,6 +102,7 @@ export class InputController {
   blur(): void {
     this.held.clear()
     this.drag.cancel()
+    this.click.cancel()
     this.focused = false
   }
 
@@ -98,26 +112,32 @@ export class InputController {
 
   /** Cursor position in window coordinates, and the PointerEvent.buttons mask. */
   pointerMove(x: number, y: number, buttons: number): void {
-    this.cursor = { x, y }
+    this.pointer = { x, y }
     const delta = this.drag.move(x, y, buttons)
     if (delta) this.cam = panByScreen(this.cam, -delta.x, -delta.y)
   }
 
   pointerLeave(): void {
-    this.cursor = null
+    this.pointer = null
   }
 
   pointerDown(button: number, x: number, y: number): void {
     this.drag.down(button, x, y)
+    this.click.down(button, x, y)
   }
 
-  pointerUp(button: number): void {
+  /** A release at (x, y), in window coordinates. */
+  pointerUp(button: number, x: number, y: number): void {
     this.drag.up(button)
+    if (this.click.up(button, x, y)) {
+      for (const listener of this.clickListeners) listener(x, y)
+    }
   }
 
-  /** The pointer was cancelled or lost capture: end any drag. */
+  /** The pointer was cancelled or lost capture: end any drag or pending click. */
   pointerCancel(): void {
     this.drag.cancel()
+    this.click.cancel()
   }
 
   /** A wheel event at (viewX, viewY), in map-view coordinates. */
@@ -169,8 +189,8 @@ export class InputController {
     }
     if (this.focused && this.cursorInWindow() && !this.drag.dragging) {
       const edge = edgeScrollDirection(
-        this.cursor!.x,
-        this.cursor!.y,
+        this.pointer!.x,
+        this.pointer!.y,
         this.windowSize!.width,
         this.windowSize!.height,
       )
@@ -186,8 +206,8 @@ export class InputController {
    * the window edge, and those must not count as "at the edge".
    */
   private cursorInWindow(): boolean {
-    if (!this.cursor || !this.windowSize) return false
-    const { x, y } = this.cursor
+    if (!this.pointer || !this.windowSize) return false
+    const { x, y } = this.pointer
     return x >= 0 && y >= 0 && x < this.windowSize.width && y < this.windowSize.height
   }
 

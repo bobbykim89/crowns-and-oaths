@@ -218,7 +218,7 @@ test('releasing the drag button while another button is held ends the drag', () 
   c.pointerMove(700, 400, 2) // dragging
   c.pointerMove(700, 400, 3) // left down too
   c.pointerMove(700, 400, 1) // right up, left still down
-  c.pointerUp(0) // left up: pointerup reports button 0
+  c.pointerUp(0, 700, 400) // left up: pointerup reports button 0
   const before = c.camera
   c.pointerMove(500, 300, 0)
   expect(c.camera).toEqual(before)
@@ -244,4 +244,65 @@ test.each([
   const before = c.camera
   c.update(0.1)
   expect(c.camera).toEqual(before)
+})
+
+test('a left click reaches click listeners in window coordinates', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.pointerDown(0, 300, 200)
+  c.pointerUp(0, 301, 200)
+  expect(clicks).toEqual([[301, 200]])
+})
+
+test('a left press that moves away is not a click', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.pointerDown(0, 300, 200)
+  c.pointerMove(340, 200, 1)
+  c.pointerUp(0, 340, 200)
+  expect(clicks).toEqual([])
+})
+
+test('a right-drag release is not a click', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.pointerDown(2, 300, 200)
+  c.pointerMove(350, 200, 2)
+  c.pointerUp(2, 350, 200)
+  expect(clicks).toEqual([])
+})
+
+test('a cancelled left press is not a click', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.pointerDown(0, 300, 200)
+  c.pointerCancel()
+  c.pointerUp(0, 300, 200)
+  expect(clicks).toEqual([])
+})
+
+test('an unsubscribed click listener hears nothing', () => {
+  const c = make()
+  const clicks: number[][] = []
+  const off = c.onClick((x, y) => clicks.push([x, y]))
+  off()
+  c.pointerDown(0, 300, 200)
+  c.pointerUp(0, 300, 200)
+  expect(clicks).toEqual([])
+})
+
+test('the cursor is reported inside the window and null outside it', () => {
+  const c = make()
+  expect(c.cursor).toBeNull()
+  c.pointerMove(300, 200, 0)
+  expect(c.cursor).toEqual({ x: 300, y: 200 })
+  c.pointerMove(1700, 200, 0)
+  expect(c.cursor).toBeNull()
+  c.pointerMove(300, 200, 0)
+  c.pointerLeave()
+  expect(c.cursor).toBeNull()
 })
