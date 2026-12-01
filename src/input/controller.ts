@@ -1,0 +1,182 @@
+import { holdActions, type ActionId, type KeyBindings } from '../data/key-bindings'
+import {
+  centerOn,
+  panByScreen,
+  resizeView,
+  zoomAt,
+  type Camera,
+  type Point,
+  type Size,
+} from './camera'
+import { resolveAction, type KeyInput } from './keys'
+import { DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
+import { MAX_FRAME_SECONDS, PAN_SPEED, ZOOM_HOLD_DELAY, ZOOM_HOLD_RATE, ZOOM_STEP } from './tuning'
+
+export interface InputControllerOptions {
+  bindings: KeyBindings
+  camera: Camera
+  /** Where Home centers the camera, in world units. */
+  home: Point
+}
+
+const panVectors: Partial<Record<ActionId, Point>> = {
+  'pan.up': { x: 0, y: -1 },
+  'pan.down': { x: 0, y: 1 },
+  'pan.left': { x: -1, y: 0 },
+  'pan.right': { x: 1, y: 0 },
+}
+
+const zoomSigns: Partial<Record<ActionId, number>> = { 'zoom.in': 1, 'zoom.out': -1 }
+
+/**
+ * Turns keyboard and pointer input into camera movement and actions. It takes plain event data
+ * (see attach-dom.ts for the DOM side) and advances the camera from elapsed time in update(), so
+ * movement doesn't depend on frame rate.
+ */
+export class InputController {
+  private cam: Camera
+  private readonly bindings: KeyBindings
+  private readonly home: Point
+  private readonly listeners = new Set<(action: ActionId) => void>()
+  /** Held hold-actions, keyed by physical key so a keyup releases them whatever `key` it reports. */
+  private readonly held = new Map<string, { action: ActionId; seconds: number }>()
+  private readonly drag = new DragTracker()
+  private cursor: Point | null = null
+  private windowSize: Size | null = null
+  private focused = true
+
+  constructor(options: InputControllerOptions) {
+    this.cam = options.camera
+    this.bindings = options.bindings
+    this.home = options.home
+  }
+
+  get camera(): Camera {
+    return this.cam
+  }
+
+  /** Subscribes to press actions. Returns a function that unsubscribes. */
+  onAction(listener: (action: ActionId) => void): () => void {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  /** Returns true when the keystroke matched a binding, so the caller can preventDefault. */
+  keyDown(e: KeyInput): boolean {
+    if (e.inTextField) return false
+    const action = resolveAction(this.bindings, e)
+    if (action === null) return false
+    if (e.repeat) return true
+
+    if (holdActions.has(action)) {
+      if (this.held.has(e.code)) return true
+      this.held.set(e.code, { action, seconds: 0 })
+      const sign = zoomSigns[action]
+      if (sign !== undefined) this.zoomAtCenter(ZOOM_STEP ** sign)
+      return true
+    }
+
+    if (action === 'camera.home') this.cam = centerOn(this.cam, this.home.x, this.home.y)
+    for (const listener of this.listeners) listener(action)
+    return true
+  }
+
+  keyUp(e: KeyInput): void {
+    this.held.delete(e.code)
+  }
+
+  /** The window lost focus: release held keys, cancel any drag and stop edge-scrolling. */
+  blur(): void {
+    this.held.clear()
+    this.drag.cancel()
+    this.focused = false
+  }
+
+  focus(): void {
+    this.focused = true
+  }
+
+  /** Cursor position in window coordinates. */
+  pointerMove(x: number, y: number): void {
+    this.cursor = { x, y }
+    const delta = this.drag.move(x, y)
+    if (delta) this.cam = panByScreen(this.cam, -delta.x, -delta.y)
+  }
+
+  pointerLeave(): void {
+    this.cursor = null
+  }
+
+  pointerDown(button: number, x: number, y: number): void {
+    this.drag.down(button, x, y)
+  }
+
+  pointerUp(button: number): void {
+    this.drag.up(button)
+  }
+
+  /** A wheel event at (viewX, viewY), in map-view coordinates. */
+  wheel(deltaY: number, deltaMode: number, viewX: number, viewY: number): void {
+    this.cam = zoomAt(this.cam, wheelZoomFactor(deltaY, deltaMode), viewX, viewY)
+  }
+
+  windowResize(width: number, height: number): void {
+    this.windowSize = { width, height }
+  }
+
+  viewResize(width: number, height: number): void {
+    this.cam = resizeView(this.cam, width, height)
+  }
+
+  /** Advances held-key movement, held zoom and edge-scrolling by `dtSeconds`. */
+  update(dtSeconds: number): Camera {
+    const dt = Math.min(dtSeconds, MAX_FRAME_SECONDS)
+    const direction = this.panDirection()
+    const length = Math.hypot(direction.x, direction.y)
+    if (length > 0) {
+      const distance = (PAN_SPEED * dt) / length
+      this.cam = panByScreen(this.cam, direction.x * distance, direction.y * distance)
+    }
+
+    let zoomExponent = 0
+    for (const entry of this.held.values()) {
+      const sign = zoomSigns[entry.action]
+      if (sign === undefined) continue
+      const before = Math.max(0, entry.seconds - ZOOM_HOLD_DELAY)
+      entry.seconds += dt
+      zoomExponent += sign * (Math.max(0, entry.seconds - ZOOM_HOLD_DELAY) - before)
+    }
+    if (zoomExponent !== 0) this.zoomAtCenter(ZOOM_HOLD_RATE ** zoomExponent)
+
+    return this.cam
+  }
+
+  /** Held pan keys plus edge-scrolling, clamped to -1..1 per axis (not yet normalized). */
+  private panDirection(): Point {
+    let x = 0
+    let y = 0
+    for (const { action } of this.held.values()) {
+      const v = panVectors[action]
+      if (v) {
+        x += v.x
+        y += v.y
+      }
+    }
+    if (this.focused && this.cursor && this.windowSize && !this.drag.dragging) {
+      const edge = edgeScrollDirection(
+        this.cursor.x,
+        this.cursor.y,
+        this.windowSize.width,
+        this.windowSize.height,
+      )
+      x += edge.x
+      y += edge.y
+    }
+    const clamp = (n: number) => Math.max(-1, Math.min(1, n))
+    return { x: clamp(x), y: clamp(y) }
+  }
+
+  private zoomAtCenter(factor: number): void {
+    this.cam = zoomAt(this.cam, factor, this.cam.viewWidth / 2, this.cam.viewHeight / 2)
+  }
+}
