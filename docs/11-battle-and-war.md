@@ -1,0 +1,206 @@
+# Battle and War
+
+## Battle
+
+A battle starts when hostile armies are in the same province. It lasts **several days**, with a **dice roll
+each day** (like EU4). It ends when one side's **morale bar** reaches zero and that side retreats.
+
+### The daily loop
+
+```mermaid
+flowchart TD
+    Start([Armies meet in a province]) --> Day[New battle day]
+    Day --> Join[Reinforcements that arrived yesterday join]
+    Join --> Roll[Each side rolls one die]
+    Roll --> Power[Calculate attacker power and defender power]
+    Power --> Loss[Both sides lose headcount, more for the side that lost the day]
+    Loss --> Morale[Both sides lose morale, plus extra morale damage]
+    Morale --> Check{Any side at 0 morale?}
+    Check -- no --> Day
+    Check -- yes --> Annihil{Beaten in the first 2 days, or under 10% headcount?}
+    Annihil -- yes --> Destroy[Army annihilated, commander captured or killed]
+    Annihil -- no --> Retreat[Loser retreats to the nearest friendly province]
+    Destroy --> Occupy[Winner holds the province]
+    Retreat --> Occupy
+```
+
+### Power formula
+
+From the notes, using the squeezed dice:
+
+```
+side power = sum( unit stat x (1 + terrain modifier + morale penalty) )
+             x commander bonus
+             x dice multiplier
+```
+
+- The **attacker** uses its units' **attack**. The **defender** uses its units' **defense**.
+- **Commander bonus** = 1 + 0.1 x the commander's offense (when attacking) or defense (when defending). With
+  no commander, it is 1.
+- *(Proposed)* Matchup bonuses ("strong vs X") are added to the terrain modifier (see
+  [Units](10-units.md#starting-stats)).
+- *(Proposed)* **Morale penalty** = -0.5 x (1 - current morale / maximum morale). An army at half morale
+  fights at -25%.
+
+### Dice
+
+| Roll | Meaning | Multiplier |
+|---|---|---|
+| 1 | Terrible strategy | ×0.75 |
+| 2 | Inexperienced strategy | ×0.85 |
+| 3 | Ordinary strategy | ×1.0 |
+| 4 | Ordinary strategy | ×1.0 |
+| 5 | Skillful strategy | ×1.15 |
+| 6 | Mastered strategy | ×1.25 |
+
+**Example from the notes, recalculated with these dice:** Rangers (6 attack, 4 defense) attack Slave
+Infantry (1 attack, 1 defense) in mountains. The Rangers get +100% terrain (12 attack). The Slave Infantry
+get -10% (0.9 defense). The Rangers roll a 1 and the Slave Infantry roll a 6:
+12 x 0.75 = **9** against 0.9 x 1.25 = **1.125**. The Rangers win the day comfortably, even with the worst
+roll against the best one.
+
+### Casualties
+
+> **Proposed (tuning values).** The notes said casualties still needed to be worked out.
+>
+> Let **ratio** = attacker power / defender power, capped between 1/3 and 3.
+> - Defender loses `1.5% x defender headcount x ratio` per day.
+> - Attacker loses `1.5% x attacker headcount / ratio` per day.
+> - Losses are spread across units in proportion to their headcount. Elite units take 20% fewer losses.
+>
+> So a close day costs both sides about the same, and a lopsided day costs the loser up to 9 times more.
+
+### Morale
+
+Each army has a **morale bar**. It drains every day of battle, and the army **retreats when it reaches zero**.
+
+- Artillery, cavalry charges and Battlemages drain it faster (**morale damage**).
+
+> **Proposed (tuning values):**
+> - Maximum morale = headcount-weighted average of the units' morale stat (see
+>   [Units](10-units.md#starting-stats)) x 10. Base units are about 10, elites about 30.
+> - Daily drain = 1 x (enemy power / own power), plus 0.5 per enemy artillery regiment, 0.3 per Battlemage
+>   regiment, and 1 per shock-cavalry regiment during the **first 3 days** (the charge). Elite units halve
+>   the extra drain on their share, and base units double it.
+> - After battle, morale recovers 10% of its maximum per day in friendly territory and 5% elsewhere.
+>   An army can't start a battle on its own below 25% morale.
+
+### Reinforcements
+
+> **Proposed:** A friendly army that enters the province during a battle joins it the next day. Its
+> headcount and morale are added to its side.
+
+### After battle
+
+- The **winner occupies** the province. The **loser retreats** to another friendly province.
+- **Both** sides lose headcount according to how the battle went.
+- An army that takes a big enough hit is **annihilated** instead of retreating, and its commander is
+  captured or killed.
+
+> **Proposed:** An army is annihilated if it is beaten within the **first 2 days** of the battle, or if it
+> would retreat with **less than 10%** of the headcount it started the battle with. Commander outcome:
+> 50% captured, 50% killed.
+
+### Captured commanders
+
+- A captured commander **can't be used until the war ends**.
+- At the end of the war, you can **pay your opponent** to exchange captives and free the commander.
+- If you don't pay, the commander is lost. Saving a commander with good stats is often worth the cost.
+
+> **Proposed:** Ransom = 10 gold x (offense + defense), tuning value.
+
+## Sieges
+
+> **Proposed.** This whole section fills a gap in the notes.
+>
+> - An army in an enemy province without a Fortress **occupies** it after **10 days** if no enemy army is
+>   there.
+> - A province with a **Fortress** must be **besieged**: 60 days base. Each Auxiliary Artillery regiment
+>   cuts that by 10%, and each Siege Artillery or upgraded Battle Engine regiment by 25% (minimum 10 days).
+>   Fortress research upgrades add time.
+> - The defender in a fortress province gets the fortress's **+20% defense** in battles.
+> - An occupied province gives its income to nobody, and counts for war points (see below).
+
+## Supply and attrition
+
+> **Proposed.** This whole section fills a gap in the notes.
+>
+> - Each province has a **supply limit** = 5 regiments + 1 per infrastructure level. It is doubled in your own
+>   territory, halved in desert, and halved in cold regions during winter.
+> - An army over the supply limit loses **1% headcount per month** for each 10% it is over.
+> - Armies always lose **1% per month** in desert provinces.
+> - **Food shortage** (see [Resources](04-resources-economy.md#food)) adds attrition and lowers attack,
+>   defense and mobility.
+> - **Seirone:** Battle Engines without a coal mine or coal supply depot in the region suffer heavy mobility
+>   penalties (-50%).
+
+## War
+
+### Claims
+
+- A **claim** lets you declare war without penalties.
+- Declaring war **without a claim** costs the attacker **-20 stability** for the rest of the war.
+- Justifying a claim costs time and gold (and diplomatic power, see [Diplomacy](08-diplomacy.md)). The worse
+  your relationship with the target, the cheaper and faster it is. Your relationship with the target must be
+  **below 30** to justify a claim.
+
+> **Proposed:** Some factions start with **historical claims** that need no justifying. **Muberk** starts
+> with a claim on the **Midland** (held by Aidmir), lost in the treaty that ended the First Age. The claim
+> never expires while Aidmir holds the Midland.
+
+> **Proposed (tuning values):** Justifying takes 3 months plus 1 month per 5 relationship points, and costs
+> 20 gold plus 2 per relationship point.
+
+### What happens when war starts
+
+- Relationship with the enemy is set to **0**.
+- All trade routes with the enemy are **dropped**. They must be re-established after the war and start
+  again at trade relationship 20.
+- Embassies with the enemy close.
+- Defensive pact partners and allies are called in (see [Diplomacy](08-diplomacy.md)).
+
+### War points
+
+- Each side starts at **0 war points**.
+- **Capturing enemy provinces** earns war points, and provinces with a **city** earn more. **Retaking** a
+  province you lost wins back the points you lost.
+- A side that falls to **-100** war points **capitulates**. The winner can then demand anything up to **100**
+  war points' worth of terms.
+- A **peace treaty** can be opened once one side reaches **50 war points**, or after a **stalemate** that has
+  lasted too long *(Proposed: 5 years with no change of more than 10 points)*.
+- In a peace treaty, one side demands terms using the war points it holds. The other side can **reject**,
+  the two can **negotiate** for better terms, or they keep fighting until one side capitulates.
+- In a stalemate, both sides can agree to a **peace with no conditions**.
+
+> **Proposed (tuning values):** War points are zero-sum: one side's gain is the other's loss.
+> - Each province has a weight: 1 ordinary, 2 with a city (infrastructure 3 or more), 4 capital. Its value
+>   = 100 x its weight / the total weight of all the enemy's provinces. Occupying everything the enemy owns
+>   therefore always reaches 100, so small countries can capitulate too.
+> - Winning a battle: +1, or +3 if the enemy army was annihilated.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Peace
+    Peace --> Justifying: relationship below 30
+    Justifying --> Claim: time and gold spent
+    Claim --> War: declare war
+    Peace --> War: declare without claim, -20 stability
+    War --> Negotiation: a side reaches 50 war points, or long stalemate
+    Negotiation --> War: terms rejected
+    Negotiation --> Peace: terms accepted
+    War --> Capitulation: a side reaches -100
+    Capitulation --> Peace: winner takes up to 100 points of terms
+```
+
+### Peace terms
+
+All time-limited terms last **4 years**.
+
+| Term | Effect | Cost *(Proposed, tuning)* |
+|---|---|---|
+| **War reparations** | Loser pays **10% of its tax income** to the winner for 4 years | 15 |
+| **Transfer provinces** | Winner takes the loser's provinces | The province's war-point value (see above) |
+| **Open trade route** | Loser must keep a trade route open with the winner for 4 years | 10 |
+| **Cut trading with a faction** | Loser must cut trade routes with a chosen faction for 4 years | 10 |
+| **Open humiliation** | Loser suffers **-20 stability** for 4 years | 15 |
+| **Release captives** | Captured commanders are returned for ransom | — |

@@ -1,0 +1,84 @@
+# Overview
+
+## Title
+
+**Crowns and Oaths** is the working title (chosen 2026-11-30). It names two threads that run through every
+faction: crowns (rulers, heirs, succession, empires) and oaths (Seirone's royal oath, federation loyalty, Aidmir's
+legitimacy). The code (repository, package name and app ID) uses `crowns-and-oaths`. Renaming it is cheap until
+release, because after release the app ID decides where save files are stored.
+
+## Vision
+
+A lighter take on Europa Universalis IV, set in an original fantasy world first written for a high-school
+creative writing class. You rule one faction through centuries of war, trade, diplomacy and internal
+politics. Each faction has a built-in **flaw that becomes its signature mechanic**. Seirone depends on food
+it cannot grow, Aidmir's legitimacy slowly drains away, Leon's colonies drift apart, and so on (see
+[Faction Mechanics](15-faction-mechanics.md)).
+
+## Pillars
+
+1. **Every faction plays differently.** Shared core systems, plus one unique mechanic and unit roster per
+   faction.
+2. **Readable systems.** Fewer, clearer numbers than EU4. A player can see why something happened.
+3. **A living world.** AI factions pursue their own goals, and events fire for them just as they do for the
+   player.
+4. **Built to grow.** More factions and content will come in later updates, so data and systems are modular.
+
+## Campaign shape
+
+| Item | Rule |
+|---|---|
+| Start date | 1 January, year 149 of the Second Age |
+| Time unit | One tick = one day |
+| Speed | Adjustable from 1x up to x5 |
+| Pause | Space bar toggles pause |
+| Victory | None. The game is a sandbox. |
+| Soft end | On reaching year 500, the player chooses whether to stop or keep playing. |
+| Hard end | The game ends early if the player's faction is eliminated. |
+
+> **Proposed:** "Eliminated" means the player's faction owns no provinces.
+
+```mermaid
+flowchart LR
+    Start([1 Jan, year 149]) --> Play[Daily ticks: economy, armies, AI, events]
+    Play --> Elim{Player owns no provinces?}
+    Elim -- yes --> GameOver([Game over])
+    Elim -- no --> Y500{Reached year 500?}
+    Y500 -- no --> Play
+    Y500 -- yes --> Choice{Continue?}
+    Choice -- yes --> Play
+    Choice -- no --> End([End of campaign summary])
+```
+
+## Difficulty
+
+Five levels. Easier levels give the player a bonus to resource production, and harder levels apply a penalty.
+
+| Level | Resource production modifier (Proposed, tuning value) |
+|---|---|
+| Novice | +20% |
+| Apprentice | +10% |
+| Journeyman *(Proposed name for the middle level)* | 0% |
+| Expert | -10% |
+| Master | -20% |
+
+> **Proposed:** The modifier applies to food, minerals (and coal), consumer goods and military equipment.
+> It does not apply to gold, because tax and trade have their own modifiers. Difficulty changes only the
+> player's numbers. AI factions are the same at every difficulty.
+
+## Scope
+
+- **Single player only.** No multiplayer is planned.
+- **Playable at launch:** Seirone, Aidmir, Leon, Mercia, Muberk, and about 12 Kush kingdoms (see
+  [Factions](02-factions.md)).
+- **Non-playable for now:** the Northern Federation members, Black Forest Tribes and Eccitia. They are real
+  countries with provinces and AI, and could be made playable later.
+- **Graphics:** 2D sprites with shadows for a slight 3D feel.
+- **Audio:** undecided (see [Open Questions](open-questions.md)).
+
+## Non-goals
+
+- Multiplayer.
+- Historical accuracy. The world is original fantasy, though it borrows from real history.
+- EU4's level of detail (estates, many separate mana types, trade nodes). If a system doesn't make the
+  factions play differently, it is cut.
