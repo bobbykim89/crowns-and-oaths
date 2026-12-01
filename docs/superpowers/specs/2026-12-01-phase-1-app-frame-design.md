@@ -1,6 +1,6 @@
 # Phase 1: App Frame and Map Navigation (Design)
 
-Date: 2026-12-01. Status: awaiting approval.
+Date: 2026-12-01. Status: approved 2026-12-01.
 Roadmap: [Phase 1](../../roadmap.md). Source docs: [UI and Controls](../../17-ui-controls.md),
 [Tech and Workflow](../../18-tech-workflow.md).
 
