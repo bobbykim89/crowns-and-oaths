@@ -17,6 +17,8 @@ kept unchanged.
 
 Things nobody has decided yet are collected in [Open Questions](open-questions.md).
 
+Development is split into phases; see the [Roadmap](roadmap.md).
+
 ## Index
 
 Suggested reading order: overview, world, factions, then whatever subject you need.
@@ -40,8 +42,9 @@ Suggested reading order: overview, world, factions, then whatever subject you ne
 | 14 | [Events and Decisions](14-events-decisions.md) | Event types, every listed event, the decisions system |
 | 15 | [Faction Mechanics](15-faction-mechanics.md) | Each faction's unique meter, colonization, unification, reclaiming |
 | 16 | [AI](16-ai.md) | How AI factions pursue their goals |
-| 17 | [UI and Controls](17-ui-controls.md) | Screens, faction select, hotkeys, time controls |
+| 17 | [UI and Controls](17-ui-controls.md) | Screens, faction select, map navigation, hotkeys, in-game wiki |
 | 18 | [Tech and Workflow](18-tech-workflow.md) | Tech stack (TypeScript, PixiJS, React, Electron), agentic development workflow, CI, branch rules |
+| — | [Roadmap](roadmap.md) | Development phases and what each one delivers |
 | — | [Glossary](glossary.md) | Terms used across the docs |
 | — | [Open Questions](open-questions.md) | Everything still undecided |
 

@@ -31,6 +31,13 @@ flowchart LR
 
 - **The game rules never import the map, UI or Electron code.** Everything the player does reaches the
   simulation as a command, so the rules can be tested without a window.
+- **Project layout** (accepted 2026-12-01): `src/sim/` (game rules), `src/render/` (PixiJS map),
+  `src/ui/` (React), `src/input/` (camera, input, key bindings), `src/data/` (schemas and data files),
+  `src/app/` (Electron). A lint rule stops `src/sim/` from importing the others.
+- **Tooling** (accepted 2026-12-01): electron-vite for builds, electron-builder for packaging, npm, Node 24
+  LTS, TypeScript strict mode, Zod for data schemas, ESLint and Prettier.
+- **Map camera:** written in-house as plain, unit-tested TypeScript rather than using the pixi-viewport
+  add-on, so every behavior is reviewable and tested (decided 2026-12-01).
 - **Electron vs Tauri:** Tauri gives smaller downloads but uses each system's own web engine, which can render
   WebGL inconsistently on Linux, and its Steam support is less mature. Electron's cost is a download of
   about 100 MB.

@@ -62,8 +62,8 @@ Non-playable countries are greyed out and can't be clicked to play.
 |                                   MAP                                                  |
 |                                                                                        |
 +---------+------------------------------------------------------------------------------+
-| Panels: | [E]conomy [G]overnment [D]iplomacy [T]rade [M]ilitary [N]avy [R]esearch      |
-|         | [C]decisions                                       Map modes: F1-F6           |
+| Panels: | [E]conomy [G]overnment [F]oreign/Diplomacy [T]rade [M]ilitary [N]avy         |
+|         | [R]esearch [C]decisions   [H] Wiki                 Map modes: F1-F6           |
 +---------+------------------------------------------------------------------------------+
 ```
 
@@ -74,27 +74,66 @@ Non-playable countries are greyed out and can't be clicked to play.
   [Overview](00-overview.md#pillars)).
 - **Event pop-ups** pause the game by default (can be changed in settings).
 
+## Moving around the map
+
+Decided 2026-12-01.
+
+| Input | Action |
+|---|---|
+| Cursor at the edge of the window | **Edge-scrolling**: the map slides in that direction while the cursor stays there |
+| Hold middle or right mouse button and drag | **Drag** the map, which follows the cursor |
+| Arrow keys or **W A S D** | Move the map; holding the key keeps it moving |
+| Mouse wheel | Zoom in and out, toward the cursor |
+| **+ / -** or **Page Up / Page Down** | Zoom in and out, toward the center of the screen |
+| Left click | Select a province (left button never drags the map) |
+
+The map can't be moved or zoomed out past its edges.
+
 ## Hotkeys
 
 | Key | Action |
 |---|---|
 | Space | Pause / unpause |
 | 1-5 | Set speed x1 to x5 |
-| + / - | Speed up / slow down |
+| > / < | Speed up / slow down |
 | E | Economy panel |
 | G | Government panel (tax, advisors, ruler, heirs) |
-| D | Diplomacy panel |
+| F | Diplomacy (foreign affairs) panel |
 | T | Trade panel |
 | M | Military panel |
 | N | Navy panel |
 | R | Research panel |
 | C | Decisions panel |
+| H | In-game wiki |
+| Arrows, W A S D | Move the map |
+| + / -, Page Up / Page Down | Zoom in / out |
 | F1-F6 | Map modes |
 | Esc | Close panel / open the game menu |
 | Ctrl+S | Quick save |
 | Home | Jump to capital |
 
-All hotkeys can be rebound in Settings.
+All hotkeys can be rebound in Settings. All bindings live in one table, so no two actions can share a key.
+
+Diplomacy uses **F** and speed uses **> / <** so that W A S D and + / - are free for the map (changed
+2026-12-01).
+
+## In-game wiki
+
+Decided 2026-12-01. A searchable help wiki, in the spirit of Victoria 3's in-game encyclopedia.
+
+- **Opening it:** press **H** or click the Wiki button in the bottom bar. It opens as a panel over the map
+  and pauses the game by default.
+- **Search:** typing a keyword shows matching articles as you type. Search covers titles, keywords and
+  article text, and tolerates small typos.
+- **Articles** are grouped by topic (Economy, Government, War and so on) and explain how to do something
+  and why it matters.
+- **Links:** articles link to each other, and game terms in tooltips (such as *Stability* or *Legitimacy*)
+  link into the wiki.
+- **Live numbers:** articles read their numbers from the game data, so they stay correct after balancing.
+- **Articles are data files** with links and data placeholders, so they can be added or fixed without code
+  changes.
+- The wiki is built in Phase 2, and every later phase adds the articles for its own system (see the
+  [Roadmap](roadmap.md)).
 
 ## Saving
 
