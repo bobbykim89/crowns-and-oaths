@@ -1,0 +1,3 @@
+// Game rules only. No imports from render/, ui/, input/ or app/, and no DOM or Electron APIs.
+// Enforced by eslint.config.js and src/sim/tsconfig.json.
+export {}
