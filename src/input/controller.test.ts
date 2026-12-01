@@ -151,7 +151,7 @@ test('Home centers on the home point and keeps the zoom', () => {
 test('the cursor at a window edge scrolls; leaving the window or losing focus stops it', () => {
   const c = make()
   let before = c.camera
-  c.pointerMove(1595, 450)
+  c.pointerMove(1595, 450, 0)
   c.update(0.1)
   expect(shift(c, before).x).toBeCloseTo(-90)
 
@@ -160,7 +160,7 @@ test('the cursor at a window edge scrolls; leaving the window or losing focus st
   c.update(0.1)
   expect(c.camera).toEqual(before)
 
-  c.pointerMove(1595, 450)
+  c.pointerMove(1595, 450, 0)
   c.blur()
   before = c.camera
   c.update(0.1)
@@ -175,7 +175,7 @@ test('keyboard pan and edge-scroll in the same direction do not add up', () => {
   const c = make()
   const before = c.camera
   c.keyDown(k({ code: 'KeyD', key: 'd' }))
-  c.pointerMove(1595, 450)
+  c.pointerMove(1595, 450, 0)
   c.update(0.1)
   expect(shift(c, before).x).toBeCloseTo(-90)
 })
@@ -184,11 +184,11 @@ test('dragging moves the map 1:1 with the cursor, and edge-scroll is off meanwhi
   const c = make()
   const grabbed = screenToWorld(c.camera, 800, 450)
   c.pointerDown(2, 800, 450)
-  c.pointerMove(700, 400)
+  c.pointerMove(700, 400, 2)
   const now = worldToScreen(c.camera, grabbed.x, grabbed.y)
   expect([now.x, now.y]).toEqual([expect.closeTo(700), expect.closeTo(400)])
 
-  c.pointerMove(1595, 400)
+  c.pointerMove(1595, 400, 2)
   const before = c.camera
   c.update(0.1)
   expect(c.camera).toEqual(before)
@@ -208,4 +208,40 @@ test('viewResize keeps center and zoom, then re-applies the limits', () => {
   const c = make()
   c.viewResize(1280, 720)
   expect(c.camera).toMatchObject({ zoom: 1, centerX: 2048, centerY: 1024, viewWidth: 1280 })
+})
+
+// Pointer events are chorded: only the first button down fires pointerdown and only the last button
+// up fires pointerup. Other presses and releases arrive as pointermove with a new `buttons` mask.
+test('releasing the drag button while another button is held ends the drag', () => {
+  const c = make()
+  c.pointerDown(2, 800, 450) // right down: buttons 2
+  c.pointerMove(700, 400, 2) // dragging
+  c.pointerMove(700, 400, 3) // left down too
+  c.pointerMove(700, 400, 1) // right up, left still down
+  c.pointerUp(0) // left up: pointerup reports button 0
+  const before = c.camera
+  c.pointerMove(500, 300, 0)
+  expect(c.camera).toEqual(before)
+})
+
+test('a cancelled pointer ends the drag', () => {
+  const c = make()
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(700, 400, 4)
+  c.pointerCancel()
+  const before = c.camera
+  c.pointerMove(600, 300, 4)
+  expect(c.camera).toEqual(before)
+})
+
+test.each([
+  [1700, 450],
+  [-5, 450],
+  [800, 950],
+])('a cursor reported outside the window (%i, %i) does not edge-scroll', (x, y) => {
+  const c = make()
+  c.pointerMove(x, y, 0)
+  const before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
 })

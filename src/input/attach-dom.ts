@@ -24,7 +24,7 @@ export function attachInput(controller: InputController, mapHost: HTMLElement): 
   const onKeyUp = (e: KeyboardEvent) => controller.keyUp(toKeyInput(e))
   const onBlur = () => controller.blur()
   const onFocus = () => controller.focus()
-  const onPointerMove = (e: PointerEvent) => controller.pointerMove(e.clientX, e.clientY)
+  const onPointerMove = (e: PointerEvent) => controller.pointerMove(e.clientX, e.clientY, e.buttons)
   const onMouseLeave = () => controller.pointerLeave()
   const onWindowResize = () => controller.windowResize(window.innerWidth, window.innerHeight)
   const onPointerDown = (e: PointerEvent) => {
@@ -35,6 +35,7 @@ export function attachInput(controller: InputController, mapHost: HTMLElement): 
     }
   }
   const onPointerUp = (e: PointerEvent) => controller.pointerUp(e.button)
+  const onPointerCancel = () => controller.pointerCancel()
   const onContextMenu = (e: MouseEvent) => e.preventDefault()
   const onWheel = (e: WheelEvent) => {
     e.preventDefault() // also stops Ctrl+wheel from zooming the page
@@ -54,6 +55,8 @@ export function attachInput(controller: InputController, mapHost: HTMLElement): 
   window.addEventListener('resize', onWindowResize)
   document.documentElement.addEventListener('mouseleave', onMouseLeave)
   mapHost.addEventListener('pointerdown', onPointerDown)
+  mapHost.addEventListener('pointercancel', onPointerCancel)
+  mapHost.addEventListener('lostpointercapture', onPointerCancel)
   mapHost.addEventListener('contextmenu', onContextMenu)
   mapHost.addEventListener('wheel', onWheel, { passive: false })
   resizeObserver.observe(mapHost)
@@ -72,6 +75,8 @@ export function attachInput(controller: InputController, mapHost: HTMLElement): 
     window.removeEventListener('resize', onWindowResize)
     document.documentElement.removeEventListener('mouseleave', onMouseLeave)
     mapHost.removeEventListener('pointerdown', onPointerDown)
+    mapHost.removeEventListener('pointercancel', onPointerCancel)
+    mapHost.removeEventListener('lostpointercapture', onPointerCancel)
     mapHost.removeEventListener('contextmenu', onContextMenu)
     mapHost.removeEventListener('wheel', onWheel)
     resizeObserver.disconnect()

@@ -96,10 +96,10 @@ export class InputController {
     this.focused = true
   }
 
-  /** Cursor position in window coordinates. */
-  pointerMove(x: number, y: number): void {
+  /** Cursor position in window coordinates, and the PointerEvent.buttons mask. */
+  pointerMove(x: number, y: number, buttons: number): void {
     this.cursor = { x, y }
-    const delta = this.drag.move(x, y)
+    const delta = this.drag.move(x, y, buttons)
     if (delta) this.cam = panByScreen(this.cam, -delta.x, -delta.y)
   }
 
@@ -113,6 +113,11 @@ export class InputController {
 
   pointerUp(button: number): void {
     this.drag.up(button)
+  }
+
+  /** The pointer was cancelled or lost capture: end any drag. */
+  pointerCancel(): void {
+    this.drag.cancel()
   }
 
   /** A wheel event at (viewX, viewY), in map-view coordinates. */
@@ -162,18 +167,28 @@ export class InputController {
         y += v.y
       }
     }
-    if (this.focused && this.cursor && this.windowSize && !this.drag.dragging) {
+    if (this.focused && this.cursorInWindow() && !this.drag.dragging) {
       const edge = edgeScrollDirection(
-        this.cursor.x,
-        this.cursor.y,
-        this.windowSize.width,
-        this.windowSize.height,
+        this.cursor!.x,
+        this.cursor!.y,
+        this.windowSize!.width,
+        this.windowSize!.height,
       )
       x += edge.x
       y += edge.y
     }
     const clamp = (n: number) => Math.max(-1, Math.min(1, n))
     return { x: clamp(x), y: clamp(y) }
+  }
+
+  /**
+   * Edge-scrolling needs a cursor inside the window. A captured drag keeps reporting positions past
+   * the window edge, and those must not count as "at the edge".
+   */
+  private cursorInWindow(): boolean {
+    if (!this.cursor || !this.windowSize) return false
+    const { x, y } = this.cursor
+    return x >= 0 && y >= 0 && x < this.windowSize.width && y < this.windowSize.height
   }
 
   private zoomAtCenter(factor: number): void {

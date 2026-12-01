@@ -34,25 +34,28 @@ test('line and page wheel modes count as notches', () => {
 test('the left button never drags', () => {
   const d = new DragTracker()
   d.down(0, 10, 10)
-  expect(d.move(100, 100)).toBeNull()
+  expect(d.move(100, 100, 1)).toBeNull()
   expect(d.dragging).toBe(false)
 })
 
-test.each([1, 2])('button %i drags after 4 px, without losing the first 4 px', (button) => {
+test.each([
+  [1, 4],
+  [2, 2],
+])('button %i drags after 4 px, without losing the first 4 px', (button, buttons) => {
   const d = new DragTracker()
   d.down(button, 10, 10)
-  expect(d.move(12, 11)).toBeNull()
-  expect(d.move(14, 10)).toEqual({ x: 4, y: 0 })
-  expect(d.move(20, 13)).toEqual({ x: 6, y: 3 })
+  expect(d.move(12, 11, buttons)).toBeNull()
+  expect(d.move(14, 10, buttons)).toEqual({ x: 4, y: 0 })
+  expect(d.move(20, 13, buttons)).toEqual({ x: 6, y: 3 })
   d.up(button)
   expect(d.dragging).toBe(false)
-  expect(d.move(30, 30)).toBeNull()
+  expect(d.move(30, 30, 0)).toBeNull()
 })
 
 test('a right click that moves less than 4 px is not a drag', () => {
   const d = new DragTracker()
   d.down(2, 10, 10)
-  expect(d.move(13, 10)).toBeNull()
+  expect(d.move(13, 10, 2)).toBeNull()
   d.up(2)
   expect(d.dragging).toBe(false)
 })
@@ -60,7 +63,15 @@ test('a right click that moves less than 4 px is not a drag', () => {
 test('releasing a different button does not end the drag', () => {
   const d = new DragTracker()
   d.down(2, 10, 10)
-  d.move(20, 10)
+  d.move(20, 10, 3)
   d.up(0)
   expect(d.dragging).toBe(true)
+})
+
+test("a move with the drag button's bit cleared ends the drag (chorded release)", () => {
+  const d = new DragTracker()
+  d.down(2, 10, 10)
+  d.move(20, 10, 3)
+  expect(d.move(25, 10, 1)).toBeNull()
+  expect(d.dragging).toBe(false)
 })

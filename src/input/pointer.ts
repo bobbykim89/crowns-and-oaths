@@ -28,6 +28,8 @@ export function wheelZoomFactor(deltaY: number, deltaMode: number): number {
 
 const MIDDLE_BUTTON = 1
 const RIGHT_BUTTON = 2
+/** Bit in PointerEvent.buttons for each draggable PointerEvent.button. */
+const BUTTON_BITS: Record<number, number> = { [MIDDLE_BUTTON]: 4, [RIGHT_BUTTON]: 2 }
 
 /**
  * Tracks a middle- or right-button drag. A press only becomes a drag once the cursor has moved
@@ -52,9 +54,17 @@ export class DragTracker {
     this.active = false
   }
 
-  /** The screen delta to pan by, or null when not dragging. */
-  move(x: number, y: number): Point | null {
+  /**
+   * The screen delta to pan by, or null when not dragging. `buttons` is the PointerEvent.buttons
+   * mask: pointer events are chorded, so releasing the drag button while another is held arrives as
+   * a move with the drag button's bit cleared, not as a pointerup.
+   */
+  move(x: number, y: number, buttons: number): Point | null {
     if (this.button === null) return null
+    if ((buttons & BUTTON_BITS[this.button]!) === 0) {
+      this.cancel()
+      return null
+    }
     if (!this.active) {
       if (Math.hypot(x - this.start.x, y - this.start.y) < DRAG_THRESHOLD) return null
       this.active = true
