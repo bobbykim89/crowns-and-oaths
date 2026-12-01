@@ -1,0 +1,66 @@
+import { expect, test } from 'vitest'
+import { DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
+
+test.each([
+  [5, 450, -1, 0],
+  [11, 450, -1, 0],
+  [12, 450, 0, 0],
+  [1587, 450, 0, 0],
+  [1588, 450, 1, 0],
+  [800, 0, 0, -1],
+  [800, 899, 0, 1],
+  [0, 0, -1, -1],
+  [1599, 899, 1, 1],
+  [800, 450, 0, 0],
+])('edgeScrollDirection(%i, %i) in 1600x900 is (%i, %i)', (x, y, dx, dy) => {
+  expect(edgeScrollDirection(x, y, 1600, 900)).toEqual({ x: dx, y: dy })
+})
+
+test('one wheel notch up zooms in by ZOOM_STEP, down zooms out', () => {
+  expect(wheelZoomFactor(-100, 0)).toBeCloseTo(1.15)
+  expect(wheelZoomFactor(100, 0)).toBeCloseTo(1 / 1.15)
+})
+
+test('smooth-scrolling devices zoom in proportion', () => {
+  expect(wheelZoomFactor(-50, 0)).toBeCloseTo(Math.sqrt(1.15))
+  expect(wheelZoomFactor(0, 0)).toBe(1)
+})
+
+test('line and page wheel modes count as notches', () => {
+  expect(wheelZoomFactor(-3, 1)).toBeCloseTo(1.15)
+  expect(wheelZoomFactor(-1, 2)).toBeCloseTo(1.15)
+})
+
+test('the left button never drags', () => {
+  const d = new DragTracker()
+  d.down(0, 10, 10)
+  expect(d.move(100, 100)).toBeNull()
+  expect(d.dragging).toBe(false)
+})
+
+test.each([1, 2])('button %i drags after 4 px, without losing the first 4 px', (button) => {
+  const d = new DragTracker()
+  d.down(button, 10, 10)
+  expect(d.move(12, 11)).toBeNull()
+  expect(d.move(14, 10)).toEqual({ x: 4, y: 0 })
+  expect(d.move(20, 13)).toEqual({ x: 6, y: 3 })
+  d.up(button)
+  expect(d.dragging).toBe(false)
+  expect(d.move(30, 30)).toBeNull()
+})
+
+test('a right click that moves less than 4 px is not a drag', () => {
+  const d = new DragTracker()
+  d.down(2, 10, 10)
+  expect(d.move(13, 10)).toBeNull()
+  d.up(2)
+  expect(d.dragging).toBe(false)
+})
+
+test('releasing a different button does not end the drag', () => {
+  const d = new DragTracker()
+  d.down(2, 10, 10)
+  d.move(20, 10)
+  d.up(0)
+  expect(d.dragging).toBe(true)
+})
