@@ -1,10 +1,11 @@
 import js from '@eslint/js'
+import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
 const simMessage =
   'src/sim must not depend on rendering, UI, input or Electron (see docs/18-tech-workflow.md)'
 
-export default tseslint.config(
+export default defineConfig(
   {
     ignores: ['out/', 'dist/', 'node_modules/', 'test-results/', 'playwright-report/', 'docs/'],
   },
