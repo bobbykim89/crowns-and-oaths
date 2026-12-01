@@ -34,7 +34,7 @@ flowchart LR
 - **Project layout** (accepted 2026-12-01): `src/sim/` (game rules), `src/render/` (PixiJS map),
   `src/ui/` (React), `src/input/` (camera, input, key bindings), `src/data/` (schemas and data files),
   `src/app/` (Electron). A lint rule stops `src/sim/` from importing the others.
-- **Tooling** (accepted 2026-12-01): electron-vite for builds, electron-builder for packaging, npm, Node 24
+- **Tooling** (accepted 2026-12-01): electron-vite for builds, electron-builder for packaging, **pnpm** (the developer's preference, 2026-12-01), Node 24
   LTS, TypeScript strict mode, Zod for data schemas, ESLint and Prettier.
 - **Map camera:** written in-house as plain, unit-tested TypeScript rather than using the pixi-viewport
   add-on, so every behavior is reviewable and tested (decided 2026-12-01).

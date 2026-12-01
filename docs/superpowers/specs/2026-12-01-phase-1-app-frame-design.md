@@ -97,7 +97,8 @@ crowns-and-oaths/
 ### Tooling *(Claude's call, accepted 2026-12-01)*
 
 - **electron-vite** for development and builds, **electron-builder** for packaging.
-- **npm** as the package manager, Node **24 LTS**, TypeScript in strict mode.
+- **pnpm** as the package manager (developer's preference, changed from npm 2026-12-01), Node **24 LTS**,
+  TypeScript in strict mode.
 - **PixiJS v8**, **React 19**, the current stable **Electron**. Exact versions are pinned when planning.
 - **Zod** for data schemas.
 - **ESLint** and **Prettier**.
@@ -294,7 +295,7 @@ the app in a working state. The docs PR with this spec and the roadmap merges fi
 
 | PR | Contents | What the developer can try |
 |---|---|---|
-| 1a | Project setup, Electron window, lint and the import-boundary rule, Vitest, CI, packaging | `npm run dev` opens an empty window; CI and the Linux build work |
+| 1a | Project setup, Electron window, lint and the import-boundary rule, Vitest, CI, packaging | `pnpm dev` opens an empty window; CI and the Linux build work |
 | 1b | Camera, input, key bindings (plain TypeScript, unit-tested) | Mostly tests; a debug square on a canvas can be panned and zoomed |
 | 1c | Map data format, placeholder map generator and file, renderer, map modes, province picking | Move around, zoom and click the placeholder map |
 | 1d | Screen layout, panels, province panel, game menu, tooltips, end-to-end tests | The full Phase 1 build |
@@ -303,7 +304,7 @@ PR checks become required in branch protection after PR 1a's CI first passes.
 
 ## Completion criteria
 
-1. `npm run dev` opens the app on the developer's machine into the main map view.
+1. `pnpm dev` opens the app on the developer's machine into the main map view.
 2. CI is green on each of the four PRs: lint, type-check, unit tests, build, and end-to-end tests from 1d.
 3. The packaging job produces Linux, Windows and Mac builds as downloadable artifacts, and the Linux AppImage
    runs on the developer's machine.

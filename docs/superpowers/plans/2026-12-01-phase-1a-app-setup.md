@@ -11,7 +11,7 @@ the first IPC need in PR 1d. Pure decisions (window options, navigation guard) l
 unit tests; Electron wiring stays thin. A separate `src/sim/tsconfig.json` without DOM types plus ESLint
 rules keep game-rule code free of rendering, UI, Electron and DOM.
 
-**Tech Stack:** Node 24, npm, TypeScript 6.0.3 (strict), Electron 45, electron-vite 6, Vite 8, React 19,
+**Tech Stack:** Node 24, pnpm 11, TypeScript 6.0.3 (strict), Electron 45, electron-vite 6, Vite 8, React 19,
 Vitest 5, Playwright 1.65 (Electron mode), ESLint 10 + typescript-eslint 8, Prettier 3, electron-builder 26,
 GitHub Actions.
 
@@ -39,7 +39,13 @@ GitHub Actions.
   | @types/react | 19.3.3 | | @types/react-dom | 19.3.0 |
 
 - **Everything is a devDependency.** Vite bundles React into the renderer, so `dependencies` stays empty and
-  the packaged app doesn't carry `node_modules`.
+  the packaged app doesn't carry `node_modules`. This also sidesteps electron-builder's trouble collecting
+  runtime dependencies from pnpm's symlinked `node_modules`.
+- **pnpm 11.22.0** (the version on the developer's machine), pinned with `"packageManager": "pnpm@11.22.0"`.
+  Lockfile `pnpm-lock.yaml` committed. Never use npm or `package-lock.json`.
+- pnpm 11 doesn't run dependency build scripts unless approved. **Electron's install script must be
+  approved**, because it downloads the Electron binary. Approve exactly the packages `pnpm install` reports
+  as needing builds, with `pnpm approve-builds <pkg> ...`, and commit the config it writes.
 - Node **24** (`.nvmrc` contains `24`; `"engines": { "node": ">=24" }`).
 - Electron security: `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`; no remote content;
   all new windows denied; navigation denied except to the dev server's origin in dev.
@@ -70,7 +76,7 @@ GitHub Actions.
 ### Task 1: Project scaffold and the Electron window
 
 **Files:**
-- Create: `package.json`, `package-lock.json` (generated), `.gitignore`, `.nvmrc`, `.prettierrc.json`,
+- Create: `package.json`, `pnpm-lock.yaml` and pnpm's build-approval config (both generated), `.gitignore`, `.nvmrc`, `.prettierrc.json`,
   `.prettierignore`, `tsconfig.json`, `src/sim/tsconfig.json`, `src/sim/index.ts`, `electron.vite.config.ts`,
   `vitest.config.ts`, `README.md` (repo root)
 - Create: `src/app/main/window-options.ts`, `src/app/main/navigation.ts`, `src/app/main/index.ts`
@@ -81,8 +87,8 @@ GitHub Actions.
 - Produces: `mainWindowOptions(): BrowserWindowConstructorOptions` in `src/app/main/window-options.ts`
 - Produces: `isAllowedNavigation(url: string, devServerUrl: string | undefined): boolean` in
   `src/app/main/navigation.ts`
-- Produces: npm scripts `dev`, `build`, `typecheck`, `lint`, `format`, `format:check`, `test`, `test:e2e`,
-  `package` (the scripts later tasks fill in are listed in their tasks)
+- Produces: package scripts `dev`, `build`, `typecheck`, `lint`, `format`, `format:check`, `test`, `test:e2e`,
+  `package:linux`, `package:win`, `package:mac` (the scripts later tasks fill in are listed in their tasks)
 - Produces: build output `out/main/index.js` and `out/renderer/index.html`; `package.json` `"main"` is
   `out/main/index.js`
 - Produces: the renderer shows an `<h1>` with the text `Crowns and Oaths` (Task 3 checks it)
@@ -99,7 +105,8 @@ GitHub Actions.
 | `test` | `vitest run` |
 | `format` / `format:check` | `prettier --write .` / `prettier --check .` |
 
-Then `npm install --save-dev --save-exact` every package in the version table.
+Then `pnpm add --save-dev --save-exact` every package in the version table, and approve Electron's build
+script (see Global Constraints). Verify with `pnpm exec electron --version`, which should print `v45.5.0`.
 
 - `tsconfig.json`: `strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, `isolatedModules`,
   `skipLibCheck`, `target` and `lib` `ES2024` plus `DOM` and `DOM.Iterable`, `module` `ESNext`,
@@ -113,10 +120,10 @@ Then `npm install --save-dev --save-exact` every package in the version table.
 - `vitest.config.ts`: `include` `src/**/*.test.{ts,tsx}` and `tests/**/*.test.ts`; `exclude` `tests/e2e/**`;
   environment `node`; no globals.
 - `.gitignore`: `node_modules/`, `out/`, `dist/`, `test-results/`, `playwright-report/`, `.superpowers/`.
-- `.prettierrc.json`: `{ "printWidth": 100 }`. `.prettierignore`: `out`, `dist`, `docs`, `package-lock.json`.
+- `.prettierrc.json`: `{ "printWidth": 100 }`. `.prettierignore`: `out`, `dist`, `docs`, `pnpm-lock.yaml`.
 - `README.md`: one paragraph on the project with a link to `docs/README.md`, then the prerequisites
-  (Node 24) and the commands `npm ci`, `npm run dev`, `npm test`, `npm run lint`, `npm run test:e2e`
-  (needs `npm run build` first) and `npm run package -- --linux`.
+  (Node 24, pnpm 11) and the commands `pnpm install`, `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm test:e2e`
+  (needs `pnpm build` first) and `pnpm package:linux`.
 
 - [ ] **Step 2: Write the failing tests**
 
@@ -167,7 +174,7 @@ test('rejects unparseable URLs', () => {
 
 - [ ] **Step 3: Run the tests to verify they fail**
 
-Run: `npm test`
+Run: `pnpm test`
 Expected: FAIL, both files fail to import (`window-options` and `navigation` don't exist).
 
 - [ ] **Step 4: Implement `mainWindowOptions()` and `isAllowedNavigation()`**
@@ -178,7 +185,7 @@ the test pins, plus `backgroundColor: '#1b1d22'` so no white flash shows before 
 
 - [ ] **Step 5: Run the tests to verify they pass**
 
-Run: `npm test`
+Run: `pnpm test`
 Expected: PASS, 7 tests.
 
 - [ ] **Step 6: Wire the main process and renderer**
@@ -207,9 +214,9 @@ Expected: PASS, 7 tests.
 
 - [ ] **Step 7: Verify build, typecheck and dev**
 
-Run: `npm run typecheck && npm run build && ls out/main/index.js out/renderer/index.html`
+Run: `pnpm typecheck && pnpm build && ls out/main/index.js out/renderer/index.html`
 Expected: no type errors; both files listed.
-Run: `npm run dev` (stop it after checking)
+Run: `pnpm dev` (stop it after checking)
 Expected: a 1600x900 window titled "Crowns and Oaths" with no menu bar shows the heading on a dark background,
 and the terminal shows no CSP or security warnings. If you can't see the screen, check the terminal output and
 rely on Task 3's end-to-end test for what's shown.
@@ -230,7 +237,7 @@ git commit -m "chore: scaffold Electron app with window and navigation guard"
 
 **Interfaces:**
 - Consumes: the scaffold from Task 1.
-- Produces: `npm run lint`; the boundary rules that PRs 1b-1d rely on.
+- Produces: `pnpm lint`; the boundary rules that PRs 1b-1d rely on.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -276,7 +283,7 @@ test('the rule only applies inside src/sim', async () => {
 
 - [ ] **Step 2: Run the test to verify it fails**
 
-Run: `npx vitest run tests/lint`
+Run: `pnpm exec vitest run tests/lint`
 Expected: FAIL. With no `eslint.config.js`, ESLint errors on the missing config, or the forbidden imports
 produce no errors.
 
@@ -296,9 +303,9 @@ Flat config:
 
 - [ ] **Step 4: Run the tests and lint to verify they pass**
 
-Run: `npx vitest run tests/lint && npm run lint && npm run format:check`
+Run: `pnpm exec vitest run tests/lint && pnpm lint && pnpm format:check`
 Expected: all boundary tests PASS; lint reports 0 problems; Prettier reports all files formatted. Run
-`npm run format` first if needed and include the result.
+`pnpm format` first if needed and include the result.
 
 - [ ] **Step 5: Commit**
 
@@ -314,8 +321,8 @@ git commit -m "chore: add ESLint, Prettier and the src/sim import boundary"
 - Modify: `package.json` (script `test:e2e`: `playwright test`)
 
 **Interfaces:**
-- Consumes: built output from Task 1 (`npm run build` must run first); the `<h1>Crowns and Oaths</h1>`.
-- Produces: `npm run test:e2e`, plus the launch helper pattern 1d extends.
+- Consumes: built output from Task 1 (`pnpm build` must run first); the `<h1>Crowns and Oaths</h1>`.
+- Produces: `pnpm test:e2e`, plus the launch helper pattern 1d extends.
 
 - [ ] **Step 1: Write the test**
 
@@ -349,10 +356,10 @@ test('the window refuses to open new windows', async () => {
 
 - [ ] **Step 2: Run it against a fresh build**
 
-Run: `rm -rf out && npm run test:e2e`
+Run: `rm -rf out && pnpm test:e2e`
 Expected: FAIL, because Electron can't find `out/main/index.js`. This proves the test uses the built output.
 
-Run: `npm run build && npm run test:e2e`
+Run: `pnpm build && pnpm test:e2e`
 Expected: PASS, 2 tests.
 
 - [ ] **Step 3: Commit**
@@ -366,11 +373,12 @@ git commit -m "test: add Electron end-to-end smoke test"
 
 **Files:**
 - Create: `electron-builder.yml`
-- Modify: `package.json` (script `package`: `electron-vite build && electron-builder --publish never`)
+- Modify: `package.json` (scripts `package:linux`, `package:win`, `package:mac`, each
+  `electron-vite build && electron-builder --publish never --linux` / `--win` / `--mac`)
 
 **Interfaces:**
 - Consumes: built output from Task 1.
-- Produces: `npm run package -- --linux | --win | --mac`, writing to `dist/` as
+- Produces: `pnpm package:linux`, `pnpm package:win` and `pnpm package:mac`, writing to `dist/` as
   `crowns-and-oaths-<version>-<os>-<arch>.<ext>`. Task 5's CI uploads these.
 
 - [ ] **Step 1: Write `electron-builder.yml`**
@@ -391,14 +399,14 @@ No icons yet; electron-builder's default-icon warning is expected.
 
 - [ ] **Step 2: Build the Linux package**
 
-Run: `npm run package -- --linux`
+Run: `pnpm package:linux`
 Expected: `dist/crowns-and-oaths-0.1.0-linux-x86_64.AppImage` exists (the arch suffix may read `x64`
 depending on electron-builder's naming; accept either and note which in the README).
 
 - [ ] **Step 3: Run the AppImage on this machine**
 
 Run: `chmod +x dist/*.AppImage && ./dist/crowns-and-oaths-*.AppImage`
-Expected: the same window as `npm run dev`: title "Crowns and Oaths", dark background, heading.
+Expected: the same window as `pnpm dev`: title "Crowns and Oaths", dark background, heading.
 
 If it fails, find the cause before changing anything:
 - **FUSE error** (`dlopen(): error loading libfuse.so.2`): don't change the app. Document running with
@@ -422,7 +430,7 @@ git commit -m "build: package with electron-builder (AppImage, portable exe, mac
 - Create: `.github/workflows/ci.yml`
 
 **Interfaces:**
-- Consumes: scripts `format:check`, `lint`, `typecheck`, `test`, `build`, `test:e2e` and `package`.
+- Consumes: scripts `format:check`, `lint`, `typecheck`, `test`, `build`, `test:e2e` and `package:*`.
 - Produces: a status check named **`check`**, which becomes the required check on `master`.
 
 - [ ] **Step 1: Write the workflow**
@@ -440,17 +448,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6          # reads "packageManager" from package.json
       - uses: actions/setup-node@v7
-        with: { node-version-file: .nvmrc, cache: npm }
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
       # Ubuntu 24.04 runners restrict unprivileged user namespaces, which Chromium's sandbox needs.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-      - run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" npm run test:e2e
+      - run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" pnpm test:e2e
 
   package:
     needs: check
@@ -459,16 +468,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, flag: --linux }
-          - { os: windows-latest, flag: --win }
-          - { os: macos-latest, flag: --mac }
+          - { os: ubuntu-latest, target: linux }
+          - { os: windows-latest, target: win }
+          - { os: macos-latest, target: mac }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
-        with: { node-version-file: .nvmrc, cache: npm }
-      - run: npm ci
-      - run: npm run package -- ${{ matrix.flag }}
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm package:${{ matrix.target }}
       - uses: actions/upload-artifact@v7
         with:
           name: crowns-and-oaths-${{ runner.os }}
@@ -481,7 +491,7 @@ jobs:
 
 - [ ] **Step 2: Verify the workflow locally as far as possible**
 
-Run: `npm ci && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e`
+Run: `pnpm install --frozen-lockfile && pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e`
 Expected: every command succeeds. This is the `check` job's sequence apart from the CI-only sysctl and
 xvfb steps.
 
@@ -496,7 +506,7 @@ git commit -m "ci: add check and packaging workflow"
 
 Ask the developer before pushing. On yes: `git push -u origin phase-1/1a-app-setup`, then
 `gh pr create --base master` with title `Phase 1a: app setup, lint boundary, tests, CI, packaging`. The body
-lists what the developer can try (`npm run dev`, the Linux AppImage) and ends with the Claude Code
+lists what the developer can try (`pnpm dev`, the Linux AppImage) and ends with the Claude Code
 attribution line.
 
 Expected: the PR's `check` job passes. If it fails, read the job log (`gh run view --log-failed`), fix the
@@ -523,7 +533,7 @@ prints `["check"]`.
 
 ## Self-review notes
 
-- **Spec coverage (1a row):** `npm run dev` opens a window (Task 1); CI works (Task 5); the Linux build works
+- **Spec coverage (1a row):** `pnpm dev` opens a window (Task 1); CI works (Task 5); the Linux build works
   (Task 4); the lint boundary rule is in place and tested (Task 2); completion criterion 3's packaging job
   covers all three systems (Task 5); the checks become required after the first pass (Task 5, Step 5).
 - **Deferred to later PRs per the spec:** camera, input and bindings (1b); map data, renderer and picking (1c);
