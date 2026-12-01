@@ -1,29 +1,37 @@
 // Our CSP forbids eval; this module swaps PixiJS's generated shader code for eval-free versions.
 import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics } from 'pixi.js'
-import type { Camera, Point, Size } from '../input/camera'
+import type { GameMap, Province } from '../data/map-schema'
+import type { Camera, Size } from '../input/camera'
+import { brighten, provinceColor, realmColorMap, type MapModeId } from './map-modes'
 
 export interface MapRenderer {
   /** The map view's size in screen pixels. */
   viewSize(): Size
-  /** Applies the camera as one transform on the world. Nothing else changes per frame. */
+  /** Applies the camera as one transform on the world. */
   setCamera(c: Camera): void
   /** Calls `cb` once per frame with the elapsed time in seconds. */
   onFrame(cb: (dtSeconds: number) => void): void
+  /** Recolors every province for a map mode. */
+  setMapMode(mode: MapModeId): void
+  /** Brightens the province under the cursor; null for none. */
+  setHover(id: number | null): void
+  /** Outlines the selected province; null for none. */
+  setSelection(id: number | null): void
   destroy(): void
 }
 
-const GRID_SPACING = 256
+const BORDER = { width: 1, color: 0x1b1d22, pixelLine: true } as const
+const SELECTION_COLOR = 0xffffff
+/** Selection outline width in screen pixels, kept the same at every zoom. */
+const SELECTION_WIDTH = 3
+const HOVER_BRIGHTEN = 0.25
 
 /**
- * Draws the map into `host`. In Phase 1b the world is a debug grid with a square at the map center
- * and a dot at the home point; PR 1c replaces it with provinces.
+ * Draws the map into `host`. Province shapes are built once at start-up, filled white, and colored by
+ * tint, so a map-mode or hover change only re-tints. Only the one selection outline is ever redrawn.
  */
-export async function createMapRenderer(
-  host: HTMLElement,
-  map: Size,
-  home: Point,
-): Promise<MapRenderer> {
+export async function createMapRenderer(host: HTMLElement, map: GameMap): Promise<MapRenderer> {
   const app = new Application()
   await app.init({
     resizeTo: host,
@@ -34,9 +42,47 @@ export async function createMapRenderer(
   })
   host.appendChild(app.canvas)
 
+  const realmColors = realmColorMap(map.realms)
+  const byId = new Map<number, Province>(map.provinces.map((p) => [p.id, p]))
   const world = new Container()
-  world.addChild(buildDebugWorld(map, home))
+  const fills = new Map<number, Graphics>()
+  for (const p of map.provinces) {
+    const g = new Graphics().poly(p.polygon.flat()).fill(0xffffff)
+    fills.set(p.id, g)
+    world.addChild(g)
+  }
+  const borders = new Graphics()
+  for (const p of map.provinces) borders.poly(p.polygon.flat())
+  borders.stroke(BORDER)
+  const outline = new Graphics()
+  world.addChild(borders, outline)
   app.stage.addChild(world)
+
+  let mode: MapModeId = 'political'
+  let hovered: number | null = null
+  let selected: number | null = null
+  let zoom = 1
+  let outlineZoom: number | null = null
+
+  const tint = (id: number) => {
+    const g = fills.get(id)
+    const p = byId.get(id)
+    if (!g || !p) return
+    const color = provinceColor(p, mode, realmColors)
+    g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
+  }
+  const drawOutline = () => {
+    outline.clear()
+    outlineZoom = zoom
+    const p = selected === null ? undefined : byId.get(selected)
+    if (!p) return
+    outline.poly(p.polygon.flat()).stroke({
+      width: SELECTION_WIDTH / zoom,
+      color: SELECTION_COLOR,
+      join: 'round',
+    })
+  }
+  for (const id of fills.keys()) tint(id)
 
   return {
     viewSize: () => ({ width: host.clientWidth, height: host.clientHeight }),
@@ -46,24 +92,31 @@ export async function createMapRenderer(
         c.viewWidth / 2 - c.centerX * c.zoom,
         c.viewHeight / 2 - c.centerY * c.zoom,
       )
+      zoom = c.zoom
+      if (selected !== null && outlineZoom !== zoom) drawOutline()
     },
     onFrame(cb) {
       app.ticker.add((ticker) => cb(ticker.deltaMS / 1000))
+    },
+    setMapMode(next) {
+      if (next === mode) return
+      mode = next
+      for (const id of fills.keys()) tint(id)
+    },
+    setHover(id) {
+      if (id === hovered) return
+      const previous = hovered
+      hovered = id
+      if (previous !== null) tint(previous)
+      if (id !== null) tint(id)
+    },
+    setSelection(id) {
+      if (id === selected) return
+      selected = id
+      drawOutline()
     },
     destroy() {
       app.destroy(true, { children: true })
     },
   }
-}
-
-/** Built once: the map rectangle, a grid, the debug square and the home dot. */
-function buildDebugWorld(map: Size, home: Point): Graphics {
-  const g = new Graphics()
-  g.rect(0, 0, map.width, map.height).fill('#2f4f6f')
-  for (let x = GRID_SPACING; x < map.width; x += GRID_SPACING) g.moveTo(x, 0).lineTo(x, map.height)
-  for (let y = GRID_SPACING; y < map.height; y += GRID_SPACING) g.moveTo(0, y).lineTo(map.width, y)
-  g.stroke({ width: 2, color: '#4a6d8f' })
-  g.rect(map.width / 2 - 128, map.height / 2 - 128, 256, 256).fill('#c8553d')
-  g.circle(home.x, home.y, 24).fill('#e0b84a')
-  return g
 }
