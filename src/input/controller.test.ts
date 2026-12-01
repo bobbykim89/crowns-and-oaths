@@ -1,0 +1,247 @@
+import { expect, test } from 'vitest'
+import { defaultKeyBindings, type ActionId, type KeyChord } from '../data/key-bindings'
+import { clampCamera, createCamera, screenToWorld, worldToScreen, type Camera } from './camera'
+import { InputController } from './controller'
+import type { KeyInput } from './keys'
+
+const map = { width: 4096, height: 2048 }
+const view = { width: 1600, height: 900 }
+
+function make(zoom = 1): InputController {
+  const c = new InputController({
+    bindings: defaultKeyBindings,
+    camera: clampCamera({ ...createCamera(map, view), zoom }),
+    home: { x: 1024, y: 512 },
+  })
+  c.windowResize(1600, 900)
+  return c
+}
+
+const k = (p: Partial<KeyInput>): KeyInput => ({
+  code: '',
+  key: '',
+  ctrl: false,
+  alt: false,
+  repeat: false,
+  inTextField: false,
+  ...p,
+})
+
+/** How far world point (2048, 1024) has moved on screen since `before`. */
+function shift(c: InputController, before: Camera) {
+  const now = worldToScreen(c.camera, 2048, 1024)
+  const then = worldToScreen(before, 2048, 1024)
+  return { x: now.x - then.x, y: now.y - then.y }
+}
+
+test.each([
+  [1, 60],
+  [2, 60],
+  [1, 30],
+  [3, 144],
+])('holding D pans 900 screen px per second (zoom %d, %d fps)', (zoom, fps) => {
+  const c = make(zoom)
+  const before = c.camera
+  c.keyDown(k({ code: 'KeyD', key: 'd' }))
+  for (let i = 0; i < fps; i++) c.update(1 / fps)
+  expect(shift(c, before).x).toBeCloseTo(-900, 3)
+})
+
+test('two pan keys pan diagonally at the same speed', () => {
+  const c = make()
+  const before = c.camera
+  c.keyDown(k({ code: 'KeyW', key: 'w' }))
+  c.keyDown(k({ code: 'KeyD', key: 'd' }))
+  c.update(0.1)
+  const s = shift(c, before)
+  expect(Math.hypot(s.x, s.y)).toBeCloseTo(90)
+  expect(s.x).toBeCloseTo(-s.y)
+})
+
+test('keyup releases by physical key even if the key value changed', () => {
+  const c = make()
+  c.keyDown(k({ code: 'KeyD', key: 'D' }))
+  c.keyUp(k({ code: 'KeyD', key: 'd' }))
+  const before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+})
+
+test('losing focus releases held keys', () => {
+  const c = make()
+  c.keyDown(k({ code: 'KeyD', key: 'd' }))
+  c.blur()
+  c.focus()
+  const before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+})
+
+test('a long frame is capped so a stall does not jump the map', () => {
+  const c = make()
+  const before = c.camera
+  c.keyDown(k({ code: 'KeyD', key: 'd' }))
+  c.update(5)
+  expect(shift(c, before).x).toBeCloseTo(-90)
+})
+
+test('a zoom key tap zooms one step toward the screen center', () => {
+  const c = make()
+  c.keyDown(k({ code: 'Equal', key: '=' }))
+  c.update(0.1)
+  c.keyUp(k({ code: 'Equal', key: '=' }))
+  expect(c.camera.zoom).toBeCloseTo(1.15)
+  expect([c.camera.centerX, c.camera.centerY]).toEqual([expect.closeTo(2048), expect.closeTo(1024)])
+})
+
+test('holding a zoom key past 250 ms keeps zooming at 2x per second', () => {
+  const c = make()
+  c.keyDown(k({ code: 'PageUp', key: 'PageUp' }))
+  for (let i = 0; i < 5; i++) c.update(0.05) // 250 ms: still one step
+  expect(c.camera.zoom).toBeCloseTo(1.15)
+  for (let i = 0; i < 10; i++) c.update(0.05) // 500 ms more
+  expect(c.camera.zoom).toBeCloseTo(1.15 * Math.SQRT2)
+})
+
+test('press actions reach listeners once; repeats and unbound keys do not', () => {
+  const c = make()
+  const seen: ActionId[] = []
+  c.onAction((a) => seen.push(a))
+  expect(c.keyDown(k({ code: 'KeyE', key: 'e' }))).toBe(true)
+  expect(c.keyDown(k({ code: 'KeyE', key: 'e', repeat: true }))).toBe(true)
+  expect(c.keyDown(k({ code: 'KeyQ', key: 'q' }))).toBe(false)
+  expect(seen).toEqual(['panel.economy'])
+})
+
+test('an unsubscribed listener hears nothing more', () => {
+  const c = make()
+  const seen: ActionId[] = []
+  const off = c.onAction((a) => seen.push(a))
+  off()
+  c.keyDown(k({ code: 'KeyE', key: 'e' }))
+  expect(seen).toEqual([])
+})
+
+const physicalChords = Object.values(defaultKeyBindings)
+  .flat()
+  .filter((ch): ch is Extract<KeyChord, { code: string }> => 'code' in ch)
+
+test.each(physicalChords)('every bound physical key is reported as handled: %j', (chord) => {
+  expect(make().keyDown(k({ code: chord.code, ctrl: chord.ctrl ?? false }))).toBe(true)
+})
+
+test('nothing fires and nothing moves while a text field has focus', () => {
+  const c = make()
+  const seen: ActionId[] = []
+  c.onAction((a) => seen.push(a))
+  expect(c.keyDown(k({ code: 'KeyE', key: 'e', inTextField: true }))).toBe(false)
+  c.keyDown(k({ code: 'KeyD', key: 'd', inTextField: true }))
+  const before = c.camera
+  c.update(0.1)
+  expect(seen).toEqual([])
+  expect(c.camera).toEqual(before)
+})
+
+test('Home centers on the home point and keeps the zoom', () => {
+  const c = make(2)
+  c.keyDown(k({ code: 'Home', key: 'Home' }))
+  expect(c.camera).toMatchObject({ zoom: 2, centerX: 1024, centerY: 512 })
+})
+
+test('the cursor at a window edge scrolls; leaving the window or losing focus stops it', () => {
+  const c = make()
+  let before = c.camera
+  c.pointerMove(1595, 450, 0)
+  c.update(0.1)
+  expect(shift(c, before).x).toBeCloseTo(-90)
+
+  c.pointerLeave()
+  before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+
+  c.pointerMove(1595, 450, 0)
+  c.blur()
+  before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+
+  c.focus()
+  c.update(0.1)
+  expect(shift(c, before).x).toBeCloseTo(-90)
+})
+
+test('keyboard pan and edge-scroll in the same direction do not add up', () => {
+  const c = make()
+  const before = c.camera
+  c.keyDown(k({ code: 'KeyD', key: 'd' }))
+  c.pointerMove(1595, 450, 0)
+  c.update(0.1)
+  expect(shift(c, before).x).toBeCloseTo(-90)
+})
+
+test('dragging moves the map 1:1 with the cursor, and edge-scroll is off meanwhile', () => {
+  const c = make()
+  const grabbed = screenToWorld(c.camera, 800, 450)
+  c.pointerDown(2, 800, 450)
+  c.pointerMove(700, 400, 2)
+  const now = worldToScreen(c.camera, grabbed.x, grabbed.y)
+  expect([now.x, now.y]).toEqual([expect.closeTo(700), expect.closeTo(400)])
+
+  c.pointerMove(1595, 400, 2)
+  const before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+})
+
+test('the wheel zooms toward the cursor', () => {
+  const c = make()
+  const under = screenToWorld(c.camera, 400, 300)
+  c.wheel(-100, 0, 400, 300)
+  expect(c.camera.zoom).toBeCloseTo(1.15)
+  const after = screenToWorld(c.camera, 400, 300)
+  expect(after.x).toBeCloseTo(under.x)
+  expect(after.y).toBeCloseTo(under.y)
+})
+
+test('viewResize keeps center and zoom, then re-applies the limits', () => {
+  const c = make()
+  c.viewResize(1280, 720)
+  expect(c.camera).toMatchObject({ zoom: 1, centerX: 2048, centerY: 1024, viewWidth: 1280 })
+})
+
+// Pointer events are chorded: only the first button down fires pointerdown and only the last button
+// up fires pointerup. Other presses and releases arrive as pointermove with a new `buttons` mask.
+test('releasing the drag button while another button is held ends the drag', () => {
+  const c = make()
+  c.pointerDown(2, 800, 450) // right down: buttons 2
+  c.pointerMove(700, 400, 2) // dragging
+  c.pointerMove(700, 400, 3) // left down too
+  c.pointerMove(700, 400, 1) // right up, left still down
+  c.pointerUp(0) // left up: pointerup reports button 0
+  const before = c.camera
+  c.pointerMove(500, 300, 0)
+  expect(c.camera).toEqual(before)
+})
+
+test('a cancelled pointer ends the drag', () => {
+  const c = make()
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(700, 400, 4)
+  c.pointerCancel()
+  const before = c.camera
+  c.pointerMove(600, 300, 4)
+  expect(c.camera).toEqual(before)
+})
+
+test.each([
+  [1700, 450],
+  [-5, 450],
+  [800, 950],
+])('a cursor reported outside the window (%i, %i) does not edge-scroll', (x, y) => {
+  const c = make()
+  c.pointerMove(x, y, 0)
+  const before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+})

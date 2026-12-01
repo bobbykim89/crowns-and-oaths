@@ -111,6 +111,10 @@ The map can't be moved or zoomed out past its edges.
 | Esc | Close panel / open the game menu |
 | Ctrl+S | Quick save |
 | Home | Jump to capital |
+| F11 | Fullscreen |
+
+Map movement keys and 1-5 follow the key's position, so W A S D works on any keyboard layout; letter shortcuts
+follow the letter printed on the key.
 
 All hotkeys can be rebound in Settings. All bindings live in one table, so no two actions can share a key.
 

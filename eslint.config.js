@@ -2,6 +2,9 @@ import js from '@eslint/js'
 import { defineConfig } from 'eslint/config'
 import tseslint from 'typescript-eslint'
 
+const inputMessage =
+  'src/input must stay plain TypeScript: no rendering, UI or Electron (see the Phase 1 spec)'
+
 const simMessage =
   'src/sim must not depend on rendering, UI, input or Electron (see docs/18-tech-workflow.md)'
 
@@ -33,6 +36,7 @@ export default defineConfig(
                 'electron',
                 'electron/*',
                 'pixi.js',
+                '@pixi/*',
                 'react',
                 'react/*',
                 'react-dom',
@@ -61,6 +65,37 @@ export default defineConfig(
           'sessionStorage',
           'requestAnimationFrame',
         ].map((name) => ({ name, message: simMessage })),
+      ],
+    },
+  },
+  {
+    files: ['src/input/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [
+                '**/render',
+                '**/render/**',
+                '**/ui',
+                '**/ui/**',
+                '**/app',
+                '**/app/**',
+                'electron',
+                'electron/*',
+                'pixi.js',
+                '@pixi/*',
+                'react',
+                'react/*',
+                'react-dom',
+                'react-dom/*',
+              ],
+              message: inputMessage,
+            },
+          ],
+        },
       ],
     },
   },

@@ -16,3 +16,37 @@ body {
     Ubuntu,
     sans-serif;
 }
+
+body {
+  overflow: hidden;
+}
+
+.app {
+  position: relative;
+  height: 100%;
+}
+
+.map-view {
+  position: absolute;
+  inset: 0;
+}
+
+.debug-overlay {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 4px 12px;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 4px;
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.debug-overlay h1 {
+  margin: 4px 0;
+  font-size: 18px;
+}
+
+.debug-overlay p {
+  margin: 4px 0;
+}

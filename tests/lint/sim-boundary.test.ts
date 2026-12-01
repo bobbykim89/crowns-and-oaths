@@ -22,6 +22,7 @@ const forbiddenImports = [
   "import * as PIXI from 'pixi.js'",
   "import React from 'react'",
   "import { createRoot } from 'react-dom/client'",
+  "import { x } from '@pixi/sound'",
   "const x = await import('../input/camera')",
   "const x = await import('electron')",
   "type x = import('electron').BrowserWindow",
