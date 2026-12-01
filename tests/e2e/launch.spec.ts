@@ -30,3 +30,18 @@ test('the app runs with the Chromium sandbox on', async () => {
   expect(noSandbox).toBe(false)
   await app.close()
 })
+
+test('the app starts with one map canvas and no console errors', async () => {
+  const app = await launchApp()
+  const page = await app.firstWindow()
+  const errors: string[] = []
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.reload()
+  await expect(page.locator('canvas')).toHaveCount(1)
+  await page.waitForTimeout(1000)
+  expect(errors).toEqual([])
+  await app.close()
+})
