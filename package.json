@@ -18,7 +18,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "package:linux": "electron-vite build && electron-builder --publish never --linux",
+    "package:win": "electron-vite build && electron-builder --publish never --win",
+    "package:mac": "electron-vite build && electron-builder --publish never --mac"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
