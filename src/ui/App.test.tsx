@@ -1,12 +1,17 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import type { GameMap } from '../data/map-schema'
 import { App } from './App'
 import type { MapViewProps } from './MapView'
+import type { FrameSource } from './use-game-clock'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  setVisibility('visible')
+})
 
 const map: GameMap = {
   width: 2,
@@ -49,15 +54,43 @@ function StubMap(props: MapViewProps) {
   return <div data-testid="map" />
 }
 
-function renderApp() {
+/** Frames the test sends by hand: `advance(s)` delivers one frame of `s` seconds to every listener. */
+function manualFrames() {
+  const listeners = new Set<(seconds: number) => void>()
+  const source: FrameSource = (onFrame) => {
+    listeners.add(onFrame)
+    return () => listeners.delete(onFrame)
+  }
+  return { source, advance: (seconds: number) => act(() => listeners.forEach((l) => l(seconds))) }
+}
+
+function setVisibility(state: DocumentVisibilityState) {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+}
+
+function renderApp(options: { frames?: FrameSource; seed?: number; strict?: boolean } = {}) {
   const calls: string[] = []
   const windowApi = {
     toggleFullscreen: () => calls.push('fullscreen'),
     quit: () => calls.push('quit'),
   }
-  render(<App windowApi={windowApi} map={map} MapComponent={StubMap} />)
+  const app = (
+    <App
+      windowApi={windowApi}
+      map={map}
+      MapComponent={StubMap}
+      frames={options.frames ?? manualFrames().source}
+      seed={options.seed ?? 1}
+    />
+  )
+  render(options.strict ? <StrictMode>{app}</StrictMode> : app)
   return calls
 }
+
+const date = () => screen.getByTestId('date').textContent
 
 const press = (action: ActionId) => act(() => mapProps.onAction(action))
 const clickProvince = (id: number | null) => act(() => mapProps.onProvinceClick(id))
@@ -219,4 +252,52 @@ test('Back in the wiki returns along followed links', () => {
   fireEvent.click(panel().getByRole('button', { name: 'Map modes' }))
   fireEvent.click(panel().getByTitle('Back'))
   expect(screen.getByRole('heading', { level: 2, name: 'Using the wiki' })).toBeTruthy()
+})
+
+test('the top bar shows the start date, and time runs when unpaused', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source })
+  expect(date()).toBe('1 January 149')
+  f.advance(2) // paused: nothing
+  expect(date()).toBe('1 January 149')
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.2)
+  f.advance(0.2) // 2 × 0.2 s × 10 days per second = 4 days
+  expect(date()).toBe('5 January 149')
+})
+
+test('time holds behind the game menu and resumes at the same speed', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source })
+  press('speed.pause')
+  press('speed.set5')
+  press('menu.escape')
+  f.advance(0.2)
+  expect(date()).toBe('1 January 149')
+  press('menu.escape')
+  f.advance(0.2)
+  expect(date()).toBe('3 January 149')
+  expect(screen.getByTestId('speed-display').textContent).toBe('x5')
+})
+
+test('time holds while the page is hidden, whatever frames arrive', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source })
+  press('speed.pause')
+  press('speed.set5')
+  setVisibility('hidden')
+  f.advance(0.2)
+  expect(date()).toBe('1 January 149')
+  setVisibility('visible')
+  f.advance(0.2)
+  expect(date()).toBe('3 January 149')
+})
+
+test('under StrictMode the clock still runs once, not twice', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source, strict: true })
+  press('speed.pause') // x1: two seconds per day
+  for (let i = 0; i < 8; i++) f.advance(0.25)
+  expect(date()).toBe('2 January 149')
 })

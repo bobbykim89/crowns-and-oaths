@@ -3,17 +3,18 @@ import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
 import type { UiState } from './ui-state'
 
-// Phase 1 placeholders: nothing changes until the economy (Phase 5) and the clock (Phase 3) exist.
+// Phase 1 placeholders: nothing changes until the economy exists (Phase 5).
 const RESOURCES = ['Gold', 'Food', 'Minerals', 'Equipment', 'Goods', 'Luxuries', 'Manpower']
-const DATE = '1 January 149'
 
 interface TopBarProps {
   state: UiState
+  /** Today's date, from the game clock. */
+  date: string
   onAction: (action: ActionId) => void
 }
 
 /** Resources, stability and the faction meter on the left; the date and speed controls on the right. */
-export function TopBar({ state, onAction }: TopBarProps) {
+export function TopBar({ state, date, onAction }: TopBarProps) {
   return (
     <header className="top-bar">
       <div className="top-bar-stats">
@@ -24,7 +25,7 @@ export function TopBar({ state, onAction }: TopBarProps) {
         <span className="stat">Faction meter: placeholder 50</span>
       </div>
       <div className="top-bar-time">
-        <span data-testid="date">{DATE}</span>
+        <span data-testid="date">{date}</span>
         <GameButton
           label={state.paused ? 'Play' : 'Pause'}
           tooltip={buttonTooltip('Pause', 'speed.pause')}

@@ -8,7 +8,7 @@ import { initialUiState } from './ui-state'
 afterEach(cleanup)
 
 test('shows every resource, stability, the faction meter and the date', () => {
-  render(<TopBar state={initialUiState} onAction={() => {}} />)
+  render(<TopBar state={initialUiState} date="1 January 149" onAction={() => {}} />)
   for (const name of ['Gold', 'Food', 'Minerals', 'Equipment', 'Goods', 'Luxuries', 'Manpower']) {
     expect(screen.getByText(`${name} 0 (+0)`)).toBeTruthy()
   }
@@ -17,23 +17,44 @@ test('shows every resource, stability, the faction meter and the date', () => {
   expect(screen.getByTestId('date').textContent).toBe('1 January 149')
 })
 
+test('the date is whatever the clock says', () => {
+  render(<TopBar state={initialUiState} date="14 March 149" onAction={() => {}} />)
+  expect(screen.getByTestId('date').textContent).toBe('14 March 149')
+})
+
 test('the speed display shows pause and speed', () => {
-  const { rerender } = render(<TopBar state={initialUiState} onAction={() => {}} />)
+  const { rerender } = render(
+    <TopBar state={initialUiState} date="1 January 149" onAction={() => {}} />,
+  )
   expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x1')
-  rerender(<TopBar state={{ ...initialUiState, paused: false, speed: 3 }} onAction={() => {}} />)
+  rerender(
+    <TopBar
+      state={{ ...initialUiState, paused: false, speed: 3 }}
+      date="1 January 149"
+      onAction={() => {}}
+    />,
+  )
   expect(screen.getByTestId('speed-display').textContent).toBe('x3')
 })
 
 test('the pause button reads Play when paused and Pause when running', () => {
-  const { rerender } = render(<TopBar state={initialUiState} onAction={() => {}} />)
+  const { rerender } = render(
+    <TopBar state={initialUiState} date="1 January 149" onAction={() => {}} />,
+  )
   expect(screen.getByTitle('Pause (Space)').textContent).toBe('Play')
-  rerender(<TopBar state={{ ...initialUiState, paused: false }} onAction={() => {}} />)
+  rerender(
+    <TopBar
+      state={{ ...initialUiState, paused: false }}
+      date="1 January 149"
+      onAction={() => {}}
+    />,
+  )
   expect(screen.getByTitle('Pause (Space)').textContent).toBe('Pause')
 })
 
 test('speed buttons dispatch their actions and show their hotkeys', () => {
   const seen: ActionId[] = []
-  render(<TopBar state={initialUiState} onAction={(a) => seen.push(a)} />)
+  render(<TopBar state={initialUiState} date="1 January 149" onAction={(a) => seen.push(a)} />)
   fireEvent.click(screen.getByTitle('Pause (Space)'))
   fireEvent.click(screen.getByTitle('Speed up (>)'))
   fireEvent.click(screen.getByTitle('Slow down (<)'))
