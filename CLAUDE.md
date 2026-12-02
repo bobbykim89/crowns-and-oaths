@@ -9,3 +9,6 @@
   `gh api repos/{owner}/{repo}/pulls/<n>/comments`. Treat each as a claim to verify against the code
   (superpowers:receiving-code-review): fix the real ones test-first, and reply on the PR with the reason for
   each one you decline.
+- **Asking Codex directly:** the Codex CLI (0.173+) has no MCP server; call it through Bash.
+  `codex review --base master` reviews the current branch, and
+  `codex exec --sandbox read-only "<question>"` gets a second opinion.
