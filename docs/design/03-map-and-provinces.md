@@ -128,3 +128,8 @@ flowchart LR
     Seas --> Start
     Regions --> Start
 ```
+
+> **Proposed:** the real map is a province image, each province painted in its own colour, with a table
+> giving each colour its province ID, terrain and region, so the map can be expanded in any paint program.
+> Province owners at the start date live in the scenario, not the map. See
+> [Modding, Content and Localization](19-modding-content-localization.md#the-map-proposed).

@@ -9,6 +9,9 @@
 | **Core** | A province that fully belongs to its owner, with no penalties. Non-core provinces are owned but not yet integrated. | [Map](03-map-and-provinces.md) |
 | **Infrastructure** | Province development level from 1 to 5. Opens building slots and raises output. | [Buildings](05-buildings.md) |
 | **Tick** | One in-game day. | [Overview](00-overview.md) |
+| **Content pack** | A folder of data files and art loaded into the game. The base game, each expansion and each mod is one. | [Modding](19-modding-content-localization.md) |
+| **Scenario** | The state of the world on a start date: owners, rulers, relations. 1 January 149 is the first. | [Modding](19-modding-content-localization.md#definitions-and-scenarios-proposed) |
+| **Localization key** | The name a piece of visible text is looked up by, such as `ui.menu.resume`, so it can be translated. | [Modding](19-modding-content-localization.md#localization-proposed) |
 | **Stability** | National well-being, base 50. Above 50 gives bonuses, below 50 gives penalties. | [Government](06-government.md) |
 | **Corruption** | The share of tax income lost before it reaches the treasury. 20% by default. | [Government](06-government.md) |
 | **Manpower** | The share of the population that can be recruited. | [Resources](04-resources-economy.md) |
