@@ -1,0 +1,30 @@
+import { expect, test } from 'vitest'
+import { defaultKeyBindings } from '../data/key-bindings'
+import { parseArticle } from './article'
+import { articlePlainText } from './text'
+
+const header = '---\ntitle: T\ntopic: controls\norder: 1\n---\n\n'
+
+test('placeholders are resolved and markup is dropped', () => {
+  const a = parseArticle('a', header + 'Press {key:speed.pause} to pause. **Bold** [link](wiki:b).')
+  expect(articlePlainText(a, defaultKeyBindings)).toContain('Press Space to pause. Bold link.')
+})
+
+test('several keys are joined with "or"', () => {
+  const a = parseArticle('a', header + 'Move with {key:pan.up}.')
+  expect(articlePlainText(a, defaultKeyBindings)).toContain('Move with Up or W.')
+})
+
+test('lists and tables contribute their text once', () => {
+  const a = parseArticle('a', header + '- alpha\n- beta\n\n| Col |\n|---|\n| gamma |')
+  const text = articlePlainText(a, defaultKeyBindings)
+  expect(text.match(/alpha/g)).toHaveLength(1)
+  expect(text).toContain('beta')
+  expect(text).toContain('gamma')
+})
+
+test('the hotkeys table contributes names, keys and notes', () => {
+  const text = articlePlainText(parseArticle('h', header + '{table:hotkeys}'), defaultKeyBindings)
+  expect(text).toContain('Open Economy E')
+  expect(text).toContain('Quick save Ctrl+S Coming in Phase 14')
+})
