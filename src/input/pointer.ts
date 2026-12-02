@@ -83,3 +83,26 @@ export class DragTracker {
     this.active = false
   }
 }
+
+const LEFT_BUTTON = 0
+
+/** Tracks left clicks: a left press released less than DRAG_THRESHOLD pixels from where it started. */
+export class ClickTracker {
+  private start: Point | null = null
+
+  down(button: number, x: number, y: number): void {
+    this.start = button === LEFT_BUTTON ? { x, y } : null
+  }
+
+  /** True when this release completes a click. */
+  up(button: number, x: number, y: number): boolean {
+    const start = this.start
+    if (button !== LEFT_BUTTON || start === null) return false
+    this.start = null
+    return Math.hypot(x - start.x, y - start.y) < DRAG_THRESHOLD
+  }
+
+  cancel(): void {
+    this.start = null
+  }
+}

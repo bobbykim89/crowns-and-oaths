@@ -45,3 +45,23 @@ test('the app starts with one map canvas and no console errors', async () => {
   expect(errors).toEqual([])
   await app.close()
 })
+
+test('the app starts without breaking its Content Security Policy', async () => {
+  const app = await launchApp()
+  const page = await app.firstWindow()
+  // Blocked eval attempts don't always log a console error, so listen for the violation events themselves.
+  await page.addInitScript(() => {
+    const seen: string[] = []
+    Object.assign(window, { cspViolations: seen })
+    document.addEventListener('securitypolicyviolation', (e) =>
+      seen.push(`${e.violatedDirective} ${e.blockedURI}`),
+    )
+  })
+  await page.reload()
+  await expect(page.getByTestId('camera-readout')).toContainText('Zoom') // map is running
+  const violations = await page.evaluate(
+    () => (window as unknown as { cspViolations: string[] }).cspViolations,
+  )
+  expect(violations).toEqual([])
+  await app.close()
+})

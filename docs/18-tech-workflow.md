@@ -91,6 +91,9 @@ flowchart TD
 > **Proposed:** keep game data (units, buildings, traits, events) in **JSON** files checked by a schema
 > (for example Zod), so new content can be added without code changes and bad data fails a test.
 
+Map data already works this way: `src/data/maps/placeholder-map.json` is checked by the Zod schema in
+`src/data/map-schema.ts` (decided in the Phase 1 spec).
+
 ## Steam release (optional)
 
 > **Proposed:** a Steam release needs a Steamworks partner account, a one-time fee of US$100 per game, a

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
+import { ClickTracker, DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
 
 test.each([
   [5, 450, -1, 0],
@@ -74,4 +74,40 @@ test("a move with the drag button's bit cleared ends the drag (chorded release)"
   d.move(20, 10, 3)
   expect(d.move(25, 10, 1)).toBeNull()
   expect(d.dragging).toBe(false)
+})
+
+test('a left press and release in place is a click', () => {
+  const t = new ClickTracker()
+  t.down(0, 10, 10)
+  expect(t.up(0, 12, 11)).toBe(true)
+})
+
+test('moving 4 px or more is not a click', () => {
+  const t = new ClickTracker()
+  t.down(0, 10, 10)
+  expect(t.up(0, 14, 10)).toBe(false)
+})
+
+test.each([1, 2])('button %i never clicks', (button) => {
+  const t = new ClickTracker()
+  t.down(button, 10, 10)
+  expect(t.up(button, 10, 10)).toBe(false)
+})
+
+test('a release without a press is not a click', () => {
+  expect(new ClickTracker().up(0, 10, 10)).toBe(false)
+})
+
+test('one press gives at most one click', () => {
+  const t = new ClickTracker()
+  t.down(0, 10, 10)
+  expect(t.up(0, 10, 10)).toBe(true)
+  expect(t.up(0, 10, 10)).toBe(false)
+})
+
+test('a cancelled press is not a click', () => {
+  const t = new ClickTracker()
+  t.down(0, 10, 10)
+  t.cancel()
+  expect(t.up(0, 10, 10)).toBe(false)
 })
