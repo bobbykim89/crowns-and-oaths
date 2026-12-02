@@ -95,9 +95,10 @@ export class InputController {
 
   /** Returns true when the keystroke matched a binding, so the caller can preventDefault. */
   keyDown(e: KeyInput): boolean {
-    if (e.inTextField) return false
     const action = resolveAction(this.bindings, e)
     if (action === null) return false
+    // Keys type into a text field; only Esc still reaches the hotkeys, so it can close what holds the field.
+    if (e.inTextField && action !== 'menu.escape') return false
     if (this.isBlocked && action !== 'menu.escape') return true
     if (e.repeat) return true
 

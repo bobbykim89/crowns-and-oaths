@@ -130,16 +130,25 @@ test.each(physicalChords)('every bound physical key is reported as handled: %j',
   expect(make().keyDown(k({ code: chord.code, ctrl: chord.ctrl ?? false }))).toBe(true)
 })
 
-test('nothing fires and nothing moves while a text field has focus', () => {
+test('in a text field, every bound key but Esc fires nothing and moves nothing', () => {
   const c = make()
   const seen: ActionId[] = []
   c.onAction((a) => seen.push(a))
   expect(c.keyDown(k({ code: 'KeyE', key: 'e', inTextField: true }))).toBe(false)
-  c.keyDown(k({ code: 'KeyD', key: 'd', inTextField: true }))
+  expect(c.keyDown(k({ code: 'Space', key: ' ', inTextField: true }))).toBe(false)
+  expect(c.keyDown(k({ code: 'KeyW', key: 'w', inTextField: true }))).toBe(false)
   const before = c.camera
-  c.update(0.1)
+  c.update(1)
   expect(seen).toEqual([])
   expect(c.camera).toEqual(before)
+})
+
+test('in a text field, Esc still fires menu.escape', () => {
+  const c = make()
+  const seen: ActionId[] = []
+  c.onAction((a) => seen.push(a))
+  expect(c.keyDown(k({ code: 'Escape', key: 'Escape', inTextField: true }))).toBe(true)
+  expect(seen).toEqual(['menu.escape'])
 })
 
 test('Home centers on the home point and keeps the zoom', () => {
