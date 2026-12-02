@@ -190,9 +190,21 @@ body {
 }
 
 .wiki-list,
-.wiki-article-column {
+.wiki-article-scroll {
   overflow-y: auto;
   min-height: 0;
+}
+
+.wiki-article-column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: start;
+  gap: 4px;
+  min-height: 0;
+}
+
+.wiki-article-scroll {
+  justify-self: stretch;
 }
 
 .wiki-list h3 {

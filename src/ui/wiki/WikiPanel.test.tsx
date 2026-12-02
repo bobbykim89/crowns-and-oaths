@@ -119,3 +119,22 @@ test('the close button closes the wiki', () => {
   fireEvent.click(screen.getByTitle('Close (Esc)'))
   expect(calls.closed).toBe(1)
 })
+
+test('a newly opened article starts at the top, and Back stays in view', () => {
+  const panel = (nav: WikiNav) => (
+    <WikiPanel
+      wiki={defaultWiki}
+      nav={nav}
+      bindings={defaultKeyBindings}
+      onOpen={() => {}}
+      onBack={() => {}}
+      onClose={() => {}}
+    />
+  )
+  const { rerender } = render(panel({ current: 'moving-the-map', back: [] }))
+  const scroller = () => document.querySelector<HTMLElement>('.wiki-article-scroll')!
+  scroller().scrollTop = 400
+  rerender(panel({ current: 'hotkeys', back: ['moving-the-map'] }))
+  expect(scroller().scrollTop).toBe(0)
+  expect(screen.getByTitle('Back').closest('.wiki-article-scroll')).toBeNull()
+})

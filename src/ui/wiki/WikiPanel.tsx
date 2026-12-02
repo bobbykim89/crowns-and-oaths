@@ -110,16 +110,19 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
             disabled={nav.back.length === 0}
             onPress={onBack}
           />
-          {article ? (
-            <ArticleView
-              article={article}
-              bindings={bindings}
-              hasArticle={(id) => wiki.library.articles.has(id)}
-              onOpen={onOpen}
-            />
-          ) : (
-            <p>This article is missing.</p>
-          )}
+          {/* Keyed on the article, so each one opens scrolled to the top. Back sits outside, always in view. */}
+          <div className="wiki-article-scroll" key={nav.current}>
+            {article ? (
+              <ArticleView
+                article={article}
+                bindings={bindings}
+                hasArticle={(id) => wiki.library.articles.has(id)}
+                onOpen={onOpen}
+              />
+            ) : (
+              <p>This article is missing.</p>
+            )}
+          </div>
         </div>
       </div>
     </aside>
