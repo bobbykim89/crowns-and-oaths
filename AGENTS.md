@@ -27,7 +27,9 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
 - **TDD:** write the failing test first and watch it fail, then make it pass. A bug fix starts with a test
   that reproduces the bug.
 - **Game rules stay headless:** `src/sim/` imports nothing from `src/render/`, `src/ui/`, `src/input/` or
-  `src/app/` (a lint rule enforces this). Player actions reach the simulation as commands.
+  `src/app/` (a lint rule enforces this). Game rules take the data they need as arguments and never call
+  `Math.random`; use the dice in `src/sim/dice.ts`. Player actions will reach the simulation as commands
+  (from Phase 5).
 - **Data is JSON checked by Zod schemas** in `src/data/`, so content changes need no code changes.
 
 ## Gotchas

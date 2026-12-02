@@ -47,6 +47,12 @@ flowchart LR
 - **Electron vs Tauri:** Tauri gives smaller downloads but uses each system's own web engine, which can render
   WebGL inconsistently on Linux, and its Steam support is less mature. Electron's cost is a download of
   about 100 MB.
+- **Game state and time** (Phase 3, 2026-12-02): `src/sim/` holds the game state as plain data (today's
+  day number and the dice state), advanced by `advanceDay` one day at a time. The dice are a seeded sfc32
+  generator kept in the state, so a game replays exactly; `Math.random` is banned in `src/sim/` by lint.
+  The rules take their data as arguments. Game data such as the calendar and speeds are JSON files in
+  `src/data/game/`, checked by Zod. A clock outside the rules (`src/ui/game-clock.ts`) turns real time into
+  whole days at fixed speeds.
 - **Modular design:** more factions and content will be added in later updates, so game data (factions,
   units, buildings, events, research) should be data-driven and separate from engine code wherever possible.
 - **Single player** only. No multiplayer is planned.

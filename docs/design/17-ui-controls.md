@@ -173,6 +173,19 @@ Built in Phase 2 (decided 2026-12-01):
   with key rebinding.
 - **Not yet:** links from tooltips into the wiki arrive with the first game-term tooltips (Phase 5).
 
+## Time
+
+Decided 2026-12-02, built in Phase 3.
+
+- The date in the top bar advances one day per tick while the game runs.
+- Speeds run at fixed rates: x1 2 seconds per day, x2 1 day per second, x3 2, x4 5, x5 10 days per second
+  (tuning values). Choosing a speed doesn't unpause.
+- **Time stops** while paused, while the game menu is open, and while the window is hidden (minimised or
+  switched away from on the desktop). A visible window keeps running when the player clicks another window.
+  The menu and a hidden window hold time without pausing, so play carries on at the same speed afterwards.
+- After a freeze or sleep the game doesn't race through the missed days: each frame counts at most a quarter
+  of a second.
+
 ## Saving
 
 - Manual saves, a quick save, and an autosave every year (keeping the last 3).
