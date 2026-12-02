@@ -24,7 +24,7 @@ Every speed runs at the same rate on every computer. Choosing a speed doesn't un
 
 - When you pause.
 - While the game menu is open. Closing it carries on at the same speed.
-- While the game window is hidden: minimised, or switched away from on your desktop. A window you can still see keeps running, even while you type in another one.
+- While the game window is minimised. On some systems it also stops while the window is completely hidden, for example on another workspace. A window you can still see keeps running, even while you type in another one.
 - Opening the [wiki](wiki:using-the-wiki) pauses the game, so nothing happens while you read.
 
 How the days and months are counted is in [Calendar](wiki:calendar).
