@@ -49,6 +49,11 @@ The original notes say the common random event list needs expanding. See
 
 Every number marked "tuning value" will be balanced during development.
 
+### 6. Languages and Workshop
+
+Which languages to translate into after English, and whether to support Steam Workshop for mods. See
+[Modding, Content and Localization](19-modding-content-localization.md).
+
 ## Resolved
 
 - **The treaty that ended the First Age** (2026-11-30): the **Treaty of Aurelopolis**, named after a Midland

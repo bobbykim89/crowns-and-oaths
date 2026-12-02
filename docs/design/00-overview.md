@@ -23,6 +23,8 @@ it cannot grow, Aidmir's legitimacy slowly drains away, Leon's colonies drift ap
 3. **A living world.** AI factions pursue their own goals, and events fire for them just as they do for the
    player.
 4. **Built to grow.** More factions and content will come in later updates, so data and systems are modular.
+   The base game, expansions, scenarios and player mods are all content packs of data files, and all text can
+   be translated (see [Modding, Content and Localization](19-modding-content-localization.md)).
 
 ## Campaign shape
 
@@ -76,6 +78,8 @@ Five levels. Easier levels give the player a bonus to resource production, and h
   countries with provinces and AI, and could be made playable later.
 - **Graphics:** 2D sprites with shadows for a slight 3D feel.
 - **Audio:** undecided (see [Open Questions](open-questions.md)).
+- **Mods and languages:** moddable through content packs; English at launch, translatable later (decided
+  2026-12-02).
 
 ## Non-goals
 

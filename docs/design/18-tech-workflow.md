@@ -53,6 +53,23 @@ flowchart LR
   The rules take their data as arguments. Game data such as the calendar and speeds are JSON files in
   `src/data/game/`, checked by Zod. A clock outside the rules (`src/ui/game-clock.ts`) turns real time into
   whole days at fixed speeds.
+- **Making the game rules faster, if they get slow** (Proposed, 2026-12-02). The rules run in the game
+  window, beside the map, and are fast enough for now. If days become slow (AI, battles), the steps are, in
+  order, each only after measuring:
+  1. **Do less work per day:** spread AI thinking across days, cache paths, and run some work monthly.
+  2. **Move the rules to a background thread** (a Web Worker), so the map stays smooth however long a day
+     takes. Several workers can think for different AI countries at once. The Phase 3 design keeps the
+     rules behind one small interface so this touches only that interface.
+  3. **Rust compiled to WebAssembly for the measured hot spots only**, such as pathfinding, battles or trade
+     flow, not a port of the whole simulation. Passing object-rich state between TypeScript and WebAssembly
+     is slow, so this pays off only for work on flat number arrays. It also adds a second language to
+     review, so it needs the developer's agreement first.
+
+  Two cheap choices keep step 3 open: the rules work with **numbers for IDs** (see
+  [IDs](19-modding-content-localization.md#ids-proposed)), and game quantities such as gold are kept as
+  **fixed-point whole numbers** (for example thousandths) rather than fractions, so results are identical in
+  TypeScript and Rust, replays and saves stay exact, and displayed numbers don't drift. Fixed-point is for
+  the Phase 5 economy spec to settle.
 - **Modular design:** more factions and content will be added in later updates, so game data (factions,
   units, buildings, events, research) should be data-driven and separate from engine code wherever possible.
 - **Single player** only. No multiplayer is planned.
@@ -107,11 +124,11 @@ flowchart TD
 - **Branch protection** on `master`: nobody, human or AI, can force-push to it. Every change reaches master
   through a PR.
 
-> **Proposed:** keep game data (units, buildings, traits, events) in **JSON** files checked by a schema
-> (for example Zod), so new content can be added without code changes and bad data fails a test.
-
-Map data already works this way: `src/data/maps/placeholder-map.json` is checked by the Zod schema in
-`src/data/map-schema.ts` (decided in the Phase 1 spec).
+Game data is JSON checked by Zod schemas, so new content needs no code changes and bad data fails a test.
+The map (Phase 1) and the calendar and speeds (Phase 3) already work this way. From Phase 4 the data is read
+from content packs on disk at startup instead of being built into the app, so expansions, scenarios and
+mods use the same files (decided 2026-12-02; see
+[Modding, Content and Localization](19-modding-content-localization.md)).
 
 ## Steam release (optional)
 

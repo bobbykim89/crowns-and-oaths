@@ -42,6 +42,8 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
   builds drop it.
 - Fullscreen and quit go through the preload bridge `window.gameWindow`, so Esc stays free to open the game
   menu.
+- On Linux under Wayland, Electron logs `'--ozone-platform=wayland' is not compatible with Vulkan` at
+  startup. It's harmless: WebGL still runs on the GPU through OpenGL, and no Chromium flag silences it.
 
 ## Review guidelines
 
