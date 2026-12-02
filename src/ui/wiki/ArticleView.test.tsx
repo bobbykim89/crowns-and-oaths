@@ -1,0 +1,77 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test } from 'vitest'
+import { defaultKeyBindings } from '../../data/key-bindings'
+import { parseArticle } from '../../wiki/article'
+import { ArticleView } from './ArticleView'
+
+afterEach(cleanup)
+
+const header = '---\ntitle: Title\ntopic: controls\norder: 1\n---\n\n'
+
+function view(
+  body: string,
+  props: { hasArticle?: (id: string) => boolean; onOpen?: (id: string) => void } = {},
+) {
+  return (
+    <ArticleView
+      article={parseArticle('a', header + body)}
+      bindings={defaultKeyBindings}
+      hasArticle={props.hasArticle ?? (() => true)}
+      onOpen={props.onOpen ?? (() => {})}
+    />
+  )
+}
+
+test('renders headings one level below the title, emphasis, lists and tables', () => {
+  render(view('## Part\n\n**B** and *i*\n\n- one\n\n1. first\n\n| A | B |\n|---|---|\n| 1 | 2 |'))
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Title')
+  expect(screen.getByRole('heading', { level: 3 }).textContent).toBe('Part')
+  expect(document.querySelector('strong')?.textContent).toBe('B')
+  expect(document.querySelector('em')?.textContent).toBe('i')
+  expect(document.querySelectorAll('ul li, ol li')).toHaveLength(2)
+  expect(screen.getByRole('table').textContent).toContain('12')
+})
+
+test('a wiki link opens its article and never takes focus', () => {
+  const opened: string[] = []
+  render(view('See [Hotkeys](wiki:hotkeys).', { onOpen: (id) => opened.push(id) }))
+  const link = screen.getByText('Hotkeys')
+  expect(fireEvent.mouseDown(link)).toBe(false) // default prevented
+  fireEvent.click(link)
+  expect(opened).toEqual(['hotkeys'])
+})
+
+test('a broken link shows as plain text', () => {
+  render(view('See [Gone](wiki:gone).', { hasArticle: () => false }))
+  expect(screen.getByText('Gone').closest('a, button')).toBeNull()
+})
+
+test('key placeholders show every bound key as key caps', () => {
+  render(view('Press {key:pan.up}.'))
+  expect([...document.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['Up', 'W'])
+  expect(document.body.textContent).toContain('Up or W')
+})
+
+test('placeholders work inside emphasis and table cells', () => {
+  render(view('**{key:panel.economy}**\n\n| Key |\n|---|\n| {key:panel.trade} |'))
+  expect([...document.querySelectorAll('kbd')].map((k) => k.textContent)).toEqual(['E', 'T'])
+})
+
+test('an unknown placeholder shows its source text', () => {
+  render(view('Costs {cost:farm}.'))
+  expect(document.body.textContent).toContain('{cost:farm}')
+})
+
+test('the hotkeys table lists actions, keys and coming notes', () => {
+  render(view('{table:hotkeys}'))
+  const row = screen.getByText('Quick save').closest('tr')!
+  expect(row.textContent).toContain('Ctrl+S')
+  expect(row.textContent).toContain('Coming in Phase 14')
+})
+
+test('raw HTML is shown as text, never as markup', () => {
+  render(view('<b>bold</b>\n\n<div>block</div>'))
+  expect(document.querySelector('b, div div')).toBeNull()
+  expect(document.body.textContent).toContain('<b>')
+})
