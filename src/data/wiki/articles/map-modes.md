@@ -5,7 +5,7 @@ order: 5
 keywords: map mode, political, terrain, colors, view
 ---
 
-Map modes color the map to show one kind of information at a time. Switch them with the buttons on the right of the bottom bar or with the function keys.
+Map modes color the map to show one kind of information at a time. Switch them with the buttons on the right of the bottom bar or with their keys.
 
 | Mode      | Key                     | Shows                                   |
 | --------- | ----------------------- | --------------------------------------- |

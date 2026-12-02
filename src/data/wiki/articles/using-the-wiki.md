@@ -15,7 +15,7 @@ The cursor starts in the search box, so you can type straight away. Matching art
 - **Enter** opens the highlighted result.
 - Clear the search box to see every article again, grouped by topic.
 
-While the cursor is in the search box, the hotkeys are switched off so your typing can't open other panels. Only {key:menu.escape} still works: it closes the wiki. Click anywhere outside the search box to use the hotkeys again.
+While the cursor is in the search box, the hotkeys are switched off so your typing can't open other panels. Only {key:menu.escape} still works: it closes the wiki. To use the hotkeys again, click the map or the article text. Clicking a link, an article in the list or a button keeps the cursor in the search box.
 
 ## Links and Back
 
