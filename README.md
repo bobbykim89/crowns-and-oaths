@@ -2,7 +2,7 @@
 
 A grand strategy game set in a fictional world, where factions build economies, make and break oaths,
 and fight for the crowns of a divided continent. It is a desktop app for Windows, Mac and Linux
-built with TypeScript, PixiJS, React and Electron. The design documents live in [docs/](docs/README.md).
+built with TypeScript, PixiJS, React and Electron. The design documents live in [docs/design/](docs/design/README.md).
 
 ## Prerequisites
 

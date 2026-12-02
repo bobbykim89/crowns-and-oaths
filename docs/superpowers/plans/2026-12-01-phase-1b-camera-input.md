@@ -594,7 +594,7 @@ Expected: all PASS.
 - Create: `src/render/map-renderer.ts`, `src/input/attach-dom.ts`, `src/ui/MapView.tsx`, `src/ui/DebugOverlay.tsx`
 - Modify: `src/ui/App.tsx`, `src/ui/global.css`, `package.json` and `pnpm-lock.yaml` (pixi.js)
 - Test: `tests/e2e/navigation.spec.ts`; Modify: `tests/e2e/launch.spec.ts`
-- Docs: `docs/17-ui-controls.md`
+- Docs: `docs/design/17-ui-controls.md`
 
 **Interfaces:**
 - Consumes: Task 5's `InputController`, Task 2's `createCamera` and `Camera`, Task 3's `defaultKeyBindings` and
@@ -723,7 +723,7 @@ available). Record each result in the ledger:
 
 - [ ] **Step 7: Update the docs**
 
-In `docs/17-ui-controls.md`'s Hotkeys table, add `| F11 | Fullscreen |`. Below the table, add one line: "Map
+In `docs/design/17-ui-controls.md`'s Hotkeys table, add `| F11 | Fullscreen |`. Below the table, add one line: "Map
 movement keys and 1-5 follow the key's position, so W A S D works on any keyboard layout; letter shortcuts
 follow the letter printed on the key."
 

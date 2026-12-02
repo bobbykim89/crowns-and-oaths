@@ -6,7 +6,7 @@ const inputMessage =
   'src/input must stay plain TypeScript: no rendering, UI or Electron (see the Phase 1 spec)'
 
 const simMessage =
-  'src/sim must not depend on rendering, UI, input or Electron (see docs/18-tech-workflow.md)'
+  'src/sim must not depend on rendering, UI, input or Electron (see docs/design/18-tech-workflow.md)'
 
 export default defineConfig(
   {

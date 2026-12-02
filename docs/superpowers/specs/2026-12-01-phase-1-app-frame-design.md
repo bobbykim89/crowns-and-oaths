@@ -1,8 +1,8 @@
 # Phase 1: App Frame and Map Navigation (Design)
 
 Date: 2026-12-01. Status: approved 2026-12-01.
-Roadmap: [Phase 1](../../roadmap.md). Source docs: [UI and Controls](../../17-ui-controls.md),
-[Tech and Workflow](../../18-tech-workflow.md).
+Roadmap: [Phase 1](../../design/roadmap.md). Source docs: [UI and Controls](../../design/17-ui-controls.md),
+[Tech and Workflow](../../design/18-tech-workflow.md).
 
 ## Intent
 
@@ -22,7 +22,7 @@ project layout, the input and hotkey system, and the province data format.
 ## Goals
 
 - An Electron app that runs on **Windows, Mac and Linux** and opens straight into the main map view.
-- The **main map view layout** from [UI and Controls](../../17-ui-controls.md#main-map-view), with
+- The **main map view layout** from [UI and Controls](../../design/17-ui-controls.md#main-map-view), with
   placeholder values.
 - A **placeholder map** in the real province data format.
 - **Map navigation**: edge-scrolling, drag, arrow keys and W A S D, wheel zoom, keyboard zoom.
@@ -57,7 +57,7 @@ These would make the phase a failure even if every checkbox were ticked:
 ## Constraints
 
 - Stack (decided): TypeScript, PixiJS for the map, React for the UI, Electron for packaging, Vitest for unit
-  tests, Playwright for end-to-end tests. See [Tech and Workflow](../../18-tech-workflow.md).
+  tests, Playwright for end-to-end tests. See [Tech and Workflow](../../design/18-tech-workflow.md).
 - Repository: `github.com/bobbykim89/crowns-and-oaths`, default branch `master`, protected (PRs required, no
   force-push). Code name `crowns-and-oaths`.
 - The developer is a TypeScript and Python engineer who reviews every PR.
@@ -132,7 +132,7 @@ crowns-and-oaths/
 - **Bottom bar**: one button per panel (Economy, Government, Diplomacy, Trade, Military, Navy, Research,
   Decisions, Wiki) and the six map-mode buttons.
 - **Side panels** open on the **right**, over the map. Only one is open at a time. Each shows its title and
-  "Coming in Phase N" (the phase from the [Roadmap](../../roadmap.md)). Pressing its key or button again
+  "Coming in Phase N" (the phase from the [Roadmap](../../design/roadmap.md)). Pressing its key or button again
   closes it; opening another replaces it.
 - **Province panel** opens on the **left** when a province or sea zone is selected. It shows the name, ID,
   terrain and placeholder owner ("Sea zone" for sea). Clicking outside the map or pressing Esc closes it.
@@ -224,7 +224,7 @@ number of screen pixels per second at every zoom level).
   non-QWERTY example.
 - Held keys are released when the window loses focus, so the map never keeps scrolling after Alt+Tab.
 
-Bindings in Phase 1 (from [UI and Controls](../../17-ui-controls.md#hotkeys)):
+Bindings in Phase 1 (from [UI and Controls](../../design/17-ui-controls.md#hotkeys)):
 
 | Action | Keys | Phase 1 effect |
 |---|---|---|
@@ -313,7 +313,7 @@ PR checks become required in branch protection after PR 1a's CI first passes.
 6. The placeholder map loads from JSON, passes validation, and shows two working map modes.
 7. Clicking a province shows its details in the province panel.
 8. The import-boundary rule is in place and tested.
-9. [UI and Controls](../../17-ui-controls.md) and [Tech and Workflow](../../18-tech-workflow.md) match what was
+9. [UI and Controls](../../design/17-ui-controls.md) and [Tech and Workflow](../../design/18-tech-workflow.md) match what was
    built.
 10. The developer has play-tested navigation and layout on Linux and merged all four PRs.
 
