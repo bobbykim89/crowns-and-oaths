@@ -5,7 +5,7 @@ import {
   type KeyBindings,
   type KeyChord,
 } from '../data/key-bindings'
-import { buttonTooltip, chordLabel, hotkeyLabel } from './hotkey-label'
+import { buttonTooltip, chordLabel, hotkeyLabel, keyLabels } from './hotkey-label'
 
 test.each([
   [{ key: 'e' }, 'E'],
@@ -41,3 +41,10 @@ test('tooltips are the name and the hotkey from the table', () => {
 function defaultsWithout(action: ActionId): KeyBindings {
   return { ...defaultKeyBindings, [action]: [] }
 }
+
+test('keyLabels lists every binding, with readable arrow and numpad names', () => {
+  expect(keyLabels('pan.up')).toEqual(['Up', 'W'])
+  expect(keyLabels('zoom.in')).toEqual(['+', '=', 'Numpad +', 'Page Up'])
+  expect(keyLabels('zoom.out')).toEqual(['-', 'Numpad -', 'Page Down'])
+  expect(keyLabels('panel.economy')).toEqual(['E'])
+})

@@ -1,8 +1,4 @@
-import { z } from 'zod'
-
-// Zod probes for eval (`new Function`) to speed up object parsing. Our CSP forbids eval, so the probe would
-// be a policy violation on every start-up. Jitless mode skips it; the map is parsed once, so speed is moot.
-z.config({ jitless: true })
+import { z } from './zod'
 
 // The province data format. The placeholder map uses it now, and the real map will be a swap of the data
 // file, not of code. Zod checks each field; validateMap checks the rules that span provinces.

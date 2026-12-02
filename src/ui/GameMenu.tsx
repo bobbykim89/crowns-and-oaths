@@ -1,4 +1,5 @@
 import type { ActionId } from '../data/key-bindings'
+import { comingNote } from './action-info'
 import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
 
@@ -24,7 +25,11 @@ export function GameMenu({ onAction, onExit }: GameMenuProps) {
         />
         <GameButton
           label="Save"
-          tooltip={buttonTooltip('Save', 'game.quickSave', LATER)}
+          tooltip={buttonTooltip(
+            'Save',
+            'game.quickSave',
+            comingNote('game.quickSave') ?? undefined,
+          )}
           disabled
           onPress={() => {}}
         />

@@ -179,3 +179,44 @@ test('with both panels open, each close button closes its own panel', () => {
   expect(screen.queryByTestId('side-panel')).toBeNull()
   expect(screen.getByTestId('province-panel')).toBeTruthy()
 })
+
+test('H opens the wiki with the cursor in the search box, and pauses', () => {
+  renderApp()
+  press('speed.pause')
+  press('panel.wiki')
+  expect(screen.getByTestId('wiki-panel')).toBeTruthy()
+  expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x1')
+})
+
+test('opening Economy replaces the wiki, and the wiki reopens on its last article', () => {
+  renderApp()
+  press('panel.wiki')
+  fireEvent.click(within(screen.getByTestId('wiki-panel')).getByRole('button', { name: 'Hotkeys' }))
+  expect(screen.getByRole('heading', { level: 2, name: 'Hotkeys' })).toBeTruthy()
+  press('panel.economy')
+  expect(screen.queryByTestId('wiki-panel')).toBeNull()
+  expect(sidePanelTitle()).toBe('Economy')
+  press('panel.wiki')
+  expect(screen.getByRole('heading', { level: 2, name: 'Hotkeys' })).toBeTruthy()
+  expect((screen.getByRole('searchbox') as HTMLInputElement).value).toBe('')
+})
+
+test('Esc and the close button close the wiki', () => {
+  renderApp()
+  press('panel.wiki')
+  press('menu.escape')
+  expect(screen.queryByTestId('wiki-panel')).toBeNull()
+  press('panel.wiki')
+  fireEvent.click(within(screen.getByTestId('wiki-panel')).getByTitle('Close (Esc)'))
+  expect(screen.queryByTestId('wiki-panel')).toBeNull()
+})
+
+test('Back in the wiki returns along followed links', () => {
+  renderApp()
+  press('panel.wiki')
+  const panel = () => within(screen.getByTestId('wiki-panel'))
+  fireEvent.click(panel().getByRole('button', { name: 'Map modes' }))
+  fireEvent.click(panel().getByTitle('Back'))
+  expect(screen.getByRole('heading', { level: 2, name: 'Using the wiki' })).toBeTruthy()
+})

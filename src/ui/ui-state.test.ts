@@ -106,3 +106,55 @@ test('PANELS lists the nine panels with their phases', () => {
     ['Wiki', 2],
   ])
 })
+
+test('opening the wiki pauses; closing it leaves the game paused', () => {
+  const running = run('speed.pause')
+  const open = act(running, 'panel.wiki')
+  expect(open).toMatchObject({ openPanel: 'wiki', paused: true })
+  expect(act(open, 'panel.wiki')).toMatchObject({ openPanel: null, paused: true })
+})
+
+test('opening another panel does not pause', () => {
+  expect(act(run('speed.pause'), 'panel.economy').paused).toBe(false)
+})
+
+test('wikiOpen opens the wiki at an article and pauses', () => {
+  const s = uiReducer(run('speed.pause', 'panel.economy'), {
+    type: 'wikiOpen',
+    articleId: 'hotkeys',
+  })
+  expect(s).toMatchObject({
+    openPanel: 'wiki',
+    paused: true,
+    wiki: { current: 'hotkeys', back: ['using-the-wiki'] },
+  })
+})
+
+test('wikiBack steps back', () => {
+  const s = uiReducer(initialUiState, { type: 'wikiOpen', articleId: 'hotkeys' })
+  expect(uiReducer(s, { type: 'wikiBack' }).wiki.current).toBe('using-the-wiki')
+})
+
+test('the wiki keeps its article when closed and reopened', () => {
+  let s = uiReducer(initialUiState, { type: 'wikiOpen', articleId: 'hotkeys' })
+  s = act(act(s, 'panel.wiki'), 'panel.wiki')
+  expect(s).toMatchObject({ openPanel: 'wiki', wiki: { current: 'hotkeys' } })
+})
+
+test('wiki events are ignored while the game menu is open', () => {
+  const open = run('menu.escape')
+  expect(uiReducer(open, { type: 'wikiOpen', articleId: 'hotkeys' })).toBe(open)
+  expect(uiReducer(open, { type: 'wikiBack' })).toBe(open)
+})
+
+test('wikiOpen on the article already shown, with the wiki open, changes nothing', () => {
+  const s = uiReducer(initialUiState, { type: 'wikiOpen', articleId: 'hotkeys' })
+  expect(uiReducer(s, { type: 'wikiOpen', articleId: 'hotkeys' })).toBe(s)
+})
+
+test('moving between articles in an open wiki leaves the speed controls alone', () => {
+  let s = act(initialUiState, 'panel.wiki')
+  s = act(s, 'speed.pause') // the player resumes while reading
+  s = uiReducer(s, { type: 'wikiOpen', articleId: 'hotkeys' })
+  expect(s).toMatchObject({ paused: false, wiki: { current: 'hotkeys' } })
+})

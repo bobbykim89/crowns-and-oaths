@@ -39,7 +39,15 @@ test('the game menu blocks hotkeys: E does nothing until it closes', async () =>
 test('Exit Game quits the app', async () => {
   const closed = new Promise<void>((resolve) => app.once('close', () => resolve()))
   await page.keyboard.press('Escape')
-  await page.getByTitle('Exit Game').click()
+  // The app can close before Playwright finishes its click bookkeeping, which makes click() reject with
+  // "Target page ... has been closed". That is the outcome under test, so only that error is accepted;
+  // `closed` is what proves the app quit.
+  await page
+    .getByTitle('Exit Game')
+    .click()
+    .catch((e: unknown) => {
+      if (!String(e).includes('has been closed')) throw e
+    })
   await closed
 })
 

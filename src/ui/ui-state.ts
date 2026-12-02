@@ -1,5 +1,6 @@
 import type { ActionId } from '../data/key-bindings'
 import type { MapModeId } from '../render/map-modes'
+import { goBack, initialWikiNav, openArticle, type WikiNav } from '../wiki/nav'
 
 // All UI state, and the one place it changes. Key presses and button clicks both arrive here as the same
 // action IDs, so a button can never behave differently from its hotkey.
@@ -26,6 +27,8 @@ export interface UiState {
   mapMode: MapModeId
   paused: boolean
   speed: Speed
+  /** The wiki's open article and Back history. Kept while the wiki is closed, so it reopens where it was. */
+  wiki: WikiNav
 }
 
 export const initialUiState: UiState = {
@@ -35,10 +38,15 @@ export const initialUiState: UiState = {
   mapMode: 'political',
   paused: true,
   speed: 1,
+  wiki: initialWikiNav,
 }
 
 export type UiEvent =
-  { type: 'action'; action: ActionId } | { type: 'select'; provinceId: number | null }
+  | { type: 'action'; action: ActionId }
+  | { type: 'select'; provinceId: number | null }
+  /** Shows a wiki article, opening the wiki if it's closed. Later phases' tooltip links use this too. */
+  | { type: 'wikiOpen'; articleId: string }
+  | { type: 'wikiBack' }
 
 /** Each side panel, its action, its title, and the roadmap phase that fills it in. */
 export const PANELS: readonly { id: PanelId; action: ActionId; title: string; phase: number }[] = [
@@ -72,13 +80,27 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
     if (state.menuOpen || state.selectedProvinceId === event.provinceId) return state
     return { ...state, selectedProvinceId: event.provinceId }
   }
+  if (event.type === 'wikiOpen') {
+    if (state.menuOpen) return state
+    const wiki = openArticle(state.wiki, event.articleId)
+    // Opening the wiki pauses; moving between articles while it's open doesn't touch the speed.
+    if (state.openPanel === 'wiki') return wiki === state.wiki ? state : { ...state, wiki }
+    return { ...withPanel(state, 'wiki'), wiki }
+  }
+  if (event.type === 'wikiBack') {
+    if (state.menuOpen) return state
+    const wiki = goBack(state.wiki)
+    return wiki === state.wiki ? state : { ...state, wiki }
+  }
   const { action } = event
   // The game menu is modal: only Esc gets through.
   if (state.menuOpen) return action === 'menu.escape' ? { ...state, menuOpen: false } : state
   if (action === 'menu.escape') return escape(state)
 
   const panel = PANELS.find((p) => p.action === action)
-  if (panel) return { ...state, openPanel: state.openPanel === panel.id ? null : panel.id }
+  if (panel) {
+    return state.openPanel === panel.id ? { ...state, openPanel: null } : withPanel(state, panel.id)
+  }
 
   const mode = MAP_MODES[action]
   if (mode) return mode === state.mapMode ? state : { ...state, mapMode: mode }
@@ -97,6 +119,13 @@ function escape(state: UiState): UiState {
   if (state.openPanel !== null) return { ...state, openPanel: null }
   if (state.selectedProvinceId !== null) return { ...state, selectedProvinceId: null }
   return { ...state, menuOpen: true }
+}
+
+/** Opens a side panel. The wiki pauses the game: the player has stopped to read. */
+function withPanel(state: UiState, panel: PanelId): UiState {
+  return panel === 'wiki'
+    ? { ...state, openPanel: panel, paused: true }
+    : { ...state, openPanel: panel }
 }
 
 function withSpeed(state: UiState, speed: Speed): UiState {
