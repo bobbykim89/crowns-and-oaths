@@ -32,6 +32,9 @@ content/base/                     the base game is a pack like any other
   scenarios/149-second-age/       the start date: owners, rulers, relations
   localization/en/*.yaml          English text
   wiki/en/*.md                    wiki articles
+  assets/                         images and sound (see Images and other assets)
+    flags/  portraits/  units/  icons/
+    sounds/  music/               later, Phase 15
 ```
 
 ```mermaid
@@ -56,6 +59,32 @@ flowchart LR
   sandboxed window) and means a mod behaves the same on every computer. Logic that mods need, such as when
   an event fires and what it does, arrives as data-defined triggers and effects with the events system
   (Phase 7).
+
+## Images and other assets (Proposed)
+
+Packs carry art as well as data, so a mod can give a new country its flag, give rulers portraits, or reskin
+units, and an update can add art the same way.
+
+| Folder | Holds | How the game finds it |
+|---|---|---|
+| `assets/flags/` | Country flags | By ID: `flags/<country>.png` |
+| `assets/portraits/` | Rulers, heirs, advisors, commanders | Named in the data (`"portrait": "portraits/queen_elsa.png"`), else a default portrait for the culture |
+| `assets/units/` | Unit sprites | By ID: `units/<unit>.png` |
+| `assets/icons/` | Resources, buildings, research | By ID within each subfolder |
+| `assets/sounds/`, `assets/music/` | Sound and music | Phase 15 |
+
+- **Same override rule as the data:** a later pack's file at the same path replaces the earlier one, so a
+  mod can reskin Seirone's flag without touching any data.
+- **Nothing crashes on a missing image:** a missing or broken image shows a placeholder and is reported as a
+  warning. Images are checked on load against limits, such as a flag's aspect ratio and a maximum file
+  size, so one oversized file can't slow the game down.
+- **Formats:** mods ship PNG or WebP. SVG files can carry scripts and outside links, so they are allowed
+  only in the base game, for flat art we write ourselves (see [Tech and Workflow](18-tech-workflow.md)).
+- **How the window loads them:** the window can only load files built into the app, so the main process
+  serves pack files at their own address, such as `pack://<pack id>/assets/flags/seirone.png`. It serves
+  only files inside pack folders, so a path such as `../../` can't reach the rest of the disk.
+- **Speed:** many small unit sprites are combined into one texture when the game loads, to keep the map
+  fast. The phase that adds units (Phase 9) settles the details.
 
 ## Definitions and scenarios (Proposed)
 
