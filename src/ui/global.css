@@ -50,3 +50,66 @@ body {
 .debug-overlay p {
   margin: 4px 0;
 }
+
+/* Bars and buttons: plain on purpose. Phase 1 is about placement, not looks. */
+.top-bar,
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 12px;
+  background: #26292f;
+  font-size: 13px;
+}
+
+.top-bar {
+  border-bottom: 1px solid #3a3e46;
+}
+
+.bottom-bar {
+  border-top: 1px solid #3a3e46;
+}
+
+.top-bar-stats,
+.top-bar-time,
+.bottom-bar-panels,
+.bottom-bar-modes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.top-bar-stats {
+  gap: 14px;
+}
+
+.speed-display {
+  min-width: 72px;
+  text-align: center;
+}
+
+.game-button {
+  padding: 4px 10px;
+  border: 1px solid #4a4f59;
+  border-radius: 3px;
+  background: #33373f;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.game-button:hover {
+  background: #3d424b;
+}
+
+.game-button[aria-pressed='true'] {
+  border-color: #c9a227;
+  background: #46422f;
+}
+
+.game-button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
