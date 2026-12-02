@@ -113,3 +113,60 @@ body {
   opacity: 0.45;
   cursor: default;
 }
+
+.panel {
+  background: #26292f;
+  border: 1px solid #3a3e46;
+  font-size: 14px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.side-panel,
+.province-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  padding: 12px 16px;
+  overflow-y: auto;
+}
+
+.side-panel {
+  right: 0;
+  width: 360px;
+  border-width: 0 0 0 1px;
+}
+
+.province-panel {
+  left: 0;
+  width: 280px;
+  border-width: 0 1px 0 0;
+}
+
+.menu-backdrop {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(0 0 0 / 55%);
+}
+
+.game-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 220px;
+  padding: 20px;
+  border-radius: 4px;
+}
