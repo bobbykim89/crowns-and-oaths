@@ -1,13 +1,24 @@
 import { join } from 'node:path'
-import { app, BrowserWindow, Menu } from 'electron'
+import { app, BrowserWindow, ipcMain, Menu } from 'electron'
+import { WINDOW_CHANNELS } from '../window-api'
 import { isAllowedNavigation } from './navigation'
+import { handleWindowCommand } from './window-commands'
 import { mainWindowOptions } from './window-options'
 
 function createWindow(): void {
-  const win = new BrowserWindow(mainWindowOptions())
+  const win = new BrowserWindow(
+    mainWindowOptions(join(import.meta.dirname, '../preload/index.cjs')),
+  )
   const devServerUrl = process.env['ELECTRON_RENDERER_URL']
 
   win.once('ready-to-show', () => win.show())
+
+  for (const channel of Object.values(WINDOW_CHANNELS)) {
+    ipcMain.on(channel, (event) => {
+      if (event.sender !== win.webContents) return // only our own page may send window commands
+      handleWindowCommand(channel, win)
+    })
+  }
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event, url) => {
     if (!isAllowedNavigation(url, devServerUrl)) event.preventDefault()

@@ -73,6 +73,17 @@ Non-playable countries are greyed out and can't be clicked to play.
 - **Tooltips everywhere** show how a number is made up. "Readable systems" is a design pillar (see
   [Overview](00-overview.md#pillars)).
 - **Event pop-ups** pause the game by default (can be changed in settings).
+- **Side panels** (Economy, Government and the rest) open on the **right**, over the map, one at a time.
+  Pressing a panel's key or button again closes it; opening another replaces it.
+- **Province panel**: selecting a province or sea zone opens it on the **left**, with its name, ID, terrain
+  and owner ("Sea zone" for sea). Clicking empty space outside the map closes it.
+- **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings and Exit Game. It is **modal**: while
+  it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
+- **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the province
+  panel. With nothing open, it opens the game menu.
+- Every button's **tooltip** shows its name and hotkey, for example "Economy (E)".
+
+Built in Phase 1 (2026-12-01), with placeholder values and empty panels.
 
 ## Moving around the map
 

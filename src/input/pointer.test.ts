@@ -111,3 +111,17 @@ test('a cancelled press is not a click', () => {
   t.cancel()
   expect(t.up(0, 10, 10)).toBe(false)
 })
+
+test('a move with the left bit clear cancels a pending press', () => {
+  const t = new ClickTracker()
+  t.down(0, 10, 10)
+  t.move(2)
+  expect(t.up(0, 10, 10)).toBe(false)
+})
+
+test('a move with the left bit set keeps the press', () => {
+  const t = new ClickTracker()
+  t.down(0, 10, 10)
+  t.move(1)
+  expect(t.up(0, 10, 10)).toBe(true)
+})

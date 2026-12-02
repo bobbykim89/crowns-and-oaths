@@ -1,32 +1,70 @@
-import { useState } from 'react'
+import { useCallback, useReducer, useRef, type ComponentType } from 'react'
+import type { GameWindowApi } from '../app/window-api'
 import type { ActionId } from '../data/key-bindings'
-import type { Province } from '../data/map-schema'
+import type { GameMap } from '../data/map-schema'
 import { placeholderMap } from '../data/placeholder-map'
-import type { Camera } from '../input/camera'
-import type { MapModeId } from '../render/map-modes'
-import { DebugOverlay } from './DebugOverlay'
-import { MapView } from './MapView'
+import { BottomBar } from './BottomBar'
+import { GameMenu } from './GameMenu'
+import { MapView, type MapViewProps } from './MapView'
+import { ProvincePanel } from './ProvincePanel'
+import { SidePanel } from './SidePanel'
+import { TopBar } from './TopBar'
+import { initialUiState, uiReducer } from './ui-state'
 
-export function App() {
-  const [camera, setCamera] = useState<Camera | null>(null)
-  const [lastAction, setLastAction] = useState<ActionId | null>(null)
-  const [mapMode, setMapMode] = useState<MapModeId>('political')
-  const [selected, setSelected] = useState<Province | null>(null)
+interface AppProps {
+  /** Window commands from the preload. */
+  windowApi: GameWindowApi
+  map?: GameMap
+  /** The map component; tests swap in a stub, since PixiJS needs a real browser. */
+  MapComponent?: ComponentType<MapViewProps>
+}
+
+/** The main screen: top bar, map with its panels, bottom bar, and the game menu over everything. */
+export function App({ windowApi, map = placeholderMap, MapComponent = MapView }: AppProps) {
+  const [state, dispatch] = useReducer(uiReducer, initialUiState)
+  const stateRef = useRef(state)
+  stateRef.current = state
+
+  // The one entry point for actions, from the keyboard and from every button alike.
+  const handleAction = useCallback(
+    (action: ActionId) => {
+      if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
+      dispatch({ type: 'action', action })
+    },
+    [windowApi],
+  )
+  const handleProvinceClick = useCallback(
+    (provinceId: number | null) => dispatch({ type: 'select', provinceId }),
+    [],
+  )
+
+  const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
   return (
-    <main className="app">
-      <MapView
-        onAction={setLastAction}
-        onCamera={setCamera}
-        onSelect={setSelected}
-        onMapMode={setMapMode}
-      />
-      <DebugOverlay
-        camera={camera}
-        lastAction={lastAction}
-        mapMode={mapMode}
-        selected={selected}
-        realms={placeholderMap.realms}
-      />
-    </main>
+    <div className="app">
+      {/* inert while the menu is open: nothing behind it can be clicked or focused */}
+      <div className="screen" inert={state.menuOpen}>
+        <TopBar state={state} onAction={handleAction} />
+        <main className="map-area">
+          <MapComponent
+            map={map}
+            mapMode={state.mapMode}
+            selectedProvinceId={state.selectedProvinceId}
+            inputBlocked={state.menuOpen}
+            onAction={handleAction}
+            onProvinceClick={handleProvinceClick}
+          />
+          {selected && (
+            <ProvincePanel
+              province={selected}
+              realms={map.realms}
+              onClose={() => handleProvinceClick(null)}
+            />
+          )}
+          {state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />}
+        </main>
+        <BottomBar state={state} onAction={handleAction} />
+      </div>
+      {state.menuOpen && <GameMenu onAction={handleAction} onExit={() => windowApi.quit()} />}
+    </div>
   )
 }

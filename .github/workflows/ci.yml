@@ -18,7 +18,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      - run: pnpm build # the production bundle must build
+      - run: pnpm build:e2e # the e2e tests run against this one, which has the camera hook
       # Ubuntu 24.04+ runners restrict unprivileged user namespaces, which Chromium's sandbox needs.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24" pnpm test:e2e

@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { launchApp } from './launch-app'
+import { launchApp, waitForMap } from './launch-app'
 
-test('the built app opens one window with the title and placeholder heading', async () => {
+test('the built app opens one window with the title and the main screen', async () => {
   const app = await launchApp()
   const page = await app.firstWindow()
   await expect(page).toHaveTitle('Crowns and Oaths')
-  await expect(page.getByRole('heading', { name: 'Crowns and Oaths' })).toBeVisible()
+  await expect(page.getByTestId('date')).toHaveText('1 January 149')
+  await expect(page.getByTitle('Economy (E)')).toBeVisible()
   expect(app.windows()).toHaveLength(1)
   const minSize = await app.evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0]!.getMinimumSize(),
@@ -58,7 +59,7 @@ test('the app starts without breaking its Content Security Policy', async () => 
     )
   })
   await page.reload()
-  await expect(page.getByTestId('camera-readout')).toContainText('Zoom') // map is running
+  await waitForMap(page)
   const violations = await page.evaluate(
     () => (window as unknown as { cspViolations: string[] }).cspViolations,
   )

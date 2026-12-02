@@ -1,7 +1,7 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
 
 /** Options for the single game window. Kept free of Electron runtime calls so it can be unit tested. */
-export function mainWindowOptions(): BrowserWindowConstructorOptions {
+export function mainWindowOptions(preloadPath: string): BrowserWindowConstructorOptions {
   return {
     width: 1600,
     height: 900,
@@ -12,6 +12,7 @@ export function mainWindowOptions(): BrowserWindowConstructorOptions {
     show: false,
     backgroundColor: '#1b1d22',
     webPreferences: {
+      preload: preloadPath,
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

@@ -1,0 +1,40 @@
+import { readFileSync } from 'node:fs'
+import { expect, type Page } from '@playwright/test'
+import { mapViewBox, readCamera } from './launch-app'
+
+const mapFile = JSON.parse(
+  readFileSync(new URL('../../src/data/maps/placeholder-map.json', import.meta.url), 'utf8'),
+) as {
+  width: number
+  height: number
+  capitalProvinceId: number
+  provinces: { id: number; name: string }[]
+}
+
+export const capitalName = mapFile.provinces.find((p) => p.id === mapFile.capitalProvinceId)!.name
+
+/** Zooms in enough that Home can center exactly on the capital, presses Home and clicks the map's center. */
+export async function selectCapital(page: Page): Promise<void> {
+  for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp') // zoom 0.9: Home isn't clamped
+  await page.keyboard.press('Home')
+  const box = await mapViewBox(page)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await expect(page.getByTestId('province-panel').locator('h2')).toHaveText(capitalName)
+}
+
+/**
+ * A window point inside the map view but outside the map rectangle. Fully zoomed out, the map fills one
+ * axis of the view and leaves empty space on the other.
+ */
+export async function emptyMapSpot(page: Page): Promise<{ x: number; y: number }> {
+  const box = await mapViewBox(page)
+  const c = await readCamera(page)
+  const gapX = box.width / 2 - c.centerX * c.zoom // empty space on each side of the map, in pixels
+  const gapY = box.height / 2 - c.centerY * c.zoom // empty space above and below the map
+  // Right of or below the map: the province panel covers the left side and the side panel isn't open.
+  if (gapX >= 4) return { x: box.x + box.width - gapX / 2, y: box.y + box.height / 2 }
+  if (gapY >= 4) return { x: box.x + box.width / 2, y: box.y + box.height - gapY / 2 }
+  throw new Error(`The map fills the view (gaps ${gapX} x ${gapY}); nowhere to click outside it`)
+}
+
+export const mapSize = { width: mapFile.width, height: mapFile.height }

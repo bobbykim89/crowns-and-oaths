@@ -10,6 +10,15 @@ export default defineConfig({
       },
     },
   },
+  // Sandboxed preloads can't be ES modules, so this one is built as CommonJS.
+  preload: {
+    build: {
+      rollupOptions: {
+        input: { index: resolve(import.meta.dirname, 'src/app/preload/index.ts') },
+        output: { format: 'cjs', entryFileNames: '[name].cjs' },
+      },
+    },
+  },
   renderer: {
     root: resolve(import.meta.dirname, 'src/app/renderer'),
     plugins: [react()],

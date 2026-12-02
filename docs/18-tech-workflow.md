@@ -17,6 +17,10 @@
 | Unit tests | **Vitest** | Game-rule tests, run headless in CI |
 | End-to-end tests | **Playwright** | A few click-through tests of the packaged app |
 
+End-to-end tests run against an **e2e build** (`pnpm build:e2e`), which exposes the camera's center and zoom
+through a test-only hook so tests can check navigation without reading pixels. The production build has no
+such hook.
+
 ```mermaid
 flowchart LR
     Data[Content data files] --> Sim[Game rules: simulation core]

@@ -94,6 +94,14 @@ export class ClickTracker {
     this.start = button === LEFT_BUTTON ? { x, y } : null
   }
 
+  /**
+   * Pointer events are chorded: a left release while another button is held arrives as a move with the
+   * left bit (1) of `buttons` clear, not as a pointerup. That press can never become a click.
+   */
+  move(buttons: number): void {
+    if ((buttons & 1) === 0) this.start = null
+  }
+
   /** True when this release completes a click. */
   up(button: number, x: number, y: number): boolean {
     const start = this.start

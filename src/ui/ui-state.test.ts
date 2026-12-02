@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest'
+import type { ActionId } from '../data/key-bindings'
+import { initialUiState, PANELS, uiReducer, type UiState } from './ui-state'
+
+const act = (s: UiState, action: ActionId) => uiReducer(s, { type: 'action', action })
+const run = (...actions: ActionId[]) => actions.reduce(act, initialUiState)
+
+test('a panel key opens its panel, again closes it, another replaces it', () => {
+  expect(run('panel.economy').openPanel).toBe('economy')
+  expect(run('panel.economy', 'panel.economy').openPanel).toBeNull()
+  expect(run('panel.economy', 'panel.trade').openPanel).toBe('trade')
+})
+
+test('every panel action opens its own panel', () => {
+  for (const panel of PANELS) expect(run(panel.action).openPanel).toBe(panel.id)
+})
+
+test('selecting sets and clears the province', () => {
+  const s = uiReducer(initialUiState, { type: 'select', provinceId: 16 })
+  expect(s.selectedProvinceId).toBe(16)
+  expect(uiReducer(s, { type: 'select', provinceId: null }).selectedProvinceId).toBeNull()
+})
+
+test('Esc closes the menu, then the side panel, then the province panel, then opens the menu', () => {
+  let s = uiReducer(run('panel.economy'), { type: 'select', provinceId: 16 })
+  s = act(s, 'menu.escape')
+  expect([s.openPanel, s.selectedProvinceId, s.menuOpen]).toEqual([null, 16, false])
+  s = act(s, 'menu.escape')
+  expect([s.openPanel, s.selectedProvinceId, s.menuOpen]).toEqual([null, null, false])
+  s = act(s, 'menu.escape')
+  expect(s.menuOpen).toBe(true)
+  s = act(s, 'menu.escape')
+  expect(s.menuOpen).toBe(false)
+})
+
+test('Esc with the menu open closes only the menu', () => {
+  const s: UiState = { ...run('panel.economy'), selectedProvinceId: 16, menuOpen: true }
+  expect(act(s, 'menu.escape')).toEqual({ ...s, menuOpen: false })
+})
+
+test('while the menu is open, every other action and every selection is ignored', () => {
+  const open = run('menu.escape')
+  for (const a of ['panel.economy', 'speed.pause', 'speed.set3', 'mapMode.terrain'] as ActionId[]) {
+    expect(act(open, a)).toBe(open)
+  }
+  expect(uiReducer(open, { type: 'select', provinceId: 16 })).toBe(open)
+})
+
+test('F1 and F2 set the map mode; F3-F6 change nothing', () => {
+  expect(run('mapMode.terrain').mapMode).toBe('terrain')
+  expect(run('mapMode.terrain', 'mapMode.political').mapMode).toBe('political')
+  const s = run('mapMode.terrain')
+  for (const a of [
+    'mapMode.tradeRoutes',
+    'mapMode.navalDominance',
+    'mapMode.relationship',
+    'mapMode.stability',
+  ] as ActionId[]) {
+    expect(act(s, a)).toBe(s)
+  }
+})
+
+test('Space toggles pause; 1-5 set the speed without unpausing', () => {
+  expect(initialUiState).toMatchObject({ paused: true, speed: 1 })
+  expect(run('speed.pause').paused).toBe(false)
+  expect(run('speed.pause', 'speed.pause').paused).toBe(true)
+  expect(run('speed.set4')).toMatchObject({ paused: true, speed: 4 })
+})
+
+test('speed up and down stay within 1-5', () => {
+  expect(run('speed.down').speed).toBe(1)
+  expect(run('speed.set5', 'speed.up').speed).toBe(5)
+  expect(run('speed.set2', 'speed.up', 'speed.up').speed).toBe(4)
+  expect(run('speed.set3', 'speed.down').speed).toBe(2)
+})
+
+test('camera, save and fullscreen actions leave UI state alone', () => {
+  for (const a of [
+    'pan.up',
+    'zoom.in',
+    'camera.home',
+    'game.quickSave',
+    'window.fullscreen',
+  ] as ActionId[]) {
+    expect(act(initialUiState, a)).toBe(initialUiState)
+  }
+})
+
+test('unchanged values return the same state', () => {
+  const s = run('mapMode.terrain')
+  expect(act(s, 'mapMode.terrain')).toBe(s)
+  expect(act(run('speed.set5'), 'speed.up')).toEqual(run('speed.set5'))
+  expect(uiReducer(initialUiState, { type: 'select', provinceId: null })).toBe(initialUiState)
+})
+
+test('PANELS lists the nine panels with their phases', () => {
+  expect(PANELS.map((p) => [p.title, p.phase])).toEqual([
+    ['Economy', 5],
+    ['Government', 6],
+    ['Diplomacy', 8],
+    ['Trade', 8],
+    ['Military', 9],
+    ['Navy', 10],
+    ['Research', 11],
+    ['Decisions', 7],
+    ['Wiki', 2],
+  ])
+})

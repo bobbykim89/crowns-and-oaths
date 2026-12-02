@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, test } from 'vitest'
+import type { ActionId } from '../data/key-bindings'
+import { GameMenu } from './GameMenu'
+
+afterEach(cleanup)
+
+test('the game menu: Resume sends Esc, Exit Game exits, the rest are disabled for Phase 14', () => {
+  const seen: ActionId[] = []
+  let exited = 0
+  render(<GameMenu onAction={(a) => seen.push(a)} onExit={() => exited++} />)
+  expect(screen.getByRole('dialog', { name: 'Game menu' }).getAttribute('aria-modal')).toBe('true')
+  fireEvent.click(screen.getByTitle('Resume (Esc)'))
+  fireEvent.click(screen.getByTitle('Exit Game'))
+  for (const title of [
+    'Save (Ctrl+S) — Coming in Phase 14',
+    'Load — Coming in Phase 14',
+    'Settings — Coming in Phase 14',
+  ]) {
+    const button = screen.getByTitle(title)
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    fireEvent.click(button)
+  }
+  expect(seen).toEqual(['menu.escape'])
+  expect(exited).toBe(1)
+})
+
+test('the menu lists its buttons in order', () => {
+  render(<GameMenu onAction={() => {}} onExit={() => {}} />)
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Resume',
+    'Save',
+    'Load',
+    'Settings',
+    'Exit Game',
+  ])
+})
