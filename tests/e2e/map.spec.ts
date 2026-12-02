@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { capitalName, emptyMapSpot, selectCapital } from './map-helpers'
-import { launchApp, waitForMap } from './launch-app'
+import { launchApp, readHovered, waitForMap } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -48,4 +48,27 @@ test('Esc closes the province panel', async () => {
   await expect(page.getByTestId('province-panel')).toHaveCount(0)
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect(capitalName).not.toBe('')
+})
+
+test('hover works when the cursor moved onto the map while it was starting', async () => {
+  // A fresh launch, with the mouse moving over the window from before the map starts until just after.
+  const fresh = await launchApp()
+  const freshPage = await fresh.firstWindow()
+  const { width, height } = await freshPage.evaluate(() => ({
+    width: innerWidth,
+    height: innerHeight,
+  }))
+  let moving = true
+  const wiggle = (async () => {
+    for (let i = 0; moving; i++) {
+      await freshPage.mouse.move(width / 2 + (i % 2), height / 2)
+      await freshPage.waitForTimeout(30)
+    }
+  })()
+  await waitForMap(freshPage)
+  await freshPage.waitForTimeout(150)
+  moving = false
+  await wiggle
+  await expect.poll(() => readHovered(freshPage)).not.toBeNull()
+  await fresh.close()
 })

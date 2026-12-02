@@ -61,11 +61,14 @@ export function MapView(props: MapViewProps) {
                 const { zoom, centerX, centerY } = controller.camera
                 return { zoom, centerX, centerY }
               },
+              hoveredProvince: () => hovered,
             })
           : () => {}
 
       // Hover only while the pointer is over the map itself, not over a panel on top of it.
-      let overMap = false
+      // The cursor may already be over the map: pointerenter fired before this listener existed.
+      let overMap = host.matches(':hover')
+      let hovered: number | null = null
       const onEnter = () => (overMap = true)
       const onLeave = () => (overMap = false)
       host.addEventListener('pointerenter', onEnter)
@@ -93,7 +96,8 @@ export function MapView(props: MapViewProps) {
       renderer.onFrame((dt) => {
         renderer.setCamera(controller.update(dt))
         const cursor = overMap && !controller.blocked ? controller.cursor : null
-        renderer.setHover(cursor ? pickWindow(cursor.x, cursor.y) : null)
+        hovered = cursor ? pickWindow(cursor.x, cursor.y) : null
+        renderer.setHover(hovered)
       })
 
       teardown = () => {

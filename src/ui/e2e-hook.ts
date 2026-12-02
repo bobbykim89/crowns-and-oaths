@@ -3,6 +3,8 @@
 
 export interface E2EHook {
   camera(): { zoom: number; centerX: number; centerY: number }
+  /** The province the map is highlighting under the cursor, or null. */
+  hoveredProvince(): number | null
 }
 
 /** Installs `hook` as `globalThis.__e2e` in e2e builds only. Returns a function that removes it. */

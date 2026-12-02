@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import type { GameMap } from '../data/map-schema'
@@ -164,4 +164,18 @@ test('Space and the speed keys change the speed display', () => {
 test('the map is passed the map data', () => {
   renderApp()
   expect(mapProps.map).toBe(map)
+})
+
+test('with both panels open, each close button closes its own panel', () => {
+  renderApp()
+  clickProvince(16)
+  press('panel.economy')
+  fireEvent.click(within(screen.getByTestId('province-panel')).getByTitle('Close (Esc)'))
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(mapProps.selectedProvinceId).toBeNull()
+  expect(sidePanelTitle()).toBe('Economy')
+  clickProvince(16)
+  fireEvent.click(within(screen.getByTestId('side-panel')).getByTitle('Close (Esc)'))
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  expect(screen.getByTestId('province-panel')).toBeTruthy()
 })

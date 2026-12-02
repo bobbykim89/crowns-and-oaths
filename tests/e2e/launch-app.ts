@@ -20,6 +20,15 @@ export async function waitForMap(page: Page): Promise<void> {
   await page.waitForFunction(() => '__e2e' in globalThis)
 }
 
+/** The province highlighted under the cursor, read through the e2e build's test-only hook. */
+export function readHovered(page: Page): Promise<number | null> {
+  return page.evaluate(() =>
+    (
+      globalThis as unknown as { __e2e: { hoveredProvince(): number | null } }
+    ).__e2e.hoveredProvince(),
+  )
+}
+
 /** The camera, read through the e2e build's test-only hook. */
 export function readCamera(page: Page): Promise<CameraReading> {
   return page.evaluate(() =>

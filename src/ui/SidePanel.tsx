@@ -14,7 +14,8 @@ export function SidePanel({ panel, onAction }: SidePanelProps) {
     <aside className="panel side-panel" data-testid="side-panel">
       <div className="panel-header">
         <h2>{info.title}</h2>
-        <CloseButton onAction={onAction} />
+        {/* Its own panel action toggles it closed. */}
+        <CloseButton onClose={() => onAction(info.action)} />
       </div>
       <p>Coming in Phase {info.phase}</p>
     </aside>

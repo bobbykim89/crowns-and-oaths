@@ -54,7 +54,11 @@ export function App({ windowApi, map = placeholderMap, MapComponent = MapView }:
             onProvinceClick={handleProvinceClick}
           />
           {selected && (
-            <ProvincePanel province={selected} realms={map.realms} onAction={handleAction} />
+            <ProvincePanel
+              province={selected}
+              realms={map.realms}
+              onClose={() => handleProvinceClick(null)}
+            />
           )}
           {state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />}
         </main>

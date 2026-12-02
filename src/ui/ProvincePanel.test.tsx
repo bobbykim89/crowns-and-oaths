@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
-import type { ActionId } from '../data/key-bindings'
 import type { Province, Realm } from '../data/map-schema'
 import { ProvincePanel } from './ProvincePanel'
 
@@ -19,7 +18,7 @@ const land: Province = {
 }
 
 test('the province panel shows name, ID, terrain and owner', () => {
-  render(<ProvincePanel province={land} realms={realms} onAction={() => {}} />)
+  render(<ProvincePanel province={land} realms={realms} onClose={() => {}} />)
   expect(screen.getByRole('heading', { name: 'Lisco' })).toBeTruthy()
   expect(screen.getByText('ID 16')).toBeTruthy()
   expect(screen.getByText('Terrain: Plains')).toBeTruthy()
@@ -35,19 +34,19 @@ test('a sea zone says Sea zone', () => {
     terrain: 'sea',
     owner: null,
   }
-  render(<ProvincePanel province={sea} realms={realms} onAction={() => {}} />)
+  render(<ProvincePanel province={sea} realms={realms} onClose={() => {}} />)
   expect(screen.getByText('Sea zone')).toBeTruthy()
   expect(screen.queryByText(/^Owner:/)).toBeNull()
 })
 
 test('unowned land says Unowned', () => {
-  render(<ProvincePanel province={{ ...land, owner: null }} realms={realms} onAction={() => {}} />)
+  render(<ProvincePanel province={{ ...land, owner: null }} realms={realms} onClose={() => {}} />)
   expect(screen.getByText('Owner: Unowned')).toBeTruthy()
 })
 
-test('the close button sends Esc', () => {
-  const seen: ActionId[] = []
-  render(<ProvincePanel province={land} realms={realms} onAction={(a) => seen.push(a)} />)
+test('the close button closes the panel', () => {
+  let closed = 0
+  render(<ProvincePanel province={land} realms={realms} onClose={() => closed++} />)
   fireEvent.click(screen.getByTitle('Close (Esc)'))
-  expect(seen).toEqual(['menu.escape'])
+  expect(closed).toBe(1)
 })

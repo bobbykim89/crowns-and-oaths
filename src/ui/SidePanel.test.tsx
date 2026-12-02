@@ -7,13 +7,13 @@ import { PANELS } from './ui-state'
 
 afterEach(cleanup)
 
-test('a side panel shows its title and phase, and its close button sends Esc', () => {
+test('a side panel shows its title and phase, and its close button toggles it closed', () => {
   const seen: ActionId[] = []
   render(<SidePanel panel="economy" onAction={(a) => seen.push(a)} />)
   expect(screen.getByRole('heading', { name: 'Economy' })).toBeTruthy()
   expect(screen.getByText('Coming in Phase 5')).toBeTruthy()
   fireEvent.click(screen.getByTitle('Close (Esc)'))
-  expect(seen).toEqual(['menu.escape'])
+  expect(seen).toEqual(['panel.economy'])
 })
 
 test.each(PANELS.map((p) => [p.id, p.title, p.phase] as const))(
