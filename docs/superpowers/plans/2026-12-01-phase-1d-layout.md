@@ -575,7 +575,7 @@ Expected: PASS.
 **Files:**
 - Modify: `src/ui/App.tsx`, `src/ui/MapView.tsx`, `src/ui/global.css`, `src/app/renderer/main.tsx`,
   `tests/e2e/launch.spec.ts`, `tests/e2e/navigation.spec.ts`, `tests/e2e/map.spec.ts`,
-  `docs/17-ui-controls.md`, `docs/18-tech-workflow.md`
+  `docs/design/17-ui-controls.md`, `docs/design/18-tech-workflow.md`
 - Delete: `src/ui/DebugOverlay.tsx`
 - Create: `tests/e2e/layout.spec.ts`
 - Test: `src/ui/App.test.tsx`
@@ -653,9 +653,9 @@ the layout.
 
 - [ ] **Step 5: Update the docs**
 
-- `docs/17-ui-controls.md`, Main map view: add the side-panel and province-panel placement, the Esc order,
+- `docs/design/17-ui-controls.md`, Main map view: add the side-panel and province-panel placement, the Esc order,
   the modal game menu, and that every tooltip shows the button's hotkey (all as built in Phase 1).
-- `docs/18-tech-workflow.md`: e2e tests run against an `e2e` build (`pnpm build:e2e`) that exposes the camera
+- `docs/design/18-tech-workflow.md`: e2e tests run against an `e2e` build (`pnpm build:e2e`) that exposes the camera
   through a test-only hook; the production build has none.
 
 - [ ] **Step 6: Verify**

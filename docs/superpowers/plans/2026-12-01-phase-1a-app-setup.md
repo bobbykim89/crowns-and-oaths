@@ -121,7 +121,7 @@ script (see Global Constraints). Verify with `pnpm exec electron --version`, whi
   environment `node`; no globals.
 - `.gitignore`: `node_modules/`, `out/`, `dist/`, `test-results/`, `playwright-report/`, `.superpowers/`.
 - `.prettierrc.json`: `{ "printWidth": 100 }`. `.prettierignore`: `out`, `dist`, `docs`, `pnpm-lock.yaml`.
-- `README.md`: one paragraph on the project with a link to `docs/README.md`, then the prerequisites
+- `README.md`: one paragraph on the project with a link to `docs/design/README.md`, then the prerequisites
   (Node 24, pnpm 11) and the commands `pnpm install`, `pnpm dev`, `pnpm test`, `pnpm lint`, `pnpm test:e2e`
   (needs `pnpm build` first) and `pnpm package:linux`.
 
@@ -297,7 +297,7 @@ Flat config:
   - `no-restricted-imports`, `patterns` groups covering `**/render`, `**/render/**`, `**/ui`, `**/ui/**`,
     `**/input`, `**/input/**`, `**/app`, `**/app/**`, `electron`, `electron/*`, `pixi.js`, `react`,
     `react/*`, `react-dom`, `react-dom/*`, with the message "src/sim must not depend on rendering, UI,
-    input or Electron (see docs/18-tech-workflow.md)"
+    input or Electron (see docs/design/18-tech-workflow.md)"
   - `no-restricted-globals` for `window`, `document`, `navigator`, `localStorage`, `sessionStorage`,
     `requestAnimationFrame`, with the same message
 

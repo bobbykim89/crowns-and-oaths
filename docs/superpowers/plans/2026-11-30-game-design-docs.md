@@ -36,7 +36,7 @@
 
 **Files:**
 - Create: `<scratchpad>/check_docs.py`
-- Create: `docs/README.md`, `docs/glossary.md`, `docs/open-questions.md`, `docs/00-overview.md`, `docs/18-tech-workflow.md`
+- Create: `docs/design/README.md`, `docs/design/glossary.md`, `docs/design/open-questions.md`, `docs/design/00-overview.md`, `docs/design/18-tech-workflow.md`
 
 **Interfaces:**
 - Produces: `python3 <scratchpad>/check_docs.py docs` exits 0 when all checks pass, prints one line per failure. Checks: (a) all 22 files in the spec layout exist and start with `# `; (b) forbidden spellings absent; (c) every relative `.md` link resolves; (d) `COVERAGE` dict `{doc_filename: [phrases]}` — each phrase found case-insensitively in that doc; (e) every ```` ```mermaid ```` block's first line starts with `flowchart`, `graph`, or `stateDiagram-v2`.

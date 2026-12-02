@@ -55,7 +55,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    Docs[Design docs in docs/] --> Phases[Split the work into phases with completion criteria]
+    Docs[Design docs in docs/design/] --> Phases[Split the work into phases with completion criteria]
     Phases --> Spec[Claude Code writes the spec for the phase]
     Spec --> Plan[Claude Code writes the implementation plan]
     Plan --> TDD[Implement with TDD]
@@ -67,23 +67,30 @@ flowchart TD
     NeedAsset -- no --> Ask{Ask human: open PR?}
     Ask -- yes --> PR[Open PR]
     PR --> CI[CI: tests, lint, code quality]
-    PR --> Review[Asset generator model reviews the PR]
+    PR --> Review[Codex reviews the PR]
     Review --> Triage[Claude Code triages comments: fix or discard]
     CI --> Merge[Merge to master through the PR]
     Triage --> Merge
 ```
 
-- **Overview docs:** a high-level document of rules to follow, coding styles and conventions.
+- **Agent rules:** `AGENTS.md` at the repository root holds the rules and conventions every coding agent
+  follows, Claude Code and Codex alike. `CLAUDE.md` imports it and adds what only Claude Code needs.
 - **Phases:** development is split into phases, each with documented criteria. Phases are completed one at
   a time.
 - **TDD:** implementation is test-driven.
 - **Claude Code** writes the code base. For each phase it writes a spec and an implementation plan, then
   implements them.
-- **Asset generator:** image assets are made by an image-generation AI (GPT, Gemini, or similar). Claude
-  Code sends instructions describing the asset. The generator returns a file path, and Claude Code decides
-  whether to accept it or ask for another attempt.
-- **PR review:** the asset generator model also reviews each PR and leaves suggestions. Claude Code reads
-  them and decides whether each one needs a fix or is noise.
+- **AI provider for assets and reviews:** OpenAI (decided 2026-12-01; the developer already has a Codex
+  subscription).
+- **Asset generator:** image assets are made by OpenAI's GPT Image model. Claude Code sends instructions
+  describing the asset. The generator returns a file path, and Claude Code decides whether to accept it or
+  ask for another attempt. Simple flat art (flags, icons, UI frames) can instead be SVG written in code.
+  How Claude Code reaches the generator (an MCP server or a script using an API key) is decided in the
+  first phase that needs assets.
+- **PR review:** OpenAI Codex reviews each PR, either when someone comments `@codex review` or
+  automatically if that is turned on in the Codex settings, and leaves suggestions. It follows the
+  "Review guidelines" section of `AGENTS.md`. Claude Code checks each suggestion against the code, then
+  fixes it or replies on the PR with the reason it declines.
 - **Human gate:** before opening a PR, the AI asks the human developer whether to go ahead.
 
 ## Repository rules
