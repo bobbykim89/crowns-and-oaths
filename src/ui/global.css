@@ -22,8 +22,19 @@ body {
 }
 
 .app {
-  position: relative;
   height: 100%;
+}
+
+/* Top bar, map area, bottom bar. The panels sit over the map area. */
+.screen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+.map-area {
+  position: relative;
+  overflow: hidden;
 }
 
 .map-view {
@@ -31,33 +42,14 @@ body {
   inset: 0;
 }
 
-.debug-overlay {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 4px 12px;
-  background: rgb(0 0 0 / 55%);
-  border-radius: 4px;
-  font-size: 13px;
-  pointer-events: none;
-}
-
-.debug-overlay h1 {
-  margin: 4px 0;
-  font-size: 18px;
-}
-
-.debug-overlay p {
-  margin: 4px 0;
-}
-
 /* Bars and buttons: plain on purpose. Phase 1 is about placement, not looks. */
 .top-bar,
 .bottom-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 16px;
+  gap: 6px 16px;
   padding: 6px 12px;
   background: #26292f;
   font-size: 13px;
@@ -76,6 +68,7 @@ body {
 .bottom-bar-panels,
 .bottom-bar-modes {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
   white-space: nowrap;

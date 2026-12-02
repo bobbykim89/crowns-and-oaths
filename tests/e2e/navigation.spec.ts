@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, readCamera, waitForMap } from './launch-app'
+import { launchApp, mapViewBox, readCamera, waitForMap } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -14,15 +14,19 @@ test.afterEach(async () => {
   await app.close()
 })
 
-test('a letter hotkey reaches the action system', async () => {
-  await expect(page.getByTestId('last-action')).toHaveText('none')
+test('E opens and closes the Economy panel', async () => {
+  await expect(page.getByTestId('side-panel')).toHaveCount(0)
   await page.keyboard.press('e')
-  await expect(page.getByTestId('last-action')).toHaveText('panel.economy')
+  await expect(page.getByTestId('side-panel')).toContainText('Economy')
+  await expect(page.getByTestId('side-panel')).toContainText('Coming in Phase 5')
+  await page.keyboard.press('e')
+  await expect(page.getByTestId('side-panel')).toHaveCount(0)
 })
 
 test('the wheel zooms the map', async () => {
   const before = await readCamera(page)
-  await page.mouse.move(800, 450)
+  const box = await mapViewBox(page)
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.wheel(0, -300)
   await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(before.zoom)
 })

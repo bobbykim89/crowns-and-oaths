@@ -26,3 +26,12 @@ export function readCamera(page: Page): Promise<CameraReading> {
     (globalThis as unknown as { __e2e: { camera(): CameraReading } }).__e2e.camera(),
   )
 }
+
+/** The map view's box in the window: the area between the top and bottom bars. */
+export async function mapViewBox(
+  page: Page,
+): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await page.locator('.map-view').boundingBox()
+  if (!box) throw new Error('The map view is not visible')
+  return box
+}

@@ -1,49 +1,47 @@
 import { useEffect, useRef } from 'react'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import type { Province } from '../data/map-schema'
-import { placeholderMap } from '../data/placeholder-map'
+import type { GameMap } from '../data/map-schema'
 import { attachInput } from '../input/attach-dom'
-import { createCamera, type Camera } from '../input/camera'
+import { createCamera } from '../input/camera'
 import { InputController } from '../input/controller'
 import { pickAt, polygonCentroid, ProvincePicker } from '../input/picking'
 import type { MapModeId } from '../render/map-modes'
-import { createMapRenderer } from '../render/map-renderer'
+import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 
-const MAP = placeholderMap
-const MAP_SIZE = { width: MAP.width, height: MAP.height }
-const PROVINCES = new Map(MAP.provinces.map((p) => [p.id, p]))
-// parseMap has already checked that the capital exists and is land.
-const HOME = polygonCentroid(PROVINCES.get(MAP.capitalProvinceId)!.polygon)
-const PICKER = new ProvincePicker(MAP.provinces)
-const CAMERA_REPORT_SECONDS = 0.1
-
-const MAP_MODE_ACTIONS: Partial<Record<ActionId, MapModeId>> = {
-  'mapMode.political': 'political',
-  'mapMode.terrain': 'terrain',
-}
-
-interface MapViewProps {
+export interface MapViewProps {
+  /** Read once, when the map starts. */
+  map: GameMap
+  mapMode: MapModeId
+  selectedProvinceId: number | null
+  /** True while the game menu is open: the map ignores everything but Esc. */
+  inputBlocked: boolean
+  /** Every action from the keyboard. */
   onAction: (action: ActionId) => void
-  onCamera: (camera: Camera) => void
-  onSelect: (province: Province | null) => void
-  onMapMode: (mode: MapModeId) => void
+  /** A left click on the map: the province under it, or null outside the map rectangle. */
+  onProvinceClick: (provinceId: number | null) => void
 }
 
-/** The map canvas, with the camera, input, picking and map modes wired up. */
-export function MapView({ onAction, onCamera, onSelect, onMapMode }: MapViewProps) {
+/** The map canvas, with the camera, input and picking. Its look follows the props. */
+export function MapView(props: MapViewProps) {
+  const { mapMode, selectedProvinceId, inputBlocked } = props
   const hostRef = useRef<HTMLDivElement>(null)
-  // Callbacks go through refs so the map isn't rebuilt when the parent re-renders.
-  const callbacks = useRef({ onAction, onCamera, onSelect, onMapMode })
-  callbacks.current = { onAction, onCamera, onSelect, onMapMode }
+  // The map starts once; later props reach it through these refs, so it's never rebuilt.
+  const latest = useRef(props)
+  latest.current = props
+  const live = useRef<{ renderer: MapRenderer; controller: InputController } | null>(null)
 
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
+    const { map } = latest.current
+    const picker = new ProvincePicker(map.provinces)
+    // parseMap has already checked that the capital exists and is land.
+    const capital = map.provinces.find((p) => p.id === map.capitalProvinceId)!
     let disposed = false
     let teardown = () => {}
 
-    void createMapRenderer(host, MAP).then((renderer) => {
+    void createMapRenderer(host, map).then((renderer) => {
       // React may unmount (StrictMode does, in dev) before the renderer finishes starting.
       if (disposed) {
         renderer.destroy()
@@ -51,8 +49,8 @@ export function MapView({ onAction, onCamera, onSelect, onMapMode }: MapViewProp
       }
       const controller = new InputController({
         bindings: defaultKeyBindings,
-        camera: createCamera(MAP_SIZE, renderer.viewSize()),
-        home: HOME,
+        camera: createCamera({ width: map.width, height: map.height }, renderer.viewSize()),
+        home: polygonCentroid(capital.polygon),
       })
       const detach = attachInput(controller, host)
       // The MODE check is replaced at build time, so production bundles drop the hook entirely.
@@ -66,43 +64,42 @@ export function MapView({ onAction, onCamera, onSelect, onMapMode }: MapViewProp
             })
           : () => {}
 
+      // Hover only while the pointer is over the map itself, not over a panel on top of it.
+      let overMap = false
+      const onEnter = () => (overMap = true)
+      const onLeave = () => (overMap = false)
+      host.addEventListener('pointerenter', onEnter)
+      host.addEventListener('pointerleave', onLeave)
+
       /** The province under a point in window coordinates, or null outside the map view or the map. */
       const pickWindow = (x: number, y: number): number | null => {
         const rect = host.getBoundingClientRect()
         const viewX = x - rect.left
         const viewY = y - rect.top
         if (viewX < 0 || viewY < 0 || viewX >= rect.width || viewY >= rect.height) return null
-        return pickAt(PICKER, controller.camera, viewX, viewY)
+        return pickAt(picker, controller.camera, viewX, viewY)
       }
 
-      const offAction = controller.onAction((action) => {
-        callbacks.current.onAction(action)
-        const mode = MAP_MODE_ACTIONS[action]
-        if (mode) {
-          renderer.setMapMode(mode)
-          callbacks.current.onMapMode(mode)
-        }
-      })
-      const offClick = controller.onClick((x, y) => {
-        const id = pickWindow(x, y)
-        renderer.setSelection(id)
-        callbacks.current.onSelect(id === null ? null : (PROVINCES.get(id) ?? null))
-      })
+      const offAction = controller.onAction((action) => latest.current.onAction(action))
+      const offClick = controller.onClick((x, y) =>
+        latest.current.onProvinceClick(pickWindow(x, y)),
+      )
 
-      let sinceReport = CAMERA_REPORT_SECONDS
+      renderer.setMapMode(latest.current.mapMode)
+      renderer.setSelection(latest.current.selectedProvinceId)
+      controller.setBlocked(latest.current.inputBlocked)
+      live.current = { renderer, controller }
+
       renderer.onFrame((dt) => {
-        const camera = controller.update(dt)
-        renderer.setCamera(camera)
-        const cursor = controller.cursor
+        renderer.setCamera(controller.update(dt))
+        const cursor = overMap && !controller.blocked ? controller.cursor : null
         renderer.setHover(cursor ? pickWindow(cursor.x, cursor.y) : null)
-        sinceReport += dt
-        if (sinceReport >= CAMERA_REPORT_SECONDS) {
-          sinceReport = 0
-          callbacks.current.onCamera(camera)
-        }
       })
 
       teardown = () => {
+        live.current = null
+        host.removeEventListener('pointerenter', onEnter)
+        host.removeEventListener('pointerleave', onLeave)
         removeHook()
         offAction()
         offClick()
@@ -116,6 +113,10 @@ export function MapView({ onAction, onCamera, onSelect, onMapMode }: MapViewProp
       teardown()
     }
   }, [])
+
+  useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
+  useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
+  useEffect(() => live.current?.controller.setBlocked(inputBlocked), [inputBlocked])
 
   return <div ref={hostRef} className="map-view" />
 }
