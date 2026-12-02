@@ -1,5 +1,6 @@
 import type { ActionId } from '../data/key-bindings'
 import type { MapModeId } from '../render/map-modes'
+import { comingNote } from './action-info'
 import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
 import { PANELS, type UiState } from './ui-state'
@@ -40,11 +41,7 @@ export function BottomBar({ state, onAction }: BottomBarProps) {
           <GameButton
             key={b.action}
             label={b.name}
-            tooltip={buttonTooltip(
-              b.name,
-              b.action,
-              b.mode ? undefined : 'Coming in a later phase',
-            )}
+            tooltip={buttonTooltip(b.name, b.action, comingNote(b.action) ?? undefined)}
             disabled={!b.mode}
             pressed={b.mode ? state.mapMode === b.mode : undefined}
             onPress={() => onAction(b.action)}
