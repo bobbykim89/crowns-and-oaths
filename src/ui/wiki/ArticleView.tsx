@@ -1,8 +1,8 @@
 import { createElement, type ReactNode } from 'react'
 import type { Token, Tokens } from 'marked'
-import type { ActionId, KeyBindings } from '../../data/key-bindings'
+import type { KeyBindings } from '../../data/key-bindings'
 import type { WikiArticle } from '../../wiki/article'
-import { soleTablePlaceholder, splitPlaceholders } from '../../wiki/placeholders'
+import { isBoundAction, soleTablePlaceholder, splitPlaceholders } from '../../wiki/placeholders'
 import { keyLabels } from '../hotkey-label'
 import { HotkeysTable } from './HotkeysTable'
 import { KeyCaps } from './KeyCaps'
@@ -141,8 +141,8 @@ function withPlaceholders(text: string, ctx: Context, key?: number): ReactNode {
     <span key={key}>
       {splitPlaceholders(text).map((part, i) => {
         if (typeof part === 'string') return part
-        if (part.kind === 'key' && part.arg in ctx.bindings) {
-          return <KeyCaps key={i} labels={keyLabels(part.arg as ActionId, ctx.bindings)} />
+        if (part.kind === 'key' && isBoundAction(part.arg, ctx.bindings)) {
+          return <KeyCaps key={i} labels={keyLabels(part.arg, ctx.bindings)} />
         }
         return part.raw
       })}

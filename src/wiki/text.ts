@@ -2,7 +2,7 @@ import type { Token } from 'marked'
 import type { KeyBindings } from '../data/key-bindings'
 import { keyLabels } from '../ui/hotkey-label'
 import type { WikiArticle } from './article'
-import { hotkeyRows, soleTablePlaceholder, splitPlaceholders } from './placeholders'
+import { hotkeyRows, isBoundAction, soleTablePlaceholder, splitPlaceholders } from './placeholders'
 
 const BLOCKS = new Set(['paragraph', 'heading', 'list_item'])
 
@@ -43,8 +43,6 @@ function tokenText(token: Token, bindings: KeyBindings): string {
 }
 
 function placeholderText(kind: string, arg: string, bindings: KeyBindings): string {
-  if (kind === 'key' && arg in bindings) {
-    return keyLabels(arg as keyof KeyBindings, bindings).join(' or ')
-  }
+  if (kind === 'key' && isBoundAction(arg, bindings)) return keyLabels(arg, bindings).join(' or ')
   return `{${kind}:${arg}}`
 }

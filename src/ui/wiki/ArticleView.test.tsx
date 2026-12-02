@@ -75,3 +75,9 @@ test('raw HTML is shown as text, never as markup', () => {
   expect(document.querySelector('b, div div')).toBeNull()
   expect(document.body.textContent).toContain('<b>')
 })
+
+test('an inherited name in a key placeholder shows its source text', () => {
+  render(view('Press {key:toString}.'))
+  expect(document.body.textContent).toContain('{key:toString}')
+  expect(document.querySelector('kbd')).toBeNull()
+})

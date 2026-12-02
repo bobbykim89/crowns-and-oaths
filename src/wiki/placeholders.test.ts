@@ -33,3 +33,9 @@ test('hotkeyRows lists every action with all its keys and its coming note', () =
   })
   expect(rows.find((r) => r.action === 'game.quickSave')?.note).toBe('Coming in Phase 14')
 })
+
+test('names every object inherits are not actions', () => {
+  for (const name of ['constructor', 'toString', 'hasOwnProperty']) {
+    expect(placeholderProblem('key', name, defaultKeyBindings)).toMatch(name)
+  }
+})

@@ -28,3 +28,8 @@ test('the hotkeys table contributes names, keys and notes', () => {
   expect(text).toContain('Open Economy E')
   expect(text).toContain('Quick save Ctrl+S Coming in Phase 14')
 })
+
+test('an inherited name in a key placeholder stays as source text instead of throwing', () => {
+  const a = parseArticle('a', header + 'Press {key:constructor}.')
+  expect(articlePlainText(a, defaultKeyBindings)).toContain('Press {key:constructor}.')
+})

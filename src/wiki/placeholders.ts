@@ -21,13 +21,21 @@ export function splitPlaceholders(text: string): PlaceholderPart[] {
   return parts
 }
 
+/**
+ * Whether a name is an action in the bindings table. An own-property check: `in` would also accept names
+ * every object inherits, such as "constructor", which would then crash the code that reads their keys.
+ */
+export function isBoundAction(name: string, bindings: KeyBindings): name is ActionId {
+  return Object.hasOwn(bindings, name)
+}
+
 /** Why a placeholder can't be filled in, or null when it can. */
 export function placeholderProblem(
   kind: string,
   arg: string,
   bindings: KeyBindings,
 ): string | null {
-  if (kind === 'key') return arg in bindings ? null : `{key:${arg}} names no action`
+  if (kind === 'key') return isBoundAction(arg, bindings) ? null : `{key:${arg}} names no action`
   if (kind === 'table') return arg === 'hotkeys' ? null : `{table:${arg}} is not a known table`
   return `{${kind}:${arg}}: unknown placeholder kind "${kind}"`
 }
