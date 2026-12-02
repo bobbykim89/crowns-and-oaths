@@ -7,15 +7,23 @@ import type { Speed } from './ui-state'
 /** Calls `onFrame` with the real seconds since the previous frame; returns a function that stops it. */
 export type FrameSource = (onFrame: (seconds: number) => void) => () => void
 
-/** Frames from the browser's animation loop. The first frame reports 0 seconds. */
+/**
+ * Frames from the browser's animation loop. The first frame reports 0 seconds, and so does the first frame
+ * after the page is shown again: the browser sends no frames while hidden, and that gap is not game time.
+ */
 export const animationFrames: FrameSource = (onFrame) => {
   let last: number | null = null
+  const restart = () => (last = null)
+  document.addEventListener('visibilitychange', restart)
   let id = requestAnimationFrame(function frame(now) {
     onFrame(last === null ? 0 : (now - last) / 1000)
     last = now
     id = requestAnimationFrame(frame)
   })
-  return () => cancelAnimationFrame(id)
+  return () => {
+    cancelAnimationFrame(id)
+    document.removeEventListener('visibilitychange', restart)
+  }
 }
 
 const format = (state: GameState) =>
