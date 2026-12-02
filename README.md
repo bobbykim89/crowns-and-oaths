@@ -11,14 +11,15 @@ built with TypeScript, PixiJS, React and Electron. The design documents live in 
 
 ## Commands
 
-| Command              | What it does                                                            |
-| -------------------- | ----------------------------------------------------------------------- |
-| `pnpm install`       | Install dependencies                                                    |
-| `pnpm dev`           | Run the app with hot reload                                             |
-| `pnpm test`          | Run the unit tests                                                      |
-| `pnpm lint`          | Run ESLint                                                              |
-| `pnpm test:e2e`      | Run the end-to-end tests against the built app (run `pnpm build` first) |
-| `pnpm package:linux` | Build the Linux AppImage into `dist/`                                   |
+| Command              | What it does                                                          |
+| -------------------- | --------------------------------------------------------------------- |
+| `pnpm install`       | Install dependencies                                                  |
+| `pnpm dev`           | Run the app with hot reload                                           |
+| `pnpm test`          | Run the unit tests                                                    |
+| `pnpm lint`          | Run ESLint                                                            |
+| `pnpm build:e2e`     | Build the app for the end-to-end tests (adds a test-only camera hook) |
+| `pnpm test:e2e`      | Run the end-to-end tests (run `pnpm build:e2e` first)                 |
+| `pnpm package:linux` | Build the Linux AppImage into `dist/`                                 |
 
 ## Packaging
 

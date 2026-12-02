@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp } from './launch-app'
+import { launchApp, waitForMap } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -13,7 +13,7 @@ const capitalName = mapFile.provinces.find((p) => p.id === mapFile.capitalProvin
 test.beforeEach(async () => {
   app = await launchApp()
   page = await app.firstWindow()
-  await expect(page.getByTestId('camera-readout')).toContainText('Zoom') // map is running
+  await waitForMap(page)
 })
 
 test.afterEach(async () => {

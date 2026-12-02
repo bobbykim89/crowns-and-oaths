@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { launchApp } from './launch-app'
+import { launchApp, waitForMap } from './launch-app'
 
 test('the built app opens one window with the title and placeholder heading', async () => {
   const app = await launchApp()
@@ -58,7 +58,7 @@ test('the app starts without breaking its Content Security Policy', async () => 
     )
   })
   await page.reload()
-  await expect(page.getByTestId('camera-readout')).toContainText('Zoom') // map is running
+  await waitForMap(page)
   const violations = await page.evaluate(
     () => (window as unknown as { cspViolations: string[] }).cspViolations,
   )

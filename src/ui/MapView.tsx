@@ -8,6 +8,7 @@ import { InputController } from '../input/controller'
 import { pickAt, polygonCentroid, ProvincePicker } from '../input/picking'
 import type { MapModeId } from '../render/map-modes'
 import { createMapRenderer } from '../render/map-renderer'
+import { installE2EHook } from './e2e-hook'
 
 const MAP = placeholderMap
 const MAP_SIZE = { width: MAP.width, height: MAP.height }
@@ -54,6 +55,16 @@ export function MapView({ onAction, onCamera, onSelect, onMapMode }: MapViewProp
         home: HOME,
       })
       const detach = attachInput(controller, host)
+      // The MODE check is replaced at build time, so production bundles drop the hook entirely.
+      const removeHook =
+        import.meta.env.MODE === 'e2e'
+          ? installE2EHook({
+              camera: () => {
+                const { zoom, centerX, centerY } = controller.camera
+                return { zoom, centerX, centerY }
+              },
+            })
+          : () => {}
 
       /** The province under a point in window coordinates, or null outside the map view or the map. */
       const pickWindow = (x: number, y: number): number | null => {
@@ -92,6 +103,7 @@ export function MapView({ onAction, onCamera, onSelect, onMapMode }: MapViewProp
       })
 
       teardown = () => {
+        removeHook()
         offAction()
         offClick()
         detach()

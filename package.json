@@ -13,6 +13,7 @@
   "scripts": {
     "dev": "electron-vite dev",
     "build": "electron-vite build",
+    "build:e2e": "electron-vite build --mode e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src/sim/tsconfig.json",
     "test": "vitest run",
     "format": "prettier --write .",
