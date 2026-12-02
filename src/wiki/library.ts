@@ -2,7 +2,7 @@ import { walkTokens, type Token } from 'marked'
 import type { KeyBindings } from '../data/key-bindings'
 import type { WikiTopic } from '../data/wiki/topics'
 import { parseArticle, type WikiArticle } from './article'
-import { placeholderProblem, splitPlaceholders } from './placeholders'
+import { placeholderProblem, soleTablePlaceholder, splitPlaceholders } from './placeholders'
 
 /** An article file before parsing: its id (the file name) and its text. */
 export interface ArticleSource {
@@ -31,6 +31,9 @@ const ALLOWED_TOKENS = new Set([
   'escape',
   'br',
 ])
+
+/** Something that starts like a placeholder but isn't one the article can use, e.g. `{key: pan.up}`. */
+const MALFORMED_PLACEHOLDER = /\{\s*[A-Za-z]+\s*:/
 
 /** Calls `visit` on every token of the article, nested ones included (list items, table cells). */
 export function walkArticle(article: WikiArticle, visit: (token: Token) => void): void {
@@ -104,7 +107,12 @@ export function validateWiki(
     if (holder) report(`order ${article.order} is already used by ${holder} in ${article.topic}`)
     else orders.set(orderKey, id)
 
+    // A {table:…} placeholder is only drawn when it fills a paragraph on its own; its text is fine there.
+    const tableParagraphText = new Set<Token>()
     walkArticle(article, (token) => {
+      if (soleTablePlaceholder(token) !== null && 'tokens' in token && token.tokens) {
+        for (const child of token.tokens) tableParagraphText.add(child)
+      }
       if (!ALLOWED_TOKENS.has(token.type)) report(`unsupported Markdown: ${token.type}`)
       if (token.type === 'heading' && token.depth < 2) {
         report('top-level heading: article headings start at ## (the title is the # heading)')
@@ -117,9 +125,19 @@ export function validateWiki(
       // Only leaf text: a list item's text token repeats its children's text.
       if (token.type === 'text' && !('tokens' in token && token.tokens)) {
         for (const part of splitPlaceholders(token.text)) {
-          if (typeof part === 'string') continue
+          if (typeof part === 'string') {
+            const bad = MALFORMED_PLACEHOLDER.exec(part)
+            if (bad)
+              report(
+                `malformed placeholder starting "${bad[0]}": write {kind:arg}, lower-case kind`,
+              )
+            continue
+          }
           const problem = placeholderProblem(part.kind, part.arg, bindings)
           if (problem) report(problem)
+          else if (part.kind === 'table' && !tableParagraphText.has(token)) {
+            report(`${part.raw} must be alone in its own paragraph`)
+          }
         }
       }
     })

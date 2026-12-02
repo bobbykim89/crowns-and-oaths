@@ -63,6 +63,17 @@ test.each([
   ['raw HTML', () => [md('a', '<b>x</b>')], /a: .*html/],
   ['a code block', () => [md('a', '    code')], /a: .*code/],
   ['a bad header', () => [{ id: 'a', source: 'no header' }], /a: .*header/],
+  ['a placeholder with a space', () => [md('a', '{key: pan.up}')], /a: .*malformed.*\{key:/],
+  ['a capitalized placeholder', () => [md('a', '{Key:pan.up}')], /a: .*malformed/],
+  ['a placeholder with a bad character', () => [md('a', '{key:pan_up}')], /a: .*malformed/],
+  ['an unclosed placeholder', () => [md('a', '{key:pan.up')], /a: .*malformed/],
+  [
+    'a table placeholder inside a sentence',
+    () => [md('a', 'See {table:hotkeys} here.')],
+    /a: .*own paragraph/,
+  ],
+  ['a table placeholder in a list', () => [md('a', '- {table:hotkeys}')], /a: .*own paragraph/],
+  ['a table placeholder in bold', () => [md('a', '**{table:hotkeys}**')], /a: .*own paragraph/],
 ])('reports %s', (_, sources, message) => {
   const all = [...sources(), md('start', 'S', { order: 99 })]
   expect(validateWiki(all, TOPICS, defaultKeyBindings, 'start').join('\n')).toMatch(message)
