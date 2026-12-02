@@ -112,8 +112,8 @@ flowchart TD
   ask for another attempt. Simple flat art (flags, icons, UI frames) can instead be SVG written in code.
   How Claude Code reaches the generator (an MCP server or a script using an API key) is decided in the
   first phase that needs assets.
-- **PR review:** OpenAI Codex reviews each PR, either when someone comments `@codex review` or
-  automatically if that is turned on in the Codex settings, and leaves suggestions. It follows the
+- **PR review:** OpenAI Codex reviews each PR automatically when it is opened (turned on 2026-12-02), and
+  again when someone comments `@codex review`, and leaves suggestions. It follows the
   "Review guidelines" section of `AGENTS.md`. Claude Code checks each suggestion against the code, then
   fixes it or replies on the PR with the reason it declines.
 - **Human gate:** before opening a PR, the AI asks the human developer whether to go ahead.
