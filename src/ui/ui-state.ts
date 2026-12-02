@@ -83,7 +83,8 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (event.type === 'wikiOpen') {
     if (state.menuOpen) return state
     const wiki = openArticle(state.wiki, event.articleId)
-    if (wiki === state.wiki && state.openPanel === 'wiki' && state.paused) return state
+    // Opening the wiki pauses; moving between articles while it's open doesn't touch the speed.
+    if (state.openPanel === 'wiki') return wiki === state.wiki ? state : { ...state, wiki }
     return { ...withPanel(state, 'wiki'), wiki }
   }
   if (event.type === 'wikiBack') {

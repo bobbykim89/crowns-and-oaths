@@ -151,3 +151,10 @@ test('wikiOpen on the article already shown, with the wiki open, changes nothing
   const s = uiReducer(initialUiState, { type: 'wikiOpen', articleId: 'hotkeys' })
   expect(uiReducer(s, { type: 'wikiOpen', articleId: 'hotkeys' })).toBe(s)
 })
+
+test('moving between articles in an open wiki leaves the speed controls alone', () => {
+  let s = act(initialUiState, 'panel.wiki')
+  s = act(s, 'speed.pause') // the player resumes while reading
+  s = uiReducer(s, { type: 'wikiOpen', articleId: 'hotkeys' })
+  expect(s).toMatchObject({ paused: false, wiki: { current: 'hotkeys' } })
+})
