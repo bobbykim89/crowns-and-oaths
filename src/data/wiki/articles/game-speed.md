@@ -2,10 +2,10 @@
 title: Game speed and pausing
 topic: controls
 order: 6
-keywords: pause, time, speed, date, faster, slower, resume
+keywords: pause, time, speed, date, faster, slower, resume, clock
 ---
 
-The date and speed controls sit at the top right of the screen.
+The game runs one day at a time. The date and speed controls sit at the top right of the screen.
 
 | Action           | Key                                  |
 | ---------------- | ------------------------------------ |
@@ -14,6 +14,17 @@ The date and speed controls sit at the top right of the screen.
 | Slow down        | {key:speed.down}                     |
 | Set speed 1 to 5 | {key:speed.set1} to {key:speed.set5} |
 
-Choosing a speed doesn't unpause the game; it sets how fast time will run once it does. Opening the [wiki](wiki:using-the-wiki) pauses the game.
+## How fast each speed runs
 
-In this build the date doesn't move yet: the clock starts ticking in a later phase. The speed display already shows your choice.
+{table:speeds}
+
+Every speed runs at the same rate on every computer. Choosing a speed doesn't unpause the game; it sets how fast time runs once it does.
+
+## When time stops
+
+- When you pause.
+- While the game menu is open. Closing it carries on at the same speed.
+- While the game window is hidden: minimised, or switched away from on your desktop. A window you can still see keeps running, even while you type in another one.
+- Opening the [wiki](wiki:using-the-wiki) pauses the game, so nothing happens while you read.
+
+How the days and months are counted is in [Calendar](wiki:calendar).

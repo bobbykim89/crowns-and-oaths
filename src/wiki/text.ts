@@ -1,8 +1,16 @@
 import type { Token } from 'marked'
+import { gameData } from '../data/game/game-data'
 import type { KeyBindings } from '../data/key-bindings'
 import { keyLabels } from '../ui/hotkey-label'
 import type { WikiArticle } from './article'
-import { hotkeyRows, isBoundAction, soleTablePlaceholder, splitPlaceholders } from './placeholders'
+import {
+  hotkeyRows,
+  isBoundAction,
+  soleTablePlaceholder,
+  speedRows,
+  splitPlaceholders,
+  valuePlaceholderText,
+} from './placeholders'
 
 const BLOCKS = new Set(['paragraph', 'heading', 'list_item'])
 
@@ -15,6 +23,11 @@ export function articlePlainText(article: WikiArticle, bindings: KeyBindings): s
 }
 
 function tokenText(token: Token, bindings: KeyBindings): string {
+  if (soleTablePlaceholder(token) === 'speeds') {
+    return speedRows(gameData.speeds)
+      .map((r) => `x${r.speed} ${r.daysPerSecond} ${r.perDay}\n`)
+      .join('')
+  }
   if (soleTablePlaceholder(token) === 'hotkeys') {
     return hotkeyRows(bindings)
       .map((r) => [r.name, r.keys.join(' or '), r.note].filter(Boolean).join(' ') + '\n')
@@ -44,5 +57,7 @@ function tokenText(token: Token, bindings: KeyBindings): string {
 
 function placeholderText(kind: string, arg: string, bindings: KeyBindings): string {
   if (kind === 'key' && isBoundAction(arg, bindings)) return keyLabels(arg, bindings).join(' or ')
+  const value = valuePlaceholderText(kind, arg)
+  if (value !== null) return value
   return `{${kind}:${arg}}`
 }

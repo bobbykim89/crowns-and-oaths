@@ -5,7 +5,10 @@ export interface WikiTopic {
 }
 
 /** Every topic, in display order. A topic with no articles is not shown. */
-export const WIKI_TOPICS: readonly WikiTopic[] = [{ id: 'controls', title: 'Controls' }]
+export const WIKI_TOPICS: readonly WikiTopic[] = [
+  { id: 'controls', title: 'Controls' },
+  { id: 'time', title: 'Time' },
+]
 
 /** The article the wiki shows the first time it opens. */
 export const WIKI_START_ARTICLE = 'using-the-wiki'

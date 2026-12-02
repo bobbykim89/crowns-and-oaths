@@ -81,3 +81,9 @@ test('an inherited name in a key placeholder shows its source text', () => {
   expect(document.body.textContent).toContain('{key:toString}')
   expect(document.querySelector('kbd')).toBeNull()
 })
+
+test('the speeds table and start date render from the data', () => {
+  render(view('{date:start}\n\n{table:speeds}'))
+  expect(document.body.textContent).toContain('1 January 149')
+  expect(screen.getByText('x1').closest('tr')!.textContent).toContain('2 seconds')
+})
