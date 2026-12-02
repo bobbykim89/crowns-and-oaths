@@ -46,6 +46,7 @@ export class InputController {
   private pointer: Point | null = null
   private windowSize: Size | null = null
   private focused = true
+  private isBlocked = false
 
   constructor(options: InputControllerOptions) {
     this.cam = options.camera
@@ -60,6 +61,24 @@ export class InputController {
   /** The cursor in window coordinates, or null when it's unknown or outside the window. */
   get cursor(): Point | null {
     return this.cursorInWindow() ? { ...this.pointer! } : null
+  }
+
+  /** True while the game menu is open: see setBlocked. */
+  get blocked(): boolean {
+    return this.isBlocked
+  }
+
+  /**
+   * Blocks the map while the modal game menu is open: only Esc reaches action listeners, and the map
+   * doesn't move or take clicks. Blocking also stops held keys, drags and pending clicks.
+   */
+  setBlocked(blocked: boolean): void {
+    this.isBlocked = blocked
+    if (blocked) {
+      this.held.clear()
+      this.drag.cancel()
+      this.click.cancel()
+    }
   }
 
   /** Subscribes to left clicks, in window coordinates. Returns a function that unsubscribes. */
@@ -79,6 +98,7 @@ export class InputController {
     if (e.inTextField) return false
     const action = resolveAction(this.bindings, e)
     if (action === null) return false
+    if (this.isBlocked && action !== 'menu.escape') return true
     if (e.repeat) return true
 
     if (holdActions.has(action)) {
@@ -113,6 +133,7 @@ export class InputController {
   /** Cursor position in window coordinates, and the PointerEvent.buttons mask. */
   pointerMove(x: number, y: number, buttons: number): void {
     this.pointer = { x, y }
+    this.click.move(buttons)
     const delta = this.drag.move(x, y, buttons)
     if (delta) this.cam = panByScreen(this.cam, -delta.x, -delta.y)
   }
@@ -122,6 +143,7 @@ export class InputController {
   }
 
   pointerDown(button: number, x: number, y: number): void {
+    if (this.isBlocked) return
     this.drag.down(button, x, y)
     this.click.down(button, x, y)
   }
@@ -142,6 +164,7 @@ export class InputController {
 
   /** A wheel event at (viewX, viewY), in map-view coordinates. */
   wheel(deltaY: number, deltaMode: number, viewX: number, viewY: number): void {
+    if (this.isBlocked) return
     this.cam = zoomAt(this.cam, wheelZoomFactor(deltaY, deltaMode), viewX, viewY)
   }
 
@@ -187,7 +210,7 @@ export class InputController {
         y += v.y
       }
     }
-    if (this.focused && this.cursorInWindow() && !this.drag.dragging) {
+    if (this.focused && !this.isBlocked && this.cursorInWindow() && !this.drag.dragging) {
       const edge = edgeScrollDirection(
         this.pointer!.x,
         this.pointer!.y,

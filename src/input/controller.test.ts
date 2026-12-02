@@ -306,3 +306,97 @@ test('the cursor is reported inside the window and null outside it', () => {
   c.pointerLeave()
   expect(c.cursor).toBeNull()
 })
+
+test('while blocked, only Esc reaches action listeners', () => {
+  const c = make()
+  const seen: ActionId[] = []
+  c.onAction((a) => seen.push(a))
+  c.setBlocked(true)
+  expect(c.blocked).toBe(true)
+  expect(c.keyDown(k({ key: 'e', code: 'KeyE' }))).toBe(true)
+  expect(c.keyDown(k({ key: 'Home', code: 'Home' }))).toBe(true)
+  c.keyDown(k({ key: 'Escape', code: 'Escape' }))
+  expect(seen).toEqual(['menu.escape'])
+})
+
+test('while blocked, Home does not move the camera', () => {
+  const c = make()
+  c.setBlocked(true)
+  const before = c.camera
+  c.keyDown(k({ key: 'Home', code: 'Home' }))
+  expect(c.camera).toEqual(before)
+})
+
+test('blocking stops a held pan key, and pan keys pressed while blocked do nothing', () => {
+  const c = make()
+  c.keyDown(k({ key: 'd', code: 'KeyD' }))
+  c.setBlocked(true)
+  const before = c.camera
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+  c.keyDown(k({ key: 'a', code: 'KeyA' }))
+  c.keyDown(k({ key: '+', code: 'Equal' }))
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+})
+
+test('blocking cancels a drag in progress', () => {
+  const c = make()
+  c.pointerDown(2, 800, 450)
+  c.pointerMove(700, 450, 2)
+  c.setBlocked(true)
+  const before = c.camera
+  c.pointerMove(600, 450, 2)
+  expect(c.camera).toEqual(before)
+})
+
+test('while blocked, the wheel, presses, clicks and edge-scrolling do nothing', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.setBlocked(true)
+  const before = c.camera
+  c.wheel(-100, 0, 800, 450)
+  c.pointerDown(2, 800, 450)
+  c.pointerMove(700, 450, 2)
+  c.pointerDown(0, 300, 200)
+  c.pointerUp(0, 300, 200)
+  c.pointerMove(1599, 450, 0)
+  c.update(0.1)
+  expect(c.camera).toEqual(before)
+  expect(clicks).toEqual([])
+})
+
+test('blocking drops a pending left press', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.pointerDown(0, 300, 200)
+  c.setBlocked(true)
+  c.setBlocked(false)
+  c.pointerUp(0, 300, 200)
+  expect(clicks).toEqual([])
+})
+
+test('unblocking restores input', () => {
+  const c = make()
+  c.setBlocked(true)
+  c.setBlocked(false)
+  expect(c.blocked).toBe(false)
+  const seen: ActionId[] = []
+  c.onAction((a) => seen.push(a))
+  c.keyDown(k({ key: 'e', code: 'KeyE' }))
+  expect(seen).toEqual(['panel.economy'])
+})
+
+test('a left press released by a chorded move is not a click later', () => {
+  const c = make()
+  const clicks: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.pointerDown(0, 300, 200)
+  c.pointerMove(300, 200, 3) // right pressed too
+  c.pointerMove(300, 200, 2) // left released while right held: no pointerup
+  c.pointerUp(2, 300, 200)
+  c.pointerUp(0, 300, 200) // a stray left release at the same spot
+  expect(clicks).toEqual([])
+})
