@@ -2,10 +2,16 @@ import { createElement, type ReactNode } from 'react'
 import type { Token, Tokens } from 'marked'
 import type { KeyBindings } from '../../data/key-bindings'
 import type { WikiArticle } from '../../wiki/article'
-import { isBoundAction, soleTablePlaceholder, splitPlaceholders } from '../../wiki/placeholders'
+import {
+  isBoundAction,
+  soleTablePlaceholder,
+  splitPlaceholders,
+  valuePlaceholderText,
+} from '../../wiki/placeholders'
 import { keyLabels } from '../hotkey-label'
 import { HotkeysTable } from './HotkeysTable'
 import { KeyCaps } from './KeyCaps'
+import { SpeedsTable } from './SpeedsTable'
 
 interface ArticleViewProps {
   article: WikiArticle
@@ -37,11 +43,9 @@ function blocks(tokens: Token[], ctx: Context): ReactNode[] {
 function block(token: Token, ctx: Context, key: number): ReactNode {
   const table = soleTablePlaceholder(token)
   if (table !== null) {
-    return table === 'hotkeys' ? (
-      <HotkeysTable key={key} bindings={ctx.bindings} />
-    ) : (
-      <p key={key}>{token.raw}</p>
-    )
+    if (table === 'hotkeys') return <HotkeysTable key={key} bindings={ctx.bindings} />
+    if (table === 'speeds') return <SpeedsTable key={key} />
+    return <p key={key}>{token.raw}</p>
   }
   switch (token.type) {
     case 'space':
@@ -144,6 +148,8 @@ function withPlaceholders(text: string, ctx: Context, key?: number): ReactNode {
         if (part.kind === 'key' && isBoundAction(part.arg, ctx.bindings)) {
           return <KeyCaps key={i} labels={keyLabels(part.arg, ctx.bindings)} />
         }
+        const value = valuePlaceholderText(part.kind, part.arg)
+        if (value !== null) return value
         return part.raw
       })}
     </span>

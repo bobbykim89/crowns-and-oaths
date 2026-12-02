@@ -41,7 +41,8 @@ The original notes say the common random event list needs expanding. See
 
 - The **Kush Empire** name is a working title.
 - The ~12 **Kush kingdoms** need names, sizes and starting rulers.
-- The **Second Age** calendar (month names, if they differ from real ones).
+- The **Second Age** calendar's month names, if they differ from real ones. Its structure is settled: 12
+  months, 365 days, no leap years (2026-12-02). Names live in `src/data/game/calendar.json`.
 - The names of the Northern Federation members' rulers, and Muberk's Patriarch.
 
 ### 5. Tuning

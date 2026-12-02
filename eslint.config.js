@@ -66,6 +66,15 @@ export default defineConfig(
           'requestAnimationFrame',
         ].map((name) => ({ name, message: simMessage })),
       ],
+      // Game rules roll the seeded dice, so a game replays exactly.
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Game rules use the seeded dice in src/sim/dice.ts',
+        },
+      ],
     },
   },
   {

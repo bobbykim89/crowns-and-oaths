@@ -33,3 +33,10 @@ test('an inherited name in a key placeholder stays as source text instead of thr
   const a = parseArticle('a', header + 'Press {key:constructor}.')
   expect(articlePlainText(a, defaultKeyBindings)).toContain('Press {key:constructor}.')
 })
+
+test('time placeholders resolve in plain text', () => {
+  const start = parseArticle('a', header + 'From {date:start}.')
+  expect(articlePlainText(start, defaultKeyBindings)).toContain('From 1 January 149.')
+  const speeds = parseArticle('a', header + '{table:speeds}')
+  expect(articlePlainText(speeds, defaultKeyBindings)).toContain('x5 10 0.1 seconds')
+})

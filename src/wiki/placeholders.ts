@@ -1,5 +1,7 @@
 import type { Token } from 'marked'
+import { gameData, type SpeedTable } from '../data/game/game-data'
 import type { ActionId, KeyBindings } from '../data/key-bindings'
+import { formatDate } from '../sim'
 import { ACTION_NAMES, comingNote } from '../ui/action-info'
 import { keyLabels } from '../ui/hotkey-label'
 
@@ -29,6 +31,21 @@ export function isBoundAction(name: string, bindings: KeyBindings): name is Acti
   return Object.hasOwn(bindings, name)
 }
 
+/** Tables a `{table:…}` placeholder can draw. */
+const TABLES = new Set(['hotkeys', 'speeds'])
+
+/**
+ * The text of a placeholder that stands for a plain value, such as `{date:start}`, or null for any other.
+ * Game data never changes while the game runs, so these read the bundled data directly; key bindings,
+ * which the player will be able to change, are passed in instead.
+ */
+export function valuePlaceholderText(kind: string, arg: string): string | null {
+  if (kind === 'date' && arg === 'start') {
+    return formatDate(gameData.rules.calendar, gameData.rules.startDate)
+  }
+  return null
+}
+
 /** Why a placeholder can't be filled in, or null when it can. */
 export function placeholderProblem(
   kind: string,
@@ -36,7 +53,8 @@ export function placeholderProblem(
   bindings: KeyBindings,
 ): string | null {
   if (kind === 'key') return isBoundAction(arg, bindings) ? null : `{key:${arg}} names no action`
-  if (kind === 'table') return arg === 'hotkeys' ? null : `{table:${arg}} is not a known table`
+  if (kind === 'table') return TABLES.has(arg) ? null : `{table:${arg}} is not a known table`
+  if (kind === 'date') return arg === 'start' ? null : `{date:${arg}} is not a known date`
   return `{${kind}:${arg}}: unknown placeholder kind "${kind}"`
 }
 
@@ -63,4 +81,18 @@ export function soleTablePlaceholder(token: Token): string | null {
   if (token.type !== 'paragraph') return null
   const m = /^\{table:([A-Za-z0-9.-]+)\}$/.exec(token.text.trim())
   return m ? m[1]! : null
+}
+
+/** One row of the speeds table: the speed, its days per second, and how long one day takes. */
+export interface SpeedRow {
+  speed: number
+  daysPerSecond: number
+  perDay: string
+}
+
+export function speedRows(speeds: SpeedTable): SpeedRow[] {
+  return speeds.map((daysPerSecond, i) => {
+    const seconds = Math.round((1 / daysPerSecond) * 100) / 100
+    return { speed: i + 1, daysPerSecond, perDay: `${seconds} second${seconds === 1 ? '' : 's'}` }
+  })
 }

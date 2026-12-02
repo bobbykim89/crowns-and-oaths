@@ -57,3 +57,9 @@ test('the rule only applies inside src/sim', async () => {
     await errorsFor("import { x } from '../render/map'\nexport const y = x", 'src/ui/fixture.ts'),
   ).toEqual([])
 })
+
+test('src/sim rejects Math.random', async () => {
+  expect(await errorsFor('export const r = Math.random()', simFile)).toContain(
+    'no-restricted-properties',
+  )
+})

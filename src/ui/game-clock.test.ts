@@ -1,0 +1,49 @@
+import { expect, test } from 'vitest'
+import { gameData } from '../data/game/game-data'
+import { newGame } from '../sim'
+import { GameClock } from './game-clock'
+import type { Speed } from './ui-state'
+
+const RULES = gameData.rules
+const clock = () => new GameClock(RULES, gameData.speeds, newGame(RULES, 1))
+
+/** Runs `n` frames of 1/60 s at `speed` and returns the days they ran. */
+function frames(c: GameClock, n: number, speed: Speed): number {
+  let days = 0
+  for (let i = 0; i < n; i++) days += c.tick(1 / 60, true, speed)
+  return days
+}
+
+test('x1 runs one day in two seconds of frames', () => {
+  const c = clock()
+  expect(frames(c, 119, 1)).toBe(0)
+  expect(frames(c, 1, 1)).toBe(1)
+})
+
+test('x5 runs ten days in one second', () => {
+  expect(frames(clock(), 60, 5)).toBe(10)
+})
+
+test('nothing runs while held, and the partial day is kept', () => {
+  const c = clock()
+  frames(c, 60, 1) // half a day
+  expect(c.tick(10, false, 1)).toBe(0)
+  expect(frames(c, 60, 1)).toBe(1) // the other half completes it
+})
+
+test('changing speed keeps the partial day', () => {
+  const c = clock()
+  frames(c, 60, 1) // 1 s at x1: half a day
+  expect(c.tick(0.04, true, 5)).toBe(0) // +0.4 day: 0.9
+  expect(c.tick(0.02, true, 5)).toBe(1) // +0.2 day: 1.1, so one day runs
+})
+
+test('a long frame runs at most a quarter second of time', () => {
+  expect(clock().tick(5, true, 5)).toBe(2) // 0.25 s × 10 days/s = 2.5 → 2 days, 0.5 carried
+})
+
+test('the clock advances its state by the days it ran', () => {
+  const c = clock()
+  frames(c, 60, 5)
+  expect(c.state.day).toBe(newGame(RULES, 1).day + 10)
+})

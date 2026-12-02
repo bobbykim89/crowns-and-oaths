@@ -10,10 +10,11 @@ test('the bundled articles are valid', () => {
   )
 })
 
-test('the six controls articles ship, in order', () => {
+test('the controls and time articles ship, in order', () => {
   expect(
     buildLibrary(articleSources, WIKI_TOPICS).topics.map((t) => t.articles.map((a) => a.id)),
   ).toEqual([
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
+    ['calendar'],
   ])
 })
