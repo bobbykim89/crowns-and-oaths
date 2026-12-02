@@ -24,7 +24,7 @@ teaches us things. Agreed 2026-12-01.
 | 11 | **Research** | The research trees and what they unlock. | [Research](13-research.md) |
 | 12 | **Faction mechanics** | Each faction's unique meter: Federation Dominance and coal, legitimacy and slaves, Bond with Colonies, Balance of Power, Merchant Council, caste rigidity. Kush unification. | [Faction Mechanics](15-faction-mechanics.md) |
 | 13 | **AI** | Other factions pursue their own goals: build, trade, ally, go to war. | [AI](16-ai.md) |
-| 14 | **Full game flow** | Title screen, faction select, difficulty, save and load, autosave, the year-500 choice and game over, settings and key rebinding. | [Overview](00-overview.md), [UI and Controls](17-ui-controls.md) |
+| 14 | **Full game flow** | Title screen, faction select, difficulty, save and load, autosave, the year-500 choice and game over, settings and key rebinding, and key names that follow the keyboard layout. | [Overview](00-overview.md), [UI and Controls](17-ui-controls.md) |
 | 15 | **Art, sound and release** | Real art and music, polish, installers, and a Steam release if wanted. | [Tech and Workflow](18-tech-workflow.md) |
 
 ```mermaid

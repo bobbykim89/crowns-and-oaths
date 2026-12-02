@@ -7,6 +7,8 @@ TypeScript, PixiJS and React. The human developer reviews every PR and play-test
 
 - **Design docs:** `docs/design/`, indexed in `docs/design/README.md`. Read the doc for a system before
   changing it. Unmarked text is decided; text marked `(Proposed)` still awaits the developer's approval.
+- **Wiki articles:** `src/data/wiki/articles/`, one Markdown file each. A phase that adds a system adds
+  its articles; the article test checks every link and placeholder.
 - **Phase specs and plans:** `docs/superpowers/specs/` and `docs/superpowers/plans/`. Work follows
   `docs/design/roadmap.md`, one phase at a time.
 - **Architecture, project layout and tooling decisions:** `docs/design/18-tech-workflow.md`.

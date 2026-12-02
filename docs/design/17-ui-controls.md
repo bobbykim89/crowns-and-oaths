@@ -150,6 +150,29 @@ Decided 2026-12-01. A searchable help wiki, in the spirit of Victoria 3's in-gam
 - The wiki is built in Phase 2, and every later phase adds the articles for its own system (see the
   [Roadmap](roadmap.md)).
 
+Built in Phase 2 (decided 2026-12-01):
+
+- **Layout:** a wide panel (760 px) on the right, the Wiki side panel. A search box spans the top. Below
+  it, the left column lists topics and their articles, or the search results while there is a search; the
+  right column shows the open article with a **Back** button.
+- **Typing:** opening the wiki puts the cursor in the search box. While it's there, every hotkey except
+  **Esc** is off, so typing can't open other panels. Esc closes the wiki. Clicking outside the box (the
+  map, the article) takes the cursor out, and hotkeys work again.
+- **Pausing:** opening the wiki pauses the game. Closing it leaves the game paused.
+- **Remembering:** the wiki reopens on the last article shown, with an empty search. The first time, it
+  opens on "Using the wiki".
+- **Back** steps back through every change of article: links, the list and search results.
+- **Search:** results update as you type, best match first. Titles count most, then keywords, then text.
+  Word beginnings match ("hotk") and small typos are tolerated. Up/Down move through results and Enter
+  opens one.
+- **Articles** are Markdown files in `src/data/wiki/articles/`, one per article, with a short header
+  (title, topic, order, keywords). Links look like `[Hotkeys](wiki:hotkeys)`.
+- **Live values:** `{key:<action>}` shows the keys bound to an action, and `{table:hotkeys}` shows the
+  full hotkeys table. Later phases add placeholders for game data.
+- **Key names** are QWERTY names for now. Phase 14 makes them follow the player's keyboard layout, along
+  with key rebinding.
+- **Not yet:** links from tooltips into the wiki arrive with the first game-term tooltips (Phase 5).
+
 ## Saving
 
 - Manual saves, a quick save, and an autosave every year (keeping the last 3).

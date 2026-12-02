@@ -40,6 +40,8 @@ flowchart LR
   `src/app/` (Electron). A lint rule stops `src/sim/` from importing the others.
 - **Tooling** (accepted 2026-12-01): electron-vite for builds, electron-builder for packaging, **pnpm** (the developer's preference, 2026-12-01), Node 24
   LTS, TypeScript strict mode, Zod for data schemas, ESLint and Prettier.
+- **Wiki** (Phase 2, 2026-12-01): MiniSearch for search and `marked` to read article Markdown, which our
+  own code turns into React elements. Articles live in `src/data/wiki/articles/`.
 - **Map camera:** written in-house as plain, unit-tested TypeScript rather than using the pixi-viewport
   add-on, so every behavior is reviewable and tested (decided 2026-12-01).
 - **Electron vs Tauri:** Tauri gives smaller downloads but uses each system's own web engine, which can render
