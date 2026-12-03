@@ -18,6 +18,7 @@ import {
   AREA_PLANS,
   COUNTRIES,
   EASTERN_MUBERK,
+  OWNER_ZONES,
   KINGDOMS,
   KUSH_AREAS,
   NOT_RIVERS,
@@ -566,7 +567,8 @@ for (let p = 1; p <= P; p++) {
   let r = plan?.region ?? null
   if (r === 'western_muberk' && pointInRing(...center(p), EASTERN_MUBERK)) r = 'eastern_muberk'
   region.push(r)
-  owner.push(plan && !KUSH_AREAS.has(d.area) ? plan.owner : null)
+  const zone = OWNER_ZONES.find((z) => z.area === d.area && pointInRing(...center(p), z.polygon))
+  owner.push(plan && !KUSH_AREAS.has(d.area) ? (zone?.owner ?? plan.owner) : null)
 }
 const provinceNamed = (name: string) => {
   const p = drafts.findIndex((d) => d.name === name) + 1

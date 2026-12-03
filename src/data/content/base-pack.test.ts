@@ -111,6 +111,13 @@ test('the Steppe People and the Archipelago Natives hold their lands and are not
   }
 })
 
+test('the Steppe People hold the upper half of the Muberk Hills; Muberk keeps the lower half', () => {
+  for (const name of ['Kayabel', 'Dumandag', 'Karlidag', 'Sisdag'])
+    expect(named(name)?.owner, name).toBe('steppe')
+  for (const name of ['Kartaldag', 'Yelkaya', 'Tasdag'])
+    expect(named(name)?.owner, name).toBe('muberk')
+})
+
 test.each([
   ['Seirone', 'seirone', 'seirone'],
   ['Gate of Seiranii', 'seirone', 'seirone'],

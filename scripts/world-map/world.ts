@@ -161,6 +161,21 @@ export const EASTERN_MUBERK: readonly Pt[] = [
   [1790, 1350],
 ]
 
+/** Provinces of `area` whose center lies inside `polygon` belong to `owner` instead of the area's owner. */
+export const OWNER_ZONES: readonly { area: string; polygon: readonly Pt[]; owner: string }[] = [
+  // The upper half of the Muberk Hills (above y 670, the area's midline) is the Steppe People's.
+  {
+    area: 'muberk_hills',
+    polygon: [
+      [1650, 250],
+      [1950, 250],
+      [1950, 670],
+      [1650, 670],
+    ],
+    owner: 'steppe',
+  },
+]
+
 export const PINS: readonly Pin[] = [
   // Capitals the sketch marks with a star.
   { name: 'Seirone', at: [585, 295] },

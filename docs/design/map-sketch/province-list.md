@@ -10,7 +10,7 @@
 | Aidmir | Aidmir | 54 | yes |
 | Leon | Leon | 32 | yes |
 | Mercia | Mercia | 4 | yes |
-| Muberk | Bolganiye | 43 | yes |
+| Muberk | Bolganiye | 39 | yes |
 | Tavrakand | Tavrakand | 5 | yes |
 | Himesh | Himeshpur | 7 | yes |
 | Shvetapur | Shvetapur | 8 | yes |
@@ -29,7 +29,7 @@
 | Sarga | Sarga | 5 | no |
 | Black Forest Tribes | Wodanhall | 20 | no |
 | Eccitia | Eccitum | 5 | no |
-| Steppe People | Ordu Khan | 10 | no |
+| Steppe People | Ordu Khan | 14 | no |
 | Archipelago Natives | Tolavu | 4 | no |
 
 ## Land, by region
@@ -236,11 +236,11 @@
 - **Gokdere**: Muberk, plains
 - **Selimabad**: Muberk, plains
 - **Kartaldag**: Muberk, mountains
-- **Sisdag**: Muberk, mountains
-- **Karlidag**: Muberk, mountains
+- **Sisdag**: Steppe People, mountains
+- **Karlidag**: Steppe People, mountains
 - **Yelkaya**: Muberk, mountains
-- **Kayabel**: Muberk, mountains
-- **Dumandag**: Muberk, mountains
+- **Kayabel**: Steppe People, mountains
+- **Dumandag**: Steppe People, mountains
 
 ### Eastern Muberk (16)
 
