@@ -188,6 +188,15 @@ Decided 2026-12-02, built in Phase 3.
 - After a freeze or sleep the game doesn't race through the missed days: each frame counts at most a quarter
   of a second.
 
+## Starting up
+
+Built in Phase 4a (2026-12-02).
+
+- While the game's content loads, a **loading screen** shows the game's name.
+- If the content is broken, an **error screen** lists every problem by file and field, with a **Quit**
+  button. These two screens are the only text not drawn from the localization files, since they show
+  before the text has loaded (or when it couldn't).
+
 ## Saving
 
 - Manual saves, a quick save, and an autosave every year (keeping the last 3).

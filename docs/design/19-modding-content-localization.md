@@ -16,8 +16,13 @@ Decided 2026-12-02:
   becomes a scenario, and visible text moves to localization keys. The mods folder, load order and a mod
   manager screen come in **Phase 14**, beside settings. Steam Workshop support is optional, in Phase 15.
 
-Everything below is **(Proposed)**: the developer's to accept, change or reject, most of it in the Phase 4
-spec.
+**Built in Phase 4a (2026-12-02):** the base game is the content pack `content/base/`, read from disk at
+startup and checked file by file; the 1 January 149 start is the scenario `scenarios/149/`; every visible
+string comes from `localization/en/*.yaml` through a key, with English the only language; data uses JSON,
+text YAML and the wiki Markdown, as below. One pack and one scenario load; nothing merges yet.
+
+Everything else below is **(Proposed)**: the developer's to accept, change or reject, most of it in the
+Phase 4 spec.
 
 ## Content packs (Proposed)
 

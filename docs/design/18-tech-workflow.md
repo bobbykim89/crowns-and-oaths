@@ -125,10 +125,13 @@ flowchart TD
   through a PR.
 
 Game data is JSON checked by Zod schemas, so new content needs no code changes and bad data fails a test.
-The map (Phase 1) and the calendar and speeds (Phase 3) already work this way. From Phase 4 the data is read
-from content packs on disk at startup instead of being built into the app, so expansions, scenarios and
-mods use the same files (decided 2026-12-02; see
-[Modding, Content and Localization](19-modding-content-localization.md)).
+Since Phase 4a (2026-12-02) it lives in the base game's content pack, `content/base/`, which ships beside
+the app rather than inside it. At startup the main process reads the pack's text files and hands them to the
+window through the preload bridge (the window can't read the disk). Plain TypeScript in
+`src/data/content/` checks every file, checks the rules that span files, and assembles the game's data; any
+problem stops the game at an error screen listing each one as `file: field: message`. Visible text comes
+from English YAML through localization keys. See
+[Modding, Content and Localization](19-modding-content-localization.md).
 
 ## Steam release (optional)
 
