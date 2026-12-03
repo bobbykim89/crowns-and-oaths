@@ -44,8 +44,9 @@ export const AREAS: readonly Area[] = [
   { id: 'leon_colonies', owner: 'leon', kind: 'land', color: '#f0d050' },
   { id: 'jungle', owner: null, kind: 'land', color: '#3a7a3a' },
   { id: 'unknown_land', owner: null, kind: 'land', color: '#9a8a6a' },
-  { id: 'eastern_isles', owner: null, kind: 'land', color: '#c8b080' },
-  { id: 'unknown_archipelago', owner: null, kind: 'land', color: '#b8a8d8' },
+  { id: 'eastern_isles', owner: 'leon', kind: 'land', color: '#e8c060' },
+  // Hostile natives hold it; no explorer has landed there.
+  { id: 'unknown_archipelago', owner: 'archipelago_natives', kind: 'land', color: '#b8a8d8' },
   { id: 'wasteland', owner: null, kind: 'wasteland', color: '#505050' },
 ]
 
