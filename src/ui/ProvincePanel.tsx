@@ -35,7 +35,7 @@ export function ProvincePanel({ province, countries, onClose }: ProvincePanelPro
     lines.push(t(UI_TEXT.provinceOwner, { owner }))
   }
   return (
-    <aside className="panel province-panel" data-testid="province-panel">
+    <aside className="panel province-panel" data-testid="province-panel" data-map-cover="left">
       <div className="panel-header">
         <h2>{province.name}</h2>
         <CloseButton onClose={onClose} />

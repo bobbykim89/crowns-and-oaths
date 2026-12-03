@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
-import { createCamera } from '../input/camera'
+import { createCamera, screenToWorld, type Point } from '../input/camera'
 import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
 import type { MapModeId } from '../render/map-modes'
 import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
+import type { MapCover } from './map-cover'
 
 export interface MapViewProps {
   /** Read once, when the map starts. */
@@ -16,6 +17,8 @@ export interface MapViewProps {
   selectedProvinceId: number | null
   /** True while the game menu is open: the map ignores everything but Esc. */
   inputBlocked: boolean
+  /** How much of the view the open panels cover; the map can scroll out from under them. */
+  cover: MapCover
   /** Every action from the keyboard. */
   onAction: (action: ActionId) => void
   /** A left click on the map: the province under it, or null outside the map rectangle. */
@@ -24,12 +27,16 @@ export interface MapViewProps {
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
-  const { mapMode, selectedProvinceId, inputBlocked } = props
+  const { mapMode, selectedProvinceId, inputBlocked, cover } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
   latest.current = props
   const live = useRef<{ renderer: MapRenderer; controller: InputController } | null>(null)
+  /** The world point of the last click that hit a province: revealed if the province panel opens over it. */
+  const lastClick = useRef<Point | null>(null)
+  /** The left cover the controller last heard. */
+  const coverLeft = useRef(0)
 
   useEffect(() => {
     const host = hostRef.current
@@ -83,13 +90,20 @@ export function MapView(props: MapViewProps) {
       }
 
       const offAction = controller.onAction((action) => latest.current.onAction(action))
-      const offClick = controller.onClick((x, y) =>
-        latest.current.onProvinceClick(pickWindow(x, y)),
-      )
+      const offClick = controller.onClick((x, y) => {
+        const picked = pickWindow(x, y)
+        if (picked !== null) {
+          const rect = host.getBoundingClientRect()
+          lastClick.current = screenToWorld(controller.camera, x - rect.left, y - rect.top)
+        }
+        latest.current.onProvinceClick(picked)
+      })
 
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
       controller.setBlocked(latest.current.inputBlocked)
+      controller.setCover(latest.current.cover.left, latest.current.cover.right, null)
+      coverLeft.current = latest.current.cover.left
       live.current = { renderer, controller }
 
       renderer.onFrame((dt) => {
@@ -120,6 +134,14 @@ export function MapView(props: MapViewProps) {
   useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
   useEffect(() => live.current?.controller.setBlocked(inputBlocked), [inputBlocked])
+  useEffect(() => {
+    const controller = live.current?.controller
+    if (!controller) return
+    // A province panel opening (the left cover growing) slides the clicked point out from under it.
+    const reveal = cover.left > coverLeft.current ? lastClick.current : null
+    coverLeft.current = cover.left
+    controller.setCover(cover.left, cover.right, reveal)
+  }, [cover])
 
   return <div ref={hostRef} className="map-view" />
 }

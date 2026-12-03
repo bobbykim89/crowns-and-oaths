@@ -7,6 +7,7 @@ import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
 import { ContentProvider } from './content-context'
 import { GameMenu } from './GameMenu'
+import { useMapCover } from './map-cover'
 import { MapView, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
 import { SidePanel } from './SidePanel'
@@ -63,6 +64,8 @@ export function App({
   })
   const stateRef = useRef(state)
   stateRef.current = state
+  const mapAreaRef = useRef<HTMLElement>(null)
+  const mapCover = useMapCover(mapAreaRef)
 
   // The one entry point for actions, from the keyboard and from every button alike.
   const handleAction = useCallback(
@@ -84,12 +87,13 @@ export function App({
         {/* inert while the menu is open: nothing behind it can be clicked or focused */}
         <div className="screen" inert={state.menuOpen}>
           <TopBar state={state} date={date} onAction={handleAction} />
-          <main className="map-area">
+          <main className="map-area" ref={mapAreaRef}>
             <MapComponent
               map={map}
               mapMode={state.mapMode}
               selectedProvinceId={state.selectedProvinceId}
               inputBlocked={state.menuOpen}
+              cover={mapCover}
               onAction={handleAction}
               onProvinceClick={handleProvinceClick}
             />
