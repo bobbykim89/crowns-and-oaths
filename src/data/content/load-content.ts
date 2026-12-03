@@ -1,0 +1,254 @@
+import type { GameDate } from '../../sim'
+import type { ArticleSource } from '../../wiki/library'
+import type { WikiTopic } from '../wiki/topics'
+import { createText, parseLocalization, type Text } from '../localization'
+import type { z } from '../zod'
+import type { Country, GameMap, Province } from './game-map'
+import type { PackFiles } from './pack-files'
+import {
+  calendarSchema,
+  countriesSchema,
+  packSchema,
+  provincesSchema,
+  scenarioSchema,
+  speedsSchema,
+  wikiTopicsSchema,
+} from './schemas'
+
+/** The one scenario Phase 4 loads. */
+export const BASE_SCENARIO = '149'
+
+/** Days per second at speeds x1 to x5. */
+export type SpeedTable = readonly [number, number, number, number, number]
+
+/** Everything the game needs from its content pack, checked and assembled. */
+export interface GameContent {
+  pack: { id: string; name: string; version: string }
+  /** The data the game rules take. */
+  rules: { calendar: { months: readonly { id: string; days: number }[] }; startDate: GameDate }
+  speeds: SpeedTable
+  map: GameMap
+  /** The country Home centers on until faction select exists. */
+  defaultCountry: string
+  text: Text
+  wiki: { sources: readonly ArticleSource[]; topics: readonly WikiTopic[]; start: string }
+}
+
+export type ContentResult =
+  { ok: true; content: GameContent } | { ok: false; problems: readonly string[] }
+
+const FILES = {
+  pack: 'pack.json',
+  calendar: 'common/calendar.json',
+  speeds: 'common/speeds.json',
+  countries: 'common/countries.json',
+  provinces: 'map/provinces.json',
+  scenario: `scenarios/${BASE_SCENARIO}/scenario.json`,
+  topics: 'wiki/topics.json',
+} as const
+const ENGLISH = 'localization/en'
+
+/** Files saved by some Windows editors start with a byte-order mark, which JSON.parse rejects. */
+const withoutBom = (text: string) => text.replace(/^\uFEFF/, '')
+
+/**
+ * Checks a content pack and assembles it for the game. Every problem is reported, each as
+ * "file: field: message", rather than stopping at the first.
+ */
+export function loadContent(
+  files: PackFiles,
+  options: { onMissingText?: (key: string) => void } = {},
+): ContentResult {
+  const problems: string[] = []
+  const report = (file: string, field: string, message: string) =>
+    problems.push(`${file}: ${field}: ${message}`)
+
+  function read<T>(file: string, schema: z.ZodType<T>): T | undefined {
+    const raw = files[file]
+    if (raw === undefined) {
+      report(file, '(file)', 'missing')
+      return undefined
+    }
+    let value: unknown
+    try {
+      value = JSON.parse(withoutBom(raw))
+    } catch (e) {
+      report(file, '(file)', `not valid JSON: ${(e as Error).message}`)
+      return undefined
+    }
+    const result = schema.safeParse(value)
+    if (result.success) return result.data
+    for (const issue of result.error.issues) {
+      report(file, issue.path.join('.') || '(file)', issue.message)
+    }
+    return undefined
+  }
+
+  const pack = read(FILES.pack, packSchema)
+  const calendar = read(FILES.calendar, calendarSchema)
+  const speeds = read(FILES.speeds, speedsSchema)
+  const countries = read(FILES.countries, countriesSchema)?.countries
+  const provinces = read(FILES.provinces, provincesSchema)
+  const scenario = read(FILES.scenario, scenarioSchema)
+  const topics = read(FILES.topics, wikiTopicsSchema)
+
+  const english = parseLocalization(
+    Object.keys(files)
+      .filter((path) => path.startsWith(`${ENGLISH}/`) && path.endsWith('.yaml'))
+      .sort()
+      .map((path) => ({ path, text: withoutBom(files[path]!) })),
+  )
+  problems.push(...english.problems)
+
+  const sources: ArticleSource[] = Object.keys(files)
+    .filter((path) => /^wiki\/en\/[^/]+\.md$/.test(path))
+    .map((path) => ({
+      id: path.slice('wiki/en/'.length, -'.md'.length),
+      source: withoutBom(files[path]!),
+    }))
+    .sort((a, b) => a.id.localeCompare(b.id))
+
+  // Rules within the map.
+  const provinceById = new Map<string, NonNullable<typeof provinces>['provinces'][number]>()
+  if (provinces) {
+    const at = (i: number, field: string) => `provinces.${i}.${field}`
+    provinces.provinces.forEach((p, i) => {
+      if (provinceById.has(p.id))
+        report(FILES.provinces, at(i, 'id'), `duplicate province "${p.id}"`)
+      else provinceById.set(p.id, p)
+    })
+    provinces.provinces.forEach((p, i) => {
+      for (const n of p.neighbors) {
+        const other = provinceById.get(n)
+        if (!other) report(FILES.provinces, at(i, 'neighbors'), `unknown province "${n}"`)
+        else if (!other.neighbors.includes(p.id)) {
+          report(
+            FILES.provinces,
+            at(i, 'neighbors'),
+            `lists "${n}" as a neighbor but "${n}" does not list "${p.id}"`,
+          )
+        }
+      }
+      if (p.polygon.length < 3) report(FILES.provinces, at(i, 'polygon'), 'fewer than 3 points')
+      if ((p.kind === 'sea') !== (p.terrain === 'sea')) {
+        report(FILES.provinces, at(i, 'terrain'), 'kind and terrain disagree')
+      }
+    })
+  }
+
+  const countryIds = new Set<string>()
+  countries?.forEach((c, i) => {
+    if (countryIds.has(c.id))
+      report(FILES.countries, `countries.${i}.id`, `duplicate country "${c.id}"`)
+    countryIds.add(c.id)
+  })
+
+  // Rules between the scenario and the definitions.
+  if (scenario && calendar) {
+    const { month, day } = scenario.startDate
+    const length = calendar.months[month - 1]?.days
+    if (length === undefined || day > length) {
+      report(FILES.scenario, 'startDate', 'this date is not in the calendar')
+    }
+  }
+  if (scenario && provinces && countries) {
+    for (const [provinceId, countryId] of Object.entries(scenario.owners)) {
+      const field = `owners.${provinceId}`
+      const province = provinceById.get(provinceId)
+      if (!province) report(FILES.scenario, field, 'unknown province')
+      else if (!countryIds.has(countryId)) {
+        report(FILES.scenario, field, `unknown country "${countryId}"`)
+      } else if (province.kind === 'sea') report(FILES.scenario, field, "a sea zone can't be owned")
+    }
+    for (const [countryId, provinceId] of Object.entries(scenario.capitals)) {
+      const field = `capitals.${countryId}`
+      if (!countryIds.has(countryId)) {
+        report(FILES.scenario, field, 'unknown country')
+        continue
+      }
+      const province = provinceById.get(provinceId)
+      const owned =
+        province?.kind === 'land' &&
+        Object.hasOwn(scenario.owners, provinceId) &&
+        scenario.owners[provinceId] === countryId
+      if (!owned) {
+        report(
+          FILES.scenario,
+          field,
+          `"${provinceId}" is not a land province owned by ${countryId}`,
+        )
+      }
+    }
+    const fallback = scenario.defaultCountry
+    if (!countryIds.has(fallback)) {
+      report(FILES.scenario, 'defaultCountry', `unknown country "${fallback}"`)
+    } else if (!Object.hasOwn(scenario.capitals, fallback)) {
+      report(FILES.scenario, 'defaultCountry', `${fallback} has no capital`)
+    }
+  }
+  if (topics && !sources.some((s) => s.id === topics.start)) {
+    report(FILES.topics, 'start', `no article "${topics.start}"`)
+  }
+
+  // Every key the data needs must exist in English. Skipped when the English files themselves are broken,
+  // so one YAML mistake doesn't bury the real problem under a list of "missing" keys.
+  if (english.problems.length === 0) {
+    const needed = [
+      'date.format',
+      ...(calendar?.months.map((m) => `calendar.month.${m.id}`) ?? []),
+      ...(countries?.map((c) => `country.${c.id}.name`) ?? []),
+      ...(provinces?.provinces.map((p) => `province.${p.id}.name`) ?? []),
+      ...(topics?.topics.map((t) => `wiki.topic.${t.id}`) ?? []),
+    ]
+    for (const key of needed) {
+      if (!english.table.has(key)) report(ENGLISH, key, 'missing')
+    }
+  }
+
+  if (problems.length > 0 || !pack || !calendar || !speeds || !countries || !provinces) {
+    return { ok: false, problems }
+  }
+  if (!scenario || !topics) return { ok: false, problems }
+
+  const text = createText(english.table, { onMissing: options.onMissingText })
+  const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
+  const mapProvinces: Province[] = provinces.provinces.map((p, i) => ({
+    id: i + 1,
+    key: p.id,
+    name: text.t(`province.${p.id}.name`),
+    kind: p.kind,
+    terrain: p.terrain,
+    owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
+    polygon: p.polygon,
+    neighbors: p.neighbors.map((n) => number.get(n)!),
+  }))
+  const mapCountries: Country[] = countries.map((c) => ({
+    id: c.id,
+    name: text.t(`country.${c.id}.name`),
+    color: c.color,
+    playable: c.playable,
+  }))
+
+  return {
+    ok: true,
+    content: {
+      pack,
+      rules: { calendar: { months: calendar.months }, startDate: scenario.startDate },
+      speeds: speeds.daysPerSecond,
+      map: {
+        width: provinces.width,
+        height: provinces.height,
+        capitalProvinceId: number.get(scenario.capitals[scenario.defaultCountry]!)!,
+        countries: mapCountries,
+        provinces: mapProvinces,
+      },
+      defaultCountry: scenario.defaultCountry,
+      text,
+      wiki: {
+        sources,
+        topics: topics.topics.map((t) => ({ id: t.id, title: text.t(`wiki.topic.${t.id}`) })),
+        start: topics.start,
+      },
+    },
+  }
+}
