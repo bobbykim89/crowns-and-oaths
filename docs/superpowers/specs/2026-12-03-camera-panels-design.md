@@ -41,7 +41,8 @@ A small change from the Phase 4c play-test (developer, 2026-12-03). Branch `phas
   outside the map view.
 - **The zoom limit ignores panels:** the furthest zoom fills the whole map view, panels or not.
 - **Slides are short and eased** (about 0.2 s, tuning), not jumps, so the map doesn't teleport under the
-  cursor. Any pan or zoom input during a slide takes over from it.
+  cursor. Zoom, Home or a window resize during a slide takes over from it; panning during a slide moves the
+  slide along with it, so the map never jumps (changed in the final review's fix pass, 2026-12-03).
 - **"Click outside the map to close the province panel" goes away** from the wiki and the UI design doc:
   with the map always filling the window there is no outside to click. The panel's close button and Esc
   still close it. The code that handles a click off the map stays.

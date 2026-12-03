@@ -151,10 +151,7 @@ export class InputController {
     this.pointer = { x, y }
     this.click.move(buttons)
     const delta = this.drag.move(x, y, buttons)
-    if (delta) {
-      this.slide = null
-      this.cam = panByScreen(this.cam, -delta.x, -delta.y)
-    }
+    if (delta) this.pan(-delta.x, -delta.y)
   }
 
   pointerLeave(): void {
@@ -203,7 +200,11 @@ export class InputController {
    * panel), it slides there over SLIDE_SECONDS. A revealed point lands REVEAL_MARGIN right of the panel.
    */
   setCover(left: number, right: number, reveal: Point | null): void {
-    let target = setCover(this.cam, left, right)
+    // Mid-slide, start from where the slide was heading, so a reveal still under way isn't lost.
+    const base = this.slide
+      ? { ...this.cam, centerX: this.slide.to.x, centerY: this.slide.to.y }
+      : this.cam
+    let target = setCover(base, left, right)
     if (reveal) {
       const x = worldToScreen(target, reveal.x, reveal.y).x
       if (x < left) target = panByScreen(target, x - (left + REVEAL_MARGIN), 0)
@@ -220,9 +221,8 @@ export class InputController {
     const direction = this.panDirection()
     const length = Math.hypot(direction.x, direction.y)
     if (length > 0) {
-      this.slide = null
       const distance = (PAN_SPEED * dt) / length
-      this.cam = panByScreen(this.cam, direction.x * distance, direction.y * distance)
+      this.pan(direction.x * distance, direction.y * distance)
     }
 
     let zoomExponent = 0
@@ -237,6 +237,27 @@ export class InputController {
 
     if (this.slide) this.advanceSlide(dt)
     return this.cam
+  }
+
+  /**
+   * Moves the view by (dx, dy) screen pixels. During a slide, the slide's start and end move with it (the
+   * end kept within the limits), so the map never jumps to its limits mid-slide.
+   */
+  private pan(dx: number, dy: number): void {
+    const slide = this.slide
+    if (!slide) {
+      this.cam = panByScreen(this.cam, dx, dy)
+      return
+    }
+    const { zoom } = this.cam
+    slide.from = { x: slide.from.x + dx / zoom, y: slide.from.y + dy / zoom }
+    const to = panByScreen({ ...this.cam, centerX: slide.to.x, centerY: slide.to.y }, dx, dy)
+    slide.to = { x: to.centerX, y: to.centerY }
+    this.cam = {
+      ...this.cam,
+      centerX: this.cam.centerX + dx / zoom,
+      centerY: this.cam.centerY + dy / zoom,
+    }
   }
 
   /** Moves the slide on by `dt` seconds, easing out; it ends exactly on its target. */

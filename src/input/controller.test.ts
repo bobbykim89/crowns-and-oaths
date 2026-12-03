@@ -482,13 +482,6 @@ test('a point at the map edge is revealed as far as the limits allow', () => {
 test.each([
   ['the wheel', (c: InputController) => c.wheel(-100, 0, 800, 450)],
   ['Home', (c: InputController) => void c.keyDown(k({ code: 'Home', key: 'Home' }))],
-  [
-    'a drag',
-    (c: InputController) => {
-      c.pointerDown(1, 800, 450)
-      c.pointerMove(700, 450, 4)
-    },
-  ],
 ])('%s during a slide takes over from it', (_, input) => {
   const c = make(1)
   c.setCover(280, 0, screenToWorld(c.camera, 100, 450))
@@ -497,4 +490,39 @@ test.each([
   const after = c.camera
   c.update(0.5)
   expect(c.camera.centerX).toBe(after.centerX)
+})
+
+test('a drag during a slide moves the slide with it instead of cutting it short', () => {
+  const c = make(1)
+  const p = screenToWorld(c.camera, 100, 450)
+  c.setCover(280, 0, p)
+  c.update(0.05)
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(700, 450, 4) // the map follows the cursor 100 px left
+  c.update(0.1)
+  c.update(0.1)
+  expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(328 - 100)
+})
+
+test('closing a panel while panning slides back instead of jumping', () => {
+  const c = make(1)
+  c.setCover(280, 0, null)
+  panToEdge(c, 'KeyA')
+  c.keyDown(k({ code: 'KeyA', key: 'a' }))
+  c.setCover(0, 0, null)
+  c.update(1 / 60)
+  expect(c.camera.centerX).toBeLessThan(700) // one frame in: well short of the 280 px it must travel
+  for (let i = 0; i < 20; i++) c.update(1 / 60)
+  expect(c.camera.centerX).toBeCloseTo(800)
+})
+
+test('a cover change during a reveal slide keeps the reveal', () => {
+  const c = make(1)
+  const p = screenToWorld(c.camera, 100, 450)
+  c.setCover(280, 0, p)
+  c.update(0.05)
+  c.setCover(280, 360, null) // a side panel opens mid-slide
+  c.update(0.1)
+  c.update(0.1)
+  expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(328)
 })
