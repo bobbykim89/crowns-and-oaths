@@ -1,6 +1,6 @@
 # How dates read. Month names are the real ones until the Second Age months are named.
 date:
-  format: "{day} {month} {year}"
+  format: '{day} {month} {year}'
 calendar:
   month:
     january: January
