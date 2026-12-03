@@ -101,7 +101,9 @@ The 29 regions as built (Phase 4c): Seirone, Dagoria, Sarga, the White Mountain,
 the Midland, Aidmirian Eccitia, Eccitia, the Great Desert, Western Muberk, Eastern Muberk, the Black Forest,
 the North Woods, the Black Forest Road, Leon, Mercia, the Steppe, North / White / Central / West / Southern
 Kush, Leon's Colonies, the Eastern Isles, the Jungle, the Unknown Land and the Unknown Archipelago. The Great
-Desert is split between Aidmir and Muberk; Muberk's land splits in two along its main river.
+Desert is split between Aidmir and Muberk. Muberk's land splits in two along its main river, which runs south
+from the Steppe to the sea just east of Bolganiye: Western Muberk (26 provinces, with the capital and the
+Muberk Hills) and Eastern Muberk (13).
 
 > **Proposed:** Regions are also used for map labels and for region-wide events (such as famine or pirate
 > raids).

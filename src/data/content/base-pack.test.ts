@@ -118,6 +118,30 @@ test('the Steppe People hold the upper half of the Muberk Hills; Muberk keeps th
     expect(named(name)?.owner, name).toBe('muberk')
 })
 
+test.each(['western_muberk', 'eastern_muberk'])('%s is one connected piece', (region) => {
+  const { map } = content()
+  const members = new Set(inRegion(region).map((p) => map.provinces.indexOf(p) + 1))
+  const reached = new Set([members.values().next().value!])
+  for (const n of reached)
+    for (const m of map.provinces[n - 1]!.neighbors) if (members.has(m)) reached.add(m)
+  expect(reached.size).toBe(members.size)
+})
+
+test.each([
+  // West of Muberk's main river, which runs south from the Steppe to the sea east of Bolganiye.
+  ['Bolganiye', 'western_muberk'],
+  ['Yenibahar', 'western_muberk'],
+  ['Kayabel', 'western_muberk'],
+  ['Aksuvar', 'western_muberk'],
+  // East of it.
+  ['Kumburun', 'eastern_muberk'],
+  ['Tepekale', 'eastern_muberk'],
+  ['Tuzkapi', 'eastern_muberk'],
+  ['Gokdere', 'eastern_muberk'],
+])('Muberk splits at its main river: %s is in %s', (name, region) => {
+  expect(named(name)?.region).toBe(region)
+})
+
 test.each([
   ['Seirone', 'seirone', 'seirone'],
   ['Gate of Seiranii', 'seirone', 'seirone'],
@@ -131,7 +155,7 @@ test.each([
   ["Traveler's Sanctuary", 'leon', 'leon'],
   ['Mercia', 'mercia', 'mercia'],
   ['Eye of Duchess', 'mercia', 'mercia'],
-  ['Bolganiye', 'muberk', 'eastern_muberk'],
+  ['Bolganiye', 'muberk', 'western_muberk'],
   ["Pilgrim's Valley", 'black_forest', 'black_forest_road'],
 ])('%s is a land province of %s in %s', (name, owner, region) => {
   const p = named(name)
