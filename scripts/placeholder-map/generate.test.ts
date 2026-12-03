@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
 import type { GameMap } from '../../src/data/content/game-map'
-import { pointInPolygon } from '../../src/input/picking'
+import { pointInRing } from '../../src/data/map/geometry'
 import { generatePlaceholderMap, PLACEHOLDER_MAP_SEED, placeholderPackFiles } from './generate'
 
 const map = generatePlaceholderMap(PLACEHOLDER_MAP_SEED)
@@ -77,7 +77,7 @@ test('every point of the map is inside exactly one province or sea zone', () => 
     for (let j = 0; j < 32; j++) {
       const x = (i + 0.37) * 64
       const y = (j + 0.37) * 64
-      const hits = map.provinces.filter((p) => pointInPolygon(x, y, p.polygon))
+      const hits = map.provinces.filter((p) => pointInRing(x, y, p.polygon))
       expect(
         hits.map((p) => p.id),
         `point (${x}, ${y})`,

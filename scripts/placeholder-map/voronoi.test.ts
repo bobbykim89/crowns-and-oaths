@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { pointInPolygon } from '../../src/input/picking'
+import { pointInRing } from '../../src/data/map/geometry'
 import { createRandom } from './random'
 import { voronoiCells } from './voronoi'
 
@@ -33,7 +33,7 @@ test('random sites: cells tile the rectangle, contain their site, and neighbors 
   expect(cells).toHaveLength(50)
   expect(cells.reduce((sum, c) => sum + area(c.polygon), 0)).toBeCloseTo(500_000, 3)
   cells.forEach((cell, i) => {
-    expect(pointInPolygon(sites[i]!.x, sites[i]!.y, cell.polygon)).toBe(true)
+    expect(pointInRing(sites[i]!.x, sites[i]!.y, cell.polygon)).toBe(true)
     for (const j of cell.neighbors) expect(cells[j]!.neighbors).toContain(i)
   })
 })

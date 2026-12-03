@@ -4,7 +4,8 @@ import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
 import { createCamera } from '../input/camera'
 import { InputController } from '../input/controller'
-import { pickAt, polygonCentroid, ProvincePicker } from '../input/picking'
+import { ringCentroid } from '../data/map/geometry'
+import { pickAt, ProvincePicker } from '../input/picking'
 import type { MapModeId } from '../render/map-modes'
 import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
@@ -50,7 +51,7 @@ export function MapView(props: MapViewProps) {
       const controller = new InputController({
         bindings: defaultKeyBindings,
         camera: createCamera({ width: map.width, height: map.height }, renderer.viewSize()),
-        home: polygonCentroid(capital.polygon),
+        home: ringCentroid(capital.polygon),
       })
       const detach = attachInput(controller, host)
       // The MODE check is replaced at build time, so production bundles drop the hook entirely.

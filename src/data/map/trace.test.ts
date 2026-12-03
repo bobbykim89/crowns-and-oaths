@@ -1,0 +1,164 @@
+import { expect, test } from 'vitest'
+import { ringArea } from './geometry'
+import { traceProvinces, type Traced } from './trace'
+
+/** A label grid from rows of digits, e.g. ['1122', '1122']. */
+function grid(rows: readonly string[]) {
+  const height = rows.length
+  const width = rows[0]!.length
+  const labels = new Uint16Array(width * height)
+  let count = 0
+  rows.forEach((row, y) =>
+    [...row].forEach((c, x) => {
+      labels[y * width + x] = Number(c)
+      count = Math.max(count, Number(c))
+    }),
+  )
+  return { labels, width, height, count }
+}
+
+const trace = (rows: readonly string[]): Traced => {
+  const g = grid(rows)
+  return traceProvinces(g.labels, g.width, g.height, g.count)
+}
+
+/** The area each label covers: its outer rings minus its holes. */
+const area = (t: Traced, label: number) =>
+  t.provinces[label - 1]!.pieces.reduce(
+    (sum, p) => sum + ringArea(p.outer) + p.holes.reduce((h, r) => h + ringArea(r), 0),
+    0,
+  )
+
+test('two provinces share one identical border', () => {
+  const t = trace(['1122', '1122'])
+  const onSeam = (label: number) =>
+    t.provinces[label - 1]!.pieces[0]!.outer.filter(([x]) => x === 2).map((p) => p.join(','))
+  expect(onSeam(1).sort()).toEqual(onSeam(2).sort())
+  expect(onSeam(1).sort()).toEqual(['2,0', '2,2'])
+  const seams = t.borders.filter((line) => line.every(([x]) => x === 2))
+  expect(seams).toHaveLength(1)
+  expect(area(t, 1)).toBe(4)
+  expect(area(t, 2)).toBe(4)
+})
+
+test('an island is a second piece', () => {
+  const t = trace(['1112222111', '1112222111', '1112222111'])
+  expect(t.provinces[0]!.pieces).toHaveLength(2)
+  expect(t.provinces[1]!.pieces).toHaveLength(1)
+  expect(area(t, 1)).toBe(18)
+})
+
+test('a lake is a hole', () => {
+  const t = trace(['111111', '111111', '112211', '112211', '111111', '111111'])
+  const land = t.provinces[0]!
+  expect(land.pieces).toHaveLength(1)
+  expect(land.pieces[0]!.holes).toHaveLength(1)
+  expect(ringArea(land.pieces[0]!.holes[0]!)).toBe(-4)
+  expect(area(t, 1)).toBe(32)
+  expect(t.provinces[1]!.pieces[0]!.holes).toHaveLength(0)
+  expect(land.neighbors).toEqual([2])
+  expect(t.provinces[1]!.neighbors).toEqual([1])
+})
+
+test('an island inside its own lake is its own piece', () => {
+  const rows = [
+    '111111111111',
+    '111111111111',
+    '112222222211',
+    '112222222211',
+    '112211112211',
+    '112211112211',
+    '112211112211',
+    '112211112211',
+    '112222222211',
+    '112222222211',
+    '111111111111',
+    '111111111111',
+  ]
+  const t = trace(rows)
+  const pieces = t.provinces[0]!.pieces
+  expect(pieces).toHaveLength(2)
+  expect(pieces.map((p) => p.holes.length).sort()).toEqual([0, 1])
+  expect(area(t, 1)).toBe(144 - 48)
+  expect(t.provinces[1]!.pieces[0]!.holes).toHaveLength(1)
+})
+
+test('provinces touching the image edge close along it', () => {
+  const t = trace(['1122', '1133', '4433'])
+  const total = [1, 2, 3, 4].reduce((sum, label) => sum + area(t, label), 0)
+  expect(total).toBe(12)
+  for (const p of t.provinces) {
+    for (const piece of p.pieces) expect(ringArea(piece.outer)).toBeGreaterThan(0)
+  }
+})
+
+test('diagonal contact is not a neighbor and breaks no ring', () => {
+  const t = trace(['12', '23'])
+  expect(t.provinces[0]!.neighbors).toEqual([2])
+  expect(t.provinces[2]!.neighbors).toEqual([2])
+  expect(t.provinces[1]!.pieces).toHaveLength(2)
+  expect([1, 2, 3].map((label) => area(t, label))).toEqual([1, 2, 1])
+})
+
+test('a checkerboard splits each label into its separate pixels', () => {
+  const t = trace(['12', '21'])
+  expect(t.provinces[0]!.pieces).toHaveLength(2)
+  expect(t.provinces[1]!.pieces).toHaveLength(2)
+  expect(area(t, 1)).toBe(2)
+})
+
+test('pixel counts and stray pieces', () => {
+  const t = trace(['111111', '112221', '111111', '111111'])
+  expect(t.provinces.map((p) => p.pixelCount)).toEqual([21, 3])
+  expect(t.stray).toEqual([{ label: 2, x: 2, y: 1, pixels: 3 }])
+})
+
+/** A 4096 x 2048 grid of about 350 irregular provinces: each pixel takes its nearest jittered grid site. */
+function bigGrid() {
+  const width = 4096
+  const height = 2048
+  const cols = 25
+  const rows = 14
+  const cellW = width / cols
+  const cellH = height / rows
+  let seed = 7
+  const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
+  const sites = Array.from({ length: cols * rows }, (_, i) => ({
+    x: ((i % cols) + 0.15 + 0.7 * random()) * cellW,
+    y: (Math.floor(i / cols) + 0.15 + 0.7 * random()) * cellH,
+  }))
+  const labels = new Uint16Array(width * height)
+  for (let y = 0; y < height; y++) {
+    const r = Math.floor(y / cellH)
+    for (let x = 0; x < width; x++) {
+      const c = Math.floor(x / cellW)
+      let best = 0
+      let bestD = Infinity
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          const rr = r + dr
+          const cc = c + dc
+          if (rr < 0 || rr >= rows || cc < 0 || cc >= cols) continue
+          const s = sites[rr * cols + cc]!
+          const d = (s.x - x - 0.5) ** 2 + (s.y - y - 0.5) ** 2
+          if (d < bestD) {
+            bestD = d
+            best = rr * cols + cc + 1
+          }
+        }
+      }
+      labels[y * width + x] = best
+    }
+  }
+  return { labels, width, height, count: cols * rows }
+}
+
+test('a 4096 x 2048 image of about 350 provinces traces within 5 s', () => {
+  const g = bigGrid()
+  const started = performance.now()
+  const t = traceProvinces(g.labels, g.width, g.height, g.count)
+  const seconds = (performance.now() - started) / 1000
+  expect(t.provinces).toHaveLength(350)
+  expect(t.provinces.every((p) => p.pieces.length === 1)).toBe(true)
+  expect(seconds).toBeLessThan(5)
+}, 30_000)
