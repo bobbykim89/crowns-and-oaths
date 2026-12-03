@@ -1,6 +1,7 @@
 import MiniSearch from 'minisearch'
 import type { KeyBindings } from '../data/key-bindings'
 import type { WikiLibrary } from './library'
+import type { PlaceholderData } from './placeholders'
 import { articlePlainText } from './text'
 
 /** One search result: the article's id and title, and its topic's title. */
@@ -18,7 +19,11 @@ export interface Wiki {
 }
 
 /** Indexes every article in the library once. */
-export function createWiki(library: WikiLibrary, bindings: KeyBindings): Wiki {
+export function createWiki(
+  library: WikiLibrary,
+  bindings: KeyBindings,
+  data: PlaceholderData,
+): Wiki {
   const index = new MiniSearch<SearchHit & { keywords: string; text: string }>({
     fields: ['title', 'keywords', 'text'],
     storeFields: ['title', 'topic'],
@@ -36,7 +41,7 @@ export function createWiki(library: WikiLibrary, bindings: KeyBindings): Wiki {
         title: a.title,
         topic: topic.title,
         keywords: a.keywords.join(' '),
-        text: articlePlainText(a, bindings),
+        text: articlePlainText(a, bindings, data),
       })),
     ),
   )

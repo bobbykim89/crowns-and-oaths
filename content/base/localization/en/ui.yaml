@@ -1,0 +1,136 @@
+# Text the game's screens show. Values in {braces} are filled in by the game.
+ui:
+  tooltip:
+    hotkey: '{name} ({key})'
+    note: '{text} — {note}'
+  topBar:
+    resource: '{name} {value} ({change})'
+    stability: 'Stability {value}'
+    factionMeter: 'Faction meter: placeholder {value}'
+    play: Play
+    pause: Pause
+    speed: 'x{speed}'
+    pausedSpeed: 'Paused · x{speed}'
+    slowDown: Slow down
+    speedUp: Speed up
+  bottomBar:
+    panels: Panels
+    mapModes: Map modes
+    mapModesLabel: 'Map modes:'
+  mapMode:
+    political: Political
+    terrain: Terrain
+    tradeRoutes: Trade routes
+    navalDominance: Naval dominance
+    relationship: Relationship
+    stability: Stability
+  menu:
+    title: Game menu
+    resume: Resume
+    save: Save
+    load: Load
+    settings: Settings
+    exitGame: Exit Game
+  panel:
+    close: Close
+    comingInPhase: 'Coming in Phase {phase}'
+  province:
+    id: 'ID {id}'
+    terrain: 'Terrain: {terrain}'
+    owner: 'Owner: {owner}'
+    unowned: Unowned
+    seaZone: Sea zone
+  coming:
+    laterPhase: Coming in a later phase
+    phase14: Coming in Phase 14
+  wiki:
+    searchLabel: Search the wiki
+    searchPlaceholder: Search…
+    noResults: 'No articles match "{query}"'
+    back: ← Back
+    backTooltip: Back
+    missingArticle: This article is missing.
+    articles: Articles
+    searchResults: Search results
+    # Between two keys that do the same thing: "[Up] or [W]". Keep the spaces.
+    keyOr: ' or '
+    hotkeys:
+      action: Action
+      keys: Keys
+      notes: Notes
+    speeds:
+      speed: Speed
+      daysPerSecond: Days per second
+      timePerDay: Time per day
+
+panel:
+  economy: { title: Economy }
+  government: { title: Government }
+  diplomacy: { title: Diplomacy }
+  trade: { title: Trade }
+  military: { title: Military }
+  navy: { title: Navy }
+  research: { title: Research }
+  decisions: { title: Decisions }
+  wiki: { title: Wiki }
+
+resource:
+  gold: { name: Gold }
+  food: { name: Food }
+  minerals: { name: Minerals }
+  equipment: { name: Equipment }
+  goods: { name: Goods }
+  luxuries: { name: Luxuries }
+  manpower: { name: Manpower }
+
+terrain:
+  plains: { name: Plains }
+  forest: { name: Forest }
+  hills: { name: Hills }
+  mountains: { name: Mountains }
+  sea: { name: Sea }
+
+# What each action does, as the Hotkeys table shows it.
+action:
+  pan:
+    up: { name: Move the map up }
+    down: { name: Move the map down }
+    left: { name: Move the map left }
+    right: { name: Move the map right }
+  zoom:
+    in: { name: Zoom in }
+    out: { name: Zoom out }
+  speed:
+    pause: { name: Pause or resume }
+    set1: { name: Speed 1 }
+    set2: { name: Speed 2 }
+    set3: { name: Speed 3 }
+    set4: { name: Speed 4 }
+    set5: { name: Speed 5 }
+    up: { name: Speed up }
+    down: { name: Slow down }
+  panel:
+    economy: { name: Open Economy }
+    government: { name: Open Government }
+    diplomacy: { name: Open Diplomacy }
+    trade: { name: Open Trade }
+    military: { name: Open Military }
+    navy: { name: Open Navy }
+    research: { name: Open Research }
+    decisions: { name: Open Decisions }
+    wiki: { name: Open the wiki }
+  mapMode:
+    political: { name: Political map mode }
+    terrain: { name: Terrain map mode }
+    tradeRoutes: { name: Trade routes map mode }
+    navalDominance: { name: Naval dominance map mode }
+    relationship: { name: Relationship map mode }
+    stability: { name: Stability map mode }
+  menu:
+    escape: { name: Close a panel or open the game menu }
+  game:
+    quickSave: { name: Quick save }
+  camera:
+    home: { name: Jump to the capital }
+  window:
+    fullscreen: { name: Toggle fullscreen }

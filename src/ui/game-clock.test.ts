@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { gameData } from '../data/game/game-data'
+import { loadBaseContent } from '../../tests/support/base-content'
 import { newGame } from '../sim'
 import { GameClock } from './game-clock'
 import type { Speed } from './ui-state'
 
-const RULES = gameData.rules
-const clock = () => new GameClock(RULES, gameData.speeds, newGame(RULES, 1))
+const { rules: RULES, speeds } = await loadBaseContent()
+const clock = () => new GameClock(RULES, speeds, newGame(RULES, 1))
 
 /** Runs `n` frames of 1/60 s at `speed` and returns the days they ran. */
 function frames(c: GameClock, n: number, speed: Speed): number {

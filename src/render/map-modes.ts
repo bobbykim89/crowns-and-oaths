@@ -1,4 +1,4 @@
-import type { Province, Realm, Terrain } from '../data/map-schema'
+import type { Country, Province, Terrain } from '../data/content/game-map'
 
 /** Map modes that draw something. F3-F6 come in later phases. */
 export type MapModeId = 'political' | 'terrain'
@@ -13,20 +13,20 @@ const TERRAIN_COLORS: Record<Terrain, number> = {
   sea: SEA,
 }
 
-/** Each realm's color as a number, keyed by realm ID. */
-export function realmColorMap(realms: readonly Realm[]): Map<string, number> {
-  return new Map(realms.map((r) => [r.id, Number.parseInt(r.color.slice(1), 16)]))
+/** Each country's color as a number, keyed by country ID. */
+export function countryColorMap(countries: readonly Country[]): Map<string, number> {
+  return new Map(countries.map((c) => [c.id, Number.parseInt(c.color.slice(1), 16)]))
 }
 
 /** A province's fill color in a map mode. */
 export function provinceColor(
   province: Province,
   mode: MapModeId,
-  realmColors: ReadonlyMap<string, number>,
+  countryColors: ReadonlyMap<string, number>,
 ): number {
   if (mode === 'terrain') return TERRAIN_COLORS[province.terrain]
   if (province.kind === 'sea') return SEA
-  const owned = province.owner === null ? undefined : realmColors.get(province.owner)
+  const owned = province.owner === null ? undefined : countryColors.get(province.owner)
   return owned ?? UNOWNED
 }
 

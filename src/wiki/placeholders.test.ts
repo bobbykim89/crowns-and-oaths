@@ -1,6 +1,9 @@
 import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
 import { defaultKeyBindings } from '../data/key-bindings'
 import { hotkeyRows, placeholderProblem, speedRows, splitPlaceholders } from './placeholders'
+
+const { text } = await loadBaseContent()
 
 test('splits text around placeholders', () => {
   expect(splitPlaceholders('Press {key:panel.economy} now')).toEqual([
@@ -23,7 +26,7 @@ test('checks kinds and arguments', () => {
 })
 
 test('hotkeyRows lists every action with all its keys and its coming note', () => {
-  const rows = hotkeyRows(defaultKeyBindings)
+  const rows = hotkeyRows(defaultKeyBindings, text)
   expect(rows).toHaveLength(Object.keys(defaultKeyBindings).length)
   expect(rows.find((r) => r.action === 'pan.up')).toEqual({
     action: 'pan.up',
@@ -47,7 +50,9 @@ test('time placeholders', () => {
 })
 
 test('speed rows come from the data', () => {
-  expect(speedRows([0.5, 1, 2, 5, 10]).map((r) => [r.speed, r.daysPerSecond, r.perDay])).toEqual([
+  expect(
+    speedRows([0.5, 1, 2, 5, 10], text).map((r) => [r.speed, r.daysPerSecond, r.perDay]),
+  ).toEqual([
     [1, 0.5, '2 seconds'],
     [2, 1, '1 second'],
     [3, 2, '0.5 seconds'],

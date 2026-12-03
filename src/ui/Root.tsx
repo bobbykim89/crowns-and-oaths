@@ -1,0 +1,53 @@
+import { useEffect, useState, type ComponentType } from 'react'
+import type { GameContentApi } from '../app/content-api'
+import type { GameWindowApi } from '../app/window-api'
+import { loadContent, type GameContent } from '../data/content/load-content'
+import { App, type AppProps } from './App'
+import { ErrorScreen } from './ErrorScreen'
+import { LoadingScreen } from './LoadingScreen'
+
+interface RootProps {
+  windowApi: GameWindowApi
+  contentApi: GameContentApi
+  /** The app shown once the content loads; tests swap in a stub. */
+  AppComponent?: ComponentType<AppProps>
+}
+
+type Loading =
+  | { state: 'loading' }
+  | { state: 'ready'; content: GameContent }
+  | { state: 'failed'; problems: readonly string[] }
+
+/** Loads the base content pack, then shows the game, or every problem that stopped it from loading. */
+export function Root({ windowApi, contentApi, AppComponent = App }: RootProps) {
+  const [loading, setLoading] = useState<Loading>({ state: 'loading' })
+
+  useEffect(() => {
+    // A cleaned-up load is ignored, so StrictMode's second run can't show a stale or doubled result.
+    let current = true
+    contentApi.loadBasePack().then(
+      (files) => {
+        if (!current) return
+        const result = loadContent(files)
+        setLoading(
+          result.ok
+            ? { state: 'ready', content: result.content }
+            : { state: 'failed', problems: result.problems },
+        )
+      },
+      (error: unknown) => {
+        if (current)
+          setLoading({ state: 'failed', problems: [String((error as Error).message ?? error)] })
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [contentApi])
+
+  if (loading.state === 'loading') return <LoadingScreen />
+  if (loading.state === 'failed') {
+    return <ErrorScreen problems={loading.problems} onQuit={() => windowApi.quit()} />
+  }
+  return <AppComponent windowApi={windowApi} content={loading.content} />
+}

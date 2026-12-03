@@ -1,5 +1,6 @@
 // Runs in the sandboxed preload: it may only use contextBridge and ipcRenderer.
 import { contextBridge, ipcRenderer } from 'electron'
+import { CONTENT_CHANNELS, type GameContentApi } from '../content-api'
 import { WINDOW_CHANNELS, type GameWindowApi } from '../window-api'
 
 const api: GameWindowApi = {
@@ -8,3 +9,9 @@ const api: GameWindowApi = {
 }
 
 contextBridge.exposeInMainWorld('gameWindow', api)
+
+const content: GameContentApi = {
+  loadBasePack: () => ipcRenderer.invoke(CONTENT_CHANNELS.loadBasePack),
+}
+
+contextBridge.exposeInMainWorld('gameContent', content)

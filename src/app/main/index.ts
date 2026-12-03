@@ -1,7 +1,9 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, ipcMain, Menu } from 'electron'
+import { CONTENT_CHANNELS } from '../content-api'
 import { WINDOW_CHANNELS } from '../window-api'
 import { isAllowedNavigation } from './navigation'
+import { contentRoot, readPackFiles } from './pack-reader'
 import { handleWindowCommand } from './window-commands'
 import { mainWindowOptions } from './window-options'
 
@@ -19,6 +21,12 @@ function createWindow(): void {
       handleWindowCommand(channel, win)
     })
   }
+  ipcMain.handle(CONTENT_CHANNELS.loadBasePack, (event) => {
+    if (event.sender !== win.webContents) throw new Error('Only the game window may load content')
+    // e2e builds can point at a copy of the content, so a test can load a deliberately broken pack.
+    const override = import.meta.env.MODE === 'e2e' ? process.env['CROWNS_CONTENT_DIR'] : undefined
+    return readPackFiles(join(contentRoot(app, process.resourcesPath, override), 'base'))
+  })
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   win.webContents.on('will-navigate', (event, url) => {
     if (!isAllowedNavigation(url, devServerUrl)) event.preventDefault()

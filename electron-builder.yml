@@ -16,3 +16,7 @@ mac:
   target: zip
   identity: null
   category: public.app-category.strategy-games
+# The content packs are read from disk at startup, so they ship beside the app, not inside its archive.
+extraResources:
+  - from: content
+    to: content

@@ -1,0 +1,9 @@
+{
+  "countries": [
+    {"id":"test_realm_a","color":"#c0504d","playable":true},
+    {"id":"test_realm_b","color":"#4f81bd","playable":true},
+    {"id":"test_realm_c","color":"#9bbb59","playable":true},
+    {"id":"test_realm_d","color":"#8064a2","playable":true},
+    {"id":"test_realm_e","color":"#f79646","playable":true}
+  ]
+}

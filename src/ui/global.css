@@ -25,6 +25,27 @@ body {
   height: 100%;
 }
 
+/* The loading and error screens, shown before the game starts. */
+.start-screen {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 32px;
+  box-sizing: border-box;
+}
+
+.error-problems {
+  max-width: 900px;
+  max-height: 60vh;
+  overflow: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  user-select: text;
+}
+
 /* Top bar, map area, bottom bar. The panels sit over the map area. */
 .screen {
   display: grid;

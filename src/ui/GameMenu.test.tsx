@@ -1,10 +1,21 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { GameMenu } from './GameMenu'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { ContentProvider } from './content-context'
 
 afterEach(cleanup)
+
+const content = await loadBaseContent()
+const render = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ContentProvider content={content}>{children}</ContentProvider>
+    ),
+  })
 
 test('the game menu: Resume sends Esc, Exit Game exits, the rest are disabled for Phase 14', () => {
   const seen: ActionId[] = []

@@ -1,0 +1,16 @@
+{
+  "months": [
+    { "id": "january", "days": 31 },
+    { "id": "february", "days": 28 },
+    { "id": "march", "days": 31 },
+    { "id": "april", "days": 30 },
+    { "id": "may", "days": 31 },
+    { "id": "june", "days": 30 },
+    { "id": "july", "days": 31 },
+    { "id": "august", "days": 31 },
+    { "id": "september", "days": 30 },
+    { "id": "october", "days": 31 },
+    { "id": "november", "days": 30 },
+    { "id": "december", "days": 31 }
+  ]
+}

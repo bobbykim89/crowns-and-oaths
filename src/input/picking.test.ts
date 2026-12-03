@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import type { Province } from '../data/map-schema'
+import type { Province } from '../data/content/game-map'
 import type { Camera } from './camera'
 import { pickAt, pointInPolygon, polygonCentroid, ProvincePicker } from './picking'
 
@@ -21,6 +21,7 @@ const lShape: [number, number][] = [
 function province(id: number, polygon: [number, number][]): Province {
   return {
     id,
+    key: `p${id}`,
     name: `P${id}`,
     kind: 'land',
     terrain: 'plains',

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import type { GameMap } from '../data/map-schema'
+import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
 import { createCamera } from '../input/camera'
 import { InputController } from '../input/controller'

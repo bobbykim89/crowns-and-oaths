@@ -1,10 +1,4 @@
-import {
-  validateMap,
-  type GameMap,
-  type Province,
-  type Realm,
-  type Terrain,
-} from '../../src/data/map-schema'
+import type { Country, GameMap, Province, Terrain } from '../../src/data/content/game-map'
 import type { Point } from '../../src/input/camera'
 import { createRandom } from './random'
 import { voronoiCells } from './voronoi'
@@ -45,14 +39,14 @@ const SEA_MARGIN = 150
 const SEA_SPACING = 500
 const MAX_ATTEMPTS = 10_000
 
-const REALMS: readonly Realm[] = [
-  { id: 'A', name: 'Test Realm A', color: '#c0504d' },
-  { id: 'B', name: 'Test Realm B', color: '#4f81bd' },
-  { id: 'C', name: 'Test Realm C', color: '#9bbb59' },
-  { id: 'D', name: 'Test Realm D', color: '#8064a2' },
-  { id: 'E', name: 'Test Realm E', color: '#f79646' },
+const COUNTRIES: readonly Country[] = [
+  { id: 'test_realm_a', name: 'Test Realm A', color: '#c0504d', playable: true },
+  { id: 'test_realm_b', name: 'Test Realm B', color: '#4f81bd', playable: true },
+  { id: 'test_realm_c', name: 'Test Realm C', color: '#9bbb59', playable: true },
+  { id: 'test_realm_d', name: 'Test Realm D', color: '#8064a2', playable: true },
+  { id: 'test_realm_e', name: 'Test Realm E', color: '#f79646', playable: true },
 ]
-/** Where each realm starts, in REALMS order. A sits well inland, so Home can center on the capital. */
+/** Where each country starts, in COUNTRIES order. A sits well inland, so Home can center on the capital. */
 const REALM_ANCHORS: readonly Point[] = [
   { x: 1450, y: 1000 },
   { x: 850, y: 700 },
@@ -84,10 +78,12 @@ export function generatePlaceholderMap(seed: number): GameMap {
   const provinces: Province[] = cells.map((cell, i) => {
     const land = i < landSites.length
     const terrain = land ? drawTerrain(random) : 'sea'
-    const name = drawName(random, usedNames)
+    const drawn = drawName(random, usedNames)
+    const name = land ? drawn : `${drawn} Sea`
     return {
       id: i + 1,
-      name: land ? name : `${name} Sea`,
+      key: name.toLowerCase().replaceAll(' ', '_'),
+      name,
       kind: land ? 'land' : 'sea',
       terrain,
       owner: null,
@@ -103,32 +99,79 @@ export function generatePlaceholderMap(seed: number): GameMap {
     width: WIDTH,
     height: HEIGHT,
     capitalProvinceId: starts[0]!,
-    realms: REALMS.map((r) => ({ ...r })),
+    countries: COUNTRIES.map((c) => ({ ...c })),
     provinces,
   }
-  const problems = validateMap(map)
-  if (problems.length > 0)
-    throw new Error(`Seed ${seed} makes an invalid map:\n${problems.join('\n')}`)
   const masses = countLandMasses(provinces)
   if (masses < 2 || masses > 3)
     throw new Error(`Seed ${seed} makes ${masses} land masses, not 2 or 3`)
   return map
 }
 
-/** The map file text: top-level fields indented, each realm and province on one line. */
-export function formatMapJson(map: GameMap): string {
-  const list = (items: readonly object[]) =>
-    `[\n${items.map((item) => `    ${JSON.stringify(item)}`).join(',\n')}\n  ]`
-  return [
-    '{',
-    `  "width": ${map.width},`,
-    `  "height": ${map.height},`,
-    `  "capitalProvinceId": ${map.capitalProvinceId},`,
-    `  "realms": ${list(map.realms)},`,
-    `  "provinces": ${list(map.provinces)}`,
-    '}',
+/** The start date the placeholder scenario uses. */
+const START_DATE = { year: 149, month: 1, day: 1 }
+
+/**
+ * The pack files the placeholder map writes, by pack path: the map, its countries, the 149 scenario and the
+ * English names. Each province and country sits on one line, so a diff shows what moved.
+ */
+export function placeholderPackFiles(map: GameMap): Record<string, string> {
+  const keyOf = new Map(map.provinces.map((p) => [p.id, p.key]))
+  const lines = (items: readonly string[], indent: string) =>
+    items.map((item) => `${indent}${item}`).join(',\n')
+  const province = (p: Province) =>
+    JSON.stringify({
+      id: p.key,
+      kind: p.kind,
+      terrain: p.terrain,
+      polygon: p.polygon,
+      neighbors: p.neighbors.map((n) => keyOf.get(n)),
+    })
+  const country = (c: Country) => JSON.stringify({ id: c.id, color: c.color, playable: c.playable })
+  const owners = map.provinces
+    .filter((p) => p.owner !== null)
+    .map((p) => `${JSON.stringify(p.key)}: ${JSON.stringify(p.owner)}`)
+  const capitalOwner = map.provinces.find((p) => p.id === map.capitalProvinceId)!
+  const yaml = [
+    '# Written by `pnpm map:generate`; change the generator, not this file.',
+    'country:',
+    ...map.countries.flatMap((c) => [`  ${c.id}:`, `    name: ${JSON.stringify(c.name)}`]),
+    'province:',
+    ...map.provinces.flatMap((p) => [`  ${p.key}:`, `    name: ${JSON.stringify(p.name)}`]),
     '',
-  ].join('\n')
+  ]
+  return {
+    'map/provinces.json': [
+      '{',
+      `  "width": ${map.width},`,
+      `  "height": ${map.height},`,
+      '  "provinces": [',
+      lines(map.provinces.map(province), '    '),
+      '  ]',
+      '}',
+      '',
+    ].join('\n'),
+    'common/countries.json': [
+      '{',
+      '  "countries": [',
+      lines(map.countries.map(country), '    '),
+      '  ]',
+      '}',
+      '',
+    ].join('\n'),
+    'scenarios/149/scenario.json': [
+      '{',
+      `  "startDate": ${JSON.stringify(START_DATE)},`,
+      `  "defaultCountry": ${JSON.stringify(capitalOwner.owner)},`,
+      '  "owners": {',
+      lines(owners, '    '),
+      '  },',
+      `  "capitals": { ${JSON.stringify(capitalOwner.owner)}: ${JSON.stringify(capitalOwner.key)} }`,
+      '}',
+      '',
+    ].join('\n'),
+    'localization/en/placeholder-map.yaml': yaml.join('\n'),
+  }
 }
 
 function placeLandSites(random: () => number): Point[] {
@@ -224,7 +267,7 @@ function assignOwners(provinces: Province[], starts: readonly number[]): void {
   starts.forEach((id, r) => {
     const p = byId.get(id)!
     if (p.owner === null) {
-      p.owner = REALMS[r]!.id
+      p.owner = COUNTRIES[r]!.id
       queue.push(p)
     }
   })

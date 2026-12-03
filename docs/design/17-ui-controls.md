@@ -165,7 +165,7 @@ Built in Phase 2 (decided 2026-12-01):
 - **Search:** results update as you type, best match first. Titles count most, then keywords, then text.
   Word beginnings match ("hotk") and small typos are tolerated. Up/Down move through results and Enter
   opens one.
-- **Articles** are Markdown files in `src/data/wiki/articles/`, one per article, with a short header
+- **Articles** are Markdown files in `content/base/wiki/en/` (in `src/data/wiki/articles/` until Phase 4a), one per article, with a short header
   (title, topic, order, keywords). Links look like `[Hotkeys](wiki:hotkeys)`.
 - **Live values:** `{key:<action>}` shows the keys bound to an action, and `{table:hotkeys}` shows the
   full hotkeys table. Later phases add placeholders for game data.
@@ -187,6 +187,15 @@ Decided 2026-12-02, built in Phase 3.
   spent hidden is never counted.
 - After a freeze or sleep the game doesn't race through the missed days: each frame counts at most a quarter
   of a second.
+
+## Starting up
+
+Built in Phase 4a (2026-12-02).
+
+- While the game's content loads, a **loading screen** shows the game's name.
+- If the content is broken, an **error screen** lists every problem by file and field, with a **Quit**
+  button. These two screens are the only text not drawn from the localization files, since they show
+  before the text has loaded (or when it couldn't).
 
 ## Saving
 

@@ -1,4 +1,4 @@
-import type { SpeedTable } from '../data/game/game-data'
+import type { SpeedTable } from '../data/content/load-content'
 import { advanceDay, type GameRules, type GameState } from '../sim'
 import type { Speed } from './ui-state'
 

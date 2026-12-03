@@ -3,10 +3,16 @@ import { _electron as electron, type ElectronApplication, type Page } from '@pla
 /**
  * Launches the built app (package.json "main" → out/main/index.js; run `pnpm build:e2e` first).
  * Playwright adds --no-sandbox on Linux unless told otherwise, so the sandbox is turned back on here
- * to test the app the way players run it.
+ * to test the app the way players run it. `env` is added to the app's environment, for e2e-only settings such
+ * as `CROWNS_CONTENT_DIR`, which points the e2e build at a copy of the content.
  */
-export function launchApp(): Promise<ElectronApplication> {
-  return electron.launch({ args: ['.'], chromiumSandbox: true })
+export function launchApp(
+  options: { env?: Record<string, string> } = {},
+): Promise<ElectronApplication> {
+  const env = options.env
+    ? { ...(process.env as Record<string, string>), ...options.env }
+    : undefined
+  return electron.launch({ args: ['.'], chromiumSandbox: true, env })
 }
 
 interface CameraReading {

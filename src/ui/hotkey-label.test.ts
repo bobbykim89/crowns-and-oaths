@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
 import {
   defaultKeyBindings,
   type ActionId,
@@ -6,6 +7,8 @@ import {
   type KeyChord,
 } from '../data/key-bindings'
 import { buttonTooltip, chordLabel, hotkeyLabel, keyLabels } from './hotkey-label'
+
+const { text } = await loadBaseContent()
 
 test.each([
   [{ key: 'e' }, 'E'],
@@ -29,13 +32,13 @@ test('hotkeyLabel uses the first chord in the table, or null when unbound', () =
 })
 
 test('tooltips are the name and the hotkey from the table', () => {
-  expect(buttonTooltip('Economy', 'panel.economy')).toBe('Economy (E)')
-  expect(buttonTooltip('Pause', 'speed.pause')).toBe('Pause (Space)')
-  expect(buttonTooltip('Exit Game', null)).toBe('Exit Game')
-  expect(buttonTooltip('Save', 'game.quickSave', 'Coming in Phase 14')).toBe(
+  expect(buttonTooltip(text, 'Economy', 'panel.economy')).toBe('Economy (E)')
+  expect(buttonTooltip(text, 'Pause', 'speed.pause')).toBe('Pause (Space)')
+  expect(buttonTooltip(text, 'Exit Game', null)).toBe('Exit Game')
+  expect(buttonTooltip(text, 'Save', 'game.quickSave', 'Coming in Phase 14')).toBe(
     'Save (Ctrl+S) — Coming in Phase 14',
   )
-  expect(buttonTooltip('Load', null, 'Coming in Phase 14')).toBe('Load — Coming in Phase 14')
+  expect(buttonTooltip(text, 'Load', null, 'Coming in Phase 14')).toBe('Load — Coming in Phase 14')
 })
 
 function defaultsWithout(action: ActionId): KeyBindings {

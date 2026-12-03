@@ -41,7 +41,7 @@ flowchart LR
 - **Tooling** (accepted 2026-12-01): electron-vite for builds, electron-builder for packaging, **pnpm** (the developer's preference, 2026-12-01), Node 24
   LTS, TypeScript strict mode, Zod for data schemas, ESLint and Prettier.
 - **Wiki** (Phase 2, 2026-12-01): MiniSearch for search and `marked` to read article Markdown, which our
-  own code turns into React elements. Articles live in `src/data/wiki/articles/`.
+  own code turns into React elements. Articles live in `content/base/wiki/en/` (moved there in Phase 4a).
 - **Map camera:** written in-house as plain, unit-tested TypeScript rather than using the pixi-viewport
   add-on, so every behavior is reviewable and tested (decided 2026-12-01).
 - **Electron vs Tauri:** Tauri gives smaller downloads but uses each system's own web engine, which can render
@@ -50,8 +50,8 @@ flowchart LR
 - **Game state and time** (Phase 3, 2026-12-02): `src/sim/` holds the game state as plain data (today's
   day number and the dice state), advanced by `advanceDay` one day at a time. The dice are a seeded sfc32
   generator kept in the state, so a game replays exactly; `Math.random` is banned in `src/sim/` by lint.
-  The rules take their data as arguments. Game data such as the calendar and speeds are JSON files in
-  `src/data/game/`, checked by Zod. A clock outside the rules (`src/ui/game-clock.ts`) turns real time into
+  The rules take their data as arguments. Game data such as the calendar and speeds are JSON files, checked by
+  Zod; since Phase 4a they live in `content/base/common/`. A clock outside the rules (`src/ui/game-clock.ts`) turns real time into
   whole days at fixed speeds.
 - **Making the game rules faster, if they get slow** (Proposed, 2026-12-02). The rules run in the game
   window, beside the map, and are fast enough for now. If days become slow (AI, battles), the steps are, in
@@ -125,10 +125,13 @@ flowchart TD
   through a PR.
 
 Game data is JSON checked by Zod schemas, so new content needs no code changes and bad data fails a test.
-The map (Phase 1) and the calendar and speeds (Phase 3) already work this way. From Phase 4 the data is read
-from content packs on disk at startup instead of being built into the app, so expansions, scenarios and
-mods use the same files (decided 2026-12-02; see
-[Modding, Content and Localization](19-modding-content-localization.md)).
+Since Phase 4a (2026-12-02) it lives in the base game's content pack, `content/base/`, which ships beside
+the app rather than inside it. At startup the main process reads the pack's text files and hands them to the
+window through the preload bridge (the window can't read the disk). Plain TypeScript in
+`src/data/content/` checks every file, checks the rules that span files, and assembles the game's data; any
+problem stops the game at an error screen listing each one as `file: field: message`. Visible text comes
+from English YAML through localization keys. See
+[Modding, Content and Localization](19-modding-content-localization.md).
 
 ## Steam release (optional)
 
