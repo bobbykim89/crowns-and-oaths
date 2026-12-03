@@ -88,9 +88,24 @@ export const scenarioSchema = z.strictObject({
   capitals: z.record(textId, textId),
 })
 
-export const wikiTopicsSchema = z.strictObject({
-  /** The article the wiki opens on the first time. */
-  start: z.string().min(1),
-  /** Every topic, in display order. */
-  topics: z.array(z.strictObject({ id: textId })),
-})
+export const wikiTopicsSchema = z
+  .strictObject({
+    /** The article the wiki opens on the first time. */
+    start: z.string().min(1),
+    /** Every topic, in display order. */
+    topics: z.array(z.strictObject({ id: textId })),
+  })
+  .superRefine((file, ctx) => {
+    // A repeated topic would list its articles twice, and the wiki's search index refuses duplicate articles.
+    const seen = new Set<string>()
+    file.topics.forEach((t, i) => {
+      if (seen.has(t.id)) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['topics', i, 'id'],
+          message: `duplicate topic "${t.id}"`,
+        })
+      }
+      seen.add(t.id)
+    })
+  })

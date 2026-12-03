@@ -261,3 +261,17 @@ test('a duplicate country id', () => {
   )
   expect(found).toContain('common/countries.json: countries.1.id: duplicate country "north"')
 })
+
+test('a duplicate wiki topic id', () => {
+  const found = problems(
+    loadContent(
+      testPack({
+        'wiki/topics.json': JSON.stringify({
+          start: 'intro',
+          topics: [{ id: 'basics' }, { id: 'basics' }],
+        }),
+      }),
+    ),
+  )
+  expect(found).toContain('wiki/topics.json: topics.1.id: duplicate topic "basics"')
+})
