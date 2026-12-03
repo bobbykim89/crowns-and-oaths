@@ -526,3 +526,15 @@ test('a cover change during a reveal slide keeps the reveal', () => {
   c.update(0.1)
   expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(328)
 })
+
+test('a vertical drag during a slide keeps the map inside its top and bottom edges', () => {
+  const c = make(0) // all the way out: the map fills the view's height exactly
+  c.setCover(280, 0, screenToWorld(c.camera, 100, 450))
+  c.update(0.05)
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(800, 750, 4) // drag 300 px down
+  for (let i = 0; i < 3; i++) {
+    c.update(1 / 60)
+    expect(c.camera.centerY).toBeCloseTo(1024)
+  }
+})

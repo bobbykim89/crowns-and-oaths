@@ -240,8 +240,9 @@ export class InputController {
   }
 
   /**
-   * Moves the view by (dx, dy) screen pixels. During a slide, the slide's start and end move with it (the
-   * end kept within the limits), so the map never jumps to its limits mid-slide.
+   * Moves the view by (dx, dy) screen pixels. During a slide, the slide's start and end move sideways with
+   * it (the end kept within the limits), so the map never jumps to its limits mid-slide. Slides only run
+   * sideways (panels cover the left and right), so the vertical part applies at once, within the limits.
    */
   private pan(dx: number, dy: number): void {
     const slide = this.slide
@@ -250,14 +251,10 @@ export class InputController {
       return
     }
     const { zoom } = this.cam
-    slide.from = { x: slide.from.x + dx / zoom, y: slide.from.y + dy / zoom }
     const to = panByScreen({ ...this.cam, centerX: slide.to.x, centerY: slide.to.y }, dx, dy)
+    slide.from = { x: slide.from.x + dx / zoom, y: to.centerY }
     slide.to = { x: to.centerX, y: to.centerY }
-    this.cam = {
-      ...this.cam,
-      centerX: this.cam.centerX + dx / zoom,
-      centerY: this.cam.centerY + dy / zoom,
-    }
+    this.cam = { ...this.cam, centerX: this.cam.centerX + dx / zoom, centerY: to.centerY }
   }
 
   /** Moves the slide on by `dt` seconds, easing out; it ends exactly on its target. */
