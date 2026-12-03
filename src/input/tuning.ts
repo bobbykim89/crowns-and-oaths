@@ -18,3 +18,7 @@ export const DRAG_THRESHOLD = 4
 export const WHEEL_PIXELS_PER_NOTCH = 100
 /** Longest frame, in seconds, that movement uses, so a stall doesn't make the map jump. */
 export const MAX_FRAME_SECONDS = 0.1
+/** How long the map takes, in seconds, to slide clear of an opening panel or back when one closes. */
+export const SLIDE_SECONDS = 0.2
+/** How far right of the province panel, in screen pixels, a clicked point lands when the panel would hide it. */
+export const REVEAL_MARGIN = 48

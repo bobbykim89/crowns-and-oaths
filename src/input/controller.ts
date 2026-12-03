@@ -3,6 +3,8 @@ import {
   centerOn,
   panByScreen,
   resizeView,
+  setCover,
+  worldToScreen,
   zoomAt,
   type Camera,
   type Point,
@@ -10,7 +12,15 @@ import {
 } from './camera'
 import { resolveAction, type KeyInput } from './keys'
 import { ClickTracker, DragTracker, edgeScrollDirection, wheelZoomFactor } from './pointer'
-import { MAX_FRAME_SECONDS, PAN_SPEED, ZOOM_HOLD_DELAY, ZOOM_HOLD_RATE, ZOOM_STEP } from './tuning'
+import {
+  MAX_FRAME_SECONDS,
+  PAN_SPEED,
+  REVEAL_MARGIN,
+  SLIDE_SECONDS,
+  ZOOM_HOLD_DELAY,
+  ZOOM_HOLD_RATE,
+  ZOOM_STEP,
+} from './tuning'
 
 export interface InputControllerOptions {
   bindings: KeyBindings
@@ -47,6 +57,8 @@ export class InputController {
   private windowSize: Size | null = null
   private focused = true
   private isBlocked = false
+  /** A slide in progress toward `to`, started from `from` (view centers, in world units). */
+  private slide: { from: Point; to: Point; seconds: number } | null = null
 
   constructor(options: InputControllerOptions) {
     this.cam = options.camera
@@ -110,7 +122,10 @@ export class InputController {
       return true
     }
 
-    if (action === 'camera.home') this.cam = centerOn(this.cam, this.home.x, this.home.y)
+    if (action === 'camera.home') {
+      this.slide = null
+      this.cam = centerOn(this.cam, this.home.x, this.home.y)
+    }
     for (const listener of this.listeners) listener(action)
     return true
   }
@@ -136,7 +151,10 @@ export class InputController {
     this.pointer = { x, y }
     this.click.move(buttons)
     const delta = this.drag.move(x, y, buttons)
-    if (delta) this.cam = panByScreen(this.cam, -delta.x, -delta.y)
+    if (delta) {
+      this.slide = null
+      this.cam = panByScreen(this.cam, -delta.x, -delta.y)
+    }
   }
 
   pointerLeave(): void {
@@ -166,6 +184,7 @@ export class InputController {
   /** A wheel event at (viewX, viewY), in map-view coordinates. */
   wheel(deltaY: number, deltaMode: number, viewX: number, viewY: number): void {
     if (this.isBlocked) return
+    this.slide = null
     this.cam = zoomAt(this.cam, wheelZoomFactor(deltaY, deltaMode), viewX, viewY)
   }
 
@@ -174,7 +193,25 @@ export class InputController {
   }
 
   viewResize(width: number, height: number): void {
+    this.slide = null
     this.cam = resizeView(this.cam, width, height)
+  }
+
+  /**
+   * Panels now cover `left` and `right` screen pixels of the view. The limits change at once; if the camera
+   * must move (a closing panel uncovered the map's edge, or `reveal`, a world point, would be under the left
+   * panel), it slides there over SLIDE_SECONDS. A revealed point lands REVEAL_MARGIN right of the panel.
+   */
+  setCover(left: number, right: number, reveal: Point | null): void {
+    let target = setCover(this.cam, left, right)
+    if (reveal) {
+      const x = worldToScreen(target, reveal.x, reveal.y).x
+      if (x < left) target = panByScreen(target, x - (left + REVEAL_MARGIN), 0)
+    }
+    const from = { x: this.cam.centerX, y: this.cam.centerY }
+    this.cam = { ...target, centerX: from.x, centerY: from.y }
+    const to = { x: target.centerX, y: target.centerY }
+    this.slide = to.x === from.x && to.y === from.y ? null : { from, to, seconds: 0 }
   }
 
   /** Advances held-key movement, held zoom and edge-scrolling by `dtSeconds`. */
@@ -183,6 +220,7 @@ export class InputController {
     const direction = this.panDirection()
     const length = Math.hypot(direction.x, direction.y)
     if (length > 0) {
+      this.slide = null
       const distance = (PAN_SPEED * dt) / length
       this.cam = panByScreen(this.cam, direction.x * distance, direction.y * distance)
     }
@@ -197,7 +235,22 @@ export class InputController {
     }
     if (zoomExponent !== 0) this.zoomAtCenter(ZOOM_HOLD_RATE ** zoomExponent)
 
+    if (this.slide) this.advanceSlide(dt)
     return this.cam
+  }
+
+  /** Moves the slide on by `dt` seconds, easing out; it ends exactly on its target. */
+  private advanceSlide(dt: number): void {
+    const slide = this.slide!
+    slide.seconds += dt
+    const t = Math.min(1, slide.seconds / SLIDE_SECONDS)
+    const eased = 1 - (1 - t) ** 3
+    this.cam = {
+      ...this.cam,
+      centerX: slide.from.x + (slide.to.x - slide.from.x) * eased,
+      centerY: slide.from.y + (slide.to.y - slide.from.y) * eased,
+    }
+    if (t === 1) this.slide = null
   }
 
   /** Held pan keys plus edge-scrolling, clamped to -1..1 per axis (not yet normalized). */
@@ -236,6 +289,7 @@ export class InputController {
   }
 
   private zoomAtCenter(factor: number): void {
+    this.slide = null
     this.cam = zoomAt(this.cam, factor, this.cam.viewWidth / 2, this.cam.viewHeight / 2)
   }
 }
