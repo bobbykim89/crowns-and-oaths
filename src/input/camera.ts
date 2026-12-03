@@ -23,9 +23,12 @@ export interface Camera {
   /** Map size, in world units. */
   readonly mapWidth: number
   readonly mapHeight: number
+  /** Screen pixels covered by panels at the view's left and right edges. */
+  readonly coverLeft: number
+  readonly coverRight: number
 }
 
-/** A camera zoomed out to show the whole map, centered. */
+/** A camera zoomed all the way out, so the map fills the view, centered, with nothing covered. */
 export function createCamera(map: Size, view: Size): Camera {
   const camera = {
     centerX: map.width / 2,
@@ -35,30 +38,55 @@ export function createCamera(map: Size, view: Size): Camera {
     viewHeight: view.height,
     mapWidth: map.width,
     mapHeight: map.height,
+    coverLeft: 0,
+    coverRight: 0,
   }
   return { ...camera, zoom: minZoom(camera) }
 }
 
-/** The zoom at which the whole map fits in the view. */
+/** The zoom at which the map fills the view, leaving no empty space on either axis. Panels don't change it. */
 export function minZoom(c: Camera): number {
-  return Math.min(c.viewWidth / c.mapWidth, c.viewHeight / c.mapHeight)
+  return Math.max(c.viewWidth / c.mapWidth, c.viewHeight / c.mapHeight)
 }
 
-/** Keeps the zoom within limits and the view within the map, centering any axis the map doesn't fill. */
+/**
+ * Keeps the zoom within limits and the uncovered part of the view within the map: the map's edge may scroll
+ * as far as an open panel's edge. Covers that leave no room are ignored.
+ */
 export function clampCamera(c: Camera): Camera {
   const zoom = Math.min(MAX_ZOOM, Math.max(minZoom(c), c.zoom))
+  const roomy = c.coverLeft + c.coverRight < c.viewWidth
   return {
     ...c,
     zoom,
-    centerX: clampAxis(c.centerX, c.mapWidth, c.viewWidth, zoom),
-    centerY: clampAxis(c.centerY, c.mapHeight, c.viewHeight, zoom),
+    centerX: clampAxis(
+      c.centerX,
+      c.mapWidth,
+      c.viewWidth,
+      zoom,
+      roomy ? c.coverLeft : 0,
+      roomy ? c.coverRight : 0,
+    ),
+    centerY: clampAxis(c.centerY, c.mapHeight, c.viewHeight, zoom, 0, 0),
   }
 }
 
-function clampAxis(center: number, mapSize: number, viewSize: number, zoom: number): number {
-  const halfView = viewSize / (2 * zoom)
-  if (mapSize * zoom <= viewSize) return mapSize / 2
-  return Math.min(mapSize - halfView, Math.max(halfView, center))
+/** The camera with panels covering `left` and `right` screen pixels of the view, clamped. */
+export function setCover(c: Camera, left: number, right: number): Camera {
+  return clampCamera({ ...c, coverLeft: left, coverRight: right })
+}
+
+function clampAxis(
+  center: number,
+  mapSize: number,
+  viewSize: number,
+  zoom: number,
+  coverStart: number,
+  coverEnd: number,
+): number {
+  const low = (viewSize / 2 - coverStart) / zoom
+  const high = mapSize - (viewSize / 2 - coverEnd) / zoom
+  return Math.min(high, Math.max(low, center))
 }
 
 export function screenToWorld(c: Camera, sx: number, sy: number): Point {

@@ -6,6 +6,7 @@ import {
   panByScreen,
   resizeView,
   screenToWorld,
+  setCover,
   worldToScreen,
   zoomAt,
 } from './camera'
@@ -16,15 +17,40 @@ const view = { width: 1600, height: 900 }
 const at = (zoom: number, x = 2048, y = 1024) =>
   clampCamera({ ...createCamera(map, view), zoom, centerX: x, centerY: y })
 
-test('starts zoomed out to fit the whole map, centered', () => {
+test('starts zoomed out so the map fills the view, centered, with nothing covered', () => {
   const c = createCamera(map, view)
-  expect(c.zoom).toBeCloseTo(1600 / 4096)
-  expect([c.centerX, c.centerY]).toEqual([2048, 1024])
+  expect(c.zoom).toBeCloseTo(900 / 2048)
+  expect(c).toMatchObject({ centerX: 2048, centerY: 1024, coverLeft: 0, coverRight: 0 })
 })
 
-test('zoom stays between fit-the-map and MAX_ZOOM', () => {
+test('zoom stays between fill-the-view and MAX_ZOOM', () => {
   expect(zoomAt(at(1), 1000, 800, 450).zoom).toBe(MAX_ZOOM)
-  expect(zoomAt(at(1), 0.001, 800, 450).zoom).toBeCloseTo(1600 / 4096)
+  expect(zoomAt(at(1), 0.001, 800, 450).zoom).toBeCloseTo(900 / 2048)
+})
+
+test('fully zoomed out, the map fills the view: it scrolls sideways but not up and down', () => {
+  const c = createCamera(map, view)
+  expect(panByScreen(c, 0, 500).centerY).toBe(1024)
+  expect(panByScreen(c, 1e6, 0).centerX).toBeCloseTo(4096 - 800 / c.zoom)
+})
+
+test('an open panel lets the map edge scroll as far as the panel edge', () => {
+  expect(panByScreen(setCover(at(1), 280, 0), -1e6, 0).centerX).toBe(800 - 280)
+  expect(panByScreen(setCover(at(1), 0, 760), 1e6, 0).centerX).toBe(4096 - (800 - 760))
+})
+
+test('covers do not change the zoom limit', () => {
+  expect(zoomAt(setCover(at(1), 280, 760), 0.001, 800, 450).zoom).toBeCloseTo(900 / 2048)
+})
+
+test('covers that leave no room are ignored', () => {
+  expect(panByScreen(setCover(at(1), 1000, 700), -1e6, 0).centerX).toBe(800)
+})
+
+test('resizeView keeps the covers', () => {
+  const c = resizeView(setCover(at(1), 280, 0), 1280, 720)
+  expect(c).toMatchObject({ coverLeft: 280, coverRight: 0 })
+  expect(panByScreen(c, -1e6, 0).centerX).toBe(640 - 280)
 })
 
 test('zoomAt keeps the world point under the cursor fixed', () => {
@@ -53,11 +79,6 @@ test('panByScreen moves the map the same screen distance at any zoom', () => {
 test('the view stops at the map edges', () => {
   expect(panByScreen(at(1), 1e6, 0).centerX).toBe(4096 - 800)
   expect(panByScreen(at(1), -1e6, -1e6)).toMatchObject({ centerX: 800, centerY: 450 })
-})
-
-test('an axis where the map is smaller than the view stays centered', () => {
-  const c = createCamera(map, view) // 2048 * 0.39 = 800 px tall in a 900 px view
-  expect(panByScreen(c, 0, 500).centerY).toBe(1024)
 })
 
 test('resizeView keeps center and zoom, then re-applies the limits', () => {
