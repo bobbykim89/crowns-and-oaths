@@ -104,14 +104,17 @@ Content splits into two kinds:
 new scenario folder. Today's placeholder map mixes the two (each province carries its owner); Phase 4
 splits them.
 
-## The map (Proposed)
+## The map
 
-- The real map is a **province image**: each province is painted in its own colour, and a table gives each
-  colour its province ID, terrain and region. Anyone can change or expand the map in a paint program: new
-  land means new colours and new rows.
-- The game works out province shapes, borders and neighbours from the image when it loads.
-- This replaces the generated shapes of the placeholder map. The Phase 4 spec decides the details once the
-  map sketch exists (see [Map and Provinces](03-map-and-provinces.md)).
+Built in Phase 4b (2026-12-02).
+
+- The map is a **province image**, `map/provinces.png`: each province is painted in its own exact color, and
+  `map/provinces.json` gives each color its province ID, kind, terrain, features and region. Anyone can
+  change or expand the map in a paint program: new land means new colors and new rows. The image must be
+  8-bit RGB, opaque RGBA or indexed PNG, with anti-aliasing off.
+- The game works out province shapes, borders, neighbors and shore from the image when it loads, and
+  reports a color no province uses, or a stray piece of a few pixels, with its coordinates.
+- Phase 4c replaces the placeholder with the real map traced from the developer's sketch.
 
 ## IDs (Proposed)
 

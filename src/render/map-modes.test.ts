@@ -1,19 +1,28 @@
 import { expect, test } from 'vitest'
-import type { Province, Terrain } from '../data/content/game-map'
-import { brighten, countryColorMap, provinceColor } from './map-modes'
+import type { Province } from '../data/content/game-map'
+import { brighten, countryColorMap, mapColors, provinceColor } from './map-modes'
 
-const realms = countryColorMap([
-  { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true },
-])
+const realms = mapColors({
+  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true }],
+  terrains: [
+    { id: 'plains', color: '#9bbf6a' },
+    { id: 'forest', color: '#3f7f3f' },
+    { id: 'desert', color: '#d8c27a' },
+    { id: 'sea', color: '#2f5f8f' },
+  ],
+})
 const land = (p: Partial<Province>): Province => ({
   id: 1,
   key: 'x',
   name: 'X',
   kind: 'land',
   terrain: 'forest',
+  features: [],
+  region: 'r',
   owner: 'A',
-  polygon: [],
+  pieces: [],
   neighbors: [],
+  center: [0, 0],
   ...p,
 })
 
@@ -34,11 +43,16 @@ test('political colors land by owner, sea blue, unowned grey', () => {
 test.each([
   ['plains', 0x9bbf6a],
   ['forest', 0x3f7f3f],
-  ['hills', 0xa89060],
-  ['mountains', 0x8a8a8a],
+  ['desert', 0xd8c27a],
   ['sea', 0x2f5f8f],
-])('terrain colors %s', (terrain, color) => {
-  expect(provinceColor(land({ terrain: terrain as Terrain }), 'terrain', realms)).toBe(color)
+])('terrain colors come from the map data: %s', (terrain, color) => {
+  expect(provinceColor(land({ terrain }), 'terrain', realms)).toBe(color)
+})
+
+test('wasteland is its own color in both modes', () => {
+  const waste = land({ kind: 'wasteland', terrain: 'plains', owner: null, region: null })
+  expect(provinceColor(waste, 'political', realms)).toBe(0x4a4a4a)
+  expect(provinceColor(waste, 'terrain', realms)).toBe(0x4a4a4a)
 })
 
 test('brighten mixes toward white', () => {
@@ -49,8 +63,9 @@ test('brighten mixes toward white', () => {
 })
 
 test('a country colored black is drawn black, not as unowned', () => {
-  const black = countryColorMap([
-    { id: 'K', name: 'Test Realm K', color: '#000000', playable: true },
-  ])
+  const black = mapColors({
+    countries: [{ id: 'K', name: 'Test Realm K', color: '#000000', playable: true }],
+    terrains: [],
+  })
   expect(provinceColor(land({ owner: 'K' }), 'political', black)).toBe(0x000000)
 })

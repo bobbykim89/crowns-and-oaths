@@ -26,7 +26,7 @@ test('ignores other file types and dotfiles', async () => {
   await writeFile(join(pack, '.DS_Store'), 'x')
   await writeFile(join(pack, '.hidden.json'), '{}')
   await writeFile(join(pack, 'notes.txt'), 'x')
-  await writeFile(join(pack, 'art.png'), 'x')
+  await writeFile(join(pack, 'art.gif'), 'x')
   await writeFile(join(pack, 'common', 'names.yaml'), 'a: b')
   await mkdir(join(pack, 'wiki', 'en'), { recursive: true })
   await writeFile(join(pack, 'wiki', 'en', 'intro.md'), '# Hi')
@@ -36,6 +36,14 @@ test('ignores other file types and dotfiles', async () => {
     'pack.json',
     'wiki/en/intro.md',
   ])
+})
+
+test('reads .png files as bytes', async () => {
+  await mkdir(join(pack, 'map'))
+  await writeFile(join(pack, 'map', 'provinces.png'), new Uint8Array([137, 80, 78, 71]))
+  const png = (await readPackFiles(pack))['map/provinces.png']
+  expect(png).toBeInstanceOf(Uint8Array)
+  expect([...(png as Uint8Array)]).toEqual([137, 80, 78, 71])
 })
 
 test('refuses a link out of the pack', async () => {

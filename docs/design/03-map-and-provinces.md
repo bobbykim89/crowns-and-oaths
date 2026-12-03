@@ -1,15 +1,16 @@
 # Map and Provinces
 
-> **Map sketch:** waiting for the user's rough drawing. [Open Questions](open-questions.md#1-the-map) lists
-> what the sketch should show. Once it exists, this section will link to it and give approximate province
-> counts per faction.
+> **Map sketch:** the developer's sketch is in [`map-sketch/`](map-sketch/): the main continent, the Kush
+> lands and the New World (received 2026-12-02). Phase 4c turns it into the game's map.
 
 ## Provinces
 
 A province is the smallest piece of land. Each province has:
 
 - an owner (or none, for native lands)
-- one **main terrain**, plus optional features: **river**, **shore**, **cold climate**, **tropical climate** *(Proposed structure)*
+- one **main terrain**: plains, hills, forest, mountains, desert, jungle or marsh (sea zones have sea), plus
+  optional **features**: **river**, **cold climate**, **tropical climate**, and **shore**, which every land
+  province touching a sea zone has automatically (built in Phase 4b)
 - population, with slaves tracked separately in Aidmir and Kush (see [Government](06-government.md#population))
 - an **infrastructure** level from 1 to 5, and building slots (see [Buildings](05-buildings.md))
 - resources it can produce: food, minerals (and coal for Seirone), consumer goods
@@ -24,6 +25,7 @@ Every province can hold different resources. Mountain provinces are more likely 
 |---|---|---|
 | Plains | 0% | Most suitable for farming |
 | Mountains | -30% | Higher chance of minerals |
+| Hills *(Proposed, added 2026-12-02)* | -15% *(tuning)* | A milder mountains; half the mountain penalties in battle |
 | Cold region | -30% | |
 | Tropical region | +40% | |
 | Desert | -100% | No farming at all |
@@ -37,6 +39,26 @@ Every province can hold different resources. Mountain provinces are more likely 
 > -30% -30% = -60%. Total farming is capped between -100% and +100%.
 
 Combat effects of terrain are in [Units](10-units.md#terrain-modifiers).
+
+## Wasteland
+
+**Wasteland** is land nobody can own or cross, such as an impassable mountain range or the frozen south. It
+has a name and an outline but no owner, region or features, and it draws dark grey in every map mode
+(built in Phase 4b).
+
+## How the map is stored
+
+Built in Phase 4b (2026-12-02); see [Modding, Content and Localization](19-modding-content-localization.md#the-map).
+
+- **`map/provinces.png`** holds the shapes: each province, sea zone or wasteland is painted in its own exact
+  color. Every pixel belongs to one.
+- **`map/provinces.json`** gives each color its province: text ID, color, kind (land, sea or wasteland),
+  terrain, features and region.
+- **`map/regions.json`** lists the regions; **`common/terrain.json`** the terrains, with their colors in the
+  terrain map mode, and the features.
+- At startup the game traces the image into outlines. Each border between two provinces is traced once and
+  shared, so neighbors always meet exactly. A province may have several pieces (islands) and holes (lakes).
+  Neighbors are the provinces whose pixels touch; touching only at a corner doesn't count.
 
 ## Province count
 
@@ -67,8 +89,11 @@ A **region** is a named group of provinces. Regions are used by cores and decisi
 | Midland | The old gateway between west and east. Aidmir holds it at the start; Muberk lost it in the treaty that ended the First Age. *(Proposed)* Muberk starts with a claim on it. |
 | New World | Leon's colonies, native lands and the frozen south. |
 
-> **Proposed:** Every province belongs to exactly one region. Regions are also used for map labels and for
-> region-wide events (such as famine or pirate raids).
+Every land province belongs to exactly one region; sea zones and wasteland belong to none (built in Phase
+4b). The province panel shows it.
+
+> **Proposed:** Regions are also used for map labels and for region-wide events (such as famine or pirate
+> raids).
 
 ## Cores
 
@@ -129,7 +154,5 @@ flowchart LR
     Regions --> Start
 ```
 
-> **Proposed:** the real map is a province image, each province painted in its own colour, with a table
-> giving each colour its province ID, terrain and region, so the map can be expanded in any paint program.
-> Province owners at the start date live in the scenario, not the map. See
-> [Modding, Content and Localization](19-modding-content-localization.md#the-map-proposed).
+The map is stored as a province image (see [How the map is stored](#how-the-map-is-stored)); province owners
+at the start date live in the scenario, not the map.

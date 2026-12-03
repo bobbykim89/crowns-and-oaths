@@ -15,7 +15,6 @@ test('the code asks for keys from every area of the UI', () => {
     'panel.economy.title',
     'ui.mapMode.tradeRoutes',
     'resource.gold.name',
-    'terrain.hills.name',
     'ui.coming.phase14',
     'wiki.speeds.perDay.one',
     'wiki.speeds.perDay.other',

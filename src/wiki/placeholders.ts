@@ -4,7 +4,7 @@ import type { ActionId, KeyBindings } from '../data/key-bindings'
 import { formatGameDate, type Text } from '../data/localization'
 import { comingNote } from '../ui/action-info'
 import { keyLabels } from '../ui/hotkey-label'
-import { actionNameKey, SPEED_PER_DAY } from '../ui/text-keys'
+import { actionNameKey, SPEED_PER_DAY, terrainNameKey } from '../ui/text-keys'
 
 /** A piece of article text: plain text, or a `{kind:arg}` placeholder to fill in when shown. */
 export type PlaceholderPart = string | { kind: string; arg: string; raw: string }
@@ -33,10 +33,10 @@ export function isBoundAction(name: string, bindings: KeyBindings): name is Acti
 }
 
 /** Tables a `{table:…}` placeholder can draw. */
-const TABLES = new Set(['hotkeys', 'speeds'])
+const TABLES = new Set(['hotkeys', 'speeds', 'terrains'])
 
 /** The game data that article placeholders read. */
-export type PlaceholderData = Pick<GameContent, 'rules' | 'speeds' | 'text'>
+export type PlaceholderData = Pick<GameContent, 'rules' | 'speeds' | 'text' | 'map'>
 
 /** The text of a placeholder that stands for a plain value, such as `{date:start}`, or null for any other. */
 export function valuePlaceholderText(
@@ -102,4 +102,20 @@ export function speedRows(speeds: SpeedTable, text: Text): SpeedRow[] {
     const seconds = Math.round((1 / daysPerSecond) * 100) / 100
     return { speed: i + 1, daysPerSecond, perDay: text.plural(SPEED_PER_DAY, seconds) }
   })
+}
+
+/** One row of the terrains table: a terrain's ID, name and map color. */
+export interface TerrainRow {
+  id: string
+  name: string
+  color: string
+}
+
+/** Every terrain in the map data, in file order. */
+export function terrainRows(data: Pick<PlaceholderData, 'map' | 'text'>): TerrainRow[] {
+  return data.map.terrains.map((t) => ({
+    id: t.id,
+    name: data.text.t(terrainNameKey(t.id)),
+    color: t.color,
+  }))
 }

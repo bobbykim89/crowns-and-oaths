@@ -28,12 +28,17 @@ export function Root({ windowApi, contentApi, AppComponent = App }: RootProps) {
     contentApi.loadBasePack().then(
       (files) => {
         if (!current) return
-        const result = loadContent(files)
-        setLoading(
-          result.ok
-            ? { state: 'ready', content: result.content }
-            : { state: 'failed', problems: result.problems },
-        )
+        try {
+          const result = loadContent(files)
+          setLoading(
+            result.ok
+              ? { state: 'ready', content: result.content }
+              : { state: 'failed', problems: result.problems },
+          )
+        } catch (error) {
+          // A bug, not a broken file; still show it rather than leave the loading screen up forever.
+          setLoading({ state: 'failed', problems: [String((error as Error).message ?? error)] })
+        }
       },
       (error: unknown) => {
         if (current)

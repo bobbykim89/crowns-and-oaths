@@ -1,6 +1,16 @@
 import { expect, test, vi } from 'vitest'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
-import { TEST_CALENDAR, TEST_PROVINCES, TEST_SCENARIO, testPack, testPackWith } from './test-pack'
+import {
+  TEST_CALENDAR,
+  TEST_COLORS,
+  TEST_PROVINCES,
+  TEST_REGIONS,
+  TEST_SCENARIO,
+  TEST_TERRAIN,
+  testImage,
+  testPack,
+  testPackWith,
+} from './test-pack'
 
 const SCENARIO = 'scenarios/149/scenario.json'
 const PROVINCES = 'map/provinces.json'
@@ -23,19 +33,45 @@ const provincesWith = (edit: (m: typeof TEST_PROVINCES) => void) =>
 test('a minimal pack loads', () => {
   const content = loaded(loadContent(testPack()))
   expect(content.pack).toEqual({ id: 'base', name: 'Test', version: '1' })
-  expect(content.map.provinces.map((p) => [p.id, p.key, p.name, p.owner])).toEqual([
-    [1, 'a', 'Alder', 'north'],
-    [2, 'b', 'Brook', 'north'],
-    [3, 'c', 'Cairn', 'south'],
-    [4, 's', 'Grey Sea', null],
+  const { map } = content
+  expect(map.provinces.map((p) => [p.id, p.key, p.name, p.kind, p.owner, p.region])).toEqual([
+    [1, 'a', 'Alder', 'land', 'north', 'west'],
+    [2, 'b', 'Brook', 'land', 'north', 'west'],
+    [3, 'c', 'Cairn', 'land', 'south', 'east'],
+    [4, 's', 'Grey Sea', 'sea', null, null],
+    [5, 'l', 'Still Lake', 'sea', null, null],
   ])
-  expect(content.map.provinces[1]!.neighbors).toEqual([1, 3, 4])
-  expect(content.map.capitalProvinceId).toBe(1)
-  expect(content.map.countries).toEqual([
+  expect(map.provinces.map((p) => p.neighbors)).toEqual([
+    [2, 4],
+    [1, 3, 4],
+    [2, 4, 5],
+    [1, 2, 3],
+    [3],
+  ])
+  expect(map.provinces.map((p) => p.features)).toEqual([
+    ['river', 'shore'],
+    ['shore'],
+    ['shore'],
+    [],
+    [],
+  ])
+  expect(map.provinces[2]!.pieces).toHaveLength(1)
+  expect(map.provinces[2]!.pieces[0]!.holes).toHaveLength(1)
+  expect(map.provinces[0]!.center).toEqual([2.5, 3])
+  expect([map.width, map.height]).toEqual([15, 10])
+  expect([map.grid[0], map.grid[2 * 15 + 12], map.grid[9 * 15]]).toEqual([1, 5, 4])
+  expect(map.capitalProvinceId).toBe(1)
+  expect(map.regions).toEqual([
+    { id: 'west', name: 'West Reach' },
+    { id: 'east', name: 'East March' },
+  ])
+  expect(map.terrains.find((t) => t.id === 'hills')).toEqual({ id: 'hills', color: '#a89060' })
+  expect(map.features).toEqual(['river', 'shore', 'cold'])
+  expect(map.borders.length).toBeGreaterThan(0)
+  expect(map.countries).toEqual([
     { id: 'north', name: 'Northmark', color: '#112233', playable: true },
     { id: 'south', name: 'Southvale', color: '#445566', playable: false },
   ])
-  expect([content.map.width, content.map.height]).toEqual([300, 200])
   expect(content.defaultCountry).toBe('north')
   expect(content.rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
   expect(content.rules.calendar.months[1]).toEqual({ id: 'february', days: 28 })
@@ -94,24 +130,6 @@ test('a duplicate province id', () => {
   })
 })
 
-test('a neighbor that is not a province', () => {
-  expect(problems(provincesWith((m) => m.provinces[0]!.neighbors.push('zz')))).toContain(
-    `${PROVINCES}: provinces.0.neighbors: unknown province "zz"`,
-  )
-})
-
-test('neighbors are listed both ways', () => {
-  const found = problems(provincesWith((m) => (m.provinces[1]!.neighbors = ['c', 's'])))
-  expect(found).toContain(
-    `${PROVINCES}: provinces.0.neighbors: lists "b" as a neighbor but "b" does not list "a"`,
-  )
-})
-
-test('a polygon needs three points', () => {
-  const found = problems(provincesWith((m) => (m.provinces[0]!.polygon = [[0, 0]])))
-  expect(found).toContain(`${PROVINCES}: provinces.0.polygon: fewer than 3 points`)
-})
-
 test('kind and terrain agree', () => {
   const found = problems(provincesWith((m) => (m.provinces[0]!.terrain = 'sea')))
   expect(found).toContain(`${PROVINCES}: provinces.0.terrain: kind and terrain disagree`)
@@ -159,7 +177,7 @@ test('the default country must have a capital', () => {
 })
 
 test('a key the data needs must exist in English', () => {
-  const english = testPack()['localization/en/test.yaml']!
+  const english = testPack()['localization/en/test.yaml'] as string
   const found = problems(
     loadContent(
       testPack({
@@ -274,4 +292,131 @@ test('a duplicate wiki topic id', () => {
     ),
   )
   expect(found).toContain('wiki/topics.json: topics.1.id: duplicate topic "basics"')
+})
+
+test('a binary file where text is expected is a problem', () => {
+  const found = problems(loadContent({ ...testPack(), 'common/speeds.json': new Uint8Array([1]) }))
+  expect(found).toContain('common/speeds.json: (file): not a text file')
+})
+
+// The province image and what goes with it.
+
+const PNG = 'map/provinces.png'
+const withImage = (paint: Parameters<typeof testImage>[0]) =>
+  loadContent(testPack({ [PNG]: testImage(paint) }))
+
+test('two provinces with one color', () => {
+  const found = problems(provincesWith((m) => (m.provinces[1]!.color = TEST_COLORS.a)))
+  expect(found).toContain(`${PROVINCES}: provinces.1.color: duplicate color #100000 (also "a")`)
+})
+
+test('a province with no pixels', () => {
+  const found = problems(
+    provincesWith((m) =>
+      m.provinces.push({
+        id: 'z',
+        color: '#ffffff',
+        kind: 'sea',
+        terrain: 'sea',
+        features: [],
+        region: null,
+      }),
+    ),
+  )
+  expect(found).toContain(`${PROVINCES}: provinces.5: no pixels in map/provinces.png`)
+})
+
+test('a color in the image with no province, reported once per color', () => {
+  const found = problems(
+    withImage((set) => {
+      set(0, 0, '#abcdef')
+      set(1, 0, '#abcdef')
+    }),
+  )
+  expect(found).toEqual([`${PNG}: pixel (0, 0): color #abcdef has no province (2 pixels)`])
+})
+
+test('many stray colors are reported in at most 21 lines', () => {
+  const found = problems(
+    withImage((set) => {
+      for (let i = 0; i < 30; i++)
+        set(i % 15, 6 + Math.floor(i / 15), `#ff00${(i + 16).toString(16)}`)
+    }),
+  )
+  expect(found).toHaveLength(21)
+  expect(found[20]).toBe(`${PNG}: and 10 more colors with no province`)
+})
+
+test('a piece too small to be meant is reported as stray', () => {
+  const found = problems(withImage((set) => set(7, 8, TEST_COLORS.a)))
+  expect(found).toContain(
+    `${PNG}: pixel (7, 8): a piece of "a" only 1 pixel big; usually stray anti-aliasing`,
+  )
+})
+
+test('an unknown terrain', () => {
+  const found = problems(provincesWith((m) => (m.provinces[0]!.terrain = 'lava')))
+  expect(found).toContain(`${PROVINCES}: provinces.0.terrain: unknown terrain "lava"`)
+})
+
+test('an unknown feature, and shore listed by hand', () => {
+  const found = problems(provincesWith((m) => (m.provinces[0]!.features = ['volcano', 'shore'])))
+  expect(found).toContain(`${PROVINCES}: provinces.0.features: unknown feature "volcano"`)
+  expect(found).toContain(
+    `${PROVINCES}: provinces.0.features: "shore" is worked out from the map; don't list it`,
+  )
+})
+
+test('regions: land needs one, others have none, and it must exist', () => {
+  expect(problems(provincesWith((m) => (m.provinces[0]!.region = null)))).toContain(
+    `${PROVINCES}: provinces.0.region: a land province needs a region`,
+  )
+  expect(problems(provincesWith((m) => (m.provinces[3]!.region = 'west')))).toContain(
+    `${PROVINCES}: provinces.3.region: only land provinces have a region`,
+  )
+  expect(problems(provincesWith((m) => (m.provinces[0]!.region = 'north_pole')))).toContain(
+    `${PROVINCES}: provinces.0.region: unknown region "north_pole"`,
+  )
+})
+
+test('wasteland cannot be owned', () => {
+  const found = problems(
+    loadContent(
+      testPack({
+        [PROVINCES]: JSON.stringify({
+          provinces: TEST_PROVINCES.provinces.map((p) =>
+            p.id === 'b' ? { ...p, kind: 'wasteland', region: null } : p,
+          ),
+        }),
+      }),
+    ),
+  )
+  expect(found).toContain(`${SCENARIO}: owners.b: wasteland can't be owned`)
+})
+
+test('terrain.json needs sea and shore', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/terrain.json', TEST_TERRAIN, (t) => {
+        t.terrains = t.terrains.filter((x) => x.id !== 'sea')
+        t.features = t.features.filter((x) => x.id !== 'shore')
+      }),
+    ),
+  )
+  expect(found).toContain('common/terrain.json: terrains: needs a "sea" terrain')
+  expect(found).toContain('common/terrain.json: features: needs a "shore" feature')
+})
+
+test('region, terrain and feature names must exist in English', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('map/regions.json', TEST_REGIONS, (r) => r.regions.push({ id: 'north' })),
+    ),
+  )
+  expect(found).toEqual(['localization/en: region.north.name: missing'])
+})
+
+test('a broken image is reported, not traced', () => {
+  const found = problems(loadContent(testPack({ [PNG]: new Uint8Array([1, 2, 3]) })))
+  expect(found).toEqual([`${PNG}: (file): not a PNG image`])
 })

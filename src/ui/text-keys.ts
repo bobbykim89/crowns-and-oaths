@@ -1,4 +1,3 @@
-import type { Terrain } from '../data/content/game-map'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { PANELS, type PanelId } from './ui-state'
 
@@ -34,6 +33,10 @@ export const UI_TEXT = {
   provinceOwner: 'ui.province.owner',
   unowned: 'ui.province.unowned',
   seaZone: 'ui.province.seaZone',
+  wasteland: 'ui.province.wasteland',
+  provinceRegion: 'ui.province.region',
+  provinceFeatures: 'ui.province.features',
+  listSeparator: 'ui.list.separator',
   comingLater: 'ui.coming.laterPhase',
   comingPhase14: 'ui.coming.phase14',
   wikiSearchLabel: 'ui.wiki.searchLabel',
@@ -51,6 +54,8 @@ export const UI_TEXT = {
   speedsSpeed: 'ui.wiki.speeds.speed',
   speedsDaysPerSecond: 'ui.wiki.speeds.daysPerSecond',
   speedsTimePerDay: 'ui.wiki.speeds.timePerDay',
+  terrainsColor: 'ui.wiki.terrains.color',
+  terrainsTerrain: 'ui.wiki.terrains.terrain',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -68,15 +73,16 @@ export const RESOURCE_IDS = [
 ] as const
 export type ResourceId = (typeof RESOURCE_IDS)[number]
 
-const TERRAINS: readonly Terrain[] = ['plains', 'forest', 'hills', 'mountains', 'sea']
-
 /** What an action does, as the Hotkeys table shows it. */
 export const actionNameKey = (action: ActionId) => `action.${action}.name`
 export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
 /** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
 export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
 export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
-export const terrainNameKey = (terrain: Terrain) => `terrain.${terrain}.name`
+/** Terrain, feature and region names are data keys: the loader checks them against the map files. */
+export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
+export const featureNameKey = (feature: string) => `feature.${feature}.name`
+export const regionNameKey = (region: string) => `region.${region}.name`
 
 /** Every key the code can ask for. */
 export function allCodeKeys(): string[] {
@@ -89,6 +95,5 @@ export function allCodeKeys(): string[] {
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
-    ...TERRAINS.map(terrainNameKey),
   ]
 }

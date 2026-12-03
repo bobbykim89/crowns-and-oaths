@@ -2,7 +2,7 @@
 title: Panels and the game menu
 topic: controls
 order: 4
-keywords: panel, side panel, province, escape, esc, menu, close, exit, quit
+keywords: panel, side panel, province, region, feature, shore, river, wasteland, escape, esc, menu, close, exit, quit
 ---
 
 ## Side panels
@@ -25,7 +25,15 @@ Most panels are empty frames for now. Each one fills in as its part of the game 
 
 ## The province panel
 
-Left-click a province or sea zone to open its panel on the left, showing its name, ID, terrain and owner. Click outside the map to close it.
+Left-click a province or sea zone to open its panel on the left. Click outside the map to close it. The panel shows:
+
+- **A land province:** its name and ID, its terrain, its features, its region and its owner.
+- **A sea zone:** its name, ID and terrain.
+- **Wasteland:** its name and ID only. Nobody can own it.
+
+**Features** are things about a province beyond its terrain: a **river**, a **cold** or **tropical** climate, and **shore**. Shore is never set by hand: every land province that touches a sea zone has it.
+
+A **region** is a named group of provinces, such as a stretch of coast or a valley. Every land province belongs to one.
 
 ## The game menu and Esc
 

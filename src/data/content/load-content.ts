@@ -2,15 +2,20 @@ import type { GameRules } from '../../sim'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
 import type { z } from '../zod'
+import { ringArea, ringCentroid } from '../map/geometry'
+import { decodeProvinceImage, type ProvinceImage } from '../map/png'
 import type { Country, GameMap, Province } from './game-map'
+import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import type { PackFiles } from './pack-files'
 import {
   calendarSchema,
   countriesSchema,
   packSchema,
   provincesSchema,
+  regionsSchema,
   scenarioSchema,
   speedsSchema,
+  terrainSchema,
   wikiTopicsSchema,
 } from './schemas'
 
@@ -41,7 +46,7 @@ const FILES = {
   calendar: 'common/calendar.json',
   speeds: 'common/speeds.json',
   countries: 'common/countries.json',
-  provinces: 'map/provinces.json',
+  provinces: MAP_FILES.provinces,
   scenario: `scenarios/${BASE_SCENARIO}/scenario.json`,
   topics: 'wiki/topics.json',
 } as const
@@ -59,13 +64,17 @@ export function loadContent(
   options: { onMissingText?: (key: string) => void } = {},
 ): ContentResult {
   const problems: string[] = []
-  const report = (file: string, field: string, message: string) =>
-    problems.push(`${file}: ${field}: ${message}`)
+  const report = (file: string, field: string | null, message: string) =>
+    problems.push(field === null ? `${file}: ${message}` : `${file}: ${field}: ${message}`)
 
   function read<T>(file: string, schema: z.ZodType<T>): T | undefined {
     const raw = files[file]
     if (raw === undefined) {
       report(file, '(file)', 'missing')
+      return undefined
+    }
+    if (typeof raw !== 'string') {
+      report(file, '(file)', 'not a text file')
       return undefined
     }
     let value: unknown
@@ -88,52 +97,54 @@ export function loadContent(
   const speeds = read(FILES.speeds, speedsSchema)
   const countries = read(FILES.countries, countriesSchema)?.countries
   const provinces = read(FILES.provinces, provincesSchema)
+  const terrain = read(MAP_FILES.terrain, terrainSchema)
+  const regions = read(MAP_FILES.regions, regionsSchema)
   const scenario = read(FILES.scenario, scenarioSchema)
   const topics = read(FILES.topics, wikiTopicsSchema)
+
+  /** The text of a file the caller already knows exists, or undefined (reported) if it isn't text. */
+  const textOf = (path: string): string | undefined => {
+    const raw = files[path]!
+    if (typeof raw === 'string') return withoutBom(raw)
+    report(path, '(file)', 'not a text file')
+    return undefined
+  }
 
   const english = parseLocalization(
     Object.keys(files)
       .filter((path) => path.startsWith(`${ENGLISH}/`) && path.endsWith('.yaml'))
       .sort()
-      .map((path) => ({ path, text: withoutBom(files[path]!) })),
+      .flatMap((path) => {
+        const text = textOf(path)
+        return text === undefined ? [] : [{ path, text }]
+      }),
   )
   problems.push(...english.problems)
 
   const sources: ArticleSource[] = Object.keys(files)
     .filter((path) => /^wiki\/en\/[^/]+\.md$/.test(path))
-    .map((path) => ({
-      id: path.slice('wiki/en/'.length, -'.md'.length),
-      source: withoutBom(files[path]!),
-    }))
+    .flatMap((path) => {
+      const source = textOf(path)
+      return source === undefined
+        ? []
+        : [{ id: path.slice('wiki/en/'.length, -'.md'.length), source }]
+    })
     .sort((a, b) => a.id.localeCompare(b.id))
 
-  // Rules within the map.
+  // The map: the province list, then the image.
   const provinceById = new Map<string, NonNullable<typeof provinces>['provinces'][number]>()
-  if (provinces) {
-    const at = (i: number, field: string) => `provinces.${i}.${field}`
-    provinces.provinces.forEach((p, i) => {
-      if (provinceById.has(p.id))
-        report(FILES.provinces, at(i, 'id'), `duplicate province "${p.id}"`)
-      else provinceById.set(p.id, p)
-    })
-    provinces.provinces.forEach((p, i) => {
-      for (const n of p.neighbors) {
-        const other = provinceById.get(n)
-        if (!other) report(FILES.provinces, at(i, 'neighbors'), `unknown province "${n}"`)
-        else if (!other.neighbors.includes(p.id)) {
-          report(
-            FILES.provinces,
-            at(i, 'neighbors'),
-            `lists "${n}" as a neighbor but "${n}" does not list "${p.id}"`,
-          )
-        }
-      }
-      if (p.polygon.length < 3) report(FILES.provinces, at(i, 'polygon'), 'fewer than 3 points')
-      if ((p.kind === 'sea') !== (p.terrain === 'sea')) {
-        report(FILES.provinces, at(i, 'terrain'), 'kind and terrain disagree')
-      }
-    })
+  provinces?.provinces.forEach((p) => provinceById.set(p.id, p))
+  if (provinces) checkProvinceList(provinces.provinces, terrain, regions, report)
+  let image: ProvinceImage | undefined
+  const imageBytes = files[MAP_FILES.image]
+  if (imageBytes === undefined) report(MAP_FILES.image, '(file)', 'missing')
+  else if (typeof imageBytes === 'string') report(MAP_FILES.image, '(file)', 'not a PNG image')
+  else {
+    const decoded = decodeProvinceImage(imageBytes, MAP_FILES.image)
+    if (decoded.ok) image = decoded.image
+    else problems.push(...decoded.problems)
   }
+  const shapes = image && provinces ? traceImage(image, provinces.provinces, report) : undefined
 
   const countryIds = new Set<string>()
   countries?.forEach((c, i) => {
@@ -158,6 +169,9 @@ export function loadContent(
       else if (!countryIds.has(countryId)) {
         report(FILES.scenario, field, `unknown country "${countryId}"`)
       } else if (province.kind === 'sea') report(FILES.scenario, field, "a sea zone can't be owned")
+      else if (province.kind === 'wasteland') {
+        report(FILES.scenario, field, "wasteland can't be owned")
+      }
     }
     for (const [countryId, provinceId] of Object.entries(scenario.capitals)) {
       const field = `capitals.${countryId}`
@@ -198,6 +212,9 @@ export function loadContent(
       ...(countries?.map((c) => `country.${c.id}.name`) ?? []),
       ...(provinces?.provinces.map((p) => `province.${p.id}.name`) ?? []),
       ...(topics?.topics.map((t) => `wiki.topic.${t.id}`) ?? []),
+      ...(terrain?.terrains.map((t) => `terrain.${t.id}.name`) ?? []),
+      ...(terrain?.features.map((f) => `feature.${f.id}.name`) ?? []),
+      ...(regions?.regions.map((r) => `region.${r.id}.name`) ?? []),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -207,20 +224,34 @@ export function loadContent(
   if (problems.length > 0 || !pack || !calendar || !speeds || !countries || !provinces) {
     return { ok: false, problems }
   }
-  if (!scenario || !topics) return { ok: false, problems }
+  if (!scenario || !topics || !terrain || !regions || !image || !shapes) {
+    return { ok: false, problems }
+  }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
-  const mapProvinces: Province[] = provinces.provinces.map((p, i) => ({
-    id: i + 1,
-    key: p.id,
-    name: text.t(`province.${p.id}.name`),
-    kind: p.kind,
-    terrain: p.terrain,
-    owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
-    polygon: p.polygon,
-    neighbors: p.neighbors.map((n) => number.get(n)!),
-  }))
+  const seaNumbers = new Set(
+    provinces.provinces.flatMap((p, i) => (p.kind === 'sea' ? [i + 1] : [])),
+  )
+  const mapProvinces: Province[] = provinces.provinces.map((p, i) => {
+    const traced = shapes.traced.provinces[i]!
+    const shore = p.kind === 'land' && traced.neighbors.some((n) => seaNumbers.has(n))
+    const largest = traced.pieces.reduce((a, b) => (ringArea(b.outer) > ringArea(a.outer) ? b : a))
+    const center = ringCentroid(largest.outer)
+    return {
+      id: i + 1,
+      key: p.id,
+      name: text.t(`province.${p.id}.name`),
+      kind: p.kind,
+      terrain: p.terrain,
+      features: shore ? [...p.features, 'shore'] : p.features,
+      region: p.region,
+      owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
+      pieces: traced.pieces,
+      neighbors: traced.neighbors,
+      center: [center.x, center.y],
+    }
+  })
   const mapCountries: Country[] = countries.map((c) => ({
     id: c.id,
     name: text.t(`country.${c.id}.name`),
@@ -235,11 +266,16 @@ export function loadContent(
       rules: { calendar: { months: calendar.months }, startDate: scenario.startDate },
       speeds: speeds.daysPerSecond,
       map: {
-        width: provinces.width,
-        height: provinces.height,
+        width: image.width,
+        height: image.height,
         capitalProvinceId: number.get(scenario.capitals[scenario.defaultCountry]!)!,
         countries: mapCountries,
         provinces: mapProvinces,
+        terrains: terrain.terrains,
+        regions: regions.regions.map((r) => ({ id: r.id, name: text.t(`region.${r.id}.name`) })),
+        features: terrain.features.map((f) => f.id),
+        borders: shapes.traced.borders,
+        grid: shapes.labels,
       },
       defaultCountry: scenario.defaultCountry,
       text,

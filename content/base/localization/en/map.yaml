@@ -1,0 +1,16 @@
+# Names of the map's terrains and province features.
+terrain:
+  plains: { name: Plains }
+  hills: { name: Hills }
+  forest: { name: Forest }
+  mountains: { name: Mountains }
+  desert: { name: Desert }
+  jungle: { name: Jungle }
+  marsh: { name: Marsh }
+  sea: { name: Sea }
+
+feature:
+  river: { name: River }
+  shore: { name: Shore }
+  cold: { name: Cold }
+  tropical: { name: Tropical }

@@ -24,9 +24,12 @@ const land: Province = {
   name: 'Lisco',
   kind: 'land',
   terrain: 'plains',
+  features: [],
+  region: 'test_region_1',
   owner: 'A',
-  polygon: [],
+  pieces: [],
   neighbors: [],
+  center: [0, 0],
 }
 
 test('the province panel shows name, ID, terrain and owner', () => {
@@ -35,6 +38,36 @@ test('the province panel shows name, ID, terrain and owner', () => {
   expect(screen.getByText('ID 16')).toBeTruthy()
   expect(screen.getByText('Terrain: Plains')).toBeTruthy()
   expect(screen.getByText('Owner: Test Realm A')).toBeTruthy()
+})
+
+test('a land province shows its region and features', () => {
+  const river: Province = { ...land, features: ['river', 'shore'] }
+  render(<ProvincePanel province={river} countries={countries} onClose={() => {}} />)
+  expect(screen.getByText('Region: Test Region 1')).toBeTruthy()
+  expect(screen.getByText('Features: River, Shore')).toBeTruthy()
+})
+
+test('a land province with no features shows no features line', () => {
+  render(<ProvincePanel province={land} countries={countries} onClose={() => {}} />)
+  expect(screen.queryByText(/^Features:/)).toBeNull()
+})
+
+test('wasteland shows only its name, ID and Wasteland', () => {
+  const waste: Province = {
+    ...land,
+    kind: 'wasteland',
+    terrain: 'mountains',
+    owner: null,
+    region: null,
+  }
+  const { container } = render(
+    <ProvincePanel province={waste} countries={countries} onClose={() => {}} />,
+  )
+  expect(screen.getByText('Wasteland')).toBeTruthy()
+  expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
+    'ID 16',
+    'Wasteland',
+  ])
 })
 
 test('a sea zone says Sea zone', () => {
@@ -49,7 +82,9 @@ test('a sea zone says Sea zone', () => {
   }
   render(<ProvincePanel province={sea} countries={countries} onClose={() => {}} />)
   expect(screen.getByText('Sea zone')).toBeTruthy()
+  expect(screen.getByText('Terrain: Sea')).toBeTruthy()
   expect(screen.queryByText(/^Owner:/)).toBeNull()
+  expect(screen.queryByText(/^Region:/)).toBeNull()
 })
 
 test('unowned land says Unowned', () => {

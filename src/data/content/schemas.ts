@@ -64,19 +64,65 @@ export const countriesSchema = z.strictObject({
   ),
 })
 
+const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a color like #c0504d')
+
+/** Adds a "duplicate" issue for every entry whose id was already used. */
+function uniqueIds(
+  list: readonly { id: string }[],
+  path: string,
+  what: string,
+  ctx: z.RefinementCtx,
+) {
+  const seen = new Set<string>()
+  list.forEach((entry, i) => {
+    if (seen.has(entry.id)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [path, i, 'id'],
+        message: `duplicate ${what} "${entry.id}"`,
+      })
+    }
+    seen.add(entry.id)
+  })
+}
+
+/** Everything about each province except its shape, which is its color's pixels in map/provinces.png. */
 export const provincesSchema = z.strictObject({
-  width: z.number().positive(),
-  height: z.number().positive(),
   provinces: z.array(
     z.strictObject({
       id: textId,
-      kind: z.enum(['land', 'sea']),
-      terrain: z.enum(['plains', 'forest', 'hills', 'mountains', 'sea']),
-      polygon: z.array(z.tuple([z.number(), z.number()])),
-      neighbors: z.array(textId),
+      /** Its color in map/provinces.png. */
+      color,
+      kind: z.enum(['land', 'sea', 'wasteland']),
+      /** A terrain ID from common/terrain.json. */
+      terrain: textId,
+      /** Feature IDs set by hand; "shore" is worked out from the map. */
+      features: z.array(textId),
+      /** A region ID for land provinces; null for sea zones and wasteland. */
+      region: textId.nullable(),
     }),
   ),
 })
+
+export const terrainSchema = z
+  .strictObject({
+    terrains: z.array(z.strictObject({ id: textId, color })),
+    features: z.array(z.strictObject({ id: textId })),
+  })
+  .superRefine((file, ctx) => {
+    uniqueIds(file.terrains, 'terrains', 'terrain', ctx)
+    uniqueIds(file.features, 'features', 'feature', ctx)
+    if (!file.terrains.some((t) => t.id === 'sea')) {
+      ctx.addIssue({ code: 'custom', path: ['terrains'], message: 'needs a "sea" terrain' })
+    }
+    if (!file.features.some((f) => f.id === 'shore')) {
+      ctx.addIssue({ code: 'custom', path: ['features'], message: 'needs a "shore" feature' })
+    }
+  })
+
+export const regionsSchema = z
+  .strictObject({ regions: z.array(z.strictObject({ id: textId })) })
+  .superRefine((file, ctx) => uniqueIds(file.regions, 'regions', 'region', ctx))
 
 export const scenarioSchema = z.strictObject({
   startDate: z.strictObject({ year: whole.min(1), month: whole.min(1), day: whole.min(1) }),

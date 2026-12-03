@@ -5,17 +5,28 @@ import { mapViewBox, readCamera } from './launch-app'
 
 const pack = (path: string) =>
   readFileSync(new URL(`../../content/base/${path}`, import.meta.url), 'utf8')
-const mapFile = JSON.parse(pack('map/provinces.json')) as { width: number; height: number }
+/** The province image's size, from its PNG header: width and height are the IHDR chunk's first 8 bytes. */
+const png = readFileSync(new URL('../../content/base/map/provinces.png', import.meta.url))
+const mapFile = { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
 const scenario = JSON.parse(pack('scenarios/149/scenario.json')) as {
   defaultCountry: string
   capitals: Record<string, string>
 }
 const names = parse(pack('localization/en/placeholder-map.yaml')) as {
   province: Record<string, { name: string }>
+  region: Record<string, { name: string }>
+}
+const provinceList = JSON.parse(pack('map/provinces.json')) as {
+  provinces: { id: string; region: string | null }[]
 }
 
 /** The default country's capital, which Home centers on. */
-export const capitalName = names.province[scenario.capitals[scenario.defaultCountry]!]!.name
+const capitalKey = scenario.capitals[scenario.defaultCountry]!
+export const capitalName = names.province[capitalKey]!.name
+
+/** The name of the capital's region. */
+export const capitalRegionName =
+  names.region[provinceList.provinces.find((p) => p.id === capitalKey)!.region!]!.name
 
 /** Zooms in enough that Home can center exactly on the capital, presses Home and clicks the map's center. */
 export async function selectCapital(page: Page): Promise<void> {

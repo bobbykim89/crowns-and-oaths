@@ -43,10 +43,13 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
 
 - Zod runs with `z.config({ jitless: true })`, set in `src/data/zod.ts`; import `z` from there, never from `zod`: the renderer's Content Security
   Policy forbids `eval`, which Zod's JIT probes for.
-- The placeholder map's files in `content/base/` (`map/provinces.json`, `common/countries.json`,
-  `scenarios/149/scenario.json`, `localization/en/placeholder-map.yaml`) are written by `pnpm map:generate`
-  and kept out of Prettier. A test compares them byte for byte with the generator's output, so change the
-  generator and regenerate.
+- The placeholder map's files in `content/base/` (`map/provinces.png`, `map/provinces.json`,
+  `map/regions.json`, `common/countries.json`, `scenarios/149/scenario.json`,
+  `localization/en/placeholder-map.yaml`) are written by `pnpm map:generate` and kept out of Prettier. A
+  test compares them byte for byte with the generator's output, so change the generator and regenerate.
+- Province shapes are the pixels of `map/provinces.png`: each province one exact color, listed in
+  `map/provinces.json`. Edit it in a paint program with anti-aliasing and smoothing off and save as 8-bit
+  RGB (or indexed) PNG; a stray blended pixel is reported on the error screen with its coordinates.
 - The window can't read the disk. Content reaches it through the preload bridge `window.gameContent`; e2e
   builds read `CROWNS_CONTENT_DIR` instead of `content/` when it's set, so a test can load a broken copy.
 - Test-only code (the `globalThis.__e2e` hook) sits behind `import.meta.env.MODE === 'e2e'` so production

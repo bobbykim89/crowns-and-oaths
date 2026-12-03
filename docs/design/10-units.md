@@ -143,6 +143,7 @@ morale bar faster (see [Battle and War](11-battle-and-war.md#morale)).
 |---|---|---|
 | Plains | Most units: none. Shock cavalry: bonus. | Shock cavalry +25% attack |
 | Mountains | Most heavy cavalry: high attack and mobility penalties. Most units: moderate to light penalties. Rangers: huge attack and defense bonus. | Heavy cavalry -50% attack and mobility. Other units -10% to -25%. Slave Infantry -10%. Rangers +100% attack and defense. |
+| Hills *(Proposed, added 2026-12-02)* | A milder mountains. | Half the mountain penalties and bonuses. |
 | Forest | Most cavalry and heavy infantry: high penalties. Light infantry: negligible. | Cavalry and heavy infantry -40%. Light infantry -5%. |
 | Shore | Most units: none. Pirate Mercenaries: attack bonus. | Pirate Mercenary +50% attack |
 | Cold area | Dagorian Nomads: bonus. Eccitian Legionary: heavy attack and defense penalty. | Dagorian +25%. Eccitian -40%. |

@@ -3,7 +3,8 @@ import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
 import type { Camera, Size } from '../input/camera'
-import { brighten, countryColorMap, provinceColor, type MapModeId } from './map-modes'
+import { brighten, mapColors, provinceColor, type MapModeId } from './map-modes'
+import { drawProvinceShape } from './province-shape'
 
 export interface MapRenderer {
   /** The map view's size in screen pixels. */
@@ -29,7 +30,8 @@ const HOVER_BRIGHTEN = 0.25
 
 /**
  * Draws the map into `host`. Province shapes are built once at start-up, filled white, and colored by
- * tint, so a map-mode or hover change only re-tints. Only the one selection outline is ever redrawn.
+ * tint, so a map-mode or hover change only re-tints. Borders are drawn once each, from the map's shared
+ * border lines. Only the one selection outline is ever redrawn.
  */
 export async function createMapRenderer(host: HTMLElement, map: GameMap): Promise<MapRenderer> {
   const app = new Application()
@@ -42,17 +44,18 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   })
   host.appendChild(app.canvas)
 
-  const countryColors = countryColorMap(map.countries)
+  const colors = mapColors(map)
   const byId = new Map<number, Province>(map.provinces.map((p) => [p.id, p]))
   const world = new Container()
   const fills = new Map<number, Graphics>()
   for (const p of map.provinces) {
-    const g = new Graphics().poly(p.polygon.flat()).fill(0xffffff)
+    const g = new Graphics()
+    drawProvinceShape(g.context, p.pieces)
     fills.set(p.id, g)
     world.addChild(g)
   }
   const borders = new Graphics()
-  for (const p of map.provinces) borders.poly(p.polygon.flat())
+  for (const line of map.borders) borders.poly(line.flat(), false)
   borders.stroke(BORDER)
   const outline = new Graphics()
   world.addChild(borders, outline)
@@ -68,7 +71,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     const g = fills.get(id)
     const p = byId.get(id)
     if (!g || !p) return
-    const color = provinceColor(p, mode, countryColors)
+    const color = provinceColor(p, mode, colors)
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
   const drawOutline = () => {
@@ -76,11 +79,10 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     outlineZoom = zoom
     const p = selected === null ? undefined : byId.get(selected)
     if (!p) return
-    outline.poly(p.polygon.flat()).stroke({
-      width: SELECTION_WIDTH / zoom,
-      color: SELECTION_COLOR,
-      join: 'round',
-    })
+    for (const piece of p.pieces) {
+      for (const ring of [piece.outer, ...piece.holes]) outline.poly(ring.flat())
+    }
+    outline.stroke({ width: SELECTION_WIDTH / zoom, color: SELECTION_COLOR, join: 'round' })
   }
   for (const id of fills.keys()) tint(id)
 
