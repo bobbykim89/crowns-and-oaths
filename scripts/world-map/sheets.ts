@@ -6,7 +6,7 @@ import type { Polyline, Rect } from './raster'
 /** What an area of the sketch is. Each becomes one region (or sea, or wasteland) on the map. */
 export interface Area {
   id: string
-  /** The country that owns it at the start; null for sea, wasteland and unowned native land. */
+  /** The country that owns it at the start; null for sea, wasteland and land not yet assigned. */
   owner: string | null
   kind: 'land' | 'sea' | 'wasteland'
   /** The color it's drawn in on the review picture. */
@@ -65,8 +65,6 @@ export interface Sheet {
   join: number
   /** Ink strokes shorter than this (pixels) are text, mountain and tree symbols, and are dropped. */
   minStroke: number
-  /** Areas smaller than this (pixels) are gaps between symbols, not land or sea. */
-  minArea: number
   /** Parts of the photo that aren't map: the spiral binding, drawings, compass arrows. */
   ignore: readonly Rect[]
   /** Borders the sketch draws as dashes, drawn in. */
@@ -80,400 +78,412 @@ export interface Sheet {
 }
 
 const PHOTOS = 'docs/design/map-sketch'
-const COMMON = { threshold: 205, join: 2, minStroke: 150, minArea: 3000 } as const
+const COMMON = { threshold: 205, join: 2, minStroke: 150 } as const
 
-export const SHEETS: readonly Sheet[] = [
-  {
-    ...COMMON,
-    id: 'main',
-    photo: `${PHOTOS}/1-main-continent.jpg`,
-    ignore: [
-      [0, 0, 70, 1478],
-      [1650, 140, 1880, 270], // the wagon
-      [1880, 250, 2048, 290], // "To Kush land" arrow
-      [1070, 1250, 1310, 1430], // the ship
-      [960, 1390, 1000, 1478], // "To new world" arrow
-    ],
-    extraStrokes: [
-      [
-        [55, 540],
-        [120, 545],
-        [200, 505],
-      ], // Sarga | Ipiron
-      [
-        [650, 100],
-        [670, 150],
-        [690, 195],
-      ], // Seirone | Dagoria
-      [
-        [790, 790],
-        [800, 880],
-        [830, 960],
-        [850, 1005],
-      ], // Aidmir | Midland
-      [
-        [1060, 590],
-        [1060, 770],
-        [1100, 820],
-        [1190, 905],
-      ], // Midland | Great Desert
-      [
-        [1885, 795],
-        [1960, 850],
-        [2048, 905],
-      ], // Steppe | Muberk
-      [
-        [100, 950],
-        [92, 1110],
-        [72, 1320],
-      ], // Eccitia | Aidmirian Eccitia
-      [
-        [238, 880],
-        [245, 960],
-        [250, 1035],
-      ], // Aidmir | Aidmirian Eccitia
-      [
-        [1690, 340],
-        [1800, 300],
-        [1990, 350],
-        [2048, 365],
-      ], // the row of peaks: Black Forest road | Steppe
-      [
-        [1400, 600],
-        [1600, 610],
-        [1690, 560],
-        [1690, 340],
-      ], // Black Forest road | desert and hills
-    ],
-    seeds: [
-      ['sea', 120, 140],
-      ['sea', 450, 60],
-      ['sea', 530, 140],
-      ['sea', 30, 470],
-      ['sea', 30, 580],
-      ['sea', 560, 30],
-      ['sea', 30, 300],
-      ['sea', 120, 700],
-      ['sea', 220, 800],
-      ['sea', 30, 860],
-      ['sea', 850, 1100],
-      ['sea', 500, 1250],
-      ['sea', 650, 1300],
-      ['sea', 350, 1440],
-      ['sea', 750, 1450],
-      ['sea', 1150, 1450],
-      ['sea', 1300, 1200],
-      ['sea', 1700, 1420],
-      ['sea', 2030, 1420],
-      ['sea', 300, 1240],
-      ['sea', 850, 1250],
-      ['sea', 600, 1420],
-      ['sea', 1400, 1260],
-      ['sea', 1900, 1420],
-      ['sea', 30, 1420],
-      ['seirone', 470, 260],
-      ['dagoria', 800, 120],
-      ['dagoria', 600, 230],
-      ['sarga', 140, 430],
-      ['white_mountain', 260, 470],
-      ['white_mountain', 300, 350],
-      ['ipiron', 150, 590],
-      ['aravell', 470, 590],
-      ['aravell', 620, 610],
-      ['aravell', 600, 700],
-      ['aidmir', 550, 850],
-      ['aidmir', 450, 1060],
-      ['aidmir', 680, 1060],
-      ['aidmir', 330, 800],
-      ['midland', 880, 700],
-      ['midland', 950, 900],
-      ['aidmirian_eccitia', 170, 960],
-      ['aidmirian_eccitia', 160, 1150],
-      ['eccitia', 60, 1050],
-      ['desert_west', 1010, 700],
-      ['desert_east', 1500, 900],
-      ['desert_east', 1550, 650],
-      ['black_forest', 960, 420],
-      ['black_forest', 1250, 480],
-      ['black_forest', 1500, 560],
-      ['black_forest_north', 1000, 260],
-      ['black_forest_north', 1250, 120],
-      ['black_forest_north', 1200, 300],
-      ['black_forest_road', 1700, 80],
-      ['black_forest_road', 1500, 300],
-      ['leon', 1050, 1150],
-      ['leon', 960, 1080],
-      ['leon_hills', 1300, 1020],
-      ['mercia', 460, 1350],
-      ['muberk', 1650, 1150],
-      ['muberk', 1750, 1050],
-      ['muberk', 1950, 1100],
-      ['steppe', 1950, 600],
-      ['steppe', 1850, 450],
-      ['steppe', 1900, 750],
-      ['black_forest_road', 1550, 450],
-    ],
-    paints: [
-      {
-        // The range between the Black Forest and Aravell: crossed only at the Gate of Seiranii (545, 440).
-        area: 'wasteland',
-        polygon: [
-          [585, 300],
-          [700, 265],
-          [800, 320],
-          [870, 430],
-          [880, 560],
-          [800, 560],
-          [660, 545],
-          [585, 470],
-        ],
-      },
-      {
-        // The hills east of the Great Desert, between it and the Steppe and Muberk: crossable, Muberk's.
-        area: 'muberk_hills',
-        polygon: [
-          [1640, 620],
-          [1690, 560],
-          [1760, 600],
-          [1770, 800],
-          [1740, 960],
-          [1680, 1010],
-          [1600, 1000],
-          [1580, 900],
-          [1620, 760],
-        ],
-      },
-      {
-        // Mercia's small eastern island, drawn too thin for its outline to be picked up.
-        area: 'mercia',
-        polygon: [
-          [553, 1265],
-          [575, 1252],
-          [605, 1256],
-          [622, 1275],
-          [612, 1297],
-          [580, 1302],
-          [556, 1288],
-        ],
-      },
-      {
-        // The heart of the Great Desert.
-        area: 'wasteland',
-        polygon: [
-          [1150, 640],
-          [1450, 620],
-          [1570, 700],
-          [1540, 830],
-          [1300, 860],
-          [1130, 800],
-        ],
-      },
-    ],
-    place: { scale: 1, x: 0, y: 0 },
-    clip: [0, 0, 2048, 1478],
-  },
-  {
-    ...COMMON,
-    id: 'kush',
-    photo: `${PHOTOS}/2-kush-lands.jpg`,
-    ignore: [
-      [0, 0, 70, 1417],
-      [150, 160, 380, 260], // "To Black Forest" arrow
-    ],
-    extraStrokes: [
-      [
-        [680, 745],
-        [740, 735],
-        [800, 720],
-      ], // North | Central Kush
-      [
-        [750, 1050],
-        [815, 1043],
-        [885, 1035],
-      ], // Central | Southern Kush
-      [
-        [455, 955],
-        [448, 1020],
-        [440, 1080],
-      ], // Muberk | West Kush
-      [
-        [140, 830],
-        [260, 820],
-        [380, 800],
-      ], // Steppe | Muberk
-      [
-        [540, 1090],
-        [590, 1140],
-        [630, 1190],
-      ], // a gap in West Kush's south coast
-    ],
-    seeds: [
-      ['sea', 1200, 1000],
-      ['sea', 1500, 300],
-      ['sea', 300, 1300],
-      ['sea', 700, 1350],
-      ['sea', 1000, 900],
-      ['sea', 1050, 720],
-      ['sea', 1100, 1100],
-      ['sea', 1020, 1180],
-      ['sea', 900, 1400],
-      ['sea', 1010, 1400],
-      ['sea', 1200, 1400],
-      ['sea', 1300, 700],
-      ['sea', 1400, 1350],
-      ['sea', 400, 1250],
-      ['sea', 100, 1300],
-      ['black_forest_road', 300, 150],
-      ['black_forest_road', 700, 250],
-      ['steppe', 300, 600],
-      ['steppe', 450, 700],
-      ['muberk', 230, 980],
-      ['muberk', 380, 950],
-      ['muberk', 150, 1100],
-      ['north_kush', 760, 550],
-      ['north_kush', 700, 680],
-      ['white_kush', 1000, 420],
-      ['white_kush', 1200, 480],
-      ['white_kush', 1100, 520],
-      ['white_kush', 900, 600],
-      ['white_kush', 860, 710],
-      ['central_kush', 780, 880],
-      ['west_kush', 600, 1050],
-      ['west_kush', 700, 1150],
-      ['southern_kush', 850, 1200],
-      ['southern_kush', 935, 1290],
-    ],
-    paints: [
-      {
-        // The island off Southern Kush, drawn too thin for its outline to be picked up.
-        area: 'southern_kush',
-        polygon: [
-          [1055, 1255],
-          [1110, 1243],
-          [1160, 1255],
-          [1172, 1320],
-          [1120, 1368],
-          [1065, 1345],
-        ],
-      },
-      {
-        // The Roof of Globe.
-        area: 'wasteland',
-        polygon: [
-          [760, 190],
-          [1180, 200],
-          [1200, 290],
-          [1000, 330],
-          [890, 385],
-          [770, 390],
-        ],
-      },
-      {
-        // The range between the Steppe and the Kush lands, crossed only at Pilgrim's Valley (700, 370).
-        area: 'wasteland',
-        polygon: [
-          [160, 290],
-          [420, 330],
-          [560, 370],
-          [650, 390],
-          [690, 470],
-          [670, 700],
-          [620, 830],
-          [570, 950],
-          [470, 950],
-          [500, 800],
-          [540, 600],
-          [520, 450],
-          [420, 400],
-          [160, 340],
-        ],
-      },
-    ],
-    place: { scale: 1.25, x: 1540, y: -237 },
-    clip: [280, 190, 1450, 1417],
-  },
-  {
-    ...COMMON,
-    id: 'new-world',
-    photo: `${PHOTOS}/3-new-world.jpg`,
-    ignore: [
-      [0, 0, 70, 1499],
-      [200, 30, 400, 170], // "To Mercia" arrow
-      [1330, 20, 1500, 120], // "To Leon" arrow
-    ],
-    extraStrokes: [
-      [
-        [1420, 700],
-        [1520, 770],
-        [1610, 830],
-      ], // colonies | unknown land
-      [
-        [1660, 860],
-        [1720, 870],
-        [1890, 872],
-        [1905, 810],
-      ], // colonies | jungle
-      [
-        [1525, 1090],
-        [1500, 1300],
-        [1480, 1499],
-      ], // jungle | unknown land, carried on to the edge
-    ],
-    seeds: [
-      ['sea', 800, 300],
-      ['sea', 1800, 400],
-      ['sea', 300, 900],
-      ['sea', 200, 500],
-      ['sea', 120, 150],
-      ['sea', 2030, 700],
-      ['sea', 300, 1300],
-      ['leon', 1290, 250],
-      ['leon_colonies', 1150, 570],
-      ['leon_colonies', 800, 760],
-      ['leon_colonies', 630, 1000],
-      ['leon_colonies', 1550, 700],
-      ['leon_colonies', 1850, 840],
-      ['jungle', 1700, 1000],
-      ['unknown_land', 1100, 1000],
-      ['unknown_land', 800, 1300],
-    ],
-    paints: [
-      {
-        // The Eye of Duchess, a small island on the way from Mercia: too small for its outline to be picked up.
-        area: 'mercia',
-        polygon: [
-          [147, 282],
-          [160, 278],
-          [173, 284],
-          [175, 298],
-          [166, 309],
-          [151, 308],
-          [145, 296],
-        ],
-      },
-      {
-        // The range behind Leon's colonies, reaching the coast at its south-west end.
-        area: 'wasteland',
-        polygon: [
-          [548, 1160],
-          [580, 1130],
-          [640, 1040],
-          [780, 850],
-          [880, 700],
-          [1000, 640],
-          [1200, 610],
-          [1450, 630],
-          [1450, 700],
-          [1200, 690],
-          [1010, 705],
-          [900, 780],
-          [820, 900],
-          [680, 1090],
-          [610, 1150],
-        ],
-      },
-    ],
-    place: { scale: 1, x: 0, y: 1350 },
-    clip: [70, 100, 2048, 1499],
-  },
-]
+const MAIN: Sheet = {
+  ...COMMON,
+  id: 'main',
+  photo: `${PHOTOS}/1-main-continent.jpg`,
+  ignore: [
+    [1780, 120, 1990, 260], // the wagon
+    [1990, 160, 2048, 250], // "To Kush land"
+    [1170, 1245, 1470, 1425], // the ship
+    [1040, 1380, 1090, 1446], // "To new world" arrow
+  ],
+  extraStrokes: [
+    [
+      [55, 548],
+      [110, 545],
+      [170, 530],
+      [232, 505],
+    ], // Sarga | Ipiron
+    [
+      [300, 210],
+      [315, 255],
+      [332, 302],
+    ], // Sarga | Seirone
+    [
+      [700, 118],
+      [720, 180],
+      [742, 248],
+    ], // Seirone | Dagoria
+    [
+      [852, 800],
+      [872, 870],
+      [900, 950],
+      [928, 1000],
+    ], // Aidmir | Midland
+    [
+      [1135, 588],
+      [1142, 700],
+      [1150, 765],
+      [1200, 800],
+      [1325, 885],
+    ], // Midland | Great Desert
+    [
+      [112, 925],
+      [102, 1060],
+      [92, 1200],
+      [70, 1285],
+    ], // Eccitia | Aidmirian Eccitia
+    [
+      [255, 890],
+      [258, 960],
+      [262, 1040],
+    ], // Aidmir | Aidmirian Eccitia
+    [
+      [1820, 330],
+      [1900, 285],
+      [2048, 300],
+    ], // the row of peaks: Black Forest road | Steppe
+    [
+      [1560, 565],
+      [1650, 600],
+      [1760, 570],
+    ], // Black Forest road | the desert's north edge
+  ],
+  seeds: [
+    ['sea', 100, 100],
+    ['sea', 300, 100],
+    ['sea', 620, 60],
+    ['sea', 20, 700],
+    ['sea', 150, 790],
+    ['sea', 250, 700],
+    ['sea', 430, 1100],
+    ['sea', 600, 1250],
+    ['sea', 850, 1200],
+    ['sea', 300, 1300],
+    ['sea', 550, 1430],
+    ['sea', 900, 1430],
+    ['sea', 1000, 1300],
+    ['sea', 1500, 1200],
+    ['sea', 1650, 1250],
+    ['sea', 1900, 1400],
+    ['seirone', 520, 270],
+    ['seirone', 370, 270],
+    ['seirone', 650, 230],
+    ['dagoria', 800, 150],
+    ['dagoria', 1000, 150],
+    ['dagoria', 950, 60],
+    ['sarga', 120, 400],
+    ['sarga', 130, 470],
+    ['sarga', 240, 300],
+    ['white_mountain', 260, 430],
+    ['white_mountain', 270, 520],
+    ['ipiron', 130, 590],
+    ['aravell', 650, 580],
+    ['aravell', 500, 580],
+    ['aravell', 450, 540],
+    ['aidmir', 530, 860],
+    ['aidmir', 600, 950],
+    ['aidmir', 500, 1030],
+    ['aidmir', 700, 1050],
+    ['aidmir', 420, 800],
+    ['aidmir', 650, 720],
+    ['midland', 930, 700],
+    ['midland', 950, 950],
+    ['midland', 900, 850],
+    ['aidmirian_eccitia', 140, 960],
+    ['aidmirian_eccitia', 170, 1050],
+    ['aidmirian_eccitia', 200, 1150],
+    ['aidmirian_eccitia', 180, 1250],
+    ['eccitia', 60, 1100],
+    ['eccitia', 50, 1300],
+    ['desert_west', 1070, 700],
+    ['desert_east', 1650, 900],
+    ['desert_east', 1400, 900],
+    ['black_forest', 900, 450],
+    ['black_forest', 1300, 480],
+    ['black_forest', 1550, 520],
+    ['black_forest_north', 950, 260],
+    ['black_forest_north', 1300, 300],
+    ['black_forest_north', 1350, 150],
+    ['black_forest_road', 1700, 100],
+    ['black_forest_road', 1600, 400],
+    ['black_forest_road', 2000, 120],
+    ['leon', 1100, 1150],
+    ['leon', 1200, 1080],
+    ['leon_hills', 1450, 1000],
+    ['leon_hills', 1250, 960],
+    ['mercia', 500, 1340],
+    ['mercia', 460, 1400],
+    ['mercia', 560, 1320],
+    ['mercia', 580, 1385],
+    ['mercia', 450, 1320],
+    ['muberk', 1950, 900],
+    ['muberk', 1800, 1100],
+    ['muberk', 1950, 1150],
+    ['muberk', 1800, 1230],
+    ['steppe', 1990, 450],
+    ['steppe', 1910, 520],
+  ],
+  paints: [
+    {
+      // The range between the Black Forest and Aravell: crossed only at the Gate of Seiranii (575, 440).
+      area: 'wasteland',
+      polygon: [
+        [605, 300],
+        [720, 268],
+        [790, 300],
+        [820, 420],
+        [820, 560],
+        [700, 545],
+        [605, 480],
+      ],
+    },
+    {
+      // The heart of the Great Desert.
+      area: 'wasteland',
+      polygon: [
+        [1200, 640],
+        [1500, 630],
+        [1680, 700],
+        [1650, 860],
+        [1400, 880],
+        [1200, 820],
+      ],
+    },
+    {
+      // The hills east of the Great Desert, between it and the Steppe and Muberk: crossable, Muberk's.
+      area: 'muberk_hills',
+      polygon: [
+        [1760, 330],
+        [1860, 330],
+        [1870, 600],
+        [1860, 800],
+        [1840, 1000],
+        [1760, 1010],
+        [1720, 850],
+        [1740, 600],
+      ],
+    },
+    {
+      // Mercia's two small islands, drawn too thin for their outlines to be picked up.
+      area: 'mercia',
+      polygon: [
+        [605, 1255],
+        [660, 1243],
+        [682, 1272],
+        [652, 1302],
+        [610, 1292],
+      ],
+    },
+    {
+      area: 'mercia',
+      polygon: [
+        [345, 1345],
+        [400, 1338],
+        [422, 1378],
+        [400, 1420],
+        [350, 1412],
+      ],
+    },
+  ],
+  place: { scale: 1, x: 0, y: 0 },
+  clip: [0, 0, 2048, 1446],
+}
+
+// The Kush sheet joins the main sheet along Muberk's river, scaled so the river's length matches.
+const KUSH: Sheet = {
+  ...COMMON,
+  id: 'kush',
+  photo: `${PHOTOS}/2-kush-lands.jpg`,
+  ignore: [
+    [0, 0, 70, 1470],
+    [150, 170, 390, 270], // "To Black Forest" arrow
+  ],
+  extraStrokes: [
+    [
+      [680, 775],
+      [740, 765],
+      [800, 755],
+    ], // North | Central Kush
+    [
+      [750, 1083],
+      [815, 1075],
+      [885, 1065],
+    ], // Central | Southern Kush
+    [
+      [455, 985],
+      [448, 1050],
+      [440, 1110],
+    ], // Muberk | West Kush
+    [
+      [140, 865],
+      [260, 860],
+      [380, 850],
+    ], // Steppe | Muberk
+  ],
+  seeds: [
+    ['sea', 1200, 1000],
+    ['sea', 1500, 300],
+    ['sea', 300, 1330],
+    ['sea', 700, 1380],
+    ['sea', 1000, 900],
+    ['sea', 1050, 750],
+    ['sea', 1100, 1130],
+    ['sea', 1010, 1220],
+    ['sea', 900, 1430],
+    ['sea', 1010, 1430],
+    ['sea', 1200, 1430],
+    ['sea', 1300, 700],
+    ['sea', 1400, 1380],
+    ['sea', 400, 1280],
+    ['sea', 100, 1330],
+    ['black_forest_road', 300, 150],
+    ['black_forest_road', 700, 260],
+    ['steppe', 300, 630],
+    ['steppe', 450, 730],
+    ['muberk', 230, 1010],
+    ['muberk', 380, 980],
+    ['muberk', 150, 1130],
+    ['north_kush', 760, 570],
+    ['north_kush', 700, 700],
+    ['white_kush', 1000, 440],
+    ['white_kush', 1200, 500],
+    ['white_kush', 1100, 545],
+    ['white_kush', 900, 630],
+    ['white_kush', 860, 740],
+    ['central_kush', 780, 910],
+    ['west_kush', 600, 1080],
+    ['west_kush', 700, 1180],
+    ['southern_kush', 850, 1230],
+    ['southern_kush', 935, 1320],
+  ],
+  paints: [
+    {
+      // The island off Southern Kush.
+      area: 'southern_kush',
+      polygon: [
+        [1042, 1290],
+        [1100, 1272],
+        [1150, 1290],
+        [1160, 1350],
+        [1110, 1392],
+        [1060, 1375],
+      ],
+    },
+    {
+      // The Roof of Globe.
+      area: 'wasteland',
+      polygon: [
+        [760, 200],
+        [1180, 215],
+        [1200, 305],
+        [1000, 345],
+        [890, 405],
+        [770, 410],
+      ],
+    },
+    {
+      // The range between the Steppe and the Kush lands, crossed only at Pilgrim's Valley (705, 395).
+      area: 'wasteland',
+      polygon: [
+        [160, 310],
+        [420, 350],
+        [560, 395],
+        [650, 415],
+        [690, 495],
+        [670, 730],
+        [620, 860],
+        [570, 980],
+        [470, 980],
+        [500, 830],
+        [540, 630],
+        [520, 475],
+        [420, 425],
+        [160, 365],
+      ],
+    },
+  ],
+  place: { scale: 1.3, x: 1678, y: -268 },
+  clip: [250, 206, 1450, 1470],
+}
+
+// The New World lies south across the ocean, at the scale it's drawn.
+const NEW_WORLD: Sheet = {
+  ...COMMON,
+  id: 'new-world',
+  photo: `${PHOTOS}/3-new-world.jpg`,
+  ignore: [
+    [0, 0, 70, 1428],
+    [200, 20, 400, 160], // "To Mercia" arrow
+    [1350, 10, 1530, 110], // "To Leon" arrow
+  ],
+  extraStrokes: [
+    [
+      [1445, 668],
+      [1540, 740],
+      [1630, 800],
+    ], // colonies | unknown land
+    [
+      [1680, 828],
+      [1740, 838],
+      [1900, 840],
+      [1915, 780],
+    ], // colonies | jungle
+    [
+      [1555, 1030],
+      [1530, 1230],
+      [1510, 1428],
+    ], // jungle | unknown land, carried on to the edge
+  ],
+  seeds: [
+    ['sea', 800, 280],
+    ['sea', 1800, 380],
+    ['sea', 300, 870],
+    ['sea', 200, 480],
+    ['sea', 120, 130],
+    ['sea', 2030, 680],
+    ['sea', 300, 1280],
+    ['leon', 1310, 235],
+    ['leon_colonies', 1170, 540],
+    ['leon_colonies', 820, 730],
+    ['leon_colonies', 650, 970],
+    ['leon_colonies', 1570, 670],
+    ['leon_colonies', 1860, 810],
+    ['jungle', 1720, 970],
+    ['unknown_land', 1120, 970],
+    ['unknown_land', 820, 1270],
+  ],
+  paints: [
+    {
+      // The Eye of Duchess, a small island on the way from Mercia: too small for its outline to be picked up.
+      area: 'mercia',
+      polygon: [
+        [152, 258],
+        [165, 254],
+        [178, 260],
+        [180, 274],
+        [171, 285],
+        [156, 284],
+        [150, 272],
+      ],
+    },
+    {
+      // The range behind Leon's colonies, reaching the coast at its south-west end.
+      area: 'wasteland',
+      polygon: [
+        [578, 1080],
+        [610, 1050],
+        [670, 970],
+        [800, 790],
+        [900, 670],
+        [1020, 610],
+        [1220, 585],
+        [1470, 605],
+        [1470, 670],
+        [1220, 660],
+        [1030, 675],
+        [920, 750],
+        [840, 870],
+        [700, 1060],
+        [630, 1100],
+      ],
+    },
+  ],
+  place: { scale: 1, x: 0, y: 1320 },
+  clip: [70, 100, 2048, 1428],
+}
+
+export const SHEETS: readonly Sheet[] = [MAIN, KUSH, NEW_WORLD]
