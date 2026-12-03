@@ -162,3 +162,18 @@ test('a 4096 x 2048 image of about 350 provinces traces within 5 s', () => {
   expect(t.provinces.every((p) => p.pieces.length === 1)).toBe(true)
   expect(seconds).toBeLessThan(5)
 }, 30_000)
+
+test('a lake 1 pixel wide keeps a drawable outline', () => {
+  const t = trace(['11111111111111', '11111111111111', '11222222222211', '11111111111111'])
+  const lake = t.provinces[1]!
+  expect(lake.pieces).toHaveLength(1)
+  expect(ringArea(lake.pieces[0]!.outer)).toBeGreaterThan(0)
+  expect(t.provinces[0]!.pieces[0]!.holes).toHaveLength(1)
+})
+
+test('a strip 1 pixel wide between two provinces keeps a drawable outline', () => {
+  const t = trace(['1111111111111', '1122222222211', '3333333333333'])
+  const strip = t.provinces[1]!
+  expect(strip.pieces).toHaveLength(1)
+  expect(ringArea(strip.pieces[0]!.outer)).toBeGreaterThan(0)
+})

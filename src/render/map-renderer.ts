@@ -4,6 +4,7 @@ import { Application, Container, Graphics } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
 import type { Camera, Size } from '../input/camera'
 import { brighten, mapColors, provinceColor, type MapModeId } from './map-modes'
+import { drawProvinceShape } from './province-shape'
 
 export interface MapRenderer {
   /** The map view's size in screen pixels. */
@@ -49,10 +50,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   const fills = new Map<number, Graphics>()
   for (const p of map.provinces) {
     const g = new Graphics()
-    for (const piece of p.pieces) {
-      g.poly(piece.outer.flat()).fill(0xffffff)
-      for (const hole of piece.holes) g.poly(hole.flat()).cut()
-    }
+    drawProvinceShape(g.context, p.pieces)
     fills.set(p.id, g)
     world.addChild(g)
   }

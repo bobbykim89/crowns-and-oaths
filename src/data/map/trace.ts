@@ -340,6 +340,10 @@ function douglasPeucker(pts: readonly Point[]): Point[] {
   keep[0] = 1
   keep[pts.length - 1] = 1
   const stack: [number, number][] = [[0, pts.length - 1]]
+  // The first split always keeps the farthest point, however close, unless the line is exactly straight:
+  // otherwise a border one pixel from its chord would flatten to a line, and a province one pixel thick
+  // whose outline is made of such borders would collapse to nothing.
+  let first = true
   while (stack.length > 0) {
     const [lo, hi] = stack.pop()!
     const [ax, ay] = pts[lo]!
@@ -348,7 +352,8 @@ function douglasPeucker(pts: readonly Point[]): Point[] {
     const dy = by - ay
     const length = Math.hypot(dx, dy)
     let far = -1
-    let farDistance = TOLERANCE
+    let farDistance = first ? 0 : TOLERANCE
+    first = false
     for (let i = lo + 1; i < hi; i++) {
       const [px, py] = pts[i]!
       const d =

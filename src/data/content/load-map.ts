@@ -119,6 +119,18 @@ export function traceImage(
   if (!traceable) return undefined
 
   const traced = traceProvinces(labels, image.width, image.height, list.length)
+  // Every province with pixels must have something to draw (and a center for Home).
+  let drawable = true
+  traced.provinces.forEach((p, i) => {
+    if (p.pieces.length === 0) {
+      drawable = false
+      report(
+        MAP_FILES.image,
+        null,
+        `"${list[i]!.id}" has no outline to draw; make it at least 2 pixels wide`,
+      )
+    }
+  })
   for (const s of traced.stray.slice(0, MAX_LINES)) {
     const plural = s.pixels === 1 ? '' : 's'
     report(
@@ -130,5 +142,5 @@ export function traceImage(
   const more = traced.stray.length - MAX_LINES
   if (more > 0)
     report(MAP_FILES.image, null, `and ${more} more stray piece${more === 1 ? '' : 's'}`)
-  return { labels, traced }
+  return drawable ? { labels, traced } : undefined
 }
