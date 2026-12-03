@@ -456,7 +456,12 @@ const NEW_WORLD: Sheet = {
       [1740, 838],
       [1900, 840],
       [1915, 780],
-    ], // colonies | jungle
+      [1922, 755],
+    ], // colonies | jungle, carried on to the coast
+    [
+      [2025, 764],
+      [2048, 764],
+    ], // the coast carried on to the sheet's edge, level with the east sheet's
     [
       [1555, 1030],
       [1530, 1230],
@@ -478,6 +483,8 @@ const NEW_WORLD: Sheet = {
     ['leon_colonies', 1570, 670],
     ['leon_colonies', 1860, 810],
     ['jungle', 1720, 970],
+    ['jungle', 1980, 850],
+    ['jungle', 2030, 950],
     ['unknown_land', 1120, 970],
     ['unknown_land', 820, 1270],
   ],
@@ -529,12 +536,15 @@ const NEW_WORLD_EAST: Sheet = {
   ignore: [
     [0, 0, 40, 1439],
     [1380, 40, 1840, 250], // "New World East" and "To Kush land"
+    [40, 685, 88, 725], // the coast's west end, redrawn below to meet the New World sheet's
   ],
   extraStrokes: [
     [
-      [40, 712],
-      [75, 705],
-    ], // the coast carried on to the sheet's edge
+      [0, 694],
+      [40, 694],
+      [65, 698],
+      [92, 703],
+    ], // the coast carried on to the sheet's edge, level with the New World sheet's
     [
       [515, 1375],
       [512, 1439],
