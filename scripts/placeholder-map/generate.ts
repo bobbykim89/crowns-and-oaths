@@ -44,7 +44,7 @@ const SEA_MARGIN = 150
 const SEA_SPACING = 500
 const MAX_ATTEMPTS = 10_000
 
-const COUNTRIES: readonly Country[] = [
+const COUNTRIES: readonly Omit<Country, 'capital'>[] = [
   { id: 'test_realm_a', name: 'Test Realm A', color: '#c0504d', playable: true },
   { id: 'test_realm_b', name: 'Test Realm B', color: '#4f81bd', playable: true },
   { id: 'test_realm_c', name: 'Test Realm C', color: '#9bbb59', playable: true },
@@ -93,7 +93,7 @@ export interface DraftProvince {
 export interface PlaceholderWorld {
   width: number
   height: number
-  countries: readonly Country[]
+  countries: readonly Omit<Country, 'capital'>[]
   regions: readonly { id: string; name: string }[]
   capitalProvinceId: number
   provinces: readonly DraftProvince[]
@@ -375,7 +375,8 @@ export function placeholderPackFiles(world: PlaceholderWorld): Record<string, st
       features: p.features,
       region: p.region,
     })
-  const country = (c: Country) => JSON.stringify({ id: c.id, color: c.color, playable: c.playable })
+  const country = (c: Omit<Country, 'capital'>) =>
+    JSON.stringify({ id: c.id, color: c.color, playable: c.playable })
   const owners = world.provinces
     .filter((p) => p.owner !== null)
     .map((p) => `${JSON.stringify(p.key)}: ${JSON.stringify(p.owner)}`)

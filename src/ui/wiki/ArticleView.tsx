@@ -14,6 +14,7 @@ import { keyLabels } from '../hotkey-label'
 import { HotkeysTable } from './HotkeysTable'
 import { KeyCaps } from './KeyCaps'
 import { SpeedsTable } from './SpeedsTable'
+import { CountriesTable } from './CountriesTable'
 import { TerrainsTable } from './TerrainsTable'
 
 interface ArticleViewProps {
@@ -50,6 +51,7 @@ function block(token: Token, ctx: Context, key: number): ReactNode {
     if (table === 'hotkeys') return <HotkeysTable key={key} bindings={ctx.bindings} />
     if (table === 'speeds') return <SpeedsTable key={key} />
     if (table === 'terrains') return <TerrainsTable key={key} />
+    if (table === 'countries') return <CountriesTable key={key} />
     return <p key={key}>{token.raw}</p>
   }
   switch (token.type) {

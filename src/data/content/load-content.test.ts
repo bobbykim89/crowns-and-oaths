@@ -69,8 +69,8 @@ test('a minimal pack loads', () => {
   expect(map.features).toEqual(['river', 'shore', 'cold'])
   expect(map.borders.length).toBeGreaterThan(0)
   expect(map.countries).toEqual([
-    { id: 'north', name: 'Northmark', color: '#112233', playable: true },
-    { id: 'south', name: 'Southvale', color: '#445566', playable: false },
+    { id: 'north', name: 'Northmark', color: '#112233', playable: true, capital: 1 },
+    { id: 'south', name: 'Southvale', color: '#445566', playable: false, capital: 3 },
   ])
   expect(content.defaultCountry).toBe('north')
   expect(content.rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
@@ -148,6 +148,14 @@ test('an owner that is not a country', () => {
 test('a sea zone cannot be owned', () => {
   const found = problems(scenarioWith((s) => Object.assign(s.owners, { s: 'north' })))
   expect(found).toContain(`${SCENARIO}: owners.s: a sea zone can't be owned`)
+})
+
+test('a country the scenario gives no capital has none', () => {
+  const content = loaded(scenarioWith((s) => delete (s.capitals as Record<string, string>).south))
+  expect(content.map.countries.map((c) => [c.id, c.capital])).toEqual([
+    ['north', 1],
+    ['south', null],
+  ])
 })
 
 test('a capital of an unknown country', () => {

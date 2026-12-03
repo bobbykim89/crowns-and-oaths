@@ -17,7 +17,9 @@ const render = (ui: ReactElement) =>
     ),
   })
 
-const countries: Country[] = [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true }]
+const countries: Country[] = [
+  { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null },
+]
 const land: Province = {
   id: 16,
   key: 'lisco',

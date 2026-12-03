@@ -18,7 +18,7 @@ const map: GameMap = {
   width: 2,
   height: 2,
   capitalProvinceId: 16,
-  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true }],
+  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null }],
   provinces: [
     {
       id: 16,

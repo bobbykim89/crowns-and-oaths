@@ -56,6 +56,12 @@ export const UI_TEXT = {
   speedsTimePerDay: 'ui.wiki.speeds.timePerDay',
   terrainsColor: 'ui.wiki.terrains.color',
   terrainsTerrain: 'ui.wiki.terrains.terrain',
+  countriesCountry: 'ui.wiki.countries.country',
+  countriesCapital: 'ui.wiki.countries.capital',
+  countriesProvinces: 'ui.wiki.countries.provinces',
+  countriesPlayable: 'ui.wiki.countries.playable',
+  countriesYes: 'ui.wiki.countries.yes',
+  countriesNo: 'ui.wiki.countries.no',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */

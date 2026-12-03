@@ -315,11 +315,16 @@ kbd {
   text-align: center;
 }
 
-/* A terrain's map color in the wiki's terrains table. */
-.terrain-swatch {
+/* A terrain's or country's map color in the wiki's tables. */
+.terrain-swatch,
+.country-swatch {
   display: inline-block;
   width: 1.5em;
   height: 1em;
   border: 1px solid #1b1d22;
   vertical-align: middle;
+}
+
+.country-swatch {
+  margin-right: 0.5em;
 }

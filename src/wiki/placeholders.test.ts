@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { defaultKeyBindings } from '../data/key-bindings'
-import { hotkeyRows, placeholderProblem, speedRows, splitPlaceholders } from './placeholders'
+import { loadContent, type GameContent } from '../data/content/load-content'
+import { TEST_SCENARIO, testPack, testPackWith } from '../data/content/test-pack'
+import {
+  countryRows,
+  hotkeyRows,
+  placeholderProblem,
+  speedRows,
+  splitPlaceholders,
+} from './placeholders'
 
 const { text } = await loadBaseContent()
 
@@ -60,4 +68,42 @@ test('speed rows come from the data', () => {
     [4, 5, '0.2 seconds'],
     [5, 10, '0.1 seconds'],
   ])
+})
+
+function testContent(files = testPack()): GameContent {
+  const result = loadContent(files)
+  if (!result.ok) throw new Error(result.problems.join('\n'))
+  return result.content
+}
+
+test('countryRows lists every country with its capital and land provinces, in file order', () => {
+  expect(countryRows(testContent())).toEqual([
+    {
+      id: 'north',
+      name: 'Northmark',
+      color: '#112233',
+      capital: 'Alder',
+      provinces: 2,
+      playable: true,
+    },
+    {
+      id: 'south',
+      name: 'Southvale',
+      color: '#445566',
+      capital: 'Cairn',
+      provinces: 1,
+      playable: false,
+    },
+  ])
+})
+
+test('a country without a capital is still listed, with none', () => {
+  const files = testPackWith('scenarios/149/scenario.json', TEST_SCENARIO, (s) => {
+    delete (s.capitals as Record<string, string>).south
+  })
+  expect(countryRows(testContent(files))[1]).toMatchObject({ id: 'south', capital: null })
+})
+
+test('the countries table is a known table', () => {
+  expect(placeholderProblem('table', 'countries', defaultKeyBindings)).toBeNull()
 })

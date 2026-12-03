@@ -110,3 +110,21 @@ test('the terrains table lists every terrain from the data, with its map color',
   const swatch = rows[0]!.querySelector<HTMLElement>('.terrain-swatch')!
   expect(swatch.style.backgroundColor).toBe('rgb(155, 191, 106)')
 })
+
+test('the countries table lists every country with its capital, provinces and whether it is playable', () => {
+  render(view('{table:countries}'))
+  const headings = [...document.querySelectorAll('.countries-table thead th')]
+  expect(headings.map((h) => h.textContent)).toEqual([
+    'Country',
+    'Capital',
+    'Provinces',
+    'Playable',
+  ])
+  const rows = [...document.querySelectorAll('.countries-table tbody tr')]
+  expect(rows).toHaveLength(content.map.countries.length)
+  const first = content.map.countries[0]!
+  const cells = [...rows[0]!.querySelectorAll('td')].map((td) => td.textContent)
+  expect(cells[0]).toBe(first.name)
+  expect(cells[3]).toBe(first.playable ? 'Yes' : 'No')
+  expect(rows[0]!.querySelector<HTMLElement>('.country-swatch')).not.toBeNull()
+})

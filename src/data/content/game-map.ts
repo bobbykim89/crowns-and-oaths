@@ -33,6 +33,8 @@ export interface Country {
   /** `#rrggbb`. */
   color: string
   playable: boolean
+  /** The capital's province ID, or null when the scenario names none. */
+  capital: number | null
 }
 
 export interface TerrainType {
