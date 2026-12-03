@@ -1,0 +1,93 @@
+import type { Terrain } from '../data/content/game-map'
+import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { PANELS, type PanelId } from './ui-state'
+
+// Every localization key the code asks for is named here, so a test can check that English has all of them.
+// The text itself lives in content/base/localization/en/.
+
+/** Keys for fixed pieces of the UI. */
+export const UI_TEXT = {
+  tooltipHotkey: 'ui.tooltip.hotkey',
+  tooltipNote: 'ui.tooltip.note',
+  resource: 'ui.topBar.resource',
+  stability: 'ui.topBar.stability',
+  factionMeter: 'ui.topBar.factionMeter',
+  play: 'ui.topBar.play',
+  pause: 'ui.topBar.pause',
+  speed: 'ui.topBar.speed',
+  pausedSpeed: 'ui.topBar.pausedSpeed',
+  slowDown: 'ui.topBar.slowDown',
+  speedUp: 'ui.topBar.speedUp',
+  panelsNav: 'ui.bottomBar.panels',
+  mapModesNav: 'ui.bottomBar.mapModes',
+  mapModesLabel: 'ui.bottomBar.mapModesLabel',
+  menuTitle: 'ui.menu.title',
+  resume: 'ui.menu.resume',
+  save: 'ui.menu.save',
+  load: 'ui.menu.load',
+  settings: 'ui.menu.settings',
+  exitGame: 'ui.menu.exitGame',
+  close: 'ui.panel.close',
+  comingInPhase: 'ui.panel.comingInPhase',
+  provinceId: 'ui.province.id',
+  provinceTerrain: 'ui.province.terrain',
+  provinceOwner: 'ui.province.owner',
+  unowned: 'ui.province.unowned',
+  seaZone: 'ui.province.seaZone',
+  comingLater: 'ui.coming.laterPhase',
+  comingPhase14: 'ui.coming.phase14',
+  wikiSearchLabel: 'ui.wiki.searchLabel',
+  wikiSearchPlaceholder: 'ui.wiki.searchPlaceholder',
+  wikiNoResults: 'ui.wiki.noResults',
+  wikiBack: 'ui.wiki.back',
+  wikiBackTooltip: 'ui.wiki.backTooltip',
+  wikiMissingArticle: 'ui.wiki.missingArticle',
+  wikiArticles: 'ui.wiki.articles',
+  wikiSearchResults: 'ui.wiki.searchResults',
+  hotkeysAction: 'ui.wiki.hotkeys.action',
+  hotkeysKeys: 'ui.wiki.hotkeys.keys',
+  hotkeysNotes: 'ui.wiki.hotkeys.notes',
+  speedsSpeed: 'ui.wiki.speeds.speed',
+  speedsDaysPerSecond: 'ui.wiki.speeds.daysPerSecond',
+  speedsTimePerDay: 'ui.wiki.speeds.timePerDay',
+} as const
+
+/** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
+export const SPEED_PER_DAY = 'wiki.speeds.perDay'
+
+/** The resources the top bar shows, in order. Their values are placeholders until Phase 5. */
+export const RESOURCE_IDS = [
+  'gold',
+  'food',
+  'minerals',
+  'equipment',
+  'goods',
+  'luxuries',
+  'manpower',
+] as const
+export type ResourceId = (typeof RESOURCE_IDS)[number]
+
+const TERRAINS: readonly Terrain[] = ['plains', 'forest', 'hills', 'mountains', 'sea']
+
+/** What an action does, as the Hotkeys table shows it. */
+export const actionNameKey = (action: ActionId) => `action.${action}.name`
+export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
+/** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
+export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
+export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
+export const terrainNameKey = (terrain: Terrain) => `terrain.${terrain}.name`
+
+/** Every key the code can ask for. */
+export function allCodeKeys(): string[] {
+  const actions = Object.keys(defaultKeyBindings) as ActionId[]
+  return [
+    ...Object.values(UI_TEXT),
+    `${SPEED_PER_DAY}.one`,
+    `${SPEED_PER_DAY}.other`,
+    ...actions.map(actionNameKey),
+    ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
+    ...PANELS.map((p) => panelTitleKey(p.id)),
+    ...RESOURCE_IDS.map(resourceNameKey),
+    ...TERRAINS.map(terrainNameKey),
+  ]
+}

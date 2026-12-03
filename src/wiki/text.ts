@@ -28,12 +28,12 @@ export function articlePlainText(
 
 function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): string {
   if (soleTablePlaceholder(token) === 'speeds') {
-    return speedRows(data.speeds)
+    return speedRows(data.speeds, data.text)
       .map((r) => `x${r.speed} ${r.daysPerSecond} ${r.perDay}\n`)
       .join('')
   }
   if (soleTablePlaceholder(token) === 'hotkeys') {
-    return hotkeyRows(bindings)
+    return hotkeyRows(bindings, data.text)
       .map((r) => [r.name, r.keys.join(' or '), r.note].filter(Boolean).join(' ') + '\n')
       .join('')
   }

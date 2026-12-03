@@ -51,17 +51,17 @@ export type UiEvent =
   | { type: 'wikiOpen'; articleId: string }
   | { type: 'wikiBack' }
 
-/** Each side panel, its action, its title, and the roadmap phase that fills it in. */
-export const PANELS: readonly { id: PanelId; action: ActionId; title: string; phase: number }[] = [
-  { id: 'economy', action: 'panel.economy', title: 'Economy', phase: 5 },
-  { id: 'government', action: 'panel.government', title: 'Government', phase: 6 },
-  { id: 'diplomacy', action: 'panel.diplomacy', title: 'Diplomacy', phase: 8 },
-  { id: 'trade', action: 'panel.trade', title: 'Trade', phase: 8 },
-  { id: 'military', action: 'panel.military', title: 'Military', phase: 9 },
-  { id: 'navy', action: 'panel.navy', title: 'Navy', phase: 10 },
-  { id: 'research', action: 'panel.research', title: 'Research', phase: 11 },
-  { id: 'decisions', action: 'panel.decisions', title: 'Decisions', phase: 7 },
-  { id: 'wiki', action: 'panel.wiki', title: 'Wiki', phase: 2 },
+/** Each side panel, its action, and the roadmap phase that fills it in. Titles are text (`panelTitleKey`). */
+export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[] = [
+  { id: 'economy', action: 'panel.economy', phase: 5 },
+  { id: 'government', action: 'panel.government', phase: 6 },
+  { id: 'diplomacy', action: 'panel.diplomacy', phase: 8 },
+  { id: 'trade', action: 'panel.trade', phase: 8 },
+  { id: 'military', action: 'panel.military', phase: 9 },
+  { id: 'navy', action: 'panel.navy', phase: 10 },
+  { id: 'research', action: 'panel.research', phase: 11 },
+  { id: 'decisions', action: 'panel.decisions', phase: 7 },
+  { id: 'wiki', action: 'panel.wiki', phase: 2 },
 ]
 
 const SPEED_SETS: Partial<Record<ActionId, Speed>> = {

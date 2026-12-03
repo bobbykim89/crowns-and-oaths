@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { BottomBar } from './BottomBar'
 import { createInitialUiState, PANELS } from './ui-state'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { ContentProvider } from './content-context'
 
 const initialUiState = createInitialUiState('using-the-wiki')
 
 afterEach(cleanup)
+
+const content = await loadBaseContent()
+const render = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ContentProvider content={content}>{children}</ContentProvider>
+    ),
+  })
 
 test('every panel button shows its hotkey and dispatches its panel action', () => {
   const seen: ActionId[] = []

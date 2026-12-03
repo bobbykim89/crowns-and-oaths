@@ -96,16 +96,16 @@ test('unchanged values return the same state', () => {
 })
 
 test('PANELS lists the nine panels with their phases', () => {
-  expect(PANELS.map((p) => [p.title, p.phase])).toEqual([
-    ['Economy', 5],
-    ['Government', 6],
-    ['Diplomacy', 8],
-    ['Trade', 8],
-    ['Military', 9],
-    ['Navy', 10],
-    ['Research', 11],
-    ['Decisions', 7],
-    ['Wiki', 2],
+  expect(PANELS.map((p) => [p.id, p.phase])).toEqual([
+    ['economy', 5],
+    ['government', 6],
+    ['diplomacy', 8],
+    ['trade', 8],
+    ['military', 9],
+    ['navy', 10],
+    ['research', 11],
+    ['decisions', 7],
+    ['wiki', 2],
   ])
 })
 

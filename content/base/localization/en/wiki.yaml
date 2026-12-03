@@ -2,3 +2,7 @@ wiki:
   topic:
     controls: Controls
     time: Time
+  speeds:
+    perDay:
+      one: '{count} second'
+      other: '{count} seconds'

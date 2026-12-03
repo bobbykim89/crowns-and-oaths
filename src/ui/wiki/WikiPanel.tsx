@@ -3,7 +3,9 @@ import type { KeyBindings } from '../../data/key-bindings'
 import type { WikiNav } from '../../wiki/nav'
 import type { Wiki } from '../../wiki/search'
 import { CloseButton } from '../CloseButton'
+import { useText } from '../content-context'
 import { GameButton } from '../GameButton'
+import { panelTitleKey, UI_TEXT } from '../text-keys'
 import { ArticleView } from './ArticleView'
 
 interface WikiPanelProps {
@@ -24,6 +26,7 @@ const keepFocus = (e: MouseEvent) => e.preventDefault()
  * right. The search starts empty each time the wiki opens; the open article is kept in UI state.
  */
 export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: WikiPanelProps) {
+  const { t } = useText()
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
   const searching = query.trim() !== ''
@@ -44,14 +47,14 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
   return (
     <aside className="panel side-panel wiki-panel" data-testid="wiki-panel">
       <div className="panel-header">
-        <h2>Wiki</h2>
+        <h2>{t(panelTitleKey('wiki'))}</h2>
         <CloseButton onClose={onClose} />
       </div>
       <input
         type="search"
         className="wiki-search"
-        aria-label="Search the wiki"
-        placeholder="Search…"
+        aria-label={t(UI_TEXT.wikiSearchLabel)}
+        placeholder={t(UI_TEXT.wikiSearchPlaceholder)}
         autoFocus
         value={query}
         onChange={(e) => {
@@ -61,7 +64,7 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
         onKeyDown={onSearchKey}
       />
       <div className="wiki-body">
-        <nav className="wiki-list" aria-label="Articles">
+        <nav className="wiki-list" aria-label={t(UI_TEXT.wikiArticles)}>
           {!searching &&
             wiki.library.topics.map(({ topic, articles }) => (
               <section key={topic.id}>
@@ -82,9 +85,11 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
                 </ul>
               </section>
             ))}
-          {searching && hits.length === 0 && <p>No articles match "{query.trim()}"</p>}
+          {searching && hits.length === 0 && (
+            <p>{t(UI_TEXT.wikiNoResults, { query: query.trim() })}</p>
+          )}
           {searching && hits.length > 0 && (
-            <ul className="wiki-results" aria-label="Search results">
+            <ul className="wiki-results" aria-label={t(UI_TEXT.wikiSearchResults)}>
               {hits.map((hit, i) => (
                 <li key={hit.id}>
                   <button
@@ -105,8 +110,8 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
         </nav>
         <div className="wiki-article-column">
           <GameButton
-            label="← Back"
-            tooltip="Back"
+            label={t(UI_TEXT.wikiBack)}
+            tooltip={t(UI_TEXT.wikiBackTooltip)}
             disabled={nav.back.length === 0}
             onPress={onBack}
           />
@@ -120,7 +125,7 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
                 onOpen={onOpen}
               />
             ) : (
-              <p>This article is missing.</p>
+              <p>{t(UI_TEXT.wikiMissingArticle)}</p>
             )}
           </div>
         </div>

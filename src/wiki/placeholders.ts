@@ -1,9 +1,10 @@
 import type { Token } from 'marked'
 import type { GameContent, SpeedTable } from '../data/content/load-content'
 import type { ActionId, KeyBindings } from '../data/key-bindings'
-import { formatGameDate } from '../data/localization'
-import { ACTION_NAMES, comingNote } from '../ui/action-info'
+import { formatGameDate, type Text } from '../data/localization'
+import { comingNote } from '../ui/action-info'
 import { keyLabels } from '../ui/hotkey-label'
+import { actionNameKey, SPEED_PER_DAY } from '../ui/text-keys'
 
 /** A piece of article text: plain text, or a `{kind:arg}` placeholder to fill in when shown. */
 export type PlaceholderPart = string | { kind: string; arg: string; raw: string }
@@ -69,14 +70,17 @@ export interface HotkeyRow {
   note: string | null
 }
 
-/** Every action in the bindings table, in table order. */
-export function hotkeyRows(bindings: KeyBindings): HotkeyRow[] {
-  return (Object.keys(bindings) as ActionId[]).map((action) => ({
-    action,
-    name: ACTION_NAMES[action],
-    keys: keyLabels(action, bindings),
-    note: comingNote(action),
-  }))
+/** Every action in the bindings table, in table order, in the language of `text`. */
+export function hotkeyRows(bindings: KeyBindings, text: Text): HotkeyRow[] {
+  return (Object.keys(bindings) as ActionId[]).map((action) => {
+    const note = comingNote(action)
+    return {
+      action,
+      name: text.t(actionNameKey(action)),
+      keys: keyLabels(action, bindings),
+      note: note === null ? null : text.t(note),
+    }
+  })
 }
 
 /** The table a paragraph stands for when it holds nothing but a `{table:…}` placeholder, else null. */
@@ -93,9 +97,9 @@ export interface SpeedRow {
   perDay: string
 }
 
-export function speedRows(speeds: SpeedTable): SpeedRow[] {
+export function speedRows(speeds: SpeedTable, text: Text): SpeedRow[] {
   return speeds.map((daysPerSecond, i) => {
     const seconds = Math.round((1 / daysPerSecond) * 100) / 100
-    return { speed: i + 1, daysPerSecond, perDay: `${seconds} second${seconds === 1 ? '' : 's'}` }
+    return { speed: i + 1, daysPerSecond, perDay: text.plural(SPEED_PER_DAY, seconds) }
   })
 }
