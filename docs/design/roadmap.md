@@ -14,7 +14,7 @@ teaches us things. Agreed 2026-12-01.
 | 1 | **App frame and map navigation** | Open the app on Windows, Mac or Linux. Move around and zoom a placeholder map with the mouse (edge-scrolling, dragging, wheel) and the keyboard (arrows, W A S D, + / -). See where every button sits and use every hotkey. Repository, CI and packaging are set up. | [UI and Controls](17-ui-controls.md), [Tech and Workflow](18-tech-workflow.md) |
 | 2 | **In-game wiki** | Press H to open the wiki, search by keyword, follow links between articles. Starts with articles on the controls. | [UI and Controls](17-ui-controls.md#in-game-wiki) |
 | 3 | **Simulation clock and game data** | Watch the date advance one day per tick. Pause and speeds 1-5 work for real. Behind the scenes: seeded dice, game data loaded from checked data files. Player commands moved to Phase 5 (2026-12-02). | [Overview](00-overview.md#campaign-shape) |
-| 4 | **Provinces and map modes** | Click provinces to see owner, terrain and region. Switch between political and terrain map modes. The real map replaces the placeholder once the sketch is ready. Behind the scenes: the base game loads as a content pack from disk, the 149 start becomes the first scenario, and visible text moves to localization keys (2026-12-02). Delivered as three PRs: 4a content packs and localization, 4b the province-image map, 4c the real world. | [Map and Provinces](03-map-and-provinces.md), [Factions](02-factions.md), [Modding](19-modding-content-localization.md) |
+| 4 | **Provinces and map modes** | Click provinces to see owner, terrain and region. Switch between political and terrain map modes. The real world from the developer's sketch replaces the placeholder (291 provinces, built 2026-12-03). Behind the scenes: the base game loads as a content pack from disk, the 149 start becomes the first scenario, and visible text moves to localization keys (2026-12-02). Delivered as three PRs: 4a content packs and localization, 4b the province-image map, 4c the real world. | [Map and Provinces](03-map-and-provinces.md), [Factions](02-factions.md), [Modding](19-modding-content-localization.md) |
 | 5 | **Economy and buildings** | Top-bar resources change with real numbers. Build buildings and watch tax, food, minerals, goods and luxuries flow. Behind the scenes: player commands, the first being building. | [Resources and Economy](04-resources-economy.md), [Buildings](05-buildings.md) |
 | 6 | **Government** | Stability, corruption, advisors, population, manpower and rebels. | [Government](06-government.md) |
 | 7 | **Rulers, events and decisions** | Rulers age and die, heirs are born and chosen, event pop-ups fire, decisions can be taken. | [Leaders and Succession](07-leaders-succession.md), [Events and Decisions](14-events-decisions.md) |
@@ -63,7 +63,6 @@ A phase is finished when all of these are true:
 
 ## Not scheduled yet
 
-- **The real map** goes in as soon as the sketch arrives, during or after Phase 4.
-- **Kush kingdom names** and the Kush Empire name are needed by Phase 4's real map.
+- **The Kush Empire name:** needed by Phase 12's Kush unification.
 - **Calendar months, federation rulers, Muberk's Patriarch:** needed by Phase 7's events.
 - **Music:** Phase 15.

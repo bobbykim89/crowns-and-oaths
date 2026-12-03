@@ -26,7 +26,7 @@ flowchart TB
         Leon[Kingdom of Leon]
     end
     Mercia[Duchy of Mercia, the southern isles]
-    NW["The New World: Leon's colonies, native lands"]
+    NW["The New World: Leon's colonies, native lands, the Unknown Archipelago"]
     Kush[Kush Kingdoms, far east]
 
     Seirone --- NF
@@ -260,6 +260,18 @@ rarely agrees on anything.
   gold.
 - Aidmir's hold on Eccitia slowly weakens. If Aidmir fails to maintain it, the Free Tribes revolt to reclaim
   their homeland.
+
+### The Steppe People
+
+- Nomads of the Steppe, north of Muberk, who also hold the upper half of the Muberk Hills. A non-playable country of their own (decided 2026-12-03).
+
+### The Archipelago Natives
+
+*A working name; the developer may rename them.*
+
+- Hostile natives who hold the **Unknown Archipelago** off the New World's coast. Explorers have never
+  landed there. A non-playable country of their own, unlike the New World's other native lands, which are
+  unowned (decided 2026-12-03).
 
 ### The Seiranii
 

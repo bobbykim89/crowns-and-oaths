@@ -1,7 +1,8 @@
 # Map and Provinces
 
 > **Map sketch:** the developer's sketch is in [`map-sketch/`](map-sketch/): the main continent, the Kush
-> lands and the New World (received 2026-12-02). Phase 4c turns it into the game's map.
+> lands and the New World (received 2026-12-02). Phase 4c turned it into the game's map (built 2026-12-03);
+> the map files in `content/base/` are now the source and are edited by hand.
 
 ## Provinces
 
@@ -65,17 +66,21 @@ Built in Phase 4b (2026-12-02); see [Modding, Content and Localization](19-moddi
 The world has about **300 land provinces** (decided 2026-11-30), plus roughly 40-60 sea zones. That's enough
 for meaningful borders and wars while staying "EU4-lite" and keeping the AI fast at x5 speed.
 
-> **Proposed (rough split, tuning):**
->
-> | Area | Provinces |
-> |---|---|
-> | Kush lands (about 12 kingdoms, 4-5 regions) | 60-70 |
-> | Aidmir, including Aravell, Eccitia and the Midland | 50-60 |
-> | Muberk | 40-50 |
-> | The north: Seirone and the federation members | 30-40 |
-> | Leon | 15-20 |
-> | New World: colonies, native lands, frozen south | 40-50 |
-> | Mercia, the Black Forest, the desert edges | 15-20 |
+As built in Phase 4c (2026-12-03): **291 land provinces**, **50 sea zones** (36 along the coasts, 14 in the
+open sea) and **6 wasteland** (the Roof of Globe, the Sundering Peaks, the Seiranii Mountains, the Desert
+Heart, the Sierra del Alba and the Sierra de los Vientos).
+
+| Holder at the start | Land provinces |
+|---|---|
+| The 12 Kush kingdoms | 66 (3 to 8 each) |
+| Aidmir (with Aravell, Aidmirian Eccitia, the Midland and the Great Desert's west edge) | 54 |
+| Muberk | 39 |
+| Leon (with its hills, colonies and the Eastern Isles) | 32 |
+| The north: Seirone 10, Dagoria 9, Sarga 5, the Order of the White Mountain 4, Ipiron 3 | 31 |
+| The Black Forest Tribes | 20 |
+| The Steppe People (the Steppe and the upper Muberk Hills) | 14 |
+| Mercia 4, Eccitia 5, the Archipelago Natives 4 | 13 |
+| Unowned: the Jungle 10, the Unknown Land 12 | 22 |
 
 ## Regions
 
@@ -87,10 +92,16 @@ A **region** is a named group of provinces. Regions are used by cores and decisi
 | Aravell (Aravell) | *(Proposed condition)* Owning all of it unlocks Seirone's "Reclaim Aravell" decision. Aidmir holds it at the start. |
 | Eccitia | Aidmir's hold on it decides whether Eccitian Legionaries can be recruited. |
 | Midland | The old gateway between west and east. Aidmir holds it at the start; Muberk lost it in the treaty that ended the First Age. *(Proposed)* Muberk starts with a claim on it. |
-| New World | Leon's colonies, native lands and the frozen south. |
+| New World | Leon's Colonies, the Eastern Isles, the Jungle, the Unknown Land and the Unknown Archipelago. |
 
 Every land province belongs to exactly one region; sea zones and wasteland belong to none (built in Phase
 4b). The province panel shows it.
+
+The 29 regions as built (Phase 4c): Seirone, Dagoria, Sarga, the White Mountain, Ipiron, Aravell, Aidmir,
+the Midland, Aidmirian Eccitia, Eccitia, the Great Desert, Western Muberk, Eastern Muberk, the Black Forest,
+the North Woods, the Black Forest Road, Leon, Mercia, the Steppe, North / White / Central / West / Southern
+Kush, Leon's Colonies, the Eastern Isles, the Jungle, the Unknown Land and the Unknown Archipelago. The Great
+Desert is split between Aidmir and Muberk; Muberk's land splits in two along its main river.
 
 > **Proposed:** Regions are also used for map labels and for region-wide events (such as famine or pirate
 > raids).
@@ -130,8 +141,10 @@ A land something like Australia, across the sea from Leon.
 | Land type | Owner | Description |
 |---|---|---|
 | Leon's colonies | Leon | Spread along the coastlines. Marked as **colonial**, so Bond with Colonies applies to them. |
-| Native lands | None | Unclaimed provinces with a native population. They are not AI countries. *(Proposed)* |
-| Frozen south | None | Too cold to settle. Impassable wasteland shown on the map. *(Proposed)* |
+| Eastern Isles | Leon | Two island provinces east of the colonies, also colonial. |
+| Native lands | None | The Jungle and the Unknown Land: unclaimed provinces with a native population. They are not AI countries. *(Proposed)* |
+| Unknown Archipelago | The Archipelago Natives | Hostile natives hold it as a non-playable AI country, like the Steppe People; explorers have never landed there (decided 2026-12-03). |
+| Frozen south | None | Off the map: the sketch ends before it (decided 2026-12-03). |
 | Interior | Native | Jungle and mountains largely block settlement inland. |
 
 - Only **Leon** can explore and settle native lands. Colonies grow slowly through exploration (see

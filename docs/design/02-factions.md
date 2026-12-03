@@ -22,6 +22,8 @@ changing data, not code. *(Proposed)*
 | Kingdom of Sarga | Minor (Northern Federation) | No | King | — | — |
 | Black Forest Tribes | Minor | No | Tribal council *(Proposed)* | — | — |
 | Eccitia (Free Tribes) | Minor | No | Tribal council *(Proposed)* | — | supplies Eccitian Legionaries to Aidmir |
+| The Steppe People | Minor, no faction | No | — | — | — |
+| The Archipelago Natives *(working name)* | Minor, no faction | No | — | — | — |
 
 All minors have **their own AI and provinces**. They can go to war, be attacked, and be annexed.
 
@@ -37,7 +39,18 @@ All minors have **their own AI and provinces**. They can go to war, be attacked,
 > starts with a random ruler trait. They begin in a web of alliances and active rivalries, so there is
 > conflict from day one, and every Kush AI's goal is reunification.
 
-Names, sizes and regions for each kingdom are still open (see [Open Questions](open-questions.md)).
+The 12 kingdoms as built in Phase 4c (2026-12-03), with *(Proposed)* names in an Indian flavor. Each sits
+inside one Kush region; sizes are land provinces at the start.
+
+| Region | Kingdoms (capital, provinces) |
+|---|---|
+| North Kush | Tavrakand (Tavrakand, 5), Himesh (Himeshpur, 7) |
+| White Kush | Shvetapur (Shvetapur, 8), Ambaral (Ambaral, 7), Kanthira (Kanthira, 5) |
+| Central Kush | Madhyavar (Madhyavar, 7), Rajavanti (Rajavanti, 4), Devakshi (Devakshi, 3) |
+| West Kush | Paschimar (Paschimar, 6), Gorvana (Gorvana, 4) |
+| Southern Kush | Dakshavan (Dakshavan, 5), Taluvar (Taluvar, 5) |
+
+Their starting rulers are still open (see [Open Questions](open-questions.md)).
 
 ## Starting relations
 
