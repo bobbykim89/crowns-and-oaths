@@ -1,0 +1,59 @@
+region:
+  seirone:
+    name: 'Seirone'
+  dagoria:
+    name: 'Dagoria'
+  sarga:
+    name: 'Sarga'
+  white_mountain:
+    name: 'White Mountain'
+  ipiron:
+    name: 'Ipiron'
+  aravell:
+    name: 'Aravell'
+  aidmir:
+    name: 'Aidmir'
+  midland:
+    name: 'Midland'
+  aidmirian_eccitia:
+    name: 'Aidmirian Eccitia'
+  eccitia:
+    name: 'Eccitia'
+  great_desert:
+    name: 'Great Desert'
+  black_forest:
+    name: 'Black Forest'
+  north_woods:
+    name: 'North Woods'
+  black_forest_road:
+    name: 'Black Forest Road'
+  leon:
+    name: 'Leon'
+  mercia:
+    name: 'Mercia'
+  western_muberk:
+    name: 'Western Muberk'
+  eastern_muberk:
+    name: 'Eastern Muberk'
+  steppe:
+    name: 'Steppe'
+  north_kush:
+    name: 'North Kush'
+  white_kush:
+    name: 'White Kush'
+  central_kush:
+    name: 'Central Kush'
+  west_kush:
+    name: 'West Kush'
+  southern_kush:
+    name: 'Southern Kush'
+  leon_colonies:
+    name: "Leon's Colonies"
+  eastern_isles:
+    name: 'Eastern Isles'
+  jungle:
+    name: 'Jungle'
+  unknown_land:
+    name: 'Unknown Land'
+  unknown_archipelago:
+    name: 'Unknown Archipelago'

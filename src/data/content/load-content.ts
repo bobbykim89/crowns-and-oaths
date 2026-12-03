@@ -257,6 +257,9 @@ export function loadContent(
     name: text.t(`country.${c.id}.name`),
     color: c.color,
     playable: c.playable,
+    capital: Object.hasOwn(scenario.capitals, c.id)
+      ? (number.get(scenario.capitals[c.id]!) ?? null)
+      : null,
   }))
 
   return {

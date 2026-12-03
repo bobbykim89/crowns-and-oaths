@@ -2,6 +2,7 @@ wiki:
   topic:
     controls: Controls
     time: Time
+    world: The World
   speeds:
     perDay:
       one: '{count} second'

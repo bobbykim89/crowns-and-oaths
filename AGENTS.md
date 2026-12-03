@@ -43,10 +43,13 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
 
 - Zod runs with `z.config({ jitless: true })`, set in `src/data/zod.ts`; import `z` from there, never from `zod`: the renderer's Content Security
   Policy forbids `eval`, which Zod's JIT probes for.
-- The placeholder map's files in `content/base/` (`map/provinces.png`, `map/provinces.json`,
-  `map/regions.json`, `common/countries.json`, `scenarios/149/scenario.json`,
-  `localization/en/placeholder-map.yaml`) are written by `pnpm map:generate` and kept out of Prettier. A
-  test compares them byte for byte with the generator's output, so change the generator and regenerate.
+- The map is edited by hand. Its JSON files in `content/base/` (`map/provinces.json`, `map/regions.json`,
+  `common/countries.json`, `scenarios/149/scenario.json`) keep one entry per line and are kept out of
+  Prettier, so diffs show what moved. To add a province: paint its shape in `map/provinces.png` in a new
+  exact color, add its entry (id, color, kind, terrain, features, region) to `map/provinces.json`, its owner
+  under `owners` in `scenarios/149/scenario.json` (land only; leave it out for unowned land), and its name
+  under `province.<id>.name` in `localization/en/provinces.yaml`. `src/data/content/base-pack.test.ts`
+  pins the world's counts, owners and named places.
 - Province shapes are the pixels of `map/provinces.png`: each province one exact color, listed in
   `map/provinces.json`. Edit it in a paint program with anti-aliasing and smoothing off and save as 8-bit
   RGB (or indexed) PNG; a stray blended pixel is reported on the error screen with its coordinates.

@@ -32,8 +32,9 @@ test('the wheel zooms the map', async () => {
 })
 
 test('holding D pans the map right', async () => {
-  await page.keyboard.press('Equal') // zoom in first so there is room to pan
-  await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(0.4)
+  const start = await readCamera(page)
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Equal') // zoom in first so there is room to pan
+  await expect.poll(async () => (await readCamera(page)).zoom).toBeGreaterThan(start.zoom * 1.7)
   const before = await readCamera(page)
   await page.keyboard.down('d')
   await page.waitForTimeout(300)

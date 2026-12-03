@@ -5,26 +5,7 @@ docs are also open to change, but they have a working default, so they are not r
 
 ## Must decide before development starts
 
-### 1. The map
-
-The user will draw a rough sketch. To build the map from it, the sketch should show:
-
-- the outline of each continent and island, and the sea between them
-- **province borders**, roughly, or at least approximate province counts per area. Target: about **300 land
-  provinces** in total (see [Map and Provinces](03-map-and-provinces.md#province-count)). Outlines of each
-  area plus a count are enough; Claude Code can divide the areas into provinces.
-- **faction borders** at the start date: Seirone, the Northern Federation members, Aidmir, Eccitia, the Black
-  Forest, Muberk, Leon, Mercia, and the Kush lands
-- the **4–5 Kush regions** and the rough territory of the ~12 Kush kingdoms
-- the **Aravell region** that Seirone wants to reclaim, which Aidmir currently holds
-- the **Midland**, the old gateway between west and east, now part of Aidmir
-- the **New World**: Leon's coastal colonies, native lands, the frozen south, interior jungle and mountains
-- **terrain**: mountains, forests, jungles, deserts (the great desert), rivers, cold areas, marsh/mud
-- **capitals**
-- **sea zones**: which water is shore and which is deep ocean (galleys can't enter deep ocean)
-- trade paths that matter in the lore: the Black Forest road, and the Muberk–Kush and Leon–colony sea routes
-
-See [Map and Provinces](03-map-and-provinces.md).
+Nothing at the moment.
 
 ## Can wait
 
@@ -40,7 +21,12 @@ The original notes say the common random event list needs expanding. See
 ### 4. Names still missing in the lore
 
 - The **Kush Empire** name is a working title.
-- The ~12 **Kush kingdoms** need names, sizes and starting rulers.
+- The 12 **Kush kingdoms** have proposed names and sizes (see [Factions](02-factions.md#kush-kingdoms));
+  their starting rulers are still open.
+- The **Archipelago Natives** is a working name (see
+  [World and Lore](01-world-and-lore.md#the-archipelago-natives)).
+- **Aravell's city** is proposed as **Vaskala**; every province name is a proposal the developer can rename
+  in `content/base/localization/en/provinces.yaml`.
 - The **Second Age** calendar's month names, if they differ from real ones. Its structure is settled: 12
   months, 365 days, no leap years (2026-12-02). Names live in `content/base/localization/en/calendar.yaml`.
 - The names of the Northern Federation members' rulers, and Muberk's Patriarch.
@@ -56,6 +42,8 @@ Which languages to translate into after English, and whether to support Steam Wo
 
 ## Resolved
 
+- **The map** (2026-12-03): built in Phase 4c from the developer's sketch: 291 land provinces, 50 sea zones
+  and 6 wasteland. See [Map and Provinces](03-map-and-provinces.md).
 - **The treaty that ended the First Age** (2026-11-30): the **Treaty of Aurelopolis**, named after a Midland
   city (Greek-sounding, to match the Midland's Byzantine flavor).
 - **The Aravell** (2026-11-30): named **Aravell**. Seirone's decision is "Reclaim Aravell".

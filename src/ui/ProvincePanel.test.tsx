@@ -17,7 +17,9 @@ const render = (ui: ReactElement) =>
     ),
   })
 
-const countries: Country[] = [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true }]
+const countries: Country[] = [
+  { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null },
+]
 const land: Province = {
   id: 16,
   key: 'lisco',
@@ -25,7 +27,7 @@ const land: Province = {
   kind: 'land',
   terrain: 'plains',
   features: [],
-  region: 'test_region_1',
+  region: 'aravell',
   owner: 'A',
   pieces: [],
   neighbors: [],
@@ -43,7 +45,7 @@ test('the province panel shows name, ID, terrain and owner', () => {
 test('a land province shows its region and features', () => {
   const river: Province = { ...land, features: ['river', 'shore'] }
   render(<ProvincePanel province={river} countries={countries} onClose={() => {}} />)
-  expect(screen.getByText('Region: Test Region 1')).toBeTruthy()
+  expect(screen.getByText('Region: Aravell')).toBeTruthy()
   expect(screen.getByText('Features: River, Shore')).toBeTruthy()
 })
 

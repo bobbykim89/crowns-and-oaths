@@ -2,7 +2,6 @@ import { expect, test } from 'vitest'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
-import { ringArea, ringCentroid } from '../map/geometry'
 import { loadContent, type GameContent } from './load-content'
 
 const result = loadContent(await readPackFiles('content/base'))
@@ -21,32 +20,25 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls and time articles ship, in order', () => {
+test('the controls, time and world articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
   ).toEqual([
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
+    ['known-world'],
   ])
 })
 
-test('the placeholder world keeps its provinces and adds a lake, an island and a wasteland', () => {
-  const { map } = content()
-  const kinds = (kind: string) => map.provinces.filter((p) => p.kind === kind)
-  expect(kinds('land')).toHaveLength(39)
-  expect(kinds('wasteland')).toHaveLength(1)
-  expect(kinds('sea')).toHaveLength(13)
-  expect([map.width, map.height]).toEqual([4096, 2048])
-  const capital = map.provinces.find((p) => p.id === map.capitalProvinceId)!
-  expect([capital.id, capital.name, capital.owner]).toEqual([16, 'Lisco', 'test_realm_a'])
-
-  const lake = map.provinces.at(-1)!
-  expect(lake.name).toMatch(/^Lake /)
-  expect(lake.neighbors).toHaveLength(1)
-  const host = map.provinces[lake.neighbors[0]! - 1]!
-  expect(host.pieces.some((piece) => piece.holes.length === 1)).toBe(true)
-  expect(map.provinces.some((p) => p.features.includes('shore'))).toBe(true)
+test('the base pack loads in reasonable time', async () => {
+  const files = await readPackFiles('content/base')
+  const started = performance.now()
+  const again = loadContent(files)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base pack: loadContent took ${seconds.toFixed(2)} s`)
+  expect(again.ok).toBe(true)
+  expect(seconds).toBeLessThan(8) // loose, so CI isn't flaky; the goal is about 2 s on the developer's machine
 })
 
 test('the scenario starts on 1 January 149', () => {
@@ -54,39 +46,143 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
-/** The distance from a point to the nearest edge of a ring. */
-function distanceToRing(
-  x: number,
-  y: number,
-  ring: readonly (readonly [number, number])[],
-): number {
-  let best = Infinity
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [ax, ay] = ring[j]!
-    const [bx, by] = ring[i]!
-    const dx = bx - ax
-    const dy = by - ay
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)))
-    best = Math.min(best, Math.hypot(ax + t * dx - x, ay + t * dy - y))
-  }
-  return best
+const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
+  north_kush: ['tavrakand', 'himesh'],
+  white_kush: ['shvetapur', 'ambaral', 'kanthira'],
+  central_kush: ['madhyavar', 'rajavanti', 'devakshi'],
+  west_kush: ['paschimar', 'gorvana'],
+  southern_kush: ['dakshavan', 'taluvar'],
 }
 
-test('the island belongs to the land province whose coast is nearest to it', () => {
+const named = (name: string) => content().map.provinces.find((p) => p.name === name)
+const inRegion = (region: string) => content().map.provinces.filter((p) => p.region === region)
+
+test('about 300 land provinces and 40-60 sea zones; regions only on land', () => {
   const { map } = content()
-  const owners = map.provinces.filter((p) => p.kind === 'land' && p.pieces.length === 2)
-  expect(owners).toHaveLength(1)
-  const owner = owners[0]!
-  const island = [...owner.pieces].sort((a, b) => ringArea(a.outer) - ringArea(b.outer))[0]!
-  const { x, y } = ringCentroid(island.outer)
-  const mainlandDistance = (p: (typeof map.provinces)[number]) =>
-    Math.min(
-      ...p.pieces
-        .filter((piece) => piece !== island)
-        .map((piece) => distanceToRing(x, y, piece.outer)),
-    )
-  const nearest = map.provinces
-    .filter((p) => p.kind === 'land')
-    .sort((a, b) => mainlandDistance(a) - mainlandDistance(b))[0]!
-  expect(owner.name).toBe(nearest.name)
+  const land = map.provinces.filter((p) => p.kind === 'land')
+  expect(land.length).toBeGreaterThanOrEqual(270)
+  expect(land.length).toBeLessThanOrEqual(330)
+  const sea = map.provinces.filter((p) => p.kind === 'sea').length
+  expect(sea).toBeGreaterThanOrEqual(40)
+  expect(sea).toBeLessThanOrEqual(60)
+  expect(land.filter((p) => p.region === null).map((p) => p.name)).toEqual([])
+  expect(map.provinces.filter((p) => p.kind !== 'land' && p.region !== null)).toEqual([])
+})
+
+test('every country owns land and a capital it holds', () => {
+  const { map } = content()
+  for (const c of map.countries) {
+    expect(c.capital, c.id).not.toBeNull()
+    expect(map.provinces[c.capital! - 1]!.owner, c.id).toBe(c.id)
+  }
+})
+
+test('only the Jungle and the Unknown Land are unowned', () => {
+  const land = content().map.provinces.filter((p) => p.kind === 'land')
+  const unowned = land.filter((p) => p.owner === null)
+  expect(new Set(unowned.map((p) => p.region))).toEqual(new Set(['jungle', 'unknown_land']))
+  expect(
+    land.filter((p) => ['jungle', 'unknown_land'].includes(p.region!) && p.owner !== null),
+  ).toEqual([])
+})
+
+test('the 12 Kush kingdoms are playable, 2 or 3 to a Kush region, each inside one region', () => {
+  const { map } = content()
+  for (const [region, kingdoms] of Object.entries(KUSH_KINGDOMS)) {
+    expect(new Set(inRegion(region).map((p) => p.owner)), region).toEqual(new Set(kingdoms))
+    expect(kingdoms.length).toBeGreaterThanOrEqual(2)
+    expect(kingdoms.length).toBeLessThanOrEqual(3)
+    for (const kingdom of kingdoms) {
+      expect(map.countries.find((c) => c.id === kingdom)?.playable, kingdom).toBe(true)
+      const regions = new Set(map.provinces.filter((p) => p.owner === kingdom).map((p) => p.region))
+      expect(regions, kingdom).toEqual(new Set([region]))
+    }
+  }
+})
+
+test('the Steppe People and the Archipelago Natives hold their lands and are not playable', () => {
+  const { map } = content()
+  for (const [country, region] of [
+    ['steppe', 'steppe'],
+    ['archipelago_natives', 'unknown_archipelago'],
+  ] as const) {
+    expect(map.countries.find((c) => c.id === country)?.playable, country).toBe(false)
+    expect(new Set(inRegion(region).map((p) => p.owner)), region).toEqual(new Set([country]))
+  }
+})
+
+test('the Steppe People hold the upper half of the Muberk Hills; Muberk keeps the lower half', () => {
+  for (const name of ['Kayabel', 'Dumandag', 'Karlidag', 'Sisdag'])
+    expect(named(name)?.owner, name).toBe('steppe')
+  for (const name of ['Kartaldag', 'Yelkaya', 'Tasdag'])
+    expect(named(name)?.owner, name).toBe('muberk')
+})
+
+test.each(['western_muberk', 'eastern_muberk'])('%s is one connected piece', (region) => {
+  const { map } = content()
+  const members = new Set(inRegion(region).map((p) => map.provinces.indexOf(p) + 1))
+  const reached = new Set([members.values().next().value!])
+  for (const n of reached)
+    for (const m of map.provinces[n - 1]!.neighbors) if (members.has(m)) reached.add(m)
+  expect(reached.size).toBe(members.size)
+})
+
+test.each([
+  // West of Muberk's main river, which runs south from the Steppe to the sea east of Bolganiye.
+  ['Bolganiye', 'western_muberk'],
+  ['Yenibahar', 'western_muberk'],
+  ['Kayabel', 'western_muberk'],
+  ['Aksuvar', 'western_muberk'],
+  // East of it.
+  ['Kumburun', 'eastern_muberk'],
+  ['Tepekale', 'eastern_muberk'],
+  ['Tuzkapi', 'eastern_muberk'],
+  ['Gokdere', 'eastern_muberk'],
+])('Muberk splits at its main river: %s is in %s', (name, region) => {
+  expect(named(name)?.region).toBe(region)
+})
+
+test.each([
+  ['Seirone', 'seirone', 'seirone'],
+  ['Gate of Seiranii', 'seirone', 'seirone'],
+  ['Sarga', 'sarga', 'sarga'],
+  ['Ipiron', 'ipiron', 'ipiron'],
+  ['Aidmir', 'aidmir', 'aidmir'],
+  ['Villeas', 'aidmir', 'aravell'],
+  ['Garainopol', 'aidmir', 'aidmirian_eccitia'],
+  ['Aurelopolis', 'aidmir', 'midland'],
+  ['Leon', 'leon', 'leon'],
+  ["Traveler's Sanctuary", 'leon', 'leon'],
+  ['Mercia', 'mercia', 'mercia'],
+  ['Eye of Duchess', 'mercia', 'mercia'],
+  ['Bolganiye', 'muberk', 'western_muberk'],
+  ["Pilgrim's Valley", 'black_forest', 'black_forest_road'],
+])('%s is a land province of %s in %s', (name, owner, region) => {
+  const p = named(name)
+  expect([p?.kind, p?.owner, p?.region]).toEqual(['land', owner, region])
+})
+
+test.each([
+  ['Roof of Globe', 'wasteland'],
+  ["Emperor's Bay", 'sea'],
+  ['North Sea', 'sea'],
+])('%s is %s', (name, kind) => {
+  expect(named(name)?.kind).toBe(kind)
+})
+
+test('the passes: the Gate borders Aravell, the Valley borders North Kush, the road misses White Kush', () => {
+  const { map } = content()
+  const regionsNextTo = (p: { neighbors: readonly number[] }) =>
+    new Set(p.neighbors.map((n) => map.provinces[n - 1]!.region))
+  expect(regionsNextTo(named('Gate of Seiranii')!).has('aravell')).toBe(true)
+  expect(regionsNextTo(named("Pilgrim's Valley")!).has('north_kush')).toBe(true)
+  expect(inRegion('black_forest_road').filter((p) => regionsNextTo(p).has('white_kush'))).toEqual(
+    [],
+  )
+})
+
+test('Home centers on Seirone', () => {
+  const { map, defaultCountry } = content()
+  expect(defaultCountry).toBe('seirone')
+  expect(map.provinces[map.capitalProvinceId - 1]!.owner).toBe('seirone')
 })

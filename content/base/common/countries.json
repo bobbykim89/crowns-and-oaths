@@ -1,9 +1,29 @@
 {
   "countries": [
-    {"id":"test_realm_a","color":"#c0504d","playable":true},
-    {"id":"test_realm_b","color":"#4f81bd","playable":true},
-    {"id":"test_realm_c","color":"#9bbb59","playable":true},
-    {"id":"test_realm_d","color":"#8064a2","playable":true},
-    {"id":"test_realm_e","color":"#f79646","playable":true}
+    {"id":"seirone","color":"#3b6fc4","playable":true},
+    {"id":"aidmir","color":"#b8342f","playable":true},
+    {"id":"leon","color":"#e0b830","playable":true},
+    {"id":"mercia","color":"#8e44ad","playable":true},
+    {"id":"muberk","color":"#2a9d8f","playable":true},
+    {"id":"tavrakand","color":"#d4813a","playable":true},
+    {"id":"himesh","color":"#b03a6e","playable":true},
+    {"id":"shvetapur","color":"#f2c4d8","playable":true},
+    {"id":"ambaral","color":"#c77dff","playable":true},
+    {"id":"kanthira","color":"#e85d75","playable":true},
+    {"id":"madhyavar","color":"#f4a259","playable":true},
+    {"id":"rajavanti","color":"#5d9b9b","playable":true},
+    {"id":"devakshi","color":"#c9a0dc","playable":true},
+    {"id":"paschimar","color":"#bc6c25","playable":true},
+    {"id":"gorvana","color":"#d65db1","playable":true},
+    {"id":"dakshavan","color":"#ff7f51","playable":true},
+    {"id":"taluvar","color":"#9e2a2b","playable":true},
+    {"id":"dagoria","color":"#a0522d","playable":false},
+    {"id":"white_mountain","color":"#e8e8f0","playable":false},
+    {"id":"ipiron","color":"#7d6bc2","playable":false},
+    {"id":"sarga","color":"#5aa0e0","playable":false},
+    {"id":"black_forest","color":"#2f6b3a","playable":false},
+    {"id":"eccitia","color":"#8a9a3a","playable":false},
+    {"id":"steppe","color":"#b0b070","playable":false},
+    {"id":"archipelago_natives","color":"#6b4f8a","playable":false}
   ]
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
 import { parse } from 'yaml'
+import { MAX_ZOOM } from '../../src/input/tuning'
 import { mapViewBox, readCamera } from './launch-app'
 
 const pack = (path: string) =>
@@ -12,9 +13,14 @@ const scenario = JSON.parse(pack('scenarios/149/scenario.json')) as {
   defaultCountry: string
   capitals: Record<string, string>
 }
-const names = parse(pack('localization/en/placeholder-map.yaml')) as {
-  province: Record<string, { name: string }>
-  region: Record<string, { name: string }>
+const names = {
+  ...(parse(pack('localization/en/provinces.yaml')) as {
+    province: Record<string, { name: string }>
+  }),
+  ...(parse(pack('localization/en/regions.yaml')) as { region: Record<string, { name: string }> }),
+  ...(parse(pack('localization/en/countries.yaml')) as {
+    country: Record<string, { name: string }>
+  }),
 }
 const provinceList = JSON.parse(pack('map/provinces.json')) as {
   provinces: { id: string; region: string | null }[]
@@ -24,13 +30,21 @@ const provinceList = JSON.parse(pack('map/provinces.json')) as {
 const capitalKey = scenario.capitals[scenario.defaultCountry]!
 export const capitalName = names.province[capitalKey]!.name
 
+/** The name of the default country, which owns the capital. */
+export const capitalOwnerName = names.country[scenario.defaultCountry]!.name
+
 /** The name of the capital's region. */
 export const capitalRegionName =
   names.region[provinceList.provinces.find((p) => p.id === capitalKey)!.region!]!.name
 
-/** Zooms in enough that Home can center exactly on the capital, presses Home and clicks the map's center. */
+/**
+ * Zooms all the way in, so Home can center exactly on the capital even near the map's edge, presses Home and
+ * clicks the map's center.
+ */
 export async function selectCapital(page: Page): Promise<void> {
-  for (let i = 0; i < 6; i++) await page.keyboard.press('PageUp') // zoom 0.9: Home isn't clamped
+  for (let i = 0; i < 40 && (await readCamera(page)).zoom < MAX_ZOOM; i++) {
+    await page.keyboard.press('PageUp')
+  }
   await page.keyboard.press('Home')
   const box = await mapViewBox(page)
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)

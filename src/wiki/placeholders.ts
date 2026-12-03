@@ -33,7 +33,7 @@ export function isBoundAction(name: string, bindings: KeyBindings): name is Acti
 }
 
 /** Tables a `{table:…}` placeholder can draw. */
-const TABLES = new Set(['hotkeys', 'speeds', 'terrains'])
+const TABLES = new Set(['hotkeys', 'speeds', 'terrains', 'countries'])
 
 /** The game data that article placeholders read. */
 export type PlaceholderData = Pick<GameContent, 'rules' | 'speeds' | 'text' | 'map'>
@@ -117,5 +117,31 @@ export function terrainRows(data: Pick<PlaceholderData, 'map' | 'text'>): Terrai
     id: t.id,
     name: data.text.t(terrainNameKey(t.id)),
     color: t.color,
+  }))
+}
+
+/** One row of the countries table: a country, its map color, its capital, how much land it holds, and whether
+ * it can be played. */
+export interface CountryRow {
+  id: string
+  name: string
+  color: string
+  /** The capital province's name, or null when it has none. */
+  capital: string | null
+  /** The land provinces it owns. */
+  provinces: number
+  playable: boolean
+}
+
+/** Every country in the map data, in file order. */
+export function countryRows(data: Pick<PlaceholderData, 'map'>): CountryRow[] {
+  const { countries, provinces } = data.map
+  return countries.map((c) => ({
+    id: c.id,
+    name: c.name,
+    color: c.color,
+    capital: c.capital === null ? null : provinces[c.capital - 1]!.name,
+    provinces: provinces.filter((p) => p.kind === 'land' && p.owner === c.id).length,
+    playable: c.playable,
   }))
 }

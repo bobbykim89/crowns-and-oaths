@@ -18,7 +18,7 @@ const map: GameMap = {
   width: 2,
   height: 2,
   capitalProvinceId: 16,
-  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true }],
+  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null }],
   provinces: [
     {
       id: 16,
@@ -27,7 +27,7 @@ const map: GameMap = {
       kind: 'land',
       terrain: 'plains',
       features: [],
-      region: 'test_region_1',
+      region: 'aravell',
       owner: 'A',
       pieces: [],
       neighbors: [41],
@@ -48,7 +48,7 @@ const map: GameMap = {
     },
   ],
   terrains: [],
-  regions: [{ id: 'test_region_1', name: 'Test Region 1' }],
+  regions: [{ id: 'aravell', name: 'Aravell' }],
   features: [],
   borders: [],
   grid: new Uint16Array([16, 41, 16, 41]),

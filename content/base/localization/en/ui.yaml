@@ -71,6 +71,13 @@ ui:
     terrains:
       color: Color
       terrain: Terrain
+    countries:
+      country: Country
+      capital: Capital
+      provinces: Provinces
+      playable: Playable
+      'yes': 'Yes'
+      'no': 'No'
 
 panel:
   economy: { title: Economy }

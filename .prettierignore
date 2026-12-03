@@ -2,8 +2,8 @@ out
 dist
 docs
 pnpm-lock.yaml
+# The map's lists keep one entry per line, so they stay easy to edit by hand and diffs show what moved.
 content/base/map/provinces.json
 content/base/map/regions.json
 content/base/common/countries.json
 content/base/scenarios/149/scenario.json
-content/base/localization/en/placeholder-map.yaml
