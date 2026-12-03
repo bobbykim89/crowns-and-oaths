@@ -141,6 +141,32 @@ const MAIN: Sheet = {
       [1650, 600],
       [1760, 570],
     ], // Black Forest road | the desert's north edge
+    // Leon | Muberk, along the ridge and down to the coast (the developer's red line, 2026-12-03).
+    [
+      [1149, 968],
+      [1225, 950],
+      [1261, 973],
+      [1307, 1018],
+      [1352, 1055],
+      [1385, 1090],
+    ],
+    // The desert's southern mountains: the Great Desert | Muberk's river valley (developer, 2026-12-03).
+    [
+      [1325, 885],
+      [1450, 880],
+      [1560, 888],
+      [1640, 895],
+      [1720, 880],
+    ],
+    [
+      [2015, 1312],
+      [2048, 1312],
+    ], // the coast east of Muberk's river mouth, at the sheet's edge
+    [
+      [1325, 885],
+      [1280, 910],
+      [1235, 950],
+    ], // Aidmir | Muberk, from the desert's dashed line to Leon's border
   ],
   seeds: [
     ['sea', 100, 100],
@@ -183,6 +209,8 @@ const MAIN: Sheet = {
     ['midland', 930, 700],
     ['midland', 950, 950],
     ['midland', 900, 850],
+    ['midland', 1180, 930],
+    ['desert_west', 1180, 860],
     ['aidmirian_eccitia', 140, 960],
     ['aidmirian_eccitia', 170, 1050],
     ['aidmirian_eccitia', 200, 1150],
@@ -190,8 +218,7 @@ const MAIN: Sheet = {
     ['eccitia', 60, 1100],
     ['eccitia', 50, 1300],
     ['desert_west', 1070, 700],
-    ['desert_east', 1650, 900],
-    ['desert_east', 1400, 900],
+    ['desert_east', 1700, 700],
     ['black_forest', 900, 450],
     ['black_forest', 1300, 480],
     ['black_forest', 1550, 520],
@@ -203,14 +230,17 @@ const MAIN: Sheet = {
     ['black_forest_road', 2000, 120],
     ['leon', 1100, 1150],
     ['leon', 1200, 1080],
-    ['leon_hills', 1450, 1000],
-    ['leon_hills', 1250, 960],
+    ['leon_hills', 1200, 1010],
     ['mercia', 500, 1340],
     ['mercia', 460, 1400],
     ['mercia', 560, 1320],
     ['mercia', 580, 1385],
     ['mercia', 450, 1320],
     ['muberk', 1950, 900],
+    ['muberk', 1450, 920],
+    ['muberk', 1450, 1010],
+    ['muberk', 1560, 1000],
+    ['muberk', 2030, 1200],
     ['muberk', 1800, 1100],
     ['muberk', 1950, 1150],
     ['muberk', 1800, 1230],
@@ -397,7 +427,7 @@ const KUSH: Sheet = {
     },
   ],
   place: { scale: 1.3, x: 1678, y: -268 },
-  clip: [250, 206, 1450, 1470],
+  clip: [225, 206, 1450, 1470],
 }
 
 // The New World lies south across the ocean, at the scale it's drawn.
