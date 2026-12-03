@@ -44,6 +44,8 @@ export const AREAS: readonly Area[] = [
   { id: 'leon_colonies', owner: 'leon', kind: 'land', color: '#f0d050' },
   { id: 'jungle', owner: null, kind: 'land', color: '#3a7a3a' },
   { id: 'unknown_land', owner: null, kind: 'land', color: '#9a8a6a' },
+  { id: 'eastern_isles', owner: null, kind: 'land', color: '#c8b080' },
+  { id: 'unknown_archipelago', owner: null, kind: 'land', color: '#b8a8d8' },
   { id: 'wasteland', owner: null, kind: 'wasteland', color: '#505050' },
 ]
 
@@ -210,14 +212,17 @@ const MAIN: Sheet = {
     ['midland', 950, 950],
     ['midland', 900, 850],
     ['midland', 1180, 930],
-    ['desert_west', 1180, 860],
+    ['midland', 1180, 860],
+    ['midland', 1070, 700],
+    ['midland', 1070, 600],
     ['aidmirian_eccitia', 140, 960],
     ['aidmirian_eccitia', 170, 1050],
     ['aidmirian_eccitia', 200, 1150],
     ['aidmirian_eccitia', 180, 1250],
     ['eccitia', 60, 1100],
     ['eccitia', 50, 1300],
-    ['desert_west', 1070, 700],
+    ['desert_west', 1180, 700],
+    ['desert_west', 1180, 620],
     ['desert_east', 1700, 700],
     ['black_forest', 900, 450],
     ['black_forest', 1300, 480],
@@ -265,12 +270,12 @@ const MAIN: Sheet = {
       // The heart of the Great Desert.
       area: 'wasteland',
       polygon: [
-        [1200, 640],
+        [1250, 640],
         [1500, 630],
         [1680, 700],
         [1650, 860],
         [1400, 880],
-        [1200, 820],
+        [1250, 820],
       ],
     },
     {
@@ -516,4 +521,166 @@ const NEW_WORLD: Sheet = {
   clip: [70, 100, 2048, 1428],
 }
 
-export const SHEETS: readonly Sheet[] = [MAIN, KUSH, NEW_WORLD]
+// The east coast of the New World, joined to the New World sheet where the coast leaves its right edge.
+const NEW_WORLD_EAST: Sheet = {
+  ...COMMON,
+  id: 'new-world-east',
+  photo: `${PHOTOS}/4-new-world-east.jpg`,
+  ignore: [
+    [0, 0, 40, 1439],
+    [1380, 40, 1840, 250], // "New World East" and "To Kush land"
+  ],
+  extraStrokes: [
+    [
+      [40, 712],
+      [75, 705],
+    ], // the coast carried on to the sheet's edge
+    [
+      [515, 1375],
+      [512, 1439],
+    ], // the colony's coast carried on to the bottom edge
+    [
+      [395, 855],
+      [430, 880],
+      [452, 885],
+    ], // the north end of the colony
+  ],
+  seeds: [
+    ['sea', 900, 300],
+    ['sea', 700, 650],
+    ['sea', 1200, 1100],
+    ['sea', 900, 1300],
+    ['sea', 1800, 500],
+    ['sea', 1300, 750],
+    ['sea', 1900, 1300],
+    ['sea', 100, 400],
+    ['sea', 60, 620],
+    ['sea', 700, 1400],
+    ['sea', 600, 1300],
+    ['jungle', 150, 780],
+    ['jungle', 250, 680],
+    ['jungle', 210, 560],
+    ['unknown_land', 170, 1130],
+    ['unknown_land', 300, 1350],
+    ['leon_colonies', 490, 950],
+    ['leon_colonies', 525, 1100],
+    ['leon_colonies', 525, 1290],
+    ['eastern_isles', 780, 905],
+  ],
+  paints: [
+    {
+      // The small island off the colony, drawn too thin for its outline to be picked up.
+      area: 'eastern_isles',
+      polygon: [
+        [676, 1052],
+        [690, 1040],
+        [715, 1042],
+        [735, 1056],
+        [725, 1072],
+        [695, 1075],
+        [678, 1066],
+      ],
+    },
+    {
+      // The range behind Leon's colony on the east coast.
+      area: 'wasteland',
+      polygon: [
+        [300, 780],
+        [345, 775],
+        [415, 860],
+        [460, 950],
+        [490, 1040],
+        [500, 1200],
+        [500, 1370],
+        [450, 1375],
+        [440, 1200],
+        [420, 1050],
+        [370, 930],
+        [300, 830],
+      ],
+    },
+    {
+      area: 'unknown_archipelago',
+      polygon: [
+        [1501, 715],
+        [1498, 721],
+        [1492, 723],
+        [1486, 721],
+        [1483, 715],
+        [1486, 709],
+        [1492, 707],
+        [1498, 709],
+      ],
+    },
+    {
+      area: 'unknown_archipelago',
+      polygon: [
+        [1582, 760],
+        [1577, 773],
+        [1564, 779],
+        [1551, 773],
+        [1546, 760],
+        [1551, 747],
+        [1564, 741],
+        [1577, 747],
+      ],
+    },
+    {
+      area: 'unknown_archipelago',
+      polygon: [
+        [1564, 810],
+        [1562, 816],
+        [1556, 818],
+        [1550, 816],
+        [1548, 810],
+        [1550, 804],
+        [1556, 802],
+        [1562, 804],
+      ],
+    },
+    {
+      area: 'unknown_archipelago',
+      polygon: [
+        [1646, 815],
+        [1639, 830],
+        [1622, 836],
+        [1605, 830],
+        [1598, 815],
+        [1605, 800],
+        [1622, 794],
+        [1639, 800],
+      ],
+    },
+    {
+      area: 'unknown_archipelago',
+      polygon: [
+        [1582, 878],
+        [1570, 899],
+        [1540, 907],
+        [1510, 899],
+        [1498, 878],
+        [1510, 857],
+        [1540, 849],
+        [1570, 857],
+      ],
+    },
+    {
+      area: 'unknown_archipelago',
+      polygon: [
+        [1720, 875],
+        [1709, 900],
+        [1682, 911],
+        [1655, 900],
+        [1644, 875],
+        [1655, 850],
+        [1682, 839],
+        [1709, 850],
+      ],
+    },
+  ],
+  place: { scale: 1, x: 1973, y: 1390 },
+  // The bottom is trimmed to the New World sheet's, where the frozen south is cut off.
+  clip: [40, 260, 1800, 1358],
+}
+
+export const SHEETS: readonly Sheet[] = [MAIN, KUSH, NEW_WORLD, NEW_WORLD_EAST]
