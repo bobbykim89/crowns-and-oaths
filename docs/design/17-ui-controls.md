@@ -77,7 +77,7 @@ Non-playable countries are greyed out and can't be clicked to play.
   Pressing a panel's key or button again closes it; opening another replaces it.
 - **Province panel**: selecting a province or sea zone opens it on the **left**. A land province shows its
   name, ID, terrain, features, region and owner; a sea zone its name, ID and terrain; wasteland only its name
-  and ID (Phase 4b). Clicking empty space outside the map closes it.
+  and ID (Phase 4b). Its close button or Esc closes it.
 - **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings and Exit Game. It is **modal**: while
   it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
 - **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the province
@@ -99,7 +99,9 @@ Decided 2026-12-01.
 | **+ / -** or **Page Up / Page Down** | Zoom in and out, toward the center of the screen |
 | Left click | Select a province (left button never drags the map) |
 
-The map can't be moved or zoomed out past its edges.
+Zoomed all the way out, the map fills the window. It can't be moved past its edges, except that while a panel
+is open its edge can be scrolled out from under the panel. A province clicked where the province panel then
+opens slides just clear of it, and closing a panel slides the map back to fill the window (decided 2026-12-03).
 
 ## Hotkeys
 

@@ -25,7 +25,7 @@ Most panels are empty frames for now. Each one fills in as its part of the game 
 
 ## The province panel
 
-Left-click a province or sea zone to open its panel on the left. Click outside the map to close it. The panel shows:
+Left-click a province or sea zone to open its panel on the left. Click its close button or press {key:menu.escape} to close it. The panel shows:
 
 - **A land province:** its name and ID, its terrain, its features, its region and its owner.
 - **A sea zone:** its name, ID and terrain.

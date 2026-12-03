@@ -28,4 +28,4 @@ You can move the map with the mouse or the keyboard, whichever feels better.
 
 Hold a movement key to keep moving. Keyboard zoom zooms toward the middle of the screen.
 
-The map stops at its edges, so you can't lose it off screen. Every key is listed in [Hotkeys](wiki:hotkeys).
+Zoomed all the way out, the map fills the window. It stops at its edges, so you can't lose it off screen, but while a panel is open you can scroll the map out from under it. Every key is listed in [Hotkeys](wiki:hotkeys).
