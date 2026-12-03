@@ -38,6 +38,18 @@ async function clickView(x: number, y: number): Promise<number> {
   return c.centerX + (x - box.width / 2) / c.zoom
 }
 
+/** Waits until the camera stops moving (two reads 100 ms apart agree) and returns its center x. */
+async function settledCenterX(): Promise<number> {
+  let last = (await readCamera(page)).centerX
+  for (let i = 0; i < 50; i++) {
+    await page.waitForTimeout(100)
+    const now = (await readCamera(page)).centerX
+    if (now === last) return now
+    last = now
+  }
+  throw new Error('The camera never stopped moving')
+}
+
 test('zoomed all the way out, the map fills the map view', async () => {
   for (let i = 0; i < 40; i++) await page.keyboard.press('PageDown')
   const box = await mapViewBox(page)
@@ -58,7 +70,7 @@ test('a province clicked where the province panel opens slides clear of it', asy
   await expect.poll(() => screenX(clicked)).toBeLessThan(target + 2)
 
   // Another click with the panel already open moves nothing.
-  const before = (await readCamera(page)).centerX
+  const before = await settledCenterX() // the slide may still be easing in its last 2 px
   await clickView(box.width / 2, box.height / 2)
   await page.waitForTimeout(300)
   expect((await readCamera(page)).centerX).toBe(before)
@@ -70,13 +82,7 @@ test('with the province panel open, the map edge scrolls out from under it; clos
   await expect(page.getByTestId('province-panel')).toBeVisible()
 
   await page.keyboard.down('KeyA')
-  let last = Number.NaN
-  for (let i = 0; i < 50; i++) {
-    await page.waitForTimeout(100)
-    const now = (await readCamera(page)).centerX
-    if (now === last) break
-    last = now
-  }
+  await settledCenterX()
   await page.keyboard.up('KeyA')
   const edge = await panelEdge()
   expect(Math.abs((await screenX(0)) - edge)).toBeLessThan(2)
