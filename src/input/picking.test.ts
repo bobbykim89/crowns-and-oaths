@@ -40,6 +40,8 @@ test('pickAt picks through a zoomed and panned camera', () => {
     viewHeight: 100,
     mapWidth: 100,
     mapHeight: 100,
+    coverLeft: 0,
+    coverRight: 0,
   }
   // View (230, 100) is world (15 + (230 - 100) / 2, 5 + (100 - 50) / 2) = (80, 30).
   expect(pickAt(big, camera, 230, 100)).toBe(7)
