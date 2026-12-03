@@ -4,8 +4,7 @@ import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
 import { createCamera } from '../input/camera'
 import { InputController } from '../input/controller'
-import { ringCentroid } from '../data/map/geometry'
-import { pickAt, ProvincePicker } from '../input/picking'
+import { pickAt } from '../input/picking'
 import type { MapModeId } from '../render/map-modes'
 import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
@@ -36,8 +35,7 @@ export function MapView(props: MapViewProps) {
     const host = hostRef.current
     if (!host) return
     const { map } = latest.current
-    const picker = new ProvincePicker(map.provinces)
-    // parseMap has already checked that the capital exists and is land.
+    // The loader has already checked that the capital exists, is land, and is owned by its country.
     const capital = map.provinces.find((p) => p.id === map.capitalProvinceId)!
     let disposed = false
     let teardown = () => {}
@@ -51,7 +49,7 @@ export function MapView(props: MapViewProps) {
       const controller = new InputController({
         bindings: defaultKeyBindings,
         camera: createCamera({ width: map.width, height: map.height }, renderer.viewSize()),
-        home: ringCentroid(capital.polygon),
+        home: { x: capital.center[0], y: capital.center[1] },
       })
       const detach = attachInput(controller, host)
       // The MODE check is replaced at build time, so production bundles drop the hook entirely.
@@ -81,7 +79,7 @@ export function MapView(props: MapViewProps) {
         const viewX = x - rect.left
         const viewY = y - rect.top
         if (viewX < 0 || viewY < 0 || viewX >= rect.width || viewY >= rect.height) return null
-        return pickAt(picker, controller.camera, viewX, viewY)
+        return pickAt(map, controller.camera, viewX, viewY)
       }
 
       const offAction = controller.onAction((action) => latest.current.onAction(action))

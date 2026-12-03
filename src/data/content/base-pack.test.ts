@@ -30,13 +30,23 @@ test('the controls and time articles ship, in order', () => {
   ])
 })
 
-test('the placeholder world is unchanged', () => {
+test('the placeholder world keeps its provinces and adds a lake, an island and a wasteland', () => {
   const { map } = content()
-  expect(map.provinces.filter((p) => p.kind === 'land')).toHaveLength(40)
-  expect(map.provinces.filter((p) => p.kind === 'sea')).toHaveLength(12)
+  const kinds = (kind: string) => map.provinces.filter((p) => p.kind === kind)
+  expect(kinds('land')).toHaveLength(39)
+  expect(kinds('wasteland')).toHaveLength(1)
+  expect(kinds('sea')).toHaveLength(13)
   expect([map.width, map.height]).toEqual([4096, 2048])
   const capital = map.provinces.find((p) => p.id === map.capitalProvinceId)!
   expect([capital.id, capital.name, capital.owner]).toEqual([16, 'Lisco', 'test_realm_a'])
+
+  const lake = map.provinces.at(-1)!
+  expect(lake.name).toMatch(/^Lake /)
+  expect(lake.neighbors).toHaveLength(1)
+  const host = map.provinces[lake.neighbors[0]! - 1]!
+  expect(host.pieces.some((piece) => piece.holes.length === 1)).toBe(true)
+  expect(map.provinces[1]!.pieces).toHaveLength(2)
+  expect(map.provinces.some((p) => p.features.includes('shore'))).toBe(true)
 })
 
 test('the scenario starts on 1 January 149', () => {

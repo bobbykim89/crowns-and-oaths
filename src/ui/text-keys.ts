@@ -1,4 +1,3 @@
-import type { Terrain } from '../data/content/game-map'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { PANELS, type PanelId } from './ui-state'
 
@@ -68,15 +67,16 @@ export const RESOURCE_IDS = [
 ] as const
 export type ResourceId = (typeof RESOURCE_IDS)[number]
 
-const TERRAINS: readonly Terrain[] = ['plains', 'forest', 'hills', 'mountains', 'sea']
-
 /** What an action does, as the Hotkeys table shows it. */
 export const actionNameKey = (action: ActionId) => `action.${action}.name`
 export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
 /** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
 export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
 export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
-export const terrainNameKey = (terrain: Terrain) => `terrain.${terrain}.name`
+/** Terrain, feature and region names are data keys: the loader checks them against the map files. */
+export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
+export const featureNameKey = (feature: string) => `feature.${feature}.name`
+export const regionNameKey = (region: string) => `region.${region}.name`
 
 /** Every key the code can ask for. */
 export function allCodeKeys(): string[] {
@@ -89,6 +89,5 @@ export function allCodeKeys(): string[] {
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
-    ...TERRAINS.map(terrainNameKey),
   ]
 }

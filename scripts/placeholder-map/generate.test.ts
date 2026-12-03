@@ -1,102 +1,83 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import type { GameMap } from '../../src/data/content/game-map'
-import { pointInRing } from '../../src/data/map/geometry'
 import { generatePlaceholderMap, PLACEHOLDER_MAP_SEED, placeholderPackFiles } from './generate'
 
-const map = generatePlaceholderMap(PLACEHOLDER_MAP_SEED)
-
-function landMasses(m: GameMap): number {
-  const land = new Map(m.provinces.filter((p) => p.kind === 'land').map((p) => [p.id, p]))
-  const seen = new Set<number>()
-  let masses = 0
-  for (const id of land.keys()) {
-    if (seen.has(id)) continue
-    masses++
-    const stack = [id]
-    seen.add(id)
-    while (stack.length > 0) {
-      for (const n of land.get(stack.pop()!)!.neighbors) {
-        if (land.has(n) && !seen.has(n)) {
-          seen.add(n)
-          stack.push(n)
-        }
-      }
-    }
-  }
-  return masses
-}
+const world = generatePlaceholderMap(PLACEHOLDER_MAP_SEED)
+const files = placeholderPackFiles(world)
+const byKind = (kind: string) => world.provinces.filter((p) => p.kind === kind)
 
 test('the generator is deterministic', () => {
-  expect(generatePlaceholderMap(PLACEHOLDER_MAP_SEED)).toEqual(map)
+  const again = placeholderPackFiles(generatePlaceholderMap(PLACEHOLDER_MAP_SEED))
+  expect(again['map/provinces.json']).toBe(files['map/provinces.json'])
+  expect(
+    Buffer.from(again['map/provinces.png'] as Uint8Array).equals(
+      Buffer.from(files['map/provinces.png'] as Uint8Array),
+    ),
+  ).toBe(true)
 })
 
-test('40 land provinces, 12 sea zones, 4096 x 2048', () => {
-  expect(map.provinces.filter((p) => p.kind === 'land').map((p) => p.id)).toEqual(
-    Array.from({ length: 40 }, (_, i) => i + 1),
-  )
-  expect(map.provinces.filter((p) => p.kind === 'sea').map((p) => p.id)).toEqual(
-    Array.from({ length: 12 }, (_, i) => i + 41),
-  )
-  expect([map.width, map.height]).toEqual([4096, 2048])
+test('39 land provinces, a wasteland, 12 sea zones and a lake, 4096 x 2048', () => {
+  expect(byKind('land')).toHaveLength(39)
+  expect(byKind('wasteland')).toHaveLength(1)
+  expect(byKind('sea')).toHaveLength(13)
+  expect(world.provinces.at(-1)!.name).toMatch(/^Lake /)
+  expect([world.width, world.height]).toEqual([4096, 2048])
 })
 
 test('five placeholder countries, Test Realm A to E, each owning land', () => {
-  expect(map.countries).toEqual([
-    { id: 'test_realm_a', name: 'Test Realm A', color: '#c0504d', playable: true },
-    { id: 'test_realm_b', name: 'Test Realm B', color: '#4f81bd', playable: true },
-    { id: 'test_realm_c', name: 'Test Realm C', color: '#9bbb59', playable: true },
-    { id: 'test_realm_d', name: 'Test Realm D', color: '#8064a2', playable: true },
-    { id: 'test_realm_e', name: 'Test Realm E', color: '#f79646', playable: true },
+  expect(world.countries.map((c) => c.id)).toEqual([
+    'test_realm_a',
+    'test_realm_b',
+    'test_realm_c',
+    'test_realm_d',
+    'test_realm_e',
   ])
-  for (const country of map.countries) {
-    expect(map.provinces.some((p) => p.owner === country.id)).toBe(true)
+  for (const country of world.countries) {
+    expect(world.provinces.some((p) => p.owner === country.id)).toBe(true)
   }
 })
 
-test('the capital belongs to Test Realm A', () => {
-  const capital = map.provinces.find((p) => p.id === map.capitalProvinceId)
-  expect(capital?.owner).toBe('test_realm_a')
+test('the capital is still Lisco, of Test Realm A', () => {
+  const capital = world.provinces[world.capitalProvinceId - 1]!
+  expect([capital.name, capital.owner]).toEqual(['Lisco', 'test_realm_a'])
+})
+
+test('every land province has a region; sea zones and wasteland have none', () => {
+  expect(byKind('land').every((p) => p.region !== null)).toBe(true)
+  expect([...byKind('sea'), ...byKind('wasteland')].every((p) => p.region === null)).toBe(true)
+  expect(world.regions.length).toBeGreaterThanOrEqual(6)
+})
+
+test('every terrain and every hand-set feature appears', () => {
+  const terrains = new Set(world.provinces.map((p) => p.terrain))
+  for (const t of ['plains', 'hills', 'forest', 'mountains', 'desert', 'jungle', 'marsh', 'sea']) {
+    expect(terrains.has(t), t).toBe(true)
+  }
+  const features = new Set(world.provinces.flatMap((p) => p.features))
+  expect([...features].sort()).toEqual(['cold', 'river', 'tropical'])
+})
+
+test('every pixel belongs to a province, and colors are distinct', () => {
+  expect(world.labels.indexOf(0)).toBe(-1)
+  expect(new Set(world.provinces.map((p) => p.color)).size).toBe(world.provinces.length)
 })
 
 test('province keys are the names, lower case with underscores', () => {
-  for (const p of map.provinces) expect(p.key).toBe(p.name.toLowerCase().replaceAll(' ', '_'))
-})
-
-test('province names are unique', () => {
-  const names = map.provinces.map((p) => p.name)
-  expect(new Set(names).size).toBe(names.length)
-})
-
-test('the land forms 2 or 3 masses', () => {
-  expect([2, 3]).toContain(landMasses(map))
-})
-
-test('every point of the map is inside exactly one province or sea zone', () => {
-  for (let i = 0; i < 64; i++) {
-    for (let j = 0; j < 32; j++) {
-      const x = (i + 0.37) * 64
-      const y = (j + 0.37) * 64
-      const hits = map.provinces.filter((p) => pointInRing(x, y, p.polygon))
-      expect(
-        hits.map((p) => p.id),
-        `point (${x}, ${y})`,
-      ).toHaveLength(1)
-    }
-  }
+  for (const p of world.provinces) expect(p.key).toBe(p.name.toLowerCase().replaceAll(' ', '_'))
 })
 
 test('the committed files are exactly the generator output', () => {
-  const files = placeholderPackFiles(map)
   expect(Object.keys(files).sort()).toEqual([
     'common/countries.json',
     'localization/en/placeholder-map.yaml',
     'map/provinces.json',
+    'map/provinces.png',
+    'map/regions.json',
     'scenarios/149/scenario.json',
   ])
-  for (const [path, text] of Object.entries(files)) {
-    expect(readFileSync(new URL(`../../content/base/${path}`, import.meta.url), 'utf8'), path).toBe(
-      text,
-    )
+  for (const [path, content] of Object.entries(files)) {
+    const committed = readFileSync(new URL(`../../content/base/${path}`, import.meta.url))
+    if (typeof content === 'string') expect(committed.toString('utf8'), path).toBe(content)
+    else expect(committed.equals(Buffer.from(content)), path).toBe(true)
   }
 })

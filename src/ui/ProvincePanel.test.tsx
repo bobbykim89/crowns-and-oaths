@@ -24,9 +24,12 @@ const land: Province = {
   name: 'Lisco',
   kind: 'land',
   terrain: 'plains',
+  features: [],
+  region: 'west',
   owner: 'A',
-  polygon: [],
+  pieces: [],
   neighbors: [],
+  center: [0, 0],
 }
 
 test('the province panel shows name, ID, terrain and owner', () => {

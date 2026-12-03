@@ -40,8 +40,7 @@
     "tamran": "test_realm_e",
     "bardor": "test_realm_e",
     "lenber": "test_realm_e",
-    "gallen": "test_realm_e",
-    "selka": "test_realm_e"
+    "gallen": "test_realm_e"
   },
   "capitals": { "test_realm_a": "lisco" }
 }

@@ -26,13 +26,12 @@ const map: GameMap = {
       name: 'Lisco',
       kind: 'land',
       terrain: 'plains',
+      features: [],
+      region: 'west',
       owner: 'A',
-      polygon: [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-      ],
+      pieces: [],
       neighbors: [41],
+      center: [0.5, 0.5],
     },
     {
       id: 41,
@@ -40,15 +39,19 @@ const map: GameMap = {
       name: 'Orlen Sea',
       kind: 'sea',
       terrain: 'sea',
+      features: [],
+      region: null,
       owner: null,
-      polygon: [
-        [1, 0],
-        [2, 0],
-        [2, 1],
-      ],
+      pieces: [],
       neighbors: [16],
+      center: [1.5, 0.5],
     },
   ],
+  terrains: [],
+  regions: [{ id: 'west', name: 'West Reach' }],
+  features: [],
+  borders: [],
+  grid: new Uint16Array([16, 41, 16, 41]),
 }
 
 /** The real base content, with a two-province map so tests can name provinces. */

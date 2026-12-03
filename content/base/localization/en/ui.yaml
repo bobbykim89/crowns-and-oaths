@@ -83,13 +83,6 @@ resource:
   luxuries: { name: Luxuries }
   manpower: { name: Manpower }
 
-terrain:
-  plains: { name: Plains }
-  forest: { name: Forest }
-  hills: { name: Hills }
-  mountains: { name: Mountains }
-  sea: { name: Sea }
-
 # What each action does, as the Hotkeys table shows it.
 action:
   pan:

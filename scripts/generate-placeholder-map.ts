@@ -8,10 +8,10 @@ import {
 } from './placeholder-map/generate'
 
 const map = generatePlaceholderMap(PLACEHOLDER_MAP_SEED)
-for (const [path, text] of Object.entries(placeholderPackFiles(map))) {
+for (const [path, content] of Object.entries(placeholderPackFiles(map))) {
   const file = new URL(`../content/base/${path}`, import.meta.url)
   mkdirSync(dirname(file.pathname), { recursive: true })
-  writeFileSync(file, text)
+  writeFileSync(file, content)
 }
 console.log(
   `Wrote ${map.provinces.length} provinces (seed ${PLACEHOLDER_MAP_SEED}) to content/base/`,

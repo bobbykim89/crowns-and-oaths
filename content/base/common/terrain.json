@@ -1,0 +1,13 @@
+{
+  "terrains": [
+    { "id": "plains", "color": "#9bbf6a" },
+    { "id": "hills", "color": "#a89060" },
+    { "id": "forest", "color": "#3f7f3f" },
+    { "id": "mountains", "color": "#8a8a8a" },
+    { "id": "desert", "color": "#d8c27a" },
+    { "id": "jungle", "color": "#2f6b3a" },
+    { "id": "marsh", "color": "#6f7f5a" },
+    { "id": "sea", "color": "#2f5f8f" }
+  ],
+  "features": [{ "id": "river" }, { "id": "shore" }, { "id": "cold" }, { "id": "tropical" }]
+}

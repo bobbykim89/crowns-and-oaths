@@ -115,3 +115,18 @@ province:
     name: "Tamber Sea"
   dunka_sea:
     name: "Dunka Sea"
+  lake_valmor:
+    name: "Lake Valmor"
+region:
+  test_region_1:
+    name: "Test Region 1"
+  test_region_2:
+    name: "Test Region 2"
+  test_region_3:
+    name: "Test Region 3"
+  test_region_4:
+    name: "Test Region 4"
+  test_region_5:
+    name: "Test Region 5"
+  test_region_6:
+    name: "Test Region 6"
