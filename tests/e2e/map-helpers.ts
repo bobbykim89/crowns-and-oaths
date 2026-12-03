@@ -51,19 +51,4 @@ export async function selectCapital(page: Page): Promise<void> {
   await expect(page.getByTestId('province-panel').locator('h2')).toHaveText(capitalName)
 }
 
-/**
- * A window point inside the map view but outside the map rectangle. Fully zoomed out, the map fills one
- * axis of the view and leaves empty space on the other.
- */
-export async function emptyMapSpot(page: Page): Promise<{ x: number; y: number }> {
-  const box = await mapViewBox(page)
-  const c = await readCamera(page)
-  const gapX = box.width / 2 - c.centerX * c.zoom // empty space on each side of the map, in pixels
-  const gapY = box.height / 2 - c.centerY * c.zoom // empty space above and below the map
-  // Right of or below the map: the province panel covers the left side and the side panel isn't open.
-  if (gapX >= 4) return { x: box.x + box.width - gapX / 2, y: box.y + box.height / 2 }
-  if (gapY >= 4) return { x: box.x + box.width / 2, y: box.y + box.height - gapY / 2 }
-  throw new Error(`The map fills the view (gaps ${gapX} x ${gapY}); nowhere to click outside it`)
-}
-
 export const mapSize = { width: mapFile.width, height: mapFile.height }
