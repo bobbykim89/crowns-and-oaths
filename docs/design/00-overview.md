@@ -33,7 +33,7 @@ it cannot grow, Aidmir's legitimacy slowly drains away, Leon's colonies drift ap
 | Start date | 1 January, year 149 of the Second Age |
 | Time unit | One tick = one day |
 | Calendar | 12 months, 365 days, no leap years (decided 2026-12-02). Real month names until the Second Age months are named. |
-| Speed | Adjustable from x1 to x5, at fixed rates the same on every computer (decided 2026-12-02): x1 0.5, x2 1, x3 2, x4 5, x5 10 days per second (tuning values in `src/data/game/speeds.json`) |
+| Speed | Adjustable from x1 to x5, at fixed rates the same on every computer (decided 2026-12-02): x1 0.5, x2 1, x3 2, x4 5, x5 10 days per second (tuning values in `content/base/common/speeds.json`) |
 | Pause | Space bar toggles pause |
 | Victory | None. The game is a sandbox. |
 | Soft end | On reaching year 500, the player chooses whether to stop or keep playing. |

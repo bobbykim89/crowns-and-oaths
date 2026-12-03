@@ -1,6 +1,7 @@
 import type { Token } from 'marked'
 import type { KeyBindings } from '../data/key-bindings'
 import { keyLabels } from '../ui/hotkey-label'
+import { UI_TEXT } from '../ui/text-keys'
 import type { WikiArticle } from './article'
 import {
   hotkeyRows,
@@ -34,7 +35,11 @@ function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): 
   }
   if (soleTablePlaceholder(token) === 'hotkeys') {
     return hotkeyRows(bindings, data.text)
-      .map((r) => [r.name, r.keys.join(' or '), r.note].filter(Boolean).join(' ') + '\n')
+      .map(
+        (r) =>
+          [r.name, r.keys.join(data.text.t(UI_TEXT.wikiKeyOr)), r.note].filter(Boolean).join(' ') +
+          '\n',
+      )
       .join('')
   }
   const all = (tokens: Token[]) => tokens.map((t) => tokenText(t, bindings, data)).join('')
@@ -65,7 +70,9 @@ function placeholderText(
   bindings: KeyBindings,
   data: PlaceholderData,
 ): string {
-  if (kind === 'key' && isBoundAction(arg, bindings)) return keyLabels(arg, bindings).join(' or ')
+  if (kind === 'key' && isBoundAction(arg, bindings)) {
+    return keyLabels(arg, bindings).join(data.text.t(UI_TEXT.wikiKeyOr))
+  }
   const value = valuePlaceholderText(kind, arg, data)
   if (value !== null) return value
   return `{${kind}:${arg}}`

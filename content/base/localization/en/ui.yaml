@@ -52,6 +52,8 @@ ui:
     missingArticle: This article is missing.
     articles: Articles
     searchResults: Search results
+    # Between two keys that do the same thing: "[Up] or [W]". Keep the spaces.
+    keyOr: ' or '
     hotkeys:
       action: Action
       keys: Keys

@@ -104,3 +104,24 @@ test('under StrictMode, a double effect run shows the app once and no error', as
   expect(errors).not.toHaveBeenCalled()
   errors.mockRestore()
 })
+
+test('under StrictMode, a stale load that settles last is ignored', async () => {
+  // Keep every load's resolvers, so the test can settle the stale first load after the fresh second one.
+  const loads: { resolve: (files: PackFiles) => void; reject: (error: Error) => void }[] = []
+  const api: GameContentApi = {
+    loadBasePack: () =>
+      new Promise<PackFiles>((resolve, reject) => {
+        loads.push({ resolve, reject })
+      }),
+  }
+  render(
+    <StrictMode>
+      <Root windowApi={windowApi()} contentApi={api} AppComponent={StubApp} />
+    </StrictMode>,
+  )
+  expect(loads).toHaveLength(2)
+  await act(async () => loads[1]!.resolve(testPack()))
+  await act(async () => loads[0]!.reject(new Error('stale load failed')))
+  expect(screen.getAllByTestId('app')).toHaveLength(1)
+  expect(screen.queryByTestId('error-screen')).toBeNull()
+})

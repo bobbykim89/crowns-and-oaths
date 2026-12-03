@@ -165,7 +165,7 @@ Built in Phase 2 (decided 2026-12-01):
 - **Search:** results update as you type, best match first. Titles count most, then keywords, then text.
   Word beginnings match ("hotk") and small typos are tolerated. Up/Down move through results and Enter
   opens one.
-- **Articles** are Markdown files in `src/data/wiki/articles/`, one per article, with a short header
+- **Articles** are Markdown files in `content/base/wiki/en/` (in `src/data/wiki/articles/` until Phase 4a), one per article, with a short header
   (title, topic, order, keywords). Links look like `[Hotkeys](wiki:hotkeys)`.
 - **Live values:** `{key:<action>}` shows the keys bound to an action, and `{table:hotkeys}` shows the
   full hotkeys table. Later phases add placeholders for game data.

@@ -44,6 +44,7 @@ export const UI_TEXT = {
   wikiMissingArticle: 'ui.wiki.missingArticle',
   wikiArticles: 'ui.wiki.articles',
   wikiSearchResults: 'ui.wiki.searchResults',
+  wikiKeyOr: 'ui.wiki.keyOr',
   hotkeysAction: 'ui.wiki.hotkeys.action',
   hotkeysKeys: 'ui.wiki.hotkeys.keys',
   hotkeysNotes: 'ui.wiki.hotkeys.notes',
