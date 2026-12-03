@@ -1,17 +1,21 @@
 import { readFileSync } from 'node:fs'
 import { expect, type Page } from '@playwright/test'
+import { parse } from 'yaml'
 import { mapViewBox, readCamera } from './launch-app'
 
-const mapFile = JSON.parse(
-  readFileSync(new URL('../../src/data/maps/placeholder-map.json', import.meta.url), 'utf8'),
-) as {
-  width: number
-  height: number
-  capitalProvinceId: number
-  provinces: { id: number; name: string }[]
+const pack = (path: string) =>
+  readFileSync(new URL(`../../content/base/${path}`, import.meta.url), 'utf8')
+const mapFile = JSON.parse(pack('map/provinces.json')) as { width: number; height: number }
+const scenario = JSON.parse(pack('scenarios/149/scenario.json')) as {
+  defaultCountry: string
+  capitals: Record<string, string>
+}
+const names = parse(pack('localization/en/placeholder-map.yaml')) as {
+  province: Record<string, { name: string }>
 }
 
-export const capitalName = mapFile.provinces.find((p) => p.id === mapFile.capitalProvinceId)!.name
+/** The default country's capital, which Home centers on. */
+export const capitalName = names.province[scenario.capitals[scenario.defaultCountry]!]!.name
 
 /** Zooms in enough that Home can center exactly on the capital, presses Home and clicks the map's center. */
 export async function selectCapital(page: Page): Promise<void> {

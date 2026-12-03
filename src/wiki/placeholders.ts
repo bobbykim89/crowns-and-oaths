@@ -1,7 +1,7 @@
 import type { Token } from 'marked'
-import { gameData, type SpeedTable } from '../data/game/game-data'
+import type { GameContent, SpeedTable } from '../data/content/load-content'
 import type { ActionId, KeyBindings } from '../data/key-bindings'
-import { formatDate } from '../sim'
+import { formatGameDate } from '../data/localization'
 import { ACTION_NAMES, comingNote } from '../ui/action-info'
 import { keyLabels } from '../ui/hotkey-label'
 
@@ -34,14 +34,17 @@ export function isBoundAction(name: string, bindings: KeyBindings): name is Acti
 /** Tables a `{table:…}` placeholder can draw. */
 const TABLES = new Set(['hotkeys', 'speeds'])
 
-/**
- * The text of a placeholder that stands for a plain value, such as `{date:start}`, or null for any other.
- * Game data never changes while the game runs, so these read the bundled data directly; key bindings,
- * which the player will be able to change, are passed in instead.
- */
-export function valuePlaceholderText(kind: string, arg: string): string | null {
+/** The game data that article placeholders read. */
+export type PlaceholderData = Pick<GameContent, 'rules' | 'speeds' | 'text'>
+
+/** The text of a placeholder that stands for a plain value, such as `{date:start}`, or null for any other. */
+export function valuePlaceholderText(
+  kind: string,
+  arg: string,
+  data: PlaceholderData,
+): string | null {
   if (kind === 'date' && arg === 'start') {
-    return formatDate(gameData.rules.calendar, gameData.rules.startDate)
+    return formatGameDate(data.text, data.rules.calendar, data.rules.startDate)
   }
   return null
 }

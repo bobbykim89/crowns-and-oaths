@@ -1,7 +1,8 @@
-// The game calendar: months come from game data, so naming the Second Age months later is a data change.
+// The game calendar: months and their lengths come from game data. The rules know months by ID only; their
+// names are text, shown by the UI through localization.
 
 export interface Month {
-  name: string
+  id: string
   days: number
 }
 
@@ -37,9 +38,4 @@ export function fromDayNumber(calendar: Calendar, dayNumber: number): GameDate {
     month++
   }
   return { year, month: month + 1, day: rest + 1 }
-}
-
-/** "14 March 149". */
-export function formatDate(calendar: Calendar, date: GameDate): string {
-  return `${date.day} ${calendar.months[date.month - 1]!.name} ${date.year}`
 }

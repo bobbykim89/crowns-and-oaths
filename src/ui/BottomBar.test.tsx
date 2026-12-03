@@ -3,7 +3,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { BottomBar } from './BottomBar'
-import { initialUiState, PANELS } from './ui-state'
+import { createInitialUiState, PANELS } from './ui-state'
+
+const initialUiState = createInitialUiState('using-the-wiki')
 
 afterEach(cleanup)
 

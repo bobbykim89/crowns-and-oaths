@@ -2,10 +2,14 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { defaultKeyBindings } from '../../data/key-bindings'
+import { loadBaseContent } from '../../../tests/support/base-content'
 import { parseArticle } from '../../wiki/article'
+import { ContentProvider } from '../content-context'
 import { ArticleView } from './ArticleView'
 
 afterEach(cleanup)
+
+const content = await loadBaseContent()
 
 const header = '---\ntitle: Title\ntopic: controls\norder: 1\n---\n\n'
 
@@ -14,12 +18,14 @@ function view(
   props: { hasArticle?: (id: string) => boolean; onOpen?: (id: string) => void } = {},
 ) {
   return (
-    <ArticleView
-      article={parseArticle('a', header + body)}
-      bindings={defaultKeyBindings}
-      hasArticle={props.hasArticle ?? (() => true)}
-      onOpen={props.onOpen ?? (() => {})}
-    />
+    <ContentProvider content={content}>
+      <ArticleView
+        article={parseArticle('a', header + body)}
+        bindings={defaultKeyBindings}
+        hasArticle={props.hasArticle ?? (() => true)}
+        onOpen={props.onOpen ?? (() => {})}
+      />
+    </ContentProvider>
   )
 }
 

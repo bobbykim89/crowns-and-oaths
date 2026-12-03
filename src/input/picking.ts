@@ -1,4 +1,4 @@
-import type { Province } from '../data/map-schema'
+import type { Province } from '../data/content/game-map'
 import { screenToWorld, type Camera, type Point } from './camera'
 
 type Polygon = readonly (readonly [number, number])[]

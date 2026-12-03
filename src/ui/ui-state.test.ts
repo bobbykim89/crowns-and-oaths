@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
-import { initialUiState, PANELS, uiReducer, type UiState } from './ui-state'
+import { createInitialUiState, PANELS, uiReducer, type UiState } from './ui-state'
+
+const initialUiState = createInitialUiState('using-the-wiki')
 
 const act = (s: UiState, action: ActionId) => uiReducer(s, { type: 'action', action })
 const run = (...actions: ActionId[]) => actions.reduce(act, initialUiState)

@@ -1,7 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { defaultKeyBindings } from '../data/key-bindings'
-import type { WikiTopic } from '../data/wiki/topics'
-import { buildLibrary, validateWiki, type ArticleSource } from './library'
+import { buildLibrary, validateWiki, type ArticleSource, type WikiTopic } from './library'
 
 const TOPICS: WikiTopic[] = [{ id: 'controls', title: 'Controls' }]
 

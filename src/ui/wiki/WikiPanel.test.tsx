@@ -1,24 +1,38 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { defaultKeyBindings } from '../../data/key-bindings'
+import { loadBaseContent } from '../../../tests/support/base-content'
+import { buildLibrary } from '../../wiki/library'
 import { initialWikiNav, type WikiNav } from '../../wiki/nav'
-import { defaultWiki } from './default-wiki'
+import { createWiki } from '../../wiki/search'
+import { ContentProvider } from '../content-context'
 import { WikiPanel } from './WikiPanel'
 
 afterEach(cleanup)
 
-function renderPanel(nav: WikiNav = initialWikiNav) {
+const content = await loadBaseContent()
+const defaultWiki = createWiki(
+  buildLibrary(content.wiki.sources, content.wiki.topics),
+  defaultKeyBindings,
+  content,
+)
+const withContent = (node: ReactNode) => <ContentProvider content={content}>{node}</ContentProvider>
+
+function renderPanel(nav: WikiNav = initialWikiNav('using-the-wiki')) {
   const calls = { opened: [] as string[], back: 0, closed: 0 }
   render(
-    <WikiPanel
-      wiki={defaultWiki}
-      nav={nav}
-      bindings={defaultKeyBindings}
-      onOpen={(id) => calls.opened.push(id)}
-      onBack={() => calls.back++}
-      onClose={() => calls.closed++}
-    />,
+    withContent(
+      <WikiPanel
+        wiki={defaultWiki}
+        nav={nav}
+        bindings={defaultKeyBindings}
+        onOpen={(id) => calls.opened.push(id)}
+        onBack={() => calls.back++}
+        onClose={() => calls.closed++}
+      />,
+    ),
   )
   return calls
 }
@@ -121,16 +135,17 @@ test('the close button closes the wiki', () => {
 })
 
 test('a newly opened article starts at the top, and Back stays in view', () => {
-  const panel = (nav: WikiNav) => (
-    <WikiPanel
-      wiki={defaultWiki}
-      nav={nav}
-      bindings={defaultKeyBindings}
-      onOpen={() => {}}
-      onBack={() => {}}
-      onClose={() => {}}
-    />
-  )
+  const panel = (nav: WikiNav) =>
+    withContent(
+      <WikiPanel
+        wiki={defaultWiki}
+        nav={nav}
+        bindings={defaultKeyBindings}
+        onOpen={() => {}}
+        onBack={() => {}}
+        onClose={() => {}}
+      />,
+    )
   const { rerender } = render(panel({ current: 'moving-the-map', back: [] }))
   const scroller = () => document.querySelector<HTMLElement>('.wiki-article-scroll')!
   scroller().scrollTop = 400

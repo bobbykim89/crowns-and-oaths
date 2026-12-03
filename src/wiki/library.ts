@@ -1,8 +1,13 @@
 import { walkTokens, type Token } from 'marked'
 import type { KeyBindings } from '../data/key-bindings'
-import type { WikiTopic } from '../data/wiki/topics'
 import { parseArticle, type WikiArticle } from './article'
 import { placeholderProblem, soleTablePlaceholder, splitPlaceholders } from './placeholders'
+
+/** A group of wiki articles, shown as a heading in the wiki's article list. */
+export interface WikiTopic {
+  id: string
+  title: string
+}
 
 /** An article file before parsing: its id (the file name) and its text. */
 export interface ArticleSource {

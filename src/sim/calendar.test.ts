@@ -1,21 +1,21 @@
 import { expect, test } from 'vitest'
-import { daysInYear, formatDate, fromDayNumber, toDayNumber, type Calendar } from './calendar'
+import { daysInYear, fromDayNumber, toDayNumber, type Calendar } from './calendar'
 
 const REAL: Calendar = {
   months: [
-    ['January', 31],
-    ['February', 28],
-    ['March', 31],
-    ['April', 30],
-    ['May', 31],
-    ['June', 30],
-    ['July', 31],
-    ['August', 31],
-    ['September', 30],
-    ['October', 31],
-    ['November', 30],
-    ['December', 31],
-  ].map(([name, days]) => ({ name: name as string, days: days as number })),
+    ['january', 31],
+    ['february', 28],
+    ['march', 31],
+    ['april', 30],
+    ['may', 31],
+    ['june', 30],
+    ['july', 31],
+    ['august', 31],
+    ['september', 30],
+    ['october', 31],
+    ['november', 30],
+    ['december', 31],
+  ].map(([id, days]) => ({ id: id as string, days: days as number })),
 }
 
 const d = (year: number, month: number, day: number) => toDayNumber(REAL, { year, month, day })
@@ -47,9 +47,4 @@ test('every day round-trips across several years, and far in the future', () => 
 
 test('a year has 365 days', () => {
   expect(daysInYear(REAL)).toBe(365)
-})
-
-test('formats dates', () => {
-  expect(formatDate(REAL, { year: 149, month: 1, day: 1 })).toBe('1 January 149')
-  expect(formatDate(REAL, { year: 149, month: 3, day: 14 })).toBe('14 March 149')
 })

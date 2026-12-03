@@ -1,16 +1,16 @@
-import type { Province, Realm } from '../data/map-schema'
+import type { Country, Province } from '../data/content/game-map'
 import { CloseButton } from './CloseButton'
 
 interface ProvincePanelProps {
   province: Province
-  realms: readonly Realm[]
+  countries: readonly Country[]
   /** Clears the selection, which closes the panel. */
   onClose: () => void
 }
 
 /** The selected province or sea zone, on the left over the map. */
-export function ProvincePanel({ province, realms, onClose }: ProvincePanelProps) {
-  const owner = realms.find((r) => r.id === province.owner)?.name ?? 'Unowned'
+export function ProvincePanel({ province, countries, onClose }: ProvincePanelProps) {
+  const owner = countries.find((c) => c.id === province.owner)?.name ?? 'Unowned'
   const terrain = province.terrain[0]!.toUpperCase() + province.terrain.slice(1)
   return (
     <aside className="panel province-panel" data-testid="province-panel">

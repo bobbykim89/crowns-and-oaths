@@ -1,10 +1,13 @@
 import { expect, test } from 'vitest'
-import type { Province, Terrain } from '../data/map-schema'
-import { brighten, provinceColor, realmColorMap } from './map-modes'
+import type { Province, Terrain } from '../data/content/game-map'
+import { brighten, countryColorMap, provinceColor } from './map-modes'
 
-const realms = realmColorMap([{ id: 'A', name: 'Test Realm A', color: '#c0504d' }])
+const realms = countryColorMap([
+  { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true },
+])
 const land = (p: Partial<Province>): Province => ({
   id: 1,
+  key: 'x',
   name: 'X',
   kind: 'land',
   terrain: 'forest',
@@ -14,10 +17,10 @@ const land = (p: Partial<Province>): Province => ({
   ...p,
 })
 
-test('realm colors are parsed from #rrggbb', () => {
-  expect(realmColorMap([{ id: 'B', name: 'Test Realm B', color: '#4F81BD' }]).get('B')).toBe(
-    0x4f81bd,
-  )
+test('country colors are parsed from #rrggbb', () => {
+  expect(
+    countryColorMap([{ id: 'B', name: 'Test Realm B', color: '#4F81BD', playable: true }]).get('B'),
+  ).toBe(0x4f81bd)
 })
 
 test('political colors land by owner, sea blue, unowned grey', () => {
@@ -45,7 +48,9 @@ test('brighten mixes toward white', () => {
   expect(brighten(0xc0504d, 0.25)).toBe(0xd07c7a)
 })
 
-test('a realm colored black is drawn black, not as unowned', () => {
-  const black = realmColorMap([{ id: 'K', name: 'Test Realm K', color: '#000000' }])
+test('a country colored black is drawn black, not as unowned', () => {
+  const black = countryColorMap([
+    { id: 'K', name: 'Test Realm K', color: '#000000', playable: true },
+  ])
   expect(provinceColor(land({ owner: 'K' }), 'political', black)).toBe(0x000000)
 })

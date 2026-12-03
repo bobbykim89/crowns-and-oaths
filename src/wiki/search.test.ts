@@ -1,11 +1,15 @@
 import { expect, test } from 'vitest'
 import { defaultKeyBindings } from '../data/key-bindings'
-import { articleSources } from '../data/wiki/articles'
-import { WIKI_TOPICS } from '../data/wiki/topics'
+import { loadBaseContent } from '../../tests/support/base-content'
 import { buildLibrary } from './library'
 import { createWiki } from './search'
 
-const wiki = createWiki(buildLibrary(articleSources, WIKI_TOPICS), defaultKeyBindings)
+const content = await loadBaseContent()
+const wiki = createWiki(
+  buildLibrary(content.wiki.sources, content.wiki.topics),
+  defaultKeyBindings,
+  content,
+)
 const ids = (q: string) => wiki.search(q).map((h) => h.id)
 
 test('an exact title ranks first', () => expect(ids('hotkeys')[0]).toBe('hotkeys'))

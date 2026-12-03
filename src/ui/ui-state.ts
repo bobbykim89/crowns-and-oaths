@@ -31,14 +31,17 @@ export interface UiState {
   wiki: WikiNav
 }
 
-export const initialUiState: UiState = {
-  openPanel: null,
-  selectedProvinceId: null,
-  menuOpen: false,
-  mapMode: 'political',
-  paused: true,
-  speed: 1,
-  wiki: initialWikiNav,
+/** The UI when the game starts. The wiki will open on `wikiStart`. */
+export function createInitialUiState(wikiStart: string): UiState {
+  return {
+    openPanel: null,
+    selectedProvinceId: null,
+    menuOpen: false,
+    mapMode: 'political',
+    paused: true,
+    speed: 1,
+    wiki: initialWikiNav(wikiStart),
+  }
 }
 
 export type UiEvent =

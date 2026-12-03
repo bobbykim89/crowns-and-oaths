@@ -1,42 +1,50 @@
 import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
 import { defaultKeyBindings } from '../data/key-bindings'
 import { parseArticle } from './article'
 import { articlePlainText } from './text'
 
+const content = await loadBaseContent()
 const header = '---\ntitle: T\ntopic: controls\norder: 1\n---\n\n'
 
 test('placeholders are resolved and markup is dropped', () => {
   const a = parseArticle('a', header + 'Press {key:speed.pause} to pause. **Bold** [link](wiki:b).')
-  expect(articlePlainText(a, defaultKeyBindings)).toContain('Press Space to pause. Bold link.')
+  expect(articlePlainText(a, defaultKeyBindings, content)).toContain(
+    'Press Space to pause. Bold link.',
+  )
 })
 
 test('several keys are joined with "or"', () => {
   const a = parseArticle('a', header + 'Move with {key:pan.up}.')
-  expect(articlePlainText(a, defaultKeyBindings)).toContain('Move with Up or W.')
+  expect(articlePlainText(a, defaultKeyBindings, content)).toContain('Move with Up or W.')
 })
 
 test('lists and tables contribute their text once', () => {
   const a = parseArticle('a', header + '- alpha\n- beta\n\n| Col |\n|---|\n| gamma |')
-  const text = articlePlainText(a, defaultKeyBindings)
+  const text = articlePlainText(a, defaultKeyBindings, content)
   expect(text.match(/alpha/g)).toHaveLength(1)
   expect(text).toContain('beta')
   expect(text).toContain('gamma')
 })
 
 test('the hotkeys table contributes names, keys and notes', () => {
-  const text = articlePlainText(parseArticle('h', header + '{table:hotkeys}'), defaultKeyBindings)
+  const text = articlePlainText(
+    parseArticle('h', header + '{table:hotkeys}'),
+    defaultKeyBindings,
+    content,
+  )
   expect(text).toContain('Open Economy E')
   expect(text).toContain('Quick save Ctrl+S Coming in Phase 14')
 })
 
 test('an inherited name in a key placeholder stays as source text instead of throwing', () => {
   const a = parseArticle('a', header + 'Press {key:constructor}.')
-  expect(articlePlainText(a, defaultKeyBindings)).toContain('Press {key:constructor}.')
+  expect(articlePlainText(a, defaultKeyBindings, content)).toContain('Press {key:constructor}.')
 })
 
 test('time placeholders resolve in plain text', () => {
   const start = parseArticle('a', header + 'From {date:start}.')
-  expect(articlePlainText(start, defaultKeyBindings)).toContain('From 1 January 149.')
+  expect(articlePlainText(start, defaultKeyBindings, content)).toContain('From 1 January 149.')
   const speeds = parseArticle('a', header + '{table:speeds}')
-  expect(articlePlainText(speeds, defaultKeyBindings)).toContain('x5 10 0.1 seconds')
+  expect(articlePlainText(speeds, defaultKeyBindings, content)).toContain('x5 10 0.1 seconds')
 })

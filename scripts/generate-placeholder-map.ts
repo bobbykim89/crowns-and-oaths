@@ -1,14 +1,18 @@
-// Rewrites src/data/maps/placeholder-map.json from the seeded generator. Run with `pnpm map:generate`.
-import { writeFileSync } from 'node:fs'
+// Rewrites the placeholder map's files in content/base/ from the seeded generator. Run with `pnpm map:generate`.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname } from 'node:path'
 import {
-  formatMapJson,
   generatePlaceholderMap,
   PLACEHOLDER_MAP_SEED,
+  placeholderPackFiles,
 } from './placeholder-map/generate'
 
-const file = new URL('../src/data/maps/placeholder-map.json', import.meta.url)
 const map = generatePlaceholderMap(PLACEHOLDER_MAP_SEED)
-writeFileSync(file, formatMapJson(map))
+for (const [path, text] of Object.entries(placeholderPackFiles(map))) {
+  const file = new URL(`../content/base/${path}`, import.meta.url)
+  mkdirSync(dirname(file.pathname), { recursive: true })
+  writeFileSync(file, text)
+}
 console.log(
-  `Wrote ${map.provinces.length} provinces (seed ${PLACEHOLDER_MAP_SEED}) to ${file.pathname}`,
+  `Wrote ${map.provinces.length} provinces (seed ${PLACEHOLDER_MAP_SEED}) to content/base/`,
 )

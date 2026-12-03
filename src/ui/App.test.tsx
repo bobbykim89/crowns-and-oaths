@@ -3,7 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { StrictMode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
-import type { GameMap } from '../data/map-schema'
+import { loadBaseContent } from '../../tests/support/base-content'
+import type { GameMap } from '../data/content/game-map'
 import { App } from './App'
 import type { MapViewProps } from './MapView'
 import type { FrameSource } from './use-game-clock'
@@ -17,10 +18,11 @@ const map: GameMap = {
   width: 2,
   height: 2,
   capitalProvinceId: 16,
-  realms: [{ id: 'A', name: 'Test Realm A', color: '#c0504d' }],
+  countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true }],
   provinces: [
     {
       id: 16,
+      key: 'lisco',
       name: 'Lisco',
       kind: 'land',
       terrain: 'plains',
@@ -34,6 +36,7 @@ const map: GameMap = {
     },
     {
       id: 41,
+      key: 'orlen_sea',
       name: 'Orlen Sea',
       kind: 'sea',
       terrain: 'sea',
@@ -47,6 +50,9 @@ const map: GameMap = {
     },
   ],
 }
+
+/** The real base content, with a two-province map so tests can name provinces. */
+const content = { ...(await loadBaseContent()), map }
 
 let mapProps: MapViewProps
 function StubMap(props: MapViewProps) {
@@ -80,7 +86,7 @@ function renderApp(options: { frames?: FrameSource; seed?: number; strict?: bool
   const app = (
     <App
       windowApi={windowApi}
-      map={map}
+      content={content}
       MapComponent={StubMap}
       frames={options.frames ?? manualFrames().source}
       seed={options.seed ?? 1}

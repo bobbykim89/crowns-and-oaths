@@ -1,6 +1,5 @@
-import type { GameDate } from '../../sim'
-import type { ArticleSource } from '../../wiki/library'
-import type { WikiTopic } from '../wiki/topics'
+import type { GameRules } from '../../sim'
+import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
 import type { z } from '../zod'
 import type { Country, GameMap, Province } from './game-map'
@@ -25,7 +24,7 @@ export type SpeedTable = readonly [number, number, number, number, number]
 export interface GameContent {
   pack: { id: string; name: string; version: string }
   /** The data the game rules take. */
-  rules: { calendar: { months: readonly { id: string; days: number }[] }; startDate: GameDate }
+  rules: GameRules
   speeds: SpeedTable
   map: GameMap
   /** The country Home centers on until faction select exists. */

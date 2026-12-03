@@ -1,9 +1,9 @@
 // Our CSP forbids eval; this module swaps PixiJS's generated shader code for eval-free versions.
 import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics } from 'pixi.js'
-import type { GameMap, Province } from '../data/map-schema'
+import type { GameMap, Province } from '../data/content/game-map'
 import type { Camera, Size } from '../input/camera'
-import { brighten, provinceColor, realmColorMap, type MapModeId } from './map-modes'
+import { brighten, countryColorMap, provinceColor, type MapModeId } from './map-modes'
 
 export interface MapRenderer {
   /** The map view's size in screen pixels. */
@@ -42,7 +42,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   })
   host.appendChild(app.canvas)
 
-  const realmColors = realmColorMap(map.realms)
+  const countryColors = countryColorMap(map.countries)
   const byId = new Map<number, Province>(map.provinces.map((p) => [p.id, p]))
   const world = new Container()
   const fills = new Map<number, Graphics>()
@@ -68,7 +68,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     const g = fills.get(id)
     const p = byId.get(id)
     if (!g || !p) return
-    const color = provinceColor(p, mode, realmColors)
+    const color = provinceColor(p, mode, countryColors)
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
   const drawOutline = () => {

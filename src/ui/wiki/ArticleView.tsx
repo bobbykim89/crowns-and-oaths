@@ -7,7 +7,9 @@ import {
   soleTablePlaceholder,
   splitPlaceholders,
   valuePlaceholderText,
+  type PlaceholderData,
 } from '../../wiki/placeholders'
+import { useContent } from '../content-context'
 import { keyLabels } from '../hotkey-label'
 import { HotkeysTable } from './HotkeysTable'
 import { KeyCaps } from './KeyCaps'
@@ -21,13 +23,14 @@ interface ArticleViewProps {
   onOpen: (id: string) => void
 }
 
-type Context = Omit<ArticleViewProps, 'article'>
+type Context = Omit<ArticleViewProps, 'article'> & { data: PlaceholderData }
 
 /**
  * An article, built from `marked`'s tokens as React elements. No HTML string is ever injected: anything
  * outside the supported Markdown (which the article test rejects) shows as its source text.
  */
-export function ArticleView({ article, ...ctx }: ArticleViewProps) {
+export function ArticleView({ article, ...props }: ArticleViewProps) {
+  const ctx: Context = { ...props, data: useContent() }
   return (
     <article className="wiki-article">
       <h2>{article.title}</h2>
@@ -148,7 +151,7 @@ function withPlaceholders(text: string, ctx: Context, key?: number): ReactNode {
         if (part.kind === 'key' && isBoundAction(part.arg, ctx.bindings)) {
           return <KeyCaps key={i} labels={keyLabels(part.arg, ctx.bindings)} />
         }
-        const value = valuePlaceholderText(part.kind, part.arg)
+        const value = valuePlaceholderText(part.kind, part.arg, ctx.data)
         if (value !== null) return value
         return part.raw
       })}
