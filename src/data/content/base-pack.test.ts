@@ -31,6 +31,16 @@ test('the controls, time and world articles ship, in order', () => {
   ])
 })
 
+test('the base pack loads in reasonable time', async () => {
+  const files = await readPackFiles('content/base')
+  const started = performance.now()
+  const again = loadContent(files)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base pack: loadContent took ${seconds.toFixed(2)} s`)
+  expect(again.ok).toBe(true)
+  expect(seconds).toBeLessThan(8) // loose, so CI isn't flaky; the goal is about 2 s on the developer's machine
+})
+
 test('the scenario starts on 1 January 149', () => {
   expect(content().rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
