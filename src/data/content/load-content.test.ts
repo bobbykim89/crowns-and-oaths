@@ -159,7 +159,7 @@ test('the default country must have a capital', () => {
 })
 
 test('a key the data needs must exist in English', () => {
-  const english = testPack()['localization/en/test.yaml']!
+  const english = testPack()['localization/en/test.yaml'] as string
   const found = problems(
     loadContent(
       testPack({
@@ -274,4 +274,9 @@ test('a duplicate wiki topic id', () => {
     ),
   )
   expect(found).toContain('wiki/topics.json: topics.1.id: duplicate topic "basics"')
+})
+
+test('a binary file where text is expected is a problem', () => {
+  const found = problems(loadContent({ ...testPack(), 'common/speeds.json': new Uint8Array([1]) }))
+  expect(found).toContain('common/speeds.json: (file): not a text file')
 })

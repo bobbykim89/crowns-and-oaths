@@ -68,6 +68,10 @@ export function loadContent(
       report(file, '(file)', 'missing')
       return undefined
     }
+    if (typeof raw !== 'string') {
+      report(file, '(file)', 'not a text file')
+      return undefined
+    }
     let value: unknown
     try {
       value = JSON.parse(withoutBom(raw))
@@ -91,20 +95,33 @@ export function loadContent(
   const scenario = read(FILES.scenario, scenarioSchema)
   const topics = read(FILES.topics, wikiTopicsSchema)
 
+  /** The text of a file the caller already knows exists, or undefined (reported) if it isn't text. */
+  const textOf = (path: string): string | undefined => {
+    const raw = files[path]!
+    if (typeof raw === 'string') return withoutBom(raw)
+    report(path, '(file)', 'not a text file')
+    return undefined
+  }
+
   const english = parseLocalization(
     Object.keys(files)
       .filter((path) => path.startsWith(`${ENGLISH}/`) && path.endsWith('.yaml'))
       .sort()
-      .map((path) => ({ path, text: withoutBom(files[path]!) })),
+      .flatMap((path) => {
+        const text = textOf(path)
+        return text === undefined ? [] : [{ path, text }]
+      }),
   )
   problems.push(...english.problems)
 
   const sources: ArticleSource[] = Object.keys(files)
     .filter((path) => /^wiki\/en\/[^/]+\.md$/.test(path))
-    .map((path) => ({
-      id: path.slice('wiki/en/'.length, -'.md'.length),
-      source: withoutBom(files[path]!),
-    }))
+    .flatMap((path) => {
+      const source = textOf(path)
+      return source === undefined
+        ? []
+        : [{ id: path.slice('wiki/en/'.length, -'.md'.length), source }]
+    })
     .sort((a, b) => a.id.localeCompare(b.id))
 
   // Rules within the map.
