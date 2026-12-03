@@ -20,7 +20,6 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "test:e2e": "playwright test",
-    "map:generate": "tsx scripts/generate-placeholder-map.ts",
     "package:linux": "electron-vite build && electron-builder --publish never --linux",
     "package:win": "electron-vite build && electron-builder --publish never --win",
     "package:mac": "electron-vite build && electron-builder --publish never --mac"

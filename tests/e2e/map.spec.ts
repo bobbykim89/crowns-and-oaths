@@ -1,5 +1,11 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { capitalName, capitalRegionName, emptyMapSpot, selectCapital } from './map-helpers'
+import {
+  capitalName,
+  capitalOwnerName,
+  capitalRegionName,
+  emptyMapSpot,
+  selectCapital,
+} from './map-helpers'
 import { launchApp, readHovered, waitForMap } from './launch-app'
 
 let app: ElectronApplication
@@ -31,7 +37,7 @@ test('F2 switches to the terrain map mode and F1 back; F3 does nothing', async (
 test('clicking the capital after Home shows it in the province panel', async () => {
   await expect(page.getByTestId('province-panel')).toHaveCount(0)
   await selectCapital(page)
-  await expect(page.getByTestId('province-panel')).toContainText('Test Realm A')
+  await expect(page.getByTestId('province-panel')).toContainText(`Owner: ${capitalOwnerName}`)
 })
 
 test('clicking the capital shows its region', async () => {
@@ -41,7 +47,7 @@ test('clicking the capital shows its region', async () => {
 
 test('clicking outside the map closes the province panel', async () => {
   await selectCapital(page)
-  for (let i = 0; i < 10; i++) await page.keyboard.press('PageDown')
+  for (let i = 0; i < 40; i++) await page.keyboard.press('PageDown') // all the way out
   const spot = await emptyMapSpot(page)
   await page.mouse.click(spot.x, spot.y)
   await expect(page.getByTestId('province-panel')).toHaveCount(0)

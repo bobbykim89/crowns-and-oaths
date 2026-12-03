@@ -1,0 +1,51 @@
+country:
+  seirone:
+    name: 'Seirone'
+  aidmir:
+    name: 'Aidmir'
+  leon:
+    name: 'Leon'
+  mercia:
+    name: 'Mercia'
+  muberk:
+    name: 'Muberk'
+  tavrakand:
+    name: 'Tavrakand'
+  himesh:
+    name: 'Himesh'
+  shvetapur:
+    name: 'Shvetapur'
+  ambaral:
+    name: 'Ambaral'
+  kanthira:
+    name: 'Kanthira'
+  madhyavar:
+    name: 'Madhyavar'
+  rajavanti:
+    name: 'Rajavanti'
+  devakshi:
+    name: 'Devakshi'
+  paschimar:
+    name: 'Paschimar'
+  gorvana:
+    name: 'Gorvana'
+  dakshavan:
+    name: 'Dakshavan'
+  taluvar:
+    name: 'Taluvar'
+  dagoria:
+    name: 'Dagoria'
+  white_mountain:
+    name: 'Order of the White Mountain'
+  ipiron:
+    name: 'Ipiron'
+  sarga:
+    name: 'Sarga'
+  black_forest:
+    name: 'Black Forest Tribes'
+  eccitia:
+    name: 'Eccitia'
+  steppe:
+    name: 'Steppe People'
+  archipelago_natives:
+    name: 'Archipelago Natives'

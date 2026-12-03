@@ -11,7 +11,6 @@ import { readPackFiles } from '../../src/app/main/pack-reader'
 import { loadContent } from '../../src/data/content/load-content'
 import { pointInRing } from '../../src/data/map/geometry'
 import { MIN_PIECE_PIXELS } from '../../src/data/map/trace'
-import { createRandom } from '../placeholder-map/random'
 import { composeWorld } from './compose'
 import { writeReview, type ReviewProvince } from './review'
 import { AREAS } from './sheets'
@@ -34,6 +33,17 @@ import {
 const outDir = process.argv[2]
 if (!outDir) throw new Error('Usage: divide.ts <out-dir> [--draft]')
 const draft = process.argv.includes('--draft')
+/** A seeded random number generator (mulberry32), so every run divides the world the same way. */
+function createRandom(seed: number): () => number {
+  let state = seed >>> 0
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0
+    let t = state
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
 const random = createRandom(149)
 
 // ---------------------------------------------------------------------------------------------------------

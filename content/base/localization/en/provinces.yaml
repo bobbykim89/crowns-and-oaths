@@ -1,0 +1,695 @@
+province:
+  roof_of_globe:
+    name: 'Roof of Globe'
+  sundering_peaks:
+    name: 'Sundering Peaks'
+  seiranii_mountains:
+    name: 'Seiranii Mountains'
+  desert_heart:
+    name: 'Desert Heart'
+  sierra_del_alba:
+    name: 'Sierra del Alba'
+  sierra_de_los_vientos:
+    name: 'Sierra de los Vientos'
+  shvetapur:
+    name: 'Shvetapur'
+  ambaral:
+    name: 'Ambaral'
+  kanthira:
+    name: 'Kanthira'
+  kamalvan:
+    name: 'Kamalvan'
+  sundarghat:
+    name: 'Sundarghat'
+  kalyavar:
+    name: 'Kalyavar'
+  agnikund:
+    name: 'Agnikund'
+  mrigavan:
+    name: 'Mrigavan'
+  devaghat:
+    name: 'Devaghat'
+  vasantgarh:
+    name: 'Vasantgarh'
+  kumudini:
+    name: 'Kumudini'
+  chandrakshetra:
+    name: 'Chandrakshetra'
+  ambujam:
+    name: 'Ambujam'
+  bhadravan:
+    name: 'Bhadravan'
+  indrakund:
+    name: 'Indrakund'
+  shantigarh:
+    name: 'Shantigarh'
+  sitapuri:
+    name: 'Sitapuri'
+  tarangi:
+    name: 'Tarangi'
+  padmaval:
+    name: 'Padmaval'
+  shvetagarh:
+    name: 'Shvetagarh'
+  madhyavar:
+    name: 'Madhyavar'
+  rajavanti:
+    name: 'Rajavanti'
+  devakshi:
+    name: 'Devakshi'
+  vayupur:
+    name: 'Vayupur'
+  manikdhar:
+    name: 'Manikdhar'
+  ketuvar:
+    name: 'Ketuvar'
+  malayavat:
+    name: 'Malayavat'
+  gandharvi:
+    name: 'Gandharvi'
+  suryakhet:
+    name: 'Suryakhet'
+  jalapadi:
+    name: 'Jalapadi'
+  kanakpur:
+    name: 'Kanakpur'
+  swarnadi:
+    name: 'Swarnadi'
+  pushpaghat:
+    name: 'Pushpaghat'
+  rudravan:
+    name: 'Rudravan'
+  tavrakand:
+    name: 'Tavrakand'
+  himeshpur:
+    name: 'Himeshpur'
+  varshala:
+    name: 'Varshala'
+  himakund:
+    name: 'Himakund'
+  dhruvagarh:
+    name: 'Dhruvagarh'
+  shikharvan:
+    name: 'Shikharvan'
+  nilavan:
+    name: 'Nilavan'
+  meghvara:
+    name: 'Meghvara'
+  hiranyapur:
+    name: 'Hiranyapur'
+  vanagiri:
+    name: 'Vanagiri'
+  kesarpur:
+    name: 'Kesarpur'
+  ratnagar:
+    name: 'Ratnagar'
+  paschimar:
+    name: 'Paschimar'
+  gorvana:
+    name: 'Gorvana'
+  lakshmikhet:
+    name: 'Lakshmikhet'
+  vidyapur:
+    name: 'Vidyapur'
+  ashwaghat:
+    name: 'Ashwaghat'
+  haripal:
+    name: 'Haripal'
+  gajavan:
+    name: 'Gajavan'
+  tilakvar:
+    name: 'Tilakvar'
+  somavar:
+    name: 'Somavar'
+  simhakund:
+    name: 'Simhakund'
+  dakshavan:
+    name: 'Dakshavan'
+  taluvar:
+    name: 'Taluvar'
+  nandavar:
+    name: 'Nandavar'
+  ravigarh:
+    name: 'Ravigarh'
+  bhavaghat:
+    name: 'Bhavaghat'
+  taravan:
+    name: 'Taravan'
+  ishvarghat:
+    name: 'Ishvarghat'
+  ujjvala:
+    name: 'Ujjvala'
+  prabhavati:
+    name: 'Prabhavati'
+  amritkund:
+    name: 'Amritkund'
+  aidmir:
+    name: 'Aidmir'
+  hengara:
+    name: 'Hengara'
+  castra_shen:
+    name: 'Castra Shen'
+  licinum:
+    name: 'Licinum'
+  mirandum:
+    name: 'Mirandum'
+  portus_lian:
+    name: 'Portus Lian'
+  calvenna:
+    name: 'Calvenna'
+  septimia:
+    name: 'Septimia'
+  varrenum:
+    name: 'Varrenum'
+  luminara:
+    name: 'Luminara'
+  corvantum:
+    name: 'Corvantum'
+  valdessa:
+    name: 'Valdessa'
+  jinvalis:
+    name: 'Jinvalis'
+  ostavia:
+    name: 'Ostavia'
+  fortunis:
+    name: 'Fortunis'
+  serenia:
+    name: 'Serenia'
+  quinara:
+    name: 'Quinara'
+  aurenna:
+    name: 'Aurenna'
+  aurelopolis:
+    name: 'Aurelopolis'
+  akropylai:
+    name: 'Akropylai'
+  myrakion:
+    name: 'Myrakion'
+  kalliopolis:
+    name: 'Kalliopolis'
+  nikephoria:
+    name: 'Nikephoria'
+  chrysara:
+    name: 'Chrysara'
+  stavrion:
+    name: 'Stavrion'
+  argyrion:
+    name: 'Argyrion'
+  dorylas:
+    name: 'Dorylas'
+  phokara:
+    name: 'Phokara'
+  irenopolis:
+    name: 'Irenopolis'
+  kastroneia:
+    name: 'Kastroneia'
+  basilikon:
+    name: 'Basilikon'
+  kerameia:
+    name: 'Kerameia'
+  villeas:
+    name: 'Villeas'
+  vaskala:
+    name: 'Vaskala'
+  dravnik:
+    name: 'Dravnik'
+  jarvenkyla:
+    name: 'Jarvenkyla'
+  kaunela:
+    name: 'Kaunela'
+  lisowo:
+    name: 'Lisowo'
+  vilkara:
+    name: 'Vilkara'
+  tervasalo:
+    name: 'Tervasalo'
+  kivenmaa:
+    name: 'Kivenmaa'
+  brzana:
+    name: 'Brzana'
+  ostrela:
+    name: 'Ostrela'
+  rautila:
+    name: 'Rautila'
+  garainopol:
+    name: 'Garainopol'
+  eccitanum:
+    name: 'Eccitanum'
+  vallum_durn:
+    name: 'Vallum Durn'
+  bricosa:
+    name: 'Bricosa'
+  monsvara:
+    name: 'Monsvara'
+  turris_alba:
+    name: 'Turris Alba'
+  siccara:
+    name: 'Siccara'
+  arenaria:
+    name: 'Arenaria'
+  palmaris:
+    name: 'Palmaris'
+  ustrina:
+    name: 'Ustrina'
+  bolganiye:
+    name: 'Bolganiye'
+  ferahkent:
+    name: 'Ferahkent'
+  yenibahar:
+    name: 'Yenibahar'
+  sultansu:
+    name: 'Sultansu'
+  narlivadi:
+    name: 'Narlivadi'
+  tepekale:
+    name: 'Tepekale'
+  yaylakent:
+    name: 'Yaylakent'
+  kavakbent:
+    name: 'Kavakbent'
+  baharsu:
+    name: 'Baharsu'
+  kaleardi:
+    name: 'Kaleardi'
+  demirkale:
+    name: 'Demirkale'
+  ormanbey:
+    name: 'Ormanbey'
+  doganbel:
+    name: 'Doganbel'
+  bozyaka:
+    name: 'Bozyaka'
+  beyhisar:
+    name: 'Beyhisar'
+  kizilpinar:
+    name: 'Kizilpinar'
+  altinsel:
+    name: 'Altinsel'
+  ortakoz:
+    name: 'Ortakoz'
+  esenbag:
+    name: 'Esenbag'
+  mirzabad:
+    name: 'Mirzabad'
+  cinarli:
+    name: 'Cinarli'
+  tasliyurt:
+    name: 'Tasliyurt'
+  karacadere:
+    name: 'Karacadere'
+  tuzkapi:
+    name: 'Tuzkapi'
+  akcayurt:
+    name: 'Akcayurt'
+  ilicasu:
+    name: 'Ilicasu'
+  kumburun:
+    name: 'Kumburun'
+  karasel:
+    name: 'Karasel'
+  sarikum:
+    name: 'Sarikum'
+  gokdere:
+    name: 'Gokdere'
+  selimabad:
+    name: 'Selimabad'
+  aksuvar:
+    name: 'Aksuvar'
+  kartaldag:
+    name: 'Kartaldag'
+  sisdag:
+    name: 'Sisdag'
+  karlidag:
+    name: 'Karlidag'
+  yelkaya:
+    name: 'Yelkaya'
+  kayabel:
+    name: 'Kayabel'
+  tasdag:
+    name: 'Tasdag'
+  dumandag:
+    name: 'Dumandag'
+  kumhisar:
+    name: 'Kumhisar'
+  kurakova:
+    name: 'Kurakova'
+  serapkent:
+    name: 'Serapkent'
+  susuzbel:
+    name: 'Susuzbel'
+  seirone:
+    name: 'Seirone'
+  gate_of_seiranii:
+    name: 'Gate of Seiranii'
+  koskenmaa:
+    name: 'Koskenmaa'
+  sniegowo:
+    name: 'Sniegowo'
+  marienhald:
+    name: 'Marienhald'
+  torvik:
+    name: 'Torvik'
+  rautala:
+    name: 'Rautala'
+  kaskimaa:
+    name: 'Kaskimaa'
+  drewnowo:
+    name: 'Drewnowo'
+  vilnoja:
+    name: 'Vilnoja'
+  dagor:
+    name: 'Dagor'
+  kozlak:
+    name: 'Kozlak'
+  orvesk:
+    name: 'Orvesk'
+  sarnai:
+    name: 'Sarnai'
+  udrak:
+    name: 'Udrak'
+  burgal:
+    name: 'Burgal'
+  velgara:
+    name: 'Velgara'
+  kharun:
+    name: 'Kharun'
+  tolgai:
+    name: 'Tolgai'
+  sarga:
+    name: 'Sarga'
+  hallmar:
+    name: 'Hallmar'
+  sarvik:
+    name: 'Sarvik'
+  kestland:
+    name: 'Kestland'
+  norvala:
+    name: 'Norvala'
+  white_mountain:
+    name: 'White Mountain'
+  heiligenfels:
+    name: 'Heiligenfels'
+  eisenwacht:
+    name: 'Eisenwacht'
+  weissfels:
+    name: 'Weissfels'
+  ipiron:
+    name: 'Ipiron'
+  lomsala:
+    name: 'Lomsala'
+  ipirka:
+    name: 'Ipirka'
+  leon:
+    name: 'Leon'
+  travelers_sanctuary:
+    name: "Traveler's Sanctuary"
+  torrealta:
+    name: 'Torrealta'
+  puerto_cielo:
+    name: 'Puerto Cielo'
+  villalumbre:
+    name: 'Villalumbre'
+  montaraz:
+    name: 'Montaraz'
+  san_aurelio:
+    name: 'San Aurelio'
+  valdoro:
+    name: 'Valdoro'
+  alcarena:
+    name: 'Alcarena'
+  castelblanca:
+    name: 'Castelblanca'
+  robledal:
+    name: 'Robledal'
+  penasco_real:
+    name: 'Penasco Real'
+  los_riscos:
+    name: 'Los Riscos'
+  altozano:
+    name: 'Altozano'
+  sierra_baja:
+    name: 'Sierra Baja'
+  cerro_pardo:
+    name: 'Cerro Pardo'
+  wolfsgrund:
+    name: 'Wolfsgrund'
+  eichholt:
+    name: 'Eichholt'
+  tannhag:
+    name: 'Tannhag'
+  uhlenhorst:
+    name: 'Uhlenhorst'
+  rabenmoor:
+    name: 'Rabenmoor'
+  hirschwald:
+    name: 'Hirschwald'
+  dunkelmark:
+    name: 'Dunkelmark'
+  erlenbruch:
+    name: 'Erlenbruch'
+  farnheim:
+    name: 'Farnheim'
+  moosgrund:
+    name: 'Moosgrund'
+  barenfurt:
+    name: 'Barenfurt'
+  ulmenhain:
+    name: 'Ulmenhain'
+  pilgrims_valley:
+    name: "Pilgrim's Valley"
+  wodanhall:
+    name: 'Wodanhall'
+  ostweg:
+    name: 'Ostweg'
+  handelsfurt:
+    name: 'Handelsfurt'
+  steinpfad:
+    name: 'Steinpfad'
+  wegrast:
+    name: 'Wegrast'
+  karawanhof:
+    name: 'Karawanhof'
+  grenzwacht:
+    name: 'Grenzwacht'
+  mercia:
+    name: 'Mercia'
+  eye_of_duchess:
+    name: 'Eye of Duchess'
+  ashcombe:
+    name: 'Ashcombe'
+  wrenford:
+    name: 'Wrenford'
+  eccitum:
+    name: 'Eccitum'
+  durnovac:
+    name: 'Durnovac'
+  lugdavel:
+    name: 'Lugdavel'
+  morvadun:
+    name: 'Morvadun'
+  brennoc:
+    name: 'Brennoc'
+  ordu_khan:
+    name: 'Ordu Khan'
+  boz_kurgan:
+    name: 'Boz Kurgan'
+  altan_sai:
+    name: 'Altan Sai'
+  ak_tash:
+    name: 'Ak Tash'
+  yel_kum:
+    name: 'Yel Kum'
+  kara_jol:
+    name: 'Kara Jol'
+  tengir_ozen:
+    name: 'Tengir Ozen'
+  kok_yaila:
+    name: 'Kok Yaila'
+  ulug_dala:
+    name: 'Ulug Dala'
+  saryk_bel:
+    name: 'Saryk Bel'
+  santa_clemencia:
+    name: 'Santa Clemencia'
+  villa_ventura:
+    name: 'Villa Ventura'
+  costa_serena:
+    name: 'Costa Serena'
+  bahia_clara:
+    name: 'Bahia Clara'
+  nuevo_ardiente:
+    name: 'Nuevo Ardiente'
+  real_del_ocaso:
+    name: 'Real del Ocaso'
+  santa_rosalba:
+    name: 'Santa Rosalba'
+  san_crisanto:
+    name: 'San Crisanto'
+  puerto_alborada:
+    name: 'Puerto Alborada'
+  nueva_leonesa:
+    name: 'Nueva Leonesa'
+  la_arribada:
+    name: 'La Arribada'
+  puerto_marisol:
+    name: 'Puerto Marisol'
+  fuerte_corona:
+    name: 'Fuerte Corona'
+  san_ildemar:
+    name: 'San Ildemar'
+  isla_promesa:
+    name: 'Isla Promesa'
+  isla_lucero:
+    name: 'Isla Lucero'
+  yarunai:
+    name: 'Yarunai'
+  xitomba:
+    name: 'Xitomba'
+  zelkoa:
+    name: 'Zelkoa'
+  tumbari:
+    name: 'Tumbari'
+  quelaru:
+    name: 'Quelaru'
+  malatze:
+    name: 'Malatze'
+  tzanoa:
+    name: 'Tzanoa'
+  ombrasi:
+    name: 'Ombrasi'
+  ikuru:
+    name: 'Ikuru'
+  okevari:
+    name: 'Okevari'
+  amarak:
+    name: 'Amarak'
+  belkuri:
+    name: 'Belkuri'
+  orrasu:
+    name: 'Orrasu'
+  nhaveri:
+    name: 'Nhaveri'
+  tolomai:
+    name: 'Tolomai'
+  ilemvo:
+    name: 'Ilemvo'
+  duanga:
+    name: 'Duanga'
+  saruki:
+    name: 'Saruki'
+  kessaro:
+    name: 'Kessaro'
+  vharumi:
+    name: 'Vharumi'
+  wekkara:
+    name: 'Wekkara'
+  zunduru:
+    name: 'Zunduru'
+  tolavu:
+    name: 'Tolavu'
+  teverai:
+    name: 'Teverai'
+  kaivoro:
+    name: 'Kaivoro'
+  simuta:
+    name: 'Simuta'
+  emperors_bay:
+    name: "Emperor's Bay"
+  mercian_strait:
+    name: 'Mercian Strait'
+  leonese_gulf:
+    name: 'Leonese Gulf'
+  gulf_of_muberk:
+    name: 'Gulf of Muberk'
+  jade_coast:
+    name: 'Jade Coast'
+  saltmere:
+    name: 'Saltmere'
+  grey_reach:
+    name: 'Grey Reach'
+  whale_road:
+    name: 'Whale Road'
+  windward_sea:
+    name: 'Windward Sea'
+  high_swell:
+    name: 'High Swell'
+  dolphin_reach:
+    name: 'Dolphin Reach'
+  calm_belt:
+    name: 'Calm Belt'
+  sapphire_sea:
+    name: 'Sapphire Sea'
+  moonwater:
+    name: 'Moonwater'
+  gull_waters:
+    name: 'Gull Waters'
+  starlit_sea:
+    name: 'Starlit Sea'
+  long_swell:
+    name: 'Long Swell'
+  seal_waters:
+    name: 'Seal Waters'
+  coral_reach:
+    name: 'Coral Reach'
+  cold_current:
+    name: 'Cold Current'
+  wreckers_reach:
+    name: "Wreckers' Reach"
+  open_reach:
+    name: 'Open Reach'
+  kelp_shallows:
+    name: 'Kelp Shallows'
+  fog_banks:
+    name: 'Fog Banks'
+  sunken_banks:
+    name: 'Sunken Banks'
+  sailors_rest:
+    name: "Sailors' Rest"
+  tidewater:
+    name: 'Tidewater'
+  iron_waters:
+    name: 'Iron Waters'
+  leeward_sea:
+    name: 'Leeward Sea'
+  trade_wind_sea:
+    name: 'Trade Wind Sea'
+  blue_hollow:
+    name: 'Blue Hollow'
+  driftwater:
+    name: 'Driftwater'
+  pearl_waters:
+    name: 'Pearl Waters'
+  amber_shallows:
+    name: 'Amber Shallows'
+  warm_current:
+    name: 'Warm Current'
+  grey_swell:
+    name: 'Grey Swell'
+  north_sea:
+    name: 'North Sea'
+  travelers_passage:
+    name: "Traveler's Passage"
+  sea_of_kush:
+    name: 'Sea of Kush'
+  eastern_ocean:
+    name: 'Eastern Ocean'
+  western_ocean:
+    name: 'Western Ocean'
+  colonial_strait:
+    name: 'Colonial Strait'
+  far_southern_sea:
+    name: 'Far Southern Sea'
+  stormwater:
+    name: 'Stormwater'
+  foam_reach:
+    name: 'Foam Reach'
+  bright_shoals:
+    name: 'Bright Shoals'
+  shark_waters:
+    name: 'Shark Waters'
+  deepwater:
+    name: 'Deepwater'
+  mistwater:
+    name: 'Mistwater'
+  albatross_reach:
+    name: 'Albatross Reach'
