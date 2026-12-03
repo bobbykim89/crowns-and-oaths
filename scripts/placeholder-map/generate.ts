@@ -112,9 +112,8 @@ const EXTRA_FEATURES: Readonly<Record<number, readonly string[]>> = {
   30: ['cold'],
   31: ['cold'],
 }
-/** The land province that becomes wasteland, and the one that gets a second piece out at sea. */
+/** The land province that becomes wasteland. */
 const WASTELAND_ID = 40
-const ISLAND_OWNER_ID = 2
 const LAKE_RADIUS = 40
 const ISLAND_RADIUS = 30
 
@@ -212,7 +211,13 @@ export function generatePlaceholderMap(seed: number): PlaceholderWorld {
   const bigSea = provinces
     .filter((p) => p.kind === 'sea')
     .sort((a, b) => counts[b.id]! - counts[a.id]!)[0]!
-  paintDisc(labels, polygons[bigSea.id - 1]!, ISLAND_RADIUS, bigSea.id, ISLAND_OWNER_ID)
+  // The island belongs to the land province with the nearest coast, so it reads as that coast's island.
+  const islandAt = ringCentroid(polygons[bigSea.id - 1]!)
+  const islandOwner = provinces
+    .filter((p) => p.kind === 'land')
+    .map((p) => ({ id: p.id, distance: distanceToRing(islandAt, polygons[p.id - 1]!) }))
+    .sort((a, b) => a.distance - b.distance)[0]!.id
+  paintDisc(labels, polygons[bigSea.id - 1]!, ISLAND_RADIUS, bigSea.id, islandOwner)
   provinces.push(lake)
 
   return {
@@ -224,6 +229,23 @@ export function generatePlaceholderMap(seed: number): PlaceholderWorld {
     provinces,
     labels,
   }
+}
+
+/** The distance from a point to the nearest edge of a polygon. */
+function distanceToRing(p: Point, ring: readonly [number, number][]): number {
+  let best = Infinity
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [ax, ay] = ring[j]!
+    const [bx, by] = ring[i]!
+    const dx = bx - ax
+    const dy = by - ay
+    const t = Math.max(
+      0,
+      Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy || 1)),
+    )
+    best = Math.min(best, Math.hypot(ax + t * dx - p.x, ay + t * dy - p.y))
+  }
+  return best
 }
 
 const keyOf = (name: string) => name.toLowerCase().replaceAll(' ', '_')
