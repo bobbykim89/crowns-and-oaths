@@ -207,7 +207,11 @@ export function traceProvinces(
     }
   }
 
-  // 4. Simplify each chain once; 5. give each label its side of every chain.
+  // 4. Simplify each chain once. Where simplified borders would cross, touch or overlap (near a narrow
+  // junction), those borders keep their exact pixel-edge paths instead, which never cross.
+  const lines = untangle(chains.map((c) => toPoints(c.points)))
+
+  // 5. Give each label its side of every chain.
   const borders: Ring[] = []
   const sides = new Map<number, Side[]>()
   const neighbors = Array.from({ length: count }, () => new Set<number>())
@@ -217,8 +221,8 @@ export function traceProvinces(
     if (!list) sides.set(label, (list = []))
     list.push({ ...side, used: false })
   }
-  for (const chain of chains) {
-    const line = simplify(chain.points)
+  chains.forEach((chain, index) => {
+    const line = lines[index]!
     borders.push(line)
     const n = chain.points.length
     const startKey = chain.points[1]! * W1 + chain.points[0]!
@@ -241,7 +245,7 @@ export function traceProvinces(
       neighbors[chain.forward - 1]?.add(chain.back)
       neighbors[chain.back - 1]?.add(chain.forward)
     }
-  }
+  })
 
   // 6. Pixel counts and stray pieces.
   const { pixelCounts, stray } = countPieces(labels, width, height, count)
@@ -311,13 +315,117 @@ function assemble(sides: Side[]): Piece[] {
   return outers
 }
 
-/** Douglas-Peucker on a flat point list, keeping both ends. A closed loop is split at its farthest point. */
-function simplify(flat: readonly number[]): Point[] {
-  const n = flat.length / 2
-  const pts: Point[] = Array.from(
-    { length: n },
+function toPoints(flat: readonly number[]): Point[] {
+  return Array.from(
+    { length: flat.length / 2 },
     (_, i) => [flat[2 * i]!, flat[2 * i + 1]!] as const,
   )
+}
+
+/**
+ * Simplifies every line, then puts back the exact path of any line whose simplified form crosses, touches
+ * or overlaps another line or itself, until none do. Exact pixel-edge paths meet only at their end points,
+ * so this always ends.
+ */
+function untangle(exact: readonly Point[][]): Point[][] {
+  const lines = exact.map(simplify)
+  for (;;) {
+    const tangled = tangledLines(lines)
+    if (tangled.size === 0) return lines
+    for (const i of tangled) lines[i] = [...exact[i]!]
+  }
+}
+
+interface Segment {
+  a: Point
+  b: Point
+  line: number
+  index: number
+}
+
+/** The lines with a segment that meets another segment anywhere but at an end point they share. */
+function tangledLines(lines: readonly Point[][]): Set<number> {
+  const CELL = 32
+  const cells = new Map<number, Segment[]>()
+  const tangled = new Set<number>()
+  lines.forEach((line, n) => {
+    for (let i = 0; i + 1 < line.length; i++) {
+      const seg: Segment = { a: line[i]!, b: line[i + 1]!, line: n, index: i }
+      const x0 = Math.floor(Math.min(seg.a[0], seg.b[0]) / CELL)
+      const x1 = Math.floor(Math.max(seg.a[0], seg.b[0]) / CELL)
+      const y0 = Math.floor(Math.min(seg.a[1], seg.b[1]) / CELL)
+      const y1 = Math.floor(Math.max(seg.a[1], seg.b[1]) / CELL)
+      const checked = new Set<Segment>()
+      for (let cy = y0; cy <= y1; cy++) {
+        for (let cx = x0; cx <= x1; cx++) {
+          const key = cy * 100_000 + cx
+          let list = cells.get(key)
+          if (!list) cells.set(key, (list = []))
+          for (const other of list) {
+            if (checked.has(other)) continue
+            checked.add(other)
+            if (segmentsTangle(seg, other, lines)) {
+              tangled.add(seg.line)
+              tangled.add(other.line)
+            }
+          }
+          list.push(seg)
+        }
+      }
+    }
+  })
+  return tangled
+}
+
+const samePoint = (p: Point, q: Point) => p[0] === q[0] && p[1] === q[1]
+/** Twice the signed area of the triangle o, p, q: zero when the three points are in line. */
+const turn = (o: Point, p: Point, q: Point) =>
+  (p[0] - o[0]) * (q[1] - o[1]) - (p[1] - o[1]) * (q[0] - o[0])
+const onSegment = (p: Point, a: Point, b: Point) =>
+  turn(a, b, p) === 0 &&
+  Math.min(a[0], b[0]) <= p[0] &&
+  p[0] <= Math.max(a[0], b[0]) &&
+  Math.min(a[1], b[1]) <= p[1] &&
+  p[1] <= Math.max(a[1], b[1])
+
+/** Whether two segments meet anywhere other than one end point they share. Points are whole numbers. */
+function segmentsTangle(s: Segment, t: Segment, lines: readonly Point[][]): boolean {
+  const shared = [s.a, s.b].filter((p) => samePoint(p, t.a) || samePoint(p, t.b))
+  if (shared.length === 2) return true
+  if (s.line === t.line) {
+    // Neighbouring segments of one line share their joint by design, as do a closed line's first and last
+    // segments. They still mustn't fold back along each other.
+    const line = lines[s.line]!
+    const closed = samePoint(line[0]!, line.at(-1)!)
+    const gap = Math.abs(s.index - t.index)
+    if (gap === 1 || (closed && gap === line.length - 2)) {
+      const joint = shared[0]!
+      const sFar = samePoint(s.a, joint) ? s.b : s.a
+      const tFar = samePoint(t.a, joint) ? t.b : t.a
+      const sameWay =
+        (sFar[0] - joint[0]) * (tFar[0] - joint[0]) + (sFar[1] - joint[1]) * (tFar[1] - joint[1]) >
+        0
+      return turn(joint, sFar, tFar) === 0 && sameWay
+    }
+  }
+  const d1 = turn(t.a, t.b, s.a)
+  const d2 = turn(t.a, t.b, s.b)
+  const d3 = turn(s.a, s.b, t.a)
+  const d4 = turn(s.a, s.b, t.b)
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+    return true
+  }
+  // An end point of one lying on the other, other than the shared one, is a touch or an overlap.
+  const isShared = (p: Point) => shared.some((q) => samePoint(q, p))
+  return (
+    [s.a, s.b].some((p) => !isShared(p) && onSegment(p, t.a, t.b)) ||
+    [t.a, t.b].some((p) => !isShared(p) && onSegment(p, s.a, s.b))
+  )
+}
+
+/** Douglas-Peucker on a list of points, keeping both ends. A closed loop is split at its farthest point. */
+function simplify(pts: readonly Point[]): Point[] {
+  const n = pts.length
   const closed = n > 2 && pts[0]![0] === pts[n - 1]![0] && pts[0]![1] === pts[n - 1]![1]
   if (!closed) return douglasPeucker(pts)
   let far = 1
