@@ -93,3 +93,20 @@ test('the speeds table and start date render from the data', () => {
   expect(document.body.textContent).toContain('1 January 149')
   expect(screen.getByText('x1').closest('tr')!.textContent).toContain('2 seconds')
 })
+
+test('the terrains table lists every terrain from the data, with its map color', () => {
+  render(view('{table:terrains}'))
+  const rows = [...document.querySelectorAll('.terrains-table tbody tr')]
+  expect(rows.map((r) => r.querySelector('td:last-child')?.textContent)).toEqual([
+    'Plains',
+    'Hills',
+    'Forest',
+    'Mountains',
+    'Desert',
+    'Jungle',
+    'Marsh',
+    'Sea',
+  ])
+  const swatch = rows[0]!.querySelector<HTMLElement>('.terrain-swatch')!
+  expect(swatch.style.backgroundColor).toBe('rgb(155, 191, 106)')
+})

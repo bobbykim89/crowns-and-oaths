@@ -314,3 +314,12 @@ kbd {
   line-height: 1.5;
   text-align: center;
 }
+
+/* A terrain's map color in the wiki's terrains table. */
+.terrain-swatch {
+  display: inline-block;
+  width: 1.5em;
+  height: 1em;
+  border: 1px solid #1b1d22;
+  vertical-align: middle;
+}

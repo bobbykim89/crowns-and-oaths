@@ -33,6 +33,10 @@ export const UI_TEXT = {
   provinceOwner: 'ui.province.owner',
   unowned: 'ui.province.unowned',
   seaZone: 'ui.province.seaZone',
+  wasteland: 'ui.province.wasteland',
+  provinceRegion: 'ui.province.region',
+  provinceFeatures: 'ui.province.features',
+  listSeparator: 'ui.list.separator',
   comingLater: 'ui.coming.laterPhase',
   comingPhase14: 'ui.coming.phase14',
   wikiSearchLabel: 'ui.wiki.searchLabel',
@@ -50,6 +54,8 @@ export const UI_TEXT = {
   speedsSpeed: 'ui.wiki.speeds.speed',
   speedsDaysPerSecond: 'ui.wiki.speeds.daysPerSecond',
   speedsTimePerDay: 'ui.wiki.speeds.timePerDay',
+  terrainsColor: 'ui.wiki.terrains.color',
+  terrainsTerrain: 'ui.wiki.terrains.terrain',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */

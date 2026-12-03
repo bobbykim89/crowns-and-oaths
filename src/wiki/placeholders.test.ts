@@ -45,6 +45,7 @@ test('names every object inherits are not actions', () => {
 
 test('time placeholders', () => {
   expect(placeholderProblem('table', 'speeds', defaultKeyBindings)).toBeNull()
+  expect(placeholderProblem('table', 'terrains', defaultKeyBindings)).toBeNull()
   expect(placeholderProblem('date', 'start', defaultKeyBindings)).toBeNull()
   expect(placeholderProblem('date', 'today', defaultKeyBindings)).toMatch(/today/)
 })

@@ -62,3 +62,8 @@ test('the word between keys in plain text comes from the localization files', ()
   const a = parseArticle('a', header + 'Move with {key:pan.up}.')
   expect(articlePlainText(a, defaultKeyBindings, slash)).toContain('Move with Up / W.')
 })
+
+test('the terrains table contributes the terrain names to the search text', () => {
+  const a = parseArticle('a', header + '{table:terrains}')
+  expect(articlePlainText(a, defaultKeyBindings, content)).toContain('Desert\nJungle\nMarsh')
+})

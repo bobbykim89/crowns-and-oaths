@@ -2,15 +2,21 @@
 title: Map modes
 topic: controls
 order: 5
-keywords: map mode, political, terrain, colors, view
+keywords: map mode, political, terrain, colors, view, wasteland, desert, jungle, marsh, hills
 ---
 
 Map modes color the map to show one kind of information at a time. Switch them with the buttons on the right of the bottom bar or with their keys.
 
-| Mode      | Key                     | Shows                                   |
-| --------- | ----------------------- | --------------------------------------- |
-| Political | {key:mapMode.political} | Who owns each province                  |
-| Terrain   | {key:mapMode.terrain}   | Plains, forest, hills, mountains or sea |
+| Mode      | Key                     | Shows                                  |
+| --------- | ----------------------- | -------------------------------------- |
+| Political | {key:mapMode.political} | Who owns each province                 |
+| Terrain   | {key:mapMode.terrain}   | The land each province is, and the sea |
+
+In the terrain mode each kind of land has its own color:
+
+{table:terrains}
+
+**Wasteland**, land too harsh for anyone to own or cross, is dark grey in every mode.
 
 Four more modes arrive with the systems they show: trade routes, naval dominance, relationship, and stability. Their buttons are greyed out until then.
 

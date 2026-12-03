@@ -9,6 +9,7 @@ import {
   soleTablePlaceholder,
   type PlaceholderData,
   speedRows,
+  terrainRows,
   splitPlaceholders,
   valuePlaceholderText,
 } from './placeholders'
@@ -31,6 +32,11 @@ function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): 
   if (soleTablePlaceholder(token) === 'speeds') {
     return speedRows(data.speeds, data.text)
       .map((r) => `x${r.speed} ${r.daysPerSecond} ${r.perDay}\n`)
+      .join('')
+  }
+  if (soleTablePlaceholder(token) === 'terrains') {
+    return terrainRows(data)
+      .map((r) => `${r.name}\n`)
       .join('')
   }
   if (soleTablePlaceholder(token) === 'hotkeys') {

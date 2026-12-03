@@ -1,7 +1,7 @@
 import type { Country, Province } from '../data/content/game-map'
 import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
-import { terrainNameKey, UI_TEXT } from './text-keys'
+import { featureNameKey, regionNameKey, terrainNameKey, UI_TEXT } from './text-keys'
 
 interface ProvincePanelProps {
   province: Province
@@ -10,19 +10,39 @@ interface ProvincePanelProps {
   onClose: () => void
 }
 
-/** The selected province or sea zone, on the left over the map. */
+/**
+ * The selected province, sea zone or wasteland, on the left over the map. Land shows its terrain,
+ * features, region and owner; a sea zone its terrain; wasteland only that it is wasteland.
+ */
 export function ProvincePanel({ province, countries, onClose }: ProvincePanelProps) {
   const { t } = useText()
-  const owner = countries.find((c) => c.id === province.owner)?.name ?? t(UI_TEXT.unowned)
+  const terrain = t(UI_TEXT.provinceTerrain, { terrain: t(terrainNameKey(province.terrain)) })
+  const lines: string[] = [t(UI_TEXT.provinceId, { id: province.id })]
+  if (province.kind === 'wasteland') {
+    lines.push(t(UI_TEXT.wasteland))
+  } else if (province.kind === 'sea') {
+    lines.push(terrain, t(UI_TEXT.seaZone))
+  } else {
+    lines.push(terrain)
+    if (province.features.length > 0) {
+      const features = province.features.map((f) => t(featureNameKey(f)))
+      lines.push(t(UI_TEXT.provinceFeatures, { features: features.join(t(UI_TEXT.listSeparator)) }))
+    }
+    if (province.region !== null) {
+      lines.push(t(UI_TEXT.provinceRegion, { region: t(regionNameKey(province.region)) }))
+    }
+    const owner = countries.find((c) => c.id === province.owner)?.name ?? t(UI_TEXT.unowned)
+    lines.push(t(UI_TEXT.provinceOwner, { owner }))
+  }
   return (
     <aside className="panel province-panel" data-testid="province-panel">
       <div className="panel-header">
         <h2>{province.name}</h2>
         <CloseButton onClose={onClose} />
       </div>
-      <p>{t(UI_TEXT.provinceId, { id: province.id })}</p>
-      <p>{t(UI_TEXT.provinceTerrain, { terrain: t(terrainNameKey(province.terrain)) })}</p>
-      <p>{province.kind === 'sea' ? t(UI_TEXT.seaZone) : t(UI_TEXT.provinceOwner, { owner })}</p>
+      {lines.map((line) => (
+        <p key={line}>{line}</p>
+      ))}
     </aside>
   )
 }

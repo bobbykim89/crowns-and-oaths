@@ -40,6 +40,12 @@ ui:
     owner: 'Owner: {owner}'
     unowned: Unowned
     seaZone: Sea zone
+    wasteland: Wasteland
+    region: 'Region: {region}'
+    features: 'Features: {features}'
+  list:
+    # Between items in a list, such as a province's features.
+    separator: ', '
   coming:
     laterPhase: Coming in a later phase
     phase14: Coming in Phase 14
@@ -62,6 +68,9 @@ ui:
       speed: Speed
       daysPerSecond: Days per second
       timePerDay: Time per day
+    terrains:
+      color: Color
+      terrain: Terrain
 
 panel:
   economy: { title: Economy }
