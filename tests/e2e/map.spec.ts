@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { capitalName, emptyMapSpot, selectCapital } from './map-helpers'
+import { capitalName, capitalRegionName, emptyMapSpot, selectCapital } from './map-helpers'
 import { launchApp, readHovered, waitForMap } from './launch-app'
 
 let app: ElectronApplication
@@ -32,6 +32,11 @@ test('clicking the capital after Home shows it in the province panel', async () 
   await expect(page.getByTestId('province-panel')).toHaveCount(0)
   await selectCapital(page)
   await expect(page.getByTestId('province-panel')).toContainText('Test Realm A')
+})
+
+test('clicking the capital shows its region', async () => {
+  await selectCapital(page)
+  await expect(page.getByTestId('province-panel')).toContainText(`Region: ${capitalRegionName}`)
 })
 
 test('clicking outside the map closes the province panel', async () => {

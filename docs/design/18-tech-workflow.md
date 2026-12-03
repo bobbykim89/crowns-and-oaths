@@ -133,6 +133,11 @@ problem stops the game at an error screen listing each one as `file: field: mess
 from English YAML through localization keys. See
 [Modding, Content and Localization](19-modding-content-localization.md).
 
+The map's shapes come from a painted image, `map/provinces.png` (Phase 4b). The loader decodes it with
+exact colors (fast-png, no color management), gives each pixel its province, and traces each border once,
+simplified and shared by both neighbors, so the PixiJS renderer draws outlines that always meet. Clicking a
+province reads the pixel grid, so it's exact whatever the drawn outline.
+
 ## Steam release (optional)
 
 > **Proposed:** a Steam release needs a Steamworks partner account, a one-time fee of US$100 per game, a
