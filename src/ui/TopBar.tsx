@@ -2,31 +2,40 @@ import type { ActionId } from '../data/key-bindings'
 import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
-import { RESOURCE_IDS, resourceNameKey, UI_TEXT } from './text-keys'
+import { BreakdownView } from './Breakdown'
+import type { StatView } from './economy-view'
+import { UI_TEXT } from './text-keys'
+import { Tooltip } from './Tooltip'
 import type { UiState } from './ui-state'
 
 interface TopBarProps {
   state: UiState
   /** Today's date, from the game clock. */
   date: string
+  /** The player's resources, from `topBarView`. */
+  stats: readonly StatView[]
   onAction: (action: ActionId) => void
 }
 
 /** Resources, stability and the faction meter on the left; the date and speed controls on the right. */
-export function TopBar({ state, date, onAction }: TopBarProps) {
+export function TopBar({ state, date, stats, onAction }: TopBarProps) {
   const text = useText()
   const { t } = text
-  // Phase 1 placeholders: nothing changes until the economy exists (Phase 5).
   return (
     <header className="top-bar">
       <div className="top-bar-stats">
-        {RESOURCE_IDS.map((id) => (
-          <span key={id} className="stat">
-            {t(UI_TEXT.resource, { name: t(resourceNameKey(id)), value: 0, change: '+0' })}
-          </span>
-        ))}
-        <span className="stat">{t(UI_TEXT.stability, { value: 50 })}</span>
-        <span className="stat">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
+        {stats.map((stat) =>
+          stat.breakdown ? (
+            <Tooltip key={stat.id} content={<BreakdownView breakdown={stat.breakdown} />}>
+              <Stat stat={stat} />
+            </Tooltip>
+          ) : (
+            <Stat key={stat.id} stat={stat} />
+          ),
+        )}
+        {/* Placeholders until Phase 6. */}
+        <span className="stat greyed">{t(UI_TEXT.stability, { value: 50 })}</span>
+        <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
       </div>
       <div className="top-bar-time">
         <span data-testid="date">{date}</span>
@@ -50,5 +59,28 @@ export function TopBar({ state, date, onAction }: TopBarProps) {
         />
       </div>
     </header>
+  )
+}
+
+/** One resource: its text, with the change colored up or down. */
+function Stat({ stat }: { stat: StatView }) {
+  const classes = [
+    'stat',
+    stat.direction === 'none' ? '' : stat.direction,
+    stat.greyed ? 'greyed' : '',
+  ]
+  const at = stat.change === null ? -1 : stat.text.lastIndexOf(stat.change)
+  return (
+    <span className={classes.filter(Boolean).join(' ')} data-testid={`stat-${stat.id}`}>
+      {at < 0 ? (
+        stat.text
+      ) : (
+        <>
+          {stat.text.slice(0, at)}
+          <span className="stat-change">{stat.change}</span>
+          {stat.text.slice(at + stat.change!.length)}
+        </>
+      )}
+    </span>
   )
 }

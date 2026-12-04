@@ -1,0 +1,35 @@
+---
+title: Population
+topic: economy
+order: 1
+keywords: population, people, growth, grow, move, migration, death, starvation, famine, surplus
+---
+
+Every land province has people. They pay [tax](wiki:gold-and-tax), eat [food](wiki:food) and want
+[luxuries](wiki:luxuries). The province panel shows how many live there; hover the number to see how it
+changed last month.
+
+## How many people
+
+A province's starting population depends on its land: plains hold the most, then hills, forest, marsh and
+jungle, mountains, and desert the fewest. A river makes room for half as many again, cold land holds fewer,
+tropical land more, and a capital twice as many.
+
+## How population changes
+
+On the 1st of each month, every province you own changes by how well it fed itself last month. "Its own
+food" means what its own farms made, against what its own people ate.
+
+- **Growth.** A province that fed itself grows by 1% a year. One that made more than it ate grows faster,
+  up to 1.5% a year when it made twice what it ate.
+- **Moving away.** A province that made less than it ate loses people to your provinces that made more,
+  up to 2% a year when it made nothing at all. They go to each surplus province in proportion to its
+  surplus. If none of your provinces made a surplus, nobody moves.
+- **Shortage.** If your country's store ran dry during the month, nobody grows anywhere, and every province
+  loses people: up to 2% a year when no one could eat at all.
+
+Unowned land never changes.
+
+## Coming later
+
+Population will feed stability, manpower and rebels when Government arrives in Phase 6.

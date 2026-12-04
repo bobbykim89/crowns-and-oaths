@@ -1,16 +1,15 @@
 import { expect, test } from 'vitest'
-import type { Calendar } from './calendar'
 import { seedDice } from './dice'
-import { advanceDay, currentDate, newGame, type GameRules } from './game'
+import { advanceDay, currentDate, newGame } from './game'
+import { testRules } from './test-rules'
 
-const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-const calendar: Calendar = { months: LENGTHS.map((days, i) => ({ id: `m${i + 1}`, days })) }
-const RULES: GameRules = { calendar, startDate: { year: 149, month: 1, day: 1 } }
+const RULES = testRules()
 
 test('a new game starts on the start date with seeded dice', () => {
   const g = newGame(RULES, 42)
   expect(currentDate(g, RULES)).toEqual({ year: 149, month: 1, day: 1 })
-  expect(g.dice).toEqual(seedDice(42))
+  expect(g.dice).not.toEqual(seedDice(42)) // the first year's harvests were rolled
+  expect(newGame(RULES, 42).dice).toEqual(g.dice)
 })
 
 test('advanceDay moves one day and leaves its input alone', () => {

@@ -1,0 +1,117 @@
+import type { Fixed } from './fixed'
+
+// The economy's rules as plain data. The content loader builds them from common/economy.json,
+// common/buildings.json, common/terrain.json and the scenario; tests hand in small ones.
+
+export type StockId = 'gold' | 'food' | 'minerals' | 'equipment' | 'goods'
+
+export const STOCK_IDS: readonly StockId[] = ['gold', 'food', 'minerals', 'equipment', 'goods']
+
+export interface Harvest {
+  id: string
+  /** Added to farming for the year: bountiful +20% is 200_000. */
+  bonus: Fixed
+  /** Whole percent; every harvest's chances add up to 100. */
+  chance: number
+}
+
+export interface EconomyRules {
+  /** `gold` a month for every `perPopulation` people. */
+  tax: { gold: Fixed; perPopulation: number }
+  corruption: { base: Fixed; cutPerInfrastructure: Fixed; max: Fixed }
+  /** Farming makes `base + perInfrastructure × level` a day; every `eatenPerPopulation` people eat 1 a day. */
+  food: { base: Fixed; perInfrastructure: Fixed; eatenPerPopulation: number; storeDays: number }
+  /** In the order the roll checks them. */
+  harvests: readonly Harvest[]
+  minerals: { perInfrastructure: Fixed }
+  goods: { perInfrastructure: Fixed }
+  /** Every `perPopulation` people want `wanted` luxuries a day. */
+  luxuries: { wanted: Fixed; perPopulation: number }
+  /** Yearly rates. */
+  population: { growth: Fixed; surplusBonus: Fixed; moveAway: Fixed; deaths: Fixed }
+  start: { gold: Fixed; goods: Fixed; minerals: Fixed; equipment: Fixed; foodDays: number }
+}
+
+export interface BuildingEffects {
+  taxBonus: Fixed
+  corruptionCut: Fixed
+  foodBonus: Fixed
+  foodPerDay: Fixed
+  mineralsBonus: Fixed
+  mineralsPerDay: Fixed
+  luxuriesPerDay: Fixed
+  workshop: { mineralsPerDay: Fixed; goodsPerDay: Fixed; equipmentPerDay: Fixed } | null
+}
+
+export interface BuildingRules {
+  id: string
+  where: {
+    capital: boolean
+    /** Features the province must have, every one. */
+    features: readonly string[]
+    notTerrains: readonly string[]
+    notFeatures: readonly string[]
+  }
+  stackable: boolean
+  effects: BuildingEffects
+  /** Effects that replace the base ones in a province of that terrain (farm and mine in mountains). */
+  inTerrain: Readonly<Record<string, Partial<BuildingEffects>>>
+  cost: { gold: Fixed; goods: Fixed; days: number }
+  upkeepPerMonth: Fixed
+}
+
+export interface InfrastructureRules {
+  /** Slots at level 1; each level above 1 adds one. */
+  baseSlots: number
+  maxLevel: number
+  goldPerLevel: Fixed
+  goodsPerLevel: Fixed
+  days: number
+}
+
+/** A land province as the rules see it. */
+export interface ProvinceRules {
+  key: string
+  terrain: string
+  /** Including "shore" when it touches a sea zone. */
+  features: readonly string[]
+  owner: string | null
+  capital: boolean
+}
+
+/** The building slots a province has at an infrastructure level. */
+export function slotsAt(infrastructure: InfrastructureRules, level: number): number {
+  return infrastructure.baseSlots + level - 1
+}
+
+/**
+ * Where a building may stand, ignoring slots and limits: null, or the reason's localization key. Checked in
+ * order: capital, required features, excluded terrains, excluded features.
+ */
+export function placementProblem(building: BuildingRules, province: ProvinceRules): string | null {
+  return placementCheck(building, province)?.key ?? null
+}
+
+/** The parameter `placementProblem`'s reason needs: the feature or terrain that stops the building. */
+export function placementParams(
+  building: BuildingRules,
+  province: ProvinceRules,
+): Record<string, string> {
+  return placementCheck(building, province)?.params ?? {}
+}
+
+function placementCheck(
+  building: BuildingRules,
+  province: ProvinceRules,
+): { key: string; params: Record<string, string> } | null {
+  const { where } = building
+  if (where.capital && !province.capital) return { key: 'ui.build.needsCapital', params: {} }
+  const missing = where.features.find((f) => !province.features.includes(f))
+  if (missing !== undefined) return { key: 'ui.build.needsFeature', params: { feature: missing } }
+  if (where.notTerrains.includes(province.terrain)) {
+    return { key: 'ui.build.notTerrain', params: { terrain: province.terrain } }
+  }
+  const excluded = where.notFeatures.find((f) => province.features.includes(f))
+  if (excluded !== undefined) return { key: 'ui.build.notFeature', params: { feature: excluded } }
+  return null
+}

@@ -5,6 +5,7 @@ import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
+import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
@@ -14,6 +15,7 @@ import { SidePanel } from './SidePanel'
 import { TopBar } from './TopBar'
 import { createInitialUiState, uiReducer } from './ui-state'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
+import { WikiLinksProvider, type WikiLinks } from './wiki-link'
 import { WikiPanel } from './wiki/WikiPanel'
 
 export interface AppProps {
@@ -53,7 +55,7 @@ export function App({
   const [gameSeed] = useState(() => seed ?? randomSeed())
   const pageVisible = usePageVisible()
   // Time passes only while the player can see and act: unpaused, no game menu, window not hidden.
-  const date = useGameClock({
+  const { date, game } = useGameClock({
     rules: content.rules,
     speeds: content.speeds,
     text: content.text,
@@ -62,6 +64,17 @@ export function App({
     speed: state.speed,
     frames,
   })
+  const stats = useMemo(
+    () => topBarView(game, content.rules, content.defaultCountry, content.text),
+    [game, content],
+  )
+  const wikiLinks = useMemo<WikiLinks>(
+    () => ({
+      title: (articleId) => wiki.library.articles.get(articleId)?.title ?? articleId,
+      open: (articleId) => dispatch({ type: 'wikiOpen', articleId }),
+    }),
+    [wiki],
+  )
   const stateRef = useRef(state)
   stateRef.current = state
   const mapAreaRef = useRef<HTMLElement>(null)
@@ -81,46 +94,57 @@ export function App({
   )
 
   const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
+  const selectedKey = selected?.key ?? null
+  const selectedEconomy = useMemo(
+    () =>
+      selectedKey === null
+        ? null
+        : provinceEconomyView(game, content.rules, selectedKey, content.text),
+    [game, content, selectedKey],
+  )
   return (
     <ContentProvider content={content}>
-      <div className="app">
-        {/* inert while the menu is open: nothing behind it can be clicked or focused */}
-        <div className="screen" inert={state.menuOpen}>
-          <TopBar state={state} date={date} onAction={handleAction} />
-          <main className="map-area" ref={mapAreaRef}>
-            <MapComponent
-              map={map}
-              mapMode={state.mapMode}
-              selectedProvinceId={state.selectedProvinceId}
-              inputBlocked={state.menuOpen}
-              cover={mapCover}
-              onAction={handleAction}
-              onProvinceClick={handleProvinceClick}
-            />
-            {selected && (
-              <ProvincePanel
-                province={selected}
-                countries={map.countries}
-                onClose={() => handleProvinceClick(null)}
+      <WikiLinksProvider value={wikiLinks}>
+        <div className="app">
+          {/* inert while the menu is open: nothing behind it can be clicked or focused */}
+          <div className="screen" inert={state.menuOpen} data-tooltip-layer>
+            <TopBar state={state} date={date} stats={stats} onAction={handleAction} />
+            <main className="map-area" ref={mapAreaRef}>
+              <MapComponent
+                map={map}
+                mapMode={state.mapMode}
+                selectedProvinceId={state.selectedProvinceId}
+                inputBlocked={state.menuOpen}
+                cover={mapCover}
+                onAction={handleAction}
+                onProvinceClick={handleProvinceClick}
               />
-            )}
-            {state.openPanel === 'wiki' ? (
-              <WikiPanel
-                wiki={wiki}
-                nav={state.wiki}
-                bindings={defaultKeyBindings}
-                onOpen={(articleId) => dispatch({ type: 'wikiOpen', articleId })}
-                onBack={() => dispatch({ type: 'wikiBack' })}
-                onClose={() => handleAction('panel.wiki')}
-              />
-            ) : (
-              state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />
-            )}
-          </main>
-          <BottomBar state={state} onAction={handleAction} />
+              {selected && (
+                <ProvincePanel
+                  province={selected}
+                  countries={map.countries}
+                  economy={selectedEconomy}
+                  onClose={() => handleProvinceClick(null)}
+                />
+              )}
+              {state.openPanel === 'wiki' ? (
+                <WikiPanel
+                  wiki={wiki}
+                  nav={state.wiki}
+                  bindings={defaultKeyBindings}
+                  onOpen={(articleId) => dispatch({ type: 'wikiOpen', articleId })}
+                  onBack={() => dispatch({ type: 'wikiBack' })}
+                  onClose={() => handleAction('panel.wiki')}
+                />
+              ) : (
+                state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />
+              )}
+            </main>
+            <BottomBar state={state} onAction={handleAction} />
+          </div>
+          {state.menuOpen && <GameMenu onAction={handleAction} onExit={() => windowApi.quit()} />}
         </div>
-        {state.menuOpen && <GameMenu onAction={handleAction} onExit={() => windowApi.quit()} />}
-      </div>
+      </WikiLinksProvider>
     </ContentProvider>
   )
 }

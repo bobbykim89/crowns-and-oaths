@@ -14,3 +14,19 @@ feature:
   shore: { name: Shore }
   cold: { name: Cold }
   tropical: { name: Tropical }
+  minerals: { name: Minerals }
+
+building:
+  royal_palace: { name: Royal palace }
+  tax_office: { name: Tax office }
+  farm: { name: Farm }
+  irrigation: { name: Irrigation }
+  fishing_port: { name: Fishing port }
+  mine: { name: Mine }
+  workshop: { name: Workshop }
+  artisan_guild: { name: Artisan guild }
+
+harvest:
+  bountiful: { name: Bountiful }
+  normal: { name: Normal }
+  poor: { name: Poor }

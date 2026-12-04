@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { advanceDay, fixed, newGame, percent } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -20,7 +21,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time and world articles ship, in order', () => {
+test('the controls, time, world and economy articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -28,6 +29,7 @@ test('the controls, time and world articles ship, in order', () => {
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
     ['known-world'],
+    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
   ])
 })
 
@@ -185,4 +187,72 @@ test('Home centers on Seirone', () => {
   const { map, defaultCountry } = content()
   expect(defaultCountry).toBe('seirone')
   expect(map.provinces[map.capitalProvinceId - 1]!.owner).toBe('seirone')
+})
+
+test('every land province has a population; sea and wasteland none', () => {
+  const { rules, map } = content()
+  const land = map.provinces.filter((p) => p.kind === 'land').map((p) => p.key)
+  expect(Object.keys(rules.start.population).sort()).toEqual([...land].sort())
+  expect(Object.values(rules.start.population).every((n) => n % 1000 === 0)).toBe(true)
+})
+
+test('the world holds about 45 million people', () => {
+  const total = Object.values(content().rules.start.population).reduce((a, b) => a + b, 0)
+  expect(total).toBeGreaterThan(35_000_000)
+  expect(total).toBeLessThan(55_000_000)
+})
+
+test('every capital starts at infrastructure 5 with a royal palace; nothing else starts built', () => {
+  const { rules, map } = content()
+  const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
+  expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
+  expect(Object.values(rules.start.infrastructure).every((l) => l === 5)).toBe(true)
+  expect(Object.entries(rules.start.buildings).sort()).toEqual(
+    capitals.map((k) => [k, ['royal_palace']]),
+  )
+})
+
+test('every mountain province and about a third of hill provinces have minerals', () => {
+  const land = content().map.provinces.filter((p) => p.kind === 'land')
+  const mountains = land.filter((p) => p.terrain === 'mountains')
+  expect(mountains.every((p) => p.features.includes('minerals'))).toBe(true)
+  const hills = land.filter((p) => p.terrain === 'hills')
+  const share = hills.filter((p) => p.features.includes('minerals')).length / hills.length
+  expect(share).toBeGreaterThan(0.25)
+  expect(share).toBeLessThan(0.42)
+  const elsewhere = land.filter(
+    (p) => p.features.includes('minerals') && !['mountains', 'hills'].includes(p.terrain),
+  )
+  expect(elsewhere).toEqual([])
+})
+
+test("the eight working buildings are defined, with the spec's costs", () => {
+  const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
+  expect(Object.keys(b).sort()).toEqual([
+    'artisan_guild',
+    'farm',
+    'fishing_port',
+    'irrigation',
+    'mine',
+    'royal_palace',
+    'tax_office',
+    'workshop',
+  ])
+  expect([b.farm!.cost.gold, b.farm!.cost.goods, b.farm!.cost.days]).toEqual([
+    fixed(50),
+    fixed(40),
+    120,
+  ])
+  expect(b.mine!.inTerrain.mountains!.mineralsBonus).toBe(percent(70))
+  expect(b.tax_office!.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test('a year of the base game runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1)
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2) // loose, so CI isn't flaky; the goal is under 0.2 s on the developer's machine
 })

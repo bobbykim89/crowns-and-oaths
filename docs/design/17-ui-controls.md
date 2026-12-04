@@ -68,16 +68,28 @@ Non-playable countries are greyed out and can't be clicked to play.
 ```
 
 - **Top bar:** every resource with its monthly change, stability, the faction's unique meter, the date and
-  the speed controls.
+  the speed controls. Built in Phase 5a with real values for the scenario's default country: each stock and
+  its change over the last calendar month (this month so far, before the first month ends), updated on the
+  1st so it holds still at any speed. A rise is green and a fall red. Luxuries show the share of demand met
+  (for example 64%). Manpower, stability and the faction meter stay grey placeholders until Phase 6.
+  Numbers use the language's number format, through the localization layer.
 - **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels.
 - **Tooltips everywhere** show how a number is made up. "Readable systems" is a design pillar (see
-  [Overview](00-overview.md#pillars)).
+  [Overview](00-overview.md#pillars)). Built in Phase 5a for the top bar's resources and the province
+  panel's numbers: a tooltip shows after 300 ms, stays open while the mouse is on the number or on the
+  tooltip itself, and closes 150 ms after the mouse leaves both. Its lines are rounded so they add up to the
+  total it shows (largest remainder), and a "See ..." link opens the wiki side panel at the article that
+  explains it. Buttons keep their name-and-hotkey tooltips.
 - **Event pop-ups** pause the game by default (can be changed in settings).
 - **Side panels** (Economy, Government and the rest) open on the **right**, over the map, one at a time.
   Pressing a panel's key or button again closes it; opening another replaces it.
 - **Province panel**: selecting a province or sea zone opens it on the **left**. A land province shows its
   name, ID, terrain, features, region and owner; a sea zone its name, ID and terrain; wasteland only its name
-  and ID (Phase 4b). Its close button or Esc closes it.
+  and ID (Phase 4b). Its close button or Esc closes it. Below that, a land province scrolls as one column
+  (layout A, built in Phase 5a): **Province** (population, with last month's change in its tooltip, and
+  infrastructure), **Produces per month** (gold, food with what its people eat, and minerals, equipment,
+  goods and luxuries where it makes them; unowned land has none), and **Buildings · x of y slots** with the
+  buildings it holds.
 - **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings and Exit Game. It is **modal**: while
   it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
 - **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the province
@@ -174,7 +186,8 @@ Built in Phase 2 (decided 2026-12-01):
   full hotkeys table. Later phases add placeholders for game data.
 - **Key names** are QWERTY names for now. Phase 14 makes them follow the player's keyboard layout, along
   with key rebinding.
-- **Not yet:** links from tooltips into the wiki arrive with the first game-term tooltips (Phase 5).
+- **Tooltip links** (built in Phase 5a): the top bar's and the province panel's tooltips link to the Economy
+  articles (Population, Gold and tax, Food, Minerals and goods, Luxuries, Buildings).
 
 ## Time
 

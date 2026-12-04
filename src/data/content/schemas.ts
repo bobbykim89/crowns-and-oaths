@@ -8,6 +8,12 @@ export const textId = z
   .regex(/^[a-z][a-z0-9_]*$/, 'must be lower-case letters, digits and _, starting with a letter')
 
 const whole = z.number().int()
+const positiveWhole = whole.min(1)
+/** A non-negative amount; decimals are fine, the loader turns them into millionths. */
+const amount = z.number().min(0)
+const percent = z.number().min(-100).max(1000)
+/** A farming modifier: -100% to +100%. */
+const farming = z.number().min(-100).max(100)
 
 export const packSchema = z.strictObject({
   id: textId,
@@ -106,8 +112,8 @@ export const provincesSchema = z.strictObject({
 
 export const terrainSchema = z
   .strictObject({
-    terrains: z.array(z.strictObject({ id: textId, color })),
-    features: z.array(z.strictObject({ id: textId })),
+    terrains: z.array(z.strictObject({ id: textId, color, farming })),
+    features: z.array(z.strictObject({ id: textId, farming })),
   })
   .superRefine((file, ctx) => {
     uniqueIds(file.terrains, 'terrains', 'terrain', ctx)
@@ -132,7 +138,111 @@ export const scenarioSchema = z.strictObject({
   owners: z.record(textId, textId),
   /** Country ID → province ID. */
   capitals: z.record(textId, textId),
+  /** Land province ID → its starting population. Every land province needs one. */
+  population: z.record(textId, positiveWhole),
+  /** Province ID → starting infrastructure level. Provinces not listed start at 1. */
+  infrastructure: z.record(textId, whole).default({}),
+  /** Province ID → the buildings it starts with. */
+  buildings: z.record(textId, z.array(textId)).default({}),
 })
+
+export const economySchema = z.strictObject({
+  tax: z.strictObject({ goldPerMonth: amount, perPopulation: positiveWhole }),
+  corruption: z.strictObject({
+    basePercent: z.number().min(0).max(100),
+    cutPercentPerInfrastructure: z.number().min(0).max(100),
+    maxPercent: z.number().min(0).max(100),
+  }),
+  food: z.strictObject({
+    base: amount,
+    perInfrastructure: amount,
+    eatenPerPopulation: positiveWhole,
+    storeDays: positiveWhole,
+  }),
+  harvests: z
+    .array(
+      z.strictObject({
+        id: textId,
+        percent: z.number().min(-100).max(100),
+        chance: whole.min(0).max(100),
+      }),
+    )
+    .min(1)
+    .superRefine((list, ctx) => {
+      const seen = new Set<string>()
+      list.forEach((h, i) => {
+        if (seen.has(h.id)) {
+          ctx.addIssue({ code: 'custom', path: [i, 'id'], message: `duplicate harvest "${h.id}"` })
+        }
+        seen.add(h.id)
+      })
+      const total = list.reduce((sum, h) => sum + h.chance, 0)
+      if (total !== 100) {
+        ctx.addIssue({ code: 'custom', message: `chances add up to ${total}, not 100` })
+      }
+    }),
+  minerals: z.strictObject({ perInfrastructure: amount }),
+  goods: z.strictObject({ perInfrastructure: amount }),
+  luxuries: z.strictObject({ wantedPerDay: amount, perPopulation: positiveWhole }),
+  population: z.strictObject({
+    growthPercent: amount,
+    surplusBonusPercent: amount,
+    moveAwayPercent: amount,
+    deathsPercent: amount,
+  }),
+  start: z.strictObject({
+    gold: amount,
+    goods: amount,
+    minerals: amount,
+    equipment: amount,
+    foodDays: whole.min(0),
+  }),
+})
+
+const effectsSchema = z.strictObject({
+  taxPercent: percent.optional(),
+  corruptionCutPercent: z.number().min(0).max(100).optional(),
+  foodPercent: percent.optional(),
+  foodPerDay: amount.optional(),
+  mineralsPercent: percent.optional(),
+  mineralsPerDay: amount.optional(),
+  luxuriesPerDay: amount.optional(),
+  workshop: z
+    .strictObject({ mineralsPerDay: amount, goodsPerDay: amount, equipmentPerDay: amount })
+    .optional(),
+})
+export type EffectsFile = z.infer<typeof effectsSchema>
+
+export const buildingsSchema = z
+  .strictObject({
+    infrastructure: z.strictObject({
+      baseSlots: positiveWhole,
+      maxLevel: positiveWhole,
+      goldPerLevel: amount,
+      goodsPerLevel: amount,
+      days: positiveWhole,
+    }),
+    buildings: z.array(
+      z.strictObject({
+        id: textId,
+        where: z
+          .strictObject({
+            capital: z.boolean().optional(),
+            features: z.array(textId).optional(),
+            notTerrains: z.array(textId).optional(),
+            notFeatures: z.array(textId).optional(),
+          })
+          .optional(),
+        stackable: z.boolean().optional(),
+        effects: effectsSchema,
+        /** Terrain ID → effects that replace the base ones there. */
+        inTerrain: z.record(textId, effectsSchema).optional(),
+        cost: z.strictObject({ gold: amount, goods: amount, days: positiveWhole }),
+        upkeepGoldPerMonth: amount.optional(),
+      }),
+    ),
+  })
+  .superRefine((file, ctx) => uniqueIds(file.buildings, 'buildings', 'building', ctx))
 
 export const wikiTopicsSchema = z
   .strictObject({

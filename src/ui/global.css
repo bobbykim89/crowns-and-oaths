@@ -99,6 +99,42 @@ body {
   gap: 14px;
 }
 
+/* A top-bar change colored by direction; placeholders not yet in play are grey. */
+.stat.up .stat-change {
+  color: #8fc77a;
+}
+
+.stat.down .stat-change {
+  color: #e07a6a;
+}
+
+.stat.greyed {
+  color: #7d838e;
+}
+
+.breakdown-title {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.breakdown table {
+  border-collapse: collapse;
+}
+
+.breakdown td {
+  padding: 1px 0;
+}
+
+.breakdown .breakdown-value {
+  padding-left: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown p {
+  margin: 6px 0 0;
+}
+
 .speed-display {
   min-width: 72px;
   text-align: center;
@@ -167,9 +203,35 @@ body {
   border-width: 0 1px 0 0;
 }
 
+/* The province panel's economy sections (layout A). */
+.province-section h3 {
+  margin: 14px 0 4px;
+  color: #9aa0aa;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.province-section p {
+  margin: 2px 0;
+}
+
+.province-section .number {
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted #5a606b;
+}
+
+.building-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .menu-backdrop {
   position: fixed;
   inset: 0;
+  /* Above the screen's tooltips (z-index 100), which the menu leaves inert. */
+  z-index: 200;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -299,6 +361,28 @@ body {
 
 .wiki-link {
   color: #e0c060;
+}
+
+button.wiki-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A hover tooltip, above every panel; the mouse can move into it to click its links. */
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 320px;
+  padding: 8px 10px;
+  background: #26292f;
+  border: 1px solid #3a3e46;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
+  font-size: 13px;
 }
 
 kbd {

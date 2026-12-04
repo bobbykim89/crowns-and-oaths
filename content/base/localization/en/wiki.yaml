@@ -3,6 +3,7 @@ wiki:
     controls: Controls
     time: Time
     world: The World
+    economy: Economy
   speeds:
     perDay:
       one: '{count} second'

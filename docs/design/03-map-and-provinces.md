@@ -12,13 +12,17 @@ A province is the smallest piece of land. Each province has:
 - one **main terrain**: plains, hills, forest, mountains, desert, jungle or marsh (sea zones have sea), plus
   optional **features**: **river**, **cold climate**, **tropical climate**, and **shore**, which every land
   province touching a sea zone has automatically (built in Phase 4b)
-- population, with slaves tracked separately in Aidmir and Kush (see [Government](06-government.md#population))
+- population, with slaves tracked separately in Aidmir and Kush (see [Government](06-government.md#population)).
+  Each land province's starting population is set by hand in the scenario (`population` in
+  `scenarios/149/scenario.json`), alongside its starting infrastructure and buildings (built in Phase 5a)
 - an **infrastructure** level from 1 to 5, and building slots (see [Buildings](05-buildings.md))
 - resources it can produce: food, minerals (and coal for Seirone), consumer goods
 - a **core** status (see below)
 - membership in a **region**
 
-Every province can hold different resources. Mountain provinces are more likely to have minerals.
+Every province can hold different resources. Only provinces with the **minerals** feature mine minerals
+(built in Phase 5a). In the base map every mountain province has it, and so does every third hill province;
+the feature changes nothing else, so its farming modifier is 0.
 
 ## Terrain and farming
 
