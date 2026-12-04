@@ -20,6 +20,10 @@ const firstNumber = (text: string | null) =>
   Number(/[+-]?[\d,.]+/.exec(text ?? '')![0].replace(/,/g, ''))
 
 test('building a farm in the capital pays for it, finishes, and raises its food', async () => {
+  // Each frame counts at most a quarter second of game time (MAX_FRAME_SECONDS), so where the map is
+  // drawn in software, as on CI, x5 runs about 3 to 4 days a second rather than 10. The 80 days take
+  // under half a minute there; the waits allow twice that.
+  test.setTimeout(90_000)
   await selectCapital(page)
   const panel = page.getByTestId('province-panel')
   const food = firstNumber(await page.getByTestId('produces-food').textContent())
@@ -30,10 +34,10 @@ test('building a farm in the capital pays for it, finishes, and raises its food'
   await expect(page.getByTestId('stat-gold')).toHaveText(/^Gold 50 /)
   await expect(page.getByTestId('construction')).toContainText('Farm')
 
-  // At level 5 a farm takes 80 days; x5 runs 10 days a second.
+  // At level 5 a farm takes 80 days; x5 runs 10 days a second on a GPU.
   await page.keyboard.press('5')
   await page.keyboard.press('Space')
-  await expect(page.getByTestId('construction')).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.getByTestId('construction')).toHaveCount(0, { timeout: 60_000 })
   await page.keyboard.press('Space')
   await expect(panel.locator('.building-list')).toContainText('Farm')
   expect(firstNumber(await page.getByTestId('produces-food').textContent())).toBeGreaterThan(food)
