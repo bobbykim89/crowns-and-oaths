@@ -48,6 +48,7 @@ export const UI_TEXT = {
   provincePerMonth: 'ui.province.perMonth',
   provinceEats: 'ui.province.eats',
   provinceTax: 'ui.province.tax',
+  provinceUpkeep: 'ui.province.upkeep',
   provinceCorruptionRate: 'ui.province.corruptionRate',
   provinceFarmBase: 'ui.province.farmBase',
   provinceFarmTerrain: 'ui.province.farmTerrain',

@@ -88,6 +88,7 @@ ui:
     noChangeYet: No month has ended yet.
     unownedNoChange: Unowned land doesn't change.
     sectionBuild: Build
+    upkeep: Upkeep
     constructing: '{name} (building, {days} left)'
     infrastructureProject: 'Infrastructure level {level}'
   build:

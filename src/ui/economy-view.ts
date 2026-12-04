@@ -328,7 +328,8 @@ export function provinceEconomyView(
   const owner = province.owner === null ? undefined : game.countries[province.owner]
   if (owner) {
     const o = provinceOutput(game, rules, key)
-    const gold = o.tax + o.corruption
+    // What reaches the treasury: tax less corruption, less what its buildings cost to keep.
+    const gold = o.tax + o.corruption - o.upkeep
     produces.push({
       id: 'gold',
       text: signed(monthly(gold)),
@@ -337,6 +338,7 @@ export function provinceEconomyView(
         rows: rows([
           [t(UI_TEXT.provinceTax), o.tax],
           [t(UI_TEXT.econCorruption), o.corruption],
+          [t(UI_TEXT.provinceUpkeep), -o.upkeep],
         ]),
         notes: [
           t(UI_TEXT.provinceCorruptionRate, { rate: whole(toNumber(o.corruptionRate) * 100) }),

@@ -296,3 +296,11 @@ test("another country's province shows no Build list or Raise button", () => {
   expect(province(g, 'c')).toMatchObject({ build: null, raise: null, construction: null })
   expect(province(g, 'd')).toMatchObject({ build: null, raise: null, construction: null })
 })
+
+test("a province's gold counts its buildings' upkeep, with its own line", () => {
+  const g = withBuildings(normal(newGame(testRules(), 1)), 'b', ['tax_office'])
+  const gold = province(g, 'b')!.produces.find((p) => p.id === 'gold')!
+  expect(gold.breakdown!.rows.map((r) => r.label)).toEqual(['Tax', 'Corruption', 'Upkeep'])
+  expect(gold.breakdown!.rows.at(-1)!.value).toBe('-0.5')
+  expect(Number(gold.text)).toBeCloseTo(sumRows(gold.breakdown!.rows), 10)
+})
