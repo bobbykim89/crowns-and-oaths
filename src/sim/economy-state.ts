@@ -116,12 +116,14 @@ export function eatenBy(population: number, rules: GameRules): Fixed {
   return roundDiv(population * ONE, rules.economy.food.eatenPerPopulation)
 }
 
-/** One country's daily food demand: what its provinces' people eat, leaving out provinces in revolt. */
+/**
+ * What all of one country's people eat in a day, provinces in revolt included: they are still its people,
+ * so the store's cap counts them. The day's eating leaves them out (see `runEconomyDay`).
+ */
 export function foodDemand(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
   for (const p of rules.provinces) {
-    const here = state.provinces[p.key]!
-    if (p.owner === country && !here.revolt) total += eatenBy(here.population, rules)
+    if (p.owner === country) total += eatenBy(state.provinces[p.key]!.population, rules)
   }
   return total
 }

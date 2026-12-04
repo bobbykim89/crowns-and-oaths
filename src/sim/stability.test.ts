@@ -191,8 +191,8 @@ test('a province in revolt pays, makes and eats nothing, and costs no upkeep', (
   expect(north.gold.upkeep).toBe(0)
   expect(north.minerals.mined).toBe(0) // only b has minerals
   expect([day.provinces.b!.foodMade, day.provinces.b!.foodEaten]).toEqual([0, 0])
-  expect(foodDemand(s, testRules(), 'north')).toBe(
-    provinceOutput(s, testRules(), 'a').eaten + provinceOutput(s, testRules(), 'e').eaten,
+  expect(north.food.eaten).toBe(
+    -(provinceOutput(s, testRules(), 'a').eaten + provinceOutput(s, testRules(), 'e').eaten),
   )
 })
 
@@ -249,4 +249,13 @@ test('a month in revolt shows no population change, not the month before it', ()
   expect(mar1.provinces.b!.revolt).toBe(true)
   expect(mar1.provinces.b!.population).toBe(jan.provinces.b!.population)
   expect(mar1.provinces.b!.lastChange).toEqual({ grew: 0, movedAway: 0, movedIn: 0, died: 0 })
+})
+
+test("a revolt doesn't shrink the store, so nothing spoils when a province rises", () => {
+  // South's only province rises with the store full: it keeps its food for when c returns.
+  const full = foodDemand(g(), testRules(), 'south') * testRules().economy.food.storeDays
+  const s = setRevolt(setStock(g(), 'south', 'food', full), 'c')
+  const day = runEconomyDay(s, testRules()).countries.south!
+  expect(day.month.food.spoiled).toBe(0)
+  expect(day.stock.food).toBe(full)
 })

@@ -1,5 +1,5 @@
 import type { StockId } from './economy-rules'
-import type { CountryState, Ledger, ProvinceState } from './economy-state'
+import { foodDemand, type CountryState, type Ledger, type ProvinceState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
@@ -73,7 +73,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.food.farming += farming
     month.food.eaten -= demand - unmet
     month.foodUnmet += unmet
-    const cap = demand * rules.economy.food.storeDays
+    // The cap counts every one of its people, so a province rising doesn't spoil the store.
+    const cap = foodDemand(state, rules, id) * rules.economy.food.storeDays
     if (stock.food > cap) {
       month.food.spoiled -= stock.food - cap
       stock.food = cap
