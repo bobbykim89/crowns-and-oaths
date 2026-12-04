@@ -55,6 +55,7 @@ export const UI_TEXT = {
   provinceFarmBuildings: 'ui.province.farmBuildings',
   provinceFarmHarvest: 'ui.province.farmHarvest',
   provinceFarmFlat: 'ui.province.farmFlat',
+  provinceFarmStability: 'ui.province.farmStability',
   provinceGrew: 'ui.province.grew',
   provinceMovedAway: 'ui.province.movedAway',
   provinceMovedIn: 'ui.province.movedIn',

@@ -363,6 +363,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmBuildings), parts.buildings],
           [t(UI_TEXT.provinceFarmHarvest), parts.harvest],
           [t(UI_TEXT.provinceFarmFlat), parts.flat],
+          [t(UI_TEXT.provinceFarmStability), parts.stability],
         ]),
         notes: [],
         article: ARTICLES.food,

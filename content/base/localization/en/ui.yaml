@@ -81,6 +81,7 @@ ui:
     farmBuildings: Buildings
     farmHarvest: Harvest
     farmFlat: Buildings (flat)
+    farmStability: Stability
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in

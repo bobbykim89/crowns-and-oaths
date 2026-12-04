@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { applyCommand, fixed, ledgerChange, newGame, toNumber, type GameState } from '../sim'
-import { normal, runDays, setStock, testRules, withBuildings, withRules } from '../sim/test-rules'
+import {
+  normal,
+  runDays,
+  setStability,
+  setStock,
+  testRules,
+  withBuildings,
+  withRules,
+} from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
 const { text } = await loadBaseContent()
@@ -122,6 +130,16 @@ test("food shows farming and what the people eat, and its tooltip lists farming'
   expect(food.text).toMatch(/^\+[\d.]+ \(eats [\d.]+\)$/)
   expect(food.breakdown!.rows[0]!.label).toBe('Base (infrastructure)')
   expect(food.breakdown!.article).toBe('food')
+})
+
+test("farming's tooltip has a Stability step when stability isn't 50", () => {
+  const food = (g: GameState) =>
+    province(g, 'a')!
+      .produces.find((p) => p.id === 'food')!
+      .breakdown!.rows.map((r) => r.label)
+  const g = normal(newGame(testRules(), 1))
+  expect(food(g)).not.toContain('Stability')
+  expect(food(setStability(g, 'north', fixed(80)))).toContain('Stability')
 })
 
 test('minerals show only where the province has them', () => {
