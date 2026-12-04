@@ -109,6 +109,22 @@ function wholeRows(text: Text, lines: readonly [string, Fixed][]): TooltipRow[] 
   }))
 }
 
+/**
+ * National first, unsigned and always shown, then each local cause that isn't 0, signed: all rounded
+ * together to whole points so they add up to the local stability shown.
+ */
+function localRows(text: Text, lines: readonly [string, Fixed][]): TooltipRow[] {
+  const kept = lines.filter(([, v], i) => i === 0 || v !== 0)
+  const rounded = roundToTotal(
+    kept.map(([, v]) => points(v)),
+    0,
+  )
+  return kept.map(([label], i) => ({
+    label,
+    value: text.number(rounded[i]!, { decimals: 0, signed: i > 0 }),
+  }))
+}
+
 export interface GovernmentView {
   stability: StabilityView
   /** Lowest to highest; `pressed` on the current one; tooltip "High: tax +20%, stability target -10". */
@@ -188,14 +204,12 @@ export function provinceStabilityView(
     text: value,
     breakdown: {
       title: t(UI_TEXT.stability, { value }),
-      rows: [
-        { label: t(UI_TEXT.stabilityNational), value: whole(points(national)) },
-        ...wholeRows(text, [
-          [t(UI_TEXT.stabilityBuildings), causes.buildings],
-          [t(UI_TEXT.stabilityShortfall), causes.shortfall],
-          [t(UI_TEXT.stabilityCapped), capped],
-        ]),
-      ],
+      rows: localRows(text, [
+        [t(UI_TEXT.stabilityNational), national],
+        [t(UI_TEXT.stabilityBuildings), causes.buildings],
+        [t(UI_TEXT.stabilityShortfall), causes.shortfall],
+        [t(UI_TEXT.stabilityCapped), capped],
+      ]),
       notes: [],
       article: ARTICLE,
     },

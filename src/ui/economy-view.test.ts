@@ -9,6 +9,7 @@ import {
   setStock,
   testRules,
   withBuildings,
+  withProvince,
   withRules,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
@@ -355,4 +356,14 @@ test('unowned land has no stability', () => {
   const v = province(normal(newGame(testRules(), 1)), 'd')!
   expect(v.stability).toBeNull()
   expect(v.revolt).toBeNull()
+})
+
+test("a province's stability rows add up to the stability shown", () => {
+  // National 48.6 and a small shortfall (-0.3): 48.3 shows as 48, so the rows must add to 48.
+  const s = withProvince(setStability(normal(newGame(testRules(), 1)), 'north', 48_600_000), 'e', {
+    shortfall: 15_000,
+  })
+  const v = province(s, 'e')!.stability!
+  expect(v.text).toBe('48')
+  expect(sumRows(v.breakdown.rows)).toBe(48)
 })
