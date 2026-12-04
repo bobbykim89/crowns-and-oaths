@@ -124,6 +124,7 @@ export const UI_TEXT = {
   buildNeedGold: 'ui.build.needGold',
   buildNeedGoods: 'ui.build.needGoods',
   buildMaxInfrastructure: 'ui.build.maxInfrastructure',
+  buildInRevolt: 'ui.build.inRevolt',
   econUpkeep: 'ui.econ.upkeep',
   econConstruction: 'ui.econ.construction',
   econFarming: 'ui.econ.farming',

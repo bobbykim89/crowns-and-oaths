@@ -80,7 +80,10 @@ test('the month closes on every 1st and the harvest rolls on every 1 January for
   for (let i = 0; i < 730; i++) {
     const next = advanceDay(g, rules)
     if (next.countries.north!.lastMonth !== g.countries.north!.lastMonth) closes++
-    if (next.dice !== g.dice) rolls++
+    // The dice turn only on a 1st (revolts roll then too), and always on 1 January (the harvest).
+    const date = currentDate(next, rules)
+    if (next.dice !== g.dice) expect(date.day).toBe(1)
+    if (date.day === 1 && date.month === 1 && next.dice !== g.dice) rolls++
     g = next
   }
   expect(currentDate(g, rules)).toEqual({ year: 151, month: 1, day: 1 })

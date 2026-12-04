@@ -1,5 +1,6 @@
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
 import { foodUnmetShare } from './economy-state'
+import { nextFloat } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
@@ -115,4 +116,37 @@ export function closeStability(state: GameState, rules: GameRules, newYear: bool
     }
   }
   return withLocalStability({ ...state, countries }, rules)
+}
+
+/** The chance of a revolt a month, 0..ONE: (threshold − local) x risk per point below the threshold. */
+export function revoltRisk(rules: GameRules, local: Fixed): Fixed {
+  const { threshold, riskPerPoint } = rules.government.revolt
+  return local < threshold ? mul(threshold - local, riskPerPoint) : 0
+}
+
+/**
+ * The 1st's revolts, after stability closes, owned provinces in map order: one in revolt recovers when its
+ * local stability is at or above the threshold; one not in revolt below it rolls the game's dice against its
+ * risk. Provinces at or above the threshold draw no dice.
+ */
+export function rollRevolts(state: GameState, rules: GameRules): GameState {
+  const { threshold } = rules.government.revolt
+  let dice = state.dice
+  let provinces: Record<string, ProvinceState> | null = null
+  for (const p of rules.provinces) {
+    if (p.owner === null) continue
+    const here = state.provinces[p.key]!
+    let revolt = here.revolt
+    if (revolt) {
+      revolt = here.stability < threshold
+    } else if (here.stability < threshold) {
+      const [roll, next] = nextFloat(dice)
+      dice = next
+      revolt = roll * ONE < revoltRisk(rules, here.stability)
+    }
+    if (revolt === here.revolt) continue
+    provinces ??= { ...state.provinces }
+    provinces[p.key] = { ...here, revolt }
+  }
+  return { ...state, dice, provinces: provinces ?? state.provinces }
 }

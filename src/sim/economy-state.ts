@@ -116,11 +116,12 @@ export function eatenBy(population: number, rules: GameRules): Fixed {
   return roundDiv(population * ONE, rules.economy.food.eatenPerPopulation)
 }
 
-/** One country's daily food demand: what all its provinces' people eat. */
+/** One country's daily food demand: what its provinces' people eat, leaving out provinces in revolt. */
 export function foodDemand(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
   for (const p of rules.provinces) {
-    if (p.owner === country) total += eatenBy(state.provinces[p.key]!.population, rules)
+    const here = state.provinces[p.key]!
+    if (p.owner === country && !here.revolt) total += eatenBy(here.population, rules)
   }
   return total
 }

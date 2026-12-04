@@ -18,7 +18,7 @@ import {
 import type { Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { closeMonth, rollHarvests } from './month'
-import { closeStability, stabilityTarget, withLocalStability } from './stability'
+import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
 export interface GameRules {
@@ -75,7 +75,8 @@ export function newGame(rules: GameRules, seed: number): GameState {
 
 /**
  * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
- * the date moves. On a 1st the month closes, then on 1 January the harvests roll, then stability closes.
+ * the date moves. On a 1st the month closes, then on 1 January the harvests roll, then stability closes,
+ * then revolts roll.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
@@ -86,7 +87,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   const newYear = date.month === 1
   next = closeMonth(next, rules)
   if (newYear) next = rollHarvests(next, rules)
-  return closeStability(next, rules, newYear)
+  return rollRevolts(closeStability(next, rules, newYear), rules)
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {

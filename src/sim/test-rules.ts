@@ -264,3 +264,17 @@ export function setStability(state: GameState, country: string, stability: Fixed
 export function setTaxLevel(state: GameState, country: string, taxLevel: string): GameState {
   return editCountry(state, country, { taxLevel })
 }
+
+/** One province's state with `edit` applied. */
+export function withProvince(
+  state: GameState,
+  key: string,
+  edit: Partial<ProvinceState>,
+): GameState {
+  return editProvince(state, key, edit)
+}
+
+/** A province set in or out of revolt. */
+export function setRevolt(state: GameState, key: string, revolt = true): GameState {
+  return editProvince(state, key, { revolt })
+}

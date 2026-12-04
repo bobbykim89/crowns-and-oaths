@@ -6,7 +6,7 @@ import { taxLevelOf } from './government-rules'
 import { provinceOutput } from './province-output'
 
 // One day of the economy for every country: each owned province's output, recomputed from scratch, then
-// workshops, then food. Countries go in rules order; unowned land does nothing.
+// workshops, then food. Countries go in rules order; unowned land and provinces in revolt do nothing.
 
 /** The day's economy for every country, before `advanceDay` moves the date. */
 export function runEconomyDay(state: GameState, rules: GameRules): GameState {
@@ -21,7 +21,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
     for (const p of rules.provinces) {
-      if (p.owner !== id) continue
+      if (p.owner !== id || state.provinces[p.key]!.revolt) continue
       const o = provinceOutput(state, rules, p.key)
       stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals

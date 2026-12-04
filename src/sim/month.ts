@@ -50,7 +50,8 @@ export function shareOut(total: number, weights: readonly number[]): number[] {
 
 /**
  * The 1st of a month: each country's month becomes last month, and every owned province's population
- * grows, moves away or dies by last month's food (spec, "Population change"). Unowned land never changes.
+ * grows, moves away or dies by last month's food (spec, "Population change"). Unowned land never changes;
+ * a province in revolt keeps its people and its last shortfall, and nobody moves in.
  */
 export function closeMonth(state: GameState, rules: GameRules): GameState {
   const { population: rates } = rules.economy
@@ -64,7 +65,12 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
     const shortage = last.foodUnmet > 0
     const unmetShare = foodUnmetShare(last)
 
-    const owned = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
+    const mine = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
+    const owned = mine.filter((key) => !provinces[key]!.revolt)
+    for (const key of mine) {
+      // Food it recorded before rising that month is dropped with the rest of its economy.
+      if (provinces[key]!.revolt) provinces[key] = { ...provinces[key]!, foodMade: 0, foodEaten: 0 }
+    }
     const changes = owned.map((key) => {
       const p = provinces[key]!
       const own = p.foodMade - p.foodEaten

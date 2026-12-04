@@ -56,6 +56,7 @@ export function commandRefusal(
   if (!province || !here || !treasury || province.owner !== country) {
     return refuse('ui.build.notYours')
   }
+  if (here.revolt) return refuse('ui.build.inRevolt')
 
   if (command.type === 'build') {
     const building = rules.buildings.find((b) => b.id === command.building)

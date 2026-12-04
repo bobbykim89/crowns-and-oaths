@@ -3,7 +3,15 @@ import { applyCommand, commandCost, commandRefusal, type Command } from './comma
 import { ledgerChange } from './economy-state'
 import { fixed } from './fixed'
 import { newGame, type GameState } from './game'
-import { normal, runDays, setConstruction, setStock, testRules, withBuildings } from './test-rules'
+import {
+  normal,
+  runDays,
+  setConstruction,
+  setRevolt,
+  setStock,
+  testRules,
+  withBuildings,
+} from './test-rules'
 
 // North owns a (the level-5 capital with a palace), b (level-1 hills with minerals) and e (a cold shore);
 // c is south's; d is unowned.
@@ -98,4 +106,11 @@ test("a build paid mid-month still adds up in the month's lines", () => {
 test('at the highest level, Raise says so even while something is being built', () => {
   const busy = setConstruction(g(), 'a', { kind: 'building', building: 'farm', progress: 0 })
   expect(refusal(busy, raise('a'))?.reason).toBe('ui.build.maxInfrastructure')
+})
+
+test('nothing can be built or raised in a province in revolt', () => {
+  const s = setRevolt(g(), 'b')
+  expect(refusal(s, build('b', 'patrol_office'))?.reason).toBe('ui.build.inRevolt')
+  expect(refusal(s, raise('b'))?.reason).toBe('ui.build.inRevolt')
+  expect(refusal(s, build('c', 'farm'))?.reason).toBe('ui.build.notYours')
 })

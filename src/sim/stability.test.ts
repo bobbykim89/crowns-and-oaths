@@ -1,17 +1,29 @@
 import { expect, test } from 'vitest'
-import { emptyLedger } from './economy-state'
-import { fixed, mul, ONE, roundDiv } from './fixed'
-import { newGame } from './game'
-import { closeStability, luxuriesShare, stabilityModifier, stabilityTarget } from './stability'
+import { runEconomyDay } from './economy-day'
+import { STOCK_IDS } from './economy-rules'
+import { emptyLedger, foodDemand, ledgerChange } from './economy-state'
+import { fixed, mul, ONE, percent, roundDiv } from './fixed'
+import { advanceDay, currentDate, newGame } from './game'
+import { provinceOutput } from './province-output'
+import {
+  closeStability,
+  luxuriesShare,
+  revoltRisk,
+  rollRevolts,
+  stabilityModifier,
+  stabilityTarget,
+} from './stability'
 import {
   normal,
   runDays,
+  setRevolt,
   setStability,
   setStock,
   setTaxLevel,
   testRules,
   withBuildings,
   withHarvest,
+  withProvince,
   withRules,
 } from './test-rules'
 
@@ -129,4 +141,100 @@ test('the luxuries share and a negative treasury move the target', () => {
   const broke = runDays(setStock(g(), 'north', 'gold', -fixed(1000)), 31)
   expect(broke.countries.north!.lastStability!.causes.treasury).toBe(-fixed(10))
   expect(guild.countries.north!.lastStability!.causes.treasury).toBe(0)
+})
+
+// Revolts
+
+test('the risk is (30 − local) x 0.5% a month', () => {
+  expect(revoltRisk(testRules(), fixed(10))).toBe(percent(10))
+  expect(revoltRisk(testRules(), 0)).toBe(percent(15))
+  expect(revoltRisk(testRules(), fixed(29))).toBe(percent(0.5))
+  expect(revoltRisk(testRules(), fixed(30))).toBe(0)
+  expect(revoltRisk(testRules(), fixed(80))).toBe(0)
+})
+
+test('about one in ten provinces at 10 revolt in a month', () => {
+  let revolts = 0
+  for (let seed = 1; seed <= 1000; seed++) {
+    const s = withProvince(newGame(testRules(), seed), 'b', { stability: fixed(10) })
+    if (rollRevolts(s, testRules()).provinces.b!.revolt) revolts++
+  }
+  expect(revolts).toBeGreaterThan(70)
+  expect(revolts).toBeLessThan(130)
+})
+
+test('a province at 30 or above never revolts and draws no dice', () => {
+  const s = withProvince(g(), 'b', { stability: fixed(30) })
+  const rolled = rollRevolts(s, testRules())
+  expect(rolled.provinces.b!.revolt).toBe(false)
+  expect(rolled.dice).toEqual(s.dice)
+})
+
+test('revolts roll on the stability the month just closed', () => {
+  let revolts = 0
+  for (let seed = 1; seed <= 200; seed++) {
+    const s = setStock(normal(newGame(testRules(), seed)), 'south', 'food', 0)
+    expect(runDays(s, 30).provinces.c!.revolt).toBe(false)
+    const feb1 = runDays(s, 31)
+    expect(feb1.provinces.c!.stability).toBe(fixed(10)) // national 30, all its own food short: −20
+    if (feb1.provinces.c!.revolt) revolts++
+  }
+  expect(revolts).toBeGreaterThan(0)
+})
+
+test('a province in revolt pays, makes and eats nothing, and costs no upkeep', () => {
+  const s = setRevolt(withBuildings(g(), 'b', ['tax_office']), 'b')
+  const day = runEconomyDay(s, testRules())
+  const north = day.countries.north!.month
+  const tax = (key: string) => provinceOutput(s, testRules(), key).tax
+  expect(north.gold.tax).toBe(tax('a') + tax('e'))
+  expect(north.gold.upkeep).toBe(0)
+  expect(north.minerals.mined).toBe(0) // only b has minerals
+  expect([day.provinces.b!.foodMade, day.provinces.b!.foodEaten]).toEqual([0, 0])
+  expect(foodDemand(s, testRules(), 'north')).toBe(
+    provinceOutput(s, testRules(), 'a').eaten + provinceOutput(s, testRules(), 'e').eaten,
+  )
+})
+
+test('a province in revolt keeps its people, and nobody moves into it', () => {
+  const s = withProvince(setRevolt(g(), 'b'), 'b', { shortfall: 300_000 })
+  const feb1 = runDays(s, 31)
+  const b = feb1.provinces.b!
+  expect(b.population).toBe(s.provinces.b!.population)
+  expect(b.lastChange).toBeNull()
+  expect(b.shortfall).toBe(300_000)
+  const e = feb1.provinces.e!.lastChange!
+  expect(e.movedAway).toBeGreaterThan(0) // a cold shore, short of its own food
+  expect(feb1.provinces.a!.lastChange!.movedIn).toBe(e.movedAway)
+})
+
+test('it recovers on the first 1st its local stability is 30 or above, keeping its shortfall', () => {
+  const recovered = runDays(setRevolt(g(), 'b'), 31)
+  expect(recovered.provinces.b!.revolt).toBe(false)
+  // All its own food short (−20) and national 40: local 22 after the close, so it stays in revolt.
+  const s = withProvince(setStability(setRevolt(g(), 'b'), 'north', fixed(40)), 'b', {
+    shortfall: ONE,
+  })
+  const still = runDays(s, 31)
+  expect(still.provinces.b!.stability).toBe(fixed(22))
+  expect(still.provinces.b!.revolt).toBe(true)
+  expect(still.provinces.b!.shortfall).toBe(ONE)
+})
+
+test("over a year with a revolt, every month's lines add up", () => {
+  const rules = testRules()
+  let s = withBuildings(newGame(rules, 3), 'b', ['tax_office', 'workshop'])
+  let before = s
+  for (let i = 0; i < 365; i++) {
+    if (i === 9) s = setRevolt(s, 'b')
+    s = advanceDay(s, rules)
+    if (currentDate(s, rules).day !== 1) continue
+    for (const id of ['north', 'south']) {
+      for (const stock of STOCK_IDS) {
+        const change = s.countries[id]!.stock[stock] - before.countries[id]!.stock[stock]
+        expect(ledgerChange(s.countries[id]!.lastMonth!, stock), `${id} ${stock}`).toBe(change)
+      }
+    }
+    before = s
+  }
 })

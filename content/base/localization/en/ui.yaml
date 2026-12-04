@@ -107,6 +107,7 @@ ui:
     needGold: Not enough gold
     needGoods: Not enough goods
     maxInfrastructure: Already at the highest level
+    inRevolt: In revolt
     button: Build
     raise: Raise
     cost: '{gold} gold · {goods} goods · {days}'
