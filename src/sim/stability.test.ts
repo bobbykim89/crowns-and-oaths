@@ -201,7 +201,7 @@ test('a province in revolt keeps its people, and nobody moves into it', () => {
   const feb1 = runDays(s, 31)
   const b = feb1.provinces.b!
   expect(b.population).toBe(s.provinces.b!.population)
-  expect(b.lastChange).toBeNull()
+  expect(b.lastChange).toEqual({ grew: 0, movedAway: 0, movedIn: 0, died: 0 })
   expect(b.shortfall).toBe(300_000)
   const e = feb1.provinces.e!.lastChange!
   expect(e.movedAway).toBeGreaterThan(0) // a cold shore, short of its own food
@@ -237,4 +237,16 @@ test("over a year with a revolt, every month's lines add up", () => {
     }
     before = s
   }
+})
+
+test('a month in revolt shows no population change, not the month before it', () => {
+  const jan = runDays(g(), 31) // b grew in January
+  expect(jan.provinces.b!.lastChange!.grew).toBeGreaterThan(0)
+  const held = withProvince(setStability(setRevolt(jan, 'b'), 'north', fixed(20)), 'b', {
+    shortfall: ONE,
+  })
+  const mar1 = runDays(held, 28)
+  expect(mar1.provinces.b!.revolt).toBe(true)
+  expect(mar1.provinces.b!.population).toBe(jan.provinces.b!.population)
+  expect(mar1.provinces.b!.lastChange).toEqual({ grew: 0, movedAway: 0, movedIn: 0, died: 0 })
 })
