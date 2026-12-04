@@ -14,7 +14,7 @@ export function SidePanel({ panel, onAction }: SidePanelProps) {
   const { t } = useText()
   const info = PANELS.find((p) => p.id === panel)!
   return (
-    <aside className="panel side-panel" data-testid="side-panel">
+    <aside className="panel side-panel" data-testid="side-panel" data-map-cover="right">
       <div className="panel-header">
         <h2>{t(panelTitleKey(panel))}</h2>
         {/* Its own panel action toggles it closed. */}

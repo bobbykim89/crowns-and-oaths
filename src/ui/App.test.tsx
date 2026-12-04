@@ -310,3 +310,25 @@ test('under StrictMode the clock still runs once, not twice', () => {
   for (let i = 0; i < 8; i++) f.advance(0.25)
   expect(date()).toBe('2 January 149')
 })
+
+test('the map is told what the open panels cover', () => {
+  const real = Element.prototype.getBoundingClientRect
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    const side = this.getAttribute('data-map-cover')
+    const [left, right] = side === 'left' ? [0, 281] : side === 'right' ? [840, 1600] : [0, 1600]
+    return { left, right } as DOMRect
+  }
+  try {
+    renderApp()
+    expect(mapProps.cover).toEqual({ left: 0, right: 0 })
+    clickProvince(16)
+    expect(mapProps.cover).toEqual({ left: 281, right: 0 })
+    press('panel.economy')
+    expect(mapProps.cover).toEqual({ left: 281, right: 760 })
+    press('menu.escape') // closes the side panel first
+    clickProvince(null)
+    expect(mapProps.cover).toEqual({ left: 0, right: 0 })
+  } finally {
+    Element.prototype.getBoundingClientRect = real
+  }
+})

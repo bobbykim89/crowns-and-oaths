@@ -409,3 +409,159 @@ test('a left press released by a chorded move is not a click later', () => {
   c.pointerUp(0, 300, 200) // a stray left release at the same spot
   expect(clicks).toEqual([])
 })
+
+test('opening a left panel over a revealed point slides it 48 px clear of the panel in 0.2 s', () => {
+  const c = make(1)
+  const p = screenToWorld(c.camera, 100, 450)
+  c.setCover(280, 0, p)
+  expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(100) // no jump
+  c.update(0.1)
+  const mid = worldToScreen(c.camera, p.x, p.y).x
+  expect(mid).toBeGreaterThan(100)
+  expect(mid).toBeLessThan(328)
+  c.update(0.1)
+  expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(328)
+  expect(c.camera.coverLeft).toBe(280)
+})
+
+test('a revealed point already clear of the panel does not move the map', () => {
+  const c = make(1)
+  const before = c.camera
+  c.setCover(280, 0, screenToWorld(before, 600, 450))
+  c.update(0.3)
+  expect(c.camera.centerX).toBe(before.centerX)
+})
+
+/** Holds a pan key for 6 s, which reaches the map's edge at zoom 1. */
+function panToEdge(c: InputController, code: 'KeyA' | 'KeyD') {
+  c.keyDown(k({ code, key: code.slice(3).toLowerCase() }))
+  for (let i = 0; i < 60; i++) c.update(0.1)
+  c.keyUp(k({ code, key: code.slice(3).toLowerCase() }))
+}
+
+test('opening a panel without a reveal point never moves the map, even at the map edge', () => {
+  const c = make(1)
+  panToEdge(c, 'KeyD')
+  const before = c.camera.centerX
+  c.setCover(0, 760, null)
+  c.update(0.3)
+  expect(c.camera.centerX).toBe(before)
+})
+
+test('closing a panel slides the map back to fill the view', () => {
+  const c = make(1)
+  c.setCover(280, 0, null)
+  panToEdge(c, 'KeyA')
+  expect(c.camera.centerX).toBe(520)
+  c.setCover(0, 0, null)
+  expect(c.camera.centerX).toBe(520)
+  c.update(0.1) // frames are capped at 0.1 s
+  c.update(0.1)
+  expect(c.camera.centerX).toBeCloseTo(800)
+})
+
+test('narrowing a cover slides back only as far as needed', () => {
+  const c = make(1)
+  c.setCover(0, 760, null)
+  panToEdge(c, 'KeyD')
+  c.setCover(0, 360, null)
+  c.update(0.1)
+  c.update(0.1)
+  expect(c.camera.centerX).toBeCloseTo(4096 - (800 - 360))
+})
+
+test('a point at the map edge is revealed as far as the limits allow', () => {
+  const c = make(1)
+  panToEdge(c, 'KeyA')
+  c.setCover(280, 0, { x: 5, y: 1024 })
+  c.update(0.1)
+  c.update(0.1)
+  expect(worldToScreen(c.camera, 5, 1024).x).toBeCloseTo(285) // the map's edge at the panel's edge
+})
+
+test.each([
+  ['the wheel', (c: InputController) => c.wheel(-100, 0, 800, 450)],
+  ['Home', (c: InputController) => void c.keyDown(k({ code: 'Home', key: 'Home' }))],
+])('%s during a slide takes over from it', (_, input) => {
+  const c = make(1)
+  c.setCover(280, 0, screenToWorld(c.camera, 100, 450))
+  c.update(0.05)
+  input(c)
+  const after = c.camera
+  c.update(0.5)
+  expect(c.camera.centerX).toBe(after.centerX)
+})
+
+test('a drag during a slide moves the slide with it instead of cutting it short', () => {
+  const c = make(1)
+  const p = screenToWorld(c.camera, 100, 450)
+  c.setCover(280, 0, p)
+  c.update(0.05)
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(700, 450, 4) // the map follows the cursor 100 px left
+  c.update(0.1)
+  c.update(0.1)
+  expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(328 - 100)
+})
+
+test('closing a panel while panning slides back instead of jumping', () => {
+  const c = make(1)
+  c.setCover(280, 0, null)
+  panToEdge(c, 'KeyA')
+  c.keyDown(k({ code: 'KeyA', key: 'a' }))
+  c.setCover(0, 0, null)
+  c.update(1 / 60)
+  expect(c.camera.centerX).toBeLessThan(700) // one frame in: well short of the 280 px it must travel
+  for (let i = 0; i < 20; i++) c.update(1 / 60)
+  expect(c.camera.centerX).toBeCloseTo(800)
+})
+
+test('a cover change during a reveal slide keeps the reveal', () => {
+  const c = make(1)
+  const p = screenToWorld(c.camera, 100, 450)
+  c.setCover(280, 0, p)
+  c.update(0.05)
+  c.setCover(280, 360, null) // a side panel opens mid-slide
+  c.update(0.1)
+  c.update(0.1)
+  expect(worldToScreen(c.camera, p.x, p.y).x).toBeCloseTo(328)
+})
+
+test('a vertical drag during a slide keeps the map inside its top and bottom edges', () => {
+  const c = make(0) // all the way out: the map fills the view's height exactly
+  c.setCover(280, 0, screenToWorld(c.camera, 100, 450))
+  c.update(0.05)
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(800, 750, 4) // drag 300 px down
+  for (let i = 0; i < 3; i++) {
+    c.update(1 / 60)
+    expect(c.camera.centerY).toBeCloseTo(1024)
+  }
+})
+
+test('a horizontal drag during a reveal keeps the map inside the view and the panel edge', () => {
+  const c = make(0) // all the way out: the map is barely wider than the view
+  c.setCover(280, 0, screenToWorld(c.camera, 100, 450))
+  c.update(0.025)
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(500, 450, 4) // drag 300 px left, toward the map's right edge
+  for (let i = 0; i < 15; i++) {
+    c.update(1 / 60)
+    expect(worldToScreen(c.camera, 4096, 0).x).toBeGreaterThanOrEqual(1600 - 1e-6) // no gap on the right
+    expect(worldToScreen(c.camera, 0, 0).x).toBeLessThanOrEqual(280 + 1e-6) // none beside the panel
+  }
+})
+
+test('a slide waits while the game menu is open and finishes once it closes', () => {
+  const c = make(1)
+  c.setCover(280, 0, null)
+  panToEdge(c, 'KeyA')
+  c.setCover(0, 0, null) // Esc closes the panel...
+  c.setBlocked(true) // ...and Esc again opens the menu, mid-slide
+  for (let i = 0; i < 3; i++) c.update(0.1)
+  expect(c.camera.centerX).toBe(520)
+  c.setBlocked(false)
+  c.update(0.1)
+  c.update(0.1)
+  expect(c.camera.centerX).toBeCloseTo(800)
+})

@@ -45,7 +45,7 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
   }
 
   return (
-    <aside className="panel side-panel wiki-panel" data-testid="wiki-panel">
+    <aside className="panel side-panel wiki-panel" data-testid="wiki-panel" data-map-cover="right">
       <div className="panel-header">
         <h2>{t(panelTitleKey('wiki'))}</h2>
         <CloseButton onClose={onClose} />
