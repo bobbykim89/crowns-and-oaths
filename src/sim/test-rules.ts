@@ -1,7 +1,7 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
-import type { CountryState, ProvinceState } from './economy-state'
+import type { Construction, CountryState, ProvinceState } from './economy-state'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
 
@@ -199,6 +199,14 @@ export function normal(state: GameState): GameState {
 
 export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
   return editProvince(state, key, { buildings })
+}
+
+export function setConstruction(
+  state: GameState,
+  key: string,
+  construction: Construction | null,
+): GameState {
+  return editProvince(state, key, { construction })
 }
 
 export function setStock(

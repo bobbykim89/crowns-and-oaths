@@ -1,0 +1,128 @@
+import { placementParams, placementProblem, slotsAt, type StockId } from './economy-rules'
+import type { CountryState, ProvinceState } from './economy-state'
+import type { Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+
+// A player's action as data. It is checked and applied at once, between days and even while paused; a
+// refusal comes back with its reason and leaves the state alone.
+
+export type Command =
+  | { type: 'build'; province: string; building: string }
+  | { type: 'raiseInfrastructure'; province: string }
+
+/** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
+export interface Refusal {
+  reason: string
+  params: Record<string, string>
+}
+
+export type CommandResult = { ok: true; state: GameState } | { ok: false; refusal: Refusal }
+
+const refuse = (reason: string, params: Record<string, string> = {}): Refusal => ({
+  reason,
+  params,
+})
+
+/** Gold, goods and base days of a command's project. */
+export function commandCost(
+  state: GameState,
+  rules: GameRules,
+  command: Command,
+): { gold: Fixed; goods: Fixed; days: number } {
+  if (command.type === 'build') {
+    const building = rules.buildings.find((b) => b.id === command.building)
+    if (!building) throw new Error(`no building "${command.building}"`)
+    return { ...building.cost }
+  }
+  const { infrastructure } = rules
+  const level = (state.provinces[command.province]?.infrastructure ?? 0) + 1
+  return {
+    gold: infrastructure.goldPerLevel * level,
+    goods: infrastructure.goodsPerLevel * level,
+    days: infrastructure.days,
+  }
+}
+
+/** Why `country` can't give `command` now, or null when it can. */
+export function commandRefusal(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: Command,
+): Refusal | null {
+  const province = rules.provinces.find((p) => p.key === command.province)
+  const here = state.provinces[command.province]
+  const treasury = state.countries[country]
+  if (!province || !here || !treasury || province.owner !== country) {
+    return refuse('ui.build.notYours')
+  }
+
+  if (command.type === 'build') {
+    const building = rules.buildings.find((b) => b.id === command.building)
+    if (!building) return refuse('ui.build.unknown')
+    const problem = placementProblem(building, province)
+    if (problem !== null) return refuse(problem, placementParams(building, province))
+    if (!building.stackable && here.buildings.includes(building.id)) {
+      return refuse('ui.build.alreadyBuilt')
+    }
+    if (here.construction !== null) return refuse('ui.build.busy')
+    if (here.buildings.length >= slotsAt(rules.infrastructure, here.infrastructure)) {
+      return refuse('ui.build.noSlot')
+    }
+  } else {
+    if (here.construction !== null) return refuse('ui.build.busy')
+    if (here.infrastructure >= rules.infrastructure.maxLevel) {
+      return refuse('ui.build.maxInfrastructure')
+    }
+  }
+
+  const cost = commandCost(state, rules, command)
+  if (treasury.stock.gold < cost.gold) return refuse('ui.build.needGold')
+  if (treasury.stock.goods < cost.goods) return refuse('ui.build.needGoods')
+  return null
+}
+
+/** The game with `command` applied for `country`, or why it can't be. Never changes `state`. */
+export function applyCommand(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: Command,
+): CommandResult {
+  const refusal = commandRefusal(state, rules, country, command)
+  if (refusal !== null) return { ok: false, refusal }
+
+  const cost = commandCost(state, rules, command)
+  const treasury = state.countries[country]!
+  const stock: Record<StockId, Fixed> = {
+    ...treasury.stock,
+    gold: treasury.stock.gold - cost.gold,
+    goods: treasury.stock.goods - cost.goods,
+  }
+  const month = {
+    ...treasury.month,
+    gold: { ...treasury.month.gold, construction: treasury.month.gold.construction - cost.gold },
+    goods: {
+      ...treasury.month.goods,
+      construction: treasury.month.goods.construction - cost.goods,
+    },
+  }
+  const paid: CountryState = { ...treasury, stock, month }
+
+  const here = state.provinces[command.province]!
+  const started: ProvinceState = {
+    ...here,
+    construction:
+      command.type === 'build'
+        ? { kind: 'building', building: command.building, progress: 0 }
+        : { kind: 'infrastructure', progress: 0 },
+  }
+  return {
+    ok: true,
+    state: {
+      ...state,
+      countries: { ...state.countries, [country]: paid },
+      provinces: { ...state.provinces, [command.province]: started },
+    },
+  }
+}

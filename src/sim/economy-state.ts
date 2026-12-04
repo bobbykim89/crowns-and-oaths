@@ -7,10 +7,11 @@ import type { GameRules, GameState } from './game'
 
 /** A month of one country's economy, line by line. Losses are negative, so a stock's lines add up. */
 export interface Ledger {
-  gold: { tax: Fixed; corruption: Fixed }
+  /** Construction is what commands paid (≤ 0). */
+  gold: { tax: Fixed; corruption: Fixed; construction: Fixed }
   food: { farming: Fixed; eaten: Fixed; spoiled: Fixed }
   minerals: { mined: Fixed; workshops: Fixed }
-  goods: { made: Fixed; workshops: Fixed }
+  goods: { made: Fixed; workshops: Fixed; construction: Fixed }
   equipment: { workshops: Fixed }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
@@ -20,10 +21,10 @@ export interface Ledger {
 
 export function emptyLedger(): Ledger {
   return {
-    gold: { tax: 0, corruption: 0 },
+    gold: { tax: 0, corruption: 0, construction: 0 },
     food: { farming: 0, eaten: 0, spoiled: 0 },
     minerals: { mined: 0, workshops: 0 },
-    goods: { made: 0, workshops: 0 },
+    goods: { made: 0, workshops: 0, construction: 0 },
     equipment: { workshops: 0 },
     foodUnmet: 0,
     luxuriesMade: 0,
@@ -44,6 +45,11 @@ export interface PopulationChange {
   died: number
 }
 
+/** What a province is building: a building, or its next infrastructure level. Progress runs 0 to ONE. */
+export type Construction =
+  | { kind: 'building'; building: string; progress: Fixed }
+  | { kind: 'infrastructure'; progress: Fixed }
+
 export interface ProvinceState {
   population: number
   infrastructure: number
@@ -53,6 +59,8 @@ export interface ProvinceState {
   foodEaten: Fixed
   /** Null until a month has ended. */
   lastChange: PopulationChange | null
+  /** One construction at a time; null when nothing is being built. */
+  construction: Construction | null
 }
 
 export interface CountryState {
@@ -93,6 +101,7 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
         foodMade: 0,
         foodEaten: 0,
         lastChange: null,
+        construction: null,
       },
     ]),
   )
