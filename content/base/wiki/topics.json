@@ -1,4 +1,10 @@
 {
   "start": "using-the-wiki",
-  "topics": [{ "id": "controls" }, { "id": "time" }, { "id": "world" }, { "id": "economy" }]
+  "topics": [
+    { "id": "controls" },
+    { "id": "time" },
+    { "id": "world" },
+    { "id": "economy" },
+    { "id": "government" }
+  ]
 }

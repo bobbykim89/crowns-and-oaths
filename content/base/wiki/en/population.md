@@ -32,4 +32,4 @@ Unowned land never changes.
 
 ## Coming later
 
-Population will feed stability, manpower and rebels when Government arrives in Phase 6.
+Population will feed manpower later in Phase 6, and armies with war in Phase 9.
