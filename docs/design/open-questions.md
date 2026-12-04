@@ -35,6 +35,11 @@ The original notes say the common random event list needs expanding. See
 
 Every number marked "tuning value" will be balanced during development.
 
+- **Mines, workshops and equipment** (balance in Phase 9, when armies spend equipment): a mine adds a flat 5
+  minerals a day on top of its percentage bonus, so a level-1 mountain province goes from 1 a day to 6.7,
+  and the flat amount dwarfs the 70% mountain bonus. Minerals and equipment pile up with nothing to spend
+  them on until then. See [Resources and Economy](04-resources-economy.md#minerals).
+
 ### 6. Languages and Workshop
 
 Which languages to translate into after English, and whether to support Steam Workshop for mods. See
