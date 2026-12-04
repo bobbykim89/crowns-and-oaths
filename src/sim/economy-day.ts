@@ -47,7 +47,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     let share = ONE
     if (workshop && workshops > 0) {
       const need = workshops * workshop.mineralsPerDay
-      share = need === 0 ? ONE : Math.min(ONE, roundDiv(stock.minerals * ONE, need))
+      // Divide only a stock smaller than the day's need: a large stock times ONE would overflow.
+      share = stock.minerals >= need ? ONE : roundDiv(stock.minerals * ONE, need)
       const used = mul(need, share)
       const goods = mul(workshops * workshop.goodsPerDay, share)
       const equipment = mul(workshops * workshop.equipmentPerDay, share)

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fixed, mul, percent, roundDiv, toNumber } from './fixed'
+import { fixed, mul, percent, ratio, roundDiv, toNumber } from './fixed'
 
 test('fixed and percent convert to millionths', () => {
   expect(fixed(0.1)).toBe(100_000)
@@ -30,4 +30,15 @@ test('a product past 2^53 is a RangeError, not a silent wrong number', () => {
   expect(() => roundDiv(2 ** 54, 3)).toThrow(RangeError)
   expect(() => roundDiv(10, 0)).toThrow(RangeError)
   expect(() => roundDiv(10, 1.5)).toThrow(RangeError)
+})
+
+test('ratio divides two amounts into a Fixed share, exactly even when the amounts are huge', () => {
+  expect(ratio(fixed(1), fixed(3))).toBe(333_333)
+  expect(ratio(fixed(2), fixed(3))).toBe(666_667)
+  expect(ratio(-fixed(1), fixed(8))).toBe(-125_000)
+  expect(ratio(fixed(6_000), fixed(8_000))).toBe(750_000)
+  // Past 2^53 once times ONE: still rounded exactly, halves away from zero.
+  expect(ratio(fixed(5_000_000) + 4_999_999, fixed(10_000_000))).toBe(500_000)
+  expect(ratio(fixed(5_000_000) + 5_000_000, fixed(10_000_000))).toBe(500_001)
+  expect(ratio(-(fixed(5_000_000) + 5_000_000), fixed(10_000_000))).toBe(-500_001)
 })

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { ONE, percent, roundDiv } from './fixed'
+import { fixed, ONE, percent, roundDiv } from './fixed'
 import { advanceDay, currentDate, newGame } from './game'
 import { normal, runDays, setStock, testRules, withRules } from './test-rules'
 
@@ -98,4 +98,15 @@ test("a year's population changes conserve movers and leave the state plain data
     expect(moved).toBe(away)
   }
   expect(JSON.parse(JSON.stringify(g))).toEqual(g)
+})
+
+test('a huge province short of food closes its month without overflowing', () => {
+  // 10 million people eat 200 a day: a month's shortfall is far past where a ratio times ONE stays exact.
+  const rules = withRules((r) => {
+    r.start.population.e = 10_000_000
+  })
+  const g = runDays(setStock(normal(newGame(rules, 1)), 'north', 'food', 0), 31, rules)
+  expect(g.countries.north!.lastMonth!.foodUnmet).toBeGreaterThan(fixed(4_600))
+  expect(g.provinces.e!.lastChange!.died).toBeGreaterThan(0)
+  expect(g.provinces.e!.lastChange!.movedAway).toBeGreaterThan(0)
 })

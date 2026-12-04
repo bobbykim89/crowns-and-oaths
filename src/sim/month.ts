@@ -1,6 +1,6 @@
 import { nextFloat } from './dice'
 import { emptyLedger } from './economy-state'
-import { mul, ONE, roundDiv, type Fixed } from './fixed'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
 // What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
@@ -63,20 +63,20 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
 
     const shortage = last.foodUnmet > 0
     const demand = -last.food.eaten + last.foodUnmet
-    const unmetShare = shortage ? roundDiv(last.foodUnmet * ONE, demand) : 0
+    const unmetShare = shortage ? ratio(last.foodUnmet, demand) : 0
 
     const owned = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
     const changes = owned.map((key) => {
       const p = provinces[key]!
       const own = p.foodMade - p.foodEaten
-      const ratio = (amount: Fixed) =>
-        p.foodEaten === 0 ? ONE : roundDiv(amount * ONE, p.foodEaten)
-      const bonus = Math.min(rates.surplusBonus, mul(rates.surplusBonus, ratio(Math.max(0, own))))
+      // Its own food's surplus or shortfall as a share of what it ate.
+      const ofEaten = (amount: Fixed) => (p.foodEaten === 0 ? ONE : ratio(amount, p.foodEaten))
+      const bonus = Math.min(rates.surplusBonus, mul(rates.surplusBonus, ofEaten(Math.max(0, own))))
       const grew =
         !shortage && own >= 0 ? roundDiv(p.population * (rates.growth + bonus), ONE * 12) : 0
       const movedAway =
         own < 0
-          ? roundDiv(p.population * mul(rates.moveAway, Math.min(ONE, ratio(-own))), ONE * 12)
+          ? roundDiv(p.population * mul(rates.moveAway, Math.min(ONE, ofEaten(-own))), ONE * 12)
           : 0
       const died = shortage ? roundDiv(p.population * mul(rates.deaths, unmetShare), ONE * 12) : 0
       return { key, own, grew, movedAway, died }

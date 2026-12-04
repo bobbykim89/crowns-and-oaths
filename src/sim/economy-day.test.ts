@@ -109,3 +109,15 @@ test("over a year, each month's lines add up to each stock's change", () => {
   }
   expect(closes).toBe(12)
 })
+
+test('a large mineral stock with workshops neither overflows nor slows them', () => {
+  const g = setStock(
+    withBuildings(start(), 'b', ['workshop']),
+    'north',
+    'minerals',
+    fixed(1_000_000),
+  )
+  const n = runEconomyDay(g, testRules()).countries.north!
+  expect(n.workshopShare).toBe(fixed(1))
+  expect(n.stock.minerals).toBe(fixed(1_000_000 + 1 - 5))
+})

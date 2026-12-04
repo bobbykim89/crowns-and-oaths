@@ -31,6 +31,24 @@ export function roundDiv(numerator: number, divisor: number): number {
   return numerator < 0 ? -magnitude : magnitude
 }
 
+/**
+ * numerator / divisor as a Fixed share, e.g. ratio(fixed(1), fixed(4)) is 250_000, rounded like roundDiv.
+ * Exact for any safe amounts: when numerator × ONE passes 2^53 it divides in BigInt instead.
+ */
+export function ratio(numerator: Fixed, divisor: Fixed): Fixed {
+  const scaled = numerator * ONE
+  if (Number.isSafeInteger(2 * Math.abs(scaled) + divisor)) return roundDiv(scaled, divisor)
+  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(divisor) || divisor <= 0) {
+    throw new RangeError(
+      `ratio: ${numerator} / ${divisor} must be safe whole numbers over a positive one`,
+    )
+  }
+  const n = BigInt(numerator) * BigInt(ONE)
+  const d = BigInt(divisor)
+  const magnitude = ((n < 0n ? -n : n) * 2n + d) / (2n * d)
+  return Number(n < 0n ? -magnitude : magnitude)
+}
+
 /** a × b, both Fixed, rounded: mul(fixed(1.5), percent(20)) is 300_000. */
 export function mul(a: Fixed, b: Fixed): Fixed {
   const product = a * b
