@@ -360,3 +360,14 @@ test('a top-bar tooltip link opens the wiki at its article', () => {
     within(screen.getByTestId('wiki-panel')).getByRole('heading', { name: 'Gold and tax' }),
   ).toBeTruthy()
 })
+
+test('an open tooltip goes behind the game menu and out of reach', () => {
+  vi.useFakeTimers()
+  renderApp()
+  fireEvent.pointerEnter(screen.getByTestId('stat-gold'))
+  act(() => vi.advanceTimersByTime(300))
+  press('menu.escape')
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+  // Inside the inert screen, its link can't be focused or clicked.
+  expect(screen.getByTestId('tooltip').closest('[inert]')).not.toBeNull()
+})

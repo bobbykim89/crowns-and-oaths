@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-// A hover tooltip the mouse can move into, so its wiki links can be clicked. It renders into the page body,
-// so no panel's scrolling clips it; React still counts it as inside its trigger for pointer events.
+// A hover tooltip the mouse can move into, so its wiki links can be clicked. It renders into the nearest
+// [data-tooltip-layer] (the app's screen; else the page body), so no panel's scrolling clips it, and when the
+// game menu makes the screen inert the tooltip goes inert with it. React still counts it as inside its
+// trigger for pointer events.
 
 /** How long the mouse rests on a trigger before its tooltip shows. */
 export const TOOLTIP_DELAY_MS = 300
@@ -67,7 +69,7 @@ export function Tooltip({
           >
             {content}
           </div>,
-          document.body,
+          anchor.current?.closest<HTMLElement>('[data-tooltip-layer]') ?? document.body,
         )}
     </span>
   )

@@ -107,7 +107,7 @@ export function App({
       <WikiLinksProvider value={wikiLinks}>
         <div className="app">
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
-          <div className="screen" inert={state.menuOpen}>
+          <div className="screen" inert={state.menuOpen} data-tooltip-layer>
             <TopBar state={state} date={date} stats={stats} onAction={handleAction} />
             <main className="map-area" ref={mapAreaRef}>
               <MapComponent
