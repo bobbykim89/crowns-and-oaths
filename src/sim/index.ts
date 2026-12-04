@@ -3,5 +3,6 @@
 export * from './calendar'
 export * from './dice'
 export * from './economy-rules'
+export * from './economy-state'
 export * from './fixed'
 export * from './game'

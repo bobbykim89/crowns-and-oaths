@@ -1,0 +1,219 @@
+// Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
+import type { Calendar } from './calendar'
+import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
+import type { CountryState, ProvinceState } from './economy-state'
+import { fixed, percent, type Fixed } from './fixed'
+import { advanceDay, type GameRules, type GameState } from './game'
+
+const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+export const TEST_CALENDAR: Calendar = {
+  months: LENGTHS.map((days, i) => ({ id: `m${i + 1}`, days })),
+}
+
+const NONE: BuildingEffects = {
+  taxBonus: 0,
+  corruptionCut: 0,
+  foodBonus: 0,
+  foodPerDay: 0,
+  mineralsBonus: 0,
+  mineralsPerDay: 0,
+  luxuriesPerDay: 0,
+  workshop: null,
+}
+
+function building(
+  id: string,
+  options: {
+    where?: Partial<BuildingRules['where']>
+    stackable?: boolean
+    effects: Partial<BuildingEffects>
+    inTerrain?: Record<string, Partial<BuildingEffects>>
+    cost: [gold: number, goods: number, days: number]
+    upkeep?: number
+  },
+): BuildingRules {
+  return {
+    id,
+    where: { capital: false, features: [], notTerrains: [], notFeatures: [], ...options.where },
+    stackable: options.stackable ?? false,
+    effects: { ...NONE, ...options.effects },
+    inTerrain: options.inTerrain ?? {},
+    cost: { gold: fixed(options.cost[0]), goods: fixed(options.cost[1]), days: options.cost[2] },
+    upkeepPerMonth: fixed(options.upkeep ?? 0),
+  }
+}
+
+/** The base game's eight buildings, with the spec's numbers. */
+export const TEST_BUILDINGS: readonly BuildingRules[] = [
+  building('royal_palace', {
+    where: { capital: true },
+    effects: { taxBonus: percent(20), corruptionCut: percent(50) },
+    cost: [200, 100, 365],
+  }),
+  building('tax_office', {
+    effects: { taxBonus: percent(20), corruptionCut: percent(10) },
+    cost: [100, 50, 180],
+    upkeep: 0.5,
+  }),
+  building('farm', {
+    where: { notTerrains: ['desert'], notFeatures: ['shore'] },
+    stackable: true,
+    effects: { foodBonus: percent(50) },
+    inTerrain: { mountains: { foodBonus: percent(30) } },
+    cost: [50, 40, 120],
+  }),
+  building('irrigation', {
+    where: { features: ['river'] },
+    effects: { foodBonus: percent(50) },
+    cost: [80, 60, 180],
+  }),
+  building('fishing_port', {
+    where: { features: ['shore'] },
+    effects: { foodPerDay: fixed(5), foodBonus: percent(30) },
+    cost: [60, 40, 120],
+  }),
+  building('mine', {
+    where: { features: ['minerals'] },
+    stackable: true,
+    effects: { mineralsPerDay: fixed(5), mineralsBonus: percent(50) },
+    inTerrain: { mountains: { mineralsBonus: percent(70) } },
+    cost: [60, 40, 150],
+  }),
+  building('workshop', {
+    stackable: true,
+    effects: {
+      workshop: { mineralsPerDay: fixed(5), goodsPerDay: fixed(5), equipmentPerDay: fixed(5) },
+    },
+    cost: [80, 60, 180],
+  }),
+  building('artisan_guild', { effects: { luxuriesPerDay: fixed(5) }, cost: [100, 60, 240] }),
+]
+
+const province = (key: string, p: Omit<ProvinceRules, 'key'>): ProvinceRules => ({ key, ...p })
+
+/**
+ * Two countries and five land provinces: north holds a (plains capital), b (hills with minerals) and
+ * e (a cold shore); south holds c (a desert capital); d (plains) is unowned.
+ */
+export function testRules(): GameRules {
+  return {
+    calendar: TEST_CALENDAR,
+    startDate: { year: 149, month: 1, day: 1 },
+    provinces: [
+      province('a', { terrain: 'plains', features: [], owner: 'north', capital: true }),
+      province('b', { terrain: 'hills', features: ['minerals'], owner: 'north', capital: false }),
+      province('e', {
+        terrain: 'plains',
+        features: ['shore', 'cold'],
+        owner: 'north',
+        capital: false,
+      }),
+      province('c', { terrain: 'desert', features: [], owner: 'south', capital: true }),
+      province('d', { terrain: 'plains', features: [], owner: null, capital: false }),
+    ],
+    countries: ['north', 'south'],
+    farming: {
+      plains: 0,
+      hills: percent(-15),
+      forest: percent(-30),
+      mountains: percent(-30),
+      desert: percent(-100),
+      jungle: percent(-40),
+      marsh: percent(-20),
+      river: percent(50),
+      shore: percent(-30),
+      cold: percent(-30),
+      tropical: percent(40),
+      minerals: 0,
+    },
+    economy: {
+      tax: { gold: fixed(0.1), perPopulation: 5000 },
+      corruption: { base: percent(20), cutPerInfrastructure: percent(10), max: percent(90) },
+      food: {
+        base: fixed(2),
+        perInfrastructure: fixed(1),
+        eatenPerPopulation: 50_000,
+        storeDays: 180,
+      },
+      harvests: [
+        { id: 'bountiful', bonus: percent(20), chance: 20 },
+        { id: 'normal', bonus: 0, chance: 65 },
+        { id: 'poor', bonus: percent(-20), chance: 15 },
+      ],
+      minerals: { perInfrastructure: fixed(1) },
+      goods: { perInfrastructure: fixed(1) },
+      luxuries: { wanted: fixed(0.5), perPopulation: 50_000 },
+      population: {
+        growth: percent(1),
+        surplusBonus: percent(0.5),
+        moveAway: percent(2),
+        deaths: percent(2),
+      },
+      start: { gold: fixed(100), goods: fixed(100), minerals: 0, equipment: 0, foodDays: 90 },
+    },
+    buildings: TEST_BUILDINGS,
+    infrastructure: {
+      baseSlots: 4,
+      maxLevel: 5,
+      goldPerLevel: fixed(50),
+      goodsPerLevel: fixed(20),
+      days: 180,
+    },
+    start: {
+      population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
+      infrastructure: { a: 5, c: 5 },
+      buildings: { a: ['royal_palace'], c: ['royal_palace'] },
+    },
+  }
+}
+
+type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] }
+
+/** The test rules with one-off changes. */
+export function withRules(edit: (rules: Mutable<GameRules>) => void): GameRules {
+  const rules = JSON.parse(JSON.stringify(testRules())) as Mutable<GameRules>
+  edit(rules)
+  return rules as GameRules
+}
+
+function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {
+  return { ...state, countries: { ...state.countries, [id]: { ...state.countries[id]!, ...edit } } }
+}
+
+function editProvince(state: GameState, key: string, edit: Partial<ProvinceState>): GameState {
+  return {
+    ...state,
+    provinces: { ...state.provinces, [key]: { ...state.provinces[key]!, ...edit } },
+  }
+}
+
+/** Every country's harvest set to `harvest`. */
+export function withHarvest(state: GameState, country: string, harvest: string): GameState {
+  return editCountry(state, country, { harvest })
+}
+
+/** Every country's harvest set to normal, so tests don't depend on the roll. */
+export function normal(state: GameState): GameState {
+  return Object.keys(state.countries).reduce((s, id) => withHarvest(s, id, 'normal'), state)
+}
+
+export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
+  return editProvince(state, key, { buildings })
+}
+
+export function setStock(
+  state: GameState,
+  country: string,
+  stock: StockId,
+  value: Fixed,
+): GameState {
+  const current = state.countries[country]!
+  return editCountry(state, country, { stock: { ...current.stock, [stock]: value } })
+}
+
+/** `days` days later, with the given rules. */
+export function runDays(state: GameState, days: number, rules: GameRules = testRules()): GameState {
+  let s = state
+  for (let i = 0; i < days; i++) s = advanceDay(s, rules)
+  return s
+}

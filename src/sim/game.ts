@@ -6,7 +6,14 @@ import type {
   InfrastructureRules,
   ProvinceRules,
 } from './economy-rules'
+import {
+  startingCountries,
+  startingProvinces,
+  type CountryState,
+  type ProvinceState,
+} from './economy-state'
 import type { Fixed } from './fixed'
+import { rollHarvests } from './month'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
 export interface GameRules {
@@ -34,10 +41,22 @@ export interface GameState {
   /** Today, as days since 1 January of year 1. */
   day: number
   dice: DiceState
+  /** Every land province, by its text ID. */
+  provinces: Readonly<Record<string, ProvinceState>>
+  /** Every country, by its ID. */
+  countries: Readonly<Record<string, CountryState>>
 }
 
+/** A game on the scenario's start date, with its first year's harvest rolled. */
 export function newGame(rules: GameRules, seed: number): GameState {
-  return { day: toDayNumber(rules.calendar, rules.startDate), dice: seedDice(seed) }
+  const provinces = startingProvinces(rules)
+  const state: GameState = {
+    day: toDayNumber(rules.calendar, rules.startDate),
+    dice: seedDice(seed),
+    provinces,
+    countries: startingCountries({ provinces }, rules),
+  }
+  return rollHarvests(state, rules)
 }
 
 /** The game one day later. Never changes `state`. */
