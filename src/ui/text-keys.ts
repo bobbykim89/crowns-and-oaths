@@ -8,6 +8,7 @@ import { PANELS, type PanelId } from './ui-state'
 export const UI_TEXT = {
   tooltipHotkey: 'ui.tooltip.hotkey',
   tooltipNote: 'ui.tooltip.note',
+  tooltipSee: 'ui.tooltip.see',
   resource: 'ui.topBar.resource',
   stability: 'ui.topBar.stability',
   factionMeter: 'ui.topBar.factionMeter',

@@ -301,6 +301,28 @@ body {
   color: #e0c060;
 }
 
+button.wiki-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A hover tooltip, above every panel; the mouse can move into it to click its links. */
+.tooltip {
+  position: fixed;
+  z-index: 100;
+  max-width: 320px;
+  padding: 8px 10px;
+  background: #26292f;
+  border: 1px solid #3a3e46;
+  border-radius: 3px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
+  font-size: 13px;
+}
+
 kbd {
   display: inline-block;
   min-width: 1.4em;

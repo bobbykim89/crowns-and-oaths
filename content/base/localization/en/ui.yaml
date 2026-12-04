@@ -3,6 +3,7 @@ ui:
   tooltip:
     hotkey: '{name} ({key})'
     note: '{text} — {note}'
+    see: 'See {article}'
   topBar:
     resource: '{name} {value} ({change})'
     stability: 'Stability {value}'
