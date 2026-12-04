@@ -121,10 +121,11 @@ Built in Phase 5a: every 50,000 people want 0.5 luxuries a day, and an artisan g
 Luxuries are not stockpiled: the share of demand met over the month, capped at 100%, is what the top bar
 shows.
 
+Built in Phase 6a: last month's share of demand met adds up to +10 to stability's target and up to +10% to
+every province's tax (added to the buildings' tax bonus), scaled linearly below 100%.
+
 > **Proposed (tuning values):** Domestic luxuries count 1x toward demand, foreign luxuries 1.5x. Variety
-> also counts: each **different** luxury type supplied adds +1% to the bonus. At 100% demand met: +10
-> stability and +10% tax income, scaled linearly below 100% (Phase 6; foreign luxuries and variety with
-> trade in Phase 8).
+> also counts: each **different** luxury type supplied adds +1% to the bonus (with trade in Phase 8).
 
 ## Manpower
 
