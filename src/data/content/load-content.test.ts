@@ -1,8 +1,10 @@
 import { expect, test, vi } from 'vitest'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import {
+  TEST_BUILDINGS,
   TEST_CALENDAR,
   TEST_COLORS,
+  TEST_ECONOMY,
   TEST_PROVINCES,
   TEST_REGIONS,
   TEST_SCENARIO,
@@ -66,7 +68,7 @@ test('a minimal pack loads', () => {
     { id: 'east', name: 'East March' },
   ])
   expect(map.terrains.find((t) => t.id === 'hills')).toEqual({ id: 'hills', color: '#a89060' })
-  expect(map.features).toEqual(['river', 'shore', 'cold'])
+  expect(map.features).toEqual(['river', 'shore', 'cold', 'tropical', 'minerals'])
   expect(map.borders.length).toBeGreaterThan(0)
   expect(map.countries).toEqual([
     { id: 'north', name: 'Northmark', color: '#112233', playable: true, capital: 1 },
@@ -151,7 +153,12 @@ test('a sea zone cannot be owned', () => {
 })
 
 test('a country the scenario gives no capital has none', () => {
-  const content = loaded(scenarioWith((s) => delete (s.capitals as Record<string, string>).south))
+  const content = loaded(
+    scenarioWith((s) => {
+      delete (s.capitals as Record<string, string>).south
+      delete s.buildings.c // a royal palace needs a capital
+    }),
+  )
   expect(content.map.countries.map((c) => [c.id, c.capital])).toEqual([
     ['north', 1],
     ['south', null],
@@ -427,4 +434,174 @@ test('region, terrain and feature names must exist in English', () => {
 test('a broken image is reported, not traced', () => {
   const found = problems(loadContent(testPack({ [PNG]: new Uint8Array([1, 2, 3]) })))
   expect(found).toEqual([`${PNG}: (file): not a PNG image`])
+})
+
+test('the economy loads into the rules as millionths', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.economy.tax).toEqual({ gold: 100_000, perPopulation: 5000 })
+  expect(rules.economy.corruption).toEqual({
+    base: 200_000,
+    cutPerInfrastructure: 100_000,
+    max: 900_000,
+  })
+  expect(rules.economy.harvests.map((h) => [h.id, h.bonus, h.chance])).toEqual([
+    ['bountiful', 200_000, 20],
+    ['normal', 0, 65],
+    ['poor', -200_000, 15],
+  ])
+  expect(rules.economy.population.surplusBonus).toBe(5_000)
+  expect(rules.economy.start).toEqual({
+    gold: 100_000_000,
+    goods: 100_000_000,
+    minerals: 0,
+    equipment: 0,
+    foodDays: 90,
+  })
+  expect(rules.farming.hills).toBe(-150_000)
+  expect(rules.farming.river).toBe(500_000)
+  expect(rules.provinces.map((p) => [p.key, p.owner, p.capital])).toEqual([
+    ['a', 'north', true],
+    ['b', 'north', false],
+    ['c', 'south', true],
+  ])
+  expect(rules.provinces[0]!.features).toEqual(['river', 'shore'])
+  expect(rules.countries).toEqual(['north', 'south'])
+  expect(rules.start.population.b).toBe(100000)
+  expect(rules.start.infrastructure).toEqual({ a: 5, c: 5 })
+  expect(rules.start.buildings).toEqual({ a: ['royal_palace'], c: ['royal_palace'] })
+  expect(rules.infrastructure).toEqual({
+    baseSlots: 4,
+    maxLevel: 5,
+    goldPerLevel: 50_000_000,
+    goodsPerLevel: 20_000_000,
+    days: 180,
+  })
+  const farm = rules.buildings.find((b) => b.id === 'farm')!
+  expect(farm.stackable).toBe(true)
+  expect(farm.effects.foodBonus).toBe(500_000)
+  expect(farm.effects.workshop).toBeNull()
+  expect(farm.inTerrain).toEqual({ mountains: { foodBonus: 300_000 } })
+  expect(farm.where).toEqual({
+    capital: false,
+    features: [],
+    notTerrains: ['desert'],
+    notFeatures: ['shore'],
+  })
+  expect(farm.cost).toEqual({ gold: 50_000_000, goods: 40_000_000, days: 120 })
+  expect(farm.upkeepPerMonth).toBe(0)
+})
+
+test.each<[string, (s: typeof TEST_SCENARIO) => void, string]>([
+  [
+    'a sea zone with a population',
+    (s) => {
+      s.population.s = 1000
+    },
+    `${SCENARIO}: population.s: "s" is not a land province`,
+  ],
+  [
+    'a land province with none',
+    (s) => {
+      delete s.population.b
+    },
+    `${SCENARIO}: population: land province "b" has no population`,
+  ],
+  [
+    'a population of 0',
+    (s) => {
+      s.population.b = 0
+    },
+    `${SCENARIO}: population.b`,
+  ],
+  [
+    'infrastructure 6',
+    (s) => {
+      s.infrastructure.b = 6
+    },
+    `${SCENARIO}: infrastructure.b: level 6 is not 1 to 5`,
+  ],
+  [
+    'infrastructure in a sea zone',
+    (s) => {
+      s.infrastructure.s = 2
+    },
+    `${SCENARIO}: infrastructure.s: "s" is not a land province`,
+  ],
+  [
+    'an unknown building',
+    (s) => {
+      s.buildings.b = ['castle']
+    },
+    `${SCENARIO}: buildings.b: unknown building "castle"`,
+  ],
+  [
+    'a palace outside a capital',
+    (s) => {
+      s.buildings.b = ['royal_palace']
+    },
+    `${SCENARIO}: buildings.b: royal_palace can't stand in "b"`,
+  ],
+  [
+    'a second palace',
+    (s) => {
+      s.buildings.a = ['royal_palace', 'royal_palace']
+    },
+    `${SCENARIO}: buildings.a: only one royal_palace`,
+  ],
+  [
+    'more buildings than slots',
+    (s) => {
+      s.buildings.b = ['farm', 'farm', 'farm', 'farm', 'farm']
+    },
+    `${SCENARIO}: buildings.b: 5 buildings in 4 slots`,
+  ],
+])('%s is a problem', (_, edit, expected) => {
+  expect(problems(scenarioWith(edit))).toContainEqual(expect.stringContaining(expected))
+})
+
+test("a building where it can't stand is refused: a farm on a shore", () => {
+  // Every test province touches the sea, and farms are not built on a shore.
+  const found = problems(
+    scenarioWith((s) => {
+      s.buildings.b = ['farm']
+    }),
+  )
+  expect(found).toContain(`${SCENARIO}: buildings.b: farm can't stand in "b"`)
+})
+
+test('harvest chances must add up to 100', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/economy.json', TEST_ECONOMY, (e) => {
+        e.harvests[1]!.chance = 60
+      }),
+    ),
+  )
+  expect(found).toContain('common/economy.json: harvests: chances add up to 95, not 100')
+})
+
+test('buildings may only name terrains and features that exist', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        b.buildings[1]!.where = { notTerrains: ['tundra'], notFeatures: ['shore'] }
+        b.buildings[1]!.inTerrain = { swamp: { foodPercent: 10 } }
+      }),
+    ),
+  )
+  expect(found).toContain(
+    'common/buildings.json: buildings.1.where.notTerrains: unknown terrain "tundra"',
+  )
+  expect(found).toContain('common/buildings.json: buildings.1.inTerrain: unknown terrain "swamp"')
+})
+
+test('building and harvest names must exist in English', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        b.buildings.push({ ...b.buildings[1]!, id: 'mill' })
+      }),
+    ),
+  )
+  expect(found).toEqual(['localization/en: building.mill.name: missing'])
 })

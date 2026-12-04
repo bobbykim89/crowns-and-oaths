@@ -1,15 +1,25 @@
-import type { GameRules } from '../../sim'
+import type { GameRules, ProvinceRules } from '../../sim'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
 import type { z } from '../zod'
 import { ringArea, ringCentroid } from '../map/geometry'
 import { decodeProvinceImage, type ProvinceImage } from '../map/png'
+import {
+  checkBuildingsFile,
+  checkScenarioEconomy,
+  ECONOMY_FILES,
+  toBuildingRules,
+  toEconomyRules,
+  toFarming,
+} from './economy-content'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import type { PackFiles } from './pack-files'
 import {
+  buildingsSchema,
   calendarSchema,
   countriesSchema,
+  economySchema,
   packSchema,
   provincesSchema,
   regionsSchema,
@@ -101,6 +111,9 @@ export function loadContent(
   const regions = read(MAP_FILES.regions, regionsSchema)
   const scenario = read(FILES.scenario, scenarioSchema)
   const topics = read(FILES.topics, wikiTopicsSchema)
+  const economyFile = read(ECONOMY_FILES.economy, economySchema)
+  const buildingsFile = read(ECONOMY_FILES.buildings, buildingsSchema)
+  const buildingRules = buildingsFile && toBuildingRules(buildingsFile)
 
   /** The text of a file the caller already knows exists, or undefined (reported) if it isn't text. */
   const textOf = (path: string): string | undefined => {
@@ -199,6 +212,35 @@ export function loadContent(
       report(FILES.scenario, 'defaultCountry', `${fallback} has no capital`)
     }
   }
+  if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
+  // Land provinces as the rules see them, once the image has been traced (shore comes from it).
+  const landRules =
+    provinces && scenario && shapes
+      ? provinces.provinces.flatMap((p, i): ProvinceRules[] => {
+          if (p.kind !== 'land') return []
+          const traced = shapes.traced.provinces[i]!
+          const shore = traced.neighbors.some((n) => provinces.provinces[n - 1]?.kind === 'sea')
+          return [
+            {
+              key: p.id,
+              terrain: p.terrain,
+              features: shore ? [...p.features, 'shore'] : p.features,
+              owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
+              capital: Object.values(scenario.capitals).includes(p.id),
+            },
+          ]
+        })
+      : undefined
+  if (scenario && provinces) {
+    checkScenarioEconomy(
+      FILES.scenario,
+      scenario,
+      provinces.provinces,
+      landRules,
+      buildingRules,
+      report,
+    )
+  }
   if (topics && !sources.some((s) => s.id === topics.start)) {
     report(FILES.topics, 'start', `no article "${topics.start}"`)
   }
@@ -215,6 +257,8 @@ export function loadContent(
       ...(terrain?.terrains.map((t) => `terrain.${t.id}.name`) ?? []),
       ...(terrain?.features.map((f) => `feature.${f.id}.name`) ?? []),
       ...(regions?.regions.map((r) => `region.${r.id}.name`) ?? []),
+      ...(buildingsFile?.buildings.map((b) => `building.${b.id}.name`) ?? []),
+      ...(economyFile?.harvests.map((h) => `harvest.${h.id}.name`) ?? []),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -227,6 +271,7 @@ export function loadContent(
   if (!scenario || !topics || !terrain || !regions || !image || !shapes) {
     return { ok: false, problems }
   }
+  if (!economyFile || !buildingRules || !landRules) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -266,7 +311,21 @@ export function loadContent(
     ok: true,
     content: {
       pack,
-      rules: { calendar: { months: calendar.months }, startDate: scenario.startDate },
+      rules: {
+        calendar: { months: calendar.months },
+        startDate: scenario.startDate,
+        provinces: landRules,
+        countries: countries.map((c) => c.id),
+        farming: toFarming(terrain),
+        economy: toEconomyRules(economyFile),
+        buildings: buildingRules.buildings,
+        infrastructure: buildingRules.infrastructure,
+        start: {
+          population: scenario.population,
+          infrastructure: scenario.infrastructure,
+          buildings: scenario.buildings,
+        },
+      },
       speeds: speeds.daysPerSecond,
       map: {
         width: image.width,
@@ -274,7 +333,7 @@ export function loadContent(
         capitalProvinceId: number.get(scenario.capitals[scenario.defaultCountry]!)!,
         countries: mapCountries,
         provinces: mapProvinces,
-        terrains: terrain.terrains,
+        terrains: terrain.terrains.map(({ id, color }) => ({ id, color })),
         regions: regions.regions.map((r) => ({ id: r.id, name: text.t(`region.${r.id}.name`) })),
         features: terrain.features.map((f) => f.id),
         borders: shapes.traced.borders,

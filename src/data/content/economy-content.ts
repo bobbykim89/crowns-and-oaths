@@ -1,0 +1,235 @@
+import {
+  fixed,
+  percent,
+  placementProblem,
+  slotsAt,
+  type BuildingEffects,
+  type BuildingRules,
+  type EconomyRules,
+  type Fixed,
+  type InfrastructureRules,
+  type ProvinceRules,
+} from '../../sim'
+import type { z } from '../zod'
+import type { TerrainFile } from './load-map'
+import type {
+  buildingsSchema,
+  economySchema,
+  EffectsFile,
+  provincesSchema,
+  scenarioSchema,
+} from './schemas'
+
+// The economy's data files, turned into the rules' millionths, and the checks that span them and the map.
+
+type EconomyFile = z.infer<typeof economySchema>
+type BuildingsFile = z.infer<typeof buildingsSchema>
+type ScenarioFile = z.infer<typeof scenarioSchema>
+type ProvinceEntry = z.infer<typeof provincesSchema>['provinces'][number]
+type Report = (file: string, field: string | null, message: string) => void
+
+export const ECONOMY_FILES = {
+  economy: 'common/economy.json',
+  buildings: 'common/buildings.json',
+} as const
+
+export function toEconomyRules(file: EconomyFile): EconomyRules {
+  return {
+    tax: { gold: fixed(file.tax.goldPerMonth), perPopulation: file.tax.perPopulation },
+    corruption: {
+      base: percent(file.corruption.basePercent),
+      cutPerInfrastructure: percent(file.corruption.cutPercentPerInfrastructure),
+      max: percent(file.corruption.maxPercent),
+    },
+    food: {
+      base: fixed(file.food.base),
+      perInfrastructure: fixed(file.food.perInfrastructure),
+      eatenPerPopulation: file.food.eatenPerPopulation,
+      storeDays: file.food.storeDays,
+    },
+    harvests: file.harvests.map((h) => ({ id: h.id, bonus: percent(h.percent), chance: h.chance })),
+    minerals: { perInfrastructure: fixed(file.minerals.perInfrastructure) },
+    goods: { perInfrastructure: fixed(file.goods.perInfrastructure) },
+    luxuries: {
+      wanted: fixed(file.luxuries.wantedPerDay),
+      perPopulation: file.luxuries.perPopulation,
+    },
+    population: {
+      growth: percent(file.population.growthPercent),
+      surplusBonus: percent(file.population.surplusBonusPercent),
+      moveAway: percent(file.population.moveAwayPercent),
+      deaths: percent(file.population.deathsPercent),
+    },
+    start: {
+      gold: fixed(file.start.gold),
+      goods: fixed(file.start.goods),
+      minerals: fixed(file.start.minerals),
+      equipment: fixed(file.start.equipment),
+      foodDays: file.start.foodDays,
+    },
+  }
+}
+
+/** Only the effects the file names, so `inTerrain` replaces just those. */
+function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
+  const out: Partial<BuildingEffects> = {}
+  if (file.taxPercent !== undefined) out.taxBonus = percent(file.taxPercent)
+  if (file.corruptionCutPercent !== undefined) {
+    out.corruptionCut = percent(file.corruptionCutPercent)
+  }
+  if (file.foodPercent !== undefined) out.foodBonus = percent(file.foodPercent)
+  if (file.foodPerDay !== undefined) out.foodPerDay = fixed(file.foodPerDay)
+  if (file.mineralsPercent !== undefined) out.mineralsBonus = percent(file.mineralsPercent)
+  if (file.mineralsPerDay !== undefined) out.mineralsPerDay = fixed(file.mineralsPerDay)
+  if (file.luxuriesPerDay !== undefined) out.luxuriesPerDay = fixed(file.luxuriesPerDay)
+  if (file.workshop !== undefined) {
+    out.workshop = {
+      mineralsPerDay: fixed(file.workshop.mineralsPerDay),
+      goodsPerDay: fixed(file.workshop.goodsPerDay),
+      equipmentPerDay: fixed(file.workshop.equipmentPerDay),
+    }
+  }
+  return out
+}
+
+const NO_EFFECTS: BuildingEffects = {
+  taxBonus: 0,
+  corruptionCut: 0,
+  foodBonus: 0,
+  foodPerDay: 0,
+  mineralsBonus: 0,
+  mineralsPerDay: 0,
+  luxuriesPerDay: 0,
+  workshop: null,
+}
+
+export function toBuildingRules(file: BuildingsFile): {
+  buildings: BuildingRules[]
+  infrastructure: InfrastructureRules
+} {
+  const { infrastructure } = file
+  return {
+    infrastructure: {
+      baseSlots: infrastructure.baseSlots,
+      maxLevel: infrastructure.maxLevel,
+      goldPerLevel: fixed(infrastructure.goldPerLevel),
+      goodsPerLevel: fixed(infrastructure.goodsPerLevel),
+      days: infrastructure.days,
+    },
+    buildings: file.buildings.map((b) => ({
+      id: b.id,
+      where: {
+        capital: b.where?.capital ?? false,
+        features: b.where?.features ?? [],
+        notTerrains: b.where?.notTerrains ?? [],
+        notFeatures: b.where?.notFeatures ?? [],
+      },
+      stackable: b.stackable ?? false,
+      effects: { ...NO_EFFECTS, ...toPartialEffects(b.effects) },
+      inTerrain: Object.fromEntries(
+        Object.entries(b.inTerrain ?? {}).map(([terrain, e]) => [terrain, toPartialEffects(e)]),
+      ),
+      cost: { gold: fixed(b.cost.gold), goods: fixed(b.cost.goods), days: b.cost.days },
+      upkeepPerMonth: fixed(b.upkeepGoldPerMonth ?? 0),
+    })),
+  }
+}
+
+/** Each terrain's and feature's farming modifier, as a ratio. */
+export function toFarming(terrain: TerrainFile): Record<string, Fixed> {
+  return Object.fromEntries(
+    [...terrain.terrains, ...terrain.features].map((t) => [t.id, percent(t.farming)]),
+  )
+}
+
+/** Buildings may only name terrains and features terrain.json defines. */
+export function checkBuildingsFile(
+  file: BuildingsFile,
+  terrain: TerrainFile,
+  report: Report,
+): void {
+  const terrains = new Set(terrain.terrains.map((t) => t.id))
+  const features = new Set(terrain.features.map((f) => f.id))
+  file.buildings.forEach((b, i) => {
+    const at = `buildings.${i}`
+    for (const f of [...(b.where?.features ?? [])]) {
+      if (!features.has(f))
+        report(ECONOMY_FILES.buildings, `${at}.where.features`, `unknown feature "${f}"`)
+    }
+    for (const f of b.where?.notFeatures ?? []) {
+      if (!features.has(f)) {
+        report(ECONOMY_FILES.buildings, `${at}.where.notFeatures`, `unknown feature "${f}"`)
+      }
+    }
+    for (const t of b.where?.notTerrains ?? []) {
+      if (!terrains.has(t)) {
+        report(ECONOMY_FILES.buildings, `${at}.where.notTerrains`, `unknown terrain "${t}"`)
+      }
+    }
+    for (const t of Object.keys(b.inTerrain ?? {})) {
+      if (!terrains.has(t))
+        report(ECONOMY_FILES.buildings, `${at}.inTerrain`, `unknown terrain "${t}"`)
+    }
+  })
+}
+
+/**
+ * The scenario's population, infrastructure and buildings against the map and the building rules.
+ * `land` is every land province as the rules see it (with shore), or undefined when the map couldn't be
+ * traced, in which case building placement isn't checked.
+ */
+export function checkScenarioEconomy(
+  file: string,
+  scenario: ScenarioFile,
+  provinces: readonly ProvinceEntry[],
+  land: readonly ProvinceRules[] | undefined,
+  rules: { buildings: readonly BuildingRules[]; infrastructure: InfrastructureRules } | undefined,
+  report: Report,
+): void {
+  const kind = new Map(provinces.map((p) => [p.id, p.kind]))
+  const notLand = (field: string, key: string) => {
+    if (kind.get(key) === 'land') return false
+    report(file, field, `"${key}" is not a land province`)
+    return true
+  }
+  for (const key of Object.keys(scenario.population)) notLand(`population.${key}`, key)
+  for (const p of provinces) {
+    if (p.kind === 'land' && !Object.hasOwn(scenario.population, p.id)) {
+      report(file, 'population', `land province "${p.id}" has no population`)
+    }
+  }
+  for (const [key, level] of Object.entries(scenario.infrastructure)) {
+    if (notLand(`infrastructure.${key}`, key) || !rules) continue
+    if (level < 1 || level > rules.infrastructure.maxLevel) {
+      report(
+        file,
+        `infrastructure.${key}`,
+        `level ${level} is not 1 to ${rules.infrastructure.maxLevel}`,
+      )
+    }
+  }
+  if (!rules) return
+  const byId = new Map(rules.buildings.map((b) => [b.id, b]))
+  const landByKey = new Map(land?.map((p) => [p.key, p]))
+  for (const [key, list] of Object.entries(scenario.buildings)) {
+    const field = `buildings.${key}`
+    if (notLand(field, key)) continue
+    const seen = new Set<string>()
+    for (const id of list) {
+      const building = byId.get(id)
+      if (!building) {
+        report(file, field, `unknown building "${id}"`)
+        continue
+      }
+      const province = landByKey.get(key)
+      if (province && placementProblem(building, province) !== null) {
+        report(file, field, `${id} can't stand in "${key}"`)
+      }
+      if (!building.stackable && seen.has(id)) report(file, field, `only one ${id}`)
+      seen.add(id)
+    }
+    const level = scenario.infrastructure[key] ?? 1
+    const slots = slotsAt(rules.infrastructure, level)
+    if (list.length > slots) report(file, field, `${list.length} buildings in ${slots} slots`)
+  }
+}

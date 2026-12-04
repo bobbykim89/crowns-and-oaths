@@ -105,13 +105,56 @@ export const TEST_PROVINCES = {
 
 export const TEST_TERRAIN = {
   terrains: [
-    { id: 'plains', color: '#9bbf6a' },
-    { id: 'hills', color: '#a89060' },
-    { id: 'forest', color: '#3f7f3f' },
-    { id: 'mountains', color: '#8a8a8a' },
-    { id: 'sea', color: '#2f5f8f' },
+    { id: 'plains', color: '#9bbf6a', farming: 0 },
+    { id: 'hills', color: '#a89060', farming: -15 },
+    { id: 'forest', color: '#3f7f3f', farming: -30 },
+    { id: 'mountains', color: '#8a8a8a', farming: -30 },
+    { id: 'desert', color: '#d8c27a', farming: -100 },
+    { id: 'sea', color: '#2f5f8f', farming: 0 },
   ],
-  features: [{ id: 'river' }, { id: 'shore' }, { id: 'cold' }],
+  features: [
+    { id: 'river', farming: 50 },
+    { id: 'shore', farming: -30 },
+    { id: 'cold', farming: -30 },
+    { id: 'tropical', farming: 40 },
+    { id: 'minerals', farming: 0 },
+  ],
+}
+
+export const TEST_ECONOMY = {
+  tax: { goldPerMonth: 0.1, perPopulation: 5000 },
+  corruption: { basePercent: 20, cutPercentPerInfrastructure: 10, maxPercent: 90 },
+  food: { base: 2, perInfrastructure: 1, eatenPerPopulation: 50000, storeDays: 180 },
+  harvests: [
+    { id: 'bountiful', percent: 20, chance: 20 },
+    { id: 'normal', percent: 0, chance: 65 },
+    { id: 'poor', percent: -20, chance: 15 },
+  ],
+  minerals: { perInfrastructure: 1 },
+  goods: { perInfrastructure: 1 },
+  luxuries: { wantedPerDay: 0.5, perPopulation: 50000 },
+  population: { growthPercent: 1, surplusBonusPercent: 0.5, moveAwayPercent: 2, deathsPercent: 2 },
+  start: { gold: 100, goods: 100, minerals: 0, equipment: 0, foodDays: 90 },
+}
+
+export const TEST_BUILDINGS = {
+  infrastructure: { baseSlots: 4, maxLevel: 5, goldPerLevel: 50, goodsPerLevel: 20, days: 180 },
+  buildings: [
+    {
+      id: 'royal_palace',
+      where: { capital: true } as Record<string, unknown>,
+      effects: { taxPercent: 20, corruptionCutPercent: 50 } as Record<string, unknown>,
+      cost: { gold: 200, goods: 100, days: 365 },
+    } as Record<string, unknown>,
+    {
+      id: 'farm',
+      where: { notTerrains: ['desert'], notFeatures: ['shore'] } as Record<string, unknown>,
+      stackable: true,
+      effects: { foodPercent: 50 } as Record<string, unknown>,
+      inTerrain: { mountains: { foodPercent: 30 } },
+      cost: { gold: 50, goods: 40, days: 120 },
+    } as Record<string, unknown>,
+  ],
 }
 
 export const TEST_REGIONS = { regions: [{ id: 'west' }, { id: 'east' }] }
@@ -121,6 +164,9 @@ export const TEST_SCENARIO = {
   defaultCountry: 'north',
   owners: { a: 'north', b: 'north', c: 'south' },
   capitals: { north: 'a', south: 'c' },
+  population: { a: 150000, b: 100000, c: 75000 } as Record<string, number>,
+  infrastructure: { a: 5, c: 5 } as Record<string, number>,
+  buildings: { a: ['royal_palace'], c: ['royal_palace'] } as Record<string, string[]>,
 }
 
 const ENGLISH = [
@@ -146,11 +192,21 @@ const ENGLISH = [
   '  hills: { name: Hills }',
   '  forest: { name: Forest }',
   '  mountains: { name: Mountains }',
+  '  desert: { name: Desert }',
   '  sea: { name: Sea }',
   'feature:',
   '  river: { name: River }',
   '  shore: { name: Shore }',
   '  cold: { name: Cold }',
+  '  tropical: { name: Tropical }',
+  '  minerals: { name: Minerals }',
+  'building:',
+  '  royal_palace: { name: Royal palace }',
+  '  farm: { name: Farm }',
+  'harvest:',
+  '  bountiful: { name: Bountiful }',
+  '  normal: { name: Normal }',
+  '  poor: { name: Poor }',
   'wiki:',
   '  topic:',
   '    basics: Basics',
@@ -188,6 +244,8 @@ export function testPack(
     'map/provinces.png': testImage(),
     'map/regions.json': json(TEST_REGIONS),
     'common/terrain.json': json(TEST_TERRAIN),
+    'common/economy.json': json(TEST_ECONOMY),
+    'common/buildings.json': json(TEST_BUILDINGS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

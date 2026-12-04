@@ -5,7 +5,11 @@ import { advanceDay, currentDate, newGame, type GameRules } from './game'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 const calendar: Calendar = { months: LENGTHS.map((days, i) => ({ id: `m${i + 1}`, days })) }
-const RULES: GameRules = { calendar, startDate: { year: 149, month: 1, day: 1 } }
+// Task 4 replaces this with testRules(); until then the economy fields are empty.
+const RULES = {
+  calendar,
+  startDate: { year: 149, month: 1, day: 1 },
+} as unknown as GameRules
 
 test('a new game starts on the start date with seeded dice', () => {
   const g = newGame(RULES, 42)
