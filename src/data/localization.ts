@@ -71,6 +71,8 @@ export interface Text {
    */
   plural(key: string, count: number, params?: TextParams): string
   has(key: string): boolean
+  /** A number in the language's format, e.g. 1,210 or +8.2. `signed` shows + on positives (none on 0). */
+  number(value: number, options: { decimals: number; signed?: boolean }): string
 }
 
 const fill = (text: string, params: TextParams | undefined) =>
@@ -92,6 +94,7 @@ export function createText(
     options
   const reported = new Set<string>()
   const plurals = new Intl.PluralRules(language)
+  const formats = new Map<string, Intl.NumberFormat>()
   const t = (key: string, params?: TextParams): string => {
     const text = table.get(key)
     if (text !== undefined) return fill(text, params)
@@ -108,6 +111,19 @@ export function createText(
       return t(table.has(form) ? form : `${key}.other`, { ...params, count })
     },
     has: (key) => table.has(key),
+    number(value, { decimals, signed = false }) {
+      const id = `${decimals}:${signed}`
+      let format = formats.get(id)
+      if (format === undefined) {
+        format = new Intl.NumberFormat(language, {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals,
+          signDisplay: signed ? 'exceptZero' : 'auto',
+        })
+        formats.set(id, format)
+      }
+      return format.format(value)
+    },
   }
 }
 

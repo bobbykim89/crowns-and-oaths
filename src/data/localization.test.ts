@@ -98,3 +98,11 @@ describe('formatGameDate', () => {
     )
   })
 })
+
+test('numbers use the language format', () => {
+  const t = createText(new Map())
+  expect(t.number(1210, { decimals: 0 })).toBe('1,210')
+  expect(t.number(8.25, { decimals: 1, signed: true })).toBe('+8.3')
+  expect(t.number(-24, { decimals: 0, signed: true })).toBe('-24')
+  expect(t.number(0, { decimals: 1, signed: true })).toBe('0.0')
+})
