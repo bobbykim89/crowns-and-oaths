@@ -1,0 +1,62 @@
+{
+  "infrastructure": {
+    "baseSlots": 4,
+    "maxLevel": 5,
+    "goldPerLevel": 50,
+    "goodsPerLevel": 20,
+    "days": 180
+  },
+  "buildings": [
+    {
+      "id": "royal_palace",
+      "where": { "capital": true },
+      "effects": { "taxPercent": 20, "corruptionCutPercent": 50 },
+      "cost": { "gold": 200, "goods": 100, "days": 365 }
+    },
+    {
+      "id": "tax_office",
+      "effects": { "taxPercent": 20, "corruptionCutPercent": 10 },
+      "cost": { "gold": 100, "goods": 50, "days": 180 },
+      "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "farm",
+      "where": { "notTerrains": ["desert"], "notFeatures": ["shore"] },
+      "stackable": true,
+      "effects": { "foodPercent": 50 },
+      "inTerrain": { "mountains": { "foodPercent": 30 } },
+      "cost": { "gold": 50, "goods": 40, "days": 120 }
+    },
+    {
+      "id": "irrigation",
+      "where": { "features": ["river"] },
+      "effects": { "foodPercent": 50 },
+      "cost": { "gold": 80, "goods": 60, "days": 180 }
+    },
+    {
+      "id": "fishing_port",
+      "where": { "features": ["shore"] },
+      "effects": { "foodPerDay": 5, "foodPercent": 30 },
+      "cost": { "gold": 60, "goods": 40, "days": 120 }
+    },
+    {
+      "id": "mine",
+      "where": { "features": ["minerals"] },
+      "stackable": true,
+      "effects": { "mineralsPerDay": 5, "mineralsPercent": 50 },
+      "inTerrain": { "mountains": { "mineralsPercent": 70 } },
+      "cost": { "gold": 60, "goods": 40, "days": 150 }
+    },
+    {
+      "id": "workshop",
+      "stackable": true,
+      "effects": { "workshop": { "mineralsPerDay": 5, "goodsPerDay": 5, "equipmentPerDay": 5 } },
+      "cost": { "gold": 80, "goods": 60, "days": 180 }
+    },
+    {
+      "id": "artisan_guild",
+      "effects": { "luxuriesPerDay": 5 },
+      "cost": { "gold": 100, "goods": 60, "days": 240 }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { fixed, percent } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -185,4 +186,62 @@ test('Home centers on Seirone', () => {
   const { map, defaultCountry } = content()
   expect(defaultCountry).toBe('seirone')
   expect(map.provinces[map.capitalProvinceId - 1]!.owner).toBe('seirone')
+})
+
+test('every land province has a population; sea and wasteland none', () => {
+  const { rules, map } = content()
+  const land = map.provinces.filter((p) => p.kind === 'land').map((p) => p.key)
+  expect(Object.keys(rules.start.population).sort()).toEqual([...land].sort())
+  expect(Object.values(rules.start.population).every((n) => n % 1000 === 0)).toBe(true)
+})
+
+test('the world holds about 45 million people', () => {
+  const total = Object.values(content().rules.start.population).reduce((a, b) => a + b, 0)
+  expect(total).toBeGreaterThan(35_000_000)
+  expect(total).toBeLessThan(55_000_000)
+})
+
+test('every capital starts at infrastructure 5 with a royal palace; nothing else starts built', () => {
+  const { rules, map } = content()
+  const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
+  expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
+  expect(Object.values(rules.start.infrastructure).every((l) => l === 5)).toBe(true)
+  expect(Object.entries(rules.start.buildings).sort()).toEqual(
+    capitals.map((k) => [k, ['royal_palace']]),
+  )
+})
+
+test('every mountain province and about a third of hill provinces have minerals', () => {
+  const land = content().map.provinces.filter((p) => p.kind === 'land')
+  const mountains = land.filter((p) => p.terrain === 'mountains')
+  expect(mountains.every((p) => p.features.includes('minerals'))).toBe(true)
+  const hills = land.filter((p) => p.terrain === 'hills')
+  const share = hills.filter((p) => p.features.includes('minerals')).length / hills.length
+  expect(share).toBeGreaterThan(0.25)
+  expect(share).toBeLessThan(0.42)
+  const elsewhere = land.filter(
+    (p) => p.features.includes('minerals') && !['mountains', 'hills'].includes(p.terrain),
+  )
+  expect(elsewhere).toEqual([])
+})
+
+test("the eight working buildings are defined, with the spec's costs", () => {
+  const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
+  expect(Object.keys(b).sort()).toEqual([
+    'artisan_guild',
+    'farm',
+    'fishing_port',
+    'irrigation',
+    'mine',
+    'royal_palace',
+    'tax_office',
+    'workshop',
+  ])
+  expect([b.farm!.cost.gold, b.farm!.cost.goods, b.farm!.cost.days]).toEqual([
+    fixed(50),
+    fixed(40),
+    120,
+  ])
+  expect(b.mine!.inTerrain.mountains!.mineralsBonus).toBe(percent(70))
+  expect(b.tax_office!.upkeepPerMonth).toBe(fixed(0.5))
 })

@@ -159,7 +159,8 @@ The rule, before rounding to the nearest 1,000:
 | Mountains | 40,000 | | | |
 | Desert | 20,000 | | | |
 
-A capital on river plains starts near 450,000; the whole world comes to roughly 30 million. The per-person
+A capital on river plains starts near 450,000; the whole world comes to about 45 million (the first draft's
+estimate of 30 million undercounted the river plains). The per-person
 rates below are the design docs' proposed rates divided by 5, so the economy keeps the balance they were
 tuned for.
 

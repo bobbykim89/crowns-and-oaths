@@ -100,6 +100,7 @@ test('countryRows lists every country with its capital and land provinces, in fi
 test('a country without a capital is still listed, with none', () => {
   const files = testPackWith('scenarios/149/scenario.json', TEST_SCENARIO, (s) => {
     delete (s.capitals as Record<string, string>).south
+    delete s.buildings.c // a royal palace needs a capital
   })
   expect(countryRows(testContent(files))[1]).toMatchObject({ id: 'south', capital: null })
 })

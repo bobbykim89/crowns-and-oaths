@@ -43,6 +43,12 @@ ui:
     wasteland: Wasteland
     region: 'Region: {region}'
     features: 'Features: {features}'
+  build:
+    # Why a building can't stand in a province.
+    needsCapital: Only in a capital
+    needsFeature: 'Needs {feature}'
+    notTerrain: 'Not in {terrain}'
+    notFeature: 'Not on {feature}'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

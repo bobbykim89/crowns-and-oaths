@@ -1,0 +1,20 @@
+{
+  "tax": { "goldPerMonth": 0.1, "perPopulation": 5000 },
+  "corruption": { "basePercent": 20, "cutPercentPerInfrastructure": 10, "maxPercent": 90 },
+  "food": { "base": 2, "perInfrastructure": 1, "eatenPerPopulation": 50000, "storeDays": 180 },
+  "harvests": [
+    { "id": "bountiful", "percent": 20, "chance": 20 },
+    { "id": "normal", "percent": 0, "chance": 65 },
+    { "id": "poor", "percent": -20, "chance": 15 }
+  ],
+  "minerals": { "perInfrastructure": 1 },
+  "goods": { "perInfrastructure": 1 },
+  "luxuries": { "wantedPerDay": 0.5, "perPopulation": 50000 },
+  "population": {
+    "growthPercent": 1,
+    "surplusBonusPercent": 0.5,
+    "moveAwayPercent": 2,
+    "deathsPercent": 2
+  },
+  "start": { "gold": 100, "goods": 100, "minerals": 0, "equipment": 0, "foodDays": 90 }
+}

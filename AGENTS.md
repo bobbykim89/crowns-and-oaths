@@ -47,8 +47,9 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
   `common/countries.json`, `scenarios/149/scenario.json`) keep one entry per line and are kept out of
   Prettier, so diffs show what moved. To add a province: paint its shape in `map/provinces.png` in a new
   exact color, add its entry (id, color, kind, terrain, features, region) to `map/provinces.json`, its owner
-  under `owners` in `scenarios/149/scenario.json` (land only; leave it out for unowned land), and its name
-  under `province.<id>.name` in `localization/en/provinces.yaml`. `src/data/content/base-pack.test.ts`
+  under `owners` in `scenarios/149/scenario.json` (land only; leave it out for unowned land), its population
+  under `population` in the same file (land only, required), and its name under `province.<id>.name` in
+  `localization/en/provinces.yaml`. `src/data/content/base-pack.test.ts`
   pins the world's counts, owners and named places.
 - Province shapes are the pixels of `map/provinces.png`: each province one exact color, listed in
   `map/provinces.json`. Edit it in a paint program with anti-aliasing and smoothing off and save as 8-bit
