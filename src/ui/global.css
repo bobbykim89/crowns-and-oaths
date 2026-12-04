@@ -99,6 +99,42 @@ body {
   gap: 14px;
 }
 
+/* A top-bar change colored by direction; placeholders not yet in play are grey. */
+.stat.up .stat-change {
+  color: #8fc77a;
+}
+
+.stat.down .stat-change {
+  color: #e07a6a;
+}
+
+.stat.greyed {
+  color: #7d838e;
+}
+
+.breakdown-title {
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.breakdown table {
+  border-collapse: collapse;
+}
+
+.breakdown td {
+  padding: 1px 0;
+}
+
+.breakdown .breakdown-value {
+  padding-left: 16px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown p {
+  margin: 6px 0 0;
+}
+
 .speed-display {
   min-width: 72px;
   text-align: center;

@@ -1,49 +1,88 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
-import { afterEach, expect, test } from 'vitest'
+import { act } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
+import { newGame } from '../sim'
 import { TopBar } from './TopBar'
 import { createInitialUiState } from './ui-state'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
+import { topBarView } from './economy-view'
+import { WikiLinksProvider } from './wiki-link'
 
 const initialUiState = createInitialUiState('using-the-wiki')
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const content = await loadBaseContent()
+const opened: string[] = []
+const links = { title: (id: string) => `Title of ${id}`, open: (id: string) => opened.push(id) }
 const render = (ui: ReactElement) =>
   renderBare(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <ContentProvider content={content}>{children}</ContentProvider>
+      <ContentProvider content={content}>
+        <WikiLinksProvider value={links}>{children}</WikiLinksProvider>
+      </ContentProvider>
     ),
   })
+const stats = topBarView(
+  newGame(content.rules, 1),
+  content.rules,
+  content.defaultCountry,
+  content.text,
+)
 
-test('shows every resource, stability, the faction meter and the date', () => {
-  render(<TopBar state={initialUiState} date="1 January 149" onAction={() => {}} />)
-  for (const name of ['Gold', 'Food', 'Minerals', 'Equipment', 'Goods', 'Luxuries', 'Manpower']) {
-    expect(screen.getByText(`${name} 0 (+0)`)).toBeTruthy()
+test('shows every resource, greyed stability and faction meter, and the date', () => {
+  render(<TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />)
+  for (const stat of stats) {
+    expect(screen.getByTestId(`stat-${stat.id}`).textContent).toBe(stat.text)
   }
-  expect(screen.getByText('Stability 50')).toBeTruthy()
-  expect(screen.getByText('Faction meter: placeholder 50')).toBeTruthy()
+  expect(screen.getByTestId('stat-gold').textContent).toBe('Gold 100 0.0')
+  expect(screen.getByTestId('stat-manpower').className).toContain('greyed')
+  expect(screen.getByText('Stability 50').className).toContain('greyed')
+  expect(screen.getByText('Faction meter: placeholder 50').className).toContain('greyed')
   expect(screen.getByTestId('date').textContent).toBe('1 January 149')
 })
 
+test('a change is colored by its direction', () => {
+  const up = { ...stats[0]!, text: 'Gold 142 +8.2', change: '+8.2', direction: 'up' as const }
+  render(<TopBar state={initialUiState} date="1 January 149" stats={[up]} onAction={() => {}} />)
+  const stat = screen.getByTestId('stat-gold')
+  expect(stat.className).toContain('up')
+  expect(stat.querySelector('.stat-change')?.textContent).toBe('+8.2')
+})
+
+test('hovering a resource shows its breakdown and its wiki link', () => {
+  vi.useFakeTimers()
+  render(<TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />)
+  fireEvent.pointerEnter(screen.getByTestId('stat-gold'))
+  act(() => vi.advanceTimersByTime(300))
+  const tooltip = screen.getByTestId('tooltip')
+  expect(tooltip.textContent).toContain('Gold · 0.0 this month so far')
+  fireEvent.click(screen.getByRole('button', { name: 'See Title of gold-and-tax' }))
+  expect(opened).toEqual(['gold-and-tax'])
+})
+
 test('the date is whatever the clock says', () => {
-  render(<TopBar state={initialUiState} date="14 March 149" onAction={() => {}} />)
+  render(<TopBar state={initialUiState} date="14 March 149" stats={stats} onAction={() => {}} />)
   expect(screen.getByTestId('date').textContent).toBe('14 March 149')
 })
 
 test('the speed display shows pause and speed', () => {
   const { rerender } = render(
-    <TopBar state={initialUiState} date="1 January 149" onAction={() => {}} />,
+    <TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />,
   )
   expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x1')
   rerender(
     <TopBar
       state={{ ...initialUiState, paused: false, speed: 3 }}
       date="1 January 149"
+      stats={stats}
       onAction={() => {}}
     />,
   )
@@ -52,13 +91,14 @@ test('the speed display shows pause and speed', () => {
 
 test('the pause button reads Play when paused and Pause when running', () => {
   const { rerender } = render(
-    <TopBar state={initialUiState} date="1 January 149" onAction={() => {}} />,
+    <TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />,
   )
   expect(screen.getByTitle('Pause (Space)').textContent).toBe('Play')
   rerender(
     <TopBar
       state={{ ...initialUiState, paused: false }}
       date="1 January 149"
+      stats={stats}
       onAction={() => {}}
     />,
   )
@@ -67,7 +107,14 @@ test('the pause button reads Play when paused and Pause when running', () => {
 
 test('speed buttons dispatch their actions and show their hotkeys', () => {
   const seen: ActionId[] = []
-  render(<TopBar state={initialUiState} date="1 January 149" onAction={(a) => seen.push(a)} />)
+  render(
+    <TopBar
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={(a) => seen.push(a)}
+    />,
+  )
   fireEvent.click(screen.getByTitle('Pause (Space)'))
   fireEvent.click(screen.getByTitle('Speed up (>)'))
   fireEvent.click(screen.getByTitle('Slow down (<)'))

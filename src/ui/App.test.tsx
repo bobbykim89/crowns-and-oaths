@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
@@ -12,6 +12,7 @@ import type { FrameSource } from './use-game-clock'
 afterEach(() => {
   cleanup()
   setVisibility('visible')
+  vi.useRealTimers()
 })
 
 const map: GameMap = {
@@ -331,4 +332,27 @@ test('the map is told what the open panels cover', () => {
   } finally {
     Element.prototype.getBoundingClientRect = real
   }
+})
+
+test("the top bar shows the default country's real gold, and it changes after a month", () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source })
+  const gold = () => screen.getByTestId('stat-gold').textContent
+  const start = gold()
+  expect(start).toMatch(/^Gold 100 /)
+  press('speed.pause')
+  press('speed.set5')
+  while (date() !== '1 February 149') f.advance(0.1) // one day a frame at x5
+  expect(gold()).not.toBe(start)
+  expect(gold()).toMatch(/^Gold [\d,]+ \+\d/)
+})
+
+test('a top-bar tooltip link opens the wiki at its article', () => {
+  vi.useFakeTimers()
+  renderApp()
+  fireEvent.pointerEnter(screen.getByTestId('stat-gold'))
+  act(() => vi.advanceTimersByTime(300))
+  fireEvent.click(within(screen.getByTestId('tooltip')).getByRole('button', { name: /^See / }))
+  expect(screen.queryByTestId('tooltip')).toBeNull()
+  expect(screen.getByTestId('wiki-panel')).toBeTruthy()
 })

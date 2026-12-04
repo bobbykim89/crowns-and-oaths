@@ -5,7 +5,9 @@ ui:
     note: '{text} — {note}'
     see: 'See {article}'
   topBar:
-    resource: '{name} {value} ({change})'
+    resource: '{name} {value} {change}'
+    luxuries: '{name} {value}%'
+    placeholderStat: '{name} {value}'
     stability: 'Stability {value}'
     factionMeter: 'Faction meter: placeholder {value}'
     play: Play
@@ -14,6 +16,24 @@ ui:
     pausedSpeed: 'Paused · x{speed}'
     slowDown: Slow down
     speedUp: Speed up
+  econ:
+    lastMonth: '{name} · {change} last month'
+    thisMonth: '{name} · {change} this month so far'
+    tax: 'Tax ({count} provinces)'
+    corruption: Corruption
+    farming: 'Farming ({count} provinces)'
+    eaten: 'Eaten ({people} people)'
+    spoiled: Spoiled
+    mined: Mined
+    workshops: Workshops
+    made: Made
+    luxuriesMade: Made
+    luxuriesWanted: Wanted
+    harvest: 'Harvest this year: {harvest}'
+    stored: 'Stored: {value} of {max}'
+    unmet: 'Short {share}% of what was eaten'
+    shortageLater: 'Running short will hurt stability (Phase 6).'
+    taxNote: 'Tax comes from population.'
   bottomBar:
     panels: Panels
     mapModes: Map modes

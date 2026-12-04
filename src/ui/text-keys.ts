@@ -10,6 +10,8 @@ export const UI_TEXT = {
   tooltipNote: 'ui.tooltip.note',
   tooltipSee: 'ui.tooltip.see',
   resource: 'ui.topBar.resource',
+  luxuries: 'ui.topBar.luxuries',
+  placeholderStat: 'ui.topBar.placeholderStat',
   stability: 'ui.topBar.stability',
   factionMeter: 'ui.topBar.factionMeter',
   play: 'ui.topBar.play',
@@ -63,12 +65,29 @@ export const UI_TEXT = {
   countriesPlayable: 'ui.wiki.countries.playable',
   countriesYes: 'ui.wiki.countries.yes',
   countriesNo: 'ui.wiki.countries.no',
+  econLastMonth: 'ui.econ.lastMonth',
+  econThisMonth: 'ui.econ.thisMonth',
+  econTax: 'ui.econ.tax',
+  econCorruption: 'ui.econ.corruption',
+  econFarming: 'ui.econ.farming',
+  econEaten: 'ui.econ.eaten',
+  econSpoiled: 'ui.econ.spoiled',
+  econMined: 'ui.econ.mined',
+  econWorkshops: 'ui.econ.workshops',
+  econMade: 'ui.econ.made',
+  econLuxuriesMade: 'ui.econ.luxuriesMade',
+  econLuxuriesWanted: 'ui.econ.luxuriesWanted',
+  econHarvest: 'ui.econ.harvest',
+  econStored: 'ui.econ.stored',
+  econUnmet: 'ui.econ.unmet',
+  econShortageLater: 'ui.econ.shortageLater',
+  econTaxNote: 'ui.econ.taxNote',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
 export const SPEED_PER_DAY = 'wiki.speeds.perDay'
 
-/** The resources the top bar shows, in order. Their values are placeholders until Phase 5. */
+/** The resources the top bar shows, in order. Manpower stays a placeholder until Phase 6. */
 export const RESOURCE_IDS = [
   'gold',
   'food',
