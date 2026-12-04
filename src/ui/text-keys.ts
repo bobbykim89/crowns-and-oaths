@@ -110,6 +110,7 @@ export const UI_TEXT = {
   raiseButton: 'ui.build.raise',
   buildCost: 'ui.build.cost',
   raiseCost: 'ui.build.raiseCost',
+  buildRefusedCost: 'ui.build.refusedCost',
   buildNotYours: 'ui.build.notYours',
   buildUnknown: 'ui.build.unknown',
   buildNeedsCapital: 'ui.build.needsCapital',

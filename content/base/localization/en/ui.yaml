@@ -110,6 +110,7 @@ ui:
     raise: Raise
     cost: '{gold} gold · {goods} goods · {days}'
     raiseCost: 'Raise to level {level}: {cost}'
+    refusedCost: '{reason} · {cost}'
     days:
       one: '{count} day'
       other: '{count} days'

@@ -58,7 +58,8 @@ test('each refusal names its reason', () => {
   expect(refusal(g(), build('a', 'royal_palace'))?.reason).toBe('ui.build.alreadyBuilt')
   const busy = setConstruction(g(), 'a', { kind: 'infrastructure', progress: 0 })
   expect(refusal(busy, build('a', 'farm'))?.reason).toBe('ui.build.busy')
-  expect(refusal(busy, raise('a'))?.reason).toBe('ui.build.busy')
+  const busyB = setConstruction(g(), 'b', { kind: 'building', building: 'mine', progress: 0 })
+  expect(refusal(busyB, raise('b'))?.reason).toBe('ui.build.busy')
   const full = withBuildings(g(), 'b', ['workshop', 'workshop', 'workshop', 'workshop'])
   expect(refusal(full, build('b', 'workshop'))?.reason).toBe('ui.build.noSlot')
   expect(refusal(g(), raise('a'))?.reason).toBe('ui.build.maxInfrastructure')
@@ -92,4 +93,9 @@ test("a build paid mid-month still adds up in the month's lines", () => {
       north.stock[stock] - start.countries.north!.stock[stock],
     )
   }
+})
+
+test('at the highest level, Raise says so even while something is being built', () => {
+  const busy = setConstruction(g(), 'a', { kind: 'building', building: 'farm', progress: 0 })
+  expect(refusal(busy, raise('a'))?.reason).toBe('ui.build.maxInfrastructure')
 })

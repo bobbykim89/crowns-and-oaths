@@ -100,7 +100,7 @@ function EconomySections({
           {economy.raise && (
             <GameButton
               label={t(UI_TEXT.raiseButton)}
-              tooltip={economy.raise.refusal ?? economy.raise.costText}
+              tooltip={raiseTooltip(economy.raise, t)}
               disabled={economy.raise.refusal !== null}
               testId="raise"
               onPress={() => onCommand({ type: 'raiseInfrastructure', province: provinceKey })}
@@ -187,4 +187,14 @@ function EconomySections({
       )}
     </>
   )
+}
+
+/** Raise has no cost beside it, so a refusal keeps the cost in its tooltip: what to save for. */
+function raiseTooltip(
+  raise: NonNullable<ProvinceEconomyView['raise']>,
+  t: (key: string, params?: Record<string, string | number>) => string,
+): string {
+  if (raise.refusal === null) return raise.costText ?? ''
+  if (raise.costText === null) return raise.refusal
+  return t(UI_TEXT.buildRefusedCost, { reason: raise.refusal, cost: raise.costText })
 }

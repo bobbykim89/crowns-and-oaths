@@ -70,10 +70,11 @@ export function commandRefusal(
       return refuse('ui.build.noSlot')
     }
   } else {
-    if (here.construction !== null) return refuse('ui.build.busy')
+    // The lasting reason first: at the highest level, finishing the current build won't help.
     if (here.infrastructure >= rules.infrastructure.maxLevel) {
       return refuse('ui.build.maxInfrastructure')
     }
+    if (here.construction !== null) return refuse('ui.build.busy')
   }
 
   const cost = commandCost(state, rules, command)

@@ -290,3 +290,15 @@ test("another country's province has no Build section or Raise button", () => {
   expect(screen.queryByTestId('build-farm')).toBeNull()
   expect(screen.queryByText('Build')).toBeNull()
 })
+
+test('a refused Raise still shows what it costs', () => {
+  panelFor('b', setStock(normal(newGame(testRules(), 1)), 'north', 'gold', fixed(10)))
+  expect(screen.getByTestId('raise').getAttribute('title')).toBe(
+    'Not enough gold · Raise to level 2: 100 gold · 40 goods · 164 days',
+  )
+})
+
+test('at the highest level, Raise only says so', () => {
+  panelFor('a')
+  expect(screen.getByTestId('raise').getAttribute('title')).toBe('Already at the highest level')
+})

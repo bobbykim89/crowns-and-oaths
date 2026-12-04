@@ -234,8 +234,11 @@ export interface ProvinceEconomyView {
   buildings: { slotsText: string; names: string[] }
   /** What is being built here, if anything. */
   construction: { name: string; daysLeftText: string; progress: number } | null
-  /** The next infrastructure level; null unless it is the player's province. */
-  raise: { costText: string; refusal: string | null } | null
+  /**
+   * The next infrastructure level: its cost (null at the highest level) and why Raise is refused, if it is.
+   * Null unless it is the player's province.
+   */
+  raise: { costText: string | null; refusal: string | null } | null
   /** Every building, in rules order; null unless it is the player's province. */
   build: BuildOption[] | null
 }
@@ -425,7 +428,7 @@ export function provinceEconomyView(
   const raise: ProvinceEconomyView['raise'] = mine
     ? {
         costText: atMax
-          ? t(UI_TEXT.buildMaxInfrastructure)
+          ? null
           : t(UI_TEXT.raiseCost, {
               level: here.infrastructure + 1,
               cost: costText(raiseCommand),

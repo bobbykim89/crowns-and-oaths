@@ -268,7 +268,7 @@ test('a construction shows its name, days left and progress, and greys every Bui
   expect(
     v.build!.every((o) => o.unavailable !== null || o.refusal === 'Already building here'),
   ).toBe(true)
-  expect(v.raise!.refusal).toBe('Already building here') // busy is checked before the highest level
+  expect(v.raise!.refusal).toBe('Already at the highest level') // the lasting reason comes first
 })
 
 test('raising infrastructure shows as the next level under construction', () => {
