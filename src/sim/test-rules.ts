@@ -159,6 +159,7 @@ export function testRules(): GameRules {
       goodsPerLevel: fixed(20),
       days: 180,
     },
+    construction: { goodsPerSpeed: 10 },
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },

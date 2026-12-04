@@ -222,6 +222,8 @@ export const buildingsSchema = z
       goodsPerLevel: amount,
       days: positiveWhole,
     }),
+    /** Every this many goods a day a province makes adds its base building speed once more. */
+    construction: z.strictObject({ goodsPerSpeed: positiveWhole }),
     buildings: z.array(
       z.strictObject({
         id: textId,

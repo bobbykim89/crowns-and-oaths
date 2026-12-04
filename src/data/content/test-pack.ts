@@ -139,6 +139,7 @@ export const TEST_ECONOMY = {
 
 export const TEST_BUILDINGS = {
   infrastructure: { baseSlots: 4, maxLevel: 5, goldPerLevel: 50, goodsPerLevel: 20, days: 180 },
+  construction: { goodsPerSpeed: 10 },
   buildings: [
     {
       id: 'royal_palace',

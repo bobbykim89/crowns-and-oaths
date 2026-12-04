@@ -320,6 +320,7 @@ export function loadContent(
         economy: toEconomyRules(economyFile),
         buildings: buildingRules.buildings,
         infrastructure: buildingRules.infrastructure,
+        construction: buildingRules.construction,
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,
