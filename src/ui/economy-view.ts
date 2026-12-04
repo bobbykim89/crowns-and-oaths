@@ -1,19 +1,35 @@
 import type { Text } from '../data/localization'
 import {
+  baseDaysOf,
+  commandCost,
+  commandRefusal,
+  daysToFinish,
   foodDemand,
   ledgerChange,
   mul,
+  placementParams,
+  placementProblem,
   provinceOutput,
   slotsAt,
   toNumber,
   type Fixed,
   type GameRules,
   type GameState,
+  type Command,
   type Ledger,
+  type Refusal,
   type StockId,
 } from '../sim'
 import { roundToTotal } from './round-to-total'
-import { RESOURCE_IDS, resourceNameKey, UI_TEXT, type ResourceId } from './text-keys'
+import {
+  BUILD_DAYS,
+  featureNameKey,
+  RESOURCE_IDS,
+  resourceNameKey,
+  terrainNameKey,
+  UI_TEXT,
+  type ResourceId,
+} from './text-keys'
 
 // What the top bar shows, worked out from the game state: plain strings, so the component only draws them.
 // Every number comes from the country's monthly record, so a tooltip's lines add up to its title.
@@ -216,17 +232,36 @@ export interface ProvinceEconomyView {
   produces: { id: ResourceId; text: string; breakdown: Breakdown | null }[]
   /** e.g. "Buildings · 3 of 5 slots", then each building's name. */
   buildings: { slotsText: string; names: string[] }
+  /** What is being built here, if anything. */
+  construction: { name: string; daysLeftText: string; progress: number } | null
+  /** The next infrastructure level; null unless it is the player's province. */
+  raise: { costText: string; refusal: string | null } | null
+  /** Every building, in rules order; null unless it is the player's province. */
+  build: BuildOption[] | null
+}
+
+/** One row of the Build list. */
+export interface BuildOption {
+  building: string
+  name: string
+  /** "60 gold · 40 goods · 125 days": the time at this province's speed today. */
+  costText: string
+  /** Why the province can't take it (where it may stand, or one already built), or null. Greys the row. */
+  unavailable: string | null
+  /** Why Build is greyed now (busy, slots, gold, goods), or null. The button's tooltip. */
+  refusal: string | null
 }
 
 /** Days in a displayed month: the panel shows a day's output times this. */
 const MONTH_DAYS = 30
 
-/** Null for sea zones and wasteland. */
+/** Null for sea zones and wasteland. `player` is the country whose provinces show Build and Raise. */
 export function provinceEconomyView(
   game: GameState,
   rules: GameRules,
   key: string,
   text: Text,
+  player: string,
 ): ProvinceEconomyView | null {
   const here = game.provinces[key]
   const province = rules.provinces.find((p) => p.key === key)
@@ -347,8 +382,81 @@ export function provinceEconomyView(
     }
   }
 
+  /** A refusal as the player reads it: its feature or terrain named in their language. */
+  const reasonText = (r: Refusal) => {
+    const params: Record<string, string> = { ...r.params }
+    if (params.feature !== undefined) params.feature = t(featureNameKey(params.feature))
+    if (params.terrain !== undefined) params.terrain = t(terrainNameKey(params.terrain))
+    return t(r.reason, params)
+  }
+  const days = (baseDays: number, progress: Fixed = 0) =>
+    text.plural(BUILD_DAYS, daysToFinish(game, rules, key, baseDays, progress))
+  const costText = (command: Command) => {
+    const cost = commandCost(game, rules, command)
+    return t(UI_TEXT.buildCost, {
+      gold: whole(toNumber(cost.gold)),
+      goods: whole(toNumber(cost.goods)),
+      days: days(cost.days),
+    })
+  }
+  const refusalText = (command: Command) => {
+    const r = commandRefusal(game, rules, player, command)
+    return r === null ? null : reasonText(r)
+  }
+
+  const underway = here.construction
+  const construction: ProvinceEconomyView['construction'] =
+    underway === null
+      ? null
+      : {
+          name:
+            underway.kind === 'building'
+              ? t(`building.${underway.building}.name`)
+              : t(UI_TEXT.provinceInfrastructureProject, { level: here.infrastructure + 1 }),
+          daysLeftText: days(baseDaysOf(rules, underway), underway.progress),
+          progress: toNumber(underway.progress),
+        }
+
+  const mine = province.owner === player
+  const raiseCommand: Command = { type: 'raiseInfrastructure', province: key }
+  const atMax = here.infrastructure >= rules.infrastructure.maxLevel
+  const raise: ProvinceEconomyView['raise'] = mine
+    ? {
+        costText: atMax
+          ? t(UI_TEXT.buildMaxInfrastructure)
+          : t(UI_TEXT.raiseCost, {
+              level: here.infrastructure + 1,
+              cost: costText(raiseCommand),
+            }),
+        refusal: refusalText(raiseCommand),
+      }
+    : null
+
+  const build: ProvinceEconomyView['build'] = mine
+    ? rules.buildings.map((b) => {
+        const command: Command = { type: 'build', province: key, building: b.id }
+        const placement = placementProblem(b, province)
+        const unavailable =
+          placement !== null
+            ? reasonText({ reason: placement, params: placementParams(b, province) })
+            : !b.stackable && here.buildings.includes(b.id)
+              ? t(UI_TEXT.buildAlreadyBuilt)
+              : null
+        return {
+          building: b.id,
+          name: t(`building.${b.id}.name`),
+          costText: costText(command),
+          unavailable,
+          refusal: unavailable === null ? refusalText(command) : null,
+        }
+      })
+    : null
+
   return {
     population,
+    construction,
+    raise,
+    build,
     infrastructure: t(UI_TEXT.provinceInfrastructureLevel, {
       level: here.infrastructure,
       max: rules.infrastructure.maxLevel,

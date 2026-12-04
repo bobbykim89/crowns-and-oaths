@@ -87,12 +87,31 @@ ui:
     died: Died
     noChangeYet: No month has ended yet.
     unownedNoChange: Unowned land doesn't change.
+    sectionBuild: Build
+    constructing: '{name} (building, {days} left)'
+    infrastructureProject: 'Infrastructure level {level}'
   build:
     # Why a building can't stand in a province.
     needsCapital: Only in a capital
     needsFeature: 'Needs {feature}'
     notTerrain: 'Not in {terrain}'
     notFeature: 'Not on {feature}'
+    # Why a command is refused.
+    notYours: Not your province
+    unknown: No such building
+    alreadyBuilt: Already built here
+    busy: Already building here
+    noSlot: No free slot
+    needGold: Not enough gold
+    needGoods: Not enough goods
+    maxInfrastructure: Already at the highest level
+    button: Build
+    raise: Raise
+    cost: '{gold} gold · {goods} goods · {days}'
+    raiseCost: 'Raise to level {level}: {cost}'
+    days:
+      one: '{count} day'
+      other: '{count} days'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

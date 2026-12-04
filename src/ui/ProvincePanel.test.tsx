@@ -29,7 +29,7 @@ const render = (ui: ReactElement) =>
     ),
   })
 const economyOf = (key: string) =>
-  provinceEconomyView(normal(newGame(testRules(), 1)), testRules(), key, content.text)
+  provinceEconomyView(normal(newGame(testRules(), 1)), testRules(), key, content.text, 'north')
 
 const countries: Country[] = [
   { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null },

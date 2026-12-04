@@ -99,7 +99,13 @@ export function App({
     () =>
       selectedKey === null
         ? null
-        : provinceEconomyView(game, content.rules, selectedKey, content.text),
+        : provinceEconomyView(
+            game,
+            content.rules,
+            selectedKey,
+            content.text,
+            content.defaultCountry,
+          ),
     [game, content, selectedKey],
   )
   return (

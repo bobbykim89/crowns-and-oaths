@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { applyCommand, fixed, ledgerChange, newGame, toNumber, type GameState } from '../sim'
-import { normal, runDays, testRules, withBuildings, withRules } from '../sim/test-rules'
+import { normal, runDays, setStock, testRules, withBuildings, withRules } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
 const { text } = await loadBaseContent()
@@ -94,7 +94,8 @@ test('the stats come in the top-bar order', () => {
   ])
 })
 
-const province = (g: GameState, key: string) => provinceEconomyView(g, testRules(), key, text)
+const province = (g: GameState, key: string) =>
+  provinceEconomyView(g, testRules(), key, text, 'north')
 
 test('a capital shows its population, infrastructure, monthly output and palace', () => {
   const v = province(normal(newGame(testRules(), 1)), 'a')!
@@ -197,7 +198,7 @@ test("a province's workshop output follows its own terrain recipe", () => {
     }
   })
   const g = withBuildings(normal(newGame(rules, 1)), 'b', ['workshop'])
-  const v = provinceEconomyView(g, rules, 'b', text)!
+  const v = provinceEconomyView(g, rules, 'b', text, 'north')!
   expect(v.produces.find((p) => p.id === 'equipment')!.text).toBe('+300.0')
 })
 
@@ -222,4 +223,76 @@ test("gold's tooltip lists upkeep and construction when there are any", () => {
     10,
   )
   expect(stat(later, 'goods').breakdown!.rows.map((row) => row.label)).toContain('Construction')
+})
+
+test("the player's province lists every building with its cost at this province's speed", () => {
+  const v = province(normal(newGame(testRules(), 1)), 'b')!
+  expect(v.build!.map((o) => o.building)).toEqual(testRules().buildings.map((b) => b.id))
+  expect(v.build!.find((o) => o.building === 'mine')).toEqual({
+    building: 'mine',
+    name: 'Mine',
+    costText: '60 gold · 40 goods · 137 days',
+    unavailable: null,
+    refusal: null,
+  })
+})
+
+test("a building the province can't take is greyed with its reason", () => {
+  const g = normal(newGame(testRules(), 1))
+  expect(province(g, 'e')!.build!.find((o) => o.building === 'farm')!.unavailable).toBe(
+    'Not on Shore',
+  )
+  expect(province(g, 'b')!.build!.find((o) => o.building === 'irrigation')!.unavailable).toBe(
+    'Needs River',
+  )
+  expect(province(g, 'a')!.build!.find((o) => o.building === 'royal_palace')!.unavailable).toBe(
+    'Already built here',
+  )
+})
+
+test('Build is refused with a reason when gold runs short', () => {
+  const poor = setStock(normal(newGame(testRules(), 1)), 'north', 'gold', fixed(10))
+  const farm = province(poor, 'a')!.build!.find((o) => o.building === 'farm')!
+  expect(farm).toMatchObject({ unavailable: null, refusal: 'Not enough gold' })
+})
+
+test('a construction shows its name, days left and progress, and greys every Build', () => {
+  const r = applyCommand(normal(newGame(testRules(), 1)), testRules(), 'north', {
+    type: 'build',
+    province: 'a',
+    building: 'farm',
+  })
+  if (!r.ok) throw new Error(r.refusal.reason)
+  const v = province(runDays(r.state, 20), 'a')!
+  expect(v.construction).toEqual({ name: 'Farm', daysLeftText: '60 days', progress: 0.25 })
+  expect(
+    v.build!.every((o) => o.unavailable !== null || o.refusal === 'Already building here'),
+  ).toBe(true)
+  expect(v.raise!.refusal).toBe('Already building here') // busy is checked before the highest level
+})
+
+test('raising infrastructure shows as the next level under construction', () => {
+  const r = applyCommand(normal(newGame(testRules(), 1)), testRules(), 'north', {
+    type: 'raiseInfrastructure',
+    province: 'b',
+  })
+  if (!r.ok) throw new Error(r.refusal.reason)
+  expect(province(r.state, 'b')!.construction).toEqual({
+    name: 'Infrastructure level 2',
+    daysLeftText: '164 days',
+    progress: 0,
+  })
+})
+
+test("Raise shows the next level's cost", () => {
+  expect(province(normal(newGame(testRules(), 1)), 'b')!.raise).toEqual({
+    costText: 'Raise to level 2: 100 gold · 40 goods · 164 days',
+    refusal: null,
+  })
+})
+
+test("another country's province shows no Build list or Raise button", () => {
+  const g = normal(newGame(testRules(), 1))
+  expect(province(g, 'c')).toMatchObject({ build: null, raise: null, construction: null })
+  expect(province(g, 'd')).toMatchObject({ build: null, raise: null, construction: null })
 })

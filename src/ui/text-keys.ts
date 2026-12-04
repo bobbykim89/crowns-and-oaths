@@ -90,6 +90,25 @@ export const UI_TEXT = {
   econThisMonth: 'ui.econ.thisMonth',
   econTax: 'ui.econ.tax',
   econCorruption: 'ui.econ.corruption',
+  provinceSectionBuild: 'ui.province.sectionBuild',
+  provinceConstructing: 'ui.province.constructing',
+  provinceInfrastructureProject: 'ui.province.infrastructureProject',
+  buildButton: 'ui.build.button',
+  raiseButton: 'ui.build.raise',
+  buildCost: 'ui.build.cost',
+  raiseCost: 'ui.build.raiseCost',
+  buildNotYours: 'ui.build.notYours',
+  buildUnknown: 'ui.build.unknown',
+  buildNeedsCapital: 'ui.build.needsCapital',
+  buildNeedsFeature: 'ui.build.needsFeature',
+  buildNotTerrain: 'ui.build.notTerrain',
+  buildNotFeature: 'ui.build.notFeature',
+  buildAlreadyBuilt: 'ui.build.alreadyBuilt',
+  buildBusy: 'ui.build.busy',
+  buildNoSlot: 'ui.build.noSlot',
+  buildNeedGold: 'ui.build.needGold',
+  buildNeedGoods: 'ui.build.needGoods',
+  buildMaxInfrastructure: 'ui.build.maxInfrastructure',
   econUpkeep: 'ui.econ.upkeep',
   econConstruction: 'ui.econ.construction',
   econFarming: 'ui.econ.farming',
@@ -109,6 +128,9 @@ export const UI_TEXT = {
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
 export const SPEED_PER_DAY = 'wiki.speeds.perDay'
+
+/** The plural key for a number of days to build, e.g. "137 days". */
+export const BUILD_DAYS = 'ui.build.days'
 
 /** The resources the top bar shows, in order. Manpower stays a placeholder until Phase 6. */
 export const RESOURCE_IDS = [
@@ -140,6 +162,8 @@ export function allCodeKeys(): string[] {
     ...Object.values(UI_TEXT),
     `${SPEED_PER_DAY}.one`,
     `${SPEED_PER_DAY}.other`,
+    `${BUILD_DAYS}.one`,
+    `${BUILD_DAYS}.other`,
     ...actions.map(actionNameKey),
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
