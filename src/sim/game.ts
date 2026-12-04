@@ -16,6 +16,7 @@ import {
   type ProvinceState,
 } from './economy-state'
 import type { Fixed } from './fixed'
+import type { GovernmentRules } from './government-rules'
 import { closeMonth, rollHarvests } from './month'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
@@ -32,6 +33,7 @@ export interface GameRules {
   buildings: readonly BuildingRules[]
   infrastructure: InfrastructureRules
   construction: ConstructionRules
+  government: GovernmentRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>

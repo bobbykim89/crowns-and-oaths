@@ -18,6 +18,7 @@ const NONE: BuildingEffects = {
   mineralsBonus: 0,
   mineralsPerDay: 0,
   luxuriesPerDay: 0,
+  localStability: 0,
   workshop: null,
 }
 
@@ -43,7 +44,7 @@ function building(
   }
 }
 
-/** The base game's eight buildings, with the spec's numbers. */
+/** The base game's nine buildings, with the spec's numbers. */
 export const TEST_BUILDINGS: readonly BuildingRules[] = [
   building('royal_palace', {
     where: { capital: true },
@@ -87,6 +88,11 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [80, 60, 180],
   }),
   building('artisan_guild', { effects: { luxuriesPerDay: fixed(5) }, cost: [100, 60, 240] }),
+  building('patrol_office', {
+    effects: { localStability: fixed(20) },
+    cost: [80, 40, 180],
+    upkeep: 0.5,
+  }),
 ]
 
 const province = (key: string, p: Omit<ProvinceRules, 'key'>): ProvinceRules => ({ key, ...p })
@@ -160,6 +166,28 @@ export function testRules(): GameRules {
       days: 180,
     },
     construction: { goodsPerSpeed: 10 },
+    government: {
+      taxLevels: [
+        { id: 'very_low', tax: percent(-40), stability: fixed(20) },
+        { id: 'low', tax: percent(-20), stability: fixed(10) },
+        { id: 'moderate', tax: 0, stability: 0 },
+        { id: 'high', tax: percent(20), stability: fixed(-10) },
+        { id: 'very_high', tax: percent(40), stability: fixed(-20) },
+      ],
+      startTaxLevel: 'moderate',
+      stability: {
+        base: fixed(50),
+        movePerMonth: fixed(2),
+        luxuries: fixed(10),
+        negativeTreasury: fixed(-10),
+        foodShortage: fixed(-20),
+        harvests: { bountiful: fixed(5), poor: fixed(-5) },
+        effectPerPoint: percent(0.4),
+      },
+      local: { foodShortfall: fixed(-20) },
+      revolt: { threshold: fixed(30), riskPerPoint: percent(0.5) },
+      luxuriesTax: percent(10),
+    },
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },

@@ -226,7 +226,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the eight working buildings are defined, with the spec's costs", () => {
+test("the nine working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -234,6 +234,7 @@ test("the eight working buildings are defined, with the spec's costs", () => {
     'fishing_port',
     'irrigation',
     'mine',
+    'patrol_office',
     'royal_palace',
     'tax_office',
     'workshop',
@@ -245,6 +246,28 @@ test("the eight working buildings are defined, with the spec's costs", () => {
   ])
   expect(b.mine!.inTerrain.mountains!.mineralsBonus).toBe(percent(70))
   expect(b.tax_office!.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test('the patrol office can be built anywhere and adds 20 local stability', () => {
+  const patrol = content().rules.buildings.find((x) => x.id === 'patrol_office')!
+  expect(patrol.where).toEqual({ capital: false, features: [], notTerrains: [], notFeatures: [] })
+  expect(patrol.stackable).toBe(false)
+  expect(patrol.effects.localStability).toBe(fixed(20))
+  expect(patrol.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 180 })
+  expect(patrol.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test('the government starts at Moderate with the spec tax levels', () => {
+  const { government } = content().rules
+  expect(government.startTaxLevel).toBe('moderate')
+  expect(government.taxLevels.map((l) => [l.id, l.tax, l.stability])).toEqual([
+    ['very_low', percent(-40), fixed(20)],
+    ['low', percent(-20), fixed(10)],
+    ['moderate', 0, 0],
+    ['high', percent(20), fixed(-10)],
+    ['very_high', percent(40), fixed(-20)],
+  ])
+  expect(government.revolt.threshold).toBe(fixed(30))
 })
 
 test('a year of the base game runs in well under a second', () => {

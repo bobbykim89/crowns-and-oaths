@@ -158,6 +158,29 @@ export const TEST_BUILDINGS = {
   ],
 }
 
+export const TEST_GOVERNMENT = {
+  taxLevels: [
+    { id: 'very_low', taxPercent: -40, stability: 20 },
+    { id: 'low', taxPercent: -20, stability: 10 },
+    { id: 'moderate', taxPercent: 0, stability: 0 },
+    { id: 'high', taxPercent: 20, stability: -10 },
+    { id: 'very_high', taxPercent: 40, stability: -20 },
+  ],
+  startTaxLevel: 'moderate',
+  stability: {
+    base: 50,
+    movePerMonth: 2,
+    luxuries: 10,
+    negativeTreasury: -10,
+    foodShortage: -20,
+    harvests: { bountiful: 5, poor: -5 },
+    effectPercentPerPoint: 0.4,
+  },
+  localStability: { foodShortfall: -20 },
+  revolt: { threshold: 30, riskPercentPerPoint: 0.5 },
+  luxuries: { taxPercent: 10 },
+}
+
 export const TEST_REGIONS = { regions: [{ id: 'west' }, { id: 'east' }] }
 
 export const TEST_SCENARIO = {
@@ -208,6 +231,12 @@ const ENGLISH = [
   '  bountiful: { name: Bountiful }',
   '  normal: { name: Normal }',
   '  poor: { name: Poor }',
+  'taxLevel:',
+  '  very_low: { name: Very low }',
+  '  low: { name: Low }',
+  '  moderate: { name: Moderate }',
+  '  high: { name: High }',
+  '  very_high: { name: Very high }',
   'wiki:',
   '  topic:',
   '    basics: Basics',
@@ -247,6 +276,7 @@ export function testPack(
     'common/terrain.json': json(TEST_TERRAIN),
     'common/economy.json': json(TEST_ECONOMY),
     'common/buildings.json': json(TEST_BUILDINGS),
+    'common/government.json': json(TEST_GOVERNMENT),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,
