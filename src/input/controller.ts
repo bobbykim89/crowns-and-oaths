@@ -57,8 +57,8 @@ export class InputController {
   private windowSize: Size | null = null
   private focused = true
   private isBlocked = false
-  /** A slide in progress toward `to`, started from `from` (view centers, in world units). */
-  private slide: { from: Point; to: Point; seconds: number } | null = null
+  /** A slide in progress toward `to` (a view center, in world units), `seconds` in. */
+  private slide: { to: Point; seconds: number } | null = null
 
   constructor(options: InputControllerOptions) {
     this.cam = options.camera
@@ -212,7 +212,7 @@ export class InputController {
     const from = { x: this.cam.centerX, y: this.cam.centerY }
     this.cam = { ...target, centerX: from.x, centerY: from.y }
     const to = { x: target.centerX, y: target.centerY }
-    this.slide = to.x === from.x && to.y === from.y ? null : { from, to, seconds: 0 }
+    this.slide = to.x === from.x && to.y === from.y ? null : { to, seconds: 0 }
   }
 
   /** Advances held-key movement, held zoom and edge-scrolling by `dtSeconds`. */
@@ -240,33 +240,41 @@ export class InputController {
   }
 
   /**
-   * Moves the view by (dx, dy) screen pixels. During a slide, the slide's start and end move sideways with
-   * it (the end kept within the limits), so the map never jumps to its limits mid-slide. Slides only run
-   * sideways (panels cover the left and right), so the vertical part applies at once, within the limits.
+   * Moves the view by (dx, dy) screen pixels. During a slide, its target moves with the view (kept within
+   * the limits), so the map never jumps mid-slide. The view itself may be outside the limits mid-slide (a
+   * closing panel just uncovered the map's edge): a pan can move it back inside, but never further out.
    */
   private pan(dx: number, dy: number): void {
+    const within = panByScreen(this.cam, dx, dy)
     const slide = this.slide
     if (!slide) {
-      this.cam = panByScreen(this.cam, dx, dy)
+      this.cam = within
       return
     }
-    const { zoom } = this.cam
+    const x = this.cam.centerX + dx / this.cam.zoom
+    const centerX =
+      x > within.centerX
+        ? Math.max(within.centerX, Math.min(x, this.cam.centerX))
+        : Math.min(within.centerX, Math.max(x, this.cam.centerX))
+    this.cam = { ...this.cam, centerX, centerY: within.centerY }
     const to = panByScreen({ ...this.cam, centerX: slide.to.x, centerY: slide.to.y }, dx, dy)
-    slide.from = { x: slide.from.x + dx / zoom, y: to.centerY }
     slide.to = { x: to.centerX, y: to.centerY }
-    this.cam = { ...this.cam, centerX: this.cam.centerX + dx / zoom, centerY: to.centerY }
   }
 
-  /** Moves the slide on by `dt` seconds, easing out; it ends exactly on its target. */
+  /**
+   * Moves the slide on by `dt` seconds, easing out (cubic) over SLIDE_SECONDS: each frame closes the share
+   * of the remaining gap that the curve does, so a pan mid-slide needs no restart. It ends on its target.
+   */
   private advanceSlide(dt: number): void {
     const slide = this.slide!
+    const before = 1 - slide.seconds / SLIDE_SECONDS
     slide.seconds += dt
     const t = Math.min(1, slide.seconds / SLIDE_SECONDS)
-    const eased = 1 - (1 - t) ** 3
+    const keep = ((1 - t) / before) ** 3
     this.cam = {
       ...this.cam,
-      centerX: slide.from.x + (slide.to.x - slide.from.x) * eased,
-      centerY: slide.from.y + (slide.to.y - slide.from.y) * eased,
+      centerX: slide.to.x + (this.cam.centerX - slide.to.x) * keep,
+      centerY: slide.to.y + (this.cam.centerY - slide.to.y) * keep,
     }
     if (t === 1) this.slide = null
   }

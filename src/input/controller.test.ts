@@ -538,3 +538,16 @@ test('a vertical drag during a slide keeps the map inside its top and bottom edg
     expect(c.camera.centerY).toBeCloseTo(1024)
   }
 })
+
+test('a horizontal drag during a reveal keeps the map inside the view and the panel edge', () => {
+  const c = make(0) // all the way out: the map is barely wider than the view
+  c.setCover(280, 0, screenToWorld(c.camera, 100, 450))
+  c.update(0.025)
+  c.pointerDown(1, 800, 450)
+  c.pointerMove(500, 450, 4) // drag 300 px left, toward the map's right edge
+  for (let i = 0; i < 15; i++) {
+    c.update(1 / 60)
+    expect(worldToScreen(c.camera, 4096, 0).x).toBeGreaterThanOrEqual(1600 - 1e-6) // no gap on the right
+    expect(worldToScreen(c.camera, 0, 0).x).toBeLessThanOrEqual(280 + 1e-6) // none beside the panel
+  }
+})
