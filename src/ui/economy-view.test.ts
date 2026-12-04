@@ -4,6 +4,7 @@ import { applyCommand, fixed, ledgerChange, newGame, toNumber, type GameState } 
 import {
   normal,
   runDays,
+  setRevolt,
   setStability,
   setStock,
   testRules,
@@ -55,7 +56,7 @@ test("food's tooltip adds up and notes the harvest and the store", () => {
   expect(food.breakdown!.rows[0]!.label).toBe('Farming (3 provinces)')
   expect(food.breakdown!.notes[0]).toBe('Harvest this year: Normal')
   expect(food.breakdown!.notes[1]).toMatch(/^Stored: [\d,]+ of [\d,]+$/)
-  expect(food.breakdown!.notes.at(-1)).toBe('Running short will hurt stability (Phase 6).')
+  expect(food.breakdown!.notes.at(-1)).toBe('Running short lowers stability.')
   expect(food.breakdown!.article).toBe('food')
 })
 
@@ -321,4 +322,37 @@ test("a province's gold counts its buildings' upkeep, with its own line", () => 
   expect(gold.breakdown!.rows.map((r) => r.label)).toEqual(['Tax', 'Corruption', 'Upkeep'])
   expect(gold.breakdown!.rows.at(-1)!.value).toBe('-0.5')
   expect(Number(gold.text)).toBeCloseTo(sumRows(gold.breakdown!.rows), 10)
+})
+
+test('a province shows its local stability and revolt risk', () => {
+  const s = runDays(normal(newGame(testRules(), 1)), 31)
+  const e = province(s, 'e')!
+  const local = s.provinces.e!.stability
+  expect(e.stability!.text).toBe(fmt(local, 0))
+  expect(e.stability!.risk).toBe('Revolt risk: none')
+  expect(e.stability!.breakdown.title).toBe(`Stability ${fmt(local, 0)}`)
+  expect(e.stability!.breakdown.rows.map((r) => r.label)).toEqual([
+    'National',
+    'Own food shortfall',
+  ])
+  expect(e.stability!.breakdown.article).toBe('stability')
+  expect(e.revolt).toBeNull()
+  const guarded = province(withBuildings(s, 'e', ['patrol_office']), 'e')!
+  expect(guarded.stability!.breakdown.rows.map((r) => r.label)).toContain('Buildings')
+  const low = province(setStability(normal(newGame(testRules(), 1)), 'north', fixed(20)), 'e')!
+  expect(low.stability!.text).toBe('20')
+  expect(low.stability!.risk).toBe('Revolt risk: 5.0% a month')
+})
+
+test('a province in revolt produces nothing and says why', () => {
+  const v = province(setRevolt(normal(newGame(testRules(), 1)), 'b'), 'b')!
+  expect(v.produces).toEqual([])
+  expect(v.revolt).toBe('In revolt: pays and makes nothing until stability reaches 30')
+  expect(v.stability!.risk).toBeNull()
+})
+
+test('unowned land has no stability', () => {
+  const v = province(normal(newGame(testRules(), 1)), 'd')!
+  expect(v.stability).toBeNull()
+  expect(v.revolt).toBeNull()
 })

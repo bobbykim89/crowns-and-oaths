@@ -1,0 +1,71 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { newGame } from '../sim'
+import { normal, runDays, setRevolt, setStock, setTaxLevel, testRules } from '../sim/test-rules'
+import { governmentView, stabilityView } from './stability-view'
+
+const { text } = await loadBaseContent()
+const g = () => normal(newGame(testRules(), 1))
+const name = (key: string) => key.toUpperCase()
+
+test('before a month ends, stability shows 50 and where it is heading', () => {
+  const v = stabilityView(g(), testRules(), 'north', text)
+  expect(v.text).toBe('Stability 50')
+  expect(v.change).toBeNull()
+  expect(v.direction).toBe('none')
+  expect(v.breakdown.title).toBe('Stability')
+  expect(v.breakdown.rows).toEqual([])
+  expect(v.breakdown.notes).toContain('Heading to 50')
+  expect(v.breakdown.notes).toContain('Tax level (Moderate) 0')
+  expect(v.breakdown.notes.at(-1)).toBe('No month has ended yet.')
+  expect(v.breakdown.article).toBe('stability')
+})
+
+test('after a month at very high tax, it shows 48 -2 and why', () => {
+  const v = stabilityView(
+    runDays(setTaxLevel(g(), 'north', 'very_high'), 31),
+    testRules(),
+    'north',
+    text,
+  )
+  expect(v.text).toBe('Stability 48 -2')
+  expect(v.change).toBe('-2')
+  expect(v.direction).toBe('down')
+  expect(v.breakdown.title).toBe('Stability · -2 last month')
+  expect(v.breakdown.rows).toEqual([{ label: 'Moved toward target', value: '-2' }])
+  expect(v.breakdown.notes).toEqual([
+    'Heading to 30',
+    'Base 50',
+    'Tax level (Very high) -20',
+    'Luxuries (0% met) 0',
+  ])
+})
+
+test('the rows add up to the change with a food shortage and a negative treasury', () => {
+  let s = setStock(setStock(g(), 'south', 'food', 0), 'south', 'gold', -1_000_000_000)
+  s = runDays(s, 31)
+  const v = stabilityView(s, testRules(), 'south', text)
+  expect(v.text).toBe('Stability 28 -22')
+  expect(v.breakdown.rows).toEqual([
+    { label: 'Moved toward target', value: '-2' },
+    { label: 'Food shortage', value: '-20' },
+  ])
+  expect(v.breakdown.notes).toContain('Negative treasury -10')
+})
+
+test('the Government view presses the current tax level and lists revolts', () => {
+  const s = setRevolt(setTaxLevel(g(), 'north', 'high'), 'b')
+  const v = governmentView(s, testRules(), 'north', text, name)
+  expect(v.taxLevels.map((l) => [l.id, l.name, l.pressed])).toEqual([
+    ['very_low', 'Very low', false],
+    ['low', 'Low', false],
+    ['moderate', 'Moderate', false],
+    ['high', 'High', true],
+    ['very_high', 'Very high', false],
+  ])
+  expect(v.taxLevels[3]!.tooltip).toBe('High: tax +20%, stability target -10')
+  expect(v.taxNote).toBe('High: tax +20%, stability target -10')
+  expect(v.revolts).toEqual([{ key: 'b', name: 'B' }])
+  expect(v.stability.text).toBe('Stability 50')
+  expect(governmentView(g(), testRules(), 'north', text, name).revolts).toEqual([])
+})
