@@ -67,3 +67,8 @@ test('the terrains table contributes the terrain names to the search text', () =
   const a = parseArticle('a', header + '{table:terrains}')
   expect(articlePlainText(a, defaultKeyBindings, content)).toContain('Desert\nJungle\nMarsh')
 })
+
+test('the buildings table contributes the building names to the search text', () => {
+  const a = parseArticle('a', header + '{table:buildings}')
+  expect(articlePlainText(a, defaultKeyBindings, content)).toContain('Artisan guild')
+})

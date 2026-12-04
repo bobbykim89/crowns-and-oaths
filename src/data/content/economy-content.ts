@@ -5,6 +5,7 @@ import {
   slotsAt,
   type BuildingEffects,
   type BuildingRules,
+  type ConstructionRules,
   type EconomyRules,
   type Fixed,
   type InfrastructureRules,
@@ -106,9 +107,11 @@ const NO_EFFECTS: BuildingEffects = {
 export function toBuildingRules(file: BuildingsFile): {
   buildings: BuildingRules[]
   infrastructure: InfrastructureRules
+  construction: ConstructionRules
 } {
   const { infrastructure } = file
   return {
+    construction: { goodsPerSpeed: file.construction.goodsPerSpeed },
     infrastructure: {
       baseSlots: infrastructure.baseSlots,
       maxLevel: infrastructure.maxLevel,

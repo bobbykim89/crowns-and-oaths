@@ -257,7 +257,9 @@ export function loadContent(
       ...(terrain?.terrains.map((t) => `terrain.${t.id}.name`) ?? []),
       ...(terrain?.features.map((f) => `feature.${f.id}.name`) ?? []),
       ...(regions?.regions.map((r) => `region.${r.id}.name`) ?? []),
-      ...(buildingsFile?.buildings.map((b) => `building.${b.id}.name`) ?? []),
+      ...(buildingsFile?.buildings.flatMap((b) =>
+        ['name', 'effect', 'where'].map((part) => `building.${b.id}.${part}`),
+      ) ?? []),
       ...(economyFile?.harvests.map((h) => `harvest.${h.id}.name`) ?? []),
     ]
     for (const key of needed) {
@@ -320,6 +322,7 @@ export function loadContent(
         economy: toEconomyRules(economyFile),
         buildings: buildingRules.buildings,
         infrastructure: buildingRules.infrastructure,
+        construction: buildingRules.construction,
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,

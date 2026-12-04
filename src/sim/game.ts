@@ -1,8 +1,10 @@
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import { seedDice, type DiceState } from './dice'
+import { advanceConstruction } from './construction'
 import { runEconomyDay } from './economy-day'
 import type {
   BuildingRules,
+  ConstructionRules,
   EconomyRules,
   InfrastructureRules,
   ProvinceRules,
@@ -29,6 +31,7 @@ export interface GameRules {
   economy: EconomyRules
   buildings: readonly BuildingRules[]
   infrastructure: InfrastructureRules
+  construction: ConstructionRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>
@@ -60,9 +63,13 @@ export function newGame(rules: GameRules, seed: number): GameState {
   return rollHarvests(state, rules)
 }
 
-/** The game one day later: the day's economy runs, then the date moves. Never changes `state`. */
+/**
+ * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
+ * the date moves. Never changes `state`.
+ */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  let next: GameState = { ...runEconomyDay(state, rules), day: state.day + 1 }
+  const worked = advanceConstruction(runEconomyDay(state, rules), rules)
+  let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
   if (date.day === 1) next = closeMonth(next, rules)
   if (date.day === 1 && date.month === 1) next = rollHarvests(next, rules)

@@ -21,6 +21,8 @@ ui:
     thisMonth: '{name} · {change} this month so far'
     tax: 'Tax ({count} provinces)'
     corruption: Corruption
+    upkeep: 'Building upkeep ({count})'
+    construction: Construction
     farming: 'Farming ({count} provinces)'
     eaten: 'Eaten ({people} people)'
     spoiled: Spoiled
@@ -85,12 +87,33 @@ ui:
     died: Died
     noChangeYet: No month has ended yet.
     unownedNoChange: Unowned land doesn't change.
+    sectionBuild: Build
+    upkeep: Upkeep
+    constructing: '{name} (building, {days} left)'
+    infrastructureProject: 'Infrastructure level {level}'
   build:
     # Why a building can't stand in a province.
     needsCapital: Only in a capital
     needsFeature: 'Needs {feature}'
     notTerrain: 'Not in {terrain}'
     notFeature: 'Not on {feature}'
+    # Why a command is refused.
+    notYours: Not your province
+    unknown: No such building
+    alreadyBuilt: Already built here
+    busy: Already building here
+    noSlot: No free slot
+    needGold: Not enough gold
+    needGoods: Not enough goods
+    maxInfrastructure: Already at the highest level
+    button: Build
+    raise: Raise
+    cost: '{gold} gold · {goods} goods · {days}'
+    raiseCost: 'Raise to level {level}: {cost}'
+    refusedCost: '{reason} · {cost}'
+    days:
+      one: '{count} day'
+      other: '{count} days'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
@@ -126,6 +149,19 @@ ui:
       playable: Playable
       'yes': 'Yes'
       'no': 'No'
+    buildings:
+      building: Building
+      effect: Effect
+      where: Where
+      gold: Gold
+      goods: Goods
+      days: Days
+      upkeep: Upkeep
+      upkeepValue: '{value} a month'
+      infrastructure: Raise infrastructure
+      infrastructureEffect: One more building slot
+      infrastructureWhere: 'Any province, up to level {max}'
+      perLevel: '{value} × new level'
 
 panel:
   economy: { title: Economy }

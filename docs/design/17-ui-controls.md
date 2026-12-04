@@ -89,7 +89,11 @@ Non-playable countries are greyed out and can't be clicked to play.
   (layout A, built in Phase 5a): **Province** (population, with last month's change in its tooltip, and
   infrastructure), **Produces per month** (gold, food with what its people eat, and minerals, equipment,
   goods and luxuries where it makes them; unowned land has none), and **Buildings · x of y slots** with the
-  buildings it holds.
+  buildings it holds. Built in Phase 5b, in the player's own provinces: a **Raise** button beside the
+  infrastructure level; what is being built, with a progress bar and the days left at today's speed; and a
+  **Build** list of every building with its gold, goods and days there. A building the province can't take
+  is greyed with the reason (for example "Not on Shore"); when Build itself is refused (not enough gold or
+  goods, no free slot, already building), the button is greyed and its tooltip says why.
 - **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings and Exit Game. It is **modal**: while
   it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
 - **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the province

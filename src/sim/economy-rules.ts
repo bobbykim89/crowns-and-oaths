@@ -69,6 +69,11 @@ export interface InfrastructureRules {
   days: number
 }
 
+export interface ConstructionRules {
+  /** Every this many goods a day a province makes adds its base building speed once more. */
+  goodsPerSpeed: number
+}
+
 /** A land province as the rules see it. */
 export interface ProvinceRules {
   key: string

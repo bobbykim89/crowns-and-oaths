@@ -488,6 +488,7 @@ test('the economy loads into the rules as millionths', () => {
     notFeatures: ['shore'],
   })
   expect(farm.cost).toEqual({ gold: 50_000_000, goods: 40_000_000, days: 120 })
+  expect(rules.construction).toEqual({ goodsPerSpeed: 10 })
   expect(farm.upkeepPerMonth).toBe(0)
 })
 
@@ -595,6 +596,39 @@ test('buildings may only name terrains and features that exist', () => {
   expect(found).toContain('common/buildings.json: buildings.1.inTerrain: unknown terrain "swamp"')
 })
 
+test("construction's goods per speed is a positive whole number", () => {
+  const zero = problems(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        b.construction.goodsPerSpeed = 0
+      }),
+    ),
+  )
+  expect(zero.some((p) => p.startsWith('common/buildings.json: construction.goodsPerSpeed'))).toBe(
+    true,
+  )
+  const missing = problems(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        delete (b as { construction?: unknown }).construction
+      }),
+    ),
+  )
+  expect(missing.some((p) => p.startsWith('common/buildings.json: construction'))).toBe(true)
+})
+
+test("a building's effect and where it stands must exist in English", () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        b.buildings.push({ ...b.buildings[1]!, id: 'mill' })
+      }),
+    ),
+  )
+  expect(found).toContain('localization/en: building.mill.effect: missing')
+  expect(found).toContain('localization/en: building.mill.where: missing')
+})
+
 test('building and harvest names must exist in English', () => {
   const found = problems(
     loadContent(
@@ -603,5 +637,5 @@ test('building and harvest names must exist in English', () => {
       }),
     ),
   )
-  expect(found).toEqual(['localization/en: building.mill.name: missing'])
+  expect(found).toContain('localization/en: building.mill.name: missing')
 })

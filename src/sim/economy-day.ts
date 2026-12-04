@@ -22,11 +22,12 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     for (const p of rules.provinces) {
       if (p.owner !== id) continue
       const o = provinceOutput(state, rules, p.key)
-      stock.gold += o.tax + o.corruption
+      stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals
       stock.goods += o.goods
       month.gold.tax += o.tax
       month.gold.corruption += o.corruption
+      month.gold.upkeep -= o.upkeep
       month.minerals.mined += o.minerals
       month.goods.made += o.goods
       month.luxuriesMade += o.luxuries

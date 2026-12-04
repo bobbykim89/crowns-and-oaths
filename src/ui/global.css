@@ -227,6 +227,59 @@ body {
   padding-left: 18px;
 }
 
+.infrastructure-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* What is being built, with a bar that fills as it goes. */
+.construction p {
+  margin: 6px 0 4px;
+}
+
+.progress {
+  height: 6px;
+  border-radius: 3px;
+  background: #2a2f38;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  background: #6fa86a;
+}
+
+/* The Build list: name, cost or reason, and the button. A row the province can't take is greyed. */
+.build-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.build-option {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 2px 8px;
+  padding: 4px 0;
+}
+
+.build-option .build-cost {
+  grid-column: 1;
+  color: #9aa0aa;
+  font-size: 12px;
+}
+
+.build-option .game-button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.build-option.unavailable {
+  opacity: 0.5;
+}
+
 .menu-backdrop {
   position: fixed;
   inset: 0;

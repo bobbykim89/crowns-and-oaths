@@ -81,7 +81,9 @@ function setVisibility(state: DocumentVisibilityState) {
   })
 }
 
-function renderApp(options: { frames?: FrameSource; seed?: number; strict?: boolean } = {}) {
+function renderApp(
+  options: { frames?: FrameSource; seed?: number; strict?: boolean; content?: typeof content } = {},
+) {
   const calls: string[] = []
   const windowApi = {
     toggleFullscreen: () => calls.push('fullscreen'),
@@ -90,7 +92,7 @@ function renderApp(options: { frames?: FrameSource; seed?: number; strict?: bool
   const app = (
     <App
       windowApi={windowApi}
-      content={content}
+      content={options.content ?? content}
       MapComponent={StubMap}
       frames={options.frames ?? manualFrames().source}
       seed={options.seed ?? 1}
@@ -370,4 +372,23 @@ test('an open tooltip goes behind the game menu and out of reach', () => {
   expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
   // Inside the inert screen, its link can't be focused or clicked.
   expect(screen.getByTestId('tooltip').closest('[inert]')).not.toBeNull()
+})
+
+test('building in the capital while paused takes the gold at once', () => {
+  // Province 16 stands in for the default country's real capital, so it has an economy.
+  const capital = content.rules.provinces.find(
+    (p) => p.capital && p.owner === content.defaultCountry,
+  )!
+  const [land, sea] = map.provinces
+  renderApp({
+    content: { ...content, map: { ...map, provinces: [{ ...land!, key: capital.key }, sea!] } },
+  })
+  clickProvince(content.map.capitalProvinceId)
+  expect(screen.getByTestId('stat-gold').textContent).toMatch(/^Gold 100 /)
+  act(() => {
+    fireEvent.click(screen.getByTestId('build-button-farm'))
+  })
+  expect(screen.getByTestId('stat-gold').textContent).toMatch(/^Gold 50 /)
+  expect(screen.getByTestId('construction').textContent).toContain('Farm')
+  expect(date()).toBe('1 January 149')
 })

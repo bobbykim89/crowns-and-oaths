@@ -14,6 +14,7 @@ import { keyLabels } from '../hotkey-label'
 import { HotkeysTable } from './HotkeysTable'
 import { KeyCaps } from './KeyCaps'
 import { SpeedsTable } from './SpeedsTable'
+import { BuildingsTable } from './BuildingsTable'
 import { CountriesTable } from './CountriesTable'
 import { TerrainsTable } from './TerrainsTable'
 
@@ -52,6 +53,7 @@ function block(token: Token, ctx: Context, key: number): ReactNode {
     if (table === 'speeds') return <SpeedsTable key={key} />
     if (table === 'terrains') return <TerrainsTable key={key} />
     if (table === 'countries') return <CountriesTable key={key} />
+    if (table === 'buildings') return <BuildingsTable key={key} />
     return <p key={key}>{token.raw}</p>
   }
   switch (token.type) {

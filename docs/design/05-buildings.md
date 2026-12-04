@@ -17,22 +17,51 @@ Per infrastructure level:
 | Food | +1 per day per level |
 | Minerals (and coal) | +1 per day per level, only if the province has minerals |
 
-> **Proposed (tuning values):** Raising infrastructure by one level costs 50 gold x the new level, plus
-> 20 consumer goods x the new level, and takes 6 months. Leon's colonies requesting infrastructure use the
-> same cost (see [Events](14-events-decisions.md#leon)).
+Raising infrastructure by one level costs **50 gold x the new level, plus 20 consumer goods x the new
+level**, and takes **180 days** at base speed (tuning values, built in Phase 5b). It takes no building slot
+and opens one when it finishes, but it occupies the province's builders like any construction. The player
+raises it with the **Raise** button beside the level in the province panel. Leon's colonies requesting
+infrastructure use the same cost (see [Events](14-events-decisions.md#leon)).
 
 ## Construction
 
 - Constructing a building uses **consumer goods**. The more consumer goods a province produces (or receives
   through domestic trade), the faster construction goes.
 
-> **Proposed (tuning values):** Each building has a gold cost, a consumer-goods cost and a base build time.
-> Build speed = base speed x (1 + local consumer goods per day / 10). One construction at a time per
-> province.
+Built in Phase 5b:
+
+- Each building has a gold cost, a consumer-goods cost and a base build time (data in
+  `common/buildings.json`; the wiki's building table shows them). Both costs are paid when the build is
+  ordered, and a build can't be ordered without enough of both.
+- **Build speed = base speed x (1 + local consumer goods per day / 10)**, the goods including the province's
+  workshops at the country's workshop share. A province at infrastructure 1 builds at 1.1x, at level 5 at
+  1.5x. The 10 is a tuning value (`construction.goodsPerSpeed`).
+- **One construction at a time per province**, a building or an infrastructure level. A building works from
+  the day after it finishes.
+- Building is a player **command**: checked and applied at once, even while paused. A refused command says
+  why (not your province, can't stand there, already built, already building, no free slot, not enough gold
+  or goods). Cancelling, demolishing and other countries building wait for later phases (the AI builds from
+  Phase 13).
+
+| Building | Gold | Goods | Days |
+|---|---|---|---|
+| Royal palace | 200 | 100 | 365 |
+| Tax office | 100 | 50 | 180 |
+| Farm | 50 | 40 | 120 |
+| Irrigation | 80 | 60 | 180 |
+| Fishing port | 60 | 40 | 120 |
+| Mine | 60 | 40 | 150 |
+| Workshop | 80 | 60 | 180 |
+| Artisan guild | 100 | 60 | 240 |
+
+The other nine buildings get their costs with the phase that gives them an effect.
 
 ## Building list
 
-"One per province" limits come from the notes. Limits marked *(Proposed)* fill gaps.
+"One per province" limits come from the notes. Limits marked *(Proposed)* fill gaps. The eight buildings
+Phase 5 can build (royal palace, tax office, fishing port, farm, irrigation, mine, workshop, artisan guild)
+work as their rows say, their limits decided; in mountains the farm's bonus is +30% and the mine's +70%, and
+flat amounts are added after the percentages.
 
 | Building | Where | Limit | Effect | Upgradable by research |
 |---|---|---|---|---|
@@ -62,9 +91,12 @@ Per infrastructure level:
 Government buildings cost gold upkeep: **tax office, barrack, stable, trading port, university, patrol office,
 fortress**.
 
-> **Proposed (tuning values):** 0.5 gold per month each, and fortresses 2 gold per month. Production
-> buildings (farm, mine, workshop, artisan guild, fishing port, shipyard) have no upkeep. Their cost is the
-> building slot they use.
+The tax office costs **0.5 gold per month**, taken a 30th each day (built in Phase 5b). Production buildings
+(farm, mine, workshop, artisan guild, fishing port, shipyard) and the royal palace have no upkeep; their cost
+is the building slot they use. Upkeep may take the treasury below zero.
+
+> **Proposed (tuning values):** the other government buildings 0.5 gold per month each, and fortresses 2
+> gold per month.
 
 ## Research links
 

@@ -42,6 +42,8 @@ flowchart LR
 - **Expenses:** army upkeep, establishing trade routes, research and special projects, salaries for
   commanders and advisors, government building upkeep, and event costs such as natural disasters and
   festivals. Full lists are in [Government](06-government.md#income-and-expenses).
+- Built in Phase 5b: building costs gold and goods when ordered, and tax offices cost 0.5 gold a month in
+  upkeep. Both show as their own lines in the top bar's gold (and goods) tooltip.
 - **Negative treasury:** causes a **stability** penalty (Aidmir also loses **legitimacy**), a military
   penalty, and blocks special projects.
 
@@ -96,7 +98,8 @@ Built in Phase 5a (tuning values):
 - Every province produces **1 consumer good per day per infrastructure level**. Workshops raise this.
   Built in Phase 5a.
 - Building anything in a province uses consumer goods. Producing more consumer goods there **speeds up
-  construction**. Domestic trade can ship consumer goods to a province that is building.
+  construction** (built in Phase 5b; see [Buildings](05-buildings.md#construction)). Domestic trade can ship
+  consumer goods to a province that is building (later).
 
 ## Luxury goods
 

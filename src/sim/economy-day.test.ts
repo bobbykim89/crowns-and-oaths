@@ -159,3 +159,18 @@ test('every building with a workshop recipe works by its own, sharing minerals a
   expect(n.month.goods.workshops).toBe(2_333_331) // (5 + 2) × 0.333333
   expect(n.month.equipment.workshops).toBe(2_333_331)
 })
+
+test('a tax office costs 0.5 gold a month, taken daily', () => {
+  const g = withBuildings(start(), 'b', ['tax_office'])
+  let s = g
+  for (let i = 0; i < 30; i++) s = advanceDay(s, testRules())
+  expect(s.countries.north!.month.gold.upkeep).toBe(-30 * 16_667) // roundDiv(500_000, 30) a day
+  expect(provinceOutput(g, testRules(), 'b').upkeep).toBe(16_667)
+})
+
+test('gold below zero is not clamped: the day just adds its lines', () => {
+  const g = setStock(withBuildings(start(), 'b', ['tax_office']), 'north', 'gold', -fixed(1000))
+  const next = runEconomyDay(g, testRules()).countries.north!
+  expect(next.month.gold.upkeep).toBe(-16_667)
+  expect(next.stock.gold).toBe(-fixed(1000) + ledgerChange(next.month, 'gold'))
+})

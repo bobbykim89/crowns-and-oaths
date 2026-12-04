@@ -55,7 +55,7 @@ export function App({
   const [gameSeed] = useState(() => seed ?? randomSeed())
   const pageVisible = usePageVisible()
   // Time passes only while the player can see and act: unpaused, no game menu, window not hidden.
-  const { date, game } = useGameClock({
+  const { date, game, apply } = useGameClock({
     rules: content.rules,
     speeds: content.speeds,
     text: content.text,
@@ -99,7 +99,13 @@ export function App({
     () =>
       selectedKey === null
         ? null
-        : provinceEconomyView(game, content.rules, selectedKey, content.text),
+        : provinceEconomyView(
+            game,
+            content.rules,
+            selectedKey,
+            content.text,
+            content.defaultCountry,
+          ),
     [game, content, selectedKey],
   )
   return (
@@ -125,6 +131,7 @@ export function App({
                   countries={map.countries}
                   economy={selectedEconomy}
                   onClose={() => handleProvinceClick(null)}
+                  onCommand={(command) => apply(content.defaultCountry, command)}
                 />
               )}
               {state.openPanel === 'wiki' ? (
