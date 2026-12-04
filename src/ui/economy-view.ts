@@ -15,6 +15,7 @@ import {
   type Fixed,
   type GameRules,
   type GameState,
+  type BuildCommand,
   type Command,
   type Ledger,
   type Refusal,
@@ -397,7 +398,7 @@ export function provinceEconomyView(
   }
   const days = (baseDays: number, progress: Fixed = 0) =>
     text.plural(BUILD_DAYS, daysToFinish(game, rules, key, baseDays, progress))
-  const costText = (command: Command) => {
+  const costText = (command: BuildCommand) => {
     const cost = commandCost(game, rules, command)
     return t(UI_TEXT.buildCost, {
       gold: whole(toNumber(cost.gold)),

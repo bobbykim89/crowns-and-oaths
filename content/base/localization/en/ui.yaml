@@ -116,6 +116,8 @@ ui:
     days:
       one: '{count} day'
       other: '{count} days'
+  tax:
+    unknown: No such tax level
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
