@@ -147,6 +147,19 @@ ui:
       playable: Playable
       'yes': 'Yes'
       'no': 'No'
+    buildings:
+      building: Building
+      effect: Effect
+      where: Where
+      gold: Gold
+      goods: Goods
+      days: Days
+      upkeep: Upkeep
+      upkeepValue: '{value} a month'
+      infrastructure: Raise infrastructure
+      infrastructureEffect: One more building slot
+      infrastructureWhere: 'Any province, up to level {max}'
+      perLevel: '{value} × new level'
 
 panel:
   economy: { title: Economy }

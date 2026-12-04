@@ -128,3 +128,31 @@ test('the countries table lists every country with its capital, provinces and wh
   expect(cells[3]).toBe(first.playable ? 'Yes' : 'No')
   expect(rows[0]!.querySelector<HTMLElement>('.country-swatch')).not.toBeNull()
 })
+
+test("the buildings table shows each building's costs from the data", () => {
+  render(view('{table:buildings}'))
+  const headings = [...document.querySelectorAll('.buildings-table thead th')]
+  expect(headings.map((h) => h.textContent)).toEqual([
+    'Building',
+    'Effect',
+    'Where',
+    'Gold',
+    'Goods',
+    'Days',
+    'Upkeep',
+  ])
+  const rows = [...document.querySelectorAll('.buildings-table tbody tr')]
+  expect(rows).toHaveLength(content.rules.buildings.length + 1)
+  const cells = (i: number) => [...rows[i]!.querySelectorAll('td')].map((td) => td.textContent)
+  const tax = content.rules.buildings.findIndex((b) => b.id === 'tax_office')
+  expect(cells(tax)).toEqual([
+    'Tax office',
+    expect.any(String),
+    expect.any(String),
+    '100',
+    '50',
+    '180',
+    '0.5 a month',
+  ])
+  expect(cells(rows.length - 1).slice(3)).toEqual(['50 × new level', '20 × new level', '180', ''])
+})

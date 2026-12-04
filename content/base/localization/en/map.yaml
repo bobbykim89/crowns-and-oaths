@@ -16,15 +16,41 @@ feature:
   tropical: { name: Tropical }
   minerals: { name: Minerals }
 
+# A building's effect and where it may stand are shown in the wiki's building table; its costs come from
+# common/buildings.json.
 building:
-  royal_palace: { name: Royal palace }
-  tax_office: { name: Tax office }
-  farm: { name: Farm }
-  irrigation: { name: Irrigation }
-  fishing_port: { name: Fishing port }
-  mine: { name: Mine }
-  workshop: { name: Workshop }
-  artisan_guild: { name: Artisan guild }
+  royal_palace:
+    name: Royal palace
+    effect: Tax +20%, corruption halved
+    where: Capital only
+  tax_office:
+    name: Tax office
+    effect: Tax +20%, corruption cut by a tenth
+    where: Anywhere
+  farm:
+    name: Farm
+    effect: Farming +50% (+30% in mountains); more than one may stand
+    where: Not desert, not on shore
+  irrigation:
+    name: Irrigation
+    effect: Farming +50%
+    where: On a river
+  fishing_port:
+    name: Fishing port
+    effect: Farming +30%, then 5 food a day
+    where: On the shore
+  mine:
+    name: Mine
+    effect: Mining +50% (+70% in mountains), then 5 minerals a day; more than one may stand
+    where: Where there are minerals
+  workshop:
+    name: Workshop
+    effect: Turns 5 minerals a day into 5 goods and 5 equipment; more than one may stand
+    where: Anywhere
+  artisan_guild:
+    name: Artisan guild
+    effect: 5 luxuries a day
+    where: Anywhere
 
 harvest:
   bountiful: { name: Bountiful }

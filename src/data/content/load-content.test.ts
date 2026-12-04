@@ -617,6 +617,18 @@ test("construction's goods per speed is a positive whole number", () => {
   expect(missing.some((p) => p.startsWith('common/buildings.json: construction'))).toBe(true)
 })
 
+test("a building's effect and where it stands must exist in English", () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        b.buildings.push({ ...b.buildings[1]!, id: 'mill' })
+      }),
+    ),
+  )
+  expect(found).toContain('localization/en: building.mill.effect: missing')
+  expect(found).toContain('localization/en: building.mill.where: missing')
+})
+
 test('building and harvest names must exist in English', () => {
   const found = problems(
     loadContent(
@@ -625,5 +637,5 @@ test('building and harvest names must exist in English', () => {
       }),
     ),
   )
-  expect(found).toEqual(['localization/en: building.mill.name: missing'])
+  expect(found).toContain('localization/en: building.mill.name: missing')
 })

@@ -10,6 +10,7 @@ import {
   type PlaceholderData,
   speedRows,
   terrainRows,
+  buildingRows,
   splitPlaceholders,
   valuePlaceholderText,
 } from './placeholders'
@@ -37,6 +38,11 @@ function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): 
   if (soleTablePlaceholder(token) === 'terrains') {
     return terrainRows(data)
       .map((r) => `${r.name}\n`)
+      .join('')
+  }
+  if (soleTablePlaceholder(token) === 'buildings') {
+    return buildingRows(data)
+      .map((r) => `${r.name} ${r.effect} ${r.where}\n`)
       .join('')
   }
   if (soleTablePlaceholder(token) === 'hotkeys') {

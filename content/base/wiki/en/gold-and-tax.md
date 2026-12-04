@@ -2,7 +2,7 @@
 title: Gold and tax
 topic: economy
 order: 2
-keywords: gold, tax, taxes, income, money, corruption, treasury, palace, tax office
+keywords: gold, tax, taxes, income, money, corruption, treasury, palace, tax office, upkeep, spending
 ---
 
 Gold pays for [buildings](wiki:buildings) and, later, for armies and diplomacy. Every country starts with
@@ -25,7 +25,14 @@ Corruption takes a share of each province's tax before it reaches your treasury.
 
 The province panel shows each province's tax, what corruption takes, and its corruption rate.
 
+## Spending
+
+- **Building:** a building or a new infrastructure level is paid for in gold and goods the moment you order
+  it (see [Buildings](wiki:buildings)). You can't order one without the gold.
+- **Upkeep:** each tax office costs 0.5 gold a month, taken a little each day. Other buildings cost nothing
+  to keep. Upkeep is taken even when your treasury is empty, so gold can fall below zero.
+
 ## The top bar
 
-The top bar shows your gold and how it changed last month. Hover it to see the month's tax and what
-corruption took.
+The top bar shows your gold and how it changed last month. Hover it to see the month's tax, what
+corruption took, building upkeep, and what construction cost.

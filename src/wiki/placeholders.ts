@@ -2,9 +2,10 @@ import type { Token } from 'marked'
 import type { GameContent, SpeedTable } from '../data/content/load-content'
 import type { ActionId, KeyBindings } from '../data/key-bindings'
 import { formatGameDate, type Text } from '../data/localization'
+import { toNumber } from '../sim'
 import { comingNote } from '../ui/action-info'
 import { keyLabels } from '../ui/hotkey-label'
-import { actionNameKey, SPEED_PER_DAY, terrainNameKey } from '../ui/text-keys'
+import { actionNameKey, SPEED_PER_DAY, terrainNameKey, UI_TEXT } from '../ui/text-keys'
 
 /** A piece of article text: plain text, or a `{kind:arg}` placeholder to fill in when shown. */
 export type PlaceholderPart = string | { kind: string; arg: string; raw: string }
@@ -33,7 +34,7 @@ export function isBoundAction(name: string, bindings: KeyBindings): name is Acti
 }
 
 /** Tables a `{table:…}` placeholder can draw. */
-const TABLES = new Set(['hotkeys', 'speeds', 'terrains', 'countries'])
+const TABLES = new Set(['hotkeys', 'speeds', 'terrains', 'countries', 'buildings'])
 
 /** The game data that article placeholders read. */
 export type PlaceholderData = Pick<GameContent, 'rules' | 'speeds' | 'text' | 'map'>
@@ -144,4 +145,49 @@ export function countryRows(data: Pick<PlaceholderData, 'map'>): CountryRow[] {
     provinces: provinces.filter((p) => p.kind === 'land' && p.owner === c.id).length,
     playable: c.playable,
   }))
+}
+
+/** One row of the buildings table. Gold, goods and upkeep are whole units, not millionths. */
+export interface BuildingRow {
+  id: string
+  name: string
+  effect: string
+  where: string
+  gold: number
+  goods: number
+  /** At base speed. */
+  days: number
+  /** Gold a month. */
+  upkeep: number
+}
+
+/**
+ * Every building in the data, in file order, then raising infrastructure (id "infrastructure"), whose gold
+ * and goods are per level.
+ */
+export function buildingRows(data: Pick<PlaceholderData, 'rules' | 'text'>): BuildingRow[] {
+  const { t } = data.text
+  const { infrastructure } = data.rules
+  return [
+    ...data.rules.buildings.map((b) => ({
+      id: b.id,
+      name: t(`building.${b.id}.name`),
+      effect: t(`building.${b.id}.effect`),
+      where: t(`building.${b.id}.where`),
+      gold: toNumber(b.cost.gold),
+      goods: toNumber(b.cost.goods),
+      days: b.cost.days,
+      upkeep: toNumber(b.upkeepPerMonth),
+    })),
+    {
+      id: 'infrastructure',
+      name: t(UI_TEXT.buildingsInfrastructure),
+      effect: t(UI_TEXT.buildingsInfrastructureEffect),
+      where: t(UI_TEXT.buildingsInfrastructureWhere, { max: infrastructure.maxLevel }),
+      gold: toNumber(infrastructure.goldPerLevel),
+      goods: toNumber(infrastructure.goodsPerLevel),
+      days: infrastructure.days,
+      upkeep: 0,
+    },
+  ]
 }

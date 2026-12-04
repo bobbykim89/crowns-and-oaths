@@ -2,11 +2,11 @@
 title: Buildings
 topic: economy
 order: 6
-keywords: buildings, build, slots, infrastructure, palace, farm, mine, workshop, guild, port, irrigation
+keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation
 ---
 
 Buildings stand in your provinces and change what they make. The province panel lists each province's
-buildings and its free slots.
+buildings and its free slots, and in your own provinces, what you can build.
 
 ## Infrastructure and slots
 
@@ -19,19 +19,39 @@ building takes one slot.
 
 ## The buildings
 
-| Building      | Effect                                                         | Where                    |
-| ------------- | -------------------------------------------------------------- | ------------------------ |
-| Royal palace  | Tax +20%, corruption halved                                    | Capital only             |
-| Tax office    | Tax +20%, corruption cut by a tenth                            | Anywhere                 |
-| Farm          | Farming +50% (+30% in mountains); more than one may stand      | Not desert, not on shore |
-| Irrigation    | Farming +50%                                                   | On a river               |
-| Fishing port  | Farming +30%, then 5 food a day                                | On the shore             |
-| Mine          | Mining +50% (+70% in mountains), then 5 minerals a day; stacks | Where there are minerals |
-| Workshop      | Turns 5 minerals a day into 5 goods and 5 equipment; stacks    | Anywhere                 |
-| Artisan guild | 5 luxuries a day                                               | Anywhere                 |
+{table:buildings}
 
-Every capital starts with a royal palace, and some provinces start with other buildings.
+Gold and goods are paid when you order the building; days are at base speed. Every capital starts with a
+royal palace, and some provinces start with other buildings.
 
-## Coming next
+## Building
 
-Building, raising infrastructure, and the gold upkeep of tax offices arrive in the next update.
+Select one of your provinces: its panel lists every building under **Build**, with its cost and how many
+days it would take there.
+
+- Gold and goods leave your treasury the moment you press **Build**.
+- A province builds one thing at a time, a building or an infrastructure level. The panel shows it with a
+  bar and the days left.
+- A building starts working the day after it is finished.
+- A building the province can't take is greyed with the reason, such as a farm on the shore. When **Build**
+  itself is greyed, hover it to see why: not enough gold or goods, no free slot, or something already being
+  built there.
+
+### Speed
+
+The more goods a province makes, the faster it builds: every 10 goods a day adds the base speed once more.
+A province at infrastructure 1 builds at 1.1 times the base speed, at level 5 at 1.5 times, and each
+workshop there adds a little more.
+
+## Raising infrastructure
+
+**Raise**, beside a province's infrastructure level, builds the next level. It costs 50 gold and 20 goods
+times the new level and takes 180 days at base speed. It takes no slot; when it is finished, the province
+has one more slot. While it is being raised, nothing else is built there.
+
+## Upkeep
+
+A tax office costs 0.5 gold a month to keep (see [Gold and tax](wiki:gold-and-tax)). The other buildings
+cost nothing.
+
+Other countries keep the buildings they start with for now.

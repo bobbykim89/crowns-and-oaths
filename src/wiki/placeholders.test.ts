@@ -4,6 +4,7 @@ import { defaultKeyBindings } from '../data/key-bindings'
 import { loadContent, type GameContent } from '../data/content/load-content'
 import { TEST_SCENARIO, testPack, testPackWith } from '../data/content/test-pack'
 import {
+  buildingRows,
   countryRows,
   hotkeyRows,
   placeholderProblem,
@@ -11,7 +12,8 @@ import {
   splitPlaceholders,
 } from './placeholders'
 
-const { text } = await loadBaseContent()
+const base = await loadBaseContent()
+const { text } = base
 
 test('splits text around placeholders', () => {
   expect(splitPlaceholders('Press {key:panel.economy} now')).toEqual([
@@ -28,6 +30,7 @@ test('splits text around placeholders', () => {
 test('checks kinds and arguments', () => {
   expect(placeholderProblem('key', 'panel.economy', defaultKeyBindings)).toBeNull()
   expect(placeholderProblem('table', 'hotkeys', defaultKeyBindings)).toBeNull()
+  expect(placeholderProblem('table', 'buildings', defaultKeyBindings)).toBeNull()
   expect(placeholderProblem('key', 'panel.nope', defaultKeyBindings)).toMatch(/panel.nope/)
   expect(placeholderProblem('table', 'units', defaultKeyBindings)).toMatch(/units/)
   expect(placeholderProblem('cost', 'farm', defaultKeyBindings)).toMatch(/cost/)
@@ -107,4 +110,28 @@ test('a country without a capital is still listed, with none', () => {
 
 test('the countries table is a known table', () => {
   expect(placeholderProblem('table', 'countries', defaultKeyBindings)).toBeNull()
+})
+
+test('buildingRows lists every building from the data, then raising infrastructure', () => {
+  const rows = buildingRows(base)
+  expect(rows.map((r) => r.id)).toEqual([
+    ...base.rules.buildings.map((b) => b.id),
+    'infrastructure',
+  ])
+  expect(rows.find((r) => r.id === 'mine')).toMatchObject({
+    name: 'Mine',
+    gold: 60,
+    goods: 40,
+    days: 150,
+    upkeep: 0,
+  })
+  expect(rows.find((r) => r.id === 'tax_office')!.upkeep).toBe(0.5)
+  expect(rows.at(-1)).toMatchObject({
+    name: 'Raise infrastructure',
+    gold: 50,
+    goods: 20,
+    days: 180,
+    upkeep: 0,
+  })
+  expect(rows.every((r) => r.effect !== '' && r.where !== '')).toBe(true)
 })
