@@ -2,6 +2,7 @@
 // Enforced by eslint.config.js and src/sim/tsconfig.json.
 export * from './calendar'
 export * from './dice'
+export * from './economy-day'
 export * from './economy-rules'
 export * from './economy-state'
 export * from './fixed'

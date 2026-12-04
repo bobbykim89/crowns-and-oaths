@@ -1,0 +1,91 @@
+import { expect, test } from 'vitest'
+import { runEconomyDay } from './economy-day'
+import { fixed, percent } from './fixed'
+import { advanceDay, newGame, type GameState } from './game'
+import { provinceOutput } from './province-output'
+import { normal, setStock, testRules, withBuildings } from './test-rules'
+
+const start = () => normal(newGame(testRules(), 1))
+const net = (g: GameState, key: string) => {
+  const o = provinceOutput(g, testRules(), key)
+  return o.tax + o.corruption
+}
+
+test("a day adds each province's net tax to gold and records it", () => {
+  const g0 = start()
+  const n = runEconomyDay(g0, testRules()).countries.north!
+  const gained = n.stock.gold - g0.countries.north!.stock.gold
+  expect(gained).toBe(120_000 - 7_200 + 66_667 - 13_333 + net(g0, 'e'))
+  expect(n.month.gold.tax + n.month.gold.corruption).toBe(gained)
+  expect(n.month.gold.corruption).toBe(
+    -7_200 - 13_333 + provinceOutput(g0, testRules(), 'e').corruption,
+  )
+})
+
+test("a day records each province's own farming and eating", () => {
+  const g = runEconomyDay(start(), testRules())
+  expect([g.provinces.b!.foodMade, g.provinces.b!.foodEaten]).toEqual([fixed(2.55), fixed(2)])
+})
+
+test('food: farming in, eating out, and the unmet share when the store runs dry', () => {
+  const g = setStock(start(), 'south', 'food', 0)
+  const s = runEconomyDay(g, testRules()).countries.south!
+  expect(s.stock.food).toBe(0)
+  expect(s.month.foodUnmet).toBe(fixed(0.4)) // the desert capital eats 0.4 and grows nothing
+  expect(s.month.food.eaten).toBe(0)
+})
+
+test('food over 180 days of demand spoils', () => {
+  const g = setStock(start(), 'north', 'food', fixed(7.1) * 180)
+  const n = runEconomyDay(g, testRules()).countries.north!
+  expect(n.stock.food).toBe(fixed(7.1) * 180)
+  expect(n.month.food.spoiled).toBe(-(fixed(10.75) - fixed(7.1)))
+  expect(n.month.food.eaten).toBe(-fixed(7.1))
+})
+
+test('minerals, goods and luxuries are made and recorded', () => {
+  const g0 = withBuildings(start(), 'a', ['royal_palace', 'artisan_guild'])
+  const n = runEconomyDay(g0, testRules()).countries.north!
+  expect(n.month.minerals.mined).toBe(fixed(1))
+  expect(n.month.goods.made).toBe(fixed(5 + 1 + 1))
+  expect(n.month.luxuriesMade).toBe(fixed(5))
+  expect(n.month.luxuriesWanted).toBe(fixed(1.5 + 1 + 1.05))
+})
+
+test('workshops short of minerals all work at the same share', () => {
+  // b gets two workshops (need 10 a day); minerals stock 4, plus b's own 1 mined today: share 0.5
+  const g = setStock(
+    withBuildings(start(), 'b', ['workshop', 'workshop']),
+    'north',
+    'minerals',
+    fixed(4),
+  )
+  const n = runEconomyDay(g, testRules()).countries.north!
+  expect(n.workshopShare).toBe(percent(50))
+  expect(n.month.minerals.workshops).toBe(-fixed(5))
+  expect(n.month.goods.workshops).toBe(fixed(5))
+  expect(n.month.equipment.workshops).toBe(fixed(5))
+  expect(n.stock.minerals).toBe(0)
+})
+
+test('with enough minerals, workshops work in full', () => {
+  const g = setStock(withBuildings(start(), 'b', ['workshop']), 'north', 'minerals', fixed(50))
+  const n = runEconomyDay(g, testRules()).countries.north!
+  expect(n.workshopShare).toBe(fixed(1))
+  expect(n.stock.minerals).toBe(fixed(50 + 1 - 5))
+})
+
+test('unowned land produces for no one', () => {
+  const g = runEconomyDay(start(), testRules())
+  expect([g.provinces.d!.foodMade, g.provinces.d!.foodEaten]).toEqual([0, 0])
+  expect(g.countries.north!.month.food.farming).toBe(fixed(7 + 2.55 + 1.2))
+})
+
+test('advanceDay runs the economy, then moves the date', () => {
+  const g0 = start()
+  const g1 = advanceDay(g0, testRules())
+  expect(g1.day).toBe(g0.day + 1)
+  expect(g1.countries.north!.month.gold.tax).toBeGreaterThan(0)
+})
+
+test.todo("over a year, each month's lines add up to each stock's change")

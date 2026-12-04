@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fixed, percent } from '../../sim'
+import { advanceDay, fixed, newGame, percent } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -244,4 +244,14 @@ test("the eight working buildings are defined, with the spec's costs", () => {
   ])
   expect(b.mine!.inTerrain.mountains!.mineralsBonus).toBe(percent(70))
   expect(b.tax_office!.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test('a year of the base game runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1)
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2) // loose, so CI isn't flaky; the goal is under 0.2 s on the developer's machine
 })

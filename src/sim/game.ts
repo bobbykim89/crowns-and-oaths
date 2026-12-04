@@ -1,5 +1,6 @@
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import { seedDice, type DiceState } from './dice'
+import { runEconomyDay } from './economy-day'
 import type {
   BuildingRules,
   EconomyRules,
@@ -59,10 +60,10 @@ export function newGame(rules: GameRules, seed: number): GameState {
   return rollHarvests(state, rules)
 }
 
-/** The game one day later. Never changes `state`. */
+/** The game one day later: the day's economy runs, then the date moves. Never changes `state`. */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  void rules // later systems read it: the economy daily, monthly totals on the first of the month, …
-  return { ...state, day: state.day + 1 }
+  const worked = runEconomyDay(state, rules)
+  return { ...worked, day: state.day + 1 }
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {
