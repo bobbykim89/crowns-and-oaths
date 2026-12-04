@@ -551,3 +551,17 @@ test('a horizontal drag during a reveal keeps the map inside the view and the pa
     expect(worldToScreen(c.camera, 0, 0).x).toBeLessThanOrEqual(280 + 1e-6) // none beside the panel
   }
 })
+
+test('a slide waits while the game menu is open and finishes once it closes', () => {
+  const c = make(1)
+  c.setCover(280, 0, null)
+  panToEdge(c, 'KeyA')
+  c.setCover(0, 0, null) // Esc closes the panel...
+  c.setBlocked(true) // ...and Esc again opens the menu, mid-slide
+  for (let i = 0; i < 3; i++) c.update(0.1)
+  expect(c.camera.centerX).toBe(520)
+  c.setBlocked(false)
+  c.update(0.1)
+  c.update(0.1)
+  expect(c.camera.centerX).toBeCloseTo(800)
+})

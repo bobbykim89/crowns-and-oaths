@@ -82,7 +82,7 @@ export class InputController {
 
   /**
    * Blocks the map while the modal game menu is open: only Esc reaches action listeners, and the map
-   * doesn't move or take clicks. Blocking also stops held keys, drags and pending clicks.
+   * doesn't move or take clicks. Blocking also stops held keys, drags and pending clicks, and holds a slide.
    */
   setBlocked(blocked: boolean): void {
     this.isBlocked = blocked
@@ -235,7 +235,7 @@ export class InputController {
     }
     if (zoomExponent !== 0) this.zoomAtCenter(ZOOM_HOLD_RATE ** zoomExponent)
 
-    if (this.slide) this.advanceSlide(dt)
+    if (this.slide && !this.isBlocked) this.advanceSlide(dt) // the menu holds a slide until it closes
     return this.cam
   }
 
