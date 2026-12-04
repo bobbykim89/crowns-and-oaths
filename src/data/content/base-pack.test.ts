@@ -21,7 +21,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time and world articles ship, in order', () => {
+test('the controls, time, world and economy articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -29,6 +29,7 @@ test('the controls, time and world articles ship, in order', () => {
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
     ['known-world'],
+    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
   ])
 })
 

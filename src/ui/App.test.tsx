@@ -352,7 +352,11 @@ test('a top-bar tooltip link opens the wiki at its article', () => {
   renderApp()
   fireEvent.pointerEnter(screen.getByTestId('stat-gold'))
   act(() => vi.advanceTimersByTime(300))
-  fireEvent.click(within(screen.getByTestId('tooltip')).getByRole('button', { name: /^See / }))
+  fireEvent.click(
+    within(screen.getByTestId('tooltip')).getByRole('button', { name: 'See Gold and tax' }),
+  )
   expect(screen.queryByTestId('tooltip')).toBeNull()
-  expect(screen.getByTestId('wiki-panel')).toBeTruthy()
+  expect(
+    within(screen.getByTestId('wiki-panel')).getByRole('heading', { name: 'Gold and tax' }),
+  ).toBeTruthy()
 })
