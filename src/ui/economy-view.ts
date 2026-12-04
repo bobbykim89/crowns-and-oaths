@@ -319,17 +319,16 @@ export function provinceEconomyView(
     if (province.features.includes('minerals')) {
       produces.push({ id: 'minerals', text: signed(monthly(o.minerals)), breakdown: null })
     }
-    // Workshops run at the country's share of the minerals they need.
-    const workshop = rules.buildings.find((b) => b.effects.workshop)?.effects.workshop
-    const atShare = (perDay: Fixed) => mul(o.workshops * perDay, owner.workshopShare)
-    if (workshop && o.workshops > 0) {
+    // Workshops run at the country's share of the minerals they need, each by its own recipe.
+    const atShare = (perDay: Fixed) => mul(perDay, owner.workshopShare)
+    if (o.workshops > 0) {
       produces.push({
         id: 'equipment',
-        text: signed(monthly(atShare(workshop.equipmentPerDay))),
+        text: signed(monthly(atShare(o.workshop.equipment))),
         breakdown: null,
       })
     }
-    const goods = o.goods + (workshop ? atShare(workshop.goodsPerDay) : 0)
+    const goods = o.goods + atShare(o.workshop.goods)
     produces.push({ id: 'goods', text: signed(monthly(goods)), breakdown: null })
     if (o.luxuries > 0) {
       produces.push({ id: 'luxuries', text: signed(monthly(o.luxuries)), breakdown: null })

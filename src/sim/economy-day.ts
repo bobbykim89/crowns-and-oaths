@@ -17,7 +17,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     const month: Ledger = structuredLedger(country.month)
     let farming = 0
     let demand = 0
-    let workshops = 0
+    const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
     for (const p of rules.provinces) {
       if (p.owner !== id) continue
@@ -33,7 +33,9 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       month.luxuriesWanted += o.luxuriesWanted
       farming += o.farming
       demand += o.eaten
-      workshops += o.workshops
+      workshop.minerals += o.workshop.minerals
+      workshop.goods += o.workshop.goods
+      workshop.equipment += o.workshop.equipment
       const here = provinces[p.key]!
       provinces[p.key] = {
         ...here,
@@ -42,23 +44,22 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       }
     }
 
-    // Workshops share whatever minerals there are.
-    const workshop = rules.buildings.find((b) => b.effects.workshop)?.effects.workshop
+    // Workshops share whatever minerals there are, each making what its own recipe says.
     let share = ONE
-    if (workshop && workshops > 0) {
-      const need = workshops * workshop.mineralsPerDay
+    const need = workshop.minerals
+    if (need > 0) {
       // Divide only a stock smaller than the day's need: a large stock times ONE would overflow.
       share = stock.minerals >= need ? ONE : roundDiv(stock.minerals * ONE, need)
-      const used = mul(need, share)
-      const goods = mul(workshops * workshop.goodsPerDay, share)
-      const equipment = mul(workshops * workshop.equipmentPerDay, share)
-      stock.minerals -= used
-      stock.goods += goods
-      stock.equipment += equipment
-      month.minerals.workshops -= used
-      month.goods.workshops += goods
-      month.equipment.workshops += equipment
     }
+    const used = mul(need, share)
+    const goods = mul(workshop.goods, share)
+    const equipment = mul(workshop.equipment, share)
+    stock.minerals -= used
+    stock.goods += goods
+    stock.equipment += equipment
+    month.minerals.workshops -= used
+    month.goods.workshops += goods
+    month.equipment.workshops += equipment
 
     // Food: the harvest in, the people's meals out, then the store's cap.
     stock.food += farming - demand

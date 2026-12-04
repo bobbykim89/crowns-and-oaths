@@ -5,7 +5,7 @@ import { ledgerChange } from './economy-state'
 import { fixed, percent } from './fixed'
 import { advanceDay, currentDate, newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
-import { normal, setStock, testRules, withBuildings } from './test-rules'
+import { normal, setStock, testRules, withBuildings, withRules } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
 const net = (g: GameState, key: string) => {
@@ -120,4 +120,42 @@ test('a large mineral stock with workshops neither overflows nor slows them', ()
   const n = runEconomyDay(g, testRules()).countries.north!
   expect(n.workshopShare).toBe(fixed(1))
   expect(n.stock.minerals).toBe(fixed(1_000_000 + 1 - 5))
+})
+
+const recipe = (minerals: number, made: number) => ({
+  mineralsPerDay: fixed(minerals),
+  goodsPerDay: fixed(made),
+  equipmentPerDay: fixed(made),
+})
+
+test("a workshop's terrain recipe is the one it works by", () => {
+  // In hills (province b), a workshop turns 5 minerals into 10 goods and 10 equipment.
+  const rules = withRules((r) => {
+    const workshop = r.buildings.find((b) => b.id === 'workshop')!
+    workshop.inTerrain = { ...workshop.inTerrain, hills: { workshop: recipe(5, 10) } }
+  })
+  const g = setStock(withBuildings(start(), 'b', ['workshop']), 'north', 'minerals', fixed(50))
+  const n = runEconomyDay(g, rules).countries.north!
+  expect(n.month.minerals.workshops).toBe(-fixed(5))
+  expect(n.month.goods.workshops).toBe(fixed(10))
+  expect(n.month.equipment.workshops).toBe(fixed(10))
+})
+
+test('every building with a workshop recipe works by its own, sharing minerals alike', () => {
+  // The artisan guild also runs a workshop: 10 minerals into 2 goods and 2 equipment. Together they need
+  // 15 a day; 4 in stock plus b's 1 mined make a third of that.
+  const rules = withRules((r) => {
+    const guild = r.buildings.find((b) => b.id === 'artisan_guild')!
+    guild.effects = { ...guild.effects, workshop: recipe(10, 2) }
+  })
+  const g = setStock(
+    withBuildings(start(), 'b', ['workshop', 'artisan_guild']),
+    'north',
+    'minerals',
+    fixed(4),
+  )
+  const n = runEconomyDay(g, rules).countries.north!
+  expect(n.workshopShare).toBe(333_333)
+  expect(n.month.goods.workshops).toBe(2_333_331) // (5 + 2) × 0.333333
+  expect(n.month.equipment.workshops).toBe(2_333_331)
 })

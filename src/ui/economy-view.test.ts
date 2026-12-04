@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { ledgerChange, newGame, toNumber, type GameState } from '../sim'
-import { normal, runDays, testRules, withBuildings } from '../sim/test-rules'
+import { fixed, ledgerChange, newGame, toNumber, type GameState } from '../sim'
+import { normal, runDays, testRules, withBuildings, withRules } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
 const { text } = await loadBaseContent()
@@ -183,4 +183,20 @@ test('a shortage is told as a share of what was needed', () => {
 
 test('before any day has run, luxuries show 0%, not 100%', () => {
   expect(stat(newGame(testRules(), 1), 'luxuries').text).toBe('Luxuries 0%')
+})
+
+test("a province's workshop output follows its own terrain recipe", () => {
+  // In hills (b), a workshop makes 10 equipment a day: 300 a month at full share.
+  const rules = withRules((r) => {
+    const workshop = r.buildings.find((b) => b.id === 'workshop')!
+    workshop.inTerrain = {
+      ...workshop.inTerrain,
+      hills: {
+        workshop: { mineralsPerDay: fixed(5), goodsPerDay: fixed(10), equipmentPerDay: fixed(10) },
+      },
+    }
+  })
+  const g = withBuildings(normal(newGame(rules, 1)), 'b', ['workshop'])
+  const v = provinceEconomyView(g, rules, 'b', text)!
+  expect(v.produces.find((p) => p.id === 'equipment')!.text).toBe('+300.0')
 })

@@ -19,6 +19,8 @@ export interface ProvinceOutput {
   goods: Fixed
   /** Workshop buildings here. */
   workshops: number
+  /** What its workshops need and make in a day at full share, each by its own (terrain) recipe. */
+  workshop: { minerals: Fixed; goods: Fixed; equipment: Fixed }
   luxuries: Fixed
   luxuriesWanted: Fixed
   /** Farming, step by step: each later part is the change that step made, so they add up to `farming`. */
@@ -43,6 +45,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   let mineralsPerDay = 0
   let luxuries = 0
   let workshops = 0
+  const workshop = { minerals: 0, goods: 0, equipment: 0 }
   const cuts: Fixed[] = []
   for (const id of here.buildings) {
     const building = rules.buildings.find((b) => b.id === id)
@@ -54,7 +57,12 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     mineralsBonus += e.mineralsBonus
     mineralsPerDay += e.mineralsPerDay
     luxuries += e.luxuriesPerDay
-    if (e.workshop) workshops++
+    if (e.workshop) {
+      workshops++
+      workshop.minerals += e.workshop.mineralsPerDay
+      workshop.goods += e.workshop.goodsPerDay
+      workshop.equipment += e.workshop.equipmentPerDay
+    }
     if (e.corruptionCut !== 0) cuts.push(e.corruptionCut)
   }
 
@@ -93,6 +101,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     minerals,
     goods: economy.goods.perInfrastructure * level,
     workshops,
+    workshop,
     luxuries,
     luxuriesWanted: roundDiv(
       here.population * economy.luxuries.wanted,
