@@ -15,8 +15,11 @@ tax. **Slaves don't pay tax** (Aidmir, Kush). The player sets the tax rate, whic
 
 **Province tax income = proposed tax income x (1 - corruption)**
 
-> **Proposed (tuning value):** Proposed tax income = free population / 1,000 x 0.1 gold per month, then
-> multiplied by the tax level, tax office, royal palace, core status and stability modifiers.
+Built in Phase 5a (tuning value): tax income = free population / 5,000 x 0.1 gold per month (populations
+are 5x the first draft's, so the rate is a fifth), times (1 + building bonuses: tax office +20%, royal palace
++20% in the capital), taken daily as a 30th of the monthly amount.
+
+> **Proposed:** The tax level, core status and stability modifiers multiply it too (Phase 6).
 
 > **Proposed:** Stability "penalties" and "bonuses" written as percentages in the notes (for example
 > "20% stability penalty") mean **stability points** on the 0-100 scale.
@@ -41,12 +44,14 @@ The share of tax income that is wasted before it reaches the treasury.
   1), the Chief of Justice advisor, and high stability.
 - Increased by low stability and by the **Dissolute** and **Tyrant** ruler traits.
 
-> **Proposed:** Corruption is calculated per province and the modifiers are **multiplicative**: they scale
-> the rate rather than subtracting points. Province corruption = 20% x (1 - tax office 0.10) x (1 - royal
-> palace 0.50) x (1 - infrastructure 0.10 per level above 1) x (1 - Chief of Justice 0.04 to 0.20) x
-> (1 + trait and stability modifiers), clamped to 0-90%. Example: a level-3 province with a tax office
-> ends up at 20% x 0.9 x 0.8 = 14.4%. Stability modifies the rate by -2% per 5 stability above 50 and +2%
-> per 5 below.
+Corruption is calculated per province and the modifiers are **multiplicative**: they scale the rate rather
+than subtracting points. Built in Phase 5a: province corruption = 20% x (1 - tax office 0.10) x (1 - royal
+palace 0.50) x (1 - infrastructure 0.10 per level above 1), clamped to 0-90%. Example: a level-3 province
+with a tax office ends up at 20% x 0.9 x 0.8 = 14.4%.
+
+> **Proposed:** The Chief of Justice (x (1 - 0.04 to 0.20)) and trait and stability modifiers
+> (x (1 + modifier)) join the product in Phase 6. Stability modifies the rate by -2% per 5 stability above
+> 50 and +2% per 5 below.
 
 ## Stability
 
@@ -83,12 +88,27 @@ any time**. Stats range **1 to 5**, and better stats cost a higher salary.
 
 ## Population
 
-> **Proposed:** This whole section fills a gap in the notes.
+Built in Phase 5a (tuning values). Each land province's starting population is set in the scenario: plains
+150,000, hills 100,000, forest 75,000, marsh and jungle 60,000, mountains 40,000, desert 20,000; x1.5 on a
+river, x0.7 when cold, x1.2 when tropical, x2 for a capital, rounded to the nearest 1,000 (about 45 million
+in the whole world). On the 1st of each month, every owned province changes by last month's food. "Its own
+food" is what its own farms made against what its own people ate:
+
+- **Growth:** a province that fed itself grows by 1% a year, plus up to 0.5% for its surplus (the full
+  0.5% when it made twice what it ate), taken as a 12th each month.
+- **Moving away:** a province that made less than it ate loses up to 2% a year (2% x its shortfall's share
+  of what it ate) to the country's provinces with a surplus, shared by the size of their surplus. With no
+  surplus province anywhere in the country, nobody moves.
+- **Deaths:** in a month when the national store ran out, nobody in the country grows, and every province
+  loses up to 2% a year: 2% x the month's unmet share of demand.
+- Unowned land never changes.
+
+> **Proposed:** The rest of this section fills a gap in the notes.
 >
-> - Each province has a **free population** and, in Aidmir and Kush, a separate **slave population**.
-> - Population grows **+1% per year** in a province that is well fed and at peace. Modifiers: food surplus
->   up to +0.5%, food shortage down to -2%, war in the province -1%, famine event -5% at once, low local
->   stability (below 30) -0.5%.
+> - Each province has a **free population** and, in Aidmir and Kush, a separate **slave population**
+>   (Phase 6).
+> - More modifiers to growth: war in the province -1%, famine event -5% at once, low local stability (below
+>   30) -0.5% (Phases 6, 7 and 9).
 > - Population drives: tax (free only), food demand (everyone), manpower (free only), luxury demand (free
 >   only), and production (slaves add production in Aidmir and Kush).
 > - Conquering a province: Aidmir and Kush (at high caste rigidity) can turn part of its population into

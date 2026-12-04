@@ -3,8 +3,12 @@
 Every kingdom has to manage these resources. Faction-specific resources (coal, slaves, legitimacy and the
 others) are summarized at the end and explained in full in [Faction Mechanics](15-faction-mechanics.md).
 
-> **Proposed:** The economy is calculated every day (tick) and shown to the player as monthly totals. Yearly
-> effects, such as how good the harvest is, are rolled on 1 January.
+The economy is calculated every day (tick), recalculated from scratch from the game state, and shown to the
+player as monthly totals: the top bar shows each resource's change over the last calendar month, updated on
+the 1st. Yearly effects, such as how good the harvest is, are rolled on 1 January. (Built in Phase 5a.)
+
+Populations are 5x the first draft's numbers (a plains province starts at 150,000), so every per-person
+rate below is a fifth of the first draft's, and the economy keeps the same balance.
 
 ## Resource flow
 
@@ -53,24 +57,34 @@ flowchart LR
 - **Food shortage:** stability damage, plus a military penalty to attack, defense and mobility.
 - Farming output depends on terrain (see [Map and Provinces](03-map-and-provinces.md#terrain-and-farming)).
 
-> **Proposed (tuning values):**
-> - Every 10,000 civilians eat 1 food per day. Every 1,000 soldiers eat 0.15 food per day (1.5x).
-> - Base farming per province is 2 food per day, plus 1 per infrastructure level, times the terrain modifier.
-> - Yearly harvest roll: bountiful +20% (20% chance), normal (65%), poor -20% (15%). Famine is a separate
->   province event (see [Events](14-events-decisions.md#provincial-events)).
-> - Shortage is measured as unmet demand: for each 10% short, -2 stability and -5% attack, defense and
->   mobility. Food reserves can be stored up to 6 months of demand.
+Built in Phase 5a (tuning values):
+
+- Every 50,000 civilians eat 1 food per day.
+- Base farming per province is 2 food per day, plus 1 per infrastructure level, times (1 + the terrain
+  modifier), times (1 + building bonuses), times the harvest, plus flat bonuses such as a fishing port's.
+- Yearly harvest roll on 1 January, per country: bountiful +20% (20% chance), normal (65%), poor -20% (15%).
+  Famine is a separate province event (see [Events](14-events-decisions.md#provincial-events)).
+- All of a country's food goes into one national store, which holds at most 180 days of demand; food over
+  that spoils. Every country starts with 90 days of demand.
+- The store can't go below 0. Food that couldn't be eaten is recorded as the month's unmet share of demand,
+  and it stops growth and kills people (see [Government](06-government.md#population)).
+
+> **Proposed (tuning values):** Every 5,000 soldiers eat 0.15 food per day (1.5x, Phase 9). For each 10%
+> short, -2 stability (Phase 6) and -5% attack, defense and mobility (Phase 9).
 
 ## Minerals
 
 - The raw material for army equipment and for the consumer economy.
-- Produced by **mines**. Provinces with minerals get +1 minerals per infrastructure level. Mountain
-  provinces are more likely to have minerals.
+- Produced by **mines**. Provinces with the minerals feature get +1 minerals per day per infrastructure
+  level; a mine adds 5 a day and raises that by 50% (70% in mountains). Built in Phase 5a; see
+  [Map and Provinces](03-map-and-provinces.md#provinces) for which provinces have minerals.
 - For Seirone, mines also produce **coal** (see [Faction Mechanics](15-faction-mechanics.md#seirone)).
 
 ## Military equipment
 
-- **Workshops** turn minerals into military equipment and consumer goods.
+- **Workshops** turn minerals into military equipment and consumer goods: each takes 5 minerals a day from
+  the national stock and makes 5 goods and 5 equipment. If minerals run short, every workshop works at the
+  same reduced share. Equipment piles up until armies need it (Phase 9). Built in Phase 5a.
 - Needed to recruit **elite units**: heavy infantry, heavy cavalry, and special units such as siege units and
   Battle Engines. It is also needed to refit ships as warships.
 - **Basic units** (slave infantry, conscripts, levies, militia) need no equipment, but they are untrained and
@@ -80,6 +94,7 @@ flowchart LR
 
 - Goods and services for civilians.
 - Every province produces **1 consumer good per day per infrastructure level**. Workshops raise this.
+  Built in Phase 5a.
 - Building anything in a province uses consumer goods. Producing more consumer goods there **speeds up
   construction**. Domestic trade can ship consumer goods to a province that is building.
 
@@ -99,9 +114,14 @@ flowchart LR
 | Aidmir | Tea, Ceramics, Silk |
 | Mercia | Wool, Whale meat, Fine woods |
 
-> **Proposed (tuning values):** Each 10,000 population wants 0.5 luxury per day. Domestic luxuries count
-> 1x toward demand, foreign luxuries 1.5x. Variety also counts: each **different** luxury type supplied adds
-> +1% to the bonus. At 100% demand met: +10 stability and +10% tax income, scaled linearly below 100%.
+Built in Phase 5a: every 50,000 people want 0.5 luxuries a day, and an artisan guild makes 5 a day.
+Luxuries are not stockpiled: the share of demand met over the month, capped at 100%, is what the top bar
+shows.
+
+> **Proposed (tuning values):** Domestic luxuries count 1x toward demand, foreign luxuries 1.5x. Variety
+> also counts: each **different** luxury type supplied adds +1% to the bonus. At 100% demand met: +10
+> stability and +10% tax income, scaled linearly below 100% (Phase 6; foreign luxuries and variety with
+> trade in Phase 8).
 
 ## Manpower
 
