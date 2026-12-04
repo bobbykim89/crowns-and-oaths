@@ -1,7 +1,9 @@
 import { nextFloat } from './dice'
+import { emptyLedger } from './economy-state'
+import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
-// What happens when the calendar turns: the harvest roll each 1 January.
+// What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
 
 /** Rolls every country's harvest for the year, in country order, with the game's dice. */
 export function rollHarvests(state: GameState, rules: GameRules): GameState {
@@ -24,4 +26,79 @@ export function rollHarvests(state: GameState, rules: GameRules): GameState {
     countries[id] = { ...countries[id]!, harvest: chosen.id }
   }
   return { ...state, dice, countries }
+}
+
+/**
+ * Splits `total` whole people between `weights` in proportion, so the shares add up to exactly `total`:
+ * each gets the whole part of its share, then the leftover goes one at a time to the largest remainders
+ * (ties: earlier first).
+ */
+export function shareOut(total: number, weights: readonly number[]): number[] {
+  const sum = weights.reduce((a, b) => a + b, 0)
+  if (total === 0 || sum <= 0) return weights.map(() => 0)
+  const shares = weights.map((w) => Math.floor((total * w) / sum))
+  const remainders = weights.map((w) => (total * w) % sum)
+  let left = total - shares.reduce((a, b) => a + b, 0)
+  const order = weights.map((_, i) => i).sort((a, b) => remainders[b]! - remainders[a]! || a - b)
+  for (const i of order) {
+    if (left === 0) break
+    shares[i]!++
+    left--
+  }
+  return shares
+}
+
+/**
+ * The 1st of a month: each country's month becomes last month, and every owned province's population
+ * grows, moves away or dies by last month's food (spec, "Population change"). Unowned land never changes.
+ */
+export function closeMonth(state: GameState, rules: GameRules): GameState {
+  const { population: rates } = rules.economy
+  const provinces = { ...state.provinces }
+  const countries = { ...state.countries }
+  for (const id of rules.countries) {
+    const country = countries[id]!
+    const last = country.month
+    countries[id] = { ...country, lastMonth: last, month: emptyLedger() }
+
+    const shortage = last.foodUnmet > 0
+    const demand = -last.food.eaten + last.foodUnmet
+    const unmetShare = shortage ? roundDiv(last.foodUnmet * ONE, demand) : 0
+
+    const owned = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
+    const changes = owned.map((key) => {
+      const p = provinces[key]!
+      const own = p.foodMade - p.foodEaten
+      const ratio = (amount: Fixed) =>
+        p.foodEaten === 0 ? ONE : roundDiv(amount * ONE, p.foodEaten)
+      const bonus = Math.min(rates.surplusBonus, mul(rates.surplusBonus, ratio(Math.max(0, own))))
+      const grew =
+        !shortage && own >= 0 ? roundDiv(p.population * (rates.growth + bonus), ONE * 12) : 0
+      const movedAway =
+        own < 0
+          ? roundDiv(p.population * mul(rates.moveAway, Math.min(ONE, ratio(-own))), ONE * 12)
+          : 0
+      const died = shortage ? roundDiv(p.population * mul(rates.deaths, unmetShare), ONE * 12) : 0
+      return { key, own, grew, movedAway, died }
+    })
+
+    const leaving = changes.reduce((sum, c) => sum + c.movedAway, 0)
+    const surplus = changes.map((c) => Math.max(0, c.own))
+    const anywhere = surplus.some((s) => s > 0)
+    const arriving = anywhere ? shareOut(leaving, surplus) : changes.map(() => 0)
+
+    changes.forEach((c, i) => {
+      const p = provinces[c.key]!
+      const movedAway = anywhere ? c.movedAway : 0
+      const movedIn = arriving[i]!
+      provinces[c.key] = {
+        ...p,
+        population: Math.max(1, p.population + c.grew - movedAway + movedIn - c.died),
+        foodMade: 0,
+        foodEaten: 0,
+        lastChange: { grew: c.grew, movedAway, movedIn, died: c.died },
+      }
+    })
+  }
+  return { ...state, provinces, countries }
 }

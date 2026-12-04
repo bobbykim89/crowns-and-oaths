@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { runEconomyDay } from './economy-day'
+import { STOCK_IDS } from './economy-rules'
+import { ledgerChange } from './economy-state'
 import { fixed, percent } from './fixed'
-import { advanceDay, newGame, type GameState } from './game'
+import { advanceDay, currentDate, newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import { normal, setStock, testRules, withBuildings } from './test-rules'
 
@@ -88,4 +90,22 @@ test('advanceDay runs the economy, then moves the date', () => {
   expect(g1.countries.north!.month.gold.tax).toBeGreaterThan(0)
 })
 
-test.todo("over a year, each month's lines add up to each stock's change")
+test("over a year, each month's lines add up to each stock's change", () => {
+  const rules = testRules()
+  let g = newGame(rules, 3)
+  let before = g
+  let closes = 0
+  for (let i = 0; i < 365; i++) {
+    g = advanceDay(g, rules)
+    if (currentDate(g, rules).day !== 1) continue
+    closes++
+    for (const id of ['north', 'south']) {
+      for (const stock of STOCK_IDS) {
+        const change = g.countries[id]!.stock[stock] - before.countries[id]!.stock[stock]
+        expect(ledgerChange(g.countries[id]!.lastMonth!, stock), `${id} ${stock}`).toBe(change)
+      }
+    }
+    before = g
+  }
+  expect(closes).toBe(12)
+})

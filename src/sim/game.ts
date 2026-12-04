@@ -14,7 +14,7 @@ import {
   type ProvinceState,
 } from './economy-state'
 import type { Fixed } from './fixed'
-import { rollHarvests } from './month'
+import { closeMonth, rollHarvests } from './month'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
 export interface GameRules {
@@ -62,8 +62,11 @@ export function newGame(rules: GameRules, seed: number): GameState {
 
 /** The game one day later: the day's economy runs, then the date moves. Never changes `state`. */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = runEconomyDay(state, rules)
-  return { ...worked, day: state.day + 1 }
+  let next: GameState = { ...runEconomyDay(state, rules), day: state.day + 1 }
+  const date = fromDayNumber(rules.calendar, next.day)
+  if (date.day === 1) next = closeMonth(next, rules)
+  if (date.day === 1 && date.month === 1) next = rollHarvests(next, rules)
+  return next
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {
