@@ -2,9 +2,8 @@ import type { Text } from '../data/localization'
 import {
   localCauses,
   localStability,
-  luxuriesShare,
+  projectedTarget,
   revoltRisk,
-  stabilityTarget,
   toNumber,
   type Fixed,
   type GameRules,
@@ -46,15 +45,20 @@ export function stabilityView(
   const name = t(UI_TEXT.stabilityName)
   const value = whole(points(state.stability))
 
-  // Where it is heading: the record's target, or today's before a month has ended.
-  const { target, causes } = record ?? stabilityTarget(game, rules, country, null)
+  // Where it is heading: the target the next 1st will set if the tax level, treasury and luxuries hold.
+  const { target, causes } = projectedTarget(game, rules, country)
   const level = t(`taxLevel.${state.taxLevel}.name`)
   const notes = [
     t(UI_TEXT.stabilityHeading, { target: whole(points(target)) }),
     t(UI_TEXT.stabilityBase, { value: whole(points(rules.government.stability.base)) }),
     t(UI_TEXT.stabilityTaxLevel, { name: level, change: signedWhole(points(causes.taxLevel)) }),
     t(UI_TEXT.stabilityLuxuries, {
-      share: whole(points(luxuriesShare(state.lastMonth)) * 100),
+      // The share behind the cause, so the two always agree.
+      share: whole(
+        rules.government.stability.luxuries === 0
+          ? 0
+          : (causes.luxuries / rules.government.stability.luxuries) * 100,
+      ),
       change: signedWhole(points(causes.luxuries)),
     }),
   ]

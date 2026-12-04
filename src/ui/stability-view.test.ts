@@ -94,3 +94,13 @@ test('shades follow local stability and revolts, by map province ID', () => {
   expect(shades.get(4)).toEqual({ local: 50, revolt: false })
   expect(shades.has(5)).toBe(false) // unowned
 })
+
+test('after a month has ended, switching the tax level moves where it is heading at once', () => {
+  const feb1 = runDays(g(), 31)
+  const v = stabilityView(setTaxLevel(feb1, 'north', 'very_high'), testRules(), 'north', text)
+  expect(v.breakdown.notes).toContain('Heading to 30')
+  expect(v.breakdown.notes).toContain('Tax level (Very high) -20')
+  // Half of February (28 days) at Moderate, then Very high for the rest: -10.
+  const mid = setTaxLevel(runDays(feb1, 14), 'north', 'very_high')
+  expect(stabilityView(mid, testRules(), 'north', text).breakdown.notes).toContain('Heading to 40')
+})

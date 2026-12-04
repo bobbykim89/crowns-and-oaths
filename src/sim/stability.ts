@@ -1,5 +1,6 @@
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
-import { foodUnmetShare } from './economy-state'
+import { emptyLedger, foodUnmetShare } from './economy-state'
+import { fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -48,6 +49,31 @@ export function stabilityTarget(
     target: clamp(stability.base + causes.taxLevel + causes.luxuries + causes.treasury),
     causes,
   }
+}
+
+/**
+ * The target the next 1st will set if nothing else changes: this month's tax-level days so far plus the
+ * rest of the month at today's level, today's treasury, and this month's luxuries so far (last month's on
+ * the 1st, before any day has run).
+ */
+export function projectedTarget(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): { target: Fixed; causes: StabilityRecord['causes'] } {
+  const here = state.countries[country]!
+  const { month } = here
+  const date = fromDayNumber(rules.calendar, state.day)
+  const monthDays = rules.calendar.months[date.month - 1]!.days
+  const remaining = Math.max(0, monthDays - month.days)
+  const today = taxLevelOf(rules.government, here.taxLevel).stability
+  const luxuries = month.days > 0 ? month : (here.lastMonth ?? emptyLedger())
+  const projected: Ledger = {
+    ...luxuries,
+    taxStability: month.taxStability + today * remaining,
+    days: month.days + remaining,
+  }
+  return stabilityTarget(state, rules, country, projected)
 }
 
 /** The local causes of an owned province: its buildings' and its own food shortfall's. */
