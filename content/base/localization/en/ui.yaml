@@ -31,7 +31,7 @@ ui:
     luxuriesWanted: Wanted
     harvest: 'Harvest this year: {harvest}'
     stored: 'Stored: {value} of {max}'
-    unmet: 'Short {share}% of what was eaten'
+    unmet: 'Short {share}% of what was needed'
     shortageLater: 'Running short will hurt stability (Phase 6).'
     taxNote: 'Tax comes from population.'
   bottomBar:
@@ -84,6 +84,7 @@ ui:
     movedIn: Moved in
     died: Died
     noChangeYet: No month has ended yet.
+    unownedNoChange: Unowned land doesn't change.
   build:
     # Why a building can't stand in a province.
     needsCapital: Only in a capital

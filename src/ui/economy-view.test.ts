@@ -51,18 +51,6 @@ test("food's tooltip adds up and notes the harvest and the store", () => {
   expect(food.breakdown!.article).toBe('food')
 })
 
-test('a store that ran dry says how short it was', () => {
-  const g0 = normal(newGame(testRules(), 1))
-  const dry = { ...g0, countries: { ...g0.countries } }
-  dry.countries.south = {
-    ...dry.countries.south!,
-    stock: { ...dry.countries.south!.stock, food: 0 },
-  }
-  const g = runDays(dry, 31)
-  const food = topBarView(g, testRules(), 'south', text).find((s) => s.id === 'food')!
-  expect(food.breakdown!.notes).toContain('Short 100% of what was eaten')
-})
-
 test('luxuries show the share of demand met', () => {
   const none = stat(runDays(normal(newGame(testRules(), 1)), 31), 'luxuries')
   expect(none.text).toBe('Luxuries 0%')
@@ -173,4 +161,26 @@ test('unowned land shows population and buildings, but produces for no one', () 
 
 test('sea zones have no economy', () => {
   expect(province(newGame(testRules(), 1), 'no_such_sea')).toBeNull()
+})
+
+test("unowned land's population says it doesn't change, not that no month has ended", () => {
+  const v = province(runDays(normal(newGame(testRules(), 1)), 31), 'd')!
+  expect(v.population.breakdown.notes).toEqual(["Unowned land doesn't change."])
+})
+
+test('a shortage is told as a share of what was needed', () => {
+  const g0 = normal(newGame(testRules(), 1))
+  const dry = { ...g0, countries: { ...g0.countries } }
+  dry.countries.south = {
+    ...dry.countries.south!,
+    stock: { ...dry.countries.south!.stock, food: 0 },
+  }
+  const food = topBarView(runDays(dry, 31), testRules(), 'south', text).find(
+    (s) => s.id === 'food',
+  )!
+  expect(food.breakdown!.notes).toContain('Short 100% of what was needed')
+})
+
+test('before any day has run, luxuries show 0%, not 100%', () => {
+  expect(stat(newGame(testRules(), 1), 'luxuries').text).toBe('Luxuries 0%')
 })

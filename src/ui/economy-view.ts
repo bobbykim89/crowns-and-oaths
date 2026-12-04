@@ -156,7 +156,8 @@ export function topBarView(
 
   const luxuries = (): StatView => {
     const { luxuriesMade: made, luxuriesWanted: wanted } = ledger
-    const share = wanted === 0 ? 100 : Math.min(100, (made / wanted) * 100)
+    // Nothing wanted yet (no day has run): only luxuries actually made count as met.
+    const share = wanted === 0 ? (made > 0 ? 100 : 0) : Math.min(100, (made / wanted) * 100)
     const value = text.number(share, { decimals: 0 })
     const plain = (f: Fixed) => text.number(toNumber(f), { decimals: 1 })
     return {
@@ -246,7 +247,14 @@ export function provinceEconomyView(
         ? {
             title: t(UI_TEXT.provincePopulation),
             rows: [],
-            notes: [t(UI_TEXT.provinceNoChangeYet)],
+            // Unowned land never changes, so for it no month will ever "end".
+            notes: [
+              t(
+                province.owner === null
+                  ? UI_TEXT.provinceUnownedNoChange
+                  : UI_TEXT.provinceNoChangeYet,
+              ),
+            ],
             article: 'population',
           }
         : {

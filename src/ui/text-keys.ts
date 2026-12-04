@@ -59,6 +59,7 @@ export const UI_TEXT = {
   provinceMovedIn: 'ui.province.movedIn',
   provinceDied: 'ui.province.died',
   provinceNoChangeYet: 'ui.province.noChangeYet',
+  provinceUnownedNoChange: 'ui.province.unownedNoChange',
   listSeparator: 'ui.list.separator',
   comingLater: 'ui.coming.laterPhase',
   comingPhase14: 'ui.coming.phase14',
