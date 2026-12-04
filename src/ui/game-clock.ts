@@ -1,5 +1,12 @@
 import type { SpeedTable } from '../data/content/load-content'
-import { advanceDay, type GameRules, type GameState } from '../sim'
+import {
+  advanceDay,
+  applyCommand,
+  type Command,
+  type CommandResult,
+  type GameRules,
+  type GameState,
+} from '../sim'
 import type { Speed } from './ui-state'
 
 /**
@@ -29,6 +36,13 @@ export class GameClock {
 
   get state(): GameState {
     return this.current
+  }
+
+  /** Applies a player's command at once, paused or not; a refusal leaves the state as it was. */
+  apply(country: string, command: Command): CommandResult {
+    const result = applyCommand(this.current, this.rules, country, command)
+    if (result.ok) this.current = result.state
+    return result
   }
 
   /** Counts a frame of `realSeconds`. Returns how many days ran (none while held). */

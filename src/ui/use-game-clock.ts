@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SpeedTable } from '../data/content/load-content'
 import { formatGameDate, type Text } from '../data/localization'
-import { currentDate, newGame, type GameRules, type GameState } from '../sim'
+import {
+  currentDate,
+  newGame,
+  type Command,
+  type CommandResult,
+  type GameRules,
+  type GameState,
+} from '../sim'
 import { GameClock } from './game-clock'
 import type { Speed } from './ui-state'
 
@@ -46,9 +53,15 @@ export interface ClockView {
   game: GameState
 }
 
+/** The clock's view, and a way to give it the player's commands. */
+export interface GameClockControls extends ClockView {
+  /** Applies a command at once, paused or not, and shows the result. */
+  apply(country: string, command: Command): CommandResult
+}
+
 /**
  * Runs the game clock on every frame and returns today's date and game state. It re-renders only when the
- * day changes, not on every frame.
+ * day changes or a command is applied, not on every frame.
  */
 export function useGameClock({
   rules,
@@ -58,7 +71,7 @@ export function useGameClock({
   running,
   speed,
   frames = animationFrames,
-}: GameClockOptions): ClockView {
+}: GameClockOptions): GameClockControls {
   const clockRef = useRef<GameClock>(null)
   clockRef.current ??= new GameClock(rules, speeds, newGame(rules, seed))
   const view = (clock: GameClock): ClockView => ({
@@ -78,7 +91,17 @@ export function useGameClock({
     })
   }, [frames])
 
-  return shown
+  const apply = useCallback(
+    (country: string, command: Command) => {
+      const clock = clockRef.current!
+      const result = clock.apply(country, command)
+      if (result.ok) setShown(view(clock))
+      return result
+    },
+    // view reads only rules and text, which a game keeps for its whole life
+    [],
+  )
+  return { ...shown, apply }
 }
 
 /** Whether the page is visible: not minimised, and not switched away from on the desktop. */

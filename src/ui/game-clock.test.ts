@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { newGame } from '../sim'
+import { fixed, newGame } from '../sim'
+import { normal, testRules } from '../sim/test-rules'
 import { GameClock } from './game-clock'
 import type { Speed } from './ui-state'
 
@@ -46,4 +47,20 @@ test('the clock advances its state by the days it ran', () => {
   const c = clock()
   frames(c, 60, 5)
   expect(c.state.day).toBe(newGame(RULES, 1).day + 10)
+})
+
+test('a command applies at once, even with no frame run', () => {
+  const c = new GameClock(testRules(), speeds, normal(newGame(testRules(), 1)))
+  const r = c.apply('north', { type: 'build', province: 'a', building: 'farm' })
+  expect(r.ok).toBe(true)
+  expect(c.state.countries.north!.stock.gold).toBe(fixed(50))
+  expect(c.state.provinces.a!.construction).not.toBeNull()
+})
+
+test('a refused command leaves the state alone', () => {
+  const c = new GameClock(testRules(), speeds, normal(newGame(testRules(), 1)))
+  const before = c.state
+  const r = c.apply('north', { type: 'build', province: 'c', building: 'farm' })
+  expect(r).toEqual({ ok: false, refusal: { reason: 'ui.build.notYours', params: {} } })
+  expect(c.state).toBe(before)
 })

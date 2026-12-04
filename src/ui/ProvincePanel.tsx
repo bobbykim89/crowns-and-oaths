@@ -1,8 +1,10 @@
 import type { Country, Province } from '../data/content/game-map'
+import type { Command } from '../sim'
 import { BreakdownView } from './Breakdown'
 import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { ProvinceEconomyView } from './economy-view'
+import { GameButton } from './GameButton'
 import {
   featureNameKey,
   regionNameKey,
@@ -19,6 +21,8 @@ interface ProvincePanelProps {
   economy: ProvinceEconomyView | null
   /** Clears the selection, which closes the panel. */
   onClose: () => void
+  /** Gives the player's command: build, or raise infrastructure, here. */
+  onCommand: (command: Command) => void
 }
 
 /**
@@ -26,7 +30,13 @@ interface ProvincePanelProps {
  * features, region and owner, then its economy (layout A); a sea zone its terrain; wasteland only that it
  * is wasteland.
  */
-export function ProvincePanel({ province, countries, economy, onClose }: ProvincePanelProps) {
+export function ProvincePanel({
+  province,
+  countries,
+  economy,
+  onClose,
+  onCommand,
+}: ProvincePanelProps) {
   const { t } = useText()
   const terrain = t(UI_TEXT.provinceTerrain, { terrain: t(terrainNameKey(province.terrain)) })
   const lines: string[] = [t(UI_TEXT.provinceId, { id: province.id })]
@@ -55,13 +65,23 @@ export function ProvincePanel({ province, countries, economy, onClose }: Provinc
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
-      {economy && <EconomySections economy={economy} />}
+      {economy && (
+        <EconomySections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+      )}
     </aside>
   )
 }
 
-/** Province, Produces per month and Buildings, each under a small heading. */
-function EconomySections({ economy }: { economy: ProvinceEconomyView }) {
+/** Province, Produces per month, Buildings and (in the player's provinces) Build, each under a small heading. */
+function EconomySections({
+  economy,
+  provinceKey,
+  onCommand,
+}: {
+  economy: ProvinceEconomyView
+  provinceKey: string
+  onCommand: (command: Command) => void
+}) {
   const { t } = useText()
   return (
     <>
@@ -73,9 +93,20 @@ function EconomySections({ economy }: { economy: ProvinceEconomyView }) {
             <span className="number">{economy.population.text}</span>
           </Tooltip>
         </p>
-        <p data-testid="province-infrastructure">
-          {t(UI_TEXT.provinceInfrastructure)} {economy.infrastructure}
-        </p>
+        <div className="infrastructure-row">
+          <p data-testid="province-infrastructure">
+            {t(UI_TEXT.provinceInfrastructure)} {economy.infrastructure}
+          </p>
+          {economy.raise && (
+            <GameButton
+              label={t(UI_TEXT.raiseButton)}
+              tooltip={economy.raise.refusal ?? economy.raise.costText}
+              disabled={economy.raise.refusal !== null}
+              testId="raise"
+              onPress={() => onCommand({ type: 'raiseInfrastructure', province: provinceKey })}
+            />
+          )}
+        </div>
       </section>
       {economy.produces.length > 0 && (
         <section className="province-section">
@@ -101,7 +132,59 @@ function EconomySections({ economy }: { economy: ProvinceEconomyView }) {
             <li key={`${i}-${name}`}>{name}</li>
           ))}
         </ul>
+        {economy.construction && (
+          <div className="construction" data-testid="construction">
+            <p>
+              {t(UI_TEXT.provinceConstructing, {
+                name: economy.construction.name,
+                days: economy.construction.daysLeftText,
+              })}
+            </p>
+            <div
+              className="progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.floor(economy.construction.progress * 100)}
+            >
+              <div
+                className="progress-fill"
+                style={{ width: `${economy.construction.progress * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
       </section>
+      {economy.build && (
+        <section className="province-section">
+          <h3>{t(UI_TEXT.provinceSectionBuild)}</h3>
+          <ul className="build-list">
+            {economy.build.map((option) => (
+              <li
+                key={option.building}
+                data-testid={`build-${option.building}`}
+                className={
+                  option.unavailable === null ? 'build-option' : 'build-option unavailable'
+                }
+              >
+                <span className="build-name">{option.name}</span>
+                <span className="build-cost">{option.unavailable ?? option.costText}</span>
+                {option.unavailable === null && (
+                  <GameButton
+                    label={t(UI_TEXT.buildButton)}
+                    tooltip={option.refusal ?? option.costText}
+                    disabled={option.refusal !== null}
+                    testId={`build-button-${option.building}`}
+                    onPress={() =>
+                      onCommand({ type: 'build', province: provinceKey, building: option.building })
+                    }
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   )
 }

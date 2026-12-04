@@ -4,8 +4,8 @@ import type { ReactElement, ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Country, Province } from '../data/content/game-map'
-import { newGame } from '../sim'
-import { normal, testRules } from '../sim/test-rules'
+import { applyCommand, fixed, newGame, type Command } from '../sim'
+import { normal, runDays, setStock, testRules } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -49,7 +49,15 @@ const land: Province = {
 }
 
 test('the province panel shows name, ID, terrain and owner', () => {
-  render(<ProvincePanel province={land} countries={countries} economy={null} onClose={() => {}} />)
+  render(
+    <ProvincePanel
+      province={land}
+      countries={countries}
+      economy={null}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
   expect(screen.getByRole('heading', { name: 'Lisco' })).toBeTruthy()
   expect(screen.getByText('ID 16')).toBeTruthy()
   expect(screen.getByText('Terrain: Plains')).toBeTruthy()
@@ -58,13 +66,29 @@ test('the province panel shows name, ID, terrain and owner', () => {
 
 test('a land province shows its region and features', () => {
   const river: Province = { ...land, features: ['river', 'shore'] }
-  render(<ProvincePanel province={river} countries={countries} economy={null} onClose={() => {}} />)
+  render(
+    <ProvincePanel
+      province={river}
+      countries={countries}
+      economy={null}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
   expect(screen.getByText('Region: Aravell')).toBeTruthy()
   expect(screen.getByText('Features: River, Shore')).toBeTruthy()
 })
 
 test('a land province with no features shows no features line', () => {
-  render(<ProvincePanel province={land} countries={countries} economy={null} onClose={() => {}} />)
+  render(
+    <ProvincePanel
+      province={land}
+      countries={countries}
+      economy={null}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
   expect(screen.queryByText(/^Features:/)).toBeNull()
 })
 
@@ -77,7 +101,13 @@ test('wasteland shows only its name, ID and Wasteland', () => {
     region: null,
   }
   const { container } = render(
-    <ProvincePanel province={waste} countries={countries} economy={null} onClose={() => {}} />,
+    <ProvincePanel
+      province={waste}
+      countries={countries}
+      economy={null}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
   )
   expect(screen.getByText('Wasteland')).toBeTruthy()
   expect([...container.querySelectorAll('p')].map((p) => p.textContent)).toEqual([
@@ -96,7 +126,15 @@ test('a sea zone says Sea zone', () => {
     terrain: 'sea',
     owner: null,
   }
-  render(<ProvincePanel province={sea} countries={countries} economy={null} onClose={() => {}} />)
+  render(
+    <ProvincePanel
+      province={sea}
+      countries={countries}
+      economy={null}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
   expect(screen.getByText('Sea zone')).toBeTruthy()
   expect(screen.getByText('Terrain: Sea')).toBeTruthy()
   expect(screen.queryByText(/^Owner:/)).toBeNull()
@@ -110,6 +148,7 @@ test('unowned land says Unowned', () => {
       countries={countries}
       economy={null}
       onClose={() => {}}
+      onCommand={() => {}}
     />,
   )
   expect(screen.getByText('Owner: Unowned')).toBeTruthy()
@@ -118,7 +157,13 @@ test('unowned land says Unowned', () => {
 test('the close button closes the panel', () => {
   let closed = 0
   render(
-    <ProvincePanel province={land} countries={countries} economy={null} onClose={() => closed++} />,
+    <ProvincePanel
+      province={land}
+      countries={countries}
+      economy={null}
+      onClose={() => closed++}
+      onCommand={() => {}}
+    />,
   )
   fireEvent.click(screen.getByTitle('Close (Esc)'))
   expect(closed).toBe(1)
@@ -131,6 +176,7 @@ test('the panel draws the three sections for a land province', () => {
       countries={countries}
       economy={economyOf('a')}
       onClose={() => {}}
+      onCommand={() => {}}
     />,
   )
   for (const heading of ['Province', 'Produces per month', 'Buildings · 1 of 8 slots']) {
@@ -139,7 +185,7 @@ test('the panel draws the three sections for a land province', () => {
   expect(screen.getByTestId('province-population').textContent).toBe('Population 150,000')
   expect(screen.getByTestId('province-infrastructure').textContent).toBe('Infrastructure 5 / 5')
   expect(screen.getByTestId('produces-gold').textContent).toBe('Gold +3.4')
-  expect(screen.getByText('Royal palace')).toBeTruthy()
+  expect(document.querySelector('.building-list')!.textContent).toBe('Royal palace')
 })
 
 test('unowned land has no Produces section', () => {
@@ -149,6 +195,7 @@ test('unowned land has no Produces section', () => {
       countries={countries}
       economy={economyOf('d')}
       onClose={() => {}}
+      onCommand={() => {}}
     />,
   )
   expect(screen.getByRole('heading', { name: 'Province' })).toBeTruthy()
@@ -163,9 +210,83 @@ test("hovering the population shows last month's change", () => {
       countries={countries}
       economy={economyOf('a')}
       onClose={() => {}}
+      onCommand={() => {}}
     />,
   )
   fireEvent.pointerEnter(screen.getByText('150,000'))
   act(() => vi.advanceTimersByTime(300))
   expect(screen.getByTestId('tooltip').textContent).toContain('No month has ended yet.')
+})
+
+// The test rules' provinces: a is north's capital, e a shore, c south's capital.
+const panelFor = (key: string, game = normal(newGame(testRules(), 1))) => {
+  const onCommand = vi.fn<(command: Command) => void>()
+  render(
+    <ProvincePanel
+      province={{ ...land, key }}
+      countries={countries}
+      economy={provinceEconomyView(game, testRules(), key, content.text, 'north')}
+      onClose={() => {}}
+      onCommand={onCommand}
+    />,
+  )
+  return onCommand
+}
+
+test('Build sends the build command', () => {
+  const onCommand = panelFor('a')
+  fireEvent.click(screen.getByTestId('build-button-farm'))
+  expect(onCommand).toHaveBeenCalledWith({ type: 'build', province: 'a', building: 'farm' })
+})
+
+test('a greyed Build button does nothing and its tooltip says why', () => {
+  const onCommand = panelFor(
+    'a',
+    setStock(normal(newGame(testRules(), 1)), 'north', 'gold', fixed(10)),
+  )
+  const button = screen.getByTestId('build-button-farm')
+  expect(button.getAttribute('aria-disabled')).toBe('true')
+  expect(button.getAttribute('title')).toBe('Not enough gold')
+  fireEvent.click(button)
+  expect(onCommand).not.toHaveBeenCalled()
+})
+
+test("a building the province can't take shows its reason and no button", () => {
+  panelFor('e')
+  const row = screen.getByTestId('build-farm')
+  expect(row.textContent).toContain('Not on Shore')
+  expect(row.classList.contains('unavailable')).toBe(true)
+  expect(screen.queryByTestId('build-button-farm')).toBeNull()
+})
+
+test('a construction shows a progress bar and the days left', () => {
+  const r = applyCommand(normal(newGame(testRules(), 1)), testRules(), 'north', {
+    type: 'build',
+    province: 'a',
+    building: 'farm',
+  })
+  if (!r.ok) throw new Error(r.refusal.reason)
+  let game = r.state
+  for (let i = 0; i < 20; i++) game = runDays(game, 1)
+  panelFor('a', game)
+  const construction = screen.getByTestId('construction')
+  expect(construction.textContent).toContain('Farm (building, 60 days left)')
+  expect(construction.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe(
+    '25',
+  )
+})
+
+test('Raise sends the raise command, and its tooltip shows the cost', () => {
+  const onCommand = panelFor('b')
+  const raise = screen.getByTestId('raise')
+  expect(raise.getAttribute('title')).toBe('Raise to level 2: 100 gold · 40 goods · 164 days')
+  fireEvent.click(raise)
+  expect(onCommand).toHaveBeenCalledWith({ type: 'raiseInfrastructure', province: 'b' })
+})
+
+test("another country's province has no Build section or Raise button", () => {
+  panelFor('c')
+  expect(screen.queryByTestId('raise')).toBeNull()
+  expect(screen.queryByTestId('build-farm')).toBeNull()
+  expect(screen.queryByText('Build')).toBeNull()
 })
