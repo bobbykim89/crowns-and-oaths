@@ -90,6 +90,8 @@ export const UI_TEXT = {
   econThisMonth: 'ui.econ.thisMonth',
   econTax: 'ui.econ.tax',
   econCorruption: 'ui.econ.corruption',
+  econUpkeep: 'ui.econ.upkeep',
+  econConstruction: 'ui.econ.construction',
   econFarming: 'ui.econ.farming',
   econEaten: 'ui.econ.eaten',
   econSpoiled: 'ui.econ.spoiled',

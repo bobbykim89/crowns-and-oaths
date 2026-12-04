@@ -66,6 +66,15 @@ export function topBarView(
   const period = state.lastMonth ? UI_TEXT.econLastMonth : UI_TEXT.econThisMonth
   const owned = rules.provinces.filter((p) => p.owner === country)
   const people = owned.reduce((sum, p) => sum + (game.provinces[p.key]?.population ?? 0), 0)
+  // The buildings that cost upkeep, across the country's provinces.
+  const upkeepBuildings = owned.reduce(
+    (sum, p) =>
+      sum +
+      (game.provinces[p.key]?.buildings ?? []).filter(
+        (id) => (rules.buildings.find((b) => b.id === id)?.upkeepPerMonth ?? 0) > 0,
+      ).length,
+    0,
+  )
   const signed = (n: number) => text.number(n, { decimals: 1, signed: true })
   const name = (id: ResourceId) => t(resourceNameKey(id))
 
@@ -86,6 +95,8 @@ export function topBarView(
         return [
           [t(UI_TEXT.econTax, count), l.gold.tax],
           [t(UI_TEXT.econCorruption), l.gold.corruption],
+          [t(UI_TEXT.econUpkeep, { count: upkeepBuildings }), l.gold.upkeep],
+          [t(UI_TEXT.econConstruction), l.gold.construction],
         ]
       case 'food':
         return [
@@ -102,6 +113,7 @@ export function topBarView(
         return [
           [t(UI_TEXT.econMade), l.goods.made],
           [t(UI_TEXT.econWorkshops), l.goods.workshops],
+          [t(UI_TEXT.econConstruction), l.goods.construction],
         ]
       case 'equipment':
         return [[t(UI_TEXT.econWorkshops), l.equipment.workshops]]

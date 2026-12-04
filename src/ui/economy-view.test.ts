@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { fixed, ledgerChange, newGame, toNumber, type GameState } from '../sim'
+import { applyCommand, fixed, ledgerChange, newGame, toNumber, type GameState } from '../sim'
 import { normal, runDays, testRules, withBuildings, withRules } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -199,4 +199,27 @@ test("a province's workshop output follows its own terrain recipe", () => {
   const g = withBuildings(normal(newGame(rules, 1)), 'b', ['workshop'])
   const v = provinceEconomyView(g, rules, 'b', text)!
   expect(v.produces.find((p) => p.id === 'equipment')!.text).toBe('+300.0')
+})
+
+test("gold's tooltip lists upkeep and construction when there are any", () => {
+  const g = withBuildings(normal(newGame(testRules(), 1)), 'b', ['tax_office'])
+  const r = applyCommand(g, testRules(), 'north', {
+    type: 'build',
+    province: 'a',
+    building: 'farm',
+  })
+  if (!r.ok) throw new Error(r.refusal.reason)
+  const later = runDays(r.state, 31)
+  const gold = stat(later, 'gold')
+  expect(gold.breakdown!.rows.map((row) => row.label)).toEqual([
+    'Tax (3 provinces)',
+    'Corruption',
+    'Building upkeep (1)',
+    'Construction',
+  ])
+  expect(sumRows(gold.breakdown!.rows)).toBeCloseTo(
+    shown(ledgerChange(later.countries.north!.lastMonth!, 'gold')),
+    10,
+  )
+  expect(stat(later, 'goods').breakdown!.rows.map((row) => row.label)).toContain('Construction')
 })

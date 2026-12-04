@@ -23,6 +23,8 @@ export interface ProvinceOutput {
   workshop: { minerals: Fixed; goods: Fixed; equipment: Fixed }
   luxuries: Fixed
   luxuriesWanted: Fixed
+  /** What its buildings cost to keep in a day (≥ 0): their monthly upkeep, summed, over 30 days. */
+  upkeep: Fixed
   /** Farming, step by step: each later part is the change that step made, so they add up to `farming`. */
   farmingParts: { base: Fixed; terrain: Fixed; buildings: Fixed; harvest: Fixed; flat: Fixed }
 }
@@ -45,6 +47,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   let mineralsPerDay = 0
   let luxuries = 0
   let workshops = 0
+  let upkeepPerMonth = 0
   const workshop = { minerals: 0, goods: 0, equipment: 0 }
   const cuts: Fixed[] = []
   for (const id of here.buildings) {
@@ -64,6 +67,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       workshop.equipment += e.workshop.equipmentPerDay
     }
     if (e.corruptionCut !== 0) cuts.push(e.corruptionCut)
+    upkeepPerMonth += building.upkeepPerMonth
   }
 
   const monthlyTax = roundDiv(here.population * economy.tax.gold, economy.tax.perPopulation)
@@ -107,6 +111,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       here.population * economy.luxuries.wanted,
       economy.luxuries.perPopulation,
     ),
+    upkeep: roundDiv(upkeepPerMonth, 30),
     farmingParts: {
       base,
       terrain: afterTerrain - base,
