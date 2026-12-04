@@ -10,6 +10,7 @@ import { createInitialUiState } from './ui-state'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { topBarView } from './economy-view'
+import { stabilityView } from './stability-view'
 import { WikiLinksProvider } from './wiki-link'
 
 const initialUiState = createInitialUiState('using-the-wiki')
@@ -30,6 +31,12 @@ const render = (ui: ReactElement) =>
       </ContentProvider>
     ),
   })
+const stability = stabilityView(
+  newGame(content.rules, 1),
+  content.rules,
+  content.defaultCountry,
+  content.text,
+)
 const stats = topBarView(
   newGame(content.rules, 1),
   content.rules,
@@ -37,21 +44,38 @@ const stats = topBarView(
   content.text,
 )
 
-test('shows every resource, greyed stability and faction meter, and the date', () => {
-  render(<TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />)
+test('shows every resource, stability, the greyed faction meter, and the date', () => {
+  render(
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
   for (const stat of stats) {
     expect(screen.getByTestId(`stat-${stat.id}`).textContent).toBe(stat.text)
   }
   expect(screen.getByTestId('stat-gold').textContent).toBe('Gold 100 0.0')
   expect(screen.getByTestId('stat-manpower').className).toContain('greyed')
-  expect(screen.getByText('Stability 50').className).toContain('greyed')
+  expect(screen.getByTestId('stat-stability').textContent).toBe('Stability 50')
+  expect(screen.getByTestId('stat-stability').className).not.toContain('greyed')
   expect(screen.getByText('Faction meter: placeholder 50').className).toContain('greyed')
   expect(screen.getByTestId('date').textContent).toBe('1 January 149')
 })
 
 test('a change is colored by its direction', () => {
   const up = { ...stats[0]!, text: 'Gold 142 +8.2', change: '+8.2', direction: 'up' as const }
-  render(<TopBar state={initialUiState} date="1 January 149" stats={[up]} onAction={() => {}} />)
+  render(
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="1 January 149"
+      stats={[up]}
+      onAction={() => {}}
+    />,
+  )
   const stat = screen.getByTestId('stat-gold')
   expect(stat.className).toContain('up')
   expect(stat.querySelector('.stat-change')?.textContent).toBe('+8.2')
@@ -59,7 +83,15 @@ test('a change is colored by its direction', () => {
 
 test('hovering a resource shows its breakdown and its wiki link', () => {
   vi.useFakeTimers()
-  render(<TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />)
+  render(
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
   fireEvent.pointerEnter(screen.getByTestId('stat-gold'))
   act(() => vi.advanceTimersByTime(300))
   const tooltip = screen.getByTestId('tooltip')
@@ -69,17 +101,32 @@ test('hovering a resource shows its breakdown and its wiki link', () => {
 })
 
 test('the date is whatever the clock says', () => {
-  render(<TopBar state={initialUiState} date="14 March 149" stats={stats} onAction={() => {}} />)
+  render(
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="14 March 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
   expect(screen.getByTestId('date').textContent).toBe('14 March 149')
 })
 
 test('the speed display shows pause and speed', () => {
   const { rerender } = render(
-    <TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />,
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
   )
   expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x1')
   rerender(
     <TopBar
+      stability={stability}
       state={{ ...initialUiState, paused: false, speed: 3 }}
       date="1 January 149"
       stats={stats}
@@ -91,11 +138,18 @@ test('the speed display shows pause and speed', () => {
 
 test('the pause button reads Play when paused and Pause when running', () => {
   const { rerender } = render(
-    <TopBar state={initialUiState} date="1 January 149" stats={stats} onAction={() => {}} />,
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
   )
   expect(screen.getByTitle('Pause (Space)').textContent).toBe('Play')
   rerender(
     <TopBar
+      stability={stability}
       state={{ ...initialUiState, paused: false }}
       date="1 January 149"
       stats={stats}
@@ -109,6 +163,7 @@ test('speed buttons dispatch their actions and show their hotkeys', () => {
   const seen: ActionId[] = []
   render(
     <TopBar
+      stability={stability}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -119,4 +174,38 @@ test('speed buttons dispatch their actions and show their hotkeys', () => {
   fireEvent.click(screen.getByTitle('Speed up (>)'))
   fireEvent.click(screen.getByTitle('Slow down (<)'))
   expect(seen).toEqual(['speed.pause', 'speed.up', 'speed.down'])
+})
+
+test('stability shows its value with a tooltip of where it is heading', () => {
+  vi.useFakeTimers()
+  render(
+    <TopBar
+      stability={stability}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
+  fireEvent.pointerEnter(screen.getByTestId('stat-stability'))
+  act(() => vi.advanceTimersByTime(300))
+  expect(screen.getByTestId('tooltip').textContent).toContain('Heading to 50')
+  fireEvent.click(screen.getByRole('button', { name: 'See Title of stability' }))
+  expect(opened).toContain('stability')
+})
+
+test("stability's change is colored by its direction", () => {
+  const down = { ...stability, text: 'Stability 48 -2', change: '-2', direction: 'down' as const }
+  render(
+    <TopBar
+      stability={down}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
+  const stat = screen.getByTestId('stat-stability')
+  expect(stat.className).toContain('down')
+  expect(stat.querySelector('.stat-change')?.textContent).toBe('-2')
 })

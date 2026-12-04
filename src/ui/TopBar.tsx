@@ -4,6 +4,7 @@ import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
 import { BreakdownView } from './Breakdown'
 import type { StatView } from './economy-view'
+import type { StabilityView } from './stability-view'
 import { UI_TEXT } from './text-keys'
 import { Tooltip } from './Tooltip'
 import type { UiState } from './ui-state'
@@ -14,11 +15,13 @@ interface TopBarProps {
   date: string
   /** The player's resources, from `topBarView`. */
   stats: readonly StatView[]
+  /** The player's national stability, from `stabilityView`. */
+  stability: StabilityView
   onAction: (action: ActionId) => void
 }
 
 /** Resources, stability and the faction meter on the left; the date and speed controls on the right. */
-export function TopBar({ state, date, stats, onAction }: TopBarProps) {
+export function TopBar({ state, date, stats, stability, onAction }: TopBarProps) {
   const text = useText()
   const { t } = text
   return (
@@ -27,14 +30,16 @@ export function TopBar({ state, date, stats, onAction }: TopBarProps) {
         {stats.map((stat) =>
           stat.breakdown ? (
             <Tooltip key={stat.id} content={<BreakdownView breakdown={stat.breakdown} />}>
-              <Stat stat={stat} />
+              <Stat stat={stat} testId={`stat-${stat.id}`} />
             </Tooltip>
           ) : (
-            <Stat key={stat.id} stat={stat} />
+            <Stat key={stat.id} stat={stat} testId={`stat-${stat.id}`} />
           ),
         )}
-        {/* Placeholders until Phase 6. */}
-        <span className="stat greyed">{t(UI_TEXT.stability, { value: 50 })}</span>
+        <Tooltip content={<BreakdownView breakdown={stability.breakdown} />}>
+          <Stat stat={stability} testId="stat-stability" />
+        </Tooltip>
+        {/* A placeholder until Phase 12. */}
         <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
       </div>
       <div className="top-bar-time">
@@ -62,8 +67,14 @@ export function TopBar({ state, date, stats, onAction }: TopBarProps) {
   )
 }
 
-/** One resource: its text, with the change colored up or down. */
-function Stat({ stat }: { stat: StatView }) {
+/** One stat: its text, with the change colored up or down. */
+function Stat({
+  stat,
+  testId,
+}: {
+  stat: Pick<StatView, 'text' | 'change' | 'direction'> & { greyed?: boolean }
+  testId: string
+}) {
   const classes = [
     'stat',
     stat.direction === 'none' ? '' : stat.direction,
@@ -71,7 +82,7 @@ function Stat({ stat }: { stat: StatView }) {
   ]
   const at = stat.change === null ? -1 : stat.text.lastIndexOf(stat.change)
   return (
-    <span className={classes.filter(Boolean).join(' ')} data-testid={`stat-${stat.id}`}>
+    <span className={classes.filter(Boolean).join(' ')} data-testid={testId}>
       {at < 0 ? (
         stat.text
       ) : (

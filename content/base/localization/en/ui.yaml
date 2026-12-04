@@ -120,6 +120,10 @@ ui:
     unknown: No such tax level
     # A tax level's button tooltip, e.g. "High: tax +20%, stability target -10".
     tooltip: '{name}: tax {tax}%, stability target {stability}'
+  government:
+    taxLevel: Tax level
+    inRevolt: 'In revolt · {count}'
+    selectProvince: 'Select {name}'
   stability:
     name: Stability
     heading: 'Heading to {target}'
