@@ -71,7 +71,7 @@ export interface InfrastructureRules {
 
 export interface ConstructionRules {
   /** Every this many goods a day a province makes adds its base building speed once more. */
-  goodsPerSpeed: number
+  goodsPerSpeed: Fixed
 }
 
 /** A land province as the rules see it. */

@@ -17,7 +17,7 @@ flowchart LR
     Prov[Provinces] -->|tax| Gold
     Prov -->|farming, fishing| Food
     Prov -->|mines| Minerals
-    Prov -->|1 per infrastructure level| CG[Consumer goods]
+    Prov -->|0.05 per infrastructure level| CG[Consumer goods]
     Minerals --> Workshop[Workshops]
     Workshop --> CG
     Workshop --> ME[Military equipment]
@@ -85,8 +85,9 @@ Built in Phase 5a (tuning values):
 ## Military equipment
 
 - **Workshops** turn minerals into military equipment and consumer goods: each takes 5 minerals a day from
-  the national stock and makes 5 goods and 5 equipment. If minerals run short, every workshop works at the
-  same reduced share. Equipment piles up until armies need it (Phase 9). Built in Phase 5a.
+  the national stock and makes 0.25 goods and 5 equipment (goods cut from 5 on 2026-12-04, with the
+  provinces' goods). If minerals run short, every workshop works at the same reduced share. Equipment piles
+  up until armies need it (Phase 9). Built in Phase 5a.
 - Needed to recruit **elite units**: heavy infantry, heavy cavalry, and special units such as siege units and
   Battle Engines. It is also needed to refit ships as warships.
 - **Basic units** (slave infantry, conscripts, levies, militia) need no equipment, but they are untrained and
@@ -95,8 +96,9 @@ Built in Phase 5a (tuning values):
 ## Consumer goods
 
 - Goods and services for civilians.
-- Every province produces **1 consumer good per day per infrastructure level**. Workshops raise this.
-  Built in Phase 5a.
+- Every province produces **0.05 consumer goods per day per infrastructure level** (a tuning value). Workshops
+  raise this. Built in Phase 5a at 1 a day, and cut to 0.05 on 2026-12-04: at 1 a day goods came in 15 to
+  20 times faster than gold, while buildings cost fewer goods than gold, so goods never limited building.
 - Building anything in a province uses consumer goods. Producing more consumer goods there **speeds up
   construction** (built in Phase 5b; see [Buildings](05-buildings.md#construction)). Domestic trade can ship
   consumer goods to a province that is building (later).

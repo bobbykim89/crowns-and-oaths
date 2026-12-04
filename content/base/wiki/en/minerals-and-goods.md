@@ -16,12 +16,13 @@ mineral a day for each level of infrastructure. A mine adds 5 a day and raises t
 
 ## Goods
 
-Every province you own makes 1 good a day for each level of infrastructure. Every country starts with 100
-goods.
+Every province you own makes 0.05 goods a day for each level of infrastructure, about 18 a year. A country's
+goods come in at about the pace of its gold, so both limit how much you can build. Every country starts with
+100 goods.
 
 ## Workshops
 
-A workshop turns 5 minerals a day into 5 goods and 5 equipment. Your workshops draw on the whole country's
+A workshop turns 5 minerals a day into 0.25 goods and 5 equipment. Your workshops draw on the whole country's
 minerals: if there aren't enough for all of them, every workshop works at the same reduced share.
 
 ## Coming later

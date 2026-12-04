@@ -6,7 +6,7 @@
     "goodsPerLevel": 20,
     "days": 180
   },
-  "construction": { "goodsPerSpeed": 10 },
+  "construction": { "goodsPerSpeed": 0.5 },
   "buildings": [
     {
       "id": "royal_palace",
@@ -51,7 +51,7 @@
     {
       "id": "workshop",
       "stackable": true,
-      "effects": { "workshop": { "mineralsPerDay": 5, "goodsPerDay": 5, "equipmentPerDay": 5 } },
+      "effects": { "workshop": { "mineralsPerDay": 5, "goodsPerDay": 0.25, "equipmentPerDay": 5 } },
       "cost": { "gold": 80, "goods": 60, "days": 180 }
     },
     {

@@ -1,5 +1,5 @@
 import type { Construction, ProvinceState } from './economy-state'
-import { mul, ONE, roundDiv, type Fixed } from './fixed'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { provinceOutput } from './province-output'
 
@@ -15,7 +15,7 @@ export function constructionSpeed(state: GameState, rules: GameRules, key: strin
   const owner = rules.provinces.find((p) => p.key === key)?.owner
   const share = owner ? (state.countries[owner]?.workshopShare ?? ONE) : ONE
   const goods = o.goods + mul(o.workshop.goods, share)
-  return ONE + roundDiv(goods, rules.construction.goodsPerSpeed)
+  return ONE + ratio(goods, rules.construction.goodsPerSpeed)
 }
 
 /** Progress a day toward ONE, at today's speed. */
