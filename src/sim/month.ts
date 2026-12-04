@@ -1,5 +1,5 @@
 import { nextFloat } from './dice'
-import { emptyLedger } from './economy-state'
+import { emptyLedger, foodUnmetShare } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
@@ -62,8 +62,7 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
     countries[id] = { ...country, lastMonth: last, month: emptyLedger() }
 
     const shortage = last.foodUnmet > 0
-    const demand = -last.food.eaten + last.foodUnmet
-    const unmetShare = shortage ? ratio(last.foodUnmet, demand) : 0
+    const unmetShare = foodUnmetShare(last)
 
     const owned = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
     const changes = owned.map((key) => {
@@ -96,6 +95,8 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
         population: Math.max(1, p.population + c.grew - movedAway + movedIn - c.died),
         foodMade: 0,
         foodEaten: 0,
+        // Its own farming's shortfall as a share of what it ate: a local cause of stability.
+        shortfall: p.foodEaten === 0 ? 0 : ratio(Math.max(0, -c.own), p.foodEaten),
         lastChange: { grew: c.grew, movedAway, movedIn, died: c.died },
       }
     })

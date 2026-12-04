@@ -1,0 +1,118 @@
+import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
+import { foodUnmetShare } from './economy-state'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { taxLevelOf } from './government-rules'
+
+// Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
+// and sets each owned province's local stability. Points are Fixed (50 is 50_000_000), clamped to 0-100.
+
+const MAX = 100 * ONE
+const clamp = (points: Fixed): Fixed => Math.min(MAX, Math.max(0, points))
+
+/** Tax, production and corruption change: (stability − base) x effect per point, as a ratio. */
+export function stabilityModifier(rules: GameRules, stability: Fixed): Fixed {
+  const { base, effectPerPoint } = rules.government.stability
+  return mul(stability - base, effectPerPoint)
+}
+
+/** Last month's share of luxury demand met, 0..ONE; 0 with no record or no demand. */
+export function luxuriesShare(ledger: Ledger | null): Fixed {
+  if (!ledger || ledger.luxuriesWanted <= 0) return 0
+  return Math.min(ONE, ratio(ledger.luxuriesMade, ledger.luxuriesWanted))
+}
+
+/**
+ * The target and its causes for `country`, from `ledger` (last month's record). With no record the tax
+ * level is today's and there are no luxuries.
+ */
+export function stabilityTarget(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  ledger: Ledger | null,
+): { target: Fixed; causes: StabilityRecord['causes'] } {
+  const { stability } = rules.government
+  const here = state.countries[country]!
+  const taxLevel =
+    ledger && ledger.days > 0
+      ? roundDiv(ledger.taxStability, ledger.days)
+      : taxLevelOf(rules.government, here.taxLevel).stability
+  const causes = {
+    taxLevel,
+    luxuries: mul(stability.luxuries, luxuriesShare(ledger)),
+    treasury: here.stock.gold < 0 ? stability.negativeTreasury : 0,
+  }
+  return {
+    target: clamp(stability.base + causes.taxLevel + causes.luxuries + causes.treasury),
+    causes,
+  }
+}
+
+/** The local causes of an owned province: its buildings' and its own food shortfall's. */
+export function localCauses(
+  state: GameState,
+  rules: GameRules,
+  key: string,
+): { buildings: Fixed; shortfall: Fixed } {
+  const province = rules.provinces.find((p) => p.key === key)!
+  const here = state.provinces[key]!
+  let buildings = 0
+  for (const id of here.buildings) {
+    const building = rules.buildings.find((b) => b.id === id)
+    if (!building) continue
+    buildings +=
+      { ...building.effects, ...building.inTerrain[province.terrain] }.localStability ?? 0
+  }
+  return { buildings, shortfall: mul(rules.government.local.foodShortfall, here.shortfall) }
+}
+
+/** National + the province's local causes, clamped to 0-100; 0 on unowned land. */
+export function localStability(state: GameState, rules: GameRules, key: string): Fixed {
+  const owner = rules.provinces.find((p) => p.key === key)?.owner
+  if (!owner) return 0
+  const causes = localCauses(state, rules, key)
+  return clamp(state.countries[owner]!.stability + causes.buildings + causes.shortfall)
+}
+
+/** Every land province's local stability, from today's national stability. */
+export function withLocalStability(state: GameState, rules: GameRules): GameState {
+  const provinces: Record<string, ProvinceState> = { ...state.provinces }
+  for (const p of rules.provinces) {
+    provinces[p.key] = { ...provinces[p.key]!, stability: localStability(state, rules, p.key) }
+  }
+  return { ...state, provinces }
+}
+
+/**
+ * The 1st's close of stability, after `closeMonth` (and on 1 January the harvest roll): each country moves
+ * toward its target by up to the monthly step, takes the food push and on `newYear` the harvest push, then
+ * every local stability follows. The record keeps what each step actually changed, so it adds up.
+ */
+export function closeStability(state: GameState, rules: GameRules, newYear: boolean): GameState {
+  const { stability: rule } = rules.government
+  const countries: Record<string, CountryState> = { ...state.countries }
+  for (const id of rules.countries) {
+    const country = countries[id]!
+    const ledger = country.lastMonth
+    const { target, causes } = stabilityTarget(state, rules, id, ledger)
+    const before = country.stability
+    const step = Math.min(rule.movePerMonth, Math.abs(target - before))
+    const moved = target >= before ? step : -step
+    let now = before + moved
+    const push = (amount: Fixed): Fixed => {
+      const after = clamp(now + amount)
+      const applied = after - now
+      now = after
+      return applied
+    }
+    const food = push(ledger ? mul(rule.foodShortage, foodUnmetShare(ledger)) : 0)
+    const harvest = push(newYear ? (rule.harvests[country.harvest] ?? 0) : 0)
+    countries[id] = {
+      ...country,
+      stability: now,
+      lastStability: { before, target, causes, moved, food, harvest },
+    }
+  }
+  return withLocalStability({ ...state, countries }, rules)
+}

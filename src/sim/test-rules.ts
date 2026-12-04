@@ -254,3 +254,13 @@ export function runDays(state: GameState, days: number, rules: GameRules = testR
   for (let i = 0; i < days; i++) s = advanceDay(s, rules)
   return s
 }
+
+/** A country's national stability set to `stability` (points as Fixed). */
+export function setStability(state: GameState, country: string, stability: Fixed): GameState {
+  return editCountry(state, country, { stability })
+}
+
+/** A country's tax level set directly, as the command would. */
+export function setTaxLevel(state: GameState, country: string, taxLevel: string): GameState {
+  return editCountry(state, country, { taxLevel })
+}

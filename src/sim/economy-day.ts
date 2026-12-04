@@ -2,6 +2,7 @@ import type { StockId } from './economy-rules'
 import type { CountryState, Ledger, ProvinceState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { taxLevelOf } from './government-rules'
 import { provinceOutput } from './province-output'
 
 // One day of the economy for every country: each owned province's output, recomputed from scratch, then
@@ -78,6 +79,10 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       stock.food = cap
     }
 
+    // Stability's target counts each day's tax level.
+    month.taxStability += taxLevelOf(rules.government, country.taxLevel).stability
+    month.days += 1
+
     countries[id] = { ...country, stock, month, workshopShare: share }
   }
   return { ...state, provinces, countries }
@@ -94,5 +99,7 @@ function structuredLedger(l: Ledger): Ledger {
     foodUnmet: l.foodUnmet,
     luxuriesMade: l.luxuriesMade,
     luxuriesWanted: l.luxuriesWanted,
+    taxStability: l.taxStability,
+    days: l.days,
   }
 }
