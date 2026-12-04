@@ -5,7 +5,7 @@ import { attachInput } from '../input/attach-dom'
 import { createCamera, screenToWorld, type Point } from '../input/camera'
 import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
-import type { MapModeId } from '../render/map-modes'
+import type { MapModeId, StabilityShade } from '../render/map-modes'
 import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
@@ -14,6 +14,8 @@ export interface MapViewProps {
   /** Read once, when the map starts. */
   map: GameMap
   mapMode: MapModeId
+  /** Each owned land province's local stability, by province ID, for the stability mode. */
+  stability: ReadonlyMap<number, StabilityShade>
   selectedProvinceId: number | null
   /** True while the game menu is open: the map ignores everything but Esc. */
   inputBlocked: boolean
@@ -27,7 +29,7 @@ export interface MapViewProps {
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
-  const { mapMode, selectedProvinceId, inputBlocked, cover } = props
+  const { mapMode, stability, selectedProvinceId, inputBlocked, cover } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
@@ -99,6 +101,7 @@ export function MapView(props: MapViewProps) {
         latest.current.onProvinceClick(picked)
       })
 
+      renderer.setStability(latest.current.stability)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
       controller.setBlocked(latest.current.inputBlocked)
@@ -132,6 +135,7 @@ export function MapView(props: MapViewProps) {
   }, [])
 
   useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
+  useEffect(() => live.current?.renderer.setStability(stability), [stability])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
   useEffect(() => live.current?.controller.setBlocked(inputBlocked), [inputBlocked])
   useEffect(() => {

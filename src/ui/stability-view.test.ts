@@ -1,8 +1,16 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { newGame } from '../sim'
-import { normal, runDays, setRevolt, setStock, setTaxLevel, testRules } from '../sim/test-rules'
-import { governmentView, stabilityView } from './stability-view'
+import {
+  normal,
+  runDays,
+  setRevolt,
+  setStability,
+  setStock,
+  setTaxLevel,
+  testRules,
+} from '../sim/test-rules'
+import { governmentView, stabilityShades, stabilityView } from './stability-view'
 
 const { text } = await loadBaseContent()
 const g = () => normal(newGame(testRules(), 1))
@@ -68,4 +76,21 @@ test('the Government view presses the current tax level and lists revolts', () =
   expect(v.revolts).toEqual([{ key: 'b', name: 'B' }])
   expect(v.stability.text).toBe('Stability 50')
   expect(governmentView(g(), testRules(), 'north', text, name).revolts).toEqual([])
+})
+
+test('shades follow local stability and revolts, by map province ID', () => {
+  // The map's IDs for the test rules' keys: a 1, b 2, e 3, c 4, d 5.
+  const ids = new Map([
+    ['a', 1],
+    ['b', 2],
+    ['e', 3],
+    ['c', 4],
+    ['d', 5],
+  ])
+  const s = setRevolt(setStability(g(), 'north', 40_000_000), 'b')
+  const shades = stabilityShades(s, testRules(), ids)
+  expect(shades.get(1)).toEqual({ local: 40, revolt: false })
+  expect(shades.get(2)).toEqual({ local: 40, revolt: true })
+  expect(shades.get(4)).toEqual({ local: 50, revolt: false })
+  expect(shades.has(5)).toBe(false) // unowned
 })

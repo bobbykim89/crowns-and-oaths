@@ -13,7 +13,8 @@ test('actions have names in English', () => {
 test('only actions whose buttons are disabled have a coming note', () => {
   expect(comingNote('game.quickSave')).toBe(UI_TEXT.comingPhase14)
   expect(text.t(comingNote('game.quickSave')!)).toBe('Coming in Phase 14')
-  expect(text.t(comingNote('mapMode.stability')!)).toBe('Coming in a later phase')
+  expect(text.t(comingNote('mapMode.relationship')!)).toBe('Coming in a later phase')
+  expect(comingNote('mapMode.stability')).toBeNull()
   expect(comingNote('mapMode.terrain')).toBeNull()
   expect(comingNote('panel.economy')).toBeNull()
 })

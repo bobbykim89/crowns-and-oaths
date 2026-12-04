@@ -10,6 +10,7 @@ import {
   type GameRules,
   type GameState,
 } from '../sim'
+import type { StabilityShade } from '../render/map-modes'
 import type { Breakdown, TooltipRow } from './economy-view'
 import { roundToTotal } from './round-to-total'
 import { UI_TEXT } from './text-keys'
@@ -212,4 +213,35 @@ export function revoltText(
   if (!game.provinces[key]?.revolt) return null
   const threshold = text.number(points(rules.government.revolt.threshold), { decimals: 0 })
   return text.t(UI_TEXT.provinceInRevolt, { threshold })
+}
+
+/**
+ * The stability map mode's shades: each owned land province's local stability (as the province panel shows
+ * it) and revolt, by map province ID. `ids` maps a province's key to its map ID.
+ */
+export function stabilityShades(
+  game: GameState,
+  rules: GameRules,
+  ids: ReadonlyMap<string, number>,
+): Map<number, StabilityShade> {
+  const shades = new Map<number, StabilityShade>()
+  for (const p of rules.provinces) {
+    const id = ids.get(p.key)
+    const here = game.provinces[p.key]
+    if (p.owner === null || id === undefined || !here) continue
+    shades.set(id, { local: points(localStability(game, rules, p.key)), revolt: here.revolt })
+  }
+  return shades
+}
+
+/**
+ * What the shades depend on, as one string: each country's stability, and each province's stored stability,
+ * shortfall, buildings and revolt. Equal signatures give equal shades, so the map re-tints only on change.
+ */
+export function stabilitySignature(game: GameState): string {
+  const countries = Object.values(game.countries).map((c) => c.stability)
+  const provinces = Object.values(game.provinces).map(
+    (p) => `${p.stability}/${p.shortfall}/${p.buildings.length}/${p.revolt ? 1 : 0}`,
+  )
+  return `${countries.join(',')}|${provinces.join(',')}`
 }

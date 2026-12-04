@@ -6,7 +6,6 @@ const COMING: Partial<Record<ActionId, string>> = {
   'mapMode.tradeRoutes': UI_TEXT.comingLater,
   'mapMode.navalDominance': UI_TEXT.comingLater,
   'mapMode.relationship': UI_TEXT.comingLater,
-  'mapMode.stability': UI_TEXT.comingLater,
   'game.quickSave': UI_TEXT.comingPhase14,
 }
 
