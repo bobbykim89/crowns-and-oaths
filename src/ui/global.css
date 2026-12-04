@@ -203,6 +203,30 @@ body {
   border-width: 0 1px 0 0;
 }
 
+/* The province panel's economy sections (layout A). */
+.province-section h3 {
+  margin: 14px 0 4px;
+  color: #9aa0aa;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.province-section p {
+  margin: 2px 0;
+}
+
+.province-section .number {
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted #5a606b;
+}
+
+.building-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
 .menu-backdrop {
   position: fixed;
   inset: 0;

@@ -2,6 +2,9 @@ import type { Text } from '../data/localization'
 import {
   foodDemand,
   ledgerChange,
+  mul,
+  provinceOutput,
+  slotsAt,
   toNumber,
   type Fixed,
   type GameRules,
@@ -188,4 +191,156 @@ export function topBarView(
     }
     return stock(id)
   })
+}
+
+/** A province's economy as its panel shows it. */
+export interface ProvinceEconomyView {
+  /** Its population, and last month's change and why. */
+  population: { text: string; breakdown: Breakdown }
+  /** e.g. "2 / 5" */
+  infrastructure: string
+  /** What it makes in a month at today's rate; empty for unowned land, which makes nothing for anyone. */
+  produces: { id: ResourceId; text: string; breakdown: Breakdown | null }[]
+  /** e.g. "Buildings · 3 of 5 slots", then each building's name. */
+  buildings: { slotsText: string; names: string[] }
+}
+
+/** Days in a displayed month: the panel shows a day's output times this. */
+const MONTH_DAYS = 30
+
+/** Null for sea zones and wasteland. */
+export function provinceEconomyView(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+  text: Text,
+): ProvinceEconomyView | null {
+  const here = game.provinces[key]
+  const province = rules.provinces.find((p) => p.key === key)
+  if (!here || !province) return null
+  const { t } = text
+  const whole = (n: number) => text.number(n, { decimals: 0 })
+  const signedWhole = (n: number) => text.number(n, { decimals: 0, signed: true })
+  const signed = (n: number) => text.number(n, { decimals: 1, signed: true })
+  const monthly = (perDay: Fixed) => toNumber(perDay * MONTH_DAYS)
+  const name = (id: ResourceId) => t(resourceNameKey(id))
+
+  /** Lines for a month of a daily amount, rounded to add up; lines that are 0 are left out. */
+  const rows = (lines: readonly [string, Fixed][]): TooltipRow[] => {
+    const kept = lines.filter(([, v]) => v !== 0)
+    const rounded = roundToTotal(
+      kept.map(([, v]) => monthly(v)),
+      1,
+    )
+    return kept.map(([label], i) => ({ label, value: signed(rounded[i]!) }))
+  }
+  const perMonth = (id: ResourceId, total: number) =>
+    t(UI_TEXT.provincePerMonth, { name: name(id), change: signed(total) })
+
+  // Population: last month's change, line by line.
+  const change = here.lastChange
+  const population: ProvinceEconomyView['population'] = {
+    text: whole(here.population),
+    breakdown:
+      change === null
+        ? {
+            title: t(UI_TEXT.provincePopulation),
+            rows: [],
+            notes: [t(UI_TEXT.provinceNoChangeYet)],
+            article: 'population',
+          }
+        : {
+            title: t(UI_TEXT.econLastMonth, {
+              name: t(UI_TEXT.provincePopulation),
+              change: signedWhole(change.grew - change.movedAway + change.movedIn - change.died),
+            }),
+            rows: (
+              [
+                [UI_TEXT.provinceGrew, change.grew],
+                [UI_TEXT.provinceMovedAway, -change.movedAway],
+                [UI_TEXT.provinceMovedIn, change.movedIn],
+                [UI_TEXT.provinceDied, -change.died],
+              ] as const
+            )
+              .filter(([, v]) => v !== 0)
+              .map(([label, v]) => ({ label: t(label), value: signedWhole(v) })),
+            notes: [],
+            article: 'population',
+          },
+  }
+
+  const produces: ProvinceEconomyView['produces'] = []
+  const owner = province.owner === null ? undefined : game.countries[province.owner]
+  if (owner) {
+    const o = provinceOutput(game, rules, key)
+    const gold = o.tax + o.corruption
+    produces.push({
+      id: 'gold',
+      text: signed(monthly(gold)),
+      breakdown: {
+        title: perMonth('gold', monthly(gold)),
+        rows: rows([
+          [t(UI_TEXT.provinceTax), o.tax],
+          [t(UI_TEXT.econCorruption), o.corruption],
+        ]),
+        notes: [
+          t(UI_TEXT.provinceCorruptionRate, { rate: whole(toNumber(o.corruptionRate) * 100) }),
+        ],
+        article: ARTICLES.gold,
+      },
+    })
+    const parts = o.farmingParts
+    produces.push({
+      id: 'food',
+      text: `${signed(monthly(o.farming))} ${t(UI_TEXT.provinceEats, {
+        value: text.number(monthly(o.eaten), { decimals: 1 }),
+      })}`,
+      breakdown: {
+        title: perMonth('food', monthly(o.farming)),
+        rows: rows([
+          [t(UI_TEXT.provinceFarmBase), parts.base],
+          [t(UI_TEXT.provinceFarmTerrain), parts.terrain],
+          [t(UI_TEXT.provinceFarmBuildings), parts.buildings],
+          [t(UI_TEXT.provinceFarmHarvest), parts.harvest],
+          [t(UI_TEXT.provinceFarmFlat), parts.flat],
+        ]),
+        notes: [],
+        article: ARTICLES.food,
+      },
+    })
+    if (province.features.includes('minerals')) {
+      produces.push({ id: 'minerals', text: signed(monthly(o.minerals)), breakdown: null })
+    }
+    // Workshops run at the country's share of the minerals they need.
+    const workshop = rules.buildings.find((b) => b.effects.workshop)?.effects.workshop
+    const atShare = (perDay: Fixed) => mul(o.workshops * perDay, owner.workshopShare)
+    if (workshop && o.workshops > 0) {
+      produces.push({
+        id: 'equipment',
+        text: signed(monthly(atShare(workshop.equipmentPerDay))),
+        breakdown: null,
+      })
+    }
+    const goods = o.goods + (workshop ? atShare(workshop.goodsPerDay) : 0)
+    produces.push({ id: 'goods', text: signed(monthly(goods)), breakdown: null })
+    if (o.luxuries > 0) {
+      produces.push({ id: 'luxuries', text: signed(monthly(o.luxuries)), breakdown: null })
+    }
+  }
+
+  return {
+    population,
+    infrastructure: t(UI_TEXT.provinceInfrastructureLevel, {
+      level: here.infrastructure,
+      max: rules.infrastructure.maxLevel,
+    }),
+    produces,
+    buildings: {
+      slotsText: t(UI_TEXT.provinceSectionBuildings, {
+        used: here.buildings.length,
+        slots: slotsAt(rules.infrastructure, here.infrastructure),
+      }),
+      names: here.buildings.map((id) => t(`building.${id}.name`)),
+    },
+  }
 }

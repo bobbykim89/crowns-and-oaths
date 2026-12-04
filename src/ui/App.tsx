@@ -5,7 +5,7 @@ import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
-import { topBarView } from './economy-view'
+import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
@@ -94,6 +94,14 @@ export function App({
   )
 
   const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
+  const selectedKey = selected?.key ?? null
+  const selectedEconomy = useMemo(
+    () =>
+      selectedKey === null
+        ? null
+        : provinceEconomyView(game, content.rules, selectedKey, content.text),
+    [game, content, selectedKey],
+  )
   return (
     <ContentProvider content={content}>
       <WikiLinksProvider value={wikiLinks}>
@@ -115,6 +123,7 @@ export function App({
                 <ProvincePanel
                   province={selected}
                   countries={map.countries}
+                  economy={selectedEconomy}
                   onClose={() => handleProvinceClick(null)}
                 />
               )}

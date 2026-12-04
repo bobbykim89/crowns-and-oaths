@@ -64,6 +64,26 @@ ui:
     wasteland: Wasteland
     region: 'Region: {region}'
     features: 'Features: {features}'
+    sectionProvince: Province
+    sectionProduces: Produces per month
+    sectionBuildings: 'Buildings · {used} of {slots} slots'
+    population: Population
+    infrastructure: Infrastructure
+    infrastructureLevel: '{level} / {max}'
+    perMonth: '{name} · {change} per month'
+    eats: '(eats {value})'
+    tax: Tax
+    corruptionRate: 'Corruption takes {rate}% of tax.'
+    farmBase: Base (infrastructure)
+    farmTerrain: Terrain
+    farmBuildings: Buildings
+    farmHarvest: Harvest
+    farmFlat: Buildings (flat)
+    grew: Grew
+    movedAway: Moved away
+    movedIn: Moved in
+    died: Died
+    noChangeYet: No month has ended yet.
   build:
     # Why a building can't stand in a province.
     needsCapital: Only in a capital

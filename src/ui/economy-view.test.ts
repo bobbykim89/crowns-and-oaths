@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ledgerChange, newGame, toNumber, type GameState } from '../sim'
 import { normal, runDays, testRules, withBuildings } from '../sim/test-rules'
-import { topBarView, type StatView, type TooltipRow } from './economy-view'
+import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
 const { text } = await loadBaseContent()
 
@@ -104,4 +104,73 @@ test('the stats come in the top-bar order', () => {
     'luxuries',
     'manpower',
   ])
+})
+
+const province = (g: GameState, key: string) => provinceEconomyView(g, testRules(), key, text)
+
+test('a capital shows its population, infrastructure, monthly output and palace', () => {
+  const v = province(normal(newGame(testRules(), 1)), 'a')!
+  expect(v.population.text).toBe('150,000')
+  expect(v.infrastructure).toBe('5 / 5')
+  expect(v.produces.find((p) => p.id === 'gold')!.text).toBe('+3.4') // (0.12 − 0.0072) × 30
+  expect(v.buildings).toEqual({ slotsText: 'Buildings · 1 of 8 slots', names: ['Royal palace'] })
+})
+
+test("gold's tooltip lists tax and corruption, adding up, with the corruption rate", () => {
+  const gold = province(normal(newGame(testRules(), 1)), 'a')!.produces.find(
+    (p) => p.id === 'gold',
+  )!
+  expect(gold.breakdown!.rows.map((r) => r.label)).toEqual(['Tax', 'Corruption'])
+  expect(sumRows(gold.breakdown!.rows)).toBeCloseTo(3.4, 10)
+  expect(gold.breakdown!.notes).toEqual(['Corruption takes 6% of tax.'])
+  expect(gold.breakdown!.article).toBe('gold-and-tax')
+})
+
+test("food shows farming and what the people eat, and its tooltip lists farming's steps", () => {
+  const food = province(normal(newGame(testRules(), 1)), 'a')!.produces.find(
+    (p) => p.id === 'food',
+  )!
+  expect(food.text).toMatch(/^\+[\d.]+ \(eats [\d.]+\)$/)
+  expect(food.breakdown!.rows[0]!.label).toBe('Base (infrastructure)')
+  expect(food.breakdown!.article).toBe('food')
+})
+
+test('minerals show only where the province has them', () => {
+  const g = normal(newGame(testRules(), 1))
+  expect(province(g, 'b')!.produces.map((p) => p.id)).toContain('minerals')
+  expect(province(g, 'a')!.produces.map((p) => p.id)).not.toContain('minerals')
+})
+
+test('luxuries and equipment show only when the province makes them', () => {
+  const g = normal(newGame(testRules(), 1))
+  expect(province(g, 'a')!.produces.map((p) => p.id)).toEqual(['gold', 'food', 'goods'])
+  const built = withBuildings(g, 'b', ['artisan_guild', 'workshop'])
+  expect(province(built, 'b')!.produces.map((p) => p.id)).toEqual([
+    'gold',
+    'food',
+    'minerals',
+    'equipment',
+    'goods',
+    'luxuries',
+  ])
+})
+
+test("population's tooltip explains last month's change", () => {
+  const before = province(normal(newGame(testRules(), 1)), 'b')!
+  expect(before.population.breakdown.notes).toEqual(['No month has ended yet.'])
+  expect(before.population.breakdown.article).toBe('population')
+  const after = province(runDays(normal(newGame(testRules(), 1)), 31), 'b')!
+  expect(after.population.breakdown.rows).toContainEqual({ label: 'Grew', value: '+95' })
+  expect(after.population.breakdown.rows).toContainEqual({ label: 'Moved in', value: '+9' })
+  expect(after.population.breakdown.title).toBe('Population · +104 last month')
+})
+
+test('unowned land shows population and buildings, but produces for no one', () => {
+  const v = province(normal(newGame(testRules(), 1)), 'd')!
+  expect(v.population.text).toBe('150,000')
+  expect(v.produces).toEqual([])
+})
+
+test('sea zones have no economy', () => {
+  expect(province(newGame(testRules(), 1), 'no_such_sea')).toBeNull()
 })

@@ -2,11 +2,11 @@ import type { ActionId } from '../data/key-bindings'
 import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
+import { BreakdownView } from './Breakdown'
 import type { StatView } from './economy-view'
 import { UI_TEXT } from './text-keys'
 import { Tooltip } from './Tooltip'
 import type { UiState } from './ui-state'
-import { WikiLink } from './wiki-link'
 
 interface TopBarProps {
   state: UiState
@@ -26,7 +26,7 @@ export function TopBar({ state, date, stats, onAction }: TopBarProps) {
       <div className="top-bar-stats">
         {stats.map((stat) =>
           stat.breakdown ? (
-            <Tooltip key={stat.id} content={<StatBreakdown stat={stat} />}>
+            <Tooltip key={stat.id} content={<BreakdownView breakdown={stat.breakdown} />}>
               <Stat stat={stat} />
             </Tooltip>
           ) : (
@@ -82,35 +82,5 @@ function Stat({ stat }: { stat: StatView }) {
         </>
       )}
     </span>
-  )
-}
-
-/** A resource's tooltip: how last month added up, notes, and a link to its wiki article. */
-function StatBreakdown({ stat }: { stat: StatView }) {
-  const breakdown = stat.breakdown!
-  return (
-    <div className="breakdown">
-      <div className="breakdown-title">{breakdown.title}</div>
-      {breakdown.rows.length > 0 && (
-        <table>
-          <tbody>
-            {breakdown.rows.map((row) => (
-              <tr key={row.label}>
-                <td>{row.label}</td>
-                <td className="breakdown-value">{row.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-      {breakdown.notes.map((note) => (
-        <p key={note}>{note}</p>
-      ))}
-      {breakdown.article && (
-        <p>
-          <WikiLink article={breakdown.article} />
-        </p>
-      )}
-    </div>
   )
 }
