@@ -2,4 +2,5 @@
 // Enforced by eslint.config.js and src/sim/tsconfig.json.
 export * from './calendar'
 export * from './dice'
+export * from './fixed'
 export * from './game'
