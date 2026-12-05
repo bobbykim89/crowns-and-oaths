@@ -17,6 +17,7 @@ Stability always moves toward a **target**. The target starts at 50, and how you
 | Tax level         | Very low +20, Low +10, Moderate 0, High −10, Very high −20 |
 | Luxuries          | Up to +10, for the share of your people's want you met     |
 | Negative treasury | −10 while your gold is below zero                          |
+| Chief of interior | +2 for each star (see [Advisors](wiki:advisors))           |
 
 The tax level counts by the days you held it last month, so switching on the last day gains little (see
 [Tax level](wiki:tax-level)). Luxuries count last month's share (see [Luxuries](wiki:luxuries)).

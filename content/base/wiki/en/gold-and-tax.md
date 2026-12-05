@@ -14,7 +14,8 @@ Each province you own pays tax every day. Over a month, every 5,000 people pay 0
 100,000 people pays 2 gold a month. Tax comes from [population](wiki:population): more people, more gold.
 
 Buildings raise a province's tax: the royal palace by 20% in your capital, and a tax office by 20%.
-Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more. Then the
+Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more, and a chief of treasury 2% for
+each star (see [Advisors](wiki:advisors)). Then the
 [tax level](wiki:tax-level) changes it, from −40% to +40%, and [stability](wiki:stability) by up to 20%
 either way.
 
@@ -25,6 +26,7 @@ Corruption takes a share of each province's tax before it reaches your treasury.
 - Infrastructure cuts it: by a tenth at level 2, two tenths at level 3, up to four tenths at level 5.
 - A royal palace halves it in the capital; a tax office cuts it by a tenth.
 - High stability cuts it by up to a fifth; low stability raises it by as much.
+- A chief of justice cuts it by 4% for each star (see [Advisors](wiki:advisors)).
 - It never goes above 90%.
 
 The province panel shows each province's tax, what corruption takes, and its corruption rate.
@@ -35,8 +37,10 @@ The province panel shows each province's tax, what corruption takes, and its cor
   it (see [Buildings](wiki:buildings)). You can't order one without the gold.
 - **Upkeep:** each tax office and patrol office costs 0.5 gold a month, taken a little each day. Other buildings cost nothing
   to keep. Upkeep is taken even when your treasury is empty, so gold can fall below zero.
+- **Advisors:** each costs 1 gold a month for each star, taken a little each day, empty treasury or not
+  (see [Advisors](wiki:advisors)).
 
 ## The top bar
 
 The top bar shows your gold and how it changed last month. Hover it to see the month's tax, what
-corruption took, building upkeep, and what construction cost.
+corruption took, building upkeep, what construction cost, and your advisors' salaries.
