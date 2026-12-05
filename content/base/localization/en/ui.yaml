@@ -120,6 +120,12 @@ ui:
     unknown: No such tax level
     # A tax level's button tooltip, e.g. "High: tax +20%, stability target -10".
     tooltip: '{name}: tax {tax}%, stability target {stability}'
+  advisor:
+    # Why a hire or fire is refused.
+    unknownType: No such advisor
+    postFilled: Post already filled
+    gone: No longer available
+    postEmpty: No one to fire
   government:
     taxLevel: Tax level
     inRevolt: 'In revolt · {count}'

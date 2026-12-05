@@ -1,3 +1,4 @@
+import type { Advisor } from './advisors'
 import type { StockId } from './economy-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -109,6 +110,10 @@ export interface CountryState {
   taxLevel: string
   /** Null until the first month ends. */
   lastStability: StabilityRecord | null
+  /** Hired advisors by type ID; a type that's absent is an empty post. */
+  advisors: Readonly<Record<string, Advisor>>
+  /** Each type's candidates, by type ID; every type is present. */
+  candidates: Readonly<Record<string, readonly Advisor[]>>
 }
 
 /** One province's daily food demand. */
@@ -173,6 +178,9 @@ export function startingCountries(
         stability: rules.government.stability.base,
         taxLevel: rules.government.startTaxLevel,
         lastStability: null,
+        advisors: {},
+        // Rolled by `newGame`, after the harvests.
+        candidates: Object.fromEntries(rules.advisors.types.map((t) => [t.id, []])),
       },
     ]),
   )

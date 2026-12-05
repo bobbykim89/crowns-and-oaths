@@ -1,4 +1,5 @@
 import { placementParams, placementProblem, slotsAt, type StockId } from './economy-rules'
+import { findCandidate } from './advisors'
 import type { CountryState, ProvinceState } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -11,7 +12,13 @@ export type BuildCommand =
   | { type: 'build'; province: string; building: string }
   | { type: 'raiseInfrastructure'; province: string }
 
-export type Command = BuildCommand | { type: 'setTaxLevel'; level: string }
+export type Command =
+  | BuildCommand
+  | { type: 'setTaxLevel'; level: string }
+  /** Hire a candidate, by its ID, into its type's empty post. */
+  | { type: 'hireAdvisor'; advisor: string }
+  /** Empty a post. */
+  | { type: 'fireAdvisor'; advisorType: string }
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -53,6 +60,23 @@ export function commandRefusal(
   country: string,
   command: Command,
 ): Refusal | null {
+  if (command.type === 'hireAdvisor') {
+    const here = state.countries[country]
+    if (!here) return refuse('ui.build.notYours')
+    const candidate = findCandidate(here, command.advisor)
+    if (!candidate) return refuse('ui.advisor.gone')
+    if (here.advisors[candidate.type]) return refuse('ui.advisor.postFilled')
+    return null
+  }
+  if (command.type === 'fireAdvisor') {
+    const here = state.countries[country]
+    if (!here) return refuse('ui.build.notYours')
+    if (!rules.advisors.types.some((t) => t.id === command.advisorType)) {
+      return refuse('ui.advisor.unknownType')
+    }
+    if (!here.advisors[command.advisorType]) return refuse('ui.advisor.postEmpty')
+    return null
+  }
   if (command.type === 'setTaxLevel') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
     if (!rules.government.taxLevels.some((l) => l.id === command.level)) {
@@ -103,6 +127,26 @@ export function applyCommand(
 ): CommandResult {
   const refusal = commandRefusal(state, rules, country, command)
   if (refusal !== null) return { ok: false, refusal }
+  if (command.type === 'hireAdvisor' || command.type === 'fireAdvisor') {
+    const here = state.countries[country]!
+    let changed: CountryState
+    if (command.type === 'hireAdvisor') {
+      const hired = findCandidate(here, command.advisor)!
+      changed = {
+        ...here,
+        advisors: { ...here.advisors, [hired.type]: hired },
+        candidates: {
+          ...here.candidates,
+          [hired.type]: here.candidates[hired.type]!.filter((a) => a.id !== hired.id),
+        },
+      }
+    } else {
+      const advisors = { ...here.advisors }
+      delete advisors[command.advisorType]
+      changed = { ...here, advisors }
+    }
+    return { ok: true, state: { ...state, countries: { ...state.countries, [country]: changed } } }
+  }
   if (command.type === 'setTaxLevel') {
     // Tax uses it from the next day; stability's target counts it by the days it is held.
     const taxed: CountryState = { ...state.countries[country]!, taxLevel: command.level }
