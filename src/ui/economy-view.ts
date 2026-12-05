@@ -4,6 +4,7 @@ import {
   commandCost,
   commandRefusal,
   daysToFinish,
+  draftableShare,
   foodDemand,
   ledgerChange,
   mul,
@@ -115,6 +116,7 @@ export function topBarView(
           [t(UI_TEXT.econCorruption), l.gold.corruption],
           [t(UI_TEXT.econUpkeep, { count: upkeepBuildings }), l.gold.upkeep],
           [t(UI_TEXT.econConstruction), l.gold.construction],
+          [t(UI_TEXT.econAdvisors, { count: Object.keys(state.advisors).length }), l.gold.advisors],
         ]
       case 'food':
         return [
@@ -208,18 +210,50 @@ export function topBarView(
     }
   }
 
+  const manpower = (): StatView => {
+    const share = draftableShare(rules, state.stability)
+    const base = rules.government.manpower.base
+    /** A ratio as a percentage: whole when it is whole ("5"), else to one decimal ("3.5"). */
+    const pct = (f: Fixed, signed = false) => {
+      const value = Math.round(toNumber(f) * 1000) / 10
+      return text.number(value, { decimals: Number.isInteger(value) ? 0 : 1, signed })
+    }
+    const free = owned.reduce((sum, p) => {
+      const here = game.provinces[p.key]
+      return here && !here.revolt ? sum + here.population : sum
+    }, 0)
+    return {
+      id: 'manpower',
+      text: t(UI_TEXT.manpower, {
+        name: name('manpower'),
+        value: text.number(state.manpower, { decimals: 0 }),
+      }),
+      change: null,
+      direction: 'none',
+      greyed: false,
+      breakdown: {
+        title: t(UI_TEXT.manpowerTitle),
+        rows: [],
+        notes: [
+          t(UI_TEXT.manpowerShare, {
+            share: pct(share),
+            people: text.number(free, { decimals: 0 }),
+          }),
+          t(UI_TEXT.manpowerBase, { share: pct(base) }),
+          t(UI_TEXT.manpowerStability, {
+            change: pct(share - base, true),
+          }),
+          t(UI_TEXT.manpowerRevolt),
+          t(UI_TEXT.manpowerLater),
+        ],
+        article: 'manpower',
+      },
+    }
+  }
+
   return RESOURCE_IDS.map((id): StatView => {
     if (id === 'luxuries') return luxuries()
-    if (id === 'manpower') {
-      return {
-        id,
-        text: t(UI_TEXT.placeholderStat, { name: name(id), value: 0 }),
-        change: null,
-        direction: 'none',
-        greyed: true,
-        breakdown: null,
-      }
-    }
+    if (id === 'manpower') return manpower()
     return stock(id)
   })
 }

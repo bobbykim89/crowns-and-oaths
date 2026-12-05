@@ -44,7 +44,7 @@ const stats = topBarView(
   content.text,
 )
 
-test('shows every resource, stability, the greyed faction meter, and the date', () => {
+test('shows every resource, manpower, stability, the greyed faction meter, and the date', () => {
   render(
     <TopBar
       stability={stability}
@@ -58,7 +58,7 @@ test('shows every resource, stability, the greyed faction meter, and the date', 
     expect(screen.getByTestId(`stat-${stat.id}`).textContent).toBe(stat.text)
   }
   expect(screen.getByTestId('stat-gold').textContent).toBe('Gold 100 0.0')
-  expect(screen.getByTestId('stat-manpower').className).toContain('greyed')
+  expect(screen.getByTestId('stat-manpower').className).not.toContain('greyed')
   expect(screen.getByTestId('stat-stability').textContent).toBe('Stability 50')
   expect(screen.getByTestId('stat-stability').className).not.toContain('greyed')
   expect(screen.getByText('Faction meter: placeholder 50').className).toContain('greyed')

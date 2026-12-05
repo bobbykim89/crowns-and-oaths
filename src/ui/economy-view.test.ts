@@ -8,6 +8,7 @@ import {
   setStability,
   setStock,
   testRules,
+  withAdvisor,
   withBuildings,
   withProvince,
   withRules,
@@ -87,9 +88,27 @@ test('rows that are 0 for the month are left out', () => {
   expect(stat(g, 'equipment').direction).toBe('none')
 })
 
-test('manpower is a greyed placeholder', () => {
+test('manpower shows in the top bar with why', () => {
   const manpower = stat(newGame(testRules(), 1), 'manpower')
-  expect(manpower).toMatchObject({ greyed: true, breakdown: null, text: 'Manpower 0' })
+  expect(manpower).toMatchObject({ greyed: false, text: 'Manpower 17,750' })
+  expect(manpower.breakdown!.notes).toContain('5% of 355,000 people can be drafted')
+  expect(manpower.breakdown!.article).toBe('manpower')
+})
+
+test('the gold tooltip has an Advisors line that adds up', () => {
+  let s = withAdvisor(
+    withAdvisor(newGame(testRules(), 1), 'north', 'interior', 3),
+    'north',
+    'justice',
+    2,
+  )
+  s = runDays(s, 31)
+  const gold = stat(s, 'gold')
+  expect(gold.breakdown!.rows.map((r) => r.label)).toContain('Advisors (2)')
+  expect(sumRows(gold.breakdown!.rows)).toBeCloseTo(
+    shown(ledgerChange(s.countries.north!.lastMonth!, 'gold')),
+    5,
+  )
 })
 
 test('the stats come in the top-bar order', () => {

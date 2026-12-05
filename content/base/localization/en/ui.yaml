@@ -7,7 +7,7 @@ ui:
   topBar:
     resource: '{name} {value} {change}'
     luxuries: '{name} {value}%'
-    placeholderStat: '{name} {value}'
+    manpower: '{name} {value}'
     stability: 'Stability {value}'
     factionMeter: 'Faction meter: placeholder {value}'
     play: Play
@@ -22,6 +22,7 @@ ui:
     tax: 'Tax ({count} provinces)'
     corruption: Corruption
     upkeep: 'Building upkeep ({count})'
+    advisors: 'Advisors ({count})'
     construction: Construction
     farming: 'Farming ({count} provinces)'
     eaten: 'Eaten ({people} people)'
@@ -126,10 +127,27 @@ ui:
     postFilled: Post already filled
     gone: No longer available
     postEmpty: No one to fire
+    # "Aldo Venn"
+    name: '{given} {family}'
+    # One star per point of skill.
+    star: ★
+    starsLabel: 'Skill {stat} of {max}'
+    salary: '{value} gold a month'
+    empty: — empty —
+    hire: Hire
+    fire: Fire
+  manpower:
+    title: Manpower
+    share: '{share}% of {people} people can be drafted'
+    base: 'Base {share}%'
+    stability: 'Stability {change}%'
+    revolt: Provinces in revolt don't count.
+    later: Recruiting arrives in Phase 9.
   government:
     taxLevel: Tax level
     inRevolt: 'In revolt · {count}'
     selectProvince: 'Select {name}'
+    advisors: Advisors
   stability:
     name: Stability
     heading: 'Heading to {target}'
@@ -137,6 +155,7 @@ ui:
     taxLevel: 'Tax level ({name}) {change}'
     luxuries: 'Luxuries ({share}% met) {change}'
     treasury: 'Negative treasury {change}'
+    advisor: 'Chief of interior {change}'
     noMonthYet: No month has ended yet.
     moved: Moved toward target
     food: Food shortage

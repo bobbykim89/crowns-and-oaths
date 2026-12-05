@@ -65,6 +65,9 @@ export function stabilityView(
   if (causes.treasury !== 0) {
     notes.push(t(UI_TEXT.stabilityTreasury, { change: signedWhole(points(causes.treasury)) }))
   }
+  if (causes.advisor !== 0) {
+    notes.push(t(UI_TEXT.stabilityAdvisor, { change: signedWhole(points(causes.advisor)) }))
+  }
 
   if (record === null) {
     notes.push(t(UI_TEXT.stabilityNoMonthYet))
