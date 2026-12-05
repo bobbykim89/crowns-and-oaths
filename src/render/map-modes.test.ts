@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Province } from '../data/content/game-map'
-import { brighten, countryColorMap, mapColors, provinceColor } from './map-modes'
+import { brighten, countryColorMap, mapColors, provinceColor, stabilityColor } from './map-modes'
 
 const realms = mapColors({
   countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null }],
@@ -70,4 +70,23 @@ test('a country colored black is drawn black, not as unowned', () => {
     terrains: [],
   })
   expect(provinceColor(land({ owner: 'K' }), 'political', black)).toBe(0x000000)
+})
+
+test('stability colors run red to yellow to green, and revolts are dark red', () => {
+  expect(stabilityColor({ local: 0, revolt: false })).toBe(0xc0392b)
+  expect(stabilityColor({ local: 50, revolt: false })).toBe(0xe6c229)
+  expect(stabilityColor({ local: 100, revolt: false })).toBe(0x3c9a4a)
+  expect(stabilityColor({ local: 25, revolt: false })).toBe(0xd37e2a)
+  expect(stabilityColor({ local: 80, revolt: true })).toBe(0x5a0f12)
+})
+
+test('in stability mode, owned land takes its shade; unowned land, sea and wasteland keep theirs', () => {
+  const shades = new Map([[1, { local: 100, revolt: false }]])
+  expect(provinceColor(land({}), 'stability', realms, shades)).toBe(0x3c9a4a)
+  expect(provinceColor(land({ id: 2, owner: null }), 'stability', realms, shades)).toBe(0x7f7f7f)
+  expect(
+    provinceColor(land({ id: 3, kind: 'sea', terrain: 'sea', owner: null }), 'stability', realms),
+  ).toBe(0x2f5f8f)
+  const waste = land({ id: 4, kind: 'wasteland', owner: null, region: null })
+  expect(provinceColor(waste, 'stability', realms, shades)).toBe(0x4a4a4a)
 })

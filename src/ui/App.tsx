@@ -11,7 +11,14 @@ import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
 import { MapView, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
+import { GovernmentPanel } from './GovernmentPanel'
 import { SidePanel } from './SidePanel'
+import {
+  governmentView,
+  stabilityShades,
+  stabilitySignature,
+  stabilityView,
+} from './stability-view'
 import { TopBar } from './TopBar'
 import { createInitialUiState, uiReducer } from './ui-state'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
@@ -68,6 +75,20 @@ export function App({
     () => topBarView(game, content.rules, content.defaultCountry, content.text),
     [game, content],
   )
+  const stability = useMemo(
+    () => stabilityView(game, content.rules, content.defaultCountry, content.text),
+    [game, content],
+  )
+  // The map's stability shades change only on a 1st or when a building stands: keyed on what they read.
+  const provinceIds = useMemo(() => new Map(map.provinces.map((p) => [p.key, p.id])), [map])
+  const shadesKey = stabilitySignature(game)
+  const gameRef = useRef(game)
+  gameRef.current = game
+  const shades = useMemo(
+    () => stabilityShades(gameRef.current, content.rules, provinceIds),
+    // The signature stands for the game here.
+    [shadesKey, content, provinceIds],
+  )
   const wikiLinks = useMemo<WikiLinks>(
     () => ({
       title: (articleId) => wiki.library.articles.get(articleId)?.title ?? articleId,
@@ -114,11 +135,18 @@ export function App({
         <div className="app">
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
           <div className="screen" inert={state.menuOpen} data-tooltip-layer>
-            <TopBar state={state} date={date} stats={stats} onAction={handleAction} />
+            <TopBar
+              state={state}
+              date={date}
+              stats={stats}
+              stability={stability}
+              onAction={handleAction}
+            />
             <main className="map-area" ref={mapAreaRef}>
               <MapComponent
                 map={map}
                 mapMode={state.mapMode}
+                stability={shades}
                 selectedProvinceId={state.selectedProvinceId}
                 inputBlocked={state.menuOpen}
                 cover={mapCover}
@@ -142,6 +170,22 @@ export function App({
                   onOpen={(articleId) => dispatch({ type: 'wikiOpen', articleId })}
                   onBack={() => dispatch({ type: 'wikiBack' })}
                   onClose={() => handleAction('panel.wiki')}
+                />
+              ) : state.openPanel === 'government' ? (
+                <GovernmentPanel
+                  view={governmentView(
+                    game,
+                    content.rules,
+                    content.defaultCountry,
+                    content.text,
+                    (key) => map.provinces.find((p) => p.key === key)?.name ?? key,
+                  )}
+                  onCommand={(command) => apply(content.defaultCountry, command)}
+                  onSelectProvince={(key) => {
+                    const province = map.provinces.find((p) => p.key === key)
+                    if (province) handleProvinceClick(province.id)
+                  }}
+                  onClose={() => handleAction('panel.government')}
                 />
               ) : (
                 state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />

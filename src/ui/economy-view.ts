@@ -15,12 +15,14 @@ import {
   type Fixed,
   type GameRules,
   type GameState,
+  type BuildCommand,
   type Command,
   type Ledger,
   type Refusal,
   type StockId,
 } from '../sim'
 import { roundToTotal } from './round-to-total'
+import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
 import {
   BUILD_DAYS,
   featureNameKey,
@@ -226,9 +228,16 @@ export function topBarView(
 export interface ProvinceEconomyView {
   /** Its population, and last month's change and why. */
   population: { text: string; breakdown: Breakdown }
+  /** Its local stability and revolt risk; null on unowned land. */
+  stability: ProvinceStabilityView | null
+  /** "In revolt: …" while it is in revolt, else null. */
+  revolt: string | null
   /** e.g. "2 / 5" */
   infrastructure: string
-  /** What it makes in a month at today's rate; empty for unowned land, which makes nothing for anyone. */
+  /**
+   * What it makes in a month at today's rate; empty for unowned land, which makes nothing for anyone, and
+   * for a province in revolt.
+   */
   produces: { id: ResourceId; text: string; breakdown: Breakdown | null }[]
   /** e.g. "Buildings · 3 of 5 slots", then each building's name. */
   buildings: { slotsText: string; names: string[] }
@@ -329,7 +338,7 @@ export function provinceEconomyView(
 
   const produces: ProvinceEconomyView['produces'] = []
   const owner = province.owner === null ? undefined : game.countries[province.owner]
-  if (owner) {
+  if (owner && !here.revolt) {
     const o = provinceOutput(game, rules, key)
     // What reaches the treasury: tax less corruption, less what its buildings cost to keep.
     const gold = o.tax + o.corruption - o.upkeep
@@ -363,6 +372,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmBuildings), parts.buildings],
           [t(UI_TEXT.provinceFarmHarvest), parts.harvest],
           [t(UI_TEXT.provinceFarmFlat), parts.flat],
+          [t(UI_TEXT.provinceFarmStability), parts.stability],
         ]),
         notes: [],
         article: ARTICLES.food,
@@ -396,7 +406,7 @@ export function provinceEconomyView(
   }
   const days = (baseDays: number, progress: Fixed = 0) =>
     text.plural(BUILD_DAYS, daysToFinish(game, rules, key, baseDays, progress))
-  const costText = (command: Command) => {
+  const costText = (command: BuildCommand) => {
     const cost = commandCost(game, rules, command)
     return t(UI_TEXT.buildCost, {
       gold: whole(toNumber(cost.gold)),
@@ -459,6 +469,8 @@ export function provinceEconomyView(
 
   return {
     population,
+    stability: provinceStabilityView(game, rules, key, text),
+    revolt: revoltText(game, rules, key, text),
     construction,
     raise,
     build,

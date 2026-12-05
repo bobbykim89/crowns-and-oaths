@@ -14,7 +14,7 @@ const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
   { action: 'mapMode.tradeRoutes' },
   { action: 'mapMode.navalDominance' },
   { action: 'mapMode.relationship' },
-  { action: 'mapMode.stability' },
+  { action: 'mapMode.stability', mode: 'stability' },
 ]
 
 interface BottomBarProps {

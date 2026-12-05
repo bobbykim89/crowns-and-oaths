@@ -8,8 +8,10 @@ import {
   checkBuildingsFile,
   checkScenarioEconomy,
   ECONOMY_FILES,
+  checkGovernmentFile,
   toBuildingRules,
   toEconomyRules,
+  toGovernmentRules,
   toFarming,
 } from './economy-content'
 import type { Country, GameMap, Province } from './game-map'
@@ -20,6 +22,7 @@ import {
   calendarSchema,
   countriesSchema,
   economySchema,
+  governmentSchema,
   packSchema,
   provincesSchema,
   regionsSchema,
@@ -114,6 +117,7 @@ export function loadContent(
   const economyFile = read(ECONOMY_FILES.economy, economySchema)
   const buildingsFile = read(ECONOMY_FILES.buildings, buildingsSchema)
   const buildingRules = buildingsFile && toBuildingRules(buildingsFile)
+  const governmentFile = read(ECONOMY_FILES.government, governmentSchema)
 
   /** The text of a file the caller already knows exists, or undefined (reported) if it isn't text. */
   const textOf = (path: string): string | undefined => {
@@ -213,6 +217,7 @@ export function loadContent(
     }
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
+  if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
   // Land provinces as the rules see them, once the image has been traced (shore comes from it).
   const landRules =
     provinces && scenario && shapes
@@ -261,6 +266,7 @@ export function loadContent(
         ['name', 'effect', 'where'].map((part) => `building.${b.id}.${part}`),
       ) ?? []),
       ...(economyFile?.harvests.map((h) => `harvest.${h.id}.name`) ?? []),
+      ...(governmentFile?.taxLevels.map((l) => `taxLevel.${l.id}.name`) ?? []),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -273,7 +279,9 @@ export function loadContent(
   if (!scenario || !topics || !terrain || !regions || !image || !shapes) {
     return { ok: false, problems }
   }
-  if (!economyFile || !buildingRules || !landRules) return { ok: false, problems }
+  if (!economyFile || !buildingRules || !governmentFile || !landRules) {
+    return { ok: false, problems }
+  }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -323,6 +331,7 @@ export function loadContent(
         buildings: buildingRules.buildings,
         infrastructure: buildingRules.infrastructure,
         construction: buildingRules.construction,
+        government: toGovernmentRules(governmentFile),
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,

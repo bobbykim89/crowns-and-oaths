@@ -4,6 +4,7 @@ wiki:
     time: Time
     world: The World
     economy: Economy
+    government: Government
   speeds:
     perDay:
       one: '{count} second'

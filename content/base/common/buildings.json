@@ -58,6 +58,12 @@
       "id": "artisan_guild",
       "effects": { "luxuriesPerDay": 5 },
       "cost": { "gold": 100, "goods": 60, "days": 240 }
+    },
+    {
+      "id": "patrol_office",
+      "effects": { "localStability": 20 },
+      "cost": { "gold": 80, "goods": 40, "days": 180 },
+      "upkeepGoldPerMonth": 0.5
     }
   ]
 }

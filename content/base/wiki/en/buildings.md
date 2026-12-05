@@ -34,14 +34,15 @@ days it would take there.
   bar and the days left.
 - A building starts working the day after it is finished.
 - A building the province can't take is greyed with the reason, such as a farm on the shore. When **Build**
-  itself is greyed, hover it to see why: not enough gold or goods, no free slot, or something already being
-  built there.
+  itself is greyed, hover it to see why: not enough gold or goods, no free slot, something already being
+  built there, or the province is in [revolt](wiki:revolts).
 
 ### Speed
 
 The more goods a province makes, the faster it builds: every half a good a day adds the base speed once
 more. A province at infrastructure 1 builds at 1.1 times the base speed, at level 5 at 1.5 times, and each
-workshop there adds half the base speed again.
+workshop there adds half the base speed again. Low [stability](wiki:stability) cuts the goods a province
+makes, and so its speed; a province in revolt doesn't build at all.
 
 ## Raising infrastructure
 
@@ -51,7 +52,13 @@ has one more slot. While it is being raised, nothing else is built there.
 
 ## Upkeep
 
-A tax office costs 0.5 gold a month to keep (see [Gold and tax](wiki:gold-and-tax)). The other buildings
-cost nothing.
+A tax office and a patrol office each cost 0.5 gold a month to keep (see [Gold and tax](wiki:gold-and-tax)).
+The other buildings cost nothing.
+
+## Patrol office
+
+A patrol office adds 20 to its province's local [stability](wiki:stability), which keeps it out of
+[revolt](wiki:revolts). Build it before a province's stability falls: it can't be built in one already in
+revolt.
 
 Other countries keep the buildings they start with for now.

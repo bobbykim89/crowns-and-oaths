@@ -1,8 +1,17 @@
 import { expect, test } from 'vitest'
-import { fixed } from './fixed'
-import { newGame } from './game'
+import { emptyLedger } from './economy-state'
+import { fixed, mul, ONE, percent, roundDiv } from './fixed'
+import { newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
-import { normal, testRules, withBuildings, withHarvest, withRules } from './test-rules'
+import {
+  normal,
+  setStability,
+  setTaxLevel,
+  testRules,
+  withBuildings,
+  withHarvest,
+  withRules,
+} from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
 
@@ -90,11 +99,94 @@ test('farming parts add up to farming', () => {
   const g = withBuildings(withHarvest(start(), 'north', 'poor'), 'e', ['fishing_port'])
   for (const key of ['a', 'b', 'e', 'c', 'd']) {
     const { farming, farmingParts: p } = provinceOutput(g, testRules(), key)
-    expect(p.base + p.terrain + p.buildings + p.harvest + p.flat, key).toBe(farming)
+    expect(p.base + p.terrain + p.buildings + p.harvest + p.flat + p.stability, key).toBe(farming)
   }
 })
 
 test('unowned land farms at a normal harvest', () => {
   const g = withHarvest(start(), 'north', 'poor')
   expect(provinceOutput(g, testRules(), 'd').farming).toBe(fixed(3))
+})
+
+test('tax follows the tax level', () => {
+  const moderate = provinceOutput(start(), testRules(), 'b').tax
+  const at = (level: string) =>
+    provinceOutput(setTaxLevel(start(), 'north', level), testRules(), 'b').tax
+  expect(at('very_high')).toBe(mul(moderate, fixed(1.4)))
+  expect(at('high')).toBe(mul(moderate, fixed(1.2)))
+  expect(at('very_low')).toBe(mul(moderate, fixed(0.6)))
+})
+
+test('stability 100 adds 20% to tax and production, and cuts corruption by a fifth', () => {
+  const g = withBuildings(start(), 'b', ['workshop', 'artisan_guild'])
+  const at50 = provinceOutput(g, testRules(), 'b')
+  const at100 = provinceOutput(setStability(g, 'north', fixed(100)), testRules(), 'b')
+  expect(at100.tax).toBe(mul(at50.tax, fixed(1.2)))
+  expect(at100.minerals).toBe(mul(at50.minerals, fixed(1.2)))
+  expect(at100.goods).toBe(mul(at50.goods, fixed(1.2)))
+  expect(at100.luxuries).toBe(mul(at50.luxuries, fixed(1.2)))
+  expect(at100.farming).toBe(mul(at50.farming, fixed(1.2)))
+  expect(at100.corruptionRate).toBe(mul(at50.corruptionRate, fixed(0.8)))
+})
+
+test('stability 0 takes 20% off, and corruption grows by a fifth', () => {
+  const at50 = provinceOutput(start(), testRules(), 'b')
+  const at0 = provinceOutput(setStability(start(), 'north', 0), testRules(), 'b')
+  expect(at0.tax).toBe(mul(at50.tax, fixed(0.8)))
+  expect(at0.minerals).toBe(mul(at50.minerals, fixed(0.8)))
+  expect(at0.goods).toBe(mul(at50.goods, fixed(0.8)))
+  expect(at0.corruptionRate).toBe(mul(at50.corruptionRate, fixed(1.2)))
+})
+
+test("food eaten, luxuries wanted and upkeep don't follow stability", () => {
+  const g = withBuildings(start(), 'b', ['tax_office'])
+  const at50 = provinceOutput(g, testRules(), 'b')
+  const at0 = provinceOutput(setStability(g, 'north', 0), testRules(), 'b')
+  expect([at0.eaten, at0.luxuriesWanted, at0.upkeep]).toEqual([
+    at50.eaten,
+    at50.luxuriesWanted,
+    at50.upkeep,
+  ])
+})
+
+test("farming's steps still add up with stability", () => {
+  const g = withBuildings(setStability(start(), 'north', fixed(80)), 'e', ['fishing_port'])
+  for (const key of ['a', 'b', 'e']) {
+    const { farming, farmingParts: p } = provinceOutput(g, testRules(), key)
+    expect(p.stability, key).not.toBe(0)
+    expect(p.base + p.terrain + p.buildings + p.harvest + p.flat + p.stability, key).toBe(farming)
+  }
+})
+
+test("a workshop's whole recipe scales with stability", () => {
+  const g = setStability(withBuildings(start(), 'b', ['workshop']), 'north', fixed(100))
+  expect(provinceOutput(g, testRules(), 'b').workshop).toEqual({
+    minerals: fixed(6),
+    goods: fixed(6),
+    equipment: fixed(6),
+  })
+})
+
+test('luxuries met last month add up to 10% tax', () => {
+  const withLuxuries = (made: number): GameState => {
+    const g = start()
+    const north = g.countries.north!
+    const lastMonth = { ...emptyLedger(), luxuriesMade: fixed(made), luxuriesWanted: fixed(4) }
+    return { ...g, countries: { ...g.countries, north: { ...north, lastMonth } } }
+  }
+  const monthly = roundDiv(150_000 * fixed(0.1), 5000)
+  // a has a palace (+20%); all luxuries met add 10%, half of them 5%.
+  expect(provinceOutput(withLuxuries(4), testRules(), 'a').tax).toBe(
+    mul(roundDiv(monthly, 30), ONE + percent(20) + percent(10)),
+  )
+  expect(provinceOutput(withLuxuries(2), testRules(), 'a').tax).toBe(
+    mul(roundDiv(monthly, 30), ONE + percent(20) + percent(5)),
+  )
+})
+
+test('unowned land works at base stability', () => {
+  const g = start()
+  const before = provinceOutput(g, testRules(), 'd')
+  expect(provinceOutput(setStability(g, 'north', 0), testRules(), 'd')).toEqual(before)
+  expect(before.farmingParts.stability).toBe(0)
 })

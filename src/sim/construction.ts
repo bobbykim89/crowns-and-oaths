@@ -53,7 +53,8 @@ export function advanceConstruction(state: GameState, rules: GameRules): GameSta
   for (const p of rules.provinces) {
     const here = state.provinces[p.key]
     const construction = here?.construction
-    if (!here || !construction || p.owner === null) continue
+    // A province in revolt is outside its owner's economy: its construction waits.
+    if (!here || !construction || p.owner === null || here.revolt) continue
     const progress =
       construction.progress + progressPerDay(state, rules, p.key, baseDaysOf(rules, construction))
     provinces ??= { ...state.provinces }

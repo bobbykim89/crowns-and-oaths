@@ -1,5 +1,5 @@
 import { nextFloat } from './dice'
-import { emptyLedger } from './economy-state'
+import { emptyLedger, foodUnmetShare } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
@@ -50,7 +50,8 @@ export function shareOut(total: number, weights: readonly number[]): number[] {
 
 /**
  * The 1st of a month: each country's month becomes last month, and every owned province's population
- * grows, moves away or dies by last month's food (spec, "Population change"). Unowned land never changes.
+ * grows, moves away or dies by last month's food (spec, "Population change"). Unowned land never changes;
+ * a province in revolt keeps its people and its last shortfall, records no change, and nobody moves in.
  */
 export function closeMonth(state: GameState, rules: GameRules): GameState {
   const { population: rates } = rules.economy
@@ -62,10 +63,22 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
     countries[id] = { ...country, lastMonth: last, month: emptyLedger() }
 
     const shortage = last.foodUnmet > 0
-    const demand = -last.food.eaten + last.foodUnmet
-    const unmetShare = shortage ? ratio(last.foodUnmet, demand) : 0
+    const unmetShare = foodUnmetShare(last)
 
-    const owned = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
+    const mine = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
+    const owned = mine.filter((key) => !provinces[key]!.revolt)
+    for (const key of mine) {
+      // Food it recorded before rising that month is dropped with the rest of its economy, and its people
+      // didn't change: its record says so rather than repeating the month before.
+      if (provinces[key]!.revolt) {
+        provinces[key] = {
+          ...provinces[key]!,
+          foodMade: 0,
+          foodEaten: 0,
+          lastChange: { grew: 0, movedAway: 0, movedIn: 0, died: 0 },
+        }
+      }
+    }
     const changes = owned.map((key) => {
       const p = provinces[key]!
       const own = p.foodMade - p.foodEaten
@@ -96,6 +109,8 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
         population: Math.max(1, p.population + c.grew - movedAway + movedIn - c.died),
         foodMade: 0,
         foodEaten: 0,
+        // Its own farming's shortfall as a share of what it ate: a local cause of stability.
+        shortfall: p.foodEaten === 0 ? 0 : ratio(Math.max(0, -c.own), p.foodEaten),
         lastChange: { grew: c.grew, movedAway, movedIn, died: c.died },
       }
     })

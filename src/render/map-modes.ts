@@ -1,7 +1,13 @@
 import type { Country, GameMap, Province } from '../data/content/game-map'
 
-/** Map modes that draw something. F3-F6 come in later phases. */
-export type MapModeId = 'political' | 'terrain'
+/** Map modes that draw something. F3-F5 come in later phases. */
+export type MapModeId = 'political' | 'terrain' | 'stability'
+
+/** One owned land province's local stability (0-100) and whether it is in revolt. */
+export interface StabilityShade {
+  local: number
+  revolt: boolean
+}
 
 const SEA = 0x2f5f8f
 const UNOWNED = 0x7f7f7f
@@ -29,11 +35,48 @@ export function mapColors(map: Pick<GameMap, 'countries' | 'terrains'>): MapColo
   }
 }
 
-/** A province's fill color in a map mode. */
-export function provinceColor(province: Province, mode: MapModeId, colors: MapColors): number {
+const STABILITY_LOW = 0xc0392b
+const STABILITY_MID = 0xe6c229
+const STABILITY_HIGH = 0x3c9a4a
+/** In revolt: a dark red apart from the scale. */
+const REVOLT = 0x5a0f12
+
+/** Mixes `from` `amount` (0-1) of the way to `to`, channel by channel. */
+function mix(from: number, to: number, amount: number): number {
+  const channel = (shift: number) => {
+    const a = (from >> shift) & 0xff
+    const b = (to >> shift) & 0xff
+    return Math.round(a + (b - a) * amount) << shift
+  }
+  return channel(16) | channel(8) | channel(0)
+}
+
+/** Red at 0, yellow at 50, green at 100; dark red in revolt. */
+export function stabilityColor(shade: StabilityShade): number {
+  if (shade.revolt) return REVOLT
+  const local = Math.min(100, Math.max(0, shade.local))
+  return local <= 50
+    ? mix(STABILITY_LOW, STABILITY_MID, local / 50)
+    : mix(STABILITY_MID, STABILITY_HIGH, (local - 50) / 50)
+}
+
+/**
+ * A province's fill color in a map mode. The stability mode reads `shades`, by province ID: owned land
+ * only, so a province with no shade is drawn as unowned.
+ */
+export function provinceColor(
+  province: Province,
+  mode: MapModeId,
+  colors: MapColors,
+  shades?: ReadonlyMap<number, StabilityShade>,
+): number {
   if (province.kind === 'wasteland') return WASTELAND
   if (mode === 'terrain') return colors.terrains.get(province.terrain) ?? UNOWNED
   if (province.kind === 'sea') return SEA
+  if (mode === 'stability') {
+    const shade = shades?.get(province.id)
+    return shade ? stabilityColor(shade) : UNOWNED
+  }
   const owned = province.owner === null ? undefined : colors.countries.get(province.owner)
   return owned ?? UNOWNED
 }

@@ -106,7 +106,8 @@ const date = () => screen.getByTestId('date').textContent
 
 const press = (action: ActionId) => act(() => mapProps.onAction(action))
 const clickProvince = (id: number | null) => act(() => mapProps.onProvinceClick(id))
-const sidePanelTitle = () => screen.queryByTestId('side-panel')?.querySelector('h2')?.textContent
+// Any side panel: the empty frame, the wiki or the Government panel.
+const sidePanelTitle = () => document.querySelector('.side-panel h2')?.textContent
 
 test('E opens Economy, E again closes it, G replaces it', () => {
   renderApp()
@@ -391,4 +392,20 @@ test('building in the capital while paused takes the gold at once', () => {
   expect(screen.getByTestId('stat-gold').textContent).toMatch(/^Gold 50 /)
   expect(screen.getByTestId('construction').textContent).toContain('Farm')
   expect(date()).toBe('1 January 149')
+})
+
+test('G opens the Government panel, and Very high tax applies while paused', () => {
+  renderApp()
+  press('panel.government')
+  expect(screen.getByTestId('government-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  expect(screen.getByTestId('tax-moderate').getAttribute('aria-pressed')).toBe('true')
+  act(() => {
+    fireEvent.click(screen.getByTestId('tax-very_high'))
+  })
+  expect(screen.getByTestId('tax-very_high').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByTestId('stat-stability').textContent).toBe('Stability 50')
+  expect(date()).toBe('1 January 149')
+  press('panel.government')
+  expect(screen.queryByTestId('government-panel')).toBeNull()
 })

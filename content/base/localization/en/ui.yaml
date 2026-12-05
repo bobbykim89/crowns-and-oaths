@@ -34,7 +34,7 @@ ui:
     harvest: 'Harvest this year: {harvest}'
     stored: 'Stored: {value} of {max}'
     unmet: 'Short {share}% of what was needed'
-    shortageLater: 'Running short will hurt stability (Phase 6).'
+    shortageLater: Running short lowers stability.
     taxNote: 'Tax comes from population.'
   bottomBar:
     panels: Panels
@@ -81,6 +81,7 @@ ui:
     farmBuildings: Buildings
     farmHarvest: Harvest
     farmFlat: Buildings (flat)
+    farmStability: Stability
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -106,6 +107,7 @@ ui:
     needGold: Not enough gold
     needGoods: Not enough goods
     maxInfrastructure: Already at the highest level
+    inRevolt: In revolt
     button: Build
     raise: Raise
     cost: '{gold} gold · {goods} goods · {days}'
@@ -114,6 +116,32 @@ ui:
     days:
       one: '{count} day'
       other: '{count} days'
+  tax:
+    unknown: No such tax level
+    # A tax level's button tooltip, e.g. "High: tax +20%, stability target -10".
+    tooltip: '{name}: tax {tax}%, stability target {stability}'
+  government:
+    taxLevel: Tax level
+    inRevolt: 'In revolt · {count}'
+    selectProvince: 'Select {name}'
+  stability:
+    name: Stability
+    heading: 'Heading to {target}'
+    base: 'Base {value}'
+    taxLevel: 'Tax level ({name}) {change}'
+    luxuries: 'Luxuries ({share}% met) {change}'
+    treasury: 'Negative treasury {change}'
+    noMonthYet: No month has ended yet.
+    moved: Moved toward target
+    food: Food shortage
+    harvest: Harvest
+    national: National
+    buildings: Buildings
+    shortfall: Own food shortfall
+    capped: Kept within 0-100
+    riskNone: 'Revolt risk: none'
+    risk: 'Revolt risk: {chance}% a month'
+    inRevolt: 'In revolt: pays and makes nothing until stability reaches {threshold}'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

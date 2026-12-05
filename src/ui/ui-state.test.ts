@@ -48,15 +48,15 @@ test('while the menu is open, every other action and every selection is ignored'
   expect(uiReducer(open, { type: 'select', provinceId: 16 })).toBe(open)
 })
 
-test('F1 and F2 set the map mode; F3-F6 change nothing', () => {
+test('F1, F2 and F6 set the map mode; F3-F5 change nothing', () => {
   expect(run('mapMode.terrain').mapMode).toBe('terrain')
   expect(run('mapMode.terrain', 'mapMode.political').mapMode).toBe('political')
+  expect(run('mapMode.stability').mapMode).toBe('stability')
   const s = run('mapMode.terrain')
   for (const a of [
     'mapMode.tradeRoutes',
     'mapMode.navalDominance',
     'mapMode.relationship',
-    'mapMode.stability',
   ] as ActionId[]) {
     expect(act(s, a)).toBe(s)
   }

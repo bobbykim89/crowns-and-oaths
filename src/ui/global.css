@@ -203,6 +203,28 @@ body {
   border-width: 0 1px 0 0;
 }
 
+/* The Government panel's tax-level buttons, one control, and the provinces in revolt. */
+.tax-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tax-levels .game-button[aria-pressed='true'] {
+  border-color: #e6c229;
+  color: #f2e6b3;
+}
+
+.revolt-list {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.revolt-list li {
+  margin: 2px 0;
+}
+
 /* The province panel's economy sections (layout A). */
 .province-section h3 {
   margin: 14px 0 4px;

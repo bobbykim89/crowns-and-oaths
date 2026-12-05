@@ -75,6 +75,7 @@ const SPEED_SETS: Partial<Record<ActionId, Speed>> = {
 const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.political': 'political',
   'mapMode.terrain': 'terrain',
+  'mapMode.stability': 'stability',
 }
 
 /** The next UI state. Returns the same object when nothing changes. */

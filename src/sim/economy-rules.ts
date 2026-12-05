@@ -40,6 +40,8 @@ export interface BuildingEffects {
   mineralsBonus: Fixed
   mineralsPerDay: Fixed
   luxuriesPerDay: Fixed
+  /** Points added to the province's local stability. */
+  localStability: Fixed
   workshop: { mineralsPerDay: Fixed; goodsPerDay: Fixed; equipmentPerDay: Fixed } | null
 }
 

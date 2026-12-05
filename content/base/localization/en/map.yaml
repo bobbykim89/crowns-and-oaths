@@ -51,8 +51,19 @@ building:
     name: Artisan guild
     effect: 5 luxuries a day
     where: Anywhere
+  patrol_office:
+    name: Patrol office
+    effect: Local stability +20
+    where: Anywhere
 
 harvest:
   bountiful: { name: Bountiful }
   normal: { name: Normal }
   poor: { name: Poor }
+
+taxLevel:
+  very_low: { name: Very low }
+  low: { name: Low }
+  moderate: { name: Moderate }
+  high: { name: High }
+  very_high: { name: Very high }

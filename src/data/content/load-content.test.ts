@@ -5,6 +5,7 @@ import {
   TEST_CALENDAR,
   TEST_COLORS,
   TEST_ECONOMY,
+  TEST_GOVERNMENT,
   TEST_PROVINCES,
   TEST_REGIONS,
   TEST_SCENARIO,
@@ -649,4 +650,103 @@ test('building and harvest names must exist in English', () => {
     ),
   )
   expect(found).toContain('localization/en: building.mill.name: missing')
+})
+
+const GOVERNMENT = 'common/government.json'
+const governmentWith = (edit: (g: typeof TEST_GOVERNMENT) => void) =>
+  loadContent(testPackWith(GOVERNMENT, TEST_GOVERNMENT, edit))
+
+test('the government loads into the rules as millionths', () => {
+  const { government } = loaded(loadContent(testPack())).rules
+  expect(government.taxLevels.map((l) => l.id)).toEqual([
+    'very_low',
+    'low',
+    'moderate',
+    'high',
+    'very_high',
+  ])
+  expect(government.taxLevels[4]).toEqual({ id: 'very_high', tax: 400_000, stability: -20_000_000 })
+  expect(government.startTaxLevel).toBe('moderate')
+  expect(government.stability).toEqual({
+    base: 50_000_000,
+    movePerMonth: 2_000_000,
+    luxuries: 10_000_000,
+    negativeTreasury: -10_000_000,
+    foodShortage: -20_000_000,
+    harvests: { bountiful: 5_000_000, poor: -5_000_000 },
+    effectPerPoint: 4_000,
+  })
+  expect(government.local).toEqual({ foodShortfall: -20_000_000 })
+  expect(government.revolt).toEqual({ threshold: 30_000_000, riskPerPoint: 5_000 })
+  expect(government.luxuriesTax).toBe(100_000)
+})
+
+test("a start tax level that isn't a level is a problem", () => {
+  const found = problems(
+    governmentWith((g) => {
+      g.startTaxLevel = 'medium'
+    }),
+  )
+  expect(found).toContain('common/government.json: startTaxLevel: unknown tax level "medium"')
+})
+
+test('a start tax level that changes tax or stability is a problem', () => {
+  const found = problems(
+    governmentWith((g) => {
+      g.taxLevels[2]!.taxPercent = 5
+    }),
+  )
+  expect(found).toContain(
+    'common/government.json: startTaxLevel: "moderate" must change neither tax nor stability',
+  )
+})
+
+test('tax level IDs are unique', () => {
+  const found = problems(
+    governmentWith((g) => {
+      g.taxLevels[1]!.id = 'very_low'
+    }),
+  )
+  expect(found).toContain('common/government.json: taxLevels.1.id: duplicate tax level "very_low"')
+})
+
+test("a harvest the economy doesn't have is a problem", () => {
+  const found = problems(
+    governmentWith((g) => {
+      ;(g.stability.harvests as Record<string, number>).famine = -10
+    }),
+  )
+  expect(found).toContain('common/government.json: stability.harvests: unknown harvest "famine"')
+})
+
+test('base stability and the revolt threshold are within 0-100', () => {
+  const found = problems(
+    governmentWith((g) => {
+      g.stability.base = 120
+      g.revolt.threshold = -1
+    }),
+  )
+  expect(found.some((p) => p.startsWith('common/government.json: stability.base'))).toBe(true)
+  expect(found.some((p) => p.startsWith('common/government.json: revolt.threshold'))).toBe(true)
+})
+
+test('tax level names must exist in English', () => {
+  const found = problems(
+    governmentWith((g) => {
+      g.taxLevels.push({ id: 'crushing', taxPercent: 60, stability: -30 })
+    }),
+  )
+  expect(found).toContain('localization/en: taxLevel.crushing.name: missing')
+})
+
+test('a building may add local stability', () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        b.buildings[1]!.effects = { localStability: 20 }
+      }),
+    ),
+  )
+  expect(rules.buildings[1]!.effects.localStability).toBe(20_000_000)
+  expect(rules.buildings[0]!.effects.localStability).toBe(0)
 })

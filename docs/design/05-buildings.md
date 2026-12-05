@@ -79,7 +79,7 @@ flat amounts are added after the percentages.
 | **Workshop** | Any | Stackable *(Proposed)* | Turns minerals into +0.25 consumer goods and +5 military equipment per day | Yes, up to +50% efficiency |
 | **Artisan guild** | Any | One per province | +5 luxury goods per day | Yes, up to 100% efficiency |
 | **University** | Any | One per province | +5 research per day | Yes, output |
-| **Patrol office** | Any | One per province *(Proposed)* | +20% stability in the province | Yes, efficiency |
+| **Patrol office** | Any | One per province | +20 local stability (the notes' "+20%" read as points) | Yes, efficiency |
 | **Fortress** | Any | One per province *(Proposed)* | +20% defense in the province. Slows sieges (see [Battle and War](11-battle-and-war.md#sieges)). | Yes, efficiency |
 | **Shipyard** | Shore | One per province *(Proposed)* | Builds ships for cargo or war | Yes, production speed |
 | **Military port** | Shore | One per province *(Proposed)* | Station and resupply warships. Holds **25** warships. | Yes, capacity up to **50** |
@@ -92,7 +92,9 @@ flat amounts are added after the percentages.
 Government buildings cost gold upkeep: **tax office, barrack, stable, trading port, university, patrol office,
 fortress**.
 
-The tax office costs **0.5 gold per month**, taken a 30th each day (built in Phase 5b). Production buildings
+The tax office costs **0.5 gold per month**, taken a 30th each day (built in Phase 5b). Built in Phase 6a,
+the patrol office costs 80 gold, 40 goods and 180 days, and 0.5 gold a month to keep. It can't be built in
+a province in revolt. Production buildings
 (farm, mine, workshop, artisan guild, fishing port, shipyard) and the royal palace have no upkeep; their cost
 is the building slot they use. Upkeep may take the treasury below zero.
 

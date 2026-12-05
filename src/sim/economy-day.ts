@@ -1,11 +1,12 @@
 import type { StockId } from './economy-rules'
-import type { CountryState, Ledger, ProvinceState } from './economy-state'
+import { foodDemand, type CountryState, type Ledger, type ProvinceState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { taxLevelOf } from './government-rules'
 import { provinceOutput } from './province-output'
 
 // One day of the economy for every country: each owned province's output, recomputed from scratch, then
-// workshops, then food. Countries go in rules order; unowned land does nothing.
+// workshops, then food. Countries go in rules order; unowned land and provinces in revolt do nothing.
 
 /** The day's economy for every country, before `advanceDay` moves the date. */
 export function runEconomyDay(state: GameState, rules: GameRules): GameState {
@@ -20,7 +21,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
     for (const p of rules.provinces) {
-      if (p.owner !== id) continue
+      if (p.owner !== id || state.provinces[p.key]!.revolt) continue
       const o = provinceOutput(state, rules, p.key)
       stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals
@@ -72,11 +73,16 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.food.farming += farming
     month.food.eaten -= demand - unmet
     month.foodUnmet += unmet
-    const cap = demand * rules.economy.food.storeDays
+    // The cap counts every one of its people, so a province rising doesn't spoil the store.
+    const cap = foodDemand(state, rules, id) * rules.economy.food.storeDays
     if (stock.food > cap) {
       month.food.spoiled -= stock.food - cap
       stock.food = cap
     }
+
+    // Stability's target counts each day's tax level.
+    month.taxStability += taxLevelOf(rules.government, country.taxLevel).stability
+    month.days += 1
 
     countries[id] = { ...country, stock, month, workshopShare: share }
   }
@@ -94,5 +100,7 @@ function structuredLedger(l: Ledger): Ledger {
     foodUnmet: l.foodUnmet,
     luxuriesMade: l.luxuriesMade,
     luxuriesWanted: l.luxuriesWanted,
+    taxStability: l.taxStability,
+    days: l.days,
   }
 }

@@ -39,12 +39,13 @@ test('every panel button shows its hotkey and dispatches its panel action', () =
   expect(seen).toEqual(PANELS.map((p) => p.action))
 })
 
-test('the Political and Terrain buttons dispatch their map modes', () => {
+test('the Political, Terrain and Stability buttons dispatch their map modes', () => {
   const seen: ActionId[] = []
   render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
   fireEvent.click(screen.getByTitle('Terrain (F2)'))
   fireEvent.click(screen.getByTitle('Political (F1)'))
-  expect(seen).toEqual(['mapMode.terrain', 'mapMode.political'])
+  fireEvent.click(screen.getByTitle('Stability (F6)'))
+  expect(seen).toEqual(['mapMode.terrain', 'mapMode.political', 'mapMode.stability'])
 })
 
 test('the open panel and current map mode are pressed', () => {
@@ -60,14 +61,13 @@ test('the open panel and current map mode are pressed', () => {
   expect(screen.getByTitle('Political (F1)').getAttribute('aria-pressed')).toBe('false')
 })
 
-test('F3-F6 buttons are disabled with a note and do nothing', () => {
+test('F3-F5 buttons are disabled with a note and do nothing', () => {
   const seen: ActionId[] = []
   render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
   for (const [name, key] of [
     ['Trade routes', 'F3'],
     ['Naval dominance', 'F4'],
     ['Relationship', 'F5'],
-    ['Stability', 'F6'],
   ]) {
     const button = screen.getByTitle(`${name} (${key}) — Coming in a later phase`)
     expect(button.getAttribute('aria-disabled')).toBe('true')

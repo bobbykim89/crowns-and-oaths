@@ -16,7 +16,9 @@ import {
   type ProvinceState,
 } from './economy-state'
 import type { Fixed } from './fixed'
+import type { GovernmentRules } from './government-rules'
 import { closeMonth, rollHarvests } from './month'
+import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
 export interface GameRules {
@@ -32,6 +34,7 @@ export interface GameRules {
   buildings: readonly BuildingRules[]
   infrastructure: InfrastructureRules
   construction: ConstructionRules
+  government: GovernmentRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>
@@ -60,20 +63,31 @@ export function newGame(rules: GameRules, seed: number): GameState {
     provinces,
     countries: startingCountries({ provinces }, rules),
   }
-  return rollHarvests(state, rules)
+  const rolled = rollHarvests(state, rules)
+  // Every country starts at its target, and each owned province at its local stability.
+  const countries = { ...rolled.countries }
+  for (const id of rules.countries) {
+    const target = stabilityTarget(rolled, rules, id, null).target
+    countries[id] = { ...countries[id]!, stability: target }
+  }
+  return withLocalStability({ ...rolled, countries }, rules)
 }
 
 /**
  * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
- * the date moves. Never changes `state`.
+ * the date moves. On a 1st the month closes, then on 1 January the harvests roll, then stability closes,
+ * then revolts roll.
+ * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
   const worked = advanceConstruction(runEconomyDay(state, rules), rules)
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
-  if (date.day === 1) next = closeMonth(next, rules)
-  if (date.day === 1 && date.month === 1) next = rollHarvests(next, rules)
-  return next
+  if (date.day !== 1) return next
+  const newYear = date.month === 1
+  next = closeMonth(next, rules)
+  if (newYear) next = rollHarvests(next, rules)
+  return rollRevolts(closeStability(next, rules, newYear), rules)
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {
