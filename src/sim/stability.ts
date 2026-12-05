@@ -1,4 +1,5 @@
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
+import { advisorEffects } from './advisors'
 import { emptyLedger, foodUnmetShare } from './economy-state'
 import { fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
@@ -44,9 +45,12 @@ export function stabilityTarget(
     taxLevel,
     luxuries: mul(stability.luxuries, luxuriesShare(ledger)),
     treasury: here.stock.gold < 0 ? stability.negativeTreasury : 0,
+    advisor: advisorEffects(rules, here).stability,
   }
   return {
-    target: clamp(stability.base + causes.taxLevel + causes.luxuries + causes.treasury),
+    target: clamp(
+      stability.base + causes.taxLevel + causes.luxuries + causes.treasury + causes.advisor,
+    ),
     causes,
   }
 }

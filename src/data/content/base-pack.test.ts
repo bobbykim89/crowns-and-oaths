@@ -30,7 +30,7 @@ test('the controls, time, world, economy and government articles ship, in order'
     ['calendar'],
     ['known-world'],
     ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
-    ['stability', 'tax-level', 'revolts'],
+    ['stability', 'tax-level', 'revolts', 'advisors', 'manpower'],
   ])
 })
 
@@ -288,6 +288,24 @@ test('the government starts at Moderate with the spec tax levels', () => {
     ['very_high', percent(40), fixed(-20)],
   ])
   expect(government.revolt.threshold).toBe(fixed(30))
+})
+
+test('the three advisors and manpower load with the spec values', () => {
+  const { advisors, government } = content().rules
+  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice'])
+  expect(advisors.types[0]!.stabilityPerStat).toBe(fixed(2))
+  expect(advisors.types[1]!.taxPerStat).toBe(percent(2))
+  expect(advisors.types[2]!.corruptionCutPerStat).toBe(percent(4))
+  expect(advisors.candidatesPerType).toBe(3)
+  expect(advisors.salaryPerStat).toBe(fixed(1))
+  expect(advisors.names.given).toHaveLength(20)
+  expect(advisors.names.family).toHaveLength(20)
+  expect(government.manpower).toEqual({
+    base: percent(5),
+    perPoint: percent(0.1),
+    min: percent(1),
+    max: percent(10),
+  })
 })
 
 test('a year of the base game runs in well under a second', () => {

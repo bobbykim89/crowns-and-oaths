@@ -272,9 +272,23 @@ export const governmentSchema = z
     localStability: z.strictObject({ foodShortfall: pointChange }),
     revolt: z.strictObject({ threshold: points, riskPercentPerPoint: amount }),
     luxuries: z.strictObject({ taxPercent: percent }),
+    manpower: z.strictObject({
+      basePercent: z.number().min(0).max(100),
+      percentPerPoint: amount,
+      minPercent: z.number().min(0).max(100),
+      maxPercent: z.number().min(0).max(100),
+    }),
   })
   .superRefine((file, ctx) => {
     uniqueIds(file.taxLevels, 'taxLevels', 'tax level', ctx)
+    const { basePercent, minPercent, maxPercent } = file.manpower
+    if (basePercent < minPercent || basePercent > maxPercent) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['manpower'],
+        message: 'the base must lie between the lowest and highest share',
+      })
+    }
     const start = file.taxLevels.find((l) => l.id === file.startTaxLevel)
     if (!start) {
       ctx.addIssue({
@@ -287,6 +301,53 @@ export const governmentSchema = z
         code: 'custom',
         path: ['startTaxLevel'],
         message: `"${start.id}" must change neither tax nor stability`,
+      })
+    }
+  })
+
+export const advisorsSchema = z
+  .strictObject({
+    /** Each post; a per-stat effect left out is 0. */
+    types: z
+      .array(
+        z.strictObject({
+          id: textId,
+          stabilityPerStat: pointChange.optional(),
+          taxPercentPerStat: percent.optional(),
+          corruptionCutPercentPerStat: z.number().min(0).max(100).optional(),
+        }),
+      )
+      .min(1),
+    candidatesPerType: positiveWhole,
+    /** The chance of stat 1, 2, … in percent. */
+    statChances: z.array(whole.min(0).max(100)).min(1),
+    salaryPerStat: amount,
+    names: z.strictObject({
+      given: z.array(textId).min(1),
+      family: z.array(textId).min(1),
+    }),
+  })
+  .superRefine((file, ctx) => {
+    uniqueIds(file.types, 'types', 'advisor type', ctx)
+    const total = file.statChances.reduce((sum, c) => sum + c, 0)
+    if (total !== 100) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['statChances'],
+        message: `chances add up to ${total}, not 100`,
+      })
+    }
+    for (const list of ['given', 'family'] as const) {
+      const seen = new Set<string>()
+      file.names[list].forEach((id, i) => {
+        if (seen.has(id)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['names', list, i],
+            message: `duplicate name "${id}"`,
+          })
+        }
+        seen.add(id)
       })
     }
   })

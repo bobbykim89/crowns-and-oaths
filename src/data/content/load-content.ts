@@ -12,6 +12,7 @@ import {
   toBuildingRules,
   toEconomyRules,
   toGovernmentRules,
+  toAdvisorRules,
   toFarming,
 } from './economy-content'
 import type { Country, GameMap, Province } from './game-map'
@@ -23,6 +24,7 @@ import {
   countriesSchema,
   economySchema,
   governmentSchema,
+  advisorsSchema,
   packSchema,
   provincesSchema,
   regionsSchema,
@@ -118,6 +120,7 @@ export function loadContent(
   const buildingsFile = read(ECONOMY_FILES.buildings, buildingsSchema)
   const buildingRules = buildingsFile && toBuildingRules(buildingsFile)
   const governmentFile = read(ECONOMY_FILES.government, governmentSchema)
+  const advisorsFile = read(ECONOMY_FILES.advisors, advisorsSchema)
 
   /** The text of a file the caller already knows exists, or undefined (reported) if it isn't text. */
   const textOf = (path: string): string | undefined => {
@@ -267,6 +270,11 @@ export function loadContent(
       ) ?? []),
       ...(economyFile?.harvests.map((h) => `harvest.${h.id}.name`) ?? []),
       ...(governmentFile?.taxLevels.map((l) => `taxLevel.${l.id}.name`) ?? []),
+      ...(advisorsFile?.types.flatMap((t) =>
+        ['name', 'bonus'].map((part) => `advisor.${t.id}.${part}`),
+      ) ?? []),
+      ...(advisorsFile?.names.given.map((id) => `advisorName.given.${id}`) ?? []),
+      ...(advisorsFile?.names.family.map((id) => `advisorName.family.${id}`) ?? []),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -279,7 +287,7 @@ export function loadContent(
   if (!scenario || !topics || !terrain || !regions || !image || !shapes) {
     return { ok: false, problems }
   }
-  if (!economyFile || !buildingRules || !governmentFile || !landRules) {
+  if (!economyFile || !buildingRules || !governmentFile || !advisorsFile || !landRules) {
     return { ok: false, problems }
   }
 
@@ -332,6 +340,7 @@ export function loadContent(
         infrastructure: buildingRules.infrastructure,
         construction: buildingRules.construction,
         government: toGovernmentRules(governmentFile),
+        advisors: toAdvisorRules(advisorsFile),
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,

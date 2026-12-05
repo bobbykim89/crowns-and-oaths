@@ -1,0 +1,56 @@
+{
+  "types": [
+    { "id": "interior", "stabilityPerStat": 2 },
+    { "id": "treasury", "taxPercentPerStat": 2 },
+    { "id": "justice", "corruptionCutPercentPerStat": 4 }
+  ],
+  "candidatesPerType": 3,
+  "statChances": [30, 30, 20, 15, 5],
+  "salaryPerStat": 1,
+  "names": {
+    "given": [
+      "aldo",
+      "mira",
+      "teodor",
+      "isolde",
+      "brann",
+      "celia",
+      "oswin",
+      "livia",
+      "matthias",
+      "rosamund",
+      "edric",
+      "yara",
+      "corvin",
+      "helka",
+      "anselm",
+      "brisa",
+      "dorian",
+      "elsbeth",
+      "fenrick",
+      "ilse"
+    ],
+    "family": [
+      "venn",
+      "harrow",
+      "castellan",
+      "morrow",
+      "thorne",
+      "aldane",
+      "brightwater",
+      "corlis",
+      "esterhold",
+      "falk",
+      "greaves",
+      "holloway",
+      "ivers",
+      "kestrel",
+      "lindqvist",
+      "marrow",
+      "norwood",
+      "ostrand",
+      "pell",
+      "varga"
+    ]
+  }
+}

@@ -85,11 +85,11 @@ Built in Phase 6a (tuning values in `common/government.json`):
 - **Local stability** = national + local causes, clamped to 0-100, recomputed on the 1st: a patrol office
   +20, and its own food shortfall -20 x the share its farms fell short of what its people ate last month.
   Revolts use local stability (see [Rebels](#rebels)).
-- On the 1st: the month closes, then (1 January) the harvests roll, then stability closes, then revolts
-  roll.
+- On the 1st: the month closes, then (1 January) the harvests and advisor candidates roll, then stability
+  closes, then revolts roll, then manpower follows (built in Phase 6b).
+- Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower)).
 
-> **Proposed:** Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower),
-> Phase 6b). Garrisons, war and non-core status join local stability in Phase 9, festivals, famine and
+> **Proposed:** Garrisons, war and non-core status join local stability in Phase 9, festivals, famine and
 > disasters in Phase 7. Slavery's stability effect arrives with slaves in Phase 12.
 
 ## Advisors
@@ -106,8 +106,23 @@ any time**. Stats range **1 to 5**, and better stats cost a higher salary.
 | Chief of commerce | Global trade +4% to +20% |
 | Chief of exterior | Daily diplomatic power +4% to +20% |
 
-> **Proposed:** One advisor per type at a time. Salary = 1 gold per month x stat (tuning value). New advisors
-> are 30-50 years old.
+Built in Phase 6b (tuning values in `common/advisors.json`), the first three posts:
+
+- **Chief of interior:** stability's target +2 x stat. It counts as hired at the month's close, and the
+  stability tooltip's "Heading to" shows it as soon as one is hired.
+- **Chief of treasury:** +2% tax x stat, added to the buildings' and luxuries' tax bonus.
+- **Chief of justice:** the corruption rate x (1 - 4% x stat), after the buildings' cuts.
+- **One advisor per type.** Each type offers **3 candidates**, rolled with the game's dice on the start date
+  and every 1 January, replacing those not hired. Stats: 1 (30%), 2 (30%), 3 (20%), 4 (15%), 5 (5%). Names
+  come from one list of 20 given and 20 family names.
+- **Salary:** 1 gold a month x stat, taken daily as a 30th, as its own gold line ("Advisors"), paid even when
+  gold is below 0.
+- **Hire and fire are commands**, applied at once, even while paused; no hiring fee. A hired candidate leaves
+  the list; a fired advisor is gone. Every country rolls candidates, but only the player hires until the AI
+  (Phase 13).
+
+> **Proposed:** Chiefs of commerce and exterior arrive with trade and diplomacy (Phase 8). Advisors age,
+> retire and die from Phase 7; new advisors are 30-50 years old.
 
 ## Population
 

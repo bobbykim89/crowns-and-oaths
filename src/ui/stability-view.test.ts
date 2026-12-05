@@ -9,6 +9,7 @@ import {
   setStock,
   setTaxLevel,
   testRules,
+  withAdvisor,
 } from '../sim/test-rules'
 import { governmentView, stabilityShades, stabilityView } from './stability-view'
 
@@ -103,4 +104,13 @@ test('after a month has ended, switching the tax level moves where it is heading
   // Half of February (28 days) at Moderate, then Very high for the rest: -10.
   const mid = setTaxLevel(runDays(feb1, 14), 'north', 'very_high')
   expect(stabilityView(mid, testRules(), 'north', text).breakdown.notes).toContain('Heading to 40')
+})
+
+test('hiring a chief of interior moves Heading to at once', () => {
+  const v = stabilityView(withAdvisor(g(), 'north', 'interior', 3), testRules(), 'north', text)
+  expect(v.breakdown.notes).toContain('Heading to 56')
+  expect(v.breakdown.notes).toContain('Chief of interior +6')
+  expect(stabilityView(g(), testRules(), 'north', text).breakdown.notes.join()).not.toContain(
+    'Chief of interior',
+  )
 })

@@ -134,9 +134,14 @@ every province's tax (added to the buildings' tax bonus), scaled linearly below 
 - Your recruitable population. You can only recruit military units up to a certain percentage of the
   population, and that percentage depends on **stability**.
 
-> **Proposed (tuning values):** Draftable share = 5% of free population at stability 50, +/-1% per
-> 10 stability (range 1-10%). Manpower refills over 10 years after losses. Slaves don't count toward
-> manpower; they feed slave infantry instead (Aidmir, Kush).
+Built in Phase 6b (tuning values in `common/government.json`): the draftable share is 5% at stability 50,
++0.1% per point of national stability above 50 (-0.1% below), kept within 1-10%, of the population of the
+country's provinces not in revolt (everyone is free until Phase 12). Manpower is set on the start date and on
+each 1st, after revolts, and shows in the top bar with its tooltip. Until recruitment it is always its
+maximum.
+
+> **Proposed (tuning values):** Manpower refills over 10 years after losses (Phase 9). Slaves don't count
+> toward manpower; they feed slave infantry instead (Aidmir, Kush; Phase 12).
 
 ## Faction-specific resources
 

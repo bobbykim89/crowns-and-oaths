@@ -1,3 +1,4 @@
+import type { Advisor } from './advisors'
 import type { StockId } from './economy-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -7,8 +8,11 @@ import type { GameRules, GameState } from './game'
 
 /** A month of one country's economy, line by line. Losses are negative, so a stock's lines add up. */
 export interface Ledger {
-  /** Upkeep is what buildings cost to keep, construction what commands paid (both ≤ 0). */
-  gold: { tax: Fixed; corruption: Fixed; upkeep: Fixed; construction: Fixed }
+  /**
+   * Upkeep is what buildings cost to keep, construction what commands paid, advisors their salaries
+   * (all ≤ 0).
+   */
+  gold: { tax: Fixed; corruption: Fixed; upkeep: Fixed; construction: Fixed; advisors: Fixed }
   food: { farming: Fixed; eaten: Fixed; spoiled: Fixed }
   minerals: { mined: Fixed; workshops: Fixed }
   goods: { made: Fixed; workshops: Fixed; construction: Fixed }
@@ -24,7 +28,7 @@ export interface Ledger {
 
 export function emptyLedger(): Ledger {
   return {
-    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0 },
+    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0 },
     food: { farming: 0, eaten: 0, spoiled: 0 },
     minerals: { mined: 0, workshops: 0 },
     goods: { made: 0, workshops: 0, construction: 0 },
@@ -63,7 +67,7 @@ export interface PopulationChange {
 export interface StabilityRecord {
   before: Fixed
   target: Fixed
-  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed }
+  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed; advisor: Fixed }
   moved: Fixed
   food: Fixed
   harvest: Fixed
@@ -109,6 +113,12 @@ export interface CountryState {
   taxLevel: string
   /** Null until the first month ends. */
   lastStability: StabilityRecord | null
+  /** Hired advisors by type ID; a type that's absent is an empty post. */
+  advisors: Readonly<Record<string, Advisor>>
+  /** Each type's candidates, by type ID; every type is present. */
+  candidates: Readonly<Record<string, readonly Advisor[]>>
+  /** Whole people it could draft, set on the start date and each 1st (see `withManpower`). */
+  manpower: number
 }
 
 /** One province's daily food demand. */
@@ -173,6 +183,10 @@ export function startingCountries(
         stability: rules.government.stability.base,
         taxLevel: rules.government.startTaxLevel,
         lastStability: null,
+        advisors: {},
+        // Rolled by `newGame`, after the harvests.
+        candidates: Object.fromEntries(rules.advisors.types.map((t) => [t.id, []])),
+        manpower: 0,
       },
     ]),
   )

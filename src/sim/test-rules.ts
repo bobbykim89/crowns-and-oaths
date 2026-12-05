@@ -187,6 +187,18 @@ export function testRules(): GameRules {
       local: { foodShortfall: fixed(-20) },
       revolt: { threshold: fixed(30), riskPerPoint: percent(0.5) },
       luxuriesTax: percent(10),
+      manpower: { base: percent(5), perPoint: percent(0.1), min: percent(1), max: percent(10) },
+    },
+    advisors: {
+      types: [
+        { id: 'interior', stabilityPerStat: fixed(2), taxPerStat: 0, corruptionCutPerStat: 0 },
+        { id: 'treasury', stabilityPerStat: 0, taxPerStat: percent(2), corruptionCutPerStat: 0 },
+        { id: 'justice', stabilityPerStat: 0, taxPerStat: 0, corruptionCutPerStat: percent(4) },
+      ],
+      candidatesPerType: 3,
+      statChances: [30, 30, 20, 15, 5],
+      salaryPerStat: fixed(1),
+      names: { given: ['aldo', 'mira', 'teodor'], family: ['venn', 'harrow', 'pell'] },
     },
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
@@ -275,6 +287,26 @@ export function withProvince(
 }
 
 /** A province set in or out of revolt. */
+/** `country` with an advisor of `type` and `stat` hired, named from the first names in the lists. */
+export function withAdvisor(
+  state: GameState,
+  country: string,
+  type: string,
+  stat: number,
+): GameState {
+  const { names } = testRules().advisors
+  const advisor = {
+    id: `${type}-test`,
+    type,
+    given: names.given[0]!,
+    family: names.family[0]!,
+    stat,
+  }
+  return editCountry(state, country, {
+    advisors: { ...state.countries[country]!.advisors, [type]: advisor },
+  })
+}
+
 export function setRevolt(state: GameState, key: string, revolt = true): GameState {
   return editProvince(state, key, { revolt })
 }

@@ -1,0 +1,55 @@
+# Advisors: the posts a country can fill, and the names candidates are drawn from.
+advisor:
+  interior:
+    name: Chief of interior
+    bonus: 'Stability target +{stability}'
+  treasury:
+    name: Chief of treasury
+    bonus: 'Tax +{tax}%'
+  justice:
+    name: Chief of justice
+    bonus: 'Corruption -{corruption}%'
+
+advisorName:
+  given:
+    aldo: Aldo
+    mira: Mira
+    teodor: Teodor
+    isolde: Isolde
+    brann: Brann
+    celia: Celia
+    oswin: Oswin
+    livia: Livia
+    matthias: Matthias
+    rosamund: Rosamund
+    edric: Edric
+    yara: Yara
+    corvin: Corvin
+    helka: Helka
+    anselm: Anselm
+    brisa: Brisa
+    dorian: Dorian
+    elsbeth: Elsbeth
+    fenrick: Fenrick
+    ilse: Ilse
+  family:
+    venn: Venn
+    harrow: Harrow
+    castellan: Castellan
+    morrow: Morrow
+    thorne: Thorne
+    aldane: Aldane
+    brightwater: Brightwater
+    corlis: Corlis
+    esterhold: Esterhold
+    falk: Falk
+    greaves: Greaves
+    holloway: Holloway
+    ivers: Ivers
+    kestrel: Kestrel
+    lindqvist: Lindqvist
+    marrow: Marrow
+    norwood: Norwood
+    ostrand: Ostrand
+    pell: Pell
+    varga: Varga

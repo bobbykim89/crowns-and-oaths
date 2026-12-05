@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import {
+  TEST_ADVISORS,
   TEST_BUILDINGS,
   TEST_CALENDAR,
   TEST_COLORS,
@@ -737,6 +738,68 @@ test('tax level names must exist in English', () => {
     }),
   )
   expect(found).toContain('localization/en: taxLevel.crushing.name: missing')
+})
+
+const ADVISORS = 'common/advisors.json'
+const advisorsWith = (edit: (a: typeof TEST_ADVISORS) => void) =>
+  loadContent(testPackWith(ADVISORS, TEST_ADVISORS, edit))
+
+test('advisors load into the rules as millionths', () => {
+  const { advisors, government } = loaded(loadContent(testPack())).rules
+  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice'])
+  expect(advisors.types[1]).toEqual({
+    id: 'treasury',
+    stabilityPerStat: 0,
+    taxPerStat: 20_000,
+    corruptionCutPerStat: 0,
+  })
+  expect(advisors.types[0]!.stabilityPerStat).toBe(2_000_000)
+  expect(advisors.types[2]!.corruptionCutPerStat).toBe(40_000)
+  expect(advisors.candidatesPerType).toBe(3)
+  expect(advisors.salaryPerStat).toBe(1_000_000)
+  expect(advisors.statChances).toEqual([30, 30, 20, 15, 5])
+  expect(advisors.names).toEqual({
+    given: ['aldo', 'mira', 'teodor'],
+    family: ['venn', 'harrow', 'pell'],
+  })
+  expect(government.manpower).toEqual({ base: 50_000, perPoint: 1_000, min: 10_000, max: 100_000 })
+})
+
+test('advisor stat chances must add up to 100', () => {
+  const found = problems(
+    advisorsWith((a) => {
+      a.statChances[4] = 4
+    }),
+  )
+  expect(found).toContain('common/advisors.json: statChances: chances add up to 99, not 100')
+})
+
+test('advisor types and names need unique IDs and English text', () => {
+  const duplicate = problems(
+    advisorsWith((a) => {
+      a.types[1]!.id = 'interior'
+    }),
+  )
+  expect(duplicate).toContain('common/advisors.json: types.1.id: duplicate advisor type "interior"')
+  const missing = problems(
+    advisorsWith((a) => {
+      a.names.given.push('zed')
+      a.types.push({ id: 'exterior' })
+    }),
+  )
+  expect(missing).toContain('localization/en: advisorName.given.zed: missing')
+  expect(missing).toContain('localization/en: advisor.exterior.bonus: missing')
+})
+
+test("manpower's bounds must hold the base", () => {
+  const found = problems(
+    governmentWith((g) => {
+      g.manpower.minPercent = 6
+    }),
+  )
+  expect(found).toContain(
+    'common/government.json: manpower: the base must lie between the lowest and highest share',
+  )
 })
 
 test('a building may add local stability', () => {

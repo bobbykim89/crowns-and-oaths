@@ -18,5 +18,6 @@
   },
   "localStability": { "foodShortfall": -20 },
   "revolt": { "threshold": 30, "riskPercentPerPoint": 0.5 },
-  "luxuries": { "taxPercent": 10 }
+  "luxuries": { "taxPercent": 10 },
+  "manpower": { "basePercent": 5, "percentPerPoint": 0.1, "minPercent": 1, "maxPercent": 10 }
 }

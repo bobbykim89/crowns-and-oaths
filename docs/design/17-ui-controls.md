@@ -72,8 +72,9 @@ Non-playable countries are greyed out and can't be clicked to play.
   its change over the last calendar month (this month so far, before the first month ends), updated on the
   1st so it holds still at any speed. A rise is green and a fall red. Luxuries show the share of demand met
   (for example 64%). Built in Phase 6a, stability shows its value and last month's change; its tooltip
-  gives the target and its causes, and last month's movement and pushes. Manpower stays a grey placeholder
-  until Phase 6b, the faction meter until Phase 12.
+  gives the target and its causes, and last month's movement and pushes. Built in Phase 6b, manpower shows
+  what the country could draft, with a tooltip of the share and why. The faction meter stays a grey
+  placeholder until Phase 12.
   Numbers use the language's number format, through the localization layer.
 - **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels. Built
   in Phase 6a, the Stability mode (F6) colors owned land by local stability from red (0) through yellow
@@ -81,7 +82,9 @@ Non-playable countries are greyed out and can't be clicked to play.
   changes.
 - **Government panel (G):** built in Phase 6a with national stability (and its tooltip), the tax-level
   buttons (one control, the current level pressed, each button's tooltip giving its effects), and the
-  provinces in revolt (clicking one selects it). Advisors join in Phase 6b. The Economy panel stays empty.
+  provinces in revolt (clicking one selects it). Built in Phase 6b, the Advisors section lists each post's
+  advisor (name, stars, bonus, salary, Fire) or, while it's empty, its candidates (Hire). The Economy panel
+  stays empty.
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
   local causes), its monthly revolt risk, and "In revolt" with what it means.
 - **Tooltips everywhere** show how a number is made up. "Readable systems" is a design pillar (see

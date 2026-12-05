@@ -1,4 +1,6 @@
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
+import type { AdvisorRules } from './advisor-rules'
+import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
 import { advanceConstruction } from './construction'
 import { runEconomyDay } from './economy-day'
@@ -17,6 +19,7 @@ import {
 } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
+import { withManpower } from './manpower'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 
@@ -35,6 +38,7 @@ export interface GameRules {
   infrastructure: InfrastructureRules
   construction: ConstructionRules
   government: GovernmentRules
+  advisors: AdvisorRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>
@@ -63,20 +67,20 @@ export function newGame(rules: GameRules, seed: number): GameState {
     provinces,
     countries: startingCountries({ provinces }, rules),
   }
-  const rolled = rollHarvests(state, rules)
+  const rolled = rollCandidates(rollHarvests(state, rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
   const countries = { ...rolled.countries }
   for (const id of rules.countries) {
     const target = stabilityTarget(rolled, rules, id, null).target
     countries[id] = { ...countries[id]!, stability: target }
   }
-  return withLocalStability({ ...rolled, countries }, rules)
+  return withManpower(withLocalStability({ ...rolled, countries }, rules), rules)
 }
 
 /**
  * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
- * the date moves. On a 1st the month closes, then on 1 January the harvests roll, then stability closes,
- * then revolts roll.
+ * the date moves. On a 1st the month closes, then on 1 January the harvests and advisor candidates roll,
+ * then stability closes, then revolts roll, then manpower follows.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
@@ -86,8 +90,8 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   if (date.day !== 1) return next
   const newYear = date.month === 1
   next = closeMonth(next, rules)
-  if (newYear) next = rollHarvests(next, rules)
-  return rollRevolts(closeStability(next, rules, newYear), rules)
+  if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
+  return withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules)
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {
