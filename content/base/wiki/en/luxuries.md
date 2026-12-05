@@ -10,7 +10,11 @@ that want your country meets, up to 100%.
 
 An artisan guild makes 5 luxuries a day. Luxuries aren't stored: each month's are made and enjoyed.
 
+## What they do
+
+Meeting your people's want raises [stability](wiki:stability)'s target by up to 10 and every province's tax
+by up to 10%, for the share met last month.
+
 ## Coming later
 
-Meeting your people's want will help stability and tax when Government arrives in Phase 6. Variety of
-luxuries and trading for them come with Trade in Phase 8.
+Variety of luxuries and trading for them come with Trade in Phase 8.

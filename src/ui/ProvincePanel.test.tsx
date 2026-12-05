@@ -5,7 +5,7 @@ import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Country, Province } from '../data/content/game-map'
 import { applyCommand, fixed, newGame, type Command } from '../sim'
-import { normal, runDays, setStock, testRules } from '../sim/test-rules'
+import { normal, runDays, setRevolt, setStock, testRules } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -301,4 +301,20 @@ test('a refused Raise still shows what it costs', () => {
 test('at the highest level, Raise only says so', () => {
   panelFor('a')
   expect(screen.getByTestId('raise').getAttribute('title')).toBe('Already at the highest level')
+})
+
+test('the province shows its stability and revolt risk', () => {
+  panelFor('e')
+  expect(screen.getByTestId('province-stability').textContent).toContain('50')
+  expect(screen.getByTestId('province-risk').textContent).toBe('Revolt risk: none')
+  expect(screen.queryByTestId('province-revolt')).toBeNull()
+})
+
+test('a province in revolt says so, and has no Produces section', () => {
+  panelFor('b', setRevolt(normal(newGame(testRules(), 1)), 'b'))
+  expect(screen.getByTestId('province-revolt').textContent).toBe(
+    'In revolt: pays and makes nothing until stability reaches 30',
+  )
+  expect(screen.queryByTestId('province-risk')).toBeNull()
+  expect(screen.queryByTestId('produces-gold')).toBeNull()
 })

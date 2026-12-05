@@ -3,7 +3,13 @@ import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
 import type { Camera, Size } from '../input/camera'
-import { brighten, mapColors, provinceColor, type MapModeId } from './map-modes'
+import {
+  brighten,
+  mapColors,
+  provinceColor,
+  type MapModeId,
+  type StabilityShade,
+} from './map-modes'
 import { drawProvinceShape } from './province-shape'
 
 export interface MapRenderer {
@@ -15,6 +21,8 @@ export interface MapRenderer {
   onFrame(cb: (dtSeconds: number) => void): void
   /** Recolors every province for a map mode. */
   setMapMode(mode: MapModeId): void
+  /** The stability mode's shades, by province ID; recolors only while that mode shows. */
+  setStability(shades: ReadonlyMap<number, StabilityShade>): void
   /** Brightens the province under the cursor; null for none. */
   setHover(id: number | null): void
   /** Outlines the selected province; null for none. */
@@ -62,6 +70,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   app.stage.addChild(world)
 
   let mode: MapModeId = 'political'
+  let shades: ReadonlyMap<number, StabilityShade> = new Map()
   let hovered: number | null = null
   let selected: number | null = null
   let zoom = 1
@@ -71,7 +80,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     const g = fills.get(id)
     const p = byId.get(id)
     if (!g || !p) return
-    const color = provinceColor(p, mode, colors)
+    const color = provinceColor(p, mode, colors, shades)
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
   const drawOutline = () => {
@@ -104,6 +113,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (next === mode) return
       mode = next
       for (const id of fills.keys()) tint(id)
+    },
+    setStability(next) {
+      if (next === shades) return
+      shades = next
+      if (mode === 'stability') for (const id of fills.keys()) tint(id)
     },
     setHover(id) {
       if (id === hovered) return

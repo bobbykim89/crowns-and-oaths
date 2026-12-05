@@ -19,10 +19,15 @@ Built in Phase 5a (tuning value): tax income = free population / 5,000 x 0.1 gol
 are 5x the first draft's, so the rate is a fifth), times (1 + building bonuses: tax office +20%, royal palace
 +20% in the capital), taken daily as a 30th of the monthly amount.
 
-> **Proposed:** The tax level, core status and stability modifiers multiply it too (Phase 6).
+Built in Phase 6a: tax = Phase 5's daily tax x (1 + building bonuses + the luxuries bonus, up to +10%) x
+(1 + tax level) x (1 + stability's modifier), rounded at each step. The player sets the tax level with a
+command from the Government panel, applied at once even while paused; tax follows it from the next day.
+Other countries stay at Moderate until the AI (Phase 13).
 
-> **Proposed:** Stability "penalties" and "bonuses" written as percentages in the notes (for example
-> "20% stability penalty") mean **stability points** on the 0-100 scale.
+Stability "penalties" and "bonuses" written as percentages in the notes (for example "20% stability
+penalty") mean **stability points** on the 0-100 scale.
+
+> **Proposed:** Core status multiplies tax too (Phase 9).
 
 ## Income and expenses
 
@@ -49,9 +54,11 @@ than subtracting points. Built in Phase 5a: province corruption = 20% x (1 - tax
 palace 0.50) x (1 - infrastructure 0.10 per level above 1), clamped to 0-90%. Example: a level-3 province
 with a tax office ends up at 20% x 0.9 x 0.8 = 14.4%.
 
-> **Proposed:** The Chief of Justice (x (1 - 0.04 to 0.20)) and trait and stability modifiers
-> (x (1 + modifier)) join the product in Phase 6. Stability modifies the rate by -2% per 5 stability above
-> 50 and +2% per 5 below.
+Built in Phase 6a: stability joins the product as x (1 - stability's modifier) before the clamp: x0.8 at
+stability 100, x1.2 at 0.
+
+> **Proposed:** The Chief of Justice (x (1 - 0.04 to 0.20), Phase 6b) and the ruler's traits (Phase 7) join
+> the product too.
 
 ## Stability
 
@@ -62,12 +69,28 @@ How stable your country is, on a 0-100 scale. **Base 50.**
   (patrol office), troops stationed in the province.
 - **Lowers stability:** food shortage, war, high tax, famine, natural disasters, humiliation, slavery.
 
-> **Proposed:**
-> - The +/-2% per 5 points applies to tax income and production. Manpower uses its own stability rule (see
->   [Resources](04-resources-economy.md#manpower)), so the two don't stack.
-> - There is a **national** stability value, and each province also has **local** stability = national +
->   local modifiers (patrol office, garrison, non-core penalty, food shortage). Rebels use local stability.
-> - Stability drifts back toward 50 by 1 point per month, unless something holds it there.
+Built in Phase 6a (tuning values in `common/government.json`):
+
+- **National stability** walks toward a **target**: 50 + the tax level (Very low +20 … Very high -20,
+  averaged over the days of the month just ended) + luxuries (+10 x last month's share of demand met) +
+  a negative treasury (-10 while gold is below 0 at the month's close), clamped to 0-100. On the 1st of
+  each month it moves up to **2 points** toward the target. Every country starts at its target (50).
+- **One-off pushes** on the same 1st, after the movement: a food shortage gives -20 x last month's unmet
+  share of food demand; on 1 January the harvest just rolled gives bountiful +5, poor -5. The result is
+  clamped to 0-100, and the month's record keeps each step as applied, so the top bar's tooltip adds up.
+- **Its effects:** stability's modifier is (stability - 50) x 0.4% (+20% at 100, -20% at 0), the notes'
+  "2% per 5 points" read as a straight line. It multiplies tax and every kind of production (farming,
+  minerals, goods, luxuries, and workshops' whole recipe), applied in each province's daily output, so low
+  stability also slows building. The economy uses national stability.
+- **Local stability** = national + local causes, clamped to 0-100, recomputed on the 1st: a patrol office
+  +20, and its own food shortfall -20 x the share its farms fell short of what its people ate last month.
+  Revolts use local stability (see [Rebels](#rebels)).
+- On the 1st: the month closes, then (1 January) the harvests roll, then stability closes, then revolts
+  roll.
+
+> **Proposed:** Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower),
+> Phase 6b). Garrisons, war and non-core status join local stability in Phase 9, festivals, famine and
+> disasters in Phase 7. Slavery's stability effect arrives with slaves in Phase 12.
 
 ## Advisors
 
@@ -106,7 +129,7 @@ food" is what its own farms made against what its own people ate:
 > **Proposed:** The rest of this section fills a gap in the notes.
 >
 > - Each province has a **free population** and, in Aidmir and Kush, a separate **slave population**
->   (Phase 6).
+>   (moved to Phase 12 with the faction mechanics, developer, 2026-12-04).
 > - More modifiers to growth: war in the province -1%, famine event -5% at once, low local stability (below
 >   30) -0.5% (Phases 6, 7 and 9).
 > - Population drives: tax (free only), food demand (everyone), manpower (free only), luxury demand (free
@@ -118,13 +141,26 @@ food" is what its own farms made against what its own people ate:
 
 ## Rebels
 
+Built in Phase 6a, the first step of this system (developer, 2026-12-04):
+
+- On the 1st, each owned province not in revolt with local stability below **30** rolls a revolt with chance
+  **(30 - local) x 0.5%** a month (15% at 0), with the game's dice, in province order.
+- **In revolt** a province is outside its owner's economy: no tax, no production, its people don't eat from
+  the national store, no building upkeep, no population change, no new construction, and any construction
+  there pauses. It keeps its owner on the political map, and its local causes stay as they were when it
+  rose, so raising **national** stability ends it.
+- **Recovery:** on the first 1st its local stability is 30 or above after the recompute, with no roll.
+- The Government panel lists the provinces in revolt; the Stability map mode (F6) shows them in dark red.
+
+Rebel armies, fighting them and breaking away arrive in Phase 9, as the rest of this section proposes.
+
 > **Proposed:** This whole section fills a gap in the notes. Revolts already exist in the notes
 > (Aidmir's slave rebellion, Eccitian Free Tribes, Leon's colonies breaking away, Muberk's civil war). This
 > section gives them one shared system.
 
 ```mermaid
 flowchart TD
-    Low[Province local stability below 20, or a faction trigger] --> Risk[Monthly revolt risk grows]
+    Low[Province local stability below 30, or a faction trigger] --> Risk[Monthly revolt risk grows]
     Risk --> Spawn[Rebel army appears in the province]
     Spawn --> Fight{Player sends an army?}
     Fight -- defeats rebels --> Calm[Province stays, stability +5]
@@ -134,7 +170,7 @@ flowchart TD
 
 | Rebel type | Trigger | If it succeeds |
 |---|---|---|
-| Unrest rebels | Local stability below 20 (below 30 for non-core provinces) | Province forms a breakaway nation, or returns to its former owner if it was conquered |
+| Unrest rebels | Local stability below 30 (the threshold built in Phase 6a) | Province forms a breakaway nation, or returns to its former owner if it was conquered |
 | Slave rebellion (Aidmir) | Region legitimacy reaches 0 | Breaks away **right away** unless troops arrive. The rebel army stays on guard in the region. |
 | Eccitian Free Tribes | Aidmir dominance over Eccitia falls too low | Eccitian provinces return to Eccitia |
 | Colonial separatists (Leon) | Bond with Colonies near 0 | Colonies declare independence together |

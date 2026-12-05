@@ -48,6 +48,8 @@ above that spoils. Each country starts with 90 days of food.
 If the store runs dry, the people who couldn't eat go hungry: nobody grows that month and every province
 loses people (see [Population](wiki:population)). The top bar's food tooltip says how short you were.
 
-## Coming later
+## Shortage and stability
 
-Running short will hurt stability when Government arrives in Phase 6.
+A month when your people went hungry pushes [stability](wiki:stability) down by up to 20, for the share
+who went unfed. A province whose own farms fall short of what its people eat also has lower local
+stability, even when the store feeds them.

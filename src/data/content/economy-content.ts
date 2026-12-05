@@ -8,6 +8,7 @@ import {
   type ConstructionRules,
   type EconomyRules,
   type Fixed,
+  type GovernmentRules,
   type InfrastructureRules,
   type ProvinceRules,
 } from '../../sim'
@@ -17,6 +18,7 @@ import type {
   buildingsSchema,
   economySchema,
   EffectsFile,
+  governmentSchema,
   provincesSchema,
   scenarioSchema,
 } from './schemas'
@@ -25,6 +27,7 @@ import type {
 
 type EconomyFile = z.infer<typeof economySchema>
 type BuildingsFile = z.infer<typeof buildingsSchema>
+type GovernmentFile = z.infer<typeof governmentSchema>
 type ScenarioFile = z.infer<typeof scenarioSchema>
 type ProvinceEntry = z.infer<typeof provincesSchema>['provinces'][number]
 type Report = (file: string, field: string | null, message: string) => void
@@ -32,6 +35,7 @@ type Report = (file: string, field: string | null, message: string) => void
 export const ECONOMY_FILES = {
   economy: 'common/economy.json',
   buildings: 'common/buildings.json',
+  government: 'common/government.json',
 } as const
 
 export function toEconomyRules(file: EconomyFile): EconomyRules {
@@ -83,6 +87,7 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.mineralsPercent !== undefined) out.mineralsBonus = percent(file.mineralsPercent)
   if (file.mineralsPerDay !== undefined) out.mineralsPerDay = fixed(file.mineralsPerDay)
   if (file.luxuriesPerDay !== undefined) out.luxuriesPerDay = fixed(file.luxuriesPerDay)
+  if (file.localStability !== undefined) out.localStability = fixed(file.localStability)
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -101,6 +106,7 @@ const NO_EFFECTS: BuildingEffects = {
   mineralsBonus: 0,
   mineralsPerDay: 0,
   luxuriesPerDay: 0,
+  localStability: 0,
   workshop: null,
 }
 
@@ -135,6 +141,49 @@ export function toBuildingRules(file: BuildingsFile): {
       cost: { gold: fixed(b.cost.gold), goods: fixed(b.cost.goods), days: b.cost.days },
       upkeepPerMonth: fixed(b.upkeepGoldPerMonth ?? 0),
     })),
+  }
+}
+
+export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
+  const { stability } = file
+  return {
+    taxLevels: file.taxLevels.map((l) => ({
+      id: l.id,
+      tax: percent(l.taxPercent),
+      stability: fixed(l.stability),
+    })),
+    startTaxLevel: file.startTaxLevel,
+    stability: {
+      base: fixed(stability.base),
+      movePerMonth: fixed(stability.movePerMonth),
+      luxuries: fixed(stability.luxuries),
+      negativeTreasury: fixed(stability.negativeTreasury),
+      foodShortage: fixed(stability.foodShortage),
+      harvests: Object.fromEntries(
+        Object.entries(stability.harvests).map(([id, points]) => [id, fixed(points)]),
+      ),
+      effectPerPoint: percent(stability.effectPercentPerPoint),
+    },
+    local: { foodShortfall: fixed(file.localStability.foodShortfall) },
+    revolt: {
+      threshold: fixed(file.revolt.threshold),
+      riskPerPoint: percent(file.revolt.riskPercentPerPoint),
+    },
+    luxuriesTax: percent(file.luxuries.taxPercent),
+  }
+}
+
+/** The government may only name harvests economy.json defines. */
+export function checkGovernmentFile(
+  file: GovernmentFile,
+  economy: EconomyFile,
+  report: Report,
+): void {
+  const harvests = new Set(economy.harvests.map((h) => h.id))
+  for (const id of Object.keys(file.stability.harvests)) {
+    if (!harvests.has(id)) {
+      report(ECONOMY_FILES.government, 'stability.harvests', `unknown harvest "${id}"`)
+    }
   }
 }
 

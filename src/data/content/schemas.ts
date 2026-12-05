@@ -207,6 +207,7 @@ const effectsSchema = z.strictObject({
   mineralsPercent: percent.optional(),
   mineralsPerDay: amount.optional(),
   luxuriesPerDay: amount.optional(),
+  localStability: z.number().min(-100).max(100).optional(),
   workshop: z
     .strictObject({ mineralsPerDay: amount, goodsPerDay: amount, equipmentPerDay: amount })
     .optional(),
@@ -245,6 +246,49 @@ export const buildingsSchema = z
     ),
   })
   .superRefine((file, ctx) => uniqueIds(file.buildings, 'buildings', 'building', ctx))
+
+/** Points of stability, which run 0-100. */
+const points = z.number().min(0).max(100)
+const pointChange = z.number().min(-100).max(100)
+
+export const governmentSchema = z
+  .strictObject({
+    /** Lowest to highest. */
+    taxLevels: z
+      .array(z.strictObject({ id: textId, taxPercent: percent, stability: pointChange }))
+      .min(1),
+    startTaxLevel: textId,
+    stability: z.strictObject({
+      base: points,
+      movePerMonth: amount,
+      luxuries: pointChange,
+      negativeTreasury: pointChange,
+      foodShortage: pointChange,
+      /** Harvest ID → points on 1 January. */
+      harvests: z.record(textId, pointChange),
+      effectPercentPerPoint: amount,
+    }),
+    localStability: z.strictObject({ foodShortfall: pointChange }),
+    revolt: z.strictObject({ threshold: points, riskPercentPerPoint: amount }),
+    luxuries: z.strictObject({ taxPercent: percent }),
+  })
+  .superRefine((file, ctx) => {
+    uniqueIds(file.taxLevels, 'taxLevels', 'tax level', ctx)
+    const start = file.taxLevels.find((l) => l.id === file.startTaxLevel)
+    if (!start) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startTaxLevel'],
+        message: `unknown tax level "${file.startTaxLevel}"`,
+      })
+    } else if (start.taxPercent !== 0 || start.stability !== 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startTaxLevel'],
+        message: `"${start.id}" must change neither tax nor stability`,
+      })
+    }
+  })
 
 export const wikiTopicsSchema = z
   .strictObject({

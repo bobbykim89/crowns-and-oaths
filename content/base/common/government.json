@@ -1,0 +1,22 @@
+{
+  "taxLevels": [
+    { "id": "very_low", "taxPercent": -40, "stability": 20 },
+    { "id": "low", "taxPercent": -20, "stability": 10 },
+    { "id": "moderate", "taxPercent": 0, "stability": 0 },
+    { "id": "high", "taxPercent": 20, "stability": -10 },
+    { "id": "very_high", "taxPercent": 40, "stability": -20 }
+  ],
+  "startTaxLevel": "moderate",
+  "stability": {
+    "base": 50,
+    "movePerMonth": 2,
+    "luxuries": 10,
+    "negativeTreasury": -10,
+    "foodShortage": -20,
+    "harvests": { "bountiful": 5, "poor": -5 },
+    "effectPercentPerPoint": 0.4
+  },
+  "localStability": { "foodShortfall": -20 },
+  "revolt": { "threshold": 30, "riskPercentPerPoint": 0.5 },
+  "luxuries": { "taxPercent": 10 }
+}

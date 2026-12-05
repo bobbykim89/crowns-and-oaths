@@ -1,5 +1,5 @@
 import type { StockId } from './economy-rules'
-import { ONE, roundDiv, type Fixed } from './fixed'
+import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
@@ -17,6 +17,9 @@ export interface Ledger {
   foodUnmet: Fixed
   luxuriesMade: Fixed
   luxuriesWanted: Fixed
+  /** Each day's tax-level stability change, summed, and the days counted: their average is a cause. */
+  taxStability: Fixed
+  days: number
 }
 
 export function emptyLedger(): Ledger {
@@ -29,7 +32,15 @@ export function emptyLedger(): Ledger {
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,
+    taxStability: 0,
+    days: 0,
   }
+}
+
+/** The share of food demand a ledger's month left unmet, 0..ONE; 0 when none was. */
+export function foodUnmetShare(ledger: Ledger): Fixed {
+  if (ledger.foodUnmet <= 0) return 0
+  return ratio(ledger.foodUnmet, -ledger.food.eaten + ledger.foodUnmet)
 }
 
 /** A stock's change over a ledger: the sum of its lines. */
@@ -43,6 +54,19 @@ export interface PopulationChange {
   movedAway: number
   movedIn: number
   died: number
+}
+
+/**
+ * How last month's stability was made: where it started, the target and its causes, and what each step
+ * changed (movement, then the food push, then on 1 January the harvest push), clamped as applied.
+ */
+export interface StabilityRecord {
+  before: Fixed
+  target: Fixed
+  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed }
+  moved: Fixed
+  food: Fixed
+  harvest: Fixed
 }
 
 /** What a province is building: a building, or its next infrastructure level. Progress runs 0 to ONE. */
@@ -61,6 +85,12 @@ export interface ProvinceState {
   lastChange: PopulationChange | null
   /** One construction at a time; null when nothing is being built. */
   construction: Construction | null
+  /** Local stability in points: national + local causes, set on the 1st; 0 on unowned land. */
+  stability: Fixed
+  /** Last month's own food shortfall as a share of what its people ate, 0..ONE. */
+  shortfall: Fixed
+  /** In revolt: outside its owner's economy until its local stability recovers. */
+  revolt: boolean
 }
 
 export interface CountryState {
@@ -73,6 +103,12 @@ export interface CountryState {
   lastMonth: Ledger | null
   /** The share of workshop demand met on the last day; ONE at the start. */
   workshopShare: Fixed
+  /** National stability in points, 0-100. */
+  stability: Fixed
+  /** The tax level's ID. */
+  taxLevel: string
+  /** Null until the first month ends. */
+  lastStability: StabilityRecord | null
 }
 
 /** One province's daily food demand. */
@@ -80,7 +116,10 @@ export function eatenBy(population: number, rules: GameRules): Fixed {
   return roundDiv(population * ONE, rules.economy.food.eatenPerPopulation)
 }
 
-/** One country's daily food demand: what all its provinces' people eat. */
+/**
+ * What all of one country's people eat in a day, provinces in revolt included: they are still its people,
+ * so the store's cap counts them. The day's eating leaves them out (see `runEconomyDay`).
+ */
 export function foodDemand(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
   for (const p of rules.provinces) {
@@ -102,6 +141,9 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
         foodEaten: 0,
         lastChange: null,
         construction: null,
+        stability: 0,
+        shortfall: 0,
+        revolt: false,
       },
     ]),
   )
@@ -128,6 +170,9 @@ export function startingCountries(
         month: emptyLedger(),
         lastMonth: null,
         workshopShare: ONE,
+        stability: rules.government.stability.base,
+        taxLevel: rules.government.startTaxLevel,
+        lastStability: null,
       },
     ]),
   )

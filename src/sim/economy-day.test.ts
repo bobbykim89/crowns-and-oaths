@@ -5,7 +5,15 @@ import { ledgerChange } from './economy-state'
 import { fixed, percent } from './fixed'
 import { advanceDay, currentDate, newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
-import { normal, setStock, testRules, withBuildings, withRules } from './test-rules'
+import {
+  normal,
+  setStability,
+  setStock,
+  setTaxLevel,
+  testRules,
+  withBuildings,
+  withRules,
+} from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
 const net = (g: GameState, key: string) => {
@@ -108,6 +116,24 @@ test("over a year, each month's lines add up to each stock's change", () => {
     before = g
   }
   expect(closes).toBe(12)
+})
+
+test("at stability 80 and very high tax, each month's lines still add up", () => {
+  const rules = testRules()
+  let g = setTaxLevel(setStability(newGame(rules, 3), 'north', fixed(80)), 'north', 'very_high')
+  g = withBuildings(g, 'b', ['workshop', 'tax_office'])
+  let before = g
+  for (let i = 0; i < 365; i++) {
+    g = advanceDay(g, rules)
+    if (currentDate(g, rules).day !== 1) continue
+    for (const id of ['north', 'south']) {
+      for (const stock of STOCK_IDS) {
+        const change = g.countries[id]!.stock[stock] - before.countries[id]!.stock[stock]
+        expect(ledgerChange(g.countries[id]!.lastMonth!, stock), `${id} ${stock}`).toBe(change)
+      }
+    }
+    before = g
+  }
 })
 
 test('a large mineral stock with workshops neither overflows nor slows them', () => {

@@ -93,6 +93,20 @@ function EconomySections({
             <span className="number">{economy.population.text}</span>
           </Tooltip>
         </p>
+        {economy.stability && (
+          <p data-testid="province-stability">
+            {t(UI_TEXT.stabilityName)}{' '}
+            <Tooltip content={<BreakdownView breakdown={economy.stability.breakdown} />}>
+              <span className="number">{economy.stability.text}</span>
+            </Tooltip>
+          </p>
+        )}
+        {economy.stability?.risk && <p data-testid="province-risk">{economy.stability.risk}</p>}
+        {economy.revolt && (
+          <p className="revolt" data-testid="province-revolt">
+            {economy.revolt}
+          </p>
+        )}
         <div className="infrastructure-row">
           <p data-testid="province-infrastructure">
             {t(UI_TEXT.provinceInfrastructure)} {economy.infrastructure}

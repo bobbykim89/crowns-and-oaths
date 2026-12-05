@@ -6,9 +6,12 @@ import type { GameRules, GameState } from './game'
 // A player's action as data. It is checked and applied at once, between days and even while paused; a
 // refusal comes back with its reason and leaves the state alone.
 
-export type Command =
+/** A command that starts a project in a province, paid for at once. */
+export type BuildCommand =
   | { type: 'build'; province: string; building: string }
   | { type: 'raiseInfrastructure'; province: string }
+
+export type Command = BuildCommand | { type: 'setTaxLevel'; level: string }
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -27,7 +30,7 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
 export function commandCost(
   state: GameState,
   rules: GameRules,
-  command: Command,
+  command: BuildCommand,
 ): { gold: Fixed; goods: Fixed; days: number } {
   if (command.type === 'build') {
     const building = rules.buildings.find((b) => b.id === command.building)
@@ -50,12 +53,20 @@ export function commandRefusal(
   country: string,
   command: Command,
 ): Refusal | null {
+  if (command.type === 'setTaxLevel') {
+    if (!state.countries[country]) return refuse('ui.build.notYours')
+    if (!rules.government.taxLevels.some((l) => l.id === command.level)) {
+      return refuse('ui.tax.unknown')
+    }
+    return null
+  }
   const province = rules.provinces.find((p) => p.key === command.province)
   const here = state.provinces[command.province]
   const treasury = state.countries[country]
   if (!province || !here || !treasury || province.owner !== country) {
     return refuse('ui.build.notYours')
   }
+  if (here.revolt) return refuse('ui.build.inRevolt')
 
   if (command.type === 'build') {
     const building = rules.buildings.find((b) => b.id === command.building)
@@ -92,6 +103,11 @@ export function applyCommand(
 ): CommandResult {
   const refusal = commandRefusal(state, rules, country, command)
   if (refusal !== null) return { ok: false, refusal }
+  if (command.type === 'setTaxLevel') {
+    // Tax uses it from the next day; stability's target counts it by the days it is held.
+    const taxed: CountryState = { ...state.countries[country]!, taxLevel: command.level }
+    return { ok: true, state: { ...state, countries: { ...state.countries, [country]: taxed } } }
+  }
 
   const cost = commandCost(state, rules, command)
   const treasury = state.countries[country]!

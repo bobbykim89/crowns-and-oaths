@@ -1,20 +1,35 @@
 import { expect, test } from 'vitest'
-import { applyCommand, commandCost, commandRefusal, type Command } from './commands'
+import {
+  applyCommand,
+  commandCost,
+  commandRefusal,
+  type BuildCommand,
+  type Command,
+} from './commands'
 import { ledgerChange } from './economy-state'
-import { fixed } from './fixed'
+import { fixed, mul } from './fixed'
 import { newGame, type GameState } from './game'
-import { normal, runDays, setConstruction, setStock, testRules, withBuildings } from './test-rules'
+import { provinceOutput } from './province-output'
+import {
+  normal,
+  runDays,
+  setConstruction,
+  setRevolt,
+  setStock,
+  testRules,
+  withBuildings,
+} from './test-rules'
 
 // North owns a (the level-5 capital with a palace), b (level-1 hills with minerals) and e (a cold shore);
 // c is south's; d is unowned.
 const g = () => normal(newGame(testRules(), 1))
 const refusal = (s: GameState, c: Command) => commandRefusal(s, testRules(), 'north', c)
-const build = (province: string, building: string): Command => ({
+const build = (province: string, building: string): BuildCommand => ({
   type: 'build',
   province,
   building,
 })
-const raise = (province: string): Command => ({ type: 'raiseInfrastructure', province })
+const raise = (province: string): BuildCommand => ({ type: 'raiseInfrastructure', province })
 
 test('building pays gold and goods at once and starts the construction', () => {
   const r = applyCommand(g(), testRules(), 'north', build('a', 'farm'))
@@ -98,4 +113,30 @@ test("a build paid mid-month still adds up in the month's lines", () => {
 test('at the highest level, Raise says so even while something is being built', () => {
   const busy = setConstruction(g(), 'a', { kind: 'building', building: 'farm', progress: 0 })
   expect(refusal(busy, raise('a'))?.reason).toBe('ui.build.maxInfrastructure')
+})
+
+test('nothing can be built or raised in a province in revolt', () => {
+  const s = setRevolt(g(), 'b')
+  expect(refusal(s, build('b', 'patrol_office'))?.reason).toBe('ui.build.inRevolt')
+  expect(refusal(s, raise('b'))?.reason).toBe('ui.build.inRevolt')
+  expect(refusal(s, build('c', 'farm'))?.reason).toBe('ui.build.notYours')
+})
+
+test('setting the tax level applies at once, and tax follows from the next day', () => {
+  const s = g()
+  const r = applyCommand(s, testRules(), 'north', { type: 'setTaxLevel', level: 'high' })
+  if (!r.ok) throw new Error(r.refusal.reason)
+  expect(r.state.countries.north!.taxLevel).toBe('high')
+  expect(r.state.countries.north!.stock).toEqual(s.countries.north!.stock)
+  const day = runDays(r.state, 1).countries.north!.month.gold.tax
+  const moderate = ['a', 'b', 'e'].map((k) => provinceOutput(s, testRules(), k).tax)
+  expect(day).toBe(moderate.reduce((sum, t) => sum + mul(t, fixed(1.2)), 0))
+})
+
+test('an unknown tax level is refused, and so is a country not in the game', () => {
+  expect(refusal(g(), { type: 'setTaxLevel', level: 'crushing' })?.reason).toBe('ui.tax.unknown')
+  expect(
+    commandRefusal(g(), testRules(), 'nobody', { type: 'setTaxLevel', level: 'high' })?.reason,
+  ).toBe('ui.build.notYours')
+  expect(refusal(g(), { type: 'setTaxLevel', level: 'moderate' })).toBeNull()
 })

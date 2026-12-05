@@ -5,7 +5,7 @@ import type { Construction } from './economy-state'
 import { fixed, ONE } from './fixed'
 import { newGame } from './game'
 import { provinceOutput } from './province-output'
-import { normal, runDays, setConstruction, testRules, withBuildings } from './test-rules'
+import { normal, runDays, setConstruction, setRevolt, testRules, withBuildings } from './test-rules'
 
 const start = (key: string, c: Construction) =>
   setConstruction(normal(newGame(testRules(), 1)), key, c)
@@ -67,4 +67,13 @@ test('a finished building works from the next day', () => {
 test('a province with nothing to build is left as it was', () => {
   const g = normal(newGame(testRules(), 1))
   expect(advanceConstruction(g, testRules()).provinces).toBe(g.provinces)
+})
+
+test('a construction pauses while its province is in revolt', () => {
+  const s = setRevolt(start('b', { kind: 'building', building: 'farm', progress: 1000 }), 'b')
+  expect(advanceConstruction(s, testRules()).provinces.b!.construction).toEqual({
+    kind: 'building',
+    building: 'farm',
+    progress: 1000,
+  })
 })
