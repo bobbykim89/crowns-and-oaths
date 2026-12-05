@@ -3,8 +3,9 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { newGame, type Command } from '../sim'
-import { normal, setRevolt, setTaxLevel, testRules } from '../sim/test-rules'
+import { normal, setRevolt, setTaxLevel, testRules, withAdvisor } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
+import { advisorsView } from './advisors-view'
 import { ContentProvider } from './content-context'
 import { GovernmentPanel } from './GovernmentPanel'
 import { governmentView } from './stability-view'
@@ -31,6 +32,7 @@ const panel = (game = normal(newGame(testRules(), 1))) => {
   render(
     <GovernmentPanel
       view={governmentView(game, testRules(), 'north', content.text, (k) => `Province ${k}`)}
+      advisors={advisorsView(game, testRules(), 'north', content.text)}
       onCommand={onCommand}
       onSelectProvince={onSelectProvince}
       onClose={onClose}
@@ -72,4 +74,27 @@ test('the close button closes the panel', () => {
   const { onClose } = panel()
   fireEvent.click(screen.getByTitle(/^Close/))
   expect(onClose).toHaveBeenCalled()
+})
+
+test('Hire sends the hire command for that candidate', () => {
+  const game = normal(newGame(testRules(), 1))
+  const chosen = game.countries.north!.candidates.treasury![1]!
+  const { onCommand } = panel(game)
+  fireEvent.click(screen.getByTestId(`hire-${chosen.id}`))
+  expect(onCommand).toHaveBeenCalledWith({ type: 'hireAdvisor', advisor: chosen.id })
+})
+
+test('Fire sends the fire command for that post', () => {
+  const { onCommand } = panel(withAdvisor(normal(newGame(testRules(), 1)), 'north', 'justice', 2))
+  fireEvent.click(screen.getByTestId('fire-justice'))
+  expect(onCommand).toHaveBeenCalledWith({ type: 'fireAdvisor', advisorType: 'justice' })
+})
+
+test('an empty post says so and lists its candidates', () => {
+  panel()
+  const post = screen.getByTestId('advisor-post-interior')
+  expect(post.textContent).toContain('Chief of interior')
+  expect(post.textContent).toContain('— empty —')
+  expect(post.querySelectorAll('[data-testid^="hire-"]')).toHaveLength(3)
+  expect(screen.queryByTestId('fire-interior')).toBeNull()
 })

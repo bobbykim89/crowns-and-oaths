@@ -11,6 +11,7 @@ import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
 import { MapView, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
+import { advisorsView } from './advisors-view'
 import { GovernmentPanel } from './GovernmentPanel'
 import { SidePanel } from './SidePanel'
 import {
@@ -180,6 +181,7 @@ export function App({
                     content.text,
                     (key) => map.provinces.find((p) => p.key === key)?.name ?? key,
                   )}
+                  advisors={advisorsView(game, content.rules, content.defaultCountry, content.text)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                   onSelectProvince={(key) => {
                     const province = map.provinces.find((p) => p.key === key)
