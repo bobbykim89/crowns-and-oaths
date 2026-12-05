@@ -1,3 +1,4 @@
+import { advisorEffects } from './advisors'
 import type { BuildingEffects } from './economy-rules'
 import { eatenBy } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
@@ -89,13 +90,18 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
 
   const monthlyTax = roundDiv(here.population * economy.tax.gold, economy.tax.perPopulation)
   const luxuriesBonus = mul(government.luxuriesTax, luxuriesShare(owner?.lastMonth ?? null))
+  const advisors = owner ? advisorEffects(rules, owner) : { tax: 0, corruptionCut: 0 }
   const tax = mul(
-    mul(mul(roundDiv(monthlyTax, 30), ONE + taxBonus + luxuriesBonus), ONE + taxLevel.tax),
+    mul(
+      mul(roundDiv(monthlyTax, 30), ONE + taxBonus + luxuriesBonus + advisors.tax),
+      ONE + taxLevel.tax,
+    ),
     ONE + mod,
   )
 
   let rate = economy.corruption.base
   for (const cut of cuts) rate = mul(rate, ONE - cut)
+  rate = mul(rate, ONE - advisors.corruptionCut)
   rate = mul(rate, Math.max(0, ONE - economy.corruption.cutPerInfrastructure * (level - 1)))
   rate = mul(rate, ONE - mod)
   const corruptionRate = clamp(rate, 0, economy.corruption.max)

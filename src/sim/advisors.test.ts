@@ -1,7 +1,20 @@
 import { expect, test } from 'vitest'
 import { applyCommand } from './commands'
+import { STOCK_IDS } from './economy-rules'
+import { ledgerChange } from './economy-state'
+import { fixed, mul, percent } from './fixed'
 import { advanceDay, currentDate, newGame, type GameState } from './game'
-import { testRules } from './test-rules'
+import { provinceOutput } from './province-output'
+import { stabilityTarget } from './stability'
+import {
+  normal,
+  runDays,
+  setRevolt,
+  setStock,
+  testRules,
+  withAdvisor,
+  withBuildings,
+} from './test-rules'
 
 const rules = testRules()
 
@@ -74,4 +87,74 @@ test('1 January replaces the candidates but keeps the hired advisor', () => {
   expect(after).toHaveLength(9)
   for (const id of after) expect(before.has(id)).toBe(false)
   expect(next.countries.north!.advisors.treasury).toEqual(chosen)
+})
+
+// Effects and salaries.
+
+const g = () => normal(newGame(rules, 1))
+
+test('a chief of interior adds 2 per stat to the target', () => {
+  const { target, causes } = stabilityTarget(
+    withAdvisor(g(), 'north', 'interior', 3),
+    rules,
+    'north',
+    null,
+  )
+  expect(causes.advisor).toBe(fixed(6))
+  expect(target).toBe(fixed(56))
+})
+
+test('a chief of treasury adds 2% per stat to the tax bonus', () => {
+  const base = provinceOutput(g(), rules, 'b').tax
+  expect(provinceOutput(withAdvisor(g(), 'north', 'treasury', 5), rules, 'b').tax).toBe(
+    mul(base, fixed(1.1)),
+  )
+})
+
+test('a chief of justice cuts corruption 4% per stat', () => {
+  const rate = provinceOutput(g(), rules, 'b').corruptionRate
+  expect(provinceOutput(withAdvisor(g(), 'north', 'justice', 5), rules, 'b').corruptionRate).toBe(
+    mul(rate, percent(80)),
+  )
+})
+
+const twoAdvisors = (s: GameState) =>
+  withAdvisor(withAdvisor(s, 'north', 'interior', 3), 'north', 'justice', 2)
+
+test('salaries come out of gold daily as their own line', () => {
+  const s = twoAdvisors(g())
+  const after = runDays(s, 30)
+  const north = after.countries.north!
+  expect(north.month.gold.advisors).toBe(-5_000_010)
+  expect(ledgerChange(north.month, 'gold')).toBe(north.stock.gold - s.countries.north!.stock.gold)
+})
+
+test('salaries are paid from a negative treasury', () => {
+  const s = setStock(twoAdvisors(g()), 'north', 'gold', -fixed(100))
+  const after = runDays(s, 30)
+  const north = after.countries.north!
+  expect(north.month.gold.advisors).toBe(-5_000_010)
+  expect(ledgerChange(north.month, 'gold')).toBe(north.stock.gold - s.countries.north!.stock.gold)
+  expect(stabilityTarget(after, rules, 'north', null).causes.treasury).toBe(
+    rules.government.stability.negativeTreasury,
+  )
+})
+
+test("over a year with a revolt and advisors, every month's lines add up", () => {
+  let s = withAdvisor(twoAdvisors(newGame(rules, 3)), 'north', 'treasury', 4)
+  s = withBuildings(s, 'b', ['tax_office', 'workshop'])
+  let before = s
+  for (let i = 0; i < 365; i++) {
+    if (i === 9) s = setRevolt(s, 'b')
+    s = advanceDay(s, rules)
+    if (currentDate(s, rules).day !== 1) continue
+    for (const id of ['north', 'south']) {
+      for (const stock of STOCK_IDS) {
+        const change = s.countries[id]!.stock[stock] - before.countries[id]!.stock[stock]
+        expect(ledgerChange(s.countries[id]!.lastMonth!, stock), `${id} ${stock}`).toBe(change)
+      }
+    }
+    expect(s.countries.north!.lastMonth!.gold.advisors).toBeLessThan(0)
+    before = s
+  }
 })

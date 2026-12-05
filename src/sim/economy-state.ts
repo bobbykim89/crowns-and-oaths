@@ -8,8 +8,11 @@ import type { GameRules, GameState } from './game'
 
 /** A month of one country's economy, line by line. Losses are negative, so a stock's lines add up. */
 export interface Ledger {
-  /** Upkeep is what buildings cost to keep, construction what commands paid (both ≤ 0). */
-  gold: { tax: Fixed; corruption: Fixed; upkeep: Fixed; construction: Fixed }
+  /**
+   * Upkeep is what buildings cost to keep, construction what commands paid, advisors their salaries
+   * (all ≤ 0).
+   */
+  gold: { tax: Fixed; corruption: Fixed; upkeep: Fixed; construction: Fixed; advisors: Fixed }
   food: { farming: Fixed; eaten: Fixed; spoiled: Fixed }
   minerals: { mined: Fixed; workshops: Fixed }
   goods: { made: Fixed; workshops: Fixed; construction: Fixed }
@@ -25,7 +28,7 @@ export interface Ledger {
 
 export function emptyLedger(): Ledger {
   return {
-    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0 },
+    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0 },
     food: { farming: 0, eaten: 0, spoiled: 0 },
     minerals: { mined: 0, workshops: 0 },
     goods: { made: 0, workshops: 0, construction: 0 },
@@ -64,7 +67,7 @@ export interface PopulationChange {
 export interface StabilityRecord {
   before: Fixed
   target: Fixed
-  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed }
+  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed; advisor: Fixed }
   moved: Fixed
   food: Fixed
   harvest: Fixed

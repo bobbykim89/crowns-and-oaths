@@ -287,6 +287,26 @@ export function withProvince(
 }
 
 /** A province set in or out of revolt. */
+/** `country` with an advisor of `type` and `stat` hired, named from the first names in the lists. */
+export function withAdvisor(
+  state: GameState,
+  country: string,
+  type: string,
+  stat: number,
+): GameState {
+  const { names } = testRules().advisors
+  const advisor = {
+    id: `${type}-test`,
+    type,
+    given: names.given[0]!,
+    family: names.family[0]!,
+    stat,
+  }
+  return editCountry(state, country, {
+    advisors: { ...state.countries[country]!.advisors, [type]: advisor },
+  })
+}
+
 export function setRevolt(state: GameState, key: string, revolt = true): GameState {
   return editProvince(state, key, { revolt })
 }

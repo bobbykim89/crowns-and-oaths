@@ -1,5 +1,6 @@
 import type { CountryState } from './economy-state'
 import { nextFloat, type DiceState } from './dice'
+import { roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
 // Advisors: each country may fill one post of each type from that type's candidates, rolled with the game's
@@ -68,4 +69,29 @@ export function findCandidate(country: CountryState, id: string): Advisor | unde
     if (found) return found
   }
   return undefined
+}
+
+/** What a country's hired advisors add, summed: each type's effects per stat x its advisor's stat. */
+export function advisorEffects(
+  rules: GameRules,
+  country: CountryState,
+): { stability: Fixed; tax: Fixed; corruptionCut: Fixed } {
+  const sum = { stability: 0, tax: 0, corruptionCut: 0 }
+  for (const type of rules.advisors.types) {
+    const advisor = country.advisors[type.id]
+    if (!advisor) continue
+    sum.stability += type.stabilityPerStat * advisor.stat
+    sum.tax += type.taxPerStat * advisor.stat
+    sum.corruptionCut += type.corruptionCutPerStat * advisor.stat
+  }
+  return sum
+}
+
+/** Gold a day for every hired advisor (≥ 0): each one's monthly salary over 30 days. */
+export function dailySalaries(rules: GameRules, country: CountryState): Fixed {
+  let total = 0
+  for (const advisor of Object.values(country.advisors)) {
+    total += roundDiv(rules.advisors.salaryPerStat * advisor.stat, 30)
+  }
+  return total
 }

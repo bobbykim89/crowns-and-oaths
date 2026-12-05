@@ -1,3 +1,4 @@
+import { dailySalaries } from './advisors'
 import type { StockId } from './economy-rules'
 import { foodDemand, type CountryState, type Ledger, type ProvinceState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
@@ -79,6 +80,11 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       month.food.spoiled -= stock.food - cap
       stock.food = cap
     }
+
+    // Advisors are paid whatever the treasury holds.
+    const salaries = dailySalaries(rules, country)
+    stock.gold -= salaries
+    month.gold.advisors -= salaries
 
     // Stability's target counts each day's tax level.
     month.taxStability += taxLevelOf(rules.government, country.taxLevel).stability
