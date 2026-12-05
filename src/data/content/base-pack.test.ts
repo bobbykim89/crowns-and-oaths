@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { advanceDay, fixed, newGame, percent } from '../../sim'
+import { advanceDay, constructionSpeed, fixed, newGame, percent } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -247,6 +247,18 @@ test("the nine working buildings are defined, with the spec's costs", () => {
   ])
   expect(b.mine!.inTerrain.mountains!.mineralsBonus).toBe(percent(70))
   expect(b.tax_office!.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test('goods come in at about the pace of gold, and building is no slower for it', () => {
+  const { rules, defaultCountry } = content()
+  expect(rules.economy.goods.perInfrastructure).toBe(fixed(0.05))
+  const workshop = rules.buildings.find((b) => b.id === 'workshop')!
+  expect(workshop.effects.workshop!.goodsPerDay).toBe(fixed(0.25))
+  // A level-5 capital still builds at 1.5x: its 0.25 goods a day over 0.5 goods per speed.
+  const game = newGame(rules, 1)
+  const capital = rules.provinces.find((p) => p.owner === defaultCountry && p.capital)!
+  expect(game.provinces[capital.key]!.infrastructure).toBe(5)
+  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.5))
 })
 
 test('the patrol office can be built anywhere and adds 20 local stability', () => {

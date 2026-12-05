@@ -13,7 +13,7 @@ Per infrastructure level:
 | Unit mobility | +5% per level above 1 (+20% at level 5) |
 | Corruption | -10% per level above 1 (-40% at level 5) |
 | Trade | Bonus to trade *(Proposed: +5% trade income per level above 1)* |
-| Consumer goods | +1 per day per level |
+| Consumer goods | +0.05 per day per level |
 | Food | +1 per day per level |
 | Minerals (and coal) | +1 per day per level, only if the province has minerals |
 
@@ -33,9 +33,10 @@ Built in Phase 5b:
 - Each building has a gold cost, a consumer-goods cost and a base build time (data in
   `common/buildings.json`; the wiki's building table shows them). Both costs are paid when the build is
   ordered, and a build can't be ordered without enough of both.
-- **Build speed = base speed x (1 + local consumer goods per day / 10)**, the goods including the province's
+- **Build speed = base speed x (1 + local consumer goods per day / 0.5)**, the goods including the province's
   workshops at the country's workshop share. A province at infrastructure 1 builds at 1.1x, at level 5 at
-  1.5x. The 10 is a tuning value (`construction.goodsPerSpeed`).
+  1.5x. The 0.5 is a tuning value (`construction.goodsPerSpeed`); it was 10 until goods were cut twentyfold
+  on 2026-12-04, and fell with them so build times stayed the same.
 - **One construction at a time per province**, a building or an infrastructure level. A building works from
   the day after it finishes.
 - Building is a player **command**: checked and applied at once, even while paused. A refused command says
@@ -75,7 +76,7 @@ flat amounts are added after the percentages.
 | **Farm** | Not desert, not shore | Stackable *(Proposed)* | +50% food production. -20% output in mountain provinces. | Yes, efficiency |
 | **Irrigation** | River only | One per province | +50% food production | — |
 | **Mine** | Provinces with minerals | Stackable *(Proposed)* | +5 minerals (and +5 coal for Seirone), +50% mineral (and coal) production. +20% in mountain provinces. | Yes, efficiency |
-| **Workshop** | Any | Stackable *(Proposed)* | Turns minerals into +5 consumer goods and +5 military equipment per day | Yes, up to +50% efficiency |
+| **Workshop** | Any | Stackable *(Proposed)* | Turns minerals into +0.25 consumer goods and +5 military equipment per day | Yes, up to +50% efficiency |
 | **Artisan guild** | Any | One per province | +5 luxury goods per day | Yes, up to 100% efficiency |
 | **University** | Any | One per province | +5 research per day | Yes, output |
 | **Patrol office** | Any | One per province | +20 local stability (the notes' "+20%" read as points) | Yes, efficiency |

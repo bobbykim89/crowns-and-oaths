@@ -45,7 +45,7 @@ building:
     where: Where there are minerals
   workshop:
     name: Workshop
-    effect: Turns 5 minerals a day into 5 goods and 5 equipment; more than one may stand
+    effect: Turns 5 minerals a day into 0.25 goods and 5 equipment; more than one may stand
     where: Anywhere
   artisan_guild:
     name: Artisan guild

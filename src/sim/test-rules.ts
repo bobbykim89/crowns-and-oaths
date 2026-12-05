@@ -165,7 +165,7 @@ export function testRules(): GameRules {
       goodsPerLevel: fixed(20),
       days: 180,
     },
-    construction: { goodsPerSpeed: 10 },
+    construction: { goodsPerSpeed: fixed(10) },
     government: {
       taxLevels: [
         { id: 'very_low', tax: percent(-40), stability: fixed(20) },

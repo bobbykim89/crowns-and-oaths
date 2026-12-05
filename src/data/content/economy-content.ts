@@ -117,7 +117,7 @@ export function toBuildingRules(file: BuildingsFile): {
 } {
   const { infrastructure } = file
   return {
-    construction: { goodsPerSpeed: file.construction.goodsPerSpeed },
+    construction: { goodsPerSpeed: fixed(file.construction.goodsPerSpeed) },
     infrastructure: {
       baseSlots: infrastructure.baseSlots,
       maxLevel: infrastructure.maxLevel,

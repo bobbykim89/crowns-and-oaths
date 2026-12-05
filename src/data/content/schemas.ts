@@ -224,7 +224,8 @@ export const buildingsSchema = z
       days: positiveWhole,
     }),
     /** Every this many goods a day a province makes adds its base building speed once more. */
-    construction: z.strictObject({ goodsPerSpeed: positiveWhole }),
+    // At least one millionth: anything smaller would load as 0 and divide by zero.
+    construction: z.strictObject({ goodsPerSpeed: z.number().min(0.000001) }),
     buildings: z.array(
       z.strictObject({
         id: textId,

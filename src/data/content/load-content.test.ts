@@ -489,7 +489,7 @@ test('the economy loads into the rules as millionths', () => {
     notFeatures: ['shore'],
   })
   expect(farm.cost).toEqual({ gold: 50_000_000, goods: 40_000_000, days: 120 })
-  expect(rules.construction).toEqual({ goodsPerSpeed: 10 })
+  expect(rules.construction).toEqual({ goodsPerSpeed: 10_000_000 })
   expect(farm.upkeepPerMonth).toBe(0)
 })
 
@@ -597,7 +597,18 @@ test('buildings may only name terrains and features that exist', () => {
   expect(found).toContain('common/buildings.json: buildings.1.inTerrain: unknown terrain "swamp"')
 })
 
-test("construction's goods per speed is a positive whole number", () => {
+test("construction's goods per speed may be a fraction", () => {
+  const half = loadContent(
+    testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+      b.construction.goodsPerSpeed = 0.5
+    }),
+  )
+  expect(half.ok ? half.content.rules.construction : problems(half)).toEqual({
+    goodsPerSpeed: 500_000,
+  })
+})
+
+test("construction's goods per speed is a positive number", () => {
   const zero = problems(
     loadContent(
       testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {

@@ -39,10 +39,10 @@ days it would take there.
 
 ### Speed
 
-The more goods a province makes, the faster it builds: every 10 goods a day adds the base speed once more.
-A province at infrastructure 1 builds at 1.1 times the base speed, at level 5 at 1.5 times, and each
-workshop there adds a little more. Low [stability](wiki:stability) cuts the goods a province makes, and so
-its speed; a province in revolt doesn't build at all.
+The more goods a province makes, the faster it builds: every half a good a day adds the base speed once
+more. A province at infrastructure 1 builds at 1.1 times the base speed, at level 5 at 1.5 times, and each
+workshop there adds half the base speed again. Low [stability](wiki:stability) cuts the goods a province
+makes, and so its speed; a province in revolt doesn't build at all.
 
 ## Raising infrastructure
 
