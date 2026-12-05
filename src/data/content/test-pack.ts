@@ -179,6 +179,30 @@ export const TEST_GOVERNMENT = {
   localStability: { foodShortfall: -20 },
   revolt: { threshold: 30, riskPercentPerPoint: 0.5 },
   luxuries: { taxPercent: 10 },
+  manpower: { basePercent: 5, percentPerPoint: 0.1, minPercent: 1, maxPercent: 10 },
+}
+
+export const TEST_ADVISORS: {
+  types: {
+    id: string
+    stabilityPerStat?: number
+    taxPercentPerStat?: number
+    corruptionCutPercentPerStat?: number
+  }[]
+  candidatesPerType: number
+  statChances: number[]
+  salaryPerStat: number
+  names: { given: string[]; family: string[] }
+} = {
+  types: [
+    { id: 'interior', stabilityPerStat: 2 },
+    { id: 'treasury', taxPercentPerStat: 2 },
+    { id: 'justice', corruptionCutPercentPerStat: 4 },
+  ],
+  candidatesPerType: 3,
+  statChances: [30, 30, 20, 15, 5],
+  salaryPerStat: 1,
+  names: { given: ['aldo', 'mira', 'teodor'], family: ['venn', 'harrow', 'pell'] },
 }
 
 export const TEST_REGIONS = { regions: [{ id: 'west' }, { id: 'east' }] }
@@ -237,6 +261,13 @@ const ENGLISH = [
   '  moderate: { name: Moderate }',
   '  high: { name: High }',
   '  very_high: { name: Very high }',
+  'advisor:',
+  "  interior: { name: Chief of interior, bonus: 'Stability target +{stability}' }",
+  "  treasury: { name: Chief of treasury, bonus: 'Tax +{tax}%' }",
+  "  justice: { name: Chief of justice, bonus: 'Corruption -{corruption}%' }",
+  'advisorName:',
+  '  given: { aldo: Aldo, mira: Mira, teodor: Teodor }',
+  '  family: { venn: Venn, harrow: Harrow, pell: Pell }',
   'wiki:',
   '  topic:',
   '    basics: Basics',
@@ -277,6 +308,7 @@ export function testPack(
     'common/economy.json': json(TEST_ECONOMY),
     'common/buildings.json': json(TEST_BUILDINGS),
     'common/government.json': json(TEST_GOVERNMENT),
+    'common/advisors.json': json(TEST_ADVISORS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

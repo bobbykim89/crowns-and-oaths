@@ -9,6 +9,7 @@ import {
   type EconomyRules,
   type Fixed,
   type GovernmentRules,
+  type AdvisorRules,
   type InfrastructureRules,
   type ProvinceRules,
 } from '../../sim'
@@ -19,6 +20,7 @@ import type {
   economySchema,
   EffectsFile,
   governmentSchema,
+  advisorsSchema,
   provincesSchema,
   scenarioSchema,
 } from './schemas'
@@ -28,6 +30,7 @@ import type {
 type EconomyFile = z.infer<typeof economySchema>
 type BuildingsFile = z.infer<typeof buildingsSchema>
 type GovernmentFile = z.infer<typeof governmentSchema>
+type AdvisorsFile = z.infer<typeof advisorsSchema>
 type ScenarioFile = z.infer<typeof scenarioSchema>
 type ProvinceEntry = z.infer<typeof provincesSchema>['provinces'][number]
 type Report = (file: string, field: string | null, message: string) => void
@@ -36,6 +39,7 @@ export const ECONOMY_FILES = {
   economy: 'common/economy.json',
   buildings: 'common/buildings.json',
   government: 'common/government.json',
+  advisors: 'common/advisors.json',
 } as const
 
 export function toEconomyRules(file: EconomyFile): EconomyRules {
@@ -170,6 +174,27 @@ export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
       riskPerPoint: percent(file.revolt.riskPercentPerPoint),
     },
     luxuriesTax: percent(file.luxuries.taxPercent),
+    manpower: {
+      base: percent(file.manpower.basePercent),
+      perPoint: percent(file.manpower.percentPerPoint),
+      min: percent(file.manpower.minPercent),
+      max: percent(file.manpower.maxPercent),
+    },
+  }
+}
+
+export function toAdvisorRules(file: AdvisorsFile): AdvisorRules {
+  return {
+    types: file.types.map((t) => ({
+      id: t.id,
+      stabilityPerStat: fixed(t.stabilityPerStat ?? 0),
+      taxPerStat: percent(t.taxPercentPerStat ?? 0),
+      corruptionCutPerStat: percent(t.corruptionCutPercentPerStat ?? 0),
+    })),
+    candidatesPerType: file.candidatesPerType,
+    statChances: file.statChances,
+    salaryPerStat: fixed(file.salaryPerStat),
+    names: { given: file.names.given, family: file.names.family },
   }
 }
 
