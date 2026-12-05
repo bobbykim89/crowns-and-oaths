@@ -1,0 +1,41 @@
+import { expect, test } from 'vitest'
+import { fixed, percent } from './fixed'
+import { advanceDay, newGame } from './game'
+import { draftableShare, manpowerOf } from './manpower'
+import { normal, runDays, setRevolt, setStability, setTaxLevel, testRules } from './test-rules'
+
+const rules = testRules()
+const g = () => normal(newGame(rules, 1))
+
+test('the draftable share is 5% at 50 and moves 1% per 10 points', () => {
+  expect(draftableShare(rules, fixed(50))).toBe(percent(5))
+  expect(draftableShare(rules, fixed(60))).toBe(percent(6))
+  expect(draftableShare(rules, fixed(35))).toBe(percent(3.5))
+})
+
+test('the share stays within 1% and 10%', () => {
+  expect(draftableShare(rules, 0)).toBe(percent(1))
+  expect(draftableShare(rules, fixed(100))).toBe(percent(10))
+})
+
+test('manpower is the share of the people in provinces not in revolt', () => {
+  // North owns a (150,000), b (100,000) and e (105,000).
+  expect(manpowerOf(g(), rules, 'north')).toBe(17_750)
+  expect(manpowerOf(setRevolt(g(), 'b'), rules, 'north')).toBe(12_750)
+  expect(g().countries.north!.manpower).toBe(17_750)
+})
+
+test('a country with every province in revolt has no manpower', () => {
+  let s = g()
+  for (const key of ['a', 'b', 'e']) s = setRevolt(s, key)
+  expect(manpowerOf(s, rules, 'north')).toBe(0)
+})
+
+test('manpower follows stability on the 1st, after revolts', () => {
+  // Very high tax walks stability down to 48 on 1 February.
+  const s = runDays(setTaxLevel(setStability(g(), 'north', fixed(50)), 'north', 'very_high'), 30)
+  const feb1 = advanceDay(s, rules)
+  expect(feb1.countries.north!.stability).toBe(fixed(48))
+  expect(feb1.countries.north!.manpower).toBe(manpowerOf(feb1, rules, 'north'))
+  expect(feb1.countries.north!.manpower).toBeLessThan(s.countries.north!.manpower)
+})

@@ -117,6 +117,8 @@ export interface CountryState {
   advisors: Readonly<Record<string, Advisor>>
   /** Each type's candidates, by type ID; every type is present. */
   candidates: Readonly<Record<string, readonly Advisor[]>>
+  /** Whole people it could draft, set on the start date and each 1st (see `withManpower`). */
+  manpower: number
 }
 
 /** One province's daily food demand. */
@@ -184,6 +186,7 @@ export function startingCountries(
         advisors: {},
         // Rolled by `newGame`, after the harvests.
         candidates: Object.fromEntries(rules.advisors.types.map((t) => [t.id, []])),
+        manpower: 0,
       },
     ]),
   )
