@@ -1,15 +1,22 @@
 import type { CountryState } from './economy-state'
-import { mul, ONE, type Fixed } from './fixed'
+import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
 // Manpower: the people a country could draft, a share of the free population in its provinces not in
 // revolt, set by national stability. Recruiting spends it from Phase 9; until then it is always its maximum.
 
-/** base + (stability − stability's base) x perPoint, kept within min..max, as a ratio. */
+/** A hundredth of a percent, as a ratio: the share's step, so it shows exactly as "5.64%". */
+const SHARE_STEP = 100
+
+/**
+ * base + (stability − stability's base) x perPoint, kept within min..max, as a ratio rounded to a
+ * hundredth of a percent.
+ */
 export function draftableShare(rules: GameRules, stability: Fixed): Fixed {
   const { manpower, stability: rule } = rules.government
   const share = manpower.base + mul(stability - rule.base, manpower.perPoint)
-  return Math.min(manpower.max, Math.max(manpower.min, share))
+  const stepped = roundDiv(share, SHARE_STEP) * SHARE_STEP
+  return Math.min(manpower.max, Math.max(manpower.min, stepped))
 }
 
 /** Whole people: the draftable share of the people in `country`'s provinces not in revolt, rounded down. */

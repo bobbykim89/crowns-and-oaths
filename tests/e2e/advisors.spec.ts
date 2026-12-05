@@ -29,7 +29,7 @@ test('hiring a chief of treasury pays a salary, and firing empties the post', as
   await expect(page.getByTestId('date')).not.toHaveText('1 January 149', { timeout: 10_000 })
   await page.keyboard.press('Space')
   await page.getByTestId('stat-gold').hover()
-  await expect(page.getByTestId('tooltip')).toContainText('Advisors (1)')
+  await expect(page.getByTestId('tooltip')).toContainText('Advisors')
 
   await page.keyboard.press('g')
   await page.getByTestId('fire-treasury').click()

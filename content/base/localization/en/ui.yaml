@@ -22,7 +22,7 @@ ui:
     tax: 'Tax ({count} provinces)'
     corruption: Corruption
     upkeep: 'Building upkeep ({count})'
-    advisors: 'Advisors ({count})'
+    advisors: Advisors
     construction: Construction
     farming: 'Farming ({count} provinces)'
     eaten: 'Eaten ({people} people)'

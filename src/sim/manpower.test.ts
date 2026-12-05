@@ -39,3 +39,8 @@ test('manpower follows stability on the 1st, after revolts', () => {
   expect(feb1.countries.north!.manpower).toBe(manpowerOf(feb1, rules, 'north'))
   expect(feb1.countries.north!.manpower).toBeLessThan(s.countries.north!.manpower)
 })
+
+test('the share is kept to hundredths of a percent', () => {
+  expect(draftableShare(rules, 56_432_100)).toBe(percent(5.64))
+  expect(manpowerOf(setStability(g(), 'north', 56_432_100), rules, 'north')).toBe(20_022)
+})

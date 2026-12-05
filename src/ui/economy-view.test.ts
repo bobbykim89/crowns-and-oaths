@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { applyCommand, fixed, ledgerChange, newGame, toNumber, type GameState } from '../sim'
+import {
+  applyCommand,
+  fixed,
+  ledgerChange,
+  newGame,
+  toNumber,
+  withManpower,
+  type GameState,
+} from '../sim'
 import {
   normal,
   runDays,
@@ -95,6 +103,13 @@ test('manpower shows in the top bar with why', () => {
   expect(manpower.breakdown!.article).toBe('manpower')
 })
 
+test("manpower's tooltip multiplies out to the manpower shown", () => {
+  const s = withManpower(setStability(newGame(testRules(), 1), 'north', 56_432_100), testRules())
+  const manpower = stat(s, 'manpower')
+  expect(manpower.text).toBe('Manpower 20,022')
+  expect(manpower.breakdown!.notes).toContain('5.64% of 355,000 people can be drafted')
+})
+
 test('the gold tooltip has an Advisors line that adds up', () => {
   let s = withAdvisor(
     withAdvisor(newGame(testRules(), 1), 'north', 'interior', 3),
@@ -104,7 +119,7 @@ test('the gold tooltip has an Advisors line that adds up', () => {
   )
   s = runDays(s, 31)
   const gold = stat(s, 'gold')
-  expect(gold.breakdown!.rows.map((r) => r.label)).toContain('Advisors (2)')
+  expect(gold.breakdown!.rows.map((r) => r.label)).toContain('Advisors')
   expect(sumRows(gold.breakdown!.rows)).toBeCloseTo(
     shown(ledgerChange(s.countries.north!.lastMonth!, 'gold')),
     5,
@@ -385,4 +400,22 @@ test("a province's stability rows add up to the stability shown", () => {
   const v = province(s, 'e')!.stability!
   expect(v.text).toBe('48')
   expect(sumRows(v.breakdown.rows)).toBe(48)
+})
+
+test("last month's salaries are labelled without today's count, so firing doesn't contradict them", () => {
+  let s = withAdvisor(
+    withAdvisor(newGame(testRules(), 1), 'north', 'interior', 3),
+    'north',
+    'justice',
+    2,
+  )
+  s = runDays(s, 31)
+  for (const advisorType of ['interior', 'justice']) {
+    const fired = applyCommand(s, testRules(), 'north', { type: 'fireAdvisor', advisorType })
+    if (!fired.ok) throw new Error(fired.refusal.reason)
+    s = fired.state
+  }
+  const labels = stat(s, 'gold').breakdown!.rows.map((r) => r.label)
+  expect(labels).toContain('Advisors')
+  expect(labels.join()).not.toContain('(0)')
 })

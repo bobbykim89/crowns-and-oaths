@@ -116,7 +116,8 @@ export function topBarView(
           [t(UI_TEXT.econCorruption), l.gold.corruption],
           [t(UI_TEXT.econUpkeep, { count: upkeepBuildings }), l.gold.upkeep],
           [t(UI_TEXT.econConstruction), l.gold.construction],
-          [t(UI_TEXT.econAdvisors, { count: Object.keys(state.advisors).length }), l.gold.advisors],
+          // No count: the line is last month's salaries, and today's advisors may differ.
+          [t(UI_TEXT.econAdvisors), l.gold.advisors],
         ]
       case 'food':
         return [
@@ -213,10 +214,11 @@ export function topBarView(
   const manpower = (): StatView => {
     const share = draftableShare(rules, state.stability)
     const base = rules.government.manpower.base
-    /** A ratio as a percentage: whole when it is whole ("5"), else to one decimal ("3.5"). */
+    /** A ratio as a percentage, to the share's hundredths, without trailing zeros: "5", "3.5", "5.64". */
     const pct = (f: Fixed, signed = false) => {
-      const value = Math.round(toNumber(f) * 1000) / 10
-      return text.number(value, { decimals: Number.isInteger(value) ? 0 : 1, signed })
+      const value = Math.round(toNumber(f) * 10_000) / 100
+      const decimals = Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2
+      return text.number(value, { decimals, signed })
     }
     const free = owned.reduce((sum, p) => {
       const here = game.provinces[p.key]
