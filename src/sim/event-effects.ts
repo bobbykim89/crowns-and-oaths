@@ -1,0 +1,321 @@
+import { fromDayNumber } from './calendar'
+import { nextFloat } from './dice'
+import {
+  eatenBy,
+  foodDemand,
+  type CountryState,
+  type EventTargets,
+  type Ledger,
+  type ProvinceState,
+} from './economy-state'
+import type { Condition, Effect, PlainEffect } from './event-rules'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { addModifier, monthsToDays } from './modifiers'
+import { localStability } from './stability'
+
+// What events and decisions check and do: their conditions, what their options cost, and their effects.
+// Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
+// for a small country as a large one.
+
+/** Last month's tax before corruption (this month so far before the first close), at least the floor. */
+export function monthOfTax(rules: GameRules, country: CountryState): Fixed {
+  const tax = (country.lastMonth ?? country.month).gold.tax
+  return Math.max(tax, rules.events.minMonthOfTax)
+}
+
+function taxLevelIndex(rules: GameRules, id: string): number {
+  return rules.government.taxLevels.findIndex((l) => l.id === id)
+}
+
+export function conditionHolds(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string | null,
+  condition: Condition,
+): boolean {
+  const here = state.countries[country]!
+  const place = province === null ? undefined : state.provinces[province]
+  switch (condition.kind) {
+    case 'stabilityBelow':
+      return here.stability < condition.points
+    case 'stabilityAtLeast':
+      return here.stability >= condition.points
+    case 'taxLevelAtLeast':
+      return taxLevelIndex(rules, here.taxLevel) >= taxLevelIndex(rules, condition.level)
+    case 'taxLevelAtMost':
+      return taxLevelIndex(rules, here.taxLevel) <= taxLevelIndex(rules, condition.level)
+    case 'harvest':
+      return condition.in.includes(here.harvest)
+    case 'corruptionAtLeast': {
+      const last = here.lastMonth
+      if (!last || last.gold.tax <= 0) return false
+      return ratio(-last.gold.corruption, last.gold.tax) >= condition.share
+    }
+    case 'hasAdvisor':
+      return Object.keys(here.advisors).length > 0
+    case 'months':
+      return condition.in.includes(fromDayNumber(rules.calendar, state.day).month)
+    case 'localStabilityBelow':
+      return place !== undefined && place.stability < condition.points
+    case 'hasBuilding':
+      if (!place) return false
+      return condition.in === null
+        ? place.buildings.length > 0
+        : place.buildings.some((b) => condition.in!.includes(b))
+    case 'foodShortfall':
+      return place !== undefined && place.shortfall > 0
+    case 'anyOf':
+      return condition.conditions.some((c) => conditionHolds(state, rules, country, province, c))
+  }
+}
+
+/** The gold a gold effect gives (positive) or takes (negative). */
+function goldOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  effect: Extract<PlainEffect, { kind: 'gold' }>,
+): Fixed {
+  if ('months' in effect) return mul(monthOfTax(rules, state.countries[country]!), effect.months)
+  const building = rules.buildings.find((b) => b.id === targets.building)
+  return building ? mul(building.cost.gold, effect.buildingShare) : 0
+}
+
+/** The food a food effect gives (positive) or takes (negative). */
+function foodOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  effect: Extract<PlainEffect, { kind: 'food' }>,
+): Fixed {
+  if (effect.of === 'country') return foodDemand(state, rules, country) * effect.days
+  const place = targets.province === null ? undefined : state.provinces[targets.province]
+  return place ? eatenBy(place.population, rules) * effect.days : 0
+}
+
+/** Gold and food taken up front (≥ 0), outside gambles. */
+export function upfrontCost(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  effects: readonly Effect[],
+): { gold: Fixed; food: Fixed } {
+  let gold = 0
+  let food = 0
+  for (const e of effects) {
+    if (e.kind === 'gold') gold += Math.max(0, -goldOf(state, rules, country, targets, e))
+    if (e.kind === 'food') food += Math.max(0, -foodOf(state, rules, country, targets, e))
+  }
+  return { gold, food }
+}
+
+/** 'ui.event.needGold' | 'ui.event.needFood' | null. */
+export function paymentProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  effects: readonly Effect[],
+): string | null {
+  const cost = upfrontCost(state, rules, country, targets, effects)
+  const stock = state.countries[country]!.stock
+  if (cost.gold > stock.gold) return 'ui.event.needGold'
+  if (cost.food > stock.food) return 'ui.event.needFood'
+  return null
+}
+
+/** The country's most restless province: not in revolt, lowest local stability, ties in map order. */
+export function mostRestless(state: GameState, rules: GameRules, country: string): string | null {
+  let best: string | null = null
+  for (const p of rules.provinces) {
+    if (p.owner !== country) continue
+    const here = state.provinces[p.key]!
+    if (here.revolt) continue
+    if (best === null || here.stability < state.provinces[best]!.stability) best = p.key
+  }
+  return best
+}
+
+/**
+ * The game after `effects`, in order, for `country`; and the outcome a gamble among them rolled, or null.
+ * Effects that name a province, building or advisor that isn't there do nothing.
+ */
+export function applyEffects(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  effects: readonly Effect[],
+  source: { from: 'event' | 'decision'; id: string },
+): { state: GameState; outcome: string | null } {
+  let s = state
+  let outcome: string | null = null
+  const editCountry = (edit: (c: CountryState) => CountryState) => {
+    s = { ...s, countries: { ...s.countries, [country]: edit(s.countries[country]!) } }
+  }
+  const editProvince = (key: string, edit: (p: ProvinceState) => ProvinceState) => {
+    s = { ...s, provinces: { ...s.provinces, [key]: edit(s.provinces[key]!) } }
+  }
+  const editMonth = (c: CountryState, edit: (m: Ledger) => Ledger): CountryState => ({
+    ...c,
+    month: edit(c.month),
+  })
+  const province =
+    targets.province !== null && s.provinces[targets.province] ? targets.province : null
+
+  for (const effect of effects) {
+    switch (effect.kind) {
+      case 'gold': {
+        const amount = goldOf(s, rules, country, targets, effect)
+        editCountry((c) =>
+          editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
+            ...m,
+            gold: { ...m.gold, events: m.gold.events + amount },
+          })),
+        )
+        break
+      }
+      case 'food': {
+        // The store can't go below empty, whatever a gamble takes.
+        const wanted = foodOf(s, rules, country, targets, effect)
+        const amount = Math.max(wanted, -s.countries[country]!.stock.food)
+        editCountry((c) =>
+          editMonth({ ...c, stock: { ...c.stock, food: c.stock.food + amount } }, (m) => ({
+            ...m,
+            food: { ...m.food, events: m.food.events + amount },
+          })),
+        )
+        break
+      }
+      case 'stability':
+        editCountry((c) =>
+          editMonth(c, (m) => ({ ...m, stabilityEvents: m.stabilityEvents + effect.points })),
+        )
+        break
+      case 'population':
+        if (province === null) break
+        editProvince(province, (p) => ({
+          ...p,
+          population: Math.max(1, p.population + roundDiv(p.population * effect.share, ONE)),
+        }))
+        break
+      case 'modifier': {
+        const on = effect.on === 'country' ? null : province
+        if (effect.on === 'province' && on === null) break
+        editCountry((c) =>
+          addModifier(c, {
+            from: source.from,
+            source: source.id,
+            kind: effect.modifier,
+            amount: effect.amount,
+            province: on,
+            until: s.day + monthsToDays(rules, effect.months),
+          }),
+        )
+        break
+      }
+      case 'taxLevel': {
+        const levels = rules.government.taxLevels
+        editCountry((c) => {
+          const index = levels.findIndex((l) => l.id === c.taxLevel) + effect.steps
+          return { ...c, taxLevel: levels[Math.max(0, Math.min(levels.length - 1, index))]!.id }
+        })
+        break
+      }
+      case 'revolt': {
+        if (province === null) break
+        const { revolt } = rules.events
+        editCountry((c) =>
+          addModifier(c, {
+            from: source.from,
+            source: source.id,
+            kind: 'localStability',
+            amount: revolt.localStability,
+            province,
+            until: s.day + monthsToDays(rules, revolt.months),
+          }),
+        )
+        editProvince(province, (p) => ({ ...p, revolt: true }))
+        const stability = localStability(s, rules, province)
+        editProvince(province, (p) => ({ ...p, stability }))
+        break
+      }
+      case 'loseBuilding': {
+        if (province === null || targets.building === null) break
+        const at = s.provinces[province]!.buildings.indexOf(targets.building)
+        if (at < 0) break
+        editProvince(province, (p) => ({
+          ...p,
+          buildings: p.buildings.filter((_, i) => i !== at),
+        }))
+        break
+      }
+      case 'spread': {
+        if (province === null) break
+        const here = s.provinces[province]!
+        let chance = effect.chance + effect.perInfrastructure * (here.infrastructure - 1)
+        if (effect.halvedBy !== null && here.buildings.includes(effect.halvedBy)) {
+          chance = roundDiv(chance, 2)
+        }
+        chance = Math.max(effect.min, chance)
+        const [roll, next] = nextFloat(s.dice)
+        s = { ...s, dice: next }
+        if (roll * ONE >= chance) break
+        const rule = rules.provinces.find((p) => p.key === province)!
+        const cooldowns = s.countries[country]!.cooldowns
+        const eligible = rules.provinces.filter(
+          (p) =>
+            p.key !== province &&
+            p.owner === country &&
+            p.region === rule.region &&
+            !s.provinces[p.key]!.revolt &&
+            (cooldowns[`${source.id}@${p.key}`] ?? 0) <= s.day,
+        )
+        if (eligible.length === 0) break
+        const [pick, after] = nextFloat(s.dice)
+        s = { ...s, dice: after }
+        const target = eligible[Math.floor(pick * eligible.length)]!.key
+        editCountry((c) => ({
+          ...c,
+          spreads: [
+            ...c.spreads,
+            { event: source.id, province: target, day: s.day + rules.events.spreadDelayDays },
+          ],
+        }))
+        break
+      }
+      case 'advisorLeaves': {
+        const type = targets.advisorType
+        if (type === null || !s.countries[country]!.advisors[type]) break
+        editCountry((c) => {
+          const advisors = { ...c.advisors }
+          delete advisors[type]
+          return { ...c, advisors }
+        })
+        break
+      }
+      case 'gamble': {
+        const [roll, next] = nextFloat(s.dice)
+        s = { ...s, dice: next }
+        let running = 0
+        let chosen = effect.outcomes[effect.outcomes.length - 1]!
+        for (const o of effect.outcomes) {
+          running += o.chance
+          if (roll * ONE < running) {
+            chosen = o
+            break
+          }
+        }
+        s = applyEffects(s, rules, country, targets, chosen.effects, source).state
+        outcome = chosen.id
+        break
+      }
+    }
+  }
+  return { state: s, outcome }
+}
