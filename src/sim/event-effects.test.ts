@@ -299,7 +299,7 @@ test('an advisor leaving empties the post; an empty post changes nothing', () =>
 })
 
 test('a spread schedules the event in another province of the same region and owner', () => {
-  const spread = (chance: number, s = g()): Effect => ({
+  const spread = (chance: number): Effect => ({
     kind: 'spread',
     chance: percent(chance),
     perInfrastructure: percent(-10),
