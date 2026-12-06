@@ -21,6 +21,7 @@ import {
 import type { Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
+import { expireModifiers } from './modifiers'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 
@@ -59,16 +60,19 @@ export interface GameState {
   provinces: Readonly<Record<string, ProvinceState>>
   /** Every country, by its ID. */
   countries: Readonly<Record<string, CountryState>>
+  /** The country whose events wait for an answer; null when every country takes the defaults. */
+  player: string | null
 }
 
-/** A game on the scenario's start date, with its first year's harvest rolled. */
-export function newGame(rules: GameRules, seed: number): GameState {
+/** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
+export function newGame(rules: GameRules, seed: number, player: string | null = null): GameState {
   const provinces = startingProvinces(rules)
   const state: GameState = {
     day: toDayNumber(rules.calendar, rules.startDate),
     dice: seedDice(seed),
     provinces,
     countries: startingCountries({ provinces }, rules),
+    player,
   }
   const rolled = rollCandidates(rollHarvests(state, rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -83,7 +87,7 @@ export function newGame(rules: GameRules, seed: number): GameState {
 /**
  * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
  * the date moves. On a 1st the month closes, then on 1 January the harvests and advisor candidates roll,
- * then stability closes, then revolts roll, then manpower follows.
+ * then timed modifiers end, then stability closes, then revolts roll, then manpower follows.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
@@ -94,6 +98,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   const newYear = date.month === 1
   next = closeMonth(next, rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
+  next = expireModifiers(next, rules)
   return withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules)
 }
 

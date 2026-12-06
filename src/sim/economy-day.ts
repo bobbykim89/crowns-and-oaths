@@ -108,5 +108,6 @@ function structuredLedger(l: Ledger): Ledger {
     luxuriesWanted: l.luxuriesWanted,
     taxStability: l.taxStability,
     days: l.days,
+    stabilityEvents: l.stabilityEvents,
   }
 }

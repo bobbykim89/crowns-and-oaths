@@ -1,5 +1,6 @@
 import type { Advisor } from './advisors'
 import type { StockId } from './economy-rules'
+import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
@@ -12,8 +13,16 @@ export interface Ledger {
    * Upkeep is what buildings cost to keep, construction what commands paid, advisors their salaries
    * (all ≤ 0).
    */
-  gold: { tax: Fixed; corruption: Fixed; upkeep: Fixed; construction: Fixed; advisors: Fixed }
-  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed }
+  gold: {
+    tax: Fixed
+    corruption: Fixed
+    upkeep: Fixed
+    construction: Fixed
+    advisors: Fixed
+    /** What events and decisions gave or took. */
+    events: Fixed
+  }
+  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed }
   minerals: { mined: Fixed; workshops: Fixed }
   goods: { made: Fixed; workshops: Fixed; construction: Fixed }
   equipment: { workshops: Fixed }
@@ -24,12 +33,14 @@ export interface Ledger {
   /** Each day's tax-level stability change, summed, and the days counted: their average is a cause. */
   taxStability: Fixed
   days: number
+  /** The stability pushes events chose this month: they apply at the next close. Not a stock. */
+  stabilityEvents: Fixed
 }
 
 export function emptyLedger(): Ledger {
   return {
-    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0 },
-    food: { farming: 0, eaten: 0, spoiled: 0 },
+    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0, events: 0 },
+    food: { farming: 0, eaten: 0, spoiled: 0, events: 0 },
     minerals: { mined: 0, workshops: 0 },
     goods: { made: 0, workshops: 0, construction: 0 },
     equipment: { workshops: 0 },
@@ -38,6 +49,7 @@ export function emptyLedger(): Ledger {
     luxuriesWanted: 0,
     taxStability: 0,
     days: 0,
+    stabilityEvents: 0,
   }
 }
 
@@ -62,15 +74,50 @@ export interface PopulationChange {
 
 /**
  * How last month's stability was made: where it started, the target and its causes, and what each step
- * changed (movement, then the food push, then on 1 January the harvest push), clamped as applied.
+ * changed (movement, then the food push, then on 1 January the harvest push, then the month's event
+ * pushes), clamped as applied.
  */
 export interface StabilityRecord {
   before: Fixed
   target: Fixed
-  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed; advisor: Fixed }
+  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed; advisor: Fixed; modifiers: Fixed }
   moved: Fixed
   food: Fixed
   harvest: Fixed
+  events: Fixed
+}
+
+/** What an event happened to: its province, the building and the advisor post it names. */
+export interface EventTargets {
+  province: string | null
+  building: string | null
+  advisorType: string | null
+}
+
+/** An event waiting for the player's answer, or a gamble's result waiting to be read. */
+export type PendingEvent =
+  | { kind: 'event'; instance: string; event: string; day: number; targets: EventTargets }
+  | {
+      kind: 'result'
+      instance: string
+      event: string
+      option: string
+      outcome: string
+      day: number
+      targets: EventTargets
+    }
+
+/** A timed change from an event or decision, feeding a formula the rules already have. */
+export interface Modifier {
+  from: 'event' | 'decision'
+  source: string
+  kind: ModifierKind
+  /** Points for stabilityTarget, localStability and corruption; a ratio for tax and farming. */
+  amount: Fixed
+  /** Null: the whole country. */
+  province: string | null
+  /** The day it ends; it is removed on the first 1st on or after this day. */
+  until: number
 }
 
 /** What a province is building: a building, or its next infrastructure level. Progress runs 0 to ONE. */
@@ -119,6 +166,15 @@ export interface CountryState {
   candidates: Readonly<Record<string, readonly Advisor[]>>
   /** Whole people it could draft, set on the start date and each 1st (see `withManpower`). */
   manpower: number
+  /** The player's events and results waiting, oldest first; other countries' never wait. */
+  pending: readonly PendingEvent[]
+  modifiers: readonly Modifier[]
+  /** `<event>` or `<event>@<province>` → the first day it may fire again. */
+  cooldowns: Readonly<Record<string, number>>
+  /** Events that spread, due to fire on `day` in `province`. */
+  spreads: readonly { event: string; province: string; day: number }[]
+  /** Decision → the first day it may be taken again. */
+  decisions: Readonly<Record<string, number>>
 }
 
 /** One province's daily food demand. */
@@ -187,6 +243,11 @@ export function startingCountries(
         // Rolled by `newGame`, after the harvests.
         candidates: Object.fromEntries(rules.advisors.types.map((t) => [t.id, []])),
         manpower: 0,
+        pending: [],
+        modifiers: [],
+        cooldowns: {},
+        spreads: [],
+        decisions: {},
       },
     ]),
   )

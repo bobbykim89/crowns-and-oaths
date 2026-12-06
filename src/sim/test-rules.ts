@@ -1,9 +1,10 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
-import type { Construction, CountryState, ProvinceState } from './economy-state'
+import type { Construction, CountryState, Modifier, ProvinceState } from './economy-state'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
+import { addModifier } from './modifiers'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 export const TEST_CALENDAR: Calendar = {
@@ -408,4 +409,19 @@ export function withAdvisor(
 
 export function setRevolt(state: GameState, key: string, revolt = true): GameState {
   return editProvince(state, key, { revolt })
+}
+
+/** `country` with `modifier` added, as an event or decision would. */
+export function withModifier(state: GameState, country: string, modifier: Modifier): GameState {
+  const here = state.countries[country]!
+  return { ...state, countries: { ...state.countries, [country]: addModifier(here, modifier) } }
+}
+
+/** A modifier lasting long past any test, from a source named for its kind. */
+export function lasting(
+  kind: Modifier['kind'],
+  amount: Fixed,
+  province: string | null = null,
+): Modifier {
+  return { from: 'event', source: `test_${kind}`, kind, amount, province, until: 10_000_000 }
 }

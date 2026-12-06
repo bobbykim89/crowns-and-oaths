@@ -6,6 +6,7 @@ import { nextFloat } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
+import { modifierTotal } from './modifiers'
 
 // Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
 // and sets each owned province's local stability. Points are Fixed (50 is 50_000_000), clamped to 0-100.
@@ -46,10 +47,16 @@ export function stabilityTarget(
     luxuries: mul(stability.luxuries, luxuriesShare(ledger)),
     treasury: here.stock.gold < 0 ? stability.negativeTreasury : 0,
     advisor: advisorEffects(rules, here).stability,
+    modifiers: modifierTotal(here, 'stabilityTarget', null),
   }
   return {
     target: clamp(
-      stability.base + causes.taxLevel + causes.luxuries + causes.treasury + causes.advisor,
+      stability.base +
+        causes.taxLevel +
+        causes.luxuries +
+        causes.treasury +
+        causes.advisor +
+        causes.modifiers,
     ),
     causes,
   }
@@ -80,12 +87,12 @@ export function projectedTarget(
   return stabilityTarget(state, rules, country, projected)
 }
 
-/** The local causes of an owned province: its buildings' and its own food shortfall's. */
+/** The local causes of an owned province: its buildings', its own food shortfall's and its modifiers'. */
 export function localCauses(
   state: GameState,
   rules: GameRules,
   key: string,
-): { buildings: Fixed; shortfall: Fixed } {
+): { buildings: Fixed; shortfall: Fixed; events: Fixed } {
   const province = rules.provinces.find((p) => p.key === key)!
   const here = state.provinces[key]!
   let buildings = 0
@@ -95,7 +102,12 @@ export function localCauses(
     buildings +=
       { ...building.effects, ...building.inTerrain[province.terrain] }.localStability ?? 0
   }
-  return { buildings, shortfall: mul(rules.government.local.foodShortfall, here.shortfall) }
+  const owner = province.owner === null ? undefined : state.countries[province.owner]
+  return {
+    buildings,
+    shortfall: mul(rules.government.local.foodShortfall, here.shortfall),
+    events: owner ? modifierTotal(owner, 'localStability', key) : 0,
+  }
 }
 
 /** National + the province's local causes, clamped to 0-100; 0 on unowned land. */
@@ -103,7 +115,9 @@ export function localStability(state: GameState, rules: GameRules, key: string):
   const owner = rules.provinces.find((p) => p.key === key)?.owner
   if (!owner) return 0
   const causes = localCauses(state, rules, key)
-  return clamp(state.countries[owner]!.stability + causes.buildings + causes.shortfall)
+  return clamp(
+    state.countries[owner]!.stability + causes.buildings + causes.shortfall + causes.events,
+  )
 }
 
 /** Every land province's local stability, from today's national stability. */
@@ -139,10 +153,11 @@ export function closeStability(state: GameState, rules: GameRules, newYear: bool
     }
     const food = push(ledger ? mul(rule.foodShortage, foodUnmetShare(ledger)) : 0)
     const harvest = push(newYear ? (rule.harvests[country.harvest] ?? 0) : 0)
+    const events = push(ledger?.stabilityEvents ?? 0)
     countries[id] = {
       ...country,
       stability: now,
-      lastStability: { before, target, causes, moved, food, harvest },
+      lastStability: { before, target, causes, moved, food, harvest, events },
     }
   }
   return withLocalStability({ ...state, countries }, rules)

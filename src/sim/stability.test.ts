@@ -7,6 +7,8 @@ import { advanceDay, currentDate, newGame } from './game'
 import { provinceOutput } from './province-output'
 import {
   closeStability,
+  localCauses,
+  localStability,
   luxuriesShare,
   revoltRisk,
   rollRevolts,
@@ -23,6 +25,8 @@ import {
   testRules,
   withBuildings,
   withHarvest,
+  lasting,
+  withModifier,
   withProvince,
   withRules,
 } from './test-rules'
@@ -258,4 +262,44 @@ test("a revolt doesn't shrink the store, so nothing spoils when a province rises
   const day = runEconomyDay(s, testRules()).countries.south!
   expect(day.month.food.spoiled).toBe(0)
   expect(day.stock.food).toBe(full)
+})
+
+test('a stabilityTarget modifier is a cause of the target', () => {
+  const s = withModifier(g(), 'north', lasting('stabilityTarget', fixed(10)))
+  const { target, causes } = stabilityTarget(s, testRules(), 'north', null)
+  expect(causes.modifiers).toBe(fixed(10))
+  expect(target).toBe(fixed(60))
+})
+
+test("the month's event pushes apply at the close, after the harvest", () => {
+  const s = g()
+  const north = s.countries.north!
+  const pushed = {
+    ...s,
+    countries: {
+      ...s.countries,
+      north: { ...north, lastMonth: { ...emptyLedger(), stabilityEvents: -fixed(5) } },
+    },
+  }
+  const record = closeStability(pushed, testRules(), false).countries.north!.lastStability!
+  expect(record.events).toBe(-fixed(5))
+  const after = runDays(
+    {
+      ...s,
+      countries: {
+        ...s.countries,
+        north: { ...north, month: { ...north.month, stabilityEvents: -fixed(5) } },
+      },
+    },
+    31,
+  )
+  expect(after.countries.north!.lastStability!.events).toBe(-fixed(5))
+  expect(after.countries.north!.stability).toBe(fixed(45))
+})
+
+test("a localStability modifier lowers the province's local stability", () => {
+  const s = withModifier(g(), 'north', lasting('localStability', -fixed(20), 'b'))
+  expect(localCauses(s, testRules(), 'b').events).toBe(-fixed(20))
+  expect(localStability(s, testRules(), 'b')).toBe(fixed(30))
+  expect(localStability(s, testRules(), 'a')).toBe(fixed(50))
 })

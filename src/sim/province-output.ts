@@ -4,6 +4,7 @@ import { eatenBy } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
+import { modifierTotal } from './modifiers'
 import { luxuriesShare, stabilityModifier } from './stability'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
@@ -34,6 +35,8 @@ export interface ProvinceOutput {
     terrain: Fixed
     buildings: Fixed
     harvest: Fixed
+    /** Timed farming modifiers from events, after the harvest. */
+    events: Fixed
     flat: Fixed
     stability: Fixed
   }
@@ -91,9 +94,15 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const monthlyTax = roundDiv(here.population * economy.tax.gold, economy.tax.perPopulation)
   const luxuriesBonus = mul(government.luxuriesTax, luxuriesShare(owner?.lastMonth ?? null))
   const advisors = owner ? advisorEffects(rules, owner) : { tax: 0, corruptionCut: 0 }
+  /** The owner's modifiers of a kind: the country's and this province's own. */
+  const modifier = (kind: Parameters<typeof modifierTotal>[1]) =>
+    owner ? modifierTotal(owner, kind, null) + modifierTotal(owner, kind, key) : 0
   const tax = mul(
     mul(
-      mul(roundDiv(monthlyTax, 30), ONE + taxBonus + luxuriesBonus + advisors.tax),
+      mul(
+        roundDiv(monthlyTax, 30),
+        ONE + taxBonus + luxuriesBonus + advisors.tax + modifier('tax'),
+      ),
       ONE + taxLevel.tax,
     ),
     ONE + mod,
@@ -104,6 +113,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   rate = mul(rate, ONE - advisors.corruptionCut)
   rate = mul(rate, Math.max(0, ONE - economy.corruption.cutPerInfrastructure * (level - 1)))
   rate = mul(rate, ONE - mod)
+  rate += modifier('corruption')
   const corruptionRate = clamp(rate, 0, economy.corruption.max)
   const corruption = -mul(tax, corruptionRate)
 
@@ -118,7 +128,8 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const afterTerrain = mul(base, ONE + terrainMod)
   const afterBuildings = mul(afterTerrain, ONE + foodBonus)
   const afterHarvest = mul(afterBuildings, ONE + harvestBonus)
-  const farming = worked(afterHarvest + foodPerDay)
+  const afterEvents = mul(afterHarvest, ONE + modifier('farming'))
+  const farming = worked(afterEvents + foodPerDay)
 
   const minerals = province.features.includes('minerals')
     ? worked(mul(economy.minerals.perInfrastructure * level, ONE + mineralsBonus) + mineralsPerDay)
@@ -149,8 +160,9 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       terrain: afterTerrain - base,
       buildings: afterBuildings - afterTerrain,
       harvest: afterHarvest - afterBuildings,
+      events: afterEvents - afterHarvest,
       flat: foodPerDay,
-      stability: farming - afterHarvest - foodPerDay,
+      stability: farming - afterEvents - foodPerDay,
     },
   }
 }
