@@ -15,8 +15,10 @@ Undecided. The current idea is copyright-free music that fits the setting.
 
 ### 3. More random events
 
-The original notes say the common random event list needs expanding. See
-[Events and Decisions](14-events-decisions.md).
+The original notes say the common random event list needs expanding. Phase 7a built 12 kingdom events
+(2026-12-05); more come with the systems they need (mineral discovery, pirates, smugglers, the talented
+commander, faction and federation events, the Emperor's missing bird). See
+[Events and Decisions](14-events-decisions.md#as-built-in-phase-7a).
 
 ### 4. Names still missing in the lore
 

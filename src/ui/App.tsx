@@ -18,7 +18,7 @@ import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
 import { decisionsView } from './decisions-view'
-import { installE2EGameHook } from './e2e-hook'
+import { e2eRules, installE2EGameHook } from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
@@ -79,8 +79,10 @@ export function App({
   const player = content.defaultCountry
   // Time passes only while the player can see and act: unpaused, no game menu, window not hidden. An event
   // waiting for an answer holds it too; the clock itself stops on the day one arrives.
+  // e2e builds roll no events of their own; their tests fire them through the hook.
+  const clockRules = useMemo(() => e2eRules(content.rules), [content])
   const { date, game, apply, transform } = useGameClock({
-    rules: content.rules,
+    rules: clockRules,
     speeds: content.speeds,
     text: content.text,
     seed: gameSeed,

@@ -50,3 +50,17 @@ export async function mapViewBox(
   if (!box) throw new Error('The map view is not visible')
   return box
 }
+
+/** Fires `event` for the player now (in `province`, for a province event), through the e2e build's hook. */
+export async function fireEvent(page: Page, event: string, province: string | null): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    ([e, p]) =>
+      (
+        globalThis as unknown as {
+          __e2eGame: { fireEvent(event: string, province: string | null): void }
+        }
+      ).__e2eGame.fireEvent(e!, p ?? null),
+    [event, province] as const,
+  )
+}
