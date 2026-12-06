@@ -5,6 +5,7 @@ import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
 import { advanceConstruction } from './construction'
 import { runEconomyDay } from './economy-day'
+import { rollEvents } from './event-firing'
 import type {
   BuildingRules,
   ConstructionRules,
@@ -87,19 +88,23 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
 /**
  * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
  * the date moves. On a 1st the month closes, then on 1 January the harvests and advisor candidates roll,
- * then timed modifiers end, then stability closes, then revolts roll, then manpower follows.
+ * then timed modifiers end, then stability closes, then revolts roll, then manpower follows. Last, every
+ * day, events roll.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
   const worked = advanceConstruction(runEconomyDay(state, rules), rules)
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
-  if (date.day !== 1) return next
+  if (date.day !== 1) return rollEvents(next, rules)
   const newYear = date.month === 1
   next = closeMonth(next, rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
   next = expireModifiers(next, rules)
-  return withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules)
+  return rollEvents(
+    withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules),
+    rules,
+  )
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {

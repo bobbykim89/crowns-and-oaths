@@ -1,0 +1,308 @@
+import { expect, test } from 'vitest'
+import { fromDayNumber } from './calendar'
+import { seedDice } from './dice'
+import { ledgerChange } from './economy-state'
+import type { GameEvent } from './event-rules'
+import { defaultChoice, fireEvent, rollEvents } from './event-firing'
+import { fixed, percent } from './fixed'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import { monthsToDays } from './modifiers'
+import {
+  normal,
+  runDays,
+  setRevolt,
+  setStock,
+  testRules,
+  withAdvisor,
+  withBuildings,
+  withProvince,
+  withRules,
+} from './test-rules'
+
+// North owns a, b and e (west); south owns c (east); d is unowned.
+
+/** Rules whose only events are `events`, rolled at 1 in `oneInDays` a day. */
+function rulesWith(events: GameEvent[], oneInDays = 150): GameRules {
+  return withRules((r) => {
+    r.events.oneInDays = oneInDays
+    r.events.events = events as never
+  })
+}
+
+const base = testRules()
+const countryEvent = base.events.events[0]! // test_country: free (default) or pay
+const provinceEvent = base.events.events[1]! // test_province: help, or ignore (default)
+const game = (rules: GameRules, seed = 1, player: string | null = null) =>
+  normal(newGame(rules, seed, player))
+
+test('each country fires about one event in oneInDays days', () => {
+  const rules = rulesWith([{ ...countryEvent, cooldownMonths: 0 }])
+  let fired = 0
+  let days = 0
+  for (const seed of [1, 2, 3, 4, 5]) {
+    let s = game(rules, seed)
+    for (let i = 0; i < 1500; i++) {
+      const next = rollEvents(s, rules)
+      for (const id of rules.countries) {
+        if (next.countries[id]!.cooldowns.test_country === next.day) fired++
+      }
+      // Clear the record so the next fire on any day counts.
+      s = {
+        ...next,
+        day: next.day + 1,
+        countries: Object.fromEntries(
+          Object.entries(next.countries).map(([id, c]) => [id, { ...c, cooldowns: {} }]),
+        ),
+      }
+      days += rules.countries.length
+    }
+  }
+  expect(fired / days).toBeGreaterThan((1 / 150) * 0.8)
+  expect(fired / days).toBeLessThan((1 / 150) * 1.2)
+})
+
+test('an event fires only where its conditions hold and it is off cooldown', () => {
+  const rules = rulesWith(
+    [{ ...countryEvent, conditions: [{ kind: 'stabilityBelow', points: fixed(40) }] }],
+    1,
+  )
+  const s = game(rules, 1, 'north')
+  expect(rollEvents(s, rules).countries.north!.pending).toEqual([])
+  const low = {
+    ...s,
+    countries: { ...s.countries, north: { ...s.countries.north!, stability: fixed(30) } },
+  }
+  expect(rollEvents(low, rules).countries.north!.pending).toHaveLength(1)
+  const cooling = {
+    ...low,
+    countries: {
+      ...low.countries,
+      north: { ...low.countries.north!, cooldowns: { test_country: low.day + 1 } },
+    },
+  }
+  expect(rollEvents(cooling, rules).countries.north!.pending).toEqual([])
+})
+
+test('an event fires only for the countries in its who', () => {
+  const rules = rulesWith([{ ...countryEvent, who: ['south'] }], 1)
+  const s = rollEvents(game(rules, 1), rules)
+  expect(s.countries.north!.cooldowns.test_country).toBeUndefined()
+  expect(s.countries.south!.cooldowns.test_country).toBe(s.day + monthsToDays(rules, 12))
+})
+
+test('events are drawn by weight', () => {
+  const rules = rulesWith(
+    [
+      { ...countryEvent, id: 'heavy', weight: 3, cooldownMonths: 0 },
+      { ...countryEvent, id: 'light', weight: 1, cooldownMonths: 0 },
+    ],
+    1,
+  )
+  let heavy = 0
+  for (let seed = 1; seed <= 2000; seed++) {
+    const s = rollEvents({ ...game(rules), dice: seedDice(seed) }, rules)
+    if (s.countries.north!.cooldowns.heavy !== undefined) heavy++
+  }
+  expect(heavy / 2000).toBeGreaterThan(0.71)
+  expect(heavy / 2000).toBeLessThan(0.79)
+})
+
+test('a province event picks an eligible province, never one in revolt', () => {
+  const rules = rulesWith(
+    [{ ...provinceEvent, conditions: [{ kind: 'localStabilityBelow', points: fixed(40) }] }],
+    1,
+  )
+  let s = game(rules, 1, 'north')
+  s = withProvince(withProvince(s, 'a', { stability: fixed(20) }), 'e', { stability: fixed(20) })
+  s = setRevolt(s, 'a')
+  for (let seed = 1; seed <= 50; seed++) {
+    const fired = rollEvents({ ...s, dice: seedDice(seed) }, rules).countries.north!.pending
+    expect(fired.map((p) => p.targets.province)).toEqual(['e'])
+  }
+})
+
+test('a country event names its most restless province', () => {
+  const rules = rulesWith([countryEvent], 1)
+  const s = withProvince(game(rules, 1, 'north'), 'e', { stability: fixed(20) })
+  expect(rollEvents(s, rules).countries.north!.pending[0]!.targets).toEqual({
+    province: 'e',
+    building: null,
+    advisorType: null,
+  })
+})
+
+test("an earthquake names one of the province's buildings and a retirement one hired advisor", () => {
+  const quake: GameEvent = {
+    ...provinceEvent,
+    id: 'quake',
+    conditions: [{ kind: 'hasBuilding', in: null }],
+    defaultOption: 'ruins',
+    options: [
+      { id: 'repair', effects: [{ kind: 'gold', buildingShare: percent(-50) }] },
+      { id: 'ruins', effects: [{ kind: 'loseBuilding' }] },
+    ],
+  }
+  const retire: GameEvent = {
+    ...countryEvent,
+    id: 'retire',
+    conditions: [{ kind: 'hasAdvisor' }],
+    defaultOption: 'free',
+    options: [
+      { id: 'free', effects: [{ kind: 'advisorLeaves' }] },
+      { id: 'pay', effects: [{ kind: 'gold', months: fixed(-2) }, { kind: 'advisorLeaves' }] },
+    ],
+  }
+  const rules = rulesWith([quake], 1)
+  const s = withBuildings(game(rules, 1, 'north'), 'b', ['farm', 'mine'])
+  const p = rollEvents(s, rules).countries.north!.pending[0]!
+  expect(p.targets.province).toBe('b')
+  expect(['farm', 'mine']).toContain(p.targets.building)
+
+  const advisorRules = rulesWith([retire], 1)
+  const hired = withAdvisor(game(advisorRules, 1, 'north'), 'north', 'justice', 2)
+  expect(rollEvents(hired, advisorRules).countries.north!.pending[0]!.targets.advisorType).toBe(
+    'justice',
+  )
+})
+
+test('another country takes the default option at once', () => {
+  const rules = rulesWith([provinceEvent], 1)
+  const s = game(rules, 1, 'south')
+  const after = rollEvents(s, rules)
+  const north = after.countries.north!
+  expect(north.pending).toEqual([])
+  expect(north.month.stabilityEvents).toBe(-fixed(5))
+  const province = Object.keys(north.cooldowns)[0]!.split('@')[1]!
+  expect(after.provinces[province]!.population).toBeLessThan(s.provinces[province]!.population)
+})
+
+test("another country that can't pay the default takes the first option it can", () => {
+  const event: GameEvent = { ...countryEvent, defaultOption: 'pay' }
+  const rules = rulesWith([event], 1)
+  const broke = setStock(game(rules), 'north', 'gold', 0)
+  expect(
+    defaultChoice(broke, rules, 'north', event, {
+      province: null,
+      building: null,
+      advisorType: null,
+    }).id,
+  ).toBe('free')
+  const rich = game(rules)
+  expect(
+    defaultChoice(rich, rules, 'north', event, {
+      province: null,
+      building: null,
+      advisorType: null,
+    }).id,
+  ).toBe('pay')
+})
+
+test("the player's event waits with its targets", () => {
+  const rules = rulesWith([provinceEvent], 1)
+  const s = game(rules, 1, 'north')
+  const after = rollEvents(s, rules)
+  const pending = after.countries.north!.pending
+  expect(pending).toHaveLength(1)
+  expect(pending[0]).toMatchObject({ kind: 'event', event: 'test_province', day: s.day })
+  expect(pending[0]!.instance).toBe(`test_province-${s.day}-0`)
+  // Nothing has happened yet.
+  expect(after.countries.north!.month.stabilityEvents).toBe(0)
+})
+
+test('a second event waits behind the first', () => {
+  const rules = rulesWith([countryEvent, provinceEvent], 1)
+  let s = game(rules, 1, 'north')
+  s = fireEvent(s, rules, 'north', 'test_country', null)
+  s = fireEvent(s, rules, 'north', 'test_province', 'b')
+  const pending = s.countries.north!.pending
+  expect(pending.map((p) => p.event)).toEqual(['test_country', 'test_province'])
+  expect(new Set(pending.map((p) => p.instance)).size).toBe(2)
+})
+
+test('a spread fires a month later if the province can still get it', () => {
+  const rules = rulesWith([provinceEvent], 1_000_000_000)
+  const s = game(rules, 1, 'north')
+  const scheduled = {
+    ...s,
+    countries: {
+      ...s.countries,
+      north: {
+        ...s.countries.north!,
+        spreads: [
+          { event: 'test_province', province: 'a', day: s.day + 30 },
+          { event: 'test_province', province: 'e', day: s.day + 30 },
+        ],
+      },
+    },
+  }
+  // e rises in revolt before then: only a gets it.
+  const early = rollEvents({ ...scheduled, day: s.day + 29 }, rules)
+  expect(early.countries.north!.pending).toEqual([])
+  const due = rollEvents(setRevolt({ ...scheduled, day: s.day + 30 }, 'e'), rules)
+  expect(due.countries.north!.pending.map((p) => p.targets.province)).toEqual(['a'])
+  expect(due.countries.north!.spreads).toEqual([])
+})
+
+test('nothing fires when no event can', () => {
+  const rules = rulesWith([{ ...countryEvent, conditions: [{ kind: 'months', in: [7] }] }], 1)
+  const s = game(rules, 1, 'north')
+  const after = rollEvents(s, rules)
+  expect(after.countries.north!.pending).toEqual([])
+  expect(after.countries.north!.cooldowns).toEqual({})
+})
+
+test("advanceDay rolls events after the day's economy, and after the 1st's close", () => {
+  // It needs last month's record, which exists only once the 1st has closed the month.
+  const rules = rulesWith(
+    [{ ...countryEvent, conditions: [{ kind: 'corruptionAtLeast', share: 1 }] }],
+    1,
+  )
+  let s = game(rules, 1, 'north')
+  s = runDays(s, 30, rules)
+  expect(s.countries.north!.pending).toEqual([])
+  s = advanceDay(s, rules)
+  expect(fromDayNumber(rules.calendar, s.day)).toMatchObject({ month: 2, day: 1 })
+  expect(s.countries.north!.pending.map((p) => p.day)).toEqual([s.day])
+})
+
+test("over a year of events, every month's ledger lines add up to each stock's change", () => {
+  const event: GameEvent = {
+    ...provinceEvent,
+    cooldownMonths: 0,
+    defaultOption: 'help',
+    options: [
+      {
+        id: 'help',
+        effects: [
+          { kind: 'food', days: -5, of: 'province' },
+          { kind: 'gold', months: fixed(-0.5) },
+        ],
+      },
+      { id: 'ignore', effects: [] },
+    ],
+  }
+  const rules = rulesWith([event], 10)
+  let s: GameState = game(rules, 3)
+  let fired = 0
+  for (let month = 0; month < 12; month++) {
+    const before = s
+    const length = rules.calendar.months[month]!.days
+    s = runDays(s, length, rules)
+    for (const id of rules.countries) {
+      const last = s.countries[id]!.lastMonth!
+      if (last.gold.events !== 0) fired++
+      // Events on a 1st come after the close, so they are already in the new month's lines: the stock
+      // at each close is today's less what this month has recorded so far.
+      const atClose = (
+        state: GameState,
+        stock: 'gold' | 'food' | 'minerals' | 'goods' | 'equipment',
+      ) => state.countries[id]!.stock[stock] - ledgerChange(state.countries[id]!.month, stock)
+      for (const stock of ['gold', 'food', 'minerals', 'goods', 'equipment'] as const) {
+        expect(ledgerChange(last, stock), `${id} ${stock} month ${month + 1}`).toBe(
+          atClose(s, stock) - atClose(before, stock),
+        )
+      }
+    }
+  }
+  expect(fired).toBeGreaterThan(3)
+})

@@ -72,23 +72,19 @@ test('unowned land never changes', () => {
   expect(g.provinces.d).toMatchObject({ population: 150_000, lastChange: null })
 })
 
-test('the month closes on every 1st and the harvest rolls on every 1 January for two years', () => {
+test('the month closes on every 1st for two years, and the dice turn every day', () => {
   const rules = testRules()
   let g = newGame(rules, 5)
   let closes = 0
-  let rolls = 0
   for (let i = 0; i < 730; i++) {
     const next = advanceDay(g, rules)
     if (next.countries.north!.lastMonth !== g.countries.north!.lastMonth) closes++
-    // The dice turn only on a 1st (revolts roll then too), and always on 1 January (the harvest).
-    const date = currentDate(next, rules)
-    if (next.dice !== g.dice) expect(date.day).toBe(1)
-    if (date.day === 1 && date.month === 1 && next.dice !== g.dice) rolls++
+    // Every country rolls for events each day (harvests and revolts roll on the 1st as well).
+    expect(next.dice).not.toEqual(g.dice)
     g = next
   }
   expect(currentDate(g, rules)).toEqual({ year: 151, month: 1, day: 1 })
   expect(closes).toBe(24)
-  expect(rolls).toBe(2)
 })
 
 test("a year's population changes conserve movers and leave the state plain data", () => {

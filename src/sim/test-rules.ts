@@ -227,7 +227,8 @@ export function testRules(): GameRules {
       names: { given: ['aldo', 'mira', 'teodor'], family: ['venn', 'harrow', 'pell'] },
     },
     events: {
-      oneInDays: 150,
+      // Events never fire in tests unless a test sets its own rate.
+      oneInDays: 1_000_000_000,
       minMonthOfTax: fixed(10),
       revolt: { localStability: fixed(-20), months: 6 },
       spreadDelayDays: 30,
