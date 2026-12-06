@@ -3,6 +3,7 @@
 export * from './calendar'
 export * from './commands'
 export * from './construction'
+export * from './decisions'
 export * from './dice'
 export * from './economy-day'
 export * from './economy-rules'

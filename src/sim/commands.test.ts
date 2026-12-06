@@ -7,6 +7,8 @@ import {
   type Command,
 } from './commands'
 import { ledgerChange } from './economy-state'
+import { fireEvent } from './event-firing'
+import { monthsToDays } from './modifiers'
 import { fixed, mul } from './fixed'
 import { newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
@@ -17,7 +19,9 @@ import {
   setRevolt,
   setStock,
   testRules,
+  withAdvisor,
   withBuildings,
+  withRules,
 } from './test-rules'
 
 // North owns a (the level-5 capital with a palace), b (level-1 hills with minerals) and e (a cold shore);
@@ -200,4 +204,148 @@ test('hiring and firing work while paused and cost nothing', () => {
   expect(hired.day).toBe(s.day)
   const fired = ok(applyCommand(hired, testRules(), 'north', fire('justice')))
   expect(fired.countries.north!.stock).toEqual(s.countries.north!.stock)
+})
+
+// Events: north is the player; test_country is free (default) or pay (gold −1 month, then 50/50 calm or
+// rising); test_province is help (food −30 days) or ignore (default).
+const played = () => normal(newGame(testRules(), 1, 'north'))
+const answer = (instance: string, option: string): Command => ({
+  type: 'answerEvent',
+  instance,
+  option,
+})
+const run = (s: GameState, c: Command) => {
+  const result = applyCommand(s, testRules(), 'north', c)
+  if (!result.ok) throw new Error(`refused: ${result.refusal.reason}`)
+  return result.state
+}
+
+test('answering an event applies its option and removes it', () => {
+  const s = fireEvent(played(), testRules(), 'north', 'test_province', 'b')
+  const instance = s.countries.north!.pending[0]!.instance
+  const after = run(s, answer(instance, 'ignore'))
+  expect(after.countries.north!.pending).toEqual([])
+  expect(after.countries.north!.month.stabilityEvents).toBe(-fixed(5))
+  expect(after.provinces.b!.population).toBe(97_000)
+})
+
+test('answering with a gamble queues its result for the player', () => {
+  const s = fireEvent(played(), testRules(), 'north', 'test_country', null)
+  const instance = s.countries.north!.pending[0]!.instance
+  const after = run(s, answer(instance, 'pay'))
+  const [result] = after.countries.north!.pending
+  expect(result).toMatchObject({
+    kind: 'result',
+    instance: `${instance}:result`,
+    event: 'test_country',
+    option: 'pay',
+  })
+  expect(['calm', 'rising']).toContain(result!.kind === 'result' ? result!.outcome : null)
+  expect(after.countries.north!.month.gold.events).toBe(-fixed(10))
+})
+
+test('a result is dismissed, not answered', () => {
+  let s = fireEvent(played(), testRules(), 'north', 'test_country', null)
+  s = run(s, answer(s.countries.north!.pending[0]!.instance, 'pay'))
+  const instance = s.countries.north!.pending[0]!.instance
+  expect(refusal(s, answer(instance, 'pay'))?.reason).toBe('ui.event.gone')
+  expect(run(s, { type: 'dismissEvent', instance }).countries.north!.pending).toEqual([])
+  const event = fireEvent(played(), testRules(), 'north', 'test_country', null)
+  const waiting = event.countries.north!.pending[0]!.instance
+  expect(refusal(event, { type: 'dismissEvent', instance: waiting })?.reason).toBe('ui.event.gone')
+})
+
+test("answering an event the player can't pay is refused and changes nothing", () => {
+  const s = setStock(
+    fireEvent(played(), testRules(), 'north', 'test_country', null),
+    'north',
+    'gold',
+    fixed(5),
+  )
+  const result = applyCommand(
+    s,
+    testRules(),
+    'north',
+    answer(s.countries.north!.pending[0]!.instance, 'pay'),
+  )
+  expect(result).toEqual({ ok: false, refusal: { reason: 'ui.event.needGold', params: {} } })
+})
+
+test('answering an event whose advisor is gone changes nothing else', () => {
+  const rules = withRules((r) => {
+    r.events.events[0]!.options[0]!.effects = [{ kind: 'advisorLeaves' }] as never
+  })
+  let s = withAdvisor(normal(newGame(rules, 1, 'north')), 'north', 'justice', 2)
+  s = fireEvent(s, rules, 'north', 'test_country', null)
+  const instance = s.countries.north!.pending[0]!.instance
+  expect(s.countries.north!.pending[0]!.targets.advisorType).toBe('justice')
+  const fired = applyCommand(s, rules, 'north', { type: 'fireAdvisor', advisorType: 'justice' })
+  if (!fired.ok) throw new Error('fire refused')
+  const answered = applyCommand(fired.state, rules, 'north', answer(instance, 'free'))
+  if (!answered.ok) throw new Error('answer refused')
+  expect(answered.state.countries.north!.advisors).toEqual({})
+  expect(answered.state.countries.north!.pending).toEqual([])
+  expect({ ...answered.state.countries.north!, pending: [] }).toEqual({
+    ...fired.state.countries.north!,
+    pending: [],
+  })
+})
+
+test('answering an unknown event or option is refused', () => {
+  const s = fireEvent(played(), testRules(), 'north', 'test_country', null)
+  const instance = s.countries.north!.pending[0]!.instance
+  expect(refusal(s, answer('nope', 'free'))?.reason).toBe('ui.event.gone')
+  expect(refusal(s, answer(instance, 'bribe'))?.reason).toBe('ui.event.unknownOption')
+})
+
+test('taking the royal festival pays 3 months of tax and starts its modifier', () => {
+  const s = played()
+  const after = run(s, { type: 'takeDecision', decision: 'royal_festival' })
+  const north = after.countries.north!
+  expect(north.stock.gold).toBe(s.countries.north!.stock.gold - fixed(30))
+  expect(north.month.gold.events).toBe(-fixed(30))
+  expect(north.modifiers).toEqual([
+    {
+      from: 'decision',
+      source: 'royal_festival',
+      kind: 'stabilityTarget',
+      amount: fixed(10),
+      province: null,
+      until: s.day + monthsToDays(testRules(), 12),
+    },
+  ])
+  expect(north.decisions.royal_festival).toBe(s.day + monthsToDays(testRules(), 60))
+})
+
+test('a decision on cooldown is refused with the months left', () => {
+  const s = run(played(), { type: 'takeDecision', decision: 'royal_festival' })
+  expect(refusal(s, { type: 'takeDecision', decision: 'royal_festival' })).toEqual({
+    reason: 'ui.decision.cooldown',
+    params: { months: '60' },
+  })
+  const later = runDays(s, 400)
+  expect(refusal(later, { type: 'takeDecision', decision: 'royal_festival' })?.params).toEqual({
+    months: '47',
+  })
+})
+
+test("a decision the country can't pay is refused", () => {
+  const s = setStock(played(), 'north', 'gold', fixed(29))
+  expect(refusal(s, { type: 'takeDecision', decision: 'royal_festival' })?.reason).toBe(
+    'ui.event.needGold',
+  )
+  expect(refusal(played(), { type: 'takeDecision', decision: 'grand_hunt' })?.reason).toBe(
+    'ui.decision.unknown',
+  )
+})
+
+test('a decision for other countries is refused', () => {
+  const rules = withRules((r) => {
+    r.decisions[0]!.who = ['south']
+  })
+  const result = applyCommand(normal(newGame(rules, 1)), rules, 'north', {
+    type: 'takeDecision',
+    decision: 'royal_festival',
+  })
+  expect(result).toEqual({ ok: false, refusal: { reason: 'ui.decision.notYours', params: {} } })
 })

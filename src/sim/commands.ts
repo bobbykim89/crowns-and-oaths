@@ -1,5 +1,8 @@
 import { placementParams, placementProblem, slotsAt, type StockId } from './economy-rules'
 import { findCandidate } from './advisors'
+import { decisionProblems, NO_TARGETS } from './decisions'
+import { applyEffects, paymentProblem } from './event-effects'
+import { monthsToDays } from './modifiers'
 import type { CountryState, ProvinceState } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -19,6 +22,11 @@ export type Command =
   | { type: 'hireAdvisor'; advisor: string }
   /** Empty a post. */
   | { type: 'fireAdvisor'; advisorType: string }
+  /** Answer a waiting event with one of its options. */
+  | { type: 'answerEvent'; instance: string; option: string }
+  /** Close a gamble's result once read. */
+  | { type: 'dismissEvent'; instance: string }
+  | { type: 'takeDecision'; decision: string }
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -60,6 +68,24 @@ export function commandRefusal(
   country: string,
   command: Command,
 ): Refusal | null {
+  if (command.type === 'answerEvent' || command.type === 'dismissEvent') {
+    const here = state.countries[country]
+    if (!here) return refuse('ui.build.notYours')
+    const kind = command.type === 'answerEvent' ? 'event' : 'result'
+    const waiting = here.pending.find((p) => p.instance === command.instance && p.kind === kind)
+    if (!waiting) return refuse('ui.event.gone')
+    if (command.type === 'dismissEvent') return null
+    const event = rules.events.events.find((e) => e.id === waiting.event)
+    const option = event?.options.find((o) => o.id === command.option)
+    if (!option) return refuse('ui.event.unknownOption')
+    const problem = paymentProblem(state, rules, country, waiting.targets, option.effects)
+    return problem === null ? null : refuse(problem)
+  }
+  if (command.type === 'takeDecision') {
+    const decision = rules.decisions.find((d) => d.id === command.decision)
+    if (!decision) return refuse('ui.decision.unknown')
+    return decisionProblems(state, rules, country, decision)[0] ?? null
+  }
   if (command.type === 'hireAdvisor') {
     const here = state.countries[country]
     if (!here) return refuse('ui.build.notYours')
@@ -127,6 +153,69 @@ export function applyCommand(
 ): CommandResult {
   const refusal = commandRefusal(state, rules, country, command)
   if (refusal !== null) return { ok: false, refusal }
+  if (command.type === 'dismissEvent') {
+    const here = state.countries[country]!
+    const pending = here.pending.filter((p) => p.instance !== command.instance)
+    return {
+      ok: true,
+      state: { ...state, countries: { ...state.countries, [country]: { ...here, pending } } },
+    }
+  }
+  if (command.type === 'answerEvent') {
+    const here = state.countries[country]!
+    const at = here.pending.findIndex((p) => p.instance === command.instance)
+    const waiting = here.pending[at]!
+    const event = rules.events.events.find((e) => e.id === waiting.event)!
+    const option = event.options.find((o) => o.id === command.option)!
+    const removed = {
+      ...state,
+      countries: {
+        ...state.countries,
+        [country]: { ...here, pending: here.pending.filter((_, i) => i !== at) },
+      },
+    }
+    const { state: after, outcome } = applyEffects(
+      removed,
+      rules,
+      country,
+      waiting.targets,
+      option.effects,
+      { from: 'event', id: event.id },
+    )
+    if (outcome === null) return { ok: true, state: after }
+    // The result shows where the event was, before anything else waiting.
+    const now = after.countries[country]!
+    const pending = [...now.pending]
+    pending.splice(at, 0, {
+      kind: 'result',
+      instance: `${waiting.instance}:result`,
+      event: event.id,
+      option: option.id,
+      outcome,
+      day: after.day,
+      targets: waiting.targets,
+    })
+    return {
+      ok: true,
+      state: { ...after, countries: { ...after.countries, [country]: { ...now, pending } } },
+    }
+  }
+  if (command.type === 'takeDecision') {
+    const decision = rules.decisions.find((d) => d.id === command.decision)!
+    const { state: after } = applyEffects(state, rules, country, NO_TARGETS, decision.effects, {
+      from: 'decision',
+      id: decision.id,
+    })
+    const here = after.countries[country]!
+    const decisions = {
+      ...here.decisions,
+      [decision.id]: after.day + monthsToDays(rules, decision.cooldownMonths),
+    }
+    return {
+      ok: true,
+      state: { ...after, countries: { ...after.countries, [country]: { ...here, decisions } } },
+    }
+  }
   if (command.type === 'hireAdvisor' || command.type === 'fireAdvisor') {
     const here = state.countries[country]!
     let changed: CountryState
