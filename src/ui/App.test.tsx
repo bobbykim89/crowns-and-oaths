@@ -475,3 +475,26 @@ test('C opens the Decisions panel, and taking the festival puts it on cooldown',
     'Cooldown: 60 months left',
   )
 })
+
+test('with gold below zero, a waiting event can still be answered with its free option', () => {
+  const f = manualFrames()
+  const broke = {
+    ...eventful,
+    rules: {
+      ...eventful.rules,
+      economy: {
+        ...eventful.rules.economy,
+        start: { ...eventful.rules.economy.start, gold: -5_000_000 },
+      },
+    },
+  }
+  renderApp({ frames: f.source, content: broke })
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.25)
+  const popup = screen.getByTestId('event-popup')
+  const enabled = [...popup.querySelectorAll('[data-testid^="event-option-"]')].filter(
+    (b) => b.getAttribute('aria-disabled') !== 'true',
+  )
+  expect(enabled.length).toBeGreaterThan(0)
+})

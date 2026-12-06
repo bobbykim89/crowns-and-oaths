@@ -152,8 +152,9 @@ export function paymentProblem(
 ): string | null {
   const cost = upfrontCost(state, rules, country, targets, effects)
   const stock = state.countries[country]!.stock
-  if (cost.gold > stock.gold) return 'ui.event.needGold'
-  if (cost.food > stock.food) return 'ui.event.needFood'
+  // Only what is taken up front must be there: a free option works even when gold is below zero.
+  if (cost.gold > 0 && cost.gold > stock.gold) return 'ui.event.needGold'
+  if (cost.food > 0 && cost.food > stock.food) return 'ui.event.needFood'
   return null
 }
 

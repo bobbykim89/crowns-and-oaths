@@ -154,6 +154,20 @@ test('food is priced in days of the province or the country', () => {
   ).toBe(foodDemand(s, rules, 'north') * 10)
 })
 
+test('with gold below zero, an option that takes no gold still works, and one that gives gold too', () => {
+  const broke = setStock(g(), 'north', 'gold', -fixed(5))
+  expect(paymentProblem(broke, rules, 'north', none, [])).toBeNull()
+  expect(
+    paymentProblem(broke, rules, 'north', none, [{ kind: 'gold', months: fixed(1) }]),
+  ).toBeNull()
+  expect(
+    paymentProblem(broke, rules, 'north', none, [{ kind: 'stability', points: -fixed(5) }]),
+  ).toBeNull()
+  expect(paymentProblem(broke, rules, 'north', none, [{ kind: 'gold', months: -fixed(1) }])).toBe(
+    'ui.event.needGold',
+  )
+})
+
 test("an option the country can't pay is refused", () => {
   const pay: Effect[] = [{ kind: 'gold', months: -fixed(1) }]
   expect(paymentProblem(setStock(g(), 'north', 'gold', fixed(10)), rules, 'north', none, pay)).toBe(
