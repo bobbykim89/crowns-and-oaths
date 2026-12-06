@@ -1,0 +1,79 @@
+event:
+  famine:
+    title: 'Famine in {province}'
+    text: 'The harvest has failed in {province}, and the granaries stand nearly empty. Hungry families crowd the roads to the towns, and the people look to the crown.'
+    option:
+      open_granaries: Open the granaries
+      fend: Let them fend for themselves
+  harvest_festival:
+    title: 'A harvest festival in {province}'
+    text: 'The fields of {province} have given well this year, and the people ask the crown to pay for a festival in thanks.'
+    option:
+      refuse: Refuse
+      feast: Pay for the feast
+  plague:
+    title: 'Plague in {province}'
+    text: 'A sickness spreads through the streets of {province}. The physicians beg for the gates to be closed before it reaches the rest of the region.'
+    option:
+      run_its_course: Let it run its course
+      quarantine: Quarantine the province
+  peasant_unrest:
+    title: Peasant unrest
+    text: 'Agitators move from village to village, and the peasants listen. They say the crown takes too much and gives nothing back. Unless something is done, {province} may be the first to rise.'
+    option:
+      lower_taxes: Lower taxes for a year
+      crush: Crush the agitators
+    outcome:
+      quiet: 'The agitators were caught and hanged. The villages have gone quiet, for now.'
+      rising: 'The crackdown only fanned the flames. {province} has risen in revolt.'
+  generous_patron:
+    title: A generous patron
+    text: "A wealthy merchant offers the treasury a handsome gift. He asks nothing in return, he says, though his friends will be glad of the crown's goodwill."
+    option:
+      accept: Accept the gift
+      decline: Decline politely
+  bountiful_harvest:
+    title: 'A bountiful harvest in {province}'
+    text: '{province} has brought in more grain than it can eat. The stewards ask whether to store it or sell it to the merchants.'
+    option:
+      store: Store the grain
+      sell: Sell the surplus
+  earthquake:
+    title: 'Earthquake in {province}'
+    text: 'The earth shook in {province}, and the {building} lies cracked and half fallen. The masons can save it, for a price.'
+    option:
+      repair: Pay for repairs
+      ruins: Leave the ruins
+  freemen:
+    title: Freemen selling themselves
+    text: 'Reports come in from {province}: free farmers, ruined by debt and tax, are selling themselves and their families into slavery, since a slave pays no tax. The advisors urge the crown to ease the burden.'
+    option:
+      ignore: Ignore it
+      listen: Listen to the advisors
+  nobles_refuse_tax:
+    title: The nobles refuse the tax
+    text: "The great families have sent word that they will not pay the crown's new taxes. Their retainers are armed, and {province} is restless."
+    option:
+      back_down: Back down
+      hold_firm: Hold firm
+    outcome:
+      paid: 'The nobles grumbled, but in the end they paid in full.'
+      rising: 'The nobles called out their retainers. {province} has risen in revolt.'
+  corrupt_official:
+    title: A corrupt official
+    text: 'A royal tax collector has been caught filling his own purse. He offers the crown a share of it to make the matter disappear.'
+    option:
+      bribe: Take his bribe
+      example: Make an example of him
+  bandits:
+    title: 'Bandits on the roads of {province}'
+    text: "Bandits hold the roads of {province}. Merchants won't travel them, and the tax collectors won't either."
+    option:
+      leave: Leave the roads to them
+      guards: Hire guards
+  advisor_retires:
+    title: An advisor retires
+    text: '{advisor} has served the crown faithfully and asks leave to retire to the country.'
+    option:
+      let_go: Let them go quietly
+      pension: Grant a generous pension

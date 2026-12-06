@@ -308,6 +308,45 @@ test('the three advisors and manpower load with the spec values', () => {
   })
 })
 
+test('the twelve kingdom events and the royal festival load', () => {
+  const { events, decisions } = content().rules
+  expect(events.events.map((e) => e.id)).toEqual([
+    'famine',
+    'harvest_festival',
+    'plague',
+    'peasant_unrest',
+    'generous_patron',
+    'bountiful_harvest',
+    'earthquake',
+    'freemen',
+    'nobles_refuse_tax',
+    'corrupt_official',
+    'bandits',
+    'advisor_retires',
+  ])
+  expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
+    ['freemen', ['aidmir']],
+  ])
+  expect(events.oneInDays).toBe(150)
+  expect(events.minMonthOfTax).toBe(fixed(10))
+  expect(decisions).toEqual([
+    expect.objectContaining({
+      id: 'royal_festival',
+      cooldownMonths: 60,
+      effects: [
+        { kind: 'gold', months: fixed(-3) },
+        {
+          kind: 'modifier',
+          modifier: 'stabilityTarget',
+          amount: fixed(10),
+          months: 12,
+          on: 'country',
+        },
+      ],
+    }),
+  ])
+})
+
 test('a year of the base game runs in well under a second', () => {
   const { rules } = content()
   let g = newGame(rules, 1)

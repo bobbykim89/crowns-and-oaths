@@ -73,7 +73,7 @@ export const countriesSchema = z.strictObject({
 const color = z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a color like #c0504d')
 
 /** Adds a "duplicate" issue for every entry whose id was already used. */
-function uniqueIds(
+export function uniqueIds(
   list: readonly { id: string }[],
   path: string,
   what: string,

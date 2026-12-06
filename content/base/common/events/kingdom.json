@@ -1,0 +1,285 @@
+{
+  "events": [
+    {
+      "id": "famine",
+      "scope": "province",
+      "weight": 10,
+      "cooldownMonths": 12,
+      "conditions": [
+        {
+          "kind": "anyOf",
+          "conditions": [{ "kind": "foodShortfall" }, { "kind": "harvest", "in": ["poor"] }]
+        }
+      ],
+      "default": "open_granaries",
+      "options": [
+        { "id": "open_granaries", "effects": [{ "kind": "food", "days": -90, "of": "province" }] },
+        {
+          "id": "fend",
+          "effects": [
+            { "kind": "population", "percent": -3 },
+            { "kind": "stability", "points": -5 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "harvest_festival",
+      "scope": "province",
+      "weight": 8,
+      "cooldownMonths": 12,
+      "conditions": [{ "kind": "harvest", "in": ["bountiful", "normal"] }],
+      "default": "refuse",
+      "options": [
+        { "id": "refuse", "effects": [{ "kind": "stability", "points": -2 }] },
+        {
+          "id": "feast",
+          "effects": [
+            { "kind": "gold", "months": -0.5 },
+            { "kind": "stability", "points": 3 },
+            {
+              "kind": "modifier",
+              "modifier": "farming",
+              "amount": 20,
+              "months": 6,
+              "on": "province"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plague",
+      "scope": "province",
+      "weight": 3,
+      "cooldownMonths": 24,
+      "conditions": [],
+      "default": "run_its_course",
+      "options": [
+        {
+          "id": "run_its_course",
+          "effects": [
+            { "kind": "population", "percent": -5 },
+            {
+              "kind": "spread",
+              "percent": 50,
+              "percentPerInfrastructure": -10,
+              "halvedBy": "patrol_office",
+              "minPercent": 5
+            }
+          ]
+        },
+        {
+          "id": "quarantine",
+          "effects": [
+            { "kind": "gold", "months": -1 },
+            { "kind": "population", "percent": -2 }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "peasant_unrest",
+      "scope": "country",
+      "weight": 10,
+      "cooldownMonths": 12,
+      "conditions": [{ "kind": "stabilityBelow", "points": 40 }],
+      "default": "lower_taxes",
+      "options": [
+        {
+          "id": "lower_taxes",
+          "effects": [
+            { "kind": "modifier", "modifier": "tax", "amount": -20, "months": 12, "on": "country" },
+            {
+              "kind": "modifier",
+              "modifier": "stabilityTarget",
+              "amount": 10,
+              "months": 12,
+              "on": "country"
+            }
+          ]
+        },
+        {
+          "id": "crush",
+          "effects": [
+            { "kind": "gold", "months": -1 },
+            {
+              "kind": "gamble",
+              "outcomes": [
+                { "id": "quiet", "chance": 60, "effects": [{ "kind": "stability", "points": 3 }] },
+                { "id": "rising", "chance": 40, "effects": [{ "kind": "revolt" }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "generous_patron",
+      "scope": "country",
+      "weight": 5,
+      "cooldownMonths": 24,
+      "conditions": [],
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "effects": [
+            { "kind": "gold", "months": 2 },
+            {
+              "kind": "modifier",
+              "modifier": "corruption",
+              "amount": 5,
+              "months": 12,
+              "on": "country"
+            }
+          ]
+        },
+        { "id": "decline", "effects": [] }
+      ]
+    },
+    {
+      "id": "bountiful_harvest",
+      "scope": "province",
+      "weight": 6,
+      "cooldownMonths": 12,
+      "conditions": [{ "kind": "harvest", "in": ["bountiful", "normal"] }],
+      "default": "store",
+      "options": [
+        {
+          "id": "store",
+          "effects": [
+            {
+              "kind": "modifier",
+              "modifier": "farming",
+              "amount": 50,
+              "months": 12,
+              "on": "province"
+            }
+          ]
+        },
+        { "id": "sell", "effects": [{ "kind": "gold", "months": 1 }] }
+      ]
+    },
+    {
+      "id": "earthquake",
+      "scope": "province",
+      "weight": 3,
+      "cooldownMonths": 24,
+      "conditions": [{ "kind": "hasBuilding" }],
+      "default": "repair",
+      "options": [
+        { "id": "repair", "effects": [{ "kind": "gold", "buildingPercent": -50 }] },
+        { "id": "ruins", "effects": [{ "kind": "loseBuilding" }] }
+      ]
+    },
+    {
+      "id": "freemen",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 10,
+      "cooldownMonths": 12,
+      "conditions": [{ "kind": "stabilityBelow", "points": 30 }],
+      "default": "ignore",
+      "options": [
+        { "id": "ignore", "effects": [{ "kind": "population", "percent": -2 }] },
+        { "id": "listen", "effects": [{ "kind": "taxLevel", "steps": -1 }] }
+      ]
+    },
+    {
+      "id": "nobles_refuse_tax",
+      "scope": "country",
+      "weight": 10,
+      "cooldownMonths": 12,
+      "conditions": [{ "kind": "taxLevelAtLeast", "level": "high" }],
+      "default": "back_down",
+      "options": [
+        { "id": "back_down", "effects": [{ "kind": "taxLevel", "steps": -1 }] },
+        {
+          "id": "hold_firm",
+          "effects": [
+            {
+              "kind": "gamble",
+              "outcomes": [
+                { "id": "paid", "chance": 50, "effects": [{ "kind": "gold", "months": 1 }] },
+                { "id": "rising", "chance": 50, "effects": [{ "kind": "revolt" }] }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "corrupt_official",
+      "scope": "country",
+      "weight": 6,
+      "cooldownMonths": 24,
+      "conditions": [{ "kind": "corruptionAtLeast", "percent": 15 }],
+      "default": "bribe",
+      "options": [
+        {
+          "id": "bribe",
+          "effects": [
+            { "kind": "gold", "months": 1 },
+            {
+              "kind": "modifier",
+              "modifier": "corruption",
+              "amount": 5,
+              "months": 12,
+              "on": "country"
+            }
+          ]
+        },
+        {
+          "id": "example",
+          "effects": [
+            { "kind": "stability", "points": -3 },
+            {
+              "kind": "modifier",
+              "modifier": "corruption",
+              "amount": -5,
+              "months": 24,
+              "on": "country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bandits",
+      "scope": "province",
+      "weight": 8,
+      "cooldownMonths": 12,
+      "conditions": [{ "kind": "localStabilityBelow", "points": 50 }],
+      "default": "leave",
+      "options": [
+        {
+          "id": "leave",
+          "effects": [
+            { "kind": "modifier", "modifier": "tax", "amount": -50, "months": 6, "on": "province" }
+          ]
+        },
+        { "id": "guards", "effects": [{ "kind": "gold", "months": -0.5 }] }
+      ]
+    },
+    {
+      "id": "advisor_retires",
+      "scope": "country",
+      "weight": 2,
+      "cooldownMonths": 24,
+      "conditions": [{ "kind": "hasAdvisor" }],
+      "default": "let_go",
+      "options": [
+        { "id": "let_go", "effects": [{ "kind": "advisorLeaves" }] },
+        {
+          "id": "pension",
+          "effects": [
+            { "kind": "gold", "months": -2 },
+            { "kind": "stability", "points": 2 },
+            { "kind": "advisorLeaves" }
+          ]
+        }
+      ]
+    }
+  ]
+}

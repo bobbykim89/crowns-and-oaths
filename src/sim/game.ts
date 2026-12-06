@@ -1,5 +1,6 @@
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
+import type { Decision, EventRules } from './event-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
 import { advanceConstruction } from './construction'
@@ -39,6 +40,8 @@ export interface GameRules {
   construction: ConstructionRules
   government: GovernmentRules
   advisors: AdvisorRules
+  events: EventRules
+  decisions: readonly Decision[]
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>

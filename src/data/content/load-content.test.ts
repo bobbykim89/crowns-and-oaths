@@ -4,6 +4,8 @@ import {
   TEST_ADVISORS,
   TEST_BUILDINGS,
   TEST_CALENDAR,
+  TEST_DECISIONS,
+  TEST_EVENTS,
   TEST_COLORS,
   TEST_ECONOMY,
   TEST_GOVERNMENT,
@@ -812,4 +814,220 @@ test('a building may add local stability', () => {
   )
   expect(rules.buildings[1]!.effects.localStability).toBe(20_000_000)
   expect(rules.buildings[0]!.effects.localStability).toBe(0)
+})
+
+const EVENTS = 'common/events/test.json'
+const eventsWith = (edit: (e: typeof TEST_EVENTS) => void) =>
+  loadContent(testPackWith(EVENTS, TEST_EVENTS, edit))
+
+test('the rules carry events and decisions', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.events.oneInDays).toBe(150)
+  expect(rules.events.minMonthOfTax).toBe(10_000_000)
+  expect(rules.events.revolt).toEqual({ localStability: -20_000_000, months: 6 })
+  expect(rules.events.spreadDelayDays).toBe(30)
+  expect(rules.events.events.map((e) => e.id)).toEqual(['test_country', 'test_province'])
+  const country = rules.events.events[0]!
+  expect(country).toMatchObject({ scope: 'country', who: null, weight: 1, cooldownMonths: 12 })
+  expect(country.defaultOption).toBe('free')
+  expect(country.options[1]!.effects).toEqual([
+    { kind: 'gold', months: -1_000_000 },
+    {
+      kind: 'gamble',
+      outcomes: [
+        { id: 'calm', chance: 500_000, effects: [{ kind: 'stability', points: 3_000_000 }] },
+        { id: 'rising', chance: 500_000, effects: [{ kind: 'revolt' }] },
+      ],
+    },
+  ])
+  expect(rules.events.events[1]!.options[1]!.effects).toEqual([
+    { kind: 'population', share: -30_000 },
+    { kind: 'stability', points: -5_000_000 },
+  ])
+  expect(rules.decisions).toEqual([
+    {
+      id: 'royal_festival',
+      who: null,
+      conditions: [],
+      cooldownMonths: 60,
+      effects: [
+        { kind: 'gold', months: -3_000_000 },
+        {
+          kind: 'modifier',
+          modifier: 'stabilityTarget',
+          amount: 10_000_000,
+          months: 12,
+          on: 'country',
+        },
+      ],
+    },
+  ])
+  expect(rules.provinces.map((p) => p.region)).toEqual(['west', 'west', 'east'])
+})
+
+test('modifier amounts are points or ratios by kind, and conditions convert', () => {
+  const { rules } = loaded(
+    eventsWith((e) => {
+      e.events[0].conditions = [
+        { kind: 'stabilityBelow', points: 40 },
+        { kind: 'corruptionAtLeast', percent: 15 },
+        { kind: 'hasBuilding' },
+        {
+          kind: 'anyOf',
+          conditions: [{ kind: 'foodShortfall' }, { kind: 'harvest', in: ['poor'] }],
+        },
+      ]
+      e.events[0].options[0].effects = [
+        { kind: 'modifier', modifier: 'tax', amount: -20, months: 12, on: 'country' },
+        { kind: 'modifier', modifier: 'corruption', amount: 5, months: 12, on: 'country' },
+        { kind: 'gold', buildingPercent: 50 },
+        {
+          kind: 'spread',
+          percent: 50,
+          percentPerInfrastructure: -10,
+          halvedBy: 'farm',
+          minPercent: 5,
+        },
+      ]
+    }),
+  )
+  const event = rules.events.events[0]!
+  expect(event.conditions).toEqual([
+    { kind: 'stabilityBelow', points: 40_000_000 },
+    { kind: 'corruptionAtLeast', share: 150_000 },
+    { kind: 'hasBuilding', in: null },
+    {
+      kind: 'anyOf',
+      conditions: [{ kind: 'foodShortfall' }, { kind: 'harvest', in: ['poor'] }],
+    },
+  ])
+  expect(event.options[0]!.effects).toEqual([
+    { kind: 'modifier', modifier: 'tax', amount: -200_000, months: 12, on: 'country' },
+    { kind: 'modifier', modifier: 'corruption', amount: 50_000, months: 12, on: 'country' },
+    { kind: 'gold', buildingShare: 500_000 },
+    { kind: 'spread', chance: 500_000, perInfrastructure: -100_000, halvedBy: 'farm', min: 50_000 },
+  ])
+})
+
+test('an event needs 2 or 3 options', () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].options = [e.events[0].options[0]]
+      e.events[0].default = 'free'
+    }),
+  )
+  expect(found.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
+})
+
+test('an event needs exactly one default option', () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].default = 'x'
+    }),
+  )
+  expect(found).toContain(
+    `${EVENTS}: events.0.default: default option "x" is not one of its options`,
+  )
+})
+
+test('an event needs an option that takes nothing up front', () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].options[0].effects = [{ kind: 'gold', months: -1 }]
+    }),
+  )
+  expect(found).toContain(`${EVENTS}: events.0.options: every option takes gold or food up front`)
+})
+
+test("a gamble's chances add up to 100", () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].options[1].effects[1].outcomes[0].chance = 40
+    }),
+  )
+  expect(found).toContain(
+    `${EVENTS}: events.0.options.1.effects.1.outcomes: chances add up to 90, not 100`,
+  )
+})
+
+test('an unknown condition or effect kind is reported', () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].conditions = [{ kind: 'moonPhase' }]
+      e.events[1].options[0].effects = [{ kind: 'teleport' }]
+    }),
+  )
+  expect(found.some((p) => p.startsWith(`${EVENTS}: events.0.conditions.0`))).toBe(true)
+  expect(found.some((p) => p.startsWith(`${EVENTS}: events.1.options.0.effects.0`))).toBe(true)
+})
+
+test('events may only name countries, tax levels, harvests and buildings that exist', () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].who = ['atlantis']
+      e.events[0].conditions = [
+        { kind: 'taxLevelAtLeast', level: 'crushing' },
+        { kind: 'harvest', in: ['golden'] },
+        { kind: 'hasBuilding', in: ['castle'] },
+      ]
+    }),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${EVENTS}: events.0.who: unknown country "atlantis"`,
+      `${EVENTS}: events.0.conditions: unknown tax level "crushing"`,
+      `${EVENTS}: events.0.conditions: unknown harvest "golden"`,
+      `${EVENTS}: events.0.conditions: unknown building "castle"`,
+    ]),
+  )
+})
+
+test('every event option and outcome needs its English text', () => {
+  const found = problems(
+    eventsWith((e) => {
+      e.events[0].options[1].id = 'bribe'
+      e.events[0].options[1].effects[1].outcomes[0].id = 'peace'
+    }),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: event.test_country.option.bribe: missing',
+      'localization/en: event.test_country.outcome.peace: missing',
+    ]),
+  )
+})
+
+test('event and decision ids are unique across files', () => {
+  const found = problems(
+    loadContent(
+      testPack({
+        'common/events/more.json': JSON.stringify({ events: [TEST_EVENTS.events[0]] }),
+        'common/decisions.json': JSON.stringify({
+          decisions: [TEST_DECISIONS.decisions[0], TEST_DECISIONS.decisions[0]],
+        }),
+      }),
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'common/events/test.json: events: duplicate event "test_country"',
+      'common/decisions.json: decisions.1.id: duplicate decision "royal_festival"',
+    ]),
+  )
+})
+
+test('decision text must exist in English', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/decisions.json', TEST_DECISIONS, (d) => {
+        d.decisions[0].id = 'grand_hunt'
+      }),
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: decision.grand_hunt.name: missing',
+      'localization/en: decision.grand_hunt.text: missing',
+    ]),
+  )
 })

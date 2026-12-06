@@ -33,6 +33,7 @@ const province = (p: Partial<ProvinceRules>): ProvinceRules => ({
   terrain: 'plains',
   features: [],
   owner: 'north',
+  region: 'west',
   capital: false,
   ...p,
 })

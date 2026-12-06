@@ -1,0 +1,19 @@
+{
+  "decisions": [
+    {
+      "id": "royal_festival",
+      "conditions": [],
+      "cooldownMonths": 60,
+      "effects": [
+        { "kind": "gold", "months": -3 },
+        {
+          "kind": "modifier",
+          "modifier": "stabilityTarget",
+          "amount": 10,
+          "months": 12,
+          "on": "country"
+        }
+      ]
+    }
+  ]
+}

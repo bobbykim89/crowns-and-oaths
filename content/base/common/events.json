@@ -1,0 +1,6 @@
+{
+  "oneInDays": 150,
+  "minMonthOfTaxGold": 10,
+  "revolt": { "localStability": -20, "months": 6 },
+  "spreadDelayDays": 30
+}
