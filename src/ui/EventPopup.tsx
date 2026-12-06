@@ -1,8 +1,10 @@
 import type { Command } from '../sim'
+import { BreakdownView } from './Breakdown'
 import { useText } from './content-context'
 import type { EventPopupView } from './event-view'
 import { GameButton } from './GameButton'
 import { UI_TEXT } from './text-keys'
+import { Tooltip } from './Tooltip'
 
 interface EventPopupProps {
   view: EventPopupView
@@ -58,7 +60,22 @@ export function EventPopup({ view, onCommand, onSelectProvince }: EventPopupProp
             {option.lines.length > 0 && (
               <ul className="event-effects">
                 {option.lines.map((line, i) => (
-                  <li key={i}>{line}</li>
+                  <li key={i}>
+                    <Tooltip
+                      content={
+                        <BreakdownView
+                          breakdown={{
+                            title: line.text,
+                            rows: [],
+                            notes: [line.note],
+                            article: line.article,
+                          }}
+                        />
+                      }
+                    >
+                      <span>{line.text}</span>
+                    </Tooltip>
+                  </li>
                 ))}
               </ul>
             )}

@@ -291,6 +291,20 @@ test('answering an event whose advisor is gone changes nothing else', () => {
   })
 })
 
+test('the advisor who asked to retire is the one who leaves, not one hired since into the post', () => {
+  const rules = withRules((r) => {
+    r.events.events[0]!.options[0]!.effects = [{ kind: 'advisorLeaves' }] as never
+  })
+  let s = withAdvisor(normal(newGame(rules, 1, 'north')), 'north', 'justice', 2)
+  s = fireEvent(s, rules, 'north', 'test_country', null)
+  const instance = s.countries.north!.pending[0]!.instance
+  s = ok(applyCommand(s, rules, 'north', fire('justice')))
+  const newcomer = candidate(s, 'justice')
+  s = ok(applyCommand(s, rules, 'north', hire(newcomer.id)))
+  const answered = ok(applyCommand(s, rules, 'north', answer(instance, 'free')))
+  expect(answered.countries.north!.advisors.justice).toEqual(newcomer)
+})
+
 test('answering an unknown event or option is refused', () => {
   const s = fireEvent(played(), testRules(), 'north', 'test_country', null)
   const instance = s.countries.north!.pending[0]!.instance

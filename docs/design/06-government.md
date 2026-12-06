@@ -95,7 +95,7 @@ Built in Phase 6a (tuning values in `common/government.json`):
   province's local stability, tax, farming or corruption for some months, and show with their months left
   in the tooltips of the numbers they change. They end on the first 1st on or after their end day; a newer
   one from the same source, kind and province replaces the older. A revolt from an event takes 20 from the
-  province's local stability for 6 months.
+  province's local stability for 6 months, and the province can't recover from it before that ends.
 
 > **Proposed:** Garrisons, war and non-core status join local stability in Phase 9. Slavery's stability
 > effect arrives with slaves in Phase 12.

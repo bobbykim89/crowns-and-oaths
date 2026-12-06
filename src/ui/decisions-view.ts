@@ -9,7 +9,7 @@ import {
   type GameState,
 } from '../sim'
 import { effectLines, textProvinceName } from './event-view'
-import { UI_TEXT } from './text-keys'
+import { DECISION_COOLDOWN, UI_TEXT } from './text-keys'
 
 // The Decisions panel: every decision the country could ever take, greyed with its reasons when it can't now.
 
@@ -44,9 +44,15 @@ export function decisionsView(
         ...(cost.gold > 0
           ? [t(UI_TEXT.decisionCost, { gold: text.number(toNumber(cost.gold), { decimals: 0 }) })]
           : []),
-        ...effectLines(game, rules, country, NO_TARGETS, rest, text, textProvinceName(text)),
+        ...effectLines(game, rules, country, NO_TARGETS, rest, text, textProvinceName(text)).map(
+          (l) => l.text,
+        ),
       ]
-      const reasons = decisionProblems(game, rules, country, d).map((r) => t(r.reason, r.params))
+      const reasons = decisionProblems(game, rules, country, d).map((r) =>
+        r.reason === DECISION_COOLDOWN
+          ? text.plural(DECISION_COOLDOWN, Number(r.params.months))
+          : t(r.reason, r.params),
+      )
       return {
         id: d.id,
         name: t(`decision.${d.id}.name`),

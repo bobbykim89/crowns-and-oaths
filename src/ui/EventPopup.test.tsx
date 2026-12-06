@@ -2,6 +2,8 @@
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { act } from 'react'
+import { TOOLTIP_DELAY_MS } from './Tooltip'
 import type { Command } from '../sim'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -9,7 +11,10 @@ import type { EventPopupView } from './event-view'
 import { EventPopup } from './EventPopup'
 import { WikiLinksProvider } from './wiki-link'
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const content = await loadBaseContent()
 const render = (ui: ReactElement) =>
@@ -33,13 +38,27 @@ const plague: EventPopupView = {
     {
       id: 'run_its_course',
       label: 'Let it run its course',
-      lines: ['Kivela: population -5%', '50% chance it spreads in the region'],
+      lines: [
+        {
+          text: 'Kivela: population -5%',
+          note: "The province's people, at once.",
+          article: 'population',
+        },
+        { text: '50% chance it spreads in the region', note: 'It may spread.', article: 'events' },
+      ],
       disabled: null,
     },
     {
       id: 'quarantine',
       label: 'Quarantine the province',
-      lines: ['Gold -52', 'Kivela: population -2%'],
+      lines: [
+        { text: 'Gold -52', note: 'Paid at once.', article: 'gold-and-tax' },
+        {
+          text: 'Kivela: population -2%',
+          note: "The province's people, at once.",
+          article: 'population',
+        },
+      ],
       disabled: 'Not enough gold',
     },
   ],
@@ -106,4 +125,14 @@ test('a country event has no province link', () => {
   popup({ ...plague, province: null })
   expect(screen.queryByTestId('event-province')).toBeNull()
   expect(screen.getByTestId('event-popup').textContent).toContain('Plague in Kivela')
+})
+
+test("an effect line's tooltip explains it and links to the wiki", () => {
+  vi.useFakeTimers()
+  popup(plague)
+  fireEvent.pointerEnter(screen.getByText('Gold -52'))
+  act(() => vi.advanceTimersByTime(TOOLTIP_DELAY_MS))
+  const tip = screen.getByTestId('tooltip')
+  expect(tip.textContent).toContain('Paid at once.')
+  expect(tip.textContent).toContain('See gold-and-tax')
 })

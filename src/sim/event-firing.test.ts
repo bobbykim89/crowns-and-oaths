@@ -128,6 +128,7 @@ test('a country event names its most restless province', () => {
     province: 'e',
     building: null,
     advisorType: null,
+    advisor: null,
   })
 })
 
@@ -160,6 +161,9 @@ test("an earthquake names one of the province's buildings and a retirement one h
 
   const advisorRules = rulesWith([retire], 1)
   const hired = withAdvisor(game(advisorRules, 1, 'north'), 'north', 'justice', 2)
+  expect(rollEvents(hired, advisorRules).countries.north!.pending[0]!.targets.advisor).toBe(
+    hired.countries.north!.advisors.justice!.id,
+  )
   expect(rollEvents(hired, advisorRules).countries.north!.pending[0]!.targets.advisorType).toBe(
     'justice',
   )
@@ -185,6 +189,7 @@ test("another country that can't pay the default takes the first option it can",
       province: null,
       building: null,
       advisorType: null,
+      advisor: null,
     }).id,
   ).toBe('free')
   const rich = game(rules)
@@ -193,6 +198,7 @@ test("another country that can't pay the default takes the first option it can",
       province: null,
       building: null,
       advisorType: null,
+      advisor: null,
     }).id,
   ).toBe('pay')
 })

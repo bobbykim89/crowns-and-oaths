@@ -95,13 +95,16 @@ function targetsFor(
     if (buildings.length > 0) [building, s] = pick(s, buildings)
   }
   let advisorType: string | null = null
+  let advisor: string | null = null
   if (effects.some((e) => e.kind === 'advisorLeaves')) {
-    const hired = rules.advisors.types
-      .map((t) => t.id)
-      .filter((t) => s.countries[country]!.advisors[t])
-    if (hired.length > 0) [advisorType, s] = pick(s, hired)
+    const advisors = s.countries[country]!.advisors
+    const hired = rules.advisors.types.map((t) => t.id).filter((t) => advisors[t])
+    if (hired.length > 0) {
+      ;[advisorType, s] = pick(s, hired)
+      advisor = advisors[advisorType]!.id
+    }
   }
-  return [{ province, building, advisorType }, s]
+  return [{ province, building, advisorType, advisor }, s]
 }
 
 /**

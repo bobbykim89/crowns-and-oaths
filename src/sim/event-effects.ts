@@ -12,15 +12,29 @@ import type { Condition, Effect, PlainEffect } from './event-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
+import { provinceOutput } from './province-output'
 import { localStability } from './stability'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
 // for a small country as a large one.
 
-/** Last month's tax before corruption (this month so far before the first close), at least the floor. */
-export function monthOfTax(rules: GameRules, country: CountryState): Fixed {
-  const tax = (country.lastMonth ?? country.month).gold.tax
+/**
+ * A month of `country`'s tax, at least the floor: last month's tax before corruption, or before the first
+ * month ends, a full month at today's rate (its provinces not in revolt), so day one's prices are real.
+ */
+export function monthOfTax(state: GameState, rules: GameRules, country: string): Fixed {
+  const last = state.countries[country]!.lastMonth
+  let tax = 0
+  if (last !== null) {
+    tax = last.gold.tax
+  } else {
+    for (const p of rules.provinces) {
+      if (p.owner !== country || state.provinces[p.key]!.revolt) continue
+      tax += provinceOutput(state, rules, p.key).tax
+    }
+    tax *= monthsToDays(rules, 1)
+  }
   return Math.max(tax, rules.events.minMonthOfTax)
 }
 
@@ -79,7 +93,7 @@ export function effectGold(
   targets: EventTargets,
   effect: Extract<PlainEffect, { kind: 'gold' }>,
 ): Fixed {
-  if ('months' in effect) return mul(monthOfTax(rules, state.countries[country]!), effect.months)
+  if ('months' in effect) return mul(monthOfTax(state, rules, country), effect.months)
   const building = rules.buildings.find((b) => b.id === targets.building)
   return building ? mul(building.cost.gold, effect.buildingShare) : 0
 }
@@ -252,6 +266,7 @@ export function applyEffects(
             amount: revolt.localStability,
             province,
             until: s.day + monthsToDays(rules, revolt.months),
+            holdsRevolt: true,
           }),
         )
         editProvince(province, (p) => ({ ...p, revolt: true }))
@@ -299,8 +314,9 @@ export function applyEffects(
         break
       }
       case 'advisorLeaves': {
+        // Only the advisor the event named leaves, not one hired into the post since.
         const type = targets.advisorType
-        if (type === null || !s.countries[country]!.advisors[type]) break
+        if (type === null || s.countries[country]!.advisors[type]?.id !== targets.advisor) break
         editCountry((c) => {
           const advisors = { ...c.advisors }
           delete advisors[type]

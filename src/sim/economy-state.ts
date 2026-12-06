@@ -92,6 +92,8 @@ export interface EventTargets {
   province: string | null
   building: string | null
   advisorType: string | null
+  /** The ID of the advisor in that post when the event fired: only they can leave. */
+  advisor: string | null
 }
 
 /** An event waiting for the player's answer, or a gamble's result waiting to be read. */
@@ -118,6 +120,8 @@ export interface Modifier {
   province: string | null
   /** The day it ends; it is removed on the first 1st on or after this day. */
   until: number
+  /** An event's revolt: its province can't recover from the revolt while this lasts. */
+  holdsRevolt?: true
 }
 
 /** What a province is building: a building, or its next infrastructure level. Progress runs 0 to ONE. */

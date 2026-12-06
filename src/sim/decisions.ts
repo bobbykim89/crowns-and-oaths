@@ -9,7 +9,12 @@ import { monthsToDays } from './modifiers'
 // Decisions: one-off actions the player takes when their conditions are met, then waits out a cooldown.
 
 /** For effects that name no province, building or advisor. */
-export const NO_TARGETS: EventTargets = { province: null, building: null, advisorType: null }
+export const NO_TARGETS: EventTargets = {
+  province: null,
+  building: null,
+  advisorType: null,
+  advisor: null,
+}
 
 /**
  * Whole months until `day` from today, rounded up: the fewest months whose days (as `monthsToDays` counts

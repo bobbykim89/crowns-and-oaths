@@ -145,7 +145,20 @@ export function topBarView(
   }
 
   const notes = (id: StockId): string[] => {
-    if (id === 'gold') return [t(UI_TEXT.econTaxNote)]
+    if (id === 'gold') {
+      return [
+        t(UI_TEXT.econTaxNote),
+        ...modifierNotes(
+          game,
+          rules,
+          country,
+          ['tax', 'corruption'],
+          [null],
+          text,
+          textProvinceName(text),
+        ),
+      ]
+    }
     if (id !== 'food') return []
     const max = foodDemand(game, rules, country) * rules.economy.food.storeDays
     const result = [

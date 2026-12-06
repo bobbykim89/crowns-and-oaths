@@ -14,16 +14,23 @@ import {
   type ModifierKind,
   type PlainEffect,
 } from '../sim'
-import { modifierEffectKey, provinceNameKey, UI_TEXT } from './text-keys'
+import { MODIFIER_LEFT, modifierEffectKey, provinceNameKey, UI_TEXT } from './text-keys'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
+
+/** One effect as the pop-up shows it: its line, what it means, and the wiki article that explains it. */
+export interface EffectLineView {
+  text: string
+  note: string
+  article: string
+}
 
 export interface EventOptionView {
   id: string
   label: string
   /** One line per effect, with real amounts. */
-  lines: readonly string[]
+  lines: readonly EffectLineView[]
   /** Why it can't be taken now, or null. */
   disabled: string | null
 }
@@ -69,7 +76,9 @@ function eventParams(
 ): Record<string, string> {
   const { t } = text
   const type = targets.advisorType
-  const hired = type === null ? undefined : game.countries[country]?.advisors[type]
+  // The advisor the event named, while they still hold the post; otherwise the post itself.
+  const inPost = type === null ? undefined : game.countries[country]?.advisors[type]
+  const hired = inPost !== undefined && inPost.id === targets.advisor ? inPost : undefined
   return {
     province: targets.province === null ? '' : provinceName(targets.province),
     building: targets.building === null ? '' : t(`building.${targets.building}.name`),
@@ -92,7 +101,25 @@ function odds(chance: Fixed): { n: number; d: number } {
   return { n: hundredths / g, d: 100 / g }
 }
 
-/** One line per effect, with real amounts: "Gold -52", "Stability -5 on the 1st", "1 in 2: …". */
+/** Each effect kind's explanation key and wiki article, for its line's tooltip. */
+const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: string }> = {
+  gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
+  food: { key: UI_TEXT.explainFood, article: 'food' },
+  stability: { key: UI_TEXT.explainStability, article: 'stability' },
+  population: { key: UI_TEXT.explainPopulation, article: 'population' },
+  modifier: { key: UI_TEXT.explainModifier, article: 'events' },
+  taxLevel: { key: UI_TEXT.explainTaxLevel, article: 'tax-level' },
+  revolt: { key: UI_TEXT.explainRevolt, article: 'revolts' },
+  loseBuilding: { key: UI_TEXT.explainLoseBuilding, article: 'buildings' },
+  spread: { key: UI_TEXT.explainSpread, article: 'events' },
+  advisorLeaves: { key: UI_TEXT.explainAdvisorLeaves, article: 'advisors' },
+  gamble: { key: UI_TEXT.explainGamble, article: 'events' },
+}
+
+/**
+ * One line per effect, with real amounts: "Gold -52", "Stability -5 on the 1st", "1 in 2: …"; each with what
+ * it means and its wiki article.
+ */
 export function effectLines(
   game: GameState,
   rules: GameRules,
@@ -101,8 +128,16 @@ export function effectLines(
   effects: readonly Effect[],
   text: Text,
   provinceName: (key: string) => string,
-): string[] {
+): EffectLineView[] {
   const { t } = text
+  const explain = (kind: keyof typeof EXPLAINED, line: string): EffectLineView => ({
+    text: line,
+    note: t(EXPLAINED[kind].key, {
+      points: signedWhole(text, toNumber(rules.events.revolt.localStability)),
+      months: rules.events.revolt.months,
+    }),
+    article: EXPLAINED[kind].article,
+  })
   const params = eventParams(game, country, targets, text, provinceName)
   const province =
     targets.province !== null && game.provinces[targets.province] ? targets.province : null
@@ -131,9 +166,8 @@ export function effectLines(
               amount: signedPercent(text, e.share),
             })
       case 'modifier': {
-        const line = t(modifierEffectKey(e.modifier), {
+        const line = text.plural(modifierEffectKey(e.modifier), e.months, {
           amount: modifierAmount(text, e.modifier, e.amount),
-          months: e.months,
         })
         if (e.on === 'country') return line
         return province === null
@@ -164,28 +198,25 @@ export function effectLines(
               }),
             })
       case 'advisorLeaves':
-        return targets.advisorType === null
+        return targets.advisorType === null ||
+          game.countries[country]?.advisors[targets.advisorType]?.id !== targets.advisor
           ? null
           : t(UI_TEXT.effectAdvisorLeaves, { advisor: params.advisor! })
     }
   }
 
-  const lines: string[] = []
+  const lines: EffectLineView[] = []
   for (const e of effects) {
     if (e.kind !== 'gamble') {
       const line = plain(e)
-      if (line !== null) lines.push(line)
+      if (line !== null) lines.push(explain(e.kind, line))
       continue
     }
     for (const outcome of e.outcomes) {
       const parts = outcome.effects.map(plain).filter((l): l is string => l !== null)
-      lines.push(
-        t(UI_TEXT.effectChance, {
-          ...odds(outcome.chance),
-          effect:
-            parts.length > 0 ? parts.join(t(UI_TEXT.listSeparator)) : t(UI_TEXT.effectNothing),
-        }),
-      )
+      const effect =
+        parts.length > 0 ? parts.join(t(UI_TEXT.listSeparator)) : t(UI_TEXT.effectNothing)
+      lines.push(explain('gamble', t(UI_TEXT.effectChance, { ...odds(outcome.chance), effect })))
     }
   }
   return lines
@@ -233,7 +264,16 @@ export function eventPopupView(
         return {
           id: o.id,
           label: t(`event.${event.id}.option.${o.id}`),
-          lines: lines.length > 0 ? lines : [t(UI_TEXT.effectNothing)],
+          lines:
+            lines.length > 0
+              ? lines
+              : [
+                  {
+                    text: t(UI_TEXT.effectNothing),
+                    note: t(UI_TEXT.explainNothing),
+                    article: 'events',
+                  },
+                ],
           disabled: problem === null ? null : t(problem),
         }
       }),
@@ -259,7 +299,8 @@ export function eventPopupView(
 
 /**
  * One note per timed modifier of `kinds` on `country` in `provinces` (null for country-wide ones), in the
- * order they were added: "Hold a royal festival +10 · 8 months left".
+ * order they were added: "Hold a royal festival +10 · 8 months left". With `after`, only those still standing
+ * after that day (a stability target modifier counts only if it lasts past the next close).
  */
 export function modifierNotes(
   game: GameState,
@@ -269,12 +310,18 @@ export function modifierNotes(
   provinces: readonly (string | null)[],
   text: Text,
   provinceName: (key: string) => string,
+  after: number | null = null,
 ): string[] {
   const here = game.countries[country]
   if (!here) return []
   const { t } = text
   return here.modifiers
-    .filter((m) => kinds.includes(m.kind) && provinces.includes(m.province))
+    .filter(
+      (m) =>
+        kinds.includes(m.kind) &&
+        provinces.includes(m.province) &&
+        (after === null || m.until > after),
+    )
     .map((m) => {
       const source =
         m.from === 'decision'
@@ -282,10 +329,10 @@ export function modifierNotes(
           : t(`event.${m.source}.title`, {
               province: m.province === null ? '' : provinceName(m.province),
             })
-      return t(UI_TEXT.modifierLeft, {
+      // Past its end day it still applies until the 1st removes it: never "0 months left".
+      return text.plural(MODIFIER_LEFT, Math.max(1, monthsUntil(rules, game.day, m.until)), {
         source,
         amount: modifierAmount(text, m.kind, m.amount),
-        months: monthsUntil(rules, game.day, m.until),
       })
     })
 }

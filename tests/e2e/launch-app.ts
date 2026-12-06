@@ -1,4 +1,9 @@
-import { _electron as electron, type ElectronApplication, type Page } from '@playwright/test'
+import {
+  _electron as electron,
+  expect,
+  type ElectronApplication,
+  type Page,
+} from '@playwright/test'
 
 /**
  * Launches the built app (package.json "main" → out/main/index.js; run `pnpm build:e2e` first).
@@ -63,4 +68,17 @@ export async function fireEvent(page: Page, event: string, province: string | nu
       ).__e2eGame.fireEvent(e!, p ?? null),
     [event, province] as const,
   )
+}
+
+/**
+ * Hovers `testId` until its tooltip shows. In the first seconds after start-up Chromium sometimes sends a
+ * stray pointerleave right after the pointer enters, so the tooltip's timer is cancelled; moving away and
+ * back again opens it, as it would for a player.
+ */
+export async function showTooltip(page: Page, testId: string): Promise<void> {
+  await expect(async () => {
+    await page.mouse.move(0, 400)
+    await page.getByTestId(testId).hover()
+    await expect(page.getByTestId('tooltip')).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
 }

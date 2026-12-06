@@ -180,3 +180,33 @@ test('the province stability tooltip names a revolt modifier', () => {
   ])
   expect(v.breakdown.notes).toEqual(['Peasant unrest -20 · 6 months left'])
 })
+
+test('a festival that ends before the next 1st neither moves Heading to nor shows', () => {
+  // Ends on 6 January: gone at the 1 February close.
+  const s = withModifier(g(), 'north', {
+    from: 'decision',
+    source: 'royal_festival',
+    kind: 'stabilityTarget',
+    amount: fixed(10),
+    province: null,
+    until: g().day + 5,
+  })
+  const v = stabilityView(s, testRules(), 'north', text)
+  expect(v.breakdown.notes).toContain('Heading to 50')
+  expect(v.breakdown.notes.join()).not.toContain('royal festival')
+})
+
+test('a modifier past its end day but not yet removed reads 1 month left, never 0', () => {
+  const start = runDays(g(), 10)
+  const s = withModifier(start, 'north', {
+    from: 'event',
+    source: 'peasant_unrest',
+    kind: 'localStability',
+    amount: fixed(-20),
+    province: 'a',
+    until: start.day - 5,
+  })
+  expect(provinceStabilityView(s, testRules(), 'a', text)!.breakdown.notes).toEqual([
+    'Peasant unrest -20 · 1 month left',
+  ])
+})

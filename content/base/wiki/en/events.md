@@ -21,8 +21,8 @@ they wait their turn, oldest first.
 
 ## What things cost
 
-Gold is counted in **months of tax**: last month's tax before corruption (before your first month ends, the
-month so far), and never less than 10 gold. A choice weighs the same for a small country as for a large one.
+Gold is counted in **months of tax**: last month's tax before corruption (before your first month ends, a
+full month at today's rate), and never less than 10 gold. A choice weighs the same for a small country as for a large one.
 Food is counted in days of eating, for the province or the whole country.
 
 ## What events do
@@ -35,8 +35,8 @@ Food is counted in days of eating, for the province or the whole country.
   farming or corruption. They show in the tooltips of the numbers they change, with the months left, and end
   on the first 1st after their time is up. A second one from the same event replaces the first; they don't
   add up.
-- **A revolt** makes a province rise at once, and takes 20 from its local stability for 6 months (see
-  [Revolts](wiki:revolts)). A country-wide event names the province most likely to rise before you choose.
+- **A revolt** makes a province rise at once, and takes 20 from its local stability for 6 months; it lasts
+  at least until those months are over, however settled the province is (see [Revolts](wiki:revolts)). A country-wide event names the province most likely to rise before you choose.
 - **A plague** may spread to another of your provinces in the same region a month later. Each level of
   infrastructure above 1 lowers the chance, and a patrol office halves it.
 - **The tax level** may step down (see [Tax level](wiki:tax-level)), and **an advisor** may leave (see

@@ -485,3 +485,28 @@ test('the farming tooltip has an Events line for a farming modifier', () => {
   expect(food.rows.map((r) => r.label)).toContain('Events')
   expect(food.notes).toEqual(['A bountiful harvest in a +50% · 12 months left'])
 })
+
+test("the top bar's gold tooltip notes the country-wide tax and corruption modifiers", () => {
+  const start = normal(newGame(testRules(), 1))
+  let s = withModifier(start, 'north', {
+    from: 'event',
+    source: 'peasant_unrest',
+    kind: 'tax',
+    amount: percent(-20),
+    province: null,
+    until: start.day + monthsToDays(testRules(), 12),
+  })
+  // One province's own modifier belongs to that province's tooltip.
+  s = withModifier(s, 'north', {
+    from: 'event',
+    source: 'bandits',
+    kind: 'tax',
+    amount: percent(-50),
+    province: 'a',
+    until: start.day + monthsToDays(testRules(), 6),
+  })
+  expect(stat(s, 'gold').breakdown!.notes).toEqual([
+    'Tax comes from population.',
+    'Peasant unrest -20% · 12 months left',
+  ])
+})

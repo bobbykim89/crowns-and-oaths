@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { fireEvent, launchApp, waitForMap } from './launch-app'
+import { fireEvent, launchApp, showTooltip, waitForMap } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -30,6 +30,10 @@ test('an event holds the clock until it is answered', async () => {
 
   await page.getByTestId('event-option-fend').click()
   await expect(popup).toHaveCount(0)
+  // Its stability push waits for the 1st, and the tooltip says so.
+  await showTooltip(page, 'stat-stability')
+  await expect(page.getByTestId('tooltip')).toContainText('Events -5 on the 1st')
+  await page.mouse.move(0, 0)
   await page.keyboard.press('Space')
   await expect(page.getByTestId('date')).not.toHaveText('1 January 149', { timeout: 10_000 })
   await page.keyboard.press('Space')
@@ -44,6 +48,6 @@ test('the royal festival is taken from the Decisions panel', async () => {
   await expect(page.getByTestId('decision-royal_festival')).toContainText(
     'Cooldown: 60 months left',
   )
-  await page.getByTestId('stat-stability').hover()
+  await showTooltip(page, 'stat-stability')
   await expect(page.getByTestId('tooltip')).toContainText('Hold a royal festival +10')
 })

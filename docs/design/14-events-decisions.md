@@ -190,13 +190,13 @@ are in `common/events.json`, `common/events/*.json` and `common/decisions.json`.
 
 - **How often:** each day, each country has a 1 in 150 chance of an event, drawn by weight from those whose
   conditions hold and that are off their cooldown. About one every five months.
-- **Prices:** gold in **months of tax** (T): last month's tax before corruption, at least 10 gold; food in
-  days of eating. The pop-up shows the real amounts.
+- **Prices:** gold in **months of tax** (T): last month's tax before corruption (before the first close, a
+  full month at today's daily tax, so day-one prices are real), at least 10 gold; food in days of eating. The pop-up shows the real amounts.
 - **Dilemmas:** where the notes gave a free refusal, this phase gives it a small cost (developer,
   2026-12-05). Every event keeps one option with no requirement.
 - **Effects:** gold, food, a stability push on the next 1st, population, timed modifiers (stability target,
   local stability, tax, farming, corruption), a tax level step, a revolt (the most restless province,
-  −20 local stability for 6 months), losing a building, a plague's spread within the owner's provinces of
+  −20 local stability for 6 months, and it can't end before that does), losing a building, a plague's spread within the owner's provinces of
   the region, an advisor leaving, and gambles with odds.
 - **Other countries** take the default option at once, or the first they can pay.
 

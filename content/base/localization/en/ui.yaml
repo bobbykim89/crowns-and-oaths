@@ -174,7 +174,9 @@ ui:
     eventsPending: 'Events {change} on the 1st'
   modifier:
     # A timed change from an event or decision, e.g. "Hold a royal festival +10 · 8 months left".
-    left: '{source} {amount} · {months} months left'
+    left:
+      one: '{source} {amount} · {count} month left'
+      other: '{source} {amount} · {count} months left'
   event:
     percent: '{value}%'
     # Why an option or decision can't be taken.
@@ -201,15 +203,41 @@ ui:
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
       modifier:
-        stabilityTarget: 'Stability target {amount} for {months} months'
-        localStability: 'Local stability {amount} for {months} months'
-        tax: 'Tax {amount} for {months} months'
-        farming: 'Farming {amount} for {months} months'
-        corruption: 'Corruption {amount} for {months} months'
+        stabilityTarget:
+          one: 'Stability target {amount} for {count} month'
+          other: 'Stability target {amount} for {count} months'
+        localStability:
+          one: 'Local stability {amount} for {count} month'
+          other: 'Local stability {amount} for {count} months'
+        tax:
+          one: 'Tax {amount} for {count} month'
+          other: 'Tax {amount} for {count} months'
+        farming:
+          one: 'Farming {amount} for {count} month'
+          other: 'Farming {amount} for {count} months'
+        corruption:
+          one: 'Corruption {amount} for {count} month'
+          other: 'Corruption {amount} for {count} months'
+    # What each effect means, in its line's tooltip.
+    explain:
+      gold: "Paid or received at once. A month of tax is last month's tax before corruption, at least 10 gold."
+      food: Taken from or added to your store at once.
+      stability: "On the next 1st, with the month's other sudden changes."
+      population: "The province's people, at once."
+      modifier: Lasts the months shown, then ends on the next 1st. A second one from the same event replaces it.
+      taxLevel: Your tax level changes at once.
+      revolt: 'It rises at once, and its local stability takes {points} for {months} months, however settled it is.'
+      loseBuilding: The building is gone for good.
+      spread: A month later the same event may come to another of your provinces in the region.
+      advisorLeaves: The post is left empty.
+      gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
+      nothing: This choice changes nothing.
   decision:
     cost: 'Cost {gold} gold'
     take: Take
-    cooldown: 'Cooldown: {months} months left'
+    cooldown:
+      one: 'Cooldown: {count} month left'
+      other: 'Cooldown: {count} months left'
     unknown: No such decision
     notYours: Not open to your country
     conditions: Its conditions aren't met

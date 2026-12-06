@@ -2,6 +2,7 @@ import type { Text } from '../data/localization'
 import {
   localCauses,
   localStability,
+  nextFirst,
   projectedTarget,
   revoltRisk,
   toNumber,
@@ -69,6 +70,7 @@ export function stabilityView(
   if (causes.advisor !== 0) {
     notes.push(t(UI_TEXT.stabilityAdvisor, { change: signedWhole(points(causes.advisor)) }))
   }
+  // Only those that will still count at the next close, as "Heading to" counts them.
   notes.push(
     ...modifierNotes(
       game,
@@ -78,6 +80,7 @@ export function stabilityView(
       [null],
       text,
       textProvinceName(text),
+      nextFirst(rules, game.day),
     ),
   )
   // This month's pushes from events, applied at the next close.

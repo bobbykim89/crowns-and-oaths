@@ -13,6 +13,7 @@ import {
 import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { provinceOutput } from './province-output'
 import {
   normal,
   runDays,
@@ -30,7 +31,7 @@ import {
 // North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
 const rules = testRules()
 const g = () => normal(newGame(rules, 1))
-const none: EventTargets = { province: null, building: null, advisorType: null }
+const none: EventTargets = { province: null, building: null, advisorType: null, advisor: null }
 const at = (province: string, more: Partial<EventTargets> = {}): EventTargets => ({
   ...none,
   province,
@@ -52,23 +53,26 @@ function withLastMonth(s: GameState, tax: number, corruption = 0): GameState {
 
 test("a month of tax is last month's tax before corruption", () => {
   const s = withLastMonth(g(), fixed(52), -fixed(9))
-  expect(monthOfTax(rules, s.countries.north!)).toBe(fixed(52))
+  expect(monthOfTax(s, rules, 'north')).toBe(fixed(52))
 })
 
 test('a month of tax is never less than the floor', () => {
-  expect(monthOfTax(rules, g().countries.north!)).toBe(fixed(10))
-  // Before the first month ends, it's this month's tax so far.
-  const north = g().countries.north!
-  const soFar = {
-    ...north,
-    month: { ...north.month, gold: { ...north.month.gold, tax: fixed(25) } },
-  }
-  expect(soFar.lastMonth).toBeNull()
-  expect(monthOfTax(rules, soFar)).toBe(fixed(25))
-  // After it, last month's: a small country's month of tax over 31 days is below the floor.
-  const later = runDays(g(), 31).countries.north!
-  expect(later.lastMonth!.gold.tax).toBeLessThan(fixed(10))
-  expect(monthOfTax(rules, later)).toBe(fixed(10))
+  expect(monthOfTax(g(), rules, 'north')).toBe(fixed(10))
+  // After the first month, last month's: a small country's month of tax over 31 days is below the floor.
+  const later = runDays(g(), 31)
+  expect(later.countries.north!.lastMonth!.gold.tax).toBeLessThan(fixed(10))
+  expect(monthOfTax(later, rules, 'north')).toBe(fixed(10))
+})
+
+test("before the first month ends, a month of tax is a full month at today's rate", () => {
+  // A hundred times the people: well over the floor.
+  const s = withProvince(g(), 'a', { population: 15_000_000 })
+  const perDay = ['a', 'b', 'e'].reduce((sum, key) => sum + provinceOutput(s, rules, key).tax, 0)
+  expect(monthOfTax(s, rules, 'north')).toBe(perDay * monthsToDays(rules, 1))
+  expect(monthOfTax(s, rules, 'north')).toBeGreaterThan(fixed(10))
+  // A province in revolt pays nothing, so it doesn't count.
+  const risen = setRevolt(s, 'a')
+  expect(monthOfTax(risen, rules, 'north')).toBe(fixed(10))
 })
 
 test('each condition kind holds and fails as described', () => {
@@ -250,6 +254,20 @@ test("a modifier effect starts on the country or the event's province", () => {
   ])
 })
 
+test("an event's revolt lasts until its modifier ends, even where stability is high", () => {
+  // At 70, the province's -20 leaves it at 50, well above the threshold of 30.
+  const s = setStability(g(), 'north', fixed(70))
+  const risen = apply(s, [{ kind: 'revolt' }], at('b')).state
+  const feb = runDays(risen, 31)
+  expect(feb.provinces.b!.revolt).toBe(true)
+  // The modifier ends on day 183 (3 July) and goes on the first 1st after, 1 August (day 212).
+  const july = runDays(risen, 211)
+  expect(july.provinces.b!.revolt).toBe(true)
+  const august = runDays(risen, 212)
+  expect(august.countries.north!.modifiers).toEqual([])
+  expect(august.provinces.b!.revolt).toBe(false)
+})
+
 test('the tax level moves one step, and not past either end', () => {
   const down = (level: string) =>
     apply(setTaxLevel(g(), 'north', level), [{ kind: 'taxLevel', steps: -1 }]).state.countries
@@ -273,6 +291,7 @@ test('a revolt sets the province rising with the revolt modifier, and recomputes
       amount: -fixed(20),
       province: 'b',
       until: s.day + monthsToDays(rules, 6),
+      holdsRevolt: true,
     },
   ])
 })
@@ -292,10 +311,18 @@ test('losing a building removes one of it; a building already gone changes nothi
 
 test('an advisor leaving empties the post; an empty post changes nothing', () => {
   const s = withAdvisor(g(), 'north', 'treasury', 3)
-  const left = apply(s, [{ kind: 'advisorLeaves' }], { ...none, advisorType: 'treasury' }).state
+  const targets = {
+    ...none,
+    advisorType: 'treasury',
+    advisor: s.countries.north!.advisors.treasury!.id,
+  }
+  const left = apply(s, [{ kind: 'advisorLeaves' }], targets).state
   expect(left.countries.north!.advisors.treasury).toBeUndefined()
-  const again = apply(left, [{ kind: 'advisorLeaves' }], { ...none, advisorType: 'treasury' })
+  const again = apply(left, [{ kind: 'advisorLeaves' }], targets)
   expect(again.state).toEqual(left)
+  // Someone else in the post stays.
+  const other = apply(s, [{ kind: 'advisorLeaves' }], { ...targets, advisor: 'someone-else' })
+  expect(other.state).toEqual(s)
 })
 
 test('a spread schedules the event in another province of the same region and owner', () => {

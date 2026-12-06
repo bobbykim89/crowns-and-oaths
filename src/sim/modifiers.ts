@@ -12,6 +12,12 @@ export function monthsToDays(rules: GameRules, months: number): number {
   return Math.round((daysInYear(rules.calendar) * months) / 12)
 }
 
+/** The day number of the next 1st after `day`: when the month closes and ended modifiers go. */
+export function nextFirst(rules: GameRules, day: number): number {
+  const date = fromDayNumber(rules.calendar, day)
+  return day + rules.calendar.months[date.month - 1]!.days - date.day + 1
+}
+
 /** The country with `modifier` added; one from the same source and province replaces the older. */
 export function addModifier(country: CountryState, modifier: Modifier): CountryState {
   const kept = country.modifiers.filter(

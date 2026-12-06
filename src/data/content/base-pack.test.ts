@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { advanceDay, constructionSpeed, fixed, newGame, percent } from '../../sim'
+import { advanceDay, constructionSpeed, fixed, monthOfTax, newGame, percent } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -306,6 +306,13 @@ test('the three advisors and manpower load with the spec values', () => {
     min: percent(1),
     max: percent(10),
   })
+})
+
+test("on the first day, a rich country's month of tax is more than a poor one's", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(monthOfTax(g, rules, 'mercia'))
+  expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(fixed(100))
 })
 
 test('the twelve kingdom events and the royal festival load', () => {

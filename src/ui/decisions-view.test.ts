@@ -27,7 +27,7 @@ test('the royal festival shows its cost and effect', () => {
     name: 'Hold a royal festival',
     text: text.t('decision.royal_festival.text'),
     lines: [
-      `Cost ${whole(monthOfTax(rules, g.countries[player]!) * 3)} gold`,
+      `Cost ${whole(monthOfTax(g, rules, player) * 3)} gold`,
       'Stability target +10 for 12 months',
     ],
     disabled: null,

@@ -6,7 +6,7 @@ import { nextFloat } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
-import { modifierTotal } from './modifiers'
+import { modifierTotal, nextFirst } from './modifiers'
 
 // Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
 // and sets each owned province's local stability. Points are Fixed (50 is 50_000_000), clamped to 0-100.
@@ -28,13 +28,15 @@ export function luxuriesShare(ledger: Ledger | null): Fixed {
 
 /**
  * The target and its causes for `country`, from `ledger` (last month's record). With no record the tax
- * level is today's and there are no luxuries.
+ * level is today's and there are no luxuries. Counts the stability target modifiers that last past
+ * `closeDay` (by default today, the 1st whose close this is, after ended ones were removed).
  */
 export function stabilityTarget(
   state: GameState,
   rules: GameRules,
   country: string,
   ledger: Ledger | null,
+  closeDay: number = state.day,
 ): { target: Fixed; causes: StabilityRecord['causes'] } {
   const { stability } = rules.government
   const here = state.countries[country]!
@@ -47,7 +49,9 @@ export function stabilityTarget(
     luxuries: mul(stability.luxuries, luxuriesShare(ledger)),
     treasury: here.stock.gold < 0 ? stability.negativeTreasury : 0,
     advisor: advisorEffects(rules, here).stability,
-    modifiers: modifierTotal(here, 'stabilityTarget', null),
+    modifiers: here.modifiers
+      .filter((m) => m.kind === 'stabilityTarget' && m.province === null && m.until > closeDay)
+      .reduce((sum, m) => sum + m.amount, 0),
   }
   return {
     target: clamp(
@@ -84,7 +88,8 @@ export function projectedTarget(
     taxStability: month.taxStability + today * remaining,
     days: month.days + remaining,
   }
-  return stabilityTarget(state, rules, country, projected)
+  // Modifiers that end by the next 1st are gone before its close.
+  return stabilityTarget(state, rules, country, projected, nextFirst(rules, state.day))
 }
 
 /** The local causes of an owned province: its buildings', its own food shortfall's and its modifiers'. */
@@ -171,8 +176,8 @@ export function revoltRisk(rules: GameRules, local: Fixed): Fixed {
 
 /**
  * The 1st's revolts, after stability closes, owned provinces in map order: one in revolt recovers when its
- * local stability is at or above the threshold; one not in revolt below it rolls the game's dice against its
- * risk. Provinces at or above the threshold draw no dice.
+ * local stability is at or above the threshold and no event's revolt still holds it; one not in revolt below
+ * it rolls the game's dice against its risk. Provinces at or above the threshold draw no dice.
  */
 export function rollRevolts(state: GameState, rules: GameRules): GameState {
   const { threshold } = rules.government.revolt
@@ -183,7 +188,10 @@ export function rollRevolts(state: GameState, rules: GameRules): GameState {
     const here = state.provinces[p.key]!
     let revolt = here.revolt
     if (revolt) {
-      revolt = here.stability < threshold
+      const held = state.countries[p.owner]!.modifiers.some(
+        (m) => m.holdsRevolt && m.province === p.key,
+      )
+      revolt = held || here.stability < threshold
     } else if (here.stability < threshold) {
       const [roll, next] = nextFloat(dice)
       dice = next
