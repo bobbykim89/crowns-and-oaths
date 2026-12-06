@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { installE2EHook, type E2EHook } from './e2e-hook'
+import { installE2EGameHook, installE2EHook, type E2EGameHook, type E2EHook } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
 const hoveredProvince = () => null
@@ -24,4 +24,18 @@ test('the hook is never installed in production builds', () => {
 test('the hook is not installed in unit tests by default', () => {
   installE2EHook({ camera, hoveredProvince })
   expect('__e2e' in globalThis).toBe(false)
+})
+
+test('the game hook is installed in e2e builds only', () => {
+  const fired: [string, string | null][] = []
+  const hook = {
+    fireEvent: (event: string, province: string | null) => fired.push([event, province]),
+  }
+  const remove = installE2EGameHook(hook, 'e2e')
+  ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
+  expect(fired).toEqual([['famine', 'kivela']])
+  remove()
+  expect('__e2eGame' in globalThis).toBe(false)
+  installE2EGameHook(hook, 'production')
+  expect('__e2eGame' in globalThis).toBe(false)
 })

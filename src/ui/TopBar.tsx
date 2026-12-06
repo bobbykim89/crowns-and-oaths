@@ -17,13 +17,16 @@ interface TopBarProps {
   stats: readonly StatView[]
   /** The player's national stability, from `stabilityView`. */
   stability: StabilityView
+  /** An event waits for an answer: the clock shows paused, and Pause can't start it. */
+  held?: boolean
   onAction: (action: ActionId) => void
 }
 
 /** Resources, stability and the faction meter on the left; the date and speed controls on the right. */
-export function TopBar({ state, date, stats, stability, onAction }: TopBarProps) {
+export function TopBar({ state, date, stats, stability, held = false, onAction }: TopBarProps) {
   const text = useText()
   const { t } = text
+  const paused = state.paused || held
   return (
     <header className="top-bar">
       <div className="top-bar-stats">
@@ -45,12 +48,14 @@ export function TopBar({ state, date, stats, stability, onAction }: TopBarProps)
       <div className="top-bar-time">
         <span data-testid="date">{date}</span>
         <GameButton
-          label={t(state.paused ? UI_TEXT.play : UI_TEXT.pause)}
-          tooltip={buttonTooltip(text, t(UI_TEXT.pause), 'speed.pause')}
+          label={t(paused ? UI_TEXT.play : UI_TEXT.pause)}
+          tooltip={
+            held ? t(UI_TEXT.eventWaiting) : buttonTooltip(text, t(UI_TEXT.pause), 'speed.pause')
+          }
           onPress={() => onAction('speed.pause')}
         />
         <span className="speed-display" data-testid="speed-display">
-          {t(state.paused ? UI_TEXT.pausedSpeed : UI_TEXT.speed, { speed: state.speed })}
+          {t(paused ? UI_TEXT.pausedSpeed : UI_TEXT.speed, { speed: state.speed })}
         </span>
         <GameButton
           label="<"

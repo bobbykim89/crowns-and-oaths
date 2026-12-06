@@ -7,6 +7,23 @@ export interface E2EHook {
   hoveredProvince(): number | null
 }
 
+/** What an e2e test may do to the game: fire an event for the player now. */
+export interface E2EGameHook {
+  fireEvent(event: string, province: string | null): void
+}
+
+/** Installs `hook` as `globalThis.__e2eGame` in e2e builds only. Returns a function that removes it. */
+export function installE2EGameHook(
+  hook: E2EGameHook,
+  mode: string = import.meta.env.MODE,
+): () => void {
+  if (mode !== 'e2e') return () => {}
+  Object.assign(globalThis, { __e2eGame: hook })
+  return () => {
+    delete (globalThis as { __e2eGame?: E2EGameHook }).__e2eGame
+  }
+}
+
 /** Installs `hook` as `globalThis.__e2e` in e2e builds only. Returns a function that removes it. */
 export function installE2EHook(hook: E2EHook, mode: string = import.meta.env.MODE): () => void {
   if (mode !== 'e2e') return () => {}

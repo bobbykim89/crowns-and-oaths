@@ -1,0 +1,109 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
+import type { Command } from '../sim'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { ContentProvider } from './content-context'
+import type { EventPopupView } from './event-view'
+import { EventPopup } from './EventPopup'
+import { WikiLinksProvider } from './wiki-link'
+
+afterEach(cleanup)
+
+const content = await loadBaseContent()
+const render = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ContentProvider content={content}>
+        <WikiLinksProvider value={{ title: (id) => id, open: () => {} }}>
+          {children}
+        </WikiLinksProvider>
+      </ContentProvider>
+    ),
+  })
+
+const plague: EventPopupView = {
+  instance: 'plague-3-0',
+  kind: 'event',
+  title: 'Plague in Kivela',
+  body: 'A sickness spreads through the streets of Kivela.',
+  province: 'kivela',
+  options: [
+    {
+      id: 'run_its_course',
+      label: 'Let it run its course',
+      lines: ['Kivela: population -5%', '50% chance it spreads in the region'],
+      disabled: null,
+    },
+    {
+      id: 'quarantine',
+      label: 'Quarantine the province',
+      lines: ['Gold -52', 'Kivela: population -2%'],
+      disabled: 'Not enough gold',
+    },
+  ],
+  waiting: 2,
+}
+
+const popup = (view: EventPopupView) => {
+  const onCommand = vi.fn<(command: Command) => void>()
+  const onSelectProvince = vi.fn<(key: string) => void>()
+  render(<EventPopup view={view} onCommand={onCommand} onSelectProvince={onSelectProvince} />)
+  return { onCommand, onSelectProvince }
+}
+
+test('the pop-up shows the title, text, options with their lines, and how many more wait', () => {
+  popup(plague)
+  const shown = screen.getByTestId('event-popup')
+  expect(shown.textContent).toContain('Plague in Kivela')
+  expect(shown.textContent).toContain('A sickness spreads')
+  expect(shown.textContent).toContain('Gold -52')
+  expect(shown.textContent).toContain('2 more waiting')
+})
+
+test('clicking an option sends answerEvent', () => {
+  const { onCommand } = popup(plague)
+  fireEvent.click(screen.getByTestId('event-option-run_its_course'))
+  expect(onCommand).toHaveBeenCalledWith({
+    type: 'answerEvent',
+    instance: 'plague-3-0',
+    option: 'run_its_course',
+  })
+})
+
+test("a disabled option can't be clicked and its tooltip says why", () => {
+  const { onCommand } = popup(plague)
+  const button = screen.getByTestId('event-option-quarantine')
+  expect(button.getAttribute('aria-disabled')).toBe('true')
+  expect(button.title).toContain('Not enough gold')
+  fireEvent.click(button)
+  expect(onCommand).not.toHaveBeenCalled()
+})
+
+test("a result's button sends dismissEvent", () => {
+  const { onCommand } = popup({
+    instance: 'plague-3-0:result',
+    kind: 'result',
+    title: 'Peasant unrest',
+    body: 'The unrest came to nothing.',
+    province: null,
+    options: [{ id: 'ok', label: 'So be it', lines: [], disabled: null }],
+    waiting: 0,
+  })
+  expect(screen.getByTestId('event-popup').textContent).not.toContain('more waiting')
+  fireEvent.click(screen.getByTestId('event-option-ok'))
+  expect(onCommand).toHaveBeenCalledWith({ type: 'dismissEvent', instance: 'plague-3-0:result' })
+})
+
+test('the province in the title selects it', () => {
+  const { onSelectProvince } = popup(plague)
+  fireEvent.click(screen.getByTestId('event-province'))
+  expect(onSelectProvince).toHaveBeenCalledWith('kivela')
+})
+
+test('a country event has no province link', () => {
+  popup({ ...plague, province: null })
+  expect(screen.queryByTestId('event-province')).toBeNull()
+  expect(screen.getByTestId('event-popup').textContent).toContain('Plague in Kivela')
+})

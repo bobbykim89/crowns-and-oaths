@@ -409,3 +409,69 @@ test('G opens the Government panel, and Very high tax applies while paused', () 
   press('panel.government')
   expect(screen.queryByTestId('government-panel')).toBeNull()
 })
+
+/** The base content with an event for every country every day, so one is waiting after the first. */
+const eventful = {
+  ...content,
+  rules: { ...content.rules, events: { ...content.rules.events, oneInDays: 1 } },
+}
+
+/** Answers every waiting pop-up with its first option the player can take. */
+function answerAll() {
+  for (let popup = screen.queryByTestId('event-popup'); popup;) {
+    const option = [...popup.querySelectorAll<HTMLElement>('[data-testid^="event-option-"]')].find(
+      (b) => b.getAttribute('aria-disabled') !== 'true',
+    )!
+    act(() => {
+      fireEvent.click(option)
+    })
+    popup = screen.queryByTestId('event-popup')
+  }
+}
+
+test('a waiting event holds the clock until it is answered', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source, content: eventful })
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.25) // two and a half days, but the first day's event stops the rest
+  expect(date()).toBe('2 January 149')
+  expect(screen.getByTestId('event-popup')).toBeTruthy()
+  expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x5')
+  f.advance(0.25)
+  expect(date()).toBe('2 January 149')
+  answerAll()
+  expect(screen.getByTestId('speed-display').textContent).toBe('x5')
+  f.advance(0.25)
+  expect(date()).toBe('3 January 149')
+})
+
+test('Space does nothing while an event waits', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source, content: eventful })
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.25)
+  expect(screen.getByTestId('event-popup')).toBeTruthy()
+  press('speed.pause') // ignored: the game was running, and runs again once answered
+  answerAll()
+  expect(screen.getByTestId('speed-display').textContent).toBe('x5')
+  f.advance(0.25)
+  expect(date()).toBe('3 January 149')
+})
+
+test('C opens the Decisions panel, and taking the festival puts it on cooldown', () => {
+  renderApp()
+  press('panel.decisions')
+  expect(screen.getByTestId('decisions-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  const take = screen.getByTestId('take-royal_festival')
+  expect(take.getAttribute('aria-disabled')).toBeNull()
+  act(() => {
+    fireEvent.click(take)
+  })
+  expect(screen.getByTestId('take-royal_festival').getAttribute('aria-disabled')).toBe('true')
+  expect(screen.getByTestId('decision-royal_festival').textContent).toContain(
+    'Cooldown: 60 months left',
+  )
+})

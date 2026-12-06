@@ -45,12 +45,34 @@ export class GameClock {
     return result
   }
 
-  /** Counts a frame of `realSeconds`. Returns how many days ran (none while held). */
+  /** Replaces the game with `edit` of it. Only the e2e hook uses it, to fire an event on demand. */
+  transform(edit: (state: GameState) => GameState): void {
+    this.current = edit(this.current)
+  }
+
+  /** Whether an event waits for the player's answer: the clock can't run until it's answered. */
+  get held(): boolean {
+    const player = this.current.player
+    return player !== null && (this.current.countries[player]?.pending.length ?? 0) > 0
+  }
+
+  /**
+   * Counts a frame of `realSeconds`. Returns how many days ran (none while held). A day that leaves an event
+   * waiting ends the frame, and the rest of it is lost, as time behind the game menu is.
+   */
   tick(realSeconds: number, running: boolean, speed: Speed): number {
-    if (!running) return 0
+    if (!running || this.held) return 0
     this.pendingDays += Math.min(realSeconds, MAX_FRAME_SECONDS) * this.speeds[speed - 1]!
-    const days = Math.floor(this.pendingDays + EPSILON)
-    for (let i = 0; i < days; i++) this.current = advanceDay(this.current, this.rules)
+    const due = Math.floor(this.pendingDays + EPSILON)
+    let days = 0
+    while (days < due) {
+      this.current = advanceDay(this.current, this.rules)
+      days++
+      if (this.held) {
+        this.pendingDays = 0
+        return days
+      }
+    }
     this.pendingDays = Math.max(0, this.pendingDays - days)
     return days
   }

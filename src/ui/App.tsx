@@ -1,12 +1,26 @@
-import { useCallback, useMemo, useReducer, useRef, useState, type ComponentType } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react'
 import type { GameWindowApi } from '../app/window-api'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { fireEvent } from '../sim'
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
+import { DecisionsPanel } from './DecisionsPanel'
+import { decisionsView } from './decisions-view'
+import { installE2EGameHook } from './e2e-hook'
+import { EventPopup } from './EventPopup'
+import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
 import { MapView, type MapViewProps } from './MapView'
@@ -62,16 +76,31 @@ export function App({
   )
   const [gameSeed] = useState(() => seed ?? randomSeed())
   const pageVisible = usePageVisible()
-  // Time passes only while the player can see and act: unpaused, no game menu, window not hidden.
-  const { date, game, apply } = useGameClock({
+  const player = content.defaultCountry
+  // Time passes only while the player can see and act: unpaused, no game menu, window not hidden. An event
+  // waiting for an answer holds it too; the clock itself stops on the day one arrives.
+  const { date, game, apply, transform } = useGameClock({
     rules: content.rules,
     speeds: content.speeds,
     text: content.text,
     seed: gameSeed,
+    player,
     running: !state.paused && !state.menuOpen && pageVisible,
     speed: state.speed,
     frames,
   })
+  const held = (game.countries[player]?.pending.length ?? 0) > 0
+  const heldRef = useRef(held)
+  heldRef.current = held
+  // e2e builds only: a test fires an event for the player on demand.
+  useEffect(
+    () =>
+      installE2EGameHook({
+        fireEvent: (event, province) =>
+          transform((s) => fireEvent(s, content.rules, player, event, province)),
+      }),
+    [transform, content, player],
+  )
   const stats = useMemo(
     () => topBarView(game, content.rules, content.defaultCountry, content.text),
     [game, content],
@@ -106,6 +135,8 @@ export function App({
   const handleAction = useCallback(
     (action: ActionId) => {
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
+      // While an event waits the clock is held, and Space does nothing: only an answer starts it.
+      if (action === 'speed.pause' && heldRef.current) return
       dispatch({ type: 'action', action })
     },
     [windowApi],
@@ -113,6 +144,22 @@ export function App({
   const handleProvinceClick = useCallback(
     (provinceId: number | null) => dispatch({ type: 'select', provinceId }),
     [],
+  )
+
+  const provinceName = useCallback(
+    (key: string) => map.provinces.find((p) => p.key === key)?.name ?? key,
+    [map],
+  )
+  const selectProvinceByKey = useCallback(
+    (key: string) => {
+      const province = map.provinces.find((p) => p.key === key)
+      if (province) handleProvinceClick(province.id)
+    },
+    [map, handleProvinceClick],
+  )
+  const popup = useMemo(
+    () => eventPopupView(game, content.rules, player, content.text, provinceName),
+    [game, content, player, provinceName],
   )
 
   const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
@@ -141,6 +188,7 @@ export function App({
               date={date}
               stats={stats}
               stability={stability}
+              held={held}
               onAction={handleAction}
             />
             <main className="map-area" ref={mapAreaRef}>
@@ -179,18 +227,28 @@ export function App({
                     content.rules,
                     content.defaultCountry,
                     content.text,
-                    (key) => map.provinces.find((p) => p.key === key)?.name ?? key,
+                    provinceName,
                   )}
                   advisors={advisorsView(game, content.rules, content.defaultCountry, content.text)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
-                  onSelectProvince={(key) => {
-                    const province = map.provinces.find((p) => p.key === key)
-                    if (province) handleProvinceClick(province.id)
-                  }}
+                  onSelectProvince={selectProvinceByKey}
                   onClose={() => handleAction('panel.government')}
+                />
+              ) : state.openPanel === 'decisions' ? (
+                <DecisionsPanel
+                  rows={decisionsView(game, content.rules, player, content.text)}
+                  onCommand={(command) => apply(player, command)}
+                  onClose={() => handleAction('panel.decisions')}
                 />
               ) : (
                 state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />
+              )}
+              {popup && (
+                <EventPopup
+                  view={popup}
+                  onCommand={(command) => apply(player, command)}
+                  onSelectProvince={selectProvinceByKey}
+                />
               )}
             </main>
             <BottomBar state={state} onAction={handleAction} />
