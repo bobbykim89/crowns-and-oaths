@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
-import { decisionProblems } from './decisions'
+import { decisionProblems, monthsUntil } from './decisions'
 import { fixed } from './fixed'
 import { newGame } from './game'
+import { monthsToDays } from './modifiers'
 import { normal, setStability, setStock, testRules, withRules } from './test-rules'
 
 const g = () => normal(newGame(testRules(), 1, 'north'))
@@ -20,4 +21,15 @@ test('every unmet reason is listed', () => {
     'ui.decision.conditions',
     'ui.event.needGold',
   ])
+})
+
+test('months left reads back the months that were set, and rounds part of a month up', () => {
+  const rules = testRules()
+  for (const months of [1, 6, 8, 12, 41, 60]) {
+    expect(monthsUntil(rules, 100, 100 + monthsToDays(rules, months))).toBe(months)
+  }
+  expect(monthsUntil(rules, 100, 100 + monthsToDays(rules, 6) - 1)).toBe(6)
+  expect(monthsUntil(rules, 100, 100 + monthsToDays(rules, 6) + 1)).toBe(7)
+  expect(monthsUntil(rules, 100, 101)).toBe(1)
+  expect(monthsUntil(rules, 100, 100)).toBe(0)
 })

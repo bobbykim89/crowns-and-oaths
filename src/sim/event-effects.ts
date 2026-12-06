@@ -72,7 +72,7 @@ export function conditionHolds(
 }
 
 /** The gold a gold effect gives (positive) or takes (negative). */
-function goldOf(
+export function effectGold(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -84,8 +84,8 @@ function goldOf(
   return building ? mul(building.cost.gold, effect.buildingShare) : 0
 }
 
-/** The food a food effect gives (positive) or takes (negative). */
-function foodOf(
+/** The food a food effect gives (positive) or takes (negative), before the store's floor. */
+export function effectFood(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -95,6 +95,20 @@ function foodOf(
   if (effect.of === 'country') return foodDemand(state, rules, country) * effect.days
   const place = targets.province === null ? undefined : state.provinces[targets.province]
   return place ? eatenBy(place.population, rules) * effect.days : 0
+}
+
+/** A spread's chance from `province`: its infrastructure and buildings move it, never below the minimum. */
+export function spreadChance(
+  state: GameState,
+  province: string,
+  effect: Extract<PlainEffect, { kind: 'spread' }>,
+): Fixed {
+  const here = state.provinces[province]!
+  let chance = effect.chance + effect.perInfrastructure * (here.infrastructure - 1)
+  if (effect.halvedBy !== null && here.buildings.includes(effect.halvedBy)) {
+    chance = roundDiv(chance, 2)
+  }
+  return Math.max(effect.min, chance)
 }
 
 /** Gold and food taken up front (≥ 0), outside gambles. */
@@ -108,8 +122,8 @@ export function upfrontCost(
   let gold = 0
   let food = 0
   for (const e of effects) {
-    if (e.kind === 'gold') gold += Math.max(0, -goldOf(state, rules, country, targets, e))
-    if (e.kind === 'food') food += Math.max(0, -foodOf(state, rules, country, targets, e))
+    if (e.kind === 'gold') gold += Math.max(0, -effectGold(state, rules, country, targets, e))
+    if (e.kind === 'food') food += Math.max(0, -effectFood(state, rules, country, targets, e))
   }
   return { gold, food }
 }
@@ -171,7 +185,7 @@ export function applyEffects(
   for (const effect of effects) {
     switch (effect.kind) {
       case 'gold': {
-        const amount = goldOf(s, rules, country, targets, effect)
+        const amount = effectGold(s, rules, country, targets, effect)
         editCountry((c) =>
           editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
             ...m,
@@ -182,7 +196,7 @@ export function applyEffects(
       }
       case 'food': {
         // The store can't go below empty, whatever a gamble takes.
-        const wanted = foodOf(s, rules, country, targets, effect)
+        const wanted = effectFood(s, rules, country, targets, effect)
         const amount = Math.max(wanted, -s.countries[country]!.stock.food)
         editCountry((c) =>
           editMonth({ ...c, stock: { ...c.stock, food: c.stock.food + amount } }, (m) => ({
@@ -257,12 +271,7 @@ export function applyEffects(
       }
       case 'spread': {
         if (province === null) break
-        const here = s.provinces[province]!
-        let chance = effect.chance + effect.perInfrastructure * (here.infrastructure - 1)
-        if (effect.halvedBy !== null && here.buildings.includes(effect.halvedBy)) {
-          chance = roundDiv(chance, 2)
-        }
-        chance = Math.max(effect.min, chance)
+        const chance = spreadChance(s, province, effect)
         const [roll, next] = nextFloat(s.dice)
         s = { ...s, dice: next }
         if (roll * ONE >= chance) break

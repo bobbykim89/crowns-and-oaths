@@ -11,6 +11,7 @@ import {
 } from '../sim'
 import type { StabilityShade } from '../render/map-modes'
 import type { Breakdown, TooltipRow } from './economy-view'
+import { modifierNotes, textProvinceName } from './event-view'
 import { roundToTotal } from './round-to-total'
 import { UI_TEXT } from './text-keys'
 
@@ -68,6 +69,25 @@ export function stabilityView(
   if (causes.advisor !== 0) {
     notes.push(t(UI_TEXT.stabilityAdvisor, { change: signedWhole(points(causes.advisor)) }))
   }
+  notes.push(
+    ...modifierNotes(
+      game,
+      rules,
+      country,
+      ['stabilityTarget'],
+      [null],
+      text,
+      textProvinceName(text),
+    ),
+  )
+  // This month's pushes from events, applied at the next close.
+  if (state.month.stabilityEvents !== 0) {
+    notes.push(
+      t(UI_TEXT.stabilityEventsPending, {
+        change: signedWhole(points(state.month.stabilityEvents)),
+      }),
+    )
+  }
 
   if (record === null) {
     notes.push(t(UI_TEXT.stabilityNoMonthYet))
@@ -92,6 +112,7 @@ export function stabilityView(
         [t(UI_TEXT.stabilityMoved), record.moved],
         [t(UI_TEXT.stabilityFood), record.food],
         [t(UI_TEXT.stabilityHarvest), record.harvest],
+        [t(UI_TEXT.stabilityEvents), record.events],
       ]),
       notes,
       article: ARTICLE,
@@ -200,7 +221,7 @@ export function provinceStabilityView(
   const national = game.countries[province.owner]!.stability
   const local = localStability(game, rules, key)
   const causes = localCauses(game, rules, key)
-  const capped = local - (national + causes.buildings + causes.shortfall)
+  const capped = local - (national + causes.buildings + causes.shortfall + causes.events)
   const value = whole(points(local))
   const chance = revoltRisk(rules, local)
   return {
@@ -211,9 +232,18 @@ export function provinceStabilityView(
         [t(UI_TEXT.stabilityNational), national],
         [t(UI_TEXT.stabilityBuildings), causes.buildings],
         [t(UI_TEXT.stabilityShortfall), causes.shortfall],
+        [t(UI_TEXT.stabilityEvents), causes.events],
         [t(UI_TEXT.stabilityCapped), capped],
       ]),
-      notes: [],
+      notes: modifierNotes(
+        game,
+        rules,
+        province.owner,
+        ['localStability'],
+        [key],
+        text,
+        textProvinceName(text),
+      ),
       article: ARTICLE,
     },
     risk: here.revolt

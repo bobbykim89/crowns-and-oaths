@@ -1,4 +1,5 @@
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { MODIFIER_KINDS, type ModifierKind } from '../sim'
 import { PANELS, type PanelId } from './ui-state'
 
 // Every localization key the code asks for is named here, so a test can check that English has all of them.
@@ -182,6 +183,38 @@ export const UI_TEXT = {
   econUnmet: 'ui.econ.unmet',
   econShortageLater: 'ui.econ.shortageLater',
   econTaxNote: 'ui.econ.taxNote',
+  econEvents: 'ui.econ.events',
+  provinceFarmEvents: 'ui.province.farmEvents',
+  stabilityEvents: 'ui.stability.events',
+  stabilityEventsPending: 'ui.stability.eventsPending',
+  modifierLeft: 'ui.modifier.left',
+  percent: 'ui.event.percent',
+  eventNeedGold: 'ui.event.needGold',
+  eventNeedFood: 'ui.event.needFood',
+  eventGone: 'ui.event.gone',
+  eventUnknownOption: 'ui.event.unknownOption',
+  eventSoBeIt: 'ui.event.soBeIt',
+  eventWaiting: 'ui.event.waiting',
+  eventMore: 'ui.event.more',
+  eventNoProvince: 'ui.event.noProvince',
+  effectGold: 'ui.event.effect.gold',
+  effectFood: 'ui.event.effect.food',
+  effectStability: 'ui.event.effect.stability',
+  effectPopulation: 'ui.event.effect.population',
+  effectHere: 'ui.event.effect.here',
+  effectTaxLevel: 'ui.event.effect.taxLevel',
+  effectRevolt: 'ui.event.effect.revolt',
+  effectLoseBuilding: 'ui.event.effect.loseBuilding',
+  effectSpread: 'ui.event.effect.spread',
+  effectAdvisorLeaves: 'ui.event.effect.advisorLeaves',
+  effectChance: 'ui.event.effect.chance',
+  effectNothing: 'ui.event.effect.nothing',
+  decisionCost: 'ui.decision.cost',
+  decisionTake: 'ui.decision.take',
+  decisionCooldown: 'ui.decision.cooldown',
+  decisionUnknown: 'ui.decision.unknown',
+  decisionNotYours: 'ui.decision.notYours',
+  decisionConditions: 'ui.decision.conditions',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -212,6 +245,9 @@ export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.n
 export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
 export const featureNameKey = (feature: string) => `feature.${feature}.name`
 export const regionNameKey = (region: string) => `region.${region}.name`
+export const provinceNameKey = (province: string) => `province.${province}.name`
+/** An effect line for a timed modifier, e.g. "Tax -20% for 12 months". */
+export const modifierEffectKey = (kind: ModifierKind) => `ui.event.effect.modifier.${kind}`
 
 /** Every key the code can ask for. */
 export function allCodeKeys(): string[] {
@@ -226,5 +262,6 @@ export function allCodeKeys(): string[] {
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
+    ...MODIFIER_KINDS.map(modifierEffectKey),
   ]
 }

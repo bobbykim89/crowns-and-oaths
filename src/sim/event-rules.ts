@@ -21,7 +21,14 @@ export type Condition =
   | { kind: 'foodShortfall' }
   | { kind: 'anyOf'; conditions: readonly Condition[] }
 
-export type ModifierKind = 'stabilityTarget' | 'localStability' | 'tax' | 'farming' | 'corruption'
+export const MODIFIER_KINDS = [
+  'stabilityTarget',
+  'localStability',
+  'tax',
+  'farming',
+  'corruption',
+] as const
+export type ModifierKind = (typeof MODIFIER_KINDS)[number]
 
 /** The effects a gamble's outcome may have: anything but another gamble. */
 export type PlainEffect =

@@ -37,6 +37,7 @@ ui:
     unmet: 'Short {share}% of what was needed'
     shortageLater: Running short lowers stability.
     taxNote: 'Tax comes from population.'
+    events: Events
   bottomBar:
     panels: Panels
     mapModes: Map modes
@@ -83,6 +84,7 @@ ui:
     farmHarvest: Harvest
     farmFlat: Buildings (flat)
     farmStability: Stability
+    farmEvents: Events
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -167,6 +169,50 @@ ui:
     riskNone: 'Revolt risk: none'
     risk: 'Revolt risk: {chance}% a month'
     inRevolt: 'In revolt: pays and makes nothing until stability reaches {threshold}'
+    # The month's pushes from events, applied at the next close.
+    events: Events
+    eventsPending: 'Events {change} on the 1st'
+  modifier:
+    # A timed change from an event or decision, e.g. "Hold a royal festival +10 · 8 months left".
+    left: '{source} {amount} · {months} months left'
+  event:
+    percent: '{value}%'
+    # Why an option or decision can't be taken.
+    needGold: Not enough gold
+    needFood: Not enough food
+    gone: This event has already been answered
+    unknownOption: No such option
+    soBeIt: So be it
+    waiting: An event is waiting
+    more: '{count} more waiting'
+    noProvince: The unrest came to nothing.
+    # One line per effect, under an option, with its real amounts.
+    effect:
+      gold: 'Gold {amount}'
+      food: 'Food {amount}'
+      stability: 'Stability {amount} on the 1st'
+      population: '{province}: population {amount}'
+      here: '{province}: {effect}'
+      taxLevel: 'Tax level becomes {level}'
+      revolt: '{province} rises in revolt'
+      loseBuilding: '{building} is lost'
+      spread: '{chance} chance it spreads in the region'
+      advisorLeaves: '{advisor} leaves'
+      chance: '{n} in {d}: {effect}'
+      nothing: Nothing happens
+      modifier:
+        stabilityTarget: 'Stability target {amount} for {months} months'
+        localStability: 'Local stability {amount} for {months} months'
+        tax: 'Tax {amount} for {months} months'
+        farming: 'Farming {amount} for {months} months'
+        corruption: 'Corruption {amount} for {months} months'
+  decision:
+    cost: 'Cost {gold} gold'
+    take: Take
+    cooldown: 'Cooldown: {months} months left'
+    unknown: No such decision
+    notYours: Not open to your country
+    conditions: Its conditions aren't met
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

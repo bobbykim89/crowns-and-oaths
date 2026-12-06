@@ -4,7 +4,9 @@ import {
   applyCommand,
   fixed,
   ledgerChange,
+  monthsToDays,
   newGame,
+  percent,
   toNumber,
   withManpower,
   type GameState,
@@ -18,6 +20,7 @@ import {
   testRules,
   withAdvisor,
   withBuildings,
+  withModifier,
   withProvince,
   withRules,
 } from '../sim/test-rules'
@@ -418,4 +421,67 @@ test("last month's salaries are labelled without today's count, so firing doesn'
   const labels = stat(s, 'gold').breakdown!.rows.map((r) => r.label)
   expect(labels).toContain('Advisors')
   expect(labels.join()).not.toContain('(0)')
+})
+
+test('the gold and food tooltips have an Events line', () => {
+  const s = normal(newGame(testRules(), 1))
+  const here = s.countries.north!
+  const month = {
+    ...here.month,
+    gold: { ...here.month.gold, events: fixed(-30) },
+    food: { ...here.month.food, events: fixed(-12) },
+  }
+  const after = { ...s, countries: { ...s.countries, north: { ...here, month } } }
+  expect(stat(after, 'gold').breakdown!.rows).toContainEqual({ label: 'Events', value: '-30.0' })
+  expect(stat(after, 'food').breakdown!.rows).toContainEqual({ label: 'Events', value: '-12.0' })
+})
+
+test('the province gold tooltip notes its tax and corruption modifiers', () => {
+  let s = normal(newGame(testRules(), 1))
+  s = withModifier(s, 'north', {
+    from: 'event',
+    source: 'bandits',
+    kind: 'tax',
+    amount: percent(-50),
+    province: 'a',
+    until: s.day + monthsToDays(testRules(), 6),
+  })
+  s = withModifier(s, 'north', {
+    from: 'event',
+    source: 'generous_patron',
+    kind: 'corruption',
+    amount: percent(5),
+    province: null,
+    until: s.day + monthsToDays(testRules(), 12),
+  })
+  // Another province's modifier isn't this one's.
+  s = withModifier(s, 'north', {
+    from: 'event',
+    source: 'bandits',
+    kind: 'tax',
+    amount: percent(-50),
+    province: 'b',
+    until: s.day + monthsToDays(testRules(), 6),
+  })
+  const gold = province(s, 'a')!.produces.find((p) => p.id === 'gold')!.breakdown!
+  expect(gold.notes).toEqual([
+    expect.stringContaining('Corruption takes'),
+    'Bandits on the roads of a -50% · 6 months left',
+    'A generous patron +5% · 12 months left',
+  ])
+})
+
+test('the farming tooltip has an Events line for a farming modifier', () => {
+  const start = normal(newGame(testRules(), 1))
+  const s = withModifier(start, 'north', {
+    from: 'event',
+    source: 'bountiful_harvest',
+    kind: 'farming',
+    amount: percent(50),
+    province: 'a',
+    until: start.day + monthsToDays(testRules(), 12),
+  })
+  const food = province(s, 'a')!.produces.find((p) => p.id === 'food')!.breakdown!
+  expect(food.rows.map((r) => r.label)).toContain('Events')
+  expect(food.notes).toEqual(['A bountiful harvest in a +50% · 12 months left'])
 })

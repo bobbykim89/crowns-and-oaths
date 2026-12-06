@@ -1,0 +1,291 @@
+import type { Text } from '../data/localization'
+import {
+  effectFood,
+  effectGold,
+  monthsUntil,
+  paymentProblem,
+  spreadChance,
+  toNumber,
+  type Effect,
+  type EventTargets,
+  type Fixed,
+  type GameRules,
+  type GameState,
+  type ModifierKind,
+  type PlainEffect,
+} from '../sim'
+import { modifierEffectKey, provinceNameKey, UI_TEXT } from './text-keys'
+
+// Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
+// amount is worked out from today's state, the same way the rules will apply it.
+
+export interface EventOptionView {
+  id: string
+  label: string
+  /** One line per effect, with real amounts. */
+  lines: readonly string[]
+  /** Why it can't be taken now, or null. */
+  disabled: string | null
+}
+
+export interface EventPopupView {
+  instance: string
+  kind: 'event' | 'result'
+  title: string
+  body: string
+  /** The event's province key, for the title's link; null for none. */
+  province: string | null
+  /** Options for an event; one ("So be it") for a result. */
+  options: readonly EventOptionView[]
+  /** How many more wait behind this one. */
+  waiting: number
+}
+
+/** Modifier kinds counted in points; the others are shares, shown as percentages. */
+const POINTS_KINDS: ReadonlySet<ModifierKind> = new Set(['stabilityTarget', 'localStability'])
+
+/** A province's name from the text, or its key when the text has none (as for test provinces). */
+export const textProvinceName =
+  (text: Text) =>
+  (key: string): string =>
+    text.has(provinceNameKey(key)) ? text.t(provinceNameKey(key)) : key
+
+const signedWhole = (text: Text, n: number) => text.number(n, { decimals: 0, signed: true })
+const signedPercent = (text: Text, share: Fixed) =>
+  text.t(UI_TEXT.percent, { value: signedWhole(text, toNumber(share) * 100) })
+
+/** A modifier's amount as the player reads it: "+10" in points, "-50%" for a share. */
+function modifierAmount(text: Text, kind: ModifierKind, amount: Fixed): string {
+  return POINTS_KINDS.has(kind) ? signedWhole(text, toNumber(amount)) : signedPercent(text, amount)
+}
+
+/** The names an event's text may use: {province}, {building} and {advisor}. */
+function eventParams(
+  game: GameState,
+  country: string,
+  targets: EventTargets,
+  text: Text,
+  provinceName: (key: string) => string,
+): Record<string, string> {
+  const { t } = text
+  const type = targets.advisorType
+  const hired = type === null ? undefined : game.countries[country]?.advisors[type]
+  return {
+    province: targets.province === null ? '' : provinceName(targets.province),
+    building: targets.building === null ? '' : t(`building.${targets.building}.name`),
+    advisor: hired
+      ? t(UI_TEXT.advisorName, {
+          given: t(`advisorName.given.${hired.given}`),
+          family: t(`advisorName.family.${hired.family}`),
+        })
+      : type === null
+        ? ''
+        : t(`advisor.${type}.name`),
+  }
+}
+
+/** The smallest fraction of a chance in hundredths: 60% is 3 in 5. */
+function odds(chance: Fixed): { n: number; d: number } {
+  const hundredths = Math.round(toNumber(chance) * 100)
+  const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
+  const g = gcd(hundredths, 100) || 1
+  return { n: hundredths / g, d: 100 / g }
+}
+
+/** One line per effect, with real amounts: "Gold -52", "Stability -5 on the 1st", "1 in 2: …". */
+export function effectLines(
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  effects: readonly Effect[],
+  text: Text,
+  provinceName: (key: string) => string,
+): string[] {
+  const { t } = text
+  const params = eventParams(game, country, targets, text, provinceName)
+  const province =
+    targets.province !== null && game.provinces[targets.province] ? targets.province : null
+
+  const plain = (e: PlainEffect): string | null => {
+    switch (e.kind) {
+      case 'gold': {
+        const amount = effectGold(game, rules, country, targets, e)
+        return amount === 0
+          ? null
+          : t(UI_TEXT.effectGold, { amount: signedWhole(text, toNumber(amount)) })
+      }
+      case 'food': {
+        const amount = effectFood(game, rules, country, targets, e)
+        return amount === 0
+          ? null
+          : t(UI_TEXT.effectFood, { amount: signedWhole(text, toNumber(amount)) })
+      }
+      case 'stability':
+        return t(UI_TEXT.effectStability, { amount: signedWhole(text, toNumber(e.points)) })
+      case 'population':
+        return province === null
+          ? null
+          : t(UI_TEXT.effectPopulation, {
+              province: params.province!,
+              amount: signedPercent(text, e.share),
+            })
+      case 'modifier': {
+        const line = t(modifierEffectKey(e.modifier), {
+          amount: modifierAmount(text, e.modifier, e.amount),
+          months: e.months,
+        })
+        if (e.on === 'country') return line
+        return province === null
+          ? null
+          : t(UI_TEXT.effectHere, { province: params.province!, effect: line })
+      }
+      case 'taxLevel': {
+        const levels = rules.government.taxLevels
+        const here = game.countries[country]!
+        const index = levels.findIndex((l) => l.id === here.taxLevel) + e.steps
+        const level = levels[Math.max(0, Math.min(levels.length - 1, index))]!
+        return t(UI_TEXT.effectTaxLevel, { level: t(`taxLevel.${level.id}.name`) })
+      }
+      case 'revolt':
+        return province === null ? null : t(UI_TEXT.effectRevolt, { province: params.province! })
+      case 'loseBuilding':
+        return province === null || targets.building === null
+          ? null
+          : t(UI_TEXT.effectLoseBuilding, { building: params.building! })
+      case 'spread':
+        return province === null
+          ? null
+          : t(UI_TEXT.effectSpread, {
+              chance: t(UI_TEXT.percent, {
+                value: text.number(toNumber(spreadChance(game, province, e)) * 100, {
+                  decimals: 0,
+                }),
+              }),
+            })
+      case 'advisorLeaves':
+        return targets.advisorType === null
+          ? null
+          : t(UI_TEXT.effectAdvisorLeaves, { advisor: params.advisor! })
+    }
+  }
+
+  const lines: string[] = []
+  for (const e of effects) {
+    if (e.kind !== 'gamble') {
+      const line = plain(e)
+      if (line !== null) lines.push(line)
+      continue
+    }
+    for (const outcome of e.outcomes) {
+      const parts = outcome.effects.map(plain).filter((l): l is string => l !== null)
+      lines.push(
+        t(UI_TEXT.effectChance, {
+          ...odds(outcome.chance),
+          effect:
+            parts.length > 0 ? parts.join(t(UI_TEXT.listSeparator)) : t(UI_TEXT.effectNothing),
+        }),
+      )
+    }
+  }
+  return lines
+}
+
+/** The pop-up for the oldest event or result waiting for `country`, or null when none waits. */
+export function eventPopupView(
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  text: Text,
+  provinceName: (key: string) => string,
+): EventPopupView | null {
+  const here = game.countries[country]
+  if (!here) throw new Error(`no country "${country}"`)
+  const first = here.pending[0]
+  if (!first) return null
+  const event = rules.events.events.find((e) => e.id === first.event)
+  if (!event) throw new Error(`no event "${first.event}"`)
+  const { t } = text
+  const params = eventParams(game, country, first.targets, text, provinceName)
+  const common = {
+    instance: first.instance,
+    title: t(`event.${event.id}.title`, params),
+    province: event.scope === 'province' ? first.targets.province : null,
+    waiting: here.pending.length - 1,
+  }
+
+  if (first.kind === 'event') {
+    return {
+      ...common,
+      kind: 'event',
+      body: t(`event.${event.id}.text`, params),
+      options: event.options.map((o) => {
+        const lines = effectLines(
+          game,
+          rules,
+          country,
+          first.targets,
+          o.effects,
+          text,
+          provinceName,
+        )
+        const problem = paymentProblem(game, rules, country, first.targets, o.effects)
+        return {
+          id: o.id,
+          label: t(`event.${event.id}.option.${o.id}`),
+          lines: lines.length > 0 ? lines : [t(UI_TEXT.effectNothing)],
+          disabled: problem === null ? null : t(problem),
+        }
+      }),
+    }
+  }
+
+  const outcome = event.options
+    .find((o) => o.id === first.option)
+    ?.effects.flatMap((e) => (e.kind === 'gamble' ? e.outcomes : []))
+    .find((o) => o.id === first.outcome)
+  // A revolt with no province to rise did nothing; the outcome's own text would say otherwise.
+  const fizzled =
+    first.targets.province === null && (outcome?.effects.some((e) => e.kind === 'revolt') ?? false)
+  return {
+    ...common,
+    kind: 'result',
+    body: fizzled
+      ? t(UI_TEXT.eventNoProvince)
+      : t(`event.${event.id}.outcome.${first.outcome}`, params),
+    options: [{ id: 'ok', label: t(UI_TEXT.eventSoBeIt), lines: [], disabled: null }],
+  }
+}
+
+/**
+ * One note per timed modifier of `kinds` on `country` in `provinces` (null for country-wide ones), in the
+ * order they were added: "Hold a royal festival +10 · 8 months left".
+ */
+export function modifierNotes(
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  kinds: readonly ModifierKind[],
+  provinces: readonly (string | null)[],
+  text: Text,
+  provinceName: (key: string) => string,
+): string[] {
+  const here = game.countries[country]
+  if (!here) return []
+  const { t } = text
+  return here.modifiers
+    .filter((m) => kinds.includes(m.kind) && provinces.includes(m.province))
+    .map((m) => {
+      const source =
+        m.from === 'decision'
+          ? t(`decision.${m.source}.name`)
+          : t(`event.${m.source}.title`, {
+              province: m.province === null ? '' : provinceName(m.province),
+            })
+      return t(UI_TEXT.modifierLeft, {
+        source,
+        amount: modifierAmount(text, m.kind, m.amount),
+        months: monthsUntil(rules, game.day, m.until),
+      })
+    })
+}

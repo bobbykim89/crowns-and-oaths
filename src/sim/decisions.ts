@@ -4,15 +4,23 @@ import type { EventTargets } from './economy-state'
 import { conditionHolds, paymentProblem } from './event-effects'
 import type { Decision } from './event-rules'
 import type { GameRules, GameState } from './game'
+import { monthsToDays } from './modifiers'
 
 // Decisions: one-off actions the player takes when their conditions are met, then waits out a cooldown.
 
 /** For effects that name no province, building or advisor. */
 export const NO_TARGETS: EventTargets = { province: null, building: null, advisorType: null }
 
-/** Whole months, rounded up, until `day` from today. */
+/**
+ * Whole months until `day` from today, rounded up: the fewest months whose days (as `monthsToDays` counts
+ * them) reach it, so a modifier set for 6 months reads 6 months left.
+ */
 export function monthsUntil(rules: GameRules, today: number, day: number): number {
-  return Math.ceil(((day - today) * 12) / daysInYear(rules.calendar))
+  const days = day - today
+  if (days <= 0) return 0
+  let months = Math.floor((days * 12) / daysInYear(rules.calendar))
+  while (monthsToDays(rules, months) < days) months++
+  return months
 }
 
 /** Why `country` can't take `decision` now, each unmet reason in order, or [] when it can. */
@@ -42,4 +50,3 @@ export function decisionProblems(
   if (payment !== null) problems.push({ reason: payment, params: {} })
   return problems
 }
-
