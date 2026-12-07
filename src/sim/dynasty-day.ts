@@ -1,13 +1,16 @@
 import { daysInYear } from './calendar'
 import { nextFloat } from './dice'
-import { ageOf, rollTrait, type Dynasty, type Person } from './dynasty'
+import { ageOf, heirOf, rollTrait, type Dynasty, type Person } from './dynasty'
 import type { Sex } from './dynasty-rules'
+import { fireEvent } from './event-firing'
 import { ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { monthsToDays } from './modifiers'
 import { leaveFamily, notify, rollName, snapshot } from './succession'
 
 // Each day in every royal family: a child may be born and anyone may die, each by a yearly chance spread
-// over the year's days. The crown passes when the ruler dies.
+// over the year's days. The crown passes when the ruler dies. An heir's bad nature shows at revealAge, and a
+// single ruler's marriage offer comes when it is due.
 
 /** The yearly chance that someone `age` years old dies. */
 function deathChance(rules: GameRules, age: number): Fixed {
@@ -22,7 +25,8 @@ function deathChance(rules: GameRules, age: number): Fixed {
  * Each ruled country in rules order: the birth roll (when the mother is within the ages), and on a birth the
  * sex, the name and the trait; then a death roll for the ruler, the spouse and each child, eldest first.
  * Children who died leave first, then the spouse, then the ruler, so the crown never goes to someone who
- * died the same day.
+ * died the same day. Then, on the heir's revealAge birthday, a trait among natureShows' fires that event about
+ * them; and a single ruler whose offer is due has it put off by retryMonths, then gets it.
  */
 export function dynastyDay(state: GameState, rules: GameRules): GameState {
   const year = daysInYear(rules.calendar)
@@ -91,6 +95,18 @@ export function dynastyDay(state: GameState, rules: GameRules): GameState {
       ...(dead.includes(dynasty.ruler.id) ? [dynasty.ruler.id] : []),
     ]
     for (const who of order) s = leaveFamily(s, rules, id, who, 'died', true)
+
+    const { natureShows, marriage, revealAge } = rules.dynasty
+    const heir = heirOf(s.countries[id]!.dynasty!)?.person
+    if (heir && heir.born + revealAge * year === s.day && natureShows.traits.includes(heir.trait)) {
+      s = fireEvent(s, rules, id, natureShows.event, null, heir.id)
+    }
+    const now = s.countries[id]!.dynasty!
+    if (now.spouse === null && now.marriageDay !== null && now.marriageDay <= s.day) {
+      const later = { ...now, marriageDay: s.day + monthsToDays(rules, marriage.retryMonths) }
+      s = { ...s, countries: { ...s.countries, [id]: { ...s.countries[id]!, dynasty: later } } }
+      s = fireEvent(s, rules, id, marriage.event, null, now.ruler.id)
+    }
   }
   return s
 }

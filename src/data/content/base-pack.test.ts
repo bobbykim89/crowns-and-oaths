@@ -331,9 +331,12 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
   expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(fixed(100))
 })
 
-test('the twelve kingdom events and the royal festival load', () => {
+test('the twelve kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
+  // Files in path order: events/dynasty.json, then events/kingdom.json.
   expect(events.events.map((e) => e.id)).toEqual([
+    'marriage_offer',
+    'nature_shows',
     'famine',
     'harvest_festival',
     'plague',
@@ -349,6 +352,10 @@ test('the twelve kingdom events and the royal festival load', () => {
   ])
   expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
     ['freemen', ['aidmir']],
+  ])
+  expect(events.events.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
+    'marriage_offer',
+    'nature_shows',
   ])
   expect(events.oneInDays).toBe(150)
   expect(events.minMonthOfTax).toBe(fixed(10))

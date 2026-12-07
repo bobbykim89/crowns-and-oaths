@@ -325,6 +325,17 @@
   },
   "announced": ["seirone", "aidmir", "leon", "mercia", "muberk"],
   "chronicleLength": 20,
+  "marriage": {
+    "event": "marriage_offer",
+    "delayMonths": 6,
+    "retryMonths": 12,
+    "age": [16, 30],
+    "matches": 2
+  },
+  "natureShows": {
+    "event": "nature_shows",
+    "traits": ["reserved", "dissolute", "illegitimate", "tyrant"]
+  },
   "plots": [
     {
       "id": "monastery",

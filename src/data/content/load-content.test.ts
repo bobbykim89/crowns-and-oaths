@@ -829,7 +829,12 @@ test('the rules carry events and decisions', () => {
   expect(rules.events.minMonthOfTax).toBe(10_000_000)
   expect(rules.events.revolt).toEqual({ localStability: -20_000_000, months: 6 })
   expect(rules.events.spreadDelayDays).toBe(30)
-  expect(rules.events.events.map((e) => e.id)).toEqual(['test_country', 'test_province'])
+  expect(rules.events.events.map((e) => e.id)).toEqual([
+    'test_country',
+    'test_province',
+    'marriage_offer',
+    'nature_shows',
+  ])
   const country = rules.events.events[0]!
   expect(country).toMatchObject({ scope: 'country', who: null, weight: 1, cooldownMonths: 12 })
   expect(country.defaultOption).toBe('free')
@@ -1361,4 +1366,41 @@ test('a plot effect may not sit inside a gamble or another plot', () => {
       }),
     ).ok,
   ).toBe(true)
+})
+
+test('the marriage and nature-shows events must exist with weight 0', () => {
+  const unknown = problems(
+    loadContent(
+      testPackWith(DYNASTY, TEST_DYNASTY, (d) => {
+        d.marriage.event = 'wedding'
+        d.natureShows.traits = ['tyrant', 'saintly']
+      }),
+    ),
+  )
+  expect(unknown).toEqual(
+    expect.arrayContaining([
+      `${DYNASTY}: marriage.event: unknown event "wedding"`,
+      `${DYNASTY}: natureShows.traits: unknown trait "saintly"`,
+    ]),
+  )
+  const drawn = problems(
+    eventsWith((e) => {
+      e.events[2].scope = 'province'
+      e.events[3].weight = 1
+    }),
+  )
+  expect(drawn).toEqual(
+    expect.arrayContaining([
+      `${DYNASTY}: marriage.event: "marriage_offer" must be a country event of weight 0`,
+      `${DYNASTY}: natureShows.event: "nature_shows" must be a country event of weight 0`,
+    ]),
+  )
+  const match = problems(
+    eventsWith((e) => {
+      e.events[2].options[1].effects[0].match = 2
+    }),
+  )
+  expect(match).toContain(
+    `${EVENTS}: events.2.options.1.effects: match 2 is not one of the 2 matches`,
+  )
 })

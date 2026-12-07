@@ -86,6 +86,8 @@ export function toDynastyRules(
     heirCost: { passOver: fixed(file.heirCost.passOver), daughter: fixed(file.heirCost.daughter) },
     announced: file.announced,
     chronicleLength: file.chronicleLength,
+    marriage: file.marriage,
+    natureShows: file.natureShows,
     plots: file.plots.map((p) => ({
       id: p.id,
       target: p.target,
@@ -183,6 +185,30 @@ export function checkDynasties(
         report(file, `${at}.children.${i}.age`, 'older than a parent can allow')
       }
     })
+  }
+}
+
+/** The dynasty's events exist as country events of weight 0, and nature shows names known traits. */
+export function checkDynastyEvents(
+  dynasty: DynastyFile,
+  traits: TraitsFile,
+  events: readonly { id: string; scope: string; weight: number }[],
+  report: Report,
+): void {
+  const file = DYNASTY_FILES.dynasty
+  for (const [field, id] of [
+    ['marriage.event', dynasty.marriage.event],
+    ['natureShows.event', dynasty.natureShows.event],
+  ] as const) {
+    const event = events.find((e) => e.id === id)
+    if (!event) report(file, field, `unknown event "${id}"`)
+    else if (event.scope !== 'country' || event.weight !== 0) {
+      report(file, field, `"${id}" must be a country event of weight 0`)
+    }
+  }
+  const known = new Set(traits.traits.map((t) => t.id))
+  for (const id of dynasty.natureShows.traits) {
+    if (!known.has(id)) report(file, 'natureShows.traits', `unknown trait "${id}"`)
   }
 }
 

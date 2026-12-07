@@ -3,7 +3,7 @@ import type { Refusal } from './commands'
 import { heirOf } from './dynasty'
 import type { Plot } from './dynasty-rules'
 import type { EventTargets } from './economy-state'
-import { applyEffects, paymentProblem } from './event-effects'
+import { applyEffects, canMarry, paymentProblem } from './event-effects'
 import type { Effect } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { notify, snapshot } from './succession'
@@ -40,7 +40,10 @@ export function plotProblem(
   return null
 }
 
-/** Payment first, then each plot effect's plotProblem: what greys an event option or a decision. */
+/**
+ * Payment first, then each plot effect's plotProblem, then a match offered to a ruler who no longer reigns
+ * unwed: what greys an event option or a decision.
+ */
 export function optionProblem(
   state: GameState,
   rules: GameRules,
@@ -51,6 +54,8 @@ export function optionProblem(
   const payment = paymentProblem(state, rules, country, targets, effects)
   if (payment !== null) return refuse(payment)
   for (const e of effects) {
+    if (e.kind === 'marry' && !canMarry(state, country, targets))
+      return refuse('ui.family.notFound')
     if (e.kind !== 'plot') continue
     const plot = rules.dynasty.plots.find((p) => p.id === e.plot)
     if (!plot) return refuse('ui.family.unknownPlot')
@@ -91,6 +96,7 @@ export function runPlot(
     advisorType: null,
     advisor: null,
     person,
+    matches: [],
   }
   const { state: after, outcome } = applyEffects(s, rules, country, targets, plot.effects, {
     from: 'dynasty',

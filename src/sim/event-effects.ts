@@ -168,6 +168,12 @@ export function paymentProblem(
   return null
 }
 
+/** Whether the ruler a marriage offer was made to still reigns, unwed. */
+export function canMarry(state: GameState, country: string, targets: EventTargets): boolean {
+  const dynasty = state.countries[country]?.dynasty
+  return !!dynasty && dynasty.ruler.id === targets.person && dynasty.spouse === null
+}
+
 /** The country's most restless province: not in revolt, lowest local stability, ties in map order. */
 export function mostRestless(state: GameState, rules: GameRules, country: string): string | null {
   let best: string | null = null
@@ -349,6 +355,12 @@ export function applyEffects(
           false,
         )
         break
+      case 'marry': {
+        const match = targets.matches[effect.match]
+        if (!match || !canMarry(s, country, targets)) break
+        editCountry((c) => ({ ...c, dynasty: { ...c.dynasty!, spouse: match, marriageDay: null } }))
+        break
+      }
       case 'plot': {
         const plot = rules.dynasty.plots.find((p) => p.id === effect.plot)
         const person = targets.person

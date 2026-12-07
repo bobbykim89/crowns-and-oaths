@@ -98,4 +98,17 @@ export interface DynastyRules {
   chronicleLength: number
   /** The player's dark options, in the order the family section shows them. */
   plots: readonly Plot[]
+  /**
+   * A single ruler of adult age gets `event` (a country event of weight 0) `delayMonths` after a spouse's
+   * death, and again `retryMonths` after declining; it names `matches` candidates aged within `age`.
+   */
+  marriage: {
+    event: string
+    delayMonths: number
+    retryMonths: number
+    age: readonly [number, number]
+    matches: number
+  }
+  /** The heir turning revealAge with one of `traits` fires `event` (a country event of weight 0). */
+  natureShows: { event: string; traits: readonly string[] }
 }

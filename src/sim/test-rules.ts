@@ -289,6 +289,47 @@ export function testRules(): GameRules {
             },
           ],
         },
+        // The dynasty's events: weight 0, so only the dynasty rules fire them.
+        {
+          id: 'marriage_offer',
+          scope: 'country',
+          who: null,
+          conditions: [],
+          weight: 0,
+          cooldownMonths: 0,
+          defaultOption: 'wealthy',
+          options: [
+            {
+              id: 'wealthy',
+              effects: [
+                { kind: 'marry', match: 0 },
+                { kind: 'gold', months: fixed(2) },
+              ],
+            },
+            {
+              id: 'loved',
+              effects: [
+                { kind: 'marry', match: 1 },
+                { kind: 'stability', points: fixed(5) },
+              ],
+            },
+            { id: 'not_yet', effects: [] },
+          ],
+        },
+        {
+          id: 'nature_shows',
+          scope: 'country',
+          who: null,
+          conditions: [],
+          weight: 0,
+          cooldownMonths: 0,
+          defaultOption: 'accept',
+          options: [
+            { id: 'accept', effects: [] },
+            { id: 'monastery', effects: [{ kind: 'plot', plot: 'monastery' }] },
+            { id: 'accident', effects: [{ kind: 'plot', plot: 'accident' }] },
+          ],
+        },
       ],
     },
     decisions: [
@@ -405,6 +446,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
   heirCost: { passOver: fixed(-10), daughter: fixed(-15) },
   announced: ['north'],
   chronicleLength: 20,
+  marriage: { event: 'marriage_offer', delayMonths: 6, retryMonths: 12, age: [16, 30], matches: 2 },
+  natureShows: { event: 'nature_shows', traits: ['reserved', 'dissolute', 'tyrant'] },
   plots: [
     {
       id: 'monastery',

@@ -258,6 +258,44 @@ export const TEST_EVENTS: { events: any[] } = {
         },
       ],
     },
+    {
+      id: 'marriage_offer',
+      scope: 'country',
+      weight: 0,
+      cooldownMonths: 0,
+      conditions: [],
+      default: 'wealthy',
+      options: [
+        {
+          id: 'wealthy',
+          effects: [
+            { kind: 'marry', match: 0 },
+            { kind: 'gold', months: 2 },
+          ],
+        },
+        {
+          id: 'loved',
+          effects: [
+            { kind: 'marry', match: 1 },
+            { kind: 'stability', points: 5 },
+          ],
+        },
+        { id: 'not_yet', effects: [] },
+      ],
+    },
+    {
+      id: 'nature_shows',
+      scope: 'country',
+      weight: 0,
+      cooldownMonths: 0,
+      conditions: [],
+      default: 'accept',
+      options: [
+        { id: 'accept', effects: [] },
+        { id: 'monastery', effects: [{ kind: 'plot', plot: 'monastery' }] },
+        { id: 'accident', effects: [{ kind: 'plot', plot: 'accident' }] },
+      ],
+    },
   ],
 }
 
@@ -320,6 +358,11 @@ export const TEST_DYNASTY = {
   heirCost: { passOver: -10, daughter: -15 },
   announced: ['north'],
   chronicleLength: 20,
+  marriage: { event: 'marriage_offer', delayMonths: 6, retryMonths: 12, age: [16, 30], matches: 2 },
+  natureShows: {
+    event: 'nature_shows',
+    traits: ['dissolute', 'tyrant'],
+  },
   /** The base game's plots. Loose types, so tests can break them. */
   plots: [
     {
@@ -470,6 +513,14 @@ const ENGLISH = [
   '    title: Hunger in {province}',
   '    text: The granaries are empty.',
   '    option: { help: Send food, ignore: Ignore it }',
+  '  marriage_offer:',
+  '    title: A match',
+  '    text: The court proposes a match.',
+  '    option: { wealthy: The wealthy match, loved: The loved match, not_yet: Not yet }',
+  '  nature_shows:',
+  '    title: His nature shows',
+  '    text: The heir has turned 13.',
+  '    option: { accept: Accept him, monastery: A monastery, accident: An accident }',
   'decision:',
   '  royal_festival: { name: Hold a royal festival, text: A feast for the realm. }',
   'trait:',

@@ -5,6 +5,8 @@ import { ageOf, type Dynasty, type Person } from './dynasty'
 import { dynastyDay } from './dynasty-day'
 import { percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
+import { optionProblem } from './plots'
+import { leaveFamily } from './succession'
 import { editDynasty, testRules, withRules } from './test-rules'
 
 const YEAR = daysInYear(testRules().calendar)
@@ -191,4 +193,66 @@ test('ages count whole years', () => {
   const s = newGame(testRules(), 1)
   expect(ageOf(testRules(), { born: s.day - YEAR }, s.day)).toBe(1)
   expect(ageOf(testRules(), { born: s.day - YEAR + 1 }, s.day)).toBe(0)
+})
+
+/** The test rules with no deaths or births. */
+const quiet = withRules((r) => {
+  r.dynasty.death = [{ from: 0, chance: 0 }]
+  r.dynasty.childDeath = 0
+  r.dynasty.birth.chance = 0
+})
+/** North's children set to `children`, for the player. */
+const withKids = (children: (s: GameState) => Person[]) => {
+  const g = newGame(quiet, 1, 'north')
+  return editDynasty(g, 'north', (d) => ({ ...d, children: children(g) }))
+}
+/** Turning 13 today, with `trait`. */
+const thirteen = (s: GameState, id: string, given: string, trait: string): Person => ({
+  id,
+  given,
+  sex: 'male',
+  born: s.day - 13 * YEAR,
+  trait,
+})
+const natureShows = (s: GameState) =>
+  s.countries.north!.pending.filter((p) => p.kind === 'event' && p.event === 'nature_shows')
+
+test('a trait shows on the 13th birthday, and a bad trait in the heir fires nature shows for the player', () => {
+  const tyrant = withKids((s) => [thirteen(s, 'north-9', 'finn', 'tyrant')])
+  const shown = natureShows(dynastyDay(tyrant, quiet))
+  expect(shown).toHaveLength(1)
+  expect(shown[0]!.kind === 'event' && shown[0]!.targets.person).toBe('north-9')
+  // Not the day before.
+  expect(natureShows(dynastyDay({ ...tyrant, day: tyrant.day - 1 }, quiet))).toEqual([])
+  // A good trait fires nothing.
+  const pious = withKids((s) => [thirteen(s, 'north-9', 'finn', 'pious')])
+  expect(natureShows(dynastyDay(pious, quiet))).toEqual([])
+  // Nor does a bad one in a child not first in line.
+  const second = withKids((s) => [
+    person(s, 'north-8', 'gus', 'male', 15),
+    thirteen(s, 'north-9', 'finn', 'tyrant'),
+  ])
+  expect(natureShows(dynastyDay(second, quiet))).toEqual([])
+})
+
+test('a nature-shows plot is greyed once the child is gone', () => {
+  const s = dynastyDay(
+    withKids((g) => [thirteen(g, 'north-9', 'finn', 'dissolute')]),
+    quiet,
+  )
+  const waiting = natureShows(s)[0]!
+  if (waiting.kind !== 'event') throw new Error('expected an event')
+  const gone = leaveFamily(s, quiet, 'north', 'north-9', 'died', false)
+  const event = quiet.events.events.find((e) => e.id === 'nature_shows')!
+  const effects = (id: string) => event.options.find((o) => o.id === id)!.effects
+  expect(optionProblem(gone, quiet, 'north', waiting.targets, effects('monastery'))).toEqual({
+    reason: 'ui.family.notFound',
+    params: {},
+  })
+  expect(optionProblem(gone, quiet, 'north', waiting.targets, effects('accident'))).toEqual({
+    reason: 'ui.family.notFound',
+    params: {},
+  })
+  expect(optionProblem(gone, quiet, 'north', waiting.targets, effects('accept'))).toBeNull()
+  expect(optionProblem(s, quiet, 'north', waiting.targets, effects('monastery'))).toBeNull()
 })

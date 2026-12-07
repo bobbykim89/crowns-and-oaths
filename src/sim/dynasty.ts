@@ -4,6 +4,7 @@ import type { Sex } from './dynasty-rules'
 import type { CountryState } from './economy-state'
 import { ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { monthsToDays } from './modifiers'
 
 // The royal families in the game state: each ruled country's ruler, spouse and children, with birth days
 // and traits, and what the ruler's trait does. All plain data.
@@ -77,6 +78,20 @@ export function rollBorn(
 const opposite = (sex: Sex): Sex => (sex === 'male' ? 'female' : 'male')
 
 /**
+ * When a ruler single from `day` gets the marriage offer: `months` later, but never before their adultAge
+ * birthday.
+ */
+export function marriageDayFor(
+  rules: GameRules,
+  ruler: Pick<Person, 'born'>,
+  day: number,
+  months: number,
+): number {
+  const adult = ruler.born + rules.dynasty.adultAge * daysInYear(rules.calendar)
+  return Math.max(day + monthsToDays(rules, months), adult)
+}
+
+/**
  * Every ruled country's starting family, countries in rules order: for each, the ruler (birthday, then the
  * trait if the data leaves it out), the spouse (birthday, trait), then each child (birthday, trait).
  */
@@ -117,7 +132,11 @@ export function withDynasties(state: GameState, rules: GameRules): GameState {
         regnal: { [ruler.given]: ruler.regnal },
         successionLaw: start.successionLaw,
         plotCooldowns: {},
-        marriageDay: null,
+        // A widowed ruler of a house gets the offer `delayMonths` in.
+        marriageDay:
+          spouse === null && realm.government !== 'order'
+            ? marriageDayFor(rules, crowned, state.day, rules.dynasty.marriage.delayMonths)
+            : null,
         nextId: n,
       },
     }

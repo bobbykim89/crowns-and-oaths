@@ -84,6 +84,14 @@ export const dynastySchema = z.strictObject({
   heirCost: z.strictObject({ passOver: pointChange, daughter: pointChange }),
   announced: z.array(textId),
   chronicleLength: whole.min(1),
+  marriage: z.strictObject({
+    event: textId,
+    delayMonths: whole.min(0),
+    retryMonths: whole.min(1),
+    age: ageRange,
+    matches: whole.min(1),
+  }),
+  natureShows: z.strictObject({ event: textId, traits: z.array(textId) }),
   plots: z
     .array(
       z.strictObject({

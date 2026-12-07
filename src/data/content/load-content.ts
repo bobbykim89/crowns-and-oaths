@@ -31,6 +31,7 @@ import {
 } from './event-schemas'
 import {
   checkDynasties,
+  checkDynastyEvents,
   DYNASTY_FILES,
   dynastyTextKeys,
   toDynastyRules,
@@ -271,6 +272,7 @@ export function loadContent(
       harvests: new Set(economyFile.harvests.map((h) => h.id)),
       buildings: new Set(buildingsFile.buildings.map((b) => b.id)),
       plots: new Set(dynastyFile.plots.map((p) => p.id)),
+      matches: dynastyFile.marriage.matches,
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)
@@ -279,6 +281,10 @@ export function loadContent(
   }
   if (countries && dynastyFile && traitsFile && dynastiesFile) {
     checkDynasties(countries, dynastyFile, traitsFile, dynastiesFile, report)
+  }
+  // Only once every event file has loaded, or a broken one would hide its events.
+  if (dynastyFile && traitsFile && eventFiles.every((f) => f.file)) {
+    checkDynastyEvents(dynastyFile, traitsFile, events, report)
   }
   // Land provinces as the rules see them, once the image has been traced (shore comes from it).
   const landRules =

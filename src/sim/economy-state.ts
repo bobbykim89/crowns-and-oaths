@@ -1,5 +1,5 @@
 import type { Advisor } from './advisors'
-import type { Dynasty } from './dynasty'
+import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
 import type { Notice } from './succession'
 import type { ModifierKind } from './event-rules'
@@ -106,6 +106,8 @@ export interface EventTargets {
   advisor: string | null
   /** The family member a person effect or plot acts on, by person ID. */
   person: string | null
+  /** The candidates a marriage offer names, rolled as it fires. */
+  matches: readonly Person[]
 }
 
 /** An event waiting for the player's answer, or a gamble's result waiting to be read. */

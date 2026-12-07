@@ -131,6 +131,7 @@ test('a country event names its most restless province', () => {
     advisorType: null,
     advisor: null,
     person: null,
+    matches: [],
   })
 })
 
@@ -193,6 +194,7 @@ test("another country that can't pay the default takes the first option it can",
       advisorType: null,
       advisor: null,
       person: null,
+      matches: [],
     }).id,
   ).toBe('free')
   const rich = game(rules)
@@ -203,6 +205,7 @@ test("another country that can't pay the default takes the first option it can",
       advisorType: null,
       advisor: null,
       person: null,
+      matches: [],
     }).id,
   ).toBe('pay')
 })
@@ -315,4 +318,18 @@ test("over a year of events, every month's ledger lines add up to each stock's c
     }
   }
   expect(fired).toBeGreaterThan(3)
+})
+
+test('an event of weight 0 is never drawn at random', () => {
+  const rules = withRules((r) => {
+    r.events.oneInDays = 1
+    r.dynasty.death = [{ from: 0, chance: 0 }]
+    r.dynasty.childDeath = 0
+    r.dynasty.birth.chance = 0
+    r.events.events = r.events.events.filter((e) => e.weight === 0) as never
+  })
+  expect(rules.events.events.map((e) => e.id)).toEqual(['marriage_offer', 'nature_shows'])
+  const s = runDays(game(rules, 1, 'north'), 365, rules)
+  expect(s.countries.north!.pending).toEqual([])
+  expect(s.countries.north!.dynasty!.spouse?.id).toBe('north-1')
 })

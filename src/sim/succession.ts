@@ -2,6 +2,7 @@ import { nextFloat, type DiceState } from './dice'
 import {
   ageOf,
   heirOf,
+  marriageDayFor,
   rollBorn,
   rollTrait,
   type Dynasty,
@@ -114,9 +115,15 @@ export function leaveFamily(
     (dynasty.spouse?.id === person ? dynasty.spouse : undefined)
   if (!leaving) return state
   const before = snapshot(rules, dynasty, leaving, state.day)
+  // A widowed ruler gets the marriage offer some months on.
+  const marriage = rules.dynasty.marriage.delayMonths
   const after: Dynasty =
     before.role === 'spouse'
-      ? { ...dynasty, spouse: null }
+      ? {
+          ...dynasty,
+          spouse: null,
+          marriageDay: marriageDayFor(rules, dynasty.ruler, state.day, marriage),
+        }
       : {
           ...dynasty,
           children: dynasty.children.filter((c) => c.id !== person),
@@ -150,8 +157,8 @@ function rollAge(dice: DiceState, [low, high]: readonly [number, number]): [numb
   return [low + Math.floor(roll * (high - low + 1)), next]
 }
 
-/** Sex, name, age within `range`, birthday, then trait: someone new to the family. */
-function rollNewcomer(
+/** Sex (unless given), name, age within `range`, birthday, then trait: someone new to the family. */
+export function rollNewcomer(
   state: GameState,
   rules: GameRules,
   culture: string,
@@ -226,6 +233,11 @@ export function crown(
     children: [],
     chosenHeir: null,
     regnal: { ...dynasty.regnal, [next.given]: regnalNumber },
+    // A single new ruler of a house gets the marriage offer at once, or on coming of age.
+    marriageDay:
+      spouse === null && realm.government !== 'order'
+        ? marriageDayFor(rules, ruler, state.day, 0)
+        : null,
     nextId,
   }
   let s: GameState = withDynasty({ ...state, dice }, country, crowned)

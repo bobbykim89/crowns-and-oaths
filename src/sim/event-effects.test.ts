@@ -37,6 +37,7 @@ const none: EventTargets = {
   advisorType: null,
   advisor: null,
   person: null,
+  matches: [],
 }
 const at = (province: string, more: Partial<EventTargets> = {}): EventTargets => ({
   ...none,

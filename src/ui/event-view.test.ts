@@ -5,6 +5,7 @@ import {
   eatenBy,
   fireEvent,
   fixed,
+  leaveFamily,
   NO_TARGETS,
   percent,
   type Effect,
@@ -110,6 +111,7 @@ test('a result shows what happened with one button', () => {
         advisorType: null,
         advisor: null,
         person: null,
+        matches: [],
       },
     },
   ])
@@ -131,7 +133,14 @@ test('a result whose revolt found no province says the unrest came to nothing', 
       option: 'crush',
       outcome: 'rising',
       day: 0,
-      targets: { province: null, building: null, advisorType: null, advisor: null, person: null },
+      targets: {
+        province: null,
+        building: null,
+        advisorType: null,
+        advisor: null,
+        person: null,
+        matches: [],
+      },
     },
   ])
   expect(eventPopupView(g, rules, player, text, name)!.body).toBe('The unrest came to nothing.')
@@ -187,7 +196,14 @@ test('each effect line explains itself and links to its wiki article', () => {
 })
 
 test('a revolt line says how long it lasts, from the rules', () => {
-  const targets = { province: home, building: null, advisorType: null, advisor: null, person: null }
+  const targets = {
+    province: home,
+    building: null,
+    advisorType: null,
+    advisor: null,
+    person: null,
+    matches: [],
+  }
   expect(effectLines(start(), rules, player, targets, [{ kind: 'revolt' }], text, name)).toEqual([
     {
       text: `${name(home)} rises in revolt`,
@@ -269,4 +285,21 @@ test("a plot's cooldown reads in years", () => {
   expect(refusalText(text, { reason: 'ui.family.locked', params: { name: 'Vilius' } })).toBe(
     'Vilius is already the chosen heir',
   )
+})
+
+test('a marriage offer names its matches with their ages, and its text names the ruler', () => {
+  const g = start()
+  const spouse = g.countries[player]!.dynasty!.spouse!.id
+  const single = leaveFamily(g, rules, player, spouse, 'died', false)
+  const ruler = single.countries[player]!.dynasty!.ruler
+  const s = fireEvent(single, rules, player, 'marriage_offer', null, ruler.id)
+  const v = eventPopupView(s, rules, player, text, name)!
+  expect(v.body).toContain(text.t(`name.given.${ruler.given}`))
+  const waiting = s.countries[player]!.pending[0]!
+  if (waiting.kind !== 'event') throw new Error('expected an event')
+  const [first] = waiting.targets.matches
+  const age = Math.floor((s.day - first!.born) / 365)
+  expect(texts(v.options[0]!)[0]).toBe(`Marry ${text.t(`name.given.${first!.given}`)}, ${age}`)
+  expect(v.options[0]!.lines[0]!.article).toBe('rulers-and-traits')
+  expect(texts(v.options[2]!)).toEqual(['Nothing happens'])
 })

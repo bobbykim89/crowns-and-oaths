@@ -202,6 +202,7 @@ ui:
       advisorLeaves: '{advisor} leaves'
       leaveFamily: '{person} leaves the family for good'
       dies: '{person} dies'
+      marry: 'Marry {person}, {age}'
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
       modifier:
@@ -234,6 +235,7 @@ ui:
       advisorLeaves: The post is left empty.
       leaveFamily: They leave the line of succession and never come back. A ruler who leaves gives the crown to the heir.
       dies: Their death is final. A ruler who dies gives the crown to the heir.
+      marry: The ruler weds at once. Children may follow while the mother is 18 to 45.
       gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
       nothing: This choice changes nothing.
   decision:

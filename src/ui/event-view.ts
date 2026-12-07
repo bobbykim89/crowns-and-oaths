@@ -2,6 +2,8 @@ import type { Text } from '../data/localization'
 import {
   effectFood,
   effectGold,
+  ageOf,
+  canMarry,
   monthsUntil,
   optionProblem,
   spreadChance,
@@ -73,7 +75,10 @@ function modifierAmount(text: Text, kind: ModifierKind, amount: Fixed): string {
   return POINTS_KINDS.has(kind) ? signedWhole(text, toNumber(amount)) : signedPercent(text, amount)
 }
 
-/** The names an event's text may use: {province}, {building} and {advisor}. */
+/**
+ * The names an event's text may use: {province}, {building} and {advisor}; and for a family event {person}
+ * (who it is about), {trait} (theirs) and {ruler}.
+ */
 function eventParams(
   game: GameState,
   country: string,
@@ -86,6 +91,7 @@ function eventParams(
   // The advisor the event named, while they still hold the post; otherwise the post itself.
   const inPost = type === null ? undefined : game.countries[country]?.advisors[type]
   const hired = inPost !== undefined && inPost.id === targets.advisor ? inPost : undefined
+  const ruler = game.countries[country]?.dynasty?.ruler
   return {
     province: targets.province === null ? '' : provinceName(targets.province),
     building: targets.building === null ? '' : t(`building.${targets.building}.name`),
@@ -97,7 +103,16 @@ function eventParams(
       : type === null
         ? ''
         : t(`advisor.${type}.name`),
+    person: personName(game, country, targets.person, text) ?? '',
+    trait: traitName(game, country, targets.person, text),
+    ruler: ruler ? t(`name.given.${ruler.given}`) : '',
   }
+}
+
+/** The trait of a family member as text, or '' when they are no longer in the family. */
+function traitName(game: GameState, country: string, person: string | null, text: Text): string {
+  const found = familyMember(game, country, person)
+  return found ? text.t(`trait.${found.trait}.name`) : ''
 }
 
 /**
@@ -126,14 +141,17 @@ export function personName(
   person: string | null,
   text: Text,
 ): string | null {
-  const dynasty = game.countries[country]?.dynasty
-  if (!dynasty || person === null) return null
-  const found = [
-    dynasty.ruler,
-    ...(dynasty.spouse ? [dynasty.spouse] : []),
-    ...dynasty.children,
-  ].find((p) => p.id === person)
+  const found = familyMember(game, country, person)
   return found ? text.t(`name.given.${found.given}`) : null
+}
+
+/** The ruler, spouse or child of `country` with this ID, or undefined. */
+function familyMember(game: GameState, country: string, person: string | null) {
+  const dynasty = game.countries[country]?.dynasty
+  if (!dynasty || person === null) return undefined
+  return [dynasty.ruler, ...(dynasty.spouse ? [dynasty.spouse] : []), ...dynasty.children].find(
+    (p) => p.id === person,
+  )
 }
 
 /** A refusal as the player reads it; a plot's cooldown counts its years. */
@@ -158,6 +176,7 @@ const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: 
   advisorLeaves: { key: UI_TEXT.explainAdvisorLeaves, article: 'advisors' },
   leaveFamily: { key: UI_TEXT.explainLeaveFamily, article: 'plots' },
   dies: { key: UI_TEXT.explainDies, article: 'plots' },
+  marry: { key: UI_TEXT.explainMarry, article: 'rulers-and-traits' },
   gamble: { key: UI_TEXT.explainGamble, article: 'events' },
 }
 
@@ -253,6 +272,14 @@ export function effectLines(
         if (person === null) return null
         const key = e.kind === 'dies' ? UI_TEXT.effectDies : UI_TEXT.effectLeaveFamily
         return t(key, { person })
+      }
+      case 'marry': {
+        const match = targets.matches[e.match]
+        if (!match || !canMarry(game, country, targets)) return null
+        return t(UI_TEXT.effectMarry, {
+          person: t(`name.given.${match.given}`),
+          age: ageOf(rules, match, game.day),
+        })
       }
     }
   }

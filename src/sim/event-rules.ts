@@ -57,6 +57,8 @@ export type PlainEffect =
   | { kind: 'leaveFamily' }
   /** The targeted person dies. */
   | { kind: 'dies' }
+  /** Weds the ruler named in the targets' person to the targets' match at this index. */
+  | { kind: 'marry'; match: number }
 
 export type Effect =
   | PlainEffect
