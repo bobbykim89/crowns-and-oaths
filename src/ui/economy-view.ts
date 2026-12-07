@@ -55,7 +55,7 @@ export interface Breakdown {
 }
 
 export interface StatView {
-  id: ResourceId
+  id: ResourceId | 'diplomacy'
   /** The whole stat, e.g. "Gold 142 +8.2". */
   text: string
   /** The change inside `text`, colored by `direction`; null when there is none. */

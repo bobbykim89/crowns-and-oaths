@@ -155,7 +155,14 @@ test('the trait tooltip mutes effects whose systems come later', () => {
   expect(tyrant.rows).toEqual([
     { label: 'Stability', value: '-10' },
     { label: 'Corruption', value: '+10' },
+    { label: 'Diplomatic power', value: '-20%' },
   ])
+})
+
+test('the trait tooltip shows diplomacy as an effect in force', () => {
+  const b = traitBreakdown(rules, 'negotiator', text)
+  expect(b.rows).toEqual([{ label: 'Diplomatic power', value: '+20%' }])
+  expect(b.mutedNotes).toEqual([])
 })
 
 test('the chronicle lists coronations newest first', () => {

@@ -163,6 +163,12 @@ export function traitBreakdown(rules: GameRules, trait: string, text: Text): Bre
       value: signedPercent(found.production),
     })
   }
+  if (found && found.diplomacy !== 0) {
+    rows.push({
+      label: text.t(traitEffectKey('diplomacy')),
+      value: signedPercent(found.diplomacy),
+    })
+  }
   const mutedNotes = LATER_TRAIT_EFFECTS.flatMap((effect) => {
     const amount = found?.later[effect]
     if (amount === undefined) return []
