@@ -499,3 +499,52 @@ test('with gold below zero, a waiting event can still be answered with its free 
   )
   expect(enabled.length).toBeGreaterThan(0)
 })
+
+// Seirone's family: Queen Aldona II (seirone-0), Prince Tadas (seirone-1), and Vilius (seirone-2), Rasa
+// (seirone-3) and Mindas (seirone-4).
+
+test('a child sent to a monastery leaves the family section', () => {
+  renderApp()
+  press('panel.government')
+  expect(screen.getByTestId('family-child-seirone-4').textContent).toContain('Prince Mindas')
+  act(() => {
+    fireEvent.click(screen.getByTestId('plot-monastery-seirone-4'))
+  })
+  expect(screen.queryByTestId('family-child-seirone-4')).toBeNull()
+  expect(screen.getByTestId('family-section').textContent).not.toContain('Mindas')
+})
+
+test('a waiting notice holds the clock until it is dismissed', () => {
+  const f = manualFrames()
+  // Gold enough for an abdication's 6 months of tax.
+  const rich = {
+    ...content,
+    rules: {
+      ...content.rules,
+      economy: {
+        ...content.rules.economy,
+        start: { ...content.rules.economy.start, gold: 100_000_000_000 },
+      },
+    },
+  }
+  renderApp({ frames: f.source, content: rich })
+  press('speed.pause')
+  press('speed.set5')
+  press('panel.government')
+  // The abdication, between days: the coronation pops up and holds the running clock.
+  act(() => {
+    fireEvent.click(screen.getByTestId('plot-abdication-seirone-0'))
+  })
+  expect(screen.getByTestId('family-ruler').textContent).toContain('King Vilius')
+  expect(screen.getByTestId('event-popup').textContent).toContain('Long live King Vilius!')
+  f.advance(0.25)
+  expect(date()).toBe('1 January 149')
+  expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x5')
+  act(() => {
+    fireEvent.click(screen.getByTestId('event-option-ok'))
+  })
+  expect(screen.queryByTestId('event-popup')).toBeNull()
+  expect(screen.getByTestId('speed-display').textContent).toBe('x5')
+  f.advance(0.25)
+  expect(date()).not.toBe('1 January 149')
+})

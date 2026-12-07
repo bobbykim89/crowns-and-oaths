@@ -7,13 +7,18 @@ import { panelTitleKey, UI_TEXT } from './text-keys'
 
 interface DecisionsPanelProps {
   rows: readonly DecisionRowView[]
+  /** Coronations and elections abroad, newest first, from `chronicleView`. */
+  chronicle: readonly string[]
   /** Takes a decision. */
   onCommand: (command: Command) => void
   onClose: () => void
 }
 
-/** The Decisions panel (C): every decision the player's country could take, greyed with why when it can't. */
-export function DecisionsPanel({ rows, onCommand, onClose }: DecisionsPanelProps) {
+/**
+ * The Decisions panel (C): every decision the player's country could take, greyed with why when it can't;
+ * then the chronicle of coronations abroad.
+ */
+export function DecisionsPanel({ rows, chronicle, onCommand, onClose }: DecisionsPanelProps) {
   const { t } = useText()
   return (
     <aside
@@ -55,6 +60,20 @@ export function DecisionsPanel({ rows, onCommand, onClose }: DecisionsPanelProps
           {row.disabled !== null && <p className="decision-reason">{row.disabled}</p>}
         </section>
       ))}
+      <section className="province-section chronicle" data-testid="chronicle">
+        <h3>{t(UI_TEXT.chronicleTitle)}</h3>
+        {chronicle.length === 0 ? (
+          <p className="muted">{t(UI_TEXT.chronicleEmpty)}</p>
+        ) : (
+          <ul className="chronicle-list">
+            {chronicle.map((entry, i) => (
+              <li key={i} data-testid="chronicle-entry">
+                {entry}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </aside>
   )
 }

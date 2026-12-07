@@ -21,6 +21,11 @@ export function BreakdownView({ breakdown }: { breakdown: Breakdown }) {
       {breakdown.notes.map((note) => (
         <p key={note}>{note}</p>
       ))}
+      {breakdown.mutedNotes?.map((note) => (
+        <p key={note} className="muted">
+          {note}
+        </p>
+      ))}
       {breakdown.article && (
         <p>
           <WikiLink article={breakdown.article} />

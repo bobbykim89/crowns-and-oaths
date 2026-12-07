@@ -32,10 +32,12 @@ const festival: DecisionRowView = {
   reasons: [],
 }
 
-const panel = (rows: DecisionRowView[]) => {
+const panel = (rows: DecisionRowView[], chronicle: readonly string[] = []) => {
   const onCommand = vi.fn<(command: Command) => void>()
   const onClose = vi.fn<() => void>()
-  render(<DecisionsPanel rows={rows} onCommand={onCommand} onClose={onClose} />)
+  render(
+    <DecisionsPanel rows={rows} chronicle={chronicle} onCommand={onCommand} onClose={onClose} />,
+  )
   return { onCommand, onClose }
 }
 
@@ -78,4 +80,24 @@ test('the close button closes it', () => {
   const { onClose } = panel([festival])
   fireEvent.click(screen.getByTitle(/^Close/))
   expect(onClose).toHaveBeenCalled()
+})
+
+test('the chronicle lists its entries, or says nothing has happened yet', () => {
+  panel(
+    [festival],
+    [
+      '1 February 149 · King Aditya of Tavrakand is crowned',
+      '1 January 149 · Chieftain Jarmo of Dagoria is crowned',
+    ],
+  )
+  const chronicle = screen.getByTestId('chronicle')
+  expect(chronicle.querySelector('h3')?.textContent).toBe('Chronicle')
+  expect(screen.getAllByTestId('chronicle-entry').map((e) => e.textContent)).toEqual([
+    '1 February 149 · King Aditya of Tavrakand is crowned',
+    '1 January 149 · Chieftain Jarmo of Dagoria is crowned',
+  ])
+  cleanup()
+  panel([festival])
+  expect(screen.getByTestId('chronicle').textContent).toContain('No coronations abroad yet.')
+  expect(screen.queryAllByTestId('chronicle-entry')).toEqual([])
 })
