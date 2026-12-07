@@ -8,6 +8,7 @@ import type {
   PendingEvent,
   ProvinceState,
 } from './economy-state'
+import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import type { Dynasty } from './dynasty'
 import { fixed, percent, type Fixed } from './fixed'
@@ -225,9 +226,27 @@ export function testRules(): GameRules {
     },
     advisors: {
       types: [
-        { id: 'interior', stabilityPerStat: fixed(2), taxPerStat: 0, corruptionCutPerStat: 0 },
-        { id: 'treasury', stabilityPerStat: 0, taxPerStat: percent(2), corruptionCutPerStat: 0 },
-        { id: 'justice', stabilityPerStat: 0, taxPerStat: 0, corruptionCutPerStat: percent(4) },
+        {
+          id: 'interior',
+          stabilityPerStat: fixed(2),
+          taxPerStat: 0,
+          corruptionCutPerStat: 0,
+          powerPerStat: 0,
+        },
+        {
+          id: 'treasury',
+          stabilityPerStat: 0,
+          taxPerStat: percent(2),
+          corruptionCutPerStat: 0,
+          powerPerStat: 0,
+        },
+        {
+          id: 'justice',
+          stabilityPerStat: 0,
+          taxPerStat: 0,
+          corruptionCutPerStat: percent(4),
+          powerPerStat: 0,
+        },
       ],
       candidatesPerType: 3,
       statChances: [30, 30, 20, 15, 5],
@@ -351,6 +370,7 @@ export function testRules(): GameRules {
       },
     ],
     dynasty: TEST_DYNASTY_RULES,
+    diplomacy: TEST_DIPLOMACY_RULES,
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
@@ -368,8 +388,42 @@ export function testRules(): GameRules {
           ],
         },
       },
+      relations: {
+        value: { [pairKey('north', 'south')]: fixed(50) },
+        attitude: { [pairKey('north', 'south')]: 'neutral' },
+        federation: [],
+      },
     },
   }
+}
+
+/** The base game's diplomacy values. */
+export const TEST_DIPLOMACY_RULES: DiplomacyRules = {
+  power: { cap: fixed(100), start: fixed(50), perDay: fixed(0.5), perEmbassy: percent(5) },
+  driftPerMonth: fixed(1),
+  action: { powerPerDay: fixed(0.5), pointsPerDay: fixed(0.25) },
+  embassyDiscount: percent(25),
+  treaties: {
+    embassy: { cost: fixed(30), threshold: 50, needsEmbassy: false, years: null },
+    nonAggression: { cost: fixed(20), threshold: 50, needsEmbassy: true, years: 4 },
+    defensivePact: { cost: fixed(30), threshold: 60, needsEmbassy: true, years: null },
+    customsUnion: { cost: fixed(30), threshold: 60, needsEmbassy: true, years: null },
+    alliance: { cost: fixed(50), threshold: 80, needsEmbassy: true, years: null },
+    royalMarriage: { cost: fixed(20), threshold: 60, needsEmbassy: true, years: null },
+  },
+  customsUnionBreaksBelow: 50,
+  royalMarriageBaseline: fixed(15),
+  embargo: { cost: fixed(10), below: 30 },
+  breaking: { partner: fixed(-30), others: fixed(-5) },
+  acceptance: {
+    attitude: { friendly: 10, neutral: 0, hostile: -20 },
+    proposerEmbassy: 5,
+    targetEmbassy: 5,
+    federation: 20,
+    empireAlliance: -50,
+    perAlliance: -10,
+    embargoed: -100,
+  },
 }
 
 /**
@@ -395,6 +449,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       stability: fixed(10),
       corruption: 0,
       production: 0,
+      diplomacy: 0,
       later: {},
     },
     {
@@ -403,6 +458,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       stability: 0,
       corruption: percent(5),
       production: 0,
+      diplomacy: 0,
       later: {},
     },
     {
@@ -411,6 +467,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       stability: 0,
       corruption: 0,
       production: percent(10),
+      diplomacy: 0,
       later: {},
     },
     {
@@ -419,7 +476,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       stability: fixed(-10),
       corruption: percent(10),
       production: 0,
-      later: { diplomacy: percent(-20) },
+      diplomacy: percent(-20),
+      later: {},
     },
     {
       id: 'reserved',
@@ -427,7 +485,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       stability: 0,
       corruption: 0,
       production: 0,
-      later: { diplomacy: percent(-20) },
+      diplomacy: percent(-20),
+      later: {},
     },
   ],
   death: [
@@ -523,6 +582,22 @@ export function withRules(edit: (rules: Mutable<GameRules>) => void): GameRules 
   const rules = JSON.parse(JSON.stringify(testRules())) as Mutable<GameRules>
   edit(rules)
   return rules as GameRules
+}
+
+/**
+ * The test rules plus `east`: an empire of culture `test` with no provinces and no starting family.
+ * North–south 50 (neutral), north–east 20 (hostile), south–east 70 (friendly); no federation.
+ */
+export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withRules((r) => {
+    r.countries.push('east')
+    r.dynasty.realms.east = { government: 'empire', culture: 'test' }
+    r.start.relations.value[pairKey('north', 'east')] = fixed(20)
+    r.start.relations.attitude[pairKey('north', 'east')] = 'hostile'
+    r.start.relations.value[pairKey('south', 'east')] = fixed(70)
+    r.start.relations.attitude[pairKey('south', 'east')] = 'friendly'
+    edit(r)
+  })
 }
 
 function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {

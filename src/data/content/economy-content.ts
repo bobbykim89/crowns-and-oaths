@@ -190,6 +190,7 @@ export function toAdvisorRules(file: AdvisorsFile): AdvisorRules {
       stabilityPerStat: fixed(t.stabilityPerStat ?? 0),
       taxPerStat: percent(t.taxPercentPerStat ?? 0),
       corruptionCutPerStat: percent(t.corruptionCutPercentPerStat ?? 0),
+      powerPerStat: percent(t.powerPercentPerStat ?? 0),
     })),
     candidatesPerType: file.candidatesPerType,
     statChances: file.statChances,

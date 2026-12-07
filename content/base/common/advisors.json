@@ -2,7 +2,8 @@
   "types": [
     { "id": "interior", "stabilityPerStat": 2 },
     { "id": "treasury", "taxPercentPerStat": 2 },
-    { "id": "justice", "corruptionCutPercentPerStat": 4 }
+    { "id": "justice", "corruptionCutPercentPerStat": 4 },
+    { "id": "exterior", "powerPercentPerStat": 4 }
   ],
   "candidatesPerType": 3,
   "statChances": [30, 30, 20, 15, 5],

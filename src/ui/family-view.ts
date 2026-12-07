@@ -30,7 +30,6 @@ const ARTICLE = 'rulers-and-traits'
 
 /** The phase whose system each later trait effect waits for. */
 const LATER_PHASE: Record<LaterTraitEffect, number> = {
-  diplomacy: 8,
   trade: 8,
   attack: 9,
   defense: 9,

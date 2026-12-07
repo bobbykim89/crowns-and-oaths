@@ -1,10 +1,12 @@
 import { expect, test, vi } from 'vitest'
+import { fixed, pairKey, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import {
   TEST_ADVISORS,
   TEST_BUILDINGS,
   TEST_CALENDAR,
   TEST_DECISIONS,
+  TEST_RELATIONS,
   TEST_DYNASTIES,
   TEST_DYNASTY,
   TEST_EVENTS,
@@ -757,6 +759,7 @@ test('advisors load into the rules as millionths', () => {
     stabilityPerStat: 0,
     taxPerStat: 20_000,
     corruptionCutPerStat: 0,
+    powerPerStat: 0,
   })
   expect(advisors.types[0]!.stabilityPerStat).toBe(2_000_000)
   expect(advisors.types[2]!.corruptionCutPerStat).toBe(40_000)
@@ -789,11 +792,11 @@ test('advisor types and names need unique IDs and English text', () => {
   const missing = problems(
     advisorsWith((a) => {
       a.names.given.push('zed')
-      a.types.push({ id: 'exterior' })
+      a.types.push({ id: 'admiralty' })
     }),
   )
   expect(missing).toContain('localization/en: advisorName.given.zed: missing')
-  expect(missing).toContain('localization/en: advisor.exterior.bonus: missing')
+  expect(missing).toContain('localization/en: advisor.admiralty.bonus: missing')
 })
 
 test("manpower's bounds must hold the base", () => {
@@ -1248,6 +1251,7 @@ test('the rules carry the dynasty', () => {
     stability: 10_000_000,
     corruption: 0,
     production: 0,
+    diplomacy: 0,
     later: {},
   })
   expect(dynasty.traits[3]).toEqual({
@@ -1256,7 +1260,8 @@ test('the rules carry the dynasty', () => {
     stability: -10_000_000,
     corruption: 100_000,
     production: 0,
-    later: { diplomacy: -200_000 },
+    diplomacy: -200_000,
+    later: {},
   })
   expect(dynasty.traits[2]!.production).toBe(100_000)
   const north = rules.start.dynasties.north!
@@ -1403,4 +1408,95 @@ test('the marriage and nature-shows events must exist with weight 0', () => {
   expect(match).toContain(
     `${EVENTS}: events.2.options.1.effects: match 2 is not one of the 2 matches`,
   )
+})
+
+const RELATIONS = 'scenarios/149/relations.json'
+const relationsWith = (edit: (r: typeof TEST_RELATIONS) => void) =>
+  problems(loadContent(testPackWith(RELATIONS, TEST_RELATIONS, edit)))
+
+test('every country belongs to exactly one faction', () => {
+  expect(relationsWith((r) => r.factions.south_f!.push('north'))).toContain(
+    `${RELATIONS}: factions: "north" is in more than one faction`,
+  )
+  expect(
+    relationsWith((r) => {
+      r.factions.south_f = []
+    }),
+  ).toContain(`${RELATIONS}: factions: "south" is in no faction`)
+})
+
+test('relations name known factions and countries', () => {
+  expect(
+    relationsWith((r) =>
+      r.attitudes.push({ between: ['north_f', 'nowhere'], attitude: 'hostile' }),
+    ),
+  ).toContain(`${RELATIONS}: attitudes.0.between.1: unknown faction "nowhere"`)
+  expect(relationsWith((r) => r.pairs.push({ between: ['north', 'x'], value: 60 }))).toContain(
+    `${RELATIONS}: pairs.0.between.1: unknown country "x"`,
+  )
+  expect(relationsWith((r) => r.factions.south_f!.push('x'))).toContain(
+    `${RELATIONS}: factions.south_f.1: unknown country "x"`,
+  )
+})
+
+test('a pair value is 0 to 100', () => {
+  const found = relationsWith((r) => r.pairs.push({ between: ['north', 'south'], value: 101 }))
+  expect(found.some((p) => p.startsWith(`${RELATIONS}: pairs.0.value:`))).toBe(true)
+})
+
+test('the federation names a faction', () => {
+  expect(
+    relationsWith((r) => {
+      r.federation = 'nowhere'
+    }),
+  ).toContain(`${RELATIONS}: federation: unknown faction "nowhere"`)
+})
+
+test('every treaty needs its English name', () => {
+  const english = testPack()['localization/en/test.yaml'] as string
+  const pack = testPack({
+    'localization/en/test.yaml': english.replace('  alliance: { name: Alliance }\n', ''),
+  })
+  expect(problems(loadContent(pack))).toContain('localization/en: treaty.alliance.name: missing')
+})
+
+test("the rules carry diplomacy and every pair's start", () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.diplomacy.treaties.alliance).toEqual({
+    cost: fixed(50),
+    threshold: 80,
+    needsEmbassy: true,
+    years: null,
+  })
+  expect(rules.diplomacy.treaties.nonAggression.years).toBe(4)
+  expect(rules.diplomacy.power).toEqual({
+    cap: fixed(100),
+    start: fixed(50),
+    perDay: fixed(0.5),
+    perEmbassy: percent(5),
+  })
+  expect(rules.diplomacy.breaking).toEqual({ partner: fixed(-30), others: fixed(-5) })
+  expect(rules.start.relations.value[pairKey('north', 'south')]).toBe(fixed(50))
+  expect(rules.start.relations.attitude[pairKey('south', 'north')]).toBe('neutral')
+  expect(rules.start.relations.federation).toEqual([])
+})
+
+test('the exterior advisor and trait diplomacy load', () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/advisors.json', TEST_ADVISORS, (a) => {
+        a.types.push({ id: 'exterior', powerPercentPerStat: 4 })
+      }),
+    ),
+  )
+  expect(rules.advisors.types.find((t) => t.id === 'exterior')?.powerPerStat).toBe(percent(4))
+  const traits = loaded(
+    loadContent(
+      testPackWith('common/traits.json', TEST_TRAITS, (t) => {
+        t.traits[0]!.diplomacy = 20
+      }),
+    ),
+  ).rules.dynasty.traits
+  expect(traits[0]!.diplomacy).toBe(percent(20))
+  expect(traits[0]!.later).not.toHaveProperty('diplomacy')
 })

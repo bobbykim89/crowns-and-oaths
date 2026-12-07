@@ -1,0 +1,27 @@
+{
+  "power": { "cap": 100, "start": 50, "perDay": 0.5, "embassyPercent": 5 },
+  "driftPerMonth": 1,
+  "relationAction": { "powerPerDay": 0.5, "pointsPerDay": 0.25 },
+  "embassyDiscountPercent": 25,
+  "treaties": {
+    "embassy": { "cost": 30, "threshold": 50 },
+    "nonAggression": { "cost": 20, "threshold": 50, "embassy": true, "years": 4 },
+    "defensivePact": { "cost": 30, "threshold": 60, "embassy": true },
+    "customsUnion": { "cost": 30, "threshold": 60, "embassy": true },
+    "alliance": { "cost": 50, "threshold": 80, "embassy": true },
+    "royalMarriage": { "cost": 20, "threshold": 60, "embassy": true }
+  },
+  "customsUnionBreaksBelow": 50,
+  "royalMarriageBaseline": 15,
+  "embargo": { "cost": 10, "below": 30 },
+  "breaking": { "partner": -30, "others": -5 },
+  "acceptance": {
+    "attitude": { "friendly": 10, "neutral": 0, "hostile": -20 },
+    "proposerEmbassy": 5,
+    "targetEmbassy": 5,
+    "federation": 20,
+    "empireAlliance": -50,
+    "perAlliance": -10,
+    "embargoed": -100
+  }
+}
