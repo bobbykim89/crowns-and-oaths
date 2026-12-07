@@ -1,0 +1,77 @@
+{
+  "traits": [
+    {
+      "id": "wise_benevolent",
+      "oneIn": 22,
+      "stability": 5,
+      "corruption": -5,
+      "attack": 10,
+      "defense": 10
+    },
+    {
+      "id": "master_bureaucrat",
+      "oneIn": 11,
+      "stability": 5,
+      "corruption": -5
+    },
+    {
+      "id": "conqueror",
+      "oneIn": 11,
+      "attack": 10,
+      "defense": 10
+    },
+    {
+      "id": "negotiator",
+      "oneIn": 11,
+      "diplomacy": 20
+    },
+    {
+      "id": "mercantilist",
+      "oneIn": 11,
+      "trade": 15
+    },
+    {
+      "id": "engineer",
+      "oneIn": 11,
+      "production": 10,
+      "research": 15
+    },
+    {
+      "id": "pious",
+      "oneIn": 11,
+      "stability": 10,
+      "research": -15
+    },
+    {
+      "id": "deliberate",
+      "oneIn": 11,
+      "stability": 10,
+      "attack": -10,
+      "defense": -10
+    },
+    {
+      "id": "reserved",
+      "oneIn": 11,
+      "diplomacy": -20
+    },
+    {
+      "id": "dissolute",
+      "oneIn": 11,
+      "corruption": 5
+    },
+    {
+      "id": "illegitimate",
+      "oneIn": 11,
+      "stability": -10
+    },
+    {
+      "id": "tyrant",
+      "oneIn": 22,
+      "stability": -10,
+      "corruption": 10,
+      "diplomacy": -20,
+      "attack": -10,
+      "defense": -10
+    }
+  ]
+}

@@ -288,6 +288,61 @@ export const TEST_SCENARIO = {
   buildings: { a: ['royal_palace'], c: ['royal_palace'] } as Record<string, string[]>,
 }
 
+/** Four traits whose odds add up to 1 (2 + 4 + 8 + 8). */
+export const TEST_TRAITS = {
+  traits: [
+    { id: 'pious', oneIn: 2, stability: 10 },
+    { id: 'dissolute', oneIn: 4, corruption: 5 },
+    { id: 'engineer', oneIn: 8, production: 10 },
+    { id: 'tyrant', oneIn: 8, stability: -10, corruption: 10, diplomacy: -20 },
+  ] as { id: string; oneIn: number; [effect: string]: number | string }[],
+}
+
+/** The base game's values, but no deaths or births, so UI tests that run the clock meet no family pop-up. */
+export const TEST_DYNASTY = {
+  cultures: {
+    test: {
+      male: ['bert', 'carl', 'emil', 'finn', 'gus'],
+      female: ['anna', 'dora', 'eva', 'fay', 'gia'],
+    },
+  } as Record<string, { male: string[]; female: string[] }>,
+  deathPercentByAge: [
+    { from: 0, percent: 0 },
+    { from: 40, percent: 0 },
+  ],
+  childDeathPercent: 0,
+  birth: { percent: 0, motherFrom: 18, motherTo: 45 },
+  revealAge: 13,
+  adultAge: 16,
+  regencyStability: -5,
+  crisis: { stabilityTarget: -20, months: 24, age: [25, 50] },
+  electionAge: [45, 60],
+  heirCost: { passOver: -10, daughter: -15 },
+  announced: ['north'],
+  chronicleLength: 20,
+}
+
+export const TEST_DYNASTIES = {
+  dynasties: {
+    north: {
+      house: 'testhouse' as string | undefined,
+      ruler: {
+        given: 'anna',
+        sex: 'female',
+        age: 40,
+        regnal: 2,
+        trait: 'pious' as string | undefined,
+      },
+      spouse: { given: 'bert', age: 42 } as { given: string; age: number } | undefined,
+      children: [
+        { given: 'carl', sex: 'male', age: 15 },
+        { given: 'dora', sex: 'female', age: 12 },
+        { given: 'emil', sex: 'male', age: 8 },
+      ] as { given: string; sex: string; age: number }[] | undefined,
+    },
+  },
+}
+
 const ENGLISH = [
   'date:',
   '  format: "{day} {month} {year}"',
@@ -351,6 +406,14 @@ const ENGLISH = [
   '    option: { help: Send food, ignore: Ignore it }',
   'decision:',
   '  royal_festival: { name: Hold a royal festival, text: A feast for the realm. }',
+  'trait:',
+  '  pious: { name: Pious }',
+  '  dissolute: { name: Dissolute }',
+  '  engineer: { name: Engineer }',
+  '  tyrant: { name: Tyrant }',
+  'name:',
+  '  given: { bert: Bert, carl: Carl, emil: Emil, finn: Finn, gus: Gus, anna: Anna, dora: Dora, eva: Eva, fay: Fay, gia: Gia }',
+  '  house: { testhouse: Testhouse }',
   'wiki:',
   '  topic:',
   '    basics: Basics',
@@ -380,8 +443,8 @@ export function testPack(
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
     'common/countries.json': json({
       countries: [
-        { id: 'north', color: '#112233', playable: true },
-        { id: 'south', color: '#445566', playable: false },
+        { id: 'north', color: '#112233', playable: true, government: 'kingdom', culture: 'test' },
+        { id: 'south', color: '#445566', playable: false, government: 'none' },
       ],
     }),
     'map/provinces.json': json(TEST_PROVINCES),
@@ -395,6 +458,9 @@ export function testPack(
     'common/events.json': json(TEST_EVENTS_CONFIG),
     'common/events/test.json': json(TEST_EVENTS),
     'common/decisions.json': json(TEST_DECISIONS),
+    'common/traits.json': json(TEST_TRAITS),
+    'common/dynasty.json': json(TEST_DYNASTY),
+    'scenarios/149/dynasties.json': json(TEST_DYNASTIES),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

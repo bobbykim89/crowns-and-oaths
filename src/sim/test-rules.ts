@@ -2,6 +2,7 @@
 import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
 import type { Construction, CountryState, Modifier, ProvinceState } from './economy-state'
+import type { DynastyRules } from './dynasty-rules'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
@@ -301,12 +302,93 @@ export function testRules(): GameRules {
         ],
       },
     ],
+    dynasty: TEST_DYNASTY_RULES,
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
       buildings: { a: ['royal_palace'], c: ['royal_palace'] },
+      dynasties: {
+        north: {
+          house: 'testhouse',
+          successionLaw: false,
+          ruler: { given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'pious' },
+          spouse: { given: 'bert', age: 42 },
+          children: [
+            { given: 'carl', sex: 'male', age: 15 },
+            { given: 'dora', sex: 'female', age: 12 },
+            { given: 'emil', sex: 'male', age: 8 },
+          ],
+        },
+      },
     },
   }
+}
+
+/**
+ * North is a kingdom of culture `test`; south has no ruler. Four traits (pious 1 in 2, dissolute 1 in 4,
+ * engineer and tyrant 1 in 8) and the base game's chances of death and birth.
+ */
+export const TEST_DYNASTY_RULES: DynastyRules = {
+  realms: {
+    north: { government: 'kingdom', culture: 'test' },
+    south: { government: 'none', culture: null },
+  },
+  cultures: {
+    test: {
+      male: ['bert', 'carl', 'emil', 'finn', 'gus'],
+      female: ['anna', 'dora', 'eva', 'fay', 'gia'],
+    },
+  },
+  traits: [
+    {
+      id: 'pious',
+      chance: percent(50),
+      stability: fixed(10),
+      corruption: 0,
+      production: 0,
+      later: {},
+    },
+    {
+      id: 'dissolute',
+      chance: percent(25),
+      stability: 0,
+      corruption: percent(5),
+      production: 0,
+      later: {},
+    },
+    {
+      id: 'engineer',
+      chance: percent(12.5),
+      stability: 0,
+      corruption: 0,
+      production: percent(10),
+      later: {},
+    },
+    {
+      id: 'tyrant',
+      chance: percent(12.5),
+      stability: fixed(-10),
+      corruption: percent(10),
+      production: 0,
+      later: { diplomacy: percent(-20) },
+    },
+  ],
+  death: [
+    { from: 0, chance: percent(0.5) },
+    { from: 40, chance: percent(2) },
+    { from: 60, chance: percent(6) },
+    { from: 70, chance: percent(15) },
+  ],
+  childDeath: percent(2),
+  birth: { chance: percent(15), motherFrom: 18, motherTo: 45 },
+  revealAge: 13,
+  adultAge: 16,
+  regencyStability: fixed(-5),
+  crisis: { stabilityTarget: fixed(-20), months: 24, age: [25, 50] },
+  electionAge: [45, 60],
+  heirCost: { passOver: fixed(-10), daughter: fixed(-15) },
+  announced: ['north'],
+  chronicleLength: 20,
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] }

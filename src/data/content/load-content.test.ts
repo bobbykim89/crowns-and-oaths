@@ -5,7 +5,10 @@ import {
   TEST_BUILDINGS,
   TEST_CALENDAR,
   TEST_DECISIONS,
+  TEST_DYNASTIES,
+  TEST_DYNASTY,
   TEST_EVENTS,
+  TEST_TRAITS,
   TEST_COLORS,
   TEST_ECONOMY,
   TEST_GOVERNMENT,
@@ -289,8 +292,8 @@ test('a duplicate country id', () => {
       testPack({
         'common/countries.json': JSON.stringify({
           countries: [
-            { id: 'north', color: '#112233', playable: true },
-            { id: 'north', color: '#445566', playable: false },
+            { id: 'north', color: '#112233', playable: true, government: 'none' },
+            { id: 'north', color: '#445566', playable: false, government: 'none' },
           ],
         }),
       }),
@@ -1030,4 +1033,236 @@ test('decision text must exist in English', () => {
       'localization/en: decision.grand_hunt.text: missing',
     ]),
   )
+})
+
+const TRAITS = 'common/traits.json'
+const DYNASTY = 'common/dynasty.json'
+const DYNASTIES = 'scenarios/149/dynasties.json'
+const COUNTRIES = 'common/countries.json'
+const TEST_COUNTRIES = {
+  countries: [
+    { id: 'north', color: '#112233', playable: true, government: 'kingdom', culture: 'test' },
+    { id: 'south', color: '#445566', playable: false, government: 'none' },
+  ] as Record<string, unknown>[],
+}
+const dynastiesWith = (edit: (d: typeof TEST_DYNASTIES) => void) =>
+  loadContent(testPackWith(DYNASTIES, TEST_DYNASTIES, edit))
+
+test('trait odds must add up to 1', () => {
+  const found = problems(
+    loadContent(
+      testPackWith(TRAITS, TEST_TRAITS, (t) => {
+        t.traits[2]!.oneIn = 16
+      }),
+    ),
+  )
+  expect(found.some((p) => p.startsWith(`${TRAITS}: traits: odds add up to `))).toBe(true)
+  expect(found.some((p) => p.endsWith(', not 1'))).toBe(true)
+})
+
+test('a country needs a known government, and a culture unless it has none', () => {
+  const unknown = problems(
+    loadContent(
+      testPackWith(COUNTRIES, TEST_COUNTRIES, (c) => {
+        c.countries[0]!.culture = 'x'
+      }),
+    ),
+  )
+  expect(unknown).toContain(`${COUNTRIES}: countries.0.culture: unknown culture "x"`)
+  const missing = problems(
+    loadContent(
+      testPackWith(COUNTRIES, TEST_COUNTRIES, (c) => {
+        delete c.countries[0]!.culture
+      }),
+    ),
+  )
+  expect(missing).toContain(`${COUNTRIES}: countries.0.culture: a ruled country needs a culture`)
+  const badKind = problems(
+    loadContent(
+      testPackWith(COUNTRIES, TEST_COUNTRIES, (c) => {
+        c.countries[0]!.government = 'republic'
+      }),
+    ),
+  )
+  expect(badKind.some((p) => p.startsWith(`${COUNTRIES}: countries.0.government`))).toBe(true)
+  // South has no ruler and no culture: that loads.
+  loaded(loadContent(testPack()))
+})
+
+test('every country with a ruler needs a starting dynasty, and no other', () => {
+  const missing = problems(
+    dynastiesWith((d) => {
+      delete (d.dynasties as Record<string, unknown>).north
+    }),
+  )
+  expect(missing).toContain(`${DYNASTIES}: dynasties.north: missing`)
+  const extra = problems(
+    dynastiesWith((d) => {
+      ;(d.dynasties as Record<string, unknown>).south = d.dynasties.north
+    }),
+  )
+  expect(extra).toContain(`${DYNASTIES}: dynasties.south: has no ruler`)
+  const unknown = problems(
+    dynastiesWith((d) => {
+      ;(d.dynasties as Record<string, unknown>).atlantis = d.dynasties.north
+    }),
+  )
+  expect(unknown).toContain(`${DYNASTIES}: dynasties.atlantis: unknown country`)
+})
+
+test('a starting family names only names of its culture and sex', () => {
+  const found = problems(
+    dynastiesWith((d) => {
+      d.dynasties.north.ruler.given = 'bert'
+      d.dynasties.north.spouse!.given = 'zed'
+    }),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${DYNASTIES}: dynasties.north.ruler.given: "bert" is not a female name of culture "test"`,
+      `${DYNASTIES}: dynasties.north.spouse.given: "zed" is not a male name of culture "test"`,
+    ]),
+  )
+})
+
+test('a child must be at least adultAge years younger than each parent', () => {
+  const found = problems(
+    dynastiesWith((d) => {
+      d.dynasties.north.children![0]!.age = 30
+    }),
+  )
+  expect(found).toContain(
+    `${DYNASTIES}: dynasties.north.children.0.age: older than a parent can allow`,
+  )
+})
+
+test('an order has no house, spouse or children', () => {
+  const found = problems(
+    loadContent(
+      testPack({
+        [COUNTRIES]: JSON.stringify({
+          countries: [
+            { ...TEST_COUNTRIES.countries[0], government: 'order' },
+            TEST_COUNTRIES.countries[1],
+          ],
+        }),
+      }),
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${DYNASTIES}: dynasties.north.house: an order has no house`,
+      `${DYNASTIES}: dynasties.north.spouse: an order has no spouse`,
+      `${DYNASTIES}: dynasties.north.children: an order has no children`,
+    ]),
+  )
+})
+
+test('an unknown trait is reported', () => {
+  const found = problems(
+    dynastiesWith((d) => {
+      d.dynasties.north.ruler.trait = 'saintly'
+    }),
+  )
+  expect(found).toContain(`${DYNASTIES}: dynasties.north.ruler.trait: unknown trait "saintly"`)
+})
+
+test('every trait, name and house needs its English text', () => {
+  const found = problems(
+    loadContent(
+      testPack({
+        [TRAITS]: JSON.stringify({
+          traits: TEST_TRAITS.traits.map((t, i) => (i === 0 ? { ...t, id: 'saintly' } : t)),
+        }),
+        [DYNASTIES]: JSON.stringify({
+          dynasties: {
+            north: {
+              ...TEST_DYNASTIES.dynasties.north,
+              house: 'otherhouse',
+              ruler: { ...TEST_DYNASTIES.dynasties.north.ruler, trait: 'saintly' },
+            },
+          },
+        }),
+        [DYNASTY]: JSON.stringify({
+          ...TEST_DYNASTY,
+          cultures: {
+            test: {
+              ...TEST_DYNASTY.cultures.test!,
+              male: [...TEST_DYNASTY.cultures.test!.male, 'hal'],
+            },
+          },
+        }),
+      }),
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: trait.saintly.name: missing',
+      'localization/en: name.given.hal: missing',
+      'localization/en: name.house.otherhouse: missing',
+    ]),
+  )
+})
+
+test('the rules carry the dynasty', () => {
+  // dynasty.json with the base game's chances (the test pack's are 0, so UI tests meet no family pop-up)
+  const { rules } = loaded(
+    loadContent(
+      testPackWith(DYNASTY, TEST_DYNASTY, (d) => {
+        d.deathPercentByAge = [
+          { from: 0, percent: 0.5 },
+          { from: 40, percent: 2 },
+          { from: 60, percent: 6 },
+          { from: 70, percent: 15 },
+        ]
+        d.childDeathPercent = 2
+        d.birth.percent = 15
+      }),
+    ),
+  )
+  const { dynasty } = rules
+  expect(dynasty.realms.north).toEqual({ government: 'kingdom', culture: 'test' })
+  expect(dynasty.realms.south).toEqual({ government: 'none', culture: null })
+  expect(dynasty.death[0]).toEqual({ from: 0, chance: 5_000 })
+  expect(dynasty.death[3]).toEqual({ from: 70, chance: 150_000 })
+  expect(dynasty.childDeath).toBe(20_000)
+  expect(dynasty.birth).toEqual({ chance: 150_000, motherFrom: 18, motherTo: 45 })
+  expect(dynasty.revealAge).toBe(13)
+  expect(dynasty.adultAge).toBe(16)
+  expect(dynasty.regencyStability).toBe(-5_000_000)
+  expect(dynasty.crisis).toEqual({ stabilityTarget: -20_000_000, months: 24, age: [25, 50] })
+  expect(dynasty.electionAge).toEqual([45, 60])
+  expect(dynasty.heirCost).toEqual({ passOver: -10_000_000, daughter: -15_000_000 })
+  expect(dynasty.announced).toEqual(['north'])
+  expect(dynasty.chronicleLength).toBe(20)
+  expect(dynasty.cultures.test!.female).toEqual(['anna', 'dora', 'eva', 'fay', 'gia'])
+  expect(dynasty.traits.map((t) => t.id)).toEqual(['pious', 'dissolute', 'engineer', 'tyrant'])
+  expect(dynasty.traits[0]).toEqual({
+    id: 'pious',
+    chance: 500_000,
+    stability: 10_000_000,
+    corruption: 0,
+    production: 0,
+    later: {},
+  })
+  expect(dynasty.traits[3]).toEqual({
+    id: 'tyrant',
+    chance: 125_000,
+    stability: -10_000_000,
+    corruption: 100_000,
+    production: 0,
+    later: { diplomacy: -200_000 },
+  })
+  expect(dynasty.traits[2]!.production).toBe(100_000)
+  const north = rules.start.dynasties.north!
+  expect(north.house).toBe('testhouse')
+  expect(north.successionLaw).toBe(false)
+  expect(north.ruler).toEqual({ given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'pious' })
+  expect(north.spouse).toEqual({ given: 'bert', age: 42 })
+  expect(north.children).toEqual([
+    { given: 'carl', sex: 'male', age: 15 },
+    { given: 'dora', sex: 'female', age: 12 },
+    { given: 'emil', sex: 'male', age: 8 },
+  ])
+  expect(rules.start.dynasties.south).toBeUndefined()
 })

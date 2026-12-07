@@ -1,0 +1,479 @@
+{
+  "dynasties": {
+    "seirone": {
+      "house": "varena",
+      "successionLaw": true,
+      "ruler": {
+        "given": "aldona",
+        "sex": "female",
+        "age": 44,
+        "regnal": 2,
+        "trait": "wise_benevolent"
+      },
+      "spouse": {
+        "given": "tadas",
+        "age": 46
+      },
+      "children": [
+        {
+          "given": "vilius",
+          "sex": "male",
+          "age": 19
+        },
+        {
+          "given": "rasa",
+          "sex": "female",
+          "age": 15
+        },
+        {
+          "given": "mindas",
+          "sex": "male",
+          "age": 8
+        }
+      ]
+    },
+    "aidmir": {
+      "house": "corvanus",
+      "ruler": {
+        "given": "marcellan",
+        "sex": "male",
+        "age": 38,
+        "regnal": 3,
+        "trait": "tyrant"
+      },
+      "spouse": {
+        "given": "julan",
+        "age": 29
+      },
+      "children": [
+        {
+          "given": "decimus",
+          "sex": "male",
+          "age": 6
+        },
+        {
+          "given": "mei",
+          "sex": "female",
+          "age": 3
+        }
+      ]
+    },
+    "leon": {
+      "house": "valdoro",
+      "ruler": {
+        "given": "esteban",
+        "sex": "male",
+        "age": 52,
+        "regnal": 4,
+        "trait": "wise_benevolent"
+      },
+      "spouse": {
+        "given": "ines",
+        "age": 47
+      },
+      "children": [
+        {
+          "given": "martin",
+          "sex": "male",
+          "age": 24
+        },
+        {
+          "given": "lucia",
+          "sex": "female",
+          "age": 20
+        },
+        {
+          "given": "tomas",
+          "sex": "male",
+          "age": 13
+        }
+      ]
+    },
+    "mercia": {
+      "house": "ashcombe",
+      "successionLaw": true,
+      "ruler": {
+        "given": "rowena",
+        "sex": "female",
+        "age": 41,
+        "regnal": 2,
+        "trait": "mercantilist"
+      },
+      "spouse": {
+        "given": "edmund",
+        "age": 43
+      },
+      "children": [
+        {
+          "given": "geoffrey",
+          "sex": "male",
+          "age": 17
+        },
+        {
+          "given": "maud",
+          "sex": "female",
+          "age": 12
+        }
+      ]
+    },
+    "muberk": {
+      "house": "karasu",
+      "ruler": {
+        "given": "bayram",
+        "sex": "male",
+        "age": 57,
+        "regnal": 2,
+        "trait": "master_bureaucrat"
+      },
+      "spouse": {
+        "given": "leyla",
+        "age": 50
+      },
+      "children": [
+        {
+          "given": "tarik",
+          "sex": "male",
+          "age": 30
+        },
+        {
+          "given": "emir",
+          "sex": "male",
+          "age": 26
+        },
+        {
+          "given": "aylin",
+          "sex": "female",
+          "age": 22
+        }
+      ]
+    },
+    "tavrakand": {
+      "house": "agnivansh",
+      "ruler": {
+        "given": "harshadev",
+        "sex": "male",
+        "age": 46
+      },
+      "spouse": {
+        "given": "malati",
+        "age": 40
+      },
+      "children": [
+        {
+          "given": "aditya",
+          "sex": "male",
+          "age": 18
+        },
+        {
+          "given": "kaveri",
+          "sex": "female",
+          "age": 14
+        }
+      ]
+    },
+    "himesh": {
+      "house": "himavansh",
+      "ruler": {
+        "given": "rudrasen",
+        "sex": "male",
+        "age": 33
+      },
+      "spouse": {
+        "given": "padmini",
+        "age": 28
+      },
+      "children": [
+        {
+          "given": "arjun",
+          "sex": "male",
+          "age": 7
+        }
+      ]
+    },
+    "shvetapur": {
+      "house": "shvetavansh",
+      "ruler": {
+        "given": "damayanti",
+        "sex": "female",
+        "age": 39
+      },
+      "spouse": {
+        "given": "somnath",
+        "age": 41
+      },
+      "children": [
+        {
+          "given": "chandra",
+          "sex": "female",
+          "age": 12
+        },
+        {
+          "given": "ravi",
+          "sex": "male",
+          "age": 9
+        }
+      ]
+    },
+    "ambaral": {
+      "house": "ambavansh",
+      "ruler": {
+        "given": "jayant",
+        "sex": "male",
+        "age": 58
+      },
+      "spouse": {
+        "given": "leelavati",
+        "age": 51
+      },
+      "children": [
+        {
+          "given": "bhima",
+          "sex": "male",
+          "age": 31
+        },
+        {
+          "given": "nakul",
+          "sex": "male",
+          "age": 27
+        }
+      ]
+    },
+    "kanthira": {
+      "house": "kanthavansh",
+      "ruler": {
+        "given": "devraj",
+        "sex": "male",
+        "age": 27
+      },
+      "spouse": {
+        "given": "rukmini",
+        "age": 22
+      }
+    },
+    "madhyavar": {
+      "house": "madhyavansh",
+      "ruler": {
+        "given": "govind",
+        "sex": "male",
+        "age": 63
+      },
+      "spouse": {
+        "given": "sharada",
+        "age": 55
+      },
+      "children": [
+        {
+          "given": "indira",
+          "sex": "female",
+          "age": 33
+        }
+      ]
+    },
+    "rajavanti": {
+      "house": "rajavansh",
+      "ruler": {
+        "given": "mahendra",
+        "sex": "male",
+        "age": 41
+      },
+      "spouse": {
+        "given": "ambika",
+        "age": 36
+      },
+      "children": [
+        {
+          "given": "karan",
+          "sex": "male",
+          "age": 16
+        },
+        {
+          "given": "lakshman",
+          "sex": "male",
+          "age": 13
+        },
+        {
+          "given": "meera",
+          "sex": "female",
+          "age": 10
+        }
+      ]
+    },
+    "devakshi": {
+      "house": "devavansh",
+      "ruler": {
+        "given": "prithvi",
+        "sex": "male",
+        "age": 50
+      },
+      "children": [
+        {
+          "given": "hemant",
+          "sex": "male",
+          "age": 25
+        }
+      ]
+    },
+    "paschimar": {
+      "house": "paschimvansh",
+      "ruler": {
+        "given": "surendra",
+        "sex": "male",
+        "age": 36
+      },
+      "spouse": {
+        "given": "tara",
+        "age": 30
+      },
+      "children": [
+        {
+          "given": "kunal",
+          "sex": "male",
+          "age": 11
+        },
+        {
+          "given": "ila",
+          "sex": "female",
+          "age": 4
+        }
+      ]
+    },
+    "gorvana": {
+      "house": "gorvansh",
+      "ruler": {
+        "given": "bhojdev",
+        "sex": "male",
+        "age": 44
+      },
+      "spouse": {
+        "given": "kamala",
+        "age": 42
+      },
+      "children": [
+        {
+          "given": "sita",
+          "sex": "female",
+          "age": 19
+        },
+        {
+          "given": "varun",
+          "sex": "male",
+          "age": 15
+        }
+      ]
+    },
+    "dakshavan": {
+      "house": "dakshavansh",
+      "ruler": {
+        "given": "ajatdev",
+        "sex": "male",
+        "age": 71
+      },
+      "spouse": {
+        "given": "savitri",
+        "age": 66
+      },
+      "children": [
+        {
+          "given": "mohan",
+          "sex": "male",
+          "age": 45
+        }
+      ]
+    },
+    "taluvar": {
+      "house": "taluvansh",
+      "ruler": {
+        "given": "narayan",
+        "sex": "male",
+        "age": 30
+      },
+      "spouse": {
+        "given": "vasanti",
+        "age": 27
+      },
+      "children": [
+        {
+          "given": "dhruv",
+          "sex": "male",
+          "age": 2
+        }
+      ]
+    },
+    "dagoria": {
+      "house": "harju",
+      "ruler": {
+        "given": "kalev",
+        "sex": "male",
+        "age": 48
+      },
+      "spouse": {
+        "given": "ilona",
+        "age": 44
+      },
+      "children": [
+        {
+          "given": "jarmo",
+          "sex": "male",
+          "age": 22
+        },
+        {
+          "given": "aili",
+          "sex": "female",
+          "age": 17
+        }
+      ]
+    },
+    "ipiron": {
+      "house": "ostrowa",
+      "ruler": {
+        "given": "wojciech",
+        "sex": "male",
+        "age": 55,
+        "regnal": 3
+      },
+      "spouse": {
+        "given": "halina",
+        "age": 52
+      },
+      "children": [
+        {
+          "given": "bogdan",
+          "sex": "male",
+          "age": 29
+        }
+      ]
+    },
+    "sarga": {
+      "house": "saarne",
+      "ruler": {
+        "given": "arvo",
+        "sex": "male",
+        "age": 37,
+        "regnal": 2
+      },
+      "spouse": {
+        "given": "liisa",
+        "age": 34
+      },
+      "children": [
+        {
+          "given": "eero",
+          "sex": "male",
+          "age": 10
+        },
+        {
+          "given": "kaisa",
+          "sex": "female",
+          "age": 8
+        }
+      ]
+    },
+    "white_mountain": {
+      "ruler": {
+        "given": "ottokar",
+        "sex": "male",
+        "age": 61
+      }
+    }
+  }
+}

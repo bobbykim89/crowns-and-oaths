@@ -1,6 +1,7 @@
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
 import type { Decision, EventRules } from './event-rules'
+import type { DynastyRules, StartDynasty } from './dynasty-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
 import { advanceConstruction } from './construction'
@@ -44,11 +45,14 @@ export interface GameRules {
   advisors: AdvisorRules
   events: EventRules
   decisions: readonly Decision[]
+  dynasty: DynastyRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>
     infrastructure: Readonly<Record<string, number>>
     buildings: Readonly<Record<string, readonly string[]>>
+    /** Each ruled country's starting family. */
+    dynasties: Readonly<Record<string, StartDynasty>>
   }
 }
 

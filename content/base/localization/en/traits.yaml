@@ -1,0 +1,14 @@
+# Ruler traits (common/traits.json).
+trait:
+  wise_benevolent: { name: Wise and Benevolent }
+  master_bureaucrat: { name: Master Bureaucrat }
+  conqueror: { name: Conqueror }
+  negotiator: { name: Negotiator }
+  mercantilist: { name: Mercantilist }
+  engineer: { name: Engineer }
+  pious: { name: Pious }
+  deliberate: { name: Deliberate }
+  reserved: { name: Reserved }
+  dissolute: { name: Dissolute }
+  illegitimate: { name: Illegitimate Heir }
+  tyrant: { name: Tyrant }

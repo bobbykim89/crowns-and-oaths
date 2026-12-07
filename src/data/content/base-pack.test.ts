@@ -363,3 +363,158 @@ test('a year of the base game runs in well under a second', () => {
   console.log(`base game: a year took ${seconds.toFixed(3)} s`)
   expect(seconds).toBeLessThan(2) // loose, so CI isn't flaky; the goal is under 0.2 s on the developer's machine
 })
+
+const KUSH = [
+  'tavrakand',
+  'himesh',
+  'shvetapur',
+  'ambaral',
+  'kanthira',
+  'madhyavar',
+  'rajavanti',
+  'devakshi',
+  'paschimar',
+  'gorvana',
+  'dakshavan',
+  'taluvar',
+]
+
+test('every country has its government and culture', () => {
+  const { realms } = content().rules.dynasty
+  const expected: Record<string, [string, string | null]> = {
+    seirone: ['kingdom', 'northern'],
+    leon: ['kingdom', 'leon'],
+    sarga: ['kingdom', 'northern'],
+    aidmir: ['empire', 'aidmir'],
+    muberk: ['empire', 'muberk'],
+    mercia: ['duchy', 'mercia'],
+    ipiron: ['duchy', 'northern'],
+    dagoria: ['chiefdom', 'northern'],
+    white_mountain: ['order', 'northern'],
+    black_forest: ['none', null],
+    eccitia: ['none', null],
+    steppe: ['none', null],
+    archipelago_natives: ['none', null],
+    ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
+  }
+  expect(
+    Object.fromEntries(Object.entries(realms).map(([id, r]) => [id, [r.government, r.culture]])),
+  ).toEqual(expected)
+})
+
+test('every ruled country starts with the family of the spec', () => {
+  const { dynasties } = content().rules.start
+  expect(Object.keys(dynasties).sort()).toEqual(
+    Object.entries(content().rules.dynasty.realms)
+      .filter(([, r]) => r.government !== 'none')
+      .map(([id]) => id)
+      .sort(),
+  )
+  expect(dynasties.seirone).toEqual({
+    house: 'varena',
+    successionLaw: true,
+    ruler: { given: 'aldona', sex: 'female', age: 44, regnal: 2, trait: 'wise_benevolent' },
+    spouse: { given: 'tadas', age: 46 },
+    children: [
+      { given: 'vilius', sex: 'male', age: 19 },
+      { given: 'rasa', sex: 'female', age: 15 },
+      { given: 'mindas', sex: 'male', age: 8 },
+    ],
+  })
+  expect(dynasties.aidmir!.ruler).toEqual({
+    given: 'marcellan',
+    sex: 'male',
+    age: 38,
+    regnal: 3,
+    trait: 'tyrant',
+  })
+  expect(dynasties.aidmir!.children).toEqual([
+    { given: 'decimus', sex: 'male', age: 6 },
+    { given: 'mei', sex: 'female', age: 3 },
+  ])
+  expect(dynasties.devakshi!.spouse).toBeNull()
+  expect(dynasties.kanthira!.children).toEqual([])
+  expect(dynasties.madhyavar!.children).toEqual([{ given: 'indira', sex: 'female', age: 33 }])
+  expect(dynasties.white_mountain).toEqual({
+    house: null,
+    successionLaw: false,
+    ruler: { given: 'ottokar', sex: 'male', age: 61, regnal: 1, trait: null },
+    spouse: null,
+    children: [],
+  })
+  const regnal = Object.fromEntries(
+    Object.entries(dynasties)
+      .filter(([, d]) => d.ruler.regnal > 1)
+      .map(([id, d]) => [id, d.ruler.regnal]),
+  )
+  expect(regnal).toEqual({
+    seirone: 2,
+    leon: 4,
+    aidmir: 3,
+    mercia: 2,
+    muberk: 2,
+    ipiron: 3,
+    sarga: 2,
+  })
+})
+
+test('only the great powers start with a set trait, and only Seirone and Mercia with the succession law', () => {
+  const { dynasties } = content().rules.start
+  const traits = Object.fromEntries(
+    Object.entries(dynasties)
+      .filter(([, d]) => d.ruler.trait !== null)
+      .map(([id, d]) => [id, d.ruler.trait]),
+  )
+  expect(traits).toEqual({
+    seirone: 'wise_benevolent',
+    leon: 'wise_benevolent',
+    aidmir: 'tyrant',
+    mercia: 'mercantilist',
+    muberk: 'master_bureaucrat',
+  })
+  expect(
+    Object.entries(dynasties)
+      .filter(([, d]) => d.successionLaw)
+      .map(([id]) => id)
+      .sort(),
+  ).toEqual(['mercia', 'seirone'])
+})
+
+test('every culture has at least 20 names of each sex', () => {
+  const { cultures } = content().rules.dynasty
+  expect(Object.keys(cultures).sort()).toEqual(
+    ['aidmir', 'kush', 'leon', 'mercia', 'muberk', 'northern'].sort(),
+  )
+  for (const names of Object.values(cultures)) {
+    expect(names.male.length).toBeGreaterThanOrEqual(20)
+    expect(names.female.length).toBeGreaterThanOrEqual(20)
+  }
+})
+
+test('the 12 traits load with their odds', () => {
+  const { traits } = content().rules.dynasty
+  expect(traits.map((t) => t.id)).toEqual([
+    'wise_benevolent',
+    'master_bureaucrat',
+    'conqueror',
+    'negotiator',
+    'mercantilist',
+    'engineer',
+    'pious',
+    'deliberate',
+    'reserved',
+    'dissolute',
+    'illegitimate',
+    'tyrant',
+  ])
+  const total = traits.reduce((sum, t) => sum + t.chance, 0)
+  expect(Math.abs(total - 1_000_000)).toBeLessThanOrEqual(12)
+  expect(traits[0]).toEqual({
+    id: 'wise_benevolent',
+    chance: Math.round(1_000_000 / 22),
+    stability: fixed(5),
+    corruption: percent(-5),
+    production: 0,
+    later: { attack: percent(10), defense: percent(10) },
+  })
+})
