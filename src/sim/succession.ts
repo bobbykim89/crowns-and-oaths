@@ -13,6 +13,7 @@ import type { Sex } from './dynasty-rules'
 import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
+import { endBrokenMarriages } from './diplomacy-day'
 
 // The crown passing: who leaves the family, who is crowned, and what the player and the chronicle hear of
 // it. Everything the dice decide here is drawn in the order each function's comment gives.
@@ -195,6 +196,16 @@ export function rollNewcomer(
  * The player hears of their own and the announced countries' coronations; the rest go to the chronicle.
  */
 export function crown(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  how: 'died' | 'abdicated',
+): GameState {
+  // A royal marriage ends with the crown, whichever path passed it: an event or a command as well as a day.
+  return endBrokenMarriages(passCrown(state, rules, country, how))
+}
+
+function passCrown(
   state: GameState,
   rules: GameRules,
   country: string,

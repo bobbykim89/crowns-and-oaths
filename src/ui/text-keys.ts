@@ -328,6 +328,7 @@ export const UI_TEXT = {
   diplomacyNotEnoughPower: 'ui.diplomacy.notEnoughPower',
   diplomacyNoTreaty: 'ui.diplomacy.noTreaty',
   diplomacyEmbargoNeedsLow: 'ui.diplomacy.embargoNeedsLow',
+  diplomacyUnionNeedsHigh: 'ui.diplomacy.unionNeedsHigh',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */

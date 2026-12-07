@@ -15,7 +15,7 @@ the other country answers at once.
 | Embassy             | 30   | —                                                   | 50              | +5% diplomatic power a day; one-time actions there cost 25% less    |
 | Non-aggression pact | 20   | Your embassy                                        | 50              | Lasts 4 years. No war between you (Phase 9)                         |
 | Defensive pact      | 30   | Your embassy                                        | 60              | Joins the other's defensive wars (Phase 9)                          |
-| Customs union       | 30   | Your embassy                                        | 60              | Trade routes between you grow faster (trade comes later in Phase 8) |
+| Customs union       | 30   | Your embassy; relationship 50 or more               | 60              | Trade routes between you grow faster (trade comes later in Phase 8) |
 | Alliance            | 50   | Your embassy                                        | 80              | Called to each other's wars (Phase 9)                               |
 | Royal marriage      | 20   | Your embassy; two ruling families, neither an order | 60              | +15 to your relationship's baseline while both rulers reign         |
 
@@ -49,7 +49,8 @@ the partner and 5 with every other country. **Closing** an embassy is free.
 Some treaties end by themselves, without a penalty, and a notice tells you:
 
 - A **non-aggression pact** ends after 4 years. You can sign it again.
-- A **customs union** breaks on the 1st of a month when your relationship has fallen below 50.
+- A **customs union** breaks on the 1st of a month when your relationship has fallen below 50. For the same
+  reason it can't be proposed below 50.
 - A **royal marriage** ends when either ruler who made it leaves the throne (see
   [Succession](wiki:succession)).
 

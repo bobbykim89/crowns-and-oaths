@@ -21,7 +21,7 @@ import { notify } from './succession'
 /** The day's diplomacy for every country: the refill, the actions, the endings, and on the 1st the drift. */
 export function diplomacyDay(state: GameState, rules: GameRules): GameState {
   let s = runActions(refill(state, rules), rules)
-  s = endTreaties(s, (t) => t.kind === 'royalMarriage' && !stillWed(s, t))
+  s = endBrokenMarriages(s)
   if (fromDayNumber(rules.calendar, s.day).day === 1) {
     const day = s.day
     s = endTreaties(s, (t) => t.kind === 'nonAggression' && t.until !== null && t.until <= day)
@@ -33,6 +33,11 @@ export function diplomacyDay(state: GameState, rules: GameRules): GameState {
     s = drift(s, rules)
   }
   return s
+}
+
+/** The royal marriages whose rulers no longer both reign, ended with their notices. */
+export function endBrokenMarriages(state: GameState): GameState {
+  return endTreaties(state, (t) => t.kind === 'royalMarriage' && !stillWed(state, t))
 }
 
 /** Both rulers who married still reign. */

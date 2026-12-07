@@ -423,6 +423,7 @@ ui:
     notEnoughPower: Not enough diplomatic power
     noTreaty: No such treaty with them
     embargoNeedsLow: 'Relationship must be below {below}'
+    unionNeedsHigh: 'Relationship must be {value} or more'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

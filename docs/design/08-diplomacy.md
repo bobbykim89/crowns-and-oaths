@@ -77,7 +77,7 @@ Tuning values in `common/diplomacy.json`; starting relationships in `scenarios/1
   relationship minus threshold, the starting attitude (friendly +10, hostile -20), embassies each way (+5
   each), Federation membership (+20), an alliance with an empire (-50), the target's alliances (-10 each, for
   an alliance) and an embargo by the proposer (-100) is 0 or more. The embassy requirement and the embargo's
-  "below 30" are hard. An accepted proposal pays its cost, 25% less with an embassy there.
+  "below 30" are hard, and so is a customs union's 50 (it would break on the next 1st). An accepted proposal pays its cost, 25% less with an embassy there.
 - **Royal marriage** (embassy; both countries ruled by a dynasty, neither an order; 20 power; threshold 60):
   +15 to the baseline while both rulers who made it reign; it ends by itself when either crown passes.
 - **Breaking** a pact, customs union, alliance or royal marriage is a command: -30 with the partner, -5

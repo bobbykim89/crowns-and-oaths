@@ -129,6 +129,11 @@ export function proposalProblem(
   if (terms.needsEmbassy && !hasTreaty(state, rules, 'embassy', from, to)) {
     return refuse('ui.diplomacy.noEmbassy')
   }
+  // A union below the line it breaks at would be paid for and gone by the next 1st.
+  const floor = rules.diplomacy.customsUnionBreaksBelow
+  if (treaty === 'customsUnion' && wholePoints(relationOf(state, from, to)) < floor) {
+    return refuse('ui.diplomacy.unionNeedsHigh', { value: `${floor}` })
+  }
   if (treaty === 'royalMarriage' && !(reigns(state, rules, from) && reigns(state, rules, to))) {
     return refuse('ui.diplomacy.noDynasty')
   }

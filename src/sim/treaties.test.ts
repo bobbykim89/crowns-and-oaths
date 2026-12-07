@@ -285,3 +285,36 @@ test('an embargo needs a relationship below 30 and can be lifted for free', () =
   expect(lifted.countries.north!.diplomaticPower).toBe(fixed(40))
   expect(refusal(lifted, off).reason).toBe('ui.diplomacy.noTreaty')
 })
+
+test('a customs union is refused below the 50 it would break at, however well they like us', () => {
+  const friendly = withRules((x) => {
+    x.start.relations.attitude['north|south'] = 'friendly'
+  })
+  const g = withTreaty(game(friendly), treaty('embassy', 'north', 'south', game(friendly).day))
+  // 45 − 60, friendly +10, embassy +5: the factors alone would accept.
+  const low = withRelationChange(g, 'north', 'south', fixed(-5))
+  expect(acceptance(low, friendly, 'north', 'south', 'customsUnion').total).toBe(0)
+  expect(refusal(low, propose('south', 'customsUnion'), friendly)).toEqual({
+    reason: 'ui.diplomacy.unionNeedsHigh',
+    params: { value: '50' },
+  })
+  expect(applyCommand(g, friendly, 'north', propose('south', 'customsUnion')).ok).toBe(true)
+})
+
+test('a royal marriage ends the moment a crown passes, before the next day', () => {
+  const g = game(east)
+  const wed = withTreaty(g, {
+    ...treaty('royalMarriage', 'north', 'east', g.day),
+    rulers: [g.countries.north!.dynasty!.ruler.id, g.countries.east!.dynasty!.ruler.id],
+  })
+  const crowned = crown(wed, east, 'east', 'died')
+  expect(hasTreaty(crowned, east, 'royalMarriage', 'north', 'east')).toBe(false)
+  expect(crowned.countries.north!.pending.at(-1)).toMatchObject({
+    notice: 'treatyEnded',
+    treaty: 'royalMarriage',
+    with: 'east',
+  })
+  // The day after, no second notice.
+  const next = diplomacyDay({ ...crowned, day: g.day + 1 }, east)
+  expect(next.countries.north!.pending).toEqual(crowned.countries.north!.pending)
+})
