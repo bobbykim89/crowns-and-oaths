@@ -8,6 +8,12 @@ import {
   type DiplomacyCommand,
 } from './diplomacy-commands'
 import { heirCost } from './dynasty'
+import {
+  applyTradeCommand,
+  isTradeCommand,
+  tradeRefusal,
+  type TradeCommand,
+} from './trade-commands'
 import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
 import { optionProblem, plotProblem, runPlot } from './plots'
@@ -40,6 +46,7 @@ export type Command =
   /** Run a dark option against a child or the ruler. */
   | { type: 'plot'; plot: string; person: string }
   | DiplomacyCommand
+  | TradeCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -97,6 +104,7 @@ export function commandRefusal(
   if (isDiplomacyCommand(command)) {
     return diplomacyRefusal(state, rules, country, command)
   }
+  if (isTradeCommand(command)) return tradeRefusal(state, rules, country, command)
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
     const dynasty = state.countries[country].dynasty
@@ -193,6 +201,9 @@ export function applyCommand(
   if (refusal !== null) return { ok: false, refusal }
   if (isDiplomacyCommand(command)) {
     return { ok: true, state: applyDiplomacyCommand(state, rules, country, command) }
+  }
+  if (isTradeCommand(command)) {
+    return { ok: true, state: applyTradeCommand(state, rules, country, command) }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!

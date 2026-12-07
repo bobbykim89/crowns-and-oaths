@@ -23,6 +23,8 @@ export interface Ledger {
     advisors: Fixed
     /** What events and decisions gave or took. */
     events: Fixed
+    /** What opening trade routes cost (≤ 0). */
+    routes: Fixed
   }
   food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed }
   minerals: { mined: Fixed; workshops: Fixed }
@@ -41,7 +43,7 @@ export interface Ledger {
 
 export function emptyLedger(): Ledger {
   return {
-    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0, events: 0 },
+    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0, events: 0, routes: 0 },
     food: { farming: 0, eaten: 0, spoiled: 0, events: 0 },
     minerals: { mined: 0, workshops: 0 },
     goods: { made: 0, workshops: 0, construction: 0 },

@@ -5,6 +5,7 @@ import { startingDiplomacy, type DiplomacyState } from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
 import type { DiplomacyRules, StartRelations } from './diplomacy-rules'
 import type { DynastyRules, StartDynasty } from './dynasty-rules'
+import { startingTrade, type TradeState } from './trade'
 import type { TradeRules } from './trade-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -82,6 +83,8 @@ export interface GameState {
   chronicle: readonly ChronicleEntry[]
   /** Every pair's relationship, the treaties and the improve and damage actions running. */
   diplomacy: DiplomacyState
+  /** Every country's trade routes. */
+  trade: TradeState
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -95,6 +98,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     player,
     chronicle: [],
     diplomacy: startingDiplomacy(rules, toDayNumber(rules.calendar, rules.startDate)),
+    trade: startingTrade(),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
