@@ -4,6 +4,7 @@ import type { Decision, EventRules } from './event-rules'
 import type { DynastyRules, StartDynasty } from './dynasty-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
+import { withDynasties } from './dynasty'
 import { advanceConstruction } from './construction'
 import { runEconomyDay } from './economy-day'
 import { rollEvents } from './event-firing'
@@ -79,7 +80,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     countries: startingCountries({ provinces }, rules),
     player,
   }
-  const rolled = rollCandidates(rollHarvests(state, rules), rules)
+  const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
   const countries = { ...rolled.countries }
   for (const id of rules.countries) {

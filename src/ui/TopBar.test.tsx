@@ -59,7 +59,8 @@ test('shows every resource, manpower, stability, the greyed faction meter, and t
   }
   expect(screen.getByTestId('stat-gold').textContent).toBe('Gold 100 0.0')
   expect(screen.getByTestId('stat-manpower').className).not.toContain('greyed')
-  expect(screen.getByTestId('stat-stability').textContent).toBe('Stability 50')
+  // Seirone's queen is Wise and Benevolent: +5.
+  expect(screen.getByTestId('stat-stability').textContent).toBe('Stability 55')
   expect(screen.getByTestId('stat-stability').className).not.toContain('greyed')
   expect(screen.getByText('Faction meter: placeholder 50').className).toContain('greyed')
   expect(screen.getByTestId('date').textContent).toBe('1 January 149')
@@ -189,7 +190,7 @@ test('stability shows its value with a tooltip of where it is heading', () => {
   )
   fireEvent.pointerEnter(screen.getByTestId('stat-stability'))
   act(() => vi.advanceTimersByTime(300))
-  expect(screen.getByTestId('tooltip').textContent).toContain('Heading to 50')
+  expect(screen.getByTestId('tooltip').textContent).toContain('Heading to 55')
   fireEvent.click(screen.getByRole('button', { name: 'See Title of stability' }))
   expect(opened).toContain('stability')
 })

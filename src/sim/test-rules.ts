@@ -3,6 +3,7 @@ import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
 import type { Construction, CountryState, Modifier, ProvinceState } from './economy-state'
 import type { DynastyRules } from './dynasty-rules'
+import type { Dynasty } from './dynasty'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
@@ -311,7 +312,7 @@ export function testRules(): GameRules {
         north: {
           house: 'testhouse',
           successionLaw: false,
-          ruler: { given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'pious' },
+          ruler: { given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'reserved' },
           spouse: { given: 'bert', age: 42 },
           children: [
             { given: 'carl', sex: 'male', age: 15 },
@@ -325,8 +326,9 @@ export function testRules(): GameRules {
 }
 
 /**
- * North is a kingdom of culture `test`; south has no ruler. Four traits (pious 1 in 2, dissolute 1 in 4,
- * engineer and tyrant 1 in 8) and the base game's chances of death and birth.
+ * North is a kingdom of culture `test`; south has no ruler. Five traits (pious 1 in 2, dissolute 1 in 4,
+ * engineer 1 in 8, tyrant and reserved 1 in 16) and the base game's chances of death and birth. North's
+ * queen starts `reserved`, whose only effect comes later, so national stability starts at 50.
  */
 export const TEST_DYNASTY_RULES: DynastyRules = {
   realms: {
@@ -366,9 +368,17 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
     },
     {
       id: 'tyrant',
-      chance: percent(12.5),
+      chance: percent(6.25),
       stability: fixed(-10),
       corruption: percent(10),
+      production: 0,
+      later: { diplomacy: percent(-20) },
+    },
+    {
+      id: 'reserved',
+      chance: percent(6.25),
+      stability: 0,
+      corruption: 0,
       production: 0,
       later: { diplomacy: percent(-20) },
     },
@@ -507,4 +517,22 @@ export function lasting(
   province: string | null = null,
 ): Modifier {
   return { from: 'event', source: `test_${kind}`, kind, amount, province, until: 10_000_000 }
+}
+
+/** The state with `country`'s dynasty changed by `edit`. */
+export function editDynasty(
+  state: GameState,
+  country: string,
+  edit: (dynasty: Dynasty) => Dynasty,
+): GameState {
+  const here = state.countries[country]!
+  return {
+    ...state,
+    countries: { ...state.countries, [country]: { ...here, dynasty: edit(here.dynasty!) } },
+  }
+}
+
+/** The state with `country`'s ruler given `trait`. */
+export function withRulerTrait(state: GameState, country: string, trait: string): GameState {
+  return editDynasty(state, country, (d) => ({ ...d, ruler: { ...d.ruler, trait } }))
 }

@@ -1,4 +1,5 @@
 import type { Advisor } from './advisors'
+import type { Dynasty } from './dynasty'
 import type { StockId } from './economy-rules'
 import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
@@ -80,7 +81,15 @@ export interface PopulationChange {
 export interface StabilityRecord {
   before: Fixed
   target: Fixed
-  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed; advisor: Fixed; modifiers: Fixed }
+  causes: {
+    taxLevel: Fixed
+    luxuries: Fixed
+    treasury: Fixed
+    advisor: Fixed
+    modifiers: Fixed
+    /** The ruler's trait, or the regency's penalty. */
+    ruler: Fixed
+  }
   moved: Fixed
   food: Fixed
   harvest: Fixed
@@ -179,6 +188,8 @@ export interface CountryState {
   spreads: readonly { event: string; province: string; day: number }[]
   /** Decision → the first day it may be taken again. */
   decisions: Readonly<Record<string, number>>
+  /** The royal family; null for a country with no ruler. */
+  dynasty: Dynasty | null
 }
 
 /** One province's daily food demand. */
@@ -252,6 +263,8 @@ export function startingCountries(
         cooldowns: {},
         spreads: [],
         decisions: {},
+        // Set by `newGame`, after the advisor candidates.
+        dynasty: null,
       },
     ]),
   )

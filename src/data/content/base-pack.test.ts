@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { advanceDay, constructionSpeed, fixed, monthOfTax, newGame, percent } from '../../sim'
+import {
+  advanceDay,
+  constructionSpeed,
+  fixed,
+  monthOfTax,
+  newGame,
+  percent,
+  rulerEffects,
+} from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -254,11 +262,12 @@ test('goods come in at about the pace of gold, and building is no slower for it'
   expect(rules.economy.goods.perInfrastructure).toBe(fixed(0.05))
   const workshop = rules.buildings.find((b) => b.id === 'workshop')!
   expect(workshop.effects.workshop!.goodsPerDay).toBe(fixed(0.25))
-  // A level-5 capital still builds at 1.5x: its 0.25 goods a day over 0.5 goods per speed.
+  // A level-5 capital builds at about 1.5x: its 0.25 goods a day over 0.5 goods per speed, 2% more for
+  // Seirone's starting stability of 55 (its queen is Wise and Benevolent).
   const game = newGame(rules, 1)
   const capital = rules.provinces.find((p) => p.owner === defaultCountry && p.capital)!
   expect(game.provinces[capital.key]!.infrastructure).toBe(5)
-  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.5))
+  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.51))
 })
 
 test('the patrol office can be built anywhere and adds 20 local stability', () => {
@@ -270,10 +279,17 @@ test('the patrol office can be built anywhere and adds 20 local stability', () =
   expect(patrol.upkeepPerMonth).toBe(fixed(0.5))
 })
 
-test('every country starts at stability 50 and no province starts in revolt', () => {
+test("every country starts at 50 plus its ruler's trait, and no province starts in revolt", () => {
   const { rules } = content()
   const game = newGame(rules, 1)
-  for (const id of rules.countries) expect(game.countries[id]!.stability, id).toBe(fixed(50))
+  for (const id of rules.countries) {
+    expect(game.countries[id]!.stability, id).toBe(
+      fixed(50) + rulerEffects(game, rules, id).stability,
+    )
+  }
+  expect(game.countries.seirone!.stability).toBe(fixed(55))
+  expect(game.countries.aidmir!.stability).toBe(fixed(40))
+  expect(game.countries.mercia!.stability).toBe(fixed(50))
   expect(Object.values(game.provinces).some((p) => p.revolt)).toBe(false)
 })
 

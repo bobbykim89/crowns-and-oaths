@@ -1,5 +1,6 @@
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
 import { advisorEffects } from './advisors'
+import { rulerEffects } from './dynasty'
 import { emptyLedger, foodUnmetShare } from './economy-state'
 import { fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
@@ -52,6 +53,7 @@ export function stabilityTarget(
     modifiers: here.modifiers
       .filter((m) => m.kind === 'stabilityTarget' && m.province === null && m.until > closeDay)
       .reduce((sum, m) => sum + m.amount, 0),
+    ruler: rulerEffects(state, rules, country).stability,
   }
   return {
     target: clamp(
@@ -60,7 +62,8 @@ export function stabilityTarget(
         causes.luxuries +
         causes.treasury +
         causes.advisor +
-        causes.modifiers,
+        causes.modifiers +
+        causes.ruler,
     ),
     causes,
   }
