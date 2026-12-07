@@ -234,6 +234,8 @@ export function eventPopupView(
   if (!here) throw new Error(`no country "${country}"`)
   const first = here.pending[0]
   if (!first) return null
+  // Family notices get their own view (Phase 7b, Task 6).
+  if (first.kind === 'notice') return null
   const event = rules.events.events.find((e) => e.id === first.event)
   if (!event) throw new Error(`no event "${first.event}"`)
   const { t } = text

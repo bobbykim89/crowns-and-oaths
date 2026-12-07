@@ -1,7 +1,13 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
-import type { Construction, CountryState, Modifier, ProvinceState } from './economy-state'
+import type {
+  Construction,
+  CountryState,
+  Modifier,
+  PendingEvent,
+  ProvinceState,
+} from './economy-state'
 import type { DynastyRules } from './dynasty-rules'
 import type { Dynasty } from './dynasty'
 import { fixed, percent, type Fixed } from './fixed'
@@ -535,4 +541,10 @@ export function editDynasty(
 /** The state with `country`'s ruler given `trait`. */
 export function withRulerTrait(state: GameState, country: string, trait: string): GameState {
   return editDynasty(state, country, (d) => ({ ...d, ruler: { ...d.ruler, trait } }))
+}
+
+/** A waiting event or result, for tests that read its event and targets; throws on a notice. */
+export function eventOf(p: PendingEvent | undefined): Exclude<PendingEvent, { kind: 'notice' }> {
+  if (!p || p.kind === 'notice') throw new Error('expected an event or a result')
+  return p
 }

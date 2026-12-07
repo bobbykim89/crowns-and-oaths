@@ -8,6 +8,7 @@ import {
 } from './commands'
 import { ledgerChange } from './economy-state'
 import { fireEvent } from './event-firing'
+import { crown } from './succession'
 import { monthsToDays } from './modifiers'
 import { fixed, mul } from './fixed'
 import { newGame, type GameState } from './game'
@@ -22,6 +23,7 @@ import {
   withAdvisor,
   withBuildings,
   withRules,
+  eventOf,
 } from './test-rules'
 
 // North owns a (the level-5 capital with a palace), b (level-1 hills with minerals) and e (a cold shore);
@@ -278,7 +280,7 @@ test('answering an event whose advisor is gone changes nothing else', () => {
   let s = withAdvisor(normal(newGame(rules, 1, 'north')), 'north', 'justice', 2)
   s = fireEvent(s, rules, 'north', 'test_country', null)
   const instance = s.countries.north!.pending[0]!.instance
-  expect(s.countries.north!.pending[0]!.targets.advisorType).toBe('justice')
+  expect(eventOf(s.countries.north!.pending[0]).targets.advisorType).toBe('justice')
   const fired = applyCommand(s, rules, 'north', { type: 'fireAdvisor', advisorType: 'justice' })
   if (!fired.ok) throw new Error('fire refused')
   const answered = applyCommand(fired.state, rules, 'north', answer(instance, 'free'))
@@ -362,4 +364,12 @@ test('a decision for other countries is refused', () => {
     decision: 'royal_festival',
   })
   expect(result).toEqual({ ok: false, refusal: { reason: 'ui.decision.notYours', params: {} } })
+})
+
+test('a notice is dismissed, not answered', () => {
+  const s = crown(played(), testRules(), 'north', 'died')
+  const instance = s.countries.north!.pending[0]!.instance
+  expect(instance).toBe(`notice-${s.day}-0`)
+  expect(refusal(s, answer(instance, 'ok'))?.reason).toBe('ui.event.gone')
+  expect(run(s, { type: 'dismissEvent', instance }).countries.north!.pending).toEqual([])
 })

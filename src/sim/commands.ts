@@ -71,10 +71,11 @@ export function commandRefusal(
   if (command.type === 'answerEvent' || command.type === 'dismissEvent') {
     const here = state.countries[country]
     if (!here) return refuse('ui.build.notYours')
-    const kind = command.type === 'answerEvent' ? 'event' : 'result'
-    const waiting = here.pending.find((p) => p.instance === command.instance && p.kind === kind)
-    if (!waiting) return refuse('ui.event.gone')
-    if (command.type === 'dismissEvent') return null
+    const waiting = here.pending.find((p) => p.instance === command.instance)
+    if (command.type === 'dismissEvent') {
+      return waiting && waiting.kind !== 'event' ? null : refuse('ui.event.gone')
+    }
+    if (waiting?.kind !== 'event') return refuse('ui.event.gone')
     const event = rules.events.events.find((e) => e.id === waiting.event)
     const option = event?.options.find((o) => o.id === command.option)
     if (!option) return refuse('ui.event.unknownOption')
@@ -165,6 +166,8 @@ export function applyCommand(
     const here = state.countries[country]!
     const at = here.pending.findIndex((p) => p.instance === command.instance)
     const waiting = here.pending[at]!
+    // Checked by commandRefusal: an event, never a result or a notice.
+    if (waiting.kind !== 'event') throw new Error(`"${command.instance}" is not an event`)
     const event = rules.events.events.find((e) => e.id === waiting.event)!
     const option = event.options.find((o) => o.id === command.option)!
     const removed = {

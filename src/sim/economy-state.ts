@@ -1,6 +1,7 @@
 import type { Advisor } from './advisors'
 import type { Dynasty } from './dynasty'
 import type { StockId } from './economy-rules'
+import type { Notice } from './succession'
 import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -117,10 +118,12 @@ export type PendingEvent =
       day: number
       targets: EventTargets
     }
+  /** A family moment: a birth, a death, a coronation, a crisis or a plot's result. */
+  | ({ kind: 'notice'; instance: string; day: number } & Notice)
 
 /** A timed change from an event or decision, feeding a formula the rules already have. */
 export interface Modifier {
-  from: 'event' | 'decision'
+  from: 'event' | 'decision' | 'dynasty'
   source: string
   kind: ModifierKind
   /** Points for stabilityTarget, localStability and corruption; a ratio for tax and farming. */
