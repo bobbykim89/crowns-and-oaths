@@ -8,7 +8,7 @@ import {
   type GameRules,
   type GameState,
 } from '../sim'
-import { effectLines, textProvinceName } from './event-view'
+import { effectLines, refusalText, textProvinceName } from './event-view'
 import { DECISION_COOLDOWN, UI_TEXT } from './text-keys'
 
 // The Decisions panel: every decision the country could ever take, greyed with its reasons when it can't now.
@@ -51,7 +51,7 @@ export function decisionsView(
       const reasons = decisionProblems(game, rules, country, d).map((r) =>
         r.reason === DECISION_COOLDOWN
           ? text.plural(DECISION_COOLDOWN, Number(r.params.months))
-          : t(r.reason, r.params),
+          : refusalText(text, r),
       )
       return {
         id: d.id,

@@ -31,7 +31,13 @@ import {
 // North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
 const rules = testRules()
 const g = () => normal(newGame(rules, 1))
-const none: EventTargets = { province: null, building: null, advisorType: null, advisor: null }
+const none: EventTargets = {
+  province: null,
+  building: null,
+  advisorType: null,
+  advisor: null,
+  person: null,
+}
 const at = (province: string, more: Partial<EventTargets> = {}): EventTargets => ({
   ...none,
   province,

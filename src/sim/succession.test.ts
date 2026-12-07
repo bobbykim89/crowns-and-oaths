@@ -6,7 +6,7 @@ import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { stabilityTarget } from './stability'
-import { crown, leaveFamily } from './succession'
+import { crown, leaveFamily, notify, snapshot } from './succession'
 import { editDynasty, testRules, withRules } from './test-rules'
 
 const rules = testRules()
@@ -195,4 +195,23 @@ test('a crowned child rules through a regency', () => {
   )
   expect(isRegency(rules, s.countries.north!.dynasty!, s.day)).toBe(true)
   expect(stabilityTarget(s, rules, 'north', null).causes.ruler).toBe(fixed(-5))
+})
+
+test('notices never share an instance, even after one is dismissed', () => {
+  const g = newGame(rules, 1, 'north')
+  const person = snapshot(
+    rules,
+    g.countries.north!.dynasty!,
+    g.countries.north!.dynasty!.ruler,
+    g.day,
+  )
+  const birth = { notice: 'birth' as const, country: 'north', person }
+  const two = notify(notify(g, birth), birth)
+  const north = two.countries.north!
+  const dismissed = {
+    ...two,
+    countries: { ...two.countries, north: { ...north, pending: north.pending.slice(1) } },
+  }
+  const instances = notify(dismissed, birth).countries.north!.pending.map((p) => p.instance)
+  expect(new Set(instances).size).toBe(2)
 })

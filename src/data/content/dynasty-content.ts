@@ -11,6 +11,7 @@ import {
   type Trait,
 } from '../../sim'
 import type { DynastiesFile, DynastyFile, TraitsFile } from './dynasty-schemas'
+import { toEffect } from './event-content'
 
 // The royal families, turned into the rules' millionths, and the checks that span them and other files.
 
@@ -85,6 +86,12 @@ export function toDynastyRules(
     heirCost: { passOver: fixed(file.heirCost.passOver), daughter: fixed(file.heirCost.daughter) },
     announced: file.announced,
     chronicleLength: file.chronicleLength,
+    plots: file.plots.map((p) => ({
+      id: p.id,
+      target: p.target,
+      cooldownYears: p.cooldownYears,
+      effects: p.effects.map(toEffect),
+    })),
   }
 }
 
@@ -179,7 +186,7 @@ export function checkDynasties(
   }
 }
 
-/** The English keys the families need: trait names, every culture's names, and the houses. */
+/** The English keys the families need: trait names, every culture's names, the houses, and the plots. */
 export function dynastyTextKeys(
   traits: TraitsFile | undefined,
   dynasty: DynastyFile | undefined,
@@ -195,5 +202,12 @@ export function dynastyTextKeys(
     ...(traits?.traits.map((t) => `trait.${t.id}.name`) ?? []),
     ...[...names].map((id) => `name.given.${id}`),
     ...[...houses].map((id) => `name.house.${id}`),
+    ...(dynasty?.plots.flatMap((p) => [
+      `plot.${p.id}.name`,
+      `plot.${p.id}.button`,
+      ...p.effects.flatMap((e) =>
+        e.kind === 'gamble' ? e.outcomes.map((o) => `plot.${p.id}.outcome.${o.id}`) : [],
+      ),
+    ]) ?? []),
   ]
 }

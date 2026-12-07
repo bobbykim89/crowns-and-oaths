@@ -1265,4 +1265,100 @@ test('the rules carry the dynasty', () => {
     { given: 'emil', sex: 'male', age: 8 },
   ])
   expect(rules.start.dynasties.south).toBeUndefined()
+  expect(dynasty.plots.map((p) => p.id)).toEqual(['monastery', 'accident', 'abdication', 'illness'])
+  expect(dynasty.plots[0]).toEqual({
+    id: 'monastery',
+    target: 'child',
+    cooldownYears: 0,
+    effects: [
+      { kind: 'gold', months: -3_000_000 },
+      { kind: 'stability', points: -5_000_000 },
+      { kind: 'leaveFamily' },
+    ],
+  })
+  expect(dynasty.plots[3]).toMatchObject({ target: 'ruler', cooldownYears: 5 })
+  expect(dynasty.plots[3]!.effects[1]).toEqual({
+    kind: 'gamble',
+    outcomes: [
+      { id: 'dies', chance: 670_000, effects: [{ kind: 'dies' }] },
+      {
+        id: 'exposed',
+        chance: 330_000,
+        effects: [
+          { kind: 'stability', points: -25_000_000 },
+          { kind: 'gold', months: -6_000_000 },
+        ],
+      },
+    ],
+  })
+})
+
+test('a plot names a known effect kind and has its English text', () => {
+  const teleport = problems(
+    loadContent(
+      testPackWith(DYNASTY, TEST_DYNASTY, (d) => {
+        d.plots[0]!.effects.push({ kind: 'teleport' })
+      }),
+    ),
+  )
+  expect(teleport.some((p) => p.startsWith(`${DYNASTY}: plots.0.effects.3`))).toBe(true)
+  const found = problems(
+    loadContent(
+      testPackWith(DYNASTY, TEST_DYNASTY, (d) => {
+        d.plots.push({
+          id: 'exile',
+          target: 'child',
+          effects: [
+            {
+              kind: 'gamble',
+              outcomes: [
+                { id: 'gone', chance: 50, effects: [{ kind: 'leaveFamily' }] },
+                { id: 'back', chance: 50, effects: [] },
+              ],
+            },
+          ],
+        })
+      }),
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: plot.exile.name: missing',
+      'localization/en: plot.exile.button: missing',
+      'localization/en: plot.exile.outcome.gone: missing',
+      'localization/en: plot.exile.outcome.back: missing',
+    ]),
+  )
+})
+
+test('a plot effect may not sit inside a gamble or another plot', () => {
+  const inPlot = problems(
+    loadContent(
+      testPackWith(DYNASTY, TEST_DYNASTY, (d) => {
+        d.plots[0]!.effects.push({ kind: 'plot', plot: 'accident' })
+      }),
+    ),
+  )
+  expect(inPlot.some((p) => p.startsWith(`${DYNASTY}: plots.0.effects.3`))).toBe(true)
+  const inGamble = problems(
+    eventsWith((e) => {
+      e.events[0].options[1].effects[1].outcomes[0].effects = [{ kind: 'plot', plot: 'accident' }]
+    }),
+  )
+  // The gamble itself is refused: it fits no kind of effect.
+  expect(inGamble).toEqual([`${EVENTS}: events.0.options.1.effects.1: Invalid input`])
+  // An event or decision may run a plot, if the plot exists.
+  const unknown = problems(
+    eventsWith((e) => {
+      e.events[0].options[1].effects = [{ kind: 'plot', plot: 'exile' }]
+    }),
+  )
+  expect(unknown).toContain(`${EVENTS}: events.0.options.1.effects: unknown plot "exile"`)
+  expect(
+    loadContent(
+      testPackWith(EVENTS, TEST_EVENTS, (e) => {
+        e.events[0].options[1].effects = [{ kind: 'plot', plot: 'accident' }]
+      }),
+    ).ok,
+  ).toBe(true)
 })

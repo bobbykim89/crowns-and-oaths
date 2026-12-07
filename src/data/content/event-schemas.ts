@@ -79,6 +79,8 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     minPercent: chance.optional(),
   }),
   z.strictObject({ kind: z.literal('advisorLeaves') }),
+  z.strictObject({ kind: z.literal('leaveFamily') }),
+  z.strictObject({ kind: z.literal('dies') }),
 ])
 
 const gambleSchema = z.strictObject({
@@ -101,7 +103,14 @@ const gambleSchema = z.strictObject({
     }),
 })
 
-const effectSchema = z.union([plainEffectSchema, gambleSchema])
+/** A plot's effects: anything but another plot. */
+export const plotEffectSchema = z.union([plainEffectSchema, gambleSchema])
+
+const effectSchema = z.union([
+  plainEffectSchema,
+  gambleSchema,
+  z.strictObject({ kind: z.literal('plot'), plot: textId }),
+])
 
 export type EffectFile = z.infer<typeof effectSchema>
 export type PlainEffectFile = z.infer<typeof plainEffectSchema>

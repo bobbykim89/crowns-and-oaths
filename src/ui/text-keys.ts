@@ -207,6 +207,8 @@ export const UI_TEXT = {
   effectSpread: 'ui.event.effect.spread',
   effectAdvisorLeaves: 'ui.event.effect.advisorLeaves',
   effectChance: 'ui.event.effect.chance',
+  effectLeaveFamily: 'ui.event.effect.leaveFamily',
+  effectDies: 'ui.event.effect.dies',
   effectNothing: 'ui.event.effect.nothing',
   explainGold: 'ui.event.explain.gold',
   explainFood: 'ui.event.explain.food',
@@ -219,12 +221,20 @@ export const UI_TEXT = {
   explainSpread: 'ui.event.explain.spread',
   explainAdvisorLeaves: 'ui.event.explain.advisorLeaves',
   explainGamble: 'ui.event.explain.gamble',
+  explainLeaveFamily: 'ui.event.explain.leaveFamily',
+  explainDies: 'ui.event.explain.dies',
   explainNothing: 'ui.event.explain.nothing',
   decisionCost: 'ui.decision.cost',
   decisionTake: 'ui.decision.take',
   decisionUnknown: 'ui.decision.unknown',
   decisionNotYours: 'ui.decision.notYours',
   decisionConditions: 'ui.decision.conditions',
+  familyNoDynasty: 'ui.family.noDynasty',
+  familyNotFound: 'ui.family.notFound',
+  familyLocked: 'ui.family.locked',
+  familyNeedLaw: 'ui.family.needLaw',
+  familyUnknownPlot: 'ui.family.unknownPlot',
+  familyNoHeir: 'ui.family.noHeir',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -236,6 +246,8 @@ export const BUILD_DAYS = 'ui.build.days'
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
 export const DECISION_COOLDOWN = 'ui.decision.cooldown'
+/** Plural by years: a plot's person was targeted too recently. */
+export const PLOT_COOLDOWN = 'ui.family.plotCooldown'
 
 /** The resources the top bar shows, in order. Manpower stays a placeholder until Phase 6. */
 export const RESOURCE_IDS = [
@@ -272,9 +284,12 @@ export function allCodeKeys(): string[] {
     `${SPEED_PER_DAY}.other`,
     `${BUILD_DAYS}.one`,
     `${BUILD_DAYS}.other`,
-    ...[MODIFIER_LEFT, DECISION_COOLDOWN, ...MODIFIER_KINDS.map(modifierEffectKey)].flatMap(
-      (key) => [`${key}.one`, `${key}.other`],
-    ),
+    ...[
+      MODIFIER_LEFT,
+      DECISION_COOLDOWN,
+      PLOT_COOLDOWN,
+      ...MODIFIER_KINDS.map(modifierEffectKey),
+    ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),

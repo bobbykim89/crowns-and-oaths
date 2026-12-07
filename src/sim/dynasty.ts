@@ -169,3 +169,21 @@ export function rulerEffects(
   if (!trait) return { stability: 0, corruption: 0, production: 0 }
   return { stability: trait.stability, corruption: trait.corruption, production: trait.production }
 }
+
+/**
+ * What naming `person` heir costs: nothing for the heir primogeniture already names; a daughter while a son
+ * lives costs the daughter push and needs the succession law; anyone else passed over costs the passOver push.
+ */
+export function heirCost(
+  rules: GameRules,
+  dynasty: Dynasty,
+  person: string,
+): { stability: Fixed; needsLaw: boolean } {
+  const born = heirOf({ ...dynasty, chosenHeir: null })
+  if (born?.person.id === person) return { stability: 0, needsLaw: false }
+  const named = dynasty.children.find((c) => c.id === person)
+  if (named?.sex === 'female' && dynasty.children.some((c) => c.sex === 'male')) {
+    return { stability: rules.dynasty.heirCost.daughter, needsLaw: true }
+  }
+  return { stability: rules.dynasty.heirCost.passOver, needsLaw: false }
+}

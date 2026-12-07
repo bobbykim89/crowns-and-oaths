@@ -130,6 +130,7 @@ test('a country event names its most restless province', () => {
     building: null,
     advisorType: null,
     advisor: null,
+    person: null,
   })
 })
 
@@ -191,6 +192,7 @@ test("another country that can't pay the default takes the first option it can",
       building: null,
       advisorType: null,
       advisor: null,
+      person: null,
     }).id,
   ).toBe('free')
   const rich = game(rules)
@@ -200,6 +202,7 @@ test("another country that can't pay the default takes the first option it can",
       building: null,
       advisorType: null,
       advisor: null,
+      person: null,
     }).id,
   ).toBe('pay')
 })

@@ -75,7 +75,8 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
   }
 }
 
-function toEffect(e: EffectFile): Effect {
+export function toEffect(e: EffectFile): Effect {
+  if (e.kind === 'plot') return e
   if (e.kind === 'gamble') {
     return {
       kind: 'gamble',
@@ -131,6 +132,7 @@ export interface KnownIds {
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
   buildings: ReadonlySet<string>
+  plots: ReadonlySet<string>
 }
 
 function checkConditions(
@@ -174,6 +176,8 @@ function checkEffects(
     if (e.kind === 'spread' && e.halvedBy !== undefined && !known.buildings.has(e.halvedBy)) {
       report(file, path, `unknown building "${e.halvedBy}"`)
     }
+    if (e.kind === 'plot' && !known.plots.has(e.plot))
+      report(file, path, `unknown plot "${e.plot}"`)
   }
 }
 

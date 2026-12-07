@@ -1,14 +1,15 @@
 import { nextFloat } from './dice'
 import type { CountryState, EventTargets } from './economy-state'
-import { applyEffects, conditionHolds, mostRestless, paymentProblem } from './event-effects'
+import { applyEffects, conditionHolds, mostRestless } from './event-effects'
 import type { Effect, EventOption, GameEvent } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { optionProblem } from './plots'
 
 // Events happening: each day every country may get one, drawn by weight from those that can happen. The
 // player's wait for an answer; every other country takes the event's default at once.
 
-/** The option another country takes: the default, or the first it can pay when it can't pay the default. */
+/** The option another country takes: the default, or the first it can take when it can't take the default. */
 export function defaultChoice(
   state: GameState,
   rules: GameRules,
@@ -17,7 +18,7 @@ export function defaultChoice(
   targets: EventTargets,
 ): EventOption {
   const affordable = (o: EventOption) =>
-    paymentProblem(state, rules, country, targets, o.effects) === null
+    optionProblem(state, rules, country, targets, o.effects) === null
   const chosen = event.options.find((o) => o.id === event.defaultOption)!
   if (affordable(chosen)) return chosen
   return event.options.find(affordable) ?? chosen
@@ -104,7 +105,7 @@ function targetsFor(
       advisor = advisors[advisorType]!.id
     }
   }
-  return [{ province, building, advisorType, advisor }, s]
+  return [{ province, building, advisorType, advisor, person: null }, s]
 }
 
 /**

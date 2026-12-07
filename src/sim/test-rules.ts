@@ -405,6 +405,72 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
   heirCost: { passOver: fixed(-10), daughter: fixed(-15) },
   announced: ['north'],
   chronicleLength: 20,
+  plots: [
+    {
+      id: 'monastery',
+      target: 'child',
+      cooldownYears: 0,
+      effects: [
+        { kind: 'gold', months: fixed(-3) },
+        { kind: 'stability', points: fixed(-5) },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'accident',
+      target: 'child',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: fixed(-1) },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: percent(67), effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: percent(33),
+              effects: [
+                { kind: 'stability', points: fixed(-20) },
+                { kind: 'gold', months: fixed(-3) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'abdication',
+      target: 'ruler',
+      cooldownYears: 0,
+      effects: [
+        { kind: 'gold', months: fixed(-6) },
+        { kind: 'stability', points: fixed(-10) },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'illness',
+      target: 'ruler',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: fixed(-2) },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: percent(67), effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: percent(33),
+              effects: [
+                { kind: 'stability', points: fixed(-25) },
+                { kind: 'gold', months: fixed(-6) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] }

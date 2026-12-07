@@ -320,6 +320,72 @@ export const TEST_DYNASTY = {
   heirCost: { passOver: -10, daughter: -15 },
   announced: ['north'],
   chronicleLength: 20,
+  /** The base game's plots. Loose types, so tests can break them. */
+  plots: [
+    {
+      id: 'monastery',
+      target: 'child',
+      effects: [
+        { kind: 'gold', months: -3 },
+        { kind: 'stability', points: -5 },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'accident',
+      target: 'child',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: -1 },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: 67, effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: 33,
+              effects: [
+                { kind: 'stability', points: -20 },
+                { kind: 'gold', months: -3 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'abdication',
+      target: 'ruler',
+      effects: [
+        { kind: 'gold', months: -6 },
+        { kind: 'stability', points: -10 },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'illness',
+      target: 'ruler',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: -2 },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: 67, effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: 33,
+              effects: [
+                { kind: 'stability', points: -25 },
+                { kind: 'gold', months: -6 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ] as { id: string; target: string; cooldownYears?: number; effects: any[] }[],
 }
 
 export const TEST_DYNASTIES = {
@@ -414,6 +480,17 @@ const ENGLISH = [
   'name:',
   '  given: { bert: Bert, carl: Carl, emil: Emil, finn: Finn, gus: Gus, anna: Anna, dora: Dora, eva: Eva, fay: Fay, gia: Gia }',
   '  house: { testhouse: Testhouse }',
+  'plot:',
+  '  monastery: { name: Monastery, button: Monastery }',
+  '  accident:',
+  '    name: An accident',
+  '    button: Accident',
+  '    outcome: { dies: It worked., exposed: It came out. }',
+  '  abdication: { name: Abdication, button: Abdication }',
+  '  illness:',
+  '    name: An illness',
+  '    button: Illness',
+  '    outcome: { dies: It worked., exposed: It came out. }',
   'wiki:',
   '  topic:',
   '    basics: Basics',

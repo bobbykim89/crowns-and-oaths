@@ -3,7 +3,7 @@ import {
   effectFood,
   effectGold,
   monthsUntil,
-  paymentProblem,
+  optionProblem,
   spreadChance,
   toNumber,
   type Effect,
@@ -13,8 +13,15 @@ import {
   type GameState,
   type ModifierKind,
   type PlainEffect,
+  type Refusal,
 } from '../sim'
-import { MODIFIER_LEFT, modifierEffectKey, provinceNameKey, UI_TEXT } from './text-keys'
+import {
+  MODIFIER_LEFT,
+  modifierEffectKey,
+  PLOT_COOLDOWN,
+  provinceNameKey,
+  UI_TEXT,
+} from './text-keys'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -93,12 +100,48 @@ function eventParams(
   }
 }
 
-/** The smallest fraction of a chance in hundredths: 60% is 3 in 5. */
+/**
+ * A chance as the player reads it: the simplest fraction with a denominator of 12 or less within half a
+ * percent (67% is 2 in 3, 60% is 3 in 5); otherwise the smallest fraction in hundredths (3% is 3 in 100).
+ */
 function odds(chance: Fixed): { n: number; d: number } {
-  const hundredths = Math.round(toNumber(chance) * 100)
+  const share = toNumber(chance)
+  for (let d = 1; d <= 12; d++) {
+    const n = Math.round(share * d)
+    if (n >= 1 && Math.abs(n / d - share) <= 0.005 + 1e-9) return { n, d }
+  }
+  const hundredths = Math.round(share * 100)
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
   const g = gcd(hundredths, 100) || 1
   return { n: hundredths / g, d: 100 / g }
+}
+
+/**
+ * A family member's name as an effect line gives it, or null when they are no longer in `country`'s family.
+ * (Task 6 gives them their titles.)
+ */
+export function personName(
+  game: GameState,
+  country: string,
+  person: string | null,
+  text: Text,
+): string | null {
+  const dynasty = game.countries[country]?.dynasty
+  if (!dynasty || person === null) return null
+  const found = [
+    dynasty.ruler,
+    ...(dynasty.spouse ? [dynasty.spouse] : []),
+    ...dynasty.children,
+  ].find((p) => p.id === person)
+  return found ? text.t(`name.given.${found.given}`) : null
+}
+
+/** A refusal as the player reads it; a plot's cooldown counts its years. */
+export function refusalText(text: Text, refusal: Refusal): string {
+  if (refusal.reason === PLOT_COOLDOWN) {
+    return text.plural(refusal.reason, Number(refusal.params.years), {})
+  }
+  return text.t(refusal.reason, refusal.params)
 }
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
@@ -113,12 +156,14 @@ const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: 
   loseBuilding: { key: UI_TEXT.explainLoseBuilding, article: 'buildings' },
   spread: { key: UI_TEXT.explainSpread, article: 'events' },
   advisorLeaves: { key: UI_TEXT.explainAdvisorLeaves, article: 'advisors' },
+  leaveFamily: { key: UI_TEXT.explainLeaveFamily, article: 'plots' },
+  dies: { key: UI_TEXT.explainDies, article: 'plots' },
   gamble: { key: UI_TEXT.explainGamble, article: 'events' },
 }
 
 /**
  * One line per effect, with real amounts: "Gold -52", "Stability -5 on the 1st", "1 in 2: …"; each with what
- * it means and its wiki article.
+ * it means and its wiki article. A plot reads as its own effects' lines.
  */
 export function effectLines(
   game: GameState,
@@ -202,11 +247,25 @@ export function effectLines(
           game.countries[country]?.advisors[targets.advisorType]?.id !== targets.advisor
           ? null
           : t(UI_TEXT.effectAdvisorLeaves, { advisor: params.advisor! })
+      case 'leaveFamily':
+      case 'dies': {
+        const person = personName(game, country, targets.person, text)
+        if (person === null) return null
+        const key = e.kind === 'dies' ? UI_TEXT.effectDies : UI_TEXT.effectLeaveFamily
+        return t(key, { person })
+      }
     }
   }
 
   const lines: EffectLineView[] = []
   for (const e of effects) {
+    if (e.kind === 'plot') {
+      const plot = rules.dynasty.plots.find((p) => p.id === e.plot)
+      if (plot) {
+        lines.push(...effectLines(game, rules, country, targets, plot.effects, text, provinceName))
+      }
+      continue
+    }
     if (e.kind !== 'gamble') {
       const line = plain(e)
       if (line !== null) lines.push(explain(e.kind, line))
@@ -262,7 +321,7 @@ export function eventPopupView(
           text,
           provinceName,
         )
-        const problem = paymentProblem(game, rules, country, first.targets, o.effects)
+        const problem = optionProblem(game, rules, country, first.targets, o.effects)
         return {
           id: o.id,
           label: t(`event.${event.id}.option.${o.id}`),
@@ -276,7 +335,7 @@ export function eventPopupView(
                     article: 'events',
                   },
                 ],
-          disabled: problem === null ? null : t(problem),
+          disabled: problem === null ? null : refusalText(text, problem),
         }
       }),
     }

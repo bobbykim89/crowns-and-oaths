@@ -200,6 +200,8 @@ ui:
       loseBuilding: '{building} is lost'
       spread: '{chance} chance it spreads in the region'
       advisorLeaves: '{advisor} leaves'
+      leaveFamily: '{person} leaves the family for good'
+      dies: '{person} dies'
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
       modifier:
@@ -230,6 +232,8 @@ ui:
       loseBuilding: The building is gone for good.
       spread: A month later the same event may come to another of your provinces in the region.
       advisorLeaves: The post is left empty.
+      leaveFamily: They leave the line of succession and never come back. A ruler who leaves gives the crown to the heir.
+      dies: Their death is final. A ruler who dies gives the crown to the heir.
       gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
       nothing: This choice changes nothing.
   decision:
@@ -241,6 +245,17 @@ ui:
     unknown: No such decision
     notYours: Not open to your country
     conditions: Its conditions aren't met
+  family:
+    # Why naming an heir or a plot is refused.
+    noDynasty: Your country has no ruling family
+    notFound: No longer in the family
+    locked: '{name} is already the chosen heir'
+    needLaw: Needs the Revision of Succession Law
+    unknownPlot: No such plot
+    noHeir: There is no heir to take the crown
+    plotCooldown:
+      one: 'Targeted too recently: {count} year left'
+      other: 'Targeted too recently: {count} years left'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

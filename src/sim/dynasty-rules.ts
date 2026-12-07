@@ -1,3 +1,4 @@
+import type { Effect } from './event-rules'
 import type { Fixed } from './fixed'
 
 // The royal families as data: who has a ruler, the names each culture gives, the traits and their odds, and
@@ -57,6 +58,16 @@ export interface StartDynasty {
   children: readonly StartPerson[]
 }
 
+/** A dark option against a child or the ruler: its effects act on that person. */
+export interface Plot {
+  id: string
+  target: 'child' | 'ruler'
+  /** Years before the same person can be targeted again, counted from the try; 0 for none. */
+  cooldownYears: number
+  /** Never another plot. */
+  effects: readonly Effect[]
+}
+
 export interface DynastyRules {
   /** Every country's government and culture. */
   realms: Readonly<Record<string, Realm>>
@@ -85,4 +96,6 @@ export interface DynastyRules {
   announced: readonly string[]
   /** The most entries the chronicle keeps. */
   chronicleLength: number
+  /** The player's dark options, in the order the family section shows them. */
+  plots: readonly Plot[]
 }

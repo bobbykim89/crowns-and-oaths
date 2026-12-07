@@ -8,7 +8,8 @@ import {
 } from './commands'
 import { ledgerChange } from './economy-state'
 import { fireEvent } from './event-firing'
-import { crown } from './succession'
+import { crown, leaveFamily } from './succession'
+import { heirOf } from './dynasty'
 import { monthsToDays } from './modifiers'
 import { fixed, mul } from './fixed'
 import { newGame, type GameState } from './game'
@@ -24,6 +25,7 @@ import {
   withBuildings,
   withRules,
   eventOf,
+  editDynasty,
 } from './test-rules'
 
 // North owns a (the level-5 capital with a palace), b (level-1 hills with minerals) and e (a cold shore);
@@ -372,4 +374,83 @@ test('a notice is dismissed, not answered', () => {
   expect(instance).toBe(`notice-${s.day}-0`)
   expect(refusal(s, answer(instance, 'ok'))?.reason).toBe('ui.event.gone')
   expect(run(s, { type: 'dismissEvent', instance }).countries.north!.pending).toEqual([])
+})
+
+// North's children: carl 15 (north-2), dora 12 (north-3), emil 8 (north-4).
+const nameHeir = (person: string): Command => ({ type: 'nameHeir', person })
+const withLaw = (s: GameState) => editDynasty(s, 'north', (d) => ({ ...d, successionLaw: true }))
+
+test('naming the eldest son is free and locks him in', () => {
+  const north = run(played(), nameHeir('north-2')).countries.north!
+  expect(north.month.stabilityEvents).toBe(0)
+  expect(north.dynasty!.chosenHeir).toBe('north-2')
+})
+
+test('passing over the eldest son costs 10 stability', () => {
+  const north = run(played(), nameHeir('north-4')).countries.north!
+  expect(north.month.stabilityEvents).toBe(fixed(-10))
+  expect(north.dynasty!.chosenHeir).toBe('north-4')
+  expect(heirOf(north.dynasty!)?.person.given).toBe('emil')
+})
+
+test('naming a daughter while a son lives costs 15 and needs the succession law', () => {
+  expect(refusal(played(), nameHeir('north-3'))).toEqual({
+    reason: 'ui.family.needLaw',
+    params: {},
+  })
+  const north = run(withLaw(played()), nameHeir('north-3')).countries.north!
+  expect(north.month.stabilityEvents).toBe(fixed(-15))
+  expect(north.dynasty!.chosenHeir).toBe('north-3')
+  // With no sons, a daughter is the heir already, and naming her is free.
+  const daughters = editDynasty(played(), 'north', (d) => ({
+    ...d,
+    children: d.children.filter((c) => c.sex === 'female'),
+  }))
+  expect(run(daughters, nameHeir('north-3')).countries.north!.month.stabilityEvents).toBe(0)
+})
+
+test('a chosen heir locks the choice', () => {
+  const s = run(played(), nameHeir('north-2'))
+  expect(refusal(s, nameHeir('north-4'))).toEqual({
+    reason: 'ui.family.locked',
+    params: { name: 'north-2' },
+  })
+  expect(refusal(s, nameHeir('north-2'))?.reason).toBe('ui.family.locked')
+})
+
+test('when the chosen heir dies the lock lifts', () => {
+  const s = run(played(), nameHeir('north-4'))
+  const gone = leaveFamily(s, testRules(), 'north', 'north-4', 'died', true)
+  const dynasty = gone.countries.north!.dynasty!
+  expect(dynasty.chosenHeir).toBeNull()
+  expect(heirOf(dynasty)?.person.given).toBe('carl')
+  expect(refusal(gone, nameHeir('north-2'))).toBeNull()
+})
+
+test('plot and nameHeir refusals say why and change nothing', () => {
+  const s = played()
+  const cases: [GameState, string, Command, string][] = [
+    [s, 'north', { type: 'plot', plot: 'nope', person: 'north-4' }, 'ui.family.unknownPlot'],
+    [s, 'north', { type: 'plot', plot: 'accident', person: 'north-77' }, 'ui.family.notFound'],
+    [s, 'north', nameHeir('north-77'), 'ui.family.notFound'],
+    [s, 'north', nameHeir('north-0'), 'ui.family.notFound'],
+    [
+      setStock(s, 'north', 'gold', 0),
+      'north',
+      { type: 'plot', plot: 'accident', person: 'north-4' },
+      'ui.event.needGold',
+    ],
+    [s, 'south', nameHeir('north-2'), 'ui.family.noDynasty'],
+    [s, 'south', { type: 'plot', plot: 'accident', person: 'north-4' }, 'ui.family.noDynasty'],
+  ]
+  for (const [state, country, command, reason] of cases) {
+    const result = applyCommand(state, testRules(), country, command)
+    expect(result, reason).toEqual({ ok: false, refusal: { reason, params: {} } })
+  }
+})
+
+test('a plot by command runs on its person', () => {
+  const north = run(played(), { type: 'plot', plot: 'monastery', person: 'north-4' }).countries
+    .north!
+  expect(north.dynasty!.children.map((c) => c.given)).toEqual(['carl', 'dora'])
 })

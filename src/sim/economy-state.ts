@@ -104,6 +104,8 @@ export interface EventTargets {
   advisorType: string | null
   /** The ID of the advisor in that post when the event fired: only they can leave. */
   advisor: string | null
+  /** The family member a person effect or plot acts on, by person ID. */
+  person: string | null
 }
 
 /** An event waiting for the player's answer, or a gamble's result waiting to be read. */

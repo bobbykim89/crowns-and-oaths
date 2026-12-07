@@ -1,4 +1,5 @@
 import { z } from '../zod'
+import { plotEffectSchema } from './event-schemas'
 import { textId, uniqueIds } from './schemas'
 
 // The royal families: traits, the dynasty's chances and ages, and the scenario's starting families, in data
@@ -83,6 +84,16 @@ export const dynastySchema = z.strictObject({
   heirCost: z.strictObject({ passOver: pointChange, daughter: pointChange }),
   announced: z.array(textId),
   chronicleLength: whole.min(1),
+  plots: z
+    .array(
+      z.strictObject({
+        id: textId,
+        target: z.enum(['child', 'ruler']),
+        cooldownYears: whole.min(0).default(0),
+        effects: z.array(plotEffectSchema).min(1),
+      }),
+    )
+    .superRefine((plots, ctx) => uniqueIds(plots, 'plots', 'plot', ctx)),
 })
 
 export type DynastyFile = z.infer<typeof dynastySchema>

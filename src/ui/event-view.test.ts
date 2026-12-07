@@ -4,6 +4,10 @@ import {
   applyCommand,
   eatenBy,
   fireEvent,
+  fixed,
+  NO_TARGETS,
+  percent,
+  type Effect,
   monthOfTax,
   mostRestless,
   newGame,
@@ -12,7 +16,7 @@ import {
   type PendingEvent,
 } from '../sim'
 import { setStock } from '../sim/test-rules'
-import { effectLines, eventPopupView, type EventOptionView } from './event-view'
+import { effectLines, eventPopupView, refusalText, type EventOptionView } from './event-view'
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
 const name = (key: string) => text.t(`province.${key}.name`)
@@ -100,7 +104,13 @@ test('a result shows what happened with one button', () => {
       option: 'crush',
       outcome: 'rising',
       day: 0,
-      targets: { province: restless, building: null, advisorType: null, advisor: null },
+      targets: {
+        province: restless,
+        building: null,
+        advisorType: null,
+        advisor: null,
+        person: null,
+      },
     },
   ])
   const v = eventPopupView(g, rules, player, text, name)!
@@ -121,7 +131,7 @@ test('a result whose revolt found no province says the unrest came to nothing', 
       option: 'crush',
       outcome: 'rising',
       day: 0,
-      targets: { province: null, building: null, advisorType: null, advisor: null },
+      targets: { province: null, building: null, advisorType: null, advisor: null, person: null },
     },
   ])
   expect(eventPopupView(g, rules, player, text, name)!.body).toBe('The unrest came to nothing.')
@@ -177,7 +187,7 @@ test('each effect line explains itself and links to its wiki article', () => {
 })
 
 test('a revolt line says how long it lasts, from the rules', () => {
-  const targets = { province: home, building: null, advisorType: null, advisor: null }
+  const targets = { province: home, building: null, advisorType: null, advisor: null, person: null }
   expect(effectLines(start(), rules, player, targets, [{ kind: 'revolt' }], text, name)).toEqual([
     {
       text: `${name(home)} rises in revolt`,
@@ -185,4 +195,78 @@ test('a revolt line says how long it lasts, from the rules', () => {
       article: 'revolts',
     },
   ])
+})
+
+const gambleOf = (a: number, b: number): Effect => ({
+  kind: 'gamble',
+  outcomes: [
+    { id: 'x', chance: percent(a), effects: [{ kind: 'stability', points: fixed(1) }] },
+    { id: 'y', chance: percent(b), effects: [] },
+  ],
+})
+
+test('a 67/33 gamble reads as 2 in 3 and 1 in 3', () => {
+  const lines = (e: Effect) =>
+    effectLines(start(), rules, player, NO_TARGETS, [e], text, name).map((l) => l.text)
+  expect(lines(gambleOf(67, 33))).toEqual([
+    '2 in 3: Stability +1 on the 1st',
+    '1 in 3: Nothing happens',
+  ])
+  expect(lines(gambleOf(60, 40))).toEqual([
+    '3 in 5: Stability +1 on the 1st',
+    '2 in 5: Nothing happens',
+  ])
+  expect(lines(gambleOf(50, 50))[0]).toBe('1 in 2: Stability +1 on the 1st')
+  // No simple fraction near 3%: hundredths.
+  expect(lines(gambleOf(3, 97))).toEqual([
+    '3 in 100: Stability +1 on the 1st',
+    '97 in 100: Nothing happens',
+  ])
+})
+
+test('person effects read with the person named', () => {
+  const g = start()
+  const mindas = g.countries[player]!.dynasty!.children.find((c) => c.given === 'mindas')!
+  const on = { ...NO_TARGETS, person: mindas.id }
+  const lines = (effects: Effect[], targets = on) =>
+    effectLines(g, rules, player, targets, effects, text, name).map((l) => l.text)
+  expect(lines([{ kind: 'leaveFamily' }, { kind: 'dies' }])).toEqual([
+    'Mindas leaves the family for good',
+    'Mindas dies',
+  ])
+  // A plot reads as its own lines.
+  expect(lines([{ kind: 'plot', plot: 'monastery' }])).toEqual([
+    `Gold ${signed(-3 * tax(g))}`,
+    'Stability -5 on the 1st',
+    'Mindas leaves the family for good',
+  ])
+  const accident = effectLines(
+    g,
+    rules,
+    player,
+    on,
+    [{ kind: 'plot', plot: 'accident' }],
+    text,
+    name,
+  )
+  expect(accident.map((l) => l.text)).toEqual([
+    `Gold ${signed(-tax(g))}`,
+    '2 in 3: Mindas dies',
+    `1 in 3: Stability -20 on the 1st, Gold ${signed(-3 * tax(g))}`,
+  ])
+  expect(accident[1]!.article).toBe('events')
+  const monastery = effectLines(g, rules, player, on, [{ kind: 'leaveFamily' }], text, name)
+  expect(monastery[0]!.article).toBe('plots')
+  // Someone no longer in the family: no line.
+  expect(lines([{ kind: 'dies' }], { ...NO_TARGETS, person: 'seirone-99' })).toEqual([])
+})
+
+test("a plot's cooldown reads in years", () => {
+  const years = (n: string) =>
+    refusalText(text, { reason: 'ui.family.plotCooldown', params: { years: n } })
+  expect(years('1')).toBe('Targeted too recently: 1 year left')
+  expect(years('5')).toBe('Targeted too recently: 5 years left')
+  expect(refusalText(text, { reason: 'ui.family.locked', params: { name: 'Vilius' } })).toBe(
+    'Vilius is already the chosen heir',
+  )
 })

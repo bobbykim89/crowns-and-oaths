@@ -264,12 +264,13 @@ export function loadContent(
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
   if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
-  if (countries && governmentFile && economyFile && buildingsFile) {
+  if (countries && governmentFile && economyFile && buildingsFile && dynastyFile) {
     const known = {
       countries: new Set(countries.map((c) => c.id)),
       taxLevels: new Set(governmentFile.taxLevels.map((l) => l.id)),
       harvests: new Set(economyFile.harvests.map((h) => h.id)),
       buildings: new Set(buildingsFile.buildings.map((b) => b.id)),
+      plots: new Set(dynastyFile.plots.map((p) => p.id)),
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)

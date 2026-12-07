@@ -65,22 +65,26 @@ export function snapshot(
   }
 }
 
-/** `notice` queued for the player, after anything already waiting; unchanged without a player. */
-export function notify(state: GameState, notice: Notice): GameState {
+/**
+ * `notice` queued for the player at `at` (after anything already waiting, by default), with an instance no
+ * other waiting pop-up has; unchanged without a player.
+ */
+export function notify(state: GameState, notice: Notice, at: number | null = null): GameState {
   const player = state.player
   if (player === null) return state
   const here = state.countries[player]
   if (!here) return state
+  let n = here.pending.length
+  while (here.pending.some((p) => p.instance === `notice-${state.day}-${n}`)) n++
   const waiting = {
     kind: 'notice' as const,
-    instance: `notice-${state.day}-${here.pending.length}`,
+    instance: `notice-${state.day}-${n}`,
     day: state.day,
     ...notice,
   }
-  return {
-    ...state,
-    countries: { ...state.countries, [player]: { ...here, pending: [...here.pending, waiting] } },
-  }
+  const pending = [...here.pending]
+  pending.splice(at ?? pending.length, 0, waiting)
+  return { ...state, countries: { ...state.countries, [player]: { ...here, pending } } }
 }
 
 function withDynasty(state: GameState, country: string, dynasty: Dynasty): GameState {
