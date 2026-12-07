@@ -13,7 +13,7 @@ const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
   { action: 'mapMode.terrain', mode: 'terrain' },
   { action: 'mapMode.tradeRoutes' },
   { action: 'mapMode.navalDominance' },
-  { action: 'mapMode.relationship' },
+  { action: 'mapMode.relationship', mode: 'relationship' },
   { action: 'mapMode.stability', mode: 'stability' },
 ]
 
@@ -46,7 +46,10 @@ export function BottomBar({ state, onAction }: BottomBarProps) {
         <span>{t(UI_TEXT.mapModesLabel)}</span>
         {MAP_MODE_BUTTONS.map((b) => {
           const name = t(mapModeNameKey(b.action))
-          const note = comingNote(b.action)
+          const note =
+            b.action === 'mapMode.relationship'
+              ? UI_TEXT.mapModeRelationshipLegend
+              : comingNote(b.action)
           return (
             <GameButton
               key={b.action}

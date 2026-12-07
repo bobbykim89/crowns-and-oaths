@@ -17,13 +17,23 @@ interface TopBarProps {
   stats: readonly StatView[]
   /** The player's national stability, from `stabilityView`. */
   stability: StabilityView
+  /** The player's diplomatic power, from `diplomacyStat`. */
+  diplomacy: StatView
   /** An event waits for an answer: the clock shows paused, and Pause can't start it. */
   held?: boolean
   onAction: (action: ActionId) => void
 }
 
 /** Resources, stability and the faction meter on the left; the date and speed controls on the right. */
-export function TopBar({ state, date, stats, stability, held = false, onAction }: TopBarProps) {
+export function TopBar({
+  state,
+  date,
+  stats,
+  stability,
+  diplomacy,
+  held = false,
+  onAction,
+}: TopBarProps) {
   const text = useText()
   const { t } = text
   const paused = state.paused || held
@@ -41,6 +51,9 @@ export function TopBar({ state, date, stats, stability, held = false, onAction }
         )}
         <Tooltip content={<BreakdownView breakdown={stability.breakdown} />}>
           <Stat stat={stability} testId="stat-stability" />
+        </Tooltip>
+        <Tooltip content={<BreakdownView breakdown={diplomacy.breakdown!} />}>
+          <Stat stat={diplomacy} testId="stat-diplomacy" />
         </Tooltip>
         {/* A placeholder until Phase 12. */}
         <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>

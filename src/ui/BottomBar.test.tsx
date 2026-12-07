@@ -61,13 +61,23 @@ test('the open panel and current map mode are pressed', () => {
   expect(screen.getByTitle('Political (F1)').getAttribute('aria-pressed')).toBe('false')
 })
 
-test('F3-F5 buttons are disabled with a note and do nothing', () => {
+test('F5 switches to the relationship mode, its tooltip giving the legend', () => {
+  const seen: ActionId[] = []
+  render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
+  const button = screen.getByTitle(
+    'Relationship (F5) — How each country feels about us: red at 0, yellow at 50, green at 100. Our own land keeps our color.',
+  )
+  expect(button.getAttribute('aria-disabled')).toBeNull()
+  fireEvent.click(button)
+  expect(seen).toEqual(['mapMode.relationship'])
+})
+
+test('F3 and F4 buttons are disabled with a note and do nothing', () => {
   const seen: ActionId[] = []
   render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
   for (const [name, key] of [
     ['Trade routes', 'F3'],
     ['Naval dominance', 'F4'],
-    ['Relationship', 'F5'],
   ]) {
     const button = screen.getByTitle(`${name} (${key}) — Coming in a later phase`)
     expect(button.getAttribute('aria-disabled')).toBe('true')

@@ -1,6 +1,13 @@
 import { expect, test } from 'vitest'
 import type { Province } from '../data/content/game-map'
-import { brighten, countryColorMap, mapColors, provinceColor, stabilityColor } from './map-modes'
+import {
+  brighten,
+  countryColorMap,
+  mapColors,
+  provinceColor,
+  relationshipColor,
+  stabilityColor,
+} from './map-modes'
 
 const realms = mapColors({
   countries: [{ id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null }],
@@ -89,4 +96,18 @@ test('in stability mode, owned land takes its shade; unowned land, sea and waste
   ).toBe(0x2f5f8f)
   const waste = land({ id: 4, kind: 'wasteland', owner: null, region: null })
   expect(provinceColor(waste, 'stability', realms, shades)).toBe(0x4a4a4a)
+})
+
+test('the relationship mode colors by relationship, the player in its own color', () => {
+  expect(relationshipColor(0)).toBe(0xc0392b)
+  expect(relationshipColor(50)).toBe(0xe6c229)
+  expect(relationshipColor(100)).toBe(0x3c9a4a)
+  const relations = { values: new Map([['B', 100]]), player: 'A' }
+  const mode = 'relationship'
+  expect(provinceColor(land({ owner: 'B' }), mode, realms, undefined, relations)).toBe(0x3c9a4a)
+  expect(provinceColor(land({}), mode, realms, undefined, relations)).toBe(0xc0504d)
+  expect(provinceColor(land({ owner: null }), mode, realms, undefined, relations)).toBe(0x7f7f7f)
+  const sea = land({ kind: 'sea', terrain: 'sea', owner: null })
+  expect(provinceColor(sea, mode, realms, undefined, relations)).toBe(0x2f5f8f)
+  expect(provinceColor(land({ kind: 'wasteland', owner: null }), mode, realms)).toBe(0x4a4a4a)
 })

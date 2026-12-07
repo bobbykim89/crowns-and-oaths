@@ -111,6 +111,7 @@ test("a proposal's tooltip lists its factors and verdict", () => {
     (a) => a.testId === 'diplomacy-propose-alliance',
   )!
   expect(alliance.label).toBe('Propose an alliance')
+  expect(alliance.verdict).toBe("Won't accept (-5)")
   expect(alliance.disabled).toBe("Won't accept (-5)")
   expect(alliance.tooltip).toBe(
     [
@@ -139,6 +140,7 @@ test("a proposal's tooltip lists its factors and verdict", () => {
 test('a greyed action says why', () => {
   const embargo = view(start(), 'leon').selected!.actions.at(-1)!
   expect(embargo.label).toBe('Embargo')
+  expect(embargo.verdict).toBeNull()
   expect(embargo.disabled).toBe('Relationship must be below 30')
   expect(embargo.tooltip).toBe('Costs 10 diplomatic power\nRelationship must be below 30')
   const poor = view(withPower(start(), player, 10), 'leon').selected!.actions

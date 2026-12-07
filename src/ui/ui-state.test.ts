@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
-import { createInitialUiState, PANELS, uiReducer, type UiState } from './ui-state'
+import { createInitialUiState, openDiplomacy, PANELS, uiReducer, type UiState } from './ui-state'
 
 const initialUiState = createInitialUiState('using-the-wiki')
 
@@ -48,16 +48,29 @@ test('while the menu is open, every other action and every selection is ignored'
   expect(uiReducer(open, { type: 'select', provinceId: 16 })).toBe(open)
 })
 
-test('F1, F2 and F6 set the map mode; F3-F5 change nothing', () => {
+test('F5 switches to the relationship map mode', () => {
+  expect(run('mapMode.relationship').mapMode).toBe('relationship')
+})
+
+test('openDiplomacy opens the panel on a country', () => {
+  const s = uiReducer(initialUiState, { type: 'diplomacyOpen', country: 'leon' })
+  expect([s.openPanel, s.diplomacyTarget]).toEqual(['diplomacy', 'leon'])
+  expect(openDiplomacy(initialUiState, 'leon')).toEqual(s)
+  // Selecting another row keeps the panel open; closing it keeps the choice for next time.
+  const other = uiReducer(s, { type: 'diplomacyOpen', country: 'aidmir' })
+  expect([other.openPanel, other.diplomacyTarget]).toEqual(['diplomacy', 'aidmir'])
+  expect(initialUiState.diplomacyTarget).toBeNull()
+  // Not behind the game menu.
+  const menu = { ...initialUiState, menuOpen: true }
+  expect(uiReducer(menu, { type: 'diplomacyOpen', country: 'leon' })).toBe(menu)
+})
+
+test('F1, F2, F5 and F6 set the map mode; F3 and F4 change nothing', () => {
   expect(run('mapMode.terrain').mapMode).toBe('terrain')
   expect(run('mapMode.terrain', 'mapMode.political').mapMode).toBe('political')
   expect(run('mapMode.stability').mapMode).toBe('stability')
   const s = run('mapMode.terrain')
-  for (const a of [
-    'mapMode.tradeRoutes',
-    'mapMode.navalDominance',
-    'mapMode.relationship',
-  ] as ActionId[]) {
+  for (const a of ['mapMode.tradeRoutes', 'mapMode.navalDominance'] as ActionId[]) {
     expect(act(s, a)).toBe(s)
   }
 })

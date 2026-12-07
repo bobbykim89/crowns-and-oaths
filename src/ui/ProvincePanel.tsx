@@ -7,6 +7,7 @@ import type { ProvinceEconomyView } from './economy-view'
 import { GameButton } from './GameButton'
 import {
   featureNameKey,
+  panelTitleKey,
   regionNameKey,
   resourceNameKey,
   terrainNameKey,
@@ -19,6 +20,8 @@ interface ProvincePanelProps {
   countries: readonly Country[]
   /** Its population, output and buildings; null for sea zones and wasteland. */
   economy: ProvinceEconomyView | null
+  /** Another country's land: its owner's relationship with the player, and a link to the Diplomacy panel. */
+  foreign?: { relation: string; onOpenDiplomacy: () => void } | null
   /** Clears the selection, which closes the panel. */
   onClose: () => void
   /** Gives the player's command: build, or raise infrastructure, here. */
@@ -34,6 +37,7 @@ export function ProvincePanel({
   province,
   countries,
   economy,
+  foreign = null,
   onClose,
   onCommand,
 }: ProvincePanelProps) {
@@ -65,6 +69,17 @@ export function ProvincePanel({
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
+      {foreign && (
+        <p className="province-relation">
+          {foreign.relation}{' '}
+          <GameButton
+            label={t(UI_TEXT.provinceDiplomacy)}
+            tooltip={t(panelTitleKey('diplomacy'))}
+            testId="province-diplomacy"
+            onPress={foreign.onOpenDiplomacy}
+          />
+        </p>
+      )}
       {economy && (
         <EconomySections economy={economy} provinceKey={province.key} onCommand={onCommand} />
       )}

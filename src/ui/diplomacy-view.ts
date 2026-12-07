@@ -41,6 +41,8 @@ export interface DiplomacyAction {
   command: Command
   /** The reason it can't be used, or null. */
   disabled: string | null
+  /** A proposal's answer, shown beside it: "Will accept (+14)"; null for other actions. */
+  verdict: string | null
   /** Lines joined by "\n": the cost, then for a proposal each factor and the verdict, then the reason. */
   tooltip: string
   testId: string
@@ -152,6 +154,11 @@ export function relationShades(
   )
 }
 
+/** What the map's relationship shades read, as a string: it changes only when a whole point does. */
+export function relationSignature(game: GameState, rules: GameRules, player: string): string {
+  return [...relationShades(game, rules, player)].map(([c, v]) => `${c}:${v}`).join(',')
+}
+
 /** The Diplomacy panel for `player`: power, every other country, and the one selected. */
 export function diplomacyView(
   game: GameState,
@@ -244,12 +251,13 @@ function detail(
     command: Command,
     testId: string,
     lines: string[],
+    verdict: string | null = null,
   ): DiplomacyAction => {
     const refusal = commandRefusal(game, rules, player, command)
     const disabled = refusal === null ? null : refusalText(text, refusal)
     const repeats = refusal?.reason === UI_TEXT.diplomacyWontAccept
     const tooltip = disabled === null || repeats ? lines : [...lines, disabled]
-    return { label, command, disabled, tooltip: tooltip.join('\n'), testId }
+    return { label, command, disabled, verdict, tooltip: tooltip.join('\n'), testId }
   }
 
   const actions: DiplomacyAction[] = []
@@ -302,12 +310,14 @@ function detail(
         ),
       )
     } else {
+      const lines = proposalLines(game, rules, player, text, country, kind)
       actions.push(
         action(
           t(proposeKey(kind)),
           { type: 'propose', target: country, treaty: kind },
           `diplomacy-propose-${kind}`,
-          proposalLines(game, rules, player, text, country, kind),
+          lines,
+          lines.at(-1)!,
         ),
       )
     }
