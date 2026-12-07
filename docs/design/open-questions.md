@@ -23,15 +23,15 @@ commander, faction and federation events, the Emperor's missing bird). See
 ### 4. Names still missing in the lore
 
 - The **Kush Empire** name is a working title.
-- The 12 **Kush kingdoms** have proposed names and sizes (see [Factions](02-factions.md#kush-kingdoms));
-  their starting rulers are still open.
+- The 12 **Kush kingdoms** have proposed names and sizes (see [Factions](02-factions.md#kush-kingdoms)).
+- Every **starting ruler and family** (Phase 7b, 2026-12-06) is a proposal the developer can rename; see
+  [Leaders and Succession](07-leaders-succession.md).
 - The **Archipelago Natives** is a working name (see
   [World and Lore](01-world-and-lore.md#the-archipelago-natives)).
 - **Aravell's city** is proposed as **Vaskala**; every province name is a proposal the developer can rename
   in `content/base/localization/en/provinces.yaml`.
 - The **Second Age** calendar's month names, if they differ from real ones. Its structure is settled: 12
   months, 365 days, no leap years (2026-12-02). Names live in `content/base/localization/en/calendar.yaml`.
-- The names of the Northern Federation members' rulers, and Muberk's Patriarch.
 
 ### 5. Tuning
 

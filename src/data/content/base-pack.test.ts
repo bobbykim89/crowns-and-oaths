@@ -38,7 +38,18 @@ test('the controls, time, world, economy and government articles ship, in order'
     ['calendar'],
     ['known-world'],
     ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
-    ['stability', 'tax-level', 'revolts', 'advisors', 'manpower', 'events', 'decisions'],
+    [
+      'stability',
+      'tax-level',
+      'revolts',
+      'advisors',
+      'manpower',
+      'events',
+      'decisions',
+      'rulers-and-traits',
+      'succession',
+      'plots',
+    ],
   ])
 })
 

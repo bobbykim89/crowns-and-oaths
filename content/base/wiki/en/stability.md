@@ -12,13 +12,15 @@ is heading and why.
 
 Stability always moves toward a **target**. The target starts at 50, and how you run the country moves it:
 
-| Cause             | Change to the target                                       |
-| ----------------- | ---------------------------------------------------------- |
-| Tax level         | Very low +20, Low +10, Moderate 0, High −10, Very high −20 |
-| Luxuries          | Up to +10, for the share of your people's want you met     |
-| Negative treasury | −10 while your gold is below zero                          |
-| Chief of interior | +2 for each star (see [Advisors](wiki:advisors))           |
-| Events, decisions | For some months, as each says (see [Events](wiki:events))  |
+| Cause             | Change to the target                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------ |
+| Tax level         | Very low +20, Low +10, Moderate 0, High −10, Very high −20                                             |
+| Luxuries          | Up to +10, for the share of your people's want you met                                                 |
+| Negative treasury | −10 while your gold is below zero                                                                      |
+| Chief of interior | +2 for each star (see [Advisors](wiki:advisors))                                                       |
+| The ruler         | Their trait: Pious +10, Tyrant −10… (see [Rulers and traits](wiki:rulers-and-traits)); −5 in a regency |
+| Events, decisions | For some months, as each says (see [Events](wiki:events))                                              |
+| Succession crisis | −20 for 24 months (see [Succession](wiki:succession))                                                  |
 
 The tax level counts by the days you held it last month, so switching on the last day gains little (see
 [Tax level](wiki:tax-level)). Luxuries count last month's share (see [Luxuries](wiki:luxuries)).
@@ -32,8 +34,8 @@ Some things push stability at once, on the same 1st, after it moves:
 - **Food shortage:** up to −20, for the share of your people who went hungry last month (see
   [Food](wiki:food)). A month with half of them unfed is −10.
 - **The harvest:** on 1 January, a bountiful harvest gives +5 and a poor one −5.
-- **Events:** what the month's [events](wiki:events) gave or took. The tooltip shows them as they happen,
-  before the 1st.
+- **Events:** what the month's [events](wiki:events), [plots](wiki:plots) and choice of heir gave or took.
+  The tooltip shows them as they happen, before the 1st.
 
 Stability never goes below 0 or above 100. The tooltip lists last month's change step by step.
 

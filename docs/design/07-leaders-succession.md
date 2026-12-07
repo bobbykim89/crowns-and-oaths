@@ -32,15 +32,34 @@ The other 10 each have **1/11**. (2 x 1/22 + 10 x 1/11 = 1.)
 | Mercia | Mercantilist |
 | Muberk | Master Bureaucrat |
 | Each Kush kingdom | Random, depending on the kingdom |
-| Minors | Random *(Proposed)* |
+| Minors | Random |
+
+Every ruled country starts with a family, set in `scenarios/149/dynasties.json` (built in Phase 7b): the
+ruler's name, age, regnal number and trait, a spouse, and the children with their ages. Traits left out of
+the data are rolled each new game. The names, houses and ages are the spec's *(proposed: the developer may
+rename them)*; see the Phase 7 spec for the full table.
+
+| Government | Countries | Titles |
+|---|---|---|
+| Kingdom | Seirone, Leon, Sarga, the 12 Kush kingdoms | King / Queen; spouse Queen / Prince; children Prince / Princess |
+| Empire | Aidmir, Muberk | Emperor / Empress; spouse Empress / Prince; children Prince / Princess |
+| Duchy | Mercia, Ipiron | Duke / Duchess; spouse Duchess / Lord; children Lord / Lady |
+| Chiefdom | Dagoria | Chieftain; the spouse has no title; children Prince / Princess |
+| Order | White Mountain | Grand Master, elected, no family |
+| None | Black Forest, Eccitia, the Steppe, the Archipelago Natives | No ruler and no trait effects |
+
+Regnal numbers show from II on: King Harshadev, then Harshadev II.
 
 ## Death of a ruler
 
 - A king, queen or emperor can die of **old age** or **sickness**. The **heir** then inherits the crown.
-
-> **Proposed (tuning values):** Yearly death chance is 0.5% under 40, 2% from 40 to 59, 6% from 60 to 69, and
-> 15% at 70 and over. Muberk's **Patriarch** isn't a ruler with a trait. He is represented only through the
-> Balance of Power.
+- Each day each person rolls against a yearly chance spread over the year's days, so deaths and births fall
+  on any day: **0.5%** a year under 40, **2%** from 40 to 59, **6%** from 60 to 69, **15%** at 70 and over
+  (built in Phase 7b; values in `common/dynasty.json`). Muberk's **Patriarch** isn't a ruler with a trait. He
+  is represented only through the Balance of Power.
+- Only the ruler's trait counts. Stability goes to the stability target, corruption points to every
+  province's corruption rate, production beside stability's modifier. Research, diplomacy, trade, attack and
+  defense show greyed in the trait's tooltip with the phase they arrive in (8, 8, 9, 9, 11).
 
 ## Heirs
 
@@ -53,6 +72,8 @@ The other 10 each have **1/11**. (2 x 1/22 + 10 x 1/11 = 1.)
   is an adult before choosing.
 - An heir's trait is **hidden until their teens**. Until then it is a mystery box.
 - Once an heir is chosen, the choice **cannot** be changed, unless that heir dies before inheriting.
+- Without a chosen heir, the heir is the eldest son, or with no sons the eldest daughter (no law needed then).
+- When the crown passes, the new ruler's siblings and the old ruler's spouse leave the family.
 
 ```mermaid
 flowchart TD
@@ -70,11 +91,43 @@ flowchart TD
     Heir -- heir dies first --> Choose
 ```
 
-> **Proposed (tuning values):**
-> - A ruler between 18 and 45 with a spouse has a 15% yearly chance of a child (50/50 son or daughter).
-> - Children die before adulthood with a 2% yearly chance. Traits are revealed at 13. Adulthood is 16.
-> - Skipping primogeniture costs -10 stability. Naming a daughter while sons exist costs -15.
-> - **No heir at all:** a distant relative takes the throne with a random trait and -20 stability for 2 years
->   (a succession crisis).
-> - A ruler who inherits under age 16 rules through a **regency**: no trait effects until 16, and -5 stability.
-> - Kush rulers who form the Kush Empire take the title **Emperor** or **Empress of the Kush Lands**.
+Built in Phase 7b (values in `common/dynasty.json`):
+
+- A ruler with a spouse, the mother 18 to 45, has a 15% yearly chance of a child (50/50 son or daughter).
+  New names avoid those of the living family while the culture's list allows.
+- Children die before adulthood with a 2% yearly chance. Traits are revealed at 13. Adulthood is 16.
+- Naming an heir is a command. Naming the heir primogeniture names is free and locks them in; passing over
+  the eldest costs -10 stability; naming a daughter while a son lives costs -15 and needs the law.
+- **No heir at all:** a distant relative of the house (25 to 50, a random trait, married to a new spouse)
+  takes the throne, and the stability target takes -20 for 24 months (a succession crisis). The White
+  Mountain instead elects a Grand Master aged 45 to 60, with no crisis.
+- A ruler who inherits under age 16 rules through a **regency**: no trait effects until 16, and -5 to the
+  stability target.
+- Your coronations pop up, as do the great powers' (Seirone, Aidmir, Leon, Mercia, Muberk); the rest go to
+  the chronicle under the Decisions panel, the last 20.
+
+> **Proposed:** Kush rulers who form the Kush Empire take the title **Emperor** or **Empress of the Kush
+> Lands**.
+
+## Marriage
+
+Built in Phase 7b. A ruler single at 16 or over gets the **marriage offer** event: 6 months after being
+widowed, at once when crowned single, and a year after declining. It names two candidates of the other sex
+aged 16 to 30: **the wealthy match** (a dowry of 2 months of tax), **the match the people love** (stability
++5), or **not yet**. Other countries take the wealthy match. An offer belongs to the ruler it was made to.
+Royal marriages between countries arrive with diplomacy (Phase 8).
+
+## The dark options
+
+Built in Phase 7b, player only, from the family section; data in `common/dynasty.json` (`plots`):
+
+| Option | Target | Needs | Cost | Result |
+|---|---|---|---|---|
+| Send to a monastery | A child | — | Gold -3 months of tax, stability -5 | They leave the family for good |
+| Arrange an accident | A child | Not targeted in 5 years | Gold -1 month | 2 in 3 they die; 1 in 3 exposed: stability -20, gold -3 months |
+| Force an abdication | The ruler | An heir | Gold -6 months, stability -10 | The heir is crowned |
+| A sudden illness | The ruler | An heir; not targeted in 5 years | Gold -2 months | 2 in 3 the ruler dies; 1 in 3 exposed: stability -25, gold -6 months |
+
+The 5 years count from the try, whatever the outcome. When the heir turns 13 with Reserved, Dissolute,
+Illegitimate Heir or Tyrant, the **nature shows** event offers to accept them, or the monastery or the
+accident at the same costs.
