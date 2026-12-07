@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { daysInYear, fromDayNumber } from './calendar'
+import { applyCommand, type Command } from './commands'
 import {
   hasTreaty,
   isFederation,
@@ -152,4 +153,93 @@ test('Federation members start with embassies both ways and count as pact and un
   expect(hasTreaty(g, r, 'alliance', 'north', 'south')).toBe(false)
   expect(isFederation(rules, 'north', 'south')).toBe(false)
   expect(hasTreaty(game(), rules, 'embassy', 'north', 'south')).toBe(false)
+})
+
+function act(state: GameState, command: Command, r: GameRules = rules): GameState {
+  const result = applyCommand(state, r, 'north', command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+const improve: Command = { type: 'relationAction', target: 'south', action: 'improve' }
+const damage: Command = { type: 'relationAction', target: 'south', action: 'damage' }
+// A pious queen: no diplomacy effect, so north's refill is the base 0.5.
+const pious = (r: GameRules = rules) => withRulerTrait(game(r), 'north', 'pious')
+
+test('improving costs 0.5 power a day and adds 0.25 until 100', () => {
+  const s = runDays(act(pious(), improve), 4, rules)
+  expect(relationOf(s, 'north', 'south')).toBe(fixed(51))
+  expect(s.countries.north!.diplomaticPower).toBe(fixed(50))
+  expect(s.diplomacy.actions).toEqual([{ from: 'north', to: 'south', kind: 'improve' }])
+  const nearly = withRelationChange(s, 'north', 'south', fixed(48.9))
+  const full = advanceDay(nearly, rules)
+  expect(relationOf(full, 'north', 'south')).toBe(fixed(100))
+  expect(full.diplomacy.actions).toEqual([])
+})
+
+test('damaging lowers it until 0; starting one replaces the other', () => {
+  const s = act(act(pious(), improve), damage)
+  expect(s.diplomacy.actions).toEqual([{ from: 'north', to: 'south', kind: 'damage' }])
+  const after = runDays(s, 4, rules)
+  expect(relationOf(after, 'north', 'south')).toBe(fixed(49))
+  const low = advanceDay(withRelationChange(after, 'north', 'south', fixed(-48.9)), rules)
+  expect(relationOf(low, 'north', 'south')).toBe(0)
+  expect(low.diplomacy.actions).toEqual([])
+  const stopped = act(act(pious(), improve), {
+    type: 'relationAction',
+    target: 'south',
+    action: 'stop',
+  })
+  expect(stopped.diplomacy.actions).toEqual([])
+})
+
+test("an action that can't pay its day stops, and power never goes below zero", () => {
+  const r = withRules((x) => {
+    x.diplomacy.power.perDay = 0
+  })
+  const broke = withPower(act(pious(r), improve, r), 'north', 0.3)
+  const after = advanceDay(broke, r)
+  expect(after.diplomacy.actions).toEqual([])
+  expect(relationOf(after, 'north', 'south')).toBe(fixed(50))
+  expect(after.countries.north!.diplomaticPower).toBe(fixed(0.3))
+})
+
+test('the drift waits while an action runs either way', () => {
+  const s = withRelationChange(act(pious(), improve), 'north', 'south', fixed(5))
+  const first = diplomacyDay(onNextFirst(s), rules)
+  expect(relationOf(first, 'north', 'south')).toBe(fixed(55.25))
+  // South's action toward north counts too.
+  const theirs = {
+    ...withRelationChange(pious(), 'north', 'south', fixed(5)),
+  }
+  const busy: GameState = {
+    ...theirs,
+    diplomacy: { ...theirs.diplomacy, actions: [{ from: 'south', to: 'north', kind: 'damage' }] },
+  }
+  expect(relationOf(diplomacyDay(onNextFirst(busy), rules), 'north', 'south')).toBe(fixed(54.75))
+})
+
+test('relation actions are refused with their reasons', () => {
+  const g = pious()
+  const refusal = (state: GameState, command: Command) => {
+    const result = applyCommand(state, rules, 'north', command)
+    expect(result.ok).toBe(false)
+    if (result.ok) return null
+    return result.refusal
+  }
+  expect(refusal(g, { type: 'relationAction', target: 'north', action: 'improve' })).toEqual({
+    reason: 'ui.diplomacy.self',
+    params: {},
+  })
+  expect(refusal(g, { type: 'relationAction', target: 'nowhere', action: 'improve' })).toEqual({
+    reason: 'ui.diplomacy.unknownCountry',
+    params: {},
+  })
+  expect(refusal(act(g, improve), improve)?.reason).toBe('ui.diplomacy.alreadyRunning')
+  expect(refusal(g, { type: 'relationAction', target: 'south', action: 'stop' })?.reason).toBe(
+    'ui.diplomacy.notRunning',
+  )
+  const top = withRelationChange(g, 'north', 'south', fixed(50))
+  expect(refusal(top, improve)?.reason).toBe('ui.diplomacy.atLimit')
+  const bottom = withRelationChange(g, 'north', 'south', fixed(-50))
+  expect(refusal(bottom, damage)?.reason).toBe('ui.diplomacy.atLimit')
 })
