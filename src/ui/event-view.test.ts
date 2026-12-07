@@ -4,6 +4,14 @@ import {
   applyCommand,
   eatenBy,
   fireEvent,
+  crown,
+  fixed,
+  leaveFamily,
+  notify,
+  snapshot,
+  NO_TARGETS,
+  percent,
+  type Effect,
   monthOfTax,
   mostRestless,
   newGame,
@@ -11,8 +19,8 @@ import {
   type GameState,
   type PendingEvent,
 } from '../sim'
-import { setStock } from '../sim/test-rules'
-import { effectLines, eventPopupView, type EventOptionView } from './event-view'
+import { editDynasty, setStock } from '../sim/test-rules'
+import { effectLines, eventPopupView, refusalText, type EventOptionView } from './event-view'
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
 const name = (key: string) => text.t(`province.${key}.name`)
@@ -100,7 +108,15 @@ test('a result shows what happened with one button', () => {
       option: 'crush',
       outcome: 'rising',
       day: 0,
-      targets: { province: restless, building: null, advisorType: null, advisor: null },
+      targets: {
+        province: restless,
+        building: null,
+        advisorType: null,
+        advisor: null,
+        person: null,
+        subject: null,
+        matches: [],
+      },
     },
   ])
   const v = eventPopupView(g, rules, player, text, name)!
@@ -121,7 +137,15 @@ test('a result whose revolt found no province says the unrest came to nothing', 
       option: 'crush',
       outcome: 'rising',
       day: 0,
-      targets: { province: null, building: null, advisorType: null, advisor: null },
+      targets: {
+        province: null,
+        building: null,
+        advisorType: null,
+        advisor: null,
+        person: null,
+        subject: null,
+        matches: [],
+      },
     },
   ])
   expect(eventPopupView(g, rules, player, text, name)!.body).toBe('The unrest came to nothing.')
@@ -177,7 +201,15 @@ test('each effect line explains itself and links to its wiki article', () => {
 })
 
 test('a revolt line says how long it lasts, from the rules', () => {
-  const targets = { province: home, building: null, advisorType: null, advisor: null }
+  const targets = {
+    province: home,
+    building: null,
+    advisorType: null,
+    advisor: null,
+    person: null,
+    subject: null,
+    matches: [],
+  }
   expect(effectLines(start(), rules, player, targets, [{ kind: 'revolt' }], text, name)).toEqual([
     {
       text: `${name(home)} rises in revolt`,
@@ -185,4 +217,209 @@ test('a revolt line says how long it lasts, from the rules', () => {
       article: 'revolts',
     },
   ])
+})
+
+const gambleOf = (a: number, b: number): Effect => ({
+  kind: 'gamble',
+  outcomes: [
+    { id: 'x', chance: percent(a), effects: [{ kind: 'stability', points: fixed(1) }] },
+    { id: 'y', chance: percent(b), effects: [] },
+  ],
+})
+
+test('a 67/33 gamble reads as 2 in 3 and 1 in 3', () => {
+  const lines = (e: Effect) =>
+    effectLines(start(), rules, player, NO_TARGETS, [e], text, name).map((l) => l.text)
+  expect(lines(gambleOf(67, 33))).toEqual([
+    '2 in 3: Stability +1 on the 1st',
+    '1 in 3: Nothing happens',
+  ])
+  expect(lines(gambleOf(60, 40))).toEqual([
+    '3 in 5: Stability +1 on the 1st',
+    '2 in 5: Nothing happens',
+  ])
+  expect(lines(gambleOf(50, 50))[0]).toBe('1 in 2: Stability +1 on the 1st')
+  // No simple fraction near 3%: hundredths.
+  expect(lines(gambleOf(3, 97))).toEqual([
+    '3 in 100: Stability +1 on the 1st',
+    '97 in 100: Nothing happens',
+  ])
+})
+
+test('person effects read with the person named', () => {
+  const g = start()
+  const mindas = g.countries[player]!.dynasty!.children.find((c) => c.given === 'mindas')!
+  const on = { ...NO_TARGETS, person: mindas.id }
+  const lines = (effects: Effect[], targets = on) =>
+    effectLines(g, rules, player, targets, effects, text, name).map((l) => l.text)
+  expect(lines([{ kind: 'leaveFamily' }, { kind: 'dies' }])).toEqual([
+    'Prince Mindas leaves the family for good',
+    'Prince Mindas dies',
+  ])
+  // A plot reads as its own lines.
+  expect(lines([{ kind: 'plot', plot: 'monastery' }])).toEqual([
+    `Gold ${signed(-3 * tax(g))}`,
+    'Stability -5 on the 1st',
+    'Prince Mindas leaves the family for good',
+  ])
+  const accident = effectLines(
+    g,
+    rules,
+    player,
+    on,
+    [{ kind: 'plot', plot: 'accident' }],
+    text,
+    name,
+  )
+  expect(accident.map((l) => l.text)).toEqual([
+    `Gold ${signed(-tax(g))}`,
+    '2 in 3: Prince Mindas dies',
+    `1 in 3: Stability -20 on the 1st, Gold ${signed(-3 * tax(g))}`,
+  ])
+  expect(accident[1]!.article).toBe('events')
+  const monastery = effectLines(g, rules, player, on, [{ kind: 'leaveFamily' }], text, name)
+  expect(monastery[0]!.article).toBe('plots')
+  // Someone no longer in the family: no line.
+  expect(lines([{ kind: 'dies' }], { ...NO_TARGETS, person: 'seirone-99' })).toEqual([])
+})
+
+test("a plot's cooldown reads in years", () => {
+  const years = (n: string) =>
+    refusalText(text, { reason: 'ui.family.plotCooldown', params: { years: n } })
+  expect(years('1')).toBe('Targeted too recently: 1 year left')
+  expect(years('5')).toBe('Targeted too recently: 5 years left')
+  expect(refusalText(text, { reason: 'ui.family.locked', params: { name: 'Vilius' } })).toBe(
+    'Vilius is already the chosen heir',
+  )
+})
+
+test('a marriage offer names its matches with their ages, and its text names the ruler', () => {
+  const g = start()
+  const spouse = g.countries[player]!.dynasty!.spouse!.id
+  const single = leaveFamily(g, rules, player, spouse, 'died', false)
+  const ruler = single.countries[player]!.dynasty!.ruler
+  const s = fireEvent(single, rules, player, 'marriage_offer', null, ruler.id)
+  const v = eventPopupView(s, rules, player, text, name)!
+  expect(v.body).toContain(text.t(`name.given.${ruler.given}`))
+  const waiting = s.countries[player]!.pending[0]!
+  if (waiting.kind !== 'event') throw new Error('expected an event')
+  const [first] = waiting.targets.matches
+  const age = Math.floor((s.day - first!.born) / 365)
+  expect(texts(v.options[0]!)[0]).toBe(`Marry ${text.t(`name.given.${first!.given}`)}, ${age}`)
+  expect(v.options[0]!.lines[0]!.article).toBe('rulers-and-traits')
+  expect(texts(v.options[2]!)).toEqual(['Nothing happens'])
+})
+
+const noticeView = (g: GameState) => {
+  const v = eventPopupView(g, rules, player, text, name)!
+  expect(v.kind).toBe('notice')
+  expect(v.options).toHaveLength(1)
+  expect(v.options[0]!.id).toBe('ok')
+  return v
+}
+
+test('a coronation notice names both rulers and one button', () => {
+  const v = noticeView(crown(start(), rules, player, 'died'))
+  expect(v.title).toBe('A coronation')
+  expect(v.body).toContain('Queen Aldona II')
+  expect(v.body).toContain('King Vilius, 19, is crowned')
+  expect(v.options[0]!.label).toBe('Long live King Vilius!')
+  expect(v.province).toBeNull()
+  // An abdication says so.
+  expect(noticeView(crown(start(), rules, player, 'abdicated')).body).toContain('abdicated')
+})
+
+test('a crisis, a birth, a death and a plot result read as notices', () => {
+  const g = start()
+  const childless = editDynasty(g, player, (d) => ({ ...d, children: [] }))
+  const crisis = noticeView(crown(childless, rules, player, 'died'))
+  expect(crisis.title).toBe('A succession crisis')
+  expect(crisis.body).toContain('Queen Aldona II')
+  expect(crisis.options[0]!.label).toMatch(/^Long live /)
+
+  const dynasty = g.countries[player]!.dynasty!
+  const mindas = dynasty.children[2]!
+  const born = notify(g, {
+    notice: 'birth',
+    country: player,
+    person: snapshot(rules, dynasty, mindas, g.day),
+  })
+  const birth = noticeView(born)
+  expect(birth.title).toBe('A child is born')
+  expect(birth.body).toContain('Prince Mindas')
+  expect(birth.options[0]!.label).toBe('Very well')
+
+  const death = noticeView(leaveFamily(g, rules, player, mindas.id, 'died', true))
+  expect(death.title).toBe('A death in the family')
+  expect(death.body).toContain('Prince Mindas')
+  expect(death.body).toContain('8')
+
+  const plotted = notify(g, {
+    notice: 'plot',
+    country: player,
+    plot: 'accident',
+    outcome: 'exposed',
+    person: snapshot(rules, dynasty, mindas, g.day),
+  })
+  const plot = noticeView(plotted)
+  expect(plot.title).toBe('Arrange an accident')
+  expect(plot.body).toBe(text.t('plot.accident.outcome.exposed', { person: 'Prince Mindas' }))
+})
+
+test('nature shows and the marriage offer name the person, the trait and the matches', () => {
+  const g = editDynasty(start(), player, (d) => ({
+    ...d,
+    // Nature shows comes on the 13th birthday.
+    children: d.children.map((c) =>
+      c.given === 'mindas' ? { ...c, trait: 'tyrant', born: start().day - 13 * 365 } : c,
+    ),
+  }))
+  const mindas = g.countries[player]!.dynasty!.children[2]!
+  const shows = eventPopupView(
+    fireEvent(g, rules, player, 'nature_shows', null, mindas.id),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(shows.body).toContain('Prince Mindas')
+  expect(shows.body).toContain('Tyrant')
+  const spouse = g.countries[player]!.dynasty!.spouse!.id
+  const single = leaveFamily(g, rules, player, spouse, 'died', false)
+  const ruler = single.countries[player]!.dynasty!.ruler.id
+  const offer = eventPopupView(
+    fireEvent(single, rules, player, 'marriage_offer', null, ruler),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(offer.body).toContain('Queen Aldona II')
+  expect(offer.options[0]!.lines[0]!.text).toMatch(/^Marry \S+, \d+$/)
+})
+
+test('a family pop-up whose person has gone still names them as they were', () => {
+  const g = editDynasty(start(), player, (d) => ({
+    ...d,
+    children: d.children.map((c) =>
+      c.given === 'mindas' ? { ...c, trait: 'tyrant', born: start().day - 13 * 365 } : c,
+    ),
+  }))
+  const mindas = g.countries[player]!.dynasty!.children[2]!
+  const fired = fireEvent(g, rules, player, 'nature_shows', null, mindas.id)
+  const gone = leaveFamily(fired, rules, player, mindas.id, 'died', false)
+  const shows = eventPopupView(gone, rules, player, text, name)!
+  expect(shows.title).toBe("The heir's nature shows")
+  expect(shows.body).toBe(
+    text.t('event.nature_shows.text', { person: 'Prince Mindas', trait: 'Tyrant' }),
+  )
+  // The marriage offer names the ruler it was made for, after the crown has passed.
+  const spouse = g.countries[player]!.dynasty!.spouse!.id
+  const single = leaveFamily(g, rules, player, spouse, 'died', false)
+  const ruler = single.countries[player]!.dynasty!.ruler.id
+  const offered = fireEvent(single, rules, player, 'marriage_offer', null, ruler)
+  const passed = crown(offered, rules, player, 'abdicated')
+  const offer = eventPopupView(passed, rules, player, text, name)!
+  expect(offer.title).toBe('A royal match')
+  expect(offer.body).toContain('Queen Aldona II rules alone')
 })

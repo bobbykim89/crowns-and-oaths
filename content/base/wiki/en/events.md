@@ -2,7 +2,7 @@
 title: Events
 topic: government
 order: 6
-keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier
+keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage
 ---
 
 Every few months something happens in your country: a famine, a plague, nobles who won't pay, a merchant
@@ -46,6 +46,13 @@ Food is counted in days of eating, for the province or the whole country.
 
 Some options are a gamble: "3 in 5: Stability +3 on the 1st", "2 in 5: Koskenmaa rises in revolt". The
 lines give the odds and what each outcome does. After you choose, a second pop-up tells you how it went.
+
+## The royal family
+
+Some pop-ups come from your family rather than at random: a **marriage offer** to a single ruler, and the
+heir's **nature showing** at 13 (see [Rulers and traits](wiki:rulers-and-traits) and [Plots](wiki:plots)).
+A birth, a death, a coronation, a succession crisis or a plot's result pops up as a **notice** with one
+button. Notices hold the clock too, until you have read them.
 
 ## Other countries
 

@@ -1,7 +1,15 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
-import type { Construction, CountryState, Modifier, ProvinceState } from './economy-state'
+import type {
+  Construction,
+  CountryState,
+  Modifier,
+  PendingEvent,
+  ProvinceState,
+} from './economy-state'
+import type { DynastyRules } from './dynasty-rules'
+import type { Dynasty } from './dynasty'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
@@ -281,6 +289,47 @@ export function testRules(): GameRules {
             },
           ],
         },
+        // The dynasty's events: weight 0, so only the dynasty rules fire them.
+        {
+          id: 'marriage_offer',
+          scope: 'country',
+          who: null,
+          conditions: [],
+          weight: 0,
+          cooldownMonths: 0,
+          defaultOption: 'wealthy',
+          options: [
+            {
+              id: 'wealthy',
+              effects: [
+                { kind: 'marry', match: 0 },
+                { kind: 'gold', months: fixed(2) },
+              ],
+            },
+            {
+              id: 'loved',
+              effects: [
+                { kind: 'marry', match: 1 },
+                { kind: 'stability', points: fixed(5) },
+              ],
+            },
+            { id: 'not_yet', effects: [] },
+          ],
+        },
+        {
+          id: 'nature_shows',
+          scope: 'country',
+          who: null,
+          conditions: [],
+          weight: 0,
+          cooldownMonths: 0,
+          defaultOption: 'accept',
+          options: [
+            { id: 'accept', effects: [] },
+            { id: 'monastery', effects: [{ kind: 'plot', plot: 'monastery' }] },
+            { id: 'accident', effects: [{ kind: 'plot', plot: 'accident' }] },
+          ],
+        },
       ],
     },
     decisions: [
@@ -301,12 +350,170 @@ export function testRules(): GameRules {
         ],
       },
     ],
+    dynasty: TEST_DYNASTY_RULES,
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
       buildings: { a: ['royal_palace'], c: ['royal_palace'] },
+      dynasties: {
+        north: {
+          house: 'testhouse',
+          successionLaw: false,
+          ruler: { given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'reserved' },
+          spouse: { given: 'bert', age: 42 },
+          children: [
+            { given: 'carl', sex: 'male', age: 15 },
+            { given: 'dora', sex: 'female', age: 12 },
+            { given: 'emil', sex: 'male', age: 8 },
+          ],
+        },
+      },
     },
   }
+}
+
+/**
+ * North is a kingdom of culture `test`; south has no ruler. Five traits (pious 1 in 2, dissolute 1 in 4,
+ * engineer 1 in 8, tyrant and reserved 1 in 16) and the base game's chances of death and birth. North's
+ * queen starts `reserved`, whose only effect comes later, so national stability starts at 50.
+ */
+export const TEST_DYNASTY_RULES: DynastyRules = {
+  realms: {
+    north: { government: 'kingdom', culture: 'test' },
+    south: { government: 'none', culture: null },
+  },
+  cultures: {
+    test: {
+      male: ['bert', 'carl', 'emil', 'finn', 'gus'],
+      female: ['anna', 'dora', 'eva', 'fay', 'gia'],
+    },
+  },
+  traits: [
+    {
+      id: 'pious',
+      chance: percent(50),
+      stability: fixed(10),
+      corruption: 0,
+      production: 0,
+      later: {},
+    },
+    {
+      id: 'dissolute',
+      chance: percent(25),
+      stability: 0,
+      corruption: percent(5),
+      production: 0,
+      later: {},
+    },
+    {
+      id: 'engineer',
+      chance: percent(12.5),
+      stability: 0,
+      corruption: 0,
+      production: percent(10),
+      later: {},
+    },
+    {
+      id: 'tyrant',
+      chance: percent(6.25),
+      stability: fixed(-10),
+      corruption: percent(10),
+      production: 0,
+      later: { diplomacy: percent(-20) },
+    },
+    {
+      id: 'reserved',
+      chance: percent(6.25),
+      stability: 0,
+      corruption: 0,
+      production: 0,
+      later: { diplomacy: percent(-20) },
+    },
+  ],
+  death: [
+    { from: 0, chance: percent(0.5) },
+    { from: 40, chance: percent(2) },
+    { from: 60, chance: percent(6) },
+    { from: 70, chance: percent(15) },
+  ],
+  childDeath: percent(2),
+  birth: { chance: percent(15), motherFrom: 18, motherTo: 45 },
+  revealAge: 13,
+  adultAge: 16,
+  regencyStability: fixed(-5),
+  crisis: { stabilityTarget: fixed(-20), months: 24, age: [25, 50] },
+  electionAge: [45, 60],
+  heirCost: { passOver: fixed(-10), daughter: fixed(-15) },
+  announced: ['north'],
+  chronicleLength: 20,
+  marriage: { event: 'marriage_offer', delayMonths: 6, retryMonths: 12, age: [16, 30], matches: 2 },
+  natureShows: { event: 'nature_shows', traits: ['reserved', 'dissolute', 'tyrant'] },
+  plots: [
+    {
+      id: 'monastery',
+      target: 'child',
+      cooldownYears: 0,
+      effects: [
+        { kind: 'gold', months: fixed(-3) },
+        { kind: 'stability', points: fixed(-5) },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'accident',
+      target: 'child',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: fixed(-1) },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: percent(67), effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: percent(33),
+              effects: [
+                { kind: 'stability', points: fixed(-20) },
+                { kind: 'gold', months: fixed(-3) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'abdication',
+      target: 'ruler',
+      cooldownYears: 0,
+      effects: [
+        { kind: 'gold', months: fixed(-6) },
+        { kind: 'stability', points: fixed(-10) },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'illness',
+      target: 'ruler',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: fixed(-2) },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: percent(67), effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: percent(33),
+              effects: [
+                { kind: 'stability', points: fixed(-25) },
+                { kind: 'gold', months: fixed(-6) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
 }
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] }
@@ -425,4 +632,28 @@ export function lasting(
   province: string | null = null,
 ): Modifier {
   return { from: 'event', source: `test_${kind}`, kind, amount, province, until: 10_000_000 }
+}
+
+/** The state with `country`'s dynasty changed by `edit`. */
+export function editDynasty(
+  state: GameState,
+  country: string,
+  edit: (dynasty: Dynasty) => Dynasty,
+): GameState {
+  const here = state.countries[country]!
+  return {
+    ...state,
+    countries: { ...state.countries, [country]: { ...here, dynasty: edit(here.dynasty!) } },
+  }
+}
+
+/** The state with `country`'s ruler given `trait`. */
+export function withRulerTrait(state: GameState, country: string, trait: string): GameState {
+  return editDynasty(state, country, (d) => ({ ...d, ruler: { ...d.ruler, trait } }))
+}
+
+/** A waiting event or result, for tests that read its event and targets; throws on a notice. */
+export function eventOf(p: PendingEvent | undefined): Exclude<PendingEvent, { kind: 'notice' }> {
+  if (!p || p.kind === 'notice') throw new Error('expected an event or a result')
+  return p
 }

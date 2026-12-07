@@ -54,3 +54,17 @@ test('e2e builds roll no events of their own, so a test meets only the events it
   expect(e2eRules(rules, 'production')).toBe(rules)
   expect(e2eRules(rules)).toBe(rules)
 })
+
+test('e2e rules have no deaths or births', () => {
+  const rules = e2eRules(testRules(), 'e2e')
+  expect(rules.dynasty.death.every((band) => band.chance === 0)).toBe(true)
+  expect(rules.dynasty.death.map((band) => band.from)).toEqual(
+    testRules().dynasty.death.map((band) => band.from),
+  )
+  expect(rules.dynasty.childDeath).toBe(0)
+  expect(rules.dynasty.birth.chance).toBe(0)
+  // Production rules keep them.
+  expect(e2eRules(testRules(), 'production').dynasty.birth.chance).toBe(
+    testRules().dynasty.birth.chance,
+  )
+})

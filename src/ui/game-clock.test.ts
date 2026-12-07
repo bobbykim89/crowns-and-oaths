@@ -75,6 +75,7 @@ test('an event that fires mid-frame stops the days after it, and the clock holds
   expect(c.state.countries.north!.pending).toHaveLength(1)
   expect(c.tick(0.25, true, 5)).toBe(0)
   const waiting = c.state.countries.north!.pending[0]!
+  if (waiting.kind !== 'event') throw new Error('expected an event')
   const answered = c.apply('north', {
     type: 'answerEvent',
     instance: waiting.instance,

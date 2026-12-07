@@ -31,6 +31,7 @@ import {
   withModifier,
   withProvince,
   withRules,
+  withRulerTrait,
 } from './test-rules'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
@@ -322,4 +323,11 @@ test("the next 1st is the next month's first day, never today", () => {
   expect(nextFirst(rules, 30)).toBe(31)
   expect(nextFirst(rules, 31)).toBe(59)
   expect(nextFirst(rules, 364)).toBe(365)
+})
+
+test("the ruler's trait is a cause of the target", () => {
+  const s = withRulerTrait(g(), 'north', 'pious')
+  const { target, causes } = stabilityTarget(s, testRules(), 'north', null)
+  expect(causes.ruler).toBe(fixed(10))
+  expect(target).toBe(fixed(60))
 })

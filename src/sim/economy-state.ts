@@ -1,5 +1,7 @@
 import type { Advisor } from './advisors'
+import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
+import type { Notice, PersonSnapshot } from './succession'
 import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -80,7 +82,15 @@ export interface PopulationChange {
 export interface StabilityRecord {
   before: Fixed
   target: Fixed
-  causes: { taxLevel: Fixed; luxuries: Fixed; treasury: Fixed; advisor: Fixed; modifiers: Fixed }
+  causes: {
+    taxLevel: Fixed
+    luxuries: Fixed
+    treasury: Fixed
+    advisor: Fixed
+    modifiers: Fixed
+    /** The ruler's trait, or the regency's penalty. */
+    ruler: Fixed
+  }
   moved: Fixed
   food: Fixed
   harvest: Fixed
@@ -94,6 +104,12 @@ export interface EventTargets {
   advisorType: string | null
   /** The ID of the advisor in that post when the event fired: only they can leave. */
   advisor: string | null
+  /** The family member a person effect or plot acts on, by person ID. */
+  person: string | null
+  /** That person as they were when the event fired, so its text still names them after they have gone. */
+  subject: PersonSnapshot | null
+  /** The candidates a marriage offer names, rolled as it fires. */
+  matches: readonly Person[]
 }
 
 /** An event waiting for the player's answer, or a gamble's result waiting to be read. */
@@ -108,10 +124,12 @@ export type PendingEvent =
       day: number
       targets: EventTargets
     }
+  /** A family moment: a birth, a death, a coronation, a crisis or a plot's result. */
+  | ({ kind: 'notice'; instance: string; day: number } & Notice)
 
 /** A timed change from an event or decision, feeding a formula the rules already have. */
 export interface Modifier {
-  from: 'event' | 'decision'
+  from: 'event' | 'decision' | 'dynasty'
   source: string
   kind: ModifierKind
   /** Points for stabilityTarget, localStability and corruption; a ratio for tax and farming. */
@@ -179,6 +197,8 @@ export interface CountryState {
   spreads: readonly { event: string; province: string; day: number }[]
   /** Decision → the first day it may be taken again. */
   decisions: Readonly<Record<string, number>>
+  /** The royal family; null for a country with no ruler. */
+  dynasty: Dynasty | null
 }
 
 /** One province's daily food demand. */
@@ -252,6 +272,8 @@ export function startingCountries(
         cooldowns: {},
         spreads: [],
         decisions: {},
+        // Set by `newGame`, after the advisor candidates.
+        dynasty: null,
       },
     ]),
   )

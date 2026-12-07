@@ -13,6 +13,7 @@ import {
   lasting,
   withModifier,
   withRules,
+  withRulerTrait,
 } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
@@ -102,7 +103,7 @@ test('farming parts add up to farming', () => {
   for (const key of ['a', 'b', 'e', 'c', 'd']) {
     const { farming, farmingParts: p } = provinceOutput(g, testRules(), key)
     expect(
-      p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.stability,
+      p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.ruler + p.stability,
       key,
     ).toBe(farming)
   }
@@ -160,7 +161,7 @@ test("farming's steps still add up with stability", () => {
     const { farming, farmingParts: p } = provinceOutput(g, testRules(), key)
     expect(p.stability, key).not.toBe(0)
     expect(
-      p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.stability,
+      p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.ruler + p.stability,
       key,
     ).toBe(farming)
   }
@@ -222,9 +223,9 @@ test('a farming modifier is its own step after the harvest', () => {
   expect(o.farmingParts.events).toBe(mul(afterHarvest, percent(50)))
   expect(plain.farmingParts.events).toBe(0)
   const p = o.farmingParts
-  expect(p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.stability).toBe(
-    o.farming,
-  )
+  expect(
+    p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.ruler + p.stability,
+  ).toBe(o.farming)
 })
 
 test('corruption modifier points are added to the rate before the clamp', () => {
@@ -233,4 +234,29 @@ test('corruption modifier points are added to the rate before the clamp', () => 
   expect(provinceOutput(s, testRules(), 'b').corruptionRate).toBe(plain + percent(5))
   const cleaned = withModifier(start(), 'north', lasting('corruption', percent(-100)))
   expect(provinceOutput(cleaned, testRules(), 'b').corruptionRate).toBe(0)
+})
+
+test("the ruler's corruption points join the rate before the clamp", () => {
+  const plain = provinceOutput(start(), testRules(), 'b').corruptionRate
+  const s = withRulerTrait(start(), 'north', 'dissolute')
+  expect(provinceOutput(s, testRules(), 'b').corruptionRate).toBe(plain + percent(5))
+})
+
+test("the ruler's production bonus is its own farming step, and the parts still add up", () => {
+  const plain = provinceOutput(start(), testRules(), 'b')
+  const s = withRulerTrait(start(), 'north', 'engineer')
+  const o = provinceOutput(s, testRules(), 'b')
+  const p = o.farmingParts
+  expect(p.ruler).toBe(
+    mul(p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat, percent(10)),
+  )
+  expect(plain.farmingParts.ruler).toBe(0)
+  expect(
+    p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.ruler + p.stability,
+  ).toBe(o.farming)
+  // Minerals and goods rise by the same 10% (stability is at base, so its modifier is 0).
+  expect(o.minerals).toBe(mul(plain.minerals, ONE + percent(10)))
+  expect(o.goods).toBe(mul(plain.goods, ONE + percent(10)))
+  // Tax isn't production.
+  expect(o.tax).toBe(plain.tax)
 })

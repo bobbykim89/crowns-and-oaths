@@ -29,6 +29,15 @@ import {
   eventsFileSchema,
   type EventFile,
 } from './event-schemas'
+import {
+  checkDynasties,
+  checkDynastyEvents,
+  DYNASTY_FILES,
+  dynastyTextKeys,
+  toDynastyRules,
+  toStartDynasties,
+} from './dynasty-content'
+import { dynastiesSchema, dynastySchema, traitsSchema } from './dynasty-schemas'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import type { PackFiles } from './pack-files'
@@ -137,6 +146,9 @@ export function loadContent(
   const advisorsFile = read(ECONOMY_FILES.advisors, advisorsSchema)
   const eventsConfig = read(EVENT_FILES.config, eventsConfigSchema)
   const decisionsFile = read(EVENT_FILES.decisions, decisionsSchema)
+  const traitsFile = read(DYNASTY_FILES.traits, traitsSchema)
+  const dynastyFile = read(DYNASTY_FILES.dynasty, dynastySchema)
+  const dynastiesFile = read(DYNASTY_FILES.dynasties, dynastiesSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -253,17 +265,26 @@ export function loadContent(
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
   if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
-  if (countries && governmentFile && economyFile && buildingsFile) {
+  if (countries && governmentFile && economyFile && buildingsFile && dynastyFile) {
     const known = {
       countries: new Set(countries.map((c) => c.id)),
       taxLevels: new Set(governmentFile.taxLevels.map((l) => l.id)),
       harvests: new Set(economyFile.harvests.map((h) => h.id)),
       buildings: new Set(buildingsFile.buildings.map((b) => b.id)),
+      plots: new Set(dynastyFile.plots.map((p) => p.id)),
+      matches: dynastyFile.marriage.matches,
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)
     }
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
+  }
+  if (countries && dynastyFile && traitsFile && dynastiesFile) {
+    checkDynasties(countries, dynastyFile, traitsFile, dynastiesFile, report)
+  }
+  // Only once every event file has loaded, or a broken one would hide its events.
+  if (dynastyFile && traitsFile && eventFiles.every((f) => f.file)) {
+    checkDynastyEvents(dynastyFile, traitsFile, events, report)
   }
   // Land provinces as the rules see them, once the image has been traced (shore comes from it).
   const landRules =
@@ -321,6 +342,7 @@ export function loadContent(
       ...(advisorsFile?.names.given.map((id) => `advisorName.given.${id}`) ?? []),
       ...(advisorsFile?.names.family.map((id) => `advisorName.family.${id}`) ?? []),
       ...eventTextKeys(events, decisionsFile),
+      ...dynastyTextKeys(traitsFile, dynastyFile, dynastiesFile),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -337,6 +359,7 @@ export function loadContent(
     return { ok: false, problems }
   }
   if (!eventsConfig || !decisionsFile) return { ok: false, problems }
+  if (!traitsFile || !dynastyFile || !dynastiesFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -390,10 +413,12 @@ export function loadContent(
         advisors: toAdvisorRules(advisorsFile),
         events: toEventRules(eventsConfig, events),
         decisions: toDecisions(decisionsFile),
+        dynasty: toDynastyRules(dynastyFile, traitsFile, countries),
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,
           buildings: scenario.buildings,
+          dynasties: toStartDynasties(dynastiesFile),
         },
       },
       speeds: speeds.daysPerSecond,

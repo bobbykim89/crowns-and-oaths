@@ -88,6 +88,12 @@ Built in Phase 6a (tuning values in `common/government.json`):
 - On the 1st: the month closes, then (1 January) the harvests and advisor candidates roll, then stability
   closes, then revolts roll, then manpower follows (built in Phase 6b).
 - Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower)).
+- **The ruler** (built in Phase 7b, see [Leaders and Succession](07-leaders-succession.md)): the ruler's
+  trait adds its stability to the target ("Ruler: Pious +10" in the tooltip), its corruption points to every
+  province's corruption rate before the clamp, and its production beside stability's modifier. A ruler under
+  16 gives a regency's -5 instead, and no trait effects. A succession crisis is a timed modifier: the target
+  -20 for 24 months. Naming an heir out of line and the plots push stability on the next 1st, as events do.
+  So Seirone, whose queen is Wise and Benevolent, starts at 55.
 
 - **Events and decisions** (built in Phase 7a, see [Events and Decisions](14-events-decisions.md#as-built-in-phase-7a)):
   a stability effect is a push applied at the next 1st's close, after the harvest's, and shown in the

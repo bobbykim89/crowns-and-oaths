@@ -75,7 +75,8 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
   }
 }
 
-function toEffect(e: EffectFile): Effect {
+export function toEffect(e: EffectFile): Effect {
+  if (e.kind === 'plot') return e
   if (e.kind === 'gamble') {
     return {
       kind: 'gamble',
@@ -131,6 +132,9 @@ export interface KnownIds {
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
   buildings: ReadonlySet<string>
+  plots: ReadonlySet<string>
+  /** How many matches a marriage offer names. */
+  matches: number
 }
 
 function checkConditions(
@@ -173,6 +177,12 @@ function checkEffects(
     }
     if (e.kind === 'spread' && e.halvedBy !== undefined && !known.buildings.has(e.halvedBy)) {
       report(file, path, `unknown building "${e.halvedBy}"`)
+    }
+    if (e.kind === 'plot' && !known.plots.has(e.plot)) {
+      report(file, path, `unknown plot "${e.plot}"`)
+    }
+    if (e.kind === 'marry' && e.match >= known.matches) {
+      report(file, path, `match ${e.match} is not one of the ${known.matches} matches`)
     }
   }
 }

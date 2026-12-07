@@ -1,0 +1,21 @@
+# The dark options against a child or the ruler (common/dynasty.json, plots): each plot's name, its button
+# in the family section, and what the player reads when its gamble is rolled ({person}: who it targeted).
+plot:
+  monastery:
+    name: Send to a monastery
+    button: Monastery
+  accident:
+    name: Arrange an accident
+    button: Accident
+    outcome:
+      dies: '{person} is dead: the hunt went wrong, the court says, and no one asks too loudly. The line is simpler now.'
+      exposed: 'The plot against {person} came to light. The court whispers of murder, and silence costs more than the deed would have.'
+  abdication:
+    name: Force an abdication
+    button: Abdicate
+  illness:
+    name: A sudden illness
+    button: Illness
+    outcome:
+      dies: 'The physicians could do nothing for {person}. The bells toll, and the heir is called to the throne.'
+      exposed: "A taster fell ill in {person}'s place. The plot is out, and the realm knows who stood to gain."

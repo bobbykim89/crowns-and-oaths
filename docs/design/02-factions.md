@@ -50,7 +50,8 @@ inside one Kush region; sizes are land provinces at the start.
 | West Kush | Paschimar (Paschimar, 6), Gorvana (Gorvana, 4) |
 | Southern Kush | Dakshavan (Dakshavan, 5), Taluvar (Taluvar, 5) |
 
-Their starting rulers are still open (see [Open Questions](open-questions.md)).
+Their starting rulers, as built in Phase 7b (2026-12-06), are *(Proposed)* names the developer can rename
+in `content/base/localization/en/` (see [Leaders and Succession](07-leaders-succession.md)).
 
 ## Starting relations
 

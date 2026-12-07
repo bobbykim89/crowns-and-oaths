@@ -1,10 +1,11 @@
 import { daysInYear } from './calendar'
 import type { Refusal } from './commands'
 import type { EventTargets } from './economy-state'
-import { conditionHolds, paymentProblem } from './event-effects'
+import { conditionHolds } from './event-effects'
 import type { Decision } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { optionProblem } from './plots'
 
 // Decisions: one-off actions the player takes when their conditions are met, then waits out a cooldown.
 
@@ -14,6 +15,9 @@ export const NO_TARGETS: EventTargets = {
   building: null,
   advisorType: null,
   advisor: null,
+  person: null,
+  subject: null,
+  matches: [],
 }
 
 /**
@@ -51,7 +55,7 @@ export function decisionProblems(
   if (!decision.conditions.every((c) => conditionHolds(state, rules, country, null, c))) {
     problems.push({ reason: 'ui.decision.conditions', params: {} })
   }
-  const payment = paymentProblem(state, rules, country, NO_TARGETS, decision.effects)
-  if (payment !== null) problems.push({ reason: payment, params: {} })
+  const payment = optionProblem(state, rules, country, NO_TARGETS, decision.effects)
+  if (payment !== null) problems.push(payment)
   return problems
 }

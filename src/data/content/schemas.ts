@@ -66,6 +66,9 @@ export const countriesSchema = z.strictObject({
       id: textId,
       color: z.string().regex(/^#[0-9a-f]{6}$/i, 'must be a color like #c0504d'),
       playable: z.boolean(),
+      government: z.enum(['kingdom', 'empire', 'duchy', 'chiefdom', 'order', 'none']),
+      /** The culture its names come from; a country with no ruler has none. */
+      culture: textId.optional(),
     }),
   ),
 })

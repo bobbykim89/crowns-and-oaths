@@ -27,6 +27,7 @@ import { MapView, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
 import { advisorsView } from './advisors-view'
 import { GovernmentPanel } from './GovernmentPanel'
+import { chronicleView, familyView } from './family-view'
 import { SidePanel } from './SidePanel'
 import {
   governmentView,
@@ -232,6 +233,7 @@ export function App({
                     provinceName,
                   )}
                   advisors={advisorsView(game, content.rules, content.defaultCountry, content.text)}
+                  family={familyView(game, content.rules, content.defaultCountry, content.text)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                   onSelectProvince={selectProvinceByKey}
                   onClose={() => handleAction('panel.government')}
@@ -239,6 +241,7 @@ export function App({
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel
                   rows={decisionsView(game, content.rules, player, content.text)}
+                  chronicle={chronicleView(game, content.rules, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.decisions')}
                 />

@@ -136,3 +136,18 @@ test("an effect line's tooltip explains it and links to the wiki", () => {
   expect(tip.textContent).toContain('Paid at once.')
   expect(tip.textContent).toContain('See gold-and-tax')
 })
+
+test("a notice's button sends dismissEvent", () => {
+  const { onCommand } = popup({
+    instance: 'notice-3-0',
+    kind: 'notice',
+    title: 'A coronation',
+    body: 'Queen Aldona II of Seirone has died. King Vilius, 19, is crowned. Trait: Conqueror.',
+    province: null,
+    options: [{ id: 'ok', label: 'Long live King Vilius!', lines: [], disabled: null }],
+    waiting: 0,
+  })
+  expect(screen.getByTestId('event-option-ok').textContent).toContain('Long live King Vilius!')
+  fireEvent.click(screen.getByTestId('event-option-ok'))
+  expect(onCommand).toHaveBeenCalledWith({ type: 'dismissEvent', instance: 'notice-3-0' })
+})

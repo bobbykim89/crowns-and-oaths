@@ -23,6 +23,7 @@ import {
   withModifier,
   withProvince,
   withRules,
+  withRulerTrait,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -509,4 +510,21 @@ test("the top bar's gold tooltip notes the country-wide tax and corruption modif
     'Tax comes from population.',
     'Peasant unrest -20% · 12 months left',
   ])
+})
+
+test("the farming tooltip has a Ruler line for an engineer, and the gold tooltip notes the ruler's corruption", () => {
+  const engineer = withRulerTrait(normal(newGame(testRules(), 1)), 'north', 'engineer')
+  const food = province(engineer, 'a')!.produces.find((p) => p.id === 'food')!
+  expect(food.breakdown!.rows.map((r) => r.label)).toContain('Ruler')
+  const dissolute = withRulerTrait(normal(newGame(testRules(), 1)), 'north', 'dissolute')
+  const gold = province(dissolute, 'a')!.produces.find((p) => p.id === 'gold')!
+  expect(gold.breakdown!.notes).toContain('Ruler: Dissolute +5 corruption points')
+  // A ruler whose trait changes neither shows no line.
+  const plain = province(normal(newGame(testRules(), 1)), 'a')!
+  expect(
+    plain.produces.find((p) => p.id === 'food')!.breakdown!.rows.map((r) => r.label),
+  ).not.toContain('Ruler')
+  expect(plain.produces.find((p) => p.id === 'gold')!.breakdown!.notes.join()).not.toContain(
+    'Ruler',
+  )
 })

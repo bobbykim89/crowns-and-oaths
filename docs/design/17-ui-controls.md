@@ -84,7 +84,11 @@ Non-playable countries are greyed out and can't be clicked to play.
   buttons (one control, the current level pressed, each button's tooltip giving its effects), and the
   provinces in revolt (clicking one selects it). Built in Phase 6b, the Advisors section lists each post's
   advisor (name, stars, bonus, salary, Fire) or, while it's empty, its candidates (Hire). The Economy panel
-  stays empty.
+  stays empty. Built in Phase 7b, the **family section** opens the panel: the ruler with title, age and
+  trait (the trait's tooltip lists its effects, the later ones greyed with their phase), the house, a
+  regency's years left, the spouse, the heir with why ("(eldest son)"), and the other children; a trait
+  shows "?" until 13. The ruler has Abdicate and Illness; each child Name heir (with its stability cost),
+  Monastery and Accident. Each button's tooltip lists the effects and odds, then why it's greyed.
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
   local causes), its monthly revolt risk, and "In revolt" with what it means.
 - **Tooltips everywhere** show how a number is made up. "Readable systems" is a design pillar (see
@@ -99,9 +103,13 @@ Non-playable countries are greyed out and can't be clicked to play.
   its result opens a second pop-up ("So be it"). A province event's title selects the province. While one
   waits the clock is held: the speed shows paused, Space does nothing (its tooltip says "An event is
   waiting") and Esc doesn't close it. Pop-ups always hold the clock until a setting arrives in Phase 14.
+  Built in Phase 7b, family **notices** use the same pop-up with one button: a coronation ("Long live King
+  Vilius!"), a succession crisis, a birth, a death in the family, a plot's result.
 - **Decisions panel** (C), built in Phase 7a: every decision the player's country could take, with its
   cost and effect and a Take button; one that can't be taken now is greyed, with every reason (such as the
-  cooldown's months left) in its tooltip.
+  cooldown's months left) in its tooltip. Built in Phase 7b, the **chronicle** under the decisions lists
+  coronations and elections abroad that didn't pop up, newest first ("1 March 152 · King Aditya of
+  Tavrakand is crowned").
 - **Side panels** (Economy, Government and the rest) open on the **right**, over the map, one at a time.
   Pressing a panel's key or button again closes it; opening another replaces it.
 - **Province panel**: selecting a province or sea zone opens it on the **left**. A land province shows its

@@ -77,3 +77,18 @@ event:
     option:
       let_go: Let them go quietly
       pension: Grant a generous pension
+  # The dynasty's events (common/events/dynasty.json), fired by the family's rules, never at random.
+  marriage_offer:
+    title: A royal match
+    text: '{ruler} rules alone, and the court will not let it rest. Two names are put forward: one from a family with deep coffers, one the people already love.'
+    option:
+      wealthy: The wealthy match
+      loved: The match the people love
+      not_yet: Not yet
+  nature_shows:
+    title: "The heir's nature shows"
+    text: '{person} has turned 13, and the court has seen what kind of ruler the heir will be: {trait}. Whispers have begun about what might be done.'
+    option:
+      accept: Accept the heir
+      monastery: Send to a monastery
+      accident: Arrange an accident

@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { advanceDay, constructionSpeed, fixed, monthOfTax, newGame, percent } from '../../sim'
+import {
+  advanceDay,
+  constructionSpeed,
+  fixed,
+  monthOfTax,
+  newGame,
+  percent,
+  rulerEffects,
+} from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -30,7 +38,18 @@ test('the controls, time, world, economy and government articles ship, in order'
     ['calendar'],
     ['known-world'],
     ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
-    ['stability', 'tax-level', 'revolts', 'advisors', 'manpower', 'events', 'decisions'],
+    [
+      'stability',
+      'tax-level',
+      'revolts',
+      'advisors',
+      'manpower',
+      'events',
+      'decisions',
+      'rulers-and-traits',
+      'succession',
+      'plots',
+    ],
   ])
 })
 
@@ -254,11 +273,12 @@ test('goods come in at about the pace of gold, and building is no slower for it'
   expect(rules.economy.goods.perInfrastructure).toBe(fixed(0.05))
   const workshop = rules.buildings.find((b) => b.id === 'workshop')!
   expect(workshop.effects.workshop!.goodsPerDay).toBe(fixed(0.25))
-  // A level-5 capital still builds at 1.5x: its 0.25 goods a day over 0.5 goods per speed.
+  // A level-5 capital builds at about 1.5x: its 0.25 goods a day over 0.5 goods per speed, 2% more for
+  // Seirone's starting stability of 55 (its queen is Wise and Benevolent).
   const game = newGame(rules, 1)
   const capital = rules.provinces.find((p) => p.owner === defaultCountry && p.capital)!
   expect(game.provinces[capital.key]!.infrastructure).toBe(5)
-  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.5))
+  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.51))
 })
 
 test('the patrol office can be built anywhere and adds 20 local stability', () => {
@@ -270,10 +290,17 @@ test('the patrol office can be built anywhere and adds 20 local stability', () =
   expect(patrol.upkeepPerMonth).toBe(fixed(0.5))
 })
 
-test('every country starts at stability 50 and no province starts in revolt', () => {
+test("every country starts at 50 plus its ruler's trait, and no province starts in revolt", () => {
   const { rules } = content()
   const game = newGame(rules, 1)
-  for (const id of rules.countries) expect(game.countries[id]!.stability, id).toBe(fixed(50))
+  for (const id of rules.countries) {
+    expect(game.countries[id]!.stability, id).toBe(
+      fixed(50) + rulerEffects(game, rules, id).stability,
+    )
+  }
+  expect(game.countries.seirone!.stability).toBe(fixed(55))
+  expect(game.countries.aidmir!.stability).toBe(fixed(40))
+  expect(game.countries.mercia!.stability).toBe(fixed(50))
   expect(Object.values(game.provinces).some((p) => p.revolt)).toBe(false)
 })
 
@@ -315,9 +342,12 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
   expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(fixed(100))
 })
 
-test('the twelve kingdom events and the royal festival load', () => {
+test('the twelve kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
+  // Files in path order: events/dynasty.json, then events/kingdom.json.
   expect(events.events.map((e) => e.id)).toEqual([
+    'marriage_offer',
+    'nature_shows',
     'famine',
     'harvest_festival',
     'plague',
@@ -333,6 +363,10 @@ test('the twelve kingdom events and the royal festival load', () => {
   ])
   expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
     ['freemen', ['aidmir']],
+  ])
+  expect(events.events.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
+    'marriage_offer',
+    'nature_shows',
   ])
   expect(events.oneInDays).toBe(150)
   expect(events.minMonthOfTax).toBe(fixed(10))
@@ -362,4 +396,159 @@ test('a year of the base game runs in well under a second', () => {
   const seconds = (performance.now() - started) / 1000
   console.log(`base game: a year took ${seconds.toFixed(3)} s`)
   expect(seconds).toBeLessThan(2) // loose, so CI isn't flaky; the goal is under 0.2 s on the developer's machine
+})
+
+const KUSH = [
+  'tavrakand',
+  'himesh',
+  'shvetapur',
+  'ambaral',
+  'kanthira',
+  'madhyavar',
+  'rajavanti',
+  'devakshi',
+  'paschimar',
+  'gorvana',
+  'dakshavan',
+  'taluvar',
+]
+
+test('every country has its government and culture', () => {
+  const { realms } = content().rules.dynasty
+  const expected: Record<string, [string, string | null]> = {
+    seirone: ['kingdom', 'northern'],
+    leon: ['kingdom', 'leon'],
+    sarga: ['kingdom', 'northern'],
+    aidmir: ['empire', 'aidmir'],
+    muberk: ['empire', 'muberk'],
+    mercia: ['duchy', 'mercia'],
+    ipiron: ['duchy', 'northern'],
+    dagoria: ['chiefdom', 'northern'],
+    white_mountain: ['order', 'northern'],
+    black_forest: ['none', null],
+    eccitia: ['none', null],
+    steppe: ['none', null],
+    archipelago_natives: ['none', null],
+    ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
+  }
+  expect(
+    Object.fromEntries(Object.entries(realms).map(([id, r]) => [id, [r.government, r.culture]])),
+  ).toEqual(expected)
+})
+
+test('every ruled country starts with the family of the spec', () => {
+  const { dynasties } = content().rules.start
+  expect(Object.keys(dynasties).sort()).toEqual(
+    Object.entries(content().rules.dynasty.realms)
+      .filter(([, r]) => r.government !== 'none')
+      .map(([id]) => id)
+      .sort(),
+  )
+  expect(dynasties.seirone).toEqual({
+    house: 'varena',
+    successionLaw: true,
+    ruler: { given: 'aldona', sex: 'female', age: 44, regnal: 2, trait: 'wise_benevolent' },
+    spouse: { given: 'tadas', age: 46 },
+    children: [
+      { given: 'vilius', sex: 'male', age: 19 },
+      { given: 'rasa', sex: 'female', age: 15 },
+      { given: 'mindas', sex: 'male', age: 8 },
+    ],
+  })
+  expect(dynasties.aidmir!.ruler).toEqual({
+    given: 'marcellan',
+    sex: 'male',
+    age: 38,
+    regnal: 3,
+    trait: 'tyrant',
+  })
+  expect(dynasties.aidmir!.children).toEqual([
+    { given: 'decimus', sex: 'male', age: 6 },
+    { given: 'mei', sex: 'female', age: 3 },
+  ])
+  expect(dynasties.devakshi!.spouse).toBeNull()
+  expect(dynasties.kanthira!.children).toEqual([])
+  expect(dynasties.madhyavar!.children).toEqual([{ given: 'indira', sex: 'female', age: 33 }])
+  expect(dynasties.white_mountain).toEqual({
+    house: null,
+    successionLaw: false,
+    ruler: { given: 'ottokar', sex: 'male', age: 61, regnal: 1, trait: null },
+    spouse: null,
+    children: [],
+  })
+  const regnal = Object.fromEntries(
+    Object.entries(dynasties)
+      .filter(([, d]) => d.ruler.regnal > 1)
+      .map(([id, d]) => [id, d.ruler.regnal]),
+  )
+  expect(regnal).toEqual({
+    seirone: 2,
+    leon: 4,
+    aidmir: 3,
+    mercia: 2,
+    muberk: 2,
+    ipiron: 3,
+    sarga: 2,
+  })
+})
+
+test('only the great powers start with a set trait, and only Seirone and Mercia with the succession law', () => {
+  const { dynasties } = content().rules.start
+  const traits = Object.fromEntries(
+    Object.entries(dynasties)
+      .filter(([, d]) => d.ruler.trait !== null)
+      .map(([id, d]) => [id, d.ruler.trait]),
+  )
+  expect(traits).toEqual({
+    seirone: 'wise_benevolent',
+    leon: 'wise_benevolent',
+    aidmir: 'tyrant',
+    mercia: 'mercantilist',
+    muberk: 'master_bureaucrat',
+  })
+  expect(
+    Object.entries(dynasties)
+      .filter(([, d]) => d.successionLaw)
+      .map(([id]) => id)
+      .sort(),
+  ).toEqual(['mercia', 'seirone'])
+})
+
+test('every culture has at least 20 names of each sex', () => {
+  const { cultures } = content().rules.dynasty
+  expect(Object.keys(cultures).sort()).toEqual(
+    ['aidmir', 'kush', 'leon', 'mercia', 'muberk', 'northern'].sort(),
+  )
+  for (const names of Object.values(cultures)) {
+    expect(names.male.length).toBeGreaterThanOrEqual(20)
+    expect(names.female.length).toBeGreaterThanOrEqual(20)
+  }
+})
+
+test('the 12 traits load with their odds', () => {
+  const { traits } = content().rules.dynasty
+  expect(traits.map((t) => t.id)).toEqual([
+    'wise_benevolent',
+    'master_bureaucrat',
+    'conqueror',
+    'negotiator',
+    'mercantilist',
+    'engineer',
+    'pious',
+    'deliberate',
+    'reserved',
+    'dissolute',
+    'illegitimate',
+    'tyrant',
+  ])
+  const total = traits.reduce((sum, t) => sum + t.chance, 0)
+  expect(Math.abs(total - 1_000_000)).toBeLessThanOrEqual(12)
+  expect(traits[0]).toEqual({
+    id: 'wise_benevolent',
+    chance: Math.round(1_000_000 / 22),
+    stability: fixed(5),
+    corruption: percent(-5),
+    production: 0,
+    later: { attack: percent(10), defense: percent(10) },
+  })
 })

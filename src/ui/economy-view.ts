@@ -11,6 +11,7 @@ import {
   placementParams,
   placementProblem,
   provinceOutput,
+  rulerEffects,
   slotsAt,
   toNumber,
   type Fixed,
@@ -47,6 +48,8 @@ export interface Breakdown {
   title: string
   rows: TooltipRow[]
   notes: string[]
+  /** Notes shown greyed, for what doesn't apply yet. */
+  mutedNotes?: string[]
   /** The wiki article the tooltip links to. */
   article: string | null
 }
@@ -395,6 +398,18 @@ export function provinceEconomyView(
     /** The owner's timed modifiers of `kinds` that reach this province: its own and the country's. */
     const modifiers = (kinds: Parameters<typeof modifierNotes>[3]) =>
       modifierNotes(game, rules, province.owner!, kinds, [key, null], text, textProvinceName(text))
+    /** The ruler's corruption points, when their trait has any. */
+    const rulerCorruption = (country: string): string[] => {
+      const points = rulerEffects(game, rules, country).corruption
+      const ruler = game.countries[country]?.dynasty?.ruler
+      if (points === 0 || !ruler) return []
+      return [
+        t(UI_TEXT.provinceRulerCorruption, {
+          trait: t(`trait.${ruler.trait}.name`),
+          points: text.number(toNumber(points) * 100, { decimals: 0, signed: true }),
+        }),
+      ]
+    }
     // What reaches the treasury: tax less corruption, less what its buildings cost to keep.
     const gold = o.tax + o.corruption - o.upkeep
     produces.push({
@@ -409,6 +424,7 @@ export function provinceEconomyView(
         ]),
         notes: [
           t(UI_TEXT.provinceCorruptionRate, { rate: whole(toNumber(o.corruptionRate) * 100) }),
+          ...rulerCorruption(province.owner),
           ...modifiers(['tax', 'corruption']),
         ],
         article: ARTICLES.gold,
@@ -429,6 +445,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmHarvest), parts.harvest],
           [t(UI_TEXT.provinceFarmFlat), parts.flat],
           [t(UI_TEXT.provinceFarmStability), parts.stability],
+          [t(UI_TEXT.provinceFarmRuler), parts.ruler],
           [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
         notes: modifiers(['farming']),

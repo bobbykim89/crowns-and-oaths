@@ -53,8 +53,18 @@ export type PlainEffect =
   /** Chance plus perInfrastructure per level above 1, halved by `halvedBy`, never below min. */
   | { kind: 'spread'; chance: Fixed; perInfrastructure: Fixed; halvedBy: string | null; min: Fixed }
   | { kind: 'advisorLeaves' }
+  /** The targeted person leaves the family for good; the ruler leaving abdicates. */
+  | { kind: 'leaveFamily' }
+  /** The targeted person dies. */
+  | { kind: 'dies' }
+  /** Weds the ruler named in the targets' person to the targets' match at this index. */
+  | { kind: 'marry'; match: number }
 
-export type Effect = PlainEffect | { kind: 'gamble'; outcomes: readonly GambleOutcome[] }
+export type Effect =
+  | PlainEffect
+  | { kind: 'gamble'; outcomes: readonly GambleOutcome[] }
+  /** Runs a plot on the targeted person: never inside a gamble or another plot. */
+  | { kind: 'plot'; plot: string }
 
 export interface GambleOutcome {
   id: string

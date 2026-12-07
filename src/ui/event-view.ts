@@ -2,8 +2,10 @@ import type { Text } from '../data/localization'
 import {
   effectFood,
   effectGold,
+  ageOf,
+  canMarry,
   monthsUntil,
-  paymentProblem,
+  optionProblem,
   spreadChance,
   toNumber,
   type Effect,
@@ -12,9 +14,18 @@ import {
   type GameRules,
   type GameState,
   type ModifierKind,
+  type PendingEvent,
   type PlainEffect,
+  type Refusal,
 } from '../sim'
-import { MODIFIER_LEFT, modifierEffectKey, provinceNameKey, UI_TEXT } from './text-keys'
+import {
+  MODIFIER_LEFT,
+  modifierEffectKey,
+  PLOT_COOLDOWN,
+  provinceNameKey,
+  UI_TEXT,
+} from './text-keys'
+import { memberName, memberTrait, personName, visibleTrait } from './family-view'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -37,12 +48,13 @@ export interface EventOptionView {
 
 export interface EventPopupView {
   instance: string
-  kind: 'event' | 'result'
+  /** A notice has one option, id 'ok', which dismisses it. */
+  kind: 'event' | 'result' | 'notice'
   title: string
   body: string
   /** The event's province key, for the title's link; null for none. */
   province: string | null
-  /** Options for an event; one ("So be it") for a result. */
+  /** Options for an event; one ("So be it") for a result or a notice. */
   options: readonly EventOptionView[]
   /** How many more wait behind this one. */
   waiting: number
@@ -66,9 +78,13 @@ function modifierAmount(text: Text, kind: ModifierKind, amount: Fixed): string {
   return POINTS_KINDS.has(kind) ? signedWhole(text, toNumber(amount)) : signedPercent(text, amount)
 }
 
-/** The names an event's text may use: {province}, {building} and {advisor}. */
+/**
+ * The names an event's text may use: {province}, {building} and {advisor}; and for a family event {person}
+ * (who it is about), {trait} (theirs) and {ruler}.
+ */
 function eventParams(
   game: GameState,
+  rules: GameRules,
   country: string,
   targets: EventTargets,
   text: Text,
@@ -79,6 +95,8 @@ function eventParams(
   // The advisor the event named, while they still hold the post; otherwise the post itself.
   const inPost = type === null ? undefined : game.countries[country]?.advisors[type]
   const hired = inPost !== undefined && inPost.id === targets.advisor ? inPost : undefined
+  const ruler = game.countries[country]?.dynasty?.ruler ?? null
+  const { subject } = targets
   return {
     province: targets.province === null ? '' : provinceName(targets.province),
     building: targets.building === null ? '' : t(`building.${targets.building}.name`),
@@ -90,15 +108,43 @@ function eventParams(
       : type === null
         ? ''
         : t(`advisor.${type}.name`),
+    // The person as they were when the event fired: they may have left the family since.
+    person: subject
+      ? personName(text, rules, country, subject)
+      : (memberName(game, rules, country, targets.person, text) ?? ''),
+    trait: subject
+      ? visibleTrait(rules, subject.trait, subject.age, text)
+      : memberTrait(game, rules, country, targets.person, text),
+    // An event about the ruler names the ruler it was made for, even after the crown has passed.
+    ruler:
+      subject?.role === 'ruler'
+        ? personName(text, rules, country, subject)
+        : (memberName(game, rules, country, ruler?.id ?? null, text) ?? ''),
   }
 }
 
-/** The smallest fraction of a chance in hundredths: 60% is 3 in 5. */
+/**
+ * A chance as the player reads it: the simplest fraction with a denominator of 12 or less within half a
+ * percent (67% is 2 in 3, 60% is 3 in 5); otherwise the smallest fraction in hundredths (3% is 3 in 100).
+ */
 function odds(chance: Fixed): { n: number; d: number } {
-  const hundredths = Math.round(toNumber(chance) * 100)
+  const share = toNumber(chance)
+  for (let d = 1; d <= 12; d++) {
+    const n = Math.round(share * d)
+    if (n >= 1 && Math.abs(n / d - share) <= 0.005 + 1e-9) return { n, d }
+  }
+  const hundredths = Math.round(share * 100)
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
   const g = gcd(hundredths, 100) || 1
   return { n: hundredths / g, d: 100 / g }
+}
+
+/** A refusal as the player reads it; a plot's cooldown counts its years. */
+export function refusalText(text: Text, refusal: Refusal): string {
+  if (refusal.reason === PLOT_COOLDOWN) {
+    return text.plural(refusal.reason, Number(refusal.params.years), {})
+  }
+  return text.t(refusal.reason, refusal.params)
 }
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
@@ -113,12 +159,15 @@ const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: 
   loseBuilding: { key: UI_TEXT.explainLoseBuilding, article: 'buildings' },
   spread: { key: UI_TEXT.explainSpread, article: 'events' },
   advisorLeaves: { key: UI_TEXT.explainAdvisorLeaves, article: 'advisors' },
+  leaveFamily: { key: UI_TEXT.explainLeaveFamily, article: 'plots' },
+  dies: { key: UI_TEXT.explainDies, article: 'plots' },
+  marry: { key: UI_TEXT.explainMarry, article: 'rulers-and-traits' },
   gamble: { key: UI_TEXT.explainGamble, article: 'events' },
 }
 
 /**
  * One line per effect, with real amounts: "Gold -52", "Stability -5 on the 1st", "1 in 2: …"; each with what
- * it means and its wiki article.
+ * it means and its wiki article. A plot reads as its own effects' lines.
  */
 export function effectLines(
   game: GameState,
@@ -138,7 +187,7 @@ export function effectLines(
     }),
     article: EXPLAINED[kind].article,
   })
-  const params = eventParams(game, country, targets, text, provinceName)
+  const params = eventParams(game, rules, country, targets, text, provinceName)
   const province =
     targets.province !== null && game.provinces[targets.province] ? targets.province : null
 
@@ -202,11 +251,33 @@ export function effectLines(
           game.countries[country]?.advisors[targets.advisorType]?.id !== targets.advisor
           ? null
           : t(UI_TEXT.effectAdvisorLeaves, { advisor: params.advisor! })
+      case 'leaveFamily':
+      case 'dies': {
+        const person = memberName(game, rules, country, targets.person, text)
+        if (person === null) return null
+        const key = e.kind === 'dies' ? UI_TEXT.effectDies : UI_TEXT.effectLeaveFamily
+        return t(key, { person })
+      }
+      case 'marry': {
+        const match = targets.matches[e.match]
+        if (!match || !canMarry(game, country, targets)) return null
+        return t(UI_TEXT.effectMarry, {
+          person: t(`name.given.${match.given}`),
+          age: ageOf(rules, match, game.day),
+        })
+      }
     }
   }
 
   const lines: EffectLineView[] = []
   for (const e of effects) {
+    if (e.kind === 'plot') {
+      const plot = rules.dynasty.plots.find((p) => p.id === e.plot)
+      if (plot) {
+        lines.push(...effectLines(game, rules, country, targets, plot.effects, text, provinceName))
+      }
+      continue
+    }
     if (e.kind !== 'gamble') {
       const line = plain(e)
       if (line !== null) lines.push(explain(e.kind, line))
@@ -222,7 +293,81 @@ export function effectLines(
   return lines
 }
 
-/** The pop-up for the oldest event or result waiting for `country`, or null when none waits. */
+/** A family notice as its pop-up: what happened, and one button. */
+function noticePopup(
+  rules: GameRules,
+  notice: Extract<PendingEvent, { kind: 'notice' }>,
+  waiting: number,
+  text: Text,
+): EventPopupView {
+  const { t } = text
+  const name = (who: Parameters<typeof personName>[3]) =>
+    personName(text, rules, notice.country, who)
+  const ok = (label: string) => [{ id: 'ok', label, lines: [], disabled: null }]
+  const common = { instance: notice.instance, kind: 'notice' as const, province: null, waiting }
+  const { dynasty } = rules
+  switch (notice.notice) {
+    case 'coronation':
+    case 'crisis': {
+      const ruler = name(notice.ruler)
+      const crisis = notice.notice === 'crisis'
+      const died = notice.how === 'died'
+      const key = crisis
+        ? died
+          ? UI_TEXT.noticeCrisisDied
+          : UI_TEXT.noticeCrisisAbdicated
+        : died
+          ? UI_TEXT.noticeCoronationDied
+          : UI_TEXT.noticeCoronationAbdicated
+      const told = t(key, {
+        before: name(notice.before),
+        ruler,
+        age: notice.ruler.age,
+        trait: visibleTrait(rules, notice.ruler.trait, notice.ruler.age, text),
+        country: t(`country.${notice.country}.name`),
+        change: signedWhole(text, toNumber(dynasty.crisis.stabilityTarget)),
+        months: dynasty.crisis.months,
+      })
+      const regency =
+        notice.ruler.age < dynasty.adultAge
+          ? t(UI_TEXT.noticeRegency, {
+              ruler,
+              age: dynasty.adultAge,
+              change: signedWhole(text, toNumber(dynasty.regencyStability)),
+            })
+          : null
+      return {
+        ...common,
+        title: t(crisis ? UI_TEXT.noticeCrisisTitle : UI_TEXT.noticeCoronationTitle),
+        body: regency === null ? told : `${told} ${regency}`,
+        options: ok(t(UI_TEXT.noticeLongLive, { ruler })),
+      }
+    }
+    case 'birth':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeBirthTitle),
+        body: t(UI_TEXT.noticeBirthText, { person: name(notice.person) }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'death':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeDeathTitle),
+        body: t(UI_TEXT.noticeDeathText, { person: name(notice.person), age: notice.person.age }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'plot':
+      return {
+        ...common,
+        title: t(`plot.${notice.plot}.name`),
+        body: t(`plot.${notice.plot}.outcome.${notice.outcome}`, { person: name(notice.person) }),
+        options: ok(t(UI_TEXT.eventSoBeIt)),
+      }
+  }
+}
+
+/** The pop-up for the oldest event, result or notice waiting for `country`, or null when none waits. */
 export function eventPopupView(
   game: GameState,
   rules: GameRules,
@@ -234,10 +379,11 @@ export function eventPopupView(
   if (!here) throw new Error(`no country "${country}"`)
   const first = here.pending[0]
   if (!first) return null
+  if (first.kind === 'notice') return noticePopup(rules, first, here.pending.length - 1, text)
   const event = rules.events.events.find((e) => e.id === first.event)
   if (!event) throw new Error(`no event "${first.event}"`)
   const { t } = text
-  const params = eventParams(game, country, first.targets, text, provinceName)
+  const params = eventParams(game, rules, country, first.targets, text, provinceName)
   const common = {
     instance: first.instance,
     title: t(`event.${event.id}.title`, params),
@@ -260,7 +406,7 @@ export function eventPopupView(
           text,
           provinceName,
         )
-        const problem = paymentProblem(game, rules, country, first.targets, o.effects)
+        const problem = optionProblem(game, rules, country, first.targets, o.effects)
         return {
           id: o.id,
           label: t(`event.${event.id}.option.${o.id}`),
@@ -274,7 +420,7 @@ export function eventPopupView(
                     article: 'events',
                   },
                 ],
-          disabled: problem === null ? null : t(problem),
+          disabled: problem === null ? null : refusalText(text, problem),
         }
       }),
     }
@@ -326,9 +472,11 @@ export function modifierNotes(
       const source =
         m.from === 'decision'
           ? t(`decision.${m.source}.name`)
-          : t(`event.${m.source}.title`, {
-              province: m.province === null ? '' : provinceName(m.province),
-            })
+          : m.from === 'dynasty'
+            ? t(`ui.dynasty.${m.source}`)
+            : t(`event.${m.source}.title`, {
+                province: m.province === null ? '' : provinceName(m.province),
+              })
       // Past its end day it still applies until the 1st removes it: never "0 months left".
       return text.plural(MODIFIER_LEFT, Math.max(1, monthsUntil(rules, game.day, m.until)), {
         source,

@@ -17,6 +17,7 @@ import {
   withBuildings,
   withProvince,
   withRules,
+  eventOf,
 } from './test-rules'
 
 // North owns a, b and e (west); south owns c (east); d is unowned.
@@ -117,18 +118,21 @@ test('a province event picks an eligible province, never one in revolt', () => {
   s = setRevolt(s, 'a')
   for (let seed = 1; seed <= 50; seed++) {
     const fired = rollEvents({ ...s, dice: seedDice(seed) }, rules).countries.north!.pending
-    expect(fired.map((p) => p.targets.province)).toEqual(['e'])
+    expect(fired.map((p) => eventOf(p).targets.province)).toEqual(['e'])
   }
 })
 
 test('a country event names its most restless province', () => {
   const rules = rulesWith([countryEvent], 1)
   const s = withProvince(game(rules, 1, 'north'), 'e', { stability: fixed(20) })
-  expect(rollEvents(s, rules).countries.north!.pending[0]!.targets).toEqual({
+  expect(eventOf(rollEvents(s, rules).countries.north!.pending[0]).targets).toEqual({
     province: 'e',
     building: null,
     advisorType: null,
     advisor: null,
+    person: null,
+    subject: null,
+    matches: [],
   })
 })
 
@@ -156,17 +160,17 @@ test("an earthquake names one of the province's buildings and a retirement one h
   const rules = rulesWith([quake], 1)
   const s = withBuildings(game(rules, 1, 'north'), 'b', ['farm', 'mine'])
   const p = rollEvents(s, rules).countries.north!.pending[0]!
-  expect(p.targets.province).toBe('b')
-  expect(['farm', 'mine']).toContain(p.targets.building)
+  expect(eventOf(p).targets.province).toBe('b')
+  expect(['farm', 'mine']).toContain(eventOf(p).targets.building)
 
   const advisorRules = rulesWith([retire], 1)
   const hired = withAdvisor(game(advisorRules, 1, 'north'), 'north', 'justice', 2)
-  expect(rollEvents(hired, advisorRules).countries.north!.pending[0]!.targets.advisor).toBe(
+  expect(eventOf(rollEvents(hired, advisorRules).countries.north!.pending[0]).targets.advisor).toBe(
     hired.countries.north!.advisors.justice!.id,
   )
-  expect(rollEvents(hired, advisorRules).countries.north!.pending[0]!.targets.advisorType).toBe(
-    'justice',
-  )
+  expect(
+    eventOf(rollEvents(hired, advisorRules).countries.north!.pending[0]).targets.advisorType,
+  ).toBe('justice')
 })
 
 test('another country takes the default option at once', () => {
@@ -190,6 +194,9 @@ test("another country that can't pay the default takes the first option it can",
       building: null,
       advisorType: null,
       advisor: null,
+      person: null,
+      subject: null,
+      matches: [],
     }).id,
   ).toBe('free')
   const rich = game(rules)
@@ -199,6 +206,9 @@ test("another country that can't pay the default takes the first option it can",
       building: null,
       advisorType: null,
       advisor: null,
+      person: null,
+      subject: null,
+      matches: [],
     }).id,
   ).toBe('pay')
 })
@@ -221,7 +231,7 @@ test('a second event waits behind the first', () => {
   s = fireEvent(s, rules, 'north', 'test_country', null)
   s = fireEvent(s, rules, 'north', 'test_province', 'b')
   const pending = s.countries.north!.pending
-  expect(pending.map((p) => p.event)).toEqual(['test_country', 'test_province'])
+  expect(pending.map((p) => eventOf(p).event)).toEqual(['test_country', 'test_province'])
   expect(new Set(pending.map((p) => p.instance)).size).toBe(2)
 })
 
@@ -245,7 +255,7 @@ test('a spread fires a month later if the province can still get it', () => {
   const early = rollEvents({ ...scheduled, day: s.day + 29 }, rules)
   expect(early.countries.north!.pending).toEqual([])
   const due = rollEvents(setRevolt({ ...scheduled, day: s.day + 30 }, 'e'), rules)
-  expect(due.countries.north!.pending.map((p) => p.targets.province)).toEqual(['a'])
+  expect(due.countries.north!.pending.map((p) => eventOf(p).targets.province)).toEqual(['a'])
   expect(due.countries.north!.spreads).toEqual([])
 })
 
@@ -311,4 +321,18 @@ test("over a year of events, every month's ledger lines add up to each stock's c
     }
   }
   expect(fired).toBeGreaterThan(3)
+})
+
+test('an event of weight 0 is never drawn at random', () => {
+  const rules = withRules((r) => {
+    r.events.oneInDays = 1
+    r.dynasty.death = [{ from: 0, chance: 0 }]
+    r.dynasty.childDeath = 0
+    r.dynasty.birth.chance = 0
+    r.events.events = r.events.events.filter((e) => e.weight === 0) as never
+  })
+  expect(rules.events.events.map((e) => e.id)).toEqual(['marriage_offer', 'nature_shows'])
+  const s = runDays(game(rules, 1, 'north'), 365, rules)
+  expect(s.countries.north!.pending).toEqual([])
+  expect(s.countries.north!.dynasty!.spouse?.id).toBe('north-1')
 })

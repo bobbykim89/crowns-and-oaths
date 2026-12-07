@@ -16,17 +16,18 @@ test.afterEach(async () => {
 })
 
 test('very high tax lowers stability over the months', async () => {
-  await expect(page.getByTestId('stat-stability')).toHaveText('Stability 50')
+  await expect(page.getByTestId('stat-stability')).toHaveText('Stability 55')
   await page.keyboard.press('g')
   await page.getByTestId('tax-very_high').click()
   await expect(page.getByTestId('tax-very_high')).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('g')
   await expect(page.getByTestId('government-panel')).toHaveCount(0)
 
-  // x5 runs 10 days a second; on 1 February stability moves 2 toward its new target of 30.
+  // Queen Aldona's Wise and Benevolent trait adds 5. x5 runs 10 days a second; on 1 February
+  // stability moves 2 toward its new target of 35.
   await page.keyboard.press('5')
   await page.keyboard.press('Space')
-  await expect(page.getByTestId('stat-stability')).toHaveText(/^Stability 48 -2/, {
+  await expect(page.getByTestId('stat-stability')).toHaveText(/^Stability 53 -2/, {
     timeout: 20_000,
   })
   await page.keyboard.press('Space')

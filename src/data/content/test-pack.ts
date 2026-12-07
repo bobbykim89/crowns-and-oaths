@@ -258,6 +258,44 @@ export const TEST_EVENTS: { events: any[] } = {
         },
       ],
     },
+    {
+      id: 'marriage_offer',
+      scope: 'country',
+      weight: 0,
+      cooldownMonths: 0,
+      conditions: [],
+      default: 'wealthy',
+      options: [
+        {
+          id: 'wealthy',
+          effects: [
+            { kind: 'marry', match: 0 },
+            { kind: 'gold', months: 2 },
+          ],
+        },
+        {
+          id: 'loved',
+          effects: [
+            { kind: 'marry', match: 1 },
+            { kind: 'stability', points: 5 },
+          ],
+        },
+        { id: 'not_yet', effects: [] },
+      ],
+    },
+    {
+      id: 'nature_shows',
+      scope: 'country',
+      weight: 0,
+      cooldownMonths: 0,
+      conditions: [],
+      default: 'accept',
+      options: [
+        { id: 'accept', effects: [] },
+        { id: 'monastery', effects: [{ kind: 'plot', plot: 'monastery' }] },
+        { id: 'accident', effects: [{ kind: 'plot', plot: 'accident' }] },
+      ],
+    },
   ],
 }
 
@@ -286,6 +324,132 @@ export const TEST_SCENARIO = {
   population: { a: 150000, b: 100000, c: 75000 } as Record<string, number>,
   infrastructure: { a: 5, c: 5 } as Record<string, number>,
   buildings: { a: ['royal_palace'], c: ['royal_palace'] } as Record<string, string[]>,
+}
+
+/** Four traits whose odds add up to 1 (2 + 4 + 8 + 8). */
+export const TEST_TRAITS = {
+  traits: [
+    { id: 'pious', oneIn: 2, stability: 10 },
+    { id: 'dissolute', oneIn: 4, corruption: 5 },
+    { id: 'engineer', oneIn: 8, production: 10 },
+    { id: 'tyrant', oneIn: 8, stability: -10, corruption: 10, diplomacy: -20 },
+  ] as { id: string; oneIn: number; [effect: string]: number | string }[],
+}
+
+/** The base game's values, but no deaths or births, so UI tests that run the clock meet no family pop-up. */
+export const TEST_DYNASTY = {
+  cultures: {
+    test: {
+      male: ['bert', 'carl', 'emil', 'finn', 'gus'],
+      female: ['anna', 'dora', 'eva', 'fay', 'gia'],
+    },
+  } as Record<string, { male: string[]; female: string[] }>,
+  deathPercentByAge: [
+    { from: 0, percent: 0 },
+    { from: 40, percent: 0 },
+  ],
+  childDeathPercent: 0,
+  birth: { percent: 0, motherFrom: 18, motherTo: 45 },
+  revealAge: 13,
+  adultAge: 16,
+  regencyStability: -5,
+  crisis: { stabilityTarget: -20, months: 24, age: [25, 50] },
+  electionAge: [45, 60],
+  heirCost: { passOver: -10, daughter: -15 },
+  announced: ['north'],
+  chronicleLength: 20,
+  marriage: { event: 'marriage_offer', delayMonths: 6, retryMonths: 12, age: [16, 30], matches: 2 },
+  natureShows: {
+    event: 'nature_shows',
+    traits: ['dissolute', 'tyrant'],
+  },
+  /** The base game's plots. Loose types, so tests can break them. */
+  plots: [
+    {
+      id: 'monastery',
+      target: 'child',
+      effects: [
+        { kind: 'gold', months: -3 },
+        { kind: 'stability', points: -5 },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'accident',
+      target: 'child',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: -1 },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: 67, effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: 33,
+              effects: [
+                { kind: 'stability', points: -20 },
+                { kind: 'gold', months: -3 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'abdication',
+      target: 'ruler',
+      effects: [
+        { kind: 'gold', months: -6 },
+        { kind: 'stability', points: -10 },
+        { kind: 'leaveFamily' },
+      ],
+    },
+    {
+      id: 'illness',
+      target: 'ruler',
+      cooldownYears: 5,
+      effects: [
+        { kind: 'gold', months: -2 },
+        {
+          kind: 'gamble',
+          outcomes: [
+            { id: 'dies', chance: 67, effects: [{ kind: 'dies' }] },
+            {
+              id: 'exposed',
+              chance: 33,
+              effects: [
+                { kind: 'stability', points: -25 },
+                { kind: 'gold', months: -6 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ] as { id: string; target: string; cooldownYears?: number; effects: any[] }[],
+}
+
+export const TEST_DYNASTIES = {
+  dynasties: {
+    north: {
+      house: 'testhouse' as string | undefined,
+      ruler: {
+        given: 'anna',
+        sex: 'female',
+        age: 40,
+        regnal: 2,
+        trait: 'pious' as string | undefined,
+      },
+      spouse: { given: 'bert', age: 42 } as { given: string; age: number } | undefined,
+      children: [
+        { given: 'carl', sex: 'male', age: 15 },
+        { given: 'dora', sex: 'female', age: 12 },
+        { given: 'emil', sex: 'male', age: 8 },
+      ] as { given: string; sex: string; age: number }[] | undefined,
+    },
+  },
 }
 
 const ENGLISH = [
@@ -349,8 +513,35 @@ const ENGLISH = [
   '    title: Hunger in {province}',
   '    text: The granaries are empty.',
   '    option: { help: Send food, ignore: Ignore it }',
+  '  marriage_offer:',
+  '    title: A match',
+  '    text: The court proposes a match.',
+  '    option: { wealthy: The wealthy match, loved: The loved match, not_yet: Not yet }',
+  '  nature_shows:',
+  '    title: His nature shows',
+  '    text: The heir has turned 13.',
+  '    option: { accept: Accept him, monastery: A monastery, accident: An accident }',
   'decision:',
   '  royal_festival: { name: Hold a royal festival, text: A feast for the realm. }',
+  'trait:',
+  '  pious: { name: Pious }',
+  '  dissolute: { name: Dissolute }',
+  '  engineer: { name: Engineer }',
+  '  tyrant: { name: Tyrant }',
+  'name:',
+  '  given: { bert: Bert, carl: Carl, emil: Emil, finn: Finn, gus: Gus, anna: Anna, dora: Dora, eva: Eva, fay: Fay, gia: Gia }',
+  '  house: { testhouse: Testhouse }',
+  'plot:',
+  '  monastery: { name: Monastery, button: Monastery }',
+  '  accident:',
+  '    name: An accident',
+  '    button: Accident',
+  '    outcome: { dies: It worked., exposed: It came out. }',
+  '  abdication: { name: Abdication, button: Abdication }',
+  '  illness:',
+  '    name: An illness',
+  '    button: Illness',
+  '    outcome: { dies: It worked., exposed: It came out. }',
   'wiki:',
   '  topic:',
   '    basics: Basics',
@@ -380,8 +571,8 @@ export function testPack(
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
     'common/countries.json': json({
       countries: [
-        { id: 'north', color: '#112233', playable: true },
-        { id: 'south', color: '#445566', playable: false },
+        { id: 'north', color: '#112233', playable: true, government: 'kingdom', culture: 'test' },
+        { id: 'south', color: '#445566', playable: false, government: 'none' },
       ],
     }),
     'map/provinces.json': json(TEST_PROVINCES),
@@ -395,6 +586,9 @@ export function testPack(
     'common/events.json': json(TEST_EVENTS_CONFIG),
     'common/events/test.json': json(TEST_EVENTS),
     'common/decisions.json': json(TEST_DECISIONS),
+    'common/traits.json': json(TEST_TRAITS),
+    'common/dynasty.json': json(TEST_DYNASTY),
+    'scenarios/149/dynasties.json': json(TEST_DYNASTIES),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

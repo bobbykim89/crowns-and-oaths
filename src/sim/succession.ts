@@ -1,0 +1,281 @@
+import { nextFloat, type DiceState } from './dice'
+import {
+  ageOf,
+  heirOf,
+  marriageDayFor,
+  rollBorn,
+  rollTrait,
+  type Dynasty,
+  type Person,
+  type Ruler,
+} from './dynasty'
+import type { Sex } from './dynasty-rules'
+import type { CountryState } from './economy-state'
+import type { GameRules, GameState } from './game'
+import { addModifier, monthsToDays } from './modifiers'
+
+// The crown passing: who leaves the family, who is crowned, and what the player and the chronicle hear of
+// it. Everything the dice decide here is drawn in the order each function's comment gives.
+
+/** A person as they were at a moment, for a pop-up or the chronicle after they have gone. */
+export interface PersonSnapshot {
+  given: string
+  sex: Sex
+  /** The ruler's regnal number; 0 for anyone else. */
+  regnal: number
+  trait: string
+  age: number
+  role: 'ruler' | 'spouse' | 'child'
+}
+
+/** A family moment the player reads, with one button. */
+export type Notice =
+  | {
+      notice: 'coronation' | 'crisis'
+      country: string
+      ruler: PersonSnapshot
+      before: PersonSnapshot
+      how: 'died' | 'abdicated'
+    }
+  | { notice: 'birth' | 'death'; country: string; person: PersonSnapshot }
+  | { notice: 'plot'; country: string; plot: string; outcome: string; person: PersonSnapshot }
+
+/** A coronation or election that didn't pop up for the player. */
+export interface ChronicleEntry {
+  day: number
+  country: string
+  kind: 'crowned' | 'elected'
+  ruler: PersonSnapshot
+}
+
+export function snapshot(
+  rules: GameRules,
+  dynasty: Dynasty,
+  person: Person,
+  day: number,
+): PersonSnapshot {
+  const role =
+    person.id === dynasty.ruler.id ? 'ruler' : person.id === dynasty.spouse?.id ? 'spouse' : 'child'
+  return {
+    given: person.given,
+    sex: person.sex,
+    regnal: role === 'ruler' ? dynasty.ruler.regnal : 0,
+    trait: person.trait,
+    age: ageOf(rules, person, day),
+    role,
+  }
+}
+
+/**
+ * `notice` queued for the player at `at` (after anything already waiting, by default), with an instance no
+ * other waiting pop-up has; unchanged without a player.
+ */
+export function notify(state: GameState, notice: Notice, at: number | null = null): GameState {
+  const player = state.player
+  if (player === null) return state
+  const here = state.countries[player]
+  if (!here) return state
+  let n = here.pending.length
+  while (here.pending.some((p) => p.instance === `notice-${state.day}-${n}`)) n++
+  const waiting = {
+    kind: 'notice' as const,
+    instance: `notice-${state.day}-${n}`,
+    day: state.day,
+    ...notice,
+  }
+  const pending = [...here.pending]
+  pending.splice(at ?? pending.length, 0, waiting)
+  return { ...state, countries: { ...state.countries, [player]: { ...here, pending } } }
+}
+
+function withDynasty(state: GameState, country: string, dynasty: Dynasty): GameState {
+  const here: CountryState = state.countries[country]!
+  return { ...state, countries: { ...state.countries, [country]: { ...here, dynasty } } }
+}
+
+/**
+ * A child or the spouse leaves the family (dies, or goes); the ruler leaving crowns the heir. With
+ * `announce`, the player hears of a death in their own family. Someone not in the family changes nothing.
+ */
+export function leaveFamily(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  person: string,
+  how: 'died' | 'left',
+  announce: boolean,
+): GameState {
+  const dynasty = state.countries[country]?.dynasty
+  if (!dynasty) return state
+  if (person === dynasty.ruler.id) {
+    return crown(state, rules, country, how === 'died' ? 'died' : 'abdicated')
+  }
+  const leaving =
+    dynasty.children.find((c) => c.id === person) ??
+    (dynasty.spouse?.id === person ? dynasty.spouse : undefined)
+  if (!leaving) return state
+  const before = snapshot(rules, dynasty, leaving, state.day)
+  // A widowed ruler gets the marriage offer some months on.
+  const marriage = rules.dynasty.marriage.delayMonths
+  const after: Dynasty =
+    before.role === 'spouse'
+      ? {
+          ...dynasty,
+          spouse: null,
+          marriageDay: marriageDayFor(rules, dynasty.ruler, state.day, marriage),
+        }
+      : {
+          ...dynasty,
+          children: dynasty.children.filter((c) => c.id !== person),
+          chosenHeir: dynasty.chosenHeir === person ? null : dynasty.chosenHeir,
+        }
+  let s = withDynasty(state, country, after)
+  if (announce && how === 'died' && country === state.player) {
+    s = notify(s, { notice: 'death', country, person: before })
+  }
+  return s
+}
+
+/** A name of `sex` from `culture`, avoiding `avoid` while the list allows. */
+export function rollName(
+  rules: GameRules,
+  culture: string,
+  sex: Sex,
+  dice: DiceState,
+  avoid: readonly string[] = [],
+): [string, DiceState] {
+  const all = rules.dynasty.cultures[culture]?.[sex] ?? []
+  const fresh = all.filter((n) => !avoid.includes(n))
+  const list = fresh.length > 0 ? fresh : all
+  const [roll, next] = nextFloat(dice)
+  return [list[Math.floor(roll * list.length)]!, next]
+}
+
+/** A whole age from `range`, both ends included. */
+function rollAge(dice: DiceState, [low, high]: readonly [number, number]): [number, DiceState] {
+  const [roll, next] = nextFloat(dice)
+  return [low + Math.floor(roll * (high - low + 1)), next]
+}
+
+/** Sex (unless given), name, age within `range`, birthday, then trait: someone new to the family. */
+export function rollNewcomer(
+  state: GameState,
+  rules: GameRules,
+  culture: string,
+  range: readonly [number, number],
+  id: string,
+  sex: Sex | null,
+  dice: DiceState,
+): [Person, DiceState] {
+  let d = dice
+  let chosen: Sex
+  if (sex === null) {
+    let roll: number
+    ;[roll, d] = nextFloat(d)
+    chosen = roll < 0.5 ? 'male' : 'female'
+  } else chosen = sex
+  const [given, d1] = rollName(rules, culture, chosen, d)
+  const [age, d2] = rollAge(d1, range)
+  const [born, d3] = rollBorn(rules, d2, age, state.day)
+  const [trait, d4] = rollTrait(rules, d3)
+  return [{ id, given, sex: chosen, born, trait }, d4]
+}
+
+/**
+ * The ruler gone: the heir is crowned; with no heir a relative of the house (sex, name, age, birthday,
+ * trait; then a spouse: name, age, birthday, trait) and a succession crisis; an order elects a Grand Master
+ * (sex, name, age, birthday, trait). The new ruler's siblings and the old ruler's spouse leave the family.
+ * The player hears of their own and the announced countries' coronations; the rest go to the chronicle.
+ */
+export function crown(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  how: 'died' | 'abdicated',
+): GameState {
+  const dynasty = state.countries[country]?.dynasty
+  const realm = rules.dynasty.realms[country]
+  if (!dynasty || !realm) return state
+  const culture = realm.culture ?? ''
+  const before = snapshot(rules, dynasty, dynasty.ruler, state.day)
+  let dice = state.dice
+  let nextId = dynasty.nextId
+  let next: Person
+  let spouse: Person | null = null
+  let crisis = false
+  const heir = realm.government === 'order' ? null : heirOf(dynasty)
+  if (heir) {
+    next = heir.person
+  } else {
+    const range =
+      realm.government === 'order' ? rules.dynasty.electionAge : rules.dynasty.crisis.age
+    ;[next, dice] = rollNewcomer(state, rules, culture, range, `${country}-${nextId++}`, null, dice)
+    if (realm.government !== 'order') {
+      crisis = true
+      const sex: Sex = next.sex === 'male' ? 'female' : 'male'
+      ;[spouse, dice] = rollNewcomer(
+        state,
+        rules,
+        culture,
+        rules.dynasty.crisis.age,
+        `${country}-${nextId++}`,
+        sex,
+        dice,
+      )
+    }
+  }
+  const regnalNumber = (dynasty.regnal[next.given] ?? 0) + 1
+  const ruler: Ruler = { ...next, regnal: regnalNumber }
+  const crowned: Dynasty = {
+    ...dynasty,
+    ruler,
+    spouse,
+    children: [],
+    chosenHeir: null,
+    regnal: { ...dynasty.regnal, [next.given]: regnalNumber },
+    // A single new ruler of a house gets the marriage offer at once, or on coming of age.
+    marriageDay:
+      spouse === null && realm.government !== 'order'
+        ? marriageDayFor(rules, ruler, state.day, 0)
+        : null,
+    nextId,
+  }
+  let s: GameState = withDynasty({ ...state, dice }, country, crowned)
+  if (crisis) {
+    const { stabilityTarget, months } = rules.dynasty.crisis
+    const here = s.countries[country]!
+    s = {
+      ...s,
+      countries: {
+        ...s.countries,
+        [country]: addModifier(here, {
+          from: 'dynasty',
+          source: 'crisis',
+          kind: 'stabilityTarget',
+          amount: stabilityTarget,
+          province: null,
+          until: s.day + monthsToDays(rules, months),
+        }),
+      },
+    }
+  }
+  const newRuler = snapshot(rules, crowned, ruler, s.day)
+  const popsUp =
+    s.player !== null && (country === s.player || rules.dynasty.announced.includes(country))
+  if (popsUp) {
+    return notify(s, {
+      notice: crisis ? 'crisis' : 'coronation',
+      country,
+      ruler: newRuler,
+      before,
+      how,
+    })
+  }
+  const entry: ChronicleEntry = {
+    day: s.day,
+    country,
+    kind: realm.government === 'order' ? 'elected' : 'crowned',
+    ruler: newRuler,
+  }
+  return { ...s, chronicle: [entry, ...s.chronicle].slice(0, rules.dynasty.chronicleLength) }
+}

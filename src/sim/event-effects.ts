@@ -6,14 +6,17 @@ import {
   type CountryState,
   type EventTargets,
   type Ledger,
+  type Modifier,
   type ProvinceState,
 } from './economy-state'
 import type { Condition, Effect, PlainEffect } from './event-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
+import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
 import { localStability } from './stability'
+import { leaveFamily } from './succession'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
@@ -125,7 +128,7 @@ export function spreadChance(
   return Math.max(effect.min, chance)
 }
 
-/** Gold and food taken up front (≥ 0), outside gambles. */
+/** Gold and food taken up front (≥ 0), outside gambles; a plot's own upfront costs count. */
 export function upfrontCost(
   state: GameState,
   rules: GameRules,
@@ -138,6 +141,13 @@ export function upfrontCost(
   for (const e of effects) {
     if (e.kind === 'gold') gold += Math.max(0, -effectGold(state, rules, country, targets, e))
     if (e.kind === 'food') food += Math.max(0, -effectFood(state, rules, country, targets, e))
+    if (e.kind === 'plot') {
+      const plot = rules.dynasty.plots.find((p) => p.id === e.plot)
+      if (!plot) continue
+      const inner = upfrontCost(state, rules, country, targets, plot.effects)
+      gold += inner.gold
+      food += inner.food
+    }
   }
   return { gold, food }
 }
@@ -158,6 +168,12 @@ export function paymentProblem(
   return null
 }
 
+/** Whether the ruler a marriage offer was made to still reigns, unwed. */
+export function canMarry(state: GameState, country: string, targets: EventTargets): boolean {
+  const dynasty = state.countries[country]?.dynasty
+  return !!dynasty && dynasty.ruler.id === targets.person && dynasty.spouse === null
+}
+
 /** The country's most restless province: not in revolt, lowest local stability, ties in map order. */
 export function mostRestless(state: GameState, rules: GameRules, country: string): string | null {
   let best: string | null = null
@@ -172,7 +188,8 @@ export function mostRestless(state: GameState, rules: GameRules, country: string
 
 /**
  * The game after `effects`, in order, for `country`; and the outcome a gamble among them rolled, or null.
- * Effects that name a province, building or advisor that isn't there do nothing.
+ * Effects that name a province, building, advisor or person that isn't there do nothing, as does a plot
+ * that can't run.
  */
 export function applyEffects(
   state: GameState,
@@ -180,7 +197,7 @@ export function applyEffects(
   country: string,
   targets: EventTargets,
   effects: readonly Effect[],
-  source: { from: 'event' | 'decision'; id: string },
+  source: { from: Modifier['from']; id: string },
 ): { state: GameState; outcome: string | null } {
   let s = state
   let outcome: string | null = null
@@ -323,6 +340,33 @@ export function applyEffects(
           delete advisors[type]
           return { ...c, advisors }
         })
+        break
+      }
+      case 'leaveFamily':
+      case 'dies':
+        // Unannounced: an effect's own line already said it.
+        if (targets.person === null) break
+        s = leaveFamily(
+          s,
+          rules,
+          country,
+          targets.person,
+          effect.kind === 'dies' ? 'died' : 'left',
+          false,
+        )
+        break
+      case 'marry': {
+        const match = targets.matches[effect.match]
+        if (!match || !canMarry(s, country, targets)) break
+        editCountry((c) => ({ ...c, dynasty: { ...c.dynasty!, spouse: match, marriageDay: null } }))
+        break
+      }
+      case 'plot': {
+        const plot = rules.dynasty.plots.find((p) => p.id === effect.plot)
+        const person = targets.person
+        if (!plot || person === null) break
+        if (plotProblem(s, rules, country, plot, person) !== null) break
+        s = runPlot(s, rules, country, plot, person)
         break
       }
       case 'gamble': {

@@ -219,3 +219,22 @@ The proposed random events built here are plague, bountiful harvest, earthquake,
 peasant unrest. Events that need later systems wait for them: mineral discovery, pirate invasion,
 smugglers, the talented commander, the federation, faction and Muberk events, and the Emperor's missing
 bird.
+
+## As built in Phase 7b
+
+Built 2026-12-06. The dynasty adds two events in `common/events/dynasty.json` and notices that aren't events.
+Events of **weight 0** are never drawn at random; only the rules that own them fire them.
+
+| Event | When | Options (default first) |
+|---|---|---|
+| **A royal match** (`marriage_offer`) | A ruler single at 16 or over: 6 months after being widowed, at once when crowned single, a year after declining | **The wealthy match**: weds the first candidate, gold +2T. **The match the people love**: weds the second, stability +5. **Not yet**: the offer returns in a year. |
+| **The heir's nature shows** (`nature_shows`) | The heir turns 13 with Reserved, Dissolute, Illegitimate Heir or Tyrant | **Accept the heir**: nothing. **Send to a monastery** and **Arrange an accident**: the plots of [Leaders and Succession](07-leaders-succession.md#the-dark-options), same costs and odds. |
+
+New effects: `leaveFamily`, `dies` and `marry` act on the event's person; `plot` runs a plot (never inside a
+gamble or another plot). An option whose person has left the family, or whose ruler no longer reigns
+unwed, is greyed with "No longer in the family".
+
+**Notices** pop up with one button and hold the clock like events: the player's coronations and the great
+powers' (the coronation global event above), a succession crisis, a birth, a death in the family, and a
+plot's result (shown before the coronation it caused). Gamble odds read as the simplest fraction with a
+denominator of 12 or less within half a percent: 67% is "2 in 3".

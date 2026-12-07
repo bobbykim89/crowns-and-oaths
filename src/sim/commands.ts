@@ -1,8 +1,10 @@
 import { placementParams, placementProblem, slotsAt, type StockId } from './economy-rules'
 import { findCandidate } from './advisors'
 import { decisionProblems, NO_TARGETS } from './decisions'
-import { applyEffects, paymentProblem } from './event-effects'
+import { heirCost } from './dynasty'
+import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
+import { optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -27,6 +29,10 @@ export type Command =
   /** Close a gamble's result once read. */
   | { type: 'dismissEvent'; instance: string }
   | { type: 'takeDecision'; decision: string }
+  /** Name a child the heir, locking the choice while they live. */
+  | { type: 'nameHeir'; person: string }
+  /** Run a dark option against a child or the ruler. */
+  | { type: 'plot'; plot: string; person: string }
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -71,15 +77,37 @@ export function commandRefusal(
   if (command.type === 'answerEvent' || command.type === 'dismissEvent') {
     const here = state.countries[country]
     if (!here) return refuse('ui.build.notYours')
-    const kind = command.type === 'answerEvent' ? 'event' : 'result'
-    const waiting = here.pending.find((p) => p.instance === command.instance && p.kind === kind)
-    if (!waiting) return refuse('ui.event.gone')
-    if (command.type === 'dismissEvent') return null
+    const waiting = here.pending.find((p) => p.instance === command.instance)
+    if (command.type === 'dismissEvent') {
+      return waiting && waiting.kind !== 'event' ? null : refuse('ui.event.gone')
+    }
+    if (waiting?.kind !== 'event') return refuse('ui.event.gone')
     const event = rules.events.events.find((e) => e.id === waiting.event)
     const option = event?.options.find((o) => o.id === command.option)
     if (!option) return refuse('ui.event.unknownOption')
-    const problem = paymentProblem(state, rules, country, waiting.targets, option.effects)
-    return problem === null ? null : refuse(problem)
+    return optionProblem(state, rules, country, waiting.targets, option.effects)
+  }
+  if (command.type === 'nameHeir') {
+    if (!state.countries[country]) return refuse('ui.build.notYours')
+    const dynasty = state.countries[country].dynasty
+    if (!dynasty) return refuse('ui.family.noDynasty')
+    if (!dynasty.children.some((c) => c.id === command.person)) return refuse('ui.family.notFound')
+    const chosen = dynasty.children.find((c) => c.id === dynasty.chosenHeir)
+    if (chosen) return refuse('ui.family.locked', { name: chosen.id })
+    const cost = heirCost(rules, dynasty, command.person)
+    if (cost.needsLaw && !dynasty.successionLaw) return refuse('ui.family.needLaw')
+    return null
+  }
+  if (command.type === 'plot') {
+    if (!state.countries[country]) return refuse('ui.build.notYours')
+    const plot = rules.dynasty.plots.find((p) => p.id === command.plot)
+    if (!plot) return refuse('ui.family.unknownPlot')
+    // The lasting reason first: gold won't help a plot that can't run.
+    const problem = plotProblem(state, rules, country, plot, command.person)
+    if (problem !== null) return problem
+    return optionProblem(state, rules, country, { ...NO_TARGETS, person: command.person }, [
+      { kind: 'plot', plot: plot.id },
+    ])
   }
   if (command.type === 'takeDecision') {
     const decision = rules.decisions.find((d) => d.id === command.decision)
@@ -165,6 +193,8 @@ export function applyCommand(
     const here = state.countries[country]!
     const at = here.pending.findIndex((p) => p.instance === command.instance)
     const waiting = here.pending[at]!
+    // Checked by commandRefusal: an event, never a result or a notice.
+    if (waiting.kind !== 'event') throw new Error(`"${command.instance}" is not an event`)
     const event = rules.events.events.find((e) => e.id === waiting.event)!
     const option = event.options.find((o) => o.id === command.option)!
     const removed = {
@@ -215,6 +245,21 @@ export function applyCommand(
       ok: true,
       state: { ...after, countries: { ...after.countries, [country]: { ...here, decisions } } },
     }
+  }
+  if (command.type === 'nameHeir') {
+    const here = state.countries[country]!
+    const dynasty = here.dynasty!
+    const cost = heirCost(rules, dynasty, command.person)
+    const named: CountryState = {
+      ...here,
+      dynasty: { ...dynasty, chosenHeir: command.person },
+      month: { ...here.month, stabilityEvents: here.month.stabilityEvents + cost.stability },
+    }
+    return { ok: true, state: { ...state, countries: { ...state.countries, [country]: named } } }
+  }
+  if (command.type === 'plot') {
+    const plot = rules.dynasty.plots.find((p) => p.id === command.plot)!
+    return { ok: true, state: runPlot(state, rules, country, plot, command.person) }
   }
   if (command.type === 'hireAdvisor' || command.type === 'fireAdvisor') {
     const here = state.countries[country]!

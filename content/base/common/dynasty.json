@@ -1,0 +1,403 @@
+{
+  "cultures": {
+    "northern": {
+      "male": [
+        "tadas",
+        "vilius",
+        "mindas",
+        "kalev",
+        "jarmo",
+        "wojciech",
+        "bogdan",
+        "arvo",
+        "eero",
+        "ottokar",
+        "algirdas",
+        "vytautas",
+        "kestutis",
+        "jogaila",
+        "mikolaj",
+        "kazimierz",
+        "stanislaw",
+        "aatu",
+        "ilmari",
+        "tapio",
+        "valdas",
+        "lauri"
+      ],
+      "female": [
+        "aldona",
+        "rasa",
+        "ilona",
+        "aili",
+        "halina",
+        "liisa",
+        "kaisa",
+        "birute",
+        "danute",
+        "egle",
+        "jurate",
+        "ruta",
+        "jadwiga",
+        "elzbieta",
+        "zofia",
+        "agnieszka",
+        "aino",
+        "helmi",
+        "kerttu",
+        "milda",
+        "saule"
+      ]
+    },
+    "aidmir": {
+      "male": [
+        "marcellan",
+        "decimus",
+        "aurelian",
+        "cassian",
+        "lucan",
+        "severan",
+        "titus",
+        "quintus",
+        "valerian",
+        "gaius",
+        "maximin",
+        "octavan",
+        "livian",
+        "junlong",
+        "weiran",
+        "zhaolin",
+        "hadrian",
+        "cornelian",
+        "faustin",
+        "tiberan",
+        "mingyuan"
+      ],
+      "female": [
+        "julan",
+        "mei",
+        "aurelia",
+        "livia",
+        "cassia",
+        "octavia",
+        "valeria",
+        "lucilla",
+        "flavia",
+        "junia",
+        "claudia",
+        "serena",
+        "xiulan",
+        "meiling",
+        "yuelin",
+        "lanfen",
+        "cornelia",
+        "marcella",
+        "drusilla",
+        "galla"
+      ]
+    },
+    "leon": {
+      "male": [
+        "esteban",
+        "martin",
+        "tomas",
+        "alfonso",
+        "fernando",
+        "sancho",
+        "rodrigo",
+        "diego",
+        "alvaro",
+        "gonzalo",
+        "pedro",
+        "enrique",
+        "ramiro",
+        "garcia",
+        "bermudo",
+        "ordono",
+        "lope",
+        "juan",
+        "felipe",
+        "inigo",
+        "carlos"
+      ],
+      "female": [
+        "ines",
+        "lucia",
+        "isabel",
+        "urraca",
+        "sancha",
+        "elvira",
+        "beatriz",
+        "juana",
+        "leonor",
+        "berenguela",
+        "teresa",
+        "mencia",
+        "constanza",
+        "blanca",
+        "maria",
+        "catalina",
+        "violante",
+        "aldonza",
+        "jimena",
+        "estefania"
+      ]
+    },
+    "mercia": {
+      "male": [
+        "edmund",
+        "geoffrey",
+        "aldric",
+        "oswald",
+        "edgar",
+        "alfred",
+        "harold",
+        "godwin",
+        "wulfric",
+        "leofric",
+        "osric",
+        "edward",
+        "william",
+        "henry",
+        "richard",
+        "robert",
+        "hugh",
+        "walter",
+        "ralph",
+        "thomas"
+      ],
+      "female": [
+        "rowena",
+        "maud",
+        "ethelfleda",
+        "edith",
+        "matilda",
+        "eleanor",
+        "alice",
+        "joan",
+        "margaret",
+        "isabel",
+        "agnes",
+        "cecily",
+        "emma",
+        "gytha",
+        "godiva",
+        "hilda",
+        "mildred",
+        "winifred",
+        "beatrice",
+        "philippa"
+      ]
+    },
+    "muberk": {
+      "male": [
+        "bayram",
+        "tarik",
+        "emir",
+        "osman",
+        "orhan",
+        "murad",
+        "mehmed",
+        "selim",
+        "suleyman",
+        "bayezid",
+        "ahmed",
+        "mustafa",
+        "kemal",
+        "ilhan",
+        "kaya",
+        "timur",
+        "yusuf",
+        "cem",
+        "korkut",
+        "alparslan"
+      ],
+      "female": [
+        "leyla",
+        "aylin",
+        "hurrem",
+        "mihrimah",
+        "nilufer",
+        "gulbahar",
+        "safiye",
+        "kosem",
+        "esma",
+        "hatice",
+        "fatma",
+        "zeynep",
+        "aysel",
+        "elif",
+        "mahidevran",
+        "turhan",
+        "gulsen",
+        "nur",
+        "melek",
+        "sirin"
+      ]
+    },
+    "kush": {
+      "male": [
+        "harshadev",
+        "aditya",
+        "rudrasen",
+        "arjun",
+        "somnath",
+        "ravi",
+        "jayant",
+        "bhima",
+        "nakul",
+        "devraj",
+        "govind",
+        "mahendra",
+        "karan",
+        "lakshman",
+        "prithvi",
+        "hemant",
+        "surendra",
+        "kunal",
+        "bhojdev",
+        "varun",
+        "ajatdev",
+        "mohan",
+        "narayan",
+        "dhruv"
+      ],
+      "female": [
+        "malati",
+        "kaveri",
+        "padmini",
+        "damayanti",
+        "chandra",
+        "leelavati",
+        "rukmini",
+        "sharada",
+        "indira",
+        "ambika",
+        "meera",
+        "tara",
+        "ila",
+        "kamala",
+        "sita",
+        "savitri",
+        "vasanti",
+        "gauri",
+        "lalita",
+        "radhika"
+      ]
+    }
+  },
+  "deathPercentByAge": [
+    {
+      "from": 0,
+      "percent": 0.5
+    },
+    {
+      "from": 40,
+      "percent": 2
+    },
+    {
+      "from": 60,
+      "percent": 6
+    },
+    {
+      "from": 70,
+      "percent": 15
+    }
+  ],
+  "childDeathPercent": 2,
+  "birth": {
+    "percent": 15,
+    "motherFrom": 18,
+    "motherTo": 45
+  },
+  "revealAge": 13,
+  "adultAge": 16,
+  "regencyStability": -5,
+  "crisis": {
+    "stabilityTarget": -20,
+    "months": 24,
+    "age": [25, 50]
+  },
+  "electionAge": [45, 60],
+  "heirCost": {
+    "passOver": -10,
+    "daughter": -15
+  },
+  "announced": ["seirone", "aidmir", "leon", "mercia", "muberk"],
+  "chronicleLength": 20,
+  "marriage": {
+    "event": "marriage_offer",
+    "delayMonths": 6,
+    "retryMonths": 12,
+    "age": [16, 30],
+    "matches": 2
+  },
+  "natureShows": {
+    "event": "nature_shows",
+    "traits": ["reserved", "dissolute", "illegitimate", "tyrant"]
+  },
+  "plots": [
+    {
+      "id": "monastery",
+      "target": "child",
+      "effects": [
+        { "kind": "gold", "months": -3 },
+        { "kind": "stability", "points": -5 },
+        { "kind": "leaveFamily" }
+      ]
+    },
+    {
+      "id": "accident",
+      "target": "child",
+      "cooldownYears": 5,
+      "effects": [
+        { "kind": "gold", "months": -1 },
+        {
+          "kind": "gamble",
+          "outcomes": [
+            { "id": "dies", "chance": 67, "effects": [{ "kind": "dies" }] },
+            {
+              "id": "exposed",
+              "chance": 33,
+              "effects": [
+                { "kind": "stability", "points": -20 },
+                { "kind": "gold", "months": -3 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "abdication",
+      "target": "ruler",
+      "effects": [
+        { "kind": "gold", "months": -6 },
+        { "kind": "stability", "points": -10 },
+        { "kind": "leaveFamily" }
+      ]
+    },
+    {
+      "id": "illness",
+      "target": "ruler",
+      "cooldownYears": 5,
+      "effects": [
+        { "kind": "gold", "months": -2 },
+        {
+          "kind": "gamble",
+          "outcomes": [
+            { "id": "dies", "chance": 67, "effects": [{ "kind": "dies" }] },
+            {
+              "id": "exposed",
+              "chance": 33,
+              "effects": [
+                { "kind": "stability", "points": -25 },
+                { "kind": "gold", "months": -6 }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

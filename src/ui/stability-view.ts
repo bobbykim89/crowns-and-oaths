@@ -1,5 +1,6 @@
 import type { Text } from '../data/localization'
 import {
+  isRegency,
   localCauses,
   localStability,
   nextFirst,
@@ -69,6 +70,15 @@ export function stabilityView(
   }
   if (causes.advisor !== 0) {
     notes.push(t(UI_TEXT.stabilityAdvisor, { change: signedWhole(points(causes.advisor)) }))
+  }
+  if (causes.ruler !== 0) {
+    const dynasty = state.dynasty!
+    const change = signedWhole(points(causes.ruler))
+    notes.push(
+      isRegency(rules, dynasty, game.day)
+        ? t(UI_TEXT.stabilityRegency, { change })
+        : t(UI_TEXT.stabilityRuler, { trait: t(`trait.${dynasty.ruler.trait}.name`), change }),
+    )
   }
   // Only those that will still count at the next close, as "Heading to" counts them.
   notes.push(

@@ -1,14 +1,17 @@
 import { nextFloat } from './dice'
 import type { CountryState, EventTargets } from './economy-state'
-import { applyEffects, conditionHolds, mostRestless, paymentProblem } from './event-effects'
+import { applyEffects, conditionHolds, mostRestless } from './event-effects'
 import type { Effect, EventOption, GameEvent } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { rollNewcomer, snapshot } from './succession'
+import type { Person } from './dynasty'
+import { optionProblem } from './plots'
 
 // Events happening: each day every country may get one, drawn by weight from those that can happen. The
 // player's wait for an answer; every other country takes the event's default at once.
 
-/** The option another country takes: the default, or the first it can pay when it can't pay the default. */
+/** The option another country takes: the default, or the first it can take when it can't take the default. */
 export function defaultChoice(
   state: GameState,
   rules: GameRules,
@@ -17,7 +20,7 @@ export function defaultChoice(
   targets: EventTargets,
 ): EventOption {
   const affordable = (o: EventOption) =>
-    paymentProblem(state, rules, country, targets, o.effects) === null
+    optionProblem(state, rules, country, targets, o.effects) === null
   const chosen = event.options.find((o) => o.id === event.defaultOption)!
   if (affordable(chosen)) return chosen
   return event.options.find(affordable) ?? chosen
@@ -70,13 +73,17 @@ function pick<T>(state: GameState, list: readonly T[]): [T, GameState] {
   return [list[Math.floor(roll * list.length)]!, { ...state, dice }]
 }
 
-/** The province, building and advisor post an event names, chosen as it fires. */
+/**
+ * The province, building and advisor post an event names, chosen as it fires; the person it was fired for;
+ * and for a marriage offer, its matches of the ruler's opposite sex (each: name, age, birthday, trait).
+ */
 function targetsFor(
   state: GameState,
   rules: GameRules,
   country: string,
   event: GameEvent,
   at: string | null,
+  person: string | null,
 ): [EventTargets, GameState] {
   let s = state
   const province = event.scope === 'province' ? at : mostRestless(s, rules, country)
@@ -104,12 +111,48 @@ function targetsFor(
       advisor = advisors[advisorType]!.id
     }
   }
-  return [{ province, building, advisorType, advisor }, s]
+  const matches: Person[] = []
+  const dynasty = s.countries[country]!.dynasty
+  const culture = rules.dynasty.realms[country]?.culture
+  if (effects.some((e) => e.kind === 'marry') && dynasty && culture) {
+    const sex = dynasty.ruler.sex === 'male' ? 'female' : 'male'
+    let { dice } = s
+    let { nextId } = dynasty
+    for (let i = 0; i < rules.dynasty.marriage.matches; i++) {
+      let match: Person
+      ;[match, dice] = rollNewcomer(
+        s,
+        rules,
+        culture,
+        rules.dynasty.marriage.age,
+        `${country}-${nextId++}`,
+        sex,
+        dice,
+      )
+      matches.push(match)
+    }
+    const here = s.countries[country]!
+    s = {
+      ...s,
+      dice,
+      countries: { ...s.countries, [country]: { ...here, dynasty: { ...dynasty, nextId } } },
+    }
+  }
+  const family = s.countries[country]!.dynasty
+  const found =
+    family && person !== null
+      ? [family.ruler, ...(family.spouse ? [family.spouse] : []), ...family.children].find(
+          (p) => p.id === person,
+        )
+      : undefined
+  const subject = family && found ? snapshot(rules, family, found, s.day) : null
+  return [{ province, building, advisorType, advisor, person, subject, matches }, s]
 }
 
 /**
- * Fires `eventId` for `country` now, in `province` for a province event: the player's waits, others' resolve
- * with the default. Sets the cooldown. Doesn't check whether it could fire.
+ * Fires `eventId` for `country` now, in `province` for a province event, about `person` for a family event:
+ * the player's waits, others' resolve with the default. Sets the cooldown. Doesn't check whether it could
+ * fire.
  */
 export function fireEvent(
   state: GameState,
@@ -117,10 +160,11 @@ export function fireEvent(
   country: string,
   eventId: string,
   province: string | null,
+  person: string | null = null,
 ): GameState {
   const event = rules.events.events.find((e) => e.id === eventId)
   if (!event) throw new Error(`no event "${eventId}"`)
-  const [targets, fired] = targetsFor(state, rules, country, event, province)
+  const [targets, fired] = targetsFor(state, rules, country, event, province, person)
   let s = fired
   const cooldown = s.day + monthsToDays(rules, event.cooldownMonths)
   const key = cooldownKey(event, targets.province)
@@ -173,10 +217,13 @@ export function rollEvents(state: GameState, rules: GameRules): GameState {
     const [roll, dice] = nextFloat(s.dice)
     s = { ...s, dice }
     if (roll * rules.events.oneInDays >= 1) continue
-    const possible = rules.events.events.filter((e) =>
-      e.scope === 'country'
-        ? canFire(s, rules, id, e, null)
-        : provincesFor(s, rules, id, e).length > 0,
+    // Weight 0: only the rules that own the event fire it.
+    const possible = rules.events.events.filter(
+      (e) =>
+        e.weight > 0 &&
+        (e.scope === 'country'
+          ? canFire(s, rules, id, e, null)
+          : provincesFor(s, rules, id, e).length > 0),
     )
     if (possible.length === 0) continue
     const [draw, afterDraw] = nextFloat(s.dice)

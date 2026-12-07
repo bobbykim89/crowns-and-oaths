@@ -1,5 +1,12 @@
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import { MODIFIER_KINDS, type ModifierKind } from '../sim'
+import {
+  LATER_TRAIT_EFFECTS,
+  MODIFIER_KINDS,
+  type GovernmentKind,
+  type LaterTraitEffect,
+  type ModifierKind,
+  type Sex,
+} from '../sim'
 import { PANELS, type PanelId } from './ui-state'
 
 // Every localization key the code asks for is named here, so a test can check that English has all of them.
@@ -207,6 +214,9 @@ export const UI_TEXT = {
   effectSpread: 'ui.event.effect.spread',
   effectAdvisorLeaves: 'ui.event.effect.advisorLeaves',
   effectChance: 'ui.event.effect.chance',
+  effectLeaveFamily: 'ui.event.effect.leaveFamily',
+  effectDies: 'ui.event.effect.dies',
+  effectMarry: 'ui.event.effect.marry',
   effectNothing: 'ui.event.effect.nothing',
   explainGold: 'ui.event.explain.gold',
   explainFood: 'ui.event.explain.food',
@@ -219,12 +229,59 @@ export const UI_TEXT = {
   explainSpread: 'ui.event.explain.spread',
   explainAdvisorLeaves: 'ui.event.explain.advisorLeaves',
   explainGamble: 'ui.event.explain.gamble',
+  explainLeaveFamily: 'ui.event.explain.leaveFamily',
+  explainDies: 'ui.event.explain.dies',
+  explainMarry: 'ui.event.explain.marry',
   explainNothing: 'ui.event.explain.nothing',
   decisionCost: 'ui.decision.cost',
   decisionTake: 'ui.decision.take',
   decisionUnknown: 'ui.decision.unknown',
   decisionNotYours: 'ui.decision.notYours',
   decisionConditions: 'ui.decision.conditions',
+  familyTitle: 'ui.family.title',
+  familyRuler: 'ui.family.ruler',
+  familyHeir: 'ui.family.heir',
+  familyChildren: 'ui.family.children',
+  familySpouse: 'ui.family.spouse',
+  familyHouse: 'ui.family.house',
+  familyPerson: 'ui.family.person',
+  familyTraitHidden: 'ui.family.traitHidden',
+  familyWhyChosen: 'ui.family.why.chosen',
+  familyWhyEldestSon: 'ui.family.why.eldestSon',
+  familyWhyEldestDaughter: 'ui.family.why.eldestDaughter',
+  familyNameHeir: 'ui.family.nameHeir',
+  familyNameHeirCost: 'ui.family.nameHeirCost',
+  familyNameHeirFree: 'ui.family.nameHeirFree',
+  titleRegnal: 'ui.title.regnal',
+  traitLater: 'ui.trait.later',
+  noticeCoronationTitle: 'ui.notice.coronation.title',
+  noticeCoronationDied: 'ui.notice.coronation.died',
+  noticeCoronationAbdicated: 'ui.notice.coronation.abdicated',
+  noticeRegency: 'ui.notice.regency',
+  noticeCrisisTitle: 'ui.notice.crisis.title',
+  noticeCrisisDied: 'ui.notice.crisis.died',
+  noticeCrisisAbdicated: 'ui.notice.crisis.abdicated',
+  noticeBirthTitle: 'ui.notice.birth.title',
+  noticeBirthText: 'ui.notice.birth.text',
+  noticeDeathTitle: 'ui.notice.death.title',
+  noticeDeathText: 'ui.notice.death.text',
+  noticeLongLive: 'ui.notice.longLive',
+  noticeOk: 'ui.notice.ok',
+  chronicleTitle: 'ui.chronicle.title',
+  chronicleCrowned: 'ui.chronicle.crowned',
+  chronicleElected: 'ui.chronicle.elected',
+  chronicleEmpty: 'ui.chronicle.empty',
+  stabilityRuler: 'ui.stability.ruler',
+  stabilityRegency: 'ui.stability.regency',
+  provinceFarmRuler: 'ui.province.farmRuler',
+  provinceRulerCorruption: 'ui.province.rulerCorruption',
+  dynastyCrisis: 'ui.dynasty.crisis',
+  familyNoDynasty: 'ui.family.noDynasty',
+  familyNotFound: 'ui.family.notFound',
+  familyLocked: 'ui.family.locked',
+  familyNeedLaw: 'ui.family.needLaw',
+  familyUnknownPlot: 'ui.family.unknownPlot',
+  familyNoHeir: 'ui.family.noHeir',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -236,6 +293,36 @@ export const BUILD_DAYS = 'ui.build.days'
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
 export const DECISION_COOLDOWN = 'ui.decision.cooldown'
+/** Plural by years: a plot's person was targeted too recently. */
+export const PLOT_COOLDOWN = 'ui.family.plotCooldown'
+/** Plural by years: how long a regency has left, e.g. "Regency until 16: 6 years left". */
+export const REGENCY_LEFT = 'ui.family.regency'
+
+const TITLED: readonly [GovernmentKind, readonly ('ruler' | 'spouse' | 'child')[]][] = [
+  ['kingdom', ['ruler', 'spouse', 'child']],
+  ['empire', ['ruler', 'spouse', 'child']],
+  ['duchy', ['ruler', 'spouse', 'child']],
+  ['chiefdom', ['ruler', 'spouse', 'child']],
+  ['order', ['ruler']],
+]
+/** A title template for a government, role and sex, e.g. "Queen {name}". */
+export const titleKey = (government: GovernmentKind, role: string, sex: Sex) =>
+  `ui.title.${government}.${role}.${sex}`
+/** Every title template the code can ask for. */
+export const TITLE_KEYS: readonly string[] = TITLED.flatMap(([government, roles]) =>
+  roles.flatMap((role) =>
+    (['male', 'female'] as const).map((sex) => titleKey(government, role, sex)),
+  ),
+)
+type TraitEffect = 'stability' | 'corruption' | 'production' | LaterTraitEffect
+/** A trait effect's name in its tooltip, e.g. "Production". */
+export const traitEffectKey = (effect: TraitEffect) => `ui.trait.effect.${effect}`
+const TRAIT_EFFECTS: readonly TraitEffect[] = [
+  'stability',
+  'corruption',
+  'production',
+  ...LATER_TRAIT_EFFECTS,
+]
 
 /** The resources the top bar shows, in order. Manpower stays a placeholder until Phase 6. */
 export const RESOURCE_IDS = [
@@ -272,12 +359,18 @@ export function allCodeKeys(): string[] {
     `${SPEED_PER_DAY}.other`,
     `${BUILD_DAYS}.one`,
     `${BUILD_DAYS}.other`,
-    ...[MODIFIER_LEFT, DECISION_COOLDOWN, ...MODIFIER_KINDS.map(modifierEffectKey)].flatMap(
-      (key) => [`${key}.one`, `${key}.other`],
-    ),
+    ...[
+      MODIFIER_LEFT,
+      DECISION_COOLDOWN,
+      PLOT_COOLDOWN,
+      REGENCY_LEFT,
+      ...MODIFIER_KINDS.map(modifierEffectKey),
+    ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
+    ...TITLE_KEYS,
+    ...TRAIT_EFFECTS.map(traitEffectKey),
   ]
 }

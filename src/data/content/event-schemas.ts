@@ -79,6 +79,10 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     minPercent: chance.optional(),
   }),
   z.strictObject({ kind: z.literal('advisorLeaves') }),
+  z.strictObject({ kind: z.literal('leaveFamily') }),
+  z.strictObject({ kind: z.literal('dies') }),
+  /** Weds the ruler to the marriage offer's match at this index. */
+  z.strictObject({ kind: z.literal('marry'), match: whole.min(0) }),
 ])
 
 const gambleSchema = z.strictObject({
@@ -101,7 +105,14 @@ const gambleSchema = z.strictObject({
     }),
 })
 
-const effectSchema = z.union([plainEffectSchema, gambleSchema])
+/** A plot's effects: anything but another plot. */
+export const plotEffectSchema = z.union([plainEffectSchema, gambleSchema])
+
+const effectSchema = z.union([
+  plainEffectSchema,
+  gambleSchema,
+  z.strictObject({ kind: z.literal('plot'), plot: textId }),
+])
 
 export type EffectFile = z.infer<typeof effectSchema>
 export type PlainEffectFile = z.infer<typeof plainEffectSchema>
@@ -119,7 +130,8 @@ const eventSchema = z
     scope: z.enum(['country', 'province']),
     who: z.array(textId).min(1).optional(),
     conditions: z.array(conditionSchema),
-    weight: whole.min(1),
+    /** 0: never drawn at random; only the rules that own it fire it. */
+    weight: whole.min(0),
     cooldownMonths: whole.min(0),
     default: textId,
     options: z
