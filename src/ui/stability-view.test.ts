@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { fixed, monthsToDays, newGame } from '../sim'
+import { crown, fixed, monthsToDays, newGame } from '../sim'
 import {
   normal,
   runDays,
@@ -11,6 +11,8 @@ import {
   testRules,
   withAdvisor,
   withModifier,
+  withRulerTrait,
+  editDynasty,
 } from '../sim/test-rules'
 import {
   governmentView,
@@ -209,4 +211,29 @@ test('a modifier past its end day but not yet removed reads 1 month left, never 
   expect(provinceStabilityView(s, testRules(), 'a', text)!.breakdown.notes).toEqual([
     'Peasant unrest -20 · 1 month left',
   ])
+})
+
+test("the stability tooltip names the ruler's trait as a cause, or the regency", () => {
+  const pious = stabilityView(withRulerTrait(g(), 'north', 'pious'), testRules(), 'north', text)
+  expect(pious.breakdown.notes).toContain('Ruler: Pious +10')
+  expect(pious.breakdown.notes).toContain('Heading to 60')
+  // North's queen starts Reserved, whose effects come later: no line.
+  expect(stabilityView(g(), testRules(), 'north', text).breakdown.notes.join()).not.toContain(
+    'Ruler',
+  )
+  const young = editDynasty(g(), 'north', (d) => ({
+    ...d,
+    ruler: { ...d.ruler, born: g().day - 10 * 365, trait: 'pious' },
+  }))
+  const regency = stabilityView(young, testRules(), 'north', text)
+  expect(regency.breakdown.notes).toContain('Regency -5')
+  expect(regency.breakdown.notes.join()).not.toContain('Pious')
+})
+
+test('the crisis modifier is named in the stability tooltip', () => {
+  const childless = editDynasty(g(), 'north', (d) => ({ ...d, children: [] }))
+  const s = crown(childless, testRules(), 'north', 'died')
+  expect(stabilityView(s, testRules(), 'north', text).breakdown.notes).toContain(
+    'Succession crisis -20 · 24 months left',
+  )
 })

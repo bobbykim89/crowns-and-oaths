@@ -14,6 +14,7 @@ import {
   type GameRules,
   type GameState,
   type ModifierKind,
+  type PendingEvent,
   type PlainEffect,
   type Refusal,
 } from '../sim'
@@ -24,6 +25,7 @@ import {
   provinceNameKey,
   UI_TEXT,
 } from './text-keys'
+import { memberName, memberTrait, personName, visibleTrait } from './family-view'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -46,12 +48,13 @@ export interface EventOptionView {
 
 export interface EventPopupView {
   instance: string
-  kind: 'event' | 'result'
+  /** A notice has one option, id 'ok', which dismisses it. */
+  kind: 'event' | 'result' | 'notice'
   title: string
   body: string
   /** The event's province key, for the title's link; null for none. */
   province: string | null
-  /** Options for an event; one ("So be it") for a result. */
+  /** Options for an event; one ("So be it") for a result or a notice. */
   options: readonly EventOptionView[]
   /** How many more wait behind this one. */
   waiting: number
@@ -81,6 +84,7 @@ function modifierAmount(text: Text, kind: ModifierKind, amount: Fixed): string {
  */
 function eventParams(
   game: GameState,
+  rules: GameRules,
   country: string,
   targets: EventTargets,
   text: Text,
@@ -91,7 +95,7 @@ function eventParams(
   // The advisor the event named, while they still hold the post; otherwise the post itself.
   const inPost = type === null ? undefined : game.countries[country]?.advisors[type]
   const hired = inPost !== undefined && inPost.id === targets.advisor ? inPost : undefined
-  const ruler = game.countries[country]?.dynasty?.ruler
+  const ruler = game.countries[country]?.dynasty?.ruler ?? null
   return {
     province: targets.province === null ? '' : provinceName(targets.province),
     building: targets.building === null ? '' : t(`building.${targets.building}.name`),
@@ -103,16 +107,10 @@ function eventParams(
       : type === null
         ? ''
         : t(`advisor.${type}.name`),
-    person: personName(game, country, targets.person, text) ?? '',
-    trait: traitName(game, country, targets.person, text),
-    ruler: ruler ? t(`name.given.${ruler.given}`) : '',
+    person: memberName(game, rules, country, targets.person, text) ?? '',
+    trait: memberTrait(game, rules, country, targets.person, text),
+    ruler: memberName(game, rules, country, ruler?.id ?? null, text) ?? '',
   }
-}
-
-/** The trait of a family member as text, or '' when they are no longer in the family. */
-function traitName(game: GameState, country: string, person: string | null, text: Text): string {
-  const found = familyMember(game, country, person)
-  return found ? text.t(`trait.${found.trait}.name`) : ''
 }
 
 /**
@@ -129,29 +127,6 @@ function odds(chance: Fixed): { n: number; d: number } {
   const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b))
   const g = gcd(hundredths, 100) || 1
   return { n: hundredths / g, d: 100 / g }
-}
-
-/**
- * A family member's name as an effect line gives it, or null when they are no longer in `country`'s family.
- * (Task 6 gives them their titles.)
- */
-export function personName(
-  game: GameState,
-  country: string,
-  person: string | null,
-  text: Text,
-): string | null {
-  const found = familyMember(game, country, person)
-  return found ? text.t(`name.given.${found.given}`) : null
-}
-
-/** The ruler, spouse or child of `country` with this ID, or undefined. */
-function familyMember(game: GameState, country: string, person: string | null) {
-  const dynasty = game.countries[country]?.dynasty
-  if (!dynasty || person === null) return undefined
-  return [dynasty.ruler, ...(dynasty.spouse ? [dynasty.spouse] : []), ...dynasty.children].find(
-    (p) => p.id === person,
-  )
 }
 
 /** A refusal as the player reads it; a plot's cooldown counts its years. */
@@ -202,7 +177,7 @@ export function effectLines(
     }),
     article: EXPLAINED[kind].article,
   })
-  const params = eventParams(game, country, targets, text, provinceName)
+  const params = eventParams(game, rules, country, targets, text, provinceName)
   const province =
     targets.province !== null && game.provinces[targets.province] ? targets.province : null
 
@@ -268,7 +243,7 @@ export function effectLines(
           : t(UI_TEXT.effectAdvisorLeaves, { advisor: params.advisor! })
       case 'leaveFamily':
       case 'dies': {
-        const person = personName(game, country, targets.person, text)
+        const person = memberName(game, rules, country, targets.person, text)
         if (person === null) return null
         const key = e.kind === 'dies' ? UI_TEXT.effectDies : UI_TEXT.effectLeaveFamily
         return t(key, { person })
@@ -308,7 +283,81 @@ export function effectLines(
   return lines
 }
 
-/** The pop-up for the oldest event or result waiting for `country`, or null when none waits. */
+/** A family notice as its pop-up: what happened, and one button. */
+function noticePopup(
+  rules: GameRules,
+  notice: Extract<PendingEvent, { kind: 'notice' }>,
+  waiting: number,
+  text: Text,
+): EventPopupView {
+  const { t } = text
+  const name = (who: Parameters<typeof personName>[3]) =>
+    personName(text, rules, notice.country, who)
+  const ok = (label: string) => [{ id: 'ok', label, lines: [], disabled: null }]
+  const common = { instance: notice.instance, kind: 'notice' as const, province: null, waiting }
+  const { dynasty } = rules
+  switch (notice.notice) {
+    case 'coronation':
+    case 'crisis': {
+      const ruler = name(notice.ruler)
+      const crisis = notice.notice === 'crisis'
+      const died = notice.how === 'died'
+      const key = crisis
+        ? died
+          ? UI_TEXT.noticeCrisisDied
+          : UI_TEXT.noticeCrisisAbdicated
+        : died
+          ? UI_TEXT.noticeCoronationDied
+          : UI_TEXT.noticeCoronationAbdicated
+      const told = t(key, {
+        before: name(notice.before),
+        ruler,
+        age: notice.ruler.age,
+        trait: visibleTrait(rules, notice.ruler.trait, notice.ruler.age, text),
+        country: t(`country.${notice.country}.name`),
+        change: signedWhole(text, toNumber(dynasty.crisis.stabilityTarget)),
+        months: dynasty.crisis.months,
+      })
+      const regency =
+        notice.ruler.age < dynasty.adultAge
+          ? t(UI_TEXT.noticeRegency, {
+              ruler,
+              age: dynasty.adultAge,
+              change: signedWhole(text, toNumber(dynasty.regencyStability)),
+            })
+          : null
+      return {
+        ...common,
+        title: t(crisis ? UI_TEXT.noticeCrisisTitle : UI_TEXT.noticeCoronationTitle),
+        body: regency === null ? told : `${told} ${regency}`,
+        options: ok(t(UI_TEXT.noticeLongLive, { ruler })),
+      }
+    }
+    case 'birth':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeBirthTitle),
+        body: t(UI_TEXT.noticeBirthText, { person: name(notice.person) }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'death':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeDeathTitle),
+        body: t(UI_TEXT.noticeDeathText, { person: name(notice.person), age: notice.person.age }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'plot':
+      return {
+        ...common,
+        title: t(`plot.${notice.plot}.name`),
+        body: t(`plot.${notice.plot}.outcome.${notice.outcome}`, { person: name(notice.person) }),
+        options: ok(t(UI_TEXT.eventSoBeIt)),
+      }
+  }
+}
+
+/** The pop-up for the oldest event, result or notice waiting for `country`, or null when none waits. */
 export function eventPopupView(
   game: GameState,
   rules: GameRules,
@@ -320,12 +369,11 @@ export function eventPopupView(
   if (!here) throw new Error(`no country "${country}"`)
   const first = here.pending[0]
   if (!first) return null
-  // Family notices get their own view (Phase 7b, Task 6).
-  if (first.kind === 'notice') return null
+  if (first.kind === 'notice') return noticePopup(rules, first, here.pending.length - 1, text)
   const event = rules.events.events.find((e) => e.id === first.event)
   if (!event) throw new Error(`no event "${first.event}"`)
   const { t } = text
-  const params = eventParams(game, country, first.targets, text, provinceName)
+  const params = eventParams(game, rules, country, first.targets, text, provinceName)
   const common = {
     instance: first.instance,
     title: t(`event.${event.id}.title`, params),
@@ -414,9 +462,11 @@ export function modifierNotes(
       const source =
         m.from === 'decision'
           ? t(`decision.${m.source}.name`)
-          : t(`event.${m.source}.title`, {
-              province: m.province === null ? '' : provinceName(m.province),
-            })
+          : m.from === 'dynasty'
+            ? t(`ui.dynasty.${m.source}`)
+            : t(`event.${m.source}.title`, {
+                province: m.province === null ? '' : provinceName(m.province),
+              })
       // Past its end day it still applies until the 1st removes it: never "0 months left".
       return text.plural(MODIFIER_LEFT, Math.max(1, monthsUntil(rules, game.day, m.until)), {
         source,

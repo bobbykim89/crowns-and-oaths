@@ -78,6 +78,7 @@ ui:
     eats: '(eats {value})'
     tax: Tax
     corruptionRate: 'Corruption takes {rate}% of tax.'
+    rulerCorruption: 'Ruler: {trait} {points} corruption points'
     farmBase: Base (infrastructure)
     farmTerrain: Terrain
     farmBuildings: Buildings
@@ -85,6 +86,7 @@ ui:
     farmFlat: Buildings (flat)
     farmStability: Stability
     farmEvents: Events
+    farmRuler: Ruler
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -158,6 +160,8 @@ ui:
     luxuries: 'Luxuries ({share}% met) {change}'
     treasury: 'Negative treasury {change}'
     advisor: 'Chief of interior {change}'
+    ruler: 'Ruler: {trait} {change}'
+    regency: 'Regency {change}'
     noMonthYet: No month has ended yet.
     moved: Moved toward target
     food: Food shortage
@@ -247,7 +251,85 @@ ui:
     unknown: No such decision
     notYours: Not open to your country
     conditions: Its conditions aren't met
+  title:
+    # A person's name with their title, by government, role and sex. {name} has the regnal number from II on.
+    regnal: '{given} {numeral}'
+    kingdom:
+      ruler: { male: 'King {name}', female: 'Queen {name}' }
+      spouse: { male: 'Prince {name}', female: 'Queen {name}' }
+      child: { male: 'Prince {name}', female: 'Princess {name}' }
+    empire:
+      ruler: { male: 'Emperor {name}', female: 'Empress {name}' }
+      spouse: { male: 'Prince {name}', female: 'Empress {name}' }
+      child: { male: 'Prince {name}', female: 'Princess {name}' }
+    duchy:
+      ruler: { male: 'Duke {name}', female: 'Duchess {name}' }
+      spouse: { male: 'Lord {name}', female: 'Duchess {name}' }
+      child: { male: 'Lord {name}', female: 'Lady {name}' }
+    chiefdom:
+      ruler: { male: 'Chieftain {name}', female: 'Chieftain {name}' }
+      spouse: { male: '{name}', female: '{name}' }
+      child: { male: 'Prince {name}', female: 'Princess {name}' }
+    order:
+      ruler: { male: 'Grand Master {name}', female: 'Grand Master {name}' }
+  trait:
+    # A trait's tooltip: its effects, and those whose systems come later.
+    effect:
+      stability: Stability
+      corruption: Corruption
+      production: Production
+      research: Research
+      diplomacy: Diplomatic power
+      trade: Trade income
+      attack: Attack
+      defense: Defense
+    later: '{effect} {amount} (from Phase {phase})'
+  notice:
+    # Family moments, as pop-ups with one button.
+    coronation:
+      title: A coronation
+      died: '{before} of {country} has died. {ruler}, {age}, is crowned. Trait: {trait}.'
+      abdicated: '{before} of {country} has abdicated. {ruler}, {age}, is crowned. Trait: {trait}.'
+    regency: 'Until {ruler} turns {age}, a regency rules: stability target {change}, and the trait waits.'
+    crisis:
+      title: A succession crisis
+      died: '{before} of {country} has died with no heir. {ruler}, {age}, a cousin of the house, takes the throne. Trait: {trait}. The realm is uneasy: stability target {change} for {months} months.'
+      abdicated: '{before} of {country} has abdicated with no heir. {ruler}, {age}, a cousin of the house, takes the throne. Trait: {trait}. The realm is uneasy: stability target {change} for {months} months.'
+    birth:
+      title: A child is born
+      text: '{person} is born to the royal family.'
+    death:
+      title: A death in the family
+      text: '{person} has died, aged {age}.'
+    longLive: 'Long live {ruler}!'
+    ok: Very well
+  chronicle:
+    title: Chronicle
+    crowned: '{date} · {ruler} of {country} is crowned'
+    elected: '{date} · {ruler} of {country} is elected'
+    empty: No coronations abroad yet.
+  dynasty:
+    # Timed modifiers from the dynasty, by source, as the tooltips name them.
+    crisis: Succession crisis
   family:
+    title: Family
+    ruler: Ruler
+    heir: Heir
+    children: Children
+    spouse: 'Spouse: {name} · {age}'
+    house: 'House {house}'
+    person: '{name} · {age} · {trait}'
+    traitHidden: '?'
+    regency:
+      one: 'Regency until {age}: {count} year left'
+      other: 'Regency until {age}: {count} years left'
+    why:
+      chosen: (chosen)
+      eldestSon: (eldest son)
+      eldestDaughter: (eldest daughter)
+    nameHeir: Name heir
+    nameHeirCost: 'Name heir {amount}'
+    nameHeirFree: Locks the succession on them, at no cost.
     # Why naming an heir or a plot is refused.
     noDynasty: Your country has no ruling family
     notFound: No longer in the family
