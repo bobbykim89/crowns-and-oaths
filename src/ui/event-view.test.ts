@@ -1,0 +1,188 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import {
+  applyCommand,
+  eatenBy,
+  fireEvent,
+  monthOfTax,
+  mostRestless,
+  newGame,
+  toNumber,
+  type GameState,
+  type PendingEvent,
+} from '../sim'
+import { setStock } from '../sim/test-rules'
+import { effectLines, eventPopupView, type EventOptionView } from './event-view'
+
+const { rules, text, defaultCountry: player } = await loadBaseContent()
+const name = (key: string) => text.t(`province.${key}.name`)
+const home = rules.provinces.find((p) => p.owner === player)!.key
+const start = () => newGame(rules, 1, player)
+/** A whole amount as an effect line shows it: "-52", "+3". */
+const signed = (fixed: number) => text.number(toNumber(fixed), { decimals: 0, signed: true })
+/** An option's effect lines as the player reads them. */
+const texts = (o: EventOptionView) => o.lines.map((l) => l.text)
+const tax = (g: GameState) => monthOfTax(g, rules, player)
+
+const withPending = (g: GameState, pending: PendingEvent[]): GameState => ({
+  ...g,
+  countries: { ...g.countries, [player]: { ...g.countries[player]!, pending } },
+})
+
+test('the pop-up shows the oldest waiting event with its province named', () => {
+  let g = fireEvent(start(), rules, player, 'famine', home)
+  g = fireEvent(g, rules, player, 'plague', home)
+  const v = eventPopupView(g, rules, player, text, name)!
+  expect(v.kind).toBe('event')
+  expect(v.instance).toBe(g.countries[player]!.pending[0]!.instance)
+  expect(v.title).toBe(`Famine in ${name(home)}`)
+  expect(v.body).toContain(name(home))
+  expect(v.province).toBe(home)
+  expect(v.waiting).toBe(1)
+  expect(v.options.map((o) => o.label)).toEqual([
+    'Open the granaries',
+    'Let them fend for themselves',
+  ])
+})
+
+test('nothing waiting shows no pop-up', () => {
+  expect(eventPopupView(start(), rules, player, text, name)).toBeNull()
+})
+
+test('each option lists its effects with real amounts', () => {
+  const g = fireEvent(start(), rules, player, 'plague', home)
+  const quarantine = eventPopupView(g, rules, player, text, name)!.options.find(
+    (o) => o.id === 'quarantine',
+  )!
+  expect(texts(quarantine)).toEqual([`Gold ${signed(-tax(g))}`, `${name(home)}: population -2%`])
+
+  const famine = fireEvent(start(), rules, player, 'famine', home)
+  const granaries = eventPopupView(famine, rules, player, text, name)!.options[0]!
+  const food = eatenBy(famine.provinces[home]!.population, rules) * 90
+  expect(texts(granaries)).toEqual([`Food ${signed(-food)}`])
+  const fend = eventPopupView(famine, rules, player, text, name)!.options[1]!
+  expect(texts(fend)).toEqual([`${name(home)}: population -3%`, 'Stability -5 on the 1st'])
+})
+
+test('a greyed option says why', () => {
+  const g = fireEvent(setStock(start(), player, 'gold', 0), rules, player, 'plague', home)
+  const v = eventPopupView(g, rules, player, text, name)!
+  expect(v.options.find((o) => o.id === 'quarantine')!.disabled).toBe('Not enough gold')
+  expect(v.options.find((o) => o.id === 'run_its_course')!.disabled).toBeNull()
+})
+
+test('a gamble lists its odds and outcomes', () => {
+  const g = fireEvent(start(), rules, player, 'peasant_unrest', null)
+  const restless = mostRestless(g, rules, player)!
+  const crush = eventPopupView(g, rules, player, text, name)!.options.find((o) => o.id === 'crush')!
+  expect(texts(crush)).toEqual([
+    `Gold ${signed(-tax(g))}`,
+    '3 in 5: Stability +3 on the 1st',
+    `2 in 5: ${name(restless)} rises in revolt`,
+  ])
+})
+
+test('a timed modifier and a step down the tax level read as what they do', () => {
+  const g = fireEvent(start(), rules, player, 'peasant_unrest', null)
+  const lower = eventPopupView(g, rules, player, text, name)!.options.find(
+    (o) => o.id === 'lower_taxes',
+  )!
+  expect(texts(lower)).toEqual(['Tax -20% for 12 months', 'Stability target +10 for 12 months'])
+})
+
+test('a result shows what happened with one button', () => {
+  const restless = mostRestless(start(), rules, player)!
+  const g = withPending(start(), [
+    {
+      kind: 'result',
+      instance: 'peasant_unrest-0-0:result',
+      event: 'peasant_unrest',
+      option: 'crush',
+      outcome: 'rising',
+      day: 0,
+      targets: { province: restless, building: null, advisorType: null, advisor: null },
+    },
+  ])
+  const v = eventPopupView(g, rules, player, text, name)!
+  expect(v.kind).toBe('result')
+  expect(v.title).toBe('Peasant unrest')
+  expect(v.body).toBe(
+    `The crackdown only fanned the flames. ${name(restless)} has risen in revolt.`,
+  )
+  expect(v.options).toEqual([{ id: 'ok', label: 'So be it', lines: [], disabled: null }])
+})
+
+test('a result whose revolt found no province says the unrest came to nothing', () => {
+  const g = withPending(start(), [
+    {
+      kind: 'result',
+      instance: 'peasant_unrest-0-0:result',
+      event: 'peasant_unrest',
+      option: 'crush',
+      outcome: 'rising',
+      day: 0,
+      targets: { province: null, building: null, advisorType: null, advisor: null },
+    },
+  ])
+  expect(eventPopupView(g, rules, player, text, name)!.body).toBe('The unrest came to nothing.')
+})
+
+test('a retirement names the advisor who asked, and says nothing leaves once they have gone', () => {
+  const hire = (g: GameState, index: number) => {
+    const id = g.countries[player]!.candidates.interior![index]!.id
+    const r = applyCommand(g, rules, player, { type: 'hireAdvisor', advisor: id })
+    if (!r.ok) throw new Error(r.refusal.reason)
+    return r.state
+  }
+  const named = (g: GameState) => {
+    const a = g.countries[player]!.advisors.interior!
+    return `${text.t(`advisorName.given.${a.given}`)} ${text.t(`advisorName.family.${a.family}`)}`
+  }
+  let g = fireEvent(hire(start(), 0), rules, player, 'advisor_retires', null)
+  const first = named(g)
+  const asked = eventPopupView(g, rules, player, text, name)!
+  expect(asked.body).toContain(first)
+  expect(texts(asked.options[0]!)).toEqual([`${first} leaves`])
+
+  const fired = applyCommand(g, rules, player, { type: 'fireAdvisor', advisorType: 'interior' })
+  if (!fired.ok) throw new Error(fired.refusal.reason)
+  g = hire(fired.state, 0)
+  const later = eventPopupView(g, rules, player, text, name)!
+  expect(named(g)).not.toBe(first)
+  expect(later.body).not.toContain(named(g))
+  expect(texts(later.options[0]!)).toEqual(['Nothing happens'])
+})
+
+test('each effect line explains itself and links to its wiki article', () => {
+  const g = fireEvent(start(), rules, player, 'peasant_unrest', null)
+  const options = eventPopupView(g, rules, player, text, name)!.options
+  const crush = options.find((o) => o.id === 'crush')!
+  expect(crush.lines.map((l) => l.article)).toEqual(['gold-and-tax', 'events', 'events'])
+  expect(crush.lines[1]!.note).toBe(
+    'A gamble: one of its outcomes happens, by these odds. You see which once you choose.',
+  )
+  const lower = options.find((o) => o.id === 'lower_taxes')!
+  expect(lower.lines.map((l) => l.article)).toEqual(['events', 'events'])
+  const fend = eventPopupView(
+    fireEvent(start(), rules, player, 'famine', home),
+    rules,
+    player,
+    text,
+    name,
+  )!.options[1]!
+  expect(fend.lines.map((l) => [l.article, l.note])).toEqual([
+    ['population', "The province's people, at once."],
+    ['stability', "On the next 1st, with the month's other sudden changes."],
+  ])
+})
+
+test('a revolt line says how long it lasts, from the rules', () => {
+  const targets = { province: home, building: null, advisorType: null, advisor: null }
+  expect(effectLines(start(), rules, player, targets, [{ kind: 'revolt' }], text, name)).toEqual([
+    {
+      text: `${name(home)} rises in revolt`,
+      note: 'It rises at once, and its local stability takes -20 for 6 months, however settled it is.',
+      article: 'revolts',
+    },
+  ])
+})

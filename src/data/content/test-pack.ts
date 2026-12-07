@@ -205,6 +205,77 @@ export const TEST_ADVISORS: {
   names: { given: ['aldo', 'mira', 'teodor'], family: ['venn', 'harrow', 'pell'] },
 }
 
+export const TEST_EVENTS_CONFIG = {
+  oneInDays: 150,
+  minMonthOfTaxGold: 10,
+  revolt: { localStability: -20, months: 6 },
+  spreadDelayDays: 30,
+}
+
+/** One country event with a gamble, one province event. Loose types, so tests can break them. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const TEST_EVENTS: { events: any[] } = {
+  events: [
+    {
+      id: 'test_country',
+      scope: 'country',
+      weight: 1,
+      cooldownMonths: 12,
+      conditions: [],
+      default: 'free',
+      options: [
+        { id: 'free', effects: [] },
+        {
+          id: 'pay',
+          effects: [
+            { kind: 'gold', months: -1 },
+            {
+              kind: 'gamble',
+              outcomes: [
+                { id: 'calm', chance: 50, effects: [{ kind: 'stability', points: 3 }] },
+                { id: 'rising', chance: 50, effects: [{ kind: 'revolt' }] },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'test_province',
+      scope: 'province',
+      weight: 1,
+      cooldownMonths: 12,
+      conditions: [],
+      default: 'ignore',
+      options: [
+        { id: 'help', effects: [{ kind: 'food', days: -30, of: 'province' }] },
+        {
+          id: 'ignore',
+          effects: [
+            { kind: 'population', percent: -3 },
+            { kind: 'stability', points: -5 },
+          ],
+        },
+      ],
+    },
+  ],
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const TEST_DECISIONS: { decisions: any[] } = {
+  decisions: [
+    {
+      id: 'royal_festival',
+      conditions: [],
+      cooldownMonths: 60,
+      effects: [
+        { kind: 'gold', months: -3 },
+        { kind: 'modifier', modifier: 'stabilityTarget', amount: 10, months: 12, on: 'country' },
+      ],
+    },
+  ],
+}
+
 export const TEST_REGIONS = { regions: [{ id: 'west' }, { id: 'east' }] }
 
 export const TEST_SCENARIO = {
@@ -268,6 +339,18 @@ const ENGLISH = [
   'advisorName:',
   '  given: { aldo: Aldo, mira: Mira, teodor: Teodor }',
   '  family: { venn: Venn, harrow: Harrow, pell: Pell }',
+  'event:',
+  '  test_country:',
+  '    title: Trouble',
+  '    text: Something stirs.',
+  '    option: { free: Let it be, pay: Pay them off }',
+  '    outcome: { calm: All is calm., rising: They rise. }',
+  '  test_province:',
+  '    title: Hunger in {province}',
+  '    text: The granaries are empty.',
+  '    option: { help: Send food, ignore: Ignore it }',
+  'decision:',
+  '  royal_festival: { name: Hold a royal festival, text: A feast for the realm. }',
   'wiki:',
   '  topic:',
   '    basics: Basics',
@@ -309,6 +392,9 @@ export function testPack(
     'common/buildings.json': json(TEST_BUILDINGS),
     'common/government.json': json(TEST_GOVERNMENT),
     'common/advisors.json': json(TEST_ADVISORS),
+    'common/events.json': json(TEST_EVENTS_CONFIG),
+    'common/events/test.json': json(TEST_EVENTS),
+    'common/decisions.json': json(TEST_DECISIONS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

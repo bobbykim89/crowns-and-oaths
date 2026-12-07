@@ -33,6 +33,9 @@ they were when it rose, so you end it by raising your country's stability: lower
 A **patrol office** adds 20 to a province's local stability and keeps it out of revolt, but it can't be
 built in a province already in revolt (see [Buildings](wiki:buildings)).
 
+A revolt an [event](wiki:events) starts lasts at least 6 months, however high the province's stability:
+until the event's −20 to its local stability ends.
+
 ## Coming later
 
 Rebel armies, fighting them, and provinces breaking away arrive with war in Phase 9.

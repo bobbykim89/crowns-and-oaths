@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { advanceDay, constructionSpeed, fixed, newGame, percent } from '../../sim'
+import { advanceDay, constructionSpeed, fixed, monthOfTax, newGame, percent } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
@@ -30,7 +30,7 @@ test('the controls, time, world, economy and government articles ship, in order'
     ['calendar'],
     ['known-world'],
     ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
-    ['stability', 'tax-level', 'revolts', 'advisors', 'manpower'],
+    ['stability', 'tax-level', 'revolts', 'advisors', 'manpower', 'events', 'decisions'],
   ])
 })
 
@@ -306,6 +306,52 @@ test('the three advisors and manpower load with the spec values', () => {
     min: percent(1),
     max: percent(10),
   })
+})
+
+test("on the first day, a rich country's month of tax is more than a poor one's", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(monthOfTax(g, rules, 'mercia'))
+  expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(fixed(100))
+})
+
+test('the twelve kingdom events and the royal festival load', () => {
+  const { events, decisions } = content().rules
+  expect(events.events.map((e) => e.id)).toEqual([
+    'famine',
+    'harvest_festival',
+    'plague',
+    'peasant_unrest',
+    'generous_patron',
+    'bountiful_harvest',
+    'earthquake',
+    'freemen',
+    'nobles_refuse_tax',
+    'corrupt_official',
+    'bandits',
+    'advisor_retires',
+  ])
+  expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
+    ['freemen', ['aidmir']],
+  ])
+  expect(events.oneInDays).toBe(150)
+  expect(events.minMonthOfTax).toBe(fixed(10))
+  expect(decisions).toEqual([
+    expect.objectContaining({
+      id: 'royal_festival',
+      cooldownMonths: 60,
+      effects: [
+        { kind: 'gold', months: fixed(-3) },
+        {
+          kind: 'modifier',
+          modifier: 'stabilityTarget',
+          amount: fixed(10),
+          months: 12,
+          on: 'country',
+        },
+      ],
+    }),
+  ])
 })
 
 test('a year of the base game runs in well under a second', () => {

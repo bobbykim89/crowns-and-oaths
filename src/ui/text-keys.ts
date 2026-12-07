@@ -1,4 +1,5 @@
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { MODIFIER_KINDS, type ModifierKind } from '../sim'
 import { PANELS, type PanelId } from './ui-state'
 
 // Every localization key the code asks for is named here, so a test can check that English has all of them.
@@ -182,6 +183,48 @@ export const UI_TEXT = {
   econUnmet: 'ui.econ.unmet',
   econShortageLater: 'ui.econ.shortageLater',
   econTaxNote: 'ui.econ.taxNote',
+  econEvents: 'ui.econ.events',
+  provinceFarmEvents: 'ui.province.farmEvents',
+  stabilityEvents: 'ui.stability.events',
+  stabilityEventsPending: 'ui.stability.eventsPending',
+  percent: 'ui.event.percent',
+  eventNeedGold: 'ui.event.needGold',
+  eventNeedFood: 'ui.event.needFood',
+  eventGone: 'ui.event.gone',
+  eventUnknownOption: 'ui.event.unknownOption',
+  eventSoBeIt: 'ui.event.soBeIt',
+  eventWaiting: 'ui.event.waiting',
+  eventMore: 'ui.event.more',
+  eventNoProvince: 'ui.event.noProvince',
+  effectGold: 'ui.event.effect.gold',
+  effectFood: 'ui.event.effect.food',
+  effectStability: 'ui.event.effect.stability',
+  effectPopulation: 'ui.event.effect.population',
+  effectHere: 'ui.event.effect.here',
+  effectTaxLevel: 'ui.event.effect.taxLevel',
+  effectRevolt: 'ui.event.effect.revolt',
+  effectLoseBuilding: 'ui.event.effect.loseBuilding',
+  effectSpread: 'ui.event.effect.spread',
+  effectAdvisorLeaves: 'ui.event.effect.advisorLeaves',
+  effectChance: 'ui.event.effect.chance',
+  effectNothing: 'ui.event.effect.nothing',
+  explainGold: 'ui.event.explain.gold',
+  explainFood: 'ui.event.explain.food',
+  explainStability: 'ui.event.explain.stability',
+  explainPopulation: 'ui.event.explain.population',
+  explainModifier: 'ui.event.explain.modifier',
+  explainTaxLevel: 'ui.event.explain.taxLevel',
+  explainRevolt: 'ui.event.explain.revolt',
+  explainLoseBuilding: 'ui.event.explain.loseBuilding',
+  explainSpread: 'ui.event.explain.spread',
+  explainAdvisorLeaves: 'ui.event.explain.advisorLeaves',
+  explainGamble: 'ui.event.explain.gamble',
+  explainNothing: 'ui.event.explain.nothing',
+  decisionCost: 'ui.decision.cost',
+  decisionTake: 'ui.decision.take',
+  decisionUnknown: 'ui.decision.unknown',
+  decisionNotYours: 'ui.decision.notYours',
+  decisionConditions: 'ui.decision.conditions',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -189,6 +232,10 @@ export const SPEED_PER_DAY = 'wiki.speeds.perDay'
 
 /** The plural key for a number of days to build, e.g. "137 days". */
 export const BUILD_DAYS = 'ui.build.days'
+/** Plural: a timed modifier's months left, e.g. "Hold a royal festival +10 · 8 months left". */
+export const MODIFIER_LEFT = 'ui.modifier.left'
+/** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
+export const DECISION_COOLDOWN = 'ui.decision.cooldown'
 
 /** The resources the top bar shows, in order. Manpower stays a placeholder until Phase 6. */
 export const RESOURCE_IDS = [
@@ -212,6 +259,9 @@ export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.n
 export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
 export const featureNameKey = (feature: string) => `feature.${feature}.name`
 export const regionNameKey = (region: string) => `region.${region}.name`
+export const provinceNameKey = (province: string) => `province.${province}.name`
+/** Plural: an effect line for a timed modifier, e.g. "Tax -20% for 12 months". */
+export const modifierEffectKey = (kind: ModifierKind) => `ui.event.effect.modifier.${kind}`
 
 /** Every key the code can ask for. */
 export function allCodeKeys(): string[] {
@@ -222,6 +272,9 @@ export function allCodeKeys(): string[] {
     `${SPEED_PER_DAY}.other`,
     `${BUILD_DAYS}.one`,
     `${BUILD_DAYS}.other`,
+    ...[MODIFIER_LEFT, DECISION_COOLDOWN, ...MODIFIER_KINDS.map(modifierEffectKey)].flatMap(
+      (key) => [`${key}.one`, `${key}.other`],
+    ),
     ...actions.map(actionNameKey),
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),

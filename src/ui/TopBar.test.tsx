@@ -209,3 +209,18 @@ test("stability's change is colored by its direction", () => {
   expect(stat.className).toContain('down')
   expect(stat.querySelector('.stat-change')?.textContent).toBe('-2')
 })
+
+test('a held clock shows paused and says an event is waiting', () => {
+  render(
+    <TopBar
+      stability={stability}
+      state={{ ...initialUiState, paused: false, speed: 3 }}
+      date="1 January 149"
+      stats={stats}
+      held
+      onAction={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x3')
+  expect(screen.getByTitle('An event is waiting')).toBeTruthy()
+})

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { newGame } from '../sim'
+import { fixed, monthsToDays, newGame } from '../sim'
 import {
   normal,
   runDays,
@@ -10,8 +10,14 @@ import {
   setTaxLevel,
   testRules,
   withAdvisor,
+  withModifier,
 } from '../sim/test-rules'
-import { governmentView, stabilityShades, stabilityView } from './stability-view'
+import {
+  governmentView,
+  provinceStabilityView,
+  stabilityShades,
+  stabilityView,
+} from './stability-view'
 
 const { text } = await loadBaseContent()
 const g = () => normal(newGame(testRules(), 1))
@@ -113,4 +119,94 @@ test('hiring a chief of interior moves Heading to at once', () => {
   expect(stabilityView(g(), testRules(), 'north', text).breakdown.notes.join()).not.toContain(
     'Chief of interior',
   )
+})
+
+const festival = (s: ReturnType<typeof g>, months: number) =>
+  withModifier(s, 'north', {
+    from: 'decision',
+    source: 'royal_festival',
+    kind: 'stabilityTarget',
+    amount: fixed(10),
+    province: null,
+    until: s.day + monthsToDays(testRules(), months),
+  })
+
+/** `country` with this month's event pushes so far. */
+const pushed = (s: ReturnType<typeof g>, country: string, points: number) => {
+  const here = s.countries[country]!
+  return {
+    ...s,
+    countries: {
+      ...s.countries,
+      [country]: { ...here, month: { ...here.month, stabilityEvents: fixed(points) } },
+    },
+  }
+}
+
+test('the stability tooltip lists each stabilityTarget modifier with its months left', () => {
+  const v = stabilityView(festival(g(), 8), testRules(), 'north', text)
+  expect(v.breakdown.notes).toContain('Heading to 60')
+  expect(v.breakdown.notes).toContain('Hold a royal festival +10 · 8 months left')
+})
+
+test("the month's event pushes show before the 1st", () => {
+  const v = stabilityView(pushed(g(), 'north', -5), testRules(), 'north', text)
+  expect(v.breakdown.notes).toContain('Events -5 on the 1st')
+  expect(stabilityView(g(), testRules(), 'north', text).breakdown.notes.join()).not.toContain(
+    'Events',
+  )
+})
+
+test("last month's event pushes are a row of their own", () => {
+  const v = stabilityView(runDays(pushed(g(), 'north', 3), 31), testRules(), 'north', text)
+  expect(v.breakdown.rows).toContainEqual({ label: 'Events', value: '+3' })
+})
+
+test('the province stability tooltip names a revolt modifier', () => {
+  const start = g()
+  const s = withModifier(start, 'north', {
+    from: 'event',
+    source: 'peasant_unrest',
+    kind: 'localStability',
+    amount: fixed(-20),
+    province: 'a',
+    until: start.day + monthsToDays(testRules(), 6),
+  })
+  const v = provinceStabilityView(s, testRules(), 'a', text)!
+  expect(v.text).toBe('30')
+  expect(v.breakdown.rows).toEqual([
+    { label: 'National', value: '50' },
+    { label: 'Events', value: '-20' },
+  ])
+  expect(v.breakdown.notes).toEqual(['Peasant unrest -20 · 6 months left'])
+})
+
+test('a festival that ends before the next 1st neither moves Heading to nor shows', () => {
+  // Ends on 6 January: gone at the 1 February close.
+  const s = withModifier(g(), 'north', {
+    from: 'decision',
+    source: 'royal_festival',
+    kind: 'stabilityTarget',
+    amount: fixed(10),
+    province: null,
+    until: g().day + 5,
+  })
+  const v = stabilityView(s, testRules(), 'north', text)
+  expect(v.breakdown.notes).toContain('Heading to 50')
+  expect(v.breakdown.notes.join()).not.toContain('royal festival')
+})
+
+test('a modifier past its end day but not yet removed reads 1 month left, never 0', () => {
+  const start = runDays(g(), 10)
+  const s = withModifier(start, 'north', {
+    from: 'event',
+    source: 'peasant_unrest',
+    kind: 'localStability',
+    amount: fixed(-20),
+    province: 'a',
+    until: start.day - 5,
+  })
+  expect(provinceStabilityView(s, testRules(), 'a', text)!.breakdown.notes).toEqual([
+    'Peasant unrest -20 · 1 month left',
+  ])
 })

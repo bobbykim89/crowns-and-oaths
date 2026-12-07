@@ -37,6 +37,7 @@ ui:
     unmet: 'Short {share}% of what was needed'
     shortageLater: Running short lowers stability.
     taxNote: 'Tax comes from population.'
+    events: Events
   bottomBar:
     panels: Panels
     mapModes: Map modes
@@ -83,6 +84,7 @@ ui:
     farmHarvest: Harvest
     farmFlat: Buildings (flat)
     farmStability: Stability
+    farmEvents: Events
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -167,6 +169,78 @@ ui:
     riskNone: 'Revolt risk: none'
     risk: 'Revolt risk: {chance}% a month'
     inRevolt: 'In revolt: pays and makes nothing until stability reaches {threshold}'
+    # The month's pushes from events, applied at the next close.
+    events: Events
+    eventsPending: 'Events {change} on the 1st'
+  modifier:
+    # A timed change from an event or decision, e.g. "Hold a royal festival +10 · 8 months left".
+    left:
+      one: '{source} {amount} · {count} month left'
+      other: '{source} {amount} · {count} months left'
+  event:
+    percent: '{value}%'
+    # Why an option or decision can't be taken.
+    needGold: Not enough gold
+    needFood: Not enough food
+    gone: This event has already been answered
+    unknownOption: No such option
+    soBeIt: So be it
+    waiting: An event is waiting
+    more: '{count} more waiting'
+    noProvince: The unrest came to nothing.
+    # One line per effect, under an option, with its real amounts.
+    effect:
+      gold: 'Gold {amount}'
+      food: 'Food {amount}'
+      stability: 'Stability {amount} on the 1st'
+      population: '{province}: population {amount}'
+      here: '{province}: {effect}'
+      taxLevel: 'Tax level becomes {level}'
+      revolt: '{province} rises in revolt'
+      loseBuilding: '{building} is lost'
+      spread: '{chance} chance it spreads in the region'
+      advisorLeaves: '{advisor} leaves'
+      chance: '{n} in {d}: {effect}'
+      nothing: Nothing happens
+      modifier:
+        stabilityTarget:
+          one: 'Stability target {amount} for {count} month'
+          other: 'Stability target {amount} for {count} months'
+        localStability:
+          one: 'Local stability {amount} for {count} month'
+          other: 'Local stability {amount} for {count} months'
+        tax:
+          one: 'Tax {amount} for {count} month'
+          other: 'Tax {amount} for {count} months'
+        farming:
+          one: 'Farming {amount} for {count} month'
+          other: 'Farming {amount} for {count} months'
+        corruption:
+          one: 'Corruption {amount} for {count} month'
+          other: 'Corruption {amount} for {count} months'
+    # What each effect means, in its line's tooltip.
+    explain:
+      gold: "Paid or received at once. A month of tax is last month's tax before corruption, at least 10 gold."
+      food: Taken from or added to your store at once.
+      stability: "On the next 1st, with the month's other sudden changes."
+      population: "The province's people, at once."
+      modifier: Lasts the months shown, then ends on the next 1st. A second one from the same event replaces it.
+      taxLevel: Your tax level changes at once.
+      revolt: 'It rises at once, and its local stability takes {points} for {months} months, however settled it is.'
+      loseBuilding: The building is gone for good.
+      spread: A month later the same event may come to another of your provinces in the region.
+      advisorLeaves: The post is left empty.
+      gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
+      nothing: This choice changes nothing.
+  decision:
+    cost: 'Cost {gold} gold'
+    take: Take
+    cooldown:
+      one: 'Cooldown: {count} month left'
+      other: 'Cooldown: {count} months left'
+    unknown: No such decision
+    notYours: Not open to your country
+    conditions: Its conditions aren't met
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

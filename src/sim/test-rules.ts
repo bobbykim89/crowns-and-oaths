@@ -1,9 +1,10 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import type { Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
-import type { Construction, CountryState, ProvinceState } from './economy-state'
+import type { Construction, CountryState, Modifier, ProvinceState } from './economy-state'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
+import { addModifier } from './modifiers'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 export const TEST_CALENDAR: Calendar = {
@@ -106,16 +107,41 @@ export function testRules(): GameRules {
     calendar: TEST_CALENDAR,
     startDate: { year: 149, month: 1, day: 1 },
     provinces: [
-      province('a', { terrain: 'plains', features: [], owner: 'north', capital: true }),
-      province('b', { terrain: 'hills', features: ['minerals'], owner: 'north', capital: false }),
+      province('a', {
+        terrain: 'plains',
+        features: [],
+        owner: 'north',
+        capital: true,
+        region: 'west',
+      }),
+      province('b', {
+        terrain: 'hills',
+        features: ['minerals'],
+        owner: 'north',
+        capital: false,
+        region: 'west',
+      }),
       province('e', {
         terrain: 'plains',
         features: ['shore', 'cold'],
         owner: 'north',
         capital: false,
+        region: 'west',
       }),
-      province('c', { terrain: 'desert', features: [], owner: 'south', capital: true }),
-      province('d', { terrain: 'plains', features: [], owner: null, capital: false }),
+      province('c', {
+        terrain: 'desert',
+        features: [],
+        owner: 'south',
+        capital: true,
+        region: 'east',
+      }),
+      province('d', {
+        terrain: 'plains',
+        features: [],
+        owner: null,
+        capital: false,
+        region: 'east',
+      }),
     ],
     countries: ['north', 'south'],
     farming: {
@@ -200,6 +226,81 @@ export function testRules(): GameRules {
       salaryPerStat: fixed(1),
       names: { given: ['aldo', 'mira', 'teodor'], family: ['venn', 'harrow', 'pell'] },
     },
+    events: {
+      // Events never fire in tests unless a test sets its own rate.
+      oneInDays: 1_000_000_000,
+      minMonthOfTax: fixed(10),
+      revolt: { localStability: fixed(-20), months: 6 },
+      spreadDelayDays: 30,
+      events: [
+        {
+          id: 'test_country',
+          scope: 'country',
+          who: null,
+          conditions: [],
+          weight: 1,
+          cooldownMonths: 12,
+          defaultOption: 'free',
+          options: [
+            { id: 'free', effects: [] },
+            {
+              id: 'pay',
+              effects: [
+                { kind: 'gold', months: fixed(-1) },
+                {
+                  kind: 'gamble',
+                  outcomes: [
+                    {
+                      id: 'calm',
+                      chance: percent(50),
+                      effects: [{ kind: 'stability', points: fixed(3) }],
+                    },
+                    { id: 'rising', chance: percent(50), effects: [{ kind: 'revolt' }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          id: 'test_province',
+          scope: 'province',
+          who: null,
+          conditions: [],
+          weight: 1,
+          cooldownMonths: 12,
+          defaultOption: 'ignore',
+          options: [
+            { id: 'help', effects: [{ kind: 'food', days: -30, of: 'province' }] },
+            {
+              id: 'ignore',
+              effects: [
+                { kind: 'population', share: percent(-3) },
+                { kind: 'stability', points: fixed(-5) },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+    decisions: [
+      {
+        id: 'royal_festival',
+        who: null,
+        conditions: [],
+        cooldownMonths: 60,
+        effects: [
+          { kind: 'gold', months: fixed(-3) },
+          {
+            kind: 'modifier',
+            modifier: 'stabilityTarget',
+            amount: fixed(10),
+            months: 12,
+            on: 'country',
+          },
+        ],
+      },
+    ],
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
@@ -309,4 +410,19 @@ export function withAdvisor(
 
 export function setRevolt(state: GameState, key: string, revolt = true): GameState {
   return editProvince(state, key, { revolt })
+}
+
+/** `country` with `modifier` added, as an event or decision would. */
+export function withModifier(state: GameState, country: string, modifier: Modifier): GameState {
+  const here = state.countries[country]!
+  return { ...state, countries: { ...state.countries, [country]: addModifier(here, modifier) } }
+}
+
+/** A modifier lasting long past any test, from a source named for its kind. */
+export function lasting(
+  kind: Modifier['kind'],
+  amount: Fixed,
+  province: string | null = null,
+): Modifier {
+  return { from: 'event', source: `test_${kind}`, kind, amount, province, until: 10_000_000 }
 }

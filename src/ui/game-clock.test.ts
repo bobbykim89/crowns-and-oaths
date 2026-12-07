@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { fixed, newGame } from '../sim'
-import { normal, testRules } from '../sim/test-rules'
+import { normal, testRules, withRules } from '../sim/test-rules'
 import { GameClock } from './game-clock'
 import type { Speed } from './ui-state'
 
@@ -63,4 +63,30 @@ test('a refused command leaves the state alone', () => {
   const r = c.apply('north', { type: 'build', province: 'c', building: 'farm' })
   expect(r).toEqual({ ok: false, refusal: { reason: 'ui.build.notYours', params: {} } })
   expect(c.state).toBe(before)
+})
+
+test('an event that fires mid-frame stops the days after it, and the clock holds until it is answered', () => {
+  const rules = withRules((r) => {
+    r.events.oneInDays = 1
+  })
+  const c = new GameClock(rules, speeds, normal(newGame(rules, 1, 'north')))
+  // x5 for a quarter second is two and a half days, but the event on the first stops the rest.
+  expect(c.tick(0.25, true, 5)).toBe(1)
+  expect(c.state.countries.north!.pending).toHaveLength(1)
+  expect(c.tick(0.25, true, 5)).toBe(0)
+  const waiting = c.state.countries.north!.pending[0]!
+  const answered = c.apply('north', {
+    type: 'answerEvent',
+    instance: waiting.instance,
+    option: rules.events.events.find((e) => e.id === waiting.event)!.defaultOption,
+  })
+  expect(answered.ok).toBe(true)
+  expect(c.tick(0.25, true, 5)).toBeGreaterThan(0)
+})
+
+test('the transform edits the game in place, for the e2e hook', () => {
+  const c = clock()
+  const before = c.state.day
+  c.transform((s) => ({ ...s, day: s.day + 3 }))
+  expect(c.state.day).toBe(before + 3)
 })

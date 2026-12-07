@@ -93,7 +93,15 @@ Non-playable countries are greyed out and can't be clicked to play.
   tooltip itself, and closes 150 ms after the mouse leaves both. Its lines are rounded so they add up to the
   total it shows (largest remainder), and a "See ..." link opens the wiki side panel at the article that
   explains it. Buttons keep their name-and-hotkey tooltips.
-- **Event pop-ups** pause the game by default (can be changed in settings).
+- **Event pop-ups**, built in Phase 7a: the oldest waiting event opens in the middle of the map, not
+  modal, so the map, panels and wiki stay usable. Under each option, one line per effect with its real
+  amounts; an option the player can't pay is greyed with why. A gamble lists its odds ("3 in 5: ...") and
+  its result opens a second pop-up ("So be it"). A province event's title selects the province. While one
+  waits the clock is held: the speed shows paused, Space does nothing (its tooltip says "An event is
+  waiting") and Esc doesn't close it. Pop-ups always hold the clock until a setting arrives in Phase 14.
+- **Decisions panel** (C), built in Phase 7a: every decision the player's country could take, with its
+  cost and effect and a Take button; one that can't be taken now is greyed, with every reason (such as the
+  cooldown's months left) in its tooltip.
 - **Side panels** (Economy, Government and the rest) open on the **right**, over the map, one at a time.
   Pressing a panel's key or button again closes it; opening another replaces it.
 - **Province panel**: selecting a province or sea zone opens it on the **left**. A land province shows its
@@ -218,6 +226,8 @@ Decided 2026-12-02, built in Phase 3.
   another workspace. A visible window keeps running when the player clicks another window. The menu and a
   hidden window hold time without pausing, so play carries on at the same speed afterwards, and the time
   spent hidden is never counted.
+- **An event waiting for an answer holds time** (Phase 7a). The day it arrives ends the frame, and the
+  clock runs again, at the same speed, once every waiting pop-up is answered.
 - After a freeze or sleep the game doesn't race through the missed days: each frame counts at most a quarter
   of a second.
 

@@ -23,6 +23,7 @@ import {
   type StockId,
 } from '../sim'
 import { roundToTotal } from './round-to-total'
+import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
 import {
   BUILD_DAYS,
@@ -118,12 +119,14 @@ export function topBarView(
           [t(UI_TEXT.econConstruction), l.gold.construction],
           // No count: the line is last month's salaries, and today's advisors may differ.
           [t(UI_TEXT.econAdvisors), l.gold.advisors],
+          [t(UI_TEXT.econEvents), l.gold.events],
         ]
       case 'food':
         return [
           [t(UI_TEXT.econFarming, count), l.food.farming],
           [t(UI_TEXT.econEaten, { people: text.number(people, { decimals: 0 }) }), l.food.eaten],
           [t(UI_TEXT.econSpoiled), l.food.spoiled],
+          [t(UI_TEXT.econEvents), l.food.events],
         ]
       case 'minerals':
         return [
@@ -142,7 +145,20 @@ export function topBarView(
   }
 
   const notes = (id: StockId): string[] => {
-    if (id === 'gold') return [t(UI_TEXT.econTaxNote)]
+    if (id === 'gold') {
+      return [
+        t(UI_TEXT.econTaxNote),
+        ...modifierNotes(
+          game,
+          rules,
+          country,
+          ['tax', 'corruption'],
+          [null],
+          text,
+          textProvinceName(text),
+        ),
+      ]
+    }
     if (id !== 'food') return []
     const max = foodDemand(game, rules, country) * rules.economy.food.storeDays
     const result = [
@@ -374,8 +390,11 @@ export function provinceEconomyView(
 
   const produces: ProvinceEconomyView['produces'] = []
   const owner = province.owner === null ? undefined : game.countries[province.owner]
-  if (owner && !here.revolt) {
+  if (owner && province.owner !== null && !here.revolt) {
     const o = provinceOutput(game, rules, key)
+    /** The owner's timed modifiers of `kinds` that reach this province: its own and the country's. */
+    const modifiers = (kinds: Parameters<typeof modifierNotes>[3]) =>
+      modifierNotes(game, rules, province.owner!, kinds, [key, null], text, textProvinceName(text))
     // What reaches the treasury: tax less corruption, less what its buildings cost to keep.
     const gold = o.tax + o.corruption - o.upkeep
     produces.push({
@@ -390,6 +409,7 @@ export function provinceEconomyView(
         ]),
         notes: [
           t(UI_TEXT.provinceCorruptionRate, { rate: whole(toNumber(o.corruptionRate) * 100) }),
+          ...modifiers(['tax', 'corruption']),
         ],
         article: ARTICLES.gold,
       },
@@ -409,8 +429,9 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmHarvest), parts.harvest],
           [t(UI_TEXT.provinceFarmFlat), parts.flat],
           [t(UI_TEXT.provinceFarmStability), parts.stability],
+          [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
-        notes: [],
+        notes: modifiers(['farming']),
         article: ARTICLES.food,
       },
     })

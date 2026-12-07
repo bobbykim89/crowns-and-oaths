@@ -18,6 +18,7 @@ Stability always moves toward a **target**. The target starts at 50, and how you
 | Luxuries          | Up to +10, for the share of your people's want you met     |
 | Negative treasury | −10 while your gold is below zero                          |
 | Chief of interior | +2 for each star (see [Advisors](wiki:advisors))           |
+| Events, decisions | For some months, as each says (see [Events](wiki:events))  |
 
 The tax level counts by the days you held it last month, so switching on the last day gains little (see
 [Tax level](wiki:tax-level)). Luxuries count last month's share (see [Luxuries](wiki:luxuries)).
@@ -31,6 +32,8 @@ Some things push stability at once, on the same 1st, after it moves:
 - **Food shortage:** up to −20, for the share of your people who went hungry last month (see
   [Food](wiki:food)). A month with half of them unfed is −10.
 - **The harvest:** on 1 January, a bountiful harvest gives +5 and a poor one −5.
+- **Events:** what the month's [events](wiki:events) gave or took. The tooltip shows them as they happen,
+  before the 1st.
 
 Stability never goes below 0 or above 100. The tooltip lists last month's change step by step.
 
@@ -49,6 +52,7 @@ Each of your provinces has its own stability: your country's, plus its own cause
 
 - A **patrol office** adds 20 (see [Buildings](wiki:buildings)).
 - A province whose own farms fell short of what its people ate loses up to 20, for the share it fell short.
+- An event may change it for some months: a revolt takes 20 for 6 months (see [Events](wiki:events)).
 
 The province panel shows it; hover it for its causes. Below 30 a province may revolt (see
 [Revolts](wiki:revolts)). The Stability map mode ({key:mapMode.stability}) colors your land by local

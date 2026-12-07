@@ -1,0 +1,419 @@
+import { expect, test } from 'vitest'
+import { seedDice } from './dice'
+import { eatenBy, emptyLedger, foodDemand, ledgerChange, type EventTargets } from './economy-state'
+import type { Condition, Effect } from './event-rules'
+import {
+  applyEffects,
+  conditionHolds,
+  monthOfTax,
+  mostRestless,
+  paymentProblem,
+  upfrontCost,
+} from './event-effects'
+import { fixed, mul, ONE, percent } from './fixed'
+import { newGame, type GameState } from './game'
+import { monthsToDays } from './modifiers'
+import { provinceOutput } from './province-output'
+import {
+  normal,
+  runDays,
+  setRevolt,
+  setStability,
+  setStock,
+  setTaxLevel,
+  testRules,
+  withAdvisor,
+  withBuildings,
+  withHarvest,
+  withProvince,
+} from './test-rules'
+
+// North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
+const rules = testRules()
+const g = () => normal(newGame(rules, 1))
+const none: EventTargets = { province: null, building: null, advisorType: null, advisor: null }
+const at = (province: string, more: Partial<EventTargets> = {}): EventTargets => ({
+  ...none,
+  province,
+  ...more,
+})
+const source = { from: 'event' as const, id: 'test_country' }
+const apply = (s: GameState, effects: Effect[], targets = none, country = 'north') =>
+  applyEffects(s, rules, country, targets, effects, source)
+
+/** A game whose last month's tax and corruption are set by hand. */
+function withLastMonth(s: GameState, tax: number, corruption = 0): GameState {
+  const ledger = emptyLedger()
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax, corruption } }
+  return {
+    ...s,
+    countries: { ...s.countries, north: { ...s.countries.north!, lastMonth } },
+  }
+}
+
+test("a month of tax is last month's tax before corruption", () => {
+  const s = withLastMonth(g(), fixed(52), -fixed(9))
+  expect(monthOfTax(s, rules, 'north')).toBe(fixed(52))
+})
+
+test('a month of tax is never less than the floor', () => {
+  expect(monthOfTax(g(), rules, 'north')).toBe(fixed(10))
+  // After the first month, last month's: a small country's month of tax over 31 days is below the floor.
+  const later = runDays(g(), 31)
+  expect(later.countries.north!.lastMonth!.gold.tax).toBeLessThan(fixed(10))
+  expect(monthOfTax(later, rules, 'north')).toBe(fixed(10))
+})
+
+test("before the first month ends, a month of tax is a full month at today's rate", () => {
+  // A hundred times the people: well over the floor.
+  const s = withProvince(g(), 'a', { population: 15_000_000 })
+  const perDay = ['a', 'b', 'e'].reduce((sum, key) => sum + provinceOutput(s, rules, key).tax, 0)
+  expect(monthOfTax(s, rules, 'north')).toBe(perDay * monthsToDays(rules, 1))
+  expect(monthOfTax(s, rules, 'north')).toBeGreaterThan(fixed(10))
+  // A province in revolt pays nothing, so it doesn't count.
+  const risen = setRevolt(s, 'a')
+  expect(monthOfTax(risen, rules, 'north')).toBe(fixed(10))
+})
+
+test('each condition kind holds and fails as described', () => {
+  const s = withBuildings(
+    withProvince(
+      withAdvisor(
+        setTaxLevel(
+          setStability(withHarvest(g(), 'north', 'poor'), 'north', fixed(35)),
+          'north',
+          'high',
+        ),
+        'north',
+        'interior',
+        1,
+      ),
+      'b',
+      { stability: fixed(45), shortfall: percent(10) },
+    ),
+    'b',
+    ['farm'],
+  )
+  const holds = (c: Condition, province: string | null = 'b', state = s) =>
+    conditionHolds(state, rules, 'north', province, c)
+  expect(holds({ kind: 'stabilityBelow', points: fixed(40) })).toBe(true)
+  expect(holds({ kind: 'stabilityBelow', points: fixed(35) })).toBe(false)
+  expect(holds({ kind: 'stabilityAtLeast', points: fixed(35) })).toBe(true)
+  expect(holds({ kind: 'taxLevelAtLeast', level: 'high' })).toBe(true)
+  expect(holds({ kind: 'taxLevelAtLeast', level: 'very_high' })).toBe(false)
+  expect(holds({ kind: 'taxLevelAtMost', level: 'moderate' })).toBe(false)
+  expect(holds({ kind: 'harvest', in: ['poor'] })).toBe(true)
+  expect(holds({ kind: 'harvest', in: ['normal', 'bountiful'] })).toBe(false)
+  expect(holds({ kind: 'hasAdvisor' })).toBe(true)
+  expect(holds({ kind: 'hasAdvisor' }, 'b', g())).toBe(false)
+  expect(holds({ kind: 'months', in: [1] })).toBe(true)
+  expect(holds({ kind: 'months', in: [2, 3] })).toBe(false)
+  expect(holds({ kind: 'localStabilityBelow', points: fixed(50) })).toBe(true)
+  expect(holds({ kind: 'localStabilityBelow', points: fixed(45) })).toBe(false)
+  expect(holds({ kind: 'localStabilityBelow', points: fixed(50) }, null)).toBe(false)
+  expect(holds({ kind: 'hasBuilding', in: null })).toBe(true)
+  expect(holds({ kind: 'hasBuilding', in: ['mine'] })).toBe(false)
+  expect(holds({ kind: 'hasBuilding', in: null }, 'e')).toBe(false)
+  expect(holds({ kind: 'foodShortfall' })).toBe(true)
+  expect(holds({ kind: 'foodShortfall' }, 'a')).toBe(false)
+  const either: Condition = {
+    kind: 'anyOf',
+    conditions: [{ kind: 'foodShortfall' }, { kind: 'harvest', in: ['bountiful'] }],
+  }
+  expect(holds(either)).toBe(true)
+  expect(holds(either, 'a')).toBe(false)
+  const corrupt = withLastMonth(s, fixed(100), -fixed(15))
+  expect(holds({ kind: 'corruptionAtLeast', share: percent(15) }, null, corrupt)).toBe(true)
+  expect(holds({ kind: 'corruptionAtLeast', share: percent(16) }, null, corrupt)).toBe(false)
+  expect(holds({ kind: 'corruptionAtLeast', share: percent(1) }, null, g())).toBe(false)
+})
+
+test('gold months and building shares are priced from the country', () => {
+  const s = withLastMonth(g(), fixed(40))
+  expect(upfrontCost(s, rules, 'north', none, [{ kind: 'gold', months: -fixed(1.5) }])).toEqual({
+    gold: fixed(60),
+    food: 0,
+  })
+  const farm = rules.buildings.find((b) => b.id === 'farm')!
+  expect(
+    upfrontCost(s, rules, 'north', at('b', { building: 'farm' }), [
+      { kind: 'gold', buildingShare: percent(-50) },
+    ]).gold,
+  ).toBe(mul(farm.cost.gold, percent(50)))
+  // Gains cost nothing.
+  expect(upfrontCost(s, rules, 'north', none, [{ kind: 'gold', months: fixed(2) }]).gold).toBe(0)
+})
+
+test('food is priced in days of the province or the country', () => {
+  const s = g()
+  expect(
+    upfrontCost(s, rules, 'north', at('b'), [{ kind: 'food', days: -30, of: 'province' }]).food,
+  ).toBe(eatenBy(s.provinces.b!.population, rules) * 30)
+  expect(
+    upfrontCost(s, rules, 'north', at('b'), [{ kind: 'food', days: -10, of: 'country' }]).food,
+  ).toBe(foodDemand(s, rules, 'north') * 10)
+})
+
+test('with gold below zero, an option that takes no gold still works, and one that gives gold too', () => {
+  const broke = setStock(g(), 'north', 'gold', -fixed(5))
+  expect(paymentProblem(broke, rules, 'north', none, [])).toBeNull()
+  expect(
+    paymentProblem(broke, rules, 'north', none, [{ kind: 'gold', months: fixed(1) }]),
+  ).toBeNull()
+  expect(
+    paymentProblem(broke, rules, 'north', none, [{ kind: 'stability', points: -fixed(5) }]),
+  ).toBeNull()
+  expect(paymentProblem(broke, rules, 'north', none, [{ kind: 'gold', months: -fixed(1) }])).toBe(
+    'ui.event.needGold',
+  )
+})
+
+test("an option the country can't pay is refused", () => {
+  const pay: Effect[] = [{ kind: 'gold', months: -fixed(1) }]
+  expect(paymentProblem(setStock(g(), 'north', 'gold', fixed(10)), rules, 'north', none, pay)).toBe(
+    null,
+  )
+  expect(paymentProblem(setStock(g(), 'north', 'gold', fixed(9)), rules, 'north', none, pay)).toBe(
+    'ui.event.needGold',
+  )
+  expect(
+    paymentProblem(setStock(g(), 'north', 'food', 0), rules, 'north', at('b'), [
+      { kind: 'food', days: -1, of: 'province' },
+    ]),
+  ).toBe('ui.event.needFood')
+  // Gold inside a gamble isn't taken up front.
+  const gamble: Effect[] = [
+    {
+      kind: 'gamble',
+      outcomes: [{ id: 'x', chance: ONE, effects: [{ kind: 'gold', months: -fixed(100) }] }],
+    },
+  ]
+  expect(paymentProblem(setStock(g(), 'north', 'gold', 0), rules, 'north', none, gamble)).toBe(null)
+})
+
+test('gold and food go to the Events ledger lines', () => {
+  const s = g()
+  const { state } = apply(
+    s,
+    [
+      { kind: 'gold', months: -fixed(1) },
+      { kind: 'food', days: -10, of: 'province' },
+    ],
+    at('b'),
+  )
+  const before = s.countries.north!
+  const after = state.countries.north!
+  expect(after.stock.gold - before.stock.gold).toBe(-fixed(10))
+  expect(after.month.gold.events).toBe(-fixed(10))
+  expect(after.stock.food - before.stock.food).toBe(after.month.food.events)
+  expect(after.month.food.events).toBe(-eatenBy(s.provinces.b!.population, rules) * 10)
+  for (const stock of ['gold', 'food'] as const) {
+    expect(ledgerChange(after.month, stock) - ledgerChange(before.month, stock)).toBe(
+      after.stock[stock] - before.stock[stock],
+    )
+  }
+})
+
+test("stability effects collect as the month's event pushes", () => {
+  const { state } = apply(g(), [
+    { kind: 'stability', points: -fixed(5) },
+    { kind: 'stability', points: fixed(2) },
+  ])
+  expect(state.countries.north!.month.stabilityEvents).toBe(-fixed(3))
+  expect(state.countries.north!.stability).toBe(fixed(50))
+})
+
+test('population changes by its share at once, never below 1', () => {
+  const s = g()
+  const { state } = apply(s, [{ kind: 'population', share: percent(-3) }], at('b'))
+  expect(state.provinces.b!.population).toBe(97_000)
+  const tiny = withProvince(s, 'b', { population: 1 })
+  expect(
+    apply(tiny, [{ kind: 'population', share: percent(-50) }], at('b')).state.provinces.b!
+      .population,
+  ).toBe(1)
+  // No province: nothing changes.
+  expect(apply(s, [{ kind: 'population', share: percent(-3) }]).state.provinces).toEqual(
+    s.provinces,
+  )
+})
+
+test("a modifier effect starts on the country or the event's province", () => {
+  const s = g()
+  const { state } = apply(
+    s,
+    [
+      { kind: 'modifier', modifier: 'tax', amount: percent(-20), months: 12, on: 'country' },
+      { kind: 'modifier', modifier: 'farming', amount: percent(20), months: 6, on: 'province' },
+    ],
+    at('b'),
+  )
+  expect(state.countries.north!.modifiers).toEqual([
+    {
+      from: 'event',
+      source: 'test_country',
+      kind: 'tax',
+      amount: percent(-20),
+      province: null,
+      until: s.day + monthsToDays(rules, 12),
+    },
+    {
+      from: 'event',
+      source: 'test_country',
+      kind: 'farming',
+      amount: percent(20),
+      province: 'b',
+      until: s.day + monthsToDays(rules, 6),
+    },
+  ])
+})
+
+test("an event's revolt lasts until its modifier ends, even where stability is high", () => {
+  // At 70, the province's -20 leaves it at 50, well above the threshold of 30.
+  const s = setStability(g(), 'north', fixed(70))
+  const risen = apply(s, [{ kind: 'revolt' }], at('b')).state
+  const feb = runDays(risen, 31)
+  expect(feb.provinces.b!.revolt).toBe(true)
+  // The modifier ends on day 183 (3 July) and goes on the first 1st after, 1 August (day 212).
+  const july = runDays(risen, 211)
+  expect(july.provinces.b!.revolt).toBe(true)
+  const august = runDays(risen, 212)
+  expect(august.countries.north!.modifiers).toEqual([])
+  expect(august.provinces.b!.revolt).toBe(false)
+})
+
+test('the tax level moves one step, and not past either end', () => {
+  const down = (level: string) =>
+    apply(setTaxLevel(g(), 'north', level), [{ kind: 'taxLevel', steps: -1 }]).state.countries
+      .north!.taxLevel
+  expect(down('high')).toBe('moderate')
+  expect(down('very_low')).toBe('very_low')
+  const up = apply(setTaxLevel(g(), 'north', 'very_high'), [{ kind: 'taxLevel', steps: 1 }])
+  expect(up.state.countries.north!.taxLevel).toBe('very_high')
+})
+
+test('a revolt sets the province rising with the revolt modifier, and recomputes its local stability', () => {
+  const s = setStability(g(), 'north', fixed(45))
+  const { state } = apply(s, [{ kind: 'revolt' }], at('b'))
+  expect(state.provinces.b!.revolt).toBe(true)
+  expect(state.provinces.b!.stability).toBe(fixed(25))
+  expect(state.countries.north!.modifiers).toEqual([
+    {
+      from: 'event',
+      source: 'test_country',
+      kind: 'localStability',
+      amount: -fixed(20),
+      province: 'b',
+      until: s.day + monthsToDays(rules, 6),
+      holdsRevolt: true,
+    },
+  ])
+})
+
+test('a revolt with no province does nothing', () => {
+  const s = g()
+  expect(apply(s, [{ kind: 'revolt' }]).state).toEqual(s)
+})
+
+test('losing a building removes one of it; a building already gone changes nothing', () => {
+  const s = withBuildings(g(), 'b', ['farm', 'farm', 'mine'])
+  const once = apply(s, [{ kind: 'loseBuilding' }], at('b', { building: 'farm' })).state
+  expect(once.provinces.b!.buildings).toEqual(['farm', 'mine'])
+  const gone = apply(s, [{ kind: 'loseBuilding' }], at('b', { building: 'tax_office' })).state
+  expect(gone.provinces.b!.buildings).toEqual(['farm', 'farm', 'mine'])
+})
+
+test('an advisor leaving empties the post; an empty post changes nothing', () => {
+  const s = withAdvisor(g(), 'north', 'treasury', 3)
+  const targets = {
+    ...none,
+    advisorType: 'treasury',
+    advisor: s.countries.north!.advisors.treasury!.id,
+  }
+  const left = apply(s, [{ kind: 'advisorLeaves' }], targets).state
+  expect(left.countries.north!.advisors.treasury).toBeUndefined()
+  const again = apply(left, [{ kind: 'advisorLeaves' }], targets)
+  expect(again.state).toEqual(left)
+  // Someone else in the post stays.
+  const other = apply(s, [{ kind: 'advisorLeaves' }], { ...targets, advisor: 'someone-else' })
+  expect(other.state).toEqual(s)
+})
+
+test('a spread schedules the event in another province of the same region and owner', () => {
+  const spread = (chance: number): Effect => ({
+    kind: 'spread',
+    chance: percent(chance),
+    perInfrastructure: percent(-10),
+    halvedBy: 'patrol_office',
+    min: percent(5),
+  })
+  // Certain: b (infrastructure 1) spreads to a or e, both north's and in the west.
+  const sure = apply(g(), [spread(100)], at('b')).state.countries.north!.spreads
+  expect(sure).toHaveLength(1)
+  expect(['a', 'e']).toContain(sure[0]!.province)
+  expect(sure[0]).toMatchObject({
+    event: 'test_country',
+    day: g().day + rules.events.spreadDelayDays,
+  })
+  // Never to a province in revolt, or on the event's cooldown, or another owner's.
+  let s = setRevolt(g(), 'a')
+  s = {
+    ...s,
+    countries: {
+      ...s.countries,
+      north: { ...s.countries.north!, cooldowns: { 'test_country@e': s.day + 100 } },
+    },
+  }
+  expect(apply(s, [spread(100)], at('b')).state.countries.north!.spreads).toEqual([])
+  // From a (infrastructure 5) with a patrol office: 100 − 40 = 60, halved to 30%.
+  let hits = 0
+  for (let seed = 1; seed <= 2000; seed++) {
+    const base = withBuildings({ ...g(), dice: seedDice(seed) }, 'a', ['patrol_office'])
+    if (apply(base, [spread(100)], at('a')).state.countries.north!.spreads.length > 0) hits++
+  }
+  expect(hits / 2000).toBeGreaterThan(0.26)
+  expect(hits / 2000).toBeLessThan(0.34)
+  // Never below the minimum.
+  let low = 0
+  for (let seed = 1; seed <= 2000; seed++) {
+    const base = withBuildings({ ...g(), dice: seedDice(seed) }, 'a', ['patrol_office'])
+    if (apply(base, [spread(10)], at('a')).state.countries.north!.spreads.length > 0) low++
+  }
+  expect(low / 2000).toBeGreaterThan(0.03)
+  expect(low / 2000).toBeLessThan(0.07)
+})
+
+test('a gamble rolls its outcomes by chance and reports which', () => {
+  const gamble: Effect = {
+    kind: 'gamble',
+    outcomes: [
+      { id: 'calm', chance: percent(50), effects: [{ kind: 'stability', points: fixed(3) }] },
+      { id: 'rising', chance: percent(50), effects: [{ kind: 'revolt' }] },
+    ],
+  }
+  let calm = 0
+  for (let seed = 1; seed <= 2000; seed++) {
+    const { state, outcome } = apply({ ...g(), dice: seedDice(seed) }, [gamble], at('b'))
+    expect(state.dice).not.toEqual(seedDice(seed))
+    if (outcome === 'calm') {
+      calm++
+      expect(state.countries.north!.month.stabilityEvents).toBe(fixed(3))
+      expect(state.provinces.b!.revolt).toBe(false)
+    } else {
+      expect(outcome).toBe('rising')
+      expect(state.provinces.b!.revolt).toBe(true)
+    }
+  }
+  expect(calm / 2000).toBeGreaterThan(0.46)
+  expect(calm / 2000).toBeLessThan(0.54)
+  expect(apply(g(), []).outcome).toBeNull()
+})
+
+test('the most restless province is the lowest local stability not in revolt', () => {
+  let s = withProvince(g(), 'b', { stability: fixed(20) })
+  s = withProvince(s, 'e', { stability: fixed(20) })
+  expect(mostRestless(s, rules, 'north')).toBe('b')
+  expect(mostRestless(setRevolt(s, 'b'), rules, 'north')).toBe('e')
+  const all = setRevolt(setRevolt(setRevolt(s, 'a'), 'b'), 'e')
+  expect(mostRestless(all, rules, 'north')).toBeNull()
+})

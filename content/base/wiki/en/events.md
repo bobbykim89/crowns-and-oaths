@@ -1,0 +1,53 @@
+---
+title: Events
+topic: government
+order: 6
+keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier
+---
+
+Every few months something happens in your country: a famine, a plague, nobles who won't pay, a merchant
+with a gift. Each event asks you to choose, and most choices cost something. Some have no good answer.
+
+## The pop-up
+
+An event opens a pop-up over the map. Under each option, one line per effect gives its real amounts, so you
+know what you are paying before you choose. An option you can't pay is greyed, and its tooltip says why;
+every event has at least one option you can always take.
+
+While an event waits, **the clock stops**: the speed shows paused and {key:speed.pause} does nothing until
+you answer. The pop-up doesn't block anything else, so you can move the map, open panels and read the wiki
+while you decide. A province event's title selects its province on the map. When two events come at once,
+they wait their turn, oldest first.
+
+## What things cost
+
+Gold is counted in **months of tax**: last month's tax before corruption (before your first month ends, a
+full month at today's rate), and never less than 10 gold. A choice weighs the same for a small country as for a large one.
+Food is counted in days of eating, for the province or the whole country.
+
+## What events do
+
+- **Gold and food** are paid or received at once. The top bar's tooltips show them as an Events line.
+- **Stability** changes come on the next 1st, with the month's other sudden changes (see
+  [Stability](wiki:stability)).
+- **Population** grows or shrinks at once in the event's province.
+- **Timed changes** last for some months: to the stability target, a province's local stability, tax,
+  farming or corruption. They show in the tooltips of the numbers they change, with the months left, and end
+  on the first 1st after their time is up. A second one from the same event replaces the first; they don't
+  add up.
+- **A revolt** makes a province rise at once, and takes 20 from its local stability for 6 months; it lasts
+  at least until those months are over, however settled the province is (see [Revolts](wiki:revolts)). A country-wide event names the province most likely to rise before you choose.
+- **A plague** may spread to another of your provinces in the same region a month later. Each level of
+  infrastructure above 1 lowers the chance, and a patrol office halves it.
+- **The tax level** may step down (see [Tax level](wiki:tax-level)), and **an advisor** may leave (see
+  [Advisors](wiki:advisors)).
+
+## Gambles
+
+Some options are a gamble: "3 in 5: Stability +3 on the 1st", "2 in 5: Koskenmaa rises in revolt". The
+lines give the odds and what each outcome does. After you choose, a second pop-up tells you how it went.
+
+## Other countries
+
+Every country meets events, not only yours. Other rulers choose at once, without a pop-up: they take the
+usual answer, or the first one they can pay.

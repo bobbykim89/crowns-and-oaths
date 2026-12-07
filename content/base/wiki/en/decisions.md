@@ -1,0 +1,26 @@
+---
+title: Decisions
+topic: government
+order: 7
+keywords: decision, decisions, festival, royal festival, cooldown, take
+---
+
+Decisions are things you choose to do, when you choose to. Open the Decisions panel
+({key:panel.decisions}) to see them.
+
+## The panel
+
+Each decision shows what it costs and what it does. Press **Take** and it happens at once, even while the
+game is paused. A decision you can't take now is greyed; its tooltip lists every reason, such as the gold it
+needs or the months left before you may take it again.
+
+Gold is counted in months of tax, as for [events](wiki:events).
+
+## Hold a royal festival
+
+Tournaments, feasts and music in every town square. It costs **3 months of tax** and raises your
+[stability](wiki:stability) target by **10 for 12 months**. You may hold one every 60 months.
+
+## Cooldowns
+
+After you take a decision you must wait before taking it again. The panel counts the months left.

@@ -1,0 +1,199 @@
+import { nextFloat } from './dice'
+import type { CountryState, EventTargets } from './economy-state'
+import { applyEffects, conditionHolds, mostRestless, paymentProblem } from './event-effects'
+import type { Effect, EventOption, GameEvent } from './event-rules'
+import type { GameRules, GameState } from './game'
+import { monthsToDays } from './modifiers'
+
+// Events happening: each day every country may get one, drawn by weight from those that can happen. The
+// player's wait for an answer; every other country takes the event's default at once.
+
+/** The option another country takes: the default, or the first it can pay when it can't pay the default. */
+export function defaultChoice(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  event: GameEvent,
+  targets: EventTargets,
+): EventOption {
+  const affordable = (o: EventOption) =>
+    paymentProblem(state, rules, country, targets, o.effects) === null
+  const chosen = event.options.find((o) => o.id === event.defaultOption)!
+  if (affordable(chosen)) return chosen
+  return event.options.find(affordable) ?? chosen
+}
+
+const cooldownKey = (event: GameEvent, province: string | null) =>
+  event.scope === 'province' ? `${event.id}@${province}` : event.id
+
+/** Whether `event` can happen to `country` now (in `province`, for a province event). */
+function canFire(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  event: GameEvent,
+  province: string | null,
+): boolean {
+  if (event.who !== null && !event.who.includes(country)) return false
+  const here = state.countries[country]!
+  if ((here.cooldowns[cooldownKey(event, province)] ?? 0) > state.day) return false
+  if (event.scope === 'province') {
+    if (province === null) return false
+    const rule = rules.provinces.find((p) => p.key === province)
+    if (!rule || rule.owner !== country || state.provinces[province]!.revolt) return false
+  }
+  return event.conditions.every((c) => conditionHolds(state, rules, country, province, c))
+}
+
+/** The provinces where a province event could happen to `country` now. */
+function provincesFor(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  event: GameEvent,
+): string[] {
+  return rules.provinces
+    .filter((p) => p.owner === country && canFire(state, rules, country, event, p.key))
+    .map((p) => p.key)
+}
+
+const everyEffect = (event: GameEvent): Effect[] =>
+  event.options.flatMap((o) =>
+    o.effects.flatMap((e): Effect[] =>
+      e.kind === 'gamble' ? e.outcomes.flatMap((out) => out.effects) : [e],
+    ),
+  )
+
+/** Picks one of `list` with the game's dice. */
+function pick<T>(state: GameState, list: readonly T[]): [T, GameState] {
+  const [roll, dice] = nextFloat(state.dice)
+  return [list[Math.floor(roll * list.length)]!, { ...state, dice }]
+}
+
+/** The province, building and advisor post an event names, chosen as it fires. */
+function targetsFor(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  event: GameEvent,
+  at: string | null,
+): [EventTargets, GameState] {
+  let s = state
+  const province = event.scope === 'province' ? at : mostRestless(s, rules, country)
+  const effects = everyEffect(event)
+  let building: string | null = null
+  const usesBuilding = effects.some(
+    (e) => e.kind === 'loseBuilding' || (e.kind === 'gold' && 'buildingShare' in e),
+  )
+  if (usesBuilding && province !== null) {
+    const listed = event.conditions.flatMap((c) =>
+      c.kind === 'hasBuilding' && c.in !== null ? c.in : [],
+    )
+    const buildings = s.provinces[province]!.buildings.filter(
+      (b) => listed.length === 0 || listed.includes(b),
+    )
+    if (buildings.length > 0) [building, s] = pick(s, buildings)
+  }
+  let advisorType: string | null = null
+  let advisor: string | null = null
+  if (effects.some((e) => e.kind === 'advisorLeaves')) {
+    const advisors = s.countries[country]!.advisors
+    const hired = rules.advisors.types.map((t) => t.id).filter((t) => advisors[t])
+    if (hired.length > 0) {
+      ;[advisorType, s] = pick(s, hired)
+      advisor = advisors[advisorType]!.id
+    }
+  }
+  return [{ province, building, advisorType, advisor }, s]
+}
+
+/**
+ * Fires `eventId` for `country` now, in `province` for a province event: the player's waits, others' resolve
+ * with the default. Sets the cooldown. Doesn't check whether it could fire.
+ */
+export function fireEvent(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  eventId: string,
+  province: string | null,
+): GameState {
+  const event = rules.events.events.find((e) => e.id === eventId)
+  if (!event) throw new Error(`no event "${eventId}"`)
+  const [targets, fired] = targetsFor(state, rules, country, event, province)
+  let s = fired
+  const cooldown = s.day + monthsToDays(rules, event.cooldownMonths)
+  const key = cooldownKey(event, targets.province)
+  const edit = (c: CountryState): CountryState => ({
+    ...c,
+    cooldowns: { ...c.cooldowns, [key]: cooldown },
+  })
+  s = { ...s, countries: { ...s.countries, [country]: edit(s.countries[country]!) } }
+  if (country === s.player) {
+    const here = s.countries[country]!
+    const waiting = {
+      kind: 'event' as const,
+      instance: `${event.id}-${s.day}-${here.pending.length}`,
+      event: event.id,
+      day: s.day,
+      targets,
+    }
+    return {
+      ...s,
+      countries: { ...s.countries, [country]: { ...here, pending: [...here.pending, waiting] } },
+    }
+  }
+  const option = defaultChoice(s, rules, country, event, targets)
+  return applyEffects(s, rules, country, targets, option.effects, { from: 'event', id: event.id })
+    .state
+}
+
+/** The day's due spreads, then each country's roll, in country order. */
+export function rollEvents(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const id of rules.countries) {
+    const due = s.countries[id]!.spreads.filter((sp) => sp.day <= s.day)
+    if (due.length > 0) {
+      const here = s.countries[id]!
+      s = {
+        ...s,
+        countries: {
+          ...s.countries,
+          [id]: { ...here, spreads: here.spreads.filter((sp) => sp.day > s.day) },
+        },
+      }
+      for (const sp of due) {
+        const event = rules.events.events.find((e) => e.id === sp.event)
+        if (event && canFire(s, rules, id, event, sp.province)) {
+          s = fireEvent(s, rules, id, event.id, sp.province)
+        }
+      }
+    }
+
+    const [roll, dice] = nextFloat(s.dice)
+    s = { ...s, dice }
+    if (roll * rules.events.oneInDays >= 1) continue
+    const possible = rules.events.events.filter((e) =>
+      e.scope === 'country'
+        ? canFire(s, rules, id, e, null)
+        : provincesFor(s, rules, id, e).length > 0,
+    )
+    if (possible.length === 0) continue
+    const [draw, afterDraw] = nextFloat(s.dice)
+    s = { ...s, dice: afterDraw }
+    const total = possible.reduce((sum, e) => sum + e.weight, 0)
+    let running = 0
+    let chosen = possible[possible.length - 1]!
+    for (const e of possible) {
+      running += e.weight
+      if (draw * total < running) {
+        chosen = e
+        break
+      }
+    }
+    let province: string | null = null
+    if (chosen.scope === 'province') [province, s] = pick(s, provincesFor(s, rules, id, chosen))
+    s = fireEvent(s, rules, id, chosen.id, province)
+  }
+  return s
+}

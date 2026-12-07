@@ -10,6 +10,8 @@ import {
   testRules,
   withBuildings,
   withHarvest,
+  lasting,
+  withModifier,
   withRules,
 } from './test-rules'
 
@@ -99,7 +101,10 @@ test('farming parts add up to farming', () => {
   const g = withBuildings(withHarvest(start(), 'north', 'poor'), 'e', ['fishing_port'])
   for (const key of ['a', 'b', 'e', 'c', 'd']) {
     const { farming, farmingParts: p } = provinceOutput(g, testRules(), key)
-    expect(p.base + p.terrain + p.buildings + p.harvest + p.flat + p.stability, key).toBe(farming)
+    expect(
+      p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.stability,
+      key,
+    ).toBe(farming)
   }
 })
 
@@ -154,7 +159,10 @@ test("farming's steps still add up with stability", () => {
   for (const key of ['a', 'b', 'e']) {
     const { farming, farmingParts: p } = provinceOutput(g, testRules(), key)
     expect(p.stability, key).not.toBe(0)
-    expect(p.base + p.terrain + p.buildings + p.harvest + p.flat + p.stability, key).toBe(farming)
+    expect(
+      p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.stability,
+      key,
+    ).toBe(farming)
   }
 })
 
@@ -189,4 +197,40 @@ test('unowned land works at base stability', () => {
   const before = provinceOutput(g, testRules(), 'd')
   expect(provinceOutput(setStability(g, 'north', 0), testRules(), 'd')).toEqual(before)
   expect(before.farmingParts.stability).toBe(0)
+})
+
+test('a tax modifier adds to the tax bonus', () => {
+  const plain = provinceOutput(start(), testRules(), 'b').tax
+  const country = withModifier(start(), 'north', lasting('tax', percent(-20)))
+  expect(provinceOutput(country, testRules(), 'b').tax).toBe(mul(plain, percent(80)))
+  const here = withModifier(start(), 'north', lasting('tax', percent(-50), 'b'))
+  expect(provinceOutput(here, testRules(), 'b').tax).toBe(mul(plain, percent(50)))
+  expect(provinceOutput(here, testRules(), 'a').tax).toBe(
+    provinceOutput(start(), testRules(), 'a').tax,
+  )
+})
+
+test('a farming modifier is its own step after the harvest', () => {
+  const s = withModifier(start(), 'north', lasting('farming', percent(50), 'a'))
+  const o = provinceOutput(s, testRules(), 'a')
+  const plain = provinceOutput(start(), testRules(), 'a')
+  const afterHarvest =
+    plain.farmingParts.base +
+    plain.farmingParts.terrain +
+    plain.farmingParts.buildings +
+    plain.farmingParts.harvest
+  expect(o.farmingParts.events).toBe(mul(afterHarvest, percent(50)))
+  expect(plain.farmingParts.events).toBe(0)
+  const p = o.farmingParts
+  expect(p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat + p.stability).toBe(
+    o.farming,
+  )
+})
+
+test('corruption modifier points are added to the rate before the clamp', () => {
+  const plain = provinceOutput(start(), testRules(), 'b').corruptionRate
+  const s = withModifier(start(), 'north', lasting('corruption', percent(5)))
+  expect(provinceOutput(s, testRules(), 'b').corruptionRate).toBe(plain + percent(5))
+  const cleaned = withModifier(start(), 'north', lasting('corruption', percent(-100)))
+  expect(provinceOutput(cleaned, testRules(), 'b').corruptionRate).toBe(0)
 })

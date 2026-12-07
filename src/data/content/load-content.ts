@@ -15,6 +15,20 @@ import {
   toAdvisorRules,
   toFarming,
 } from './economy-content'
+import {
+  checkDecisions,
+  checkEvents,
+  EVENT_FILES,
+  eventTextKeys,
+  toDecisions,
+  toEventRules,
+} from './event-content'
+import {
+  decisionsSchema,
+  eventsConfigSchema,
+  eventsFileSchema,
+  type EventFile,
+} from './event-schemas'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import type { PackFiles } from './pack-files'
@@ -121,6 +135,24 @@ export function loadContent(
   const buildingRules = buildingsFile && toBuildingRules(buildingsFile)
   const governmentFile = read(ECONOMY_FILES.government, governmentSchema)
   const advisorsFile = read(ECONOMY_FILES.advisors, advisorsSchema)
+  const eventsConfig = read(EVENT_FILES.config, eventsConfigSchema)
+  const decisionsFile = read(EVENT_FILES.decisions, decisionsSchema)
+  // Every file in common/events/, in path order; event IDs are unique across them.
+  const eventFiles = Object.keys(files)
+    .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
+    .sort()
+    .map((path) => ({ path, file: read(path, eventsFileSchema) }))
+  const events: EventFile[] = []
+  {
+    const seen = new Set<string>()
+    for (const { path, file } of eventFiles) {
+      for (const event of file?.events ?? []) {
+        if (seen.has(event.id)) report(path, 'events', `duplicate event "${event.id}"`)
+        seen.add(event.id)
+        events.push(event)
+      }
+    }
+  }
 
   /** The text of a file the caller already knows exists, or undefined (reported) if it isn't text. */
   const textOf = (path: string): string | undefined => {
@@ -221,6 +253,18 @@ export function loadContent(
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
   if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
+  if (countries && governmentFile && economyFile && buildingsFile) {
+    const known = {
+      countries: new Set(countries.map((c) => c.id)),
+      taxLevels: new Set(governmentFile.taxLevels.map((l) => l.id)),
+      harvests: new Set(economyFile.harvests.map((h) => h.id)),
+      buildings: new Set(buildingsFile.buildings.map((b) => b.id)),
+    }
+    for (const { path, file } of eventFiles) {
+      if (file) checkEvents(path, file.events, known, report)
+    }
+    if (decisionsFile) checkDecisions(decisionsFile, known, report)
+  }
   // Land provinces as the rules see them, once the image has been traced (shore comes from it).
   const landRules =
     provinces && scenario && shapes
@@ -235,6 +279,7 @@ export function loadContent(
               features: shore ? [...p.features, 'shore'] : p.features,
               owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
               capital: Object.values(scenario.capitals).includes(p.id),
+              region: p.region ?? '',
             },
           ]
         })
@@ -275,6 +320,7 @@ export function loadContent(
       ) ?? []),
       ...(advisorsFile?.names.given.map((id) => `advisorName.given.${id}`) ?? []),
       ...(advisorsFile?.names.family.map((id) => `advisorName.family.${id}`) ?? []),
+      ...eventTextKeys(events, decisionsFile),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -290,6 +336,7 @@ export function loadContent(
   if (!economyFile || !buildingRules || !governmentFile || !advisorsFile || !landRules) {
     return { ok: false, problems }
   }
+  if (!eventsConfig || !decisionsFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -341,6 +388,8 @@ export function loadContent(
         construction: buildingRules.construction,
         government: toGovernmentRules(governmentFile),
         advisors: toAdvisorRules(advisorsFile),
+        events: toEventRules(eventsConfig, events),
+        decisions: toDecisions(decisionsFile),
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,

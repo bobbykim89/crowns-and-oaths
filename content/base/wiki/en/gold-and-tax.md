@@ -43,4 +43,11 @@ The province panel shows each province's tax, what corruption takes, and its cor
 ## The top bar
 
 The top bar shows your gold and how it changed last month. Hover it to see the month's tax, what
-corruption took, building upkeep, what construction cost, and your advisors' salaries.
+corruption took, building upkeep, what construction cost, your advisors' salaries, and what
+[events](wiki:events) and decisions gave or took.
+
+## Months of tax
+
+Events and [decisions](wiki:decisions) price gold in months of tax: last month's tax before corruption, and
+never less than 10 gold. Some events change tax or corruption for some months; the province panel's gold
+tooltip lists them with the months left.

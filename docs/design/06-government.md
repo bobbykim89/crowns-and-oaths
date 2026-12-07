@@ -89,8 +89,16 @@ Built in Phase 6a (tuning values in `common/government.json`):
   closes, then revolts roll, then manpower follows (built in Phase 6b).
 - Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower)).
 
-> **Proposed:** Garrisons, war and non-core status join local stability in Phase 9, festivals, famine and
-> disasters in Phase 7. Slavery's stability effect arrives with slaves in Phase 12.
+- **Events and decisions** (built in Phase 7a, see [Events and Decisions](14-events-decisions.md#as-built-in-phase-7a)):
+  a stability effect is a push applied at the next 1st's close, after the harvest's, and shown in the
+  tooltip as "Events" from the moment it's chosen. **Timed modifiers** add to the stability target, a
+  province's local stability, tax, farming or corruption for some months, and show with their months left
+  in the tooltips of the numbers they change. They end on the first 1st on or after their end day; a newer
+  one from the same source, kind and province replaces the older. A revolt from an event takes 20 from the
+  province's local stability for 6 months, and the province can't recover from it before that ends.
+
+> **Proposed:** Garrisons, war and non-core status join local stability in Phase 9. Slavery's stability
+> effect arrives with slaves in Phase 12.
 
 ## Advisors
 
@@ -121,8 +129,11 @@ Built in Phase 6b (tuning values in `common/advisors.json`), the first three pos
   the list; a fired advisor is gone. Every country rolls candidates, but only the player hires until the AI
   (Phase 13).
 
-> **Proposed:** Chiefs of commerce and exterior arrive with trade and diplomacy (Phase 8). Advisors age,
-> retire and die from Phase 7; new advisors are 30-50 years old.
+- **Retiring:** built in Phase 7a as the "An advisor retires" event: let them go, or pay 2 months of tax
+  for +2 stability; either way the post is empty.
+
+> **Proposed:** Chiefs of commerce and exterior arrive with trade and diplomacy (Phase 8). Advisors age and
+> die in a later phase; new advisors are 30-50 years old.
 
 ## Population
 

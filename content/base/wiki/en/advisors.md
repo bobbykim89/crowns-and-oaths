@@ -35,5 +35,6 @@ treasury is empty, so gold can fall below zero. The gold tooltip in the top bar 
 
 ## Coming later
 
-Advisors grow old, retire and die from Phase 7. Chiefs of commerce and of exterior arrive with trade and
-diplomacy in Phase 8.
+An advisor may ask to retire, as an [event](wiki:events): let them go, or pay a pension for a little
+stability. Growing old and dying come in a later phase. Chiefs of commerce and of exterior arrive with trade
+and diplomacy in Phase 8.

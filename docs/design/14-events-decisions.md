@@ -16,9 +16,12 @@ graph TD
     Events --> Easter[Easter egg: once per game]
 ```
 
-> **Proposed:** Every event has an ID, a trigger (conditions plus a chance per month or per year), a text,
-> 1-3 options, and effects for each option. The AI picks options using its faction goals (see [AI](16-ai.md)).
-> All of this is stored as data so new events can be added without code changes.
+Every event has an ID, conditions, a weight, a cooldown, a text, options (the default first) and effects
+for each option, stored as data so new events can be added without code changes (built in Phase 7a, see
+[As built in Phase 7a](#as-built-in-phase-7a)).
+
+> **Proposed:** The AI picks options using its faction goals (see [AI](16-ai.md)). Until Phase 13, other
+> countries take the default option, or the first they can pay.
 
 ## Global events
 
@@ -48,7 +51,7 @@ Visible only to one faction, and often specific to that faction.
 | **Pardon slaves** | Random, repeats, on a random province | Pardon some slaves: small gain in legitimacy, stability and taxable population in that province, at the cost of slave population. |
 | **Slave traders** | Random | Mysterious knights offer to sell slaves. **Pay gold**: extra slave population in one province. **Refuse**: nothing happens. |
 | **Slave rebellion** | A region's legitimacy reaches 0 *(the notes say province; per-region chosen, see [Faction Mechanics](15-faction-mechanics.md#legitimacy))* | If an army isn't sent **right away** to suppress it, the province breaks away and forms its own nation. The rebel army stays in the region on guard. |
-| **Freemen selling themselves as slaves** | Only at low stability | Repeated reports of free farmers selling themselves or their families into slavery after heavy debt and tax took their farms, choosing a slave's life because it is tax-free. **Listen to advisors**: lower the tax rate by one level. **Ignore**: nothing changes. |
+| **Freemen selling themselves as slaves** | Stability below 30 (built in Phase 7a) | Repeated reports of free farmers selling themselves or their families into slavery after heavy debt and tax took their farms, choosing a slave's life because it is tax-free. **Listen to advisors**: lower the tax rate by one level. **Ignore**: population −2% in the province (built in 7a; the notes had no cost). |
 
 ### Seirone
 
@@ -113,7 +116,8 @@ Mostly about **trade** and the **caste system**:
 
 ## Provincial events
 
-Mostly random events in a random province.
+Mostly random events in a random province. Famine and the harvest festival are built in Phase 7a, with
+the values in [As built in Phase 7a](#as-built-in-phase-7a).
 
 | Event | Frequency | Options and effects |
 |---|---|---|
@@ -128,7 +132,8 @@ Common events that can happen to any faction.
 |---|---|---|
 | **Pirate invasion** | Any shore province | Pirates attack and pillage: lose gold, population and food. A **fortress**, a **stationed army**, or **naval dominance** around the shore gives a high chance to stop them ("We repulsed the pirates!"). |
 
-> **Proposed additions** (the notes say this list needs expanding):
+> **Proposed additions** (the notes say this list needs expanding; plague, bountiful harvest, earthquake,
+> generous patron and peasant unrest are built in Phase 7a, see [As built in Phase 7a](#as-built-in-phase-7a)):
 >
 > | Event | Effect |
 > |---|---|
@@ -173,7 +178,44 @@ Decisions panel (see [UI](17-ui-controls.md)).
 | **Leave or stay in the federation** | Seirone, after reclaiming | Aravell reclaimed | **Leave**: dominance meter removed, federation cavalry lost, the federation continues without Seirone (Sarga or Ipiron leads). **Stay**: keep friendship, dominance continues and decays more slowly. *(Proposed details)* |
 | **Expedition** *(Proposed)* | Leon | No expedition currently out | Same as the Expedition event, started by the player. 5-year cooldown. |
 | **Royal Prerogative** *(Proposed)* | Mercia | 3-year cooldown | Spend 100 gold and -10 stability to cut Merchant Council power by 15 (see [Faction Mechanics](15-faction-mechanics.md#mercia)). |
-| **Hold a royal festival** *(Proposed)* | Anyone | Treasury not negative | Costs gold. +10 stability for a year. 5-year cooldown. |
+| **Hold a royal festival** | Anyone | Enough gold to pay | Built in Phase 7a: costs 3 months of tax; stability target +10 for 12 months; 60-month cooldown. |
 
 > **Proposed:** After reclaiming, Seirone may choose to restyle itself the **Kingdom of Aravell**, uniting the
 > exiles' new home with their old one.
+
+## As built in Phase 7a
+
+Built 2026-12-05 (spec: `docs/superpowers/specs/2026-12-05-phase-7-rulers-events-design.md`). Tuning values
+are in `common/events.json`, `common/events/*.json` and `common/decisions.json`.
+
+- **How often:** each day, each country has a 1 in 150 chance of an event, drawn by weight from those whose
+  conditions hold and that are off their cooldown. About one every five months.
+- **Prices:** gold in **months of tax** (T): last month's tax before corruption (before the first close, a
+  full month at today's daily tax, so day-one prices are real), at least 10 gold; food in days of eating. The pop-up shows the real amounts.
+- **Dilemmas:** where the notes gave a free refusal, this phase gives it a small cost (developer,
+  2026-12-05). Every event keeps one option with no requirement.
+- **Effects:** gold, food, a stability push on the next 1st, population, timed modifiers (stability target,
+  local stability, tax, farming, corruption), a tax level step, a revolt (the most restless province,
+  −20 local stability for 6 months, and it can't end before that does), losing a building, a plague's spread within the owner's provinces of
+  the region, an advisor leaving, and gambles with odds.
+- **Other countries** take the default option at once, or the first they can pay.
+
+| Event | Scope | Conditions; cooldown | Options (default first) |
+|---|---|---|---|
+| **Famine** | Province | Own food shortfall, or a poor harvest; 12 months | **Open the granaries**: food −90 days of the province's eating. **Let them fend for themselves**: population −3%, stability −5. |
+| **Harvest festival** | Province | Harvest bountiful or normal; 12 months | **Refuse**: stability −2. **Pay for the feast**: gold −0.5T, stability +3, farming +20% here for 6 months. |
+| **Plague** | Province | None; 24 months | **Let it run its course**: population −5%, 50% it spreads in the region (−10 points per infrastructure level above 1, halved by a patrol office, at least 5%). **Quarantine**: gold −1T, population −2%. |
+| **Peasant unrest** | Country | Stability below 40; 12 months | **Lower taxes for a year**: tax −20% and stability target +10 for 12 months. **Crush the agitators**: gold −1T, then 3 in 5 stability +3, 2 in 5 the most restless province revolts. |
+| **A generous patron** | Country | None; 24 months | **Accept the gift**: gold +2T, corruption +5% for 12 months. **Decline politely**: nothing. |
+| **Bountiful harvest** | Province | Harvest not poor; 12 months | **Store the grain**: farming +50% here for 12 months. **Sell the surplus**: gold +1T. |
+| **Earthquake** | Province | Has a building; 24 months | **Pay for repairs**: gold −half the building's price. **Leave the ruins**: the building is lost. |
+| **Freemen selling themselves** | Aidmir | Stability below 30; 12 months | **Ignore**: population −2%. **Listen to the advisors**: tax level one step down. |
+| **The nobles refuse the tax** | Country | Tax level High or Very high; 12 months | **Back down**: tax level one step down. **Hold firm**: 1 in 2 gold +1T; 1 in 2 the most restless province revolts. |
+| **A corrupt official** | Country | Corruption at least 15% of tax; 24 months | **Take his bribe**: gold +1T, corruption +5% for 12 months. **Make an example of him**: stability −3, corruption −5% for 24 months. |
+| **Bandits on the roads** | Province | Local stability below 50; 12 months | **Leave the roads to them**: tax −50% here for 6 months. **Hire guards**: gold −0.5T. |
+| **An advisor retires** | Country | An advisor is hired; 24 months | **Let them go quietly**: they leave. **Grant a generous pension**: gold −2T, stability +2, they leave. |
+
+The proposed random events built here are plague, bountiful harvest, earthquake, generous patron and
+peasant unrest. Events that need later systems wait for them: mineral discovery, pirate invasion,
+smugglers, the talented commander, the federation, faction and Muberk events, and the Emperor's missing
+bird.

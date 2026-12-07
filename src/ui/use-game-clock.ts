@@ -41,6 +41,8 @@ interface GameClockOptions {
   text: Text
   /** The new game's dice seed. Read once, when the clock is first created. */
   seed: number
+  /** The player's country, whose events wait for an answer. Read once, like the seed. */
+  player: string
   /** Whether time may pass: unpaused, no game menu, page visible. */
   running: boolean
   speed: Speed
@@ -57,6 +59,8 @@ export interface ClockView {
 export interface GameClockControls extends ClockView {
   /** Applies a command at once, paused or not, and shows the result. */
   apply(country: string, command: Command): CommandResult
+  /** Replaces the game with `edit` of it and shows the result. Only the e2e hook uses it. */
+  transform(edit: (state: GameState) => GameState): void
 }
 
 /**
@@ -68,12 +72,13 @@ export function useGameClock({
   speeds,
   text,
   seed,
+  player,
   running,
   speed,
   frames = animationFrames,
 }: GameClockOptions): GameClockControls {
   const clockRef = useRef<GameClock>(null)
-  clockRef.current ??= new GameClock(rules, speeds, newGame(rules, seed))
+  clockRef.current ??= new GameClock(rules, speeds, newGame(rules, seed, player))
   const view = (clock: GameClock): ClockView => ({
     date: formatGameDate(text, rules.calendar, currentDate(clock.state, rules)),
     game: clock.state,
@@ -101,7 +106,13 @@ export function useGameClock({
     // view reads only rules and text, which a game keeps for its whole life
     [],
   )
-  return { ...shown, apply }
+  const transform = useCallback((edit: (state: GameState) => GameState) => {
+    const clock = clockRef.current!
+    clock.transform(edit)
+    setShown(view(clock))
+    // view reads only rules and text, as above
+  }, [])
+  return { ...shown, apply, transform }
 }
 
 /** Whether the page is visible: not minimised, and not switched away from on the desktop. */

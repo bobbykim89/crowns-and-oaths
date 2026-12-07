@@ -84,6 +84,7 @@ export interface ProvinceRules {
   features: readonly string[]
   owner: string | null
   capital: boolean
+  region: string
 }
 
 /** The building slots a province has at an infrastructure level. */

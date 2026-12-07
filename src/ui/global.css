@@ -512,3 +512,50 @@ kbd {
 .country-swatch {
   margin-right: 0.5em;
 }
+
+/* An event waiting for an answer: centred over the map, above the side panels, below the game menu. */
+.event-popup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 50;
+  width: min(440px, 90%);
+  max-height: 80%;
+  padding: 14px 18px;
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  border-width: 1px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+}
+
+.event-title-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.event-option {
+  margin: 8px 0;
+}
+
+.event-effects,
+.decision-lines {
+  margin: 4px 0 0;
+  padding-left: 22px;
+  opacity: 0.85;
+}
+
+.event-more {
+  margin: 8px 0 0;
+  opacity: 0.7;
+}
+
+.decision.greyed h3,
+.decision.greyed .decision-lines,
+.decision-reason {
+  color: #7d838e;
+}
