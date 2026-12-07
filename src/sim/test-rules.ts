@@ -585,13 +585,21 @@ export function withRules(edit: (rules: Mutable<GameRules>) => void): GameRules 
 }
 
 /**
- * The test rules plus `east`: an empire of culture `test` with no provinces and no starting family.
+ * The test rules plus `east`: an empire of culture `test` with no provinces, ruled by Emperor Gus (45,
+ * pious) and his wife Fay, childless.
  * North–south 50 (neutral), north–east 20 (hostile), south–east 70 (friendly); no federation.
  */
 export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
   return withRules((r) => {
     r.countries.push('east')
     r.dynasty.realms.east = { government: 'empire', culture: 'test' }
+    r.start.dynasties.east = {
+      house: null,
+      successionLaw: false,
+      ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
+      spouse: { given: 'fay', age: 40 },
+      children: [],
+    }
     r.start.relations.value[pairKey('north', 'east')] = fixed(20)
     r.start.relations.attitude[pairKey('north', 'east')] = 'hostile'
     r.start.relations.value[pairKey('south', 'east')] = fixed(70)

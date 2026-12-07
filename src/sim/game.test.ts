@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { seedDice } from './dice'
 import { advanceConstruction } from './construction'
+import { diplomacyDay } from './diplomacy-day'
 import { dynastyDay } from './dynasty-day'
 import { runEconomyDay } from './economy-day'
 import { rollEvents } from './event-firing'
@@ -34,10 +35,11 @@ test('the state is plain data', () => {
   expect(JSON.parse(JSON.stringify(g))).toEqual(g)
 })
 
-test("advanceDay runs the family after the day's economy and before the event roll", () => {
+test("advanceDay runs the family, then diplomacy, after the day's economy and before the event roll", () => {
   const g = newGame(RULES, 5)
   const worked = advanceConstruction(runEconomyDay(g, RULES), RULES)
-  const expected = rollEvents(dynastyDay({ ...worked, day: g.day + 1 }, RULES), RULES)
+  const family = dynastyDay({ ...worked, day: g.day + 1 }, RULES)
+  const expected = rollEvents(diplomacyDay(family, RULES), RULES)
   expect(advanceDay(g, RULES)).toEqual(expected)
   expect(g.chronicle).toEqual([])
 })
