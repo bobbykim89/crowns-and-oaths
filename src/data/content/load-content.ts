@@ -46,6 +46,7 @@ import {
   toStartRelations,
 } from './diplomacy-content'
 import { diplomacySchema, relationsSchema } from './diplomacy-schemas'
+import { TRADE_FILE, toTradeRules, tradeSchema, tradeTextKeys } from './trade-content'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import type { PackFiles } from './pack-files'
@@ -159,6 +160,7 @@ export function loadContent(
   const dynastiesFile = read(DYNASTY_FILES.dynasties, dynastiesSchema)
   const diplomacyFile = read(DIPLOMACY_FILES.diplomacy, diplomacySchema)
   const relationsFile = read(DIPLOMACY_FILES.relations, relationsSchema)
+  const tradeFile = read(TRADE_FILE, tradeSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -306,21 +308,34 @@ export function loadContent(
   // Land provinces as the rules see them, once the image has been traced (shore comes from it).
   const landRules =
     provinces && scenario && shapes
-      ? provinces.provinces.flatMap((p, i): ProvinceRules[] => {
-          if (p.kind !== 'land') return []
-          const traced = shapes.traced.provinces[i]!
-          const shore = traced.neighbors.some((n) => provinces.provinces[n - 1]?.kind === 'sea')
-          return [
-            {
-              key: p.id,
-              terrain: p.terrain,
-              features: shore ? [...p.features, 'shore'] : p.features,
-              owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
-              capital: Object.values(scenario.capitals).includes(p.id),
-              region: p.region ?? '',
-            },
-          ]
-        })
+      ? (() => {
+          const list = provinces.provinces
+          const kindOf = (n: number) => list[n - 1]?.kind
+          const waters = bodiesOfWater(
+            list.map((p) => p.kind),
+            shapes.traced.provinces.map((t) => t.neighbors),
+          )
+          return list.flatMap((p, i): ProvinceRules[] => {
+            if (p.kind !== 'land') return []
+            const traced = shapes.traced.provinces[i]!
+            const shore = traced.neighbors.some((n) => kindOf(n) === 'sea')
+            const touched = traced.neighbors.filter((n) => kindOf(n) === 'sea')
+            return [
+              {
+                key: p.id,
+                terrain: p.terrain,
+                features: shore ? [...p.features, 'shore'] : p.features,
+                owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
+                capital: Object.values(scenario.capitals).includes(p.id),
+                region: p.region ?? '',
+                neighbors: traced.neighbors
+                  .filter((n) => kindOf(n) === 'land')
+                  .map((n) => list[n - 1]!.id),
+                waters: [...new Set(touched.map((n) => list[waters.get(n)! - 1]!.id))],
+              },
+            ]
+          })
+        })()
       : undefined
   if (scenario && provinces) {
     checkScenarioEconomy(
@@ -361,6 +376,7 @@ export function loadContent(
       ...eventTextKeys(events, decisionsFile),
       ...dynastyTextKeys(traitsFile, dynastyFile, dynastiesFile),
       ...diplomacyTextKeys(),
+      ...tradeTextKeys(),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -378,7 +394,7 @@ export function loadContent(
   }
   if (!eventsConfig || !decisionsFile) return { ok: false, problems }
   if (!traitsFile || !dynastyFile || !dynastiesFile) return { ok: false, problems }
-  if (!diplomacyFile || !relationsFile) return { ok: false, problems }
+  if (!diplomacyFile || !relationsFile || !tradeFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -434,6 +450,7 @@ export function loadContent(
         decisions: toDecisions(decisionsFile),
         dynasty: toDynastyRules(dynastyFile, traitsFile, countries),
         diplomacy: toDiplomacyRules(diplomacyFile),
+        trade: toTradeRules(tradeFile),
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,
@@ -467,4 +484,30 @@ export function loadContent(
       },
     },
   }
+}
+
+/**
+ * Each sea zone's body of water: sea zones joined through sea neighbours, each body named by its first sea
+ * zone's number in map order. `kinds` and `neighbors` are by map position; numbers count from 1.
+ */
+function bodiesOfWater(
+  kinds: readonly string[],
+  neighbors: readonly (readonly number[])[],
+): Map<number, number> {
+  const body = new Map<number, number>()
+  kinds.forEach((kind, i) => {
+    const start = i + 1
+    if (kind !== 'sea' || body.has(start)) return
+    body.set(start, start)
+    const stack = [start]
+    while (stack.length > 0) {
+      for (const n of neighbors[stack.pop()! - 1] ?? []) {
+        if (kinds[n - 1] === 'sea' && !body.has(n)) {
+          body.set(n, start)
+          stack.push(n)
+        }
+      }
+    }
+  })
+  return body
 }

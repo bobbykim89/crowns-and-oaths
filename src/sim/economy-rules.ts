@@ -43,6 +43,13 @@ export interface BuildingEffects {
   /** Points added to the province's local stability. */
   localStability: Fixed
   workshop: { mineralsPerDay: Fixed; goodsPerDay: Fixed; equipmentPerDay: Fixed } | null
+  /** Merchants it gives its country. */
+  merchants: number
+  /** Added to its country's tariff bonus and to its routes' growth, as ratios: +20% is 200_000. */
+  tariffBonus: Fixed
+  growthBonus: Fixed
+  /** A trading port: sea routes may start here. */
+  port: boolean
 }
 
 export interface BuildingRules {
@@ -85,6 +92,10 @@ export interface ProvinceRules {
   owner: string | null
   capital: boolean
   region: string
+  /** Its land neighbours' keys: land provinces only, so sea zones and wasteland are left out. */
+  neighbors: readonly string[]
+  /** The bodies of water it touches, each named by its first sea zone's key in map order. */
+  waters: readonly string[]
 }
 
 /** The building slots a province has at an infrastructure level. */

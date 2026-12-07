@@ -64,6 +64,20 @@
       "effects": { "localStability": 20 },
       "cost": { "gold": 80, "goods": 40, "days": 180 },
       "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "merchant_guild",
+      "where": { "capital": true },
+      "effects": { "merchants": 2, "tariffPercent": 20, "tradeGrowthPercent": 20 },
+      "cost": { "gold": 100, "goods": 50, "days": 180 },
+      "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "trading_port",
+      "where": { "features": ["shore"] },
+      "effects": { "merchants": 1, "port": true },
+      "cost": { "gold": 80, "goods": 40, "days": 150 },
+      "upkeepGoldPerMonth": 0.5
     }
   ]
 }

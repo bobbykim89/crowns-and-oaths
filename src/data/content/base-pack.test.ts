@@ -226,14 +226,16 @@ test('the world holds about 45 million people', () => {
   expect(total).toBeLessThan(55_000_000)
 })
 
-test('every capital starts at infrastructure 5 with a royal palace; nothing else starts built', () => {
+test('every capital starts at infrastructure 5 with a royal palace; only trade buildings besides', () => {
   const { rules, map } = content()
   const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
   expect(Object.values(rules.start.infrastructure).every((l) => l === 5)).toBe(true)
-  expect(Object.entries(rules.start.buildings).sort()).toEqual(
-    capitals.map((k) => [k, ['royal_palace']]),
+  for (const key of capitals) expect(rules.start.buildings[key]?.[0], key).toBe('royal_palace')
+  const others = Object.values(rules.start.buildings).flatMap((list) =>
+    list.filter((b) => b !== 'royal_palace'),
   )
+  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'trading_port'])
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -250,17 +252,19 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the nine working buildings are defined, with the spec's costs", () => {
+test("the eleven working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
     'farm',
     'fishing_port',
     'irrigation',
+    'merchant_guild',
     'mine',
     'patrol_office',
     'royal_palace',
     'tax_office',
+    'trading_port',
     'workshop',
   ])
   expect([b.farm!.cost.gold, b.farm!.cost.goods, b.farm!.cost.days]).toEqual([
@@ -323,7 +327,13 @@ test('the government starts at Moderate with the spec tax levels', () => {
 
 test('the advisors and manpower load with the spec values', () => {
   const { advisors, government } = content().rules
-  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice', 'exterior'])
+  expect(advisors.types.map((t) => t.id)).toEqual([
+    'interior',
+    'treasury',
+    'justice',
+    'exterior',
+    'commerce',
+  ])
   expect(advisors.types[0]!.stabilityPerStat).toBe(fixed(2))
   expect(advisors.types[1]!.taxPerStat).toBe(percent(2))
   expect(advisors.types[2]!.corruptionCutPerStat).toBe(percent(4))
@@ -554,11 +564,15 @@ test('the 12 traits load with their odds', () => {
     corruption: percent(-5),
     production: 0,
     diplomacy: 0,
+    trade: 0,
     later: { attack: percent(10), defense: percent(10) },
   })
   const tyrant = traits.find((t) => t.id === 'tyrant')!
   expect(tyrant.diplomacy).toBe(percent(-20))
   expect(tyrant.later).not.toHaveProperty('diplomacy')
+  const mercantilist = traits.find((t) => t.id === 'mercantilist')!
+  expect(mercantilist.trade).toBe(percent(15))
+  expect(mercantilist.later).not.toHaveProperty('trade')
 })
 
 test('starting relations follow the faction table', () => {
@@ -625,9 +639,121 @@ test('diplomacy has the spec values', () => {
   })
 })
 
-test('the chief of exterior is the fourth advisor type', () => {
+test('the chief of exterior is the fourth advisor type, before commerce', () => {
   const { advisors, dynasty } = content().rules
-  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice', 'exterior'])
+  expect(advisors.types.map((t) => t.id)).toEqual([
+    'interior',
+    'treasury',
+    'justice',
+    'exterior',
+    'commerce',
+  ])
   expect(advisors.types[3]!.powerPerStat).toBe(percent(4))
   expect(dynasty.traits.find((t) => t.id === 'negotiator')?.diplomacy).toBe(percent(20))
+})
+
+test('land provinces know their land neighbours and waters', () => {
+  const p = (key: string) => content().rules.provinces.find((q) => q.key === key)!
+  expect(p('seirone').neighbors.length).toBeGreaterThan(0)
+  expect(p('torvik').waters).toEqual(['saltmere'])
+  expect(p('leon').waters).toEqual(['emperors_bay'])
+  expect(p('seirone').waters).toEqual([])
+  const seas = content().map.provinces.filter((q) => q.kind === 'sea')
+  expect(seas).toHaveLength(50)
+})
+
+test('every coastal country starts with one trading port, in the right place', () => {
+  const { rules } = content()
+  const ports: Record<string, string[]> = {}
+  for (const c of rules.countries) {
+    const mine = rules.provinces.filter((p) => p.owner === c)
+    const withPort = mine.filter((p) =>
+      (rules.start.buildings[p.key] ?? []).includes('trading_port'),
+    )
+    const capital = mine.find((p) => p.capital)
+    const shore = mine.filter((p) => p.features.includes('shore'))
+    const expected = capital?.features.includes('shore') ? capital : shore[0]
+    ports[c] = withPort.map((p) => p.key)
+    expect(
+      withPort.map((p) => p.key),
+      c,
+    ).toEqual(expected ? [expected.key] : [])
+  }
+  expect(ports.seirone).toEqual(['torvik'])
+  expect(Object.values(ports).filter((list) => list.length === 1)).toHaveLength(19)
+})
+
+test('the trade partners start with an artisan guild; Seirone does not', () => {
+  const { rules } = content()
+  const kush = [
+    'tavrakand',
+    'himesh',
+    'shvetapur',
+    'ambaral',
+    'kanthira',
+    'madhyavar',
+    'rajavanti',
+    'devakshi',
+    'paschimar',
+    'gorvana',
+    'dakshavan',
+    'taluvar',
+  ]
+  const withGuild = rules.countries.filter((c) =>
+    rules.provinces.some(
+      (p) =>
+        p.owner === c &&
+        p.capital &&
+        (rules.start.buildings[p.key] ?? []).includes('artisan_guild'),
+    ),
+  )
+  expect(withGuild.sort()).toEqual(['aidmir', 'leon', 'mercia', 'muberk', ...kush].sort())
+  const anywhere = Object.values(rules.start.buildings).filter((list) =>
+    list.includes('artisan_guild'),
+  )
+  expect(anywhere).toHaveLength(16)
+})
+
+test('nobody starts with a merchant guild', () => {
+  const lists = Object.values(content().rules.start.buildings)
+  expect(lists.some((list) => list.includes('merchant_guild'))).toBe(false)
+})
+
+test('trade has the spec values', () => {
+  const { trade, buildings } = content().rules
+  expect(trade.values).toEqual({
+    food: fixed(0.05),
+    minerals: fixed(0.1),
+    equipment: fixed(0.2),
+    luxuries: fixed(0.1),
+    goods: fixed(1),
+  })
+  expect(trade.merchantGoldPerMonth).toBe(fixed(15))
+  expect(trade.tariff).toBe(percent(10))
+  expect(trade.open).toEqual({ monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50) })
+  expect(trade.relationship.start).toBe(fixed(20))
+  expect(trade.acceptBelow).toBe(30)
+  expect(trade.luxuries.foreignWeight).toBe(fixed(1.5))
+  expect(trade.domestic.tax).toBe(percent(5))
+  const guild = buildings.find((b) => b.id === 'merchant_guild')!
+  expect(guild.where.capital).toBe(true)
+  expect(guild.effects.merchants).toBe(2)
+  expect(guild.cost).toEqual({ gold: fixed(100), goods: fixed(50), days: 180 })
+  expect(guild.upkeepPerMonth).toBe(fixed(0.5))
+  const port = buildings.find((b) => b.id === 'trading_port')!
+  expect(port.where.features).toEqual(['shore'])
+  expect(port.effects.merchants).toBe(1)
+  expect(port.effects.port).toBe(true)
+  expect(port.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 150 })
+})
+
+test('the chief of commerce is the fifth advisor type', () => {
+  expect(content().rules.advisors.types.map((t) => t.id)).toEqual([
+    'interior',
+    'treasury',
+    'justice',
+    'exterior',
+    'commerce',
+  ])
+  expect(content().rules.advisors.types[4]!.tradePerStat).toBe(percent(4))
 })

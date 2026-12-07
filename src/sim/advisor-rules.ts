@@ -14,6 +14,8 @@ export interface AdvisorType {
   corruptionCutPerStat: Fixed
   /** Added to the diplomatic power refill, as a ratio: +4% is 40_000. */
   powerPerStat: Fixed
+  /** Added to the trade bonus, as a ratio: +4% is 40_000. */
+  tradePerStat: Fixed
 }
 
 export interface AdvisorRules {

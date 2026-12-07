@@ -12,6 +12,9 @@ advisor:
   exterior:
     name: Chief of exterior
     bonus: 'Diplomatic power +{power}%'
+  commerce:
+    name: Chief of commerce
+    bonus: 'Trade income +{trade}%'
 
 advisorName:
   given:

@@ -214,6 +214,12 @@ const effectsSchema = z.strictObject({
   workshop: z
     .strictObject({ mineralsPerDay: amount, goodsPerDay: amount, equipmentPerDay: amount })
     .optional(),
+  /** Merchants it gives its country. */
+  merchants: z.number().int().min(0).optional(),
+  tariffPercent: percent.optional(),
+  tradeGrowthPercent: percent.optional(),
+  /** A trading port: sea routes may start here. */
+  port: z.boolean().optional(),
 })
 export type EffectsFile = z.infer<typeof effectsSchema>
 
@@ -319,6 +325,7 @@ export const advisorsSchema = z
           taxPercentPerStat: percent.optional(),
           corruptionCutPercentPerStat: z.number().min(0).max(100).optional(),
           powerPercentPerStat: percent.optional(),
+          tradePercentPerStat: percent.optional(),
         }),
       )
       .min(1),

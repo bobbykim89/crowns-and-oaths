@@ -1,0 +1,13 @@
+# Trade: the goods a route can carry.
+trade:
+  good:
+    food:
+      name: Food
+    goods:
+      name: Consumer goods
+    minerals:
+      name: Minerals
+    equipment:
+      name: Equipment
+    luxuries:
+      name: Luxuries
