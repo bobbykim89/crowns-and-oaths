@@ -5,7 +5,7 @@ import { attachInput } from '../input/attach-dom'
 import { createCamera, screenToWorld, type Point } from '../input/camera'
 import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
-import type { MapModeId, StabilityShade } from '../render/map-modes'
+import type { MapModeId, RelationShades, StabilityShade } from '../render/map-modes'
 import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
@@ -16,6 +16,8 @@ export interface MapViewProps {
   mapMode: MapModeId
   /** Each owned land province's local stability, by province ID, for the stability mode. */
   stability: ReadonlyMap<number, StabilityShade>
+  /** Every other country's relationship with the player, for the relationship mode. */
+  relations: RelationShades
   selectedProvinceId: number | null
   /** True while the game menu is open: the map ignores everything but Esc. */
   inputBlocked: boolean
@@ -29,7 +31,7 @@ export interface MapViewProps {
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
-  const { mapMode, stability, selectedProvinceId, inputBlocked, cover } = props
+  const { mapMode, stability, relations, selectedProvinceId, inputBlocked, cover } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
@@ -102,6 +104,7 @@ export function MapView(props: MapViewProps) {
       })
 
       renderer.setStability(latest.current.stability)
+      renderer.setRelations(latest.current.relations.values, latest.current.relations.player)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
       controller.setBlocked(latest.current.inputBlocked)
@@ -136,6 +139,10 @@ export function MapView(props: MapViewProps) {
 
   useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
   useEffect(() => live.current?.renderer.setStability(stability), [stability])
+  useEffect(
+    () => live.current?.renderer.setRelations(relations.values, relations.player),
+    [relations],
+  )
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
   useEffect(() => live.current?.controller.setBlocked(inputBlocked), [inputBlocked])
   useEffect(() => {

@@ -38,6 +38,14 @@ import {
   toStartDynasties,
 } from './dynasty-content'
 import { dynastiesSchema, dynastySchema, traitsSchema } from './dynasty-schemas'
+import {
+  checkRelations,
+  DIPLOMACY_FILES,
+  diplomacyTextKeys,
+  toDiplomacyRules,
+  toStartRelations,
+} from './diplomacy-content'
+import { diplomacySchema, relationsSchema } from './diplomacy-schemas'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import type { PackFiles } from './pack-files'
@@ -149,6 +157,8 @@ export function loadContent(
   const traitsFile = read(DYNASTY_FILES.traits, traitsSchema)
   const dynastyFile = read(DYNASTY_FILES.dynasty, dynastySchema)
   const dynastiesFile = read(DYNASTY_FILES.dynasties, dynastiesSchema)
+  const diplomacyFile = read(DIPLOMACY_FILES.diplomacy, diplomacySchema)
+  const relationsFile = read(DIPLOMACY_FILES.relations, relationsSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -282,6 +292,13 @@ export function loadContent(
   if (countries && dynastyFile && traitsFile && dynastiesFile) {
     checkDynasties(countries, dynastyFile, traitsFile, dynastiesFile, report)
   }
+  if (countries && relationsFile) {
+    checkRelations(
+      relationsFile,
+      countries.map((c) => c.id),
+      report,
+    )
+  }
   // Only once every event file has loaded, or a broken one would hide its events.
   if (dynastyFile && traitsFile && eventFiles.every((f) => f.file)) {
     checkDynastyEvents(dynastyFile, traitsFile, events, report)
@@ -343,6 +360,7 @@ export function loadContent(
       ...(advisorsFile?.names.family.map((id) => `advisorName.family.${id}`) ?? []),
       ...eventTextKeys(events, decisionsFile),
       ...dynastyTextKeys(traitsFile, dynastyFile, dynastiesFile),
+      ...diplomacyTextKeys(),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -360,6 +378,7 @@ export function loadContent(
   }
   if (!eventsConfig || !decisionsFile) return { ok: false, problems }
   if (!traitsFile || !dynastyFile || !dynastiesFile) return { ok: false, problems }
+  if (!diplomacyFile || !relationsFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -414,11 +433,16 @@ export function loadContent(
         events: toEventRules(eventsConfig, events),
         decisions: toDecisions(decisionsFile),
         dynasty: toDynastyRules(dynastyFile, traitsFile, countries),
+        diplomacy: toDiplomacyRules(diplomacyFile),
         start: {
           population: scenario.population,
           infrastructure: scenario.infrastructure,
           buildings: scenario.buildings,
           dynasties: toStartDynasties(dynastiesFile),
+          relations: toStartRelations(
+            relationsFile,
+            countries.map((c) => c.id),
+          ),
         },
       },
       speeds: speeds.daysPerSecond,

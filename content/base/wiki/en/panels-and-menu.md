@@ -27,7 +27,9 @@ Most panels are empty frames for now. Each one fills in as its part of the game 
 
 Left-click a province or sea zone to open its panel on the left. Click its close button or press {key:menu.escape} to close it. The panel shows:
 
-- **A land province:** its name and ID, its terrain, its features, its region and its owner.
+- **A land province:** its name and ID, its terrain, its features, its region and its owner. Another
+  country's land also shows your relationship with its owner and a button that opens the Diplomacy panel on
+  them.
 - **A sea zone:** its name, ID and terrain.
 - **Wasteland:** its name and ID only. Nobody can own it.
 

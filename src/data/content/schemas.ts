@@ -318,6 +318,7 @@ export const advisorsSchema = z
           stabilityPerStat: pointChange.optional(),
           taxPercentPerStat: percent.optional(),
           corruptionCutPercentPerStat: z.number().min(0).max(100).optional(),
+          powerPercentPerStat: percent.optional(),
         }),
       )
       .min(1),

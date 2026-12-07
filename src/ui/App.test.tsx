@@ -548,3 +548,36 @@ test('a waiting notice holds the clock until it is dismissed', () => {
   f.advance(0.25)
   expect(date()).not.toBe('1 January 149')
 })
+
+test('F opens the Diplomacy panel; improving Leon moves its arrow', () => {
+  renderApp()
+  press('panel.diplomacy')
+  expect(screen.getByTestId('diplomacy-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  expect(screen.getByTestId('stat-diplomacy').textContent).toBe('Diplomacy 50/100')
+  act(() => {
+    fireEvent.click(screen.getByTestId('diplomacy-row-leon'))
+  })
+  expect(screen.getByTestId('diplomacy-relation').textContent).toBe('Relationship 70 (baseline 70)')
+  expect(screen.getByTestId('diplomacy-row-leon').textContent).not.toContain('▲')
+  act(() => {
+    fireEvent.click(screen.getByTestId('diplomacy-improve'))
+  })
+  expect(screen.getByTestId('diplomacy-row-leon').textContent).toContain('▲')
+  expect(screen.getByTestId('diplomacy-stop')).toBeTruthy()
+})
+
+test("the province panel's Diplomacy link opens the panel on the owner", () => {
+  const leonMap: GameMap = {
+    ...map,
+    countries: [{ id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: null }],
+    provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, owner: 'leon' } : p)),
+  }
+  renderApp({ content: { ...content, map: leonMap } })
+  clickProvince(16)
+  expect(screen.getByTestId('province-panel').textContent).toContain('Relationship 70')
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-diplomacy'))
+  })
+  expect(within(screen.getByTestId('diplomacy-detail')).getByText('Leon')).toBeTruthy()
+})

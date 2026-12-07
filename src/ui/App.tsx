@@ -10,13 +10,16 @@ import {
 import type { GameWindowApi } from '../app/window-api'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import { fireEvent } from '../sim'
+import { fireEvent, relationOf, wholePoints } from '../sim'
+import { UI_TEXT } from './text-keys'
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
+import { DiplomacyPanel } from './DiplomacyPanel'
+import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
 import { e2eRules, installE2EGameHook } from './e2e-hook'
 import { EventPopup } from './EventPopup'
@@ -122,6 +125,21 @@ export function App({
     // The signature stands for the game here.
     [shadesKey, content, provinceIds],
   )
+  const diplomacy = useMemo(
+    () => diplomacyStat(game, content.rules, player, content.text),
+    [game, content, player],
+  )
+  // The relationship shades change only when a whole point does: keyed on that.
+  const relationsKey = relationSignature(game, content.rules, player)
+  const relations = useMemo(
+    () => ({ values: relationShades(gameRef.current, content.rules, player), player }),
+    // The signature stands for the game here.
+    [relationsKey, content, player],
+  )
+  const openDiplomacyOn = useCallback(
+    (country: string) => dispatch({ type: 'diplomacyOpen', country }),
+    [],
+  )
   const wikiLinks = useMemo<WikiLinks>(
     () => ({
       title: (articleId) => wiki.library.articles.get(articleId)?.title ?? articleId,
@@ -191,6 +209,7 @@ export function App({
               date={date}
               stats={stats}
               stability={stability}
+              diplomacy={diplomacy}
               held={held}
               onAction={handleAction}
             />
@@ -199,6 +218,7 @@ export function App({
                 map={map}
                 mapMode={state.mapMode}
                 stability={shades}
+                relations={relations}
                 selectedProvinceId={state.selectedProvinceId}
                 inputBlocked={state.menuOpen}
                 cover={mapCover}
@@ -210,6 +230,18 @@ export function App({
                   province={selected}
                   countries={map.countries}
                   economy={selectedEconomy}
+                  foreign={
+                    selected.owner !== null &&
+                    selected.owner !== player &&
+                    game.countries[selected.owner]
+                      ? {
+                          relation: content.text.t(UI_TEXT.provinceRelation, {
+                            value: wholePoints(relationOf(game, player, selected.owner)),
+                          }),
+                          onOpenDiplomacy: () => openDiplomacyOn(selected.owner!),
+                        }
+                      : null
+                  }
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                 />
@@ -237,6 +269,19 @@ export function App({
                   onCommand={(command) => apply(content.defaultCountry, command)}
                   onSelectProvince={selectProvinceByKey}
                   onClose={() => handleAction('panel.government')}
+                />
+              ) : state.openPanel === 'diplomacy' ? (
+                <DiplomacyPanel
+                  view={diplomacyView(
+                    game,
+                    content.rules,
+                    player,
+                    content.text,
+                    state.diplomacyTarget,
+                  )}
+                  onSelect={openDiplomacyOn}
+                  onCommand={(command) => apply(player, command)}
+                  onClose={() => handleAction('panel.diplomacy')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

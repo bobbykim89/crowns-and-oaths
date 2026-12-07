@@ -64,6 +64,23 @@ test('the province panel shows name, ID, terrain and owner', () => {
   expect(screen.getByText('Owner: Test Realm A')).toBeTruthy()
 })
 
+test("a foreign province shows its owner's relationship and a link to the Diplomacy panel", () => {
+  let opened = 0
+  render(
+    <ProvincePanel
+      province={land}
+      countries={countries}
+      economy={null}
+      foreign={{ relation: 'Relationship 70', onOpenDiplomacy: () => opened++ }}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByText('Relationship 70')).toBeTruthy()
+  fireEvent.click(screen.getByTestId('province-diplomacy'))
+  expect(opened).toBe(1)
+})
+
 test('a land province shows its region and features', () => {
   const river: Province = { ...land, features: ['river', 'shore'] }
   render(

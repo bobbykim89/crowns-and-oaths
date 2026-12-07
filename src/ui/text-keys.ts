@@ -2,6 +2,9 @@ import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import {
   LATER_TRAIT_EFFECTS,
   MODIFIER_KINDS,
+  TREATY_KINDS,
+  type AcceptanceFactor,
+  type Attitude,
   type GovernmentKind,
   type LaterTraitEffect,
   type ModifierKind,
@@ -282,6 +285,50 @@ export const UI_TEXT = {
   familyNeedLaw: 'ui.family.needLaw',
   familyUnknownPlot: 'ui.family.unknownPlot',
   familyNoHeir: 'ui.family.noHeir',
+  mapModeRelationshipLegend: 'ui.mapMode.relationshipLegend',
+  provinceRelation: 'ui.province.relation',
+  provinceDiplomacy: 'ui.province.diplomacy',
+  diplomacyStat: 'ui.diplomacy.stat',
+  diplomacyPowerTitle: 'ui.diplomacy.powerTitle',
+  diplomacyPower: 'ui.diplomacy.power',
+  diplomacyCapNote: 'ui.diplomacy.capNote',
+  diplomacyBase: 'ui.diplomacy.base',
+  diplomacyRuler: 'ui.diplomacy.ruler',
+  diplomacyEmbassies: 'ui.diplomacy.embassies',
+  diplomacyActions: 'ui.diplomacy.actions',
+  diplomacyInFederation: 'ui.diplomacy.inFederation',
+  diplomacyRelation: 'ui.diplomacy.relation',
+  diplomacyImproving: 'ui.diplomacy.improving',
+  diplomacyDamaging: 'ui.diplomacy.damaging',
+  diplomacyDrifting: 'ui.diplomacy.drifting',
+  diplomacyImprove: 'ui.diplomacy.improve',
+  diplomacyDamage: 'ui.diplomacy.damage',
+  diplomacyStopImproving: 'ui.diplomacy.stopImproving',
+  diplomacyStopDamaging: 'ui.diplomacy.stopDamaging',
+  diplomacyCostPerDay: 'ui.diplomacy.costPerDay',
+  diplomacyMovesPerDay: 'ui.diplomacy.movesPerDay',
+  diplomacyCost: 'ui.diplomacy.cost',
+  diplomacyWillAccept: 'ui.diplomacy.willAccept',
+  diplomacyBreakCost: 'ui.diplomacy.breakCost',
+  diplomacyCloseFree: 'ui.diplomacy.closeFree',
+  diplomacyEmbargo: 'ui.diplomacy.embargo',
+  diplomacyLiftEmbargo: 'ui.diplomacy.liftEmbargo',
+  diplomacyLiftFree: 'ui.diplomacy.liftFree',
+  // Refusals of the diplomacy commands.
+  diplomacyUnknownCountry: 'ui.diplomacy.unknownCountry',
+  diplomacySelf: 'ui.diplomacy.self',
+  diplomacyNotRunning: 'ui.diplomacy.notRunning',
+  diplomacyAlreadyRunning: 'ui.diplomacy.alreadyRunning',
+  diplomacyAtLimit: 'ui.diplomacy.atLimit',
+  diplomacyFederation: 'ui.diplomacy.federation',
+  diplomacyAlready: 'ui.diplomacy.already',
+  diplomacyNoEmbassy: 'ui.diplomacy.noEmbassy',
+  diplomacyNoDynasty: 'ui.diplomacy.noDynasty',
+  diplomacyWontAccept: 'ui.diplomacy.wontAccept',
+  diplomacyNotEnoughPower: 'ui.diplomacy.notEnoughPower',
+  diplomacyNoTreaty: 'ui.diplomacy.noTreaty',
+  diplomacyEmbargoNeedsLow: 'ui.diplomacy.embargoNeedsLow',
+  diplomacyUnionNeedsHigh: 'ui.diplomacy.unionNeedsHigh',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -314,15 +361,38 @@ export const TITLE_KEYS: readonly string[] = TITLED.flatMap(([government, roles]
     (['male', 'female'] as const).map((sex) => titleKey(government, role, sex)),
   ),
 )
-type TraitEffect = 'stability' | 'corruption' | 'production' | LaterTraitEffect
+type TraitEffect = 'stability' | 'corruption' | 'production' | 'diplomacy' | LaterTraitEffect
 /** A trait effect's name in its tooltip, e.g. "Production". */
 export const traitEffectKey = (effect: TraitEffect) => `ui.trait.effect.${effect}`
 const TRAIT_EFFECTS: readonly TraitEffect[] = [
   'stability',
   'corruption',
   'production',
+  'diplomacy',
   ...LATER_TRAIT_EFFECTS,
 ]
+
+/** A treaty's buttons, e.g. "Propose an alliance", "Close the embassy". */
+export const proposeKey = (kind: string) => `ui.diplomacy.propose.${kind}`
+export const breakKey = (kind: string) => `ui.diplomacy.break.${kind}`
+/** An acceptance factor's line in a proposal's tooltip; the attitude has one per attitude. */
+export const factorKey = (factor: Exclude<AcceptanceFactor, 'attitude'>) =>
+  `ui.diplomacy.factor.${factor}`
+export const attitudeFactorKey = (attitude: Attitude) => `ui.diplomacy.factor.attitude.${attitude}`
+const FACTORS: readonly Exclude<AcceptanceFactor, 'attitude'>[] = [
+  'relationship',
+  'proposerEmbassy',
+  'targetEmbassy',
+  'federation',
+  'empireAlliance',
+  'alliances',
+  'embargoed',
+]
+const ATTITUDES: readonly Attitude[] = ['friendly', 'neutral', 'hostile']
+/** The treaties that end by themselves, with a notice. */
+export const ENDING_TREATIES = ['nonAggression', 'customsUnion', 'royalMarriage'] as const
+export const treatyEndedTitleKey = (kind: string) => `ui.notice.treatyEnded.title.${kind}`
+export const treatyEndedTextKey = (kind: string) => `ui.notice.treatyEnded.text.${kind}`
 
 /** The resources the top bar shows, in order. Manpower stays a placeholder until Phase 6. */
 export const RESOURCE_IDS = [
@@ -372,5 +442,9 @@ export function allCodeKeys(): string[] {
     ...RESOURCE_IDS.map(resourceNameKey),
     ...TITLE_KEYS,
     ...TRAIT_EFFECTS.map(traitEffectKey),
+    ...TREATY_KINDS.flatMap((kind) => [proposeKey(kind), breakKey(kind)]),
+    ...FACTORS.map(factorKey),
+    ...ATTITUDES.map(attitudeFactorKey),
+    ...ENDING_TREATIES.flatMap((kind) => [treatyEndedTitleKey(kind), treatyEndedTextKey(kind)]),
   ]
 }

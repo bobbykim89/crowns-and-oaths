@@ -29,6 +29,8 @@ export interface UiState {
   speed: Speed
   /** The wiki's open article and Back history. Kept while the wiki is closed, so it reopens where it was. */
   wiki: WikiNav
+  /** The country the Diplomacy panel shows; kept while it is closed. */
+  diplomacyTarget: string | null
 }
 
 /** The UI when the game starts. The wiki will open on `wikiStart`. */
@@ -41,6 +43,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     paused: true,
     speed: 1,
     wiki: initialWikiNav(wikiStart),
+    diplomacyTarget: null,
   }
 }
 
@@ -50,6 +53,8 @@ export type UiEvent =
   /** Shows a wiki article, opening the wiki if it's closed. Later phases' tooltip links use this too. */
   | { type: 'wikiOpen'; articleId: string }
   | { type: 'wikiBack' }
+  /** Opens the Diplomacy panel on a country, from a row or a province's link. */
+  | { type: 'diplomacyOpen'; country: string }
 
 /** Each side panel, its action, and the roadmap phase that fills it in. Titles are text (`panelTitleKey`). */
 export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[] = [
@@ -75,6 +80,7 @@ const SPEED_SETS: Partial<Record<ActionId, Speed>> = {
 const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.political': 'political',
   'mapMode.terrain': 'terrain',
+  'mapMode.relationship': 'relationship',
   'mapMode.stability': 'stability',
 }
 
@@ -90,6 +96,9 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
     // Opening the wiki pauses; moving between articles while it's open doesn't touch the speed.
     if (state.openPanel === 'wiki') return wiki === state.wiki ? state : { ...state, wiki }
     return { ...withPanel(state, 'wiki'), wiki }
+  }
+  if (event.type === 'diplomacyOpen') {
+    return state.menuOpen ? state : openDiplomacy(state, event.country)
   }
   if (event.type === 'wikiBack') {
     if (state.menuOpen) return state
@@ -116,6 +125,11 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (action === 'speed.pause') return { ...state, paused: !state.paused }
 
   return state
+}
+
+/** The Diplomacy panel open on `country`. */
+export function openDiplomacy(state: UiState, country: string): UiState {
+  return { ...withPanel(state, 'diplomacy'), diplomacyTarget: country }
 }
 
 /** Esc closes one thing, in order: side panel, then province panel; with nothing open, it opens the menu. */

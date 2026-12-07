@@ -55,6 +55,7 @@ export function advisorsView(
       stability: whole(toNumber(type.stabilityPerStat * a.stat)),
       tax: whole(toNumber(type.taxPerStat * a.stat) * 100),
       corruption: whole(toNumber(type.corruptionCutPerStat * a.stat) * 100),
+      power: whole(toNumber(type.powerPerStat * a.stat) * 100),
     }),
     salary: t(UI_TEXT.advisorSalary, {
       value: whole(toNumber(rules.advisors.salaryPerStat * a.stat)),

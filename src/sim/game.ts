@@ -1,6 +1,9 @@
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
 import type { Decision, EventRules } from './event-rules'
+import { startingDiplomacy, type DiplomacyState } from './diplomacy'
+import { diplomacyDay } from './diplomacy-day'
+import type { DiplomacyRules, StartRelations } from './diplomacy-rules'
 import type { DynastyRules, StartDynasty } from './dynasty-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -49,6 +52,7 @@ export interface GameRules {
   events: EventRules
   decisions: readonly Decision[]
   dynasty: DynastyRules
+  diplomacy: DiplomacyRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>
@@ -56,6 +60,8 @@ export interface GameRules {
     buildings: Readonly<Record<string, readonly string[]>>
     /** Each ruled country's starting family. */
     dynasties: Readonly<Record<string, StartDynasty>>
+    /** Every pair's starting relationship and attitude, and the Federation. */
+    relations: StartRelations
   }
 }
 
@@ -72,6 +78,8 @@ export interface GameState {
   player: string | null
   /** Coronations and elections that didn't pop up for the player, newest first. */
   chronicle: readonly ChronicleEntry[]
+  /** Every pair's relationship, the treaties and the improve and damage actions running. */
+  diplomacy: DiplomacyState
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -84,6 +92,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     countries: startingCountries({ provinces }, rules),
     player,
     chronicle: [],
+    diplomacy: startingDiplomacy(rules, toDayNumber(rules.calendar, rules.startDate)),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -99,20 +108,20 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
  * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
  * the date moves. On a 1st the month closes, then on 1 January the harvests and advisor candidates roll,
  * then timed modifiers end, then stability closes, then revolts roll, then manpower follows. Then, every
- * day, the royal families are born and die, and last, events roll.
+ * day, the royal families are born and die, then diplomacy runs, and last, events roll.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
   const worked = advanceConstruction(runEconomyDay(state, rules), rules)
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
-  if (date.day !== 1) return rollEvents(dynastyDay(next, rules), rules)
+  if (date.day !== 1) return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
   const newYear = date.month === 1
   next = closeMonth(next, rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
   next = expireModifiers(next, rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules)
-  return rollEvents(dynastyDay(next, rules), rules)
+  return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {

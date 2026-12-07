@@ -1,0 +1,16 @@
+# Diplomacy: the treaties' names.
+treaty:
+  embassy:
+    name: Embassy
+  nonAggression:
+    name: Non-aggression pact
+  defensivePact:
+    name: Defensive pact
+  customsUnion:
+    name: Customs union
+  alliance:
+    name: Alliance
+  royalMarriage:
+    name: Royal marriage
+  embargo:
+    name: Embargo

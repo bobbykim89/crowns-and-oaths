@@ -5,6 +5,7 @@ wiki:
     world: The World
     economy: Economy
     government: Government
+    diplomacy: Diplomacy
   speeds:
     perDay:
       one: '{count} second'

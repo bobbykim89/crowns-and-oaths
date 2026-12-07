@@ -48,6 +48,7 @@ ui:
     tradeRoutes: Trade routes
     navalDominance: Naval dominance
     relationship: Relationship
+    relationshipLegend: 'How each country feels about us: red at 0, yellow at 50, green at 100. Our own land keeps our color.'
     stability: Stability
   menu:
     title: Game menu
@@ -63,6 +64,8 @@ ui:
     id: 'ID {id}'
     terrain: 'Terrain: {terrain}'
     owner: 'Owner: {owner}'
+    relation: 'Relationship {value}'
+    diplomacy: Diplomacy
     unowned: Unowned
     seaZone: Sea zone
     wasteland: Wasteland
@@ -303,6 +306,16 @@ ui:
       text: '{person} has died, aged {age}.'
     longLive: 'Long live {ruler}!'
     ok: Very well
+    # A treaty of ours that ended by itself.
+    treatyEnded:
+      title:
+        nonAggression: Non-aggression pact ended
+        customsUnion: Customs union broken
+        royalMarriage: Royal marriage ended
+      text:
+        nonAggression: 'Our non-aggression pact with {country} has ended after {years} years. It can be renewed.'
+        customsUnion: 'Our customs union with {country} has broken: relations fell below {below}.'
+        royalMarriage: 'The royal marriage with {country} has ended with the passing of the crown.'
   chronicle:
     title: Chronicle
     crowned: '{date} · {ruler} of {country} is crowned'
@@ -340,6 +353,77 @@ ui:
     plotCooldown:
       one: 'Targeted too recently: {count} year left'
       other: 'Targeted too recently: {count} years left'
+  diplomacy:
+    # The top bar's diplomatic power and its tooltip.
+    stat: 'Diplomacy {value}/{cap}'
+    powerTitle: Diplomatic power
+    power: '{value}/{cap} ({change} a day)'
+    capNote: 'Refills each day, up to {cap}.'
+    base: Base
+    ruler: Ruler
+    embassies: 'Embassies ({count})'
+    actions: Improving and damaging
+    # The Diplomacy panel.
+    inFederation: Federation
+    relation: 'Relationship {value} (baseline {baseline})'
+    improving: 'Improving: {change} a day'
+    damaging: 'Damaging: {change} a day'
+    drifting: 'Drifting back to {baseline}: {change} a month'
+    improve: Improve relations
+    damage: Damage relations
+    stopImproving: Stop improving
+    stopDamaging: Stop damaging
+    costPerDay: 'Costs {cost} diplomatic power a day'
+    movesPerDay: 'Relationship {change} a day'
+    cost: 'Costs {cost} diplomatic power'
+    willAccept: 'Will accept ({total})'
+    breakCost: 'Relationship with them {partner}, with every other country {others}'
+    closeFree: Closing it is free.
+    embargo: Embargo
+    liftEmbargo: Lift the embargo
+    liftFree: Lifting it is free.
+    propose:
+      embassy: Propose an embassy
+      nonAggression: Propose a non-aggression pact
+      defensivePact: Propose a defensive pact
+      customsUnion: Propose a customs union
+      alliance: Propose an alliance
+      royalMarriage: Propose a royal marriage
+    break:
+      embassy: Close the embassy
+      nonAggression: Break the non-aggression pact
+      defensivePact: Break the defensive pact
+      customsUnion: Break the customs union
+      alliance: Break the alliance
+      royalMarriage: Break the royal marriage
+    # A proposal's acceptance factors, as its tooltip lists them.
+    factor:
+      relationship: 'Relationship {value}, {needed} needed: {change}'
+      attitude:
+        friendly: 'Friendly at the start: {change}'
+        neutral: 'Neutral at the start: {change}'
+        hostile: 'Hostile at the start: {change}'
+      proposerEmbassy: 'Embassy open: {change}'
+      targetEmbassy: 'Their embassy with us: {change}'
+      federation: 'Fellow Federation members: {change}'
+      empireAlliance: 'Alliance with an empire: {change}'
+      alliances: 'Already allied with {count}: {change}'
+      embargoed: 'We embargo them: {change}'
+    # Why a diplomatic action is refused.
+    unknownCountry: No such country
+    self: Not with ourselves
+    notRunning: Nothing is running with them
+    alreadyRunning: Already running
+    atLimit: The relationship is at its limit
+    federation: Comes with the Federation
+    already: Already signed
+    noEmbassy: Needs our embassy with them
+    noDynasty: Needs a ruling family on both sides, and no order
+    wontAccept: "Won't accept ({total})"
+    notEnoughPower: Not enough diplomatic power
+    noTreaty: No such treaty with them
+    embargoNeedsLow: 'Relationship must be below {below}'
+    unionNeedsHigh: 'Relationship must be {value} or more'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

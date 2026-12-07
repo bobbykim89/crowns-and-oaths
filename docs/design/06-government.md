@@ -138,8 +138,11 @@ Built in Phase 6b (tuning values in `common/advisors.json`), the first three pos
 - **Retiring:** built in Phase 7a as the "An advisor retires" event: let them go, or pay 2 months of tax
   for +2 stability; either way the post is empty.
 
-> **Proposed:** Chiefs of commerce and exterior arrive with trade and diplomacy (Phase 8). Advisors age and
-> die in a later phase; new advisors are 30-50 years old.
+- **Chief of exterior:** built in Phase 8a: +4% of the daily diplomatic power refill x stat (see
+  [Diplomacy](08-diplomacy.md#as-built-in-phase-8a)).
+
+> **Proposed:** The Chief of commerce arrives with trade (Phase 8b). Advisors age and die in a later phase;
+> new advisors are 30-50 years old.
 
 ## Population
 

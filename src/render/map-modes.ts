@@ -1,7 +1,13 @@
 import type { Country, GameMap, Province } from '../data/content/game-map'
 
-/** Map modes that draw something. F3-F5 come in later phases. */
-export type MapModeId = 'political' | 'terrain' | 'stability'
+/** Map modes that draw something. F3 and F4 come in later phases. */
+export type MapModeId = 'political' | 'terrain' | 'relationship' | 'stability'
+
+/** Every other country's relationship with the player, in whole points, for the relationship mode. */
+export interface RelationShades {
+  values: ReadonlyMap<string, number>
+  player: string
+}
 
 /** One owned land province's local stability (0-100) and whether it is in revolt. */
 export interface StabilityShade {
@@ -60,15 +66,22 @@ export function stabilityColor(shade: StabilityShade): number {
     : mix(STABILITY_MID, STABILITY_HIGH, (local - 50) / 50)
 }
 
+/** A relationship on the stability scale: red at 0, yellow at 50, green at 100. */
+export function relationshipColor(points: number): number {
+  return stabilityColor({ local: points, revolt: false })
+}
+
 /**
  * A province's fill color in a map mode. The stability mode reads `shades`, by province ID: owned land
- * only, so a province with no shade is drawn as unowned.
+ * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
+ * the player's own land keeps its country color.
  */
 export function provinceColor(
   province: Province,
   mode: MapModeId,
   colors: MapColors,
   shades?: ReadonlyMap<number, StabilityShade>,
+  relations?: RelationShades,
 ): number {
   if (province.kind === 'wasteland') return WASTELAND
   if (mode === 'terrain') return colors.terrains.get(province.terrain) ?? UNOWNED
@@ -76,6 +89,10 @@ export function provinceColor(
   if (mode === 'stability') {
     const shade = shades?.get(province.id)
     return shade ? stabilityColor(shade) : UNOWNED
+  }
+  if (mode === 'relationship' && province.owner !== null && province.owner !== relations?.player) {
+    const points = relations?.values.get(province.owner)
+    return points === undefined ? UNOWNED : relationshipColor(points)
   }
   const owned = province.owner === null ? undefined : colors.countries.get(province.owner)
   return owned ?? UNOWNED

@@ -585,3 +585,60 @@ kbd {
   margin: 4px 0 0;
   padding-left: 22px;
 }
+
+/* The Diplomacy panel: one row per country, then the selected country's actions. */
+.diplomacy-power {
+  margin: 0 0 8px;
+}
+
+.diplomacy-rows,
+.diplomacy-actions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diplomacy-row {
+  display: grid;
+  grid-template-columns: 1fr 3.5em;
+  width: 100%;
+  padding: 3px 6px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.diplomacy-row:hover,
+.diplomacy-row[aria-pressed='true'] {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.diplomacy-row-relation {
+  text-align: right;
+}
+
+.diplomacy-row-treaties {
+  grid-column: 1 / -1;
+  font-size: 0.85em;
+  color: #7d838e;
+}
+
+.diplomacy-actions li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.diplomacy-actions li.greyed .diplomacy-note {
+  color: #7d838e;
+}
+
+.province-relation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

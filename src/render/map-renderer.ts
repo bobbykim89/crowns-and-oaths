@@ -8,6 +8,7 @@ import {
   mapColors,
   provinceColor,
   type MapModeId,
+  type RelationShades,
   type StabilityShade,
 } from './map-modes'
 import { drawProvinceShape } from './province-shape'
@@ -23,6 +24,8 @@ export interface MapRenderer {
   setMapMode(mode: MapModeId): void
   /** The stability mode's shades, by province ID; recolors only while that mode shows. */
   setStability(shades: ReadonlyMap<number, StabilityShade>): void
+  /** The relationship mode's values, by country, and the player; recolors only while that mode shows. */
+  setRelations(values: ReadonlyMap<string, number>, player: string): void
   /** Brightens the province under the cursor; null for none. */
   setHover(id: number | null): void
   /** Outlines the selected province; null for none. */
@@ -71,6 +74,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
 
   let mode: MapModeId = 'political'
   let shades: ReadonlyMap<number, StabilityShade> = new Map()
+  let relations: RelationShades = { values: new Map(), player: '' }
   let hovered: number | null = null
   let selected: number | null = null
   let zoom = 1
@@ -80,7 +84,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     const g = fills.get(id)
     const p = byId.get(id)
     if (!g || !p) return
-    const color = provinceColor(p, mode, colors, shades)
+    const color = provinceColor(p, mode, colors, shades, relations)
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
   const drawOutline = () => {
@@ -118,6 +122,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (next === shades) return
       shades = next
       if (mode === 'stability') for (const id of fills.keys()) tint(id)
+    },
+    setRelations(values, player) {
+      if (values === relations.values && player === relations.player) return
+      relations = { values, player }
+      if (mode === 'relationship') for (const id of fills.keys()) tint(id)
     },
     setHover(id) {
       if (id === hovered) return

@@ -18,7 +18,7 @@ export const GOVERNMENT_KINDS: readonly GovernmentKind[] = [
 export type Sex = 'male' | 'female'
 
 /** Trait effects whose systems arrive in later phases: shown, greyed, but not applied. */
-export const LATER_TRAIT_EFFECTS = ['research', 'diplomacy', 'trade', 'attack', 'defense'] as const
+export const LATER_TRAIT_EFFECTS = ['research', 'trade', 'attack', 'defense'] as const
 export type LaterTraitEffect = (typeof LATER_TRAIT_EFFECTS)[number]
 
 export interface Trait {
@@ -31,6 +31,8 @@ export interface Trait {
   corruption: Fixed
   /** Added to production beside stability's modifier, as a ratio: +10% is 100_000. */
   production: Fixed
+  /** Added to the diplomatic power refill, as a ratio: +20% is 200_000. */
+  diplomacy: Fixed
   /** Effects whose systems arrive later, as ratios; shown greyed. Absent means none. */
   later: Readonly<Partial<Record<LaterTraitEffect, Fixed>>>
 }

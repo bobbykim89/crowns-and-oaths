@@ -5,8 +5,11 @@ import {
   fixed,
   monthOfTax,
   newGame,
+  pairKey,
   percent,
   rulerEffects,
+  toNumber,
+  TREATY_KINDS,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
@@ -29,7 +32,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time, world, economy and government articles ship, in order', () => {
+test('the controls, time, world, economy, government and diplomacy articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -50,6 +53,7 @@ test('the controls, time, world, economy and government articles ship, in order'
       'succession',
       'plots',
     ],
+    ['diplomacy', 'relationships', 'treaties'],
   ])
 })
 
@@ -317,9 +321,9 @@ test('the government starts at Moderate with the spec tax levels', () => {
   expect(government.revolt.threshold).toBe(fixed(30))
 })
 
-test('the three advisors and manpower load with the spec values', () => {
+test('the advisors and manpower load with the spec values', () => {
   const { advisors, government } = content().rules
-  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice'])
+  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice', 'exterior'])
   expect(advisors.types[0]!.stabilityPerStat).toBe(fixed(2))
   expect(advisors.types[1]!.taxPerStat).toBe(percent(2))
   expect(advisors.types[2]!.corruptionCutPerStat).toBe(percent(4))
@@ -549,6 +553,81 @@ test('the 12 traits load with their odds', () => {
     stability: fixed(5),
     corruption: percent(-5),
     production: 0,
+    diplomacy: 0,
     later: { attack: percent(10), defense: percent(10) },
   })
+  const tyrant = traits.find((t) => t.id === 'tyrant')!
+  expect(tyrant.diplomacy).toBe(percent(-20))
+  expect(tyrant.later).not.toHaveProperty('diplomacy')
+})
+
+test('starting relations follow the faction table', () => {
+  const { value, attitude, federation } = content().rules.start.relations
+  const v = (a: string, b: string) => toNumber(value[pairKey(a, b)]!)
+  expect(v('seirone', 'leon')).toBe(70)
+  expect(v('seirone', 'aidmir')).toBe(20)
+  expect(v('seirone', 'muberk')).toBe(50)
+  expect(v('seirone', 'dagoria')).toBe(75)
+  expect(v('ipiron', 'white_mountain')).toBe(55)
+  expect(v('seirone', 'white_mountain')).toBe(60)
+  expect(v('dagoria', 'sarga')).toBe(70)
+  expect(v('tavrakand', 'himesh')).toBe(50)
+  expect(v('steppe', 'aidmir')).toBe(50)
+  expect(v('mercia', 'eccitia')).toBe(20)
+  expect(v('leon', 'black_forest')).toBe(70)
+  expect(v('aidmir', 'black_forest')).toBe(20)
+  expect(attitude[pairKey('seirone', 'dagoria')]).toBe('friendly')
+  expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
+  expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
+  expect(Object.keys(value)).toHaveLength((25 * 24) / 2)
+})
+
+test('diplomacy has the spec values', () => {
+  const { diplomacy } = content().rules
+  expect(diplomacy.power).toEqual({
+    cap: fixed(100),
+    start: fixed(50),
+    perDay: fixed(0.5),
+    perEmbassy: percent(5),
+  })
+  expect(diplomacy.driftPerMonth).toBe(fixed(1))
+  expect(diplomacy.action).toEqual({ powerPerDay: fixed(0.5), pointsPerDay: fixed(0.25) })
+  expect(diplomacy.embassyDiscount).toBe(percent(25))
+  const t = diplomacy.treaties
+  expect(
+    TREATY_KINDS.map((k) => [
+      k,
+      toNumber(t[k].cost),
+      t[k].threshold,
+      t[k].needsEmbassy,
+      t[k].years,
+    ]),
+  ).toEqual([
+    ['embassy', 30, 50, false, null],
+    ['nonAggression', 20, 50, true, 4],
+    ['defensivePact', 30, 60, true, null],
+    ['customsUnion', 30, 60, true, null],
+    ['alliance', 50, 80, true, null],
+    ['royalMarriage', 20, 60, true, null],
+  ])
+  expect(diplomacy.customsUnionBreaksBelow).toBe(50)
+  expect(diplomacy.royalMarriageBaseline).toBe(fixed(15))
+  expect(diplomacy.embargo).toEqual({ cost: fixed(10), below: 30 })
+  expect(diplomacy.breaking).toEqual({ partner: fixed(-30), others: fixed(-5) })
+  expect(diplomacy.acceptance).toEqual({
+    attitude: { friendly: 10, neutral: 0, hostile: -20 },
+    proposerEmbassy: 5,
+    targetEmbassy: 5,
+    federation: 20,
+    empireAlliance: -50,
+    perAlliance: -10,
+    embargoed: -100,
+  })
+})
+
+test('the chief of exterior is the fourth advisor type', () => {
+  const { advisors, dynasty } = content().rules
+  expect(advisors.types.map((t) => t.id)).toEqual(['interior', 'treasury', 'justice', 'exterior'])
+  expect(advisors.types[3]!.powerPerStat).toBe(percent(4))
+  expect(dynasty.traits.find((t) => t.id === 'negotiator')?.diplomacy).toBe(percent(20))
 })

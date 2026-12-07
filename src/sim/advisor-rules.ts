@@ -12,6 +12,8 @@ export interface AdvisorType {
   taxPerStat: Fixed
   /** Cuts the corruption rate, as a ratio: 4% is 40_000. */
   corruptionCutPerStat: Fixed
+  /** Added to the diplomatic power refill, as a ratio: +4% is 40_000. */
+  powerPerStat: Fixed
 }
 
 export interface AdvisorRules {

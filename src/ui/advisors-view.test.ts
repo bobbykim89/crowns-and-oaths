@@ -4,7 +4,7 @@ import { newGame, type Advisor, type GameState } from '../sim'
 import { normal, testRules, withAdvisor } from '../sim/test-rules'
 import { advisorsView } from './advisors-view'
 
-const { text } = await loadBaseContent()
+const { text, rules: base } = await loadBaseContent()
 const rules = testRules()
 
 /** North's candidates replaced: one per type, each stat 3, named Aldo Venn. */
@@ -59,4 +59,11 @@ test('a hired advisor shows instead of the candidates', () => {
   const post = advisorsView(withAdvisor(g(), 'north', 'treasury', 4), rules, 'north', text)[1]!
   expect(post.hired).toMatchObject({ name: 'Aldo Venn', stars: '★★★★', bonus: 'Tax +8%' })
   expect(post.candidates).toEqual([])
+})
+
+test("the chief of exterior's bonus is diplomatic power", () => {
+  const s = withAdvisor(newGame(base, 1, 'seirone'), 'seirone', 'exterior', 2)
+  const exterior = advisorsView(s, base, 'seirone', text).find((p) => p.type === 'exterior')!
+  expect(exterior.title).toBe('Chief of exterior')
+  expect(exterior.hired!.bonus).toBe('Diplomatic power +8%')
 })

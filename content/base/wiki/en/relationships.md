@@ -1,0 +1,42 @@
+---
+title: Relationships
+topic: diplomacy
+order: 2
+keywords: relationship, relations, opinion, friendly, hostile, neutral, baseline, drift, attitude, federation, kush, map mode
+---
+
+Every two countries share one **relationship**, from 0 to 100: how well they get on. It is the same from
+either side. The Diplomacy panel ({key:panel.diplomacy}) shows yours with every country, in whole points.
+
+## Where it starts
+
+Each pair starts by how their peoples see each other in 149:
+
+| Attitude | Start | For example                                                           |
+| -------- | ----- | --------------------------------------------------------------------- |
+| Friendly | 70    | The Federation's members with each other, with Leon and with the Kush |
+| Neutral  | 50    | The Kush kingdoms with each other; most countries far apart           |
+| Hostile  | 20    | The Federation with Aidmir, Mercia and Eccitia; Leon with Muberk      |
+
+Inside the Northern Federation a few pairs start apart: Seirone and the Dagorians 75, Ipiron and Sarga 55
+with the White Mountain, the White Mountain 60 with Seirone.
+
+The starting attitude also counts when a country weighs your proposals (see [Treaties](wiki:treaties)).
+
+## Drift
+
+A relationship's **baseline** is where it started. On the 1st of each month every relationship moves 1 point
+back toward its baseline, unless someone is improving or damaging it (see [Diplomacy](wiki:diplomacy)). So a
+relationship you raised slowly falls back once you stop; one you damaged slowly heals.
+
+A royal marriage raises the pair's baseline by 15 while it lasts.
+
+## Treaties and relationships
+
+Breaking a treaty costs 30 with the partner and 5 with every other country. A customs union breaks by itself
+when the relationship falls below 50, and an embargo needs one below 30 (see [Treaties](wiki:treaties)).
+
+## The map mode
+
+The Relationship map mode ({key:mapMode.relationship}) colors each country by its relationship with you: red at
+0, yellow at 50, green at 100. Your own land keeps your color; unowned land is grey.

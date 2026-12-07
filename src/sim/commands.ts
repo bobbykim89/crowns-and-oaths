@@ -1,6 +1,12 @@
 import { placementParams, placementProblem, slotsAt, type StockId } from './economy-rules'
 import { findCandidate } from './advisors'
 import { decisionProblems, NO_TARGETS } from './decisions'
+import {
+  applyDiplomacyCommand,
+  diplomacyRefusal,
+  isDiplomacyCommand,
+  type DiplomacyCommand,
+} from './diplomacy-commands'
 import { heirCost } from './dynasty'
 import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
@@ -33,6 +39,7 @@ export type Command =
   | { type: 'nameHeir'; person: string }
   /** Run a dark option against a child or the ruler. */
   | { type: 'plot'; plot: string; person: string }
+  | DiplomacyCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -86,6 +93,9 @@ export function commandRefusal(
     const option = event?.options.find((o) => o.id === command.option)
     if (!option) return refuse('ui.event.unknownOption')
     return optionProblem(state, rules, country, waiting.targets, option.effects)
+  }
+  if (isDiplomacyCommand(command)) {
+    return diplomacyRefusal(state, rules, country, command)
   }
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
@@ -181,6 +191,9 @@ export function applyCommand(
 ): CommandResult {
   const refusal = commandRefusal(state, rules, country, command)
   if (refusal !== null) return { ok: false, refusal }
+  if (isDiplomacyCommand(command)) {
+    return { ok: true, state: applyDiplomacyCommand(state, rules, country, command) }
+  }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!
     const pending = here.pending.filter((p) => p.instance !== command.instance)

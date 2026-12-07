@@ -188,6 +188,7 @@ export const TEST_ADVISORS: {
     stabilityPerStat?: number
     taxPercentPerStat?: number
     corruptionCutPercentPerStat?: number
+    powerPercentPerStat?: number
   }[]
   candidatesPerType: number
   statChances: number[]
@@ -431,6 +432,50 @@ export const TEST_DYNASTY = {
   ] as { id: string; target: string; cooldownYears?: number; effects: any[] }[],
 }
 
+/** The base game's diplomacy values. */
+export const TEST_DIPLOMACY = {
+  power: { cap: 100, start: 50, perDay: 0.5, embassyPercent: 5 },
+  driftPerMonth: 1,
+  relationAction: { powerPerDay: 0.5, pointsPerDay: 0.25 },
+  embassyDiscountPercent: 25,
+  treaties: {
+    embassy: { cost: 30, threshold: 50 },
+    nonAggression: { cost: 20, threshold: 50, embassy: true, years: 4 },
+    defensivePact: { cost: 30, threshold: 60, embassy: true },
+    customsUnion: { cost: 30, threshold: 60, embassy: true },
+    alliance: { cost: 50, threshold: 80, embassy: true },
+    royalMarriage: { cost: 20, threshold: 60, embassy: true },
+  },
+  customsUnionBreaksBelow: 50,
+  royalMarriageBaseline: 15,
+  embargo: { cost: 10, below: 30 },
+  breaking: { partner: -30, others: -5 },
+  acceptance: {
+    attitude: { friendly: 10, neutral: 0, hostile: -20 },
+    proposerEmbassy: 5,
+    targetEmbassy: 5,
+    federation: 20,
+    empireAlliance: -50,
+    perAlliance: -10,
+    embargoed: -100,
+  },
+}
+
+/** North and south in factions of their own, neutral to each other; no federation. */
+export const TEST_RELATIONS: {
+  factions: Record<string, string[]>
+  values: { friendly: number; neutral: number; hostile: number }
+  attitudes: { between: [string, string]; attitude: 'friendly' | 'neutral' | 'hostile' }[]
+  pairs: { between: [string, string]; value: number }[]
+  federation: string | null
+} = {
+  factions: { north_f: ['north'], south_f: ['south'] },
+  values: { friendly: 70, neutral: 50, hostile: 20 },
+  attitudes: [],
+  pairs: [],
+  federation: null,
+}
+
 export const TEST_DYNASTIES = {
   dynasties: {
     north: {
@@ -500,6 +545,7 @@ const ENGLISH = [
   "  interior: { name: Chief of interior, bonus: 'Stability target +{stability}' }",
   "  treasury: { name: Chief of treasury, bonus: 'Tax +{tax}%' }",
   "  justice: { name: Chief of justice, bonus: 'Corruption -{corruption}%' }",
+  "  exterior: { name: Chief of exterior, bonus: 'Diplomatic power +{power}%' }",
   'advisorName:',
   '  given: { aldo: Aldo, mira: Mira, teodor: Teodor }',
   '  family: { venn: Venn, harrow: Harrow, pell: Pell }',
@@ -523,6 +569,14 @@ const ENGLISH = [
   '    option: { accept: Accept him, monastery: A monastery, accident: An accident }',
   'decision:',
   '  royal_festival: { name: Hold a royal festival, text: A feast for the realm. }',
+  'treaty:',
+  '  embassy: { name: Embassy }',
+  '  nonAggression: { name: Non-aggression pact }',
+  '  defensivePact: { name: Defensive pact }',
+  '  customsUnion: { name: Customs union }',
+  '  alliance: { name: Alliance }',
+  '  royalMarriage: { name: Royal marriage }',
+  '  embargo: { name: Embargo }',
   'trait:',
   '  pious: { name: Pious }',
   '  dissolute: { name: Dissolute }',
@@ -589,6 +643,8 @@ export function testPack(
     'common/traits.json': json(TEST_TRAITS),
     'common/dynasty.json': json(TEST_DYNASTY),
     'scenarios/149/dynasties.json': json(TEST_DYNASTIES),
+    'common/diplomacy.json': json(TEST_DIPLOMACY),
+    'scenarios/149/relations.json': json(TEST_RELATIONS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

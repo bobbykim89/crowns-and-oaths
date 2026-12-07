@@ -9,6 +9,9 @@ advisor:
   justice:
     name: Chief of justice
     bonus: 'Corruption -{corruption}%'
+  exterior:
+    name: Chief of exterior
+    bonus: 'Diplomatic power +{power}%'
 
 advisorName:
   given:

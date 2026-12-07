@@ -10,6 +10,7 @@ import { createInitialUiState } from './ui-state'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { topBarView } from './economy-view'
+import { diplomacyStat } from './diplomacy-view'
 import { stabilityView } from './stability-view'
 import { WikiLinksProvider } from './wiki-link'
 
@@ -37,6 +38,12 @@ const stability = stabilityView(
   content.defaultCountry,
   content.text,
 )
+const diplomacy = diplomacyStat(
+  newGame(content.rules, 1),
+  content.rules,
+  content.defaultCountry,
+  content.text,
+)
 const stats = topBarView(
   newGame(content.rules, 1),
   content.rules,
@@ -48,6 +55,7 @@ test('shows every resource, manpower, stability, the greyed faction meter, and t
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -71,6 +79,7 @@ test('a change is colored by its direction', () => {
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={[up]}
@@ -87,6 +96,7 @@ test('hovering a resource shows its breakdown and its wiki link', () => {
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -105,6 +115,7 @@ test('the date is whatever the clock says', () => {
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="14 March 149"
       stats={stats}
@@ -118,6 +129,7 @@ test('the speed display shows pause and speed', () => {
   const { rerender } = render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -128,6 +140,7 @@ test('the speed display shows pause and speed', () => {
   rerender(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={{ ...initialUiState, paused: false, speed: 3 }}
       date="1 January 149"
       stats={stats}
@@ -141,6 +154,7 @@ test('the pause button reads Play when paused and Pause when running', () => {
   const { rerender } = render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -151,6 +165,7 @@ test('the pause button reads Play when paused and Pause when running', () => {
   rerender(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={{ ...initialUiState, paused: false }}
       date="1 January 149"
       stats={stats}
@@ -165,6 +180,7 @@ test('speed buttons dispatch their actions and show their hotkeys', () => {
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -182,6 +198,7 @@ test('stability shows its value with a tooltip of where it is heading', () => {
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -200,6 +217,7 @@ test("stability's change is colored by its direction", () => {
   render(
     <TopBar
       stability={down}
+      diplomacy={diplomacy}
       state={initialUiState}
       date="1 January 149"
       stats={stats}
@@ -215,6 +233,7 @@ test('a held clock shows paused and says an event is waiting', () => {
   render(
     <TopBar
       stability={stability}
+      diplomacy={diplomacy}
       state={{ ...initialUiState, paused: false, speed: 3 }}
       date="1 January 149"
       stats={stats}
@@ -224,4 +243,21 @@ test('a held clock shows paused and says an event is waiting', () => {
   )
   expect(screen.getByTestId('speed-display').textContent).toBe('Paused · x3')
   expect(screen.getByTitle('An event is waiting')).toBeTruthy()
+})
+
+test('the top bar shows diplomatic power after stability', () => {
+  render(
+    <TopBar
+      stability={stability}
+      diplomacy={diplomacy}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
+  const power = screen.getByTestId('stat-diplomacy')
+  expect(power.textContent).toBe('Diplomacy 50/100')
+  const after = screen.getByTestId('stat-stability').compareDocumentPosition(power)
+  expect(after & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })

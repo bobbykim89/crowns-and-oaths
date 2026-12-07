@@ -366,6 +366,23 @@ test('a crisis, a birth, a death and a plot result read as notices', () => {
   expect(plot.body).toBe(text.t('plot.accident.outcome.exposed', { person: 'Prince Mindas' }))
 })
 
+test('a broken customs union, an ended pact and an ended marriage read as notices', () => {
+  const ended = (treaty: 'nonAggression' | 'customsUnion' | 'royalMarriage') =>
+    noticeView(notify(start(), { notice: 'treatyEnded', country: player, treaty, with: 'leon' }))
+  const union = ended('customsUnion')
+  expect(union.title).toBe('Customs union broken')
+  expect(union.body).toBe('Our customs union with Leon has broken: relations fell below 50.')
+  expect(union.options[0]!.label).toBe('Very well')
+  expect(ended('nonAggression').title).toBe('Non-aggression pact ended')
+  expect(ended('nonAggression').body).toBe(
+    'Our non-aggression pact with Leon has ended after 4 years. It can be renewed.',
+  )
+  expect(ended('royalMarriage').title).toBe('Royal marriage ended')
+  expect(ended('royalMarriage').body).toBe(
+    'The royal marriage with Leon has ended with the passing of the crown.',
+  )
+})
+
 test('nature shows and the marriage offer name the person, the trait and the matches', () => {
   const g = editDynasty(start(), player, (d) => ({
     ...d,

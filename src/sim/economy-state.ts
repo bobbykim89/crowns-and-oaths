@@ -199,6 +199,8 @@ export interface CountryState {
   decisions: Readonly<Record<string, number>>
   /** The royal family; null for a country with no ruler. */
   dynasty: Dynasty | null
+  /** Diplomatic power, 0 to the cap. */
+  diplomaticPower: Fixed
 }
 
 /** One province's daily food demand. */
@@ -274,6 +276,7 @@ export function startingCountries(
         decisions: {},
         // Set by `newGame`, after the advisor candidates.
         dynasty: null,
+        diplomaticPower: rules.diplomacy.power.start,
       },
     ]),
   )

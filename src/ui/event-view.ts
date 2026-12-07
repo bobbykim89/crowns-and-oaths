@@ -23,6 +23,8 @@ import {
   modifierEffectKey,
   PLOT_COOLDOWN,
   provinceNameKey,
+  treatyEndedTextKey,
+  treatyEndedTitleKey,
   UI_TEXT,
 } from './text-keys'
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
@@ -363,6 +365,17 @@ function noticePopup(
         title: t(`plot.${notice.plot}.name`),
         body: t(`plot.${notice.plot}.outcome.${notice.outcome}`, { person: name(notice.person) }),
         options: ok(t(UI_TEXT.eventSoBeIt)),
+      }
+    case 'treatyEnded':
+      return {
+        ...common,
+        title: t(treatyEndedTitleKey(notice.treaty)),
+        body: t(treatyEndedTextKey(notice.treaty), {
+          country: t(`country.${notice.with}.name`),
+          years: rules.diplomacy.treaties.nonAggression.years ?? 0,
+          below: rules.diplomacy.customsUnionBreaksBelow,
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
       }
   }
 }

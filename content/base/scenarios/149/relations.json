@@ -1,0 +1,57 @@
+{
+  "factions": {
+    "federation": ["seirone", "dagoria", "white_mountain", "ipiron", "sarga"],
+    "kush": [
+      "tavrakand",
+      "himesh",
+      "shvetapur",
+      "ambaral",
+      "kanthira",
+      "madhyavar",
+      "rajavanti",
+      "devakshi",
+      "paschimar",
+      "gorvana",
+      "dakshavan",
+      "taluvar"
+    ],
+    "aidmir": ["aidmir"],
+    "leon": ["leon"],
+    "mercia": ["mercia"],
+    "muberk": ["muberk"],
+    "black_forest": ["black_forest"],
+    "eccitia": ["eccitia"],
+    "steppe": ["steppe"],
+    "archipelago_natives": ["archipelago_natives"]
+  },
+  "values": { "friendly": 70, "neutral": 50, "hostile": 20 },
+  "attitudes": [
+    { "between": ["federation", "federation"], "attitude": "friendly" },
+    { "between": ["federation", "kush"], "attitude": "friendly" },
+    { "between": ["federation", "leon"], "attitude": "friendly" },
+    { "between": ["federation", "black_forest"], "attitude": "friendly" },
+    { "between": ["leon", "black_forest"], "attitude": "friendly" },
+    { "between": ["muberk", "kush"], "attitude": "friendly" },
+    { "between": ["kush", "black_forest"], "attitude": "friendly" },
+    { "between": ["federation", "aidmir"], "attitude": "hostile" },
+    { "between": ["federation", "mercia"], "attitude": "hostile" },
+    { "between": ["federation", "eccitia"], "attitude": "hostile" },
+    { "between": ["aidmir", "mercia"], "attitude": "hostile" },
+    { "between": ["aidmir", "muberk"], "attitude": "hostile" },
+    { "between": ["aidmir", "black_forest"], "attitude": "hostile" },
+    { "between": ["leon", "muberk"], "attitude": "hostile" },
+    { "between": ["leon", "mercia"], "attitude": "hostile" },
+    { "between": ["mercia", "muberk"], "attitude": "hostile" },
+    { "between": ["mercia", "eccitia"], "attitude": "hostile" },
+    { "between": ["muberk", "eccitia"], "attitude": "hostile" }
+  ],
+  "pairs": [
+    { "between": ["seirone", "dagoria"], "value": 75 },
+    { "between": ["seirone", "ipiron"], "value": 70 },
+    { "between": ["seirone", "sarga"], "value": 70 },
+    { "between": ["ipiron", "white_mountain"], "value": 55 },
+    { "between": ["sarga", "white_mountain"], "value": 55 },
+    { "between": ["seirone", "white_mountain"], "value": 60 }
+  ],
+  "federation": "federation"
+}

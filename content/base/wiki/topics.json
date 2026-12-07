@@ -5,6 +5,7 @@
     { "id": "time" },
     { "id": "world" },
     { "id": "economy" },
-    { "id": "government" }
+    { "id": "government" },
+    { "id": "diplomacy" }
   ]
 }

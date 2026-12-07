@@ -2,10 +2,10 @@
 title: Advisors
 topic: government
 order: 4
-keywords: advisor, advisors, chief, interior, treasury, justice, hire, fire, salary, candidates, skill, stars
+keywords: advisor, advisors, chief, interior, treasury, justice, exterior, hire, fire, salary, candidates, skill, stars
 ---
 
-Advisors fill three posts in your government. Each adds a bonus while you employ them, and draws a salary.
+Advisors fill four posts in your government. Each adds a bonus while you employ them, and draws a salary.
 Open the Government panel (G) to hire and fire them.
 
 ## The posts
@@ -15,6 +15,7 @@ Open the Government panel (G) to hire and fire them.
 | Chief of interior | +2 to your [stability](wiki:stability) target                |
 | Chief of treasury | +2% [tax](wiki:gold-and-tax), added to your buildings' bonus |
 | Chief of justice  | Cuts [corruption](wiki:gold-and-tax) by 4%                   |
+| Chief of exterior | +4% [diplomatic power](wiki:diplomacy) a day                 |
 
 Skill runs from 1 to 5 and shows as stars. A five-star chief of treasury adds 10% to tax.
 
@@ -36,5 +37,4 @@ treasury is empty, so gold can fall below zero. The gold tooltip in the top bar 
 ## Coming later
 
 An advisor may ask to retire, as an [event](wiki:events): let them go, or pay a pension for a little
-stability. Growing old and dying come in a later phase. Chiefs of commerce and of exterior arrive with trade
-and diplomacy in Phase 8.
+stability. Growing old and dying come in a later phase. A chief of commerce arrives with trade later in Phase 8.
