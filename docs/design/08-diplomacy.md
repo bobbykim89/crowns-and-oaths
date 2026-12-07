@@ -59,6 +59,38 @@ flowchart LR
 >   [Battle and War](11-battle-and-war.md#war-points)).
 > - Non-Aggression Pacts end after 4 years and can be renewed.
 
+## As built in Phase 8a
+
+Tuning values in `common/diplomacy.json`; starting relationships in `scenarios/149/relations.json`.
+
+- **Diplomatic power:** starts at 50, cap 100, refills 0.5 a day. The ruler's trait adds its share of the
+  0.5 (Negotiator +20%, Reserved and Tyrant -20%; nothing during a regency), the Chief of Exterior 4% per
+  star, each embassy the country keeps abroad 5%. The top bar shows "Diplomacy 50/100" with a tooltip of the
+  day's causes.
+- **Relationships:** one value per pair, 0-100, shown and compared in whole points (rounded down). On the 1st
+  each moves 1 toward its **baseline**: its starting value, +15 while a royal marriage stands. A pair with
+  improve or damage running either way doesn't drift.
+- **Improve and damage** are commands: 0.5 power a day for ±0.25 a day, one per target; each stops when its
+  owner can't pay a day or the relationship reaches 100 (or 0).
+- **Treaties** are proposed by command and answered at once by the acceptance rule. The relationship
+  thresholds above are the main acceptance factor, not a hard block: the target accepts when the sum of
+  relationship minus threshold, the starting attitude (friendly +10, hostile -20), embassies each way (+5
+  each), Federation membership (+20), an alliance with an empire (-50), the target's alliances (-10 each, for
+  an alliance) and an embargo by the proposer (-100) is 0 or more. The embassy requirement and the embargo's
+  "below 30" are hard. An accepted proposal pays its cost, 25% less with an embassy there.
+- **Royal marriage** (embassy; both countries ruled by a dynasty, neither an order; 20 power; threshold 60):
+  +15 to the baseline while both rulers who made it reign; it ends by itself when either crown passes.
+- **Breaking** a pact, customs union, alliance or royal marriage is a command: -30 with the partner, -5
+  between the breaker and every other country. Closing an embassy is free. A non-aggression pact ends after 4
+  years and a customs union breaks on the 1st when the relationship is below 50, each without penalty and
+  with a notice; the endings run before the month's drift.
+- **Embargo:** one-sided, 10 power, the relationship below 30; lifted for free. Its trade effect comes with
+  8b.
+- **The Northern Federation:** members always count as having a defensive pact and customs union with each
+  other (shown as "Federation", neither proposed nor broken) and start with embassies both ways.
+- Not yet: Mercia's cheaper breaking (when Mercia is playable), war (Phase 9), the AI's own diplomacy
+  (Phase 13).
+
 ## Calls to war
 
 ```mermaid

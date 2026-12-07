@@ -32,7 +32,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time, world, economy and government articles ship, in order', () => {
+test('the controls, time, world, economy, government and diplomacy articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -53,6 +53,7 @@ test('the controls, time, world, economy and government articles ship, in order'
       'succession',
       'plots',
     ],
+    ['diplomacy', 'relationships', 'treaties'],
   ])
 })
 

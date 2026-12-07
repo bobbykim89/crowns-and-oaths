@@ -73,13 +73,20 @@ Non-playable countries are greyed out and can't be clicked to play.
   1st so it holds still at any speed. A rise is green and a fall red. Luxuries show the share of demand met
   (for example 64%). Built in Phase 6a, stability shows its value and last month's change; its tooltip
   gives the target and its causes, and last month's movement and pushes. Built in Phase 6b, manpower shows
-  what the country could draft, with a tooltip of the share and why. The faction meter stays a grey
-  placeholder until Phase 12.
+  what the country could draft, with a tooltip of the share and why. Built in Phase 8a, diplomatic power
+  follows stability ("Diplomacy 50/100"), its tooltip listing the day's refill and what running improve or
+  damage costs. The faction meter stays a grey placeholder until Phase 12.
   Numbers use the language's number format, through the localization layer.
 - **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels. Built
   in Phase 6a, the Stability mode (F6) colors owned land by local stability from red (0) through yellow
   (50) to green (100), provinces in revolt dark red, unowned land grey; it recolors only when stability
-  changes.
+  changes. Built in Phase 8a, the Relationship mode (F5) colors each country on the same scale by its
+  relationship with the player, the player's land in its own color; its button's tooltip gives the legend.
+- **Diplomacy panel (F):** built in Phase 8a: diplomatic power and its daily change, then every other
+  country sorted by relationship (an arrow while improving or damaging) with its treaties. Selecting one
+  shows the relationship, its baseline and drift, and its actions: improve, damage or stop; propose or break
+  each treaty (Federation ones left out); embargo or lift it. A proposal shows "Will accept (+14)" or "Won't
+  accept (-8)" beside it, and its tooltip lists the cost and each factor; a greyed button says why.
 - **Government panel (G):** built in Phase 6a with national stability (and its tooltip), the tax-level
   buttons (one control, the current level pressed, each button's tooltip giving its effects), and the
   provinces in revolt (clicking one selects it). Built in Phase 6b, the Advisors section lists each post's
@@ -90,7 +97,9 @@ Non-playable countries are greyed out and can't be clicked to play.
   shows "?" until 13. The ruler has Abdicate and Illness; each child Name heir (with its stability cost),
   Monastery and Accident. Each button's tooltip lists the effects and odds, then why it's greyed.
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
-  local causes), its monthly revolt risk, and "In revolt" with what it means.
+  local causes), its monthly revolt risk, and "In revolt" with what it means. Built in Phase 8a, another
+  country's land shows the player's relationship with its owner and a Diplomacy button that opens the panel
+  on them.
 - **Tooltips everywhere** show how a number is made up. "Readable systems" is a design pillar (see
   [Overview](00-overview.md#pillars)). Built in Phase 5a for the top bar's resources and the province
   panel's numbers: a tooltip shows after 300 ms, stays open while the mouse is on the number or on the

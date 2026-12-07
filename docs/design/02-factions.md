@@ -101,6 +101,9 @@ graph LR
 
 *Thick line = friendly. Dotted line = hostile. No line = neutral.*
 
+Built in Phase 8a, `scenarios/149/relations.json` lists the factions, this table's attitudes and the pair
+overrides below; every pair it doesn't name is neutral.
+
 > **Proposed:** Starting relationship values (tuning values): friendly **70**, neutral **50**, hostile
 > **20**. Hostile pairs start below 30, so they can justify war claims right away (see
 > [Diplomacy](08-diplomacy.md)). Inside the Northern Federation: Seirone and the Dagorians start at 75;
