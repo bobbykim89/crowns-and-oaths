@@ -131,6 +131,7 @@ test('a country event names its most restless province', () => {
     advisorType: null,
     advisor: null,
     person: null,
+    subject: null,
     matches: [],
   })
 })
@@ -194,6 +195,7 @@ test("another country that can't pay the default takes the first option it can",
       advisorType: null,
       advisor: null,
       person: null,
+      subject: null,
       matches: [],
     }).id,
   ).toBe('free')
@@ -205,6 +207,7 @@ test("another country that can't pay the default takes the first option it can",
       advisorType: null,
       advisor: null,
       person: null,
+      subject: null,
       matches: [],
     }).id,
   ).toBe('pay')

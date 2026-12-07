@@ -4,7 +4,7 @@ import { applyEffects, conditionHolds, mostRestless } from './event-effects'
 import type { Effect, EventOption, GameEvent } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
-import { rollNewcomer } from './succession'
+import { rollNewcomer, snapshot } from './succession'
 import type { Person } from './dynasty'
 import { optionProblem } from './plots'
 
@@ -138,7 +138,15 @@ function targetsFor(
       countries: { ...s.countries, [country]: { ...here, dynasty: { ...dynasty, nextId } } },
     }
   }
-  return [{ province, building, advisorType, advisor, person, matches }, s]
+  const family = s.countries[country]!.dynasty
+  const found =
+    family && person !== null
+      ? [family.ruler, ...(family.spouse ? [family.spouse] : []), ...family.children].find(
+          (p) => p.id === person,
+        )
+      : undefined
+  const subject = family && found ? snapshot(rules, family, found, s.day) : null
+  return [{ province, building, advisorType, advisor, person, subject, matches }, s]
 }
 
 /**

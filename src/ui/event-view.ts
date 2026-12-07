@@ -96,6 +96,7 @@ function eventParams(
   const inPost = type === null ? undefined : game.countries[country]?.advisors[type]
   const hired = inPost !== undefined && inPost.id === targets.advisor ? inPost : undefined
   const ruler = game.countries[country]?.dynasty?.ruler ?? null
+  const { subject } = targets
   return {
     province: targets.province === null ? '' : provinceName(targets.province),
     building: targets.building === null ? '' : t(`building.${targets.building}.name`),
@@ -107,9 +108,18 @@ function eventParams(
       : type === null
         ? ''
         : t(`advisor.${type}.name`),
-    person: memberName(game, rules, country, targets.person, text) ?? '',
-    trait: memberTrait(game, rules, country, targets.person, text),
-    ruler: memberName(game, rules, country, ruler?.id ?? null, text) ?? '',
+    // The person as they were when the event fired: they may have left the family since.
+    person: subject
+      ? personName(text, rules, country, subject)
+      : (memberName(game, rules, country, targets.person, text) ?? ''),
+    trait: subject
+      ? visibleTrait(rules, subject.trait, subject.age, text)
+      : memberTrait(game, rules, country, targets.person, text),
+    // An event about the ruler names the ruler it was made for, even after the crown has passed.
+    ruler:
+      subject?.role === 'ruler'
+        ? personName(text, rules, country, subject)
+        : (memberName(game, rules, country, ruler?.id ?? null, text) ?? ''),
   }
 }
 

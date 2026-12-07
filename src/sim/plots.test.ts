@@ -105,6 +105,24 @@ test("a plot can't target the same person again within 5 years", () => {
   expect(plotProblem(after, rules, 'north', plot('accident'), 'north-3')).toBeNull()
 })
 
+test('after an exposed gamble, the sure plots with no cooldown are still open', () => {
+  const s = game()
+  const accident = seedFor(s, 'accident', 'north-4', 'exposed')
+  const exposed = runPlot(
+    { ...s, dice: seedDice(accident) },
+    rules,
+    'north',
+    plot('accident'),
+    'north-4',
+  )
+  expect(plotProblem(exposed, rules, 'north', plot('accident'), 'north-4')).not.toBeNull()
+  expect(plotProblem(exposed, rules, 'north', plot('monastery'), 'north-4')).toBeNull()
+  const illness = seedFor(s, 'illness', 'north-0', 'exposed')
+  const ill = runPlot({ ...s, dice: seedDice(illness) }, rules, 'north', plot('illness'), 'north-0')
+  expect(plotProblem(ill, rules, 'north', plot('illness'), 'north-0')).not.toBeNull()
+  expect(plotProblem(ill, rules, 'north', plot('abdication'), 'north-0')).toBeNull()
+})
+
 test('an abdication crowns the heir; a ruler plot needs an heir', () => {
   const s = game()
   const tax = monthOfTax(s, rules, 'north')

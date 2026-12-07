@@ -16,6 +16,7 @@ export const NO_TARGETS: EventTargets = {
   advisorType: null,
   advisor: null,
   person: null,
+  subject: null,
   matches: [],
 }
 

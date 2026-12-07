@@ -1,7 +1,7 @@
 import type { Advisor } from './advisors'
 import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
-import type { Notice } from './succession'
+import type { Notice, PersonSnapshot } from './succession'
 import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -106,6 +106,8 @@ export interface EventTargets {
   advisor: string | null
   /** The family member a person effect or plot acts on, by person ID. */
   person: string | null
+  /** That person as they were when the event fired, so its text still names them after they have gone. */
+  subject: PersonSnapshot | null
   /** The candidates a marriage offer names, rolled as it fires. */
   matches: readonly Person[]
 }

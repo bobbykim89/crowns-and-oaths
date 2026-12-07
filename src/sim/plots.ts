@@ -16,7 +16,7 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
   params,
 })
 
-/** Why `plot` can't target `person` now, payment aside; or null. */
+/** Why `plot` can't target `person` now, payment aside; or null. A cooldown holds back only plots with one. */
 export function plotProblem(
   state: GameState,
   rules: GameRules,
@@ -32,7 +32,8 @@ export function plotProblem(
       : dynasty.children.some((c) => c.id === person)
   if (!found) return refuse('ui.family.notFound')
   if (plot.target === 'ruler' && heirOf(dynasty) === null) return refuse('ui.family.noHeir')
-  const until = dynasty.plotCooldowns[person] ?? 0
+  // Only a plot with a cooldown of its own is held back by one: the sure plots stay open.
+  const until = plot.cooldownYears > 0 ? (dynasty.plotCooldowns[person] ?? 0) : 0
   if (until > state.day) {
     const years = Math.ceil((until - state.day) / daysInYear(rules.calendar))
     return refuse('ui.family.plotCooldown', { years: String(years) })
@@ -96,6 +97,7 @@ export function runPlot(
     advisorType: null,
     advisor: null,
     person,
+    subject: null,
     matches: [],
   }
   const { state: after, outcome } = applyEffects(s, rules, country, targets, plot.effects, {

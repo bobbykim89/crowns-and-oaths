@@ -65,4 +65,5 @@ A phase is finished when all of these are true:
 
 - **The Kush Empire name:** needed by Phase 12's Kush unification.
 - **Calendar months:** real month names stand in until the developer names the Second Age's.
+- **Muberk's Patriarch's name:** needed by Muberk's Balance of Power.
 - **Music:** Phase 15.

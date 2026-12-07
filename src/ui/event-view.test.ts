@@ -114,6 +114,7 @@ test('a result shows what happened with one button', () => {
         advisorType: null,
         advisor: null,
         person: null,
+        subject: null,
         matches: [],
       },
     },
@@ -142,6 +143,7 @@ test('a result whose revolt found no province says the unrest came to nothing', 
         advisorType: null,
         advisor: null,
         person: null,
+        subject: null,
         matches: [],
       },
     },
@@ -205,6 +207,7 @@ test('a revolt line says how long it lasts, from the rules', () => {
     advisorType: null,
     advisor: null,
     person: null,
+    subject: null,
     matches: [],
   }
   expect(effectLines(start(), rules, player, targets, [{ kind: 'revolt' }], text, name)).toEqual([
@@ -393,4 +396,30 @@ test('nature shows and the marriage offer name the person, the trait and the mat
   )!
   expect(offer.body).toContain('Queen Aldona II')
   expect(offer.options[0]!.lines[0]!.text).toMatch(/^Marry \S+, \d+$/)
+})
+
+test('a family pop-up whose person has gone still names them as they were', () => {
+  const g = editDynasty(start(), player, (d) => ({
+    ...d,
+    children: d.children.map((c) =>
+      c.given === 'mindas' ? { ...c, trait: 'tyrant', born: start().day - 13 * 365 } : c,
+    ),
+  }))
+  const mindas = g.countries[player]!.dynasty!.children[2]!
+  const fired = fireEvent(g, rules, player, 'nature_shows', null, mindas.id)
+  const gone = leaveFamily(fired, rules, player, mindas.id, 'died', false)
+  const shows = eventPopupView(gone, rules, player, text, name)!
+  expect(shows.title).toBe("The heir's nature shows")
+  expect(shows.body).toBe(
+    text.t('event.nature_shows.text', { person: 'Prince Mindas', trait: 'Tyrant' }),
+  )
+  // The marriage offer names the ruler it was made for, after the crown has passed.
+  const spouse = g.countries[player]!.dynasty!.spouse!.id
+  const single = leaveFamily(g, rules, player, spouse, 'died', false)
+  const ruler = single.countries[player]!.dynasty!.ruler.id
+  const offered = fireEvent(single, rules, player, 'marriage_offer', null, ruler)
+  const passed = crown(offered, rules, player, 'abdicated')
+  const offer = eventPopupView(passed, rules, player, text, name)!
+  expect(offer.title).toBe('A royal match')
+  expect(offer.body).toContain('Queen Aldona II rules alone')
 })
