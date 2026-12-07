@@ -4,20 +4,60 @@ import {
   powerGain,
   relationOf,
   withRelationChange,
+  wholePoints,
   type DiplomacyState,
   type RelationAction,
+  type Treaty,
 } from './diplomacy'
 import { pairKey } from './diplomacy-rules'
 import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
+import { notify } from './succession'
 
-// A day of diplomacy: every country's power refills, then the improve and damage actions run, then on the
-// 1st each relationship drifts back toward its baseline. Draws no dice.
+// A day of diplomacy: every country's power refills, the improve and damage actions run, and royal marriages
+// whose rulers no longer both reign end. On the 1st, non-aggression pacts run out and customs unions that
+// fell too low break, and then each relationship drifts back toward its baseline. Draws no dice.
 
-/** The day's diplomacy for every country: the refill, the actions, then on the 1st the drift. */
+/** The day's diplomacy for every country: the refill, the actions, the endings, and on the 1st the drift. */
 export function diplomacyDay(state: GameState, rules: GameRules): GameState {
   let s = runActions(refill(state, rules), rules)
-  if (fromDayNumber(rules.calendar, s.day).day === 1) s = drift(s, rules)
+  s = endTreaties(s, (t) => t.kind === 'royalMarriage' && !stillWed(s, t))
+  if (fromDayNumber(rules.calendar, s.day).day === 1) {
+    const day = s.day
+    s = endTreaties(s, (t) => t.kind === 'nonAggression' && t.until !== null && t.until <= day)
+    const below = rules.diplomacy.customsUnionBreaksBelow
+    s = endTreaties(
+      s,
+      (t) => t.kind === 'customsUnion' && wholePoints(relationOf(s, t.from, t.to)) < below,
+    )
+    s = drift(s, rules)
+  }
+  return s
+}
+
+/** Both rulers who married still reign. */
+function stillWed(state: GameState, marriage: Treaty): boolean {
+  const [a, b] = marriage.rulers ?? ['', '']
+  return (
+    state.countries[marriage.from]?.dynasty?.ruler.id === a &&
+    state.countries[marriage.to]?.dynasty?.ruler.id === b
+  )
+}
+
+/** The treaties that `ends` picks gone, each telling the player when they were a side. */
+function endTreaties(state: GameState, ends: (t: Treaty) => boolean): GameState {
+  const ending = state.diplomacy.treaties.filter(ends)
+  if (ending.length === 0) return state
+  let s: GameState = {
+    ...state,
+    diplomacy: { ...state.diplomacy, treaties: state.diplomacy.treaties.filter((t) => !ends(t)) },
+  }
+  for (const t of ending) {
+    const other = t.from === s.player ? t.to : t.to === s.player ? t.from : null
+    if (other === null) continue
+    const treaty = t.kind as 'nonAggression' | 'customsUnion' | 'royalMarriage'
+    s = notify(s, { notice: 'treatyEnded', country: s.player!, treaty, with: other })
+  }
   return s
 }
 

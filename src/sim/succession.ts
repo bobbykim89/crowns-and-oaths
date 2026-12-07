@@ -39,6 +39,13 @@ export type Notice =
     }
   | { notice: 'birth' | 'death'; country: string; person: PersonSnapshot }
   | { notice: 'plot'; country: string; plot: string; outcome: string; person: PersonSnapshot }
+  /** A treaty of the player's that ended by itself; `country` is the player, `with` the other side. */
+  | {
+      notice: 'treatyEnded'
+      country: string
+      treaty: 'nonAggression' | 'customsUnion' | 'royalMarriage'
+      with: string
+    }
 
 /** A coronation or election that didn't pop up for the player. */
 export interface ChronicleEntry {

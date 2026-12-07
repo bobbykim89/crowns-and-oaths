@@ -1,25 +1,22 @@
 import { expect, test } from 'vitest'
-import { daysInYear, fromDayNumber } from './calendar'
+import { daysInYear } from './calendar'
 import { applyCommand, type Command } from './commands'
-import {
-  hasTreaty,
-  isFederation,
-  powerGain,
-  relationOf,
-  withRelationChange,
-  type Treaty,
-} from './diplomacy'
+import { hasTreaty, isFederation, powerGain, relationOf, withRelationChange } from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import {
   editDynasty,
+  onNextFirst,
   runDays,
   testRules,
+  treaty,
   withAdvisor,
   withEast,
+  withPower,
   withRulerTrait,
   withRules,
+  withTreaty,
 } from './test-rules'
 
 // North's queen starts Reserved (−20% diplomatic power); south has no ruler, so its refill is the base.
@@ -36,37 +33,6 @@ const withExterior = () =>
       powerPerStat: percent(4),
     })
   })
-
-function withPower(state: GameState, country: string, power: number): GameState {
-  const here = state.countries[country]!
-  return {
-    ...state,
-    countries: { ...state.countries, [country]: { ...here, diplomaticPower: fixed(power) } },
-  }
-}
-
-function withTreaty(state: GameState, treaty: Treaty): GameState {
-  return {
-    ...state,
-    diplomacy: { ...state.diplomacy, treaties: [...state.diplomacy.treaties, treaty] },
-  }
-}
-
-/** The same state on the next 1st of a month. */
-function onNextFirst(state: GameState, r: GameRules = rules): GameState {
-  let day = state.day + 1
-  while (fromDayNumber(r.calendar, day).day !== 1) day++
-  return { ...state, day }
-}
-
-const embassy = (from: string, to: string, since: number): Treaty => ({
-  kind: 'embassy',
-  from,
-  to,
-  since,
-  until: null,
-  rulers: null,
-})
 
 test('every pair starts at its value, the same from both sides', () => {
   const g = game(withEast())
@@ -100,14 +66,15 @@ test('the ruler, the chief of exterior and embassies raise the refill', () => {
   expect(powerGain(tyrant, r, 'north').ruler).toBe(fixed(-0.1))
   const advised = withAdvisor(withRulerTrait(g, 'north', 'pious'), 'north', 'exterior', 2)
   expect(powerGain(advised, r, 'north')).toMatchObject({ ruler: 0, advisor: fixed(0.04) })
-  const embassies = withTreaty(advised, embassy('north', 'south', g.day))
+  const embassies = withTreaty(advised, treaty('embassy', 'north', 'south', g.day))
   expect(powerGain(embassies, r, 'north')).toMatchObject({
     embassies: fixed(0.025),
     total: fixed(0.565),
   })
   // South's embassy doesn't count for north.
   expect(
-    powerGain(withTreaty(advised, embassy('south', 'north', g.day)), r, 'north').embassies,
+    powerGain(withTreaty(advised, treaty('embassy', 'south', 'north', g.day)), r, 'north')
+      .embassies,
   ).toBe(0)
   // A regency: no trait effect.
   const young = editDynasty(g, 'north', (d) => ({

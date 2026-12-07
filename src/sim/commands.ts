@@ -4,6 +4,7 @@ import { decisionProblems, NO_TARGETS } from './decisions'
 import {
   applyDiplomacyCommand,
   diplomacyRefusal,
+  isDiplomacyCommand,
   type DiplomacyCommand,
 } from './diplomacy-commands'
 import { heirCost } from './dynasty'
@@ -93,7 +94,7 @@ export function commandRefusal(
     if (!option) return refuse('ui.event.unknownOption')
     return optionProblem(state, rules, country, waiting.targets, option.effects)
   }
-  if (command.type === 'relationAction') {
+  if (isDiplomacyCommand(command)) {
     return diplomacyRefusal(state, rules, country, command)
   }
   if (command.type === 'nameHeir') {
@@ -190,8 +191,8 @@ export function applyCommand(
 ): CommandResult {
   const refusal = commandRefusal(state, rules, country, command)
   if (refusal !== null) return { ok: false, refusal }
-  if (command.type === 'relationAction') {
-    return { ok: true, state: applyDiplomacyCommand(state, country, command) }
+  if (isDiplomacyCommand(command)) {
+    return { ok: true, state: applyDiplomacyCommand(state, rules, country, command) }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!

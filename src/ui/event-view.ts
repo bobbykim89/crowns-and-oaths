@@ -364,6 +364,13 @@ function noticePopup(
         body: t(`plot.${notice.plot}.outcome.${notice.outcome}`, { person: name(notice.person) }),
         options: ok(t(UI_TEXT.eventSoBeIt)),
       }
+    case 'treatyEnded':
+      return {
+        ...common,
+        title: t(`treaty.${notice.treaty}.name`),
+        body: t(`country.${notice.with}.name`),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
   }
 }
 

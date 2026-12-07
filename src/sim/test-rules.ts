@@ -1,5 +1,5 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
-import type { Calendar } from './calendar'
+import { fromDayNumber, type Calendar } from './calendar'
 import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
 import type {
   Construction,
@@ -8,6 +8,7 @@ import type {
   PendingEvent,
   ProvinceState,
 } from './economy-state'
+import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import type { Dynasty } from './dynasty'
@@ -739,4 +740,29 @@ export function withRulerTrait(state: GameState, country: string, trait: string)
 export function eventOf(p: PendingEvent | undefined): Exclude<PendingEvent, { kind: 'notice' }> {
   if (!p || p.kind === 'notice') throw new Error('expected an event or a result')
   return p
+}
+
+/** `country`'s diplomatic power set to `power` points. */
+export function withPower(state: GameState, country: string, power: number): GameState {
+  return editCountry(state, country, { diplomaticPower: fixed(power) })
+}
+
+/** `treaty` added to the treaties as it is, with no checks. */
+export function withTreaty(state: GameState, treaty: Treaty): GameState {
+  return {
+    ...state,
+    diplomacy: { ...state.diplomacy, treaties: [...state.diplomacy.treaties, treaty] },
+  }
+}
+
+/** A treaty of `kind` from `from` to `to` since `since`, never ending and with no rulers. */
+export function treaty(kind: Treaty['kind'], from: string, to: string, since: number): Treaty {
+  return { kind, from, to, since, until: null, rulers: null }
+}
+
+/** The same state on the next 1st of a month. */
+export function onNextFirst(state: GameState, rules: GameRules = testRules()): GameState {
+  let day = state.day + 1
+  while (fromDayNumber(rules.calendar, day).day !== 1) day++
+  return { ...state, day }
 }
