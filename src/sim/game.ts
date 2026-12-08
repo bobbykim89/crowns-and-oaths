@@ -6,6 +6,7 @@ import { diplomacyDay } from './diplomacy-day'
 import type { DiplomacyRules, StartRelations } from './diplomacy-rules'
 import type { DynastyRules, StartDynasty } from './dynasty-rules'
 import { startingTrade, type TradeState } from './trade'
+import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -111,19 +112,20 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
 }
 
 /**
- * The game one day later: the day's economy runs, then construction (at that day's workshop share), then
- * the date moves. On a 1st the month closes, then on 1 January the harvests and advisor candidates roll,
+ * The game one day later: the day's economy runs, then trade (after production and eating, with the
+ * day's luxuries), then construction (at that day's workshop share), then the date moves. On a 1st the
+ * month closes and trade's month with it, then on 1 January the harvests and advisor candidates roll,
  * then timed modifiers end, then stability closes, then revolts roll, then manpower follows. Then, every
  * day, the royal families are born and die, then diplomacy runs, and last, events roll.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = advanceConstruction(runEconomyDay(state, rules), rules)
+  const worked = advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules)
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
   if (date.day !== 1) return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
   const newYear = date.month === 1
-  next = closeMonth(next, rules)
+  next = closeTrade(closeMonth(next, rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
   next = expireModifiers(next, rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules)

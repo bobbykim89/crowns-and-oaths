@@ -178,8 +178,8 @@ export function rulerEffects(
   state: GameState,
   rules: GameRules,
   country: string,
-): { stability: Fixed; corruption: Fixed; production: Fixed; diplomacy: Fixed } {
-  const none = { stability: 0, corruption: 0, production: 0, diplomacy: 0 }
+): { stability: Fixed; corruption: Fixed; production: Fixed; diplomacy: Fixed; trade: Fixed } {
+  const none = { stability: 0, corruption: 0, production: 0, diplomacy: 0, trade: 0 }
   const dynasty = state.countries[country]?.dynasty
   if (!dynasty) return none
   if (isRegency(rules, dynasty, state.day)) {
@@ -192,6 +192,7 @@ export function rulerEffects(
     corruption: trait.corruption,
     production: trait.production,
     diplomacy: trait.diplomacy,
+    trade: trait.trade,
   }
 }
 

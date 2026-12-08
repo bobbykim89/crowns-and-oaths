@@ -1,0 +1,256 @@
+import { expect, test } from 'vitest'
+import { daysInYear, fromDayNumber } from './calendar'
+import { applyCommand, type Command } from './commands'
+import { withRelationChange } from './diplomacy'
+import { ledgerChange, foodDemand } from './economy-state'
+import { STOCK_IDS } from './economy-rules'
+import { monthOfTax } from './event-effects'
+import { fixed, mul, ONE, percent, roundDiv } from './fixed'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import {
+  editDynasty,
+  setStock,
+  testRules,
+  treaty,
+  withBuildings,
+  withHarbour,
+  withRules,
+  withRulerTrait,
+  withTreaty,
+} from './test-rules'
+import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
+import type { Route } from './trade'
+
+const rules = testRules()
+const YEAR = daysInYear(rules.calendar)
+/** North with a merchant guild (2 merchants) in its capital. */
+const guilded = (r: GameRules = rules) =>
+  withBuildings(newGame(r, 1, 'north'), 'a', ['royal_palace', 'merchant_guild'])
+
+const open = (state: GameState, command: Command, r: GameRules = rules) => {
+  const result = applyCommand(state, r, 'north', command)
+  if (!result.ok) throw new Error(`refused: ${result.refusal.reason}`)
+  return result.state
+}
+const sell = (partner: string, good: string) =>
+  ({ type: 'openRoute', partner, good, direction: 'sell' }) as Command
+const buy = (partner: string, good: string) =>
+  ({ type: 'openRoute', partner, good, direction: 'buy' }) as Command
+const route = (state: GameState, i = 0): Route => state.trade.routes[i]!
+/** Units a day of a good worth `value` that `gold` buys, rounded down. */
+const unitsOf = (gold: number, value: number) => Math.floor((gold * ONE) / value)
+
+test('a route moves its capacity, spread over the month', () => {
+  // South has no food to speak of, so it wants all north can carry.
+  const g = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  // 15 gold a month × 1 merchant × 20% over January's 31 days.
+  expect(dailyCapacity(g, rules, route(g))).toBe(roundDiv(fixed(3), 31))
+  const after = tradeDay(g, rules)
+  const units = unitsOf(roundDiv(fixed(3), 31), fixed(0.05))
+  expect(route(after).month.moved).toBe(units)
+  expect(route(after).limit).toBeNull()
+  expect(after.countries.south!.stock.food).toBe(units)
+})
+
+test('the seller spares food above 60 days; a partner wants food up to 90 days', () => {
+  const g = open(guilded(), sell('south', 'food'))
+  const north = foodDemand(g, rules, 'north')
+  const south = foodDemand(g, rules, 'south')
+  const spare = setStock(setStock(g, 'north', 'food', north * 60 + fixed(1)), 'south', 'food', 0)
+  const spared = tradeDay(spare, rules)
+  expect(route(spared).month.moved).toBe(fixed(1))
+  expect(route(spared).limit).toBe('spare')
+  const full = setStock(g, 'south', 'food', south * 90 - fixed(0.5))
+  const wanted = tradeDay(full, rules)
+  expect(route(wanted).month.moved).toBe(fixed(0.5))
+  expect(route(wanted).limit).toBe('wants')
+})
+
+test('a buyer pays no more than it can spare, to the millionth', () => {
+  // North buys minerals with 0.0003 gold: 0.003 minerals at 0.1 each.
+  const g = setStock(
+    setStock(open(guilded(), buy('south', 'minerals')), 'south', 'minerals', fixed(100)),
+    'north',
+    'gold',
+    300,
+  )
+  const after = tradeDay(g, rules)
+  expect(route(after).month.moved).toBe(3000)
+  expect(route(after).limit).toBe('gold')
+  expect(after.countries.north!.month.gold.trade).toBe(-300)
+  expect(after.countries.north!.stock.gold).toBeGreaterThanOrEqual(0)
+  // South buys goods from north with one millionth above its reserve of a month's tax.
+  const s = open(guilded(), sell('south', 'goods'))
+  const reserve = monthOfTax(s, rules, 'south')
+  const poor = tradeDay(setStock(s, 'south', 'gold', reserve + 1), rules)
+  expect(route(poor).month.moved).toBe(1)
+  expect(route(poor).limit).toBe('gold')
+  expect(poor.countries.south!.stock.gold).toBeGreaterThanOrEqual(reserve)
+  const none = tradeDay(setStock(s, 'south', 'gold', reserve - fixed(1)), rules)
+  expect(route(none).month.moved).toBe(0)
+})
+
+test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', () => {
+  const r = withRules((x) => {
+    x.dynasty.traits.push({
+      id: 'mercantilist',
+      chance: 0,
+      stability: 0,
+      corruption: 0,
+      production: 0,
+      diplomacy: 0,
+      trade: percent(15),
+      later: {},
+    })
+  })
+  const g = withRulerTrait(open(guilded(r), sell('south', 'goods'), r), 'north', 'mercantilist')
+  expect(tradeBonus(g, r, 'north')).toEqual({
+    guild: percent(20),
+    advisor: 0,
+    ruler: percent(15),
+    total: percent(35),
+  })
+  const after = tradeDay(g, r)
+  const moved = route(after).month.moved
+  const value = mul(moved, fixed(1))
+  expect(moved).toBeGreaterThan(0)
+  const north = after.countries.north!.month
+  const south = after.countries.south!.month
+  expect(north.gold.trade).toBe(value)
+  expect(south.gold.trade).toBe(-value)
+  expect(north.goods.trade).toBe(-moved)
+  expect(south.goods.trade).toBe(moved)
+  expect(north.gold.tariffs).toBe(mul(value, mul(percent(10), percent(135))))
+  expect(south.gold.tariffs).toBe(mul(value, percent(10)))
+  expect(route(after).month).toEqual({
+    moved,
+    gold: value,
+    tariff: north.gold.tariffs,
+  })
+  // A regency gives no ruler bonus.
+  const young = editDynasty(g, 'north', (d) => ({
+    ...d,
+    ruler: { ...d.ruler, born: g.day - 10 * YEAR },
+  }))
+  expect(tradeBonus(young, r, 'north').ruler).toBe(0)
+})
+
+test('routes share a stock in the order they were opened', () => {
+  const r = withHarbour()
+  let g = withBuildings(newGame(r, 1, 'north'), 'a', ['royal_palace', 'merchant_guild'])
+  g = open(open(g, sell('south', 'goods'), r), sell('east', 'goods'), r)
+  const after = tradeDay(setStock(g, 'north', 'goods', fixed(0.05)), r)
+  expect(route(after, 0).month.moved).toBe(fixed(0.05))
+  expect(route(after, 1).month.moved).toBe(0)
+  expect(route(after, 1).limit).toBe('spare')
+  expect(after.countries.north!.stock.goods).toBe(0)
+})
+
+test('an embargo stops every route between them; lifting it lets them resume', () => {
+  const g = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  const embargoed = withTreaty(g, treaty('embargo', 'south', 'north', g.day))
+  expect(route(tradeDay(embargoed, rules)).month.moved).toBe(0)
+  const lifted = { ...embargoed, diplomacy: { ...embargoed.diplomacy, treaties: [] } }
+  expect(route(tradeDay(lifted, rules)).month.moved).toBeGreaterThan(0)
+})
+
+test('a blocked route stops and resumes by itself; a stopped one waits', () => {
+  const g = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  // 50 − 20.01 = 29.99, under 30 in whole points.
+  const cold = withRelationChange(g, 'north', 'south', fixed(-20.01))
+  expect(route(tradeDay(cold, rules)).month.moved).toBe(0)
+  expect(route(closeTrade(cold, rules)).relationship).toBe(fixed(19))
+  const warm = withRelationChange(cold, 'north', 'south', fixed(0.01))
+  expect(route(tradeDay(warm, rules)).month.moved).toBeGreaterThan(0)
+  const id = route(g).id
+  const stopped = open(g, { type: 'routeAction', route: id, action: 'stop' })
+  expect(route(tradeDay(stopped, rules)).month.moved).toBe(0)
+  expect(route(tradeDay(tradeDay(stopped, rules), rules)).stopped).toBe(true)
+})
+
+test('the trade relationship grows by merchants, the guild and a customs union, and declines when stopped', () => {
+  // Without a guild: a port's one merchant.
+  const port = withBuildings(newGame(rules, 1, 'north'), 'e', ['trading_port'])
+  const one = open(port, sell('south', 'food'))
+  expect(routeGrowth(one, rules, route(one))).toBe(fixed(1))
+  expect(route(closeTrade(one, rules)).relationship).toBe(fixed(21))
+  // A guild: +20% growth; three merchants: 1 + 0.5 + 0.5.
+  const g = withBuildings(open(guilded(), sell('south', 'food')), 'e', ['trading_port'])
+  expect(routeGrowth(g, rules, route(g))).toBe(fixed(1.2))
+  const id = route(g).id
+  const three = open(open(g, { type: 'routeAction', route: id, action: 'addMerchant' }), {
+    type: 'routeAction',
+    route: id,
+    action: 'addMerchant',
+  })
+  expect(routeGrowth(three, rules, route(three))).toBe(fixed(2.4))
+  // A customs union: +50% more.
+  const union = withTreaty(g, treaty('customsUnion', 'south', 'north', g.day))
+  expect(routeGrowth(union, rules, route(union))).toBe(fixed(1.7))
+  // Capped at 100.
+  const high = {
+    ...g,
+    trade: { ...g.trade, routes: [{ ...route(g), relationship: fixed(99.5) }] },
+  }
+  expect(route(closeTrade(high, rules)).relationship).toBe(fixed(100))
+  // Stopped: −1 a month, floored at 0.
+  const stopped = open(g, { type: 'routeAction', route: id, action: 'stop' })
+  expect(route(closeTrade(stopped, rules)).relationship).toBe(fixed(19))
+  const low = {
+    ...stopped,
+    trade: { ...stopped.trade, routes: [{ ...route(stopped), relationship: fixed(0.5) }] },
+  }
+  expect(route(closeTrade(low, rules)).relationship).toBe(0)
+})
+
+test('the month rolls over on the 1st', () => {
+  const g = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  const day = tradeDay(g, rules)
+  const closed = closeTrade(day, rules)
+  expect(route(closed).lastMonth).toEqual(route(day).month)
+  expect(route(closed).month).toEqual({ moved: 0, gold: 0, tariff: 0 })
+})
+
+test('advanceDay runs trade after the economy and closes it on the 1st', () => {
+  const g = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  const next = advanceDay(g, rules)
+  expect(route(next).month.moved).toBeGreaterThan(0)
+  let s = next
+  while (fromDayNumber(rules.calendar, s.day).day !== 1) s = advanceDay(s, rules)
+  expect(route(s).lastMonth?.moved).toBeGreaterThan(0)
+  expect(route(s).relationship).toBe(fixed(21.2))
+})
+
+test('ledgers add up over a year of trade, for the player and every partner', () => {
+  const r = withHarbour()
+  let g = withBuildings(newGame(r, 1, 'north'), 'a', ['royal_palace', 'merchant_guild'])
+  g = withBuildings(g, 'f', ['trading_port', 'artisan_guild', 'workshop'])
+  g = withBuildings(g, 'c', ['royal_palace', 'mine'])
+  // A guild and a port: three merchants, then two more ports' worth by hand.
+  g = withBuildings(g, 'b', ['trading_port', 'trading_port'])
+  // The month's ledger counts what the routes cost to open.
+  let start = g
+  g = open(g, sell('south', 'food'), r)
+  g = open(g, buy('east', 'luxuries'), r)
+  g = open(g, sell('east', 'goods'), r)
+  g = open(g, buy('south', 'minerals'), r)
+  g = open(g, buy('east', 'equipment'), r)
+  expect(g.trade.routes).toHaveLength(5)
+  for (let day = 0; day < YEAR; day++) {
+    g = advanceDay(g, r)
+    for (const c of Object.values(g.countries)) {
+      for (const stock of STOCK_IDS) expect(c.stock[stock]).toBeGreaterThanOrEqual(0)
+    }
+    if (fromDayNumber(r.calendar, g.day).day !== 1) continue
+    for (const id of r.countries) {
+      const ledger = g.countries[id]!.lastMonth!
+      for (const stock of STOCK_IDS) {
+        const change = g.countries[id]!.stock[stock] - start.countries[id]!.stock[stock]
+        expect(ledgerChange(ledger, stock), `${id} ${stock}`).toBe(change)
+      }
+    }
+    start = g
+  }
+  const moved = g.trade.routes.map((x) => x.lastMonth?.moved ?? 0)
+  expect(moved.filter((m) => m > 0).length).toBeGreaterThanOrEqual(3)
+})

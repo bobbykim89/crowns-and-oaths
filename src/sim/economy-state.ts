@@ -25,15 +25,24 @@ export interface Ledger {
     events: Fixed
     /** What opening trade routes cost (≤ 0). */
     routes: Fixed
+    /** Paid (< 0) or received (> 0) for goods moved on trade routes. */
+    trade: Fixed
+    /** Tariffs earned on trade routes (≥ 0). */
+    tariffs: Fixed
   }
-  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed }
-  minerals: { mined: Fixed; workshops: Fixed }
-  goods: { made: Fixed; workshops: Fixed; construction: Fixed }
-  equipment: { workshops: Fixed }
+  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed }
+  minerals: { mined: Fixed; workshops: Fixed; trade: Fixed }
+  goods: { made: Fixed; workshops: Fixed; construction: Fixed; trade: Fixed }
+  equipment: { workshops: Fixed; trade: Fixed }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
   luxuriesWanted: Fixed
+  /** Luxuries bought abroad and sold abroad on trade routes (units, not yet weighted). */
+  luxuriesBought: Fixed
+  luxuriesSold: Fixed
+  /** The countries luxuries were bought from this month, once each, in the order first bought from. */
+  luxuriesFrom: readonly string[]
   /** Each day's tax-level stability change, summed, and the days counted: their average is a cause. */
   taxStability: Fixed
   days: number
@@ -43,14 +52,27 @@ export interface Ledger {
 
 export function emptyLedger(): Ledger {
   return {
-    gold: { tax: 0, corruption: 0, upkeep: 0, construction: 0, advisors: 0, events: 0, routes: 0 },
-    food: { farming: 0, eaten: 0, spoiled: 0, events: 0 },
-    minerals: { mined: 0, workshops: 0 },
-    goods: { made: 0, workshops: 0, construction: 0 },
-    equipment: { workshops: 0 },
+    gold: {
+      tax: 0,
+      corruption: 0,
+      upkeep: 0,
+      construction: 0,
+      advisors: 0,
+      events: 0,
+      routes: 0,
+      trade: 0,
+      tariffs: 0,
+    },
+    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0 },
+    minerals: { mined: 0, workshops: 0, trade: 0 },
+    goods: { made: 0, workshops: 0, construction: 0, trade: 0 },
+    equipment: { workshops: 0, trade: 0 },
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,
+    luxuriesBought: 0,
+    luxuriesSold: 0,
+    luxuriesFrom: [],
     taxStability: 0,
     days: 0,
     stabilityEvents: 0,
@@ -203,6 +225,8 @@ export interface CountryState {
   dynasty: Dynasty | null
   /** Diplomatic power, 0 to the cap. */
   diplomaticPower: Fixed
+  /** Today's luxuries: made and wanted (set by the day's economy), then sold and bought on routes. */
+  luxuriesToday: { made: Fixed; wanted: Fixed; sold: Fixed; bought: Fixed }
 }
 
 /** One province's daily food demand. */
@@ -279,6 +303,7 @@ export function startingCountries(
         // Set by `newGame`, after the advisor candidates.
         dynasty: null,
         diplomaticPower: rules.diplomacy.power.start,
+        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0 },
       },
     ]),
   )

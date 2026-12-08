@@ -75,8 +75,8 @@ export function findCandidate(country: CountryState, id: string): Advisor | unde
 export function advisorEffects(
   rules: GameRules,
   country: CountryState,
-): { stability: Fixed; tax: Fixed; corruptionCut: Fixed; power: Fixed } {
-  const sum = { stability: 0, tax: 0, corruptionCut: 0, power: 0 }
+): { stability: Fixed; tax: Fixed; corruptionCut: Fixed; power: Fixed; trade: Fixed } {
+  const sum = { stability: 0, tax: 0, corruptionCut: 0, power: 0, trade: 0 }
   for (const type of rules.advisors.types) {
     const advisor = country.advisors[type.id]
     if (!advisor) continue
@@ -84,6 +84,7 @@ export function advisorEffects(
     sum.tax += type.taxPerStat * advisor.stat
     sum.corruptionCut += type.corruptionCutPerStat * advisor.stat
     sum.power += type.powerPerStat * advisor.stat
+    sum.trade += type.tradePerStat * advisor.stat
   }
   return sum
 }
