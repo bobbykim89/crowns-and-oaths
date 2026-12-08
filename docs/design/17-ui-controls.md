@@ -82,11 +82,20 @@ Non-playable countries are greyed out and can't be clicked to play.
   (50) to green (100), provinces in revolt dark red, unowned land grey; it recolors only when stability
   changes. Built in Phase 8a, the Relationship mode (F5) colors each country on the same scale by its
   relationship with the player, the player's land in its own color; its button's tooltip gives the legend.
+  Built in Phase 8b, the Trade routes mode (F3) keeps the political colors, draws the player's routes from
+  capital to capital (solid while active, dashed while stopped or blocked, at a fixed screen width) and
+  colors provinces with a domestic route gold.
 - **Diplomacy panel (F):** built in Phase 8a: diplomatic power and its daily change, then every other
   country sorted by relationship (an arrow while improving or damaging) with its treaties. Selecting one
   shows the relationship, its baseline and drift, and its actions: improve, damage or stop; propose or break
   each treaty (Federation ones left out); embargo or lift it. A proposal shows "Will accept (+14)" or "Won't
   accept (-8)" beside it, and its tooltip lists the cost and each factor; a greyed button says why.
+- **Trade panel (T):** built in Phase 8b: merchants working of the total, then each route with its partner
+  (or province), what it carries, its merchants, its trade relationship and capacity in gold a month, last
+  month's goods, gold and tariff, and why it moved less ("Leon has none to spare", "Not enough gold",
+  "Stopped"); its buttons stop or resume, close, and add or remove a merchant. Below, a new route: a partner
+  list (every other country, then "Domestic:" and each of the player's provinces), the good and Buy or Sell,
+  and Open with its cost. A greyed button says why in its tooltip; Open also beside it.
 - **Government panel (G):** built in Phase 6a with national stability (and its tooltip), the tax-level
   buttons (one control, the current level pressed, each button's tooltip giving its effects), and the
   provinces in revolt (clicking one selects it). Built in Phase 6b, the Advisors section lists each post's

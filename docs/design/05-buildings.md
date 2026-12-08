@@ -39,6 +39,8 @@ Built in Phase 5b:
   on 2026-12-04, and fell with them so build times stayed the same.
 - **One construction at a time per province**, a building or an infrastructure level. A building works from
   the day after it finishes.
+- Built in Phase 8b, an active domestic trade route counts its capacity as consumer goods made in its
+  province, for build speed only (see [Trade](09-trade.md#as-built-in-phase-8b)).
 - Building is a player **command**: checked and applied at once, even while paused. A refused command says
   why (not your province, can't stand there, already built, already building, no free slot, not enough gold
   or goods). Cancelling, demolishing and other countries building wait for later phases (the AI builds from
@@ -72,6 +74,11 @@ flat amounts are added after the percentages.
 | **Stable** | Any | One per province | -20% cavalry training time | — |
 | **Merchant guild** | Capital only | One, capital | +20% trade income, +20% trade-relationship growth. Enables trading. | Yes, plus merchant cap |
 | **Trading port** | Shore | One per province | Enables naval trade. Research adds +20% trade income and +20% trade-relationship growth. | Yes |
+
+Built in Phase 8b: the Merchant guild gives 2 merchants, +20% tariffs and +20% trade-relationship growth,
+and costs 100 gold, 50 goods and 180 days; the Trading port gives 1 merchant and lets sea routes start
+there, and costs 80 gold, 40 goods and 150 days. Each costs 0.5 gold a month. Research bonuses and the
+merchant cap wait for Phase 11.
 | **Fishing port** | Shore | One per province *(Proposed)* | +5 food and +30% food production | Yes, efficiency |
 | **Farm** | Not desert, not shore | Stackable *(Proposed)* | +50% food production. -20% output in mountain provinces. | Yes, efficiency |
 | **Irrigation** | River only | One per province | +50% food production | — |

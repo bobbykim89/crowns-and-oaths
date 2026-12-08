@@ -21,7 +21,8 @@ The buttons on the left of the bottom bar open the side panels on the right of t
 | Decisions  | {key:panel.decisions}  |
 | Wiki       | {key:panel.wiki}       |
 
-Most panels are empty frames for now. Each one fills in as its part of the game is built.
+The Trade panel lists your merchants and [trade routes](wiki:trade-routes) and opens new ones. Panels whose
+part of the game isn't built yet are empty frames for now.
 
 ## The province panel
 

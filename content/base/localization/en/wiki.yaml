@@ -6,6 +6,7 @@ wiki:
     economy: Economy
     government: Government
     diplomacy: Diplomacy
+    trade: Trade
   speeds:
     perDay:
       one: '{count} second'

@@ -2,7 +2,7 @@
 title: Gold and tax
 topic: economy
 order: 2
-keywords: gold, tax, taxes, income, money, corruption, treasury, palace, tax office, upkeep, spending
+keywords: gold, tax, taxes, income, money, corruption, treasury, palace, tax office, upkeep, spending, trade, tariffs, domestic trade
 ---
 
 Gold pays for [buildings](wiki:buildings) and, later, for armies and diplomacy. Every country starts with
@@ -14,8 +14,9 @@ Each province you own pays tax every day. Over a month, every 5,000 people pay 0
 100,000 people pays 2 gold a month. Tax comes from [population](wiki:population): more people, more gold.
 
 Buildings raise a province's tax: the royal palace by 20% in your capital, and a tax office by 20%.
-Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more, and a chief of treasury 2% for
-each star (see [Advisors](wiki:advisors)). Then the
+Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more, and their variety a little
+more; a chief of treasury adds 2% for each star (see [Advisors](wiki:advisors)), and a running domestic
+[trade route](wiki:trade-routes) 5% in its province. Then the
 [tax level](wiki:tax-level) changes it, from −40% to +40%, and [stability](wiki:stability) by up to 20%
 either way.
 
@@ -39,12 +40,14 @@ The province panel shows each province's tax, what corruption takes, and its cor
   to keep. Upkeep is taken even when your treasury is empty, so gold can fall below zero.
 - **Advisors:** each costs 1 gold a month for each star, taken a little each day, empty treasury or not
   (see [Advisors](wiki:advisors)).
+- **Trade:** opening a trade route costs gold at once, and buying goods costs gold each day (see
+  [Trade](wiki:trade)). Selling earns it, and every trade earns a tariff.
 
 ## The top bar
 
 The top bar shows your gold and how it changed last month. Hover it to see the month's tax, what
-corruption took, building upkeep, what construction cost, your advisors' salaries, and what
-[events](wiki:events) and decisions gave or took.
+corruption took, building upkeep, what construction cost, your advisors' salaries, what
+[events](wiki:events) and decisions gave or took, and the routes you opened, your trade and your tariffs.
 
 ## Months of tax
 
