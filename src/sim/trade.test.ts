@@ -12,6 +12,7 @@ import {
   withBuildings,
   withEast,
   withHarbour,
+  withRules,
   withTreaty,
 } from './test-rules'
 import { fitMerchants, merchantsOf, openingCost, routePath, type Route } from './trade'
@@ -223,4 +224,58 @@ test('losing a building takes merchants off the newest routes', () => {
   expect(routes(lost).map((r) => r.merchants)).toEqual([1, 1])
   // A province in revolt still counts its buildings.
   expect(merchantsOf(setRevolt(g, 'a'), rules, 'north').total).toBe(3)
+})
+
+test("a building lost to an event's answer takes its merchants at once, while paused", () => {
+  // An earthquake-like event whose answer burns the targeted building.
+  const r = withRules((x) => {
+    x.events = {
+      ...x.events,
+      events: [
+        ...x.events.events,
+        {
+          id: 'quake',
+          scope: 'province',
+          who: null,
+          conditions: [],
+          weight: 0,
+          cooldownMonths: 0,
+          defaultOption: 'ruins',
+          options: [{ id: 'ruins', effects: [{ kind: 'loseBuilding' }] }],
+        },
+      ],
+    }
+  })
+  let g = withBuildings(guilded(r), 'e', ['trading_port'])
+  g = ok(g, sellFood, r)
+  g = ok(g, { ...sellFood, good: 'goods' }, r)
+  g = ok(g, { type: 'openDomesticRoute', province: 'b' }, r)
+  const oldest = routes(g)[0]!.id
+  const north = g.countries.north!
+  const targets = {
+    province: 'a',
+    building: 'merchant_guild',
+    advisorType: null,
+    advisor: null,
+    person: null,
+    subject: null,
+    matches: [],
+  }
+  const waiting = {
+    ...g,
+    countries: {
+      ...g.countries,
+      north: {
+        ...north,
+        pending: [
+          { kind: 'event' as const, instance: 'quake-1', event: 'quake', day: g.day, targets },
+        ],
+      },
+    },
+  }
+  const burned = ok(waiting, { type: 'answerEvent', instance: 'quake-1', option: 'ruins' }, r)
+  expect(burned.provinces.a!.buildings).toEqual(['royal_palace'])
+  // No day has passed: the guild's two merchants have already left the newest routes.
+  expect(routes(burned).map((x) => x.id)).toEqual([oldest])
+  expect(merchantsOf(burned, r, 'north')).toEqual({ total: 1, working: 1 })
 })

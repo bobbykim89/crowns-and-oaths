@@ -1,6 +1,7 @@
 import { placementParams, placementProblem, slotsAt, type StockId } from './economy-rules'
 import { findCandidate } from './advisors'
 import { decisionProblems, NO_TARGETS } from './decisions'
+import { fitMerchants } from './trade'
 import {
   applyDiplomacyCommand,
   diplomacyRefusal,
@@ -199,6 +200,18 @@ export function applyCommand(
 ): CommandResult {
   const refusal = commandRefusal(state, rules, country, command)
   if (refusal !== null) return { ok: false, refusal }
+  // An answer can burn a building (a merchant's guild or port): its merchants leave their routes at once.
+  const result = applyChecked(state, rules, country, command)
+  return result.ok ? { ok: true, state: fitMerchants(result.state, rules) } : result
+}
+
+/** `command` applied; `commandRefusal` has already passed it. */
+function applyChecked(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: Command,
+): CommandResult {
   if (isDiplomacyCommand(command)) {
     return { ok: true, state: applyDiplomacyCommand(state, rules, country, command) }
   }
