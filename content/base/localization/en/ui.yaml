@@ -54,6 +54,7 @@ ui:
     navalDominance: Naval dominance
     relationship: Relationship
     relationshipLegend: 'How each country feels about us: red at 0, yellow at 50, green at 100. Our own land keeps our color.'
+    tradeRoutesLegend: 'Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.'
     stability: Stability
   menu:
     title: Game menu

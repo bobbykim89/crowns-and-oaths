@@ -2,9 +2,10 @@
 import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
-import type { Camera, Size } from '../input/camera'
+import type { Camera, Point, Size } from '../input/camera'
 import {
   brighten,
+  dashes,
   mapColors,
   provinceColor,
   type MapModeId,
@@ -26,6 +27,14 @@ export interface MapRenderer {
   setStability(shades: ReadonlyMap<number, StabilityShade>): void
   /** The relationship mode's values, by country, and the player; recolors only while that mode shows. */
   setRelations(values: ReadonlyMap<string, number>, player: string): void
+  /**
+   * The trade routes mode's lines, capital to capital (solid while active, dashed while not), and the
+   * provinces with a domestic route, by ID; drawn only while that mode shows.
+   */
+  setTradeRoutes(
+    lines: readonly { from: Point; to: Point; active: boolean }[],
+    domestic: ReadonlySet<number>,
+  ): void
   /** Brightens the province under the cursor; null for none. */
   setHover(id: number | null): void
   /** Outlines the selected province; null for none. */
@@ -38,6 +47,11 @@ const SELECTION_COLOR = 0xffffff
 /** Selection outline width in screen pixels, kept the same at every zoom. */
 const SELECTION_WIDTH = 3
 const HOVER_BRIGHTEN = 0.25
+const ROUTE_COLOR = 0xffe08a
+/** Route line width, dash and gap in screen pixels, kept the same at every zoom. */
+const ROUTE_WIDTH = 2.5
+const ROUTE_DASH = 8
+const ROUTE_GAP = 6
 
 /**
  * Draws the map into `host`. Province shapes are built once at start-up, filled white, and colored by
@@ -69,7 +83,8 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   for (const line of map.borders) borders.poly(line.flat(), false)
   borders.stroke(BORDER)
   const outline = new Graphics()
-  world.addChild(borders, outline)
+  const routes = new Graphics()
+  world.addChild(borders, routes, outline)
   app.stage.addChild(world)
 
   let mode: MapModeId = 'political'
@@ -79,12 +94,15 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   let selected: number | null = null
   let zoom = 1
   let outlineZoom: number | null = null
+  let tradeLines: readonly { from: Point; to: Point; active: boolean }[] = []
+  let domestic: ReadonlySet<number> = new Set()
+  let routesZoom: number | null = null
 
   const tint = (id: number) => {
     const g = fills.get(id)
     const p = byId.get(id)
     if (!g || !p) return
-    const color = provinceColor(p, mode, colors, shades, relations)
+    const color = provinceColor(p, mode, colors, shades, relations, domestic)
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
   const drawOutline = () => {
@@ -96,6 +114,18 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       for (const ring of [piece.outer, ...piece.holes]) outline.poly(ring.flat())
     }
     outline.stroke({ width: SELECTION_WIDTH / zoom, color: SELECTION_COLOR, join: 'round' })
+  }
+  const drawRoutes = () => {
+    routes.clear()
+    routesZoom = zoom
+    if (mode !== 'tradeRoutes') return
+    for (const line of tradeLines) {
+      const segments = line.active
+        ? [[line.from, line.to] as const]
+        : dashes(line.from, line.to, ROUTE_DASH / zoom, ROUTE_GAP / zoom)
+      for (const [a, b] of segments) routes.moveTo(a.x, a.y).lineTo(b.x, b.y)
+    }
+    routes.stroke({ width: ROUTE_WIDTH / zoom, color: ROUTE_COLOR, cap: 'round' })
   }
   for (const id of fills.keys()) tint(id)
 
@@ -109,6 +139,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       )
       zoom = c.zoom
       if (selected !== null && outlineZoom !== zoom) drawOutline()
+      if (mode === 'tradeRoutes' && routesZoom !== zoom) drawRoutes()
     },
     onFrame(cb) {
       app.ticker.add((ticker) => cb(ticker.deltaMS / 1000))
@@ -117,6 +148,16 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (next === mode) return
       mode = next
       for (const id of fills.keys()) tint(id)
+      drawRoutes()
+    },
+    setTradeRoutes(lines, provinces) {
+      if (lines === tradeLines && provinces === domestic) return
+      const recolor = provinces !== domestic
+      tradeLines = lines
+      domestic = provinces
+      if (mode !== 'tradeRoutes') return
+      if (recolor) for (const id of fills.keys()) tint(id)
+      drawRoutes()
     },
     setStability(next) {
       if (next === shades) return

@@ -10,6 +10,12 @@ import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
 
+/** The trade routes mode's lines and domestic provinces. */
+export interface MapTrade {
+  lines: readonly { from: Point; to: Point; active: boolean }[]
+  domestic: ReadonlySet<number>
+}
+
 export interface MapViewProps {
   /** Read once, when the map starts. */
   map: GameMap
@@ -18,6 +24,8 @@ export interface MapViewProps {
   stability: ReadonlyMap<number, StabilityShade>
   /** Every other country's relationship with the player, for the relationship mode. */
   relations: RelationShades
+  /** The player's trade routes, capital to capital, and provinces with a domestic route by ID. */
+  trade: MapTrade
   selectedProvinceId: number | null
   /** True while the game menu is open: the map ignores everything but Esc. */
   inputBlocked: boolean
@@ -31,7 +39,7 @@ export interface MapViewProps {
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
-  const { mapMode, stability, relations, selectedProvinceId, inputBlocked, cover } = props
+  const { mapMode, stability, relations, trade, selectedProvinceId, inputBlocked, cover } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
@@ -105,6 +113,7 @@ export function MapView(props: MapViewProps) {
 
       renderer.setStability(latest.current.stability)
       renderer.setRelations(latest.current.relations.values, latest.current.relations.player)
+      renderer.setTradeRoutes(latest.current.trade.lines, latest.current.trade.domestic)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
       controller.setBlocked(latest.current.inputBlocked)
@@ -143,6 +152,7 @@ export function MapView(props: MapViewProps) {
     () => live.current?.renderer.setRelations(relations.values, relations.player),
     [relations],
   )
+  useEffect(() => live.current?.renderer.setTradeRoutes(trade.lines, trade.domestic), [trade])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
   useEffect(() => live.current?.controller.setBlocked(inputBlocked), [inputBlocked])
   useEffect(() => {

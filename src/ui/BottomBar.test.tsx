@@ -72,17 +72,23 @@ test('F5 switches to the relationship mode, its tooltip giving the legend', () =
   expect(seen).toEqual(['mapMode.relationship'])
 })
 
-test('F3 and F4 buttons are disabled with a note and do nothing', () => {
+test('F3 switches to the trade routes mode, its tooltip giving the legend', () => {
   const seen: ActionId[] = []
   render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
-  for (const [name, key] of [
-    ['Trade routes', 'F3'],
-    ['Naval dominance', 'F4'],
-  ]) {
-    const button = screen.getByTitle(`${name} (${key}) — Coming in a later phase`)
-    expect(button.getAttribute('aria-disabled')).toBe('true')
-    fireEvent.click(button)
-  }
+  const button = screen.getByTitle(
+    'Trade routes (F3) — Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.',
+  )
+  expect(button.getAttribute('aria-disabled')).toBeNull()
+  fireEvent.click(button)
+  expect(seen).toEqual(['mapMode.tradeRoutes'])
+})
+
+test('the F4 button is disabled with a note and does nothing', () => {
+  const seen: ActionId[] = []
+  render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
+  const button = screen.getByTitle('Naval dominance (F4) — Coming in a later phase')
+  expect(button.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(button)
   expect(seen).toEqual([])
 })
 

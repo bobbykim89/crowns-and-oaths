@@ -288,6 +288,7 @@ export const UI_TEXT = {
   familyUnknownPlot: 'ui.family.unknownPlot',
   familyNoHeir: 'ui.family.noHeir',
   mapModeRelationshipLegend: 'ui.mapMode.relationshipLegend',
+  mapModeTradeRoutesLegend: 'ui.mapMode.tradeRoutesLegend',
   provinceRelation: 'ui.province.relation',
   provinceDiplomacy: 'ui.province.diplomacy',
   diplomacyStat: 'ui.diplomacy.stat',

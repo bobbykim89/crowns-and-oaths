@@ -3,7 +3,6 @@ import { UI_TEXT } from './text-keys'
 
 /** Actions whose buttons are disabled because their system isn't built yet, keyed to why, as text keys. */
 const COMING: Partial<Record<ActionId, string>> = {
-  'mapMode.tradeRoutes': UI_TEXT.comingLater,
   'mapMode.navalDominance': UI_TEXT.comingLater,
   'game.quickSave': UI_TEXT.comingPhase14,
 }

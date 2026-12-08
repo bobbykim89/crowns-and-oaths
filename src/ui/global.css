@@ -642,3 +642,59 @@ kbd {
   align-items: center;
   gap: 8px;
 }
+
+/* The Trade panel: merchants, one card per route, then the new route. */
+.trade-merchants {
+  margin: 0 0 8px;
+}
+
+.trade-routes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trade-route {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.trade-route-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.trade-route-line {
+  font-size: 0.9em;
+}
+
+.trade-route-note {
+  font-size: 0.9em;
+  color: #7d838e;
+}
+
+.trade-route-actions,
+.trade-direction,
+.trade-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.trade-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0;
+}
+
+.trade-field select {
+  min-width: 12em;
+  font: inherit;
+}

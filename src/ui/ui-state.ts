@@ -91,6 +91,7 @@ const SPEED_SETS: Partial<Record<ActionId, Speed>> = {
 const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.political': 'political',
   'mapMode.terrain': 'terrain',
+  'mapMode.tradeRoutes': 'tradeRoutes',
   'mapMode.relationship': 'relationship',
   'mapMode.stability': 'stability',
 }
