@@ -2,19 +2,20 @@ import type { Construction, ProvinceState } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { provinceOutput } from './province-output'
+import { domesticGoods } from './trade-day'
 
 // One construction at a time per province. Its speed is set by the goods the province makes: every
 // `goodsPerSpeed` goods a day adds the base speed once more.
 
 /**
  * 1 + the province's goods a day / goodsPerSpeed, as a ratio (1.1x is 1_100_000). Its goods include its
- * workshops' at the owner's workshop share.
+ * workshops' at the owner's workshop share and an active domestic trade route's capacity (for speed only).
  */
 export function constructionSpeed(state: GameState, rules: GameRules, key: string): Fixed {
   const o = provinceOutput(state, rules, key)
   const owner = rules.provinces.find((p) => p.key === key)?.owner
   const share = owner ? (state.countries[owner]?.workshopShare ?? ONE) : ONE
-  const goods = o.goods + mul(o.workshop.goods, share)
+  const goods = o.goods + mul(o.workshop.goods, share) + domesticGoods(state, rules, key)
   return ONE + ratio(goods, rules.construction.goodsPerSpeed)
 }
 

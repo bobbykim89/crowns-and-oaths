@@ -3,7 +3,7 @@ import { hasTreaty } from './diplomacy'
 import { rulerEffects } from './dynasty'
 import { foodDemand, type CountryState, type Ledger } from './economy-state'
 import { monthOfTax } from './event-effects'
-import { mul, ONE, roundDiv, type Fixed } from './fixed'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { fromDayNumber } from './calendar'
 import { EMPTY_MONTH, fitMerchants, isActive, type Route, type RouteLimit } from './trade'
@@ -230,4 +230,16 @@ export function closeTrade(state: GameState, rules: GameRules): GameState {
     return { ...route, relationship, lastMonth: route.month, month: EMPTY_MONTH }
   })
   return { ...state, trade: { ...state.trade, routes } }
+}
+
+/** An active domestic route's goods a day for construction in `key`: its daily capacity ÷ the goods value. */
+export function domesticGoods(state: GameState, rules: GameRules, key: string): Fixed {
+  let goods = 0
+  for (const route of state.trade.routes) {
+    if (route.kind !== 'domestic' || route.province !== key || !isActive(state, rules, route)) {
+      continue
+    }
+    goods += ratio(dailyCapacity(state, rules, route), rules.trade.values.goods)
+  }
+  return goods
 }

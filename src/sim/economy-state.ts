@@ -109,6 +109,8 @@ export interface StabilityRecord {
   causes: {
     taxLevel: Fixed
     luxuries: Fixed
+    /** Foreign luxuries from more than one country: on top of the luxury cause's cap. */
+    variety: Fixed
     treasury: Fixed
     advisor: Fixed
     modifiers: Fixed

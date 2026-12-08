@@ -35,6 +35,8 @@ import {
 } from './test-rules'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
+/** How much a bought luxury counts: the base game's 1.5x. */
+const WEIGHT = fixed(1.5)
 const g = () => normal(newGame(testRules(), 1))
 
 test('every country starts at its target, 50, and so does local stability', () => {
@@ -134,17 +136,19 @@ test("local stability adds the patrol office and the province's own food shortfa
 
 test('the luxuries share and a negative treasury move the target', () => {
   const guild = runDays(withBuildings(g(), 'a', ['royal_palace', 'artisan_guild']), 31)
-  const share = luxuriesShare(guild.countries.north!.lastMonth)
+  const share = luxuriesShare(guild.countries.north!.lastMonth, WEIGHT)
   expect(share).toBeGreaterThan(0)
   expect(guild.countries.north!.lastStability!.causes.luxuries).toBe(mul(fixed(10), share))
   expect(
-    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(3), luxuriesWanted: fixed(4) }),
+    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(3), luxuriesWanted: fixed(4) }, WEIGHT),
   ).toBe(750_000)
   expect(
-    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: fixed(4) }),
+    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: fixed(4) }, WEIGHT),
   ).toBe(ONE)
-  expect(luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: 0 })).toBe(0)
-  expect(luxuriesShare(null)).toBe(0)
+  expect(
+    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: 0 }, WEIGHT),
+  ).toBe(0)
+  expect(luxuriesShare(null, WEIGHT)).toBe(0)
   const broke = runDays(setStock(g(), 'north', 'gold', -fixed(1000)), 31)
   expect(broke.countries.north!.lastStability!.causes.treasury).toBe(-fixed(10))
   expect(guild.countries.north!.lastStability!.causes.treasury).toBe(0)
