@@ -7,6 +7,7 @@ import {
   draftableShare,
   foodDemand,
   ledgerChange,
+  luxuriesShare,
   mul,
   placementParams,
   placementProblem,
@@ -123,6 +124,9 @@ export function topBarView(
           // No count: the line is last month's salaries, and today's advisors may differ.
           [t(UI_TEXT.econAdvisors), l.gold.advisors],
           [t(UI_TEXT.econEvents), l.gold.events],
+          [t(UI_TEXT.econRoutesOpened), l.gold.routes],
+          [t(UI_TEXT.econTrade), l.gold.trade],
+          [t(UI_TEXT.econTariffs), l.gold.tariffs],
         ]
       case 'food':
         return [
@@ -130,20 +134,26 @@ export function topBarView(
           [t(UI_TEXT.econEaten, { people: text.number(people, { decimals: 0 }) }), l.food.eaten],
           [t(UI_TEXT.econSpoiled), l.food.spoiled],
           [t(UI_TEXT.econEvents), l.food.events],
+          [t(UI_TEXT.econTrade), l.food.trade],
         ]
       case 'minerals':
         return [
           [t(UI_TEXT.econMined), l.minerals.mined],
           [t(UI_TEXT.econWorkshops), l.minerals.workshops],
+          [t(UI_TEXT.econTrade), l.minerals.trade],
         ]
       case 'goods':
         return [
           [t(UI_TEXT.econMade), l.goods.made],
           [t(UI_TEXT.econWorkshops), l.goods.workshops],
           [t(UI_TEXT.econConstruction), l.goods.construction],
+          [t(UI_TEXT.econTrade), l.goods.trade],
         ]
       case 'equipment':
-        return [[t(UI_TEXT.econWorkshops), l.equipment.workshops]]
+        return [
+          [t(UI_TEXT.econWorkshops), l.equipment.workshops],
+          [t(UI_TEXT.econTrade), l.equipment.trade],
+        ]
     }
   }
 
@@ -207,11 +217,30 @@ export function topBarView(
   }
 
   const luxuries = (): StatView => {
-    const { luxuriesMade: made, luxuriesWanted: wanted } = ledger
-    // Nothing wanted yet (no day has run): only luxuries actually made count as met.
-    const share = wanted === 0 ? (made > 0 ? 100 : 0) : Math.min(100, (made / wanted) * 100)
+    const { luxuriesMade: made, luxuriesWanted: wanted, luxuriesBought: bought } = ledger
+    const { foreignWeight } = rules.trade.luxuries
+    // Nothing wanted yet (no day has run): only luxuries actually made count as met. Otherwise the share
+    // stability and tax use, foreign luxuries counting `foreignWeight` times.
+    const share =
+      wanted === 0
+        ? made + bought > 0
+          ? 100
+          : 0
+        : toNumber(luxuriesShare(ledger, foreignWeight)) * 100
     const value = text.number(share, { decimals: 0 })
     const plain = (f: Fixed) => text.number(toNumber(f), { decimals: 1 })
+    const traded: TooltipRow[] = []
+    if (bought !== 0) {
+      traded.push({
+        label: t(UI_TEXT.econLuxuriesBought, {
+          weight: text.number(toNumber(foreignWeight), { decimals: 1 }),
+        }),
+        value: plain(bought),
+      })
+    }
+    if (ledger.luxuriesSold !== 0) {
+      traded.push({ label: t(UI_TEXT.econLuxuriesSold), value: plain(-ledger.luxuriesSold) })
+    }
     return {
       id: 'luxuries',
       text: t(UI_TEXT.luxuries, { name: name('luxuries'), value }),
@@ -222,6 +251,7 @@ export function topBarView(
         title: t(period, { name: name('luxuries'), change: `${value}%` }),
         rows: [
           { label: t(UI_TEXT.econLuxuriesMade), value: plain(made) },
+          ...traded,
           { label: t(UI_TEXT.econLuxuriesWanted), value: plain(wanted) },
         ],
         notes: [],
@@ -424,6 +454,9 @@ export function provinceEconomyView(
         ]),
         notes: [
           t(UI_TEXT.provinceCorruptionRate, { rate: whole(toNumber(o.corruptionRate) * 100) }),
+          ...(o.domesticTax > 0
+            ? [t(UI_TEXT.provinceDomesticTrade, { value: whole(toNumber(o.domesticTax) * 100) })]
+            : []),
           ...rulerCorruption(province.owner),
           ...modifiers(['tax', 'corruption']),
         ],

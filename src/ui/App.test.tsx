@@ -581,3 +581,49 @@ test("the province panel's Diplomacy link opens the panel on the owner", () => {
   })
   expect(within(screen.getByTestId('diplomacy-detail')).getByText('Leon')).toBeTruthy()
 })
+
+test('T opens the Trade panel; opening a route lists it and takes its cost', () => {
+  // Seirone's capital is Lisco here, Leon's a province beside it: the map draws capital to capital.
+  const tradeMap: GameMap = {
+    ...map,
+    countries: [
+      { id: 'seirone', name: 'Seirone', color: '#c0504d', playable: true, capital: 16 },
+      { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: 17 },
+    ],
+    provinces: [
+      ...map.provinces,
+      {
+        ...map.provinces[0]!,
+        id: 17,
+        key: 'leon',
+        name: 'Leon',
+        owner: 'leon',
+        center: [1.5, 1.5],
+      },
+    ],
+  }
+  renderApp({ content: { ...content, map: tradeMap } })
+  press('panel.trade')
+  expect(screen.getByTestId('trade-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  const gold = () => screen.getByTestId('stat-gold').textContent
+  const before = gold()
+  act(() => {
+    fireEvent.change(screen.getByTestId('trade-partner'), { target: { value: 'leon' } })
+  })
+  act(() => {
+    fireEvent.change(screen.getByTestId('trade-good'), { target: { value: 'luxuries' } })
+  })
+  expect((screen.getByTestId('trade-good') as HTMLSelectElement).value).toBe('luxuries')
+  act(() => {
+    fireEvent.click(screen.getByTestId('trade-open'))
+  })
+  expect(screen.getByTestId('trade-route-route-1').textContent).toContain('Buy luxuries')
+  expect(screen.getByTestId('trade-merchants').textContent).toBe('Merchants 1 of 1 working')
+  expect(gold()).not.toBe(before)
+  // The map hears of the route, from Seirone's capital to Leon's.
+  expect(mapProps.trade.lines).toEqual([
+    { from: { x: 0.5, y: 0.5 }, to: { x: 1.5, y: 1.5 }, active: true },
+  ])
+  expect(mapProps.trade.domestic).toEqual(new Set())
+})

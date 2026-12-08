@@ -19,6 +19,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     const month: Ledger = structuredLedger(country.month)
     let farming = 0
     let demand = 0
+    let luxuriesMade = 0
+    let luxuriesWanted = 0
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
     for (const p of rules.provinces) {
@@ -34,6 +36,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       month.goods.made += o.goods
       month.luxuriesMade += o.luxuries
       month.luxuriesWanted += o.luxuriesWanted
+      luxuriesMade += o.luxuries
+      luxuriesWanted += o.luxuriesWanted
       farming += o.farming
       demand += o.eaten
       workshop.minerals += o.workshop.minerals
@@ -90,7 +94,13 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.taxStability += taxLevelOf(rules.government, country.taxLevel).stability
     month.days += 1
 
-    countries[id] = { ...country, stock, month, workshopShare: share }
+    countries[id] = {
+      ...country,
+      stock,
+      month,
+      workshopShare: share,
+      luxuriesToday: { made: luxuriesMade, wanted: luxuriesWanted, sold: 0, bought: 0 },
+    }
   }
   return { ...state, provinces, countries }
 }
@@ -106,6 +116,9 @@ function structuredLedger(l: Ledger): Ledger {
     foodUnmet: l.foodUnmet,
     luxuriesMade: l.luxuriesMade,
     luxuriesWanted: l.luxuriesWanted,
+    luxuriesBought: l.luxuriesBought,
+    luxuriesSold: l.luxuriesSold,
+    luxuriesFrom: l.luxuriesFrom,
     taxStability: l.taxStability,
     days: l.days,
     stabilityEvents: l.stabilityEvents,

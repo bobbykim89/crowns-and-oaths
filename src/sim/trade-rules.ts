@@ -1,0 +1,43 @@
+import type { Fixed } from './fixed'
+
+// Trade's rules as plain data, from common/trade.json. Values are gold per unit; growth and capacity are
+// Fixed points and gold; bonuses are ratios (10% is 100_000).
+
+export const TRADE_GOODS = ['food', 'goods', 'minerals', 'equipment', 'luxuries'] as const
+export type TradeGood = (typeof TRADE_GOODS)[number]
+
+export interface TradeRules {
+  /** Gold per unit of each good. */
+  values: Readonly<Record<TradeGood, Fixed>>
+  /** Gold's worth a merchant moves in a month at trade relationship 100. */
+  merchantGoldPerMonth: Fixed
+  /** Each side's tariff on a route's value, as a ratio: 10% is 100_000. */
+  tariff: Fixed
+  /** An international route costs `monthsOfTax` of tax, never under `minGold`; a domestic one that × `domesticShare`. */
+  open: { monthsOfTax: number; minGold: Fixed; domesticShare: Fixed }
+  relationship: {
+    /** A new route's trade relationship, in points. */
+    start: Fixed
+    /** Points a month with one merchant, and for each more. */
+    growth: Fixed
+    growthPerMore: Fixed
+    /** Points a month while a route doesn't run. */
+    decline: Fixed
+    /** Added to growth's multiplier between countries with a customs union, as a ratio. */
+    customsUnion: Fixed
+  }
+  /** Whole points: the least relationship to trade with a partner or pass through its land. */
+  acceptBelow: number
+  /** A seller spares food above `spareAboveDays` of its demand; a partner wants food up to `wantedUpToDays`. */
+  food: { spareAboveDays: number; wantedUpToDays: number }
+  /** A partner keeps this many months of its tax and pays only from gold above it. */
+  reserveMonthsOfTax: number
+  luxuries: {
+    /** How much a bought luxury counts toward demand: 1.5x is 1_500_000. */
+    foreignWeight: Fixed
+    /** For each foreign country bought from: points to the stability target and a ratio to the luxury tax bonus. */
+    variety: { stability: Fixed; tax: Fixed }
+  }
+  /** A domestic route's tax bonus in its province, as a ratio. */
+  domestic: { tax: Fixed }
+}

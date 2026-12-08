@@ -20,7 +20,8 @@ Every ruler has **one of 12 traits**. Each trait has positive and/or negative mo
 | **Tyrant** | Rare (1/22) | Worst | Corruption, stability, diplomacy and military penalties | +10 corruption, -10 stability, -20% diplomatic power, -10% attack and defense |
 
 Built in Phase 8a, the diplomacy effects (Negotiator, Reserved, Tyrant) are in force: a share of the daily
-diplomatic power refill. Trade, research and the military effects stay greyed until their phases.
+diplomatic power refill. Built in Phase 8b, the Mercantilist's +15% trade income is in force, added to the
+tariff bonus. Research and the military effects stay greyed until their phases.
 
 **Odds:** the two rare traits (Wise and Benevolent, Tyrant) each have **1/22**, half the odds of the others.
 The other 10 each have **1/11**. (2 x 1/22 + 10 x 1/11 = 1.)

@@ -15,13 +15,13 @@ test.afterEach(async () => {
   await app.close()
 })
 
-test('F2 switches to the terrain map mode and F1 back; F3 does nothing', async () => {
+test('F2 switches to the terrain map mode and F1 back; F4 does nothing', async () => {
   const political = page.getByTitle('Political (F1)')
   const terrain = page.getByTitle('Terrain (F2)')
   await expect(political).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('F2')
   await expect(terrain).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('F3')
+  await page.keyboard.press('F4')
   await expect(terrain).toHaveAttribute('aria-pressed', 'true')
   await page.keyboard.press('F1')
   await expect(political).toHaveAttribute('aria-pressed', 'true')

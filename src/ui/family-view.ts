@@ -30,7 +30,6 @@ const ARTICLE = 'rulers-and-traits'
 
 /** The phase whose system each later trait effect waits for. */
 const LATER_PHASE: Record<LaterTraitEffect, number> = {
-  trade: 8,
   attack: 9,
   defense: 9,
   research: 11,
@@ -168,6 +167,9 @@ export function traitBreakdown(rules: GameRules, trait: string, text: Text): Bre
       label: text.t(traitEffectKey('diplomacy')),
       value: signedPercent(found.diplomacy),
     })
+  }
+  if (found && found.trade !== 0) {
+    rows.push({ label: text.t(traitEffectKey('trade')), value: signedPercent(found.trade) })
   }
   const mutedNotes = LATER_TRAIT_EFFECTS.flatMap((effect) => {
     const amount = found?.later[effect]

@@ -1,0 +1,281 @@
+import { expect, test } from 'vitest'
+import { applyCommand, type Command } from './commands'
+import { withRelationChange } from './diplomacy'
+import { monthOfTax } from './event-effects'
+import { fixed, mul, percent } from './fixed'
+import { newGame, type GameRules, type GameState } from './game'
+import {
+  setRevolt,
+  setStock,
+  testRules,
+  treaty,
+  withBuildings,
+  withEast,
+  withHarbour,
+  withRules,
+  withTreaty,
+} from './test-rules'
+import { fitMerchants, merchantsOf, openingCost, routePath, type Route } from './trade'
+
+const rules = testRules()
+const game = (r: GameRules = rules) => newGame(r, 1, 'north')
+/** North with a merchant guild in its capital: two merchants. */
+const guilded = (r: GameRules = rules) =>
+  withBuildings(game(r), 'a', ['royal_palace', 'merchant_guild'])
+
+const ok = (state: GameState, command: Command, r: GameRules = rules, country = 'north') => {
+  const result = applyCommand(state, r, country, command)
+  if (!result.ok) throw new Error(`refused: ${result.refusal.reason}`)
+  return result.state
+}
+const refusal = (state: GameState, command: Command, r: GameRules = rules, country = 'north') => {
+  const result = applyCommand(state, r, country, command)
+  return result.ok ? null : result.refusal
+}
+const sellFood = { type: 'openRoute', partner: 'south', good: 'food', direction: 'sell' } as const
+const routes = (state: GameState) => state.trade.routes
+
+test('merchants come from the buildings', () => {
+  expect(merchantsOf(game(), rules, 'north')).toEqual({ total: 0, working: 0 })
+  const built = withBuildings(guilded(), 'e', ['trading_port'])
+  expect(merchantsOf(built, rules, 'north')).toEqual({ total: 3, working: 0 })
+  expect(merchantsOf(ok(built, sellFood), rules, 'north')).toEqual({ total: 3, working: 1 })
+})
+
+test('a land path runs through friendly or unowned land, never past a country under 30', () => {
+  expect(routePath(game(), rules, 'north', 'south')).toBe('land')
+  // d given to east, which north counts at 20 (hostile): the only way through is shut.
+  const blocked = withEast((r) => {
+    r.provinces.find((p) => p.key === 'd')!.owner = 'east'
+  })
+  const g = game(blocked)
+  expect(routePath(g, blocked, 'north', 'south')).toBeNull()
+  expect(
+    routePath(withRelationChange(g, 'north', 'east', fixed(9.99)), blocked, 'north', 'south'),
+  ).toBeNull()
+  expect(
+    routePath(withRelationChange(g, 'north', 'east', fixed(10)), blocked, 'north', 'south'),
+  ).toBe('land')
+})
+
+test('a sea path needs a trading port on the same water at each end', () => {
+  const r = withHarbour()
+  const g = game(r)
+  expect(routePath(g, r, 'north', 'east')).toBe('sea')
+  expect(routePath(withBuildings(g, 'f', []), r, 'north', 'east')).toBeNull()
+  const apart = withHarbour((x) => {
+    x.provinces.find((p) => p.key === 'f')!.waters = ['far_sea']
+  })
+  expect(routePath(game(apart), apart, 'north', 'east')).toBeNull()
+})
+
+test('land wins when both are open', () => {
+  const r = withHarbour((x) => {
+    x.provinces.find((p) => p.key === 'd')!.owner = 'east'
+  })
+  expect(routePath(game(r), r, 'north', 'east')).toBe('land')
+})
+
+test('opening a route pays a month of tax, never under 10 gold, and uses a merchant', () => {
+  const g = guilded()
+  const cost = openingCost(g, rules, 'north', 'international')
+  expect(cost).toBe(Math.max(monthOfTax(g, rules, 'north'), fixed(10)))
+  const after = ok(g, sellFood)
+  expect(after.countries.north!.stock.gold).toBe(g.countries.north!.stock.gold - cost)
+  expect(after.countries.north!.month.gold.routes).toBe(-cost)
+  const [route] = routes(after)
+  expect(route).toMatchObject({
+    owner: 'north',
+    kind: 'international',
+    partner: 'south',
+    good: 'food',
+    direction: 'sell',
+    merchants: 1,
+    relationship: fixed(20),
+    stopped: false,
+    limit: null,
+    lastMonth: null,
+  })
+  // South's own month of tax is tiny: it would pay the 10-gold floor.
+  expect(openingCost(g, rules, 'south', 'international')).toBe(fixed(10))
+})
+
+test('a domestic route costs half', () => {
+  const g = guilded()
+  const cost = openingCost(g, rules, 'north', 'domestic')
+  expect(cost).toBe(mul(openingCost(g, rules, 'north', 'international'), percent(50)))
+  const after = ok(g, { type: 'openDomesticRoute', province: 'b' })
+  expect(after.countries.north!.stock.gold).toBe(g.countries.north!.stock.gold - cost)
+  expect(routes(after)[0]).toMatchObject({ kind: 'domestic', province: 'b', merchants: 1 })
+})
+
+test('every odd trade command is refused with its reason, and the state is unchanged', () => {
+  const g = guilded()
+  const reason = (state: GameState, command: Command, r: GameRules = rules) =>
+    refusal(state, command, r)?.reason
+  expect(reason(g, { ...sellFood, partner: 'north' })).toBe('ui.diplomacy.self')
+  expect(reason(g, { ...sellFood, partner: 'nowhere' })).toBe('ui.diplomacy.unknownCountry')
+  expect(reason(g, { ...sellFood, good: 'gems' as 'food' })).toBe('ui.trade.unknownGood')
+  expect(reason(game(), sellFood)).toBe('ui.trade.noMerchant')
+  expect(reason(ok(g, sellFood), sellFood)).toBe('ui.trade.alreadyOpen')
+  // The same good the other way is a different route.
+  expect(reason(ok(g, sellFood), { ...sellFood, direction: 'buy' })).toBeUndefined()
+  expect(reason(withTreaty(g, treaty('embargo', 'north', 'south', g.day)), sellFood)).toBe(
+    'ui.trade.embargo',
+  )
+  expect(reason(withTreaty(g, treaty('embargo', 'south', 'north', g.day)), sellFood)).toBe(
+    'ui.trade.embargo',
+  )
+  expect(refusal(withRelationChange(g, 'north', 'south', fixed(-20.01)), sellFood)).toEqual({
+    reason: 'ui.trade.refuses',
+    params: { country: 'south', value: '30' },
+  })
+  expect(reason(withRelationChange(g, 'north', 'south', fixed(-20)), sellFood)).toBeUndefined()
+  const r = withHarbour()
+  const harbour = withBuildings(withBuildings(game(r), 'f', []), 'a', [
+    'royal_palace',
+    'merchant_guild',
+  ])
+  expect(refusal(harbour, { ...sellFood, partner: 'east' }, r)).toEqual({
+    reason: 'ui.trade.noPath',
+    params: { country: 'east' },
+  })
+  expect(reason(setStock(g, 'north', 'gold', fixed(5)), sellFood)).toBe('ui.trade.needGold')
+  expect(reason(g, { type: 'openDomesticRoute', province: 'c' })).toBe('ui.build.notYours')
+  expect(reason(g, { type: 'openDomesticRoute', province: 'zz' })).toBe('ui.build.notYours')
+  const domestic = ok(g, { type: 'openDomesticRoute', province: 'b' })
+  expect(reason(domestic, { type: 'openDomesticRoute', province: 'b' })).toBe(
+    'ui.trade.alreadyOpen',
+  )
+  const opened = ok(g, sellFood)
+  const id = routes(opened)[0]!.id
+  expect(reason(opened, { type: 'routeAction', route: 'route-99', action: 'stop' })).toBe(
+    'ui.trade.noRoute',
+  )
+  expect(
+    refusal(opened, { type: 'routeAction', route: id, action: 'stop' }, rules, 'south')?.reason,
+  ).toBe('ui.trade.noRoute')
+  expect(reason(opened, { type: 'routeAction', route: id, action: 'resume' })).toBe(
+    'ui.trade.notStopped',
+  )
+  expect(reason(opened, { type: 'routeAction', route: id, action: 'removeMerchant' })).toBe(
+    'ui.trade.lastMerchant',
+  )
+  const stopped = ok(opened, { type: 'routeAction', route: id, action: 'stop' })
+  expect(reason(stopped, { type: 'routeAction', route: id, action: 'stop' })).toBe(
+    'ui.trade.alreadyStopped',
+  )
+})
+
+test('merchants are added and removed, never past the total', () => {
+  const opened = ok(guilded(), sellFood)
+  const id = routes(opened)[0]!.id
+  const two = ok(opened, { type: 'routeAction', route: id, action: 'addMerchant' })
+  expect(routes(two)[0]!.merchants).toBe(2)
+  expect(merchantsOf(two, rules, 'north')).toEqual({ total: 2, working: 2 })
+  expect(refusal(two, { type: 'routeAction', route: id, action: 'addMerchant' })?.reason).toBe(
+    'ui.trade.noMerchant',
+  )
+  const one = ok(two, { type: 'routeAction', route: id, action: 'removeMerchant' })
+  expect(routes(one)[0]!.merchants).toBe(1)
+})
+
+test('stop, resume and close', () => {
+  const g = guilded()
+  const opened = ok(g, sellFood)
+  const id = routes(opened)[0]!.id
+  const stopped = ok(opened, { type: 'routeAction', route: id, action: 'stop' })
+  expect(routes(stopped)[0]!.stopped).toBe(true)
+  // A stopped route keeps its merchant.
+  expect(merchantsOf(stopped, rules, 'north').working).toBe(1)
+  const resumed = ok(stopped, { type: 'routeAction', route: id, action: 'resume' })
+  expect(routes(resumed)[0]!.stopped).toBe(false)
+  const closed = ok(resumed, { type: 'routeAction', route: id, action: 'close' })
+  expect(routes(closed)).toEqual([])
+  expect(merchantsOf(closed, rules, 'north').working).toBe(0)
+  // Reopening pays again, under a new ID.
+  const gold = closed.countries.north!.stock.gold
+  const again = ok(closed, sellFood)
+  expect(again.countries.north!.stock.gold).toBeLessThan(gold)
+  expect(routes(again)[0]!.id).not.toBe(id)
+})
+
+test('losing a building takes merchants off the newest routes', () => {
+  // A guild (2) and a port (1): three routes of one merchant each.
+  let g = withBuildings(guilded(), 'e', ['trading_port'])
+  g = ok(g, sellFood)
+  g = ok(g, { ...sellFood, good: 'goods' })
+  g = ok(g, { type: 'openDomesticRoute', province: 'b' })
+  const [first] = routes(g) as Route[]
+  // The guild burns: one merchant is left, for the oldest route.
+  const burned = fitMerchants(withBuildings(g, 'a', ['royal_palace']), rules)
+  expect(routes(burned).map((r) => r.id)).toEqual([first!.id])
+  expect(merchantsOf(burned, rules, 'north')).toEqual({ total: 1, working: 1 })
+  // With merchants enough, nothing changes.
+  expect(fitMerchants(g, rules)).toBe(g)
+  // A newest route with two merchants gives one back before closing.
+  const two = ok(ok(withBuildings(guilded(), 'e', ['trading_port']), sellFood), {
+    type: 'openDomesticRoute',
+    province: 'b',
+  })
+  const id = routes(two)[1]!.id
+  const doubled = ok(two, { type: 'routeAction', route: id, action: 'addMerchant' })
+  const lost = fitMerchants(withBuildings(doubled, 'e', []), rules)
+  expect(routes(lost).map((r) => r.merchants)).toEqual([1, 1])
+  // A province in revolt still counts its buildings.
+  expect(merchantsOf(setRevolt(g, 'a'), rules, 'north').total).toBe(3)
+})
+
+test("a building lost to an event's answer takes its merchants at once, while paused", () => {
+  // An earthquake-like event whose answer burns the targeted building.
+  const r = withRules((x) => {
+    x.events = {
+      ...x.events,
+      events: [
+        ...x.events.events,
+        {
+          id: 'quake',
+          scope: 'province',
+          who: null,
+          conditions: [],
+          weight: 0,
+          cooldownMonths: 0,
+          defaultOption: 'ruins',
+          options: [{ id: 'ruins', effects: [{ kind: 'loseBuilding' }] }],
+        },
+      ],
+    }
+  })
+  let g = withBuildings(guilded(r), 'e', ['trading_port'])
+  g = ok(g, sellFood, r)
+  g = ok(g, { ...sellFood, good: 'goods' }, r)
+  g = ok(g, { type: 'openDomesticRoute', province: 'b' }, r)
+  const oldest = routes(g)[0]!.id
+  const north = g.countries.north!
+  const targets = {
+    province: 'a',
+    building: 'merchant_guild',
+    advisorType: null,
+    advisor: null,
+    person: null,
+    subject: null,
+    matches: [],
+  }
+  const waiting = {
+    ...g,
+    countries: {
+      ...g.countries,
+      north: {
+        ...north,
+        pending: [
+          { kind: 'event' as const, instance: 'quake-1', event: 'quake', day: g.day, targets },
+        ],
+      },
+    },
+  }
+  const burned = ok(waiting, { type: 'answerEvent', instance: 'quake-1', option: 'ruins' }, r)
+  expect(burned.provinces.a!.buildings).toEqual(['royal_palace'])
+  // No day has passed: the guild's two merchants have already left the newest routes.
+  expect(routes(burned).map((x) => x.id)).toEqual([oldest])
+  expect(merchantsOf(burned, r, 'north')).toEqual({ total: 1, working: 1 })
+})

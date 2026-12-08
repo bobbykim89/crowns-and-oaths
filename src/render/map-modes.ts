@@ -1,7 +1,8 @@
 import type { Country, GameMap, Province } from '../data/content/game-map'
+import type { Point } from '../input/camera'
 
-/** Map modes that draw something. F3 and F4 come in later phases. */
-export type MapModeId = 'political' | 'terrain' | 'relationship' | 'stability'
+/** Map modes that draw something. F4 comes in a later phase. */
+export type MapModeId = 'political' | 'terrain' | 'tradeRoutes' | 'relationship' | 'stability'
 
 /** Every other country's relationship with the player, in whole points, for the relationship mode. */
 export interface RelationShades {
@@ -19,6 +20,8 @@ const SEA = 0x2f5f8f
 const UNOWNED = 0x7f7f7f
 /** Wasteland looks the same in every mode: nobody owns it and nothing grows there. */
 const WASTELAND = 0x4a4a4a
+/** The trade routes mode: a province with a domestic route, in gold. */
+export const DOMESTIC_ROUTE = 0xe0b040
 
 /** Each country's and each terrain's color as a number, keyed by ID. */
 export interface MapColors {
@@ -74,7 +77,8 @@ export function relationshipColor(points: number): number {
 /**
  * A province's fill color in a map mode. The stability mode reads `shades`, by province ID: owned land
  * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
- * the player's own land keeps its country color.
+ * the player's own land keeps its country color. The trade routes mode is political, with the provinces in
+ * `domestic` (by ID) in gold.
  */
 export function provinceColor(
   province: Province,
@@ -82,6 +86,7 @@ export function provinceColor(
   colors: MapColors,
   shades?: ReadonlyMap<number, StabilityShade>,
   relations?: RelationShades,
+  domestic?: ReadonlySet<number>,
 ): number {
   if (province.kind === 'wasteland') return WASTELAND
   if (mode === 'terrain') return colors.terrains.get(province.terrain) ?? UNOWNED
@@ -94,8 +99,25 @@ export function provinceColor(
     const points = relations?.values.get(province.owner)
     return points === undefined ? UNOWNED : relationshipColor(points)
   }
+  if (mode === 'tradeRoutes' && domestic?.has(province.id)) return DOMESTIC_ROUTE
   const owned = province.owner === null ? undefined : colors.countries.get(province.owner)
   return owned ?? UNOWNED
+}
+
+/** The segments of a dashed line from `from` to `to`: `dash` long, `gap` apart, the last cut at `to`. */
+export function dashes(from: Point, to: Point, dash: number, gap: number): [Point, Point][] {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const length = Math.hypot(dx, dy)
+  const at = (d: number): Point => ({
+    x: from.x + (dx * d) / length,
+    y: from.y + (dy * d) / length,
+  })
+  const segments: [Point, Point][] = []
+  for (let d = 0; d < length; d += dash + gap) {
+    segments.push([at(d), at(Math.min(d + dash, length))])
+  }
+  return segments
 }
 
 /** Mixes a color `amount` (0-1) of the way toward white. */

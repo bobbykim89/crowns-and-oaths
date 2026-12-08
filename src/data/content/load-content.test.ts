@@ -11,6 +11,7 @@ import {
   TEST_DYNASTY,
   TEST_EVENTS,
   TEST_TRAITS,
+  TEST_TRADE,
   TEST_COLORS,
   TEST_ECONOMY,
   TEST_GOVERNMENT,
@@ -760,6 +761,7 @@ test('advisors load into the rules as millionths', () => {
     taxPerStat: 20_000,
     corruptionCutPerStat: 0,
     powerPerStat: 0,
+    tradePerStat: 0,
   })
   expect(advisors.types[0]!.stabilityPerStat).toBe(2_000_000)
   expect(advisors.types[2]!.corruptionCutPerStat).toBe(40_000)
@@ -1252,6 +1254,7 @@ test('the rules carry the dynasty', () => {
     corruption: 0,
     production: 0,
     diplomacy: 0,
+    trade: 0,
     later: {},
   })
   expect(dynasty.traits[3]).toEqual({
@@ -1261,6 +1264,7 @@ test('the rules carry the dynasty', () => {
     corruption: 100_000,
     production: 0,
     diplomacy: -200_000,
+    trade: 0,
     later: {},
   })
   expect(dynasty.traits[2]!.production).toBe(100_000)
@@ -1499,4 +1503,91 @@ test('the exterior advisor and trait diplomacy load', () => {
   ).rules.dynasty.traits
   expect(traits[0]!.diplomacy).toBe(percent(20))
   expect(traits[0]!.later).not.toHaveProperty('diplomacy')
+})
+
+const TRADE = 'common/trade.json'
+
+test('trade values are positive', () => {
+  const found = problems(
+    loadContent(
+      testPackWith(TRADE, TEST_TRADE, (t) => {
+        t.values.food = 0
+      }),
+    ),
+  )
+  expect(found.some((p) => p.startsWith(`${TRADE}: values.food:`))).toBe(true)
+})
+
+test('every trade good needs its English name', () => {
+  const english = testPack()['localization/en/test.yaml'] as string
+  const pack = testPack({
+    'localization/en/test.yaml': english.replace('    luxuries: { name: Luxuries }\n', ''),
+  })
+  expect(problems(loadContent(pack))).toContain(
+    'localization/en: trade.good.luxuries.name: missing',
+  )
+})
+
+test('the rules carry trade', () => {
+  const { trade } = loaded(loadContent(testPack())).rules
+  expect(trade.values.food).toBe(fixed(0.05))
+  expect(trade.values.goods).toBe(fixed(1))
+  expect(trade.tariff).toBe(percent(10))
+  expect(trade.merchantGoldPerMonth).toBe(fixed(15))
+  expect(trade.open).toEqual({ monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50) })
+  expect(trade.relationship).toEqual({
+    start: fixed(20),
+    growth: fixed(1),
+    growthPerMore: fixed(0.5),
+    decline: fixed(1),
+    customsUnion: percent(50),
+  })
+  expect(trade.acceptBelow).toBe(30)
+  expect(trade.food).toEqual({ spareAboveDays: 60, wantedUpToDays: 90 })
+  expect(trade.reserveMonthsOfTax).toBe(1)
+  expect(trade.luxuries).toEqual({
+    foreignWeight: fixed(1.5),
+    variety: { stability: fixed(1), tax: percent(1) },
+  })
+  expect(trade.domestic.tax).toBe(percent(5))
+})
+
+test('buildings carry merchants, trade bonuses and ports', () => {
+  const { buildings } = loaded(loadContent(testPack())).rules
+  const effects = (id: string) => {
+    const e = buildings.find((b) => b.id === id)!.effects
+    return [e.merchants, e.tariffBonus, e.growthBonus, e.port]
+  }
+  expect(effects('farm')).toEqual([0, 0, 0, false])
+  expect(effects('merchant_guild')).toEqual([2, percent(20), percent(20), false])
+  expect(effects('trading_port')).toEqual([1, 0, 0, true])
+})
+
+test('the commerce advisor and trait trade load', () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/advisors.json', TEST_ADVISORS, (a) => {
+        a.types.push({ id: 'commerce', tradePercentPerStat: 4 })
+      }),
+    ),
+  )
+  expect(rules.advisors.types.find((t) => t.id === 'commerce')?.tradePerStat).toBe(percent(4))
+  const traits = loaded(
+    loadContent(
+      testPackWith('common/traits.json', TEST_TRAITS, (t) => {
+        t.traits[0]!.trade = 15
+      }),
+    ),
+  ).rules.dynasty.traits
+  expect(traits[0]!.trade).toBe(percent(15))
+  expect(traits[0]!.later).toEqual({})
+})
+
+test('land provinces know their land neighbours and the waters they touch', () => {
+  const { provinces } = loaded(loadContent(testPack())).rules
+  for (const p of provinces) {
+    expect(p.neighbors.every((n) => provinces.some((q) => q.key === n))).toBe(true)
+  }
+  const a = provinces.find((p) => p.key === 'a')!
+  expect(a.neighbors.length).toBeGreaterThan(0)
 })

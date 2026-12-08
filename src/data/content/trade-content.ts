@@ -1,0 +1,85 @@
+import { fixed, percent, TRADE_GOODS, type TradeRules } from '../../sim'
+import { z } from '../zod'
+
+// Trade in data units (gold, points, percents, days) from common/trade.json, turned into the rules'
+// millionths.
+
+export const TRADE_FILE = 'common/trade.json'
+
+/** Never 0: a value divides capacity and payments. */
+const value = z.number().min(0.000001)
+const amount = z.number().min(0)
+const percentage = z.number().min(0).max(1000)
+const days = z.number().int().min(0)
+const wholePoints = z.number().int().min(0).max(100)
+
+export const tradeSchema = z.strictObject({
+  /** Gold per unit. */
+  values: z.strictObject(
+    Object.fromEntries(TRADE_GOODS.map((g) => [g, value])) as Record<
+      (typeof TRADE_GOODS)[number],
+      typeof value
+    >,
+  ),
+  merchantGoldPerMonth: amount,
+  tariffPercent: percentage,
+  open: z.strictObject({
+    monthsOfTax: z.number().int().min(0),
+    minGold: amount,
+    domesticPercent: percentage,
+  }),
+  relationship: z.strictObject({
+    start: z.number().min(0).max(100),
+    growth: amount,
+    growthPerMore: amount,
+    decline: amount,
+    customsUnionPercent: percentage,
+  }),
+  acceptBelow: wholePoints,
+  food: z.strictObject({ spareAboveDays: days, wantedUpToDays: days }),
+  reserveMonthsOfTax: z.number().int().min(0),
+  luxuries: z.strictObject({
+    foreignWeight: amount,
+    variety: z.strictObject({ stability: amount, taxPercent: percentage }),
+  }),
+  domestic: z.strictObject({ taxPercent: percentage }),
+})
+export type TradeFile = z.infer<typeof tradeSchema>
+
+export function toTradeRules(file: TradeFile): TradeRules {
+  return {
+    values: Object.fromEntries(
+      TRADE_GOODS.map((g) => [g, fixed(file.values[g])]),
+    ) as TradeRules['values'],
+    merchantGoldPerMonth: fixed(file.merchantGoldPerMonth),
+    tariff: percent(file.tariffPercent),
+    open: {
+      monthsOfTax: file.open.monthsOfTax,
+      minGold: fixed(file.open.minGold),
+      domesticShare: percent(file.open.domesticPercent),
+    },
+    relationship: {
+      start: fixed(file.relationship.start),
+      growth: fixed(file.relationship.growth),
+      growthPerMore: fixed(file.relationship.growthPerMore),
+      decline: fixed(file.relationship.decline),
+      customsUnion: percent(file.relationship.customsUnionPercent),
+    },
+    acceptBelow: file.acceptBelow,
+    food: { ...file.food },
+    reserveMonthsOfTax: file.reserveMonthsOfTax,
+    luxuries: {
+      foreignWeight: fixed(file.luxuries.foreignWeight),
+      variety: {
+        stability: fixed(file.luxuries.variety.stability),
+        tax: percent(file.luxuries.variety.taxPercent),
+      },
+    },
+    domestic: { tax: percent(file.domestic.taxPercent) },
+  }
+}
+
+/** The English every trade good needs. */
+export function tradeTextKeys(): string[] {
+  return TRADE_GOODS.map((g) => `trade.good.${g}.name`)
+}

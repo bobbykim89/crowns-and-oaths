@@ -11,6 +11,7 @@ import type {
 import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
+import type { TradeRules } from './trade-rules'
 import type { Dynasty } from './dynasty'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -31,6 +32,10 @@ const NONE: BuildingEffects = {
   luxuriesPerDay: 0,
   localStability: 0,
   workshop: null,
+  merchants: 0,
+  tariffBonus: 0,
+  growthBonus: 0,
+  port: false,
 }
 
 function building(
@@ -55,7 +60,7 @@ function building(
   }
 }
 
-/** The base game's nine buildings, with the spec's numbers. */
+/** The base game's eleven buildings, with the spec's numbers. */
 export const TEST_BUILDINGS: readonly BuildingRules[] = [
   building('royal_palace', {
     where: { capital: true },
@@ -104,13 +109,30 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [80, 40, 180],
     upkeep: 0.5,
   }),
+  building('merchant_guild', {
+    where: { capital: true },
+    effects: { merchants: 2, tariffBonus: percent(20), growthBonus: percent(20) },
+    cost: [100, 50, 180],
+    upkeep: 0.5,
+  }),
+  building('trading_port', {
+    where: { features: ['shore'] },
+    effects: { merchants: 1, port: true },
+    cost: [80, 40, 150],
+    upkeep: 0.5,
+  }),
 ]
 
-const province = (key: string, p: Omit<ProvinceRules, 'key'>): ProvinceRules => ({ key, ...p })
+const province = (
+  key: string,
+  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters'> &
+    Partial<Pick<ProvinceRules, 'neighbors' | 'waters'>>,
+): ProvinceRules => ({ key, neighbors: [], waters: [], ...p })
 
 /**
  * Two countries and five land provinces: north holds a (plains capital), b (hills with minerals) and
- * e (a cold shore); south holds c (a desert capital); d (plains) is unowned.
+ * e (a cold shore on the north sea); south holds c (a desert capital); d (plains) is unowned.
+ * Land neighbours: a–b, b–e, a–d, d–c, so north reaches south overland through d.
  */
 export function testRules(): GameRules {
   return {
@@ -123,6 +145,7 @@ export function testRules(): GameRules {
         owner: 'north',
         capital: true,
         region: 'west',
+        neighbors: ['b', 'd'],
       }),
       province('b', {
         terrain: 'hills',
@@ -130,6 +153,7 @@ export function testRules(): GameRules {
         owner: 'north',
         capital: false,
         region: 'west',
+        neighbors: ['a', 'e'],
       }),
       province('e', {
         terrain: 'plains',
@@ -137,6 +161,8 @@ export function testRules(): GameRules {
         owner: 'north',
         capital: false,
         region: 'west',
+        neighbors: ['b'],
+        waters: ['north_sea'],
       }),
       province('c', {
         terrain: 'desert',
@@ -144,6 +170,7 @@ export function testRules(): GameRules {
         owner: 'south',
         capital: true,
         region: 'east',
+        neighbors: ['d'],
       }),
       province('d', {
         terrain: 'plains',
@@ -151,6 +178,7 @@ export function testRules(): GameRules {
         owner: null,
         capital: false,
         region: 'east',
+        neighbors: ['a', 'c'],
       }),
     ],
     countries: ['north', 'south'],
@@ -233,6 +261,7 @@ export function testRules(): GameRules {
           taxPerStat: 0,
           corruptionCutPerStat: 0,
           powerPerStat: 0,
+          tradePerStat: 0,
         },
         {
           id: 'treasury',
@@ -240,6 +269,7 @@ export function testRules(): GameRules {
           taxPerStat: percent(2),
           corruptionCutPerStat: 0,
           powerPerStat: 0,
+          tradePerStat: 0,
         },
         {
           id: 'justice',
@@ -247,6 +277,7 @@ export function testRules(): GameRules {
           taxPerStat: 0,
           corruptionCutPerStat: percent(4),
           powerPerStat: 0,
+          tradePerStat: 0,
         },
       ],
       candidatesPerType: 3,
@@ -372,6 +403,7 @@ export function testRules(): GameRules {
     ],
     dynasty: TEST_DYNASTY_RULES,
     diplomacy: TEST_DIPLOMACY_RULES,
+    trade: TEST_TRADE_RULES,
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
@@ -396,6 +428,32 @@ export function testRules(): GameRules {
       },
     },
   }
+}
+
+/** The base game's trade values. */
+export const TEST_TRADE_RULES: TradeRules = {
+  values: {
+    food: fixed(0.05),
+    goods: fixed(1),
+    minerals: fixed(0.1),
+    equipment: fixed(0.2),
+    luxuries: fixed(0.1),
+  },
+  merchantGoldPerMonth: fixed(15),
+  tariff: percent(10),
+  open: { monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50) },
+  relationship: {
+    start: fixed(20),
+    growth: fixed(1),
+    growthPerMore: fixed(0.5),
+    decline: fixed(1),
+    customsUnion: percent(50),
+  },
+  acceptBelow: 30,
+  food: { spareAboveDays: 60, wantedUpToDays: 90 },
+  reserveMonthsOfTax: 1,
+  luxuries: { foreignWeight: fixed(1.5), variety: { stability: fixed(1), tax: percent(1) } },
+  domestic: { tax: percent(5) },
 }
 
 /** The base game's diplomacy values. */
@@ -451,6 +509,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       corruption: 0,
       production: 0,
       diplomacy: 0,
+      trade: 0,
       later: {},
     },
     {
@@ -460,6 +519,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       corruption: percent(5),
       production: 0,
       diplomacy: 0,
+      trade: 0,
       later: {},
     },
     {
@@ -469,6 +529,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       corruption: 0,
       production: percent(10),
       diplomacy: 0,
+      trade: 0,
       later: {},
     },
     {
@@ -478,6 +539,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       corruption: percent(10),
       production: 0,
       diplomacy: percent(-20),
+      trade: 0,
       later: {},
     },
     {
@@ -487,6 +549,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       corruption: 0,
       production: 0,
       diplomacy: percent(-20),
+      trade: 0,
       later: {},
     },
   ],
@@ -605,6 +668,31 @@ export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): 
     r.start.relations.attitude[pairKey('north', 'east')] = 'hostile'
     r.start.relations.value[pairKey('south', 'east')] = fixed(70)
     r.start.relations.attitude[pairKey('south', 'east')] = 'friendly'
+    edit(r)
+  })
+}
+
+/**
+ * `withEast`, but east holds f: a plains shore capital on the north sea with no land neighbours and 10 000
+ * people, so north reaches it only by sea. North–east is 50 (neutral), and e and f start with a trading port.
+ */
+export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withEast((r) => {
+    r.provinces.push({
+      key: 'f',
+      terrain: 'plains',
+      features: ['shore'],
+      owner: 'east',
+      capital: true,
+      region: 'east',
+      neighbors: [],
+      waters: ['north_sea'],
+    })
+    r.start.population.f = 10_000
+    r.start.buildings.e = ['trading_port']
+    r.start.buildings.f = ['trading_port']
+    r.start.relations.value[pairKey('north', 'east')] = fixed(50)
+    r.start.relations.attitude[pairKey('north', 'east')] = 'neutral'
     edit(r)
   })
 }

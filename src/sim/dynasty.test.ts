@@ -98,6 +98,7 @@ test('a regency gives −5 and no trait effects until 16', () => {
     corruption: 0,
     production: 0,
     diplomacy: 0,
+    trade: 0,
   })
   const grown = { ...g, day: born + 16 * YEAR + 1 }
   expect(isRegency(rules, grown.countries.north!.dynasty!, grown.day)).toBe(false)
@@ -106,6 +107,7 @@ test('a regency gives −5 and no trait effects until 16', () => {
     corruption: 0,
     production: percent(10),
     diplomacy: 0,
+    trade: 0,
   })
 })
 
@@ -115,5 +117,6 @@ test('a country without a ruler has no ruler effects', () => {
     corruption: 0,
     production: 0,
     diplomacy: 0,
+    trade: 0,
   })
 })

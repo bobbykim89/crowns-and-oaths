@@ -155,7 +155,38 @@ export const TEST_BUILDINGS = {
       inTerrain: { mountains: { foodPercent: 30 } },
       cost: { gold: 50, goods: 40, days: 120 },
     } as Record<string, unknown>,
+    {
+      id: 'merchant_guild',
+      where: { capital: true } as Record<string, unknown>,
+      effects: { merchants: 2, tariffPercent: 20, tradeGrowthPercent: 20 } as Record<
+        string,
+        unknown
+      >,
+      cost: { gold: 100, goods: 50, days: 180 },
+      upkeepGoldPerMonth: 0.5,
+    } as Record<string, unknown>,
+    {
+      id: 'trading_port',
+      where: { features: ['shore'] } as Record<string, unknown>,
+      effects: { merchants: 1, port: true } as Record<string, unknown>,
+      cost: { gold: 80, goods: 40, days: 150 },
+      upkeepGoldPerMonth: 0.5,
+    } as Record<string, unknown>,
   ],
+}
+
+/** The base game's trade values. */
+export const TEST_TRADE = {
+  values: { food: 0.05, goods: 1, minerals: 0.1, equipment: 0.2, luxuries: 0.1 },
+  merchantGoldPerMonth: 15,
+  tariffPercent: 10,
+  open: { monthsOfTax: 1, minGold: 10, domesticPercent: 50 },
+  relationship: { start: 20, growth: 1, growthPerMore: 0.5, decline: 1, customsUnionPercent: 50 },
+  acceptBelow: 30,
+  food: { spareAboveDays: 60, wantedUpToDays: 90 },
+  reserveMonthsOfTax: 1,
+  luxuries: { foreignWeight: 1.5, variety: { stability: 1, taxPercent: 1 } },
+  domestic: { taxPercent: 5 },
 }
 
 export const TEST_GOVERNMENT = {
@@ -189,6 +220,7 @@ export const TEST_ADVISORS: {
     taxPercentPerStat?: number
     corruptionCutPercentPerStat?: number
     powerPercentPerStat?: number
+    tradePercentPerStat?: number
   }[]
   candidatesPerType: number
   statChances: number[]
@@ -531,6 +563,8 @@ const ENGLISH = [
   'building:',
   '  royal_palace: { name: Royal palace, effect: Tax up, where: Capital }',
   '  farm: { name: Farm, effect: Food up, where: Anywhere }',
+  '  merchant_guild: { name: Merchant guild, effect: Merchants, where: Capital }',
+  '  trading_port: { name: Trading port, effect: A merchant, where: Shore }',
   'harvest:',
   '  bountiful: { name: Bountiful }',
   '  normal: { name: Normal }',
@@ -546,6 +580,7 @@ const ENGLISH = [
   "  treasury: { name: Chief of treasury, bonus: 'Tax +{tax}%' }",
   "  justice: { name: Chief of justice, bonus: 'Corruption -{corruption}%' }",
   "  exterior: { name: Chief of exterior, bonus: 'Diplomatic power +{power}%' }",
+  "  commerce: { name: Chief of commerce, bonus: 'Trade income +{trade}%' }",
   'advisorName:',
   '  given: { aldo: Aldo, mira: Mira, teodor: Teodor }',
   '  family: { venn: Venn, harrow: Harrow, pell: Pell }',
@@ -577,6 +612,13 @@ const ENGLISH = [
   '  alliance: { name: Alliance }',
   '  royalMarriage: { name: Royal marriage }',
   '  embargo: { name: Embargo }',
+  'trade:',
+  '  good:',
+  '    food: { name: Food }',
+  '    goods: { name: Consumer goods }',
+  '    minerals: { name: Minerals }',
+  '    equipment: { name: Equipment }',
+  '    luxuries: { name: Luxuries }',
   'trait:',
   '  pious: { name: Pious }',
   '  dissolute: { name: Dissolute }',
@@ -645,6 +687,7 @@ export function testPack(
     'scenarios/149/dynasties.json': json(TEST_DYNASTIES),
     'common/diplomacy.json': json(TEST_DIPLOMACY),
     'scenarios/149/relations.json': json(TEST_RELATIONS),
+    'common/trade.json': json(TEST_TRADE),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

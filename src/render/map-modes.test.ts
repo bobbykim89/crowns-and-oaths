@@ -3,6 +3,8 @@ import type { Province } from '../data/content/game-map'
 import {
   brighten,
   countryColorMap,
+  dashes,
+  DOMESTIC_ROUTE,
   mapColors,
   provinceColor,
   relationshipColor,
@@ -110,4 +112,36 @@ test('the relationship mode colors by relationship, the player in its own color'
   const sea = land({ kind: 'sea', terrain: 'sea', owner: null })
   expect(provinceColor(sea, mode, realms, undefined, relations)).toBe(0x2f5f8f)
   expect(provinceColor(land({ kind: 'wasteland', owner: null }), mode, realms)).toBe(0x4a4a4a)
+})
+
+test('the trade routes mode keeps political colors and lights domestic provinces', () => {
+  const domestic = new Set([2])
+  const color = (p: Partial<Province>) =>
+    provinceColor(land(p), 'tradeRoutes', realms, undefined, undefined, domestic)
+  expect(color({ id: 1 })).toBe(0xc0504d)
+  expect(color({ id: 2 })).toBe(DOMESTIC_ROUTE)
+  expect(DOMESTIC_ROUTE).toBe(0xe0b040)
+  expect(color({ id: 3, kind: 'sea', terrain: 'sea', owner: null })).toBe(0x2f5f8f)
+  // Only in that mode.
+  expect(provinceColor(land({ id: 2 }), 'political', realms, undefined, undefined, domestic)).toBe(
+    0xc0504d,
+  )
+})
+
+test('dashes cut a line into segments ending at its end', () => {
+  expect(dashes({ x: 0, y: 0 }, { x: 10, y: 0 }, 3, 1)).toEqual([
+    [
+      { x: 0, y: 0 },
+      { x: 3, y: 0 },
+    ],
+    [
+      { x: 4, y: 0 },
+      { x: 7, y: 0 },
+    ],
+    [
+      { x: 8, y: 0 },
+      { x: 10, y: 0 },
+    ],
+  ])
+  expect(dashes({ x: 0, y: 0 }, { x: 0, y: 0 }, 3, 1)).toEqual([])
 })

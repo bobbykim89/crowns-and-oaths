@@ -16,6 +16,10 @@ const effects = {
   luxuriesPerDay: 0,
   localStability: 0,
   workshop: null,
+  merchants: 0,
+  tariffBonus: 0,
+  growthBonus: 0,
+  port: false,
 }
 
 const building = (id: string, where: Partial<BuildingRules['where']>): BuildingRules => ({
@@ -35,6 +39,8 @@ const province = (p: Partial<ProvinceRules>): ProvinceRules => ({
   owner: 'north',
   region: 'west',
   capital: false,
+  neighbors: [],
+  waters: [],
   ...p,
 })
 

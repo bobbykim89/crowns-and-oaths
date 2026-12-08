@@ -67,3 +67,10 @@ test("the chief of exterior's bonus is diplomatic power", () => {
   expect(exterior.title).toBe('Chief of exterior')
   expect(exterior.hired!.bonus).toBe('Diplomatic power +8%')
 })
+
+test("the chief of commerce's bonus is trade income", () => {
+  const s = withAdvisor(newGame(base, 1, 'seirone'), 'seirone', 'commerce', 2)
+  const commerce = advisorsView(s, base, 'seirone', text).find((p) => p.type === 'commerce')!
+  expect(commerce.title).toBe('Chief of commerce')
+  expect(commerce.hired!.bonus).toBe('Trade income +8%')
+})

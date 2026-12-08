@@ -1,5 +1,6 @@
 import type { ActionId } from '../data/key-bindings'
 import type { MapModeId } from '../render/map-modes'
+import type { TradeGood } from '../sim'
 import { goBack, initialWikiNav, openArticle, type WikiNav } from '../wiki/nav'
 
 // All UI state, and the one place it changes. Key presses and button clicks both arrive here as the same
@@ -18,6 +19,11 @@ export type PanelId =
 
 export type Speed = 1 | 2 | 3 | 4 | 5
 
+/** The Trade panel's new route, as chosen so far: a partner, good and direction, or a home province. */
+export type TradeDraft =
+  | { kind: 'international'; partner: string | null; good: TradeGood; direction: 'buy' | 'sell' }
+  | { kind: 'domestic'; province: string }
+
 export interface UiState {
   /** The side panel on the right, if one is open. */
   openPanel: PanelId | null
@@ -31,6 +37,8 @@ export interface UiState {
   wiki: WikiNav
   /** The country the Diplomacy panel shows; kept while it is closed. */
   diplomacyTarget: string | null
+  /** The Trade panel's new route; kept while it is closed. */
+  tradeDraft: TradeDraft
 }
 
 /** The UI when the game starts. The wiki will open on `wikiStart`. */
@@ -44,6 +52,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     speed: 1,
     wiki: initialWikiNav(wikiStart),
     diplomacyTarget: null,
+    tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
   }
 }
 
@@ -55,6 +64,8 @@ export type UiEvent =
   | { type: 'wikiBack' }
   /** Opens the Diplomacy panel on a country, from a row or a province's link. */
   | { type: 'diplomacyOpen'; country: string }
+  /** Replaces the Trade panel's new route. */
+  | { type: 'tradeDraft'; draft: TradeDraft }
 
 /** Each side panel, its action, and the roadmap phase that fills it in. Titles are text (`panelTitleKey`). */
 export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[] = [
@@ -80,6 +91,7 @@ const SPEED_SETS: Partial<Record<ActionId, Speed>> = {
 const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.political': 'political',
   'mapMode.terrain': 'terrain',
+  'mapMode.tradeRoutes': 'tradeRoutes',
   'mapMode.relationship': 'relationship',
   'mapMode.stability': 'stability',
 }
@@ -99,6 +111,9 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   }
   if (event.type === 'diplomacyOpen') {
     return state.menuOpen ? state : openDiplomacy(state, event.country)
+  }
+  if (event.type === 'tradeDraft') {
+    return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
   }
   if (event.type === 'wikiBack') {
     if (state.menuOpen) return state

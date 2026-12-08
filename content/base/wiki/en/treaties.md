@@ -10,14 +10,14 @@ the other country answers at once.
 
 ## The treaties
 
-| Treaty              | Cost | Needs                                               | Weighed against | What it does                                                        |
-| ------------------- | ---- | --------------------------------------------------- | --------------- | ------------------------------------------------------------------- |
-| Embassy             | 30   | —                                                   | 50              | +5% diplomatic power a day; one-time actions there cost 25% less    |
-| Non-aggression pact | 20   | Your embassy                                        | 50              | Lasts 4 years. No war between you (Phase 9)                         |
-| Defensive pact      | 30   | Your embassy                                        | 60              | Joins the other's defensive wars (Phase 9)                          |
-| Customs union       | 30   | Your embassy; relationship 50 or more               | 60              | Trade routes between you grow faster (trade comes later in Phase 8) |
-| Alliance            | 50   | Your embassy                                        | 80              | Called to each other's wars (Phase 9)                               |
-| Royal marriage      | 20   | Your embassy; two ruling families, neither an order | 60              | +15 to your relationship's baseline while both rulers reign         |
+| Treaty              | Cost | Needs                                               | Weighed against | What it does                                                     |
+| ------------------- | ---- | --------------------------------------------------- | --------------- | ---------------------------------------------------------------- |
+| Embassy             | 30   | —                                                   | 50              | +5% diplomatic power a day; one-time actions there cost 25% less |
+| Non-aggression pact | 20   | Your embassy                                        | 50              | Lasts 4 years. No war between you (Phase 9)                      |
+| Defensive pact      | 30   | Your embassy                                        | 60              | Joins the other's defensive wars (Phase 9)                       |
+| Customs union       | 30   | Your embassy; relationship 50 or more               | 60              | [Trade routes](wiki:trade-routes) between you grow 50% faster    |
+| Alliance            | 50   | Your embassy                                        | 80              | Called to each other's wars (Phase 9)                            |
+| Royal marriage      | 20   | Your embassy; two ruling families, neither an order | 60              | +15 to your relationship's baseline while both rulers reign      |
 
 Costs are diplomatic power, paid when the treaty is signed. An embassy is yours alone: yours in Leon is not
 Leon's with you. Every other treaty counts for both sides.
@@ -57,7 +57,7 @@ Some treaties end by themselves, without a penalty, and a notice tells you:
 ## Embargoes
 
 An **embargo** is yours alone and needs no answer: it costs 10 diplomatic power and needs your relationship
-below 30. It will cut trade when trade arrives later in Phase 8. While you embargo a country it won't accept
+below 30. It stops all [trade](wiki:trade) between you, in both directions. While you embargo a country it won't accept
 your proposals. Lifting it is free.
 
 ## The Northern Federation

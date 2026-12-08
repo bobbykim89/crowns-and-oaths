@@ -28,7 +28,7 @@ Every person is born with one trait. It stays hidden until their 13th birthday, 
 | Master Bureaucrat   | 1 in 11 | Stability +5, corruption −5                          |                                   |
 | Conqueror           | 1 in 11 |                                                      | Attack and defense +10% (Phase 9) |
 | Negotiator          | 1 in 11 | Diplomatic power +20%                                |                                   |
-| Mercantilist        | 1 in 11 |                                                      | Trade income +15% (Phase 8)       |
+| Mercantilist        | 1 in 11 | Trade income +15%                                    |                                   |
 | Engineer            | 1 in 11 | Production +10%                                      | Research +15% (Phase 11)          |
 | Pious               | 1 in 11 | Stability +10                                        | Research −15% (Phase 11)          |
 | Deliberate          | 1 in 11 | Stability +10                                        | Attack and defense −10% (Phase 9) |

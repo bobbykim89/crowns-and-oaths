@@ -21,10 +21,26 @@ export function stabilityModifier(rules: GameRules, stability: Fixed): Fixed {
   return mul(stability - base, effectPerPoint)
 }
 
-/** Last month's share of luxury demand met, 0..ONE; 0 with no record or no demand. */
-export function luxuriesShare(ledger: Ledger | null): Fixed {
+/**
+ * Last month's share of luxury demand met, 0..ONE: (made − sold + foreignWeight × bought) ÷ wanted; 0 with
+ * no record or no demand.
+ */
+export function luxuriesShare(ledger: Ledger | null, foreignWeight: Fixed): Fixed {
   if (!ledger || ledger.luxuriesWanted <= 0) return 0
-  return Math.min(ONE, ratio(ledger.luxuriesMade, ledger.luxuriesWanted))
+  const met = ledger.luxuriesMade - ledger.luxuriesSold + mul(ledger.luxuriesBought, foreignWeight)
+  return Math.min(ONE, ratio(Math.max(0, met), ledger.luxuriesWanted))
+}
+
+/** The foreign countries luxuries were bought from in `ledger`'s month. */
+export function luxuryVariety(ledger: Ledger | null): number {
+  return ledger?.luxuriesFrom.length ?? 0
+}
+
+/** The luxury part of the tax bonus: the luxury tax × the share met, and variety × the share. */
+export function luxuryTaxBonus(rules: GameRules, ledger: Ledger | null): Fixed {
+  const share = luxuriesShare(ledger, rules.trade.luxuries.foreignWeight)
+  const variety = rules.trade.luxuries.variety.tax * luxuryVariety(ledger)
+  return mul(rules.government.luxuriesTax, share) + mul(variety, share)
 }
 
 /**
@@ -45,9 +61,11 @@ export function stabilityTarget(
     ledger && ledger.days > 0
       ? roundDiv(ledger.taxStability, ledger.days)
       : taxLevelOf(rules.government, here.taxLevel).stability
+  const share = luxuriesShare(ledger, rules.trade.luxuries.foreignWeight)
   const causes = {
     taxLevel,
-    luxuries: mul(stability.luxuries, luxuriesShare(ledger)),
+    luxuries: mul(stability.luxuries, share),
+    variety: mul(rules.trade.luxuries.variety.stability * luxuryVariety(ledger), share),
     treasury: here.stock.gold < 0 ? stability.negativeTreasury : 0,
     advisor: advisorEffects(rules, here).stability,
     modifiers: here.modifiers
@@ -60,6 +78,7 @@ export function stabilityTarget(
       stability.base +
         causes.taxLevel +
         causes.luxuries +
+        causes.variety +
         causes.treasury +
         causes.advisor +
         causes.modifiers +

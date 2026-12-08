@@ -2,7 +2,7 @@
 title: Buildings
 topic: economy
 order: 6
-keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation
+keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants
 ---
 
 Buildings stand in your provinces and change what they make. The province panel lists each province's
@@ -41,8 +41,9 @@ days it would take there.
 
 The more goods a province makes, the faster it builds: every half a good a day adds the base speed once
 more. A province at infrastructure 1 builds at 1.1 times the base speed, at level 5 at 1.5 times, and each
-workshop there adds half the base speed again. Low [stability](wiki:stability) cuts the goods a province
-makes, and so its speed; a province in revolt doesn't build at all.
+workshop there adds half the base speed again. A running domestic [trade route](wiki:trade-routes) in the
+province counts its capacity as goods too. Low [stability](wiki:stability) cuts the goods a province makes,
+and so its speed; a province in revolt doesn't build at all.
 
 ## Raising infrastructure
 

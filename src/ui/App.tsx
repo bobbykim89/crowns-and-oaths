@@ -26,7 +26,7 @@ import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
-import { MapView, type MapViewProps } from './MapView'
+import { MapView, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
 import { advisorsView } from './advisors-view'
 import { GovernmentPanel } from './GovernmentPanel'
@@ -39,6 +39,8 @@ import {
   stabilityView,
 } from './stability-view'
 import { TopBar } from './TopBar'
+import { TradePanel } from './TradePanel'
+import { tradeLines, tradeView } from './trade-view'
 import { createInitialUiState, uiReducer } from './ui-state'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
 import { WikiLinksProvider, type WikiLinks } from './wiki-link'
@@ -136,6 +138,25 @@ export function App({
     // The signature stands for the game here.
     [relationsKey, content, player],
   )
+  // The map's trade lines change only when a route opens, closes, stops or is blocked: keyed on those.
+  const tradeKey = JSON.stringify(tradeLines(game, content.rules, player))
+  const trade = useMemo((): MapTrade => {
+    const lines = tradeLines(gameRef.current, content.rules, player)
+    const capitalOf = (country: string) => {
+      const id = map.countries.find((c) => c.id === country)?.capital ?? null
+      const at = map.provinces.find((p) => p.id === id)?.center
+      return at ? { x: at[0], y: at[1] } : null
+    }
+    const home = capitalOf(player)
+    return {
+      lines: lines.routes.flatMap((r) => {
+        const to = capitalOf(r.partner)
+        return home && to ? [{ from: home, to, active: r.active }] : []
+      }),
+      domestic: new Set(lines.domestic.flatMap((key) => provinceIds.get(key) ?? [])),
+    }
+    // The key stands for the game here.
+  }, [tradeKey, content, map, player, provinceIds])
   const openDiplomacyOn = useCallback(
     (country: string) => dispatch({ type: 'diplomacyOpen', country }),
     [],
@@ -219,6 +240,7 @@ export function App({
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}
+                trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
                 inputBlocked={state.menuOpen}
                 cover={mapCover}
@@ -282,6 +304,13 @@ export function App({
                   onSelect={openDiplomacyOn}
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.diplomacy')}
+                />
+              ) : state.openPanel === 'trade' ? (
+                <TradePanel
+                  view={tradeView(game, content.rules, player, content.text, state.tradeDraft)}
+                  onDraft={(draft) => dispatch({ type: 'tradeDraft', draft })}
+                  onCommand={(command) => apply(player, command)}
+                  onClose={() => handleAction('panel.trade')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

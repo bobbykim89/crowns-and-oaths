@@ -1,0 +1,259 @@
+import type { Text } from '../data/localization'
+import {
+  blockRefusal,
+  commandRefusal,
+  isActive,
+  merchantsOf,
+  mul,
+  openingCost,
+  roundDiv,
+  routeBlock,
+  toNumber,
+  TRADE_GOODS,
+  type Command,
+  type Fixed,
+  type GameRules,
+  type GameState,
+  type Refusal,
+  type Route,
+  type TradeGood,
+} from '../sim'
+import { refusalText } from './event-view'
+import { MERCHANT_COUNT, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
+import type { TradeDraft } from './ui-state'
+
+// The Trade panel and the map's trade lines, worked out from the game state as plain strings.
+
+export interface TradeAction {
+  label: string
+  command: Command
+  /** The reason it can't be used, or null. */
+  disabled: string | null
+  /** Lines joined by "\n": what it does, then the reason it can't. */
+  tooltip: string
+  testId: string
+}
+
+export interface RouteRow {
+  id: string
+  /** "Leon" or "Kivela". */
+  name: string
+  /** "Buy luxuries", "Sell food" or "Domestic". */
+  what: string
+  /** "2 merchants". */
+  merchants: string
+  /** "Trade relationship 34 → 41 gold a month" (the capacity at today's relationship). */
+  relationship: string
+  /** Last month's lines: "Luxuries +62, Gold -6, Tariff +1"; domestic: "Tax +5%"; '' before a month ends. */
+  lastMonth: string
+  /** Why it moved less than its capacity, or why it is blocked, or "Stopped"; null when it runs full. */
+  note: string | null
+  /** Stop or resume, close, add and remove a merchant. */
+  actions: readonly TradeAction[]
+}
+
+export interface TradeView {
+  /** "Merchants 3 of 3 working". */
+  merchants: string
+  routes: readonly RouteRow[]
+  newRoute: {
+    /** Country IDs, then "province:<key>" as "Domestic: Kivela". */
+    partners: readonly { value: string; label: string }[]
+    goods: readonly { value: TradeGood; label: string }[]
+    /** The draft, its partner filled in with the first when null. */
+    draft: TradeDraft
+    /** "Open (-26 gold)". */
+    open: TradeAction
+  }
+}
+
+/** A refusal as text, its country ID (if any) turned into the country's name. */
+export function tradeRefusalText(text: Text, refusal: Refusal): string {
+  const { country } = refusal.params
+  if (country === undefined) return refusalText(text, refusal)
+  return refusalText(text, {
+    ...refusal,
+    params: { ...refusal.params, country: text.t(`country.${country}.name`) },
+  })
+}
+
+/** A route's capacity in gold a month at today's relationship. */
+const goldPerMonth = (rules: GameRules, route: Route): Fixed =>
+  mul(rules.trade.merchantGoldPerMonth * route.merchants, roundDiv(route.relationship, 100))
+
+/** The Trade panel for `player`, with the new route as `draft` has it so far. */
+export function tradeView(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+  draft: TradeDraft,
+): TradeView {
+  if (!game.countries[player]) throw new Error(`no country "${player}"`)
+  const { t } = text
+  const whole = (n: number) => text.number(n, { decimals: 0 })
+  const signed = (f: Fixed) => text.number(toNumber(f), { decimals: 1, signed: true })
+  const countryName = (c: string) => t(`country.${c}.name`)
+  const provinceName = (p: string) => t(`province.${p}.name`)
+
+  const action = (
+    label: string,
+    command: Command,
+    testId: string,
+    lines: readonly string[],
+  ): TradeAction => {
+    const refusal = commandRefusal(game, rules, player, command)
+    const disabled = refusal === null ? null : tradeRefusalText(text, refusal)
+    const tooltip = disabled === null ? lines : [...lines, disabled]
+    return { label, command, disabled, tooltip: tooltip.join('\n'), testId }
+  }
+
+  const note = (route: Route): string | null => {
+    if (route.stopped) return t(UI_TEXT.tradeStopped)
+    if (route.kind === 'domestic') return null
+    const block = routeBlock(game, rules, player, route.partner)
+    if (block !== null) return tradeRefusalText(text, blockRefusal(rules, block, route.partner))
+    const country = countryName(route.partner)
+    const sells = route.direction === 'sell'
+    switch (route.limit) {
+      case 'spare':
+        return sells ? t(UI_TEXT.tradeOurNoSpare) : t(UI_TEXT.tradeNoSpare, { country })
+      case 'wants':
+        return t(routeFullKey(route.good), { country })
+      case 'gold':
+        return sells ? t(UI_TEXT.tradeCantPay, { country }) : t(UI_TEXT.tradeNotEnoughGold)
+      case null:
+        return null
+    }
+  }
+
+  const lastMonth = (route: Route): string => {
+    if (route.kind === 'domestic') {
+      return t(UI_TEXT.tradeDomesticTax, { value: whole(toNumber(rules.trade.domestic.tax) * 100) })
+    }
+    const month = route.lastMonth
+    if (month === null) return ''
+    return t(UI_TEXT.tradeLastMonth, {
+      good: t(`trade.good.${route.good}.name`),
+      moved: signed(route.direction === 'buy' ? month.moved : -month.moved),
+      gold: signed(month.gold),
+      tariff: signed(month.tariff),
+    })
+  }
+
+  const routeAction = (
+    route: Route,
+    kind: 'stop' | 'resume' | 'close' | 'addMerchant' | 'removeMerchant',
+    label: string,
+    testId: string,
+    tooltip: string,
+  ) =>
+    action(t(label), { type: 'routeAction', route: route.id, action: kind }, testId, [t(tooltip)])
+
+  const routes = game.trade.routes
+    .filter((r) => r.owner === player)
+    .map((r): RouteRow => ({
+      id: r.id,
+      name: r.kind === 'domestic' ? provinceName(r.province) : countryName(r.partner),
+      what: r.kind === 'domestic' ? t(UI_TEXT.tradeDomestic) : t(routeWhatKey(r.direction, r.good)),
+      merchants: text.plural(MERCHANT_COUNT, r.merchants, { count: r.merchants }),
+      relationship: t(UI_TEXT.tradeRelationship, {
+        value: whole(toNumber(r.relationship)),
+        gold: whole(toNumber(goldPerMonth(rules, r))),
+      }),
+      lastMonth: lastMonth(r),
+      note: note(r),
+      actions: [
+        r.stopped
+          ? routeAction(
+              r,
+              'resume',
+              UI_TEXT.tradeResume,
+              `trade-resume-${r.id}`,
+              UI_TEXT.tradeResumeTooltip,
+            )
+          : routeAction(
+              r,
+              'stop',
+              UI_TEXT.tradeStop,
+              `trade-stop-${r.id}`,
+              UI_TEXT.tradeStopTooltip,
+            ),
+        routeAction(
+          r,
+          'close',
+          UI_TEXT.tradeClose,
+          `trade-close-${r.id}`,
+          UI_TEXT.tradeCloseTooltip,
+        ),
+        routeAction(
+          r,
+          'addMerchant',
+          UI_TEXT.tradeAddMerchant,
+          `trade-add-merchant-${r.id}`,
+          UI_TEXT.tradeAddMerchantTooltip,
+        ),
+        routeAction(
+          r,
+          'removeMerchant',
+          UI_TEXT.tradeRemoveMerchant,
+          `trade-remove-merchant-${r.id}`,
+          UI_TEXT.tradeRemoveMerchantTooltip,
+        ),
+      ],
+    }))
+
+  const countries = rules.countries.filter((c) => c !== player && game.countries[c])
+  const provinces = rules.provinces.filter((p) => p.owner === player).map((p) => p.key)
+  const partners = [
+    ...countries.map((c) => ({ value: c, label: countryName(c) })),
+    ...provinces.map((p) => ({
+      value: `province:${p}`,
+      label: t(UI_TEXT.tradeDomesticPartner, { province: provinceName(p) }),
+    })),
+  ]
+  const goods = TRADE_GOODS.map((g) => ({ value: g, label: t(`trade.good.${g}.name`) }))
+
+  const filled: TradeDraft =
+    draft.kind === 'international' && draft.partner === null
+      ? { ...draft, partner: countries[0] ?? null }
+      : draft
+  const command: Command =
+    filled.kind === 'domestic'
+      ? { type: 'openDomesticRoute', province: filled.province }
+      : {
+          type: 'openRoute',
+          partner: filled.partner ?? '',
+          good: filled.good,
+          direction: filled.direction,
+        }
+  const cost = whole(toNumber(openingCost(game, rules, player, filled.kind)))
+  const open = action(t(UI_TEXT.tradeOpen, { cost }), command, 'trade-open', [
+    t(UI_TEXT.tradeOpenTooltip, { cost }),
+  ])
+
+  const { total, working } = merchantsOf(game, rules, player)
+  return {
+    merchants: t(UI_TEXT.tradeMerchants, { working, total }),
+    routes,
+    newRoute: { partners, goods, draft: filled, open },
+  }
+}
+
+/** The map's trade lines and domestic provinces, for the Trade routes mode. */
+export function tradeLines(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+): {
+  routes: readonly { partner: string; active: boolean }[]
+  domestic: readonly string[]
+} {
+  const mine = game.trade.routes.filter((r) => r.owner === player)
+  return {
+    routes: mine.flatMap((r) =>
+      r.kind === 'international' ? [{ partner: r.partner, active: isActive(game, rules, r) }] : [],
+    ),
+    domestic: mine.flatMap((r) => (r.kind === 'domestic' ? [r.province] : [])),
+  }
+}

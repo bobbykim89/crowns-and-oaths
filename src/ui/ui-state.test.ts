@@ -65,14 +65,13 @@ test('openDiplomacy opens the panel on a country', () => {
   expect(uiReducer(menu, { type: 'diplomacyOpen', country: 'leon' })).toBe(menu)
 })
 
-test('F1, F2, F5 and F6 set the map mode; F3 and F4 change nothing', () => {
+test('F1, F2, F3, F5 and F6 set the map mode; F4 changes nothing', () => {
   expect(run('mapMode.terrain').mapMode).toBe('terrain')
   expect(run('mapMode.terrain', 'mapMode.political').mapMode).toBe('political')
   expect(run('mapMode.stability').mapMode).toBe('stability')
+  expect(run('mapMode.tradeRoutes').mapMode).toBe('tradeRoutes')
   const s = run('mapMode.terrain')
-  for (const a of ['mapMode.tradeRoutes', 'mapMode.navalDominance'] as ActionId[]) {
-    expect(act(s, a)).toBe(s)
-  }
+  expect(act(s, 'mapMode.navalDominance')).toBe(s)
 })
 
 test('Space toggles pause; 1-5 set the speed without unpausing', () => {
@@ -172,4 +171,17 @@ test('moving between articles in an open wiki leaves the speed controls alone', 
   s = act(s, 'speed.pause') // the player resumes while reading
   s = uiReducer(s, { type: 'wikiOpen', articleId: 'hotkeys' })
   expect(s).toMatchObject({ paused: false, wiki: { current: 'hotkeys' } })
+})
+
+test('a trade draft replaces the last one', () => {
+  expect(initialUiState.tradeDraft).toEqual({
+    kind: 'international',
+    partner: null,
+    good: 'food',
+    direction: 'buy',
+  })
+  const draft = { kind: 'domestic', province: 'kivela' } as const
+  const s = uiReducer(initialUiState, { type: 'tradeDraft', draft })
+  expect(s.tradeDraft).toEqual(draft)
+  expect(s.openPanel).toBeNull()
 })

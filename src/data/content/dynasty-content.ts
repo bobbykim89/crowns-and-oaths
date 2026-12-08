@@ -46,6 +46,7 @@ export function toTraits(file: TraitsFile): Trait[] {
       corruption: percent(t.corruption ?? 0),
       production: percent(t.production ?? 0),
       diplomacy: percent(t.diplomacy ?? 0),
+      trade: percent(t.trade ?? 0),
       later,
     }
   })

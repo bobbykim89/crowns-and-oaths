@@ -84,8 +84,8 @@ Tuning values in `common/diplomacy.json`; starting relationships in `scenarios/1
   between the breaker and every other country. Closing an embassy is free. A non-aggression pact ends after 4
   years and a customs union breaks on the 1st when the relationship is below 50, each without penalty and
   with a notice; the endings run before the month's drift.
-- **Embargo:** one-sided, 10 power, the relationship below 30; lifted for free. Its trade effect comes with
-  8b.
+- **Embargo:** one-sided, 10 power, the relationship below 30; lifted for free. Built in Phase 8b, it
+  stops every trade route between the two, either way (see [Trade](09-trade.md#as-built-in-phase-8b)).
 - **The Northern Federation:** members always count as having a defensive pact and customs union with each
   other (shown as "Federation", neither proposed nor broken) and start with embassies both ways.
 - Not yet: Mercia's cheaper breaking (when Mercia is playable), war (Phase 9), the AI's own diplomacy

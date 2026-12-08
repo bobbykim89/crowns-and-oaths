@@ -6,6 +6,7 @@
     { "id": "world" },
     { "id": "economy" },
     { "id": "government" },
-    { "id": "diplomacy" }
+    { "id": "diplomacy" },
+    { "id": "trade" }
   ]
 }

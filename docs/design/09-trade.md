@@ -87,3 +87,40 @@ stateDiagram-v2
 | Muberk Siege Artillery | Needs an active trade route with any Kush kingdom for recruiting and refitting |
 | Seirone food | Seirone needs food routes to cover its shortfall |
 | Raids | Naval routes can be raided by pirates or enemy fleets (see [Navy](12-navy.md#naval-missions)) |
+
+## As built in Phase 8b
+
+Tuning values in `common/trade.json`; the buildings in `common/buildings.json`; starting ports and guilds in
+`scenarios/149/scenario.json`.
+
+- **Merchants:** a Merchant guild gives 2 (the capital, once; 100 gold, 50 goods, 180 days, 0.5 gold a month)
+  and a Trading port 1 (the shore; 80 gold, 40 goods, 150 days, 0.5 gold a month). Every route needs at least
+  one. Losing a building takes merchants off the newest routes first, and a route left with none closes.
+- **Routes** are player commands: open a route abroad (a partner, a good, buy or sell) or at home (one of the
+  player's provinces); stop, resume, close; add or remove a merchant. Opening costs max(1 month of tax, 10
+  gold), a domestic route half that. One route per partner, good and direction.
+- **Paths:** overland through land owned by either side, by no one, or by a country with a relationship of 30
+  or more with the owner; otherwise by sea, a Trading port on each side on the same body of water. A route is
+  blocked, and moves nothing, while an embargo stands either way, while the partner's relationship is below
+  30, or while it has no path.
+- **Goods:** food 0.05 gold, consumer goods 1, minerals 0.1, equipment 0.2, luxuries 0.1 a unit (minerals
+  are tradable). Capacity: 15 gold a month per merchant x relationship%, moved daily. A day's units are
+  capped by what the seller can spare (food above 60 days of its demand; the whole stock of goods, minerals
+  and equipment; the luxuries made that day and not sold), by what a buying partner wants (food up to 90
+  days of demand, luxuries its unmet demand ÷ 1.5, the rest without limit) and by gold (the player pays
+  from gold above 0, a partner from gold above 1 month of its tax). The panel names the first limit that
+  bit.
+- **Tariffs:** both sides earn 10% of the value moved x (1 + Merchant guild 20% + Chief of Commerce 4% per
+  star + the ruler's Mercantilist 15%, nothing in a regency).
+- **Trade relationship:** starts at 20; on the 1st an active route grows (1 + 0.5 per extra merchant) x (1 +
+  Merchant guild 20% + customs union 50%, the Federation included), up to 100; an inactive one loses 1.
+  War dropping it to 0 waits for Phase 9.
+- **Foreign luxuries:** count 1.5x toward demand. Variety, each foreign country luxuries were bought from
+  in the month, adds +1 stability target and +1% tax each, times the share met, outside the luxury caps.
+  Luxuries sold leave the seller's supply.
+- **Domestic routes:** +5% tax in the province while active, and its capacity counts as consumer goods for
+  that province's build speed only. No tariff.
+- **Scenario:** 19 countries start with a Trading port, and Aidmir, Leon, Mercia, Muberk and the 12 Kush
+  kingdoms with an artisan guild in the capital. Nobody starts with a Merchant guild or a route.
+- Not yet: naval raids and convoys (Phase 10), commerce research (Phase 11), the AI's own routes (Phase
+  13), peace terms on trade (Phase 9), Muberk's siege artillery needing a Kush route (Phase 9 or later).

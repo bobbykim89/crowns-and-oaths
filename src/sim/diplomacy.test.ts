@@ -31,6 +31,7 @@ const withExterior = () =>
       taxPerStat: 0,
       corruptionCutPerStat: 0,
       powerPerStat: percent(4),
+      tradePerStat: 0,
     })
   })
 

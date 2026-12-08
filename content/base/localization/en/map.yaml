@@ -55,6 +55,14 @@ building:
     name: Patrol office
     effect: Local stability +20
     where: Anywhere
+  merchant_guild:
+    name: Merchant guild
+    effect: 2 merchants; trade income +20% and trade relationship growth +20%
+    where: The capital, once
+  trading_port:
+    name: Trading port
+    effect: 1 merchant; sea routes may start here
+    where: On the shore
 
 harvest:
   bountiful: { name: Bountiful }

@@ -55,8 +55,14 @@ test('the harvest odds match the data over many seeds', () => {
 test("ledgerChange sums a stock's lines", () => {
   const l = {
     ...emptyLedger(),
-    food: { farming: fixed(10), eaten: -fixed(7), spoiled: -fixed(1), events: fixed(1) },
+    food: {
+      farming: fixed(10),
+      eaten: -fixed(7),
+      spoiled: -fixed(1),
+      events: fixed(1),
+      trade: fixed(2),
+    },
   }
-  expect(ledgerChange(l, 'food')).toBe(fixed(3))
+  expect(ledgerChange(l, 'food')).toBe(fixed(5))
   expect(ledgerChange(emptyLedger(), 'gold')).toBe(0)
 })

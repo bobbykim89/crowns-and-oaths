@@ -92,6 +92,10 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.mineralsPerDay !== undefined) out.mineralsPerDay = fixed(file.mineralsPerDay)
   if (file.luxuriesPerDay !== undefined) out.luxuriesPerDay = fixed(file.luxuriesPerDay)
   if (file.localStability !== undefined) out.localStability = fixed(file.localStability)
+  if (file.merchants !== undefined) out.merchants = file.merchants
+  if (file.tariffPercent !== undefined) out.tariffBonus = percent(file.tariffPercent)
+  if (file.tradeGrowthPercent !== undefined) out.growthBonus = percent(file.tradeGrowthPercent)
+  if (file.port !== undefined) out.port = file.port
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -112,6 +116,10 @@ const NO_EFFECTS: BuildingEffects = {
   luxuriesPerDay: 0,
   localStability: 0,
   workshop: null,
+  merchants: 0,
+  tariffBonus: 0,
+  growthBonus: 0,
+  port: false,
 }
 
 export function toBuildingRules(file: BuildingsFile): {
@@ -191,6 +199,7 @@ export function toAdvisorRules(file: AdvisorsFile): AdvisorRules {
       taxPerStat: percent(t.taxPercentPerStat ?? 0),
       corruptionCutPerStat: percent(t.corruptionCutPercentPerStat ?? 0),
       powerPerStat: percent(t.powerPercentPerStat ?? 0),
+      tradePerStat: percent(t.tradePercentPerStat ?? 0),
     })),
     candidatesPerType: file.candidatesPerType,
     statChances: file.statChances,

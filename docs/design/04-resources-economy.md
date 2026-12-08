@@ -126,8 +126,12 @@ shows.
 Built in Phase 6a: last month's share of demand met adds up to +10 to stability's target and up to +10% to
 every province's tax (added to the buildings' tax bonus), scaled linearly below 100%.
 
-> **Proposed (tuning values):** Domestic luxuries count 1x toward demand, foreign luxuries 1.5x. Variety
-> also counts: each **different** luxury type supplied adds +1% to the bonus (with trade in Phase 8).
+Built in Phase 8b: domestic luxuries count 1x toward demand, foreign luxuries 1.5x, and luxuries sold leave
+the seller's supply. Variety counts each **different foreign country** luxuries were bought from in the
+month (each faction's three kinds are one kind for now): +1 to the stability target and +1% to the tax
+bonus each, times the share met, outside the caps above. Every stock's tooltip has a trade line, gold has
+routes opened, trade and tariffs, and luxuries bought and sold (see
+[Trade](09-trade.md#as-built-in-phase-8b)).
 
 ## Manpower
 

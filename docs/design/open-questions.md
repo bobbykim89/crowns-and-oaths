@@ -43,6 +43,9 @@ Every number marked "tuning value" will be balanced during development.
   minerals a day on top of its percentage bonus, so a level-1 mountain province goes from 1 a day to 6.7,
   and the flat amount dwarfs the 70% mountain bonus. Minerals and equipment pile up with nothing to spend
   them on until then. See [Resources and Economy](04-resources-economy.md#minerals).
+- **Seirone's food** (Phase 8b): its starting farms feed it with some surplus (about 900 food a month for
+  740 eaten), unlike the Resources doc's "Seirone must keep food trade routes open". It can sell the surplus
+  (about 8 gold a month plus tariffs) but needs no food routes. See [Trade](09-trade.md#as-built-in-phase-8b).
 
 ### 6. Languages and Workshop
 

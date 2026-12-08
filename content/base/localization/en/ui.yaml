@@ -32,6 +32,11 @@ ui:
     made: Made
     luxuriesMade: Made
     luxuriesWanted: Wanted
+    luxuriesBought: 'Bought abroad (counts {weight}x)'
+    luxuriesSold: Sold abroad
+    routesOpened: Routes opened
+    trade: Trade
+    tariffs: Tariffs
     harvest: 'Harvest this year: {harvest}'
     stored: 'Stored: {value} of {max}'
     unmet: 'Short {share}% of what was needed'
@@ -49,6 +54,7 @@ ui:
     navalDominance: Naval dominance
     relationship: Relationship
     relationshipLegend: 'How each country feels about us: red at 0, yellow at 50, green at 100. Our own land keeps our color.'
+    tradeRoutesLegend: 'Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.'
     stability: Stability
   menu:
     title: Game menu
@@ -73,6 +79,7 @@ ui:
     features: 'Features: {features}'
     sectionProvince: Province
     sectionProduces: Produces per month
+    domesticTrade: 'Domestic trade: tax +{value}%'
     sectionBuildings: 'Buildings · {used} of {slots} slots'
     population: Population
     infrastructure: Infrastructure
@@ -165,6 +172,9 @@ ui:
     advisor: 'Chief of interior {change}'
     ruler: 'Ruler: {trait} {change}'
     regency: 'Regency {change}'
+    variety:
+      one: 'Foreign luxuries from {count} country: {change}'
+      other: 'Foreign luxuries from {count} countries: {change}'
     noMonthYet: No month has ended yet.
     moved: Moved toward target
     food: Food shortage
@@ -424,6 +434,73 @@ ui:
     noTreaty: No such treaty with them
     embargoNeedsLow: 'Relationship must be below {below}'
     unionNeedsHigh: 'Relationship must be {value} or more'
+  trade:
+    # The Trade panel: merchants, routes and a new route.
+    merchants: 'Merchants {working} of {total} working'
+    merchantCount:
+      one: '{count} merchant'
+      other: '{count} merchants'
+    domestic: Domestic
+    domesticPartner: 'Domestic: {province}'
+    newRoute: New route
+    partner: Partner
+    good: Good
+    buy: Buy
+    sell: Sell
+    relationship: 'Trade relationship {value} → {gold} gold a month'
+    lastMonth: '{good} {moved}, Gold {gold}, Tariff {tariff}'
+    domesticTax: 'Tax +{value}%'
+    noRoutes: No trade routes yet.
+    what:
+      buy:
+        food: Buy food
+        goods: Buy consumer goods
+        minerals: Buy minerals
+        equipment: Buy equipment
+        luxuries: Buy luxuries
+      sell:
+        food: Sell food
+        goods: Sell consumer goods
+        minerals: Sell minerals
+        equipment: Sell equipment
+        luxuries: Sell luxuries
+    # Why a route moved less than it could.
+    note:
+      noSpare: '{country} has none to spare'
+      ourNoSpare: We have none to spare
+      cantPay: "{country} can't pay"
+      notEnoughGold: Not enough gold
+      stopped: Stopped
+      full:
+        food: '{country} has all the food it needs'
+        goods: '{country} has all the consumer goods it needs'
+        minerals: '{country} has all the minerals it needs'
+        equipment: '{country} has all the equipment it needs'
+        luxuries: '{country} has all the luxuries it needs'
+    stop: Stop
+    resume: Resume
+    close: Close
+    addMerchant: '+ Merchant'
+    removeMerchant: '- Merchant'
+    open: 'Open (-{cost} gold)'
+    stopTooltip: A stopped route keeps its merchants but moves nothing, and its relationship declines.
+    resumeTooltip: The route runs again from its relationship.
+    closeTooltip: Closing frees its merchants. Opening it again costs gold again.
+    addMerchantTooltip: Another merchant carries more and grows the relationship faster.
+    removeMerchantTooltip: Frees a merchant for another route.
+    openTooltip: 'Costs {cost} gold, once.'
+    # Refusals of the trade commands.
+    unknownGood: No such good
+    alreadyOpen: Already trading this
+    noMerchant: No free merchant
+    embargo: An embargo stands between us
+    refuses: "{country} won't trade: relationship must be {value} or more"
+    noPath: 'No land or sea path to {country}'
+    needGold: Not enough gold
+    noRoute: No such route
+    alreadyStopped: Already stopped
+    notStopped: Not stopped
+    lastMerchant: A route needs a merchant; close it instead
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

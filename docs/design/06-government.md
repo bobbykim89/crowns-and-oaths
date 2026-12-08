@@ -141,8 +141,10 @@ Built in Phase 6b (tuning values in `common/advisors.json`), the first three pos
 - **Chief of exterior:** built in Phase 8a: +4% of the daily diplomatic power refill x stat (see
   [Diplomacy](08-diplomacy.md#as-built-in-phase-8a)).
 
-> **Proposed:** The Chief of commerce arrives with trade (Phase 8b). Advisors age and die in a later phase;
-> new advisors are 30-50 years old.
+- **Chief of commerce:** built in Phase 8b: +4% tariffs x stat (see
+  [Trade](09-trade.md#as-built-in-phase-8b)).
+
+> **Proposed:** Advisors age and die in a later phase; new advisors are 30-50 years old.
 
 ## Population
 

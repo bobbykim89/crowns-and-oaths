@@ -27,4 +27,4 @@ minerals: if there aren't enough for all of them, every workshop works at the sa
 
 ## Coming later
 
-Equipment arms your armies when they arrive in Phase 9. Trade arrives in Phase 8.
+Equipment arms your armies when they arrive in Phase 9.
