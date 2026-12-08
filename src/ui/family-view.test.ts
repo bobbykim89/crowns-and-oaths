@@ -178,3 +178,9 @@ test('the chronicle lists coronations newest first', () => {
   ])
   expect(chronicleView(g, rules, text)).toEqual([])
 })
+
+test("the trait tooltip shows the Mercantilist's trade income as an effect in force", () => {
+  const b = traitBreakdown(rules, 'mercantilist', text)
+  expect(b.rows).toEqual([{ label: 'Trade income', value: '+15%' }])
+  expect(b.mutedNotes).toEqual([])
+})

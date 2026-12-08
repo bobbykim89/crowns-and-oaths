@@ -2,6 +2,7 @@ import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import {
   LATER_TRAIT_EFFECTS,
   MODIFIER_KINDS,
+  TRADE_GOODS,
   TREATY_KINDS,
   type AcceptanceFactor,
   type Attitude,
@@ -9,6 +10,7 @@ import {
   type LaterTraitEffect,
   type ModifierKind,
   type Sex,
+  type TradeGood,
 } from '../sim'
 import { PANELS, type PanelId } from './ui-state'
 
@@ -329,10 +331,68 @@ export const UI_TEXT = {
   diplomacyNoTreaty: 'ui.diplomacy.noTreaty',
   diplomacyEmbargoNeedsLow: 'ui.diplomacy.embargoNeedsLow',
   diplomacyUnionNeedsHigh: 'ui.diplomacy.unionNeedsHigh',
+  // Trade: the stock tooltips' lines, the province's domestic tax and the Trade panel.
+  econLuxuriesBought: 'ui.econ.luxuriesBought',
+  econLuxuriesSold: 'ui.econ.luxuriesSold',
+  econRoutesOpened: 'ui.econ.routesOpened',
+  econTrade: 'ui.econ.trade',
+  econTariffs: 'ui.econ.tariffs',
+  provinceDomesticTrade: 'ui.province.domesticTrade',
+  tradeMerchants: 'ui.trade.merchants',
+  tradeDomestic: 'ui.trade.domestic',
+  tradeDomesticPartner: 'ui.trade.domesticPartner',
+  tradeNewRoute: 'ui.trade.newRoute',
+  tradePartner: 'ui.trade.partner',
+  tradeGood: 'ui.trade.good',
+  tradeBuy: 'ui.trade.buy',
+  tradeSell: 'ui.trade.sell',
+  tradeRelationship: 'ui.trade.relationship',
+  tradeLastMonth: 'ui.trade.lastMonth',
+  tradeDomesticTax: 'ui.trade.domesticTax',
+  tradeNoRoutes: 'ui.trade.noRoutes',
+  tradeNoSpare: 'ui.trade.note.noSpare',
+  tradeOurNoSpare: 'ui.trade.note.ourNoSpare',
+  tradeCantPay: 'ui.trade.note.cantPay',
+  tradeNotEnoughGold: 'ui.trade.note.notEnoughGold',
+  tradeStopped: 'ui.trade.note.stopped',
+  tradeStop: 'ui.trade.stop',
+  tradeResume: 'ui.trade.resume',
+  tradeClose: 'ui.trade.close',
+  tradeAddMerchant: 'ui.trade.addMerchant',
+  tradeRemoveMerchant: 'ui.trade.removeMerchant',
+  tradeOpen: 'ui.trade.open',
+  tradeStopTooltip: 'ui.trade.stopTooltip',
+  tradeResumeTooltip: 'ui.trade.resumeTooltip',
+  tradeCloseTooltip: 'ui.trade.closeTooltip',
+  tradeAddMerchantTooltip: 'ui.trade.addMerchantTooltip',
+  tradeRemoveMerchantTooltip: 'ui.trade.removeMerchantTooltip',
+  tradeOpenTooltip: 'ui.trade.openTooltip',
+  // Refusals of the trade commands.
+  tradeUnknownGood: 'ui.trade.unknownGood',
+  tradeAlreadyOpen: 'ui.trade.alreadyOpen',
+  tradeNoMerchant: 'ui.trade.noMerchant',
+  tradeEmbargo: 'ui.trade.embargo',
+  tradeRefuses: 'ui.trade.refuses',
+  tradeNoPath: 'ui.trade.noPath',
+  tradeNeedGold: 'ui.trade.needGold',
+  tradeNoRoute: 'ui.trade.noRoute',
+  tradeAlreadyStopped: 'ui.trade.alreadyStopped',
+  tradeNotStopped: 'ui.trade.notStopped',
+  tradeLastMerchant: 'ui.trade.lastMerchant',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
 export const SPEED_PER_DAY = 'wiki.speeds.perDay'
+
+/** Plural: a route's merchants, e.g. "2 merchants". */
+export const MERCHANT_COUNT = 'ui.trade.merchantCount'
+/** Plural by countries: the variety stability cause, e.g. "Foreign luxuries from 2 countries: +2". */
+export const LUXURY_VARIETY = 'ui.stability.variety'
+/** A route's goods and direction, e.g. "Buy luxuries". */
+export const routeWhatKey = (direction: 'buy' | 'sell', good: TradeGood) =>
+  `ui.trade.what.${direction}.${good}`
+/** A partner that needs no more of a good: "Leon has all the food it needs". */
+export const routeFullKey = (good: TradeGood) => `ui.trade.note.full.${good}`
 
 /** The plural key for a number of days to build, e.g. "137 days". */
 export const BUILD_DAYS = 'ui.build.days'
@@ -361,7 +421,8 @@ export const TITLE_KEYS: readonly string[] = TITLED.flatMap(([government, roles]
     (['male', 'female'] as const).map((sex) => titleKey(government, role, sex)),
   ),
 )
-type TraitEffect = 'stability' | 'corruption' | 'production' | 'diplomacy' | LaterTraitEffect
+type TraitEffect =
+  'stability' | 'corruption' | 'production' | 'diplomacy' | 'trade' | LaterTraitEffect
 /** A trait effect's name in its tooltip, e.g. "Production". */
 export const traitEffectKey = (effect: TraitEffect) => `ui.trait.effect.${effect}`
 const TRAIT_EFFECTS: readonly TraitEffect[] = [
@@ -369,6 +430,7 @@ const TRAIT_EFFECTS: readonly TraitEffect[] = [
   'corruption',
   'production',
   'diplomacy',
+  'trade',
   ...LATER_TRAIT_EFFECTS,
 ]
 
@@ -434,6 +496,8 @@ export function allCodeKeys(): string[] {
       DECISION_COOLDOWN,
       PLOT_COOLDOWN,
       REGENCY_LEFT,
+      MERCHANT_COUNT,
+      LUXURY_VARIETY,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),
@@ -442,6 +506,11 @@ export function allCodeKeys(): string[] {
     ...RESOURCE_IDS.map(resourceNameKey),
     ...TITLE_KEYS,
     ...TRAIT_EFFECTS.map(traitEffectKey),
+    ...TRADE_GOODS.flatMap((good) => [
+      routeWhatKey('buy', good),
+      routeWhatKey('sell', good),
+      routeFullKey(good),
+    ]),
     ...TREATY_KINDS.flatMap((kind) => [proposeKey(kind), breakKey(kind)]),
     ...FACTORS.map(factorKey),
     ...ATTITUDES.map(attitudeFactorKey),

@@ -173,3 +173,16 @@ test('moving between articles in an open wiki leaves the speed controls alone', 
   s = uiReducer(s, { type: 'wikiOpen', articleId: 'hotkeys' })
   expect(s).toMatchObject({ paused: false, wiki: { current: 'hotkeys' } })
 })
+
+test('a trade draft replaces the last one', () => {
+  expect(initialUiState.tradeDraft).toEqual({
+    kind: 'international',
+    partner: null,
+    good: 'food',
+    direction: 'buy',
+  })
+  const draft = { kind: 'domestic', province: 'kivela' } as const
+  const s = uiReducer(initialUiState, { type: 'tradeDraft', draft })
+  expect(s.tradeDraft).toEqual(draft)
+  expect(s.openPanel).toBeNull()
+})

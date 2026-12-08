@@ -1,0 +1,189 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import {
+  advanceDay,
+  applyCommand,
+  emptyLedger,
+  fixed,
+  newGame,
+  openingCost,
+  toNumber,
+  type Command,
+  type GameState,
+} from '../sim'
+import { setStock } from '../sim/test-rules'
+import { provinceEconomyView, topBarView } from './economy-view'
+import { stabilityView } from './stability-view'
+import { tradeLines, tradeView } from './trade-view'
+import type { TradeDraft } from './ui-state'
+
+// The base game as Seirone: its trading port in Torvik gives it one merchant; Leon (70) has an artisan
+// guild and is reached overland; the Archipelago Natives' islands are on the far ocean.
+const { rules, text } = await loadBaseContent()
+const player = 'seirone'
+const start = () => newGame(rules, 1, player)
+
+function act(state: GameState, command: Command): GameState {
+  const result = applyCommand(state, rules, player, command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+const buyLuxuries: TradeDraft = {
+  kind: 'international',
+  partner: 'leon',
+  good: 'luxuries',
+  direction: 'buy',
+}
+const view = (g: GameState, draft: TradeDraft = buyLuxuries) =>
+  tradeView(g, rules, player, text, draft)
+const opened = () =>
+  act(start(), { type: 'openRoute', partner: 'leon', good: 'luxuries', direction: 'buy' })
+
+test('the trade view counts merchants and lists routes', () => {
+  expect(view(start()).merchants).toBe('Merchants 0 of 1 working')
+  expect(view(start()).routes).toEqual([])
+  const g = opened()
+  expect(view(g).merchants).toBe('Merchants 1 of 1 working')
+  expect(view(g).routes).toHaveLength(1)
+})
+
+test('a route row says what it moves, its relationship and why it moved less', () => {
+  const g = opened()
+  const [row] = view(g).routes
+  expect(row).toMatchObject({
+    id: 'route-1',
+    name: text.t('country.leon.name'),
+    what: 'Buy luxuries',
+    merchants: '1 merchant',
+    relationship: 'Trade relationship 20 → 3 gold a month',
+    lastMonth: '',
+    note: null,
+  })
+  expect(row!.actions.map((a) => a.testId)).toEqual([
+    'trade-stop-route-1',
+    'trade-close-route-1',
+    'trade-add-merchant-route-1',
+    'trade-remove-merchant-route-1',
+  ])
+  expect(row!.actions[2]!.disabled).toBe('No free merchant')
+  expect(row!.actions[3]!.disabled).toBe('A route needs a merchant; close it instead')
+  // In debt: the day's tax comes in before trade runs, and still leaves nothing to pay with.
+  const broke = advanceDay(setStock(g, player, 'gold', fixed(-100)), rules)
+  expect(view(broke).routes[0]!.note).toBe('Not enough gold')
+  const stopped = act(g, { type: 'routeAction', route: 'route-1', action: 'stop' })
+  expect(view(stopped).routes[0]!.note).toBe('Stopped')
+  expect(view(stopped).routes[0]!.actions[0]!.testId).toBe('trade-resume-route-1')
+  // A month later the row shows what it moved and paid.
+  let month = g
+  for (let i = 0; i < 31; i++) month = advanceDay(month, rules)
+  expect(view(month).routes[0]!.lastMonth).toMatch(
+    /^Luxuries \+[\d.]+, Gold -[\d.]+, Tariff \+[\d.]+$/,
+  )
+})
+
+test('a domestic route shows its tax bonus', () => {
+  const g = act(start(), { type: 'openDomesticRoute', province: 'seirone' })
+  expect(view(g).routes[0]).toMatchObject({
+    name: text.t('province.seirone.name'),
+    what: 'Domestic',
+    lastMonth: 'Tax +5%',
+  })
+})
+
+test('the Open button names the cost and greys with the reason for the draft', () => {
+  const g = start()
+  const cost = text.number(toNumber(openingCost(g, rules, player, 'international')), {
+    decimals: 0,
+  })
+  const open = view(g).newRoute.open
+  expect(open.label).toBe(`Open (-${cost} gold)`)
+  expect(open.disabled).toBeNull()
+  expect(open.command).toEqual({
+    type: 'openRoute',
+    partner: 'leon',
+    good: 'luxuries',
+    direction: 'buy',
+  })
+  expect(open.testId).toBe('trade-open')
+  const far = view(g, { ...buyLuxuries, partner: 'archipelago_natives' }).newRoute.open
+  expect(far.disabled).toBe(`No land or sea path to ${text.t('country.archipelago_natives.name')}`)
+  expect(view(opened()).newRoute.open.disabled).toBe('Already trading this')
+  expect(view(opened(), { ...buyLuxuries, good: 'food' }).newRoute.open.disabled).toBe(
+    'No free merchant',
+  )
+  const domestic = view(g, { kind: 'domestic', province: 'seirone' }).newRoute.open
+  expect(domestic.command).toEqual({ type: 'openDomesticRoute', province: 'seirone' })
+})
+
+test('the partner list offers every other country, then each of our provinces as domestic', () => {
+  const { partners, goods, draft } = view(start(), { ...buyLuxuries, partner: null }).newRoute
+  const countries = rules.countries.filter((c) => c !== player)
+  const mine = rules.provinces.filter((p) => p.owner === player)
+  expect(partners.map((p) => p.value)).toEqual([
+    ...countries,
+    ...mine.map((p) => `province:${p.key}`),
+  ])
+  expect(partners.at(-mine.length)!.label).toBe(
+    `Domestic: ${text.t(`province.${mine[0]!.key}.name`)}`,
+  )
+  expect(goods.map((g) => g.value)).toEqual(['food', 'goods', 'minerals', 'equipment', 'luxuries'])
+  expect(goods[1]!.label).toBe('Consumer goods')
+  expect(draft).toEqual({ ...buyLuxuries, partner: countries[0] })
+})
+
+test('the gold tooltip shows routes opened, trade and tariffs', () => {
+  const g = advanceDay(opened(), rules)
+  const gold = topBarView(g, rules, player, text).find((s) => s.id === 'gold')!
+  const labels = gold.breakdown!.rows.map((r) => r.label)
+  expect(labels).toContain('Routes opened')
+  expect(labels).toContain('Trade')
+  expect(labels).toContain('Tariffs')
+})
+
+test('the luxuries tooltip shows bought and sold', () => {
+  const g = advanceDay(opened(), rules)
+  const luxuries = topBarView(g, rules, player, text).find((s) => s.id === 'luxuries')!
+  expect(luxuries.breakdown!.rows.map((r) => r.label)).toContain('Bought abroad (counts 1.5x)')
+})
+
+test('the stability tooltip shows variety', () => {
+  const g = start()
+  const month = {
+    ...emptyLedger(),
+    luxuriesBought: fixed(1000),
+    luxuriesWanted: fixed(10),
+    luxuriesFrom: ['leon', 'aidmir'],
+    days: 1,
+  }
+  const varied = {
+    ...g,
+    countries: { ...g.countries, [player]: { ...g.countries[player]!, month } },
+  }
+  expect(stabilityView(varied, rules, player, text).breakdown.notes).toContain(
+    'Foreign luxuries from 2 countries: +2',
+  )
+})
+
+test('the trade lines follow the routes', () => {
+  const g = opened()
+  expect(tradeLines(g, rules, player)).toEqual({
+    routes: [{ partner: 'leon', active: true }],
+    domestic: [],
+  })
+  const stopped = act(g, { type: 'routeAction', route: 'route-1', action: 'stop' })
+  expect(tradeLines(stopped, rules, player).routes).toEqual([{ partner: 'leon', active: false }])
+  const home = act(act(stopped, { type: 'routeAction', route: 'route-1', action: 'close' }), {
+    type: 'openDomesticRoute',
+    province: 'seirone',
+  })
+  expect(tradeLines(home, rules, player)).toEqual({ routes: [], domestic: ['seirone'] })
+})
+
+test('a province with a domestic route notes its trade tax', () => {
+  const g = act(start(), { type: 'openDomesticRoute', province: 'seirone' })
+  const gold = provinceEconomyView(g, rules, 'seirone', text, player)!.produces.find(
+    (p) => p.id === 'gold',
+  )!
+  expect(gold.breakdown!.notes).toContain('Domestic trade: tax +5%')
+})

@@ -3,6 +3,7 @@ import {
   isRegency,
   localCauses,
   localStability,
+  luxuryVariety,
   nextFirst,
   projectedTarget,
   revoltRisk,
@@ -15,7 +16,7 @@ import type { StabilityShade } from '../render/map-modes'
 import type { Breakdown, TooltipRow } from './economy-view'
 import { modifierNotes, textProvinceName } from './event-view'
 import { roundToTotal } from './round-to-total'
-import { UI_TEXT } from './text-keys'
+import { LUXURY_VARIETY, UI_TEXT } from './text-keys'
 
 // Stability as the top bar, the Government panel and the province panel show it. Every number comes from
 // the state's record, so a tooltip's rows add up to the change in its title.
@@ -65,6 +66,16 @@ export function stabilityView(
       change: signedWhole(points(causes.luxuries)),
     }),
   ]
+  // The kinds behind the cause, from the month `projectedTarget` reads.
+  const variety = luxuryVariety(state.month.days > 0 ? state.month : state.lastMonth)
+  if (causes.variety !== 0) {
+    notes.push(
+      text.plural(LUXURY_VARIETY, variety, {
+        count: variety,
+        change: signedWhole(points(causes.variety)),
+      }),
+    )
+  }
   if (causes.treasury !== 0) {
     notes.push(t(UI_TEXT.stabilityTreasury, { change: signedWhole(points(causes.treasury)) }))
   }
