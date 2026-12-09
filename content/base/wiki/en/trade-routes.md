@@ -48,3 +48,10 @@ made its route's capacity in extra consumer goods (see [Buildings](wiki:building
 
 The Trade routes map mode ({key:mapMode.tradeRoutes}) draws your routes from your capital to each partner's:
 solid while they run, dashed while stopped or blocked. Provinces with a domestic route are gold.
+
+## In war
+
+A [war](wiki:war) closes every route between countries on opposite sides, and their merchants come back;
+new ones are refused ("At war") until the peace. A peace's **guaranteed trade** term makes the beaten leader
+accept your routes for 4 years whatever the relationship (see [Peace](wiki:peace)). Embargoes and paths
+still apply.

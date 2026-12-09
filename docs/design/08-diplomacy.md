@@ -106,6 +106,11 @@ flowchart TD
     AttackAlly --> Ask
 ```
 
+**As built in Phase 9c:** claims, declaring war, who joins and war's effect on treaties and relationships
+are in [Battle and War](11-battle-and-war.md#as-built-in-phase-9c). Pacts and alliances with the target
+block a declaration until broken; Federation members can't fight each other; a country tied to both
+leaders stays out; an ally that refuses breaks the alliance with its caller.
+
 ## Faction diplomacy notes
 
 - **Mercia's Merchant Council** may force the Duke to declare war, leave a war, or embargo a country (see

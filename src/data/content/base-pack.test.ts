@@ -12,6 +12,8 @@ import {
   percent,
   rulerEffects,
   maxMorale,
+  commandRefusal,
+  ownedBy,
   supplyLimit,
   toNumber,
   TREATY_KINDS,
@@ -65,6 +67,12 @@ test('the controls, time, world, economy, government, diplomacy, trade and army 
       'armies',
       'battles',
       'morale',
+      'war',
+      'claims',
+      'sieges',
+      'war-points',
+      'peace',
+      'cores',
       'units',
       'recruiting',
       'commanders',
@@ -1141,4 +1149,38 @@ test('the fortress gives +20% defense and costs 150 gold, 60 goods, 360 days and
   expect(fortress.cost).toEqual({ gold: fixed(150), goods: fixed(60), days: 360 })
   expect(fortress.upkeepPerMonth).toBe(fixed(2))
   expect(fortress.stackable).toBe(false)
+})
+
+test("the war e2e's target: Aidmir is the only neighbour Seirone may declare on, and Villeas is open", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'seirone')
+  const mine = new Set(ownedBy(g, rules, 'seirone').map((p) => p.key))
+  const neighbours = rules.countries.filter(
+    (c) =>
+      c !== 'seirone' && ownedBy(g, rules, c).some((p) => p.neighbors.some((n) => mine.has(n))),
+  )
+  // Below the relationship limit, with the power to pay, only Aidmir isn't a fellow Federation member.
+  const ready = (c: string) => ({
+    ...g,
+    diplomacy: {
+      ...g.diplomacy,
+      relations: { ...g.diplomacy.relations, [pairKey('seirone', c)]: 0 },
+    },
+    countries: {
+      ...g.countries,
+      seirone: { ...g.countries.seirone!, diplomaticPower: fixed(100) },
+    },
+  })
+  const open = neighbours.filter(
+    (c) => commandRefusal(ready(c), rules, 'seirone', { type: 'declareWar', target: c }) === null,
+  )
+  expect(open).toEqual(['aidmir'])
+  // Villeas: Aidmir's, beside Seirone's Gate of Seiranii, with no fortress and no army.
+  const villeas = rules.provinces.find((p) => p.key === 'villeas')!
+  expect(g.provinces.villeas!.owner).toBe('aidmir')
+  expect(villeas.neighbors).toContain('gate_of_seiranii')
+  expect(g.provinces.gate_of_seiranii!.owner).toBe('seirone')
+  expect(g.provinces.villeas!.buildings).not.toContain('fortress')
+  expect(Object.values(g.military.armies).some((a) => a.province === 'villeas')).toBe(false)
+  expect(armiesOf(g, 'seirone').map((a) => [a.id, a.province])).toEqual([['army-1', 'seirone']])
 })

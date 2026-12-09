@@ -46,6 +46,9 @@ built in a province already in revolt (see [Buildings](wiki:buildings)).
 A revolt an [event](wiki:events) starts lasts at least 6 months, however high the province's stability,
 until the event's −20 to its local stability ends, unless you beat its rebels first.
 
-## Coming later
+## Breaking away
 
-Provinces breaking away arrive with war in Phase 9.
+Rebels left unbeaten for **6 months** take their province, unless they are fighting a battle. A province
+taken from another country goes back to it, as its core; any other becomes unowned land, a non-core of
+yours (see [Cores](wiki:cores)). The rebels disband, and a notice tells you. A country's last province never
+breaks away: its rebels stay until beaten or the revolt ends.

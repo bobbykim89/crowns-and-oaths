@@ -1,7 +1,7 @@
 ---
 title: Mercenaries
 topic: army
-order: 7
+order: 13
 keywords: mercenary, mercenaries, company, contract, extend, hire, dagorian nomads, eccitian legionaries, pirate mercenaries
 ---
 

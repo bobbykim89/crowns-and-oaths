@@ -140,6 +140,13 @@ stateDiagram-v2
     Lost --> [*]
 ```
 
+**As built in Phase 9c:** a province is a core unless it was ceded or broke away from another owner; a
+non-core becomes a core after 10 years, at once when returned to the country it was taken from, or when its
+owner holds its whole Kush region. A non-core has −50% tax, half its people toward manpower, −10 local
+stability and no recruiting. A country that loses its capital moves it to its best remaining province (a
+core first, then infrastructure 3+, then the most people). See
+[Battle and War](11-battle-and-war.md#as-built-in-phase-9c).
+
 ## The New World
 
 A land something like Australia, across the sea from Leon.

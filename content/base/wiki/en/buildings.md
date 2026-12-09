@@ -68,3 +68,8 @@ A patrol office adds 20 to its province's local [stability](wiki:stability), whi
 revolt.
 
 Other countries keep the buildings they start with for now.
+
+## Fortress
+
+A fortress makes its province hold out: taking it is a 60-day siege instead of a 10-day occupation, and its
+defenders fight with **+20%** power (see [Sieges](wiki:sieges)). Some capitals start with one.

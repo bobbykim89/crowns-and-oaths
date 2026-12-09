@@ -40,3 +40,7 @@ when the relationship falls below 50, and an embargo needs one below 30 (see [Tr
 
 The Relationship map mode ({key:mapMode.relationship}) colors each country by its relationship with you: red at
 0, yellow at 50, green at 100. Your own land keeps your color; unowned land is grey.
+
+## In war
+
+When a [war](wiki:war) starts, the relationship between every pair of countries on opposite sides drops to 0. It doesn't drift, and can't be improved or damaged, until the [peace](wiki:peace).

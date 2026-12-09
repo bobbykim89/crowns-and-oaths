@@ -35,7 +35,14 @@ import { DecisionsPanel } from './DecisionsPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
-import { e2eRules, inRevolt, installE2EGameHook } from './e2e-hook'
+import {
+  e2eRules,
+  inRevolt,
+  installE2EGameHook,
+  withBattlePoints,
+  withClaimOn,
+  withRelationTo,
+} from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
@@ -131,6 +138,9 @@ export function App({
         // The base game's peasant unrest names the revolt's stability modifier.
         revolt: (province) =>
           transform((s) => inRevolt(s, content.rules, province, 'peasant_unrest')),
+        relation: (country, points) => transform((s) => withRelationTo(s, player, country, points)),
+        claim: (country) => transform((s) => withClaimOn(s, content.rules, player, country)),
+        battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
       }),
     [transform, content, player],
   )

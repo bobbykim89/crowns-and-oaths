@@ -94,3 +94,36 @@ export async function showTooltip(page: Page, testId: string): Promise<void> {
     await expect(page.getByTestId('tooltip')).toBeVisible({ timeout: 1000 })
   }).toPass({ timeout: 10_000 })
 }
+
+interface WarHook {
+  relation(country: string, points: number): void
+  claim(country: string): void
+  battlePoints(points: number): void
+}
+
+/** Sets the player's relationship with `country` to `points`, through the e2e build's hook. */
+export async function setRelation(page: Page, country: string, points: number): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    ([c, p]) => (globalThis as unknown as { __e2eGame: WarHook }).__e2eGame.relation(c, p),
+    [country, points] as const,
+  )
+}
+
+/** Grants the player a claim on `country` now, as a finished justification would. */
+export async function grantClaim(page: Page, country: string): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    (c) => (globalThis as unknown as { __e2eGame: WarHook }).__e2eGame.claim(c),
+    country,
+  )
+}
+
+/** Sets the war's battle points, as months of battles would leave them. */
+export async function setBattlePoints(page: Page, points: number): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    (p) => (globalThis as unknown as { __e2eGame: WarHook }).__e2eGame.battlePoints(p),
+    points,
+  )
+}

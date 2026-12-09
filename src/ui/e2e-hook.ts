@@ -1,4 +1,13 @@
-import { applyEffects, NO_TARGETS, type GameRules, type GameState } from '../sim'
+import {
+  applyEffects,
+  fixed,
+  monthsToDays,
+  NO_TARGETS,
+  relationOf,
+  withRelationChange,
+  type GameRules,
+  type GameState,
+} from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
 // camera as `globalThis.__e2e`. Production builds never install it, and Vite drops the code from them.
@@ -34,10 +43,52 @@ export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE):
   }
 }
 
-/** What an e2e test may do to the game: fire an event for the player now, or put a province in revolt. */
+/**
+ * What an e2e test may do to the game: fire an event for the player now, put a province in revolt, set the
+ * player's relationship with a country, grant the player a claim, or set the war's battle points.
+ */
 export interface E2EGameHook {
   fireEvent(event: string, province: string | null): void
   revolt(province: string): void
+  relation(country: string, points: number): void
+  claim(country: string): void
+  battlePoints(points: number): void
+}
+
+/** `state` with `player`'s relationship with `country` at `points`, as months of actions would leave it. */
+export function withRelationTo(
+  state: GameState,
+  player: string,
+  country: string,
+  points: number,
+): GameState {
+  return withRelationChange(
+    state,
+    player,
+    country,
+    fixed(points) - relationOf(state, player, country),
+  )
+}
+
+/** `state` with `player` holding a claim on `country`, as a justification ends: for its years. */
+export function withClaimOn(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  country: string,
+): GameState {
+  const until = state.day + monthsToDays(rules, rules.military.war.claims.years * 12)
+  return {
+    ...state,
+    war: { ...state.war, claims: [...state.war.claims, { country: player, on: country, until }] },
+  }
+}
+
+/** `state` with the war's battle points at `points`, as months of battles would leave them; unchanged at peace. */
+export function withBattlePoints(state: GameState, points: number): GameState {
+  const current = state.war.current
+  if (!current) return state
+  return { ...state, war: { ...state.war, current: { ...current, battles: fixed(points) } } }
 }
 
 /**

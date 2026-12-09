@@ -43,3 +43,9 @@ Proposing a treaty and starting an embargo cost diplomatic power once, when they
 nothing.
 
 Every action works while the game is paused, and a greyed button says why it can't be used.
+
+## War and claims
+
+The selected country's page also holds **Justify a claim** (see [Claims](wiki:claims)) and **Declare war**
+(see [War](wiki:war)). Declare war's tooltip lists who would join each side, who would refuse, and who
+would stay out.

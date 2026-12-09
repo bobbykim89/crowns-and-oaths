@@ -9,11 +9,14 @@ Map modes color the map to show one kind of information at a time. Switch them w
 
 | Mode         | Key                        | Shows                                          |
 | ------------ | -------------------------- | ---------------------------------------------- |
-| Political    | {key:mapMode.political}    | Who owns each province                         |
+| Political    | {key:mapMode.political}    | Who owns each province, and who occupies it    |
 | Terrain      | {key:mapMode.terrain}      | The land each province is, and the sea         |
 | Trade routes | {key:mapMode.tradeRoutes}  | Your trade routes                              |
 | Relationship | {key:mapMode.relationship} | How each country feels about you               |
 | Stability    | {key:mapMode.stability}    | Each of your provinces' stability, and revolts |
+
+In the political, trade routes and relationship modes, a province occupied in a war shows stripes in its
+occupier's color (see [Sieges](wiki:sieges)).
 
 In the terrain mode each kind of land has its own color:
 

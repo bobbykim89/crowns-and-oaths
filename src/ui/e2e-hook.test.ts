@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { newGame } from '../sim'
+import { declareWar, fixed, hasClaim, monthsToDays, newGame, relationOf, wholePoints } from '../sim'
 import { runDays, testRules } from '../sim/test-rules'
 import {
   e2eRules,
@@ -8,6 +8,9 @@ import {
   installE2EHook,
   type E2EGameHook,
   type E2EHook,
+  withBattlePoints,
+  withClaimOn,
+  withRelationTo,
 } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
@@ -45,6 +48,9 @@ test('the game hook is installed in e2e builds only', () => {
   const hook = {
     fireEvent: (event: string, province: string | null) => fired.push([event, province]),
     revolt: (province: string) => fired.push(['revolt', province]),
+    relation: () => {},
+    claim: () => {},
+    battlePoints: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -94,4 +100,18 @@ test("the revolt hook puts one of the player's provinces in revolt, held as an e
   // The event's hold keeps it in revolt past the next 1st, whatever the province's stability.
   expect(runDays(after, 40, rules).provinces[key]!.revolt).toBe(true)
   expect(inRevolt(g, rules, 'nowhere', 'test_province')).toBe(g)
+})
+
+test('the war hooks set a relationship, grant a claim and add battle points', () => {
+  const rules = testRules()
+  const g = newGame(rules, 1, 'north')
+  const related = withRelationTo(g, 'north', 'south', 10)
+  expect(wholePoints(relationOf(related, 'north', 'south'))).toBe(10)
+  const claimed = withClaimOn(g, rules, 'north', 'south')
+  expect(hasClaim(claimed, rules, 'north', 'south')).toBe(true)
+  expect(claimed.war.claims.at(-1)!.until).toBe(g.day + monthsToDays(rules, 5 * 12))
+  const war = declareWar(g, rules, 'north', 'south')
+  expect(withBattlePoints(war, 60).war.current!.battles).toBe(fixed(60))
+  // At peace there are no battle points to set.
+  expect(withBattlePoints(g, 60)).toBe(g)
 })

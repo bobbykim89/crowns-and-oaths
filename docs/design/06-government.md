@@ -222,3 +222,7 @@ flowchart TD
 
 - Rebel army size: 1 regiment per 10,000 population in the province (tuning value).
 - Revolt risk per month = (threshold - local stability) x 0.5%, for example 5% at stability 10 (tuning value).
+
+**As built in Phase 9c:** rebels unbeaten and not in battle for 6 months take their province: back to the
+country it was taken from, as its core, or else unowned land. They disband and the player hears it. A
+country's last province never breaks away.

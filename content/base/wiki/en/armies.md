@@ -17,9 +17,11 @@ Left-click a counter to show its army in the panel on the left; other countries'
 take no orders. With one of your armies selected, **right-click** a province to march there. A right-drag
 still moves the map.
 
-An army marches the fastest path over land: your own provinces, your allies' and unowned land. Sea and
+An army marches the fastest path over land: your own provinces, your allies' and unowned land, and at
+[war](wiki:war) your enemies' land too, where it [besieges](wiki:sieges) what it stands in. Sea and
 wasteland block it, so an island can't be reached until the Navy arrives. A move that can't be made says why
-above the bottom bar. While it marches, its path shows on the map with the days it will take.
+above the bottom bar. When a [peace](wiki:peace) leaves an army on land it may no longer enter, it goes home
+at once. While it marches, its path shows on the map with the days it will take.
 
 ## How fast
 
