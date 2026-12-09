@@ -359,6 +359,11 @@ ui:
       rebels: the rebels
       rebelsSubject: The rebels
       ours: Our armies
+    warDeclared:
+      title: 'War with {country}'
+      joinsUs: 'Joining us: {countries}.'
+      against: 'Against us: {countries}.'
+      refused: 'Refused and broke their alliance: {countries}.'
   chronicle:
     title: Chronicle
     crowned: '{date} · {ruler} of {country} is crowned'
@@ -459,6 +464,7 @@ ui:
     alreadyRunning: Already running
     atLimit: The relationship is at its limit
     federation: Comes with the Federation
+    atWar: At war
     already: Already signed
     noEmbassy: Needs our embassy with them
     noDynasty: Needs a ruling family on both sides, and no order
@@ -527,6 +533,7 @@ ui:
     alreadyOpen: Already trading this
     noMerchant: No free merchant
     embargo: An embargo stands between us
+    atWar: 'At war with {country}'
     refuses: "{country} won't trade: relationship must be {value} or more"
     noPath: 'No land or sea path to {country}'
     needGold: Not enough gold
@@ -671,6 +678,11 @@ ui:
       relationship: 'Needs a relationship below {below}'
       gold: Not enough gold
       notYet: Not yet available
+      alreadyAtWar: Already at war
+      noLand: Owns no land
+      federation: A fellow Federation member
+      treaty: 'Break your {treaty} first'
+      power: Not enough diplomatic power
   # The battle panel and the battle marker's tooltip.
   battle:
     title: 'Battle of {province}'

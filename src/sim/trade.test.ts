@@ -5,6 +5,7 @@ import { monthOfTax } from './event-effects'
 import { fixed, mul, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import {
+  withWar,
   setRevolt,
   setStock,
   testRules,
@@ -15,7 +16,7 @@ import {
   withRules,
   withTreaty,
 } from './test-rules'
-import { fitMerchants, merchantsOf, openingCost, routePath, type Route } from './trade'
+import { fitMerchants, merchantsOf, openingCost, routeBlock, routePath, type Route } from './trade'
 
 const rules = testRules()
 const game = (r: GameRules = rules) => newGame(r, 1, 'north')
@@ -278,4 +279,12 @@ test("a building lost to an event's answer takes its merchants at once, while pa
   // No day has passed: the guild's two merchants have already left the newest routes.
   expect(routes(burned).map((x) => x.id)).toEqual([oldest])
   expect(merchantsOf(burned, r, 'north')).toEqual({ total: 1, working: 1 })
+})
+
+test('a route across the sides is blocked by the war', () => {
+  const g = game()
+  expect(routeBlock(g, rules, 'north', 'south')).toBeNull()
+  const war = withWar(g, ['north'], ['south'])
+  expect(routeBlock(war, rules, 'north', 'south')).toBe('war')
+  expect(refusal(withWar(guilded(), ['north'], ['south']), sellFood)?.reason).toBe('ui.trade.atWar')
 })

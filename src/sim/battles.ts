@@ -12,13 +12,14 @@ import {
   type PowerBreakdown,
   type Regiment,
 } from './military'
+import { atWar } from './war'
 
 // Battles as pure rules: who fights whom, a side's power with what made it, the day's losses and the
 // morale each side loses. The daily step that starts, fights and ends battles is in battle-day.ts.
 
 /** Whether two armies' countries fight on sight: in 9b, exactly one of them is the rebels (9c adds war). */
-export function hostile(a: string, b: string): boolean {
-  return (a === REBELS) !== (b === REBELS)
+export function hostile(state: GameState, a: string, b: string): boolean {
+  return (a === REBELS) !== (b === REBELS) || atWar(state, a, b)
 }
 
 export function otherSide(side: BattleSideId): BattleSideId {

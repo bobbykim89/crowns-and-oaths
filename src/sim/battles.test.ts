@@ -20,6 +20,7 @@ import {
   testRules,
   withRulerTrait,
   withRules,
+  withWar,
 } from './test-rules'
 
 const rules = testRules()
@@ -39,11 +40,13 @@ function fight(
 }
 const battle = (s: GameState): Battle => s.military.battles['battle-1']!
 
-test('only the rebels are hostile in 9b', () => {
-  expect(hostile('north', REBELS)).toBe(true)
-  expect(hostile(REBELS, 'south')).toBe(true)
-  expect(hostile('north', 'south')).toBe(false)
-  expect(hostile(REBELS, REBELS)).toBe(false)
+test('the rebels are hostile to everyone, and the sides of a war to each other', () => {
+  const peace = newGame(rules, 1, 'north')
+  expect(hostile(peace, 'north', REBELS)).toBe(true)
+  expect(hostile(peace, REBELS, 'south')).toBe(true)
+  expect(hostile(peace, 'north', 'south')).toBe(false)
+  expect(hostile(peace, REBELS, REBELS)).toBe(false)
+  expect(hostile(withWar(peace, ['north'], ['south']), 'south', 'north')).toBe(true)
   const s = fight(['levy'], ['rebels'])
   expect(battleOf(s, 'army-1')?.id).toBe('battle-1')
   expect(battleOf(s, 'army-2')?.id).toBe('battle-1')

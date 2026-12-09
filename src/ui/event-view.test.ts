@@ -460,6 +460,18 @@ test('a rebels notice names the province and its regiments', () => {
   expect(risen(1).province).toBe('koskenmaa')
 })
 
+test('a war notice names who joins each side and who refused', () => {
+  const g = start()
+  const war = (attackers: string[], defenders: string[], refused: string[]) =>
+    noticeView(notify(g, { notice: 'warDeclared', country: player, attackers, defenders, refused }))
+  const v = war(['leon'], ['muberk', 'aidmir'], ['seirone'])
+  expect(v.title).toBe('War with Muberk')
+  expect(v.body).toBe(
+    'Joining us: Leon. Against us: Muberk, Aidmir. Refused and broke their alliance: Seirone.',
+  )
+  expect(war([], ['muberk'], []).body).toBe('Against us: Muberk.')
+})
+
 test("a battle notice says who won, the losses and the loser's fate", () => {
   const g = start()
   const battle = (won: boolean, enemy: string, loserFate: 'retreated' | 'annihilated') =>

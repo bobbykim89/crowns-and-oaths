@@ -57,7 +57,7 @@ function marchDay(state: GameState, rules: GameRules): GameState {
   const armies: Record<string, Army> = {}
   const enemyAhead = (army: Army, province: string) =>
     Object.values(state.military.armies).some(
-      (a) => a.province === province && !a.retreating && hostile(a.country, army.country),
+      (a) => a.province === province && !a.retreating && hostile(state, a.country, army.country),
     )
   for (const [id, army] of Object.entries(state.military.armies)) {
     let next = army

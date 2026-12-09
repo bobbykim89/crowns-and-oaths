@@ -74,6 +74,14 @@ export type Notice =
     }
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
+  /** The player declared war: who joined each side and who refused, every list without the player. */
+  | {
+      notice: 'warDeclared'
+      country: string
+      attackers: readonly string[]
+      defenders: readonly string[]
+      refused: readonly string[]
+    }
 
 /** A coronation or election that didn't pop up for the player. */
 export interface ChronicleEntry {

@@ -4,7 +4,7 @@ import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import type { Army, Regiment } from './military'
-import { testRules, treaty, withRules, withTreaty } from './test-rules'
+import { testRules, treaty, withRules, withTreaty, withWar } from './test-rules'
 
 const rules = testRules()
 /** A new game with every province at infrastructure 1, so only the tests' own roads count. */
@@ -126,4 +126,11 @@ test("allies' and unowned land are open; other countries' closed", () => {
     r.start.relations.federation = ['north', 'south']
   })
   expect(mayEnter(game(federated), federated, 'north', 'c')).toBe(true)
+})
+
+test("an army may march into the enemy's land at war, and not before", () => {
+  const s = newGame(rules, 1, 'north')
+  expect(mayEnter(s, rules, 'north', 'c')).toBe(false)
+  expect(mayEnter(withWar(s, ['north'], ['south']), rules, 'north', 'c')).toBe(true)
+  expect(mayEnter(withWar(s, ['north'], ['south']), rules, 'south', 'a')).toBe(true)
 })

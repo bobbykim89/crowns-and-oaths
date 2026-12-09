@@ -1088,6 +1088,26 @@ export function withClaim(state: GameState, country: string, on: string, until: 
   return { ...state, war: { ...state.war, claims: [...state.war.claims, { country, on, until }] } }
 }
 
+/** A war running between `attackers` (the first leads) and `defenders` (the first leads), with no checks. */
+export function withWar(
+  state: GameState,
+  attackers: readonly string[],
+  defenders: readonly string[],
+  claimed = false,
+): GameState {
+  const current = {
+    attacker: attackers[0]!,
+    defender: defenders[0]!,
+    sides: { attackers, defenders },
+    since: state.day,
+    claimed,
+    battles: 0,
+    calm: { points: 0, since: state.day },
+    captives: [],
+  }
+  return { ...state, war: { ...state.war, current } }
+}
+
 /** `treaty` added to the treaties as it is, with no checks. */
 export function withTreaty(state: GameState, treaty: Treaty): GameState {
   return {

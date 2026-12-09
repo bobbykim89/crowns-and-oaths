@@ -5,6 +5,7 @@ import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { armySoldiers, REBELS, type Army, type Battle } from './military'
 import {
+  withWar,
   addArmy,
   addBattle,
   addCommander,
@@ -317,4 +318,12 @@ test('a trained regiment never joins an army in battle: it forms a new army, que
   expect(battleOf(trained, formed.id)!.joining).toEqual([{ army: formed.id, side: 'attacker' }])
   const next = advanceDay(trained, rules)
   expect(next.military.battles['battle-1']!.attacker.armies).toContain(formed.id)
+})
+
+test('armies of the two sides fight on sight', () => {
+  let s = addArmy(setRevolt(start(), 'a', false), rules, 'army-1', 'north', 'd', ['levy'])
+  s = addArmy(s, rules, 'army-2', 'south', 'd', ['levy'])
+  expect(Object.keys(battleDay(s, rules, new Set()).military.battles)).toEqual([])
+  const fought = battleDay(withWar(s, ['north'], ['south']), rules, new Set())
+  expect(theBattle(fought)?.province).toBe('d')
 })

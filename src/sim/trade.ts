@@ -3,6 +3,7 @@ import { monthOfTax } from './event-effects'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { buildingWorks } from './ownership'
+import { atWar } from './war'
 import type { TradeGood } from './trade-rules'
 
 // Trade routes as plain data: who opened them, where they go, what they carry, their merchants and trade
@@ -12,7 +13,7 @@ import type { TradeGood } from './trade-rules'
 export type RouteLimit = 'spare' | 'wants' | 'gold'
 
 /** Why a route can't run: no path, the partner refuses (relationship), or an embargo either way. */
-export type RouteBlock = 'noPath' | 'refuses' | 'embargo'
+export type RouteBlock = 'war' | 'noPath' | 'refuses' | 'embargo'
 
 export interface RouteMonth {
   /** Units moved (≥ 0). */
@@ -135,6 +136,7 @@ export function routeBlock(
   owner: string,
   partner: string,
 ): RouteBlock | null {
+  if (atWar(state, owner, partner)) return 'war'
   if (
     hasTreaty(state, rules, 'embargo', owner, partner) ||
     hasTreaty(state, rules, 'embargo', partner, owner)

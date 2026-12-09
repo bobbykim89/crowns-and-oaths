@@ -186,7 +186,8 @@ function armyRefusal(
       if (!found) return refuse('ui.military.refusal.noLandPath')
       const weak = moraleShare(rules, army) < rules.military.battle.attackMorale
       const enemyOnPath = Object.values(state.military.armies).some(
-        (a) => !a.retreating && hostile(a.country, country) && found.path.includes(a.province),
+        (a) =>
+          !a.retreating && hostile(state, a.country, country) && found.path.includes(a.province),
       )
       return weak && enemyOnPath ? refuse('ui.military.refusal.moraleTooLow') : null
     }

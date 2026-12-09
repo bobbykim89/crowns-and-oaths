@@ -41,6 +41,7 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
 
 /** A block's refusal: the reason a route to `partner` can't run. */
 export function blockRefusal(rules: GameRules, block: RouteBlock, partner: string): Refusal {
+  if (block === 'war') return refuse('ui.trade.atWar', { country: partner })
   if (block === 'embargo') return refuse('ui.trade.embargo')
   if (block === 'refuses') {
     return refuse('ui.trade.refuses', { country: partner, value: `${rules.trade.acceptBelow}` })

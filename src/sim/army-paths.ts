@@ -4,6 +4,7 @@ import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { foodShort, unitOf, type Army } from './military'
 import { capitalOf, ownedBy, ownerOf } from './ownership'
+import { atWar } from './war'
 
 // Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
 // and the fastest path by those days.
@@ -11,7 +12,7 @@ import { capitalOf, ownedBy, ownerOf } from './ownership'
 /** No army moves slower than a tenth of a point of mobility, however bad the ground. */
 const SLOWEST: Fixed = ONE / 10
 
-/** Whether `country`'s armies may stand in `province`: its own, an ally's (alliance or Federation), or unowned land. */
+/** Whether `country`'s armies may stand in `province`: its own, an ally's (alliance or Federation), an enemy's at war, or unowned land. */
 export function mayEnter(
   state: GameState,
   rules: GameRules,
@@ -22,7 +23,11 @@ export function mayEnter(
   if (!here) return false
   const owner = here.owner
   if (owner === null || owner === country) return true
-  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+  return (
+    isFederation(rules, country, owner) ||
+    hasTreaty(state, rules, 'alliance', country, owner) ||
+    atWar(state, country, owner)
+  )
 }
 
 /** Whether `province` is `country`'s own or an ally's (alliance or Federation): not unowned land. */
@@ -189,7 +194,7 @@ export function retreatTarget(
   const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
   const enemies = new Set(
     Object.values(state.military.armies)
-      .filter((a) => hostile(a.country, army.country))
+      .filter((a) => hostile(state, a.country, army.country))
       .map((a) => a.province),
   )
   const safe = (key: string) =>

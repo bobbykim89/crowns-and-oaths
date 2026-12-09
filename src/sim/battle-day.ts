@@ -82,8 +82,8 @@ function joinDay(state: GameState): GameState {
 }
 
 /** Whether every army of `side` is hostile to `army`'s country. */
-const hostileToAll = (side: readonly Army[], army: Army) =>
-  side.length > 0 && side.every((a) => hostile(a.country, army.country))
+const hostileToAll = (state: GameState, side: readonly Army[], army: Army) =>
+  side.length > 0 && side.every((a) => hostile(state, a.country, army.country))
 
 /**
  * Armies meeting a hostile army: one in a battle's province, hostile to one side only, goes on the list to
@@ -118,8 +118,8 @@ function meetDay(
       const defenders = sideArmies(s, battle, 'defender')
       const joining = [...battle.joining]
       for (const army of armies) {
-        const vsAttackers = hostileToAll(attackers, army)
-        const vsDefenders = hostileToAll(defenders, army)
+        const vsAttackers = hostileToAll(s, attackers, army)
+        const vsDefenders = hostileToAll(s, defenders, army)
         if (vsAttackers === vsDefenders) continue
         joining.push({ army: army.id, side: vsAttackers ? 'defender' : 'attacker' })
         stop(army)
@@ -128,9 +128,9 @@ function meetDay(
       continue
     }
     const first = armies[0]!
-    const theirs = armies.filter((a) => hostile(a.country, first.country))
+    const theirs = armies.filter((a) => hostile(s, a.country, first.country))
     if (theirs.length === 0) continue
-    const ours = armies.filter((a) => !hostile(a.country, first.country))
+    const ours = armies.filter((a) => !hostile(s, a.country, first.country))
     const allArrived = (side: readonly Army[]) => side.every((a) => arrived.has(a.id))
     let attackers: Army[]
     if (allArrived(ours) !== allArrived(theirs)) attackers = allArrived(ours) ? ours : theirs
