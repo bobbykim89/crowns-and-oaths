@@ -285,6 +285,16 @@ export const UI_TEXT = {
   noticeCommanderGoneTitle: 'ui.notice.commanderGone.title',
   noticeCommanderDied: 'ui.notice.commanderGone.died',
   noticeCommanderRetired: 'ui.notice.commanderGone.retired',
+  noticeCommanderKilled: 'ui.notice.commanderGone.killed',
+  noticeRebelsRoseTitle: 'ui.notice.rebelsRose.title',
+  noticeBattleWon: 'ui.notice.battle.won',
+  noticeBattleLost: 'ui.notice.battle.lost',
+  noticeBattleText: 'ui.notice.battle.text',
+  noticeBattleRetreated: 'ui.notice.battle.retreated',
+  noticeBattleAnnihilated: 'ui.notice.battle.annihilated',
+  noticeBattleRebels: 'ui.notice.battle.rebels',
+  noticeBattleRebelsSubject: 'ui.notice.battle.rebelsSubject',
+  noticeBattleOurs: 'ui.notice.battle.ours',
   noticeContractEndingTitle: 'ui.notice.contractEnding.title',
   noticeContractEndingText: 'ui.notice.contractEnding.text',
   chronicleTitle: 'ui.chronicle.title',
@@ -496,6 +506,8 @@ export const routeFullKey = (good: TradeGood) => `ui.trade.note.full.${good}`
 export const MILITARY_MARCHING = 'ui.military.army.marching'
 /** Plural: a march's days, in the pill at the end of its path, e.g. "9 days". */
 export const MILITARY_DAYS = 'ui.military.days'
+/** Plural by regiments: "3 regiments of rebels rise in Koskenmaa. …" */
+export const NOTICE_REBELS_ROSE = 'ui.notice.rebelsRose.text'
 /** Plural by days: the Military panel's "Marching to Hessmoor, 9 days". */
 export const MILITARY_DOING_MARCHING = 'ui.military.army.doingMarching'
 /** Plural by days: "Pikemen ×2, 41 days". */
@@ -626,6 +638,7 @@ export function allCodeKeys(): string[] {
       MILITARY_TRAINING,
       MILITARY_TRAINS_IN,
       MILITARY_CONTRACT_LEFT,
+      NOTICE_REBELS_ROSE,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),

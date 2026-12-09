@@ -1,14 +1,20 @@
 import { isFriendlyLand, mayEnter, nearestOwnProvince, stepDays } from './army-paths'
+import { battleDay } from './battle-day'
+import { hostile } from './battles'
 import { commandersAge, payCommanders } from './commanders'
 import type { CountryState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { rebelsDay } from './rebels'
 import { notify } from './succession'
 import {
   armyUpkeep,
   foodShort,
+  inBattle,
   maxMorale,
+  moraleShare,
   placeRegiment,
+  REBELS,
   supplyLimit,
   unitOf,
   type Army,
@@ -17,8 +23,9 @@ import {
 } from './military'
 
 // The military's day, after construction: armies left where they may no longer stand go home, armies on
-// the move march a day; then attrition, refill, morale and upkeep; then regiments in training count down,
-// and each one done joins an idle army in its province or forms a new one.
+// the move march a day, and mercenary contracts run out; rebels rise or disband, and battles join, start
+// and fight a day; then attrition, refill, morale and upkeep; then regiments in training count down, and
+// each one done joins an idle army in its province or forms a new one.
 
 /** Days in a month of attrition, refill and upkeep: each takes a 30th a day. */
 const DAYS_PER_MONTH = 30
@@ -41,13 +48,23 @@ function attritionLoss(soldiers: Fixed, rate: Fixed): Fixed {
 /**
  * Each army a day further: an army on land it may no longer enter goes at once to its nearest own
  * province; an army on the move spends a day toward the next province and enters it when its days are
- * done, or stops if that province has closed.
+ * done, or stops if that province has closed. An army below the morale to attack stops rather than enter a
+ * province with a hostile army; a retreating army that arrives is safe. Rebels never move.
  */
 function marchDay(state: GameState, rules: GameRules): GameState {
+  const { attackMorale } = rules.military.battle
   let changed = false
   const armies: Record<string, Army> = {}
+  const enemyAhead = (army: Army, province: string) =>
+    Object.values(state.military.armies).some(
+      (a) => a.province === province && !a.retreating && hostile(a.country, army.country),
+    )
   for (const [id, army] of Object.entries(state.military.armies)) {
     let next = army
+    if (army.country === REBELS) {
+      armies[id] = army
+      continue
+    }
     if (!mayEnter(state, rules, army.country, army.province)) {
       const home = nearestOwnProvince(rules, army.country, army.province)
       if (home !== null) next = { ...army, province: home, path: [], progress: 0 }
@@ -56,9 +73,12 @@ function marchDay(state: GameState, rules: GameRules): GameState {
       const progress = army.progress + 1
       if (!mayEnter(state, rules, army.country, to)) next = { ...army, path: [], progress: 0 }
       else if (progress >= stepDays(state, rules, army, to)) {
-        next = { ...army, province: to, path: army.path.slice(1), progress: 0 }
+        const weak = !army.retreating && moraleShare(rules, army) < attackMorale
+        if (weak && enemyAhead(army, to)) next = { ...army, path: [], progress: 0 }
+        else next = { ...army, province: to, path: army.path.slice(1), progress: 0 }
       } else next = { ...army, progress }
     }
+    if (next.retreating && next.path.length === 0) next = { ...next, retreating: false }
     if (next !== army) changed = true
     armies[id] = next
   }
@@ -92,7 +112,7 @@ function trainingDay(state: GameState, rules: GameRules): GameState {
 /**
  * Each army's attrition: 1% of its soldiers a month for each 10% (rounded up) its country's regiments in
  * the province are over the supply limit, 1% in desert, and 1% for each whole 10% of food its country
- * lacked last month; a 30th a day, from each regiment by its soldiers.
+ * lacked last month; a 30th a day, from each regiment by its soldiers. Rebels live off the land.
  */
 function attritionDay(state: GameState, rules: GameRules): GameState {
   const { attrition } = rules.military
@@ -104,6 +124,10 @@ function attritionDay(state: GameState, rules: GameRules): GameState {
   let changed = false
   const armies: Record<string, Army> = {}
   for (const [id, army] of Object.entries(state.military.armies)) {
+    if (army.country === REBELS) {
+      armies[id] = army
+      continue
+    }
     const count = regiments.get(`${army.country}@${army.province}`)!
     const limit = Math.max(1, supplyLimit(state, rules, army.country, army.province))
     const overSteps = count > limit ? Math.ceil(((count - limit) * 10) / limit) : 0
@@ -132,7 +156,7 @@ function attritionDay(state: GameState, rules: GameRules): GameState {
 /**
  * Regiments below full strength in their country's own land regain 10% of full strength a month (a 30th
  * a day), paid from the manpower pool and the matching share of their equipment cost, as far as those
- * go. Mercenaries never refill.
+ * go. Mercenaries never refill, nor do armies in battle.
  */
 function refillDay(state: GameState, rules: GameRules): GameState {
   const { regimentSize, refillPerMonth } = rules.military
@@ -145,6 +169,7 @@ function refillDay(state: GameState, rules: GameRules): GameState {
   )) {
     const home = rules.provinces.find((p) => p.key === army.province)?.owner === army.country
     if (!home || !army.regiments.some((r) => r.soldiers < regimentSize && !r.mercenary)) continue
+    if (inBattle(state, army.id)) continue
     let here = countries[army.country]!
     const regiments: Regiment[] = army.regiments.map((r) => {
       if (r.mercenary || r.soldiers >= regimentSize) return r
@@ -180,12 +205,19 @@ function refillDay(state: GameState, rules: GameRules): GameState {
   return changed ? { ...state, countries, military: { ...state.military, armies } } : state
 }
 
-/** Morale regains 10% of its maximum a day in own or allied land, 5% elsewhere, up to the maximum. */
+/**
+ * Morale regains 10% of its maximum a day in own or allied land, 5% elsewhere, up to the maximum; not in
+ * battle, where the battle alone moves it, nor on a retreat, which starts at 0 and ends where it stops.
+ */
 function moraleDay(state: GameState, rules: GameRules): GameState {
   const { moraleRecovery } = rules.military
   let changed = false
   const armies: Record<string, Army> = {}
   for (const [id, army] of Object.entries(state.military.armies)) {
+    if (army.retreating || inBattle(state, army.id)) {
+      armies[id] = army
+      continue
+    }
     const max = maxMorale(rules, army)
     if (army.morale >= max) {
       armies[id] = army.morale === max ? army : { ...army, morale: max }
@@ -205,6 +237,7 @@ function moraleDay(state: GameState, rules: GameRules): GameState {
 function upkeepDay(state: GameState, rules: GameRules): GameState {
   const monthly = new Map<string, Fixed>()
   for (const army of Object.values(state.military.armies)) {
+    if (army.country === REBELS) continue
     monthly.set(army.country, (monthly.get(army.country) ?? 0) + armyUpkeep(rules, army))
   }
   if (monthly.size === 0) return state
@@ -253,9 +286,19 @@ function contractsDay(state: GameState, rules: GameRules): GameState {
   return armies ? { ...s, military: { ...s.military, armies } } : s
 }
 
+/** The armies that entered their province today, or exist now and didn't before. */
+function arrivals(before: GameState, after: GameState): Set<string> {
+  const arrived = new Set<string>()
+  for (const army of Object.values(after.military.armies)) {
+    if (before.military.armies[army.id]?.province !== army.province) arrived.add(army.id)
+  }
+  return arrived
+}
+
 /** The military's day. */
 export function militaryDay(state: GameState, rules: GameRules): GameState {
-  const marched = contractsDay(marchDay(state, rules), rules)
-  const kept = upkeepDay(moraleDay(refillDay(attritionDay(marched, rules), rules), rules), rules)
+  const marched = rebelsDay(contractsDay(marchDay(state, rules), rules), rules)
+  const fought = battleDay(marched, rules, arrivals(state, marched))
+  const kept = upkeepDay(moraleDay(refillDay(attritionDay(fought, rules), rules), rules), rules)
   return trainingDay(commandersAge(payCommanders(kept, rules), rules), rules)
 }

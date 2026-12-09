@@ -7,6 +7,7 @@ import {
   fromDayNumber,
   monthsUntil,
   optionProblem,
+  REBELS,
   spreadChance,
   toNumber,
   type Effect,
@@ -22,6 +23,7 @@ import {
 import {
   MODIFIER_LEFT,
   modifierEffectKey,
+  NOTICE_REBELS_ROSE,
   PLOT_COOLDOWN,
   provinceNameKey,
   treatyEndedTextKey,
@@ -384,7 +386,11 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticeCommanderGoneTitle),
         body: t(
-          notice.how === 'died' ? UI_TEXT.noticeCommanderDied : UI_TEXT.noticeCommanderRetired,
+          notice.how === 'died'
+            ? UI_TEXT.noticeCommanderDied
+            : notice.how === 'killed'
+              ? UI_TEXT.noticeCommanderKilled
+              : UI_TEXT.noticeCommanderRetired,
           {
             commander: t(UI_TEXT.advisorName, {
               given: t(`advisorName.given.${c.given}`),
@@ -406,6 +412,45 @@ function noticePopup(
         }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
+    case 'rebelsRose': {
+      const province = textProvinceName(text)(notice.province)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeRebelsRoseTitle, { province }),
+        body: text.plural(NOTICE_REBELS_ROSE, notice.regiments, { province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'battle': {
+      const province = textProvinceName(text)(notice.province)
+      const soldiers = (f: Fixed) => text.number(Math.round(toNumber(f)), { decimals: 0 })
+      const rebels = notice.enemy === REBELS
+      const enemy = rebels ? t(UI_TEXT.noticeBattleRebels) : t(`country.${notice.enemy}.name`)
+      const loser = notice.won
+        ? rebels
+          ? t(UI_TEXT.noticeBattleRebelsSubject)
+          : enemy
+        : t(UI_TEXT.noticeBattleOurs)
+      const told = t(UI_TEXT.noticeBattleText, {
+        lost: soldiers(notice.lost),
+        enemy,
+        enemyLost: soldiers(notice.enemyLost),
+      })
+      const fate = t(
+        notice.loserFate === 'annihilated'
+          ? UI_TEXT.noticeBattleAnnihilated
+          : UI_TEXT.noticeBattleRetreated,
+        { loser },
+      )
+      return {
+        ...common,
+        province: notice.province,
+        title: t(notice.won ? UI_TEXT.noticeBattleWon : UI_TEXT.noticeBattleLost, { province }),
+        body: `${told} ${fate}`,
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
   }
 }
 

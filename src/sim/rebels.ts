@@ -1,0 +1,105 @@
+import type { CountryState, Modifier } from './economy-state'
+import type { GameRules, GameState } from './game'
+import { freeArmyNumber, maxMorale, REBELS, type Army } from './military'
+import { addModifier, monthsToDays } from './modifiers'
+import { localStability } from './stability'
+import { notify } from './succession'
+
+// Rebels: an army that rises in each of the player's provinces in revolt, never moves, and ends the
+// revolt when beaten. Other countries' revolts raise none until the AI can fight them.
+
+/**
+ * Rebels where no revolt is left disband; then rebels rise in each of the player's provinces in revolt that
+ * has none: max(1, ⌊people ÷ peoplePerRegiment⌋) full regiments of the rebels roster's unit, at full
+ * morale, with a notice.
+ */
+export function rebelsDay(state: GameState, rules: GameRules): GameState {
+  let armies: Record<string, Army> | null = null
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== REBELS || state.provinces[army.province]?.revolt) continue
+    armies ??= { ...state.military.armies }
+    delete armies[army.id]
+  }
+  let s: GameState = armies ? { ...state, military: { ...state.military, armies } } : state
+  const player = s.player
+  if (player === null) return s
+  const { rebels, regimentSize } = rules.military
+  const unit = rules.military.rosters[rebels.roster]?.[0]
+  if (unit === undefined) return s
+  for (const p of rules.provinces) {
+    if (p.owner !== player || !s.provinces[p.key]?.revolt) continue
+    const risen = Object.values(s.military.armies).some(
+      (a) => a.country === REBELS && a.province === p.key,
+    )
+    if (risen) continue
+    const count = Math.max(1, Math.floor(s.provinces[p.key]!.population / rebels.peoplePerRegiment))
+    let nextId = s.military.nextId
+    const regiments = Array.from({ length: count }, () => ({
+      id: `regiment-${nextId++}`,
+      unit,
+      soldiers: regimentSize,
+      mercenary: null,
+    }))
+    const base: Army = {
+      id: `army-${nextId++}`,
+      country: REBELS,
+      number: freeArmyNumber(s, REBELS),
+      province: p.key,
+      regiments,
+      commander: null,
+      morale: 0,
+      path: [],
+      progress: 0,
+      retreating: false,
+    }
+    const army = { ...base, morale: maxMorale(rules, base) }
+    s = {
+      ...s,
+      military: { ...s.military, armies: { ...s.military.armies, [army.id]: army }, nextId },
+    }
+    s = notify(s, { notice: 'rebelsRose', country: player, province: p.key, regiments: count })
+  }
+  return s
+}
+
+/**
+ * Beaten rebels end their province's revolt: the revolt is off, the event modifiers that held it no
+ * longer hold it (their stability stays until they end), the province gains its timed bonus to local
+ * stability, and its local stability is worked out again.
+ */
+export function endRevolt(state: GameState, rules: GameRules, province: string): GameState {
+  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  const here = state.provinces[province]
+  if (!here) return state
+  let s: GameState = {
+    ...state,
+    provinces: { ...state.provinces, [province]: { ...here, revolt: false } },
+  }
+  const country = owner === null ? undefined : s.countries[owner]
+  if (owner !== null && country) {
+    const { beaten } = rules.military.rebels
+    const modifiers = country.modifiers.map((m): Modifier => {
+      if (!m.holdsRevolt || m.province !== province) return m
+      const kept: Modifier = { ...m }
+      delete kept.holdsRevolt
+      return kept
+    })
+    const updated: CountryState = addModifier(
+      { ...country, modifiers },
+      {
+        from: 'military',
+        source: 'rebelsBeaten',
+        kind: 'localStability',
+        amount: beaten.localStability,
+        province,
+        until: s.day + monthsToDays(rules, beaten.months),
+      },
+    )
+    s = { ...s, countries: { ...s.countries, [owner]: updated } }
+  }
+  const stability = localStability(s, rules, province)
+  return {
+    ...s,
+    provinces: { ...s.provinces, [province]: { ...s.provinces[province]!, stability } },
+  }
+}

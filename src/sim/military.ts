@@ -125,6 +125,16 @@ export function emptyMilitary(): MilitaryState {
   return { armies: {}, training: [], commanders: {}, candidates: [], battles: {}, nextId: 1 }
 }
 
+/** Whether `army` fights in a battle or is joining one. */
+export function inBattle(state: GameState, army: string): boolean {
+  return Object.values(state.military.battles).some(
+    (b) =>
+      b.attacker.armies.includes(army) ||
+      b.defender.armies.includes(army) ||
+      b.joining.some((j) => j.army === army),
+  )
+}
+
 /** `country`'s armies, by number. */
 export function armiesOf(state: GameState, country: string): Army[] {
   return Object.values(state.military.armies)
@@ -237,8 +247,8 @@ export function freeArmyNumber(state: GameState, country: string): number {
 }
 
 /**
- * `regiment` joined to `country`'s first idle army in `province` (its morale keeps its share of the new
- * maximum), or formed into a new army there at full morale.
+ * `regiment` joined to `country`'s first idle army in `province` (not marching, retreating or in a battle;
+ * its morale keeps its share of the new maximum), or formed into a new army there at full morale.
  */
 export function placeRegiment(
   state: GameState,
@@ -247,7 +257,10 @@ export function placeRegiment(
   province: string,
   regiment: Regiment,
 ): GameState {
-  const idle = armiesOf(state, country).find((a) => a.province === province && a.path.length === 0)
+  const idle = armiesOf(state, country).find(
+    (a) =>
+      a.province === province && a.path.length === 0 && !a.retreating && !inBattle(state, a.id),
+  )
   let army: Army
   let nextId = state.military.nextId
   if (idle) {

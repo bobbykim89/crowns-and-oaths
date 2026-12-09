@@ -1,0 +1,278 @@
+import { expect, test } from 'vitest'
+import { battleDay } from './battle-day'
+import { battleOf } from './battles'
+import { fixed } from './fixed'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import { armySoldiers, REBELS, type Army, type Battle } from './military'
+import {
+  addArmy,
+  addBattle,
+  addCommander,
+  onlyArmies,
+  runDays,
+  setRevolt,
+  testRules,
+  withProvince,
+  withRules,
+} from './test-rules'
+
+const rules = testRules()
+/** North with no armies, and a (its capital) in revolt with few people. */
+const start = (r: GameRules = rules) =>
+  setRevolt(withProvince(onlyArmies(newGame(r, 1, 'north'), []), 'a', { population: 20_000 }), 'a')
+const army = (s: GameState, id: string): Army | undefined => s.military.armies[id]
+const theBattle = (s: GameState): Battle | undefined => Object.values(s.military.battles)[0]
+const notices = (s: GameState) =>
+  s.countries.north!.pending.filter((p) => p.kind === 'notice') as unknown as Record<
+    string,
+    unknown
+  >[]
+const edit = (s: GameState, id: string, change: Partial<Army>): GameState => ({
+  ...s,
+  military: {
+    ...s.military,
+    armies: { ...s.military.armies, [id]: { ...s.military.armies[id]!, ...change } },
+  },
+})
+/** North's 2 levies and 2 rebels in a, evenly matched, fought `day` days. */
+const even = (day = 1) => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy', 'levy'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels', 'rebels'])
+  return addBattle(s, ['army-1'], ['army-2'], { day })
+}
+
+test('marching onto rebels starts a battle: the arriving army attacks', () => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'b', ['levy', 'levy'], {
+    path: ['a'],
+    progress: 999,
+  })
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels', 'rebels'])
+  const next = advanceDay(s, rules)
+  const battle = theBattle(next)!
+  expect(battle.province).toBe('a')
+  expect(battle.attacker.armies).toEqual(['army-1'])
+  expect(battle.defender.armies).toEqual(['army-2'])
+  expect(battle.day).toBe(1)
+  expect(battle.attacker.start).toBe(fixed(2000))
+  expect(army(next, 'army-1')!.path).toEqual([])
+})
+
+test("rebels rising where the player's army stands attack it", () => {
+  const s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy', 'levy'])
+  const next = advanceDay(s, rules)
+  const battle = theBattle(next)!
+  expect(battle.defender.armies).toEqual(['army-1'])
+  expect(army(next, battle.attacker.armies[0]!)!.country).toBe(REBELS)
+})
+
+test("a battle fights a day each day with the game's dice, the same seed giving the same battle", () => {
+  const s = even()
+  const once = advanceDay(s, rules)
+  const battle = theBattle(once)!
+  expect(battle.day).toBe(2)
+  const { attacker, defender } = battle.last!
+  for (const side of [attacker, defender]) {
+    expect(side.roll).toBeGreaterThanOrEqual(1)
+    expect(side.roll).toBeLessThanOrEqual(6)
+    expect(side.power.total).toBeGreaterThan(0)
+    expect(side.lost).toBeGreaterThan(0)
+    expect(side.moraleLost).toBeGreaterThan(0)
+  }
+  expect(battle.attacker.lost).toBe(attacker.lost)
+  expect(armySoldiers(army(once, 'army-1')!)).toBe(fixed(2000) - attacker.lost)
+  expect(once.dice).not.toEqual(s.dice)
+  expect(runDays(s, 3, rules).military).toEqual(runDays(s, 3, rules).military)
+})
+
+test('a reinforcement arriving during a battle joins the next day', () => {
+  const s = addArmy(even(), rules, 'army-3', 'north', 'b', ['levy'], {
+    path: ['a'],
+    progress: 999,
+  })
+  const arrived = advanceDay(s, rules)
+  expect(theBattle(arrived)!.joining).toEqual([{ army: 'army-3', side: 'attacker' }])
+  expect(theBattle(arrived)!.attacker.armies).toEqual(['army-1'])
+  expect(battleOf(arrived, 'army-3')?.id).toBe('battle-1')
+  const joined = advanceDay(arrived, rules)
+  expect(theBattle(joined)!.attacker.armies).toEqual(['army-1', 'army-3'])
+  expect(theBattle(joined)!.joining).toEqual([])
+  expect(theBattle(joined)!.attacker.start).toBe(fixed(3000))
+})
+
+test('a side beaten in the first 2 days is annihilated and its commander killed', () => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1' })
+  s = addCommander(s, 'north', 'cmd-1', 1, 1)
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
+  s = addBattle(s, ['army-2'], ['army-1'])
+  const next = advanceDay(s, rules)
+  expect(army(next, 'army-1')).toBeUndefined()
+  expect(next.military.commanders.north).toEqual([])
+  expect(theBattle(next)).toBeUndefined()
+  expect(notices(next)).toEqual([
+    expect.objectContaining({ notice: 'commanderGone', how: 'killed' }),
+    expect.objectContaining({
+      notice: 'battle',
+      province: 'a',
+      won: false,
+      enemy: REBELS,
+      loserFate: 'annihilated',
+    }),
+  ])
+})
+
+test('a side beaten later retreats to the nearest friendly province at 0 morale, unorderable until it arrives', () => {
+  const s = edit(even(5), 'army-1', { morale: fixed(0.01) })
+  const next = advanceDay(s, rules)
+  const beaten = army(next, 'army-1')!
+  expect(theBattle(next)).toBeUndefined()
+  expect(beaten).toMatchObject({ province: 'a', retreating: true, morale: 0, path: ['b'] })
+  expect(notices(next)).toEqual([
+    expect.objectContaining({ notice: 'battle', won: false, loserFate: 'retreated' }),
+  ])
+  const home = runDays(next, 40, rules)
+  expect(army(home, 'army-1')).toMatchObject({ province: 'b', retreating: false, path: [] })
+  // Back in a battle-free province, morale recovers.
+  expect(army(home, 'army-1')!.morale).toBeGreaterThan(0)
+  expect(theBattle(home)).toBeUndefined()
+})
+
+test('a side under 10% of its starting soldiers is annihilated', () => {
+  let s = even(5)
+  const thin = army(s, 'army-1')!
+  s = edit(s, 'army-1', {
+    morale: fixed(0.01),
+    regiments: thin.regiments.map((r) => ({ ...r, soldiers: fixed(50) })),
+  })
+  const next = advanceDay(s, rules)
+  expect(army(next, 'army-1')).toBeUndefined()
+  expect(notices(next)).toEqual([expect.objectContaining({ loserFate: 'annihilated' })])
+})
+
+test('an army with nowhere friendly to go is annihilated', () => {
+  const r = withRules((x) => {
+    for (const p of x.provinces) if (p.key === 'b' || p.key === 'e') p.owner = 'south'
+  })
+  let s = addArmy(start(r), r, 'army-1', 'north', 'a', ['levy', 'levy'], { morale: fixed(0.01) })
+  s = addArmy(s, r, 'army-2', REBELS, 'a', ['rebels', 'rebels'])
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 5 })
+  expect(army(advanceDay(s, r), 'army-1')).toBeUndefined()
+})
+
+test('beaten rebels are annihilated and the revolt ends', () => {
+  const s = edit(even(5), 'army-2', { morale: fixed(0.01) })
+  const next = advanceDay(s, rules)
+  expect(army(next, 'army-2')).toBeUndefined()
+  expect(next.provinces.a!.revolt).toBe(false)
+  expect(next.countries.north!.modifiers.some((m) => m.source === 'rebelsBeaten')).toBe(true)
+  // No rebels rise again where the revolt is over.
+  expect(Object.values(advanceDay(next, rules).military.armies).map((a) => a.id)).toEqual([
+    'army-1',
+  ])
+})
+
+test("the player hears each battle's result", () => {
+  const s = edit(even(5), 'army-2', { morale: fixed(0.01) })
+  const next = advanceDay(s, rules)
+  const [notice] = notices(next)
+  expect(notice).toMatchObject({
+    notice: 'battle',
+    country: 'north',
+    province: 'a',
+    won: true,
+    enemy: REBELS,
+    loserFate: 'annihilated',
+  })
+  // The battle alone, before the day's refill puts soldiers back.
+  const fought = battleDay(s, rules, new Set())
+  expect(notice!.lost).toBe(fixed(2000) - armySoldiers(army(fought, 'army-1')!))
+  expect(notice!.enemyLost).toBeGreaterThan(0)
+})
+
+test('both sides breaking the same day beat the attacker', () => {
+  let s = edit(even(5), 'army-1', { morale: fixed(0.01) })
+  s = edit(s, 'army-2', { morale: fixed(0.01) })
+  const next = advanceDay(s, rules)
+  expect(army(next, 'army-1')!.retreating).toBe(true)
+  expect(army(next, 'army-2')).toBeDefined()
+  expect(next.provinces.a!.revolt).toBe(true)
+  expect(notices(next)).toEqual([expect.objectContaining({ notice: 'battle', won: false })])
+})
+
+test('an army gone mid-battle leaves it; an empty side ends it with no result', () => {
+  // A mercenary company whose contract ends tomorrow.
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['sellsword'])
+  const merc = army(s, 'army-1')!
+  s = edit(s, 'army-1', {
+    regiments: merc.regiments.map((r) => ({
+      ...r,
+      mercenary: { ends: s.day + 1, totalDays: 360 },
+    })),
+  })
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels', 'rebels'])
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  const gone = advanceDay(s, rules)
+  expect(army(gone, 'army-1')).toBeUndefined()
+  expect(theBattle(gone)).toBeUndefined()
+  expect(notices(gone).some((n) => n.notice === 'battle')).toBe(false)
+  // Rebels disbanded because the revolt ended by itself.
+  const calm = setRevolt(even(), 'a', false)
+  const over = advanceDay(calm, rules)
+  expect(army(over, 'army-2')).toBeUndefined()
+  expect(theBattle(over)).toBeUndefined()
+  expect(notices(over)).toEqual([])
+})
+
+test('two 150-regiment sides fight to the end without overflow', () => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', [
+    ...Array(140).fill('levy'),
+    ...Array(10).fill('archer'),
+  ])
+  s = addCommander(s, 'north', 'cmd-1', 6, 6)
+  s = edit(s, 'army-1', { commander: 'cmd-1' })
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(150).fill('rebels'))
+  s = addBattle(s, ['army-1'], ['army-2'])
+  const after = runDays(s, 30, rules)
+  expect(theBattle(after)).toBeUndefined()
+  const rebelsGone = army(after, 'army-2') === undefined
+  const northBeaten = army(after, 'army-1')?.retreating !== false
+  expect(rebelsGone || northBeaten).toBe(true)
+})
+
+test('armies in battle neither recover morale nor refill; rebels take no attrition or upkeep', () => {
+  // North's 8 worn levies at half morale in their capital, against 8 rebels: over a's supply for anyone
+  // but its owner, so a country's army would lose soldiers to attrition there.
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', Array(8).fill('levy'))
+  const worn = army(s, 'army-1')!
+  s = edit(s, 'army-1', {
+    morale: fixed(5),
+    regiments: worn.regiments.map((r) => ({ ...r, soldiers: fixed(900) })),
+  })
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(8).fill('rebels'))
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  const next = advanceDay(s, rules)
+  const last = theBattle(next)!.last!
+  const north = army(next, 'army-1')!
+  expect(armySoldiers(north)).toBe(fixed(7200) - last.attacker.lost)
+  expect(north.morale).toBe(fixed(5) - last.attacker.moraleLost)
+  expect(armySoldiers(army(next, 'army-2')!)).toBe(fixed(8000) - last.defender.lost)
+  expect(next.countries.rebels).toBeUndefined()
+})
+
+test('a trained regiment never joins an army in battle: it forms a new army that joins next day', () => {
+  let s = even()
+  s = {
+    ...s,
+    military: {
+      ...s.military,
+      training: [{ id: 'training-1', country: 'north', province: 'a', unit: 'levy', daysLeft: 1 }],
+    },
+  }
+  const trained = advanceDay(s, rules)
+  expect(army(trained, 'army-1')!.regiments).toHaveLength(2)
+  const formed = Object.values(trained.military.armies).find(
+    (a) => a.country === 'north' && a.id !== 'army-1',
+  )!
+  expect(formed.province).toBe('a')
+  const next = advanceDay(trained, rules)
+  expect(battleOf(next, formed.id)?.id).toBe('battle-1')
+})

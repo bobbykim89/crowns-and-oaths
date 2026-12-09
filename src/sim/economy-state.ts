@@ -175,7 +175,7 @@ export type PendingEvent =
 
 /** A timed change from an event or decision, feeding a formula the rules already have. */
 export interface Modifier {
-  from: 'event' | 'decision' | 'dynasty'
+  from: 'event' | 'decision' | 'dynasty' | 'military'
   source: string
   kind: ModifierKind
   /** Points for stabilityTarget, localStability and corruption; a ratio for tax and farming. */
