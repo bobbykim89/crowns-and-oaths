@@ -512,6 +512,13 @@ ui:
       manpower: Not enough manpower
       needsRoute: 'Needs an active trade route with a country of {roster}'
       noTraining: That regiment is no longer training
+      notYourArmy: Not your army
+      alreadyThere: The army is already there
+      noLandPath: No land path
+      closed: 'Closed: {province} belongs to a country that is not your ally'
+      notMoving: The army is not moving
+      nothingToMerge: No other idle army here to merge
+      tooSmallToSplit: An army of one regiment can't split
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

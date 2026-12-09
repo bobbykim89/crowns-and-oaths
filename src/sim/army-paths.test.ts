@@ -1,0 +1,108 @@
+import { expect, test } from 'vitest'
+import { armyMobility, findPath, mayEnter, stepDays } from './army-paths'
+import { fixed, percent } from './fixed'
+import { newGame, type GameRules, type GameState } from './game'
+import type { Army, Regiment } from './military'
+import { testRules, treaty, withRules, withTreaty } from './test-rules'
+
+const rules = testRules()
+/** A new game with every province at infrastructure 1, so only the tests' own roads count. */
+const game = (r: GameRules = rules): GameState => {
+  const g = newGame(r, 1, 'north')
+  const provinces = Object.fromEntries(
+    Object.entries(g.provinces).map(([k, p]) => [k, { ...p, infrastructure: 1 }]),
+  )
+  return { ...g, provinces }
+}
+
+let next = 1
+const regiment = (unit: string, soldiers = 1000): Regiment => ({
+  id: `regiment-t${next++}`,
+  unit,
+  soldiers: fixed(soldiers),
+  mercenary: null,
+})
+const army = (units: string[], province = 'a', country = 'north'): Army => ({
+  id: 'army-t',
+  country,
+  number: 1,
+  province,
+  regiments: units.map((u) => regiment(u)),
+  commander: null,
+  morale: 0,
+  path: [],
+  progress: 0,
+})
+const withInfrastructure = (state: GameState, key: string, level: number): GameState => ({
+  ...state,
+  provinces: { ...state.provinces, [key]: { ...state.provinces[key]!, infrastructure: level } },
+})
+/** b is mountains, and knights lose half their mobility there. */
+const mountainous = withRules((r) => {
+  r.provinces.find((p) => p.key === 'b')!.terrain = 'mountains'
+  const knight = r.military.units.find((u) => u.id === 'knight')!
+  knight.terrain = { mountains: { attack: 0, defense: 0, mobility: percent(-50) } }
+})
+
+test('days to enter a province follow mobility and terrain', () => {
+  const g = game(mountainous)
+  expect(stepDays(g, mountainous, army(['spear']), 'a')).toBe(10)
+  expect(stepDays(g, mountainous, army(['spear']), 'b')).toBe(20)
+  expect(armyMobility(g, mountainous, army(['knight']), 'b')).toBe(fixed(2.5))
+  expect(stepDays(g, mountainous, army(['knight']), 'b')).toBe(40)
+  // Infrastructure 3 in the province entered: 50 ÷ (5 × 1.10) = 9.09, so 10.
+  const roads = withInfrastructure(g, 'd', 3)
+  expect(armyMobility(roads, mountainous, army(['spear']), 'd')).toBe(fixed(5.5))
+  expect(stepDays(roads, mountainous, army(['spear']), 'd')).toBe(10)
+  // Hills cost 1.5: 50 × 1.5 ÷ 5 = 15.
+  expect(stepDays(game(), rules, army(['spear']), 'b')).toBe(15)
+})
+
+test('an army moves at its slowest regiment, sped by engineers', () => {
+  const g = game()
+  expect(armyMobility(g, rules, army(['spear', 'knight']), 'a')).toBe(fixed(5))
+  expect(armyMobility(g, rules, army(['levy', 'knight']), 'a')).toBe(fixed(4))
+  expect(stepDays(g, rules, army(['levy', 'knight']), 'a')).toBe(13)
+  // Two engineers: +10%, on the slowest regiment (the engineers' own 4).
+  const engineered = army(['spear', 'knight', 'engineer', 'engineer'])
+  expect(armyMobility(g, rules, engineered, 'a')).toBe(fixed(4.4))
+  expect(stepDays(g, rules, engineered, 'a')).toBe(12)
+  // Six engineers stop at the +25% cap.
+  const capped = army(['engineer', 'engineer', 'engineer', 'engineer', 'engineer', 'engineer'])
+  expect(armyMobility(g, rules, capped, 'a')).toBe(fixed(5))
+})
+
+test('the fastest path goes around slow ground', () => {
+  // d and e become neighbours: a→b→e crosses b, a→d→e goes round it.
+  const linked = (terrain: string) =>
+    withRules((r) => {
+      r.provinces.find((p) => p.key === 'b')!.terrain = terrain
+      r.provinces.find((p) => p.key === 'd')!.neighbors.push('e')
+      r.provinces.find((p) => p.key === 'e')!.neighbors.push('d')
+    })
+  const slow = linked('mountains')
+  expect(findPath(game(slow), slow, army(['spear']), 'e')).toEqual({ path: ['d', 'e'], days: 20 })
+  // Both 20 days: the tie goes to the province first in map order (b before d).
+  const even = linked('plains')
+  expect(findPath(game(even), even, army(['spear']), 'e')).toEqual({ path: ['b', 'e'], days: 20 })
+  expect(findPath(game(), rules, army(['spear']), 'a')).toEqual({ path: [], days: 0 })
+})
+
+test("allies' and unowned land are open; other countries' closed", () => {
+  const g = game()
+  expect(mayEnter(g, rules, 'north', 'a')).toBe(true)
+  expect(mayEnter(g, rules, 'north', 'd')).toBe(true)
+  expect(mayEnter(g, rules, 'north', 'c')).toBe(false)
+  expect(mayEnter(g, rules, 'north', 'nowhere')).toBe(false)
+  expect(findPath(g, rules, army(['spear']), 'c')).toBeNull()
+  const allied = withTreaty(g, treaty('alliance', 'south', 'north', g.day))
+  expect(mayEnter(allied, rules, 'north', 'c')).toBe(true)
+  expect(findPath(allied, rules, army(['spear']), 'c')).toEqual({
+    path: ['d', 'c'],
+    days: 10 + 13,
+  })
+  const federated = withRules((r) => {
+    r.start.relations.federation = ['north', 'south']
+  })
+  expect(mayEnter(game(federated), federated, 'north', 'c')).toBe(true)
+})

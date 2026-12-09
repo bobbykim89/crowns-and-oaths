@@ -2,9 +2,12 @@ import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { fixed, ONE, roundDiv } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
-import { armiesOf, maxMorale, trainingDays, type Army } from './military'
+import { armiesOf, maxMorale, trainingDays, type Army, type Regiment } from './military'
 import {
   onNextFirst,
+  treaty,
+  withRules,
+  withTreaty,
   runDays,
   setRevolt,
   setStability,
@@ -227,4 +230,186 @@ test('the pool starts full and is cut to a lower maximum', () => {
   const after = advanceDay(setStability(eveOfFirst(g), 'north', 0), rules)
   expect(north(after).manpower).toBeLessThan(north(g).manpower)
   expect(north(after).manpowerPool).toBe(fixed(north(after).manpower))
+})
+
+let nextRegiment = 1
+const regiment = (unit: string, soldiers = 1000): Regiment => ({
+  id: `regiment-t${nextRegiment++}`,
+  unit,
+  soldiers: fixed(soldiers),
+  mercenary: null,
+})
+/** `state` with an army of `units` standing in `province`, full of morale. */
+const withArmy = (
+  state: GameState,
+  id: string,
+  units: string[],
+  province = 'a',
+  extra: Partial<Army> = {},
+): GameState => {
+  const base: Army = {
+    id,
+    country: 'north',
+    number: Number(id.replace(/\D/g, '')) || 1,
+    province,
+    regiments: units.map((u) => regiment(u)),
+    commander: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    ...extra,
+  }
+  const army = { ...base, morale: maxMorale(rules, base) }
+  // IDs the game hands out later start past this one.
+  const nextId = Math.max(state.military.nextId, base.number + 1)
+  return {
+    ...state,
+    military: { ...state.military, armies: { ...state.military.armies, [id]: army }, nextId },
+  }
+}
+const armyIn = (state: GameState, id: string) => state.military.armies[id]!
+
+test('a moving army enters each province when its days are done and stops at the end', () => {
+  // a → b (hills: 15 days) → e (plains: 10 days).
+  const moving = ok(withArmy(game(), 'army-1', ['spear']), {
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'e',
+  })
+  expect(armyIn(moving, 'army-1')).toMatchObject({ province: 'a', path: ['b', 'e'], progress: 0 })
+  expect(armyIn(runDays(moving, 14), 'army-1')).toMatchObject({ province: 'a', progress: 14 })
+  expect(armyIn(runDays(moving, 15), 'army-1')).toMatchObject({
+    province: 'b',
+    path: ['e'],
+    progress: 0,
+  })
+  expect(armyIn(runDays(moving, 25), 'army-1')).toMatchObject({
+    province: 'e',
+    path: [],
+    progress: 0,
+  })
+  expect(armyIn(runDays(moving, 40), 'army-1')).toMatchObject({ province: 'e', path: [] })
+})
+
+test('every impossible move is refused and changes nothing', () => {
+  const island = withRules((r) => {
+    r.provinces.push({
+      key: 'g',
+      terrain: 'plains',
+      features: [],
+      owner: null,
+      capital: false,
+      region: 'east',
+      neighbors: [],
+      waters: [],
+    })
+    r.start.population.g = 100
+  })
+  const g = withArmy(
+    withArmy(newGame(island, 1, 'north'), 'army-1', ['spear']),
+    'army-2',
+    ['spear'],
+    'c',
+    { country: 'south' },
+  )
+  const move = (army: string, to: string) => refusal(g, { type: 'moveArmy', army, to }, island)
+  expect(move('army-1', 'a')?.reason).toBe('ui.military.refusal.alreadyThere')
+  expect(move('army-1', 'g')?.reason).toBe('ui.military.refusal.noLandPath')
+  expect(move('army-1', 'zz')?.reason).toBe('ui.military.refusal.noLandPath')
+  expect(move('army-1', 'c')).toEqual({
+    reason: 'ui.military.refusal.closed',
+    params: { province: 'c' },
+  })
+  expect(move('army-2', 'd')?.reason).toBe('ui.military.refusal.notYourArmy')
+  expect(move('army-9', 'd')?.reason).toBe('ui.military.refusal.notYourArmy')
+  expect(armyIn(g, 'army-1').path).toEqual([])
+})
+
+test('a new move replaces the order, keeping the days spent if the next province is the same', () => {
+  const moving = runDays(
+    ok(withArmy(game(), 'army-1', ['spear']), { type: 'moveArmy', army: 'army-1', to: 'e' }),
+    5,
+  )
+  const same = ok(moving, { type: 'moveArmy', army: 'army-1', to: 'b' })
+  expect(armyIn(same, 'army-1')).toMatchObject({ path: ['b'], progress: 5 })
+  const other = ok(moving, { type: 'moveArmy', army: 'army-1', to: 'd' })
+  expect(armyIn(other, 'army-1')).toMatchObject({ path: ['d'], progress: 0 })
+})
+
+test('stop lets the army finish the step it is on', () => {
+  const moving = runDays(
+    ok(withArmy(game(), 'army-1', ['spear']), { type: 'moveArmy', army: 'army-1', to: 'e' }),
+    5,
+  )
+  const stopped = ok(moving, { type: 'stopArmy', army: 'army-1' })
+  expect(armyIn(stopped, 'army-1')).toMatchObject({ province: 'a', path: ['b'], progress: 5 })
+  expect(armyIn(runDays(stopped, 10), 'army-1')).toMatchObject({ province: 'b', path: [] })
+  expect(
+    refusal(withArmy(game(), 'army-1', ['spear']), { type: 'stopArmy', army: 'army-1' })?.reason,
+  ).toBe('ui.military.refusal.notMoving')
+})
+
+test('merge gathers idle armies in the province into the selected one', () => {
+  let g = withArmy(game(), 'army-1', ['spear'], 'a', { commander: 'commander-1' })
+  g = withArmy(g, 'army-2', ['levy', 'levy'], 'a', { commander: 'commander-2' })
+  g = withArmy(g, 'army-3', ['knight'], 'a', { path: ['b'] })
+  g = withArmy(g, 'army-4', ['knight'], 'b')
+  const merged = ok(g, { type: 'mergeArmies', army: 'army-1' })
+  expect(armyIn(merged, 'army-1').regiments.map((r) => r.unit)).toEqual(['spear', 'levy', 'levy'])
+  expect(armyIn(merged, 'army-1').commander).toBe('commander-1')
+  expect(merged.military.armies['army-2']).toBeUndefined()
+  expect(Object.values(merged.military.armies).some((a) => a.commander === 'commander-2')).toBe(
+    false,
+  )
+  expect(armyIn(merged, 'army-3').regiments).toHaveLength(1)
+  expect(armyIn(merged, 'army-4').regiments).toHaveLength(1)
+  expect(armyIn(merged, 'army-1').morale).toBe(maxMorale(rules, armyIn(merged, 'army-1')))
+  expect(refusal(merged, { type: 'mergeArmies', army: 'army-1' })?.reason).toBe(
+    'ui.military.refusal.nothingToMerge',
+  )
+})
+
+test('split alternates regiments by unit into a new army', () => {
+  const g = withArmy(game(), 'army-1', ['knight', 'levy', 'spear', 'levy', 'spear'])
+  const split = ok(g, { type: 'splitArmy', army: 'army-1' })
+  const [first, second] = armiesOf(split, 'north')
+  expect(first!.regiments.map((r) => r.unit)).toEqual(['levy', 'spear', 'knight'])
+  expect(second).toMatchObject({ number: 2, province: 'a', path: [], commander: null })
+  expect(second!.regiments.map((r) => r.unit)).toEqual(['levy', 'spear'])
+  expect(second!.morale).toBe(maxMorale(rules, second!))
+  expect(
+    refusal(withArmy(game(), 'army-1', ['levy']), { type: 'splitArmy', army: 'army-1' })?.reason,
+  ).toBe('ui.military.refusal.tooSmallToSplit')
+})
+
+test('disband returns soldiers to the pool and frees the commander', () => {
+  const max = fixed(north(game()).manpower)
+  const g = withPool(
+    withArmy(game(), 'army-1', ['levy', 'spear'], 'a', { commander: 'commander-1' }),
+    'north',
+    max - fixed(5000),
+  )
+  const disbanded = ok(g, { type: 'disbandArmy', army: 'army-1' })
+  expect(disbanded.military.armies['army-1']).toBeUndefined()
+  expect(north(disbanded).manpowerPool).toBe(max - fixed(3000))
+  expect(north(disbanded).month.manpower.disbanded).toBe(fixed(2000))
+  // Never past the maximum: only what fits comes back.
+  const nearlyFull = ok(withPool(g, 'north', max - fixed(500)), {
+    type: 'disbandArmy',
+    army: 'army-1',
+  })
+  expect(north(nearlyFull).manpowerPool).toBe(max)
+  expect(north(nearlyFull).month.manpower.disbanded).toBe(fixed(500))
+})
+
+test('an army left on land it may no longer enter goes home to its nearest own province', () => {
+  const allied = withTreaty(game(), treaty('alliance', 'north', 'south', game().day))
+  const standing = withArmy(allied, 'army-1', ['spear'], 'c', { path: [] })
+  expect(armyIn(runDays(standing, 1), 'army-1').province).toBe('c')
+  const ended = { ...standing, diplomacy: { ...standing.diplomacy, treaties: [] } }
+  expect(armyIn(runDays(ended, 1), 'army-1')).toMatchObject({
+    province: 'a',
+    path: [],
+    progress: 0,
+  })
 })

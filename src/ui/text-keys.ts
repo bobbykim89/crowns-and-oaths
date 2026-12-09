@@ -390,6 +390,13 @@ export const UI_TEXT = {
   militaryManpower: 'ui.military.refusal.manpower',
   militaryNeedsRoute: 'ui.military.refusal.needsRoute',
   militaryNoTraining: 'ui.military.refusal.noTraining',
+  militaryNotYourArmy: 'ui.military.refusal.notYourArmy',
+  militaryAlreadyThere: 'ui.military.refusal.alreadyThere',
+  militaryNoLandPath: 'ui.military.refusal.noLandPath',
+  militaryClosed: 'ui.military.refusal.closed',
+  militaryNotMoving: 'ui.military.refusal.notMoving',
+  militaryNothingToMerge: 'ui.military.refusal.nothingToMerge',
+  militaryTooSmallToSplit: 'ui.military.refusal.tooSmallToSplit',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */

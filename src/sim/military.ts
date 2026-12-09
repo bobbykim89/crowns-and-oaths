@@ -171,7 +171,7 @@ export function recruitProblem(
 }
 
 /** The lowest army number `country` isn't using. */
-function freeNumber(state: GameState, country: string): number {
+export function freeArmyNumber(state: GameState, country: string): number {
   const used = new Set(armiesOf(state, country).map((a) => a.number))
   let n = 1
   while (used.has(n)) n++
@@ -201,7 +201,7 @@ export function placeRegiment(
     const formed: Army = {
       id: `army-${nextId++}`,
       country,
-      number: freeNumber(state, country),
+      number: freeArmyNumber(state, country),
       province,
       regiments: [regiment],
       commander: null,
@@ -215,4 +215,20 @@ export function placeRegiment(
     ...state,
     military: { ...state.military, armies: { ...state.military.armies, [army.id]: army }, nextId },
   }
+}
+
+/** The army's morale as a share of its maximum (ONE when it has no maximum). */
+export function moraleShare(rules: GameRules, army: Army): Fixed {
+  const max = maxMorale(rules, army)
+  return max === 0 ? ONE : ratio(army.morale, max)
+}
+
+/** `army` with its morale set to `share` of its maximum. */
+export function atMoraleShare(rules: GameRules, army: Army, share: Fixed): Army {
+  return { ...army, morale: mul(share, maxMorale(rules, army)) }
+}
+
+/** The army's soldiers. */
+export function soldiersOf(army: Army): Fixed {
+  return army.regiments.reduce((sum, r) => sum + r.soldiers, 0)
 }
