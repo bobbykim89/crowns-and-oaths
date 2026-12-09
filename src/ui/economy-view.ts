@@ -5,6 +5,8 @@ import {
   commandRefusal,
   daysToFinish,
   draftableShare,
+  draftablePeople,
+  isCore,
   foodDemand,
   foodUnmetShare,
   ledgerChange,
@@ -285,10 +287,8 @@ export function topBarView(
       const decimals = Number.isInteger(value) ? 0 : Number.isInteger(value * 10) ? 1 : 2
       return text.number(value, { decimals, signed })
     }
-    const free = owned.reduce((sum, p) => {
-      const here = game.provinces[p.key]
-      return here && !here.revolt ? sum + here.population : sum
-    }, 0)
+    const free = draftablePeople(game, rules, country)
+    const nonCore = owned.some((p) => !isCore(game, p.key))
     const pool = text.number(Math.floor(toNumber(state.manpowerPool)), { decimals: 0 })
     const max = text.number(state.manpower, { decimals: 0 })
     const m = ledger.manpower
@@ -326,6 +326,7 @@ export function topBarView(
             change: pct(share - base, true),
           }),
           t(UI_TEXT.manpowerRevolt),
+          ...(nonCore ? [t(UI_TEXT.manpowerNotCore)] : []),
         ],
         article: 'manpower',
       },

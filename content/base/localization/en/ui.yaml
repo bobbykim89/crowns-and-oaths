@@ -174,7 +174,8 @@ ui:
     share: '{share}% of {people} people can be drafted'
     base: 'Base {share}%'
     stability: 'Stability {change}%'
-    revolt: Provinces in revolt don't count.
+    revolt: Provinces in revolt or occupied don't count.
+    notCore: Provinces not a core count half their people.
     pool: 'Pool: {pool} of {max} can be drafted now'
     refill: Refill
     recruited: Recruited

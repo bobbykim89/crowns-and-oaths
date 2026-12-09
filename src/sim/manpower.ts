@@ -27,13 +27,7 @@ export function draftableShare(rules: GameRules, stability: Fixed): Fixed {
  * A non-core province's people count less (cores.manpower), rounded down.
  */
 export function manpowerOf(state: GameState, rules: GameRules, country: string): number {
-  const nonCore = ONE + rules.military.war.cores.manpower
-  let people = 0
-  for (const p of ownedBy(state, rules, country)) {
-    const here = state.provinces[p.key]!
-    if (outsideEconomy(here)) continue
-    people += isCore(state, p.key) ? here.population : Math.floor((here.population * nonCore) / ONE)
-  }
+  const people = draftablePeople(state, rules, country)
   const share = draftableShare(rules, state.countries[country]!.stability)
   return Math.floor((people * share) / ONE)
 }
@@ -75,4 +69,19 @@ export function withManpower(
     }
   }
   return { ...state, countries }
+}
+
+/**
+ * The people `country`'s manpower is drawn from: its provinces' people, leaving out those in revolt or
+ * occupied, a non-core province's cut by cores.manpower (rounded down).
+ */
+export function draftablePeople(state: GameState, rules: GameRules, country: string): number {
+  const nonCore = ONE + rules.military.war.cores.manpower
+  let people = 0
+  for (const p of ownedBy(state, rules, country)) {
+    const here = state.provinces[p.key]!
+    if (outsideEconomy(here)) continue
+    people += isCore(state, p.key) ? here.population : Math.floor((here.population * nonCore) / ONE)
+  }
+  return people
 }

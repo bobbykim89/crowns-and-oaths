@@ -14,7 +14,8 @@ Manpower is a share of the [population](wiki:population) of your provinces. At s
 Each 10 points of [stability](wiki:stability) above 50 adds 1%, and each 10 below takes 1% away, but the
 share never falls below 1% or rises above 10%.
 
-Provinces in [revolt](wiki:revolts) don't count: their people won't answer your call.
+Provinces in [revolt](wiki:revolts) or occupied in a [siege](wiki:sieges) don't count: their people won't
+answer your call. A province that isn't yet a [core](wiki:cores) counts half its people.
 
 Manpower is worked out on the 1st of each month, after stability and revolts.
 

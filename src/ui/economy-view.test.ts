@@ -651,3 +651,24 @@ test('reparations, ransom and claims show as gold lines', () => {
   expect(rows).toContainEqual({ label: 'Reparations', value: '+12.0' })
   expect(rows).toContainEqual({ label: 'Ransom', value: '-50.0' })
 })
+
+test("manpower's tooltip counts a non-core province's people at half and an occupied one's not at all", () => {
+  const start = normal(newGame(testRules(), 1))
+  const coresOn = start.day + monthsToDays(testRules(), 14)
+  const s = withManpower(
+    withProvince(withProvince(start, 'b', { conquest: { from: 'south', coresOn } }), 'a', {
+      occupier: 'south',
+    }),
+    testRules(),
+  )
+  const people = s.provinces.e!.population + Math.floor(s.provinces.b!.population / 2)
+  const manpower = stat(s, 'manpower')
+  expect(manpower.breakdown!.notes).toContain(
+    `5% of ${text.number(people, { decimals: 0 })} people can be drafted`,
+  )
+  expect(manpower.text).toContain(`/ ${text.number(Math.floor(people / 20), { decimals: 0 })}`)
+  expect(manpower.breakdown!.notes).toContain('Provinces not a core count half their people.')
+  expect(stat(start, 'manpower').breakdown!.notes).not.toContain(
+    'Provinces not a core count half their people.',
+  )
+})
