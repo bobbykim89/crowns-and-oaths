@@ -285,3 +285,18 @@ test('armies of any size weigh in the answer', () => {
   expect(answer.soldiers).toEqual({ ours: fixed(60_000), theirs: fixed(40_000) })
   expect(answer.factors.map((f) => f.factor)).toContain('armiesStand')
 })
+
+test('a second peace with the same terms renews them rather than adding them up', () => {
+  const terms: PeaceTermId[] = ['reparations', 'guaranteedTrade', 'humiliation']
+  const once = signed(withBattles(atWar(), 60), peace([], terms))
+  const later = { ...once, day: once.day + 30 }
+  const again = withBattles(declareWar(later, rules, 'north', 'south'), 60)
+  const twice = signed(again, peace([], terms))
+  const until = twice.day + monthsToDays(rules, 4 * 12)
+  expect(twice.war.terms).toEqual([
+    { kind: 'reparations', from: 'south', to: 'north', until },
+    { kind: 'guaranteedTrade', from: 'south', to: 'north', until },
+  ])
+  const humiliated = twice.countries.south!.modifiers.filter((m) => m.source === 'humiliated')
+  expect(humiliated).toEqual([expect.objectContaining({ until })])
+})

@@ -3,7 +3,7 @@ import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type Commander } from './military'
 import { sendHome } from './military-day'
-import { monthsToDays } from './modifiers'
+import { addModifier, monthsToDays } from './modifiers'
 import { capitalOf, cedeProvince, ownedBy } from './ownership'
 import { notify } from './succession'
 import { sideOf, type PeaceTerm, type PeaceTermId } from './war'
@@ -172,30 +172,29 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
     },
   }
   // The terms that run on, and humiliation.
-  const terms: PeaceTerm[] = [...s.war.terms]
-  for (const kind of ['reparations', 'guaranteedTrade'] as const) {
-    if (offer.terms.includes(kind)) terms.push({ kind, from: war.defender, to: player, until })
-  }
+  // A term already running between the same two countries is renewed, never doubled.
+  const renewed = (['reparations', 'guaranteedTrade'] as const).filter((k) =>
+    offer.terms.includes(k),
+  )
+  const terms: PeaceTerm[] = [
+    ...s.war.terms.filter(
+      (t) => !(renewed.includes(t.kind) && t.from === war.defender && t.to === player),
+    ),
+    ...renewed.map((kind) => ({ kind, from: war.defender, to: player, until })),
+  ]
   if (offer.terms.includes('humiliation')) {
-    const beaten = s.countries[war.defender]!
     s = {
       ...s,
       countries: {
         ...s.countries,
-        [war.defender]: {
-          ...beaten,
-          modifiers: [
-            ...beaten.modifiers,
-            {
-              from: 'military',
-              source: 'humiliated',
-              kind: 'stabilityTarget',
-              amount: rules.military.war.terms.humiliation.stability,
-              province: null,
-              until,
-            },
-          ],
-        },
+        [war.defender]: addModifier(s.countries[war.defender]!, {
+          from: 'military',
+          source: 'humiliated',
+          kind: 'stabilityTarget',
+          amount: rules.military.war.terms.humiliation.stability,
+          province: null,
+          until,
+        }),
       },
     }
   }
