@@ -269,3 +269,8 @@ test("the Declare war tooltip's lists come from the war's sides", () => {
   const joins = lines.find((l) => l.startsWith('Joins us: '))!
   expect(joins).toContain(text.t('country.leon.name'))
 })
+
+test("an enemy's relationship shows held by the war, not drifting", () => {
+  const war = declareWar(withPower(start(), player, 100), rules, player, 'aidmir')
+  expect(view(war, 'aidmir').selected!.drift).toBe('Held by the war')
+})

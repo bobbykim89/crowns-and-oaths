@@ -449,6 +449,7 @@ ui:
     improving: 'Improving: {change} a day'
     damaging: 'Damaging: {change} a day'
     drifting: 'Drifting back to {baseline}: {change} a month'
+    heldByWar: Held by the war
     improve: Improve relations
     damage: Damage relations
     stopImproving: Stop improving

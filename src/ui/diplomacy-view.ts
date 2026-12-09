@@ -1,5 +1,6 @@
 import { formatGameDate, type Text } from '../data/localization'
 import {
+  atWar,
   acceptance,
   baselineOf,
   claimCost,
@@ -244,7 +245,9 @@ function detail(
     text.number(sign * toNumber(pointsPerDay), { decimals: 2, signed: true })
 
   let drift = ''
-  if (running) {
+  if (atWar(game, player, country)) {
+    drift = t(UI_TEXT.diplomacyHeldByWar)
+  } else if (running) {
     drift = t(running.kind === 'improve' ? UI_TEXT.diplomacyImproving : UI_TEXT.diplomacyDamaging, {
       change: perDay(running.kind === 'improve' ? 1 : -1),
     })

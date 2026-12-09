@@ -347,6 +347,7 @@ export const UI_TEXT = {
   diplomacyImproving: 'ui.diplomacy.improving',
   diplomacyDamaging: 'ui.diplomacy.damaging',
   diplomacyDrifting: 'ui.diplomacy.drifting',
+  diplomacyHeldByWar: 'ui.diplomacy.heldByWar',
   diplomacyImprove: 'ui.diplomacy.improve',
   diplomacyDamage: 'ui.diplomacy.damage',
   diplomacyStopImproving: 'ui.diplomacy.stopImproving',
