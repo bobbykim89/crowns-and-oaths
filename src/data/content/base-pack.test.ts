@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import {
   advanceDay,
+  applyCommand,
+  armiesOf,
   constructionSpeed,
   fixed,
   ledgerChange,
@@ -9,6 +11,8 @@ import {
   pairKey,
   percent,
   rulerEffects,
+  maxMorale,
+  supplyLimit,
   toNumber,
   TREATY_KINDS,
   type GameState,
@@ -954,4 +958,115 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
   // Over the supply limit all year: attrition ran, and refill drew on manpower and equipment.
   expect(s.countries.aidmir!.lastMonth!.manpower.refilling).toBeLessThan(0)
   expect(s.countries.aidmir!.lastMonth!.equipment.refilling).toBeLessThan(0)
+})
+
+/** Countries whose standing armies were cut below one regiment per 10,000 manpower to keep upkeep under a quarter of tax. */
+const SHRUNK_FOR_UPKEEP: string[] = []
+
+test('every country starts with about one regiment per 10,000 manpower, at least 2', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  const shrunk = new Set(SHRUNK_FOR_UPKEEP)
+  for (const country of rules.countries) {
+    if (!rules.provinces.some((p) => p.owner === country)) continue
+    const regiments = rules.start.armies
+      .filter((a) => a.country === country)
+      .reduce((n, a) => n + Object.values(a.regiments).reduce((x, y) => x + y, 0), 0)
+    const wanted = Math.max(2, Math.round(g.countries[country]!.manpower / 10_000))
+    if (shrunk.has(country)) expect(regiments, country).toBeLessThan(wanted)
+    else expect(Math.abs(regiments - wanted), country).toBeLessThanOrEqual(1)
+    expect(regiments, country).toBeGreaterThanOrEqual(2)
+  }
+})
+
+test("no standing army starts over its province's supply limit", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const army of Object.values(g.military.armies)) {
+    const here = Object.values(g.military.armies).filter(
+      (a) => a.country === army.country && a.province === army.province,
+    )
+    const regiments = here.reduce((n, a) => n + a.regiments.length, 0)
+    expect(regiments, `${army.country} in ${army.province}`).toBeLessThanOrEqual(
+      supplyLimit(g, rules, army.country, army.province),
+    )
+  }
+})
+
+test("standing armies cost under a quarter of each country's tax", () => {
+  const { rules } = content()
+  let g = newGame(rules, 1)
+  for (let i = 0; i < 30; i++) g = advanceDay(g, rules)
+  for (const country of rules.countries) {
+    const month = g.countries[country]!.month
+    if (month.gold.armies === 0) continue
+    expect(-month.gold.armies, country).toBeLessThan(month.gold.tax / 4)
+  }
+})
+
+test('the first army stands in the capital, the rest in cities and then the most populous provinces', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const country of rules.countries) {
+    const armies = armiesOf(g, country)
+    if (armies.length === 0) continue
+    const capital = rules.provinces.find((p) => p.owner === country && p.capital)!.key
+    expect(armies[0]!.province, country).toBe(capital)
+    expect(armies[0]!.number).toBe(1)
+    const places = armies.map((a) => a.province)
+    expect(new Set(places).size, `${country}: one army per province`).toBe(places.length)
+    const rest = armies.slice(1).map((a) => g.provinces[a.province]!)
+    // Cities (infrastructure 3 or more) before the rest; among each, the most people first.
+    for (let i = 1; i < rest.length; i++) {
+      const city = (p: (typeof rest)[number]) => p.infrastructure >= 3
+      const a = rest[i - 1]!
+      const b = rest[i]!
+      expect(city(a) || !city(b), country).toBe(true)
+      if (city(a) === city(b)) expect(a.population, country).toBeGreaterThanOrEqual(b.population)
+    }
+    for (const army of armies) {
+      expect(army.commander).toBeNull()
+      expect(army.morale).toBe(maxMorale(rules, army))
+      expect(army.regiments.every((r) => r.soldiers === fixed(1000) && !r.mercenary)).toBe(true)
+    }
+  }
+})
+
+test('a year with every standing army and 20 player armies on the march stays fast', () => {
+  const { rules, defaultCountry } = content()
+  let g = newGame(rules, 1, defaultCountry)
+  const own = rules.provinces.filter((p) => p.owner === defaultCountry).map((p) => p.key)
+  const armies = { ...g.military.armies }
+  for (let i = 0; i < 20; i++) {
+    const id = `army-p${i}`
+    armies[id] = {
+      id,
+      country: defaultCountry,
+      number: 100 + i,
+      province: own[i % own.length]!,
+      regiments: [
+        { id: `regiment-p${i}`, unit: 'pikemen', soldiers: fixed(1000), mercenary: null },
+      ],
+      commander: null,
+      morale: fixed(20),
+      path: [],
+      progress: 0,
+    }
+  }
+  g = { ...g, military: { ...g.military, armies } }
+  // Each marches to the province farthest along its own country's list, and back when it gets there.
+  const started = performance.now()
+  for (let day = 0; day < 365; day++) {
+    for (let i = 0; i < 20; i++) {
+      const army = g.military.armies[`army-p${i}`]!
+      if (army.path.length > 0) continue
+      const to = own[(own.indexOf(army.province) + own.length - 1 - (i % 3)) % own.length]!
+      const moved = applyCommand(g, rules, defaultCountry, { type: 'moveArmy', army: army.id, to })
+      if (moved.ok) g = moved.state
+    }
+    g = advanceDay(g, rules)
+  }
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with armies: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2)
 })

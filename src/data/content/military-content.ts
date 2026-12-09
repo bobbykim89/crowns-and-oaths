@@ -20,6 +20,7 @@ export const MILITARY_FILES = {
   units: 'common/units.json',
   rosters: 'common/rosters.json',
   military: 'common/military.json',
+  armies: 'scenarios/149/armies.json',
 } as const
 
 /** Days in a month of training or of a mercenary's contract. */
@@ -117,6 +118,55 @@ export const rostersSchema = z
   .strictObject({ rosters: z.array(z.strictObject({ id: textId, units: z.array(textId) })) })
   .superRefine((file, ctx) => uniqueIds(file.rosters, 'rosters', 'roster', ctx))
 export type RostersFile = z.infer<typeof rostersSchema>
+
+/** The scenario's standing armies: each a country's regiments by unit, in one of its provinces. */
+export const armiesSchema = z.strictObject({
+  armies: z.array(
+    z.strictObject({
+      country: textId,
+      province: textId,
+      regiments: z
+        .record(textId, z.number().int().min(1))
+        .refine((r) => Object.keys(r).length > 0, 'needs at least one regiment'),
+    }),
+  ),
+})
+export type ArmiesFile = z.infer<typeof armiesSchema>
+
+/** Each standing army stands in its own country's land and has only units of that country's roster. */
+export function checkArmies(
+  file: ArmiesFile,
+  rosters: RostersFile,
+  countries: readonly { id: string; roster: string }[],
+  owners: Readonly<Record<string, string>>,
+  report: Report,
+): void {
+  const rosterOf = new Map(countries.map((c) => [c.id, c.roster]))
+  const units = new Map(rosters.rosters.map((r) => [r.id, r.units]))
+  file.armies.forEach((army, i) => {
+    const roster = rosterOf.get(army.country)
+    if (roster === undefined) {
+      report(MILITARY_FILES.armies, `armies.${i}.country`, `unknown country "${army.country}"`)
+      return
+    }
+    if (!Object.hasOwn(owners, army.province) || owners[army.province] !== army.country) {
+      report(
+        MILITARY_FILES.armies,
+        `armies.${i}.province`,
+        `"${army.province}" is not land of ${army.country}`,
+      )
+    }
+    for (const unit of Object.keys(army.regiments)) {
+      if (!(units.get(roster) ?? []).includes(unit)) {
+        report(
+          MILITARY_FILES.armies,
+          `armies.${i}.regiments.${unit}`,
+          `not in ${army.country}'s roster`,
+        )
+      }
+    }
+  })
+}
 
 export const militarySchema = z.strictObject({
   regimentSize: z.number().int().min(1),

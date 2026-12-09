@@ -9,7 +9,7 @@ import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
-import { emptyMilitary, type MilitaryState } from './military'
+import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
@@ -71,6 +71,12 @@ export interface GameRules {
     dynasties: Readonly<Record<string, StartDynasty>>
     /** Every pair's starting relationship and attitude, and the Federation. */
     relations: StartRelations
+    /** The standing armies: each a country's regiments (unit ID → count) in one of its provinces. */
+    armies: readonly {
+      country: string
+      province: string
+      regiments: Readonly<Record<string, number>>
+    }[]
   }
 }
 
@@ -122,7 +128,39 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
   for (const id of rules.countries) {
     full[id] = { ...full[id]!, manpowerPool: fixed(full[id]!.manpower) }
   }
-  return rollCommanders({ ...manned, countries: full }, rules)
+  return rollCommanders(withStandingArmies({ ...manned, countries: full }, rules), rules)
+}
+
+/** The scenario's standing armies, numbered from 1 in each country, at full strength and morale. */
+function withStandingArmies(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const start of rules.start.armies) {
+    let nextId = s.military.nextId
+    const base: Army = {
+      id: `army-${nextId++}`,
+      country: start.country,
+      number: freeArmyNumber(s, start.country),
+      province: start.province,
+      regiments: Object.entries(start.regiments).flatMap(([unit, count]) =>
+        Array.from({ length: count }, () => ({
+          id: `regiment-${nextId++}`,
+          unit,
+          soldiers: rules.military.regimentSize,
+          mercenary: null,
+        })),
+      ),
+      commander: null,
+      morale: 0,
+      path: [],
+      progress: 0,
+    }
+    const army = { ...base, morale: maxMorale(rules, base) }
+    s = {
+      ...s,
+      military: { ...s.military, armies: { ...s.military.armies, [army.id]: army }, nextId },
+    }
+  }
+  return s
 }
 
 /**

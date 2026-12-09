@@ -266,6 +266,11 @@ export const TEST_UNITS: {
 
 export const TEST_ROSTERS = { rosters: [{ id: 'test', units: ['levy', 'spear', 'rider'] }] }
 
+/** North's standing army in its capital; south has none. */
+export const TEST_ARMIES: { armies: Record<string, unknown>[] } = {
+  armies: [{ country: 'north', province: 'a', regiments: { levy: 2, spear: 1 } }],
+}
+
 /** The base game's military values. */
 export const TEST_MILITARY = {
   regimentSize: 1000,
@@ -840,6 +845,7 @@ export function testPack(
     'common/units.json': json(TEST_UNITS),
     'common/rosters.json': json(TEST_ROSTERS),
     'common/military.json': json(TEST_MILITARY),
+    'scenarios/149/armies.json': json(TEST_ARMIES),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

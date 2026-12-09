@@ -15,6 +15,7 @@ import {
   TEST_UNITS,
   TEST_ROSTERS,
   TEST_MILITARY,
+  TEST_ARMIES,
   TEST_COLORS,
   TEST_ECONOMY,
   TEST_GOVERNMENT,
@@ -1706,4 +1707,38 @@ test('the movement terrain costs cover every land terrain', () => {
   expect(problems(loadContent(pack))).toContain(
     'common/military.json: movement.terrainCost: no cost for terrain "hills"',
   )
+})
+
+const ARMIES = 'scenarios/149/armies.json'
+
+test('standing armies load into the start', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.start.armies).toEqual([
+    { country: 'north', province: 'a', regiments: { levy: 2, spear: 1 } },
+  ])
+})
+
+test("a standing army must stand in its own country's land and use its roster", () => {
+  const found = problems(
+    loadContent(
+      testPackWith(ARMIES, TEST_ARMIES, (a) => {
+        a.armies.push(
+          { country: 'north', province: 'c', regiments: { levy: 1 } },
+          { country: 'north', province: 'b', regiments: { dragon: 1 } },
+          { country: 'nobody', province: 'a', regiments: { levy: 1 } },
+        )
+      }),
+    ),
+  )
+  expect(found).toContain(`${ARMIES}: armies.1.province: "c" is not land of north`)
+  expect(found).toContain(`${ARMIES}: armies.2.regiments.dragon: not in north's roster`)
+  expect(found).toContain(`${ARMIES}: armies.3.country: unknown country "nobody"`)
+  const empty = problems(
+    loadContent(
+      testPackWith(ARMIES, TEST_ARMIES, (a) => {
+        a.armies.push({ country: 'north', province: 'b', regiments: {} })
+      }),
+    ),
+  )
+  expect(empty).toContain(`${ARMIES}: armies.1.regiments: needs at least one regiment`)
 })

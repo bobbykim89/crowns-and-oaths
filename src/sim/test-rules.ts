@@ -445,11 +445,11 @@ export function testRules(): GameRules {
         attitude: { [pairKey('north', 'south')]: 'neutral' },
         federation: [],
       },
+      armies: [],
     },
   }
 }
 
-/** The base game's trade values. */
 const NO_TERRAIN = {}
 const NO_AUXILIARY = { attack: 0, mobility: 0, food: 0 }
 
@@ -576,6 +576,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
   minorRoster: 'test',
 }
 
+/** The base game's trade values. */
 export const TEST_TRADE_RULES: TradeRules = {
   values: {
     food: fixed(0.05),

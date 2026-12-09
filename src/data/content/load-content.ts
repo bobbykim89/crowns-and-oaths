@@ -48,6 +48,8 @@ import {
 import { diplomacySchema, relationsSchema } from './diplomacy-schemas'
 import { TRADE_FILE, toTradeRules, tradeSchema, tradeTextKeys } from './trade-content'
 import {
+  armiesSchema,
+  checkArmies,
   checkMilitary,
   MILITARY_FILES,
   militarySchema,
@@ -173,6 +175,7 @@ export function loadContent(
   const unitsFile = read(MILITARY_FILES.units, unitsSchema)
   const rostersFile = read(MILITARY_FILES.rosters, rostersSchema)
   const militaryFile = read(MILITARY_FILES.military, militarySchema)
+  const armiesFile = read(MILITARY_FILES.armies, armiesSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -326,6 +329,9 @@ export function loadContent(
       report,
     )
   }
+  if (armiesFile && rostersFile && countries && scenario) {
+    checkArmies(armiesFile, rostersFile, countries, scenario.owners, report)
+  }
   // Only once every event file has loaded, or a broken one would hide its events.
   if (dynastyFile && traitsFile && eventFiles.every((f) => f.file)) {
     checkDynastyEvents(dynastyFile, traitsFile, events, report)
@@ -421,7 +427,7 @@ export function loadContent(
   if (!eventsConfig || !decisionsFile) return { ok: false, problems }
   if (!traitsFile || !dynastyFile || !dynastiesFile) return { ok: false, problems }
   if (!diplomacyFile || !relationsFile || !tradeFile) return { ok: false, problems }
-  if (!unitsFile || !rostersFile || !militaryFile) return { ok: false, problems }
+  if (!unitsFile || !rostersFile || !militaryFile || !armiesFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -491,6 +497,7 @@ export function loadContent(
             relationsFile,
             countries.map((c) => c.id),
           ),
+          armies: armiesFile.armies,
         },
       },
       speeds: speeds.daysPerSecond,
