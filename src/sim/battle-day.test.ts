@@ -136,6 +136,15 @@ test('a side beaten later retreats to the nearest friendly province at 0 morale,
   expect(theBattle(home)).toBeUndefined()
 })
 
+test('a retreating army starts at 0 morale and recovers on the way, from the next day', () => {
+  const s = edit(even(5), 'army-1', { morale: fixed(0.01) })
+  const beaten = advanceDay(s, rules)
+  expect(army(beaten, 'army-1')).toMatchObject({ retreating: true, morale: 0 })
+  const onTheWay = advanceDay(beaten, rules)
+  expect(army(onTheWay, 'army-1')!.retreating).toBe(true)
+  expect(army(onTheWay, 'army-1')!.morale).toBeGreaterThan(0)
+})
+
 test('a side under 10% of its starting soldiers is annihilated', () => {
   let s = even(5)
   const thin = army(s, 'army-1')!
@@ -222,20 +231,34 @@ test('an army gone mid-battle leaves it; an empty side ends it with no result', 
   expect(notices(over)).toEqual([])
 })
 
-test('two 150-regiment sides fight to the end without overflow', () => {
-  let s = addArmy(start(), rules, 'army-1', 'north', 'a', [
-    ...Array(140).fill('levy'),
-    ...Array(10).fill('archer'),
-  ])
+test('huge sides fight to the end without overflow: 400 knights in two armies against 150 rebels', () => {
+  const side = [...Array(200).fill('knight'), ...Array(5).fill('archer')]
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', side)
+  s = addArmy(s, rules, 'army-3', 'north', 'a', side)
   s = addCommander(s, 'north', 'cmd-1', 6, 6)
   s = edit(s, 'army-1', { commander: 'cmd-1' })
   s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(150).fill('rebels'))
-  s = addBattle(s, ['army-1'], ['army-2'])
+  s = addBattle(s, ['army-1', 'army-3'], ['army-2'])
   const after = runDays(s, 30, rules)
   expect(theBattle(after)).toBeUndefined()
   const rebelsGone = army(after, 'army-2') === undefined
   const northBeaten = army(after, 'army-1')?.retreating !== false
   expect(rebelsGone || northBeaten).toBe(true)
+})
+
+test("each day records the extra morale drain from the enemy's artillery", () => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', [
+    'siege',
+    'siege',
+    ...Array(8).fill('levy'),
+  ])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(8).fill('rebels'))
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  const last = theBattle(advanceDay(s, rules))!.last!
+  // 0.5 for each of 2 artillery regiments, doubled for an all-base side.
+  expect(last.defender.moraleExtra).toBe(fixed(2))
+  expect(last.defender.moraleLost).toBeGreaterThan(fixed(2))
+  expect(last.attacker.moraleExtra).toBe(0)
 })
 
 test('armies in battle neither recover morale nor refill; rebels take no attrition or upkeep', () => {

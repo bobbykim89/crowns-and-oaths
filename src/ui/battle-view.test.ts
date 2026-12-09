@@ -37,6 +37,7 @@ const day = (extra: Partial<PowerBreakdown> = {}): BattleDay => ({
   power: power(extra),
   lost: fixed(600),
   moraleLost: fixed(0.5),
+  moraleExtra: 0,
 })
 
 /** Leon's Army 1 and two regiments of rebels in Leon, alone in the world. */
@@ -165,4 +166,26 @@ test("the marker's tooltip names the battle, its day and both sides", () => {
     'Rebels: 2,000 soldiers · morale 100%',
   ])
   expect(battleTooltip(g, rules, 'battle-9', text)).toBeNull()
+})
+
+test('the morale lost today shows what it came from', () => {
+  const { g: before, mine } = facing()
+  const fresh = battleView(addBattle(before, [mine], ['army-90']), rules, 'battle-1', text)!
+  expect(fresh.attacker.moraleLostText).toBeNull()
+  expect(fresh.attacker.moraleTooltip).toEqual([])
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: {
+      attacker: { ...day(), moraleLost: fixed(0.4), moraleExtra: 0 },
+      defender: { ...day(), moraleLost: fixed(2.3), moraleExtra: fixed(0.9) },
+    },
+  })
+  const view = battleView(g, rules, 'battle-1', text)!
+  expect(view.attacker.moraleLostText).toBe('Lost 0.4 morale today')
+  expect(view.attacker.moraleTooltip).toEqual(["The enemy's power ÷ ours: 0.4"])
+  expect(view.defender.moraleLostText).toBe('Lost 2.3 morale today')
+  expect(view.defender.moraleTooltip).toEqual([
+    "The enemy's power ÷ ours: 1.4",
+    'Enemy artillery, battlemages and shock: 0.9',
+  ])
 })

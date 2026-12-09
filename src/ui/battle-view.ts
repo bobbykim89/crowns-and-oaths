@@ -7,6 +7,7 @@ import {
   sideMorale,
   toNumber,
   type Battle,
+  type BattleDay,
   type BattleSideId,
   type Commander,
   type Fixed,
@@ -31,6 +32,10 @@ export interface BattleSideView {
   /** "Lost 600 today, 1,200 in all" */
   lostText: string
   morale: { text: string; share: number }
+  /** "Lost 2.3 morale today"; null before the first day. */
+  moraleLostText: string | null
+  /** Where the morale lost today came from: the power ratio, then the enemy's extras when there are any. */
+  moraleTooltip: string[]
   /** "Rolled 5: ×1.15"; null before the first day. */
   diceText: string | null
   /** "Power 84.2"; null before the first day. */
@@ -96,6 +101,19 @@ function powerTooltip(text: Text, p: PowerBreakdown): string[] {
   return lines
 }
 
+function moraleTooltip(text: Text, day: BattleDay): string[] {
+  const { t } = text
+  const lines = [
+    t(UI_TEXT.battleMoraleCausePower, {
+      value: trimmed(text, day.moraleLost - day.moraleExtra, 1),
+    }),
+  ]
+  if (day.moraleExtra !== 0) {
+    lines.push(t(UI_TEXT.battleMoraleCauseExtra, { value: trimmed(text, day.moraleExtra, 1) }))
+  }
+  return lines
+}
+
 /** The side's commander with the most points in the stat it fights with (the first on a tie). */
 function bestCommander(game: GameState, battle: Battle, side: BattleSideId): Commander | undefined {
   const stat = side === 'attacker' ? 'offense' : 'defense'
@@ -141,6 +159,11 @@ function sideView(
       }),
       share: max === 0 ? 0 : toNumber(morale) / toNumber(max),
     },
+    moraleLostText:
+      today === null
+        ? null
+        : t(UI_TEXT.battleMoraleLost, { value: trimmed(text, today.moraleLost, 1) }),
+    moraleTooltip: today === null ? [] : moraleTooltip(text, today),
     diceText:
       today === null
         ? null

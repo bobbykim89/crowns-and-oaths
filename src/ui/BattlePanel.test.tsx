@@ -44,7 +44,8 @@ const day: BattleDay = {
     total: fixed(68.4),
   },
   lost: fixed(600),
-  moraleLost: fixed(0.5),
+  moraleLost: fixed(1.5),
+  moraleExtra: fixed(0.5),
 }
 let game = newGame(content.rules, 1, 'leon')
 const mine = armiesOf(game, 'leon')[0]!.id
@@ -106,4 +107,14 @@ test('the power shows its causes in a tooltip', () => {
   expect(tip.textContent).toContain('Terrain -15%')
   expect(tip.textContent).toContain('Dice ×1.15')
   expect(tip.textContent).toContain('= 68.4')
+})
+
+test('the morale lost today shows its causes in a tooltip', () => {
+  vi.useFakeTimers()
+  renderPanel()
+  fireEvent.pointerEnter(screen.getAllByText('Lost 1.5 morale today')[0]!)
+  act(() => vi.advanceTimersByTime(300))
+  const tip = screen.getByTestId('tooltip')
+  expect(tip.textContent).toContain("The enemy's power ÷ ours: 1")
+  expect(tip.textContent).toContain('Enemy artillery, battlemages and shock: 0.5')
 })

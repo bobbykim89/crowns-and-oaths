@@ -1,5 +1,5 @@
 import { rulerEffects } from './dynasty'
-import { mul, ONE, ratio, type Fixed } from './fixed'
+import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
   foodShort,
@@ -150,10 +150,11 @@ export function sidePower(
     const steps = rebel ? 0 : Math.round(foodShort(state, army.country) / (ONE / 10))
     const food = -Math.min(ONE, steps * rules.military.shortage.perTenPercent)
     inner += armyInner
-    archersSum += mul(armyInner, archerBonus)
-    traitSum += mul(armyInner, trait)
-    foodSum += mul(armyInner, food)
-    armyTotal += mul(mul(armyInner, Math.max(0, ONE + archerBonus + trait)), ONE + food)
+    // An army's and a side's sums can be large: their products go through mulWide.
+    archersSum += mulWide(armyInner, archerBonus)
+    traitSum += mulWide(armyInner, trait)
+    foodSum += mulWide(armyInner, food)
+    armyTotal += mulWide(mulWide(armyInner, Math.max(0, ONE + archerBonus + trait)), ONE + food)
   }
   const commander =
     ONE + bestCommander(state, armies, attacking ? 'offense' : 'defense') * b.commanderPerPoint
@@ -169,7 +170,7 @@ export function sidePower(
     food: weighted(foodSum, inner),
     commander,
     dice,
-    total: mul(mul(armyTotal, commander), dice),
+    total: mulWide(mulWide(armyTotal, commander), dice),
   }
 }
 
@@ -210,9 +211,43 @@ export function takeLosses(
 }
 
 /**
- * Morale points `side` loses today (`battle.day` is today's day): drain × enemy ÷ own power (all its
- * morale when its own power is 0, or when the ratio is past counting), plus each enemy regiment's tagged
- * extra × the side's elite and base factor (by its regiments' soldiers).
+ * The part of the morale `side` loses today (`battle.day` is today's day) that comes from the enemy's
+ * regiments: each tagged regiment's extra × the side's elite and base factor (by its regiments' soldiers).
+ */
+export function moraleExtra(
+  state: GameState,
+  rules: GameRules,
+  battle: Battle,
+  side: BattleSideId,
+): Fixed {
+  const b = rules.military.battle
+  let points = 0
+  const enemyRegiments = standing(sideArmies(state, battle, otherSide(side)))
+  for (const [tag, damage] of Object.entries(b.moraleDamage)) {
+    if (damage.days !== null && battle.day > damage.days) continue
+    const count = enemyRegiments.filter((r) => unitOf(rules, r.unit).tags.includes(tag)).length
+    points += damage.points * count
+  }
+  if (points === 0) return 0
+  let soldiers = 0
+  let weighted = 0
+  for (const r of standing(sideArmies(state, battle, side))) {
+    const unit = unitOf(rules, r.unit)
+    const factor = unit.elite
+      ? b.extraDamage.elite
+      : unit.class === 'base'
+        ? b.extraDamage.base
+        : ONE
+    soldiers += r.soldiers
+    weighted += mul(r.soldiers, factor)
+  }
+  const factor = soldiers === 0 ? ONE : ratio(weighted, soldiers)
+  return mul(points, factor)
+}
+
+/**
+ * Morale points `side` loses today: drain × enemy ÷ own power (all its morale when its own power is 0, or
+ * when the ratio is past counting), plus its moraleExtra.
  */
 export function moraleLoss(
   state: GameState,
@@ -230,26 +265,5 @@ export function moraleLoss(
     const r = ratio(enemy, own)
     base = Number.isSafeInteger(r * b.moraleDrain) ? mul(b.moraleDrain, r) : all
   }
-  let points = 0
-  const enemyRegiments = standing(sideArmies(state, battle, otherSide(side)))
-  for (const [tag, damage] of Object.entries(b.moraleDamage)) {
-    if (damage.days !== null && battle.day > damage.days) continue
-    const count = enemyRegiments.filter((r) => unitOf(rules, r.unit).tags.includes(tag)).length
-    points += damage.points * count
-  }
-  if (points === 0) return Math.max(base, 0)
-  let soldiers = 0
-  let weighted = 0
-  for (const r of standing(sideArmies(state, battle, side))) {
-    const unit = unitOf(rules, r.unit)
-    const factor = unit.elite
-      ? b.extraDamage.elite
-      : unit.class === 'base'
-        ? b.extraDamage.base
-        : ONE
-    soldiers += r.soldiers
-    weighted += mul(r.soldiers, factor)
-  }
-  const factor = soldiers === 0 ? ONE : ratio(weighted, soldiers)
-  return Math.max(base, 0) + mul(points, factor)
+  return Math.max(base, 0) + moraleExtra(state, rules, battle, side)
 }

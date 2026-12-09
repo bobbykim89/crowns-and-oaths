@@ -227,8 +227,8 @@ in `common/units.json` and `common/rosters.json`.
 - **The end:** a side at 0 morale or 0 soldiers is beaten (the attacker, if both). Beaten within 2 days, below
   10% of the soldiers it started with (reinforcements added), or as rebels, it is **annihilated** and its
   commanders are killed (captives are 9c's). Otherwise it **retreats** to the nearest friendly province with
-  no hostile army, by land steps; retreating, it takes no orders, starts and joins no battle, and recovers no
-  morale until it arrives. The player hears every battle they fight in a notice.
+  no hostile army, by land steps; retreating, it takes no orders and starts and joins no battle until it arrives;
+  its morale starts at 0 and recovers as usual from the next day. The player hears every battle they fight in a notice.
 - **The 25% rule:** a move toward a hostile army is refused below 25% of maximum morale, and a marching army
   below it stops before entering a hostile army's province.
 - **Rebels** as in [Government](06-government.md#rebels).

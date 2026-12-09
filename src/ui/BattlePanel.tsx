@@ -82,6 +82,17 @@ function Side({
           <div className="progress-fill" style={{ width: `${side.morale.share * 100}%` }} />
         </div>
       </div>
+      {side.moraleLostText !== null && (
+        <p>
+          <Tooltip
+            content={side.moraleTooltip.map((line) => (
+              <div key={line}>{line}</div>
+            ))}
+          >
+            <span>{side.moraleLostText}</span>
+          </Tooltip>
+        </p>
+      )}
       <p>{side.commanderText}</p>
       {side.diceText !== null && <p>{side.diceText}</p>}
       {side.powerText !== null && (

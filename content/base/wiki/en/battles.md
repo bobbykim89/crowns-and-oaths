@@ -41,7 +41,8 @@ A side's **power** is each regiment's stat × its share of a full regiment's sol
 then each army's total by its **archers** (on attack, up to 25%), its ruler's
 [traits](wiki:rulers-and-traits) and any [food shortage](wiki:supply-and-attrition), and the side's total by
 its best [commander](wiki:commanders) (10% for each point of offense on attack, defense on defense) and the
-die. Hover a side's power in the battle panel to see each cause.
+die. Hover a side's power in the battle panel to see each cause, and its morale lost today to see how much
+came from the enemy's power and how much from its artillery, battlemages and shock cavalry.
 
 Both sides lose **1.5% of their soldiers** a day, times the power ratio for the defender and divided by it for
 the attacker, the ratio held between 1/3 and 3: a close day costs both about the same, a lopsided one costs the

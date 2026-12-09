@@ -32,4 +32,5 @@ stops rather than enter a province where one stands.
 ## Recovery
 
 Out of battle, morale recovers **10%** of its maximum a day in your own or allied land and **5%** elsewhere.
-An army in battle or retreating recovers nothing.
+An army in battle recovers nothing. A beaten army that retreats starts again from 0 and recovers on the way,
+from the next day.

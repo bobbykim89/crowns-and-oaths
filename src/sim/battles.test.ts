@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { battleOf, hostile, lossRatio, moraleLoss, sidePower, takeLosses } from './battles'
+import {
+  battleOf,
+  hostile,
+  lossRatio,
+  moraleExtra,
+  moraleLoss,
+  sidePower,
+  takeLosses,
+} from './battles'
 import { emptyLedger } from './economy-state'
 import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
@@ -220,6 +228,23 @@ test("morale drain is the power ratio plus the enemy's artillery, battlemages an
   expect(day(1, ['knight'])).toBe(fixed(2 + 1.15))
 })
 
+test('the extra morale drain is the part from the enemy artillery, battlemages and early shock', () => {
+  const extra = (n: number, own: string[]) => {
+    let s = empty()
+    s = addArmy(s, rules, 'army-1', 'north', 'a', ['siege', 'siege', 'mage', 'knight'])
+    s = addArmy(s, rules, 'army-2', REBELS, 'a', own)
+    s = addBattle(s, ['army-1'], ['army-2'], { day: n })
+    return {
+      extra: moraleExtra(s, rules, battle(s), 'defender'),
+      none: moraleExtra(s, rules, battle(s), 'attacker'),
+    }
+  }
+  expect(extra(1, ['spear'])).toEqual({ extra: fixed(2.3), none: 0 })
+  expect(extra(4, ['spear']).extra).toBe(fixed(1.3))
+  expect(extra(1, ['rebels']).extra).toBe(fixed(4.6))
+  expect(extra(1, ['knight']).extra).toBe(fixed(1.15))
+})
+
 test('the breakdown multiplies back to the total', () => {
   const r = withRules((x) => {
     const spear = x.military.units.find((u) => u.id === 'spear')!
@@ -250,4 +275,32 @@ test('the breakdown multiplies back to the total', () => {
   )
   // Each weighted part is rounded to a millionth: the product drifts by a few.
   expect(Math.abs(back - p.total)).toBeLessThanOrEqual(100)
+})
+
+test("a huge side's power stays exact: 400 knights in two armies, archers, a 6/6 commander and a 6", () => {
+  // Knights attack 10: 4,000 power before any bonus, past what a plain product of two fixed numbers holds
+  // once the archers, the commander and the die multiply it.
+  const knights = Array(200).fill('knight')
+  let s = empty()
+  s = addArmy(s, rules, 'army-1', 'north', 'a', [...knights, ...Array(5).fill('archer')], {
+    commander: 'cmd-1',
+  })
+  s = addArmy(s, rules, 'army-3', 'north', 'a', [...knights, ...Array(5).fill('archer')])
+  s = addCommander(s, 'north', 'cmd-1', 6, 6)
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
+  s = addBattle(s, ['army-1', 'army-3'], ['army-2'], { day: 1 })
+  const battle = s.military.battles['battle-1']!
+  const power = sidePower(s, rules, battle, 'attacker', 6)
+  expect(power.commander).toBe(fixed(1.6))
+  expect(power.dice).toBe(fixed(1.25))
+  // Each army: (2,000 knights' + 10 archers' power) × (1 + archers' bonus), then × 1.6 × 1.25.
+  const archers = power.archers
+  expect(archers).toBeGreaterThan(0)
+  const perArmy = power.units / 2
+  const expected = Math.round(2 * ((perArmy * (ONE + archers)) / ONE) * 1.6 * 1.25)
+  expect(Math.abs(power.total - expected)).toBeLessThanOrEqual(10)
+  expect(Number.isSafeInteger(power.total)).toBe(true)
+  // The defender's morale loss and the loss ratio take that power without throwing.
+  expect(() => moraleLoss(s, rules, battle, 'defender', fixed(1), power.total)).not.toThrow()
+  expect(lossRatio(rules, power.total, fixed(1))).toBe(rules.military.battle.ratioLimit)
 })

@@ -2,6 +2,7 @@ import { findPath, retreatTarget } from './army-paths'
 import {
   hostile,
   lossRatio,
+  moraleExtra,
   moraleLoss,
   otherSide,
   sideArmies,
@@ -183,6 +184,10 @@ function fightDay(state: GameState, rules: GameRules, start: Battle): GameState 
     attacker: moraleLoss(s, rules, battle, 'attacker', power.attacker.total, power.defender.total),
     defender: moraleLoss(s, rules, battle, 'defender', power.defender.total, power.attacker.total),
   }
+  const extra = {
+    attacker: moraleExtra(s, rules, battle, 'attacker'),
+    defender: moraleExtra(s, rules, battle, 'defender'),
+  }
   const days = {} as Record<BattleSideId, BattleDay>
   const sides = { attacker: battle.attacker, defender: battle.defender }
   for (const side of SIDES) {
@@ -196,6 +201,7 @@ function fightDay(state: GameState, rules: GameRules, start: Battle): GameState 
       power: power[side],
       lost: hit.lost,
       moraleLost: moraleLost[side],
+      moraleExtra: extra[side],
     }
     sides[side] = { ...sides[side], lost: sides[side].lost + hit.lost }
   }

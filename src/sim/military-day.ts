@@ -207,14 +207,15 @@ function refillDay(state: GameState, rules: GameRules): GameState {
 
 /**
  * Morale regains 10% of its maximum a day in own or allied land, 5% elsewhere, up to the maximum; not in
- * battle, where the battle alone moves it, nor on a retreat, which starts at 0 and ends where it stops.
+ * battle, where the battle alone moves it, nor on the day an army was beaten (`beaten`), so a retreat
+ * starts at 0 and recovers from the next day.
  */
-function moraleDay(state: GameState, rules: GameRules): GameState {
+function moraleDay(state: GameState, rules: GameRules, beaten: ReadonlySet<string>): GameState {
   const { moraleRecovery } = rules.military
   let changed = false
   const armies: Record<string, Army> = {}
   for (const [id, army] of Object.entries(state.military.armies)) {
-    if (army.retreating || inBattle(state, army.id)) {
+    if (beaten.has(id) || inBattle(state, army.id)) {
       armies[id] = army
       continue
     }
@@ -299,6 +300,15 @@ function arrivals(before: GameState, after: GameState): Set<string> {
 export function militaryDay(state: GameState, rules: GameRules): GameState {
   const marched = rebelsDay(contractsDay(marchDay(state, rules), rules), rules)
   const fought = battleDay(marched, rules, arrivals(state, marched))
-  const kept = upkeepDay(moraleDay(refillDay(attritionDay(fought, rules), rules), rules), rules)
+  // Armies beaten today: retreating now, not before the battle step.
+  const beaten = new Set(
+    Object.values(fought.military.armies)
+      .filter((a) => a.retreating && !marched.military.armies[a.id]?.retreating)
+      .map((a) => a.id),
+  )
+  const kept = upkeepDay(
+    moraleDay(refillDay(attritionDay(fought, rules), rules), rules, beaten),
+    rules,
+  )
   return trainingDay(commandersAge(payCommanders(kept, rules), rules), rules)
 }

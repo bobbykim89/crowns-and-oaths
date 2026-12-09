@@ -92,6 +92,8 @@ export interface BattleDay {
   power: PowerBreakdown
   lost: Fixed
   moraleLost: Fixed
+  /** The part of moraleLost from the enemy's artillery, battlemages and early shock. */
+  moraleExtra: Fixed
 }
 
 export interface Battle {

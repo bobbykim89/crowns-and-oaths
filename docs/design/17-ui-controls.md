@@ -119,8 +119,8 @@ Non-playable countries are greyed out and can't be clicked to play.
   marker shows the battle, its day and each side's soldiers and morale; clicking it shows the battle on the
   **left** in place of the army panel (380 pixels wide): its title (Battle of Koskenmaa) with the Battles wiki
   link, the province and the day, and the two sides side by side: role, name, soldiers, losses today and in
-  all, morale with the Morale wiki link, best commander, the day's roll and power (its tooltip lists each
-  cause), and each army as a link. An army in battle says "In battle at Koskenmaa, day 3", and its place
+  all, morale with the Morale wiki link, the morale lost today (its tooltip splits the power ratio's part from the
+  enemy's extras), best commander, the day's roll and power (its tooltip lists each cause), and each army as a link. An army in battle says "In battle at Koskenmaa, day 3", and its place
   links to the battle; a retreating one says where it goes. Esc closes a battle like an army. Rebels' army
   panel shows no costs. Notices tell of rebels rising, a battle won or lost, and a commander fallen.
 - **Government panel (G):** built in Phase 6a with national stability (and its tooltip), the tax-level

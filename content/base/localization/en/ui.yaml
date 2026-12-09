@@ -671,6 +671,11 @@ ui:
     rolled: 'Rolled {roll}: ×{factor}'
     power: 'Power {power}'
     tooltipSide: '{name}: {soldiers} soldiers · morale {morale}'
+    moraleLost: 'Lost {value} morale today'
+    # The morale lost today's causes, one per line of its tooltip.
+    moraleCause:
+      power: "The enemy's power ÷ ours: {value}"
+      extra: 'Enemy artillery, battlemages and shock: {value}'
     # The power's causes, one per line of its tooltip.
     cause:
       units: 'Units {value}'
