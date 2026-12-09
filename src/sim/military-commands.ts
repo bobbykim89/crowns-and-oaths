@@ -1,15 +1,18 @@
 import { findPath, mayEnter } from './army-paths'
+import { withoutCommander } from './commanders'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
 import { fixed, mul, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
+  armySoldiers,
   atMoraleShare,
   freeArmyNumber,
   moraleShare,
+  placeRegiment,
+  unitOf,
   recruitCost,
   recruitProblem,
-  armySoldiers,
   trainingDays,
   type Army,
 } from './military'
@@ -25,6 +28,14 @@ export type MilitaryCommand =
   | { type: 'mergeArmies'; army: string }
   | { type: 'splitArmy'; army: string }
   | { type: 'disbandArmy'; army: string }
+  | { type: 'hireCommander'; candidate: string }
+  /** Puts a commander on an army; an army that has one swaps them. */
+  | { type: 'assignCommander'; commander: string; army: string }
+  | { type: 'unassignCommander'; commander: string }
+  | { type: 'dismissCommander'; commander: string }
+  /** A mercenary regiment in the capital, for gold alone. */
+  | { type: 'hireMercenary'; unit: string }
+  | { type: 'extendContract'; regiment: string }
 
 export const MILITARY_COMMANDS: readonly MilitaryCommand['type'][] = [
   'recruit',
@@ -34,6 +45,12 @@ export const MILITARY_COMMANDS: readonly MilitaryCommand['type'][] = [
   'mergeArmies',
   'splitArmy',
   'disbandArmy',
+  'hireCommander',
+  'assignCommander',
+  'unassignCommander',
+  'dismissCommander',
+  'hireMercenary',
+  'extendContract',
 ]
 
 export function isMilitaryCommand(command: { type: string }): command is MilitaryCommand {
@@ -58,12 +75,88 @@ function mergeable(state: GameState, army: Army): Army[] {
     .sort((a, b) => a.number - b.number)
 }
 
+type ArmyCommand = Extract<
+  MilitaryCommand,
+  { type: 'moveArmy' | 'stopArmy' | 'mergeArmies' | 'splitArmy' | 'disbandArmy' }
+>
+
+/** The country's capital: its land province marked capital. */
+function capitalOf(rules: GameRules, country: string): string | null {
+  return rules.provinces.find((p) => p.owner === country && p.capital)?.key ?? null
+}
+
+/** What a mercenary regiment of `unit` costs to hire or extend: its gold × the mercenary multiplier. */
+export function mercenaryCost(rules: GameRules, unit: string): Fixed {
+  return mul(unitOf(rules, unit).gold, rules.military.mercenaries.costMultiplier)
+}
+
+/** `country`'s mercenary regiment `id` and its army, or null. */
+function findMercenary(state: GameState, country: string, id: string) {
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== country) continue
+    const regiment = army.regiments.find((r) => r.id === id)
+    if (regiment?.mercenary) return { army, regiment, contract: regiment.mercenary }
+  }
+  return null
+}
+
+/** Why `country` can't hire `unit` as a mercenary now, or null when it can. */
+export function mercenaryProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  unit: string,
+): Refusal | null {
+  const treasury = state.countries[country]
+  const capital = capitalOf(rules, country)
+  if (!treasury || capital === null) return refuse('ui.military.refusal.notOwned')
+  const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
+  const type = rules.military.units.find((u) => u.id === unit)
+  if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
+  if (!type.mercenary) return refuse('ui.military.refusal.notMercenary')
+  if (state.provinces[capital]!.revolt) return refuse('ui.military.refusal.inRevolt')
+  if (treasury.stock.gold < mercenaryCost(rules, unit)) return refuse('ui.military.refusal.gold')
+  return null
+}
+
+type CommanderCommand = Extract<
+  MilitaryCommand,
+  { type: 'hireCommander' | 'assignCommander' | 'unassignCommander' | 'dismissCommander' }
+>
+
+/** Why `country` can't give a commander command now, or null when it can. */
+function commanderRefusal(
+  state: GameState,
+  country: string,
+  command: CommanderCommand,
+): Refusal | null {
+  if (command.type === 'hireCommander') {
+    return state.player === country &&
+      state.military.candidates.some((c) => c.id === command.candidate)
+      ? null
+      : refuse('ui.military.refusal.noCandidate')
+  }
+  const hired = (state.military.commanders[country] ?? []).some((c) => c.id === command.commander)
+  if (!hired) return refuse('ui.military.refusal.noCommander')
+  if (command.type === 'assignCommander') {
+    const army = state.military.armies[command.army]
+    return army?.country === country ? null : refuse('ui.military.refusal.notYourArmy')
+  }
+  if (command.type === 'unassignCommander') {
+    const assigned = Object.values(state.military.armies).some(
+      (a) => a.commander === command.commander,
+    )
+    return assigned ? null : refuse('ui.military.refusal.notAssigned')
+  }
+  return null
+}
+
 /** Why `country` can't order `army` so, or null when it can. */
 function armyRefusal(
   state: GameState,
   rules: GameRules,
   country: string,
-  command: Exclude<MilitaryCommand, { type: 'recruit' } | { type: 'cancelTraining' }>,
+  command: ArmyCommand,
 ): Refusal | null {
   const army = state.military.armies[command.army]
   if (army?.country !== country) return refuse('ui.military.refusal.notYourArmy')
@@ -105,9 +198,42 @@ export function militaryCommandRefusal(
       const training = state.military.training.find((t) => t.id === command.training)
       return training?.country === country ? null : refuse('ui.military.refusal.noTraining')
     }
+    case 'hireCommander':
+    case 'assignCommander':
+    case 'unassignCommander':
+    case 'dismissCommander':
+      return commanderRefusal(state, country, command)
+    case 'hireMercenary':
+      return mercenaryProblem(state, rules, country, command.unit)
+    case 'extendContract': {
+      const found = findMercenary(state, country, command.regiment)
+      if (!found) return refuse('ui.military.refusal.notMercenaryRegiment')
+      const terms = unitOf(rules, found.regiment.unit).mercenary!
+      if (found.contract.totalDays + terms.days > terms.maxDays) {
+        return refuse('ui.military.refusal.contractMax')
+      }
+      if (state.countries[country]!.stock.gold < mercenaryCost(rules, found.regiment.unit)) {
+        return refuse('ui.military.refusal.gold')
+      }
+      return null
+    }
     default:
       return armyRefusal(state, rules, country, command)
   }
+}
+
+/** `country` paying `gold` on the recruiting line. */
+function payGold(state: GameState, country: string, gold: Fixed): GameState {
+  const here = state.countries[country]!
+  const paid: CountryState = {
+    ...here,
+    stock: { ...here.stock, gold: here.stock.gold - gold },
+    month: {
+      ...here.month,
+      gold: { ...here.month.gold, recruiting: here.month.gold.recruiting - gold },
+    },
+  }
+  return { ...state, countries: { ...state.countries, [country]: paid } }
 }
 
 /** `country` paying (sign 1) or refunded (sign −1) a regiment of `unit`, on the recruiting lines. */
@@ -279,8 +405,74 @@ export function applyMilitaryCommand(
       return { ...next, military: { ...next.military, nextId: next.military.nextId + 1 } }
     }
     case 'disbandArmy': {
+      // Mercenaries' soldiers never came from the pool and don't go back to it.
       const army = state.military.armies[command.army]!
-      return returnToPool(withArmies(state, { [army.id]: null }), country, armySoldiers(army))
+      const recruited = army.regiments
+        .filter((r) => !r.mercenary)
+        .reduce((sum, r) => sum + r.soldiers, 0)
+      return returnToPool(withArmies(state, { [army.id]: null }), country, recruited)
+    }
+    case 'hireCommander': {
+      const hired = state.military.candidates.find((c) => c.id === command.candidate)!
+      return {
+        ...state,
+        military: {
+          ...state.military,
+          candidates: state.military.candidates.filter((c) => c.id !== hired.id),
+          commanders: {
+            ...state.military.commanders,
+            [country]: [...(state.military.commanders[country] ?? []), hired],
+          },
+        },
+      }
+    }
+    case 'assignCommander': {
+      const target = state.military.armies[command.army]!
+      const previous = Object.values(state.military.armies).find(
+        (a) => a.commander === command.commander,
+      )
+      if (previous?.id === target.id) return state
+      const changes: Record<string, Army> = {
+        [target.id]: { ...target, commander: command.commander },
+      }
+      // Swap: the target's commander takes the moved one's old army, or none.
+      if (previous) changes[previous.id] = { ...previous, commander: target.commander }
+      return withArmies(state, changes)
+    }
+    case 'unassignCommander': {
+      const army = Object.values(state.military.armies).find(
+        (a) => a.commander === command.commander,
+      )!
+      return withArmies(state, { [army.id]: { ...army, commander: null } })
+    }
+    case 'dismissCommander':
+      return withoutCommander(state, country, command.commander)
+    case 'hireMercenary': {
+      const terms = unitOf(rules, command.unit).mercenary!
+      const id = `regiment-${state.military.nextId}`
+      const paid = payGold(state, country, mercenaryCost(rules, command.unit))
+      const numbered = { ...paid, military: { ...paid.military, nextId: paid.military.nextId + 1 } }
+      return placeRegiment(numbered, rules, country, capitalOf(rules, country)!, {
+        id,
+        unit: command.unit,
+        soldiers: rules.military.regimentSize,
+        mercenary: { ends: state.day + terms.days, totalDays: terms.days },
+      })
+    }
+    case 'extendContract': {
+      const { army, regiment, contract } = findMercenary(state, country, command.regiment)!
+      const terms = unitOf(rules, regiment.unit).mercenary!
+      const extended = {
+        ...regiment,
+        mercenary: { ends: contract.ends + terms.days, totalDays: contract.totalDays + terms.days },
+      }
+      const paid = payGold(state, country, mercenaryCost(rules, regiment.unit))
+      return withArmies(paid, {
+        [army.id]: {
+          ...army,
+          regiments: army.regiments.map((r) => (r.id === regiment.id ? extended : r)),
+        },
+      })
     }
   }
 }

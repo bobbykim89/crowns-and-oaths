@@ -1,7 +1,9 @@
 import { isFriendlyLand, mayEnter, nearestOwnProvince, stepDays } from './army-paths'
+import { commandersAge, payCommanders } from './commanders'
 import type { CountryState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { notify } from './succession'
 import {
   foodShort,
   maxMorale,
@@ -209,9 +211,40 @@ function upkeepDay(state: GameState, rules: GameRules): GameState {
   return { ...state, countries }
 }
 
+/**
+ * Mercenary contracts: the player hears a notice `noticeDays` before a contract's end, and on the day it
+ * ends its regiment leaves (an army left empty is gone, its commander unassigned).
+ */
+function contractsDay(state: GameState, rules: GameRules): GameState {
+  const tomorrow = state.day + 1
+  const warn = tomorrow + rules.military.mercenaries.noticeDays
+  let s = state
+  let armies: Record<string, Army> | null = null
+  for (const army of Object.values(state.military.armies)) {
+    if (!army.regiments.some((r) => r.mercenary)) continue
+    for (const r of army.regiments) {
+      if (r.mercenary?.ends === warn && army.country === state.player) {
+        s = notify(s, {
+          notice: 'contractEnding',
+          country: army.country,
+          unit: r.unit,
+          army: army.id,
+          ends: r.mercenary.ends,
+        })
+      }
+    }
+    const staying = army.regiments.filter((r) => !r.mercenary || r.mercenary.ends > tomorrow)
+    if (staying.length === army.regiments.length) continue
+    armies ??= { ...state.military.armies }
+    if (staying.length === 0) delete armies[army.id]
+    else armies[army.id] = { ...army, regiments: staying }
+  }
+  return armies ? { ...s, military: { ...s.military, armies } } : s
+}
+
 /** The military's day. */
 export function militaryDay(state: GameState, rules: GameRules): GameState {
-  const marched = marchDay(state, rules)
+  const marched = contractsDay(marchDay(state, rules), rules)
   const kept = upkeepDay(moraleDay(refillDay(attritionDay(marched, rules), rules), rules), rules)
-  return trainingDay(kept, rules)
+  return trainingDay(commandersAge(payCommanders(kept, rules), rules), rules)
 }

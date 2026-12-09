@@ -1,9 +1,10 @@
-import type { Text } from '../data/localization'
+import { formatGameDate, type Text } from '../data/localization'
 import {
   effectFood,
   effectGold,
   ageOf,
   canMarry,
+  fromDayNumber,
   monthsUntil,
   optionProblem,
   spreadChance,
@@ -374,6 +375,34 @@ function noticePopup(
           country: t(`country.${notice.with}.name`),
           years: rules.diplomacy.treaties.nonAggression.years ?? 0,
           below: rules.diplomacy.customsUnionBreaksBelow,
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'commanderGone': {
+      const c = notice.commander
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeCommanderGoneTitle),
+        body: t(
+          notice.how === 'died' ? UI_TEXT.noticeCommanderDied : UI_TEXT.noticeCommanderRetired,
+          {
+            commander: t(UI_TEXT.advisorName, {
+              given: t(`advisorName.given.${c.given}`),
+              family: t(`advisorName.family.${c.family}`),
+            }),
+            age: ageOf(rules, c, notice.day),
+          },
+        ),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'contractEnding':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeContractEndingTitle),
+        body: t(UI_TEXT.noticeContractEndingText, {
+          unit: t(`unit.${notice.unit}.name`),
+          date: formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, notice.ends)),
         }),
         options: ok(t(UI_TEXT.noticeOk)),
       }

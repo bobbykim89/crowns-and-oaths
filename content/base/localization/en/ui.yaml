@@ -326,6 +326,14 @@ ui:
         nonAggression: 'Our non-aggression pact with {country} has ended after {years} years. It can be renewed.'
         customsUnion: 'Our customs union with {country} has broken: relations fell below {below}.'
         royalMarriage: 'The royal marriage with {country} has ended with the passing of the crown.'
+    # A commander of ours gone, and a mercenary contract about to end.
+    commanderGone:
+      title: A commander is gone
+      died: 'Our commander {commander}, {age}, has died of sickness.'
+      retired: 'Our commander {commander}, {age}, has retired from the field.'
+    contractEnding:
+      title: A mercenary contract ends soon
+      text: 'Our {unit} leave our service on {date} unless their contract is extended.'
   chronicle:
     title: Chronicle
     crowned: '{date} · {ruler} of {country} is crowned'
@@ -519,6 +527,12 @@ ui:
       notMoving: The army is not moving
       nothingToMerge: No other idle army here to merge
       tooSmallToSplit: An army of one regiment can't split
+      noCandidate: That candidate is no longer available
+      noCommander: Not one of your commanders
+      notAssigned: That commander leads no army
+      notMercenary: Not a mercenary company
+      notMercenaryRegiment: Not one of your mercenary regiments
+      contractMax: The contract can't run any longer
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

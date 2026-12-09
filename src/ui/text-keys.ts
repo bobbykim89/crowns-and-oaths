@@ -272,6 +272,11 @@ export const UI_TEXT = {
   noticeDeathText: 'ui.notice.death.text',
   noticeLongLive: 'ui.notice.longLive',
   noticeOk: 'ui.notice.ok',
+  noticeCommanderGoneTitle: 'ui.notice.commanderGone.title',
+  noticeCommanderDied: 'ui.notice.commanderGone.died',
+  noticeCommanderRetired: 'ui.notice.commanderGone.retired',
+  noticeContractEndingTitle: 'ui.notice.contractEnding.title',
+  noticeContractEndingText: 'ui.notice.contractEnding.text',
   chronicleTitle: 'ui.chronicle.title',
   chronicleCrowned: 'ui.chronicle.crowned',
   chronicleElected: 'ui.chronicle.elected',
@@ -397,6 +402,12 @@ export const UI_TEXT = {
   militaryNotMoving: 'ui.military.refusal.notMoving',
   militaryNothingToMerge: 'ui.military.refusal.nothingToMerge',
   militaryTooSmallToSplit: 'ui.military.refusal.tooSmallToSplit',
+  militaryNoCandidate: 'ui.military.refusal.noCandidate',
+  militaryNoCommander: 'ui.military.refusal.noCommander',
+  militaryNotAssigned: 'ui.military.refusal.notAssigned',
+  militaryNotMercenary: 'ui.military.refusal.notMercenary',
+  militaryNotMercenaryRegiment: 'ui.military.refusal.notMercenaryRegiment',
+  militaryContractMax: 'ui.military.refusal.contractMax',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
