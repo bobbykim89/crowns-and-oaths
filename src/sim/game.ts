@@ -81,6 +81,8 @@ export interface GameRules {
       province: string
       regiments: Readonly<Record<string, number>>
     }[]
+    /** Historical claims: a country's claim on another's land in a region, held while it holds that land. */
+    claims: readonly { country: string; on: string; region: string }[]
   }
 }
 

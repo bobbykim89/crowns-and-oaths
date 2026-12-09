@@ -90,6 +90,12 @@
       "effects": { "trainingCutPercent": { "cavalry": 20 } },
       "cost": { "gold": 60, "goods": 30, "days": 120 },
       "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "fortress",
+      "effects": { "fortress": { "defensePercent": 20 } },
+      "cost": { "gold": 150, "goods": 60, "days": 360 },
+      "upkeepGoldPerMonth": 2
     }
   ]
 }

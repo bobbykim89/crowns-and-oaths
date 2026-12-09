@@ -229,6 +229,8 @@ const effectsSchema = z.strictObject({
       cavalry: z.number().min(0).max(100).optional(),
     })
     .optional(),
+  /** A fortress: its defense in battle for the province's controller. */
+  fortress: z.strictObject({ defensePercent: z.number().min(0).max(100) }).optional(),
 })
 export type EffectsFile = z.infer<typeof effectsSchema>
 

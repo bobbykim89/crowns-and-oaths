@@ -50,7 +50,9 @@ import { TRADE_FILE, toTradeRules, tradeSchema, tradeTextKeys } from './trade-co
 import {
   armiesSchema,
   checkArmies,
+  checkClaims,
   checkMilitary,
+  claimsSchema,
   MILITARY_FILES,
   militarySchema,
   militaryTextKeys,
@@ -176,6 +178,7 @@ export function loadContent(
   const rostersFile = read(MILITARY_FILES.rosters, rostersSchema)
   const militaryFile = read(MILITARY_FILES.military, militarySchema)
   const armiesFile = read(MILITARY_FILES.armies, armiesSchema)
+  const claimsFile = read(MILITARY_FILES.claims, claimsSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -325,12 +328,16 @@ export function loadContent(
         features: new Set(terrain.features.map((f) => f.id)),
       },
       new Set(provinces.provinces.filter((p) => p.kind === 'land').map((p) => p.terrain)),
+      provinceRegions(provinces),
       FILES.countries,
       report,
     )
   }
   if (armiesFile && rostersFile && countries && scenario) {
     checkArmies(armiesFile, rostersFile, countries, scenario.owners, report)
+  }
+  if (claimsFile && countries && provinces) {
+    checkClaims(claimsFile, new Set(countries.map((c) => c.id)), provinceRegions(provinces), report)
   }
   // Only once every event file has loaded, or a broken one would hide its events.
   if (dynastyFile && traitsFile && eventFiles.every((f) => f.file)) {
@@ -425,7 +432,9 @@ export function loadContent(
   if (!eventsConfig || !decisionsFile) return { ok: false, problems }
   if (!traitsFile || !dynastyFile || !dynastiesFile) return { ok: false, problems }
   if (!diplomacyFile || !relationsFile || !tradeFile) return { ok: false, problems }
-  if (!unitsFile || !rostersFile || !militaryFile || !armiesFile) return { ok: false, problems }
+  if (!unitsFile || !rostersFile || !militaryFile || !armiesFile || !claimsFile) {
+    return { ok: false, problems }
+  }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -498,6 +507,7 @@ export function loadContent(
             countries.map((c) => c.id),
           ),
           armies: armiesFile.armies,
+          claims: claimsFile.historical,
         },
       },
       speeds: speeds.daysPerSecond,
@@ -548,4 +558,13 @@ function bodiesOfWater(
     }
   })
   return body
+}
+
+/** The regions some province is in. */
+function provinceRegions(provinces: {
+  provinces: readonly { region?: string | null }[]
+}): Set<string> {
+  const regions = new Set<string>()
+  for (const p of provinces.provinces) if (p.region) regions.add(p.region)
+  return regions
 }

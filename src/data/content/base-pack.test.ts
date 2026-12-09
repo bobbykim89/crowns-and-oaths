@@ -243,7 +243,7 @@ test('the world holds about 45 million people', () => {
   expect(total).toBeLessThan(55_000_000)
 })
 
-test('every capital starts at infrastructure 5 with a royal palace; only trade buildings besides', () => {
+test('every capital starts at infrastructure 5 with a royal palace; only trade buildings and fortresses besides', () => {
   const { rules, map } = content()
   const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
@@ -252,7 +252,7 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade b
   const others = Object.values(rules.start.buildings).flatMap((list) =>
     list.filter((b) => b !== 'royal_palace'),
   )
-  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'trading_port'])
+  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'fortress', 'trading_port'])
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -269,13 +269,14 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the thirteen working buildings are defined, with the spec's costs", () => {
+test("the fourteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
     'barrack',
     'farm',
     'fishing_port',
+    'fortress',
     'irrigation',
     'merchant_guild',
     'mine',
@@ -1111,4 +1112,33 @@ test('battlemages carry the battlemage tag; every morale-damage tag is on some u
     'battlemage',
     'shock',
   ])
+})
+
+test('every country with 10 or more provinces starts with a fortress in its capital, and no other does', () => {
+  const { rules } = content()
+  const owned = (c: string) => rules.provinces.filter((p) => rules.start.owners[p.key] === c).length
+  const fortified = Object.entries(rules.start.buildings)
+    .filter(([, list]) => list.includes('fortress'))
+    .map(([key]) => rules.start.owners[key]!)
+  expect(fortified.sort()).toEqual(
+    ['aidmir', 'muberk', 'leon', 'black_forest', 'steppe', 'seirone'].sort(),
+  )
+  for (const country of fortified) {
+    expect(owned(country)).toBeGreaterThanOrEqual(10)
+    expect(rules.start.buildings[rules.start.capitals[country]!]).toContain('fortress')
+  }
+  expect(rules.countries.filter((c) => owned(c) >= 10).sort()).toEqual(fortified.sort())
+})
+
+test('Muberk holds a historical claim on Aidmir while it holds the Midland', () => {
+  const { rules } = content()
+  expect(rules.start.claims).toEqual([{ country: 'muberk', on: 'aidmir', region: 'midland' }])
+})
+
+test('the fortress gives +20% defense and costs 150 gold, 60 goods, 360 days and 2 gold a month', () => {
+  const fortress = content().rules.buildings.find((b) => b.id === 'fortress')!
+  expect(fortress.effects.fortress).toEqual({ defense: percent(20) })
+  expect(fortress.cost).toEqual({ gold: fixed(150), goods: fixed(60), days: 360 })
+  expect(fortress.upkeepPerMonth).toBe(fixed(2))
+  expect(fortress.stackable).toBe(false)
 })

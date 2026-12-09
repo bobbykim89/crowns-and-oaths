@@ -39,6 +39,7 @@ const NONE: BuildingEffects = {
   growthBonus: 0,
   port: false,
   trainingCut: { infantry: 0, cavalry: 0 },
+  fortress: null,
 }
 
 function building(
@@ -133,6 +134,11 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     effects: { trainingCut: { infantry: 0, cavalry: percent(20) } },
     cost: [60, 30, 120],
     upkeep: 0.5,
+  }),
+  building('fortress', {
+    effects: { fortress: { defense: percent(20) } },
+    cost: [150, 60, 360],
+    upkeep: 2,
   }),
 ]
 
@@ -439,6 +445,7 @@ export function testRules(): GameRules {
         federation: [],
       },
       armies: [],
+      claims: [],
     },
   }
 }
@@ -598,6 +605,55 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     roster: 'rebels',
     peoplePerRegiment: 10000,
     beaten: { localStability: fixed(5), months: 12 },
+  },
+  war: {
+    claims: {
+      below: 30,
+      gold: fixed(20),
+      goldPerPoint: fixed(2),
+      powerPerDay: fixed(0.25),
+      months: 3,
+      pointsPerMonth: 5,
+      years: 5,
+    },
+    declare: { below: 30, power: fixed(20), noClaimStability: fixed(-20) },
+    joining: {
+      relationshipOffset: -50,
+      defensivePact: 20,
+      otherSide: -50,
+      refusedRelationship: fixed(-30),
+    },
+    siege: {
+      occupyDays: 10,
+      fortressDays: 60,
+      minDays: 10,
+      cut: { engineer: percent(10), siege: percent(25) },
+    },
+    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    battlePoints: { won: fixed(1), annihilated: fixed(3) },
+    peace: {
+      opensAt: fixed(50),
+      stalemateYears: 5,
+      stalemateBand: fixed(10),
+      capitulateAt: fixed(100),
+      termYears: 4,
+    },
+    terms: {
+      reparations: { cost: fixed(15), tax: percent(10) },
+      guaranteedTrade: { cost: fixed(10) },
+      humiliation: { cost: fixed(15), stability: fixed(-20) },
+      ransomPerPoint: fixed(10),
+    },
+    acceptance: { armiesStand: fixed(-10), armiesStandShare: percent(50), capitalHeld: fixed(10) },
+    capture: percent(50),
+    cores: {
+      years: 10,
+      tax: percent(-50),
+      manpower: percent(-50),
+      localStability: fixed(-10),
+      wholeRegions: ['east'],
+    },
+    breakawayMonths: 6,
   },
 }
 

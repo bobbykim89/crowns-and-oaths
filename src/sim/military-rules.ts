@@ -131,4 +131,60 @@ export interface MilitaryRules {
   minorRoster: string
   battle: BattleRules
   rebels: RebelRules
+  war: WarRules
+}
+
+/** War: claims, declaring, who joins, sieges, war points, peace and the cores of ceded land. */
+export interface WarRules {
+  /** Justifying a claim: below this relationship, for gold and diplomatic power a day, over months. */
+  claims: {
+    below: number
+    gold: Fixed
+    goldPerPoint: Fixed
+    powerPerDay: Fixed
+    months: number
+    pointsPerMonth: number
+    years: number
+  }
+  declare: { below: number; power: Fixed; noClaimStability: Fixed }
+  joining: {
+    relationshipOffset: number
+    defensivePact: number
+    otherSide: number
+    refusedRelationship: Fixed
+  }
+  siege: {
+    occupyDays: number
+    fortressDays: number
+    minDays: number
+    /** By unit: the share each regiment cuts from a siege's days. */
+    cut: Readonly<Record<string, Fixed>>
+  }
+  weights: { province: number; city: number; cityInfrastructure: number; capital: number }
+  battlePoints: { won: Fixed; annihilated: Fixed }
+  peace: {
+    opensAt: Fixed
+    stalemateYears: number
+    stalemateBand: Fixed
+    capitulateAt: Fixed
+    termYears: number
+  }
+  terms: {
+    reparations: { cost: Fixed; tax: Fixed }
+    guaranteedTrade: { cost: Fixed }
+    humiliation: { cost: Fixed; stability: Fixed }
+    ransomPerPoint: Fixed
+  }
+  acceptance: { armiesStand: Fixed; armiesStandShare: Fixed; capitalHeld: Fixed }
+  /** The chance a beaten army's commander is captured rather than killed. */
+  capture: Fixed
+  cores: {
+    years: number
+    tax: Fixed
+    manpower: Fixed
+    localStability: Fixed
+    /** Regions taken whole: their land becomes a core at once. */
+    wholeRegions: readonly string[]
+  }
+  breakawayMonths: number
 }

@@ -102,6 +102,7 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
       cavalry: percent(file.trainingCutPercent.cavalry ?? 0),
     }
   }
+  if (file.fortress !== undefined) out.fortress = { defense: percent(file.fortress.defensePercent) }
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -127,6 +128,7 @@ const NO_EFFECTS: BuildingEffects = {
   growthBonus: 0,
   port: false,
   trainingCut: { infantry: 0, cavalry: 0 },
+  fortress: null,
 }
 
 export function toBuildingRules(file: BuildingsFile): {

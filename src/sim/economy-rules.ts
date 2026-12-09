@@ -52,6 +52,8 @@ export interface BuildingEffects {
   port: boolean
   /** Training days cut for infantry (base, light and heavy infantry, auxiliaries) and for cavalry, as ratios. */
   trainingCut: { infantry: Fixed; cavalry: Fixed }
+  /** A fortress: the defense its province's controller gets in battle there, and slower sieges. */
+  fortress: { defense: Fixed } | null
 }
 
 export interface BuildingRules {
