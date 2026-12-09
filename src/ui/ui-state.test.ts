@@ -228,3 +228,20 @@ test('a trade draft replaces the last one', () => {
   expect(s.tradeDraft).toEqual(draft)
   expect(s.openPanel).toBeNull()
 })
+
+test('the peace dialog opens and closes, and Esc closes it first', () => {
+  const start = { ...createInitialUiState('known-world'), paused: false }
+  const withPanelOpen = uiReducer(start, { type: 'action', action: 'panel.military' })
+  const open = uiReducer(withPanelOpen, { type: 'openPeace' })
+  expect(open.peaceOpen).toBe(true)
+  // Opening it pauses, so the verdict holds while the player chooses.
+  expect(open.paused).toBe(true)
+  const escaped = uiReducer(open, { type: 'action', action: 'menu.escape' })
+  expect(escaped.peaceOpen).toBe(false)
+  expect(escaped.openPanel).toBe('military')
+  expect(uiReducer(open, { type: 'closePeace' }).peaceOpen).toBe(false)
+  expect(createInitialUiState('known-world').peaceOpen).toBe(false)
+  // Not over the game menu.
+  const menu = { ...start, menuOpen: true }
+  expect(uiReducer(menu, { type: 'openPeace' })).toBe(menu)
+})

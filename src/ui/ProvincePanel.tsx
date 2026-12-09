@@ -156,6 +156,21 @@ function EconomySections({
             {economy.revolt}
           </p>
         )}
+        {economy.core && (
+          <p data-testid="province-core">
+            {economy.core} <WikiLink article="cores" />
+          </p>
+        )}
+        {economy.occupied && (
+          <p className="occupied" data-testid="province-occupied">
+            {economy.occupied}
+          </p>
+        )}
+        {economy.siege && (
+          <p data-testid="province-siege">
+            {economy.siege} <WikiLink article="sieges" />
+          </p>
+        )}
         <div className="infrastructure-row">
           <p data-testid="province-infrastructure">
             {t(UI_TEXT.provinceInfrastructure)} {economy.infrastructure}

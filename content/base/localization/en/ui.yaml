@@ -743,6 +743,15 @@ ui:
       tooDear: Costs more war points than we hold
       wontAccept: "Won't accept ({total})"
     # The Military panel's war section and the peace dialog.
+    heading: War
+    makePeace: Make peace…
+    dialog:
+      title: Make peace
+      provinces: Provinces
+      terms: Terms
+      noProvinces: No province held that can be taken
+      offer: Offer peace
+      noTerms: Peace with no terms
     sides: '{ours} against {theirs}'
     points: 'War points {points}'
     pointsOccupied: 'Occupied provinces {points}'

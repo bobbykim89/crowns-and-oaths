@@ -35,6 +35,11 @@ const land = (p: Partial<Province>): Province => ({
   ...p,
 })
 
+/** A province colored by the owner the map data gives it. */
+type AfterOwner =
+  Parameters<typeof provinceColor> extends [unknown, unknown, ...infer R] ? R : never
+const colorOf = (p: Province, ...rest: AfterOwner) => provinceColor(p, p.owner, ...rest)
+
 test('country colors are parsed from #rrggbb', () => {
   expect(
     countryColorMap([
@@ -44,11 +49,11 @@ test('country colors are parsed from #rrggbb', () => {
 })
 
 test('political colors land by owner, sea blue, unowned grey', () => {
-  expect(provinceColor(land({}), 'political', realms)).toBe(0xc0504d)
-  expect(
-    provinceColor(land({ kind: 'sea', terrain: 'sea', owner: null }), 'political', realms),
-  ).toBe(0x2f5f8f)
-  expect(provinceColor(land({ owner: null }), 'political', realms)).toBe(0x7f7f7f)
+  expect(colorOf(land({}), 'political', realms)).toBe(0xc0504d)
+  expect(colorOf(land({ kind: 'sea', terrain: 'sea', owner: null }), 'political', realms)).toBe(
+    0x2f5f8f,
+  )
+  expect(colorOf(land({ owner: null }), 'political', realms)).toBe(0x7f7f7f)
 })
 
 test.each([
@@ -57,13 +62,13 @@ test.each([
   ['desert', 0xd8c27a],
   ['sea', 0x2f5f8f],
 ])('terrain colors come from the map data: %s', (terrain, color) => {
-  expect(provinceColor(land({ terrain }), 'terrain', realms)).toBe(color)
+  expect(colorOf(land({ terrain }), 'terrain', realms)).toBe(color)
 })
 
 test('wasteland is its own color in both modes', () => {
   const waste = land({ kind: 'wasteland', terrain: 'plains', owner: null, region: null })
-  expect(provinceColor(waste, 'political', realms)).toBe(0x4a4a4a)
-  expect(provinceColor(waste, 'terrain', realms)).toBe(0x4a4a4a)
+  expect(colorOf(waste, 'political', realms)).toBe(0x4a4a4a)
+  expect(colorOf(waste, 'terrain', realms)).toBe(0x4a4a4a)
 })
 
 test('brighten mixes toward white', () => {
@@ -78,7 +83,7 @@ test('a country colored black is drawn black, not as unowned', () => {
     countries: [{ id: 'K', name: 'Test Realm K', color: '#000000', playable: true, capital: null }],
     terrains: [],
   })
-  expect(provinceColor(land({ owner: 'K' }), 'political', black)).toBe(0x000000)
+  expect(colorOf(land({ owner: 'K' }), 'political', black)).toBe(0x000000)
 })
 
 test('stability colors run red to yellow to green, and revolts are dark red', () => {
@@ -91,13 +96,13 @@ test('stability colors run red to yellow to green, and revolts are dark red', ()
 
 test('in stability mode, owned land takes its shade; unowned land, sea and wasteland keep theirs', () => {
   const shades = new Map([[1, { local: 100, revolt: false }]])
-  expect(provinceColor(land({}), 'stability', realms, shades)).toBe(0x3c9a4a)
-  expect(provinceColor(land({ id: 2, owner: null }), 'stability', realms, shades)).toBe(0x7f7f7f)
+  expect(colorOf(land({}), 'stability', realms, shades)).toBe(0x3c9a4a)
+  expect(colorOf(land({ id: 2, owner: null }), 'stability', realms, shades)).toBe(0x7f7f7f)
   expect(
-    provinceColor(land({ id: 3, kind: 'sea', terrain: 'sea', owner: null }), 'stability', realms),
+    colorOf(land({ id: 3, kind: 'sea', terrain: 'sea', owner: null }), 'stability', realms),
   ).toBe(0x2f5f8f)
   const waste = land({ id: 4, kind: 'wasteland', owner: null, region: null })
-  expect(provinceColor(waste, 'stability', realms, shades)).toBe(0x4a4a4a)
+  expect(colorOf(waste, 'stability', realms, shades)).toBe(0x4a4a4a)
 })
 
 test('the relationship mode colors by relationship, the player in its own color', () => {
@@ -106,24 +111,24 @@ test('the relationship mode colors by relationship, the player in its own color'
   expect(relationshipColor(100)).toBe(0x3c9a4a)
   const relations = { values: new Map([['B', 100]]), player: 'A' }
   const mode = 'relationship'
-  expect(provinceColor(land({ owner: 'B' }), mode, realms, undefined, relations)).toBe(0x3c9a4a)
-  expect(provinceColor(land({}), mode, realms, undefined, relations)).toBe(0xc0504d)
-  expect(provinceColor(land({ owner: null }), mode, realms, undefined, relations)).toBe(0x7f7f7f)
+  expect(colorOf(land({ owner: 'B' }), mode, realms, undefined, relations)).toBe(0x3c9a4a)
+  expect(colorOf(land({}), mode, realms, undefined, relations)).toBe(0xc0504d)
+  expect(colorOf(land({ owner: null }), mode, realms, undefined, relations)).toBe(0x7f7f7f)
   const sea = land({ kind: 'sea', terrain: 'sea', owner: null })
-  expect(provinceColor(sea, mode, realms, undefined, relations)).toBe(0x2f5f8f)
-  expect(provinceColor(land({ kind: 'wasteland', owner: null }), mode, realms)).toBe(0x4a4a4a)
+  expect(colorOf(sea, mode, realms, undefined, relations)).toBe(0x2f5f8f)
+  expect(colorOf(land({ kind: 'wasteland', owner: null }), mode, realms)).toBe(0x4a4a4a)
 })
 
 test('the trade routes mode keeps political colors and lights domestic provinces', () => {
   const domestic = new Set([2])
   const color = (p: Partial<Province>) =>
-    provinceColor(land(p), 'tradeRoutes', realms, undefined, undefined, domestic)
+    colorOf(land(p), 'tradeRoutes', realms, undefined, undefined, domestic)
   expect(color({ id: 1 })).toBe(0xc0504d)
   expect(color({ id: 2 })).toBe(DOMESTIC_ROUTE)
   expect(DOMESTIC_ROUTE).toBe(0xe0b040)
   expect(color({ id: 3, kind: 'sea', terrain: 'sea', owner: null })).toBe(0x2f5f8f)
   // Only in that mode.
-  expect(provinceColor(land({ id: 2 }), 'political', realms, undefined, undefined, domestic)).toBe(
+  expect(colorOf(land({ id: 2 }), 'political', realms, undefined, undefined, domestic)).toBe(
     0xc0504d,
   )
 })
@@ -144,4 +149,17 @@ test('dashes cut a line into segments ending at its end', () => {
     ],
   ])
   expect(dashes({ x: 0, y: 0 }, { x: 0, y: 0 }, 3, 1)).toEqual([])
+})
+
+test("a province is colored by the owner it is given, not the map data's", () => {
+  const p = land({ owner: 'A' })
+  const other = mapColors({
+    countries: [
+      { id: 'A', name: 'Test Realm A', color: '#c0504d', playable: true, capital: null },
+      { id: 'Q', name: 'Test Realm Q', color: '#000080', playable: true, capital: null },
+    ],
+    terrains: [],
+  })
+  expect(provinceColor(p, 'Q', 'political', other)).toBe(0x000080)
+  expect(provinceColor(p, null, 'political', other)).toBe(0x7f7f7f)
 })

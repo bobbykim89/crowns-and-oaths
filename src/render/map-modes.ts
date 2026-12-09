@@ -75,13 +75,14 @@ export function relationshipColor(points: number): number {
 }
 
 /**
- * A province's fill color in a map mode. The stability mode reads `shades`, by province ID: owned land
+ * A province's fill color in a map mode, for `owner` (its owner now, not the map data's). The stability mode reads `shades`, by province ID: owned land
  * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
  * the player's own land keeps its country color. The trade routes mode is political, with the provinces in
  * `domestic` (by ID) in gold.
  */
 export function provinceColor(
   province: Province,
+  owner: string | null,
   mode: MapModeId,
   colors: MapColors,
   shades?: ReadonlyMap<number, StabilityShade>,
@@ -95,12 +96,12 @@ export function provinceColor(
     const shade = shades?.get(province.id)
     return shade ? stabilityColor(shade) : UNOWNED
   }
-  if (mode === 'relationship' && province.owner !== null && province.owner !== relations?.player) {
-    const points = relations?.values.get(province.owner)
+  if (mode === 'relationship' && owner !== null && owner !== relations?.player) {
+    const points = relations?.values.get(owner)
     return points === undefined ? UNOWNED : relationshipColor(points)
   }
   if (mode === 'tradeRoutes' && domestic?.has(province.id)) return DOMESTIC_ROUTE
-  const owned = province.owner === null ? undefined : colors.countries.get(province.owner)
+  const owned = owner === null ? undefined : colors.countries.get(owner)
   return owned ?? UNOWNED
 }
 

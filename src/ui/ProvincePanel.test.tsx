@@ -4,8 +4,8 @@ import type { ReactElement, ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Country, Province } from '../data/content/game-map'
-import { applyCommand, fixed, newGame, type Command } from '../sim'
-import { normal, runDays, setRevolt, setStock, testRules } from '../sim/test-rules'
+import { applyCommand, fixed, monthsToDays, newGame, type Command } from '../sim'
+import { normal, runDays, setRevolt, setStock, testRules, withProvince } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -378,4 +378,34 @@ test("the player's province lists Recruit with each cost on its button; a greyed
   expect(knights.getAttribute('title')!.startsWith('Not enough equipment\n')).toBe(true)
   fireEvent.click(knights)
   expect(commands).toHaveLength(1)
+})
+
+test('a non-core, occupied province shows its core years, occupier and siege', () => {
+  // The base game: Seirone's Koskenmaa, taken from Aidmir, held by Aidmir, and Seirone besieging it back.
+  const base = content.rules
+  let g = newGame(base, 1, 'seirone')
+  g = withProvince(g, 'koskenmaa', {
+    conquest: { from: 'aidmir', coresOn: g.day + monthsToDays(base, 14) },
+    occupier: 'aidmir',
+    siege: { country: 'seirone', days: 3 },
+  })
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'koskenmaa' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(g, base, 'koskenmaa', content.text, 'seirone')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('province-core').firstChild!.textContent!.trim()).toBe(
+    'Not a core: 1 year, 2 months left',
+  )
+  expect(screen.getByTestId('province-occupied').textContent).toBe(
+    `Occupied by ${content.text.t('country.aidmir.name')}`,
+  )
+  expect(screen.getByTestId('province-siege').firstChild!.textContent!.trim()).toBe('Siege 3/10')
+  expect(screen.getByTestId('province-core').querySelector('.wiki-link')).not.toBeNull()
+  expect(screen.getByTestId('province-siege').querySelector('.wiki-link')).not.toBeNull()
 })

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { newGame, type Command } from '../sim'
+import { withClaim } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { DiplomacyPanel } from './DiplomacyPanel'
@@ -70,4 +71,35 @@ test('an action button sends its command; a greyed one is disabled with its reas
   expect(screen.getByTestId('diplomacy-detail').textContent).toContain('Will accept (+30)')
   fireEvent.click(screen.getByText('×'))
   expect(closed()).toBe(1)
+})
+
+test('Justify claim and Declare war show with their tooltips and send their commands', () => {
+  const { commands } = renderPanel('aidmir')
+  const justify = screen.getByTestId('diplomacy-justify-claim')
+  expect(justify.textContent).toBe('Justify a claim')
+  expect(justify.title.split('\n')[0]).toBe('Costs 60 gold')
+  fireEvent.click(justify)
+  const declare = screen.getByTestId('diplomacy-declare-war')
+  expect(declare.textContent).toBe('Declare war')
+  expect(declare.title).toContain('No claim: -20 stability target until peace')
+  fireEvent.click(declare)
+  expect(commands).toEqual([
+    { type: 'justifyClaim', target: 'aidmir' },
+    { type: 'declareWar', target: 'aidmir' },
+  ])
+  // No claim yet: no claim line.
+  expect(screen.queryByTestId('diplomacy-claim')).toBeNull()
+})
+
+test("the selected country's claim shows under its relationship", () => {
+  const claimed = withClaim(game, 'seirone', 'aidmir', game.day + 1000)
+  render(
+    <DiplomacyPanel
+      view={diplomacyView(claimed, content.rules, 'seirone', content.text, 'aidmir')}
+      onSelect={() => {}}
+      onCommand={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('diplomacy-claim').textContent).toMatch(/^Claim until /)
 })

@@ -63,6 +63,7 @@ export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: Diplomacy
           <h3>{selected.name}</h3>
           <p data-testid="diplomacy-relation">{selected.relation}</p>
           {selected.drift !== '' && <p className="muted">{selected.drift}</p>}
+          {selected.claim !== '' && <p data-testid="diplomacy-claim">{selected.claim}</p>}
           <ul className="diplomacy-actions">
             {selected.actions.map((action) => {
               const note = action.disabled ?? action.verdict

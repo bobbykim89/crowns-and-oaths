@@ -5,8 +5,15 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
-import { newGame, REBELS, type GameState } from '../sim'
-import { addArmy, addBattle } from '../sim/test-rules'
+import { declareWar, fixed, newGame, REBELS, type GameState } from '../sim'
+import {
+  addArmy,
+  addBattle,
+  onlyArmies,
+  withPower,
+  withProvince,
+  withRelation,
+} from '../sim/test-rules'
 import { App } from './App'
 import type { MapViewProps } from './MapView'
 import type { FrameSource } from './use-game-clock'
@@ -824,4 +831,55 @@ test('Recruit in the province panel starts training and shows in the Military pa
   expect(gold()).not.toBe(before)
   press('panel.military')
   expect(screen.getByTestId('military-panel').textContent).toMatch(/Militia ×1, \d+ days/)
+})
+
+/** The player ready for war with Aidmir: relationship 20, 100 diplomatic power, no armies. */
+function readyForWar(): GameState {
+  const player = content.defaultCountry
+  const g = newGame(content.rules, 1, player)
+  return onlyArmies(withPower(withRelation(g, player, 'aidmir', 20), player, 100), [])
+}
+
+test('declaring war from the Diplomacy panel shows the war in the Military panel', () => {
+  renderApp({ startGame: readyForWar() })
+  press('panel.diplomacy')
+  act(() => {
+    fireEvent.click(screen.getByTestId('diplomacy-row-aidmir'))
+  })
+  act(() => {
+    fireEvent.click(screen.getByTestId('diplomacy-declare-war'))
+  })
+  press('panel.military')
+  expect(screen.getByTestId('military-war').textContent).toContain(
+    content.text.t('country.aidmir.name'),
+  )
+})
+
+test('a peace taking a province recolors it on the map', () => {
+  // The map's land province stands for Aidmir's Hengara, held by the player.
+  const player = content.defaultCountry
+  const warMap: GameMap = {
+    ...map,
+    provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
+  }
+  let g = declareWar(readyForWar(), content.rules, player, 'aidmir')
+  g = withProvince(g, 'hengara', { occupier: player })
+  g = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  renderApp({ content: { ...content, map: warMap }, startGame: g })
+  expect(mapProps.owners.get(16)).toBe('aidmir')
+  expect(mapProps.occupied.get(16)).toBe(player)
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  expect(mapProps.inputBlocked).toBe(true)
+  act(() => {
+    fireEvent.click(screen.getByTestId('peace-province-hengara'))
+  })
+  act(() => {
+    fireEvent.click(screen.getByTestId('peace-offer'))
+  })
+  expect(screen.queryByTestId('peace-dialog')).toBeNull()
+  expect(mapProps.owners.get(16)).toBe(player)
+  expect(mapProps.occupied.size).toBe(0)
 })

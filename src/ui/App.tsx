@@ -8,6 +8,7 @@ import {
   type ComponentType,
 } from 'react'
 import type { GameWindowApi } from '../app/window-api'
+import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { daysToArrive, fireEvent, relationOf, wholePoints, type GameState } from '../sim'
@@ -38,6 +39,7 @@ import { e2eRules, inRevolt, installE2EGameHook } from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
+import { PeaceDialog } from './PeaceDialog'
 import { useMapCover } from './map-cover'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
@@ -160,6 +162,25 @@ export function App({
     () => ({ values: relationShades(gameRef.current, content.rules, player), player }),
     // The signature stands for the game here.
     [relationsKey, content, player],
+  )
+  // Owners and occupiers change only at a peace, a breakaway or a siege's end: keyed on them.
+  const ownersKey = ownerSignature(game, map)
+  const owners = useMemo(
+    () =>
+      new Map(map.provinces.map((p) => [p.id, gameRef.current.provinces[p.key]?.owner ?? null])),
+    // The signature stands for the game here.
+    [ownersKey, map],
+  )
+  const occupied = useMemo(
+    () =>
+      new Map(
+        map.provinces.flatMap((p) => {
+          const occupier = gameRef.current.provinces[p.key]?.occupier ?? null
+          return occupier === null ? [] : [[p.id, occupier] as const]
+        }),
+      ),
+    // The signature stands for the game here.
+    [ownersKey, map],
   )
   // The map's trade lines change only when a route opens, closes, stops or is blocked: keyed on those.
   const tradeKey = JSON.stringify(tradeLines(game, content.rules, player))
@@ -361,9 +382,11 @@ export function App({
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}
+                owners={owners}
+                occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen}
+                inputBlocked={state.menuOpen || state.peaceOpen}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -474,6 +497,7 @@ export function App({
                   view={militaryPanelView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onSelectArmy={handleArmyClick}
+                  onMakePeace={() => dispatch({ type: 'openPeace' })}
                   onClose={() => handleAction('panel.military')}
                 />
               ) : state.openPanel === 'decisions' ? (
@@ -491,6 +515,19 @@ export function App({
                   {notice}
                 </div>
               )}
+              {state.peaceOpen && game.war.current && (
+                <PeaceDialog
+                  game={game}
+                  rules={content.rules}
+                  player={player}
+                  onOffer={(offer) => {
+                    if (apply(player, { type: 'offerPeace', ...offer }).ok) {
+                      dispatch({ type: 'closePeace' })
+                    }
+                  }}
+                  onClose={() => dispatch({ type: 'closePeace' })}
+                />
+              )}
               {popup && (
                 <EventPopup
                   view={popup}
@@ -506,4 +543,14 @@ export function App({
       </WikiLinksProvider>
     </ContentProvider>
   )
+}
+
+/** Every land province's owner and occupier, as a string: equal strings draw the same map. */
+function ownerSignature(game: GameState, map: GameMap): string {
+  return map.provinces
+    .map((p) => {
+      const here = game.provinces[p.key]
+      return here ? `${here.owner ?? ''}/${here.occupier ?? ''}` : ''
+    })
+    .join(',')
 }

@@ -43,6 +43,8 @@ export interface UiState {
   diplomacyTarget: string | null
   /** The Trade panel's new route; kept while it is closed. */
   tradeDraft: TradeDraft
+  /** The peace dialog is open, over the map. */
+  peaceOpen: boolean
 }
 
 /** The UI when the game starts. The wiki will open on `wikiStart`. */
@@ -59,6 +61,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     wiki: initialWikiNav(wikiStart),
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
+    peaceOpen: false,
   }
 }
 
@@ -76,6 +79,9 @@ export type UiEvent =
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
   | { type: 'tradeDraft'; draft: TradeDraft }
+  /** Opens the peace dialog, pausing the game; and closes it. */
+  | { type: 'openPeace' }
+  | { type: 'closePeace' }
 
 /** Each side panel, its action, and the roadmap phase that fills it in. Titles are text (`panelTitleKey`). */
 export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[] = [
@@ -170,6 +176,12 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (event.type === 'tradeDraft') {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
   }
+  if (event.type === 'openPeace') {
+    return state.menuOpen ? state : { ...state, peaceOpen: true, paused: true }
+  }
+  if (event.type === 'closePeace') {
+    return state.peaceOpen ? { ...state, peaceOpen: false } : state
+  }
   if (event.type === 'wikiBack') {
     if (state.menuOpen) return state
     const wiki = goBack(state.wiki)
@@ -203,10 +215,11 @@ export function openDiplomacy(state: UiState, country: string): UiState {
 }
 
 /**
- * Esc closes one thing, in order: side panel, then the left panel (a battle, an army or a province); with nothing
+ * Esc closes one thing, in order: the peace dialog, the side panel, then the left panel (a battle, an army or a province); with nothing
  * open, it opens the menu.
  */
 function escape(state: UiState): UiState {
+  if (state.peaceOpen) return { ...state, peaceOpen: false }
   if (state.openPanel !== null) return { ...state, openPanel: null }
   if (state.selectedBattle !== null) return { ...state, selectedBattle: null }
   if (state.selectedArmy !== null) return { ...state, selectedArmy: null }
