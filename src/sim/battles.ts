@@ -278,8 +278,8 @@ export function moraleExtra(
 }
 
 /**
- * Morale points `side` loses today: drain × enemy ÷ own power (all its morale when its own power is 0, or
- * when the ratio is past counting), plus its moraleExtra.
+ * Morale points `side` loses today: drain × enemy ÷ own power, held within 1/ratioLimit..ratioLimit as losses
+ * are (all its morale when its own power is 0), plus its moraleExtra.
  */
 export function moraleLoss(
   state: GameState,
@@ -291,14 +291,6 @@ export function moraleLoss(
 ): Fixed {
   const b = rules.military.battle
   const all = sideMorale(state, rules, battle, side).morale
-  let base: Fixed
-  if (own === 0) base = all
-  else {
-    const r = ratio(enemy, own)
-    // mulWide holds any product whose rounded result is safe; past that the side loses all it has.
-    base = Number.isSafeInteger(Math.ceil(r * (b.moraleDrain / ONE)) + 1)
-      ? mulWide(b.moraleDrain, r)
-      : all
-  }
+  const base = own === 0 ? all : mulWide(b.moraleDrain, lossRatio(rules, enemy, own))
   return Math.max(base, 0) + moraleExtra(state, rules, battle, side)
 }

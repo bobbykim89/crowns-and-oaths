@@ -232,12 +232,19 @@ test("morale drain is the power ratio plus the enemy's artillery, battlemages an
   expect(day(1, ['knight'])).toBe(fixed(2 + 1.15))
 })
 
-test('a lopsided ratio just inside the safe range drains exactly, without throwing', () => {
-  // ratio 5,000: drain × ratio is a safe product, but rounding it doubles it past 2^53.
+test('the morale drain holds the power ratio within 1/3..3, as losses do', () => {
   const s = fight(['knight'], ['rebels'])
-  expect(moraleLoss(s, rules, battle(s), 'defender', fixed(1), fixed(5_000))).toBe(
-    fixed(5_000) + moraleExtra(s, rules, battle(s), 'defender'),
-  )
+  const extra = moraleExtra(s, rules, battle(s), 'defender')
+  const drain = (own: number, enemy: number) =>
+    moraleLoss(s, rules, battle(s), 'defender', fixed(own), fixed(enemy)) - extra
+  // 37 against 4: a ratio of 9.25 drains 3, not 9.25.
+  expect(drain(4, 37)).toBe(fixed(3))
+  // A lopsided ratio far past the limit drains 3 too, without throwing.
+  expect(drain(1, 5_000)).toBe(fixed(3))
+  // The stronger side loses at least a third.
+  expect(drain(37, 4)).toBe(333_333)
+  // Within the limits the ratio counts as it is.
+  expect(drain(10, 20)).toBe(fixed(2))
 })
 
 test('the extra morale drain is the part from the enemy artillery, battlemages and early shock', () => {

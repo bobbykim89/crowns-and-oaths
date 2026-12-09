@@ -11,8 +11,9 @@ morale, weighted by their soldiers, times 10: base units give about 10, elite un
 
 ## In battle
 
-Every day of a [battle](wiki:battles) each side loses morale equal to **the enemy's power ÷ its own**, plus
-extra for some of the enemy's regiments:
+Every day of a [battle](wiki:battles) each side loses morale equal to **the enemy's power ÷ its own**, held
+between 1/3 and 3 as losses are, plus extra for some of the enemy's regiments. Even a much stronger army
+takes several days to break its enemy, unless the enemy's morale was low to begin with.
 
 | Enemy regiment | Extra a day             |
 | -------------- | ----------------------- |
