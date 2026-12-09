@@ -692,6 +692,22 @@ test('clicking a counter opens the army on the left; a right click orders the mo
   expect(mapProps.path).toBeNull()
 })
 
+test('hovering a counter shows its tooltip under it; leaving it hides the tooltip', () => {
+  renderApp({ content: armyContent })
+  expect(screen.queryByTestId('counter-tooltip')).toBeNull()
+  act(() => mapProps.onArmyHover('army-1', { x: 120, y: 240 }))
+  const tooltip = screen.getByTestId('counter-tooltip')
+  expect(tooltip.textContent).toContain('Army 1 of Seirone')
+  expect(tooltip.textContent).toContain('Soldiers ')
+  expect(tooltip.textContent).toContain('No commander')
+  expect([tooltip.style.left, tooltip.style.top]).toEqual(['120px', '240px'])
+  act(() => mapProps.onArmyHover(null, null))
+  expect(screen.queryByTestId('counter-tooltip')).toBeNull()
+  // A hovered army that is gone shows nothing.
+  act(() => mapProps.onArmyHover('army-gone', { x: 1, y: 1 }))
+  expect(screen.queryByTestId('counter-tooltip')).toBeNull()
+})
+
 test('the left panel closes when its army is gone', () => {
   renderApp({ content: armyContent })
   act(() => mapProps.onArmyClick('army-1'))

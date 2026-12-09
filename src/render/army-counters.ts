@@ -3,8 +3,8 @@ import { worldToScreen, type Camera, type Point } from '../input/camera'
 // Army counters on the map: screen-space rectangles that keep their size at every zoom, as the trade lines
 // do. The renderer draws them and the map view hit-tests clicks against the same layout.
 
-/** A counter's box in screen pixels: the soldiers' plate, 18 high, and the morale bar under it, 4. */
-export const COUNTER_WIDTH = 52
+/** A counter's box in screen pixels: 60 wide for "100,000" soldiers; the plate 18 high, the morale bar under it 4. */
+export const COUNTER_WIDTH = 60
 export const COUNTER_PLATE = 18
 export const COUNTER_BAR = 4
 export const COUNTER_HEIGHT = COUNTER_PLATE + COUNTER_BAR

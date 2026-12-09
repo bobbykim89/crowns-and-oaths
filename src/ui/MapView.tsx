@@ -50,6 +50,11 @@ export interface MapViewProps {
   onArmyClick: (army: string) => void
   /** A right click (released without dragging): the province under it, or null outside the map. */
   onRightClick: (provinceId: number | null) => void
+  /**
+   * The counter under the mouse changed, or moved with the camera: its army and the window point just under
+   * its box, or (null, null) when the mouse leaves every counter.
+   */
+  onArmyHover: (army: string | null, at: Point | null) => void
 }
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
@@ -143,6 +148,26 @@ export function MapView(props: MapViewProps) {
         return counterAt(layout, x - rect.left, y - rect.top)
       }
 
+      /** The hovered counter and the window point under its box, as last reported. */
+      let hoveredArmy: { army: string; x: number; y: number } | null = null
+      const reportHover = (cursor: Point | null) => {
+        const rect = host.getBoundingClientRect()
+        const layout = counterLayout(latest.current.counters, controller.camera)
+        const army = cursor ? counterAt(layout, cursor.x - rect.left, cursor.y - rect.top) : null
+        const box = army === null ? undefined : layout.find((c) => c.army === army)
+        const next = box
+          ? { army: box.army, x: rect.left + box.x, y: rect.top + box.y + box.height + 4 }
+          : null
+        if (
+          next?.army === hoveredArmy?.army &&
+          next?.x === hoveredArmy?.x &&
+          next?.y === hoveredArmy?.y
+        )
+          return
+        hoveredArmy = next
+        latest.current.onArmyHover(next?.army ?? null, next ? { x: next.x, y: next.y } : null)
+      }
+
       const offClick = controller.onClick((x, y) => {
         const army = counterWindow(x, y)
         if (army !== null) {
@@ -178,6 +203,7 @@ export function MapView(props: MapViewProps) {
         const cursor = overMap && !controller.blocked ? controller.cursor : null
         hovered = cursor ? pickWindow(cursor.x, cursor.y) : null
         renderer.setHover(hovered)
+        reportHover(cursor)
       })
 
       teardown = () => {

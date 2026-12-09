@@ -15,6 +15,7 @@ import {
   UI_TEXT,
 } from './text-keys'
 import { Tooltip } from './Tooltip'
+import { WikiLink } from './wiki-link'
 
 interface ProvincePanelProps {
   province: Province
@@ -89,7 +90,9 @@ export function ProvincePanel({
       )}
       {recruit && (
         <section className="province-section">
-          <h3>{t(UI_TEXT.militaryRecruitHeading)}</h3>
+          <h3>
+            {t(UI_TEXT.militaryRecruitHeading)} <WikiLink article="recruiting" />
+          </h3>
           <div className="recruit-list">
             {recruit.map((option) => (
               <GameButton

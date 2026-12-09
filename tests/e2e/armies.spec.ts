@@ -42,7 +42,7 @@ test('recruiting a regiment shows it training in the Military panel', async () =
   await page.keyboard.press('m')
   const panel = page.getByTestId('military-panel')
   await expect(panel).toBeVisible()
-  await expect(panel).toContainText(/Militia ×1, \d+ days/)
+  await expect(panel).toContainText(/Seirone: Militia ×1, \d+ days/)
 })
 
 test('selecting an army and right-clicking moves it, showing the path and days', async () => {
@@ -53,6 +53,11 @@ test('selecting an army and right-clicking moves it, showing the path and days',
   }
   await page.keyboard.press('Home')
   const counter = await spot('counterAt', 'army-1')
+  // Hovering the counter shows its tooltip.
+  await page.mouse.move(counter.x, counter.y)
+  const tooltip = page.getByTestId('counter-tooltip')
+  await expect(tooltip).toContainText('Army 1 of Seirone')
+  await expect(tooltip).toContainText(/Soldiers [\d,]+ \/ [\d,]+/)
   await page.mouse.click(counter.x, counter.y)
   const panel = page.getByTestId('army-panel')
   await expect(panel).toContainText('Army 1 of Seirone')

@@ -4,6 +4,7 @@ import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import type { ArmyView } from './military-view'
 import { UI_TEXT } from './text-keys'
+import { WikiLink } from './wiki-link'
 
 interface ArmyPanelProps {
   view: ArmyView
@@ -66,13 +67,17 @@ export function ArmyPanel({ view, onCommand, onSelectProvince, onClose }: ArmyPa
         </div>
       </div>
       <section className="province-section">
-        <h3>{t(UI_TEXT.militaryCommanderHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryCommanderHeading)} <WikiLink article="commanders" />
+        </h3>
         <p className={view.commander ? undefined : 'muted'}>
           {view.commander?.text ?? t(UI_TEXT.militaryPanelNoCommander)}
         </p>
       </section>
       <section className="province-section">
-        <h3>{t(UI_TEXT.militaryRegimentsHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryRegimentsHeading)} <WikiLink article="units" />
+        </h3>
         <ul className="army-regiments">
           {view.regiments.map((r) => (
             <li key={r.text}>
@@ -83,7 +88,9 @@ export function ArmyPanel({ view, onCommand, onSelectProvince, onClose }: ArmyPa
         </ul>
       </section>
       <section className="province-section">
-        <h3>{t(UI_TEXT.militaryCostsHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryCostsHeading)} <WikiLink article="supply-and-attrition" />
+        </h3>
         <p>{view.upkeepText}</p>
         <p>{view.supplyText}</p>
       </section>

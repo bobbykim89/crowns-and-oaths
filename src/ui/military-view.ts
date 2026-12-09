@@ -81,12 +81,12 @@ export interface MilitaryPanelView {
   armies: {
     id: string
     title: string
-    soldiersText: string
-    moraleText: string
+    /** "20,000 · 93%": its soldiers and morale. */
+    strengthText: string
     whereText: string
     doingText: string
   }[]
-  /** "Pikemen ×2, 41 days": regiments of one unit in one province due the same day. */
+  /** "Ostwick: Pikemen ×2, 41 days": regiments of one unit in one province due the same day. */
   training: { id: string; text: string; province: string }[]
   commanders: {
     id: string
@@ -237,6 +237,29 @@ function whereText(game: GameState, rules: GameRules, army: Army, text: Text): s
   })
 }
 
+/**
+ * A counter's tooltip, one line each: the army, its units, soldiers, morale, commander and what it's doing.
+ * Null for an army that is gone.
+ */
+export function counterTooltip(
+  game: GameState,
+  rules: GameRules,
+  id: string,
+  text: Text,
+): string[] | null {
+  const army = game.military.armies[id]
+  if (!army) return null
+  const view = armyView(game, rules, id, text, army.country)!
+  return [
+    view.title,
+    ...view.regiments.map((r) => r.text),
+    text.t(UI_TEXT.militaryTooltipSoldiers, { soldiers: view.soldiersText }),
+    text.t(UI_TEXT.militaryTooltipMorale, { morale: view.morale.text }),
+    view.commander?.text ?? text.t(UI_TEXT.militaryPanelNoCommander),
+    view.whereText,
+  ]
+}
+
 /** Every army's counter on the map, by country then number. */
 export function counterViews(
   game: GameState,
@@ -252,9 +275,7 @@ export function counterViews(
       army: army.id,
       province: army.province,
       country: army.country,
-      soldiersText: text.t(UI_TEXT.militaryCounterSoldiers, {
-        thousands: short(text, toNumber(armySoldiers(army)) / 1000),
-      }),
+      soldiersText: whole(text, armySoldiers(army)),
       morale: toNumber(moraleShare(rules, army)),
       selected: army.id === selected,
     }))
@@ -319,9 +340,11 @@ export function militaryPanelView(
     armies: armies.map((army) => ({
       id: army.id,
       title: armyName(text, army),
-      soldiersText: whole(text, armySoldiers(army)),
-      moraleText: t(UI_TEXT.militaryMoralePercent, {
-        share: text.number(Math.round(toNumber(moraleShare(rules, army)) * 100), { decimals: 0 }),
+      strengthText: t(UI_TEXT.militaryStrength, {
+        soldiers: whole(text, armySoldiers(army)),
+        morale: t(UI_TEXT.militaryMoralePercent, {
+          share: text.number(Math.round(toNumber(moraleShare(rules, army)) * 100), { decimals: 0 }),
+        }),
       }),
       whereText: province(army.province),
       doingText:
@@ -335,6 +358,7 @@ export function militaryPanelView(
       id: g.id,
       province: g.province,
       text: text.plural(MILITARY_TRAINING, g.days, {
+        province: province(g.province),
         unit: unitName(text, g.unit),
         regiments: g.count,
       }),

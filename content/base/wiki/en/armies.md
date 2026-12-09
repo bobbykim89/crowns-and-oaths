@@ -7,8 +7,9 @@ keywords: army, armies, counter, move, march, right-click, path, split, merge, s
 
 An army is one or more [regiments](wiki:units) of one country standing in one province, with at most one
 [commander](wiki:commanders). Every country starts with standing armies, and every army shows on the map as a
-counter: its country's stripe, its soldiers in thousands, and its morale as a bar underneath. Several armies in
-one province stand side by side. Armies are named Army 1, Army 2 and so on, by the lowest free number.
+counter: its country's stripe, its soldiers, and its morale as a bar underneath. Hovering a counter shows the
+army's units, soldiers, morale, commander and what it's doing. Several armies in one province stand side by
+side. Armies are named Army 1, Army 2 and so on, by the lowest free number.
 
 ## Selecting and moving
 

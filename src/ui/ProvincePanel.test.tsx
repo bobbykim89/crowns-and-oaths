@@ -351,7 +351,8 @@ test("the player's province lists Recruit with each cost on its button; a greyed
       onCommand={(c) => commands.push(c)}
     />,
   )
-  expect(screen.getByRole('heading', { name: 'Recruit' })).toBeTruthy()
+  const heading = screen.getByRole('heading', { name: /^Recruit/ })
+  expect(heading.querySelector('.wiki-link')!.textContent).toBe('See recruiting')
   const pikemen = screen.getByTestId('recruit-pikemen')
   const option = recruit.find((o) => o.unit === 'pikemen')!
   expect(pikemen.textContent).toBe(`Pikemen ${option.costText}`)

@@ -15,7 +15,7 @@ const camera = (zoom: number, centerX = 500, centerY = 500): Camera => ({
 })
 
 test('counters keep their screen size and sit side by side in a province', () => {
-  expect([COUNTER_WIDTH, COUNTER_HEIGHT]).toEqual([52, 22])
+  expect([COUNTER_WIDTH, COUNTER_HEIGHT]).toEqual([60, 22])
   const counters = [
     { army: 'army-1', at: { x: 500, y: 500 } },
     { army: 'army-2', at: { x: 510, y: 500 } },
@@ -23,18 +23,18 @@ test('counters keep their screen size and sit side by side in a province', () =>
   ]
   // At zoom 1 the view's centre (500, 400) is world (500, 500).
   expect(counterLayout(counters, camera(1))).toEqual([
-    { army: 'army-1', x: 500 - 54, y: 400 - 11, width: 52, height: 22 },
-    { army: 'army-2', x: 510 - 26, y: 400 - 11, width: 52, height: 22 },
-    { army: 'army-3', x: 500 + 2, y: 400 - 11, width: 52, height: 22 },
+    { army: 'army-1', x: 500 - 62, y: 400 - 11, width: 60, height: 22 },
+    { army: 'army-2', x: 510 - 30, y: 400 - 11, width: 60, height: 22 },
+    { army: 'army-3', x: 500 + 2, y: 400 - 11, width: 60, height: 22 },
   ])
   // Zoomed in 4x, the province centres spread out but the counters keep their size.
   const zoomed = counterLayout(counters, camera(4))
   expect(zoomed.map((c) => [c.width, c.height])).toEqual([
-    [52, 22],
-    [52, 22],
-    [52, 22],
+    [60, 22],
+    [60, 22],
+    [60, 22],
   ])
-  expect(zoomed[1]!.x + 26 - (zoomed[0]!.x + 54)).toBe(40)
+  expect(zoomed[1]!.x + 30 - (zoomed[0]!.x + 62)).toBe(40)
 })
 
 test('a point inside a counter finds its army', () => {

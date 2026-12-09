@@ -7,6 +7,7 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { MilitaryPanel } from './MilitaryPanel'
 import { militaryPanelView } from './military-view'
+import { WikiLinksProvider } from './wiki-link'
 
 afterEach(cleanup)
 
@@ -15,9 +16,14 @@ const { rules, text } = content
 const render = (ui: ReactElement) =>
   renderBare(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <ContentProvider content={content}>{children}</ContentProvider>
+      <ContentProvider content={content}>
+        <WikiLinksProvider value={{ title: (id) => id, open: (id) => opened.push(id) }}>
+          {children}
+        </WikiLinksProvider>
+      </ContentProvider>
     ),
   })
+let opened: string[] = []
 
 const player = 'seirone'
 
@@ -60,8 +66,8 @@ function renderPanel(game: GameState) {
 test('the Military panel has its sections in order and gives every order', () => {
   const g = setup()
   const { commands, armies, closed } = renderPanel(g)
-  const headings = [...screen.getByTestId('military-panel').querySelectorAll('h3')].map(
-    (h) => h.textContent,
+  const headings = [...screen.getByTestId('military-panel').querySelectorAll('h3')].map((h) =>
+    h.firstChild!.textContent!.trim(),
   )
   expect(headings).toEqual(['Armies', 'Training', 'Commanders', 'Mercenaries', 'Costs'])
 
@@ -118,4 +124,43 @@ test('an assigned commander can be taken off; a greyed mercenary says why', () =
   const mercenary = screen.getByTestId('military-mercenary-dagorian_nomads')
   expect(mercenary.getAttribute('aria-disabled')).toBe('true')
   expect(mercenary.getAttribute('title')).toContain('Not enough gold')
+})
+
+test('a training row names its province; Cancel takes back one regiment', () => {
+  const roster = rules.military.rosters[rules.military.countryRoster[player]!]!
+  const unit = roster.find(
+    (id) => rules.military.units.find((u) => u.id === id)?.mercenary === null,
+  )!
+  let g = setup()
+  g = act(g, { type: 'recruit', province: 'seirone', unit })
+  g = act(g, { type: 'recruit', province: 'seirone', unit })
+  const { commands } = renderPanel(g)
+  const first = g.military.training[0]!
+  const row = screen.getByTestId(`military-cancel-${first.id}`).closest('li')!
+  expect(row.textContent).toMatch(/^Seirone: .+ ×2, \d+ days/)
+  const cancel = screen.getByTestId(`military-cancel-${first.id}`)
+  expect(cancel.getAttribute('title')).toBe("Cancel one regiment's training and get its cost back")
+  fireEvent.click(cancel)
+  expect(commands).toEqual([{ type: 'cancelTraining', training: first.id }])
+})
+
+test('each section links to its wiki article', () => {
+  opened = []
+  renderPanel(setup())
+  for (const article of [
+    'armies',
+    'recruiting',
+    'commanders',
+    'mercenaries',
+    'supply-and-attrition',
+  ]) {
+    fireEvent.click(screen.getByRole('button', { name: `See ${article}` }))
+  }
+  expect(opened).toEqual([
+    'armies',
+    'recruiting',
+    'commanders',
+    'mercenaries',
+    'supply-and-attrition',
+  ])
 })

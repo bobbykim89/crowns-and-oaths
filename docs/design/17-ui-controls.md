@@ -105,8 +105,9 @@ Non-playable countries are greyed out and can't be clicked to play.
   Hire; mercenaries for hire and on contract with Extend; and the costs (upkeep, soldiers' food, the manpower
   pool). The war joins it in 9c.
 - **Army counters and the army panel:** built in Phase 9a, every army is a counter on the map at its
-  province's centre, a fixed 52 x 18 pixels with a 4-pixel morale bar: its country's stripe and its soldiers
-  ("12k"), outlined white when selected; armies in one province stand side by side. Left-clicking a counter
+  province's centre, a fixed 60 x 18 pixels with a 4-pixel morale bar: its country's stripe and its exact
+  soldiers ("12,000"), outlined white when selected; armies in one province stand side by side. Hovering a
+  counter shows its tooltip: the army, its units, soldiers, morale, commander and what it's doing. Left-clicking a counter
   (before the province under it) shows the army on the **left**: title, where it is and where it marches with
   the days, soldiers, morale, commander, regiments by unit, upkeep and supply, and for the player's own
   Split, Merge, Stop and Disband, each greyed with why. A moving army's path is dashed on the map with the

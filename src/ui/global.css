@@ -487,6 +487,11 @@ button.wiki-link {
   font-size: 13px;
 }
 
+/* A map counter's tooltip: it follows the counter and never takes the mouse from the map. */
+.counter-tooltip {
+  pointer-events: none;
+}
+
 kbd {
   display: inline-block;
   min-width: 1.4em;

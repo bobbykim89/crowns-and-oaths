@@ -16,6 +16,7 @@ import { ArmyPanel } from './ArmyPanel'
 import { MilitaryPanel } from './MilitaryPanel'
 import {
   armyView,
+  counterTooltip,
   counterViews,
   militaryPanelView,
   militaryRefusalText,
@@ -249,6 +250,15 @@ export function App({
     (army: string | null) => dispatch({ type: 'selectArmy', army }),
     [],
   )
+  // The counter under the mouse, and the window point under it where its tooltip shows.
+  const [armyHover, setArmyHover] = useState<{ army: string; x: number; y: number } | null>(null)
+  const handleArmyHover = useCallback(
+    (army: string | null, at: { x: number; y: number } | null) =>
+      setArmyHover(army !== null && at !== null ? { army, ...at } : null),
+    [],
+  )
+  const counterTip =
+    armyHover === null ? null : counterTooltip(game, content.rules, armyHover.army, content.text)
   // A refused move has no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -328,7 +338,19 @@ export function App({
                 onProvinceClick={handleProvinceClick}
                 onArmyClick={handleArmyClick}
                 onRightClick={handleRightClick}
+                onArmyHover={handleArmyHover}
               />
+              {counterTip && armyHover && (
+                <div
+                  className="tooltip counter-tooltip"
+                  data-testid="counter-tooltip"
+                  style={{ left: armyHover.x, top: armyHover.y }}
+                >
+                  {counterTip.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
+              )}
               {armyPanel && (
                 <ArmyPanel
                   view={armyPanel}

@@ -266,6 +266,15 @@ function payRecruit(
   }
 }
 
+/** A cancelled recruit's refund: gold and equipment in full, manpower only up to the pool's maximum. */
+function refundCost(
+  here: CountryState,
+  cost: ReturnType<typeof recruitCost>,
+): ReturnType<typeof recruitCost> {
+  const room = Math.max(0, fixed(here.manpower) - here.manpowerPool)
+  return { ...cost, manpower: Math.min(cost.manpower, room) }
+}
+
 /** `state` with `armies` set (an army mapped to null is removed). */
 export function withArmies(state: GameState, armies: Record<string, Army | null>): GameState {
   const all: Record<string, Army> = { ...state.military.armies }
@@ -331,7 +340,7 @@ export function applyMilitaryCommand(
         ...state,
         countries: {
           ...state.countries,
-          [country]: payRecruit(here, recruitCost(rules, training.unit), -1),
+          [country]: payRecruit(here, refundCost(here, recruitCost(rules, training.unit)), -1),
         },
         military: {
           ...state.military,
@@ -367,7 +376,8 @@ export function applyMilitaryCommand(
       const share = soldiers === 0 ? moraleShare(rules, army) : ratio(weighted, soldiers)
       const merged = atMoraleShare(
         rules,
-        { ...army, regiments: all.flatMap((a) => a.regiments) },
+        // Merging stops the army: idle regiments don't join a march partway through.
+        { ...army, regiments: all.flatMap((a) => a.regiments), path: [], progress: 0 },
         share,
       )
       return withArmies(state, {

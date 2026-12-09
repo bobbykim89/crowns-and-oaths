@@ -185,23 +185,28 @@ test('a trained regiment joins the idle army there, or forms Army N', () => {
 })
 
 test('a trained regiment never joins an army on the move', () => {
-  const formed = runDays(ok(rich(), recruit('levy')), 30)
-  const army = armiesOf(formed, 'north')[0]!
-  const moving: Army = { ...army, path: ['b'] }
-  const marching = {
-    ...formed,
-    military: { ...formed.military, armies: { ...formed.military.armies, [army.id]: moving } },
+  // Army 1 sets out from a on a step longer than the training: it is still under way, in a, when the
+  // regiment is trained there, so the regiment forms Army 2 instead of joining the march.
+  const slow = {
+    ...rules,
+    military: { ...rules.military, movement: { ...rules.military.movement, daysBase: 1000 } },
   }
-  // Recruited while the army waits a day before it moves on: here it never moves, the path stays.
-  const after = runDays(ok(marching, recruit('levy')), 30, rules)
-  const inA = armiesOf(after, 'north').filter((a) => a.province === 'a' && a.path.length === 0)
-  expect(inA).toHaveLength(1)
-  expect(inA[0]!.number).toBe(2)
-  expect(inA[0]!.regiments).toHaveLength(1)
+  const marching = withArmy(rich(game(slow)), 'army-1', ['spear'], 'a', {
+    path: ['b'],
+    progress: 1,
+  })
+  const after = runDays(ok(marching, recruit('levy'), slow), 30, slow)
+  expect(armyIn(after, 'army-1')).toMatchObject({ province: 'a', path: ['b'] })
+  expect(armyIn(after, 'army-1').regiments).toHaveLength(1)
+  const formed = armiesOf(after, 'north').filter((a) => a.id !== 'army-1')
+  expect(formed.map((a) => [a.number, a.province, a.regiments.length, a.path])).toEqual([
+    [2, 'a', 1, []],
+  ])
 })
 
 test('cancelling training refunds gold, equipment and manpower', () => {
-  const before = rich()
+  // A pool with room under its maximum for the refund.
+  const before = withPool(rich(), 'north', fixed(north(rich()).manpower) - fixed(2000))
   const started = ok(before, recruit('knight'))
   const training = started.military.training[0]!.id
   const cancelled = ok(started, { type: 'cancelTraining', training })
@@ -218,6 +223,18 @@ test('cancelling training refunds gold, equipment and manpower', () => {
   expect(refusal(started, { type: 'cancelTraining', training }, rules, 'south')?.reason).toBe(
     'ui.military.refusal.noTraining',
   )
+})
+
+test('cancelling training never lifts the pool past its maximum', () => {
+  const started = ok(rich(), recruit('knight'))
+  const max = fixed(north(started).manpower)
+  const full = withPool(started, 'north', max - fixed(400))
+  const training = full.military.training[0]!.id
+  const cancelled = ok(full, { type: 'cancelTraining', training })
+  // Only 400 of the 1,000 fit back in the pool; gold and equipment come back in full.
+  expect(north(cancelled).manpowerPool).toBe(max)
+  expect(north(cancelled).month.manpower.recruiting).toBe(-fixed(600))
+  expect(north(cancelled).stock).toEqual(north(rich()).stock)
 })
 
 test('the pool refills 1/120 of the maximum on the 1st and never passes it', () => {
@@ -381,6 +398,14 @@ test('merge gathers idle armies in the province into the selected one', () => {
   )
 })
 
+test('merging into a marching army stops it: the merged army has no path', () => {
+  let g = withArmy(game(), 'army-1', ['spear'], 'a', { path: ['b'], progress: 3 })
+  g = withArmy(g, 'army-2', ['levy'], 'a')
+  const merged = ok(g, { type: 'mergeArmies', army: 'army-1' })
+  expect(armyIn(merged, 'army-1')).toMatchObject({ province: 'a', path: [], progress: 0 })
+  expect(armyIn(merged, 'army-1').regiments).toHaveLength(2)
+})
+
 test('split alternates regiments by unit into a new army', () => {
   const g = withArmy(game(), 'army-1', ['knight', 'levy', 'spear', 'levy', 'spear'])
   const split = ok(g, { type: 'splitArmy', army: 'army-1' })
@@ -513,6 +538,14 @@ test('armies in desert lose 1% a month; a food shortage adds 1% per 10% short', 
   expect(foodShort(short, 'south')).toBe(percent(20))
   expect(foodShort(inDesert, 'south')).toBe(0)
   expect(armyIn(runDays(short, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(1000) - fixed(1))
+})
+
+test('a stack far over its supply loses at most every soldier, and never throws', () => {
+  const levies = Array.from({ length: 1000 }, () => 'levy')
+  const huge = withPool(withArmy(game(), 'army-1', levies, 'c', { country: 'south' }), 'south', 0)
+  const regiments = armyIn(runDays(huge, 2), 'army-1').regiments
+  expect(regiments[0]!.soldiers).toBeLessThan(fixed(1000))
+  expect(regiments.every((r) => r.soldiers >= 0)).toBe(true)
 })
 
 test('refill restores 10% a month at home, paid from the pool and equipment', () => {

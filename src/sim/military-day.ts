@@ -24,6 +24,21 @@ import {
 const DAYS_PER_MONTH = 30
 
 /**
+ * A day's loss at `rate` a month, never more than every soldier. A huge stack far over its supply can
+ * reach a rate whose product passes 2^53, so that case divides in BigInt instead of throwing.
+ */
+function attritionLoss(soldiers: Fixed, rate: Fixed): Fixed {
+  if (rate >= DAYS_PER_MONTH * ONE) return soldiers
+  if (Number.isSafeInteger(2 * soldiers * rate + ONE))
+    return roundDiv(mul(soldiers, rate), DAYS_PER_MONTH)
+  const divisor = BigInt(DAYS_PER_MONTH * ONE)
+  return Math.min(
+    soldiers,
+    Number((BigInt(soldiers) * BigInt(rate) * 2n + divisor) / (2n * divisor)),
+  )
+}
+
+/**
  * Each army a day further: an army on land it may no longer enter goes at once to its nearest own
  * province; an army on the move spends a day toward the next province and enters it when its days are
  * done, or stops if that province has closed.
@@ -107,7 +122,7 @@ function attritionDay(state: GameState, rules: GameRules): GameState {
       ...army,
       regiments: army.regiments.map((r) => ({
         ...r,
-        soldiers: Math.max(0, r.soldiers - roundDiv(mul(r.soldiers, rate), DAYS_PER_MONTH)),
+        soldiers: Math.max(0, r.soldiers - attritionLoss(r.soldiers, rate)),
       })),
     }
   }

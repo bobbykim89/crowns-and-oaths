@@ -4,6 +4,7 @@ import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import type { MilitaryPanelView } from './military-view'
 import { panelTitleKey, UI_TEXT } from './text-keys'
+import { WikiLink } from './wiki-link'
 
 interface MilitaryPanelProps {
   view: MilitaryPanelView
@@ -33,7 +34,9 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
       </div>
 
       <section className="province-section">
-        <h3>{t(UI_TEXT.militaryArmiesHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryArmiesHeading)} <WikiLink article="armies" />
+        </h3>
         {view.armies.length === 0 && <p className="muted">{t(UI_TEXT.militaryNoArmies)}</p>}
         <ul className="military-list">
           {view.armies.map((army) => (
@@ -46,9 +49,7 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
                 onClick={() => onSelectArmy(army.id)}
               >
                 <strong>{army.title}</strong>
-                <span className="number">
-                  {army.soldiersText} · {army.moraleText}
-                </span>
+                <span className="number">{army.strengthText}</span>
                 <span>{army.whereText}</span>
                 <span className="muted">{army.doingText}</span>
               </button>
@@ -58,7 +59,9 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
       </section>
 
       <section className="province-section">
-        <h3>{t(UI_TEXT.militaryTrainingHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryTrainingHeading)} <WikiLink article="recruiting" />
+        </h3>
         {view.training.length === 0 && (
           <p className="muted">{t(UI_TEXT.militaryPanelNoTraining)}</p>
         )}
@@ -78,7 +81,9 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
       </section>
 
       <section className="province-section">
-        <h3>{t(UI_TEXT.militaryCommandersHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryCommandersHeading)} <WikiLink article="commanders" />
+        </h3>
         {view.commanders.length === 0 && <p className="muted">{t(UI_TEXT.militaryNoCommanders)}</p>}
         <ul className="military-list">
           {view.commanders.map((c) => {
@@ -142,7 +147,9 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
 
       {(view.mercenaries !== null || view.contracts.length > 0) && (
         <section className="province-section">
-          <h3>{t(UI_TEXT.militaryMercenariesHeading)}</h3>
+          <h3>
+            {t(UI_TEXT.militaryMercenariesHeading)} <WikiLink article="mercenaries" />
+          </h3>
           <ul className="military-list">
             {(view.mercenaries ?? []).map((m) => (
               <li key={m.unit} className="military-row">
@@ -175,7 +182,9 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
       )}
 
       <section className="province-section" data-testid="military-costs">
-        <h3>{t(UI_TEXT.militaryCostsHeading)}</h3>
+        <h3>
+          {t(UI_TEXT.militaryCostsHeading)} <WikiLink article="supply-and-attrition" />
+        </h3>
         <p>{view.costs.upkeepText}</p>
         <p>{view.costs.foodText}</p>
         <p>{view.costs.manpowerText}</p>

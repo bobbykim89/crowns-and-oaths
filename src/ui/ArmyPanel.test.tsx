@@ -7,6 +7,7 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import { ArmyPanel } from './ArmyPanel'
 import { ContentProvider } from './content-context'
 import { armyView } from './military-view'
+import { WikiLinksProvider } from './wiki-link'
 
 afterEach(cleanup)
 
@@ -14,10 +15,15 @@ const content = await loadBaseContent()
 const render = (ui: ReactElement) =>
   renderBare(ui, {
     wrapper: ({ children }: { children: ReactNode }) => (
-      <ContentProvider content={content}>{children}</ContentProvider>
+      <ContentProvider content={content}>
+        <WikiLinksProvider value={{ title: (id) => id, open: (id) => opened.push(id) }}>
+          {children}
+        </WikiLinksProvider>
+      </ContentProvider>
     ),
   })
 
+let opened: string[] = []
 const game = newGame(content.rules, 1, 'leon')
 const army = armiesOf(game, 'leon')[0]!
 
@@ -61,4 +67,13 @@ test("another country's army shows no orders", () => {
   expect(screen.getByTestId('army-panel').textContent).toContain('of Seirone')
   expect(screen.queryByTestId('army-split')).toBeNull()
   expect(screen.queryByTestId('army-disband')).toBeNull()
+})
+
+test('the army panel links its commander, regiments and supply to the wiki', () => {
+  opened = []
+  renderPanel(army.id)
+  for (const article of ['commanders', 'units', 'supply-and-attrition']) {
+    fireEvent.click(screen.getByRole('button', { name: `See ${article}` }))
+  }
+  expect(opened).toEqual(['commanders', 'units', 'supply-and-attrition'])
 })

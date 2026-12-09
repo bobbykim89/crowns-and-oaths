@@ -10,7 +10,13 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { armyView, counterViews, militaryPanelView, recruitOptions } from './military-view'
+import {
+  armyView,
+  counterTooltip,
+  counterViews,
+  militaryPanelView,
+  recruitOptions,
+} from './military-view'
 
 // The base game as Leon: Army 1 (10 Levy Farmers, 8 Pikemen, 2 Knights of the Realm) in Leon, Army 2
 // (2 Levy Farmers, 2 Pikemen) in Santa Clemencia.
@@ -108,14 +114,14 @@ test('counters show soldiers and morale; the selected one is marked', () => {
     army: army.id,
     province: 'leon',
     country: 'leon',
-    soldiersText: '20k',
+    soldiersText: '20,000',
     morale: 1,
     selected: true,
   })
   expect(counters.filter((c) => c.selected)).toHaveLength(1)
   expect(counterViews(g, rules, text, null).some((c) => c.selected)).toBe(false)
   const second = armiesOf(g, player)[1]!
-  expect(counters.find((c) => c.army === second.id)!.soldiersText).toBe('4k')
+  expect(counters.find((c) => c.army === second.id)!.soldiersText).toBe('4,000')
 })
 
 test('the Military panel lists armies, training, commanders, candidates and costs', () => {
@@ -128,13 +134,13 @@ test('the Military panel lists armies, training, commanders, candidates and cost
   g = act(g, { type: 'assignCommander', commander: candidate.id, army: army.id })
 
   const panel = militaryPanelView(g, rules, player, text)
-  expect(panel.armies.map((a) => [a.title, a.soldiersText, a.moraleText, a.whereText])).toEqual([
-    ['Army 1', '20,000', '100%', 'Leon'],
-    ['Army 2', '4,000', '100%', 'Santa Clemencia'],
+  expect(panel.armies.map((a) => [a.title, a.strengthText, a.whereText])).toEqual([
+    ['Army 1', '20,000 · 100%', 'Leon'],
+    ['Army 2', '4,000 · 100%', 'Santa Clemencia'],
   ])
   expect(panel.armies[0]!.doingText).toBe('Idle')
   expect(panel.training).toHaveLength(1)
-  expect(panel.training[0]!.text).toMatch(/^Pikemen ×2, \d+ days$/)
+  expect(panel.training[0]!.text).toMatch(/^Leon: Pikemen ×2, \d+ days$/)
   expect(panel.training[0]!.province).toBe('leon')
 
   const name = `${text.t(`advisorName.given.${candidate.given}`)} ${text.t(`advisorName.family.${candidate.family}`)}`
@@ -219,4 +225,23 @@ test('a unit that needs a trade route names the roster it needs', () => {
     (o) => o.unit === 'siege_artillery',
   )!
   expect(option.refusal).toBe('Needs an active trade route with a country of Kush')
+})
+
+test("a counter's tooltip: units, soldiers, morale, commander and what it's doing", () => {
+  const g = start()
+  const army = first(g)
+  expect(counterTooltip(g, rules, army.id, text)).toEqual([
+    'Army 1 of Leon',
+    'Levy Farmers ×10',
+    'Pikemen ×8',
+    'Knights of the Realm ×2',
+    'Soldiers 20,000 / 20,000',
+    'Morale 16.0 / 16.0',
+    'No commander',
+    'In Leon',
+  ])
+  // Another country's army shows the same; a gone army shows nothing.
+  const seirone = armiesOf(g, 'seirone')[0]!
+  expect(counterTooltip(g, rules, seirone.id, text)![0]).toMatch(/^Army 1 of Seirone$/)
+  expect(counterTooltip(g, rules, 'army-gone', text)).toBeNull()
 })

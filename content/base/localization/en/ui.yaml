@@ -557,18 +557,21 @@ ui:
       soldiers: '{soldiers} / {max}'
       morale: '{value} / {max}'
       moralePercent: '{share}%'
+      # The Military panel's army row: its soldiers and morale.
+      strength: '{soldiers} · {morale}'
+      # A map counter's tooltip lines.
+      tooltipSoldiers: 'Soldiers {soldiers}'
+      tooltipMorale: 'Morale {morale}'
       commander: '{name}, {age} · Offense {offense} · Defense {defense}'
       regiments: '{unit} ×{count}'
       upkeep: 'Upkeep {gold} gold a month'
       supply: 'Supply: {count} of {limit} regiments'
-      # A map counter's soldiers in thousands: "12k".
-      counterSoldiers: '{thousands}k'
     days:
       one: '{count} day'
       other: '{count} days'
     training:
-      one: '{unit} ×{regiments}, {count} day'
-      other: '{unit} ×{regiments}, {count} days'
+      one: '{province}: {unit} ×{regiments}, {count} day'
+      other: '{province}: {unit} ×{regiments}, {count} days'
     commander:
       unassigned: Unassigned
       salary: '{gold} gold a month'
@@ -612,7 +615,7 @@ ui:
       training: Training
       noTraining: None in training
       cancel: Cancel
-      cancelTip: Cancel the training and get its cost back
+      cancelTip: Cancel one regiment's training and get its cost back
       commanders: Commanders
       noCommanders: No commanders hired
       candidates: Candidates
