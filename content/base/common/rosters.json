@@ -89,6 +89,10 @@
     {
       "id": "minor",
       "units": ["levies", "spearmen", "horsemen"]
+    },
+    {
+      "id": "rebels",
+      "units": ["rebels"]
     }
   ]
 }

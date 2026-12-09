@@ -31,6 +31,7 @@ unit:
   war_elephants: { name: War Elephants }
   battlemages: { name: Battlemages }
   siege_artillery: { name: Siege Artillery }
+  rebels: { name: Rebels }
 
 roster:
   seirone: { name: Seirone }
@@ -40,6 +41,7 @@ roster:
   muberk: { name: Muberk }
   kush: { name: Kush }
   minor: { name: Minor countries }
+  rebels: { name: Rebels }
 
 # Unit tags, as a unit's matchups name them: "Strong against cavalry".
 unitTag:

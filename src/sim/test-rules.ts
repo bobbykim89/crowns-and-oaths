@@ -14,7 +14,7 @@ import type { DynastyRules } from './dynasty-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
 import type { Dynasty } from './dynasty'
-import { fixed, percent, type Fixed } from './fixed'
+import { fixed, ONE, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 
@@ -528,10 +528,19 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       elite: true,
       needsRouteWithRoster: 'test',
     }),
+    testUnit('rebels', 'base', ['infantry', 'base'], [2, 2, 4, 1], [10, 0, 0.2, 30]),
+    testUnit(
+      'mage',
+      'heavyInfantry',
+      ['infantry', 'heavy_infantry', 'battlemage'],
+      [8, 8, 3, 3],
+      [40, 10, 1, 180],
+    ),
   ],
   rosters: {
-    test: ['levy', 'spear', 'knight', 'archer', 'engineer', 'sellsword'],
+    test: ['levy', 'spear', 'knight', 'archer', 'engineer', 'sellsword', 'mage'],
     other: ['levy', 'siege'],
+    rebels: ['rebels'],
   },
   countryRoster: { north: 'test', south: 'test', east: 'other' },
   regimentSize: fixed(1000),
@@ -574,6 +583,29 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
   },
   mercenaries: { costMultiplier: fixed(1.5), upkeepMultiplier: fixed(1.5), noticeDays: 30 },
   minorRoster: 'test',
+  battle: {
+    dice: [fixed(0.75), fixed(0.85), ONE, ONE, fixed(1.15), fixed(1.25)],
+    loss: percent(1.5),
+    ratioLimit: fixed(3),
+    eliteLossCut: percent(20),
+    commanderPerPoint: percent(10),
+    moralePenalty: fixed(0.5),
+    matchup: { strong: percent(25), weak: percent(25) },
+    moraleDrain: ONE,
+    moraleDamage: {
+      artillery: { points: fixed(0.5), days: null },
+      battlemage: { points: fixed(0.3), days: null },
+      shock: { points: ONE, days: 3 },
+    },
+    extraDamage: { elite: fixed(0.5), base: fixed(2) },
+    annihilate: { withinDays: 2, below: percent(10) },
+    attackMorale: percent(25),
+  },
+  rebels: {
+    roster: 'rebels',
+    peoplePerRegiment: 10000,
+    beaten: { localStability: fixed(5), months: 12 },
+  },
 }
 
 /** The base game's trade values. */

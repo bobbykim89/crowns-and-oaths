@@ -217,6 +217,30 @@ export const militarySchema = z.strictObject({
     upkeepMultiplier: amount,
     noticeDays: z.number().int().min(0),
   }),
+  battle: z.strictObject({
+    /** The multiplier for each roll of a die, 1 to 6. */
+    dice: z.array(z.number().min(0.01)).length(6),
+    lossPercent: share,
+    ratioLimit: z.number().min(1),
+    eliteLossCutPercent: share,
+    commanderPercentPerPoint: share,
+    moralePenalty: amount,
+    matchupPercent: z.strictObject({ strong: share, weak: share }),
+    moraleDrain: amount,
+    /** By unit tag: extra morale points per enemy regiment, on every day or only the first `days`. */
+    moraleDamage: z.record(
+      textId,
+      z.strictObject({ points: amount, days: z.number().int().min(1).optional() }),
+    ),
+    extraDamage: z.strictObject({ elite: amount, base: amount }),
+    annihilate: z.strictObject({ withinDays: z.number().int().min(0), belowPercent: share }),
+    attackMoralePercent: share,
+  }),
+  rebels: z.strictObject({
+    roster: textId,
+    peoplePerRegiment: z.number().int().min(1),
+    beaten: z.strictObject({ localStability: z.number(), months }),
+  }),
 })
 export type MilitaryFile = z.infer<typeof militarySchema>
 
@@ -272,6 +296,24 @@ export function checkMilitary(
   })
   if (!rosterIds.has(military.minorRoster)) {
     report(MILITARY_FILES.military, 'minorRoster', `unknown roster "${military.minorRoster}"`)
+  }
+  const rebels = rosters.rosters.find((r) => r.id === military.rebels.roster)
+  if (!rebels) {
+    report(MILITARY_FILES.military, 'rebels.roster', `unknown roster "${military.rebels.roster}"`)
+  } else {
+    const unit = units.units.find((u) => u.id === rebels.units[0])
+    if (rebels.units.length !== 1 || !unit || unit.mercenary) {
+      report(
+        MILITARY_FILES.rosters,
+        rebels.id,
+        'the rebels roster needs exactly one unit, not a mercenary',
+      )
+    }
+  }
+  for (const tag of Object.keys(military.battle.moraleDamage)) {
+    if (!tags.has(tag)) {
+      report(MILITARY_FILES.military, `battle.moraleDamage.${tag}`, `no unit has the tag "${tag}"`)
+    }
   }
   countries.forEach((c, i) => {
     if (!rosterIds.has(c.roster)) {
@@ -428,5 +470,41 @@ export function toMilitaryRules(
       noticeDays: m.mercenaries.noticeDays,
     },
     minorRoster: m.minorRoster,
+    battle: {
+      dice: m.battle.dice.map(fixed),
+      loss: percent(m.battle.lossPercent),
+      ratioLimit: fixed(m.battle.ratioLimit),
+      eliteLossCut: percent(m.battle.eliteLossCutPercent),
+      commanderPerPoint: percent(m.battle.commanderPercentPerPoint),
+      moralePenalty: fixed(m.battle.moralePenalty),
+      matchup: {
+        strong: percent(m.battle.matchupPercent.strong),
+        weak: percent(m.battle.matchupPercent.weak),
+      },
+      moraleDrain: fixed(m.battle.moraleDrain),
+      moraleDamage: Object.fromEntries(
+        Object.entries(m.battle.moraleDamage).map(([tag, d]) => [
+          tag,
+          { points: fixed(d.points), days: d.days ?? null },
+        ]),
+      ),
+      extraDamage: {
+        elite: fixed(m.battle.extraDamage.elite),
+        base: fixed(m.battle.extraDamage.base),
+      },
+      annihilate: {
+        withinDays: m.battle.annihilate.withinDays,
+        below: percent(m.battle.annihilate.belowPercent),
+      },
+      attackMorale: percent(m.battle.attackMoralePercent),
+    },
+    rebels: {
+      roster: m.rebels.roster,
+      peoplePerRegiment: m.rebels.peoplePerRegiment,
+      beaten: {
+        localStability: fixed(m.rebels.beaten.localStability),
+        months: m.rebels.beaten.months,
+      },
+    },
   }
 }

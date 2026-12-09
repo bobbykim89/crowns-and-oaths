@@ -1071,3 +1071,29 @@ test('a year with every standing army and 20 player armies on the march stays fa
   console.log(`base game with armies: a year took ${seconds.toFixed(3)} s`)
   expect(seconds).toBeLessThan(2)
 })
+
+test('the rebels roster has the rebels unit: base, 2/2, morale 1, not elite', () => {
+  const { military } = content().rules
+  expect(military.rebels.roster).toBe('rebels')
+  expect(military.rosters.rebels).toEqual(['rebels'])
+  const rebels = military.units.find((u) => u.id === 'rebels')!
+  expect(rebels.class).toBe('base')
+  expect(rebels.attack).toBe(fixed(2))
+  expect(rebels.defense).toBe(fixed(2))
+  expect(rebels.morale).toBe(fixed(1))
+  expect(rebels.elite).toBe(false)
+  expect(rebels.mercenary).toBeNull()
+})
+
+test('battlemages carry the battlemage tag; every morale-damage tag is on some unit', () => {
+  const { military } = content().rules
+  expect(military.units.find((u) => u.id === 'battlemages')!.tags).toContain('battlemage')
+  for (const tag of Object.keys(military.battle.moraleDamage)) {
+    expect(military.units.some((u) => u.tags.includes(tag))).toBe(true)
+  }
+  expect(Object.keys(military.battle.moraleDamage).sort()).toEqual([
+    'artillery',
+    'battlemage',
+    'shock',
+  ])
+})

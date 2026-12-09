@@ -48,6 +48,39 @@ export interface UnitRules {
   needsRouteWithRoster: string | null
 }
 
+/** How battles are fought: the dice, power, losses and morale. */
+export interface BattleRules {
+  /** Multipliers for a die of 1..6, in order. */
+  dice: readonly Fixed[]
+  /** A side's daily loss at an even ratio, as a share of its soldiers (1.5% is 15_000). */
+  loss: Fixed
+  /** The power ratio for losses is held within 1/ratioLimit..ratioLimit. */
+  ratioLimit: Fixed
+  /** Elite regiments lose this share fewer soldiers. */
+  eliteLossCut: Fixed
+  /** Commander bonus per point of offense (attacking) or defense (defending). */
+  commanderPerPoint: Fixed
+  /** Morale penalty = −moralePenalty × (1 − morale ÷ max). */
+  moralePenalty: Fixed
+  matchup: { strong: Fixed; weak: Fixed }
+  /** Morale points a side loses a day × enemy power ÷ own power. */
+  moraleDrain: Fixed
+  /** Extra morale points per enemy regiment with the tag; `days` null for every day, else only the first days. */
+  moraleDamage: Readonly<Record<string, { points: Fixed; days: number | null }>>
+  /** Elite and base regiments' multipliers on the extra morale damage, by their share of the side. */
+  extraDamage: { elite: Fixed; base: Fixed }
+  annihilate: { withinDays: number; below: Fixed }
+  /** Below this share of its maximum morale an army can't attack. */
+  attackMorale: Fixed
+}
+
+/** Rebels: the roster they raise, their size, and what beating them gives the province. */
+export interface RebelRules {
+  roster: string
+  peoplePerRegiment: number
+  beaten: { localStability: Fixed; months: number }
+}
+
 export interface MilitaryRules {
   /** In data order. */
   units: readonly UnitRules[]
@@ -96,4 +129,6 @@ export interface MilitaryRules {
   mercenaries: { costMultiplier: Fixed; upkeepMultiplier: Fixed; noticeDays: number }
   /** The roster of the countries that aren't playable. */
   minorRoster: string
+  battle: BattleRules
+  rebels: RebelRules
 }

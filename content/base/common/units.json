@@ -295,7 +295,7 @@
     {
       "id": "battlemages",
       "class": "heavyInfantry",
-      "tags": ["infantry", "heavy_infantry", "armored"],
+      "tags": ["infantry", "heavy_infantry", "armored", "battlemage"],
       "special": true,
       "strongAgainst": ["light_infantry", "base"]
     },
@@ -307,6 +307,11 @@
       "strongAgainst": ["infantry"],
       "weakAgainst": ["cavalry"],
       "needsRouteWithRoster": "kush"
+    },
+    {
+      "id": "rebels",
+      "class": "base",
+      "tags": ["infantry", "base"]
     }
   ],
   "terrain": [
