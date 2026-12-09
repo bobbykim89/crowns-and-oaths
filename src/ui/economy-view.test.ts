@@ -128,6 +128,7 @@ test('the gold, food, equipment and manpower tooltips gain the army lines', () =
       armies: fixed(-6),
       commanders: fixed(-2),
       recruiting: fixed(-20),
+      mercenaries: fixed(-30),
     },
     food: { ...ledger.food, farming: fixed(90), eaten: fixed(-60), armies: fixed(-12) },
     equipment: {
@@ -152,7 +153,13 @@ test('the gold, food, equipment and manpower tooltips gain the army lines', () =
     },
   }
   const labels = (id: StatView['id']) => stat(s, id).breakdown!.rows.map((r) => r.label)
-  expect(labels('gold')).toEqual(['Tax (3 provinces)', 'Recruiting', 'Armies', 'Commanders'])
+  expect(labels('gold')).toEqual([
+    'Tax (3 provinces)',
+    'Recruiting',
+    'Mercenaries',
+    'Armies',
+    'Commanders',
+  ])
   expect(labels('food')).toEqual(['Farming (3 provinces)', 'Eaten (355,000 people)', 'Armies'])
   expect(labels('equipment')).toEqual(['Workshops', 'Recruiting', 'Refilling'])
 

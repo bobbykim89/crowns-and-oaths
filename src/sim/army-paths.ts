@@ -1,7 +1,7 @@
 import { hasTreaty, isFederation } from './diplomacy'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { unitOf, type Army } from './military'
+import { foodShort, unitOf, type Army } from './military'
 
 // Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
 // and the fastest path by those days.
@@ -45,7 +45,8 @@ function engineersBonus(rules: GameRules, army: Army): Fixed {
 
 /**
  * The army's mobility entering `province` today (Fixed): its slowest regiment's after the province's
- * terrain and features, × (1 + engineers + 5% per infrastructure level above 1), never under a tenth.
+ * terrain and features, × (1 + engineers + 5% per infrastructure level above 1), less 5% for each 10% of
+ * last month's food short, never under a tenth.
  */
 export function armyMobility(
   state: GameState,
@@ -66,7 +67,9 @@ export function armyMobility(
   const infrastructure = Math.max(0, (state.provinces[province]?.infrastructure ?? 1) - 1)
   const bonus =
     engineersBonus(rules, army) + infrastructure * rules.military.movement.infrastructurePerLevel
-  return Math.max(SLOWEST, mul(slowest, ONE + bonus))
+  const steps = Math.round(foodShort(state, army.country) / (ONE / 10))
+  const shortage = Math.min(ONE, steps * rules.military.shortage.perTenPercent)
+  return Math.max(SLOWEST, mul(mul(slowest, ONE + bonus), ONE - shortage))
 }
 
 /** Whole days to enter `province`: ceil(daysBase × terrain cost ÷ mobility). */

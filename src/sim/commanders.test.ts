@@ -187,7 +187,9 @@ test('a mercenary is hired at 1.5x for gold alone, ready at once', () => {
   const g = rich()
   const s = ok(g, hire())
   expect(north(s).stock.gold).toBe(north(g).stock.gold - fixed(30))
-  expect(north(s).month.gold.recruiting).toBe(-fixed(30))
+  // The spec's own gold line, Mercenaries, not Recruiting.
+  expect(north(s).month.gold.mercenaries).toBe(-fixed(30))
+  expect(north(s).month.gold.recruiting).toBe(0)
   expect(north(s).manpowerPool).toBe(north(g).manpowerPool)
   expect(north(s).stock.equipment).toBe(north(g).stock.equipment)
   const [army] = armiesOf(s, 'north')
@@ -219,6 +221,7 @@ test("a contract extends a year at a time up to three; a pirate's never", () => 
   const contract = (s: GameState) => armiesOf(s, 'north')[0]!.regiments[0]!.mercenary
   expect(contract(once)).toEqual({ ends: g.day + 720, totalDays: 720 })
   expect(north(once).stock.gold).toBe(north(g).stock.gold - fixed(30))
+  expect(north(once).month.gold.mercenaries).toBe(-fixed(60))
   const twice = ok(once, extend)
   expect(contract(twice)).toEqual({ ends: g.day + 1080, totalDays: 1080 })
   expect(refusal(twice, extend)?.reason).toBe('ui.military.refusal.contractMax')

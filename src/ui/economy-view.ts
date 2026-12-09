@@ -129,6 +129,7 @@ export function topBarView(
           [t(UI_TEXT.econTrade), l.gold.trade],
           [t(UI_TEXT.econTariffs), l.gold.tariffs],
           [t(UI_TEXT.econRecruiting), l.gold.recruiting],
+          [t(UI_TEXT.econMercenaries), l.gold.mercenaries],
           [t(UI_TEXT.econArmies), l.gold.armies],
           [t(UI_TEXT.econCommanders), l.gold.commanders],
         ]

@@ -202,6 +202,7 @@ export const UI_TEXT = {
   econTaxNote: 'ui.econ.taxNote',
   econEvents: 'ui.econ.events',
   econRecruiting: 'ui.econ.recruiting',
+  econMercenaries: 'ui.econ.mercenaries',
   econArmies: 'ui.econ.armies',
   econCommanders: 'ui.econ.commanders',
   econRefilling: 'ui.econ.refilling',

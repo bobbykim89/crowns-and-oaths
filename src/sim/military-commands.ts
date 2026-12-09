@@ -222,7 +222,7 @@ export function militaryCommandRefusal(
   }
 }
 
-/** `country` paying `gold` on the recruiting line. */
+/** `country` paying `gold` for a mercenary contract, on the line Mercenaries. */
 function payGold(state: GameState, country: string, gold: Fixed): GameState {
   const here = state.countries[country]!
   const paid: CountryState = {
@@ -230,7 +230,7 @@ function payGold(state: GameState, country: string, gold: Fixed): GameState {
     stock: { ...here.stock, gold: here.stock.gold - gold },
     month: {
       ...here.month,
-      gold: { ...here.month.gold, recruiting: here.month.gold.recruiting - gold },
+      gold: { ...here.month.gold, mercenaries: here.month.gold.mercenaries - gold },
     },
   }
   return { ...state, countries: { ...state.countries, [country]: paid } }

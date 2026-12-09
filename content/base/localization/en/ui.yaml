@@ -44,6 +44,7 @@ ui:
     taxNote: 'Tax comes from population.'
     events: Events
     recruiting: Recruiting
+    mercenaries: Mercenaries
     armies: Armies
     commanders: Commanders
     refilling: Refilling

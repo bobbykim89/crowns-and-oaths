@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { armyMobility, findPath, mayEnter, stepDays } from './army-paths'
+import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import type { Army, Regiment } from './military'
@@ -70,6 +71,25 @@ test('an army moves at its slowest regiment, sped by engineers', () => {
   // Six engineers stop at the +25% cap.
   const capped = army(['engineer', 'engineer', 'engineer', 'engineer', 'engineer', 'engineer'])
   expect(armyMobility(g, rules, capped, 'a')).toBe(fixed(5))
+})
+
+test('a food shortage slows an army: 5% for each 10% short', () => {
+  /** North's last month 0..100% short of food. */
+  const short = (g: GameState, share: number): GameState => {
+    const north = g.countries.north!
+    const ledger = emptyLedger()
+    const month = {
+      ...ledger,
+      food: { ...ledger.food, eaten: fixed(-(100 - share)) },
+      foodUnmet: fixed(share),
+    }
+    return { ...g, countries: { ...g.countries, north: { ...north, lastMonth: month } } }
+  }
+  expect(armyMobility(short(game(), 0), rules, army(['spear']), 'a')).toBe(fixed(5))
+  // 25% short counts as 20%: −10%.
+  expect(armyMobility(short(game(), 25), rules, army(['spear']), 'a')).toBe(fixed(4.5))
+  expect(stepDays(short(game(), 25), rules, army(['spear']), 'a')).toBe(12)
+  expect(armyMobility(short(game(), 100), rules, army(['spear']), 'a')).toBe(fixed(2.5))
 })
 
 test('the fastest path goes around slow ground', () => {

@@ -31,6 +31,8 @@ export interface Ledger {
     tariffs: Fixed
     /** Paid to recruit regiments (≤ 0; a cancelled one's refund comes back here). */
     recruiting: Fixed
+    /** Paid to hire mercenaries and extend their contracts (≤ 0). */
+    mercenaries: Fixed
     /** The regiments' upkeep (≤ 0). */
     armies: Fixed
     /** The commanders' salaries (≤ 0). */
@@ -76,6 +78,7 @@ export function emptyLedger(): Ledger {
       trade: 0,
       tariffs: 0,
       recruiting: 0,
+      mercenaries: 0,
       armies: 0,
       commanders: 0,
     },
