@@ -3,7 +3,13 @@ import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
 import { worldToScreen, type Camera, type Point, type Size } from '../input/camera'
-import { COUNTER_BAR, COUNTER_PLATE, counterLayout } from './army-counters'
+import {
+  BATTLE_MARK_WIDTH,
+  COUNTER_BAR,
+  COUNTER_PLATE,
+  COUNTER_WIDTH,
+  counterLayout,
+} from './army-counters'
 import {
   brighten,
   dashes,
@@ -50,16 +56,23 @@ export interface MapRenderer {
   destroy(): void
 }
 
-/** What a counter shows, and where: its province's centre in world units. */
-export interface MapCounter {
-  army: string
-  country: string
-  soldiersText: string
-  /** 0..1 */
-  morale: number
-  selected: boolean
-  at: Point
-}
+/** What a counter shows, and where: its province's centre in world units. An army's, or a battle's marker. */
+export type MapCounter =
+  | {
+      kind: 'army'
+      id: string
+      country: string
+      soldiersText: string
+      /** 0..1 */
+      morale: number
+      selected: boolean
+      at: Point
+    }
+  | { kind: 'battle'; id: string; selected: boolean; at: Point }
+
+/** The width each kind of counter takes in its province's row. */
+export const counterWidth = (c: MapCounter) =>
+  c.kind === 'army' ? COUNTER_WIDTH : BATTLE_MARK_WIDTH
 
 const BORDER = { width: 1, color: 0x1b1d22, pixelLine: true } as const
 const SELECTION_COLOR = 0xffffff
@@ -73,6 +86,11 @@ const ROUTE_DASH = 8
 const ROUTE_GAP = 6
 const COUNTER_FILL = 0x1b1d22
 const COUNTER_STRIPE = 5
+/** The rebels' stripe: they have no country color. */
+const REBEL_STRIPE = 0x202020
+/** The rebels' country ID, as the simulation names it (the renderer imports nothing from it). */
+const REBELS = 'rebels'
+const BATTLE_GLYPH = '⚔'
 const MORALE_FILL = 0x7fbf5a
 const MORALE_EMPTY = 0x3a3d44
 const PATH_COLOR = 0xffffff
@@ -186,34 +204,50 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
         .fill({ color: COUNTER_FILL, alpha: 0.85 })
       pill.visible = true
     }
-    const boxes = counterLayout(counters, cam)
+    const boxes = counterLayout(
+      counters.map((c) => ({ id: c.id, at: c.at, width: counterWidth(c) })),
+      cam,
+    )
     const seen = new Set<string>()
+    const label = (id: string, text: string) => {
+      seen.add(id)
+      let found = counterTexts.get(id)
+      if (!found) {
+        found = new Text({ text, style: TEXT_STYLE })
+        counterTexts.set(id, found)
+        labels.addChild(found)
+      }
+      found.text = text
+      return found
+    }
     boxes.forEach((box, i) => {
       const c = counters[i]!
-      seen.add(c.army)
       overlay.rect(box.x, box.y, box.width, COUNTER_PLATE).fill(COUNTER_FILL)
-      overlay
-        .rect(box.x, box.y, COUNTER_STRIPE, COUNTER_PLATE)
-        .fill(colors.countries.get(c.country) ?? 0x888888)
-      const barY = box.y + COUNTER_PLATE
-      overlay.rect(box.x, barY, box.width, COUNTER_BAR).fill(MORALE_EMPTY)
-      overlay.rect(box.x, barY, box.width * c.morale, COUNTER_BAR).fill(MORALE_FILL)
-      if (c.selected) {
+      if (c.kind === 'battle') {
+        const glyph = label(c.id, BATTLE_GLYPH)
+        glyph.position.set(
+          box.x + (box.width - glyph.width) / 2,
+          box.y + (COUNTER_PLATE - glyph.height) / 2,
+        )
+      } else {
         overlay
-          .rect(box.x - 1, box.y - 1, box.width + 2, box.height + 2)
+          .rect(box.x, box.y, COUNTER_STRIPE, COUNTER_PLATE)
+          .fill(c.country === REBELS ? REBEL_STRIPE : (colors.countries.get(c.country) ?? 0x888888))
+        const barY = box.y + COUNTER_PLATE
+        overlay.rect(box.x, barY, box.width, COUNTER_BAR).fill(MORALE_EMPTY)
+        overlay.rect(box.x, barY, box.width * c.morale, COUNTER_BAR).fill(MORALE_FILL)
+        const soldiers = label(c.id, c.soldiersText)
+        soldiers.position.set(
+          box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - soldiers.width) / 2,
+          box.y + (COUNTER_PLATE - soldiers.height) / 2,
+        )
+      }
+      if (c.selected) {
+        const height = c.kind === 'battle' ? COUNTER_PLATE : box.height
+        overlay
+          .rect(box.x - 1, box.y - 1, box.width + 2, height + 2)
           .stroke({ width: 2, color: SELECTION_COLOR })
       }
-      let label = counterTexts.get(c.army)
-      if (!label) {
-        label = new Text({ text: c.soldiersText, style: TEXT_STYLE })
-        counterTexts.set(c.army, label)
-        labels.addChild(label)
-      }
-      label.text = c.soldiersText
-      label.position.set(
-        box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - label.width) / 2,
-        box.y + (COUNTER_PLATE - label.height) / 2,
-      )
     })
     for (const [army, label] of counterTexts) {
       if (seen.has(army)) continue

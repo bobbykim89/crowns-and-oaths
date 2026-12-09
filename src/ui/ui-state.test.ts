@@ -53,6 +53,31 @@ test('selecting an army clears the province and back; Esc closes the left panel'
   expect(uiReducer(menu, { type: 'selectArmy', army: 'army-3' })).toBe(menu)
 })
 
+test('selecting a battle clears the army and province, and Esc closes it', () => {
+  const army = uiReducer(initialUiState, { type: 'selectArmy', army: 'army-3' })
+  const battle = uiReducer(army, { type: 'selectBattle', battle: 'battle-1' })
+  expect([battle.selectedBattle, battle.selectedArmy, battle.selectedProvinceId]).toEqual([
+    'battle-1',
+    null,
+    null,
+  ])
+  expect(uiReducer(battle, { type: 'selectBattle', battle: 'battle-1' })).toBe(battle)
+  const province = uiReducer(battle, { type: 'select', provinceId: 12 })
+  expect([province.selectedBattle, province.selectedProvinceId]).toEqual([null, 12])
+  const fromProvince = uiReducer(province, { type: 'selectBattle', battle: 'battle-1' })
+  expect([fromProvince.selectedBattle, fromProvince.selectedProvinceId]).toEqual(['battle-1', null])
+  const back = uiReducer(battle, { type: 'selectArmy', army: 'army-3' })
+  expect([back.selectedArmy, back.selectedBattle]).toEqual(['army-3', null])
+  // Esc: the side panel first, then the battle.
+  let s = act(battle, 'panel.military')
+  s = act(s, 'menu.escape')
+  expect([s.openPanel, s.selectedBattle]).toEqual([null, 'battle-1'])
+  s = act(s, 'menu.escape')
+  expect([s.selectedBattle, s.menuOpen]).toEqual([null, false])
+  const menu: UiState = { ...initialUiState, menuOpen: true }
+  expect(uiReducer(menu, { type: 'selectBattle', battle: 'battle-1' })).toBe(menu)
+})
+
 test('Esc with the menu open closes only the menu', () => {
   const s: UiState = { ...run('panel.economy'), selectedProvinceId: 16, menuOpen: true }
   expect(act(s, 'menu.escape')).toEqual({ ...s, menuOpen: false })

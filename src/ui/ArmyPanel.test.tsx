@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
-import { armiesOf, newGame, type Command } from '../sim'
+import { armiesOf, newGame, REBELS, type Command, type GameState } from '../sim'
+import { addArmy, addBattle } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ArmyPanel } from './ArmyPanel'
 import { ContentProvider } from './content-context'
@@ -27,19 +28,21 @@ let opened: string[] = []
 const game = newGame(content.rules, 1, 'leon')
 const army = armiesOf(game, 'leon')[0]!
 
-function renderPanel(id: string) {
+function renderPanel(id: string, state: GameState = game) {
   const commands: Command[] = []
   const provinces: string[] = []
+  const battles: string[] = []
   let closed = 0
   render(
     <ArmyPanel
-      view={armyView(game, content.rules, id, content.text, 'leon')!}
+      view={armyView(state, content.rules, id, content.text, 'leon')!}
       onCommand={(c) => commands.push(c)}
       onSelectProvince={(key) => provinces.push(key)}
+      onSelectBattle={(battle) => battles.push(battle)}
       onClose={() => closed++}
     />,
   )
-  return { commands, provinces, closed: () => closed }
+  return { commands, provinces, battles, closed: () => closed }
 }
 
 test('the army panel shows the army and gives its orders; a greyed one says why', () => {
@@ -76,4 +79,24 @@ test('the army panel links its commander, regiments and supply to the wiki', () 
     fireEvent.click(screen.getByRole('button', { name: `See ${article}` }))
   }
   expect(opened).toEqual(['commanders', 'units', 'supply-and-attrition'])
+})
+
+test('an army in battle links to its battle', () => {
+  let g = addArmy(game, content.rules, 'army-90', REBELS, 'leon', ['rebels'])
+  g = addBattle(g, [army.id], ['army-90'], { day: 2 })
+  const { provinces, battles } = renderPanel(army.id, g)
+  const where = screen.getByTestId('army-where')
+  expect(where.textContent).toBe('In battle at Leon, day 2')
+  fireEvent.click(where)
+  expect(battles).toEqual(['battle-1'])
+  expect(provinces).toEqual([])
+})
+
+test("the rebels' panel shows no costs", () => {
+  const g = addArmy(game, content.rules, 'army-90', REBELS, 'leon', ['rebels'])
+  renderPanel('army-90', g)
+  const panel = screen.getByTestId('army-panel')
+  expect(panel.textContent).toContain('Rebels in Leon')
+  expect(panel.textContent).not.toContain('Upkeep')
+  expect(screen.queryByRole('button', { name: 'See supply-and-attrition' })).toBeNull()
 })

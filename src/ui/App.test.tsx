@@ -5,6 +5,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
+import { newGame, REBELS, type GameState } from '../sim'
+import { addArmy, addBattle } from '../sim/test-rules'
 import { App } from './App'
 import type { MapViewProps } from './MapView'
 import type { FrameSource } from './use-game-clock'
@@ -82,7 +84,13 @@ function setVisibility(state: DocumentVisibilityState) {
 }
 
 function renderApp(
-  options: { frames?: FrameSource; seed?: number; strict?: boolean; content?: typeof content } = {},
+  options: {
+    frames?: FrameSource
+    seed?: number
+    strict?: boolean
+    content?: typeof content
+    startGame?: GameState
+  } = {},
 ) {
   const calls: string[] = []
   const windowApi = {
@@ -96,6 +104,7 @@ function renderApp(
       MapComponent={StubMap}
       frames={options.frames ?? manualFrames().source}
       seed={options.seed ?? 1}
+      startGame={options.startGame}
     />
   )
   render(options.strict ? <StrictMode>{app}</StrictMode> : app)
@@ -663,7 +672,7 @@ const click = (testId: string) =>
 
 test('clicking a counter opens the army on the left; a right click orders the move', () => {
   renderApp({ content: armyContent })
-  const counter = () => mapProps.counters.find((c) => c.army === 'army-1')!
+  const counter = () => mapProps.counters.find((c) => c.id === 'army-1')!
   expect(counter()).toMatchObject({ at: { x: 0.5, y: 0.5 }, country: 'seirone', selected: false })
   // Armies in provinces this map doesn't have get no counter.
   expect(mapProps.counters.every((c) => c.at !== undefined)).toBe(true)
@@ -695,16 +704,16 @@ test('clicking a counter opens the army on the left; a right click orders the mo
 test('hovering a counter shows its tooltip under it; leaving it hides the tooltip', () => {
   renderApp({ content: armyContent })
   expect(screen.queryByTestId('counter-tooltip')).toBeNull()
-  act(() => mapProps.onArmyHover('army-1', { x: 120, y: 240 }))
+  act(() => mapProps.onCounterHover('army-1', { x: 120, y: 240 }))
   const tooltip = screen.getByTestId('counter-tooltip')
   expect(tooltip.textContent).toContain('Army 1 of Seirone')
   expect(tooltip.textContent).toContain('Soldiers ')
   expect(tooltip.textContent).toContain('No commander')
   expect([tooltip.style.left, tooltip.style.top]).toEqual(['120px', '240px'])
-  act(() => mapProps.onArmyHover(null, null))
+  act(() => mapProps.onCounterHover(null, null))
   expect(screen.queryByTestId('counter-tooltip')).toBeNull()
   // A hovered army that is gone shows nothing.
-  act(() => mapProps.onArmyHover('army-gone', { x: 1, y: 1 }))
+  act(() => mapProps.onCounterHover('army-gone', { x: 1, y: 1 }))
   expect(screen.queryByTestId('counter-tooltip')).toBeNull()
 })
 
@@ -713,8 +722,54 @@ test('the left panel closes when its army is gone', () => {
   act(() => mapProps.onArmyClick('army-1'))
   click('army-disband')
   expect(screen.queryByTestId('army-panel')).toBeNull()
-  expect(mapProps.counters.some((c) => c.army === 'army-1')).toBe(false)
+  expect(mapProps.counters.some((c) => c.id === 'army-1')).toBe(false)
   // Nothing is left selected: Esc opens the menu.
+  press('menu.escape')
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})
+
+test('clicking a battle marker shows the battle; it closes when the battle ends', () => {
+  // Seirone's Army 1 attacks a regiment of rebels in its capital; the battle hasn't fought a day yet.
+  let start = newGame(armyContent.rules, 1, armyContent.defaultCountry)
+  start = addArmy(start, armyContent.rules, 'army-90', REBELS, 'seirone', ['rebels'])
+  start = addBattle(start, ['army-1'], ['army-90'])
+  const f = manualFrames()
+  renderApp({ content: armyContent, frames: f.source, startGame: start })
+  const marker = () => mapProps.counters.find((c) => c.id === 'battle-1')
+  expect(marker()).toMatchObject({
+    kind: 'battle',
+    id: 'battle-1',
+    at: { x: 0.5, y: 0.5 },
+    selected: false,
+  })
+  // The marker sits between the attackers and the defenders.
+  const here = mapProps.counters.filter((c) => c.at.x === 0.5 && c.at.y === 0.5).map((c) => c.id)
+  expect(here.indexOf('army-1')).toBe(here.indexOf('battle-1') - 1)
+  expect(here.indexOf('army-90')).toBe(here.indexOf('battle-1') + 1)
+
+  act(() => mapProps.onCounterHover('battle-1', { x: 10, y: 20 }))
+  expect(screen.getByTestId('counter-tooltip').textContent).toContain('Battle of Seirone')
+  act(() => mapProps.onCounterHover(null, null))
+
+  act(() => mapProps.onArmyClick('army-1'))
+  click('army-where')
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  expect(screen.getByTestId('battle-panel').textContent).toContain('Battle of Seirone')
+  expect(marker()!.selected).toBe(true)
+  // An army link in the battle panel opens the army; the marker opens the battle again.
+  act(() => {
+    fireEvent.click(within(screen.getByTestId('battle-defender')).getByText('Rebels in Seirone'))
+  })
+  expect(screen.getByTestId('army-panel').textContent).toContain('Rebels in Seirone')
+  act(() => mapProps.onBattleClick('battle-1'))
+  expect(screen.getByTestId('battle-panel')).toBeTruthy()
+
+  // A lone regiment of rebels soon breaks: the battle ends and its panel closes.
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.5) // 5 days
+  expect(marker()).toBeUndefined()
+  expect(screen.queryByTestId('battle-panel')).toBeNull()
   press('menu.escape')
   expect(screen.getByRole('dialog')).toBeTruthy()
 })

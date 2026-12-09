@@ -10,9 +10,12 @@ import {
 import type { GameWindowApi } from '../app/window-api'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import { daysToArrive, fireEvent, relationOf, wholePoints } from '../sim'
+import { daysToArrive, fireEvent, relationOf, wholePoints, type GameState } from '../sim'
+import type { MapCounter } from '../render/map-renderer'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
 import { ArmyPanel } from './ArmyPanel'
+import { BattlePanel } from './BattlePanel'
+import { battleTooltip, battleView } from './battle-view'
 import { MilitaryPanel } from './MilitaryPanel'
 import {
   armyView,
@@ -67,6 +70,8 @@ export interface AppProps {
   seed?: number
   /** What drives the clock. Defaults to the browser's animation frames; tests drive it by hand. */
   frames?: FrameSource
+  /** A game to start from instead of a new one; tests set up a battle with it. */
+  startGame?: GameState
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
@@ -81,6 +86,7 @@ export function App({
   MapComponent = MapView,
   seed,
   frames = animationFrames,
+  startGame,
 }: AppProps) {
   const { map } = content
   const [state, dispatch] = useReducer(uiReducer, content.wiki.start, createInitialUiState)
@@ -106,6 +112,7 @@ export function App({
     text: content.text,
     seed: gameSeed,
     player,
+    start: startGame,
     running: !state.paused && !state.menuOpen && pageVisible,
     speed: state.speed,
     frames,
@@ -218,28 +225,18 @@ export function App({
     [map],
   )
   const armies = game.military.armies
+  const battles = game.military.battles
   const counters = useMemo(
     () =>
-      // Battle markers reach the map in the next step; until then only the armies' counters show.
       counterViews(gameRef.current, content.rules, content.text, {
         army: state.selectedArmy,
-        battle: null,
-      }).flatMap((c) => {
+        battle: state.selectedBattle,
+      }).flatMap((c): MapCounter[] => {
         const at = centres.get(c.province)
-        if (!at || c.kind !== 'army') return []
-        return [
-          {
-            army: c.id,
-            country: c.country,
-            soldiersText: c.soldiersText,
-            morale: c.morale,
-            selected: c.selected,
-            at,
-          },
-        ]
+        return at ? [{ ...c, at }] : []
       }),
-    // The armies stand for the game here: counters read nothing else.
-    [armies, content, centres, state.selectedArmy],
+    // The armies and battles stand for the game here: counters read nothing else.
+    [armies, battles, content, centres, state.selectedArmy, state.selectedBattle],
   )
   const selectedArmy = state.selectedArmy === null ? null : (armies[state.selectedArmy] ?? null)
   const path = useMemo((): MapPath | null => {
@@ -258,19 +255,35 @@ export function App({
       dispatch({ type: 'selectArmy', army: null })
     }
   }, [armies, state.selectedArmy])
+  // A battle that is over closes the left panel.
+  useEffect(() => {
+    if (state.selectedBattle !== null && !battles[state.selectedBattle]) {
+      dispatch({ type: 'selectBattle', battle: null })
+    }
+  }, [battles, state.selectedBattle])
   const handleArmyClick = useCallback(
     (army: string | null) => dispatch({ type: 'selectArmy', army }),
     [],
   )
+  const handleBattleClick = useCallback(
+    (battle: string | null) => dispatch({ type: 'selectBattle', battle }),
+    [],
+  )
   // The counter under the mouse, and the window point under it where its tooltip shows.
-  const [armyHover, setArmyHover] = useState<{ army: string; x: number; y: number } | null>(null)
-  const handleArmyHover = useCallback(
-    (army: string | null, at: { x: number; y: number } | null) =>
-      setArmyHover(army !== null && at !== null ? { army, ...at } : null),
+  const [counterHover, setCounterHover] = useState<{ id: string; x: number; y: number } | null>(
+    null,
+  )
+  const handleCounterHover = useCallback(
+    (id: string | null, at: { x: number; y: number } | null) =>
+      setCounterHover(id !== null && at !== null ? { id, ...at } : null),
     [],
   )
   const counterTip =
-    armyHover === null ? null : counterTooltip(game, content.rules, armyHover.army, content.text)
+    counterHover === null
+      ? null
+      : battles[counterHover.id]
+        ? battleTooltip(game, content.rules, counterHover.id, content.text)
+        : counterTooltip(game, content.rules, counterHover.id, content.text)
   // A refused move has no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -305,6 +318,10 @@ export function App({
     state.selectedArmy === null
       ? null
       : armyView(game, content.rules, state.selectedArmy, content.text, player)
+  const battlePanel =
+    state.selectedBattle === null
+      ? null
+      : battleView(game, content.rules, state.selectedBattle, content.text)
   const selectedKey = selected?.key ?? null
   const selectedEconomy = useMemo(
     () =>
@@ -349,14 +366,15 @@ export function App({
                 onAction={handleAction}
                 onProvinceClick={handleProvinceClick}
                 onArmyClick={handleArmyClick}
+                onBattleClick={handleBattleClick}
                 onRightClick={handleRightClick}
-                onArmyHover={handleArmyHover}
+                onCounterHover={handleCounterHover}
               />
-              {counterTip && armyHover && (
+              {counterTip && counterHover && (
                 <div
                   className="tooltip counter-tooltip"
                   data-testid="counter-tooltip"
-                  style={{ left: armyHover.x, top: armyHover.y }}
+                  style={{ left: counterHover.x, top: counterHover.y }}
                 >
                   {counterTip.map((line, i) => (
                     <div key={i}>{line}</div>
@@ -368,7 +386,16 @@ export function App({
                   view={armyPanel}
                   onCommand={(command) => apply(player, command)}
                   onSelectProvince={selectProvinceByKey}
+                  onSelectBattle={handleBattleClick}
                   onClose={() => handleArmyClick(null)}
+                />
+              )}
+              {battlePanel && (
+                <BattlePanel
+                  view={battlePanel}
+                  onSelectArmy={handleArmyClick}
+                  onSelectProvince={selectProvinceByKey}
+                  onClose={() => handleBattleClick(null)}
                 />
               )}
               {selected && (

@@ -43,6 +43,8 @@ interface GameClockOptions {
   seed: number
   /** The player's country, whose events wait for an answer. Read once, like the seed. */
   player: string
+  /** A game to start from instead of a new one (tests). Read once, like the seed. */
+  start?: GameState
   /** Whether time may pass: unpaused, no game menu, page visible. */
   running: boolean
   speed: Speed
@@ -73,12 +75,13 @@ export function useGameClock({
   text,
   seed,
   player,
+  start,
   running,
   speed,
   frames = animationFrames,
 }: GameClockOptions): GameClockControls {
   const clockRef = useRef<GameClock>(null)
-  clockRef.current ??= new GameClock(rules, speeds, newGame(rules, seed, player))
+  clockRef.current ??= new GameClock(rules, speeds, start ?? newGame(rules, seed, player))
   const view = (clock: GameClock): ClockView => ({
     date: formatGameDate(text, rules.calendar, currentDate(clock.state, rules)),
     game: clock.state,

@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest'
 import type { Camera } from '../input/camera'
-import { counterAt, counterLayout, COUNTER_HEIGHT, COUNTER_WIDTH } from './army-counters'
+import {
+  BATTLE_MARK_WIDTH,
+  counterAt,
+  counterLayout,
+  COUNTER_HEIGHT,
+  COUNTER_WIDTH,
+} from './army-counters'
 
 const camera = (zoom: number, centerX = 500, centerY = 500): Camera => ({
   centerX,
@@ -17,15 +23,15 @@ const camera = (zoom: number, centerX = 500, centerY = 500): Camera => ({
 test('counters keep their screen size and sit side by side in a province', () => {
   expect([COUNTER_WIDTH, COUNTER_HEIGHT]).toEqual([60, 22])
   const counters = [
-    { army: 'army-1', at: { x: 500, y: 500 } },
-    { army: 'army-2', at: { x: 510, y: 500 } },
-    { army: 'army-3', at: { x: 500, y: 500 } },
+    { id: 'army-1', at: { x: 500, y: 500 }, width: COUNTER_WIDTH },
+    { id: 'army-2', at: { x: 510, y: 500 }, width: COUNTER_WIDTH },
+    { id: 'army-3', at: { x: 500, y: 500 }, width: COUNTER_WIDTH },
   ]
   // At zoom 1 the view's centre (500, 400) is world (500, 500).
   expect(counterLayout(counters, camera(1))).toEqual([
-    { army: 'army-1', x: 500 - 62, y: 400 - 11, width: 60, height: 22 },
-    { army: 'army-2', x: 510 - 30, y: 400 - 11, width: 60, height: 22 },
-    { army: 'army-3', x: 500 + 2, y: 400 - 11, width: 60, height: 22 },
+    { id: 'army-1', x: 500 - 62, y: 400 - 11, width: 60, height: 22 },
+    { id: 'army-2', x: 510 - 30, y: 400 - 11, width: 60, height: 22 },
+    { id: 'army-3', x: 500 + 2, y: 400 - 11, width: 60, height: 22 },
   ])
   // Zoomed in 4x, the province centres spread out but the counters keep their size.
   const zoomed = counterLayout(counters, camera(4))
@@ -40,8 +46,8 @@ test('counters keep their screen size and sit side by side in a province', () =>
 test('a point inside a counter finds its army', () => {
   const layout = counterLayout(
     [
-      { army: 'army-1', at: { x: 500, y: 500 } },
-      { army: 'army-2', at: { x: 500, y: 500 } },
+      { id: 'army-1', at: { x: 500, y: 500 }, width: COUNTER_WIDTH },
+      { id: 'army-2', at: { x: 500, y: 500 }, width: COUNTER_WIDTH },
     ],
     camera(1),
   )
@@ -51,4 +57,38 @@ test('a point inside a counter finds its army', () => {
   expect(counterAt(layout, 500, 400)).toBeNull()
   expect(counterAt(layout, 450, 412)).toBeNull()
   expect(counterAt([], 450, 395)).toBeNull()
+})
+
+test('a row of counters and a marker is centred by their widths', () => {
+  expect(BATTLE_MARK_WIDTH).toBe(22)
+  const at = { x: 500, y: 500 }
+  const layout = counterLayout(
+    [
+      { id: 'army-1', at, width: COUNTER_WIDTH },
+      { id: 'battle-1', at, width: BATTLE_MARK_WIDTH },
+      { id: 'army-90', at, width: COUNTER_WIDTH },
+    ],
+    camera(1),
+  )
+  // 60 + 4 + 22 + 4 + 60 = 150 wide, centred on x 500.
+  expect(layout).toEqual([
+    { id: 'army-1', x: 425, y: 389, width: 60, height: 22 },
+    { id: 'battle-1', x: 489, y: 389, width: 22, height: 22 },
+    { id: 'army-90', x: 515, y: 389, width: 60, height: 22 },
+  ])
+})
+
+test('counterAt finds the marker', () => {
+  const at = { x: 500, y: 500 }
+  const layout = counterLayout(
+    [
+      { id: 'army-1', at, width: COUNTER_WIDTH },
+      { id: 'battle-1', at, width: BATTLE_MARK_WIDTH },
+      { id: 'army-90', at, width: COUNTER_WIDTH },
+    ],
+    camera(1),
+  )
+  expect(counterAt(layout, 500, 400)).toBe('battle-1')
+  expect(counterAt(layout, 487, 400)).toBeNull()
+  expect(counterAt(layout, 520, 400)).toBe('army-90')
 })

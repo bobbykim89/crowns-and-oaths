@@ -7,7 +7,12 @@ import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
 import { counterAt, counterLayout } from '../render/army-counters'
 import type { MapModeId, RelationShades, StabilityShade } from '../render/map-modes'
-import { createMapRenderer, type MapCounter, type MapRenderer } from '../render/map-renderer'
+import {
+  counterWidth,
+  createMapRenderer,
+  type MapCounter,
+  type MapRenderer,
+} from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
 
@@ -40,7 +45,7 @@ export interface MapViewProps {
   cover: MapCover
   /** Every action from the keyboard. */
   onAction: (action: ActionId) => void
-  /** Every army's counter, at its province's centre. */
+  /** Every army's counter and every battle's marker, at its province's centre. */
   counters: readonly MapCounter[]
   /** The selected army's planned path, or null. */
   path: MapPath | null
@@ -48,13 +53,15 @@ export interface MapViewProps {
   onProvinceClick: (provinceId: number | null) => void
   /** A left click on a counter: its army. A counter takes the click before the province under it. */
   onArmyClick: (army: string) => void
+  /** A left click on a battle's marker: the battle. */
+  onBattleClick: (battle: string) => void
   /** A right click (released without dragging): the province under it, or null outside the map. */
   onRightClick: (provinceId: number | null) => void
   /**
-   * The counter under the mouse changed, or moved with the camera: its army and the window point just under
-   * its box, or (null, null) when the mouse leaves every counter.
+   * The counter under the mouse changed, or moved with the camera: its army's or battle's ID and the window
+   * point just under its box, or (null, null) when the mouse leaves every counter.
    */
-  onArmyHover: (army: string | null, at: Point | null) => void
+  onCounterHover: (id: string | null, at: Point | null) => void
 }
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
@@ -92,6 +99,12 @@ export function MapView(props: MapViewProps) {
         home: { x: capital.center[0], y: capital.center[1] },
       })
       const detach = attachInput(controller, host)
+      /** Every counter's box for the camera now. */
+      const layoutNow = () =>
+        counterLayout(
+          latest.current.counters.map((c) => ({ id: c.id, at: c.at, width: counterWidth(c) })),
+          controller.camera,
+        )
       // The MODE check is replaced at build time, so production bundles drop the hook entirely.
       const removeHook =
         import.meta.env.MODE === 'e2e'
@@ -101,10 +114,8 @@ export function MapView(props: MapViewProps) {
                 return { zoom, centerX, centerY }
               },
               hoveredProvince: () => hovered,
-              counterAt: (army) => {
-                const box = counterLayout(latest.current.counters, controller.camera).find(
-                  (c) => c.army === army,
-                )
+              counterAt: (id) => {
+                const box = layoutNow().find((c) => c.id === id)
                 if (!box) return null
                 const rect = host.getBoundingClientRect()
                 return {
@@ -141,37 +152,38 @@ export function MapView(props: MapViewProps) {
       }
 
       const offAction = controller.onAction((action) => latest.current.onAction(action))
-      /** The army whose counter is under a point in window coordinates, or null. */
-      const counterWindow = (x: number, y: number): string | null => {
+      /** The counter (army or battle) under a point in window coordinates, or undefined. */
+      const counterWindow = (x: number, y: number): MapCounter | undefined => {
         const rect = host.getBoundingClientRect()
-        const layout = counterLayout(latest.current.counters, controller.camera)
-        return counterAt(layout, x - rect.left, y - rect.top)
+        const id = counterAt(layoutNow(), x - rect.left, y - rect.top)
+        return id === null ? undefined : latest.current.counters.find((c) => c.id === id)
       }
 
       /** The hovered counter and the window point under its box, as last reported. */
-      let hoveredArmy: { army: string; x: number; y: number } | null = null
+      let hoveredCounter: { id: string; x: number; y: number } | null = null
       const reportHover = (cursor: Point | null) => {
         const rect = host.getBoundingClientRect()
-        const layout = counterLayout(latest.current.counters, controller.camera)
-        const army = cursor ? counterAt(layout, cursor.x - rect.left, cursor.y - rect.top) : null
-        const box = army === null ? undefined : layout.find((c) => c.army === army)
+        const layout = layoutNow()
+        const id = cursor ? counterAt(layout, cursor.x - rect.left, cursor.y - rect.top) : null
+        const box = id === null ? undefined : layout.find((c) => c.id === id)
         const next = box
-          ? { army: box.army, x: rect.left + box.x, y: rect.top + box.y + box.height + 4 }
+          ? { id: box.id, x: rect.left + box.x, y: rect.top + box.y + box.height + 4 }
           : null
         if (
-          next?.army === hoveredArmy?.army &&
-          next?.x === hoveredArmy?.x &&
-          next?.y === hoveredArmy?.y
+          next?.id === hoveredCounter?.id &&
+          next?.x === hoveredCounter?.x &&
+          next?.y === hoveredCounter?.y
         )
           return
-        hoveredArmy = next
-        latest.current.onArmyHover(next?.army ?? null, next ? { x: next.x, y: next.y } : null)
+        hoveredCounter = next
+        latest.current.onCounterHover(next?.id ?? null, next ? { x: next.x, y: next.y } : null)
       }
 
       const offClick = controller.onClick((x, y) => {
-        const army = counterWindow(x, y)
-        if (army !== null) {
-          latest.current.onArmyClick(army)
+        const counter = counterWindow(x, y)
+        if (counter) {
+          if (counter.kind === 'battle') latest.current.onBattleClick(counter.id)
+          else latest.current.onArmyClick(counter.id)
           return
         }
         const picked = pickWindow(x, y)
