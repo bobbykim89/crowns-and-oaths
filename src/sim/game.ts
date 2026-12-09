@@ -36,6 +36,7 @@ import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
+import { coresDay } from './ownership'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
@@ -190,7 +191,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   const newYear = date.month === 1
   next = closeTrade(closeMonth(next, rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
-  next = expireModifiers(next, rules)
+  next = coresDay(expireModifiers(next, rules), rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })

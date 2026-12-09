@@ -2,7 +2,15 @@ import { expect, test } from 'vitest'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame } from './game'
 import { draftableShare, manpowerOf } from './manpower'
-import { normal, runDays, setRevolt, setStability, setTaxLevel, testRules } from './test-rules'
+import {
+  normal,
+  runDays,
+  setRevolt,
+  setStability,
+  setTaxLevel,
+  testRules,
+  withProvince,
+} from './test-rules'
 
 const rules = testRules()
 const g = () => normal(newGame(rules, 1))
@@ -43,4 +51,15 @@ test('manpower follows stability on the 1st, after revolts', () => {
 test('the share is kept to hundredths of a percent', () => {
   expect(draftableShare(rules, 56_432_100)).toBe(percent(5.64))
   expect(manpowerOf(setStability(g(), 'north', 56_432_100), rules, 'north')).toBe(20_022)
+})
+
+test('a non-core province gives half its manpower', () => {
+  const s = normal(newGame(rules, 1))
+  const taken = withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } })
+  const share = draftableShare(rules, s.countries.north!.stability)
+  // North's people: a 150,000, b 100,000 (half counts), e 105,000.
+  expect(manpowerOf(taken, rules, 'north')).toBe(
+    Math.floor(((150_000 + 50_000 + 105_000) * share) / 1_000_000),
+  )
+  expect(manpowerOf(taken, rules, 'north')).toBeLessThan(manpowerOf(s, rules, 'north'))
 })

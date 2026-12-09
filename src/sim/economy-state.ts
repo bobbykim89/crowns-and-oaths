@@ -212,6 +212,11 @@ export interface ProvinceState {
   shortfall: Fixed
   /** In revolt: outside its owner's economy until its local stability recovers. */
   revolt: boolean
+  /**
+   * Null for a core of its owner. A province that changed owner holds the country whose core it was (null:
+   * unowned) and the day it becomes a core.
+   */
+  conquest: { from: string | null; coresOn: number } | null
 }
 
 export interface CountryState {
@@ -292,6 +297,7 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
         stability: 0,
         shortfall: 0,
         revolt: false,
+        conquest: null,
       },
     ]),
   )

@@ -335,3 +335,13 @@ test("the ruler's trait is a cause of the target", () => {
   expect(causes.ruler).toBe(fixed(10))
   expect(target).toBe(fixed(60))
 })
+
+test('a non-core province has −10 local stability as its own cause', () => {
+  const s = normal(newGame(testRules(), 1))
+  const taken = withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } })
+  expect(localCauses(s, testRules(), 'b').nonCore).toBe(0)
+  expect(localCauses(taken, testRules(), 'b').nonCore).toBe(-fixed(10))
+  expect(localStability(taken, testRules(), 'b')).toBe(
+    localStability(s, testRules(), 'b') - fixed(10),
+  )
+})

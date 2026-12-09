@@ -9,10 +9,32 @@ import { newGame, type GameState } from './game'
 import { withManpower } from './manpower'
 import { recruitProblem } from './military'
 import { mercenaryProblem } from './military-commands'
-import { capitalOf, isCapital, ownedBy, ownerOf } from './ownership'
+import {
+  buildingWorks,
+  capitalOf,
+  cedeProvince,
+  isCapital,
+  isCore,
+  newCapital,
+  ownedBy,
+  ownerOf,
+} from './ownership'
 import { localStability } from './stability'
 import { merchantsOf } from './trade'
-import { normal, setRevolt, setStability, testRules, withBuildings } from './test-rules'
+import { fromDayNumber } from './calendar'
+import { advanceDay } from './game'
+import { monthsToDays } from './modifiers'
+import { provinceOutput } from './province-output'
+import { EMPTY_MONTH, type Route } from './trade'
+import {
+  normal,
+  setConstruction,
+  setRevolt,
+  setStability,
+  testRules,
+  withBuildings,
+  withProvince,
+} from './test-rules'
 
 const rules = testRules()
 const start = () => normal(newGame(rules, 1, 'north'))
@@ -78,7 +100,8 @@ test("every rule reads a province's owner from the state", () => {
   expect(commandRefusal(s, rules, 'north', build)?.reason).toBe('ui.build.notYours')
   expect(commandRefusal(s, rules, 'south', build)?.reason).not.toBe('ui.build.notYours')
   // Merchants: a guild in b gives them to south.
-  const guild = withBuildings(s, 'b', ['merchant_guild'])
+  // A guild works only in its owner's capital.
+  const guild = withCapital(withBuildings(s, 'b', ['merchant_guild']), 'south', 'b')
   expect(merchantsOf(guild, rules, 'south').total).toBe(2)
   expect(merchantsOf(guild, rules, 'north').total).toBe(0)
   // Armies: b is south's land now.
@@ -98,4 +121,112 @@ test("the capital is read from the state: mercenaries are hired in it and a pala
   const province = (key: string) => rules.provinces.find((p) => p.key === key)!
   expect(placementProblem(palace, province('a'), isCapital(s, 'a'))).toBe('ui.build.needsCapital')
   expect(placementProblem(palace, province('b'), isCapital(s, 'b'))).toBeNull()
+})
+
+/** The day before the first 1st on or after `day`. */
+function eveOfFirstFrom(day: number): number {
+  let d = day
+  while (fromDayNumber(rules.calendar, d).day !== 1) d++
+  return d - 1
+}
+
+test('every starting province is a core', () => {
+  const s = start()
+  for (const key of ['a', 'b', 'c', 'd', 'e']) {
+    expect(isCore(s, key), key).toBe(true)
+    expect(s.provinces[key]!.conquest, key).toBeNull()
+  }
+})
+
+test('a ceded province is non-core for 10 years, then a core on the next 1st', () => {
+  const s = cedeProvince(start(), rules, 'b', 'south')
+  expect(s.provinces.b!.owner).toBe('south')
+  expect(isCore(s, 'b')).toBe(false)
+  const coresOn = start().day + monthsToDays(rules, 10 * 12)
+  expect(s.provinces.b!.conquest).toEqual({ from: 'north', coresOn })
+  const early = advanceDay({ ...s, day: eveOfFirstFrom(coresOn - 40) }, rules)
+  expect(isCore(early, 'b')).toBe(false)
+  const due = advanceDay({ ...s, day: eveOfFirstFrom(coresOn) }, rules)
+  expect(isCore(due, 'b')).toBe(true)
+  expect(due.provinces.b!.conquest).toBeNull()
+})
+
+test('holding a whole Kush region cores it at once', () => {
+  // The test rules' whole regions: east, which is c (south's) and d (unowned).
+  const s = cedeProvince(start(), rules, 'd', 'south')
+  expect(isCore(s, 'd')).toBe(true)
+  expect(isCore(s, 'c')).toBe(true)
+  // West isn't one: b stays non-core though south would then hold part of it.
+  expect(isCore(cedeProvince(start(), rules, 'b', 'south'), 'b')).toBe(false)
+})
+
+test('a province going back to the country it was taken from is a core again', () => {
+  const taken = cedeProvince(start(), rules, 'b', 'south')
+  const back = cedeProvince(taken, rules, 'b', 'north')
+  expect(isCore(back, 'b')).toBe(true)
+  expect(back.provinces.b!.conquest).toBeNull()
+  // Passed on to a third owner first, it still remembers north.
+  const passed = cedeProvince(cedeProvince(taken, rules, 'b', null), rules, 'b', 'north')
+  expect(isCore(passed, 'b')).toBe(true)
+})
+
+test("ceding stops construction, ends the revolt and closes the old owner's domestic route there", () => {
+  const route: Route = {
+    id: 'route-1',
+    owner: 'north',
+    merchants: 1,
+    relationship: fixed(20),
+    stopped: false,
+    since: 0,
+    month: EMPTY_MONTH,
+    lastMonth: null,
+    limit: null,
+    kind: 'domestic',
+    province: 'b',
+  }
+  let s = setRevolt(
+    setConstruction(start(), 'b', { kind: 'infrastructure', progress: fixed(0.5) }),
+    'b',
+  )
+  s = { ...s, trade: { ...s.trade, routes: [route] } }
+  const gold = s.countries.north!.stock.gold
+  const after = cedeProvince(s, rules, 'b', 'south')
+  expect(after.provinces.b!.construction).toBeNull()
+  expect(after.provinces.b!.revolt).toBe(false)
+  expect(after.trade.routes).toEqual([])
+  expect(after.countries.north!.stock.gold).toBe(gold)
+})
+
+test('a country that loses its capital gets the best province left', () => {
+  // b at infrastructure 3 is a city (weight 2) and beats e (weight 1), though e has more people.
+  const s = withProvince(start(), 'b', { infrastructure: 3 })
+  expect(newCapital(s, rules, 'north')).toBe('a')
+  const lost = cedeProvince(s, rules, 'a', 'south')
+  expect(lost.countries.north!.capital).toBe('b')
+  expect(isCapital(lost, 'b')).toBe(true)
+  // Non-core, b gives way to e, a core.
+  const nonCore = withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } })
+  expect(cedeProvince(nonCore, rules, 'a', 'south').countries.north!.capital).toBe('e')
+  // South keeps its own capital.
+  expect(lost.countries.south!.capital).toBe('c')
+})
+
+test("a royal palace works only in its owner's capital", () => {
+  const palace = rules.buildings.find((b) => b.id === 'royal_palace')!
+  const farm = rules.buildings.find((b) => b.id === 'farm')!
+  // b is a city, so it becomes north's capital when a is lost.
+  const s = withProvince(withBuildings(start(), 'b', ['royal_palace']), 'b', { infrastructure: 3 })
+  expect(buildingWorks(s, palace, 'a')).toBe(true)
+  expect(buildingWorks(s, palace, 'b')).toBe(false)
+  expect(buildingWorks(s, farm, 'b')).toBe(true)
+  const lost = cedeProvince(s, rules, 'a', 'south')
+  expect(lost.countries.north!.capital).toBe('b')
+  expect(buildingWorks(lost, palace, 'b')).toBe(true)
+  expect(buildingWorks(lost, palace, 'a')).toBe(false)
+  // The palace left in a gives south nothing.
+  const bare = withBuildings(lost, 'a', [])
+  expect(provinceOutput(lost, rules, 'a').tax).toBe(provinceOutput(bare, rules, 'a').tax)
+  expect(provinceOutput(lost, rules, 'b').tax).toBeGreaterThan(
+    provinceOutput(withBuildings(lost, 'b', []), rules, 'b').tax,
+  )
 })

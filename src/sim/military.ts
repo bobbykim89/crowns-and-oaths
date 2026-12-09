@@ -4,6 +4,7 @@ import { foodUnmetShare } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
+import { isCore } from './ownership'
 import { isActive } from './trade'
 
 // Armies, the regiments training for them, and commanders: the military's state, and the rules every
@@ -225,6 +226,7 @@ export function recruitProblem(
   const treasury = state.countries[country]
   if (!here || here.owner !== country || !treasury) return refuse('ui.military.refusal.notOwned')
   if (state.provinces[province]!.revolt) return refuse('ui.military.refusal.inRevolt')
+  if (!isCore(state, province)) return refuse('ui.military.refusal.notCore')
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')

@@ -2,6 +2,7 @@ import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { buildingWorks } from './ownership'
 import type { TradeGood } from './trade-rules'
 
 // Trade routes as plain data: who opened them, where they go, what they carry, their merchants and trade
@@ -69,7 +70,8 @@ export function merchantsOf(
   for (const p of rules.provinces) {
     if (state.provinces[p.key]?.owner !== country) continue
     for (const id of state.provinces[p.key]?.buildings ?? []) {
-      total += rules.buildings.find((b) => b.id === id)?.effects.merchants ?? 0
+      const building = rules.buildings.find((b) => b.id === id)
+      if (building && buildingWorks(state, building, p.key)) total += building.effects.merchants
     }
   }
   const working = state.trade.routes

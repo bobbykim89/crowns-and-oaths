@@ -543,6 +543,7 @@ ui:
     refusal:
       notOwned: Not your province
       inRevolt: Province in revolt
+      notCore: 'Not a core: recruits only come from cores'
       inBattle: In battle
       retreating: Retreating
       moraleTooLow: Morale too low to attack

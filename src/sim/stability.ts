@@ -8,6 +8,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal, nextFirst } from './modifiers'
+import { buildingWorks, isCore } from './ownership'
 
 // Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
 // and sets each owned province's local stability. Points are Fixed (50 is 50_000_000), clamped to 0-100.
@@ -119,13 +120,13 @@ export function localCauses(
   state: GameState,
   rules: GameRules,
   key: string,
-): { buildings: Fixed; shortfall: Fixed; events: Fixed } {
+): { buildings: Fixed; shortfall: Fixed; events: Fixed; nonCore: Fixed } {
   const province = rules.provinces.find((p) => p.key === key)!
   const here = state.provinces[key]!
   let buildings = 0
   for (const id of here.buildings) {
     const building = rules.buildings.find((b) => b.id === id)
-    if (!building) continue
+    if (!building || !buildingWorks(state, building, key)) continue
     buildings +=
       { ...building.effects, ...building.inTerrain[province.terrain] }.localStability ?? 0
   }
@@ -134,6 +135,7 @@ export function localCauses(
     buildings,
     shortfall: mul(rules.government.local.foodShortfall, here.shortfall),
     events: owner ? modifierTotal(owner, 'localStability', key) : 0,
+    nonCore: isCore(state, key) ? 0 : rules.military.war.cores.localStability,
   }
 }
 
@@ -143,7 +145,11 @@ export function localStability(state: GameState, rules: GameRules, key: string):
   if (!owner) return 0
   const causes = localCauses(state, rules, key)
   return clamp(
-    state.countries[owner]!.stability + causes.buildings + causes.shortfall + causes.events,
+    state.countries[owner]!.stability +
+      causes.buildings +
+      causes.shortfall +
+      causes.events +
+      causes.nonCore,
   )
 }
 

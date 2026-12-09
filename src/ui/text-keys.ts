@@ -408,6 +408,7 @@ export const UI_TEXT = {
   // Refusals of the military commands.
   militaryNotOwned: 'ui.military.refusal.notOwned',
   militaryInRevolt: 'ui.military.refusal.inRevolt',
+  militaryNotCore: 'ui.military.refusal.notCore',
   militaryNotInRoster: 'ui.military.refusal.notInRoster',
   militaryMercenary: 'ui.military.refusal.mercenary',
   militaryGold: 'ui.military.refusal.gold',
