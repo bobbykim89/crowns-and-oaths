@@ -113,7 +113,7 @@ function peaceProblem(
     }
     // Never a country's last province, however many the offer takes at once.
     const remaining = (left.get(owner) ?? ownedBy(state, rules, owner).length) - 1
-    if (remaining < 1) return refuse('ui.war.refusal.notTakeable', { province })
+    if (remaining < 1) return refuse('ui.war.refusal.lastProvince', { province })
     left.set(owner, remaining)
   }
   if (offerCost(state, rules, offer) > Math.max(0, points)) return refuse('ui.war.refusal.tooDear')

@@ -742,6 +742,7 @@ ui:
       noWar: Not at war as its attacker
       notOpen: 'Needs {points} war points or a stalemate'
       notTakeable: "{province} can't be taken"
+      lastProvince: '{province} is their last province'
       tooDear: Costs more war points than we hold
       wontAccept: "Won't accept ({total})"
     # The Military panel's war section and the peace dialog.

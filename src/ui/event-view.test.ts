@@ -635,3 +635,9 @@ test("the war's modifiers are named in the stability tooltip", () => {
     'Humiliated in a peace -20 · 48 months left',
   ])
 })
+
+test("a peace taking a country's last province says so", () => {
+  expect(
+    refusalText(text, { reason: 'ui.war.refusal.lastProvince', params: { province: 'villeas' } }),
+  ).toBe(`${text.t('province.villeas.name')} is their last province`)
+})

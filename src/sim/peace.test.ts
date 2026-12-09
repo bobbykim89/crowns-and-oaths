@@ -163,7 +163,7 @@ test("a country's last province can't be taken", () => {
   const both = occupy(atWar(), 'c', 'd')
   expect(takeable(both, rules)).toEqual(['c', 'd'])
   expect(refusal(both, peace(['c', 'd']))).toEqual({
-    reason: 'ui.war.refusal.notTakeable',
+    reason: 'ui.war.refusal.lastProvince',
     params: { province: 'd' },
   })
   // With only c, south's one province is never takeable.
