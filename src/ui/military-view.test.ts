@@ -7,11 +7,14 @@ import {
   armiesOf,
   armyUpkeep,
   commanderSalary,
+  daysToArrive,
   fixed,
+  REBELS,
   newGame,
   type Command,
   type GameState,
 } from '../sim'
+import { addArmy, addBattle, onlyArmies } from '../sim/test-rules'
 import {
   armyView,
   counterTooltip,
@@ -109,11 +112,12 @@ test('a gone army has no view', () => {
 test('counters show soldiers and morale; the selected one is marked', () => {
   const g = start()
   const army = first(g)
-  const counters = counterViews(g, rules, text, army.id)
+  const counters = counterViews(g, rules, text, { army: army.id, battle: null })
   expect(counters).toHaveLength(Object.keys(g.military.armies).length)
-  const mine = counters.find((c) => c.army === army.id)!
+  const mine = counters.find((c) => c.id === army.id)!
   expect(mine).toEqual({
-    army: army.id,
+    kind: 'army',
+    id: army.id,
     province: 'leon',
     country: 'leon',
     soldiersText: '20,000',
@@ -121,9 +125,12 @@ test('counters show soldiers and morale; the selected one is marked', () => {
     selected: true,
   })
   expect(counters.filter((c) => c.selected)).toHaveLength(1)
-  expect(counterViews(g, rules, text, null).some((c) => c.selected)).toBe(false)
+  expect(counterViews(g, rules, text, { army: null, battle: null }).some((c) => c.selected)).toBe(
+    false,
+  )
   const second = armiesOf(g, player)[1]!
-  expect(counters.find((c) => c.army === second.id)!.soldiersText).toBe('4,000')
+  const counter = counters.find((c) => c.id === second.id)!
+  expect(counter.kind === 'army' && counter.soldiersText).toBe('4,000')
 })
 
 test('the Military panel lists armies, training, commanders, candidates and costs', () => {
@@ -255,4 +262,69 @@ test("a counter's tooltip: units, soldiers, morale, commander and what it's doin
   const seirone = armiesOf(g, 'seirone')[0]!
   expect(counterTooltip(g, rules, seirone.id, text)![0]).toMatch(/^Army 1 of Seirone$/)
   expect(counterTooltip(g, rules, 'army-gone', text)).toBeNull()
+})
+
+/** Leon's Army 1 and two regiments of rebels in Leon, and Leon's Army 2 elsewhere. */
+function withRebels(): { g: GameState; mine: string } {
+  let g = start()
+  const mine = first(g).id
+  g = addArmy(g, rules, 'army-90', REBELS, 'leon', ['rebels', 'rebels'])
+  g = onlyArmies(g, [mine, armiesOf(g, player)[1]!.id, 'army-90'])
+  return { g, mine }
+}
+
+test('an army in battle says where and which day; a retreating one where it goes', () => {
+  const { g: before, mine } = withRebels()
+  const fighting = addBattle(before, [mine], ['army-90'], { day: 3 })
+  const view = armyView(fighting, rules, mine, text, player)!
+  expect(view.whereText).toBe('In battle at Leon, day 3')
+  expect(view.battle).toBe('battle-1')
+  expect(armyView(before, rules, mine, text, player)!.battle).toBeNull()
+  const row = militaryPanelView(fighting, rules, player, text).armies.find((a) => a.id === mine)!
+  expect(row.doingText).toBe('In battle at Leon')
+
+  const to = rules.provinces.find((p) => p.key === 'leon')!.neighbors[0]!
+  const army = before.military.armies[mine]!
+  const retreating: GameState = {
+    ...before,
+    military: {
+      ...before.military,
+      armies: {
+        ...before.military.armies,
+        [mine]: { ...army, path: [to], retreating: true },
+      },
+    },
+  }
+  const days = daysToArrive(retreating, rules, retreating.military.armies[mine]!)
+  expect(armyView(retreating, rules, mine, text, player)!.whereText).toBe(
+    `In Leon · retreating to ${provinceName(to)}, ${days} days`,
+  )
+  const back = militaryPanelView(retreating, rules, player, text).armies.find((a) => a.id === mine)!
+  expect(back.doingText).toBe(`Retreating to ${provinceName(to)}, ${days} days`)
+})
+
+test('counters lay out a battle as attackers, the marker, then defenders', () => {
+  const { g: before, mine } = withRebels()
+  // The rebels attack, so the order isn't the countries' sort order.
+  const g = addBattle(before, ['army-90'], [mine])
+  const counters = counterViews(g, rules, text, { army: null, battle: 'battle-1' })
+  const here = counters.filter((c) => c.province === 'leon')
+  expect(here.map((c) => [c.kind, c.id])).toEqual([
+    ['army', 'army-90'],
+    ['battle', 'battle-1'],
+    ['army', mine],
+  ])
+  expect(here[1]).toEqual({ kind: 'battle', id: 'battle-1', province: 'leon', selected: true })
+  expect(counters.filter((c) => c.selected)).toHaveLength(1)
+  expect(counters).toHaveLength(4)
+})
+
+test('rebels are titled by their province and show no costs', () => {
+  const { g } = withRebels()
+  const view = armyView(g, rules, 'army-90', text, player)!
+  expect(view.title).toBe('Rebels in Leon')
+  expect(view.upkeepText).toBeNull()
+  expect(view.supplyText).toBeNull()
+  expect(view.actions).toBeNull()
+  expect(counterTooltip(g, rules, 'army-90', text)![0]).toBe('Rebels in Leon')
 })

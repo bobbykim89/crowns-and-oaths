@@ -184,7 +184,8 @@ body {
 
 .side-panel,
 .province-panel,
-.army-panel {
+.army-panel,
+.battle-panel {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -199,10 +200,36 @@ body {
 }
 
 .province-panel,
-.army-panel {
+.army-panel,
+.battle-panel {
   left: 0;
   width: 280px;
   border-width: 0 1px 0 0;
+}
+
+/* The battle's two sides sit side by side, so the panel is wider than an army's. */
+.battle-panel {
+  width: 380px;
+}
+
+.battle-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.battle-side h3 {
+  margin: 2px 0 6px;
+}
+
+.battle-side p {
+  margin: 4px 0;
+}
+
+.battle-armies {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* The Government panel's tax-level buttons, one control, and the provinces in revolt. */

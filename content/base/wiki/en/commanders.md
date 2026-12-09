@@ -1,7 +1,7 @@
 ---
 title: Commanders
 topic: army
-order: 4
+order: 6
 keywords: commander, commanders, general, hire, assign, dismiss, offense, defense, salary, death, retire
 ---
 
@@ -16,8 +16,9 @@ In the Military panel ({key:panel.military}):
 - **Dismiss** lets them go.
 
 A commander's salary is **0.5 gold a month for each point** of offense and defense, paid a little each day as
-the gold line Commanders. From Phase 9b each point of offense adds 10% to their army's attack, and each point
-of defense 10% to its defense.
+the gold line Commanders. In [battle](wiki:battles) the side's best commander adds 10% to its power for each
+point of offense when attacking, or of defense when defending. A commander whose army is annihilated falls
+with it.
 
 ## Death and retirement
 

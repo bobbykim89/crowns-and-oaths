@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
-import { testRules } from '../sim/test-rules'
+import { newGame } from '../sim'
+import { runDays, testRules } from '../sim/test-rules'
 import {
   e2eRules,
+  inRevolt,
   installE2EGameHook,
   installE2EHook,
   type E2EGameHook,
@@ -42,10 +44,15 @@ test('the game hook is installed in e2e builds only', () => {
   const fired: [string, string | null][] = []
   const hook = {
     fireEvent: (event: string, province: string | null) => fired.push([event, province]),
+    revolt: (province: string) => fired.push(['revolt', province]),
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
-  expect(fired).toEqual([['famine', 'kivela']])
+  ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.revolt('kivela')
+  expect(fired).toEqual([
+    ['famine', 'kivela'],
+    ['revolt', 'kivela'],
+  ])
   remove()
   expect('__e2eGame' in globalThis).toBe(false)
   installE2EGameHook(hook, 'production')
@@ -72,4 +79,19 @@ test('e2e rules have no deaths or births', () => {
   expect(e2eRules(testRules(), 'production').dynasty.birth.chance).toBe(
     testRules().dynasty.birth.chance,
   )
+})
+
+test("the revolt hook puts one of the player's provinces in revolt, held as an event's revolt is", () => {
+  const rules = testRules()
+  const g = newGame(rules, 1, 'north')
+  const key = rules.provinces.find((p) => p.owner === 'north')!.key
+  const after = inRevolt(g, rules, key, 'test_province')
+  expect(after.provinces[key]!.revolt).toBe(true)
+  expect(g.provinces[key]!.revolt).toBe(false)
+  expect(after.countries.north!.modifiers).toContainEqual(
+    expect.objectContaining({ province: key, holdsRevolt: true }),
+  )
+  // The event's hold keeps it in revolt past the next 1st, whatever the province's stability.
+  expect(runDays(after, 40, rules).provinces[key]!.revolt).toBe(true)
+  expect(inRevolt(g, rules, 'nowhere', 'test_province')).toBe(g)
 })

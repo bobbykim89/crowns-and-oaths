@@ -19,8 +19,15 @@ import {
   type GameState,
   type PendingEvent,
 } from '../sim'
+import { endRevolt } from '../sim/rebels'
 import { editDynasty, setStock } from '../sim/test-rules'
-import { effectLines, eventPopupView, refusalText, type EventOptionView } from './event-view'
+import {
+  effectLines,
+  eventPopupView,
+  modifierNotes,
+  refusalText,
+  type EventOptionView,
+} from './event-view'
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
 const name = (key: string) => text.t(`province.${key}.name`)
@@ -416,6 +423,75 @@ test("a commander's death or retirement and a contract's coming end read as noti
   )
 })
 
+test('a commander killed in battle says so', () => {
+  const g = start()
+  const commander = {
+    id: 'commander-1',
+    given: 'aldo',
+    family: 'venn',
+    offense: 3,
+    defense: 2,
+    born: g.day - 60 * 365,
+  }
+  const v = noticeView(
+    notify(g, { notice: 'commanderGone', country: player, commander, how: 'killed' }),
+  )
+  const name = text.t('ui.advisor.name', {
+    given: text.t('advisorName.given.aldo'),
+    family: text.t('advisorName.family.venn'),
+  })
+  expect(v.title).toBe('A commander is gone')
+  expect(v.body).toBe(`Our commander ${name}, 60, fell in battle.`)
+})
+
+test('a rebels notice names the province and its regiments', () => {
+  const g = start()
+  const risen = (regiments: number) =>
+    noticeView(
+      notify(g, { notice: 'rebelsRose', country: player, province: 'koskenmaa', regiments }),
+    )
+  expect(risen(3).title).toBe('Rebels rise in Koskenmaa')
+  expect(risen(3).body).toBe(
+    '3 regiments of rebels rise in Koskenmaa. Beat them to end the revolt.',
+  )
+  expect(risen(1).body).toBe(
+    '1 regiment of rebels rises in Koskenmaa. Beat them to end the revolt.',
+  )
+  expect(risen(1).province).toBe('koskenmaa')
+})
+
+test("a battle notice says who won, the losses and the loser's fate", () => {
+  const g = start()
+  const battle = (won: boolean, enemy: string, loserFate: 'retreated' | 'annihilated') =>
+    noticeView(
+      notify(g, {
+        notice: 'battle',
+        country: player,
+        province: 'koskenmaa',
+        won,
+        enemy,
+        lost: fixed(1200),
+        enemyLost: fixed(4000.4),
+        loserFate,
+      }),
+    )
+  const victory = battle(true, 'rebels', 'annihilated')
+  expect(victory.title).toBe('Victory at Koskenmaa')
+  expect(victory.body).toBe(
+    'We lost 1,200 soldiers and the rebels lost 4,000. The rebels were annihilated.',
+  )
+  expect(victory.province).toBe('koskenmaa')
+  const defeat = battle(false, 'leon', 'retreated')
+  expect(defeat.title).toBe('Defeat at Koskenmaa')
+  expect(defeat.body).toBe('We lost 1,200 soldiers and Leon lost 4,000. Our armies retreated.')
+  expect(battle(false, 'rebels', 'annihilated').body).toBe(
+    'We lost 1,200 soldiers and the rebels lost 4,000. Our armies were annihilated.',
+  )
+  expect(battle(true, 'leon', 'retreated').body).toBe(
+    'We lost 1,200 soldiers and Leon lost 4,000. Leon retreated.',
+  )
+})
+
 test('nature shows and the marriage offer name the person, the trait and the matches', () => {
   const g = editDynasty(start(), player, (d) => ({
     ...d,
@@ -472,4 +548,11 @@ test('a family pop-up whose person has gone still names them as they were', () =
   const offer = eventPopupView(passed, rules, player, text, name)!
   expect(offer.title).toBe('A royal match')
   expect(offer.body).toContain('Queen Aldona II rules alone')
+})
+
+test('the rebels-beaten modifier is named for its province', () => {
+  const g = endRevolt(start(), rules, home)
+  expect(modifierNotes(g, rules, player, ['localStability'], [home], text, name)).toEqual([
+    `Rebels beaten in ${name(home)} +5 · 12 months left`,
+  ])
 })

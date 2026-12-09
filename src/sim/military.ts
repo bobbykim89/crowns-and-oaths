@@ -9,6 +9,9 @@ import { isActive } from './trade'
 // Armies, the regiments training for them, and commanders: the military's state, and the rules every
 // military command and day asks about.
 
+/** The country of rebel armies: it owns nothing, has no treasury, and fights every other country's armies. */
+export const REBELS = 'rebels'
+
 export interface Regiment {
   id: string
   unit: string
@@ -33,6 +36,8 @@ export interface Army {
   path: readonly string[]
   /** Days already spent toward path[0]. */
   progress: number
+  /** Beaten and marching to safety: can't be ordered, starts and joins no battle, until it arrives. */
+  retreating: boolean
 }
 
 export interface Training {
@@ -53,6 +58,57 @@ export interface Commander {
   born: number
 }
 
+export type BattleSideId = 'attacker' | 'defender'
+
+export interface BattleSide {
+  /** Army IDs, in the order they joined. */
+  armies: readonly string[]
+  /** Soldiers when it started, each reinforcement's added as it joined. */
+  start: Fixed
+  /** Soldiers lost so far. */
+  lost: Fixed
+}
+
+/** What made a side's power one day. */
+export interface PowerBreakdown {
+  /** Σ stat × soldiers ÷ regiment size, before any modifier. */
+  units: Fixed
+  /** Ratios weighted by stat × soldiers: what each added to the regiments' factor. */
+  terrain: Fixed
+  matchups: Fixed
+  morale: Fixed
+  /** Ratios weighted by each army's share: archers (attack only), the ruler's trait, food shortage (≤ 0). */
+  archers: Fixed
+  trait: Fixed
+  food: Fixed
+  /** Multipliers. */
+  commander: Fixed
+  dice: Fixed
+  total: Fixed
+}
+
+export interface BattleDay {
+  roll: number
+  power: PowerBreakdown
+  lost: Fixed
+  moraleLost: Fixed
+  /** The part of moraleLost from the enemy's artillery, battlemages and early shock. */
+  moraleExtra: Fixed
+}
+
+export interface Battle {
+  id: string
+  province: string
+  /** Days fought so far. */
+  day: number
+  attacker: BattleSide
+  defender: BattleSide
+  /** Armies that arrived today, and join their side tomorrow before the dice. */
+  joining: readonly { army: string; side: BattleSideId }[]
+  /** The last day fought; null before the first. */
+  last: { attacker: BattleDay; defender: BattleDay } | null
+}
+
 export interface MilitaryState {
   armies: Readonly<Record<string, Army>>
   /** In the order they started. */
@@ -61,12 +117,24 @@ export interface MilitaryState {
   commanders: Readonly<Record<string, readonly Commander[]>>
   /** The player's candidates. */
   candidates: readonly Commander[]
+  /** Battles being fought, by ID ("battle-N"). */
+  battles: Readonly<Record<string, Battle>>
   /** The next number for army, regiment, training and commander IDs ("army-7", "regiment-12", …). */
   nextId: number
 }
 
 export function emptyMilitary(): MilitaryState {
-  return { armies: {}, training: [], commanders: {}, candidates: [], nextId: 1 }
+  return { armies: {}, training: [], commanders: {}, candidates: [], battles: {}, nextId: 1 }
+}
+
+/** Whether `army` fights in a battle or is joining one. */
+export function inBattle(state: GameState, army: string): boolean {
+  return Object.values(state.military.battles).some(
+    (b) =>
+      b.attacker.armies.includes(army) ||
+      b.defender.armies.includes(army) ||
+      b.joining.some((j) => j.army === army),
+  )
 }
 
 /** `country`'s armies, by number. */
@@ -181,8 +249,8 @@ export function freeArmyNumber(state: GameState, country: string): number {
 }
 
 /**
- * `regiment` joined to `country`'s first idle army in `province` (its morale keeps its share of the new
- * maximum), or formed into a new army there at full morale.
+ * `regiment` joined to `country`'s first idle army in `province` (not marching, retreating or in a battle;
+ * its morale keeps its share of the new maximum), or formed into a new army there at full morale.
  */
 export function placeRegiment(
   state: GameState,
@@ -191,7 +259,10 @@ export function placeRegiment(
   province: string,
   regiment: Regiment,
 ): GameState {
-  const idle = armiesOf(state, country).find((a) => a.province === province && a.path.length === 0)
+  const idle = armiesOf(state, country).find(
+    (a) =>
+      a.province === province && a.path.length === 0 && !a.retreating && !inBattle(state, a.id),
+  )
   let army: Army
   let nextId = state.military.nextId
   if (idle) {
@@ -210,6 +281,7 @@ export function placeRegiment(
       morale: 0,
       path: [],
       progress: 0,
+      retreating: false,
     }
     army = { ...formed, morale: maxMorale(rules, formed) }
   }

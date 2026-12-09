@@ -61,7 +61,16 @@ test('the controls, time, world, economy, government, diplomacy, trade and army 
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
-    ['armies', 'units', 'recruiting', 'commanders', 'mercenaries', 'supply-and-attrition'],
+    [
+      'armies',
+      'battles',
+      'morale',
+      'units',
+      'recruiting',
+      'commanders',
+      'mercenaries',
+      'supply-and-attrition',
+    ],
   ])
 })
 
@@ -576,7 +585,9 @@ test('the 12 traits load with their odds', () => {
     production: 0,
     diplomacy: 0,
     trade: 0,
-    later: { attack: percent(10), defense: percent(10) },
+    attack: percent(10),
+    defense: percent(10),
+    later: {},
   })
   const tyrant = traits.find((t) => t.id === 'tyrant')!
   expect(tyrant.diplomacy).toBe(percent(-20))
@@ -930,6 +941,7 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
           morale: fixed(1),
           path: [],
           progress: 0,
+          retreating: false,
         },
       },
     },
@@ -1052,6 +1064,7 @@ test('a year with every standing army and 20 player armies on the march stays fa
       morale: fixed(20),
       path: [],
       progress: 0,
+      retreating: false,
     }
   }
   g = { ...g, military: { ...g.military, armies } }
@@ -1070,4 +1083,30 @@ test('a year with every standing army and 20 player armies on the march stays fa
   const seconds = (performance.now() - started) / 1000
   console.log(`base game with armies: a year took ${seconds.toFixed(3)} s`)
   expect(seconds).toBeLessThan(2)
+})
+
+test('the rebels roster has the rebels unit: base, 2/2, morale 1, not elite', () => {
+  const { military } = content().rules
+  expect(military.rebels.roster).toBe('rebels')
+  expect(military.rosters.rebels).toEqual(['rebels'])
+  const rebels = military.units.find((u) => u.id === 'rebels')!
+  expect(rebels.class).toBe('base')
+  expect(rebels.attack).toBe(fixed(2))
+  expect(rebels.defense).toBe(fixed(2))
+  expect(rebels.morale).toBe(fixed(1))
+  expect(rebels.elite).toBe(false)
+  expect(rebels.mercenary).toBeNull()
+})
+
+test('battlemages carry the battlemage tag; every morale-damage tag is on some unit', () => {
+  const { military } = content().rules
+  expect(military.units.find((u) => u.id === 'battlemages')!.tags).toContain('battlemage')
+  for (const tag of Object.keys(military.battle.moraleDamage)) {
+    expect(military.units.some((u) => u.tags.includes(tag))).toBe(true)
+  }
+  expect(Object.keys(military.battle.moraleDamage).sort()).toEqual([
+    'artillery',
+    'battlemage',
+    'shock',
+  ])
 })

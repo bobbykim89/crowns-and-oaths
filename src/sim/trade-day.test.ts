@@ -100,6 +100,8 @@ test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', 
       production: 0,
       diplomacy: 0,
       trade: percent(15),
+      attack: 0,
+      defense: 0,
       later: {},
     })
   })

@@ -70,6 +70,18 @@ export async function fireEvent(page: Page, event: string, province: string | nu
   )
 }
 
+/** Puts `province` in revolt now, through the e2e build's hook; rebels rise for it the next day. */
+export async function raiseRevolt(page: Page, province: string): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    (p) =>
+      (globalThis as unknown as { __e2eGame: { revolt(province: string): void } }).__e2eGame.revolt(
+        p,
+      ),
+    province,
+  )
+}
+
 /**
  * Hovers `testId` until its tooltip shows. In the first seconds after start-up Chromium sometimes sends a
  * stray pointerleave right after the pointer enters, so the tooltip's timer is cancelled; moving away and

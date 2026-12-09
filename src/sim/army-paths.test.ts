@@ -33,6 +33,7 @@ const army = (units: string[], province = 'a', country = 'north'): Army => ({
   morale: 0,
   path: [],
   progress: 0,
+  retreating: false,
 })
 const withInfrastructure = (state: GameState, key: string, level: number): GameState => ({
   ...state,

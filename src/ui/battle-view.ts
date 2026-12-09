@@ -1,0 +1,222 @@
+import type { Text } from '../data/localization'
+import {
+  armySoldiers,
+  ONE,
+  REBELS,
+  sideArmies,
+  sideMorale,
+  toNumber,
+  type Battle,
+  type BattleDay,
+  type BattleSideId,
+  type Commander,
+  type Fixed,
+  type GameRules,
+  type GameState,
+  type PowerBreakdown,
+} from '../sim'
+import { textProvinceName } from './event-view'
+import { armyTitle, commanderText } from './military-view'
+import { UI_TEXT } from './text-keys'
+
+// A battle as the left panel and the map marker's tooltip show it.
+
+export interface BattleSideView {
+  /** "Seirone", or "Rebels" */
+  name: string
+  /** "Attacking" or "Defending" */
+  roleText: string
+  armies: { id: string; title: string }[]
+  /** "11,400" */
+  soldiersText: string
+  /** "Lost 600 today, 1,200 in all" */
+  lostText: string
+  morale: { text: string; share: number }
+  /** "Lost 2.3 morale today"; null before the first day. */
+  moraleLostText: string | null
+  /** Where the morale lost today came from: the power ratio, then the enemy's extras when there are any. */
+  moraleTooltip: string[]
+  /** "Rolled 5: ×1.15"; null before the first day. */
+  diceText: string | null
+  /** "Power 84.2"; null before the first day. */
+  powerText: string | null
+  /** The power's causes, one per line: units, then each modifier that isn't 0, then the total. */
+  powerTooltip: string[]
+  /** The side's best commander for the stat it uses, or "No commander". */
+  commanderText: string
+}
+
+export interface BattleView {
+  id: string
+  /** "Battle of Koskenmaa" */
+  title: string
+  province: string
+  /** "Day 3" */
+  dayText: string
+  attacker: BattleSideView
+  defender: BattleSideView
+}
+
+const whole = (text: Text, f: Fixed) => text.number(Math.round(toNumber(f)), { decimals: 0 })
+
+/** A number with as few decimals as it needs, up to `most`: "4", "84.2", "1.15". */
+function trimmed(text: Text, f: Fixed, most: number): string {
+  const n = toNumber(f)
+  let decimals = 0
+  while (decimals < most && Math.round(n * 10 ** decimals) !== n * 10 ** decimals) decimals++
+  return text.number(n, { decimals })
+}
+
+/** A ratio as a signed whole percentage: "-15%", "+5%". */
+const signedPercent = (text: Text, f: Fixed) =>
+  `${text.number(Math.round(toNumber(f) * 100), { decimals: 0, signed: true })}%`
+
+/** The side's name: its first army's country, or the rebels. */
+function sideName(text: Text, country: string | undefined): string {
+  if (country === undefined) return ''
+  return country === REBELS ? text.t(UI_TEXT.militaryRebels) : text.t(`country.${country}.name`)
+}
+
+function powerTooltip(text: Text, p: PowerBreakdown): string[] {
+  const { t } = text
+  const lines = [t(UI_TEXT.battleCauseUnits, { value: trimmed(text, p.units, 1) })]
+  const percents: [Fixed, string][] = [
+    [p.terrain, UI_TEXT.battleCauseTerrain],
+    [p.matchups, UI_TEXT.battleCauseMatchups],
+    [p.morale, UI_TEXT.battleCauseMorale],
+    [p.archers, UI_TEXT.battleCauseArchers],
+    [p.trait, UI_TEXT.battleCauseTrait],
+    [p.food, UI_TEXT.battleCauseFood],
+  ]
+  for (const [value, key] of percents) {
+    if (value !== 0) lines.push(t(key, { percent: signedPercent(text, value) }))
+  }
+  if (p.commander !== ONE) {
+    lines.push(t(UI_TEXT.battleCauseCommander, { factor: trimmed(text, p.commander, 2) }))
+  }
+  if (p.dice !== ONE) {
+    lines.push(t(UI_TEXT.battleCauseDice, { factor: trimmed(text, p.dice, 2) }))
+  }
+  lines.push(t(UI_TEXT.battleCauseTotal, { value: trimmed(text, p.total, 1) }))
+  return lines
+}
+
+function moraleTooltip(text: Text, day: BattleDay): string[] {
+  const { t } = text
+  const lines = [
+    t(UI_TEXT.battleMoraleCausePower, {
+      value: trimmed(text, day.moraleLost - day.moraleExtra, 1),
+    }),
+  ]
+  if (day.moraleExtra !== 0) {
+    lines.push(t(UI_TEXT.battleMoraleCauseExtra, { value: trimmed(text, day.moraleExtra, 1) }))
+  }
+  return lines
+}
+
+/** The side's commander with the most points in the stat it fights with (the first on a tie). */
+function bestCommander(game: GameState, battle: Battle, side: BattleSideId): Commander | undefined {
+  const stat = side === 'attacker' ? 'offense' : 'defense'
+  let best: Commander | undefined
+  for (const army of sideArmies(game, battle, side)) {
+    if (army.commander === null) continue
+    const found = (game.military.commanders[army.country] ?? []).find(
+      (c) => c.id === army.commander,
+    )
+    if (found && (best === undefined || found[stat] > best[stat])) best = found
+  }
+  return best
+}
+
+function sideView(
+  game: GameState,
+  rules: GameRules,
+  battle: Battle,
+  side: BattleSideId,
+  text: Text,
+): BattleSideView {
+  const { t } = text
+  const armies = sideArmies(game, battle, side)
+  const { morale, max } = sideMorale(game, rules, battle, side)
+  const today = battle.last?.[side] ?? null
+  const commander = bestCommander(game, battle, side)
+  return {
+    name: sideName(text, armies[0]?.country),
+    roleText: t(side === 'attacker' ? UI_TEXT.battleAttacking : UI_TEXT.battleDefending),
+    armies: armies.map((a) => ({ id: a.id, title: armyTitle(text, a) })),
+    soldiersText: whole(
+      text,
+      armies.reduce((sum, a) => sum + armySoldiers(a), 0),
+    ),
+    lostText: t(UI_TEXT.battleLost, {
+      today: whole(text, today?.lost ?? 0),
+      total: whole(text, battle[side].lost),
+    }),
+    morale: {
+      text: t(UI_TEXT.militaryMorale, {
+        value: text.number(toNumber(morale), { decimals: 1 }),
+        max: text.number(toNumber(max), { decimals: 1 }),
+      }),
+      share: max === 0 ? 0 : toNumber(morale) / toNumber(max),
+    },
+    moraleLostText:
+      today === null
+        ? null
+        : t(UI_TEXT.battleMoraleLost, { value: trimmed(text, today.moraleLost, 1) }),
+    moraleTooltip: today === null ? [] : moraleTooltip(text, today),
+    diceText:
+      today === null
+        ? null
+        : t(UI_TEXT.battleRolled, { roll: today.roll, factor: trimmed(text, today.power.dice, 2) }),
+    powerText:
+      today === null
+        ? null
+        : t(UI_TEXT.battlePower, { power: trimmed(text, today.power.total, 1) }),
+    powerTooltip: today === null ? [] : powerTooltip(text, today.power),
+    commanderText: commander
+      ? commanderText(text, rules, game, commander)
+      : t(UI_TEXT.militaryPanelNoCommander),
+  }
+}
+
+const battleTitle = (text: Text, battle: Battle) =>
+  text.t(UI_TEXT.battleTitle, { province: textProvinceName(text)(battle.province) })
+
+/** The battle's view, or null for one that is over. */
+export function battleView(
+  game: GameState,
+  rules: GameRules,
+  id: string,
+  text: Text,
+): BattleView | null {
+  const battle = game.military.battles[id]
+  if (!battle) return null
+  return {
+    id,
+    title: battleTitle(text, battle),
+    province: battle.province,
+    dayText: text.t(UI_TEXT.battleDay, { day: battle.day }),
+    attacker: sideView(game, rules, battle, 'attacker', text),
+    defender: sideView(game, rules, battle, 'defender', text),
+  }
+}
+
+/** The marker's tooltip: the title, the day, and each side's name, soldiers and morale. Null for a battle that is over. */
+export function battleTooltip(
+  game: GameState,
+  rules: GameRules,
+  id: string,
+  text: Text,
+): string[] | null {
+  const view = battleView(game, rules, id, text)
+  if (!view) return null
+  const line = (side: BattleSideView) =>
+    text.t(UI_TEXT.battleTooltipSide, {
+      name: side.name,
+      soldiers: side.soldiersText,
+      morale: text.t(UI_TEXT.militaryMoralePercent, {
+        share: text.number(Math.round(side.morale.share * 100), { decimals: 0 }),
+      }),
+    })
+  return [view.title, view.dayText, line(view.attacker), line(view.defender)]
+}

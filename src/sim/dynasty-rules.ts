@@ -18,7 +18,7 @@ export const GOVERNMENT_KINDS: readonly GovernmentKind[] = [
 export type Sex = 'male' | 'female'
 
 /** Trait effects whose systems arrive in later phases: shown, greyed, but not applied. */
-export const LATER_TRAIT_EFFECTS = ['research', 'attack', 'defense'] as const
+export const LATER_TRAIT_EFFECTS = ['research'] as const
 export type LaterTraitEffect = (typeof LATER_TRAIT_EFFECTS)[number]
 
 export interface Trait {
@@ -35,6 +35,9 @@ export interface Trait {
   diplomacy: Fixed
   /** Added to the trade bonus, as a ratio: +15% is 150_000. */
   trade: Fixed
+  /** Added to a side's power in battle when attacking, and when defending, as ratios: +10% is 100_000. */
+  attack: Fixed
+  defense: Fixed
   /** Effects whose systems arrive later, as ratios; shown greyed. Absent means none. */
   later: Readonly<Partial<Record<LaterTraitEffect, Fixed>>>
 }

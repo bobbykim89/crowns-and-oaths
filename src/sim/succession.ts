@@ -1,4 +1,5 @@
 import { nextFloat, type DiceState } from './dice'
+import type { Fixed } from './fixed'
 import type { Commander } from './military'
 import {
   ageOf,
@@ -48,8 +49,29 @@ export type Notice =
       treaty: 'nonAggression' | 'customsUnion' | 'royalMarriage'
       with: string
     }
-  /** A commander of the player's gone of sickness or age. */
-  | { notice: 'commanderGone'; country: string; commander: Commander; how: 'died' | 'retired' }
+  /** A commander of the player's gone of sickness or age, or killed with an annihilated army. */
+  | {
+      notice: 'commanderGone'
+      country: string
+      commander: Commander
+      how: 'died' | 'retired' | 'killed'
+    }
+  /** Rebels rose in one of the player's provinces in revolt. */
+  | { notice: 'rebelsRose'; country: string; province: string; regiments: number }
+  /**
+   * A battle the player's armies fought ended: who won, the soldiers each side lost in it, and whether
+   * the beaten side retreated or was annihilated. `enemy` is a country ID or the rebels.
+   */
+  | {
+      notice: 'battle'
+      country: string
+      province: string
+      won: boolean
+      enemy: string
+      lost: Fixed
+      enemyLost: Fixed
+      loserFate: 'retreated' | 'annihilated'
+    }
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
 

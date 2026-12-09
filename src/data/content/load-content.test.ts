@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest'
-import { fixed, pairKey, percent } from '../../sim'
+import { fixed, ONE, pairKey, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import {
   TEST_ADVISORS,
@@ -1272,6 +1272,8 @@ test('the rules carry the dynasty', () => {
     production: 0,
     diplomacy: 0,
     trade: 0,
+    attack: 0,
+    defense: 0,
     later: {},
   })
   expect(dynasty.traits[3]).toEqual({
@@ -1282,6 +1284,8 @@ test('the rules carry the dynasty', () => {
     production: 0,
     diplomacy: -200_000,
     trade: 0,
+    attack: 0,
+    defense: 0,
     later: {},
   })
   expect(dynasty.traits[2]!.production).toBe(100_000)
@@ -1693,7 +1697,7 @@ test('every unit and roster needs its English name', () => {
   const pack = testPack({
     'localization/en/test.yaml': english
       .replace('    spear: { name: Spearmen }\n', '')
-      .replace('roster:\n    test: { name: Test roster }\n', ''),
+      .replace('    test: { name: Test roster }\n', ''),
   })
   const found = problems(loadContent(pack))
   expect(found).toContain('localization/en: unit.spear.name: missing')
@@ -1714,6 +1718,66 @@ test('the movement terrain costs cover every land terrain', () => {
   })
   expect(problems(loadContent(pack))).toContain(
     'common/military.json: movement.terrainCost: no cost for terrain "hills"',
+  )
+})
+
+test('battle and rebel rules load from military.json', () => {
+  const { battle, rebels } = loaded(loadContent(testPack())).rules.military
+  expect(battle.dice).toEqual([750_000, 850_000, ONE, ONE, 1_150_000, 1_250_000])
+  expect(battle.loss).toBe(15_000)
+  expect(battle.ratioLimit).toBe(fixed(3))
+  expect(battle.eliteLossCut).toBe(percent(20))
+  expect(battle.commanderPerPoint).toBe(percent(10))
+  expect(battle.moralePenalty).toBe(fixed(0.5))
+  expect(battle.matchup).toEqual({ strong: percent(25), weak: percent(25) })
+  expect(battle.moraleDrain).toBe(ONE)
+  expect(battle.moraleDamage.shock).toEqual({ points: ONE, days: 3 })
+  expect(battle.moraleDamage.artillery).toEqual({ points: fixed(0.5), days: null })
+  expect(battle.extraDamage).toEqual({ elite: fixed(0.5), base: fixed(2) })
+  expect(battle.annihilate).toEqual({ withinDays: 2, below: percent(10) })
+  expect(battle.attackMorale).toBe(percent(25))
+  expect(rebels).toEqual({
+    roster: 'rebels',
+    peoplePerRegiment: 10000,
+    beaten: { localStability: fixed(5), months: 12 },
+  })
+})
+
+test('the loader reports a dice table not of six, an unknown rebel roster, and a morale-damage tag no unit has', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/military.json', TEST_MILITARY, (m) => {
+        m.battle.dice = [1, 1, 1]
+        m.rebels.roster = 'nobody'
+        m.battle.moraleDamage.dragon = { points: 1 }
+      }),
+    ),
+  )
+  expect(found.some((p) => p.startsWith('common/military.json: battle.dice'))).toBe(true)
+  const fixedDice = problems(
+    loadContent(
+      testPackWith('common/military.json', TEST_MILITARY, (m) => {
+        m.rebels.roster = 'nobody'
+        m.battle.moraleDamage.dragon = { points: 1 }
+      }),
+    ),
+  )
+  expect(fixedDice).toContain('common/military.json: rebels.roster: unknown roster "nobody"')
+  expect(fixedDice).toContain(
+    'common/military.json: battle.moraleDamage.dragon: no unit has the tag "dragon"',
+  )
+})
+
+test('the rebels roster must be one unit that is not a mercenary', () => {
+  const found = problems(
+    loadContent(
+      testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+        r.rosters.find((x) => x.id === 'rebels')!.units.push('levy')
+      }),
+    ),
+  )
+  expect(found).toContain(
+    'common/rosters.json: rebels: the rebels roster needs exactly one unit, not a mercenary',
   )
 })
 

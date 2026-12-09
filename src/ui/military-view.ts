@@ -4,6 +4,7 @@ import {
   armiesOf,
   armySoldiers,
   armyUpkeep,
+  battleOf,
   commanderSalary,
   daysToArrive,
   maxMorale,
@@ -11,6 +12,7 @@ import {
   mercenaryProblem,
   militaryCommandRefusal,
   moraleShare,
+  REBELS,
   recruitCost,
   recruitProblem,
   soldierFood,
@@ -30,7 +32,9 @@ import { refusalText, textProvinceName } from './event-view'
 import {
   MILITARY_CONTRACT_LEFT,
   MILITARY_DOING_MARCHING,
+  MILITARY_DOING_RETREATING,
   MILITARY_MARCHING,
+  MILITARY_RETREATING,
   MILITARY_TRAINING,
   MILITARY_TRAINS_IN,
   UI_TEXT,
@@ -42,11 +46,13 @@ import {
 
 export interface ArmyView {
   id: string
-  /** "Army 1 of Leon" */
+  /** "Army 1 of Leon", or "Rebels in Koskenmaa" */
   title: string
   /** The province it stands in, by key. */
   province: string
-  /** "In Valdren · marching to Hessmoor, 9 days" */
+  /** The battle it fights in or is joining, or null. */
+  battle: string | null
+  /** "In Valdren · marching to Hessmoor, 9 days", "In battle at Koskenmaa, day 3" */
   whereText: string
   /** "12,000 / 12,000" */
   soldiersText: string
@@ -54,9 +60,10 @@ export interface ArmyView {
   commander: { text: string; id: string } | null
   /** Grouped by unit: "Pikemen ×4", "4,000". */
   regiments: { text: string; soldiersText: string }[]
-  upkeepText: string
-  /** "Supply: 12 of 15 regiments" */
-  supplyText: string
+  /** Null for the rebels, who pay nothing. */
+  upkeepText: string | null
+  /** "Supply: 12 of 15 regiments"; null for the rebels. */
+  supplyText: string | null
   /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
   actions: {
     split: string | null
@@ -66,16 +73,20 @@ export interface ArmyView {
   } | null
 }
 
-export interface CounterView {
-  army: string
-  province: string
-  country: string
-  /** "12k" */
-  soldiersText: string
-  /** 0..1 */
-  morale: number
-  selected: boolean
-}
+/** A counter on the map: an army's, or a battle's marker. */
+export type CounterView =
+  | {
+      kind: 'army'
+      id: string
+      province: string
+      country: string
+      /** "12,000" */
+      soldiersText: string
+      /** 0..1 */
+      morale: number
+      selected: boolean
+    }
+  | { kind: 'battle'; id: string; province: string; selected: boolean }
 
 export interface MilitaryPanelView {
   armies: {
@@ -138,7 +149,18 @@ export function militaryRefusalText(text: Text, refusal: Refusal): string {
 const armyName = (text: Text, army: Army) =>
   text.t(UI_TEXT.militaryArmyName, { number: army.number })
 
-function commanderText(text: Text, rules: GameRules, game: GameState, c: Commander): string {
+/** "Army 1 of Leon", or "Rebels in Koskenmaa". */
+export function armyTitle(text: Text, army: Army): string {
+  const { t } = text
+  return army.country === REBELS
+    ? t(UI_TEXT.militaryRebelsTitle, { province: textProvinceName(text)(army.province) })
+    : t(UI_TEXT.militaryArmyTitle, {
+        number: army.number,
+        country: t(`country.${army.country}.name`),
+      })
+}
+
+export function commanderText(text: Text, rules: GameRules, game: GameState, c: Commander): string {
   const { t } = text
   return t(UI_TEXT.militaryCommander, {
     age: ageOf(rules, c, game.day),
@@ -182,13 +204,12 @@ export function armyView(
     const problem = militaryCommandRefusal(game, rules, player, command)
     return problem === null ? null : militaryRefusalText(text, problem)
   }
+  const rebels = army.country === REBELS
   return {
     id,
-    title: t(UI_TEXT.militaryArmyTitle, {
-      number: army.number,
-      country: t(`country.${army.country}.name`),
-    }),
+    title: armyTitle(text, army),
     province: army.province,
+    battle: battleOf(game, id)?.id ?? null,
     whereText: whereText(game, rules, army, text),
     soldiersText: t(UI_TEXT.militarySoldiers, {
       soldiers: whole(text, armySoldiers(army)),
@@ -208,11 +229,13 @@ export function armyView(
       text: t(UI_TEXT.militaryRegiments, { unit: unitName(text, unit), count: g.count }),
       soldiersText: whole(text, g.soldiers),
     })),
-    upkeepText: goldAMonth(text, armyUpkeep(rules, army)),
-    supplyText: t(UI_TEXT.militarySupply, {
-      count: here,
-      limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
-    }),
+    upkeepText: rebels ? null : goldAMonth(text, armyUpkeep(rules, army)),
+    supplyText: rebels
+      ? null
+      : t(UI_TEXT.militarySupply, {
+          count: here,
+          limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
+        }),
     actions:
       army.country === player
         ? {
@@ -225,13 +248,24 @@ export function armyView(
   }
 }
 
-/** "In Valdren", or "In Valdren · marching to Hessmoor, 9 days". */
+/**
+ * "In Valdren", "In Valdren · marching to Hessmoor, 9 days", "In battle at Valdren, day 3" or "In Valdren ·
+ * retreating to Hessmoor, 4 days".
+ */
 function whereText(game: GameState, rules: GameRules, army: Army, text: Text): string {
   const province = textProvinceName(text)
+  const battle = battleOf(game, army.id)
+  if (battle) {
+    return text.t(UI_TEXT.militaryArmyInBattle, {
+      province: province(battle.province),
+      day: battle.day,
+    })
+  }
   if (army.path.length === 0) {
     return text.t(UI_TEXT.militaryArmyIn, { province: province(army.province) })
   }
-  return text.plural(MILITARY_MARCHING, daysToArrive(game, rules, army), {
+  const key = army.retreating ? MILITARY_RETREATING : MILITARY_MARCHING
+  return text.plural(key, daysToArrive(game, rules, army), {
     province: province(army.province),
     to: province(army.path[army.path.length - 1]!),
   })
@@ -260,25 +294,70 @@ export function counterTooltip(
   ]
 }
 
-/** Every army's counter on the map, by country then number. */
+/**
+ * Every counter on the map: the armies by country then number, except that a battle's province shows its
+ * attackers, then the battle's marker, then its defenders.
+ */
 export function counterViews(
   game: GameState,
   rules: GameRules,
   text: Text,
-  selected: string | null,
+  selected: { army: string | null; battle: string | null },
 ): CounterView[] {
-  return Object.values(game.military.armies)
+  const armyCounter = (army: Army): CounterView => ({
+    kind: 'army',
+    id: army.id,
+    province: army.province,
+    country: army.country,
+    soldiersText: whole(text, armySoldiers(army)),
+    morale: toNumber(moraleShare(rules, army)),
+    selected: army.id === selected.army,
+  })
+  const battles = Object.values(game.military.battles).sort((a, b) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
+  )
+  const fighting = new Set<string>()
+  const battleCounters = battles.flatMap((battle): CounterView[] => {
+    const side = (id: 'attacker' | 'defender') =>
+      [
+        ...battle[id].armies,
+        ...battle.joining.filter((j) => j.side === id).map((j) => j.army),
+      ].flatMap((army) => {
+        const found = game.military.armies[army]
+        if (!found || fighting.has(army)) return []
+        fighting.add(army)
+        return [armyCounter(found)]
+      })
+    return [
+      ...side('attacker'),
+      {
+        kind: 'battle',
+        id: battle.id,
+        province: battle.province,
+        selected: battle.id === selected.battle,
+      },
+      ...side('defender'),
+    ]
+  })
+  const others = Object.values(game.military.armies)
+    .filter((army) => !fighting.has(army.id))
     .sort((a, b) =>
       a.country === b.country ? a.number - b.number : a.country < b.country ? -1 : 1,
     )
-    .map((army) => ({
-      army: army.id,
-      province: army.province,
-      country: army.country,
-      soldiersText: whole(text, armySoldiers(army)),
-      morale: toNumber(moraleShare(rules, army)),
-      selected: army.id === selected,
-    }))
+    .map(armyCounter)
+  return [...others, ...battleCounters]
+}
+
+/** "Idle", "Marching to Hessmoor, 9 days", "In battle at Valdren" or "Retreating to Hessmoor, 4 days". */
+function doingText(game: GameState, rules: GameRules, army: Army, text: Text): string {
+  const province = textProvinceName(text)
+  const battle = battleOf(game, army.id)
+  if (battle) return text.t(UI_TEXT.militaryDoingBattle, { province: province(battle.province) })
+  if (army.path.length === 0) return text.t(UI_TEXT.militaryIdle)
+  const key = army.retreating ? MILITARY_DOING_RETREATING : MILITARY_DOING_MARCHING
+  return text.plural(key, daysToArrive(game, rules, army), {
+    to: province(army.path[army.path.length - 1]!),
+  })
 }
 
 /** The player's Military panel. */
@@ -347,12 +426,7 @@ export function militaryPanelView(
         }),
       }),
       whereText: province(army.province),
-      doingText:
-        army.path.length === 0
-          ? t(UI_TEXT.militaryIdle)
-          : text.plural(MILITARY_DOING_MARCHING, daysToArrive(game, rules, army), {
-              to: province(army.path[army.path.length - 1]!),
-            }),
+      doingText: doingText(game, rules, army, text),
     })),
     training: [...training.values()].map((g) => ({
       id: g.id,

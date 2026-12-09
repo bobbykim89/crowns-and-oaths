@@ -153,6 +153,7 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
       morale: 0,
       path: [],
       progress: 0,
+      retreating: false,
     }
     const army = { ...base, morale: maxMorale(rules, base) }
     s = {

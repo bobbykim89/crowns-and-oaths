@@ -14,9 +14,10 @@ import type { DynastyRules } from './dynasty-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
 import type { Dynasty } from './dynasty'
-import { fixed, percent, type Fixed } from './fixed'
+import { fixed, ONE, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
+import { armySoldiers, maxMorale, type Army, type Battle } from './military'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 export const TEST_CALENDAR: Calendar = {
@@ -528,10 +529,19 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       elite: true,
       needsRouteWithRoster: 'test',
     }),
+    testUnit('rebels', 'base', ['infantry', 'base'], [2, 2, 4, 1], [10, 0, 0.2, 30]),
+    testUnit(
+      'mage',
+      'heavyInfantry',
+      ['infantry', 'heavy_infantry', 'battlemage'],
+      [8, 8, 3, 3],
+      [40, 10, 1, 180],
+    ),
   ],
   rosters: {
-    test: ['levy', 'spear', 'knight', 'archer', 'engineer', 'sellsword'],
+    test: ['levy', 'spear', 'knight', 'archer', 'engineer', 'sellsword', 'mage'],
     other: ['levy', 'siege'],
+    rebels: ['rebels'],
   },
   countryRoster: { north: 'test', south: 'test', east: 'other' },
   regimentSize: fixed(1000),
@@ -574,6 +584,29 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
   },
   mercenaries: { costMultiplier: fixed(1.5), upkeepMultiplier: fixed(1.5), noticeDays: 30 },
   minorRoster: 'test',
+  battle: {
+    dice: [fixed(0.75), fixed(0.85), ONE, ONE, fixed(1.15), fixed(1.25)],
+    loss: percent(1.5),
+    ratioLimit: fixed(3),
+    eliteLossCut: percent(20),
+    commanderPerPoint: percent(10),
+    moralePenalty: fixed(0.5),
+    matchup: { strong: percent(25), weak: percent(25) },
+    moraleDrain: ONE,
+    moraleDamage: {
+      artillery: { points: fixed(0.5), days: null },
+      battlemage: { points: fixed(0.3), days: null },
+      shock: { points: ONE, days: 3 },
+    },
+    extraDamage: { elite: fixed(0.5), base: fixed(2) },
+    annihilate: { withinDays: 2, below: percent(10) },
+    attackMorale: percent(25),
+  },
+  rebels: {
+    roster: 'rebels',
+    peoplePerRegiment: 10000,
+    beaten: { localStability: fixed(5), months: 12 },
+  },
 }
 
 /** The base game's trade values. */
@@ -656,6 +689,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: 0,
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -666,6 +701,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: 0,
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -676,6 +713,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: percent(10),
       diplomacy: 0,
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -686,6 +725,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: percent(-20),
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -696,6 +737,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: percent(-20),
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
   ],
@@ -999,4 +1042,106 @@ export function onNextFirst(state: GameState, rules: GameRules = testRules()): G
   let day = state.day + 1
   while (fromDayNumber(rules.calendar, day).day !== 1) day++
   return { ...state, day }
+}
+
+/**
+ * `state` with an army added: one full regiment per unit (IDs `<army id>-r<n>`), at full morale unless
+ * `extra` gives its morale. Later IDs the game hands out start past every number in its ID.
+ */
+export function addArmy(
+  state: GameState,
+  rules: GameRules,
+  id: string,
+  country: string,
+  province: string,
+  units: readonly string[],
+  extra: Partial<Army> = {},
+): GameState {
+  const base: Army = {
+    id,
+    country,
+    number: Number(id.replace(/\D/g, '')) || 1,
+    province,
+    regiments: units.map((unit, i) => ({
+      id: `${id}-r${i}`,
+      unit,
+      soldiers: rules.military.regimentSize,
+      mercenary: null,
+    })),
+    commander: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    retreating: false,
+    ...extra,
+  }
+  const army = { ...base, morale: extra.morale ?? maxMorale(rules, base) }
+  const taken = Number(id.replace(/\D/g, '')) || 0
+  return {
+    ...state,
+    military: {
+      ...state.military,
+      armies: { ...state.military.armies, [id]: army },
+      nextId: Math.max(state.military.nextId, taken + 1000),
+    },
+  }
+}
+
+/** `state` with only these armies: every other army removed. */
+export function onlyArmies(state: GameState, ids: readonly string[]): GameState {
+  const armies = Object.fromEntries(
+    Object.entries(state.military.armies).filter(([id]) => ids.includes(id)),
+  )
+  return { ...state, military: { ...state.military, armies } }
+}
+
+/** `state` with battle `battle-1` in the attackers' province between armies already in it, fought `day` days. */
+export function addBattle(
+  state: GameState,
+  attackers: readonly string[],
+  defenders: readonly string[],
+  extra: Partial<Battle> = {},
+): GameState {
+  const soldiers = (ids: readonly string[]) =>
+    ids.reduce((sum, id) => sum + armySoldiers(state.military.armies[id]!), 0)
+  const battle: Battle = {
+    id: 'battle-1',
+    province: state.military.armies[attackers[0]!]!.province,
+    day: 0,
+    attacker: { armies: attackers, start: soldiers(attackers), lost: 0 },
+    defender: { armies: defenders, start: soldiers(defenders), lost: 0 },
+    joining: [],
+    last: null,
+    ...extra,
+  }
+  return {
+    ...state,
+    military: { ...state.military, battles: { ...state.military.battles, [battle.id]: battle } },
+  }
+}
+
+/** A commander hired by `country` with these points. */
+export function addCommander(
+  state: GameState,
+  country: string,
+  id: string,
+  offense: number,
+  defense: number,
+): GameState {
+  const hired = state.military.commanders[country] ?? []
+  const commander = {
+    id,
+    given: 'aldric',
+    family: 'venn',
+    offense,
+    defense,
+    born: state.day - 30 * 360,
+  }
+  return {
+    ...state,
+    military: {
+      ...state.military,
+      commanders: { ...state.military.commanders, [country]: [...hired, commander] },
+    },
+  }
 }

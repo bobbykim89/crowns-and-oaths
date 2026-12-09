@@ -260,11 +260,18 @@ export const TEST_UNITS: {
       strongAgainst: ['cavalry'],
     },
     { id: 'rider', class: 'lightCavalry', tags: ['cavalry', 'light_cavalry'] },
+    { id: 'engine', class: 'heavyCavalry', tags: ['cavalry', 'shock', 'artillery', 'battlemage'] },
+    { id: 'rebels', class: 'base', tags: ['infantry', 'base'] },
   ],
   terrain: [{ where: 'hills', who: { tag: 'cavalry' }, attack: -20, defense: -20 }],
 }
 
-export const TEST_ROSTERS = { rosters: [{ id: 'test', units: ['levy', 'spear', 'rider'] }] }
+export const TEST_ROSTERS = {
+  rosters: [
+    { id: 'test', units: ['levy', 'spear', 'rider'] },
+    { id: 'rebels', units: ['rebels'] },
+  ],
+}
 
 /** North's standing army in its capital; south has none. */
 export const TEST_ARMIES: { armies: Record<string, unknown>[] } = {
@@ -305,6 +312,29 @@ export const TEST_MILITARY = {
     retire: { fromAge: 55, percent: 10 },
   },
   mercenaries: { costMultiplier: 1.5, upkeepMultiplier: 1.5, noticeDays: 30 },
+  battle: {
+    dice: [0.75, 0.85, 1, 1, 1.15, 1.25],
+    lossPercent: 1.5,
+    ratioLimit: 3,
+    eliteLossCutPercent: 20,
+    commanderPercentPerPoint: 10,
+    moralePenalty: 0.5,
+    matchupPercent: { strong: 25, weak: 25 },
+    moraleDrain: 1,
+    moraleDamage: {
+      artillery: { points: 0.5 },
+      battlemage: { points: 0.3 },
+      shock: { points: 1, days: 3 },
+    } as Record<string, { points: number; days?: number }>,
+    extraDamage: { elite: 0.5, base: 2 },
+    annihilate: { withinDays: 2, belowPercent: 10 },
+    attackMoralePercent: 25,
+  },
+  rebels: {
+    roster: 'rebels',
+    peoplePerRegiment: 10000,
+    beaten: { localStability: 5, months: 12 },
+  },
 }
 
 /** The base game's trade values. */
@@ -762,10 +792,13 @@ const ENGLISH = [
   '    levy: { name: Levies }',
   '    spear: { name: Spearmen }',
   '    rider: { name: Riders }',
+  '    engine: { name: Engines }',
+  '    rebels: { name: Rebels }',
   '    hero: { name: Heroes }',
   '    ranger: { name: Rangers }',
   'roster:',
   '    test: { name: Test roster }',
+  '    rebels: { name: Rebels }',
   'unitTag:',
   '    cavalry: { name: cavalry }',
   'trait:',

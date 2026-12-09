@@ -56,6 +56,7 @@ const withArmy = (state: GameState, id: string, units: string[], extra: Partial<
     morale: 0,
     path: [],
     progress: 0,
+    retreating: false,
     ...extra,
   }
   const army = { ...base, morale: maxMorale(rules, base) }

@@ -65,5 +65,28 @@
     "costMultiplier": 1.5,
     "upkeepMultiplier": 1.5,
     "noticeDays": 30
+  },
+  "battle": {
+    "dice": [0.75, 0.85, 1, 1, 1.15, 1.25],
+    "lossPercent": 1.5,
+    "ratioLimit": 3,
+    "eliteLossCutPercent": 20,
+    "commanderPercentPerPoint": 10,
+    "moralePenalty": 0.5,
+    "matchupPercent": { "strong": 25, "weak": 25 },
+    "moraleDrain": 1,
+    "moraleDamage": {
+      "artillery": { "points": 0.5 },
+      "battlemage": { "points": 0.3 },
+      "shock": { "points": 1, "days": 3 }
+    },
+    "extraDamage": { "elite": 0.5, "base": 2 },
+    "annihilate": { "withinDays": 2, "belowPercent": 10 },
+    "attackMoralePercent": 25
+  },
+  "rebels": {
+    "roster": "rebels",
+    "peoplePerRegiment": 10000,
+    "beaten": { "localStability": 5, "months": 12 }
   }
 }

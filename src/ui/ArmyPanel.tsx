@@ -12,6 +12,8 @@ interface ArmyPanelProps {
   onCommand: (command: Command) => void
   /** Shows the province it stands in. */
   onSelectProvince: (key: string) => void
+  /** Shows the battle it fights in. */
+  onSelectBattle: (battle: string) => void
   /** Clears the selection, which closes the panel. */
   onClose: () => void
 }
@@ -29,10 +31,17 @@ const ORDERS = [
 ] as const
 
 /**
- * The selected army, on the left over the map: where it is and where it goes, its soldiers and morale, its
- * commander, regiments and costs, and (for the player's own) its orders, each greyed with why.
+ * The selected army, on the left over the map: where it is and where it goes (or the battle it fights), its
+ * soldiers and morale, its commander, regiments and costs (none for the rebels), and (for the player's own)
+ * its orders, each greyed with why.
  */
-export function ArmyPanel({ view, onCommand, onSelectProvince, onClose }: ArmyPanelProps) {
+export function ArmyPanel({
+  view,
+  onCommand,
+  onSelectProvince,
+  onSelectBattle,
+  onClose,
+}: ArmyPanelProps) {
   const { t } = useText()
   return (
     <aside className="panel army-panel" data-testid="army-panel" data-map-cover="left">
@@ -45,7 +54,9 @@ export function ArmyPanel({ view, onCommand, onSelectProvince, onClose }: ArmyPa
         className="link-button"
         data-testid="army-where"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => onSelectProvince(view.province)}
+        onClick={() =>
+          view.battle === null ? onSelectProvince(view.province) : onSelectBattle(view.battle)
+        }
       >
         {view.whereText}
       </button>
@@ -87,13 +98,15 @@ export function ArmyPanel({ view, onCommand, onSelectProvince, onClose }: ArmyPa
           ))}
         </ul>
       </section>
-      <section className="province-section">
-        <h3>
-          {t(UI_TEXT.militaryCostsHeading)} <WikiLink article="supply-and-attrition" />
-        </h3>
-        <p>{view.upkeepText}</p>
-        <p>{view.supplyText}</p>
-      </section>
+      {view.upkeepText !== null && (
+        <section className="province-section">
+          <h3>
+            {t(UI_TEXT.militaryCostsHeading)} <WikiLink article="supply-and-attrition" />
+          </h3>
+          <p>{view.upkeepText}</p>
+          <p>{view.supplyText}</p>
+        </section>
+      )}
       {view.actions && (
         <div className="army-orders">
           {ORDERS.map((order) => {

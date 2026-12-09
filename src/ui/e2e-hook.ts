@@ -1,4 +1,4 @@
-import type { GameRules } from '../sim'
+import { applyEffects, NO_TARGETS, type GameRules, type GameState } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
 // camera as `globalThis.__e2e`. Production builds never install it, and Vite drops the code from them.
@@ -7,8 +7,8 @@ export interface E2EHook {
   camera(): { zoom: number; centerX: number; centerY: number }
   /** The province the map is highlighting under the cursor, or null. */
   hoveredProvince(): number | null
-  /** An army counter's centre in window coordinates, or null when it has none. */
-  counterAt(army: string): { x: number; y: number } | null
+  /** An army counter's or battle marker's centre in window coordinates, or null when it has none. */
+  counterAt(id: string): { x: number; y: number } | null
   /** A province's centre in window coordinates, or null for an unknown key. */
   provinceCentre(key: string): { x: number; y: number } | null
 }
@@ -34,9 +34,29 @@ export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE):
   }
 }
 
-/** What an e2e test may do to the game: fire an event for the player now. */
+/** What an e2e test may do to the game: fire an event for the player now, or put a province in revolt. */
 export interface E2EGameHook {
   fireEvent(event: string, province: string | null): void
+  revolt(province: string): void
+}
+
+/**
+ * `state` with `province` in revolt as event `event`'s revolt effect starts one: held by its stability
+ * modifier, so it lasts past the next 1st (rebels rise for it the next day). Unchanged for an unknown or
+ * unowned province.
+ */
+export function inRevolt(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  event: string,
+): GameState {
+  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  if (owner === null || !state.provinces[province] || !state.countries[owner]) return state
+  return applyEffects(state, rules, owner, { ...NO_TARGETS, province }, [{ kind: 'revolt' }], {
+    from: 'event',
+    id: event,
+  }).state
 }
 
 /** Installs `hook` as `globalThis.__e2eGame` in e2e builds only. Returns a function that removes it. */

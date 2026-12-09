@@ -99,6 +99,8 @@ test('a regency gives −5 and no trait effects until 16', () => {
     production: 0,
     diplomacy: 0,
     trade: 0,
+    attack: 0,
+    defense: 0,
   })
   const grown = { ...g, day: born + 16 * YEAR + 1 }
   expect(isRegency(rules, grown.countries.north!.dynasty!, grown.day)).toBe(false)
@@ -108,6 +110,8 @@ test('a regency gives −5 and no trait effects until 16', () => {
     production: percent(10),
     diplomacy: 0,
     trade: 0,
+    attack: 0,
+    defense: 0,
   })
 })
 
@@ -118,5 +122,43 @@ test('a country without a ruler has no ruler effects', () => {
     production: 0,
     diplomacy: 0,
     trade: 0,
+    attack: 0,
+    defense: 0,
   })
+})
+
+test('a conqueror adds 10% attack and defense; a regency adds none', () => {
+  const conqueror = {
+    ...rules.dynasty.traits[0]!,
+    id: 'conqueror',
+    stability: 0,
+    attack: percent(10),
+    defense: percent(10),
+  }
+  const r = {
+    ...rules,
+    dynasty: { ...rules.dynasty, traits: [...rules.dynasty.traits, conqueror] },
+  }
+  const g0 = start()
+  const adult = g0.day - 30 * YEAR
+  const crowned = editDynasty(g0, 'north', (d) => ({
+    ...d,
+    ruler: {
+      id: 'north-9',
+      given: 'anna',
+      sex: 'female',
+      born: adult,
+      trait: 'conqueror',
+      regnal: 1,
+    },
+  }))
+  expect(rulerEffects(crowned, r, 'north')).toMatchObject({
+    attack: percent(10),
+    defense: percent(10),
+  })
+  const child = editDynasty(g0, 'north', (d) => ({
+    ...d,
+    ruler: { ...d.ruler, born: g0.day - 10 * YEAR, trait: 'conqueror' },
+  }))
+  expect(rulerEffects(child, r, 'north')).toMatchObject({ attack: 0, defense: 0 })
 })

@@ -1,3 +1,4 @@
+import { hostile } from './battles'
 import { hasTreaty, isFederation } from './diplomacy'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -168,4 +169,42 @@ export function nearestOwnProvince(
     ring = next
   }
   return (own.find((p) => p.capital) ?? own[0]!).key
+}
+
+/**
+ * Where `army`, beaten in `from`, retreats to: the nearest by land steps (ties in map order) of the
+ * provinces it may enter that are friendly land, other than `from`, with no army hostile to it; null when
+ * there is none.
+ */
+export function retreatTarget(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  from: string,
+): string | null {
+  const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
+  const enemies = new Set(
+    Object.values(state.military.armies)
+      .filter((a) => hostile(a.country, army.country))
+      .map((a) => a.province),
+  )
+  const safe = (key: string) =>
+    key !== from && isFriendlyLand(state, rules, army.country, key) && !enemies.has(key)
+  const seen = new Set([from])
+  let ring = [from]
+  while (ring.length > 0) {
+    const next: string[] = []
+    for (const key of ring) {
+      for (const n of neighbors.get(key) ?? []) {
+        if (seen.has(n) || !order.has(n) || !mayEnter(state, rules, army.country, n)) continue
+        seen.add(n)
+        next.push(n)
+      }
+    }
+    const found = next.filter(safe).sort((a, b) => order.get(a)! - order.get(b)!)
+    if (found.length > 0) return found[0]!
+    ring = next
+  }
+  return null
 }
