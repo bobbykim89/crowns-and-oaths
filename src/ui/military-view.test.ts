@@ -78,7 +78,7 @@ test('an army view shows where it is, where it goes and in how many days', () =>
 
   const to = rules.provinces
     .find((p) => p.key === 'leon')!
-    .neighbors.find((n) => rules.provinces.some((p) => p.key === n && p.owner === player))!
+    .neighbors.find((n) => rules.start.owners[n] === player)!
   let moving = act(g, { type: 'moveArmy', army: army.id, to })
   const view = armyView(moving, rules, army.id, text, player)!
   const days = Number(/, (\d+) days$/.exec(view.whereText)![1])
@@ -237,7 +237,7 @@ test('a unit that needs a trade route names the roster it needs', () => {
   const country = Object.keys(rules.military.countryRoster).find((c) =>
     rules.military.rosters[rules.military.countryRoster[c]!]!.includes('siege_artillery'),
   )!
-  const capital = rules.provinces.find((p) => p.owner === country && p.capital)!.key
+  const capital = rules.start.capitals[country]!
   const g = newGame(rules, 1, country)
   const option = recruitOptions(g, rules, capital, country, text)!.find(
     (o) => o.unit === 'siege_artillery',

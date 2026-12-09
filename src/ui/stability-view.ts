@@ -213,7 +213,7 @@ export function governmentView(
     taxLevels,
     taxNote: taxLevels.find((l) => l.pressed)?.tooltip ?? '',
     revolts: rules.provinces
-      .filter((p) => p.owner === country && game.provinces[p.key]?.revolt)
+      .filter((p) => game.provinces[p.key]?.owner === country && game.provinces[p.key]?.revolt)
       .map((p) => ({ key: p.key, name: provinceName(p.key) })),
   }
 }
@@ -237,12 +237,12 @@ export function provinceStabilityView(
   key: string,
   text: Text,
 ): ProvinceStabilityView | null {
-  const province = rules.provinces.find((p) => p.key === key)
   const here = game.provinces[key]
-  if (!province?.owner || !here) return null
+  const owner = here?.owner
+  if (!owner || !here) return null
   const { t } = text
   const whole = (n: number) => text.number(n, { decimals: 0 })
-  const national = game.countries[province.owner]!.stability
+  const national = game.countries[owner]!.stability
   const local = localStability(game, rules, key)
   const causes = localCauses(game, rules, key)
   const capped = local - (national + causes.buildings + causes.shortfall + causes.events)
@@ -262,7 +262,7 @@ export function provinceStabilityView(
       notes: modifierNotes(
         game,
         rules,
-        province.owner,
+        owner,
         ['localStability'],
         [key],
         text,
@@ -303,7 +303,7 @@ export function stabilityShades(
   for (const p of rules.provinces) {
     const id = ids.get(p.key)
     const here = game.provinces[p.key]
-    if (p.owner === null || id === undefined || !here) continue
+    if (!here || here.owner === null || id === undefined) continue
     shades.set(id, { local: points(localStability(game, rules, p.key)), revolt: here.revolt })
   }
   return shades

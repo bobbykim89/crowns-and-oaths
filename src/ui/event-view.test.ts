@@ -31,7 +31,7 @@ import {
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
 const name = (key: string) => text.t(`province.${key}.name`)
-const home = rules.provinces.find((p) => p.owner === player)!.key
+const home = rules.provinces.find((p) => rules.start.owners[p.key] === player)!.key
 const start = () => newGame(rules, 1, player)
 /** A whole amount as an effect line shows it: "-52", "+3". */
 const signed = (fixed: number) => text.number(toNumber(fixed), { decimals: 0, signed: true })

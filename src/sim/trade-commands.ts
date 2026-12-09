@@ -86,8 +86,7 @@ export function tradeRefusal(
     return null
   }
   if (command.type === 'openDomesticRoute') {
-    const province = rules.provinces.find((p) => p.key === command.province)
-    if (!province || province.owner !== country) return refuse('ui.build.notYours')
+    if (state.provinces[command.province]?.owner !== country) return refuse('ui.build.notYours')
     if (mine.some((r) => r.kind === 'domestic' && r.province === command.province)) {
       return refuse('ui.trade.alreadyOpen')
     }

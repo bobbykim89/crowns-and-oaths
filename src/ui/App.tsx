@@ -166,8 +166,8 @@ export function App({
   const trade = useMemo((): MapTrade => {
     const lines = tradeLines(gameRef.current, content.rules, player)
     const capitalOf = (country: string) => {
-      const id = map.countries.find((c) => c.id === country)?.capital ?? null
-      const at = map.provinces.find((p) => p.id === id)?.center
+      const key = gameRef.current.countries[country]?.capital ?? null
+      const at = map.provinces.find((p) => p.key === key)?.center
       return at ? { x: at[0], y: at[1] } : null
     }
     const home = capitalOf(player)
@@ -317,6 +317,7 @@ export function App({
   )
 
   const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
+  const selectedOwner = selected ? (game.provinces[selected.key]?.owner ?? null) : null
   const armyPanel =
     state.selectedArmy === null
       ? null
@@ -404,17 +405,18 @@ export function App({
               {selected && (
                 <ProvincePanel
                   province={selected}
+                  owner={selectedOwner}
                   countries={map.countries}
                   economy={selectedEconomy}
                   foreign={
-                    selected.owner !== null &&
-                    selected.owner !== player &&
-                    game.countries[selected.owner]
+                    selectedOwner !== null &&
+                    selectedOwner !== player &&
+                    game.countries[selectedOwner]
                       ? {
                           relation: content.text.t(UI_TEXT.provinceRelation, {
-                            value: wholePoints(relationOf(game, player, selected.owner)),
+                            value: wholePoints(relationOf(game, player, selectedOwner)),
                           }),
-                          onOpenDiplomacy: () => openDiplomacyOn(selected.owner!),
+                          onOpenDiplomacy: () => openDiplomacyOn(selectedOwner),
                         }
                       : null
                   }

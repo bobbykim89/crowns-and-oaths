@@ -159,7 +159,8 @@ test('a side under 10% of its starting soldiers is annihilated', () => {
 
 test('an army with nowhere friendly to go is annihilated', () => {
   const r = withRules((x) => {
-    for (const p of x.provinces) if (p.key === 'b' || p.key === 'e') p.owner = 'south'
+    x.start.owners.b = 'south'
+    x.start.owners.e = 'south'
   })
   let s = addArmy(start(r), r, 'army-1', 'north', 'a', ['levy', 'levy'], { morale: fixed(0.01) })
   s = addArmy(s, r, 'army-2', REBELS, 'a', ['rebels', 'rebels'])

@@ -3,6 +3,7 @@ import { hasTreaty, isFederation } from './diplomacy'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { foodShort, unitOf, type Army } from './military'
+import { capitalOf, ownedBy, ownerOf } from './ownership'
 
 // Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
 // and the fastest path by those days.
@@ -17,7 +18,7 @@ export function mayEnter(
   country: string,
   province: string,
 ): boolean {
-  const here = rules.provinces.find((p) => p.key === province)
+  const here = state.provinces[province]
   if (!here) return false
   const owner = here.owner
   if (owner === null || owner === country) return true
@@ -31,7 +32,7 @@ export function isFriendlyLand(
   country: string,
   province: string,
 ): boolean {
-  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  const owner = ownerOf(state, province)
   if (owner === null) return false
   if (owner === country) return true
   return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
@@ -144,11 +145,12 @@ export function findPath(
  * first in map order), else its capital; null when it has no land at all.
  */
 export function nearestOwnProvince(
+  state: GameState,
   rules: GameRules,
   country: string,
   start: string,
 ): string | null {
-  const own = rules.provinces.filter((p) => p.owner === country)
+  const own = ownedBy(state, rules, country)
   if (own.length === 0) return null
   const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
   const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
@@ -168,7 +170,8 @@ export function nearestOwnProvince(
     }
     ring = next
   }
-  return (own.find((p) => p.capital) ?? own[0]!).key
+  const capital = capitalOf(state, country)
+  return (own.find((p) => p.key === capital) ?? own[0]!).key
 }
 
 /**

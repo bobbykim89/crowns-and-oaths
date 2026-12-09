@@ -356,8 +356,6 @@ export function loadContent(
                 key: p.id,
                 terrain: p.terrain,
                 features: shore ? [...p.features, 'shore'] : p.features,
-                owner: Object.hasOwn(scenario.owners, p.id) ? scenario.owners[p.id]! : null,
-                capital: Object.values(scenario.capitals).includes(p.id),
                 region: p.region ?? '',
                 neighbors: traced.neighbors
                   .filter((n) => kindOf(n) === 'land')
@@ -489,6 +487,8 @@ export function loadContent(
           countries,
         ),
         start: {
+          owners: scenario.owners,
+          capitals: scenario.capitals,
           population: scenario.population,
           infrastructure: scenario.infrastructure,
           buildings: scenario.buildings,

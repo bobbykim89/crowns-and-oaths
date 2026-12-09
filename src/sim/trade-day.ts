@@ -23,7 +23,7 @@ function buildingsTotal(
 ): Fixed {
   let total = 0
   for (const p of rules.provinces) {
-    if (p.owner !== country) continue
+    if (state.provinces[p.key]?.owner !== country) continue
     for (const id of state.provinces[p.key]?.buildings ?? []) {
       total += rules.buildings.find((b) => b.id === id)?.effects[effect] ?? 0
     }

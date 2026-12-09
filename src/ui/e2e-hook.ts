@@ -51,7 +51,7 @@ export function inRevolt(
   province: string,
   event: string,
 ): GameState {
-  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  const owner = state.provinces[province]?.owner ?? null
   if (owner === null || !state.provinces[province] || !state.countries[owner]) return state
   return applyEffects(state, rules, owner, { ...NO_TARGETS, province }, [{ kind: 'revolt' }], {
     from: 'event',

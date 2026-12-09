@@ -24,9 +24,8 @@ export function draftableShare(rules: GameRules, stability: Fixed): Fixed {
 export function manpowerOf(state: GameState, rules: GameRules, country: string): number {
   let people = 0
   for (const p of rules.provinces) {
-    if (p.owner !== country) continue
     const here = state.provinces[p.key]!
-    if (!here.revolt) people += here.population
+    if (here.owner === country && !here.revolt) people += here.population
   }
   const share = draftableShare(rules, state.countries[country]!.stability)
   return Math.floor((people * share) / ONE)

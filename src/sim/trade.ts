@@ -67,7 +67,7 @@ export function merchantsOf(
 ): { total: number; working: number } {
   let total = 0
   for (const p of rules.provinces) {
-    if (p.owner !== country) continue
+    if (state.provinces[p.key]?.owner !== country) continue
     for (const id of state.provinces[p.key]?.buildings ?? []) {
       total += rules.buildings.find((b) => b.id === id)?.effects.merchants ?? 0
     }
@@ -91,22 +91,23 @@ export function routePath(
   to: string,
 ): 'land' | 'sea' | null {
   const byKey = new Map(rules.provinces.map((p) => [p.key, p]))
+  const ownerAt = (key: string) => state.provinces[key]?.owner ?? null
   const passable = (key: string) => {
-    const owner = byKey.get(key)?.owner
-    if (owner === undefined) return false
+    if (!byKey.has(key)) return false
+    const owner = ownerAt(key)
     return owner === null || owner === from || owner === to || trusted(state, rules, from, owner)
   }
   const seen = new Set<string>()
   const queue: string[] = []
   for (const p of rules.provinces) {
-    if (p.owner === from) {
+    if (ownerAt(p.key) === from) {
       seen.add(p.key)
       queue.push(p.key)
     }
   }
   while (queue.length > 0) {
     const here = byKey.get(queue.shift()!)!
-    if (here.owner === to) return 'land'
+    if (ownerAt(here.key) === to) return 'land'
     for (const n of here.neighbors) {
       if (seen.has(n) || !passable(n)) continue
       seen.add(n)
@@ -116,7 +117,7 @@ export function routePath(
   const ports = (country: string) =>
     rules.provinces.filter(
       (p) =>
-        p.owner === country &&
+        ownerAt(p.key) === country &&
         (state.provinces[p.key]?.buildings ?? []).some(
           (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
         ),

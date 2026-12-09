@@ -506,8 +506,7 @@ export function recruitOptions(
   player: string,
   text: Text,
 ): RecruitOption[] | null {
-  const province = rules.provinces.find((p) => p.key === key)
-  if (province?.owner !== player || game.provinces[key]?.revolt) return null
+  if (game.provinces[key]?.owner !== player || game.provinces[key]?.revolt) return null
   const { t } = text
   const roster = rules.military.rosters[rules.military.countryRoster[player] ?? ''] ?? []
   const separator = t(UI_TEXT.listSeparator)

@@ -119,7 +119,7 @@ test('the Open button names the cost and greys with the reason for the draft', (
 test('the partner list offers every other country, then each of our provinces as domestic', () => {
   const { partners, goods, draft } = view(start(), { ...buyLuxuries, partner: null }).newRoute
   const countries = rules.countries.filter((c) => c !== player)
-  const mine = rules.provinces.filter((p) => p.owner === player)
+  const mine = rules.provinces.filter((p) => rules.start.owners[p.key] === player)
   expect(partners.map((p) => p.value)).toEqual([
     ...countries,
     ...mine.map((p) => `province:${p.key}`),

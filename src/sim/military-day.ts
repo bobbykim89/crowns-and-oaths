@@ -66,7 +66,7 @@ function marchDay(state: GameState, rules: GameRules): GameState {
       continue
     }
     if (!mayEnter(state, rules, army.country, army.province)) {
-      const home = nearestOwnProvince(rules, army.country, army.province)
+      const home = nearestOwnProvince(state, rules, army.country, army.province)
       if (home !== null) next = { ...army, province: home, path: [], progress: 0 }
     } else if (army.path.length > 0) {
       const to = army.path[0]!
@@ -167,7 +167,7 @@ function refillDay(state: GameState, rules: GameRules): GameState {
   for (const army of Object.values(state.military.armies).sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   )) {
-    const home = rules.provinces.find((p) => p.key === army.province)?.owner === army.country
+    const home = state.provinces[army.province]?.owner === army.country
     if (!home || !army.regiments.some((r) => r.soldiers < regimentSize && !r.mercenary)) continue
     if (inBattle(state, army.id)) continue
     let here = countries[army.country]!

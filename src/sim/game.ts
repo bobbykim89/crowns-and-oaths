@@ -64,6 +64,10 @@ export interface GameRules {
   military: MilitaryRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
+    /** Each owned land province's owner; land absent from it is unowned. */
+    owners: Readonly<Record<string, string>>
+    /** Each country's capital province. */
+    capitals: Readonly<Record<string, string>>
     population: Readonly<Record<string, number>>
     infrastructure: Readonly<Record<string, number>>
     buildings: Readonly<Record<string, readonly string[]>>

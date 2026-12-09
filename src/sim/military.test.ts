@@ -334,8 +334,6 @@ test('every impossible move is refused and changes nothing', () => {
       key: 'g',
       terrain: 'plains',
       features: [],
-      owner: null,
-      capital: false,
       region: 'east',
       neighbors: [],
       waters: [],

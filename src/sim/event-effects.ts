@@ -33,7 +33,8 @@ export function monthOfTax(state: GameState, rules: GameRules, country: string):
     tax = last.gold.tax
   } else {
     for (const p of rules.provinces) {
-      if (p.owner !== country || state.provinces[p.key]!.revolt) continue
+      const here = state.provinces[p.key]!
+      if (here.owner !== country || here.revolt) continue
       tax += provinceOutput(state, rules, p.key).tax
     }
     tax *= monthsToDays(rules, 1)
@@ -178,9 +179,8 @@ export function canMarry(state: GameState, country: string, targets: EventTarget
 export function mostRestless(state: GameState, rules: GameRules, country: string): string | null {
   let best: string | null = null
   for (const p of rules.provinces) {
-    if (p.owner !== country) continue
     const here = state.provinces[p.key]!
-    if (here.revolt) continue
+    if (here.owner !== country || here.revolt) continue
     if (best === null || here.stability < state.provinces[best]!.stability) best = p.key
   }
   return best
@@ -313,7 +313,7 @@ export function applyEffects(
         const eligible = rules.provinces.filter(
           (p) =>
             p.key !== province &&
-            p.owner === country &&
+            s.provinces[p.key]!.owner === country &&
             p.region === rule.region &&
             !s.provinces[p.key]!.revolt &&
             (cooldowns[`${source.id}@${p.key}`] ?? 0) <= s.day,

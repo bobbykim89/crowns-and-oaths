@@ -317,7 +317,8 @@ export function checkScenarioEconomy(
         continue
       }
       const province = landByKey.get(key)
-      if (province && placementProblem(building, province) !== null) {
+      const capital = Object.values(scenario.capitals).includes(key)
+      if (province && placementProblem(building, province, capital) !== null) {
         report(file, field, `${id} can't stand in "${key}"`)
       }
       if (!building.stackable && seen.has(id)) report(file, field, `only one ${id}`)

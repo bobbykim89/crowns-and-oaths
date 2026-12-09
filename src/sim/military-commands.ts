@@ -18,6 +18,7 @@ import {
   trainingDays,
   type Army,
 } from './military'
+import { capitalOf } from './ownership'
 
 // The player's military as commands: recruit a regiment or cancel its training; move, stop, merge, split
 // or disband an army. Checked, then applied at once, even while paused.
@@ -84,11 +85,6 @@ type ArmyCommand = Extract<
   { type: 'moveArmy' | 'stopArmy' | 'mergeArmies' | 'splitArmy' | 'disbandArmy' }
 >
 
-/** The country's capital: its land province marked capital. */
-function capitalOf(rules: GameRules, country: string): string | null {
-  return rules.provinces.find((p) => p.owner === country && p.capital)?.key ?? null
-}
-
 /** What a mercenary regiment of `unit` costs to hire or extend: its gold × the mercenary multiplier. */
 export function mercenaryCost(rules: GameRules, unit: string): Fixed {
   return mul(unitOf(rules, unit).gold, rules.military.mercenaries.costMultiplier)
@@ -112,7 +108,7 @@ export function mercenaryProblem(
   unit: string,
 ): Refusal | null {
   const treasury = state.countries[country]
-  const capital = capitalOf(rules, country)
+  const capital = capitalOf(state, country)
   if (!treasury || capital === null) return refuse('ui.military.refusal.notOwned')
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   const type = rules.military.units.find((u) => u.id === unit)
@@ -488,7 +484,7 @@ export function applyMilitaryCommand(
       const id = `regiment-${state.military.nextId}`
       const paid = payGold(state, country, mercenaryCost(rules, command.unit))
       const numbered = { ...paid, military: { ...paid.military, nextId: paid.military.nextId + 1 } }
-      return placeRegiment(numbered, rules, country, capitalOf(rules, country)!, {
+      return placeRegiment(numbered, rules, country, capitalOf(state, country)!, {
         id,
         unit: command.unit,
         soldiers: rules.military.regimentSize,

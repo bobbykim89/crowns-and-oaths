@@ -46,7 +46,7 @@ test('a land path runs through friendly or unowned land, never past a country un
   expect(routePath(game(), rules, 'north', 'south')).toBe('land')
   // d given to east, which north counts at 20 (hostile): the only way through is shut.
   const blocked = withEast((r) => {
-    r.provinces.find((p) => p.key === 'd')!.owner = 'east'
+    r.start.owners.d = 'east'
   })
   const g = game(blocked)
   expect(routePath(g, blocked, 'north', 'south')).toBeNull()
@@ -71,7 +71,7 @@ test('a sea path needs a trading port on the same water at each end', () => {
 
 test('land wins when both are open', () => {
   const r = withHarbour((x) => {
-    x.provinces.find((p) => p.key === 'd')!.owner = 'east'
+    x.start.owners.d = 'east'
   })
   expect(routePath(game(r), r, 'north', 'east')).toBe('land')
 })

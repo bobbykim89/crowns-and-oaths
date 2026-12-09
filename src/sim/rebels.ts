@@ -27,7 +27,8 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
   const unit = rules.military.rosters[rebels.roster]?.[0]
   if (unit === undefined) return s
   for (const p of rules.provinces) {
-    if (p.owner !== player || !s.provinces[p.key]?.revolt) continue
+    const here = s.provinces[p.key]
+    if (here?.owner !== player || !here.revolt) continue
     const risen = Object.values(s.military.armies).some(
       (a) => a.country === REBELS && a.province === p.key,
     )
@@ -68,7 +69,7 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
  * stability, and its local stability is worked out again.
  */
 export function endRevolt(state: GameState, rules: GameRules, province: string): GameState {
-  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  const owner = state.provinces[province]?.owner ?? null
   const here = state.provinces[province]
   if (!here) return state
   let s: GameState = {

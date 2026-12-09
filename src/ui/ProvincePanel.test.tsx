@@ -53,6 +53,7 @@ test('the province panel shows name, ID, terrain and owner', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -70,6 +71,7 @@ test("a foreign province shows its owner's relationship and a link to the Diplom
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       foreign={{ relation: 'Relationship 70', onOpenDiplomacy: () => opened++ }}
@@ -87,6 +89,7 @@ test('a land province shows its region and features', () => {
   render(
     <ProvincePanel
       province={river}
+      owner={river.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -101,6 +104,7 @@ test('a land province with no features shows no features line', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -121,6 +125,7 @@ test('wasteland shows only its name, ID and Wasteland', () => {
   const { container } = render(
     <ProvincePanel
       province={waste}
+      owner={waste.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -147,6 +152,7 @@ test('a sea zone says Sea zone', () => {
   render(
     <ProvincePanel
       province={sea}
+      owner={sea.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -162,7 +168,8 @@ test('a sea zone says Sea zone', () => {
 test('unowned land says Unowned', () => {
   render(
     <ProvincePanel
-      province={{ ...land, owner: null }}
+      province={land}
+      owner={null}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -177,6 +184,7 @@ test('the close button closes the panel', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       onClose={() => closed++}
@@ -191,6 +199,7 @@ test('the panel draws the three sections for a land province', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={economyOf('a')}
       onClose={() => {}}
@@ -209,7 +218,8 @@ test('the panel draws the three sections for a land province', () => {
 test('unowned land has no Produces section', () => {
   render(
     <ProvincePanel
-      province={{ ...land, owner: null }}
+      province={land}
+      owner={null}
       countries={countries}
       economy={economyOf('d')}
       onClose={() => {}}
@@ -225,6 +235,7 @@ test("hovering the population shows last month's change", () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={economyOf('a')}
       onClose={() => {}}
@@ -242,6 +253,7 @@ const panelFor = (key: string, game = normal(newGame(testRules(), 1))) => {
   render(
     <ProvincePanel
       province={{ ...land, key }}
+      owner={land.owner}
       countries={countries}
       economy={provinceEconomyView(game, testRules(), key, content.text, 'north')}
       onClose={() => {}}
@@ -343,7 +355,8 @@ test("the player's province lists Recruit with each cost on its button; a greyed
   const recruit = recruitOptions(game, content.rules, 'leon', 'leon', content.text)!
   render(
     <ProvincePanel
-      province={{ ...land, key: 'leon', owner: 'leon' }}
+      province={{ ...land, key: 'leon' }}
+      owner="leon"
       countries={countries}
       economy={provinceEconomyView(game, content.rules, 'leon', content.text, 'leon')}
       recruit={recruit}

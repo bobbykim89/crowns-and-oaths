@@ -155,24 +155,18 @@ export function testRules(): GameRules {
       province('a', {
         terrain: 'plains',
         features: [],
-        owner: 'north',
-        capital: true,
         region: 'west',
         neighbors: ['b', 'd'],
       }),
       province('b', {
         terrain: 'hills',
         features: ['minerals'],
-        owner: 'north',
-        capital: false,
         region: 'west',
         neighbors: ['a', 'e'],
       }),
       province('e', {
         terrain: 'plains',
         features: ['shore', 'cold'],
-        owner: 'north',
-        capital: false,
         region: 'west',
         neighbors: ['b'],
         waters: ['north_sea'],
@@ -180,16 +174,12 @@ export function testRules(): GameRules {
       province('c', {
         terrain: 'desert',
         features: [],
-        owner: 'south',
-        capital: true,
         region: 'east',
         neighbors: ['d'],
       }),
       province('d', {
         terrain: 'plains',
         features: [],
-        owner: null,
-        capital: false,
         region: 'east',
         neighbors: ['a', 'c'],
       }),
@@ -425,6 +415,8 @@ export function testRules(): GameRules {
     trade: TEST_TRADE_RULES,
     military: TEST_MILITARY_RULES,
     start: {
+      owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
+      capitals: { north: 'a', south: 'c' },
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
       buildings: { a: ['royal_palace'], c: ['royal_palace'] },
@@ -871,12 +863,12 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
       key: 'f',
       terrain: 'plains',
       features: ['shore'],
-      owner: 'east',
-      capital: true,
       region: 'east',
       neighbors: [],
       waters: ['north_sea'],
     })
+    r.start.owners.f = 'east'
+    r.start.capitals.east = 'f'
     r.start.population.f = 10_000
     r.start.buildings.e = ['trading_port']
     r.start.buildings.f = ['trading_port']

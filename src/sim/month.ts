@@ -65,7 +65,9 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
     const shortage = last.foodUnmet > 0
     const unmetShare = foodUnmetShare(last)
 
-    const mine = rules.provinces.filter((p) => p.owner === id).map((p) => p.key)
+    const mine = rules.provinces
+      .filter((p) => state.provinces[p.key]!.owner === id)
+      .map((p) => p.key)
     const owned = mine.filter((key) => !provinces[key]!.revolt)
     for (const key of mine) {
       // Food it recorded before rising that month is dropped with the rest of its economy, and its people

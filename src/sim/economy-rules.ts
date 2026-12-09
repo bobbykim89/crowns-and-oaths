@@ -91,8 +91,6 @@ export interface ProvinceRules {
   terrain: string
   /** Including "shore" when it touches a sea zone. */
   features: readonly string[]
-  owner: string | null
-  capital: boolean
   region: string
   /** Its land neighbours' keys: land provinces only, so sea zones and wasteland are left out. */
   neighbors: readonly string[]
@@ -107,26 +105,33 @@ export function slotsAt(infrastructure: InfrastructureRules, level: number): num
 
 /**
  * Where a building may stand, ignoring slots and limits: null, or the reason's localization key. Checked in
- * order: capital, required features, excluded terrains, excluded features.
+ * order: capital (`capital`: whether the province is its owner's capital), required features, excluded
+ * terrains, excluded features.
  */
-export function placementProblem(building: BuildingRules, province: ProvinceRules): string | null {
-  return placementCheck(building, province)?.key ?? null
+export function placementProblem(
+  building: BuildingRules,
+  province: ProvinceRules,
+  capital: boolean,
+): string | null {
+  return placementCheck(building, province, capital)?.key ?? null
 }
 
 /** The parameter `placementProblem`'s reason needs: the feature or terrain that stops the building. */
 export function placementParams(
   building: BuildingRules,
   province: ProvinceRules,
+  capital: boolean,
 ): Record<string, string> {
-  return placementCheck(building, province)?.params ?? {}
+  return placementCheck(building, province, capital)?.params ?? {}
 }
 
 function placementCheck(
   building: BuildingRules,
   province: ProvinceRules,
+  capital: boolean,
 ): { key: string; params: Record<string, string> } | null {
   const { where } = building
-  if (where.capital && !province.capital) return { key: 'ui.build.needsCapital', params: {} }
+  if (where.capital && !capital) return { key: 'ui.build.needsCapital', params: {} }
   const missing = where.features.find((f) => !province.features.includes(f))
   if (missing !== undefined) return { key: 'ui.build.needsFeature', params: { feature: missing } }
   if (where.notTerrains.includes(province.terrain)) {

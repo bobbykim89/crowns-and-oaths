@@ -84,7 +84,7 @@ test('e2e rules have no deaths or births', () => {
 test("the revolt hook puts one of the player's provinces in revolt, held as an event's revolt is", () => {
   const rules = testRules()
   const g = newGame(rules, 1, 'north')
-  const key = rules.provinces.find((p) => p.owner === 'north')!.key
+  const key = rules.provinces.find((p) => rules.start.owners[p.key] === 'north')!.key
   const after = inRevolt(g, rules, key, 'test_province')
   expect(after.provinces[key]!.revolt).toBe(true)
   expect(g.provinces[key]!.revolt).toBe(false)

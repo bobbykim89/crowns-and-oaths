@@ -25,7 +25,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
     for (const p of rules.provinces) {
-      if (p.owner !== id || state.provinces[p.key]!.revolt) continue
+      const owned = state.provinces[p.key]!
+      if (owned.owner !== id || owned.revolt) continue
       const o = provinceOutput(state, rules, p.key)
       stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals

@@ -387,7 +387,7 @@ test('an open tooltip goes behind the game menu and out of reach', () => {
 test('building in the capital while paused takes the gold at once', () => {
   // Province 16 stands in for the default country's real capital, so it has an economy.
   const capital = content.rules.provinces.find(
-    (p) => p.capital && p.owner === content.defaultCountry,
+    (p) => p.key === content.rules.start.capitals[content.defaultCountry],
   )!
   const [land, sea] = map.provinces
   renderApp({
@@ -580,7 +580,8 @@ test("the province panel's Diplomacy link opens the panel on the owner", () => {
   const leonMap: GameMap = {
     ...map,
     countries: [{ id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: null }],
-    provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, owner: 'leon' } : p)),
+    // Province 16 stands in for Leon's capital: the game state says who owns it.
+    provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, key: 'leon', owner: 'leon' } : p)),
   }
   renderApp({ content: { ...content, map: leonMap } })
   clickProvince(16)
@@ -592,7 +593,8 @@ test("the province panel's Diplomacy link opens the panel on the owner", () => {
 })
 
 test('T opens the Trade panel; opening a route lists it and takes its cost', () => {
-  // Seirone's capital is Lisco here, Leon's a province beside it: the map draws capital to capital.
+  // Province 16 stands in for Seirone's capital here, Leon's a province beside it: the map draws capital
+  // to capital, from the game's capitals.
   const tradeMap: GameMap = {
     ...map,
     countries: [
@@ -600,7 +602,8 @@ test('T opens the Trade panel; opening a route lists it and takes its cost', () 
       { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: 17 },
     ],
     provinces: [
-      ...map.provinces,
+      { ...map.provinces[0]!, key: 'seirone' },
+      ...map.provinces.slice(1),
       {
         ...map.provinces[0]!,
         id: 17,

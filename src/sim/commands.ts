@@ -23,6 +23,7 @@ import {
 } from './military-commands'
 import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
+import { isCapital } from './ownership'
 import { optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import type { Fixed } from './fixed'
@@ -168,7 +169,7 @@ export function commandRefusal(
   const province = rules.provinces.find((p) => p.key === command.province)
   const here = state.provinces[command.province]
   const treasury = state.countries[country]
-  if (!province || !here || !treasury || province.owner !== country) {
+  if (!province || !here || !treasury || here.owner !== country) {
     return refuse('ui.build.notYours')
   }
   if (here.revolt) return refuse('ui.build.inRevolt')
@@ -176,8 +177,9 @@ export function commandRefusal(
   if (command.type === 'build') {
     const building = rules.buildings.find((b) => b.id === command.building)
     if (!building) return refuse('ui.build.unknown')
-    const problem = placementProblem(building, province)
-    if (problem !== null) return refuse(problem, placementParams(building, province))
+    const capital = isCapital(state, province.key)
+    const problem = placementProblem(building, province, capital)
+    if (problem !== null) return refuse(problem, placementParams(building, province, capital))
     if (!building.stackable && here.buildings.includes(building.id)) {
       return refuse('ui.build.alreadyBuilt')
     }

@@ -60,13 +60,12 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   if (!province || !here) throw new Error(`no land province "${key}"`)
   const { economy, government } = rules
   const level = here.infrastructure
-  const owner = province.owner === null ? undefined : state.countries[province.owner]
+  const ownerId = here.owner
+  const owner = ownerId === null ? undefined : state.countries[ownerId]
   const taxLevel = taxLevelOf(government, owner?.taxLevel ?? government.startTaxLevel)
   const mod = stabilityModifier(rules, owner?.stability ?? government.stability.base)
   const ruler =
-    province.owner === null
-      ? { corruption: 0, production: 0 }
-      : rulerEffects(state, rules, province.owner)
+    ownerId === null ? { corruption: 0, production: 0 } : rulerEffects(state, rules, ownerId)
   /** Production x (1 + stability's modifier + the ruler's bonus), the last step of each. */
   const worked = (amount: Fixed) => mul(amount, ONE + mod + ruler.production)
 
@@ -107,7 +106,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     (r) =>
       r.kind === 'domestic' &&
       r.province === key &&
-      r.owner === province.owner &&
+      r.owner === ownerId &&
       isActive(state, rules, r),
   )
     ? rules.trade.domestic.tax
@@ -141,7 +140,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     -ONE,
     ONE,
   )
-  const harvestId = province.owner === null ? null : state.countries[province.owner]?.harvest
+  const harvestId = ownerId === null ? null : state.countries[ownerId]?.harvest
   const harvestBonus = economy.harvests.find((h) => h.id === harvestId)?.bonus ?? 0
   const base = economy.food.base + economy.food.perInfrastructure * level
   const afterTerrain = mul(base, ONE + terrainMod)

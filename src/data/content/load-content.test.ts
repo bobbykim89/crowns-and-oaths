@@ -473,7 +473,13 @@ test('the economy loads into the rules as millionths', () => {
   })
   expect(rules.farming.hills).toBe(-150_000)
   expect(rules.farming.river).toBe(500_000)
-  expect(rules.provinces.map((p) => [p.key, p.owner, p.capital])).toEqual([
+  expect(
+    rules.provinces.map((p) => [
+      p.key,
+      rules.start.owners[p.key] ?? null,
+      Object.values(rules.start.capitals).includes(p.key),
+    ]),
+  ).toEqual([
     ['a', 'north', true],
     ['b', 'north', false],
     ['c', 'south', true],

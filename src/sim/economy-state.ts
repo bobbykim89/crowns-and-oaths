@@ -194,6 +194,8 @@ export type Construction =
   | { kind: 'infrastructure'; progress: Fixed }
 
 export interface ProvinceState {
+  /** Its owner's country ID; null for unowned land. */
+  owner: string | null
   population: number
   infrastructure: number
   buildings: readonly string[]
@@ -213,6 +215,8 @@ export interface ProvinceState {
 }
 
 export interface CountryState {
+  /** Its capital province; null when it has none. */
+  capital: string | null
   stock: Readonly<Record<StockId, Fixed>>
   /** A harvest ID, rolled each 1 January. */
   harvest: string
@@ -265,7 +269,8 @@ export function eatenBy(population: number, rules: GameRules): Fixed {
 export function foodDemand(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
   for (const p of rules.provinces) {
-    if (p.owner === country) total += eatenBy(state.provinces[p.key]!.population, rules)
+    const here = state.provinces[p.key]!
+    if (here.owner === country) total += eatenBy(here.population, rules)
   }
   return total
 }
@@ -276,6 +281,7 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
     rules.provinces.map((p) => [
       p.key,
       {
+        owner: rules.start.owners[p.key] ?? null,
         population: rules.start.population[p.key] ?? 0,
         infrastructure: rules.start.infrastructure[p.key] ?? 1,
         buildings: rules.start.buildings[p.key] ?? [],
@@ -301,6 +307,7 @@ export function startingCountries(
     rules.countries.map((id) => [
       id,
       {
+        capital: rules.start.capitals[id] ?? null,
         stock: {
           gold: start.gold,
           food: foodDemand(state as GameState, rules, id) * start.foodDays,

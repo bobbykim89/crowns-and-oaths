@@ -221,7 +221,7 @@ export function recruitProblem(
   province: string,
   unit: string,
 ): Refusal | null {
-  const here = rules.provinces.find((p) => p.key === province)
+  const here = state.provinces[province]
   const treasury = state.countries[country]
   if (!here || here.owner !== country || !treasury) return refuse('ui.military.refusal.notOwned')
   if (state.provinces[province]!.revolt) return refuse('ui.military.refusal.inRevolt')
@@ -330,7 +330,7 @@ export function supplyLimit(
   let limit =
     (supply.base + (state.provinces[province]?.infrastructure ?? 1) * supply.perInfrastructure) *
     ONE
-  if (here.owner === country) limit = mul(limit, supply.ownLand)
+  if (state.provinces[province]?.owner === country) limit = mul(limit, supply.ownLand)
   if (here.terrain === 'desert') limit = mul(limit, supply.desert)
   const month = fromDayNumber(rules.calendar, state.day).month
   if (here.features.includes('cold') && supply.winterMonths.includes(month)) {
