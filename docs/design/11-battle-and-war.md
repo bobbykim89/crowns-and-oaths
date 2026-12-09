@@ -80,8 +80,9 @@ Each army has a **morale bar**. It drains every day of battle, and the army **re
 > - Maximum morale = headcount-weighted average of the units' morale stat (see
 >   [Units](10-units.md#starting-stats)) x 10. Base units are about 10, elites about 30.
 > - Daily drain = 1 x (enemy power / own power), plus 0.5 per enemy artillery regiment, 0.3 per Battlemage
->   regiment, and 1 per shock-cavalry regiment during the **first 3 days** (the charge). Elite units halve
->   the extra drain on their share, and base units double it.
+>   regiment, and 1 per shock-cavalry regiment during the **first 3 days** (the charge). The ratio is
+>   capped between 1/3 and 3, as for casualties. Elite units halve the extra drain on their share, and
+>   base units double it.
 > - After battle, morale recovers 10% of its maximum per day in friendly territory and 5% elsewhere.
 >   An army can't start a battle on its own below 25% morale.
 
@@ -220,10 +221,11 @@ in `common/units.json` and `common/rosters.json`.
   stat each regiment fights with: +25% × the share of the enemy's regiments it is strong against, −25% × the
   share it is weak against. **Morale penalty** = −0.5 × (1 − morale ÷ maximum).
 - **Casualties** as proposed above: 1.5% a day × the ratio (held to 1/3..3), elites 20% fewer.
-- **Morale** as proposed above: drain × enemy ÷ own power (all of it when its own power is 0), plus 0.5 per
-  artillery regiment, 0.3 per battlemage and 1 per shock regiment for the first 3 days, × 0.5 for elites and
-  × 2 for base units by soldiers. A side's armies share its morale in proportion to their maximums. Armies in
-  battle neither recover morale nor refill.
+- **Morale** as proposed above: drain × enemy ÷ own power, held to 1/3..3 like casualties (all of it when
+  its own power is 0; the cap added after the Phase 9c play-test, where 9 : 1 broke an army in a day),
+  plus 0.5 per artillery regiment, 0.3 per battlemage and 1 per shock regiment for the first 3 days, × 0.5
+  for elites and × 2 for base units by soldiers. A side's armies share its morale in proportion to their
+  maximums. Armies in battle neither recover morale nor refill.
 - **The end:** a side at 0 morale or 0 soldiers is beaten (the attacker, if both). Beaten within 2 days, below
   10% of the soldiers it started with (reinforcements added), or as rebels, it is **annihilated** and its
   commanders are killed (captives are 9c's). Otherwise it **retreats** to the nearest friendly province with

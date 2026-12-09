@@ -87,7 +87,11 @@ export function TradePanel({ view, onDraft, onCommand, onClose }: TradePanelProp
           <select
             data-testid="trade-partner"
             value={partner}
-            onChange={(e) => onDraft(withPartner(draft, e.target.value))}
+            onChange={(e) => {
+              // Let go of the keyboard, so the next letter typed isn't taken as a new choice.
+              e.currentTarget.blur()
+              onDraft(withPartner(draft, e.target.value))
+            }}
           >
             {view.newRoute.partners.map((p) => (
               <option key={p.value} value={p.value}>
@@ -103,7 +107,10 @@ export function TradePanel({ view, onDraft, onCommand, onClose }: TradePanelProp
               <select
                 data-testid="trade-good"
                 value={draft.good}
-                onChange={(e) => onDraft({ ...draft, good: e.target.value as TradeGood })}
+                onChange={(e) => {
+                  e.currentTarget.blur()
+                  onDraft({ ...draft, good: e.target.value as TradeGood })
+                }}
               >
                 {view.newRoute.goods.map((g) => (
                   <option key={g.value} value={g.value}>

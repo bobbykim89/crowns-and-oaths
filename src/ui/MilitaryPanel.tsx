@@ -127,13 +127,16 @@ export function MilitaryPanel({
                   <select
                     data-testid={`military-assign-${c.id}`}
                     value={leads}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      // Let go of the keyboard: a focused select would take the next letter typed
+                      // (U for Unassigned) as a new choice.
+                      e.currentTarget.blur()
                       onCommand(
                         e.target.value === ''
                           ? { type: 'unassignCommander', commander: c.id }
                           : { type: 'assignCommander', commander: c.id, army: e.target.value },
                       )
-                    }
+                    }}
                   >
                     <option value="">{t(UI_TEXT.militaryUnassigned)}</option>
                     {leads !== '' && <option value={leads}>{c.armyText}</option>}

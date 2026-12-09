@@ -101,7 +101,11 @@ test('a reinforcement arriving during a battle joins the next day', () => {
 })
 
 test('a side beaten in the first 2 days is annihilated and its commander killed', () => {
-  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1' })
+  // At 2 morale it breaks on day 1 under the most the drain takes (3 a day).
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy'], {
+    commander: 'cmd-1',
+    morale: fixed(2),
+  })
   s = addCommander(s, 'north', 'cmd-1', 1, 1)
   s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
   s = addBattle(s, ['army-2'], ['army-1'])
@@ -200,7 +204,7 @@ test("the player hears each battle's result", () => {
 })
 
 test("an annihilated side's reported losses are its whole army; a retreating side's, its battle losses", () => {
-  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy'])
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy'], { morale: fixed(2) })
   s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
   s = addBattle(s, ['army-2'], ['army-1'])
   const whole = armySoldiers(army(s, 'army-1')!)
@@ -360,7 +364,7 @@ test('a commander of an army annihilated in war is captured or killed on the dic
 
 test('battles against rebels give no war points and capture no one', () => {
   let s = withWar(start(), ['north'], ['south'])
-  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1' })
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1', morale: fixed(2) })
   s = addCommander(s, 'north', 'cmd-1', 1, 1)
   s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
   const lost = advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
