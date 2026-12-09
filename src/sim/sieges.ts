@@ -6,8 +6,8 @@ import { controllerOf } from './ownership'
 import { notify } from './succession'
 import { sideOf } from './war'
 
-// Occupation and sieges: an army of a war side in a province the other side controls, with no army of
-// that side there, counts days; when they're done its side takes the province. Without a fortress that is
+// Occupation and sieges: an army of a war side standing in a province the other side controls, with no
+// army of that side there, counts days; when they're done its side takes the province. Without a fortress that is
 // a short occupation, with one a siege the artillery shortens. Rebels never occupy and are never besieged.
 
 /** An army ID's number, for ordering armies by ID. */
@@ -66,16 +66,18 @@ export function siegeDay(state: GameState, rules: GameRules): GameState {
     const controller = controllerOf(state, p.key)
     const held = controller === null ? null : sideOf(state, controller)
     const armies = byProvince.get(p.key) ?? []
-    const besiegers =
+    const attackers =
       held === null
         ? []
-        : armies
-            .filter((a) => {
-              const side = a.country === REBELS ? null : sideOf(state, a.country)
-              return side !== null && side !== held
-            })
-            .sort((a, b) => idNumber(a) - idNumber(b))
-    const blocked = armies.some((a) => !besiegers.includes(a))
+        : armies.filter((a) => {
+            const side = a.country === REBELS ? null : sideOf(state, a.country)
+            return side !== null && side !== held
+          })
+    // Only an army standing still besieges; one marching through neither besieges nor blocks its side.
+    const besiegers = attackers
+      .filter((a) => a.path.length === 0)
+      .sort((a, b) => idNumber(a) - idNumber(b))
+    const blocked = armies.some((a) => !attackers.includes(a))
     if (besiegers.length === 0 || blocked) {
       if (here.siege !== null) set(p.key, { ...here, siege: null })
       continue

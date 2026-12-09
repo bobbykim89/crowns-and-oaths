@@ -6,7 +6,8 @@ keywords: siege, sieges, besiege, occupy, occupation, occupied, fortress, artill
 ---
 
 At [war](wiki:war), your armies may march into enemy land. An army standing in a province the other side
-controls, with no enemy army there, starts taking it.
+controls, with no enemy army there, starts taking it. An army marching through on its way elsewhere
+doesn't: give it the province as its destination.
 
 ## How long it takes
 

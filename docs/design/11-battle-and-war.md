@@ -253,11 +253,11 @@ historical claims in `scenarios/149/claims.json`.
   costs 30 relationship with the caller, and nothing with anyone else.
 - **War's start:** across the sides, relationships go to 0 and stop drifting, embassies close, every other
   treaty ends without penalty, routes close, and proposals are refused ("At war"). Embargoes stay.
-- **Occupation and sieges:** an army in a province the other side controls, with no enemy army there, takes
-  it in 10 days, or with a fortress in 60 × (1 − 10% per Auxiliary Artillery − 25% per Siege Artillery),
-  rounded up, at least 10. The days reset when the side leaves or an enemy army arrives. An occupied province
-  is outside its owner's economy and can't be built in or recruited in. Rebels never occupy. The fortress
-  gives its controller's defenders +20% power.
+- **Occupation and sieges:** an army standing (not marching through) in a province the other side
+  controls, with no enemy army there, takes it in 10 days, or with a fortress in 60 × (1 − 10% per
+  Auxiliary Artillery − 25% per Siege Artillery), rounded up, at least 10. The days reset when the side
+  leaves or an enemy army arrives. An occupied province is outside its owner's economy and can't be built
+  in or recruited in. Rebels never occupy. The fortress gives its controller's defenders +20% power.
 - **War points** for the attackers, within −100..100: each occupied province is worth 100 × its weight (1;
   2 with infrastructure 3+; 4 for a capital) ÷ its owner's side's total weight; each war battle won +1, or +3
   when every loser was annihilated. A stalemate is 5 years without the total moving more than 10.

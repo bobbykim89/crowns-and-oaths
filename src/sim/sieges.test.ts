@@ -131,3 +131,13 @@ test('the player hears a siege won', () => {
     }),
   )
 })
+
+test('an army marching through an enemy province neither besieges it nor holds off its own side', () => {
+  const marching = addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy'], { path: ['b'] })
+  const passed = sieging(marching, 12)
+  expect(passed.provinces.c!.siege).toBeNull()
+  expect(passed.provinces.c!.occupier).toBeNull()
+  // A second army of its side standing there still besieges, with the marcher passing through.
+  const both = addArmy(marching, rules, 'army-2', 'north', 'c', ['levy'])
+  expect(sieging(both, 3).provinces.c!.siege).toEqual({ country: 'north', days: 3 })
+})
