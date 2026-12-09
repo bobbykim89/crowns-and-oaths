@@ -145,13 +145,21 @@ function odds(chance: Fixed): { n: number; d: number } {
   return { n: hundredths / g, d: 100 / g }
 }
 
-/** A refusal as the player reads it; a plot's cooldown counts its years. */
+/** A refusal as the player reads it; a plot's cooldown counts its years; a war's names its province or treaty. */
 export function refusalText(text: Text, refusal: Refusal): string {
   if (refusal.reason === PLOT_COOLDOWN) {
     return text.plural(refusal.reason, Number(refusal.params.years), {})
   }
+  if (refusal.reason.startsWith(WAR_REFUSAL)) {
+    const params = { ...refusal.params }
+    if (params.province !== undefined) params.province = textProvinceName(text)(params.province)
+    if (params.treaty !== undefined) params.treaty = text.t(`treaty.${params.treaty}.name`)
+    return text.t(refusal.reason, params)
+  }
   return text.t(refusal.reason, refusal.params)
 }
+
+const WAR_REFUSAL = 'ui.war.refusal.'
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
 const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: string }> = {
@@ -635,6 +643,12 @@ export function modifierNotes(
                   : `event.${m.source}.title`,
                 { province: m.province === null ? '' : provinceName(m.province) },
               )
+      if (m.until === Number.MAX_SAFE_INTEGER) {
+        return t(UI_TEXT.modifierUntilPeace, {
+          source,
+          amount: modifierAmount(text, m.kind, m.amount),
+        })
+      }
       // Past its end day it still applies until the 1st removes it: never "0 months left".
       return text.plural(MODIFIER_LEFT, Math.max(1, monthsUntil(rules, game.day, m.until)), {
         source,

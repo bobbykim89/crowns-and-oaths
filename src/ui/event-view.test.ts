@@ -13,6 +13,7 @@ import {
   percent,
   type Effect,
   monthOfTax,
+  monthsToDays,
   mostRestless,
   newGame,
   toNumber,
@@ -21,7 +22,7 @@ import {
 } from '../sim'
 import { endRevolt } from '../sim/rebels'
 import type { PeaceTermId } from '../sim/war'
-import { editDynasty, setStock } from '../sim/test-rules'
+import { editDynasty, setStock, withModifier } from '../sim/test-rules'
 import {
   effectLines,
   eventPopupView,
@@ -606,5 +607,31 @@ test('the rebels-beaten modifier is named for its province', () => {
   const g = endRevolt(start(), rules, home)
   expect(modifierNotes(g, rules, player, ['localStability'], [home], text, name)).toEqual([
     `Rebels beaten in ${name(home)} +5 · 12 months left`,
+  ])
+})
+
+test("the war's modifiers are named in the stability tooltip", () => {
+  const g = withModifier(
+    withModifier(start(), player, {
+      from: 'military',
+      source: 'warNoClaim',
+      kind: 'stabilityTarget',
+      amount: fixed(-20),
+      province: null,
+      until: Number.MAX_SAFE_INTEGER,
+    }),
+    player,
+    {
+      from: 'military',
+      source: 'humiliated',
+      kind: 'stabilityTarget',
+      amount: fixed(-20),
+      province: null,
+      until: start().day + monthsToDays(rules, 48),
+    },
+  )
+  expect(modifierNotes(g, rules, player, ['stabilityTarget'], [null], text, name)).toEqual([
+    'War without a claim -20 · until the peace',
+    'Humiliated in a peace -20 · 48 months left',
   ])
 })

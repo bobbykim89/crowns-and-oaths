@@ -14,7 +14,7 @@ import { sideOf } from './war'
 const idNumber = (army: Army) => Number(army.id.replace(/\D/g, '')) || 0
 
 /** Whether a working fortress stands in `province`. */
-function hasFortress(state: GameState, rules: GameRules, province: string): boolean {
+export function hasFortress(state: GameState, rules: GameRules, province: string): boolean {
   return (state.provinces[province]?.buildings ?? []).some(
     (id) => rules.buildings.find((b) => b.id === id)?.effects.fortress != null,
   )

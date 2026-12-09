@@ -28,7 +28,7 @@ import {
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
-const { text } = await loadBaseContent()
+const { rules: base, text } = await loadBaseContent()
 
 const fmt = (fixed: number, decimals: number) => text.number(toNumber(fixed), { decimals })
 const fmtSigned = (fixed: number, decimals: number) =>
@@ -606,4 +606,48 @@ test("the farming tooltip has a Ruler line for an engineer, and the gold tooltip
   expect(plain.produces.find((p) => p.id === 'gold')!.breakdown!.notes.join()).not.toContain(
     'Ruler',
   )
+})
+
+test('a non-core province shows its years left, its tax cut and its stability cause', () => {
+  const start = normal(newGame(testRules(), 1))
+  const coresOn = start.day + monthsToDays(testRules(), 14)
+  const s = withProvince(start, 'b', { conquest: { from: 'south', coresOn } })
+  const v = province(s, 'b')!
+  expect(v.core).toBe('Not a core: 1 year, 2 months left')
+  expect(province(start, 'b')!.core).toBeNull()
+  const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
+  expect(gold.notes).toContain('Not a core -50%')
+  expect(
+    province(start, 'b')!.produces.find((p) => p.id === 'gold')!.breakdown!.notes,
+  ).not.toContain('Not a core -50%')
+  expect(v.stability!.breakdown.rows).toContainEqual({ label: 'Not a core', value: '-10' })
+  expect(sumRows(v.stability!.breakdown.rows)).toBe(Number(v.stability!.text))
+})
+
+test('an occupied province says by whom and its siege', () => {
+  // The base game: Seirone's Koskenmaa, which has no fortress.
+  const start = newGame(base, 1, 'seirone')
+  const view = (g: GameState) => provinceEconomyView(g, base, 'koskenmaa', text, 'seirone')!
+  const occupied = view(withProvince(start, 'koskenmaa', { occupier: 'aidmir' }))
+  expect(occupied.occupied).toBe(`Occupied by ${text.t('country.aidmir.name')}`)
+  expect(occupied.produces).toEqual([])
+  expect(occupied.siege).toBeNull()
+  const besieged = view(withProvince(start, 'koskenmaa', { siege: { country: 'aidmir', days: 3 } }))
+  expect(besieged.siege).toBe('Siege 3/10')
+  expect(besieged.occupied).toBeNull()
+  expect(view(start).occupied).toBeNull()
+})
+
+test('reparations, ransom and claims show as gold lines', () => {
+  const s = normal(newGame(testRules(), 1))
+  const here = s.countries.north!
+  const month = {
+    ...here.month,
+    gold: { ...here.month.gold, claims: fixed(-60), reparations: fixed(12), ransom: fixed(-50) },
+  }
+  const after = { ...s, countries: { ...s.countries, north: { ...here, month } } }
+  const rows = stat(after, 'gold').breakdown!.rows
+  expect(rows).toContainEqual({ label: 'Claims', value: '-60.0' })
+  expect(rows).toContainEqual({ label: 'Reparations', value: '+12.0' })
+  expect(rows).toContainEqual({ label: 'Ransom', value: '-50.0' })
 })

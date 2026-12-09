@@ -86,6 +86,7 @@ function powerTooltip(text: Text, p: PowerBreakdown): string[] {
     [p.morale, UI_TEXT.battleCauseMorale],
     [p.archers, UI_TEXT.battleCauseArchers],
     [p.trait, UI_TEXT.battleCauseTrait],
+    [p.fortress, UI_TEXT.battleCauseFortress],
     [p.food, UI_TEXT.battleCauseFood],
   ]
   for (const [value, key] of percents) {

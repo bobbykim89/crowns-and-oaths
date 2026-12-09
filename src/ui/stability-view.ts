@@ -245,7 +245,8 @@ export function provinceStabilityView(
   const national = game.countries[owner]!.stability
   const local = localStability(game, rules, key)
   const causes = localCauses(game, rules, key)
-  const capped = local - (national + causes.buildings + causes.shortfall + causes.events)
+  const capped =
+    local - (national + causes.buildings + causes.shortfall + causes.events + causes.nonCore)
   const value = whole(points(local))
   const chance = revoltRisk(rules, local)
   return {
@@ -257,6 +258,7 @@ export function provinceStabilityView(
         [t(UI_TEXT.stabilityBuildings), causes.buildings],
         [t(UI_TEXT.stabilityShortfall), causes.shortfall],
         [t(UI_TEXT.stabilityEvents), causes.events],
+        [t(UI_TEXT.stabilityNotCore), causes.nonCore],
         [t(UI_TEXT.stabilityCapped), capped],
       ]),
       notes: modifierNotes(

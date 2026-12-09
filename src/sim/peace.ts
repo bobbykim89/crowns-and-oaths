@@ -1,5 +1,5 @@
 import { hostile } from './battles'
-import { mul, type Fixed } from './fixed'
+import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type Commander } from './military'
 import { sendHome } from './military-day'
@@ -75,7 +75,7 @@ export function peaceAnswer(state: GameState, rules: GameRules, offer: PeaceOffe
     { factor: 'warPoints', value: points },
     { factor: 'terms', value: -cost },
   ]
-  if (theirs >= mul(ours, acceptance.armiesStandShare)) {
+  if (theirs >= mulWide(ours, acceptance.armiesStandShare)) {
     factors.push({ factor: 'armiesStand', value: acceptance.armiesStand })
   }
   const capital = war ? capitalOf(state, war.defender) : null

@@ -190,3 +190,16 @@ test('the morale lost today shows what it came from', () => {
     'Enemy artillery, battlemages and shock: 0.9',
   ])
 })
+
+test("a fortress shows in the defender's power tooltip", () => {
+  const { g: before, mine } = facing()
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: day(), defender: day({ fortress: percent(20) }) },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.defender.powerTooltip).toEqual([
+    'Units 4',
+    'Fortress +20%',
+    '= 4',
+  ])
+})

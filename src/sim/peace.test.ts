@@ -277,3 +277,11 @@ test("the war's claims end with it", () => {
   expect(after.war.claims).toEqual([{ country: 'north', on: 'east', until: s.day + 1000 }])
   expect(hasTreaty(after, r, 'alliance', 'north', 'south')).toBe(false)
 })
+
+test('armies of any size weigh in the answer', () => {
+  let s = addArmy(atWar(), rules, 'army-1', 'north', 'a', Array<string>(60).fill('levy'))
+  s = addArmy(s, rules, 'army-2', 'south', 'c', Array<string>(40).fill('levy'))
+  const answer = peaceAnswer(s, rules, offer([]))
+  expect(answer.soldiers).toEqual({ ours: fixed(60_000), theirs: fixed(40_000) })
+  expect(answer.factors.map((f) => f.factor)).toContain('armiesStand')
+})

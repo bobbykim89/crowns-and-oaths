@@ -47,6 +47,9 @@ ui:
     mercenaries: Mercenaries
     armies: Armies
     commanders: Commanders
+    claims: Claims
+    reparations: Reparations
+    ransom: Ransom
     refilling: Refilling
   bottomBar:
     panels: Panels
@@ -73,6 +76,16 @@ ui:
     comingInPhase: 'Coming in Phase {phase}'
   province:
     id: 'ID {id}'
+    notCore: 'Not a core: {left} left'
+    coreYears:
+      one: '{count} year'
+      other: '{count} years'
+    coreMonths:
+      one: '{count} month'
+      other: '{count} months'
+    notCoreTax: 'Not a core {percent}%'
+    occupied: 'Occupied by {country}'
+    siege: 'Siege {days}/{needed}'
     terrain: 'Terrain: {terrain}'
     owner: 'Owner: {owner}'
     relation: 'Relationship {value}'
@@ -175,6 +188,7 @@ ui:
     advisors: Advisors
   stability:
     name: Stability
+    notCore: Not a core
     heading: 'Heading to {target}'
     base: 'Base {value}'
     taxLevel: 'Tax level ({name}) {change}'
@@ -205,6 +219,8 @@ ui:
     left:
       one: '{source} {amount} · {count} month left'
       other: '{source} {amount} · {count} months left'
+    # One that lasts until the war ends.
+    untilPeace: '{source} {amount} · until the peace'
   event:
     percent: '{value}%'
     # Why an option or decision can't be taken.
@@ -437,6 +453,25 @@ ui:
     stopImproving: Stop improving
     stopDamaging: Stop damaging
     costPerDay: 'Costs {cost} diplomatic power a day'
+    justify: Justify a claim
+    declareWar: Declare war
+    costGold: 'Costs {gold} gold'
+    takesDays: 'Takes {days} days'
+    # The player's claim on the selected country.
+    claim:
+      until: 'Claim until {date}'
+      justifying:
+        one: 'Justifying: {count} month left'
+        other: 'Justifying: {count} months left'
+      paused: '{text} (paused: no diplomatic power)'
+      historical: Historical claim
+    # Declare war's tooltip: the sides it would make.
+    declare:
+      joinsUs: 'Joins us: {countries}'
+      joinsThem: 'Joins them: {countries}'
+      refuses: 'Refuses and breaks the alliance: {countries}'
+      staysOut: 'Stays out: {countries}'
+      noClaim: 'No claim: {change} stability target until peace'
     movesPerDay: 'Relationship {change} a day'
     cost: 'Costs {cost} diplomatic power'
     willAccept: 'Will accept ({total})'
@@ -562,6 +597,8 @@ ui:
     # Timed modifiers from the military, by source, as the tooltips name them.
     modifier:
       rebelsBeaten: 'Rebels beaten in {province}'
+      warNoClaim: War without a claim
+      humiliated: Humiliated in a peace
     refusal:
       notOwned: Not your province
       inRevolt: Province in revolt
@@ -610,6 +647,8 @@ ui:
         one: 'Retreating to {to}, {count} day'
         other: 'Retreating to {to}, {count} days'
       idle: Idle
+      besieging: 'Besieging {province} {days}/{needed}'
+      occupying: 'Occupying {province} {days}/{needed}'
       soldiers: '{soldiers} / {max}'
       morale: '{value} / {max}'
       moralePercent: '{share}%'
@@ -702,7 +741,25 @@ ui:
       notOpen: 'Needs {points} war points or a stalemate'
       notTakeable: "{province} can't be taken"
       tooDear: Costs more war points than we hold
-      wontAccept: 'Will not accept ({total})'
+      wontAccept: "Won't accept ({total})"
+    # The Military panel's war section and the peace dialog.
+    sides: '{ours} against {theirs}'
+    points: 'War points {points}'
+    pointsOccupied: 'Occupied provinces {points}'
+    pointsBattles: 'Battles {points}'
+    pointsTotal: 'Total {points}'
+    costPoints: '{cost} war points'
+    costOf: 'Cost {cost} of {points}'
+    ransom: 'Ransom {gold} gold'
+    noCaptives: No captured commanders
+    needsStalemate: Needs a stalemate
+    # The peace verdict's factors, one per line of its tooltip.
+    factor:
+      terms: 'Terms {change}'
+      armiesStand: 'Their armies still stand {change} ({theirs} against our {ours})'
+      capitalHeld: 'Their capital is held {change}'
+    capitulates: 'War points at 100: they capitulate'
+    stalled: 'The war has stalled: they accept peace with no terms'
     # A peace term's name.
     term:
       reparations: War reparations
@@ -732,6 +789,7 @@ ui:
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'
       trait: "Ruler's traits {percent}"
+      fortress: 'Fortress {percent}'
       food: 'Food shortage {percent}'
       commander: 'Commander ×{factor}'
       dice: 'Dice ×{factor}'

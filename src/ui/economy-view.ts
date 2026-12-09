@@ -25,11 +25,16 @@ import {
   type Ledger,
   type Refusal,
   type StockId,
+  monthsUntil,
+  outsideEconomy,
+  siegeDays,
 } from '../sim'
 import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
 import {
+  CORE_MONTHS,
+  CORE_YEARS,
   BUILD_DAYS,
   featureNameKey,
   RESOURCE_IDS,
@@ -133,6 +138,9 @@ export function topBarView(
           [t(UI_TEXT.econMercenaries), l.gold.mercenaries],
           [t(UI_TEXT.econArmies), l.gold.armies],
           [t(UI_TEXT.econCommanders), l.gold.commanders],
+          [t(UI_TEXT.econClaims), l.gold.claims],
+          [t(UI_TEXT.econReparations), l.gold.reparations],
+          [t(UI_TEXT.econRansom), l.gold.ransom],
         ]
       case 'food':
         return [
@@ -339,6 +347,12 @@ export interface ProvinceEconomyView {
   stability: ProvinceStabilityView | null
   /** "In revolt: …" while it is in revolt, else null. */
   revolt: string | null
+  /** "Not a core: 1 year, 2 months left" while it isn't its owner's core, else null. */
+  core: string | null
+  /** "Occupied by Aidmir", else null. */
+  occupied: string | null
+  /** "Siege 12/60" while one runs here, else null. */
+  siege: string | null
   /** e.g. "2 / 5" */
   infrastructure: string
   /**
@@ -444,7 +458,7 @@ export function provinceEconomyView(
   const produces: ProvinceEconomyView['produces'] = []
   const ownerId = here.owner
   const owner = ownerId === null ? undefined : game.countries[ownerId]
-  if (owner && ownerId !== null && !here.revolt) {
+  if (owner && ownerId !== null && !outsideEconomy(here)) {
     const o = provinceOutput(game, rules, key)
     /** The owner's timed modifiers of `kinds` that reach this province: its own and the country's. */
     const modifiers = (kinds: Parameters<typeof modifierNotes>[3]) =>
@@ -479,6 +493,13 @@ export function provinceEconomyView(
             ? [t(UI_TEXT.provinceDomesticTrade, { value: whole(toNumber(o.domesticTax) * 100) })]
             : []),
           ...rulerCorruption(ownerId),
+          ...(o.taxNonCore !== 0
+            ? [
+                t(UI_TEXT.provinceNotCoreTax, {
+                  percent: signedWhole(toNumber(o.taxNonCore) * 100),
+                }),
+              ]
+            : []),
           ...modifiers(['tax', 'corruption']),
         ],
         article: ARTICLES.gold,
@@ -596,10 +617,32 @@ export function provinceEconomyView(
       })
     : null
 
+  let core: string | null = null
+  if (here.owner !== null && here.conquest !== null) {
+    const months = Math.max(1, monthsUntil(rules, game.day, here.conquest.coresOn))
+    const years = Math.floor(months / 12)
+    const parts: string[] = []
+    if (years > 0) parts.push(text.plural(CORE_YEARS, years, {}))
+    if (months % 12 > 0) parts.push(text.plural(CORE_MONTHS, months % 12, {}))
+    core = t(UI_TEXT.provinceNotCore, { left: parts.join(t(UI_TEXT.listSeparator)) })
+  }
+  const siege = here.siege
   return {
     population,
     stability: provinceStabilityView(game, rules, key, text),
     revolt: revoltText(game, rules, key, text),
+    core,
+    occupied:
+      here.occupier === null
+        ? null
+        : t(UI_TEXT.provinceOccupied, { country: t(`country.${here.occupier}.name`) }),
+    siege:
+      siege === null
+        ? null
+        : t(UI_TEXT.provinceSiege, {
+            days: siege.days,
+            needed: siegeDays(game, rules, key, siege.country),
+          }),
     construction,
     raise,
     build,

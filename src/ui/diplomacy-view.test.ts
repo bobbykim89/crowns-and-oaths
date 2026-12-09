@@ -9,7 +9,8 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { treaty, withPower, withTreaty } from '../sim/test-rules'
+import { claimCost, declareWar, monthsToDays } from '../sim'
+import { treaty, withClaim, withPower, withRelation, withTreaty } from '../sim/test-rules'
 import { diplomacyStat, diplomacyView, relationShades } from './diplomacy-view'
 
 // The base game as Seirone: a Federation member (embassies with its four fellows), friendly with Leon (70),
@@ -67,6 +68,8 @@ test('the selected country shows its relationship, drift and actions', () => {
     'diplomacy-propose-alliance',
     'diplomacy-propose-royalMarriage',
     'diplomacy-embargo',
+    'diplomacy-justify-claim',
+    'diplomacy-declare-war',
   ])
   expect(leon.actions[2]!.label).toBe('Propose an embassy')
 
@@ -95,6 +98,8 @@ test('the selected country shows its relationship, drift and actions', () => {
     'diplomacy-propose-alliance',
     'diplomacy-propose-royalMarriage',
     'diplomacy-embargo',
+    'diplomacy-justify-claim',
+    'diplomacy-declare-war',
   ])
   expect(view(g, 'dagoria').selected!.actions[2]!.label).toBe('Close the embassy')
   expect(view(g, null).selected).toBeNull()
@@ -138,7 +143,9 @@ test("a proposal's tooltip lists its factors and verdict", () => {
 })
 
 test('a greyed action says why', () => {
-  const embargo = view(start(), 'leon').selected!.actions.at(-1)!
+  const embargo = view(start(), 'leon').selected!.actions.find(
+    (a) => a.testId === 'diplomacy-embargo',
+  )!
   expect(embargo.label).toBe('Embargo')
   expect(embargo.verdict).toBeNull()
   expect(embargo.disabled).toBe('Relationship must be below 30')
@@ -152,7 +159,9 @@ test('a greyed action says why', () => {
     target: 'mercia',
     on: true,
   })
-  expect(view(lift, 'mercia').selected!.actions.at(-1)).toMatchObject({
+  expect(
+    view(lift, 'mercia').selected!.actions.find((a) => a.testId === 'diplomacy-lift-embargo'),
+  ).toMatchObject({
     testId: 'diplomacy-lift-embargo',
     label: 'Lift the embargo',
     disabled: null,
@@ -182,4 +191,81 @@ test('the map shades every other country by relationship', () => {
   expect(shades.get('leon')).toBe(70)
   expect(shades.get('aidmir')).toBe(20)
   expect(shades.has(player)).toBe(false)
+})
+
+test("a country's page shows its claim and the Justify claim action with cost and time", () => {
+  const g = start()
+  const aidmir = view(g, 'aidmir').selected!
+  expect(aidmir.claim).toBe('')
+  const justify = aidmir.actions.find((a) => a.testId === 'diplomacy-justify-claim')!
+  expect(justify.label).toBe('Justify a claim')
+  expect(justify.command).toEqual({ type: 'justifyClaim', target: 'aidmir' })
+  expect(justify.disabled).toBeNull()
+  // Relationship 20: 20 + 2 × 20 gold, 3 + 20 ÷ 5 months.
+  const { days } = claimCost(g, rules, player, 'aidmir')
+  expect(days).toBe(monthsToDays(rules, 7))
+  expect(justify.tooltip).toBe(
+    `Costs 60 gold\nTakes ${days} days\nCosts 0.25 diplomatic power a day`,
+  )
+  // Leon is a friend: no claim on friends.
+  expect(
+    view(g, 'leon').selected!.actions.find((a) => a.testId === 'diplomacy-justify-claim')!.disabled,
+  ).toBe('Needs a relationship below 30')
+
+  const justifying = act(withPower(g, player, 100), { type: 'justifyClaim', target: 'aidmir' })
+  expect(view(justifying, 'aidmir').selected!.claim).toBe('Justifying: 7 months left')
+  const paused = withPower(justifying, player, 0)
+  expect(view(paused, 'aidmir').selected!.claim).toBe(
+    'Justifying: 7 months left (paused: no diplomatic power)',
+  )
+  const claimed = withClaim(g, player, 'aidmir', g.day + monthsToDays(rules, 12))
+  expect(view(claimed, 'aidmir').selected!.claim).toMatch(/^Claim until \d+ \w+ \d+$/)
+  // Muberk's historical claim on Aidmir, which owns Midland land.
+  const muberk = diplomacyView(g, rules, 'muberk', text, 'aidmir').selected!
+  expect(muberk.claim).toBe('Historical claim')
+})
+
+test("Declare war's tooltip lists who joins, who refuses, who stays out, and the claim penalty", () => {
+  const g = withPower(start(), player, 100)
+  const declare = view(g, 'aidmir').selected!.actions.find(
+    (a) => a.testId === 'diplomacy-declare-war',
+  )!
+  expect(declare.label).toBe('Declare war')
+  expect(declare.command).toEqual({ type: 'declareWar', target: 'aidmir' })
+  expect(declare.disabled).toBeNull()
+  const lines = declare.tooltip.split('\n')
+  expect(lines[0]).toBe('Costs 20 diplomatic power')
+  expect(lines).toContain('No claim: -20 stability target until peace')
+  // No ally of Seirone's joins an offensive war uncalled-for here; the next test builds one.
+  // With a claim, no penalty line.
+  const claimed = withClaim(g, player, 'aidmir', g.day + 1000)
+  const withIt = view(claimed, 'aidmir').selected!.actions.find(
+    (a) => a.testId === 'diplomacy-declare-war',
+  )!
+  expect(withIt.tooltip).not.toContain('No claim')
+  // A treaty partner: break the treaty first.
+  const pact = withTreaty(
+    withRelation(g, player, 'eccitia', 20),
+    treaty('nonAggression', player, 'eccitia', 0),
+  )
+  expect(
+    view(pact, 'eccitia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+      .disabled,
+  ).toBe(`Break your ${text.t('treaty.nonAggression.name')} first`)
+  // At war: already at war.
+  const war = declareWar(g, rules, player, 'aidmir')
+  expect(
+    view(war, 'mercia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+      .disabled,
+  ).toBe('Already at war')
+})
+
+test("the Declare war tooltip's lists come from the war's sides", () => {
+  // Seirone has a defensive pact with Mercia's enemy? Build one: Leon allied to Seirone joins.
+  const g = withTreaty(withPower(start(), player, 100), treaty('alliance', player, 'leon', 0))
+  const lines = view(g, 'aidmir')
+    .selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+    .tooltip.split('\n')
+  const joins = lines.find((l) => l.startsWith('Joins us: '))!
+  expect(joins).toContain(text.t('country.leon.name'))
 })
