@@ -8,6 +8,7 @@ import {
   type ComponentType,
 } from 'react'
 import type { GameWindowApi } from '../app/window-api'
+import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { daysToArrive, fireEvent, relationOf, wholePoints, type GameState } from '../sim'
@@ -34,10 +35,18 @@ import { DecisionsPanel } from './DecisionsPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
-import { e2eRules, inRevolt, installE2EGameHook } from './e2e-hook'
+import {
+  e2eRules,
+  inRevolt,
+  installE2EGameHook,
+  withBattlePoints,
+  withClaimOn,
+  withRelationTo,
+} from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
+import { PeaceDialog } from './PeaceDialog'
 import { useMapCover } from './map-cover'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
@@ -129,6 +138,9 @@ export function App({
         // The base game's peasant unrest names the revolt's stability modifier.
         revolt: (province) =>
           transform((s) => inRevolt(s, content.rules, province, 'peasant_unrest')),
+        relation: (country, points) => transform((s) => withRelationTo(s, player, country, points)),
+        claim: (country) => transform((s) => withClaimOn(s, content.rules, player, country)),
+        battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
       }),
     [transform, content, player],
   )
@@ -161,13 +173,32 @@ export function App({
     // The signature stands for the game here.
     [relationsKey, content, player],
   )
+  // Owners and occupiers change only at a peace, a breakaway or a siege's end: keyed on them.
+  const ownersKey = ownerSignature(game, map)
+  const owners = useMemo(
+    () =>
+      new Map(map.provinces.map((p) => [p.id, gameRef.current.provinces[p.key]?.owner ?? null])),
+    // The signature stands for the game here.
+    [ownersKey, map],
+  )
+  const occupied = useMemo(
+    () =>
+      new Map(
+        map.provinces.flatMap((p) => {
+          const occupier = gameRef.current.provinces[p.key]?.occupier ?? null
+          return occupier === null ? [] : [[p.id, occupier] as const]
+        }),
+      ),
+    // The signature stands for the game here.
+    [ownersKey, map],
+  )
   // The map's trade lines change only when a route opens, closes, stops or is blocked: keyed on those.
   const tradeKey = JSON.stringify(tradeLines(game, content.rules, player))
   const trade = useMemo((): MapTrade => {
     const lines = tradeLines(gameRef.current, content.rules, player)
     const capitalOf = (country: string) => {
-      const id = map.countries.find((c) => c.id === country)?.capital ?? null
-      const at = map.provinces.find((p) => p.id === id)?.center
+      const key = gameRef.current.countries[country]?.capital ?? null
+      const at = map.provinces.find((p) => p.key === key)?.center
       return at ? { x: at[0], y: at[1] } : null
     }
     const home = capitalOf(player)
@@ -317,6 +348,7 @@ export function App({
   )
 
   const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
+  const selectedOwner = selected ? (game.provinces[selected.key]?.owner ?? null) : null
   const armyPanel =
     state.selectedArmy === null
       ? null
@@ -360,9 +392,11 @@ export function App({
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}
+                owners={owners}
+                occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen}
+                inputBlocked={state.menuOpen || state.peaceOpen}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -404,17 +438,18 @@ export function App({
               {selected && (
                 <ProvincePanel
                   province={selected}
+                  owner={selectedOwner}
                   countries={map.countries}
                   economy={selectedEconomy}
                   foreign={
-                    selected.owner !== null &&
-                    selected.owner !== player &&
-                    game.countries[selected.owner]
+                    selectedOwner !== null &&
+                    selectedOwner !== player &&
+                    game.countries[selectedOwner]
                       ? {
                           relation: content.text.t(UI_TEXT.provinceRelation, {
-                            value: wholePoints(relationOf(game, player, selected.owner)),
+                            value: wholePoints(relationOf(game, player, selectedOwner)),
                           }),
-                          onOpenDiplomacy: () => openDiplomacyOn(selected.owner!),
+                          onOpenDiplomacy: () => openDiplomacyOn(selectedOwner),
                         }
                       : null
                   }
@@ -472,6 +507,7 @@ export function App({
                   view={militaryPanelView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onSelectArmy={handleArmyClick}
+                  onMakePeace={() => dispatch({ type: 'openPeace' })}
                   onClose={() => handleAction('panel.military')}
                 />
               ) : state.openPanel === 'decisions' ? (
@@ -489,6 +525,19 @@ export function App({
                   {notice}
                 </div>
               )}
+              {state.peaceOpen && game.war.current && (
+                <PeaceDialog
+                  game={game}
+                  rules={content.rules}
+                  player={player}
+                  onOffer={(offer) => {
+                    if (apply(player, { type: 'offerPeace', ...offer }).ok) {
+                      dispatch({ type: 'closePeace' })
+                    }
+                  }}
+                  onClose={() => dispatch({ type: 'closePeace' })}
+                />
+              )}
               {popup && (
                 <EventPopup
                   view={popup}
@@ -504,4 +553,14 @@ export function App({
       </WikiLinksProvider>
     </ContentProvider>
   )
+}
+
+/** Every land province's owner and occupier, as a string: equal strings draw the same map. */
+function ownerSignature(game: GameState, map: GameMap): string {
+  return map.provinces
+    .map((p) => {
+      const here = game.provinces[p.key]
+      return here ? `${here.owner ?? ''}/${here.occupier ?? ''}` : ''
+    })
+    .join(',')
 }

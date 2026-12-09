@@ -27,8 +27,12 @@ import {
   type MilitaryCommand,
   type Refusal,
   type UnitRules,
+  hasFortress,
+  sideOf,
+  siegeDays,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
+import { warSectionView, type WarSectionView } from './war-view'
 import {
   MILITARY_CONTRACT_LEFT,
   MILITARY_DOING_MARCHING,
@@ -60,6 +64,8 @@ export interface ArmyView {
   commander: { text: string; id: string } | null
   /** Grouped by unit: "Pikemen ×4", "4,000". */
   regiments: { text: string; soldiersText: string }[]
+  /** The share done of the siege its side runs where it stands (0..1), or null. */
+  siege: number | null
   /** Null for the rebels, who pay nothing. */
   upkeepText: string | null
   /** "Supply: 12 of 15 regiments"; null for the rebels. */
@@ -84,6 +90,8 @@ export type CounterView =
       soldiersText: string
       /** 0..1 */
       morale: number
+      /** The share done of the siege its side runs where it stands (0..1), or null. */
+      siege: number | null
       selected: boolean
     }
   | { kind: 'battle'; id: string; province: string; selected: boolean }
@@ -112,6 +120,8 @@ export interface MilitaryPanelView {
   mercenaries: { unit: string; name: string; costText: string; refusal: string | null }[] | null
   contracts: { regiment: string; text: string; extendRefusal: string | null }[]
   costs: { upkeepText: string; foodText: string; manpowerText: string }
+  /** The war the player fights, or null at peace. */
+  war: WarSectionView | null
 }
 
 export interface RecruitOption {
@@ -229,6 +239,7 @@ export function armyView(
       text: t(UI_TEXT.militaryRegiments, { unit: unitName(text, unit), count: g.count }),
       soldiersText: whole(text, g.soldiers),
     })),
+    siege: armySiege(game, rules, army)?.share ?? null,
     upkeepText: rebels ? null : goldAMonth(text, armyUpkeep(rules, army)),
     supplyText: rebels
       ? null
@@ -311,6 +322,7 @@ export function counterViews(
     country: army.country,
     soldiersText: whole(text, armySoldiers(army)),
     morale: toNumber(moraleShare(rules, army)),
+    siege: armySiege(game, rules, army)?.share ?? null,
     selected: army.id === selected.army,
   })
   const battles = Object.values(game.military.battles).sort((a, b) =>
@@ -348,11 +360,46 @@ export function counterViews(
   return [...others, ...battleCounters]
 }
 
-/** "Idle", "Marching to Hessmoor, 9 days", "In battle at Valdren" or "Retreating to Hessmoor, 4 days". */
+/**
+ * The siege `army`'s side runs where it stands, if it takes part (standing still, not retreating): its days,
+ * the days needed and the share done, and whether a fortress makes it a siege rather than an occupation.
+ */
+function armySiege(
+  game: GameState,
+  rules: GameRules,
+  army: Army,
+): { days: number; needed: number; share: number; fortress: boolean } | null {
+  const siege = game.provinces[army.province]?.siege
+  if (!siege || army.retreating || army.path.length > 0 || army.country === REBELS) return null
+  const side = sideOf(game, army.country)
+  if (army.country !== siege.country && (side === null || side !== sideOf(game, siege.country))) {
+    return null
+  }
+  const needed = siegeDays(game, rules, army.province, siege.country)
+  return {
+    days: siege.days,
+    needed,
+    share: Math.min(1, siege.days / needed),
+    fortress: hasFortress(game, rules, army.province),
+  }
+}
+
+/**
+ * "Idle", "Marching to Hessmoor, 9 days", "In battle at Valdren", "Besieging Aidmir 12/60", "Occupying
+ * Hengara 4/10" or "Retreating to Hessmoor, 4 days".
+ */
 function doingText(game: GameState, rules: GameRules, army: Army, text: Text): string {
   const province = textProvinceName(text)
   const battle = battleOf(game, army.id)
   if (battle) return text.t(UI_TEXT.militaryDoingBattle, { province: province(battle.province) })
+  const siege = armySiege(game, rules, army)
+  if (siege) {
+    return text.t(siege.fortress ? UI_TEXT.militaryBesieging : UI_TEXT.militaryOccupying, {
+      province: province(army.province),
+      days: siege.days,
+      needed: siege.needed,
+    })
+  }
   if (army.path.length === 0) return text.t(UI_TEXT.militaryIdle)
   const key = army.retreating ? MILITARY_DOING_RETREATING : MILITARY_DOING_MARCHING
   return text.plural(key, daysToArrive(game, rules, army), {
@@ -416,6 +463,7 @@ export function militaryPanelView(
   }
 
   return {
+    war: warSectionView(game, rules, player, text),
     armies: armies.map((army) => ({
       id: army.id,
       title: armyName(text, army),
@@ -506,8 +554,7 @@ export function recruitOptions(
   player: string,
   text: Text,
 ): RecruitOption[] | null {
-  const province = rules.provinces.find((p) => p.key === key)
-  if (province?.owner !== player || game.provinces[key]?.revolt) return null
+  if (game.provinces[key]?.owner !== player || game.provinces[key]?.revolt) return null
   const { t } = text
   const roster = rules.military.rosters[rules.military.countryRoster[player] ?? ''] ?? []
   const separator = t(UI_TEXT.listSeparator)

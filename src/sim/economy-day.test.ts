@@ -5,7 +5,14 @@ import { ledgerChange } from './economy-state'
 import { fixed, percent } from './fixed'
 import { advanceDay, currentDate, newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
+import { applyCommand } from './commands'
+import { declareWar } from './war-sides'
 import {
+  withRelation,
+  withPower,
+  setRevolt,
+  withProvince,
+  withWar,
   normal,
   setStability,
   setStock,
@@ -199,4 +206,49 @@ test('gold below zero is not clamped: the day just adds its lines', () => {
   const next = runEconomyDay(g, testRules()).countries.north!
   expect(next.month.gold.upkeep).toBe(-16_667)
   expect(next.stock.gold).toBe(-fixed(1000) + ledgerChange(next.month, 'gold'))
+})
+
+test('an occupied province gives its owner nothing and builds nothing', () => {
+  const war = withWar(start(), ['north'], ['south'])
+  const occupied = withProvince(war, 'b', { occupier: 'south' })
+  const revolted = setRevolt(war, 'b')
+  const day = (s: GameState) => runEconomyDay(s, testRules()).countries.north!.month
+  // As a revolt is: no tax, no food, no minerals from b.
+  expect(day(occupied)).toEqual(day(revolted))
+  expect(day(occupied).gold.tax).toBeLessThan(day(war).gold.tax)
+  // The occupier gets nothing from it either.
+  expect(runEconomyDay(occupied, testRules()).countries.south!.month).toEqual(
+    runEconomyDay(war, testRules()).countries.south!.month,
+  )
+})
+
+test('ledgers add up through a war, a peace and its reparations', () => {
+  const rules = withRules((r) => {
+    r.start.owners.d = 'south'
+  })
+  let g = withPower(withRelation(newGame(rules, 3, 'north'), 'north', 'south', 20), 'north', 100)
+  g = declareWar(g, rules, 'north', 'south')
+  g = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  const result = applyCommand(g, rules, 'north', {
+    type: 'offerPeace',
+    provinces: [],
+    terms: ['reparations', 'humiliation'],
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  g = result.state
+  let before = g
+  let paid = 0
+  for (let i = 0; i < 730; i++) {
+    g = advanceDay(g, rules)
+    if (currentDate(g, rules).day !== 1) continue
+    for (const id of ['north', 'south']) {
+      for (const stock of STOCK_IDS) {
+        const change = g.countries[id]!.stock[stock] - before.countries[id]!.stock[stock]
+        expect(ledgerChange(g.countries[id]!.lastMonth!, stock), `${id} ${stock}`).toBe(change)
+      }
+    }
+    paid += g.countries.north!.lastMonth!.gold.reparations
+    before = g
+  }
+  expect(paid).toBeGreaterThan(0)
 })

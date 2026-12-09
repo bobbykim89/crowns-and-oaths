@@ -1,7 +1,7 @@
 ---
 title: Commanders
 topic: army
-order: 6
+order: 12
 keywords: commander, commanders, general, hire, assign, dismiss, offense, defense, salary, death, retire
 ---
 

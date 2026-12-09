@@ -98,6 +98,10 @@ month.
 > **Proposed:** A workshop uses 5 minerals per day at base efficiency. If minerals run short, its output
 > drops proportionally.
 
+**Fortress (built in Phase 9c):** taking its province is a 60-day siege, cut by artillery, instead of a
+10-day occupation, and its controller's defenders get +20% power. Aidmir, Bolganiye, Leon, Wodanhall, Ordu
+Khan and Seirone start with one in their capital.
+
 ## Upkeep
 
 Government buildings cost gold upkeep: **tax office, barrack, stable, trading port, university, patrol office,

@@ -65,3 +65,12 @@ the attacker loses.
 - **Rebels** never retreat: beaten, they are annihilated.
 
 A notice tells you who won, what each side lost and what became of the loser.
+
+## In war
+
+- A [fortress](wiki:buildings) gives its province's defenders **+20%** power, shown in the power tooltip,
+  while their side controls it.
+- When an army is annihilated in a war battle, each of your commanders with it has an even chance of being
+  **captured** rather than killed. A peace can ransom them back (see [Peace](wiki:peace)).
+- Each war battle won gives your side [war points](wiki:war-points): +1, or +3 when every losing army was
+  annihilated.

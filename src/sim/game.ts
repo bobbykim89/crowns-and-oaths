@@ -36,6 +36,9 @@ import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
+import { coresDay } from './ownership'
+import { emptyWar, warDay, type WarState } from './war'
+import { payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
@@ -64,6 +67,10 @@ export interface GameRules {
   military: MilitaryRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
+    /** Each owned land province's owner; land absent from it is unowned. */
+    owners: Readonly<Record<string, string>>
+    /** Each country's capital province. */
+    capitals: Readonly<Record<string, string>>
     population: Readonly<Record<string, number>>
     infrastructure: Readonly<Record<string, number>>
     buildings: Readonly<Record<string, readonly string[]>>
@@ -77,6 +84,8 @@ export interface GameRules {
       province: string
       regiments: Readonly<Record<string, number>>
     }[]
+    /** Historical claims: a country's claim on another's land in a region, held while it holds that land. */
+    claims: readonly { country: string; on: string; region: string }[]
   }
 }
 
@@ -99,6 +108,8 @@ export interface GameState {
   trade: TradeState
   /** Armies, regiments in training and commanders. */
   military: MilitaryState
+  /** Claims, the claim being justified, the one war, and the peace terms still running. */
+  war: WarState
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -114,6 +125,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     diplomacy: startingDiplomacy(rules, toDayNumber(rules.calendar, rules.startDate)),
     trade: startingTrade(),
     military: emptyMilitary(),
+    war: emptyWar(),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -180,16 +192,18 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   )
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
-  if (date.day !== 1) return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
+  if (date.day !== 1) {
+    return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
+  }
   const newYear = date.month === 1
-  next = closeTrade(closeMonth(next, rules), rules)
+  next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
-  next = expireModifiers(next, rules)
+  next = coresDay(expireModifiers(next, rules), rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
   if (newYear) next = rollCommanders(next, rules)
-  return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
+  return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {

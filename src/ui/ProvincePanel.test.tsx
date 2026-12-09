@@ -4,8 +4,8 @@ import type { ReactElement, ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Country, Province } from '../data/content/game-map'
-import { applyCommand, fixed, newGame, type Command } from '../sim'
-import { normal, runDays, setRevolt, setStock, testRules } from '../sim/test-rules'
+import { applyCommand, fixed, monthsToDays, newGame, type Command } from '../sim'
+import { normal, runDays, setRevolt, setStock, testRules, withProvince } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -53,6 +53,7 @@ test('the province panel shows name, ID, terrain and owner', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -70,6 +71,7 @@ test("a foreign province shows its owner's relationship and a link to the Diplom
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       foreign={{ relation: 'Relationship 70', onOpenDiplomacy: () => opened++ }}
@@ -87,6 +89,7 @@ test('a land province shows its region and features', () => {
   render(
     <ProvincePanel
       province={river}
+      owner={river.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -101,6 +104,7 @@ test('a land province with no features shows no features line', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -121,6 +125,7 @@ test('wasteland shows only its name, ID and Wasteland', () => {
   const { container } = render(
     <ProvincePanel
       province={waste}
+      owner={waste.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -147,6 +152,7 @@ test('a sea zone says Sea zone', () => {
   render(
     <ProvincePanel
       province={sea}
+      owner={sea.owner}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -162,7 +168,8 @@ test('a sea zone says Sea zone', () => {
 test('unowned land says Unowned', () => {
   render(
     <ProvincePanel
-      province={{ ...land, owner: null }}
+      province={land}
+      owner={null}
       countries={countries}
       economy={null}
       onClose={() => {}}
@@ -177,6 +184,7 @@ test('the close button closes the panel', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={null}
       onClose={() => closed++}
@@ -191,6 +199,7 @@ test('the panel draws the three sections for a land province', () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={economyOf('a')}
       onClose={() => {}}
@@ -209,7 +218,8 @@ test('the panel draws the three sections for a land province', () => {
 test('unowned land has no Produces section', () => {
   render(
     <ProvincePanel
-      province={{ ...land, owner: null }}
+      province={land}
+      owner={null}
       countries={countries}
       economy={economyOf('d')}
       onClose={() => {}}
@@ -225,6 +235,7 @@ test("hovering the population shows last month's change", () => {
   render(
     <ProvincePanel
       province={land}
+      owner={land.owner}
       countries={countries}
       economy={economyOf('a')}
       onClose={() => {}}
@@ -242,6 +253,7 @@ const panelFor = (key: string, game = normal(newGame(testRules(), 1))) => {
   render(
     <ProvincePanel
       province={{ ...land, key }}
+      owner={land.owner}
       countries={countries}
       economy={provinceEconomyView(game, testRules(), key, content.text, 'north')}
       onClose={() => {}}
@@ -343,7 +355,8 @@ test("the player's province lists Recruit with each cost on its button; a greyed
   const recruit = recruitOptions(game, content.rules, 'leon', 'leon', content.text)!
   render(
     <ProvincePanel
-      province={{ ...land, key: 'leon', owner: 'leon' }}
+      province={{ ...land, key: 'leon' }}
+      owner="leon"
       countries={countries}
       economy={provinceEconomyView(game, content.rules, 'leon', content.text, 'leon')}
       recruit={recruit}
@@ -365,4 +378,34 @@ test("the player's province lists Recruit with each cost on its button; a greyed
   expect(knights.getAttribute('title')!.startsWith('Not enough equipment\n')).toBe(true)
   fireEvent.click(knights)
   expect(commands).toHaveLength(1)
+})
+
+test('a non-core, occupied province shows its core years, occupier and siege', () => {
+  // The base game: Seirone's Koskenmaa, taken from Aidmir, held by Aidmir, and Seirone besieging it back.
+  const base = content.rules
+  let g = newGame(base, 1, 'seirone')
+  g = withProvince(g, 'koskenmaa', {
+    conquest: { from: 'aidmir', coresOn: g.day + monthsToDays(base, 14) },
+    occupier: 'aidmir',
+    siege: { country: 'seirone', days: 3 },
+  })
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'koskenmaa' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(g, base, 'koskenmaa', content.text, 'seirone')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('province-core').firstChild!.textContent!.trim()).toBe(
+    'Not a core: 1 year, 2 months left',
+  )
+  expect(screen.getByTestId('province-occupied').textContent).toBe(
+    `Occupied by ${content.text.t('country.aidmir.name')}`,
+  )
+  expect(screen.getByTestId('province-siege').firstChild!.textContent!.trim()).toBe('Siege 3/10')
+  expect(screen.getByTestId('province-core').querySelector('.wiki-link')).not.toBeNull()
+  expect(screen.getByTestId('province-siege').querySelector('.wiki-link')).not.toBeNull()
 })

@@ -16,6 +16,7 @@ import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { endBrokenMarriages } from './diplomacy-day'
+import type { PeaceTermId } from './war'
 
 // The crown passing: who leaves the family, who is crowned, and what the player and the chronicle hear of
 // it. Everything the dice decide here is drawn in the order each function's comment gives.
@@ -49,15 +50,17 @@ export type Notice =
       treaty: 'nonAggression' | 'customsUnion' | 'royalMarriage'
       with: string
     }
-  /** A commander of the player's gone of sickness or age, or killed with an annihilated army. */
+  /** A commander of the player's gone of sickness or age, or killed or captured with an annihilated army. */
   | {
       notice: 'commanderGone'
       country: string
       commander: Commander
-      how: 'died' | 'retired' | 'killed'
+      how: 'died' | 'retired' | 'killed' | 'captured'
     }
   /** Rebels rose in one of the player's provinces in revolt. */
   | { notice: 'rebelsRose'; country: string; province: string; regiments: number }
+  /** Rebels left unbeaten took the province: to the country it was taken from, or unowned (null). */
+  | { notice: 'brokeAway'; country: string; province: string; to: string | null }
   /**
    * A battle the player's armies fought ended: who won, the soldiers each side lost in it, and whether
    * the beaten side retreated or was annihilated. `enemy` is a country ID or the rebels.
@@ -74,6 +77,25 @@ export type Notice =
     }
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
+  /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
+  | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
+  /** Peace signed with the whole enemy side: the provinces taken and the terms. */
+  | {
+      notice: 'peace'
+      country: string
+      /** The beaten side's leader. */
+      with: string
+      provinces: readonly string[]
+      terms: readonly PeaceTermId[]
+    }
+  /** The player declared war: who joined each side and who refused, every list without the player. */
+  | {
+      notice: 'warDeclared'
+      country: string
+      attackers: readonly string[]
+      defenders: readonly string[]
+      refused: readonly string[]
+    }
 
 /** A coronation or election that didn't pop up for the player. */
 export interface ChronicleEntry {

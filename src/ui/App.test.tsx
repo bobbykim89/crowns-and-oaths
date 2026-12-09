@@ -5,8 +5,15 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
-import { newGame, REBELS, type GameState } from '../sim'
-import { addArmy, addBattle } from '../sim/test-rules'
+import { declareWar, fixed, newGame, REBELS, type GameState } from '../sim'
+import {
+  addArmy,
+  addBattle,
+  onlyArmies,
+  withPower,
+  withProvince,
+  withRelation,
+} from '../sim/test-rules'
 import { App } from './App'
 import type { MapViewProps } from './MapView'
 import type { FrameSource } from './use-game-clock'
@@ -387,7 +394,7 @@ test('an open tooltip goes behind the game menu and out of reach', () => {
 test('building in the capital while paused takes the gold at once', () => {
   // Province 16 stands in for the default country's real capital, so it has an economy.
   const capital = content.rules.provinces.find(
-    (p) => p.capital && p.owner === content.defaultCountry,
+    (p) => p.key === content.rules.start.capitals[content.defaultCountry],
   )!
   const [land, sea] = map.provinces
   renderApp({
@@ -580,7 +587,8 @@ test("the province panel's Diplomacy link opens the panel on the owner", () => {
   const leonMap: GameMap = {
     ...map,
     countries: [{ id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: null }],
-    provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, owner: 'leon' } : p)),
+    // Province 16 stands in for Leon's capital: the game state says who owns it.
+    provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, key: 'leon', owner: 'leon' } : p)),
   }
   renderApp({ content: { ...content, map: leonMap } })
   clickProvince(16)
@@ -592,7 +600,8 @@ test("the province panel's Diplomacy link opens the panel on the owner", () => {
 })
 
 test('T opens the Trade panel; opening a route lists it and takes its cost', () => {
-  // Seirone's capital is Lisco here, Leon's a province beside it: the map draws capital to capital.
+  // Province 16 stands in for Seirone's capital here, Leon's a province beside it: the map draws capital
+  // to capital, from the game's capitals.
   const tradeMap: GameMap = {
     ...map,
     countries: [
@@ -600,7 +609,8 @@ test('T opens the Trade panel; opening a route lists it and takes its cost', () 
       { id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: 17 },
     ],
     provinces: [
-      ...map.provinces,
+      { ...map.provinces[0]!, key: 'seirone' },
+      ...map.provinces.slice(1),
       {
         ...map.provinces[0]!,
         id: 17,
@@ -821,4 +831,55 @@ test('Recruit in the province panel starts training and shows in the Military pa
   expect(gold()).not.toBe(before)
   press('panel.military')
   expect(screen.getByTestId('military-panel').textContent).toMatch(/Militia ×1, \d+ days/)
+})
+
+/** The player ready for war with Aidmir: relationship 20, 100 diplomatic power, no armies. */
+function readyForWar(): GameState {
+  const player = content.defaultCountry
+  const g = newGame(content.rules, 1, player)
+  return onlyArmies(withPower(withRelation(g, player, 'aidmir', 20), player, 100), [])
+}
+
+test('declaring war from the Diplomacy panel shows the war in the Military panel', () => {
+  renderApp({ startGame: readyForWar() })
+  press('panel.diplomacy')
+  act(() => {
+    fireEvent.click(screen.getByTestId('diplomacy-row-aidmir'))
+  })
+  act(() => {
+    fireEvent.click(screen.getByTestId('diplomacy-declare-war'))
+  })
+  press('panel.military')
+  expect(screen.getByTestId('military-war').textContent).toContain(
+    content.text.t('country.aidmir.name'),
+  )
+})
+
+test('a peace taking a province recolors it on the map', () => {
+  // The map's land province stands for Aidmir's Hengara, held by the player.
+  const player = content.defaultCountry
+  const warMap: GameMap = {
+    ...map,
+    provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
+  }
+  let g = declareWar(readyForWar(), content.rules, player, 'aidmir')
+  g = withProvince(g, 'hengara', { occupier: player })
+  g = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  renderApp({ content: { ...content, map: warMap }, startGame: g })
+  expect(mapProps.owners.get(16)).toBe('aidmir')
+  expect(mapProps.occupied.get(16)).toBe(player)
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  expect(mapProps.inputBlocked).toBe(true)
+  act(() => {
+    fireEvent.click(screen.getByTestId('peace-province-hengara'))
+  })
+  act(() => {
+    fireEvent.click(screen.getByTestId('peace-offer'))
+  })
+  expect(screen.queryByTestId('peace-dialog')).toBeNull()
+  expect(mapProps.owners.get(16)).toBe(player)
+  expect(mapProps.occupied.size).toBe(0)
 })

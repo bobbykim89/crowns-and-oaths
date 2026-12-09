@@ -178,6 +178,12 @@ export const TEST_BUILDINGS = {
       cost: { gold: 60, goods: 30, days: 120 },
       upkeepGoldPerMonth: 0.5,
     } as Record<string, unknown>,
+    {
+      id: 'fortress',
+      effects: { fortress: { defensePercent: 20 } } as Record<string, unknown>,
+      cost: { gold: 150, goods: 60, days: 360 },
+      upkeepGoldPerMonth: 2,
+    } as Record<string, unknown>,
   ],
 }
 
@@ -335,6 +341,54 @@ export const TEST_MILITARY = {
     peoplePerRegiment: 10000,
     beaten: { localStability: 5, months: 12 },
   },
+  war: {
+    claims: {
+      below: 30,
+      gold: 20,
+      goldPerPoint: 2,
+      powerPerDay: 0.25,
+      months: 3,
+      pointsPerMonth: 5,
+      years: 5,
+    },
+    declare: { below: 30, power: 20, noClaimStability: -20 },
+    joining: {
+      relationshipOffset: -50,
+      defensivePact: 20,
+      otherSide: -50,
+      refusedRelationship: -30,
+    },
+    siege: {
+      occupyDays: 10,
+      fortressDays: 60,
+      minDays: 10,
+      cutPercent: { engine: 25 } as Record<string, number>,
+    },
+    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    battlePoints: { won: 1, annihilated: 3 },
+    peace: { opensAt: 50, stalemateYears: 5, stalemateBand: 10, capitulateAt: 100, termYears: 4 },
+    terms: {
+      reparations: { cost: 15, taxPercent: 10 },
+      guaranteedTrade: { cost: 10 },
+      humiliation: { cost: 15, stability: -20 },
+      ransomPerPoint: 10,
+    },
+    acceptance: { armiesStand: -10, armiesStandPercent: 50, capitalHeld: 10 },
+    capturePercent: 50,
+    cores: {
+      years: 10,
+      taxPercent: -50,
+      manpowerPercent: -50,
+      localStability: -10,
+      wholeRegions: ['east'],
+    },
+    breakawayMonths: 6,
+  },
+}
+
+/** The scenario's historical claims: south's on north's west. */
+export const TEST_CLAIMS: { historical: Record<string, unknown>[] } = {
+  historical: [{ country: 'south', on: 'north', region: 'west' }],
 }
 
 /** The base game's trade values. */
@@ -734,6 +788,7 @@ const ENGLISH = [
   '  merchant_guild: { name: Merchant guild, effect: Merchants, where: Capital }',
   '  trading_port: { name: Trading port, effect: A merchant, where: Shore }',
   '  barrack: { name: Barrack, effect: Faster infantry, where: Anywhere }',
+  '  fortress: { name: Fortress, effect: Defense up, where: Anywhere }',
   'harvest:',
   '  bountiful: { name: Bountiful }',
   '  normal: { name: Normal }',
@@ -881,6 +936,7 @@ export function testPack(
     'common/rosters.json': json(TEST_ROSTERS),
     'common/military.json': json(TEST_MILITARY),
     'scenarios/149/armies.json': json(TEST_ARMIES),
+    'scenarios/149/claims.json': json(TEST_CLAIMS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

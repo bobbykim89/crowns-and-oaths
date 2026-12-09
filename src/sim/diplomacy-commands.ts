@@ -1,6 +1,7 @@
 import type { Refusal } from './commands'
 import { relationOf } from './diplomacy'
 import type { GameRules, GameState } from './game'
+import { atWar } from './war'
 import {
   breakProblem,
   breakTreaty,
@@ -61,6 +62,7 @@ export function diplomacyRefusal(
   if (target !== null) return target
   const running = state.diplomacy.actions.find((a) => a.from === country && a.to === command.target)
   if (command.action === 'stop') return running ? null : refuse('ui.diplomacy.notRunning')
+  if (atWar(state, country, command.target)) return refuse('ui.diplomacy.atWar')
   if (running?.kind === command.action) return refuse('ui.diplomacy.alreadyRunning')
   const relation = relationOf(state, country, command.target)
   if (command.action === 'improve' && relation >= HUNDRED) return refuse('ui.diplomacy.atLimit')

@@ -17,6 +17,7 @@ import {
 import { emptyLedger, foodDemand, ledgerChange } from './economy-state'
 import { mul, percent, ratio } from './fixed'
 import {
+  withProvince,
   addArmy,
   addBattle,
   addCommander,
@@ -334,8 +335,6 @@ test('every impossible move is refused and changes nothing', () => {
       key: 'g',
       terrain: 'plains',
       features: [],
-      owner: null,
-      capital: false,
       region: 'east',
       neighbors: [],
       waters: [],
@@ -744,4 +743,12 @@ test('merge leaves out armies in battle or retreating', () => {
     reason: 'ui.military.refusal.nothingToMerge',
     params: {},
   })
+})
+
+test('recruiting in a non-core province is refused', () => {
+  const g = rich()
+  const taken = withProvince(g, 'b', { conquest: { from: 'south', coresOn: g.day + 1000 } })
+  const result = applyCommand(taken, rules, 'north', recruit('levy', 'b'))
+  expect(result.ok ? null : result.refusal.reason).toBe('ui.military.refusal.notCore')
+  expect(applyCommand(g, rules, 'north', recruit('levy', 'b')).ok).toBe(true)
 })

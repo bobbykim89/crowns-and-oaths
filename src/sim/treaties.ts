@@ -4,6 +4,7 @@ import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } 
 import { pairKey, type TreatyKind } from './diplomacy-rules'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { atWar } from './war'
 
 // The treaties one country proposes to another, the visible acceptance rule that answers them, and what
 // breaking one costs. Plain functions of the state; no dice.
@@ -123,6 +124,7 @@ export function proposalProblem(
 ): Refusal | null {
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
+  if (atWar(state, from, to)) return refuse('ui.diplomacy.atWar')
   if (federationTreaty(rules, from, to, treaty)) return refuse('ui.diplomacy.federation')
   if (hasTreaty(state, rules, treaty, from, to)) return refuse('ui.diplomacy.already')
   const terms = rules.diplomacy.treaties[treaty]

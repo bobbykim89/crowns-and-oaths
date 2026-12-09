@@ -1,4 +1,5 @@
 import type { Construction, ProvinceState } from './economy-state'
+import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { provinceOutput } from './province-output'
@@ -13,7 +14,7 @@ import { domesticGoods } from './trade-day'
  */
 export function constructionSpeed(state: GameState, rules: GameRules, key: string): Fixed {
   const o = provinceOutput(state, rules, key)
-  const owner = rules.provinces.find((p) => p.key === key)?.owner
+  const owner = state.provinces[key]?.owner
   const share = owner ? (state.countries[owner]?.workshopShare ?? ONE) : ONE
   const goods = o.goods + mul(o.workshop.goods, share) + domesticGoods(state, rules, key)
   return ONE + ratio(goods, rules.construction.goodsPerSpeed)
@@ -55,7 +56,7 @@ export function advanceConstruction(state: GameState, rules: GameRules): GameSta
     const here = state.provinces[p.key]
     const construction = here?.construction
     // A province in revolt is outside its owner's economy: its construction waits.
-    if (!here || !construction || p.owner === null || here.revolt) continue
+    if (!here || !construction || here.owner === null || outsideEconomy(here)) continue
     const progress =
       construction.progress + progressPerDay(state, rules, p.key, baseDaysOf(rules, construction))
     provinces ??= { ...state.provinces }

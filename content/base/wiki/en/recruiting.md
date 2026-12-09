@@ -1,7 +1,7 @@
 ---
 title: Recruiting
 topic: army
-order: 5
+order: 11
 keywords: recruit, recruiting, training, train, barrack, stable, manpower, equipment, cancel, roster
 ---
 

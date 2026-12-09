@@ -1,5 +1,6 @@
 import { nextFloat } from './dice'
 import type { CountryState, EventTargets } from './economy-state'
+import { outsideEconomy } from './economy-state'
 import { applyEffects, conditionHolds, mostRestless } from './event-effects'
 import type { Effect, EventOption, GameEvent } from './event-rules'
 import type { GameRules, GameState } from './game'
@@ -43,7 +44,12 @@ function canFire(
   if (event.scope === 'province') {
     if (province === null) return false
     const rule = rules.provinces.find((p) => p.key === province)
-    if (!rule || rule.owner !== country || state.provinces[province]!.revolt) return false
+    if (
+      !rule ||
+      state.provinces[province]!.owner !== country ||
+      outsideEconomy(state.provinces[province]!)
+    )
+      return false
   }
   return event.conditions.every((c) => conditionHolds(state, rules, country, province, c))
 }
@@ -56,7 +62,10 @@ function provincesFor(
   event: GameEvent,
 ): string[] {
   return rules.provinces
-    .filter((p) => p.owner === country && canFire(state, rules, country, event, p.key))
+    .filter(
+      (p) =>
+        state.provinces[p.key]!.owner === country && canFire(state, rules, country, event, p.key),
+    )
     .map((p) => p.key)
 }
 

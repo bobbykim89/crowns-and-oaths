@@ -21,6 +21,7 @@ export const MILITARY_FILES = {
   rosters: 'common/rosters.json',
   military: 'common/military.json',
   armies: 'scenarios/149/armies.json',
+  claims: 'scenarios/149/claims.json',
 } as const
 
 /** Days in a month of training or of a mercenary's contract. */
@@ -32,6 +33,9 @@ const amount = z.number().min(0)
 const share = z.number().min(0).max(100)
 const terrainChange = z.number().min(-100).max(1000)
 const months = z.number().int().min(1)
+const count = z.number().int().min(0)
+const change = z.number().min(-100).max(100)
+const relationship = z.number().int().min(-100).max(100)
 
 const statsSchema = z.strictObject({
   attack: amount,
@@ -241,6 +245,64 @@ export const militarySchema = z.strictObject({
     peoplePerRegiment: z.number().int().min(1),
     beaten: z.strictObject({ localStability: z.number(), months }),
   }),
+  war: z.strictObject({
+    claims: z.strictObject({
+      below: relationship,
+      gold: amount,
+      goldPerPoint: amount,
+      powerPerDay: amount,
+      months,
+      pointsPerMonth: count,
+      years: months,
+    }),
+    declare: z.strictObject({ below: relationship, power: amount, noClaimStability: change }),
+    joining: z.strictObject({
+      relationshipOffset: relationship,
+      defensivePact: relationship,
+      otherSide: relationship,
+      refusedRelationship: change,
+    }),
+    siege: z.strictObject({
+      occupyDays: months,
+      fortressDays: months,
+      minDays: months,
+      cutPercent: z.record(textId, share),
+    }),
+    weights: z.strictObject({
+      province: count,
+      city: count,
+      cityInfrastructure: count,
+      capital: count,
+    }),
+    battlePoints: z.strictObject({ won: amount, annihilated: amount }),
+    peace: z.strictObject({
+      opensAt: share,
+      stalemateYears: months,
+      stalemateBand: share,
+      capitulateAt: share,
+      termYears: months,
+    }),
+    terms: z.strictObject({
+      reparations: z.strictObject({ cost: share, taxPercent: share }),
+      guaranteedTrade: z.strictObject({ cost: share }),
+      humiliation: z.strictObject({ cost: share, stability: change }),
+      ransomPerPoint: amount,
+    }),
+    acceptance: z.strictObject({
+      armiesStand: change,
+      armiesStandPercent: share,
+      capitalHeld: change,
+    }),
+    capturePercent: share,
+    cores: z.strictObject({
+      years: months,
+      taxPercent: change,
+      manpowerPercent: change,
+      localStability: change,
+      wholeRegions: z.array(textId),
+    }),
+    breakawayMonths: months,
+  }),
 })
 export type MilitaryFile = z.infer<typeof militarySchema>
 
@@ -254,6 +316,7 @@ export function checkMilitary(
   countries: readonly { id: string; roster: string }[],
   places: { terrains: ReadonlySet<string>; features: ReadonlySet<string> },
   landTerrains: ReadonlySet<string>,
+  regions: ReadonlySet<string>,
   countriesFile: string,
   report: Report,
 ): void {
@@ -325,6 +388,49 @@ export function checkMilitary(
       report(MILITARY_FILES.military, 'movement.terrainCost', `no cost for terrain "${terrain}"`)
     }
   }
+  for (const unit of Object.keys(military.war.siege.cutPercent)) {
+    if (!unitIds.has(unit)) {
+      report(MILITARY_FILES.military, `war.siege.cutPercent.${unit}`, `unknown unit "${unit}"`)
+    }
+  }
+  for (const region of military.war.cores.wholeRegions) {
+    if (!regions.has(region)) {
+      report(
+        MILITARY_FILES.military,
+        'war.cores.wholeRegions',
+        `no province is in region "${region}"`,
+      )
+    }
+  }
+}
+
+/** The scenario's historical claims: a country's claim on another's land in a region. */
+export const claimsSchema = z.strictObject({
+  historical: z.array(z.strictObject({ country: textId, on: textId, region: textId })),
+})
+export type ClaimsFile = z.infer<typeof claimsSchema>
+
+/** Each historical claim names known countries and a region some province is in. */
+export function checkClaims(
+  file: ClaimsFile,
+  countries: ReadonlySet<string>,
+  regions: ReadonlySet<string>,
+  report: Report,
+): void {
+  file.historical.forEach((claim, i) => {
+    for (const side of ['country', 'on'] as const) {
+      if (!countries.has(claim[side])) {
+        report(MILITARY_FILES.claims, `historical.${i}.${side}`, `unknown country "${claim[side]}"`)
+      }
+    }
+    if (!regions.has(claim.region)) {
+      report(
+        MILITARY_FILES.claims,
+        `historical.${i}.region`,
+        `no province is in region "${claim.region}"`,
+      )
+    }
+  })
 }
 
 /** The English every unit and roster needs. */
@@ -506,5 +612,77 @@ export function toMilitaryRules(
         months: m.rebels.beaten.months,
       },
     },
+    war: toWarRules(m.war),
+  }
+}
+
+function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
+  return {
+    claims: {
+      below: w.claims.below,
+      gold: fixed(w.claims.gold),
+      goldPerPoint: fixed(w.claims.goldPerPoint),
+      powerPerDay: fixed(w.claims.powerPerDay),
+      months: w.claims.months,
+      pointsPerMonth: w.claims.pointsPerMonth,
+      years: w.claims.years,
+    },
+    declare: {
+      below: w.declare.below,
+      power: fixed(w.declare.power),
+      noClaimStability: fixed(w.declare.noClaimStability),
+    },
+    joining: {
+      relationshipOffset: w.joining.relationshipOffset,
+      defensivePact: w.joining.defensivePact,
+      otherSide: w.joining.otherSide,
+      refusedRelationship: fixed(w.joining.refusedRelationship),
+    },
+    siege: {
+      occupyDays: w.siege.occupyDays,
+      fortressDays: w.siege.fortressDays,
+      minDays: w.siege.minDays,
+      cut: Object.fromEntries(
+        Object.entries(w.siege.cutPercent).map(([unit, pct]) => [unit, percent(pct)]),
+      ),
+    },
+    weights: { ...w.weights },
+    battlePoints: {
+      won: fixed(w.battlePoints.won),
+      annihilated: fixed(w.battlePoints.annihilated),
+    },
+    peace: {
+      opensAt: fixed(w.peace.opensAt),
+      stalemateYears: w.peace.stalemateYears,
+      stalemateBand: fixed(w.peace.stalemateBand),
+      capitulateAt: fixed(w.peace.capitulateAt),
+      termYears: w.peace.termYears,
+    },
+    terms: {
+      reparations: {
+        cost: fixed(w.terms.reparations.cost),
+        tax: percent(w.terms.reparations.taxPercent),
+      },
+      guaranteedTrade: { cost: fixed(w.terms.guaranteedTrade.cost) },
+      humiliation: {
+        cost: fixed(w.terms.humiliation.cost),
+        stability: fixed(w.terms.humiliation.stability),
+      },
+      ransomPerPoint: fixed(w.terms.ransomPerPoint),
+    },
+    acceptance: {
+      armiesStand: fixed(w.acceptance.armiesStand),
+      armiesStandShare: percent(w.acceptance.armiesStandPercent),
+      capitalHeld: fixed(w.acceptance.capitalHeld),
+    },
+    capture: percent(w.capturePercent),
+    cores: {
+      years: w.cores.years,
+      tax: percent(w.cores.taxPercent),
+      manpower: percent(w.cores.manpowerPercent),
+      localStability: fixed(w.cores.localStability),
+      wholeRegions: w.cores.wholeRegions,
+    },
+    breakawayMonths: w.breakawayMonths,
   }
 }

@@ -12,6 +12,8 @@ import {
   percent,
   rulerEffects,
   maxMorale,
+  commandRefusal,
+  ownedBy,
   supplyLimit,
   toNumber,
   TREATY_KINDS,
@@ -65,6 +67,12 @@ test('the controls, time, world, economy, government, diplomacy, trade and army 
       'armies',
       'battles',
       'morale',
+      'war',
+      'claims',
+      'sieges',
+      'war-points',
+      'peace',
+      'cores',
       'units',
       'recruiting',
       'commanders',
@@ -243,7 +251,7 @@ test('the world holds about 45 million people', () => {
   expect(total).toBeLessThan(55_000_000)
 })
 
-test('every capital starts at infrastructure 5 with a royal palace; only trade buildings besides', () => {
+test('every capital starts at infrastructure 5 with a royal palace; only trade buildings and fortresses besides', () => {
   const { rules, map } = content()
   const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
@@ -252,7 +260,7 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade b
   const others = Object.values(rules.start.buildings).flatMap((list) =>
     list.filter((b) => b !== 'royal_palace'),
   )
-  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'trading_port'])
+  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'fortress', 'trading_port'])
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -269,13 +277,14 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the thirteen working buildings are defined, with the spec's costs", () => {
+test("the fourteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
     'barrack',
     'farm',
     'fishing_port',
+    'fortress',
     'irrigation',
     'merchant_guild',
     'mine',
@@ -303,7 +312,7 @@ test('goods come in at about the pace of gold, and building is no slower for it'
   // A level-5 capital builds at about 1.5x: its 0.25 goods a day over 0.5 goods per speed, 2% more for
   // Seirone's starting stability of 55 (its queen is Wise and Benevolent).
   const game = newGame(rules, 1)
-  const capital = rules.provinces.find((p) => p.owner === defaultCountry && p.capital)!
+  const capital = rules.provinces.find((p) => p.key === rules.start.capitals[defaultCountry])!
   expect(game.provinces[capital.key]!.infrastructure).toBe(5)
   expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.51))
 })
@@ -688,11 +697,11 @@ test('every coastal country starts with one trading port, in the right place', (
   const { rules } = content()
   const ports: Record<string, string[]> = {}
   for (const c of rules.countries) {
-    const mine = rules.provinces.filter((p) => p.owner === c)
+    const mine = rules.provinces.filter((p) => rules.start.owners[p.key] === c)
     const withPort = mine.filter((p) =>
       (rules.start.buildings[p.key] ?? []).includes('trading_port'),
     )
-    const capital = mine.find((p) => p.capital)
+    const capital = mine.find((p) => p.key === rules.start.capitals[c])
     const shore = mine.filter((p) => p.features.includes('shore'))
     const expected = capital?.features.includes('shore') ? capital : shore[0]
     ports[c] = withPort.map((p) => p.key)
@@ -724,8 +733,8 @@ test('the trade partners start with an artisan guild; Seirone does not', () => {
   const withGuild = rules.countries.filter((c) =>
     rules.provinces.some(
       (p) =>
-        p.owner === c &&
-        p.capital &&
+        rules.start.owners[p.key] === c &&
+        rules.start.capitals[c] === p.key &&
         (rules.start.buildings[p.key] ?? []).includes('artisan_guild'),
     ),
   )
@@ -902,7 +911,7 @@ test('the barrack and stable cut training by 20%', () => {
 
 test("Aidmir's whole army runs a year without overflow, every line adding up", () => {
   const { rules } = content()
-  const capital = rules.provinces.find((p) => p.owner === 'aidmir' && p.capital)!.key
+  const capital = rules.start.capitals.aidmir!
   const units = [
     ...Array<string>(20).fill('slave_infantry'),
     ...Array<string>(5).fill('auxiliary_archers'),
@@ -981,7 +990,7 @@ test('every country starts with about one regiment per 10,000 manpower, at least
   const g = newGame(rules, 1)
   const shrunk = new Set(SHRUNK_FOR_UPKEEP)
   for (const country of rules.countries) {
-    if (!rules.provinces.some((p) => p.owner === country)) continue
+    if (!rules.provinces.some((p) => rules.start.owners[p.key] === country)) continue
     const regiments = rules.start.armies
       .filter((a) => a.country === country)
       .reduce((n, a) => n + Object.values(a.regiments).reduce((x, y) => x + y, 0), 0)
@@ -1023,7 +1032,7 @@ test('the first army stands in the capital, the rest in cities and then the most
   for (const country of rules.countries) {
     const armies = armiesOf(g, country)
     if (armies.length === 0) continue
-    const capital = rules.provinces.find((p) => p.owner === country && p.capital)!.key
+    const capital = rules.start.capitals[country]!
     expect(armies[0]!.province, country).toBe(capital)
     expect(armies[0]!.number).toBe(1)
     const places = armies.map((a) => a.province)
@@ -1048,7 +1057,9 @@ test('the first army stands in the capital, the rest in cities and then the most
 test('a year with every standing army and 20 player armies on the march stays fast', () => {
   const { rules, defaultCountry } = content()
   let g = newGame(rules, 1, defaultCountry)
-  const own = rules.provinces.filter((p) => p.owner === defaultCountry).map((p) => p.key)
+  const own = rules.provinces
+    .filter((p) => rules.start.owners[p.key] === defaultCountry)
+    .map((p) => p.key)
   const armies = { ...g.military.armies }
   for (let i = 0; i < 20; i++) {
     const id = `army-p${i}`
@@ -1109,4 +1120,67 @@ test('battlemages carry the battlemage tag; every morale-damage tag is on some u
     'battlemage',
     'shock',
   ])
+})
+
+test('every country with 10 or more provinces starts with a fortress in its capital, and no other does', () => {
+  const { rules } = content()
+  const owned = (c: string) => rules.provinces.filter((p) => rules.start.owners[p.key] === c).length
+  const fortified = Object.entries(rules.start.buildings)
+    .filter(([, list]) => list.includes('fortress'))
+    .map(([key]) => rules.start.owners[key]!)
+  expect(fortified.sort()).toEqual(
+    ['aidmir', 'muberk', 'leon', 'black_forest', 'steppe', 'seirone'].sort(),
+  )
+  for (const country of fortified) {
+    expect(owned(country)).toBeGreaterThanOrEqual(10)
+    expect(rules.start.buildings[rules.start.capitals[country]!]).toContain('fortress')
+  }
+  expect(rules.countries.filter((c) => owned(c) >= 10).sort()).toEqual(fortified.sort())
+})
+
+test('Muberk holds a historical claim on Aidmir while it holds the Midland', () => {
+  const { rules } = content()
+  expect(rules.start.claims).toEqual([{ country: 'muberk', on: 'aidmir', region: 'midland' }])
+})
+
+test('the fortress gives +20% defense and costs 150 gold, 60 goods, 360 days and 2 gold a month', () => {
+  const fortress = content().rules.buildings.find((b) => b.id === 'fortress')!
+  expect(fortress.effects.fortress).toEqual({ defense: percent(20) })
+  expect(fortress.cost).toEqual({ gold: fixed(150), goods: fixed(60), days: 360 })
+  expect(fortress.upkeepPerMonth).toBe(fixed(2))
+  expect(fortress.stackable).toBe(false)
+})
+
+test("the war e2e's target: Aidmir is the only neighbour Seirone may declare on, and Villeas is open", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'seirone')
+  const mine = new Set(ownedBy(g, rules, 'seirone').map((p) => p.key))
+  const neighbours = rules.countries.filter(
+    (c) =>
+      c !== 'seirone' && ownedBy(g, rules, c).some((p) => p.neighbors.some((n) => mine.has(n))),
+  )
+  // Below the relationship limit, with the power to pay, only Aidmir isn't a fellow Federation member.
+  const ready = (c: string) => ({
+    ...g,
+    diplomacy: {
+      ...g.diplomacy,
+      relations: { ...g.diplomacy.relations, [pairKey('seirone', c)]: 0 },
+    },
+    countries: {
+      ...g.countries,
+      seirone: { ...g.countries.seirone!, diplomaticPower: fixed(100) },
+    },
+  })
+  const open = neighbours.filter(
+    (c) => commandRefusal(ready(c), rules, 'seirone', { type: 'declareWar', target: c }) === null,
+  )
+  expect(open).toEqual(['aidmir'])
+  // Villeas: Aidmir's, beside Seirone's Gate of Seiranii, with no fortress and no army.
+  const villeas = rules.provinces.find((p) => p.key === 'villeas')!
+  expect(g.provinces.villeas!.owner).toBe('aidmir')
+  expect(villeas.neighbors).toContain('gate_of_seiranii')
+  expect(g.provinces.gate_of_seiranii!.owner).toBe('seirone')
+  expect(g.provinces.villeas!.buildings).not.toContain('fortress')
+  expect(Object.values(g.military.armies).some((a) => a.province === 'villeas')).toBe(false)
+  expect(armiesOf(g, 'seirone').map((a) => [a.id, a.province])).toEqual([['army-1', 'seirone']])
 })

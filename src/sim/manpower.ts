@@ -1,6 +1,8 @@
 import type { CountryState } from './economy-state'
+import { outsideEconomy } from './economy-state'
 import { fixed, mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { isCore, ownedBy } from './ownership'
 
 // Manpower: the people a country could draft, a share of the free population in its provinces not in
 // revolt, set by national stability: the pool's maximum. Recruiting and refilling regiments spend the pool;
@@ -20,14 +22,12 @@ export function draftableShare(rules: GameRules, stability: Fixed): Fixed {
   return Math.min(manpower.max, Math.max(manpower.min, stepped))
 }
 
-/** Whole people: the draftable share of the people in `country`'s provinces not in revolt, rounded down. */
+/**
+ * Whole people: the draftable share of the people in `country`'s provinces not in revolt, rounded down.
+ * A non-core province's people count less (cores.manpower), rounded down.
+ */
 export function manpowerOf(state: GameState, rules: GameRules, country: string): number {
-  let people = 0
-  for (const p of rules.provinces) {
-    if (p.owner !== country) continue
-    const here = state.provinces[p.key]!
-    if (!here.revolt) people += here.population
-  }
+  const people = draftablePeople(state, rules, country)
   const share = draftableShare(rules, state.countries[country]!.stability)
   return Math.floor((people * share) / ONE)
 }
@@ -69,4 +69,19 @@ export function withManpower(
     }
   }
   return { ...state, countries }
+}
+
+/**
+ * The people `country`'s manpower is drawn from: its provinces' people, leaving out those in revolt or
+ * occupied, a non-core province's cut by cores.manpower (rounded down).
+ */
+export function draftablePeople(state: GameState, rules: GameRules, country: string): number {
+  const nonCore = ONE + rules.military.war.cores.manpower
+  let people = 0
+  for (const p of ownedBy(state, rules, country)) {
+    const here = state.provinces[p.key]!
+    if (outsideEconomy(here)) continue
+    people += isCore(state, p.key) ? here.population : Math.floor((here.population * nonCore) / ONE)
+  }
+  return people
 }

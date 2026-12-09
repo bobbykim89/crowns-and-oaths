@@ -216,7 +216,8 @@ values in `common/military.json`; standing armies in `scenarios/149/armies.json`
   army per province, each within January's supply limit.
 - Battles, morale damage, matchups, terrain in combat and the commanders' bonus were built in Phase 9b (see
   [Battle and War](11-battle-and-war.md#as-built-in-phase-9b)).
-- Not yet: sieges, war and peace (9c); the AI's
-  own recruiting (Phase 13); Federation Dominance, legitimacy and slaves for the units that need them
+- Sieges, war and peace were built in Phase 9c (see
+  [Battle and War](11-battle-and-war.md#as-built-in-phase-9c)).
+- Not yet: the AI's own recruiting (Phase 13); Federation Dominance, legitimacy and slaves for the units that need them
   (Phase 12).
 

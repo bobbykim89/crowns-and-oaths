@@ -4,6 +4,7 @@ import { fixed, mul, ONE, percent, roundDiv } from './fixed'
 import { newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import {
+  withProvince,
   normal,
   setStability,
   setTaxLevel,
@@ -259,4 +260,17 @@ test("the ruler's production bonus is its own farming step, and the parts still 
   expect(o.goods).toBe(mul(plain.goods, ONE + percent(10)))
   // Tax isn't production.
   expect(o.tax).toBe(plain.tax)
+})
+
+test('a non-core province pays half its tax', () => {
+  const s = start()
+  const core = provinceOutput(s, testRules(), 'b')
+  const taken = provinceOutput(
+    withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } }),
+    testRules(),
+    'b',
+  )
+  expect(core.taxNonCore).toBe(0)
+  expect(taken.taxNonCore).toBe(percent(-50))
+  expect(taken.tax).toBe(mul(core.tax, percent(50)))
 })

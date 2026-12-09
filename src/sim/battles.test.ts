@@ -13,6 +13,7 @@ import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { REBELS, type Battle } from './military'
 import {
+  withBuildings,
   addArmy,
   addBattle,
   addCommander,
@@ -20,6 +21,7 @@ import {
   testRules,
   withRulerTrait,
   withRules,
+  withWar,
 } from './test-rules'
 
 const rules = testRules()
@@ -39,11 +41,13 @@ function fight(
 }
 const battle = (s: GameState): Battle => s.military.battles['battle-1']!
 
-test('only the rebels are hostile in 9b', () => {
-  expect(hostile('north', REBELS)).toBe(true)
-  expect(hostile(REBELS, 'south')).toBe(true)
-  expect(hostile('north', 'south')).toBe(false)
-  expect(hostile(REBELS, REBELS)).toBe(false)
+test('the rebels are hostile to everyone, and the sides of a war to each other', () => {
+  const peace = newGame(rules, 1, 'north')
+  expect(hostile(peace, 'north', REBELS)).toBe(true)
+  expect(hostile(peace, REBELS, 'south')).toBe(true)
+  expect(hostile(peace, 'north', 'south')).toBe(false)
+  expect(hostile(peace, REBELS, REBELS)).toBe(false)
+  expect(hostile(withWar(peace, ['north'], ['south']), 'south', 'north')).toBe(true)
   const s = fight(['levy'], ['rebels'])
   expect(battleOf(s, 'army-1')?.id).toBe('battle-1')
   expect(battleOf(s, 'army-2')?.id).toBe('battle-1')
@@ -311,4 +315,26 @@ test("a huge side's power stays exact: 400 knights in two armies, archers, a 6/6
   // The defender's morale loss and the loss ratio take that power without throwing.
   expect(() => moraleLoss(s, rules, battle, 'defender', fixed(1), power.total)).not.toThrow()
   expect(lossRatio(rules, power.total, fixed(1))).toBe(rules.military.battle.ratioLimit)
+})
+
+test("a fortress gives its holder's side +20% defense when defending, and nothing when attacking", () => {
+  const defending = (fortress: boolean) => {
+    let s = empty()
+    if (fortress) s = withBuildings(s, 'a', ['royal_palace', 'fortress'])
+    s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy', 'levy'])
+    s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels'])
+    return addBattle(s, ['army-2'], ['army-1'], { day: 1 })
+  }
+  const walls = sidePower(defending(true), rules, battle(defending(true)), 'defender', 3)
+  const open = sidePower(defending(false), rules, battle(defending(false)), 'defender', 3)
+  expect(walls.fortress).toBe(percent(20))
+  expect(open.fortress).toBe(0)
+  expect(walls.total).toBe(mul(open.total, ONE + percent(20)))
+  // The rebels attacking get nothing from it.
+  expect(sidePower(defending(true), rules, battle(defending(true)), 'attacker', 3).fortress).toBe(0)
+  // North attacking out of its own fortress gets nothing either.
+  const sally = fight(['levy'], ['rebels'], rules, (s) =>
+    withBuildings(s, 'a', ['royal_palace', 'fortress']),
+  )
+  expect(sidePower(sally, rules, battle(sally), 'attacker', 3).fortress).toBe(0)
 })

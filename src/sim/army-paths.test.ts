@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { armyMobility, findPath, mayEnter, stepDays } from './army-paths'
+import { armyMobility, findPath, mayEnter, retreatTarget, stepDays } from './army-paths'
 import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import type { Army, Regiment } from './military'
-import { testRules, treaty, withRules, withTreaty } from './test-rules'
+import { testRules, treaty, withProvince, withRules, withTreaty, withWar } from './test-rules'
 
 const rules = testRules()
 /** A new game with every province at infrastructure 1, so only the tests' own roads count. */
@@ -126,4 +126,30 @@ test("allies' and unowned land are open; other countries' closed", () => {
     r.start.relations.federation = ['north', 'south']
   })
   expect(mayEnter(game(federated), federated, 'north', 'c')).toBe(true)
+})
+
+test("an army may march into the enemy's land at war, and not before", () => {
+  const s = newGame(rules, 1, 'north')
+  expect(mayEnter(s, rules, 'north', 'c')).toBe(false)
+  expect(mayEnter(withWar(s, ['north'], ['south']), rules, 'north', 'c')).toBe(true)
+  expect(mayEnter(withWar(s, ['north'], ['south']), rules, 'south', 'a')).toBe(true)
+})
+
+test('a beaten army retreats to land its side holds, not to an occupied province', () => {
+  const s = withWar(newGame(rules, 1, 'north'), ['north'], ['south'])
+  const army: Army = {
+    id: 'army-1',
+    country: 'north',
+    number: 1,
+    province: 'd',
+    regiments: [],
+    commander: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    retreating: false,
+  }
+  expect(retreatTarget(s, rules, army, 'd')).toBe('a')
+  // a held by south: the nearest land north holds is b, through a.
+  expect(retreatTarget(withProvince(s, 'a', { occupier: 'south' }), rules, army, 'd')).toBe('b')
 })

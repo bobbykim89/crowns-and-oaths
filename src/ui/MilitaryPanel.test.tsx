@@ -2,7 +2,16 @@
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
-import { applyCommand, armiesOf, fixed, newGame, type Command, type GameState } from '../sim'
+import {
+  applyCommand,
+  armiesOf,
+  declareWar,
+  fixed,
+  newGame,
+  type Command,
+  type GameState,
+} from '../sim'
+import { withPower, withRelation } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { MilitaryPanel } from './MilitaryPanel'
@@ -52,15 +61,17 @@ function renderPanel(game: GameState) {
   const commands: Command[] = []
   const armies: string[] = []
   let closed = 0
+  let peace = 0
   render(
     <MilitaryPanel
       view={militaryPanelView(game, rules, player, text)}
       onCommand={(c) => commands.push(c)}
       onSelectArmy={(id) => armies.push(id)}
+      onMakePeace={() => peace++}
       onClose={() => closed++}
     />,
   )
-  return { commands, armies, closed: () => closed }
+  return { commands, armies, closed: () => closed, peace: () => peace }
 }
 
 test('the Military panel has its sections in order and gives every order', () => {
@@ -165,4 +176,38 @@ test('each section links to its wiki article', () => {
     'mercenaries',
     'supply-and-attrition',
   ])
+})
+
+test('the war section shows the sides and points, and Make peace opens the dialog', () => {
+  let g = withPower(withRelation(setup(), player, 'aidmir', 20), player, 100)
+  g = declareWar(g, rules, player, 'aidmir')
+  const early = renderPanel(g)
+  const headings = [...screen.getByTestId('military-panel').querySelectorAll('h3')].map((h) =>
+    h.firstChild!.textContent!.trim(),
+  )
+  expect(headings[0]).toBe('War')
+  const war = screen.getByTestId('military-war')
+  expect(war.textContent).toContain(`${text.t('country.seirone.name')}`)
+  expect(screen.getByTestId('military-war-points').textContent).toBe('War points 0')
+  expect(screen.getByTestId('military-war-points').title.split('\n')).toEqual([
+    'Occupied provinces 0',
+    'Battles 0',
+    'Total 0',
+  ])
+  const make = screen.getByTestId('military-make-peace')
+  expect(make.getAttribute('aria-disabled')).toBe('true')
+  expect(make.title).toBe('Needs 50 war points or a stalemate')
+  fireEvent.click(make)
+  expect(early.peace()).toBe(0)
+  fireEvent.click(war.querySelector('.wiki-link')!)
+  expect(opened.at(-1)).toBe('war')
+  cleanup()
+  const winning = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  const later = renderPanel(winning)
+  fireEvent.click(screen.getByTestId('military-make-peace'))
+  expect(later.peace()).toBe(1)
+  // At peace: no war section.
+  cleanup()
+  renderPanel(setup())
+  expect(screen.queryByTestId('military-war')).toBeNull()
 })

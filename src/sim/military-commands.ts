@@ -3,6 +3,7 @@ import { hostile } from './battles'
 import { withoutCommander } from './commanders'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
+import { outsideEconomy } from './economy-state'
 import { fixed, mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -18,6 +19,7 @@ import {
   trainingDays,
   type Army,
 } from './military'
+import { capitalOf } from './ownership'
 
 // The player's military as commands: recruit a regiment or cancel its training; move, stop, merge, split
 // or disband an army. Checked, then applied at once, even while paused.
@@ -84,11 +86,6 @@ type ArmyCommand = Extract<
   { type: 'moveArmy' | 'stopArmy' | 'mergeArmies' | 'splitArmy' | 'disbandArmy' }
 >
 
-/** The country's capital: its land province marked capital. */
-function capitalOf(rules: GameRules, country: string): string | null {
-  return rules.provinces.find((p) => p.owner === country && p.capital)?.key ?? null
-}
-
 /** What a mercenary regiment of `unit` costs to hire or extend: its gold × the mercenary multiplier. */
 export function mercenaryCost(rules: GameRules, unit: string): Fixed {
   return mul(unitOf(rules, unit).gold, rules.military.mercenaries.costMultiplier)
@@ -112,13 +109,14 @@ export function mercenaryProblem(
   unit: string,
 ): Refusal | null {
   const treasury = state.countries[country]
-  const capital = capitalOf(rules, country)
+  const capital = capitalOf(state, country)
   if (!treasury || capital === null) return refuse('ui.military.refusal.notOwned')
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
   if (!type.mercenary) return refuse('ui.military.refusal.notMercenary')
   if (state.provinces[capital]!.revolt) return refuse('ui.military.refusal.inRevolt')
+  if (outsideEconomy(state.provinces[capital]!)) return refuse('ui.military.refusal.occupied')
   if (treasury.stock.gold < mercenaryCost(rules, unit)) return refuse('ui.military.refusal.gold')
   return null
 }
@@ -190,7 +188,8 @@ function armyRefusal(
       if (!found) return refuse('ui.military.refusal.noLandPath')
       const weak = moraleShare(rules, army) < rules.military.battle.attackMorale
       const enemyOnPath = Object.values(state.military.armies).some(
-        (a) => !a.retreating && hostile(a.country, country) && found.path.includes(a.province),
+        (a) =>
+          !a.retreating && hostile(state, a.country, country) && found.path.includes(a.province),
       )
       return weak && enemyOnPath ? refuse('ui.military.refusal.moraleTooLow') : null
     }
@@ -488,7 +487,7 @@ export function applyMilitaryCommand(
       const id = `regiment-${state.military.nextId}`
       const paid = payGold(state, country, mercenaryCost(rules, command.unit))
       const numbered = { ...paid, military: { ...paid.military, nextId: paid.military.nextId + 1 } }
-      return placeRegiment(numbered, rules, country, capitalOf(rules, country)!, {
+      return placeRegiment(numbered, rules, country, capitalOf(state, country)!, {
         id,
         unit: command.unit,
         soldiers: rules.military.regimentSize,

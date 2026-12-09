@@ -19,6 +19,8 @@ import { WikiLink } from './wiki-link'
 
 interface ProvincePanelProps {
   province: Province
+  /** Its owner in the game state (the map data keeps the scenario's); null for unowned land. */
+  owner: string | null
   countries: readonly Country[]
   /** Its population, output and buildings; null for sea zones and wasteland. */
   economy: ProvinceEconomyView | null
@@ -39,6 +41,7 @@ interface ProvincePanelProps {
  */
 export function ProvincePanel({
   province,
+  owner,
   countries,
   economy,
   foreign = null,
@@ -62,8 +65,8 @@ export function ProvincePanel({
     if (province.region !== null) {
       lines.push(t(UI_TEXT.provinceRegion, { region: t(regionNameKey(province.region)) }))
     }
-    const owner = countries.find((c) => c.id === province.owner)?.name ?? t(UI_TEXT.unowned)
-    lines.push(t(UI_TEXT.provinceOwner, { owner }))
+    const ownerName = countries.find((c) => c.id === owner)?.name ?? t(UI_TEXT.unowned)
+    lines.push(t(UI_TEXT.provinceOwner, { owner: ownerName }))
   }
   return (
     <aside className="panel province-panel" data-testid="province-panel" data-map-cover="left">
@@ -151,6 +154,21 @@ function EconomySections({
         {economy.revolt && (
           <p className="revolt" data-testid="province-revolt">
             {economy.revolt}
+          </p>
+        )}
+        {economy.core && (
+          <p data-testid="province-core">
+            {economy.core} <WikiLink article="cores" />
+          </p>
+        )}
+        {economy.occupied && (
+          <p className="occupied" data-testid="province-occupied">
+            {economy.occupied}
+          </p>
+        )}
+        {economy.siege && (
+          <p data-testid="province-siege">
+            {economy.siege} <WikiLink article="sieges" />
           </p>
         )}
         <div className="infrastructure-row">

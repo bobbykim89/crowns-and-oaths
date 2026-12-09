@@ -7,6 +7,7 @@ import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
 import { luxuryTaxBonus, stabilityModifier } from './stability'
+import { buildingWorks, isCore } from './ownership'
 import { isActive } from './trade'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
@@ -31,6 +32,8 @@ export interface ProvinceOutput {
   luxuriesWanted: Fixed
   /** An active domestic trade route's tax bonus here, as a ratio; 0 without one. */
   domesticTax: Fixed
+  /** A non-core province's tax change, as a ratio (≤ 0); 0 for a core. */
+  taxNonCore: Fixed
   /** What its buildings cost to keep in a day (≥ 0): their monthly upkeep, summed, over 30 days. */
   upkeep: Fixed
   /** Farming, step by step: each later part is the change that step made, so they add up to `farming`. */
@@ -60,13 +63,12 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   if (!province || !here) throw new Error(`no land province "${key}"`)
   const { economy, government } = rules
   const level = here.infrastructure
-  const owner = province.owner === null ? undefined : state.countries[province.owner]
+  const ownerId = here.owner
+  const owner = ownerId === null ? undefined : state.countries[ownerId]
   const taxLevel = taxLevelOf(government, owner?.taxLevel ?? government.startTaxLevel)
   const mod = stabilityModifier(rules, owner?.stability ?? government.stability.base)
   const ruler =
-    province.owner === null
-      ? { corruption: 0, production: 0 }
-      : rulerEffects(state, rules, province.owner)
+    ownerId === null ? { corruption: 0, production: 0 } : rulerEffects(state, rules, ownerId)
   /** Production x (1 + stability's modifier + the ruler's bonus), the last step of each. */
   const worked = (amount: Fixed) => mul(amount, ONE + mod + ruler.production)
 
@@ -84,6 +86,8 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   for (const id of here.buildings) {
     const building = rules.buildings.find((b) => b.id === id)
     if (!building) continue
+    upkeepPerMonth += building.upkeepPerMonth
+    if (!buildingWorks(state, building, key)) continue
     const e: BuildingEffects = { ...building.effects, ...building.inTerrain[province.terrain] }
     taxBonus += e.taxBonus
     foodBonus += e.foodBonus
@@ -98,7 +102,6 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       workshop.equipment += e.workshop.equipmentPerDay
     }
     if (e.corruptionCut !== 0) cuts.push(e.corruptionCut)
-    upkeepPerMonth += building.upkeepPerMonth
   }
 
   const monthlyTax = roundDiv(here.population * economy.tax.gold, economy.tax.perPopulation)
@@ -107,7 +110,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     (r) =>
       r.kind === 'domestic' &&
       r.province === key &&
-      r.owner === province.owner &&
+      r.owner === ownerId &&
       isActive(state, rules, r),
   )
     ? rules.trade.domestic.tax
@@ -116,15 +119,19 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   /** The owner's modifiers of a kind: the country's and this province's own. */
   const modifier = (kind: Parameters<typeof modifierTotal>[1]) =>
     owner ? modifierTotal(owner, kind, null) + modifierTotal(owner, kind, key) : 0
+  const taxNonCore = isCore(state, key) ? 0 : rules.military.war.cores.tax
   const tax = mul(
     mul(
       mul(
-        roundDiv(monthlyTax, 30),
-        ONE + taxBonus + luxuriesBonus + domesticTax + advisors.tax + modifier('tax'),
+        mul(
+          roundDiv(monthlyTax, 30),
+          ONE + taxBonus + luxuriesBonus + domesticTax + advisors.tax + modifier('tax'),
+        ),
+        ONE + taxLevel.tax,
       ),
-      ONE + taxLevel.tax,
+      ONE + mod,
     ),
-    ONE + mod,
+    ONE + taxNonCore,
   )
 
   let rate = economy.corruption.base
@@ -141,7 +148,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     -ONE,
     ONE,
   )
-  const harvestId = province.owner === null ? null : state.countries[province.owner]?.harvest
+  const harvestId = ownerId === null ? null : state.countries[ownerId]?.harvest
   const harvestBonus = economy.harvests.find((h) => h.id === harvestId)?.bonus ?? 0
   const base = economy.food.base + economy.food.perInfrastructure * level
   const afterTerrain = mul(base, ONE + terrainMod)
@@ -175,6 +182,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       economy.luxuries.perPopulation,
     ),
     domesticTax,
+    taxNonCore,
     upkeep: roundDiv(upkeepPerMonth, 30),
     farmingParts: {
       base,

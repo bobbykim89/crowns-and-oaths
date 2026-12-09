@@ -102,6 +102,7 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
       cavalry: percent(file.trainingCutPercent.cavalry ?? 0),
     }
   }
+  if (file.fortress !== undefined) out.fortress = { defense: percent(file.fortress.defensePercent) }
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -127,6 +128,7 @@ const NO_EFFECTS: BuildingEffects = {
   growthBonus: 0,
   port: false,
   trainingCut: { infantry: 0, cavalry: 0 },
+  fortress: null,
 }
 
 export function toBuildingRules(file: BuildingsFile): {
@@ -317,7 +319,8 @@ export function checkScenarioEconomy(
         continue
       }
       const province = landByKey.get(key)
-      if (province && placementProblem(building, province) !== null) {
+      const capital = Object.values(scenario.capitals).includes(key)
+      if (province && placementProblem(building, province, capital) !== null) {
         report(file, field, `${id} can't stand in "${key}"`)
       }
       if (!building.stackable && seen.has(id)) report(file, field, `only one ${id}`)

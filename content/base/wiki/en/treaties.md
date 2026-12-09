@@ -65,3 +65,10 @@ your proposals. Lifting it is free.
 Seirone, the Dagorians, the White Mountain, Ipiron and Sarga form the Northern Federation. Its members always
 have a defensive pact and a customs union with each other: the panel shows them as "Federation", and they
 can't be proposed or broken. Their embassies with each other are open from the start.
+
+## In war
+
+Declaring [war](wiki:war) on a country you have an alliance, defensive pact or non-aggression pact with is
+refused until you break the treaty. When a war starts, every treaty between countries on opposite sides
+ends with no breaking penalty: embassies close, and pacts, customs unions, alliances and royal marriages
+end. Proposals between them are refused until the peace. Embargoes stay, and may still be set.

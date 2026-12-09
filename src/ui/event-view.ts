@@ -24,6 +24,7 @@ import {
   MODIFIER_LEFT,
   modifierEffectKey,
   NOTICE_REBELS_ROSE,
+  peaceTermKey,
   PLOT_COOLDOWN,
   provinceNameKey,
   treatyEndedTextKey,
@@ -144,13 +145,21 @@ function odds(chance: Fixed): { n: number; d: number } {
   return { n: hundredths / g, d: 100 / g }
 }
 
-/** A refusal as the player reads it; a plot's cooldown counts its years. */
+/** A refusal as the player reads it; a plot's cooldown counts its years; a war's names its province or treaty. */
 export function refusalText(text: Text, refusal: Refusal): string {
   if (refusal.reason === PLOT_COOLDOWN) {
     return text.plural(refusal.reason, Number(refusal.params.years), {})
   }
+  if (refusal.reason.startsWith(WAR_REFUSAL)) {
+    const params = { ...refusal.params }
+    if (params.province !== undefined) params.province = textProvinceName(text)(params.province)
+    if (params.treaty !== undefined) params.treaty = text.t(`treaty.${params.treaty}.name`)
+    return text.t(refusal.reason, params)
+  }
   return text.t(refusal.reason, refusal.params)
 }
+
+const WAR_REFUSAL = 'ui.war.refusal.'
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
 const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: string }> = {
@@ -386,11 +395,12 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticeCommanderGoneTitle),
         body: t(
-          notice.how === 'died'
-            ? UI_TEXT.noticeCommanderDied
-            : notice.how === 'killed'
-              ? UI_TEXT.noticeCommanderKilled
-              : UI_TEXT.noticeCommanderRetired,
+          {
+            died: UI_TEXT.noticeCommanderDied,
+            killed: UI_TEXT.noticeCommanderKilled,
+            captured: UI_TEXT.noticeCommanderCaptured,
+            retired: UI_TEXT.noticeCommanderRetired,
+          }[notice.how],
           {
             commander: t(UI_TEXT.advisorName, {
               given: t(`advisorName.given.${c.given}`),
@@ -412,6 +422,72 @@ function noticePopup(
         }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
+    case 'siegeWon': {
+      const province = textProvinceName(text)(notice.province)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeSiegeWonTitle, { province }),
+        body: t(notice.occupied ? UI_TEXT.noticeSiegeWonOccupied : UI_TEXT.noticeSiegeWonRetaken, {
+          province,
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'warDeclared': {
+      const names = (list: readonly string[]) =>
+        list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))
+      const lines: string[] = []
+      if (notice.attackers.length > 0) {
+        lines.push(t(UI_TEXT.noticeWarJoinsUs, { countries: names(notice.attackers) }))
+      }
+      lines.push(t(UI_TEXT.noticeWarAgainst, { countries: names(notice.defenders) }))
+      if (notice.refused.length > 0) {
+        lines.push(t(UI_TEXT.noticeWarRefused, { countries: names(notice.refused) }))
+      }
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeWarTitle, { country: names(notice.defenders.slice(0, 1)) }),
+        body: lines.join(' '),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'brokeAway': {
+      const province = textProvinceName(text)(notice.province)
+      const months = String(rules.military.war.breakawayMonths)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeBrokeAwayTitle, { province }),
+        body:
+          notice.to === null
+            ? t(UI_TEXT.noticeBrokeAwayUnowned, { province, months })
+            : t(UI_TEXT.noticeBrokeAwayReturns, {
+                province,
+                months,
+                country: t(`country.${notice.to}.name`),
+              }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'peace': {
+      const list = (items: readonly string[]) => items.join(t(UI_TEXT.listSeparator))
+      const lines: string[] = []
+      if (notice.provinces.length > 0) {
+        const provinces = list(notice.provinces.map(textProvinceName(text)))
+        lines.push(t(UI_TEXT.noticePeaceProvinces, { provinces }))
+      }
+      if (notice.terms.length > 0) {
+        const terms = list(notice.terms.map((term) => t(peaceTermKey(term))))
+        lines.push(t(UI_TEXT.noticePeaceTerms, { terms }))
+      }
+      return {
+        ...common,
+        title: t(UI_TEXT.noticePeaceTitle, { country: t(`country.${notice.with}.name`) }),
+        body: lines.length > 0 ? lines.join(' ') : t(UI_TEXT.noticePeaceWhite),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'rebelsRose': {
       const province = textProvinceName(text)(notice.province)
       return {
@@ -567,6 +643,12 @@ export function modifierNotes(
                   : `event.${m.source}.title`,
                 { province: m.province === null ? '' : provinceName(m.province) },
               )
+      if (m.until === Number.MAX_SAFE_INTEGER) {
+        return t(UI_TEXT.modifierUntilPeace, {
+          source,
+          amount: modifierAmount(text, m.kind, m.amount),
+        })
+      }
       // Past its end day it still applies until the 1st removes it: never "0 months left".
       return text.plural(MODIFIER_LEFT, Math.max(1, monthsUntil(rules, game.day, m.until)), {
         source,

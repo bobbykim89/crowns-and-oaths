@@ -8,6 +8,8 @@ import { newGame, type GameRules, type GameState } from './game'
 import { crown } from './succession'
 import { acceptance } from './treaties'
 import {
+  withWar,
+  withRelation,
   onNextFirst,
   testRules,
   treaty,
@@ -317,4 +319,24 @@ test('a royal marriage ends the moment a crown passes, before the next day', () 
   // The day after, no second notice.
   const next = diplomacyDay({ ...crowned, day: g.day + 1 }, east)
   expect(next.countries.north!.pending).toEqual(crowned.countries.north!.pending)
+})
+
+test('proposals and relationship actions across the sides are refused "At war"', () => {
+  const s = withWar(withPower(newGame(rules, 1, 'north'), 'north', 100), ['north'], ['south'])
+  const reason = (command: Command) => {
+    const result = applyCommand(s, rules, 'north', command)
+    return result.ok ? null : result.refusal.reason
+  }
+  expect(reason({ type: 'propose', target: 'south', treaty: 'embassy' })).toBe('ui.diplomacy.atWar')
+  expect(reason({ type: 'propose', target: 'south', treaty: 'nonAggression' })).toBe(
+    'ui.diplomacy.atWar',
+  )
+  expect(reason({ type: 'relationAction', target: 'south', action: 'improve' })).toBe(
+    'ui.diplomacy.atWar',
+  )
+  // An embargo may still be set.
+  const low = withRelation(s, 'north', 'south', 0)
+  expect(applyCommand(low, rules, 'north', { type: 'embargo', target: 'south', on: true }).ok).toBe(
+    true,
+  )
 })

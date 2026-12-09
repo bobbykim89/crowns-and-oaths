@@ -176,6 +176,13 @@ Non-playable countries are greyed out and can't be clicked to play.
 
 Built in Phase 1 (2026-12-01), with placeholder values and empty panels.
 
+**War (built in Phase 9c):** the Diplomacy panel shows the claim and has Justify a claim and Declare war
+(its tooltip lists the sides). The Military panel shows the war on top: the sides, the war points with their
+causes, and Make peace…, which opens the peace dialog over the map (provinces and terms toggled on and off
+with their costs, the cost against the points, Offer peace with the verdict and its factors, Peace with no
+terms, Close; opening it pauses, and Esc closes it first). Occupied provinces are striped in the occupier's
+color in the political, relationship and trade routes modes; a besieging army's counter has a siege bar.
+
 ## Moving around the map
 
 Decided 2026-12-01.
@@ -284,6 +291,7 @@ Decided 2026-12-02, built in Phase 3.
   clock runs again, at the same speed, once every waiting pop-up is answered.
 - After a freeze or sleep the game doesn't race through the missed days: each frame counts at most a quarter
   of a second.
+
 
 ## Starting up
 

@@ -8,13 +8,22 @@ import {
   armyUpkeep,
   commanderSalary,
   daysToArrive,
+  declareWar,
+  siegeDays,
   fixed,
   REBELS,
   newGame,
   type Command,
   type GameState,
 } from '../sim'
-import { addArmy, addBattle, onlyArmies } from '../sim/test-rules'
+import {
+  addArmy,
+  addBattle,
+  onlyArmies,
+  withPower,
+  withProvince,
+  withRelation,
+} from '../sim/test-rules'
 import {
   armyView,
   counterTooltip,
@@ -78,7 +87,7 @@ test('an army view shows where it is, where it goes and in how many days', () =>
 
   const to = rules.provinces
     .find((p) => p.key === 'leon')!
-    .neighbors.find((n) => rules.provinces.some((p) => p.key === n && p.owner === player))!
+    .neighbors.find((n) => rules.start.owners[n] === player)!
   let moving = act(g, { type: 'moveArmy', army: army.id, to })
   const view = armyView(moving, rules, army.id, text, player)!
   const days = Number(/, (\d+) days$/.exec(view.whereText)![1])
@@ -122,6 +131,7 @@ test('counters show soldiers and morale; the selected one is marked', () => {
     country: 'leon',
     soldiersText: '20,000',
     morale: 1,
+    siege: null,
     selected: true,
   })
   expect(counters.filter((c) => c.selected)).toHaveLength(1)
@@ -237,7 +247,7 @@ test('a unit that needs a trade route names the roster it needs', () => {
   const country = Object.keys(rules.military.countryRoster).find((c) =>
     rules.military.rosters[rules.military.countryRoster[c]!]!.includes('siege_artillery'),
   )!
-  const capital = rules.provinces.find((p) => p.owner === country && p.capital)!.key
+  const capital = rules.start.capitals[country]!
   const g = newGame(rules, 1, country)
   const option = recruitOptions(g, rules, capital, country, text)!.find(
     (o) => o.unit === 'siege_artillery',
@@ -327,4 +337,44 @@ test('rebels are titled by their province and show no costs', () => {
   expect(view.supplyText).toBeNull()
   expect(view.actions).toBeNull()
   expect(counterTooltip(g, rules, 'army-90', text)![0]).toBe('Rebels in Leon')
+})
+
+test("an army besieging shows its days, and its counter the siege's share", () => {
+  // Leon at war with Aidmir; Army 1 stands in Aidmir's fortified capital, Army 2 in Hengara.
+  let g = declareWar(
+    withPower(withRelation(start(), player, 'aidmir', 20), player, 100),
+    rules,
+    player,
+    'aidmir',
+  )
+  const [one, two] = armiesOf(g, player).map((a) => a.id)
+  g = {
+    ...g,
+    military: {
+      ...g.military,
+      armies: {
+        ...g.military.armies,
+        [one!]: { ...g.military.armies[one!]!, province: 'aidmir', path: [], progress: 0 },
+        [two!]: { ...g.military.armies[two!]!, province: 'hengara', path: [], progress: 0 },
+      },
+    },
+  }
+  g = withProvince(withProvince(g, 'aidmir', { siege: { country: player, days: 12 } }), 'hengara', {
+    siege: { country: player, days: 4 },
+  })
+  const needed = siegeDays(g, rules, 'aidmir', player)
+  const panel = militaryPanelView(g, rules, player, text)
+  expect(panel.armies.find((a) => a.id === one)!.doingText).toBe(`Besieging Aidmir 12/${needed}`)
+  expect(panel.armies.find((a) => a.id === two)!.doingText).toBe(
+    `Occupying ${provinceName('hengara')} 4/10`,
+  )
+  const counter = counterViews(g, rules, text, { army: null, battle: null }).find(
+    (c) => c.kind === 'army' && c.id === two,
+  )
+  expect(counter).toMatchObject({ siege: 0.4 })
+  expect(armyView(g, rules, one!, text, player)!.siege).toBe(12 / needed)
+  // An army not besieging has none.
+  expect(armyView(start(), rules, first(start()).id, text, player)!.siege).toBeNull()
+  expect(panel.war).not.toBeNull()
+  expect(militaryPanelView(start(), rules, player, text).war).toBeNull()
 })

@@ -1,0 +1,114 @@
+import { useState } from 'react'
+import { takeable, type GameRules, type GameState, type PeaceOffer, type PeaceTermId } from '../sim'
+import { useText } from './content-context'
+import { GameButton } from './GameButton'
+import { buttonTooltip } from './hotkey-label'
+import { UI_TEXT } from './text-keys'
+import { peaceDialogView } from './war-view'
+import { WikiLink } from './wiki-link'
+
+interface PeaceDialogProps {
+  game: GameState
+  rules: GameRules
+  player: string
+  /** Signs the offer; the caller closes the dialog. */
+  onOffer: (offer: PeaceOffer) => void
+  onClose: () => void
+}
+
+/** Adds `item` to `list`, or takes it off when it's there. */
+const toggled = <T,>(list: readonly T[], item: T): T[] =>
+  list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
+
+/**
+ * The peace dialog: the provinces the war has taken and the terms, each ticked on and off with its cost; the
+ * cost against the war points; Offer peace with the enemy's verdict and its factors in the tooltip; Peace with
+ * no terms, which only a stalemate opens; and Close. Toggle buttons stand in for checkboxes, so Space stays
+ * the pause key.
+ */
+export function PeaceDialog({ game, rules, player, onOffer, onClose }: PeaceDialogProps) {
+  const text = useText()
+  const { t } = text
+  const [provinces, setProvinces] = useState<readonly string[]>([])
+  const [terms, setTerms] = useState<readonly PeaceTermId[]>([])
+  // Only what is still takeable counts: a province retaken since it was ticked drops out.
+  const open = takeable(game, rules)
+  const offer: PeaceOffer = { provinces: provinces.filter((p) => open.includes(p)), terms }
+  const shown = peaceDialogView(game, rules, player, offer, text)
+
+  return (
+    <div className="panel peace-dialog" role="dialog" data-testid="peace-dialog">
+      <div className="panel-header">
+        <h2>
+          {t(UI_TEXT.warDialogTitle)} <WikiLink article="peace" />
+        </h2>
+        <GameButton
+          label="×"
+          tooltip={buttonTooltip(text, t(UI_TEXT.close), 'menu.escape')}
+          onPress={onClose}
+          testId="peace-close"
+        />
+      </div>
+      <p className="number">
+        {shown.pointsText} <WikiLink article="war-points" />
+      </p>
+
+      <section className="province-section">
+        <h3>{t(UI_TEXT.warProvincesHeading)}</h3>
+        {shown.provinces.length === 0 && <p className="muted">{t(UI_TEXT.warNoProvinces)}</p>}
+        <ul className="peace-list">
+          {shown.provinces.map((p) => (
+            <li key={p.key}>
+              <GameButton
+                label={`${p.name} · ${p.costText}`}
+                tooltip={p.costText}
+                pressed={offer.provinces.includes(p.key)}
+                testId={`peace-province-${p.key}`}
+                onPress={() => setProvinces(toggled(offer.provinces, p.key))}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="province-section">
+        <h3>{t(UI_TEXT.warTermsHeading)}</h3>
+        <ul className="peace-list">
+          {shown.terms.map((term) => (
+            <li key={term.id}>
+              <GameButton
+                label={`${term.name} · ${term.costText}`}
+                tooltip={term.refusal ?? term.costText}
+                pressed={terms.includes(term.id)}
+                disabled={term.refusal !== null}
+                testId={`peace-term-${term.id}`}
+                onPress={() => setTerms(toggled(terms, term.id))}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <p className="number">{shown.costText}</p>
+      <div className="peace-actions">
+        <GameButton
+          label={t(UI_TEXT.warOfferPeace)}
+          tooltip={[...shown.verdictTooltip, ...(shown.refusal ? [shown.refusal] : [])].join('\n')}
+          disabled={shown.refusal !== null}
+          testId="peace-offer"
+          onPress={() => onOffer(offer)}
+        />
+        <span className="peace-verdict" data-testid="peace-verdict">
+          {shown.verdict}
+        </span>
+        <GameButton
+          label={t(UI_TEXT.warNoTermsPeace)}
+          tooltip={shown.noTermsRefusal ?? ''}
+          disabled={shown.noTermsRefusal !== null}
+          testId="peace-no-terms"
+          onPress={() => onOffer({ provinces: [], terms: [] })}
+        />
+      </div>
+    </div>
+  )
+}

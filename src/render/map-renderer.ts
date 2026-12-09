@@ -42,6 +42,13 @@ export interface MapRenderer {
     lines: readonly { from: Point; to: Point; active: boolean }[],
     domestic: ReadonlySet<number>,
   ): void
+  /** Each province's owner now, by ID; recolors only the provinces whose owner changed. */
+  setOwners(owners: ReadonlyMap<number, string | null>): void
+  /**
+   * The occupied provinces, by ID, and who holds each: diagonal stripes in the occupier's color, shown in
+   * the political, relationship and trade routes modes.
+   */
+  setOccupied(occupiers: ReadonlyMap<number, string>): void
   /** Brightens the province under the cursor; null for none. */
   setHover(id: number | null): void
   /** Outlines the selected province; null for none. */
@@ -65,6 +72,8 @@ export type MapCounter =
       soldiersText: string
       /** 0..1 */
       morale: number
+      /** The share done of its side's siege where it stands (0..1), drawn as a bar under the morale; null for none. */
+      siege: number | null
       selected: boolean
       at: Point
     }
@@ -93,6 +102,14 @@ const REBELS = 'rebels'
 const BATTLE_GLYPH = '⚔'
 const MORALE_FILL = 0x7fbf5a
 const MORALE_EMPTY = 0x3a3d44
+const SIEGE_FILL = 0xd9a441
+/** The siege bar's height in screen pixels, under the morale bar. */
+const SIEGE_BAR = 3
+/** The modes that show occupation stripes: those colored by owner. */
+const STRIPED_MODES: readonly MapModeId[] = ['political', 'relationship', 'tradeRoutes']
+/** Stripe spacing and width in world units. */
+const STRIPE_GAP = 6
+const STRIPE_WIDTH = 2
 const PATH_COLOR = 0xffffff
 const PATH_WIDTH = 2
 const PATH_DASH = 7
@@ -130,13 +147,19 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   borders.stroke(BORDER)
   const outline = new Graphics()
   const routes = new Graphics()
-  world.addChild(borders, routes, outline)
+  // Occupation stripes sit over the fills and under the borders: one masked graphic per occupied province.
+  const stripes = new Container()
+  world.addChild(stripes, borders, routes, outline)
   // Counters and the path live in screen space, over the world: redrawn when they or the camera change.
   const overlay = new Graphics()
   const labels = new Container()
   app.stage.addChild(world, overlay, labels)
 
   let mode: MapModeId = 'political'
+  const owners = new Map<number, string | null>(map.provinces.map((p) => [p.id, p.owner]))
+  let occupiers: ReadonlyMap<number, string> = new Map()
+  /** Each occupied province's stripes, with the occupier they were drawn for. */
+  const striped = new Map<number, { occupier: string; layer: Container }>()
   let shades: ReadonlyMap<number, StabilityShade> = new Map()
   let relations: RelationShades = { values: new Map(), player: '' }
   let hovered: number | null = null
@@ -158,8 +181,59 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     const g = fills.get(id)
     const p = byId.get(id)
     if (!g || !p) return
-    const color = provinceColor(p, mode, colors, shades, relations, domestic)
+    const color = provinceColor(
+      p,
+      owners.get(id) ?? null,
+      mode,
+      colors,
+      shades,
+      relations,
+      domestic,
+    )
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
+  }
+  /** Diagonal stripes in `occupier`'s color across the province, clipped to its shape. */
+  const stripeLayer = (p: Province, occupier: string): Container => {
+    const layer = new Container()
+    const shape = new Graphics()
+    drawProvinceShape(shape.context, p.pieces)
+    const lines = new Graphics()
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (const piece of p.pieces) {
+      for (const [x, y] of piece.outer) {
+        minX = Math.min(minX, x)
+        minY = Math.min(minY, y)
+        maxX = Math.max(maxX, x)
+        maxY = Math.max(maxY, y)
+      }
+    }
+    const height = maxY - minY
+    for (let x = minX - height; x <= maxX; x += STRIPE_GAP) {
+      lines.moveTo(x, maxY).lineTo(x + height, minY)
+    }
+    lines.stroke({ width: STRIPE_WIDTH, color: colors.countries.get(occupier) ?? 0x888888 })
+    lines.mask = shape
+    layer.addChild(shape, lines)
+    return layer
+  }
+  const drawStripes = () => {
+    for (const [id, entry] of striped) {
+      if (occupiers.get(id) === entry.occupier) continue
+      entry.layer.destroy({ children: true })
+      striped.delete(id)
+    }
+    for (const [id, occupier] of occupiers) {
+      if (striped.has(id)) continue
+      const p = byId.get(id)
+      if (!p) continue
+      const layer = stripeLayer(p, occupier)
+      striped.set(id, { occupier, layer })
+      stripes.addChild(layer)
+    }
+    stripes.visible = STRIPED_MODES.includes(mode)
   }
   const drawOutline = () => {
     outline.clear()
@@ -236,6 +310,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
         const barY = box.y + COUNTER_PLATE
         overlay.rect(box.x, barY, box.width, COUNTER_BAR).fill(MORALE_EMPTY)
         overlay.rect(box.x, barY, box.width * c.morale, COUNTER_BAR).fill(MORALE_FILL)
+        if (c.siege !== null) {
+          const siegeY = barY + COUNTER_BAR
+          overlay.rect(box.x, siegeY, box.width, SIEGE_BAR).fill(MORALE_EMPTY)
+          overlay.rect(box.x, siegeY, box.width * c.siege, SIEGE_BAR).fill(SIEGE_FILL)
+        }
         const soldiers = label(c.id, c.soldiersText)
         soldiers.position.set(
           box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - soldiers.width) / 2,
@@ -243,7 +322,8 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
         )
       }
       if (c.selected) {
-        const height = c.kind === 'battle' ? COUNTER_PLATE : box.height
+        const height =
+          c.kind === 'battle' ? COUNTER_PLATE : box.height + (c.siege === null ? 0 : SIEGE_BAR)
         overlay
           .rect(box.x - 1, box.y - 1, box.width + 2, height + 2)
           .stroke({ width: 2, color: SELECTION_COLOR })
@@ -286,6 +366,19 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       mode = next
       for (const id of fills.keys()) tint(id)
       drawRoutes()
+      stripes.visible = STRIPED_MODES.includes(mode)
+    },
+    setOwners(next) {
+      for (const [id, owner] of next) {
+        if (owners.get(id) === owner) continue
+        owners.set(id, owner)
+        tint(id)
+      }
+    },
+    setOccupied(next) {
+      if (next === occupiers) return
+      occupiers = next
+      drawStripes()
     },
     setTradeRoutes(lines, provinces) {
       if (lines === tradeLines && provinces === domestic) return

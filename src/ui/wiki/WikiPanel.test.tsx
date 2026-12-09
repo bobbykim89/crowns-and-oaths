@@ -89,7 +89,9 @@ test('the highlight stops at the ends of the results', () => {
   key('ArrowUp')
   key('Enter')
   expect(calls.opened[0]).toBe(resultIds()[0])
-  for (let i = 0; i < 20; i++) key('ArrowDown')
+  // More presses than there are results: the highlight stays on the last.
+  const count = resultIds().length
+  for (let i = 0; i < count + 5; i++) key('ArrowDown')
   key('Enter')
   expect(calls.opened[1]).toBe(resultIds().at(-1))
 })

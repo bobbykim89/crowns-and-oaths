@@ -88,5 +88,54 @@
     "roster": "rebels",
     "peoplePerRegiment": 10000,
     "beaten": { "localStability": 5, "months": 12 }
+  },
+  "war": {
+    "claims": {
+      "below": 30,
+      "gold": 20,
+      "goldPerPoint": 2,
+      "powerPerDay": 0.25,
+      "months": 3,
+      "pointsPerMonth": 5,
+      "years": 5
+    },
+    "declare": { "below": 30, "power": 20, "noClaimStability": -20 },
+    "joining": {
+      "relationshipOffset": -50,
+      "defensivePact": 20,
+      "otherSide": -50,
+      "refusedRelationship": -30
+    },
+    "siege": {
+      "occupyDays": 10,
+      "fortressDays": 60,
+      "minDays": 10,
+      "cutPercent": { "auxiliary_artillery": 10, "siege_artillery": 25 }
+    },
+    "weights": { "province": 1, "city": 2, "cityInfrastructure": 3, "capital": 4 },
+    "battlePoints": { "won": 1, "annihilated": 3 },
+    "peace": {
+      "opensAt": 50,
+      "stalemateYears": 5,
+      "stalemateBand": 10,
+      "capitulateAt": 100,
+      "termYears": 4
+    },
+    "terms": {
+      "reparations": { "cost": 15, "taxPercent": 10 },
+      "guaranteedTrade": { "cost": 10 },
+      "humiliation": { "cost": 15, "stability": -20 },
+      "ransomPerPoint": 10
+    },
+    "acceptance": { "armiesStand": -10, "armiesStandPercent": 50, "capitalHeld": 10 },
+    "capturePercent": 50,
+    "cores": {
+      "years": 10,
+      "taxPercent": -50,
+      "manpowerPercent": -50,
+      "localStability": -10,
+      "wholeRegions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"]
+    },
+    "breakawayMonths": 6
   }
 }

@@ -3,6 +3,8 @@ import { hasTreaty, isFederation } from './diplomacy'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { foodShort, unitOf, type Army } from './military'
+import { capitalOf, controllerOf, ownedBy } from './ownership'
+import { atWar } from './war'
 
 // Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
 // and the fastest path by those days.
@@ -10,31 +12,40 @@ import { foodShort, unitOf, type Army } from './military'
 /** No army moves slower than a tenth of a point of mobility, however bad the ground. */
 const SLOWEST: Fixed = ONE / 10
 
-/** Whether `country`'s armies may stand in `province`: its own, an ally's (alliance or Federation), or unowned land. */
+/** Whether `country`'s armies may stand in `province`: its own, an ally's (alliance or Federation), an enemy's at war, or unowned land. */
 export function mayEnter(
   state: GameState,
   rules: GameRules,
   country: string,
   province: string,
 ): boolean {
-  const here = rules.provinces.find((p) => p.key === province)
+  const here = state.provinces[province]
   if (!here) return false
   const owner = here.owner
   if (owner === null || owner === country) return true
-  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+  return (
+    isFederation(rules, country, owner) ||
+    hasTreaty(state, rules, 'alliance', country, owner) ||
+    atWar(state, country, owner)
+  )
 }
 
-/** Whether `province` is `country`'s own or an ally's (alliance or Federation): not unowned land. */
+/**
+ * Whether `province` is held by `country` or an ally (alliance or Federation): its controller's, so land the
+ * enemy occupies is theirs. Not unowned land.
+ */
 export function isFriendlyLand(
   state: GameState,
   rules: GameRules,
   country: string,
   province: string,
 ): boolean {
-  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
-  if (owner === null) return false
-  if (owner === country) return true
-  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+  const holder = controllerOf(state, province)
+  if (holder === null) return false
+  if (holder === country) return true
+  return (
+    isFederation(rules, country, holder) || hasTreaty(state, rules, 'alliance', country, holder)
+  )
 }
 
 /** The army's engineers' bonus to its mobility (a ratio), within the cap. */
@@ -144,11 +155,12 @@ export function findPath(
  * first in map order), else its capital; null when it has no land at all.
  */
 export function nearestOwnProvince(
+  state: GameState,
   rules: GameRules,
   country: string,
   start: string,
 ): string | null {
-  const own = rules.provinces.filter((p) => p.owner === country)
+  const own = ownedBy(state, rules, country)
   if (own.length === 0) return null
   const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
   const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
@@ -168,7 +180,8 @@ export function nearestOwnProvince(
     }
     ring = next
   }
-  return (own.find((p) => p.capital) ?? own[0]!).key
+  const capital = capitalOf(state, country)
+  return (own.find((p) => p.key === capital) ?? own[0]!).key
 }
 
 /**
@@ -186,7 +199,7 @@ export function retreatTarget(
   const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
   const enemies = new Set(
     Object.values(state.military.armies)
-      .filter((a) => hostile(a.country, army.country))
+      .filter((a) => hostile(state, a.country, army.country))
       .map((a) => a.province),
   )
   const safe = (key: string) =>

@@ -13,6 +13,7 @@ import { pairKey } from './diplomacy-rules'
 import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { notify } from './succession'
+import { atWar } from './war'
 
 // A day of diplomacy: every country's power refills, the improve and damage actions run, and royal marriages
 // whose rulers no longer both reign end. On the 1st, non-aggression pacts run out and customs unions that
@@ -105,7 +106,10 @@ function runActions(state: GameState, rules: GameRules): GameState {
   return { ...s, diplomacy: { ...s.diplomacy, actions: kept } }
 }
 
-/** Each pair with no improve or damage running either way moves `driftPerMonth` toward its baseline. */
+/**
+ * Each pair with no improve or damage running either way, and not at war with each other, moves
+ * `driftPerMonth` toward its baseline.
+ */
 function drift(state: GameState, rules: GameRules): GameState {
   const step = rules.diplomacy.driftPerMonth
   const busy = new Set(
@@ -114,7 +118,7 @@ function drift(state: GameState, rules: GameRules): GameState {
   const relations: Record<string, number> = { ...state.diplomacy.relations }
   rules.countries.forEach((a, i) => {
     for (const b of rules.countries.slice(i + 1)) {
-      if (busy.has(`${a}|${b}`)) continue
+      if (busy.has(`${a}|${b}`) || atWar(state, a, b)) continue
       const key = pairKey(a, b)
       const now = relations[key] ?? 0
       const baseline = baselineOf(state, rules, a, b)

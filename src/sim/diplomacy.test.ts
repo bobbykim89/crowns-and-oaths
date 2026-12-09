@@ -6,6 +6,8 @@ import { diplomacyDay } from './diplomacy-day'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import {
+  withWar,
+  withRelation,
   editDynasty,
   onNextFirst,
   runDays,
@@ -210,4 +212,12 @@ test('relation actions are refused with their reasons', () => {
   expect(refusal(top, improve)?.reason).toBe('ui.diplomacy.atLimit')
   const bottom = withRelationChange(g, 'north', 'south', fixed(-50))
   expect(refusal(bottom, damage)?.reason).toBe('ui.diplomacy.atLimit')
+})
+
+test("relationships between enemies don't drift during the war", () => {
+  const s = withRelation(game(), 'north', 'south', 0)
+  // Baseline 50: in peace the 1st moves it up; at war it stays at 0.
+  expect(relationOf(diplomacyDay(onNextFirst(s), rules), 'north', 'south')).toBeGreaterThan(0)
+  const war = withWar(s, ['north'], ['south'])
+  expect(relationOf(diplomacyDay(onNextFirst(war), rules), 'north', 'south')).toBe(0)
 })

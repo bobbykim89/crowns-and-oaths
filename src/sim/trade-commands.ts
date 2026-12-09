@@ -41,6 +41,7 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
 
 /** A block's refusal: the reason a route to `partner` can't run. */
 export function blockRefusal(rules: GameRules, block: RouteBlock, partner: string): Refusal {
+  if (block === 'war') return refuse('ui.trade.atWar', { country: partner })
   if (block === 'embargo') return refuse('ui.trade.embargo')
   if (block === 'refuses') {
     return refuse('ui.trade.refuses', { country: partner, value: `${rules.trade.acceptBelow}` })
@@ -86,8 +87,7 @@ export function tradeRefusal(
     return null
   }
   if (command.type === 'openDomesticRoute') {
-    const province = rules.provinces.find((p) => p.key === command.province)
-    if (!province || province.owner !== country) return refuse('ui.build.notYours')
+    if (state.provinces[command.province]?.owner !== country) return refuse('ui.build.notYours')
     if (mine.some((r) => r.kind === 'domestic' && r.province === command.province)) {
       return refuse('ui.trade.alreadyOpen')
     }

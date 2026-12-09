@@ -1,12 +1,14 @@
 import type { CountryState, Modifier } from './economy-state'
 import type { GameRules, GameState } from './game'
-import { freeArmyNumber, maxMorale, REBELS, type Army } from './military'
+import { freeArmyNumber, inBattle, maxMorale, REBELS, type Army } from './military'
 import { addModifier, monthsToDays } from './modifiers'
+import { cedeProvince, ownedBy } from './ownership'
 import { localStability } from './stability'
 import { notify } from './succession'
 
-// Rebels: an army that rises in each of the player's provinces in revolt, never moves, and ends the
-// revolt when beaten. Other countries' revolts raise none until the AI can fight them.
+// Rebels: an army that rises in each of the player's provinces in revolt, never moves, ends the revolt
+// when beaten, and takes the province when left unbeaten for 6 months. Other countries' revolts raise none
+// until the AI can fight them.
 
 /**
  * Rebels where no revolt is left disband; then rebels rise in each of the player's provinces in revolt that
@@ -27,7 +29,8 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
   const unit = rules.military.rosters[rebels.roster]?.[0]
   if (unit === undefined) return s
   for (const p of rules.provinces) {
-    if (p.owner !== player || !s.provinces[p.key]?.revolt) continue
+    const here = s.provinces[p.key]
+    if (here?.owner !== player || !here.revolt) continue
     const risen = Object.values(s.military.armies).some(
       (a) => a.country === REBELS && a.province === p.key,
     )
@@ -51,6 +54,7 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
       path: [],
       progress: 0,
       retreating: false,
+      rose: s.day,
     }
     const army = { ...base, morale: maxMorale(rules, base) }
     s = {
@@ -68,7 +72,7 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
  * stability, and its local stability is worked out again.
  */
 export function endRevolt(state: GameState, rules: GameRules, province: string): GameState {
-  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  const owner = state.provinces[province]?.owner ?? null
   const here = state.provinces[province]
   if (!here) return state
   let s: GameState = {
@@ -102,4 +106,30 @@ export function endRevolt(state: GameState, rules: GameRules, province: string):
     ...s,
     provinces: { ...s.provinces, [province]: { ...s.provinces[province]!, stability } },
   }
+}
+
+/**
+ * Rebels not in battle who rose at least `breakawayMonths` ago take their province: a conquered one goes
+ * back to the country it was taken from, as its core; any other becomes unowned land. The rebels disband
+ * and the player hears it. A country's last province never breaks away: its rebels stay.
+ */
+export function breakawayDay(state: GameState, rules: GameRules): GameState {
+  const wait = monthsToDays(rules, rules.military.war.breakawayMonths)
+  let s = state
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== REBELS || army.rose === undefined || army.rose + wait > s.day) continue
+    if (inBattle(s, army.id)) continue
+    const here = s.provinces[army.province]
+    if (!here || here.owner === null || ownedBy(s, rules, here.owner).length <= 1) continue
+    const owner = here.owner
+    const to = here.conquest ? here.conquest.from : null
+    s = cedeProvince(s, rules, army.province, to)
+    const armies = { ...s.military.armies }
+    delete armies[army.id]
+    s = { ...s, military: { ...s.military, armies } }
+    if (owner === s.player) {
+      s = notify(s, { notice: 'brokeAway', country: owner, province: army.province, to })
+    }
+  }
+  return s
 }

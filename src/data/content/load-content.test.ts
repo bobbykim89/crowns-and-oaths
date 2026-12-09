@@ -16,6 +16,7 @@ import {
   TEST_ROSTERS,
   TEST_MILITARY,
   TEST_ARMIES,
+  TEST_CLAIMS,
   TEST_COLORS,
   TEST_ECONOMY,
   TEST_GOVERNMENT,
@@ -473,7 +474,13 @@ test('the economy loads into the rules as millionths', () => {
   })
   expect(rules.farming.hills).toBe(-150_000)
   expect(rules.farming.river).toBe(500_000)
-  expect(rules.provinces.map((p) => [p.key, p.owner, p.capital])).toEqual([
+  expect(
+    rules.provinces.map((p) => [
+      p.key,
+      rules.start.owners[p.key] ?? null,
+      Object.values(rules.start.capitals).includes(p.key),
+    ]),
+  ).toEqual([
     ['a', 'north', true],
     ['b', 'north', false],
     ['c', 'south', true],
@@ -1813,4 +1820,105 @@ test("a standing army must stand in its own country's land and use its roster", 
     ),
   )
   expect(empty).toContain(`${ARMIES}: armies.1.regiments: needs at least one regiment`)
+})
+
+test('war rules load from military.json', () => {
+  const { war } = loaded(loadContent(testPack())).rules.military
+  expect(war.claims).toEqual({
+    below: 30,
+    gold: fixed(20),
+    goldPerPoint: fixed(2),
+    powerPerDay: fixed(0.25),
+    months: 3,
+    pointsPerMonth: 5,
+    years: 5,
+  })
+  expect(war.declare).toEqual({ below: 30, power: fixed(20), noClaimStability: fixed(-20) })
+  expect(war.joining).toEqual({
+    relationshipOffset: -50,
+    defensivePact: 20,
+    otherSide: -50,
+    refusedRelationship: fixed(-30),
+  })
+  expect(war.siege).toEqual({
+    occupyDays: 10,
+    fortressDays: 60,
+    minDays: 10,
+    cut: { engine: percent(25) },
+  })
+  expect(war.weights).toEqual({ province: 1, city: 2, cityInfrastructure: 3, capital: 4 })
+  expect(war.battlePoints).toEqual({ won: fixed(1), annihilated: fixed(3) })
+  expect(war.peace).toEqual({
+    opensAt: fixed(50),
+    stalemateYears: 5,
+    stalemateBand: fixed(10),
+    capitulateAt: fixed(100),
+    termYears: 4,
+  })
+  expect(war.terms).toEqual({
+    reparations: { cost: fixed(15), tax: percent(10) },
+    guaranteedTrade: { cost: fixed(10) },
+    humiliation: { cost: fixed(15), stability: fixed(-20) },
+    ransomPerPoint: fixed(10),
+  })
+  expect(war.acceptance).toEqual({
+    armiesStand: fixed(-10),
+    armiesStandShare: percent(50),
+    capitalHeld: fixed(10),
+  })
+  expect(war.capture).toBe(percent(50))
+  expect(war.cores).toEqual({
+    years: 10,
+    tax: percent(-50),
+    manpower: percent(-50),
+    localStability: fixed(-10),
+    wholeRegions: ['east'],
+  })
+  expect(war.breakawayMonths).toBe(6)
+})
+
+test('historical claims load from claims.json', () => {
+  const { claims } = loaded(loadContent(testPack())).rules.start
+  expect(claims).toEqual([{ country: 'south', on: 'north', region: 'west' }])
+})
+
+test('the loader reports an unknown siege unit, an unknown core region, and a historical claim naming an unknown country or region', () => {
+  const military = problems(
+    loadContent(
+      testPackWith('common/military.json', TEST_MILITARY, (m) => {
+        m.war.siege.cutPercent = { dragon: 10 }
+        m.war.cores.wholeRegions = ['east', 'atlantis']
+      }),
+    ),
+  )
+  expect(military).toContain(
+    'common/military.json: war.siege.cutPercent.dragon: unknown unit "dragon"',
+  )
+  expect(military).toContain(
+    'common/military.json: war.cores.wholeRegions: no province is in region "atlantis"',
+  )
+  const claims = problems(
+    loadContent(
+      testPackWith('scenarios/149/claims.json', TEST_CLAIMS, (c) => {
+        c.historical = [
+          { country: 'nobody', on: 'north', region: 'west' },
+          { country: 'south', on: 'north', region: 'atlantis' },
+        ]
+      }),
+    ),
+  )
+  expect(claims).toContain(
+    'scenarios/149/claims.json: historical.0.country: unknown country "nobody"',
+  )
+  expect(claims).toContain(
+    'scenarios/149/claims.json: historical.1.region: no province is in region "atlantis"',
+  )
+})
+
+test('the fortress loads with its defense', () => {
+  const { buildings } = loaded(loadContent(testPack())).rules
+  expect(buildings.find((b) => b.id === 'fortress')!.effects.fortress).toEqual({
+    defense: percent(20),
+  })
+  expect(buildings.find((b) => b.id === 'farm')!.effects.fortress).toBeNull()
 })

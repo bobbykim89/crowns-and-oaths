@@ -39,6 +39,7 @@ const NONE: BuildingEffects = {
   growthBonus: 0,
   port: false,
   trainingCut: { infantry: 0, cavalry: 0 },
+  fortress: null,
 }
 
 function building(
@@ -134,6 +135,11 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [60, 30, 120],
     upkeep: 0.5,
   }),
+  building('fortress', {
+    effects: { fortress: { defense: percent(20) } },
+    cost: [150, 60, 360],
+    upkeep: 2,
+  }),
 ]
 
 const province = (
@@ -155,24 +161,18 @@ export function testRules(): GameRules {
       province('a', {
         terrain: 'plains',
         features: [],
-        owner: 'north',
-        capital: true,
         region: 'west',
         neighbors: ['b', 'd'],
       }),
       province('b', {
         terrain: 'hills',
         features: ['minerals'],
-        owner: 'north',
-        capital: false,
         region: 'west',
         neighbors: ['a', 'e'],
       }),
       province('e', {
         terrain: 'plains',
         features: ['shore', 'cold'],
-        owner: 'north',
-        capital: false,
         region: 'west',
         neighbors: ['b'],
         waters: ['north_sea'],
@@ -180,16 +180,12 @@ export function testRules(): GameRules {
       province('c', {
         terrain: 'desert',
         features: [],
-        owner: 'south',
-        capital: true,
         region: 'east',
         neighbors: ['d'],
       }),
       province('d', {
         terrain: 'plains',
         features: [],
-        owner: null,
-        capital: false,
         region: 'east',
         neighbors: ['a', 'c'],
       }),
@@ -425,6 +421,8 @@ export function testRules(): GameRules {
     trade: TEST_TRADE_RULES,
     military: TEST_MILITARY_RULES,
     start: {
+      owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
+      capitals: { north: 'a', south: 'c' },
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
       buildings: { a: ['royal_palace'], c: ['royal_palace'] },
@@ -447,6 +445,7 @@ export function testRules(): GameRules {
         federation: [],
       },
       armies: [],
+      claims: [],
     },
   }
 }
@@ -606,6 +605,55 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     roster: 'rebels',
     peoplePerRegiment: 10000,
     beaten: { localStability: fixed(5), months: 12 },
+  },
+  war: {
+    claims: {
+      below: 30,
+      gold: fixed(20),
+      goldPerPoint: fixed(2),
+      powerPerDay: fixed(0.25),
+      months: 3,
+      pointsPerMonth: 5,
+      years: 5,
+    },
+    declare: { below: 30, power: fixed(20), noClaimStability: fixed(-20) },
+    joining: {
+      relationshipOffset: -50,
+      defensivePact: 20,
+      otherSide: -50,
+      refusedRelationship: fixed(-30),
+    },
+    siege: {
+      occupyDays: 10,
+      fortressDays: 60,
+      minDays: 10,
+      cut: { engineer: percent(10), siege: percent(25) },
+    },
+    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    battlePoints: { won: fixed(1), annihilated: fixed(3) },
+    peace: {
+      opensAt: fixed(50),
+      stalemateYears: 5,
+      stalemateBand: fixed(10),
+      capitulateAt: fixed(100),
+      termYears: 4,
+    },
+    terms: {
+      reparations: { cost: fixed(15), tax: percent(10) },
+      guaranteedTrade: { cost: fixed(10) },
+      humiliation: { cost: fixed(15), stability: fixed(-20) },
+      ransomPerPoint: fixed(10),
+    },
+    acceptance: { armiesStand: fixed(-10), armiesStandShare: percent(50), capitalHeld: fixed(10) },
+    capture: percent(50),
+    cores: {
+      years: 10,
+      tax: percent(-50),
+      manpower: percent(-50),
+      localStability: fixed(-10),
+      wholeRegions: ['east'],
+    },
+    breakawayMonths: 6,
   },
 }
 
@@ -871,12 +919,12 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
       key: 'f',
       terrain: 'plains',
       features: ['shore'],
-      owner: 'east',
-      capital: true,
       region: 'east',
       neighbors: [],
       waters: ['north_sea'],
     })
+    r.start.owners.f = 'east'
+    r.start.capitals.east = 'f'
     r.start.population.f = 10_000
     r.start.buildings.e = ['trading_port']
     r.start.buildings.f = ['trading_port']
@@ -1022,6 +1070,42 @@ export function eventOf(p: PendingEvent | undefined): Exclude<PendingEvent, { ki
 /** `country`'s diplomatic power set to `power` points. */
 export function withPower(state: GameState, country: string, power: number): GameState {
   return editCountry(state, country, { diplomaticPower: fixed(power) })
+}
+
+/** The relationship between `a` and `b` set to `points` whole points. */
+export function withRelation(state: GameState, a: string, b: string, points: number): GameState {
+  return {
+    ...state,
+    diplomacy: {
+      ...state.diplomacy,
+      relations: { ...state.diplomacy.relations, [pairKey(a, b)]: fixed(points) },
+    },
+  }
+}
+
+/** `country` holding a standing claim on `on` until `until`. */
+export function withClaim(state: GameState, country: string, on: string, until: number): GameState {
+  return { ...state, war: { ...state.war, claims: [...state.war.claims, { country, on, until }] } }
+}
+
+/** A war running between `attackers` (the first leads) and `defenders` (the first leads), with no checks. */
+export function withWar(
+  state: GameState,
+  attackers: readonly string[],
+  defenders: readonly string[],
+  claimed = false,
+): GameState {
+  const current = {
+    attacker: attackers[0]!,
+    defender: defenders[0]!,
+    sides: { attackers, defenders },
+    since: state.day,
+    claimed,
+    battles: 0,
+    calm: { points: 0, since: state.day },
+    captives: [],
+  }
+  return { ...state, war: { ...state.war, current } }
 }
 
 /** `treaty` added to the treaties as it is, with no checks. */

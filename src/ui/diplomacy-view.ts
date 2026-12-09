@@ -1,7 +1,13 @@
-import type { Text } from '../data/localization'
+import { formatGameDate, type Text } from '../data/localization'
 import {
+  atWar,
   acceptance,
   baselineOf,
+  claimCost,
+  fromDayNumber,
+  hasClaim,
+  monthsToDays,
+  warSides,
   commandRefusal,
   hasTreaty,
   isFederation,
@@ -22,7 +28,14 @@ import {
 import type { StatView, TooltipRow } from './economy-view'
 import { refusalText } from './event-view'
 import { roundToTotal } from './round-to-total'
-import { attitudeFactorKey, breakKey, factorKey, proposeKey, UI_TEXT } from './text-keys'
+import {
+  attitudeFactorKey,
+  breakKey,
+  CLAIM_JUSTIFYING,
+  factorKey,
+  proposeKey,
+  UI_TEXT,
+} from './text-keys'
 
 // The Diplomacy panel and the top bar's diplomatic power, worked out from the game state as plain strings.
 
@@ -55,6 +68,8 @@ export interface DiplomacyDetail {
   relation: string
   /** "Drifting back to 70: -1 a month", "Improving: +0.25 a day", or '' at the baseline. */
   drift: string
+  /** "Claim until 12 Mar 154", "Justifying: 4 months left", "Historical claim", or ''. */
+  claim: string
   actions: readonly DiplomacyAction[]
 }
 
@@ -230,7 +245,9 @@ function detail(
     text.number(sign * toNumber(pointsPerDay), { decimals: 2, signed: true })
 
   let drift = ''
-  if (running) {
+  if (atWar(game, player, country)) {
+    drift = t(UI_TEXT.diplomacyHeldByWar)
+  } else if (running) {
     drift = t(running.kind === 'improve' ? UI_TEXT.diplomacyImproving : UI_TEXT.diplomacyDamaging, {
       change: perDay(running.kind === 'improve' ? 1 : -1),
     })
@@ -344,9 +361,25 @@ function detail(
     )
   }
 
+  actions.push(
+    action(
+      t(UI_TEXT.diplomacyJustify),
+      { type: 'justifyClaim', target: country },
+      'diplomacy-justify-claim',
+      justifyLines(game, rules, player, text, country),
+    ),
+    action(
+      t(UI_TEXT.diplomacyDeclareWar),
+      { type: 'declareWar', target: country },
+      'diplomacy-declare-war',
+      declareLines(game, rules, player, text, country),
+    ),
+  )
+
   return {
     country,
     name: t(`country.${country}.name`),
+    claim: claimText(game, rules, player, text, country),
     relation: t(UI_TEXT.diplomacyRelation, {
       value: wholePoints(relation),
       baseline: wholePoints(baseline),
@@ -397,4 +430,85 @@ function proposalLines(
       total: signedWhole(answer.total),
     }),
   ]
+}
+
+/** The player's claim on `country`, standing, being justified (paused without power) or historical. */
+function claimText(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+  country: string,
+): string {
+  const { t } = text
+  const standing = game.war.claims.find((c) => c.country === player && c.on === country)
+  if (standing) {
+    const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, standing.until))
+    return t(UI_TEXT.diplomacyClaimUntil, { date })
+  }
+  const justifying = game.war.justifying
+  if (justifying && justifying.country === player && justifying.on === country) {
+    // Whole months of the calendar's average length, at least 1.
+    const month = monthsToDays(rules, 12) / 12
+    const months = Math.max(1, Math.round(justifying.daysLeft / month))
+    const left = text.plural(CLAIM_JUSTIFYING, months, {})
+    const power = game.countries[player]?.diplomaticPower ?? 0
+    return power < rules.military.war.claims.powerPerDay
+      ? t(UI_TEXT.diplomacyClaimPaused, { text: left })
+      : left
+  }
+  return hasClaim(game, rules, player, country) ? t(UI_TEXT.diplomacyClaimHistorical) : ''
+}
+
+/** Justify claim's tooltip: its gold, its days and its power a day. */
+function justifyLines(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+  country: string,
+): string[] {
+  const { t } = text
+  const { gold, days } = claimCost(game, rules, player, country)
+  const perDay = toNumber(rules.military.war.claims.powerPerDay)
+  return [
+    t(UI_TEXT.diplomacyCostGold, { gold: amount(text, gold) }),
+    t(UI_TEXT.diplomacyTakesDays, { days }),
+    t(UI_TEXT.diplomacyCostPerDay, {
+      cost: text.number(perDay, { decimals: Number.isInteger(perDay) ? 0 : 2 }),
+    }),
+  ]
+}
+
+/** Declare war's tooltip: its power, then the sides as warSides has them, then the no-claim penalty. */
+function declareLines(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+  country: string,
+): string[] {
+  const { t } = text
+  const { power, noClaimStability } = rules.military.war.declare
+  const lines = [t(UI_TEXT.diplomacyCost, { cost: amount(text, power) })]
+  if (game.war.current !== null) return lines
+  const names = (list: readonly string[]) =>
+    list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))
+  const sides = warSides(game, rules, player, country)
+  const us = sides.attackers.filter((c) => c !== player)
+  const them = sides.defenders.filter((c) => c !== country)
+  if (us.length > 0) lines.push(t(UI_TEXT.declareJoinsUs, { countries: names(us) }))
+  if (them.length > 0) lines.push(t(UI_TEXT.declareJoinsThem, { countries: names(them) }))
+  if (sides.refused.length > 0) {
+    const refused = sides.refused.map((r) => r.country)
+    lines.push(t(UI_TEXT.declareRefuses, { countries: names(refused) }))
+  }
+  if (sides.neutral.length > 0) {
+    lines.push(t(UI_TEXT.declareStaysOut, { countries: names(sides.neutral) }))
+  }
+  if (!hasClaim(game, rules, player, country)) {
+    const change = text.number(wholePoints(noClaimStability), { decimals: 0, signed: true })
+    lines.push(t(UI_TEXT.declareNoClaim, { change }))
+  }
+  return lines
 }

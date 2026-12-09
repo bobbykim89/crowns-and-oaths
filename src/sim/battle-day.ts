@@ -10,8 +10,8 @@ import {
   takeLosses,
 } from './battles'
 import { withoutCommander } from './commanders'
-import { rollDie } from './dice'
-import { mul, ratio, type Fixed } from './fixed'
+import { nextFloat, rollDie } from './dice'
+import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
   armySoldiers,
@@ -25,6 +25,7 @@ import {
 } from './military'
 import { endRevolt } from './rebels'
 import { notify } from './succession'
+import { sideOf } from './war'
 
 // The day's battles: yesterday's arrivals join their side; armies that meet a hostile army start a battle
 // or join one; every battle fights a day with the game's dice; a side whose morale or soldiers run out is
@@ -82,8 +83,8 @@ function joinDay(state: GameState): GameState {
 }
 
 /** Whether every army of `side` is hostile to `army`'s country. */
-const hostileToAll = (side: readonly Army[], army: Army) =>
-  side.length > 0 && side.every((a) => hostile(a.country, army.country))
+const hostileToAll = (state: GameState, side: readonly Army[], army: Army) =>
+  side.length > 0 && side.every((a) => hostile(state, a.country, army.country))
 
 /**
  * Armies meeting a hostile army: one in a battle's province, hostile to one side only, goes on the list to
@@ -118,8 +119,8 @@ function meetDay(
       const defenders = sideArmies(s, battle, 'defender')
       const joining = [...battle.joining]
       for (const army of armies) {
-        const vsAttackers = hostileToAll(attackers, army)
-        const vsDefenders = hostileToAll(defenders, army)
+        const vsAttackers = hostileToAll(s, attackers, army)
+        const vsDefenders = hostileToAll(s, defenders, army)
         if (vsAttackers === vsDefenders) continue
         joining.push({ army: army.id, side: vsAttackers ? 'defender' : 'attacker' })
         stop(army)
@@ -128,9 +129,9 @@ function meetDay(
       continue
     }
     const first = armies[0]!
-    const theirs = armies.filter((a) => hostile(a.country, first.country))
+    const theirs = armies.filter((a) => hostile(s, a.country, first.country))
     if (theirs.length === 0) continue
-    const ours = armies.filter((a) => !hostile(a.country, first.country))
+    const ours = armies.filter((a) => !hostile(s, a.country, first.country))
     const allArrived = (side: readonly Army[]) => side.every((a) => arrived.has(a.id))
     let attackers: Army[]
     if (allArrived(ours) !== allArrived(theirs)) attackers = allArrived(ours) ? ours : theirs
@@ -244,6 +245,10 @@ function endBattle(
       ratio(soldiersOf(losers), battle[loser].start) < annihilate.below) ||
     rebels
   let s = withBattle(state, null, battle.id)
+  // A war battle: both sides fight on the war's opposite sides. Rebels never make one.
+  const loserSide = losers[0] ? sideOf(s, losers[0].country) : null
+  const winnerSide = winners[0] ? sideOf(s, winners[0].country) : null
+  const warBattle = loserSide !== null && winnerSide !== null && loserSide !== winnerSide
   let annihilated = 0
   let gone = 0
   for (const army of losers) {
@@ -260,8 +265,22 @@ function endBattle(
         (c) => c.id === army.commander,
       )
       s = withoutCommander(s, army.country, army.commander)
+      let how: 'killed' | 'captured' = 'killed'
+      if (warBattle && commander) {
+        // Captured or killed on the game's dice, in army order.
+        const [roll, dice] = nextFloat(s.dice)
+        s = { ...s, dice }
+        if (Math.floor(roll * ONE) < rules.military.war.capture) {
+          how = 'captured'
+          const war = s.war.current!
+          s = {
+            ...s,
+            war: { ...s.war, current: { ...war, captives: [...war.captives, commander] } },
+          }
+        }
+      }
       if (commander && army.country === s.player) {
-        s = notify(s, { notice: 'commanderGone', country: army.country, commander, how: 'killed' })
+        s = notify(s, { notice: 'commanderGone', country: army.country, commander, how })
       }
     }
     const armies = { ...s.military.armies }
@@ -269,6 +288,13 @@ function endBattle(
     s = { ...s, military: { ...s.military, armies } }
   }
   if (rebels) s = endRevolt(s, rules, battle.province)
+  if (warBattle) {
+    const { battlePoints } = rules.military.war
+    const points = annihilated === losers.length ? battlePoints.annihilated : battlePoints.won
+    const war = s.war.current!
+    const battles = war.battles + (winnerSide === 'attackers' ? points : -points)
+    s = { ...s, war: { ...s.war, current: { ...war, battles } } }
+  }
   const player = s.player
   const ours = (armies: readonly Army[]) => armies.some((a) => a.country === player)
   if (player !== null && (ours(losers) || ours(winners))) {

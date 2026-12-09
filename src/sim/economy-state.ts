@@ -5,6 +5,7 @@ import type { Notice, PersonSnapshot } from './succession'
 import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { ownedBy } from './ownership'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
 // stocks, harvest and monthly record. All plain data.
@@ -37,6 +38,12 @@ export interface Ledger {
     armies: Fixed
     /** The commanders' salaries (≤ 0). */
     commanders: Fixed
+    /** Paid to justify claims (≤ 0). */
+    claims: Fixed
+    /** War reparations paid (< 0) or received (> 0). */
+    reparations: Fixed
+    /** Paid to free captured commanders at a peace (≤ 0). */
+    ransom: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed; armies: Fixed }
@@ -81,6 +88,9 @@ export function emptyLedger(): Ledger {
       mercenaries: 0,
       armies: 0,
       commanders: 0,
+      claims: 0,
+      reparations: 0,
+      ransom: 0,
     },
     food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0 },
     minerals: { mined: 0, workshops: 0, trade: 0 },
@@ -194,6 +204,8 @@ export type Construction =
   | { kind: 'infrastructure'; progress: Fixed }
 
 export interface ProvinceState {
+  /** Its owner's country ID; null for unowned land. */
+  owner: string | null
   population: number
   infrastructure: number
   buildings: readonly string[]
@@ -210,9 +222,25 @@ export interface ProvinceState {
   shortfall: Fixed
   /** In revolt: outside its owner's economy until its local stability recovers. */
   revolt: boolean
+  /**
+   * Null for a core of its owner. A province that changed owner holds the country whose core it was (null:
+   * unowned) and the day it becomes a core.
+   */
+  conquest: { from: string | null; coresOn: number } | null
+  /** The country occupying it in a war; null when its owner controls it. The controller is `occupier ?? owner`. */
+  occupier: string | null
+  /** A siege running: the besieging side's first army's country and the days counted so far. */
+  siege: { country: string; days: number } | null
+}
+
+/** In revolt or occupied: no tax, production, food, upkeep, growth or construction for its owner. */
+export function outsideEconomy(province: ProvinceState): boolean {
+  return province.revolt || province.occupier !== null
 }
 
 export interface CountryState {
+  /** Its capital province; null when it has none. */
+  capital: string | null
   stock: Readonly<Record<StockId, Fixed>>
   /** A harvest ID, rolled each 1 January. */
   harvest: string
@@ -264,8 +292,8 @@ export function eatenBy(population: number, rules: GameRules): Fixed {
  */
 export function foodDemand(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
-  for (const p of rules.provinces) {
-    if (p.owner === country) total += eatenBy(state.provinces[p.key]!.population, rules)
+  for (const p of ownedBy(state, rules, country)) {
+    total += eatenBy(state.provinces[p.key]!.population, rules)
   }
   return total
 }
@@ -276,6 +304,7 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
     rules.provinces.map((p) => [
       p.key,
       {
+        owner: rules.start.owners[p.key] ?? null,
         population: rules.start.population[p.key] ?? 0,
         infrastructure: rules.start.infrastructure[p.key] ?? 1,
         buildings: rules.start.buildings[p.key] ?? [],
@@ -286,6 +315,9 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
         stability: 0,
         shortfall: 0,
         revolt: false,
+        conquest: null,
+        occupier: null,
+        siege: null,
       },
     ]),
   )
@@ -301,6 +333,7 @@ export function startingCountries(
     rules.countries.map((id) => [
       id,
       {
+        capital: rules.start.capitals[id] ?? null,
         stock: {
           gold: start.gold,
           food: foodDemand(state as GameState, rules, id) * start.foodDays,

@@ -13,6 +13,7 @@ import {
   percent,
   type Effect,
   monthOfTax,
+  monthsToDays,
   mostRestless,
   newGame,
   toNumber,
@@ -20,7 +21,8 @@ import {
   type PendingEvent,
 } from '../sim'
 import { endRevolt } from '../sim/rebels'
-import { editDynasty, setStock } from '../sim/test-rules'
+import type { PeaceTermId } from '../sim/war'
+import { editDynasty, setStock, withModifier } from '../sim/test-rules'
 import {
   effectLines,
   eventPopupView,
@@ -31,7 +33,7 @@ import {
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
 const name = (key: string) => text.t(`province.${key}.name`)
-const home = rules.provinces.find((p) => p.owner === player)!.key
+const home = rules.provinces.find((p) => rules.start.owners[p.key] === player)!.key
 const start = () => newGame(rules, 1, player)
 /** A whole amount as an effect line shows it: "-52", "+3". */
 const signed = (fixed: number) => text.number(toNumber(fixed), { decimals: 0, signed: true })
@@ -442,6 +444,10 @@ test('a commander killed in battle says so', () => {
   })
   expect(v.title).toBe('A commander is gone')
   expect(v.body).toBe(`Our commander ${name}, 60, fell in battle.`)
+  const taken = noticeView(
+    notify(g, { notice: 'commanderGone', country: player, commander, how: 'captured' }),
+  )
+  expect(taken.body).toBe(`Our commander ${name}, 60, was taken captive.`)
 })
 
 test('a rebels notice names the province and its regiments', () => {
@@ -458,6 +464,53 @@ test('a rebels notice names the province and its regiments', () => {
     '1 regiment of rebels rises in Koskenmaa. Beat them to end the revolt.',
   )
   expect(risen(1).province).toBe('koskenmaa')
+})
+
+test('a siege notice names the province taken or retaken', () => {
+  const g = start()
+  const won = (occupied: boolean) =>
+    noticeView(notify(g, { notice: 'siegeWon', country: player, province: 'koskenmaa', occupied }))
+  expect(won(true).title).toBe('Koskenmaa taken')
+  expect(won(true).body).toBe('Our armies hold Koskenmaa until the peace.')
+  expect(won(false).body).toBe('Our armies took back Koskenmaa.')
+  expect(won(true).province).toBe('koskenmaa')
+})
+
+test('a war notice names who joins each side and who refused', () => {
+  const g = start()
+  const war = (attackers: string[], defenders: string[], refused: string[]) =>
+    noticeView(notify(g, { notice: 'warDeclared', country: player, attackers, defenders, refused }))
+  const v = war(['leon'], ['muberk', 'aidmir'], ['seirone'])
+  expect(v.title).toBe('War with Muberk')
+  expect(v.body).toBe(
+    'Joining us: Leon. Against us: Muberk, Aidmir. Refused and broke their alliance: Seirone.',
+  )
+  expect(war([], ['muberk'], []).body).toBe('Against us: Muberk.')
+})
+
+test('a peace notice names the enemy, the provinces taken and the terms', () => {
+  const g = start()
+  const peace = (provinces: string[], terms: PeaceTermId[]) =>
+    noticeView(notify(g, { notice: 'peace', country: player, with: 'muberk', provinces, terms }))
+  const v = peace(['koskenmaa'], ['reparations', 'humiliation'])
+  expect(v.title).toBe('Peace with Muberk')
+  expect(v.body).toBe('We take Koskenmaa. Terms: War reparations, Humiliation.')
+  expect(peace([], []).body).toBe('A white peace: nothing changes hands.')
+  expect(peace([], ['returnCaptives']).body).toBe('Terms: Return captured commanders.')
+})
+
+test('a breakaway notice names the province and where it went', () => {
+  const g = start()
+  const gone = (to: string | null) =>
+    noticeView(notify(g, { notice: 'brokeAway', country: player, province: 'koskenmaa', to }))
+  expect(gone(null).title).toBe('Koskenmaa breaks away')
+  expect(gone(null).body).toBe(
+    'Rebels left unbeaten for 6 months took Koskenmaa. It is unowned land now.',
+  )
+  expect(gone('muberk').body).toBe(
+    'Rebels left unbeaten for 6 months took Koskenmaa. It returns to Muberk.',
+  )
+  expect(gone(null).province).toBe('koskenmaa')
 })
 
 test("a battle notice says who won, the losses and the loser's fate", () => {
@@ -555,4 +608,36 @@ test('the rebels-beaten modifier is named for its province', () => {
   expect(modifierNotes(g, rules, player, ['localStability'], [home], text, name)).toEqual([
     `Rebels beaten in ${name(home)} +5 · 12 months left`,
   ])
+})
+
+test("the war's modifiers are named in the stability tooltip", () => {
+  const g = withModifier(
+    withModifier(start(), player, {
+      from: 'military',
+      source: 'warNoClaim',
+      kind: 'stabilityTarget',
+      amount: fixed(-20),
+      province: null,
+      until: Number.MAX_SAFE_INTEGER,
+    }),
+    player,
+    {
+      from: 'military',
+      source: 'humiliated',
+      kind: 'stabilityTarget',
+      amount: fixed(-20),
+      province: null,
+      until: start().day + monthsToDays(rules, 48),
+    },
+  )
+  expect(modifierNotes(g, rules, player, ['stabilityTarget'], [null], text, name)).toEqual([
+    'War without a claim -20 · until the peace',
+    'Humiliated in a peace -20 · 48 months left',
+  ])
+})
+
+test("a peace taking a country's last province says so", () => {
+  expect(
+    refusalText(text, { reason: 'ui.war.refusal.lastProvince', params: { province: 'villeas' } }),
+  ).toBe(`${text.t('province.villeas.name')} is their last province`)
 })

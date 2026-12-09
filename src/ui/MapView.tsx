@@ -36,6 +36,10 @@ export interface MapViewProps {
   stability: ReadonlyMap<number, StabilityShade>
   /** Every other country's relationship with the player, for the relationship mode. */
   relations: RelationShades
+  /** Each land province's owner now, by province ID: conquests recolor the map. */
+  owners: ReadonlyMap<number, string | null>
+  /** The occupied provinces, by province ID, and who holds each: striped in the occupier's color. */
+  occupied: ReadonlyMap<number, string>
   /** The player's trade routes, capital to capital, and provinces with a domestic route by ID. */
   trade: MapTrade
   selectedProvinceId: number | null
@@ -67,7 +71,7 @@ export interface MapViewProps {
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
   const { mapMode, stability, relations, trade, selectedProvinceId, inputBlocked, cover } = props
-  const { counters, path } = props
+  const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
@@ -197,6 +201,8 @@ export function MapView(props: MapViewProps) {
         latest.current.onRightClick(pickWindow(x, y)),
       )
 
+      renderer.setOwners(latest.current.owners)
+      renderer.setOccupied(latest.current.occupied)
       renderer.setStability(latest.current.stability)
       renderer.setRelations(latest.current.relations.values, latest.current.relations.player)
       renderer.setTradeRoutes(latest.current.trade.lines, latest.current.trade.domestic)
@@ -239,6 +245,8 @@ export function MapView(props: MapViewProps) {
 
   useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
   useEffect(() => live.current?.renderer.setStability(stability), [stability])
+  useEffect(() => live.current?.renderer.setOwners(owners), [owners])
+  useEffect(() => live.current?.renderer.setOccupied(occupied), [occupied])
   useEffect(
     () => live.current?.renderer.setRelations(relations.values, relations.player),
     [relations],

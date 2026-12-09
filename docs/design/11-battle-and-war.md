@@ -232,4 +232,51 @@ in `common/units.json` and `common/rosters.json`.
 - **The 25% rule:** a move toward a hostile army is refused below 25% of maximum morale, and a marching army
   below it stops before entering a hostile army's province.
 - **Rebels** as in [Government](06-government.md#rebels).
-- Not yet: captured commanders and ransom, the winner occupying the province, sieges and war (9c).
+- Captured commanders, occupation, sieges and war were built in Phase 9c (see
+  [below](#as-built-in-phase-9c)).
+
+## As built in Phase 9c
+
+Built 2026-12-09. Tuning values in `common/military.json` (`war`); the fortress in `common/buildings.json`;
+historical claims in `scenarios/149/claims.json`.
+
+- **Claims:** justified below relationship 30, for 20 gold + 2 per point at once and 0.25 diplomatic power a
+  day, over 3 months + 1 per 5 points; one at a time, pausing unpaid on a day without the power. A claim
+  lasts 5 years. Historical claims (Muberk on Aidmir while Aidmir owns Midland land) need no justifying.
+- **Declaring war:** below relationship 30, for 20 power; refused against a treaty partner (alliance,
+  defensive pact, non-aggression pact) until it is broken, a fellow Federation member, or a country with no
+  land. Without a claim, −20 stability target until the peace (`warNoClaim`). One war at a time, declared
+  only by the player.
+- **Who joins,** in order: countries tied to both leaders stay out; the target's defensive-pact partners
+  defend; the player's allies, then the target's, are called and join at relationship − 50, +20 for a
+  defensive pact with the caller, −50 for any tie to the other side, ≥ 0. A refusal breaks the alliance and
+  costs 30 relationship with the caller, and nothing with anyone else.
+- **War's start:** across the sides, relationships go to 0 and stop drifting, embassies close, every other
+  treaty ends without penalty, routes close, and proposals are refused ("At war"). Embargoes stay.
+- **Occupation and sieges:** an army standing (not marching through) in a province the other side
+  controls, with no enemy army there, takes it in 10 days, or with a fortress in 60 × (1 − 10% per
+  Auxiliary Artillery − 25% per Siege Artillery), rounded up, at least 10. The days reset when the side
+  leaves or an enemy army arrives. An occupied province is outside its owner's economy and can't be built
+  in or recruited in. Rebels never occupy. The fortress gives its controller's defenders +20% power.
+- **War points** for the attackers, within −100..100: each occupied province is worth 100 × its weight (1;
+  2 with infrastructure 3+; 4 for a capital) ÷ its owner's side's total weight; each war battle won +1, or +3
+  when every loser was annihilated. A stalemate is 5 years without the total moving more than 10.
+- **Peace:** offered by the player at 50 points or after a stalemate, for no more than the points held.
+  Terms: provinces the side occupies (never a country's last), reparations (15; 10% of the payer's monthly
+  tax for 4 years, paid as the month closes), guaranteed trade (10; routes accepted whatever the
+  relationship for 4 years), humiliation (15; −20 stability target for 4 years), and return of captured
+  commanders (0; 10 gold × offense + defense each). Accepted at points − cost + factors ≥ 0, the factors
+  "their armies still stand" (−10 while their soldiers are at least half of ours) and "their capital is held"
+  (+10); at 100 points any offer up to 100 is accepted, and after a stalemate a peace with no terms. The peace
+  ends the sides' battles and sieges, sends armies home from land they may no longer enter, drops claims on
+  the enemies and the no-claim penalty, and loses unransomed captives.
+- **Ceded provinces** keep their buildings, lose their construction, revolt, occupation and siege, and are
+  non-cores for 10 years (−50% tax, half manpower, −10 local stability, no recruiting) unless returned to
+  their former owner or part of a whole Kush region the new owner holds. A country that loses its capital
+  moves it at once.
+- **Captives:** a commander with an annihilated army in a war battle is captured on an even roll, else
+  killed. Only the player's commanders can be.
+- **Rebels breaking away:** unbeaten and not in battle for 6 months, rebels take the province: back to the
+  country it was taken from, or unowned. A country's last province never breaks away.
+- Not yet: wars declared by other countries, separate peace, truces and rebel nations (Phase 13).
+

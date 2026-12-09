@@ -12,15 +12,23 @@ interface MilitaryPanelProps {
   onCommand: (command: Command) => void
   /** Shows an army in the left panel. */
   onSelectArmy: (army: string) => void
+  /** Opens the peace dialog. */
+  onMakePeace: () => void
   onClose: () => void
 }
 
 /**
  * The Military panel (M): the player's armies with what each is doing (clicking one selects it), regiments
- * in training, commanders and candidates, mercenaries for hire and on contract, and the costs. The war joins
- * it in 9c.
+ * in training, commanders and candidates, mercenaries for hire and on contract, and the costs; at war, the war
+ * on top: its sides, its war points and Make peace.
  */
-export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: MilitaryPanelProps) {
+export function MilitaryPanel({
+  view,
+  onCommand,
+  onSelectArmy,
+  onMakePeace,
+  onClose,
+}: MilitaryPanelProps) {
   const { t } = useText()
   return (
     <aside
@@ -32,6 +40,29 @@ export function MilitaryPanel({ view, onCommand, onSelectArmy, onClose }: Milita
         <h2>{t(panelTitleKey('military'))}</h2>
         <CloseButton onClose={onClose} />
       </div>
+
+      {view.war && (
+        <section className="province-section" data-testid="military-war">
+          <h3>
+            {t(UI_TEXT.warHeading)} <WikiLink article="war" />
+          </h3>
+          <p>{view.war.sidesText}</p>
+          <p
+            className="number"
+            title={view.war.pointsTooltip.join('\n')}
+            data-testid="military-war-points"
+          >
+            {view.war.pointsText}
+          </p>
+          <GameButton
+            label={t(UI_TEXT.warMakePeace)}
+            tooltip={view.war.peaceRefusal ?? ''}
+            disabled={view.war.peaceRefusal !== null}
+            testId="military-make-peace"
+            onPress={onMakePeace}
+          />
+        </section>
+      )}
 
       <section className="province-section">
         <h3>

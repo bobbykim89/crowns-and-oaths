@@ -71,6 +71,10 @@ building:
     name: Stable
     effect: Cavalry trains 20% faster here
     where: Anywhere
+  fortress:
+    name: Fortress
+    effect: Defense +20% for whoever holds the province; sieges take 60 days
+    where: Anywhere
 
 harvest:
   bountiful: { name: Bountiful }

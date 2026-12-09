@@ -26,6 +26,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   morale: 0,
   archers: 0,
   trait: 0,
+  fortress: 0,
   food: 0,
   commander: ONE,
   dice: ONE,
@@ -187,5 +188,18 @@ test('the morale lost today shows what it came from', () => {
   expect(view.defender.moraleTooltip).toEqual([
     "The enemy's power ÷ ours: 1.4",
     'Enemy artillery, battlemages and shock: 0.9',
+  ])
+})
+
+test("a fortress shows in the defender's power tooltip", () => {
+  const { g: before, mine } = facing()
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: day(), defender: day({ fortress: percent(20) }) },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.defender.powerTooltip).toEqual([
+    'Units 4',
+    'Fortress +20%',
+    '= 4',
   ])
 })

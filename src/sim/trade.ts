@@ -2,6 +2,8 @@ import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { buildingWorks, ownedBy } from './ownership'
+import { atWar, guaranteedTrade } from './war'
 import type { TradeGood } from './trade-rules'
 
 // Trade routes as plain data: who opened them, where they go, what they carry, their merchants and trade
@@ -11,7 +13,7 @@ import type { TradeGood } from './trade-rules'
 export type RouteLimit = 'spare' | 'wants' | 'gold'
 
 /** Why a route can't run: no path, the partner refuses (relationship), or an embargo either way. */
-export type RouteBlock = 'noPath' | 'refuses' | 'embargo'
+export type RouteBlock = 'war' | 'noPath' | 'refuses' | 'embargo'
 
 export interface RouteMonth {
   /** Units moved (≥ 0). */
@@ -66,10 +68,10 @@ export function merchantsOf(
   country: string,
 ): { total: number; working: number } {
   let total = 0
-  for (const p of rules.provinces) {
-    if (p.owner !== country) continue
+  for (const p of ownedBy(state, rules, country)) {
     for (const id of state.provinces[p.key]?.buildings ?? []) {
-      total += rules.buildings.find((b) => b.id === id)?.effects.merchants ?? 0
+      const building = rules.buildings.find((b) => b.id === id)
+      if (building && buildingWorks(state, building, p.key)) total += building.effects.merchants
     }
   }
   const working = state.trade.routes
@@ -91,22 +93,21 @@ export function routePath(
   to: string,
 ): 'land' | 'sea' | null {
   const byKey = new Map(rules.provinces.map((p) => [p.key, p]))
+  const ownerAt = (key: string) => state.provinces[key]?.owner ?? null
   const passable = (key: string) => {
-    const owner = byKey.get(key)?.owner
-    if (owner === undefined) return false
+    if (!byKey.has(key)) return false
+    const owner = ownerAt(key)
     return owner === null || owner === from || owner === to || trusted(state, rules, from, owner)
   }
   const seen = new Set<string>()
   const queue: string[] = []
-  for (const p of rules.provinces) {
-    if (p.owner === from) {
-      seen.add(p.key)
-      queue.push(p.key)
-    }
+  for (const p of ownedBy(state, rules, from)) {
+    seen.add(p.key)
+    queue.push(p.key)
   }
   while (queue.length > 0) {
     const here = byKey.get(queue.shift()!)!
-    if (here.owner === to) return 'land'
+    if (ownerAt(here.key) === to) return 'land'
     for (const n of here.neighbors) {
       if (seen.has(n) || !passable(n)) continue
       seen.add(n)
@@ -114,12 +115,10 @@ export function routePath(
     }
   }
   const ports = (country: string) =>
-    rules.provinces.filter(
-      (p) =>
-        p.owner === country &&
-        (state.provinces[p.key]?.buildings ?? []).some(
-          (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
-        ),
+    ownedBy(state, rules, country).filter((p) =>
+      (state.provinces[p.key]?.buildings ?? []).some(
+        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
+      ),
     )
   const waters = new Set(ports(from).flatMap((p) => p.waters))
   return ports(to).some((p) => p.waters.some((w) => waters.has(w))) ? 'sea' : null
@@ -132,13 +131,16 @@ export function routeBlock(
   owner: string,
   partner: string,
 ): RouteBlock | null {
+  if (atWar(state, owner, partner)) return 'war'
   if (
     hasTreaty(state, rules, 'embargo', owner, partner) ||
     hasTreaty(state, rules, 'embargo', partner, owner)
   ) {
     return 'embargo'
   }
-  if (!trusted(state, rules, owner, partner)) return 'refuses'
+  if (!guaranteedTrade(state, owner, partner) && !trusted(state, rules, owner, partner)) {
+    return 'refuses'
+  }
   if (routePath(state, rules, owner, partner) === null) return 'noPath'
   return null
 }

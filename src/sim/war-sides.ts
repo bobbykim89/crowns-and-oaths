@@ -1,0 +1,157 @@
+import { hasTreaty, relationOf, wholePoints, withRelationChange } from './diplomacy'
+import { pairKey } from './diplomacy-rules'
+import type { GameRules, GameState } from './game'
+import { addModifier } from './modifiers'
+import { notify } from './succession'
+import { withoutTreaty } from './treaties'
+import { hasClaim, type War } from './war'
+
+// Declaring war: who joins each side, in the plan's order (neutrals, the defenders' core, the player's
+// allies, the target's allies), and what war does to everything between the two sides.
+
+export interface WarSides {
+  attackers: readonly string[]
+  defenders: readonly string[]
+  /** Allies who refused their caller: their alliances break. */
+  refused: readonly { country: string; caller: string }[]
+  /** Tied to both leaders: they stay out. */
+  neutral: readonly string[]
+}
+
+/** The no-claim penalty lasts until the peace removes it. */
+const UNTIL_PEACE = Number.MAX_SAFE_INTEGER
+
+/** Allied or pacted (a defensive pact, Federation included). */
+const tied = (state: GameState, rules: GameRules, a: string, b: string) =>
+  hasTreaty(state, rules, 'alliance', a, b) || hasTreaty(state, rules, 'defensivePact', a, b)
+
+/** Who would fight if `attacker` declared war on `target` now, in the decided order (see the plan's decisions). */
+export function warSides(
+  state: GameState,
+  rules: GameRules,
+  attacker: string,
+  target: string,
+): WarSides {
+  const others = rules.countries.filter(
+    (c) => c !== attacker && c !== target && state.countries[c] !== undefined,
+  )
+  const placed = new Set<string>()
+  const neutral = others.filter(
+    (c) => tied(state, rules, c, attacker) && tied(state, rules, c, target),
+  )
+  for (const c of neutral) placed.add(c)
+  const defenders = [target]
+  for (const c of others) {
+    if (placed.has(c) || !hasTreaty(state, rules, 'defensivePact', c, target)) continue
+    defenders.push(c)
+    placed.add(c)
+  }
+  const attackers = [attacker]
+  const refused: { country: string; caller: string }[] = []
+  const { joining } = rules.military.war
+  /** The allies of `caller` not yet placed answer: those at 0 or more join `side`, the rest refuse. */
+  const call = (caller: string, side: string[], otherSide: readonly string[]) => {
+    for (const c of others) {
+      if (placed.has(c) || !hasTreaty(state, rules, 'alliance', c, caller)) continue
+      const total =
+        wholePoints(relationOf(state, c, caller)) +
+        joining.relationshipOffset +
+        (hasTreaty(state, rules, 'defensivePact', c, caller) ? joining.defensivePact : 0) +
+        (otherSide.some((o) => tied(state, rules, c, o)) ? joining.otherSide : 0)
+      if (total >= 0) side.push(c)
+      else refused.push({ country: c, caller })
+      placed.add(c)
+    }
+  }
+  call(attacker, attackers, defenders)
+  call(target, defenders, attackers)
+  return { attackers, defenders, refused, neutral }
+}
+
+/** Every treaty between a and b gone, both ways, but embargoes; no penalty, no notice. */
+function withoutTreatiesBetween(state: GameState, a: string, b: string): GameState {
+  const treaties = state.diplomacy.treaties.filter(
+    (t) => t.kind === 'embargo' || !((t.from === a && t.to === b) || (t.from === b && t.to === a)),
+  )
+  return { ...state, diplomacy: { ...state.diplomacy, treaties } }
+}
+
+/**
+ * The war declared: the sides as `warSides` says, refusals broken (−30 with the caller), relationships
+ * across the sides to 0, embassies and treaties across them gone, routes across them closed, actions across
+ * them stopped, 20 power paid, `warNoClaim` added without a claim, and the `warDeclared` notice.
+ */
+export function declareWar(
+  state: GameState,
+  rules: GameRules,
+  attacker: string,
+  target: string,
+): GameState {
+  const sides = warSides(state, rules, attacker, target)
+  const { declare, joining } = rules.military.war
+  let s = state
+  for (const { country, caller } of sides.refused) {
+    s = withoutTreaty(s, 'alliance', country, caller)
+    s = withRelationChange(s, country, caller, joining.refusedRelationship)
+  }
+  const across = (a: string, b: string) =>
+    (sides.attackers.includes(a) && sides.defenders.includes(b)) ||
+    (sides.attackers.includes(b) && sides.defenders.includes(a))
+  const relations: Record<string, number> = { ...s.diplomacy.relations }
+  for (const a of sides.attackers) {
+    for (const d of sides.defenders) {
+      relations[pairKey(a, d)] = 0
+      s = withoutTreatiesBetween(s, a, d)
+    }
+  }
+  s = {
+    ...s,
+    diplomacy: {
+      ...s.diplomacy,
+      relations,
+      actions: s.diplomacy.actions.filter((x) => !across(x.from, x.to)),
+    },
+    trade: {
+      ...s.trade,
+      routes: s.trade.routes.filter((r) => r.kind === 'domestic' || !across(r.owner, r.partner)),
+    },
+  }
+  const claimed = hasClaim(s, rules, attacker, target)
+  const here = s.countries[attacker]!
+  const paid = { ...here, diplomaticPower: here.diplomaticPower - declare.power }
+  const updated = claimed
+    ? paid
+    : addModifier(paid, {
+        from: 'military',
+        source: 'warNoClaim',
+        kind: 'stabilityTarget',
+        amount: declare.noClaimStability,
+        province: null,
+        until: UNTIL_PEACE,
+      })
+  const current: War = {
+    attacker,
+    defender: target,
+    sides: { attackers: sides.attackers, defenders: sides.defenders },
+    since: s.day,
+    claimed,
+    battles: 0,
+    calm: { points: 0, since: s.day },
+    captives: [],
+  }
+  s = {
+    ...s,
+    countries: { ...s.countries, [attacker]: updated },
+    war: { ...s.war, current },
+  }
+  const player = s.player
+  if (player === null) return s
+  const notPlayer = (list: readonly string[]) => list.filter((c) => c !== player)
+  return notify(s, {
+    notice: 'warDeclared',
+    country: player,
+    attackers: notPlayer(sides.attackers),
+    defenders: notPlayer(sides.defenders),
+    refused: notPlayer(sides.refused.map((r) => r.country)),
+  })
+}

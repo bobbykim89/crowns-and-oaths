@@ -830,3 +830,48 @@ kbd {
   color: #f2e6b3;
   pointer-events: none;
 }
+
+/* The peace dialog: over the map, centred, like an event popup. */
+.peace-dialog {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 55;
+  width: min(420px, 90%);
+  max-height: 80%;
+  padding: 14px 18px;
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  border-width: 1px;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
+}
+
+.peace-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.peace-list .game-button {
+  width: 100%;
+  text-align: left;
+}
+
+.peace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.peace-verdict {
+  color: #c9a227;
+}
+
+.province-panel .occupied {
+  color: #e08a5a;
+}

@@ -124,3 +124,7 @@ Tuning values in `common/trade.json`; the buildings in `common/buildings.json`; 
   kingdoms with an artisan guild in the capital. Nobody starts with a Merchant guild or a route.
 - Not yet: naval raids and convoys (Phase 10), commerce research (Phase 11), the AI's own routes (Phase
   13), peace terms on trade (Phase 9), Muberk's siege artillery needing a Kush route (Phase 9 or later).
+
+**Phase 9c:** war closes the routes between the sides and refuses new ones until the peace. A peace's
+guaranteed trade term makes the beaten leader accept the player's routes for 4 years whatever the
+relationship; embargoes and paths still apply.
