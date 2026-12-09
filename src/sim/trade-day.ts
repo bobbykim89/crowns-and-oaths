@@ -6,7 +6,7 @@ import { monthOfTax } from './event-effects'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { fromDayNumber } from './calendar'
-import { buildingWorks } from './ownership'
+import { buildingWorks, ownedBy } from './ownership'
 import { EMPTY_MONTH, fitMerchants, isActive, type Route, type RouteLimit } from './trade'
 
 // Trade's day and month. Each day, after the economy, every active international route moves its good
@@ -23,8 +23,7 @@ function buildingsTotal(
   effect: 'tariffBonus' | 'growthBonus',
 ): Fixed {
   let total = 0
-  for (const p of rules.provinces) {
-    if (state.provinces[p.key]?.owner !== country) continue
+  for (const p of ownedBy(state, rules, country)) {
     for (const id of state.provinces[p.key]?.buildings ?? []) {
       const building = rules.buildings.find((b) => b.id === id)
       if (building && buildingWorks(state, building, p.key)) total += building.effects[effect]

@@ -3,6 +3,7 @@ import { hostile } from './battles'
 import { withoutCommander } from './commanders'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
+import { outsideEconomy } from './economy-state'
 import { fixed, mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -115,6 +116,7 @@ export function mercenaryProblem(
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
   if (!type.mercenary) return refuse('ui.military.refusal.notMercenary')
   if (state.provinces[capital]!.revolt) return refuse('ui.military.refusal.inRevolt')
+  if (outsideEconomy(state.provinces[capital]!)) return refuse('ui.military.refusal.occupied')
   if (treasury.stock.gold < mercenaryCost(rules, unit)) return refuse('ui.military.refusal.gold')
   return null
 }

@@ -1,5 +1,6 @@
 import { isFriendlyLand, mayEnter, nearestOwnProvince, stepDays } from './army-paths'
 import { battleDay, meetFormed } from './battle-day'
+import { siegeDay } from './sieges'
 import { hostile } from './battles'
 import { commandersAge, payCommanders } from './commanders'
 import type { CountryState } from './economy-state'
@@ -299,7 +300,7 @@ function arrivals(before: GameState, after: GameState): Set<string> {
 /** The military's day. */
 export function militaryDay(state: GameState, rules: GameRules): GameState {
   const marched = rebelsDay(contractsDay(marchDay(state, rules), rules), rules)
-  const fought = battleDay(marched, rules, arrivals(state, marched))
+  const fought = siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules)
   // Armies beaten today: retreating now, not before the battle step.
   const beaten = new Set(
     Object.values(fought.military.armies)

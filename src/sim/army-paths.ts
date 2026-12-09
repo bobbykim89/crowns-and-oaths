@@ -3,7 +3,7 @@ import { hasTreaty, isFederation } from './diplomacy'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { foodShort, unitOf, type Army } from './military'
-import { capitalOf, ownedBy, ownerOf } from './ownership'
+import { capitalOf, controllerOf, ownedBy } from './ownership'
 import { atWar } from './war'
 
 // Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
@@ -30,17 +30,22 @@ export function mayEnter(
   )
 }
 
-/** Whether `province` is `country`'s own or an ally's (alliance or Federation): not unowned land. */
+/**
+ * Whether `province` is held by `country` or an ally (alliance or Federation): its controller's, so land the
+ * enemy occupies is theirs. Not unowned land.
+ */
 export function isFriendlyLand(
   state: GameState,
   rules: GameRules,
   country: string,
   province: string,
 ): boolean {
-  const owner = ownerOf(state, province)
-  if (owner === null) return false
-  if (owner === country) return true
-  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+  const holder = controllerOf(state, province)
+  if (holder === null) return false
+  if (holder === country) return true
+  return (
+    isFederation(rules, country, holder) || hasTreaty(state, rules, 'alliance', country, holder)
+  )
 }
 
 /** The army's engineers' bonus to its mobility (a ratio), within the cap. */

@@ -1,5 +1,5 @@
 import { nextFloat } from './dice'
-import { emptyLedger, foodUnmetShare } from './economy-state'
+import { emptyLedger, foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
@@ -68,11 +68,11 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
     const mine = rules.provinces
       .filter((p) => state.provinces[p.key]!.owner === id)
       .map((p) => p.key)
-    const owned = mine.filter((key) => !provinces[key]!.revolt)
+    const owned = mine.filter((key) => !outsideEconomy(provinces[key]!))
     for (const key of mine) {
       // Food it recorded before rising that month is dropped with the rest of its economy, and its people
       // didn't change: its record says so rather than repeating the month before.
-      if (provinces[key]!.revolt) {
+      if (outsideEconomy(provinces[key]!)) {
         provinces[key] = {
           ...provinces[key]!,
           foodMade: 0,

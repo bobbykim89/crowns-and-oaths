@@ -11,18 +11,51 @@ export function ownerOf(state: GameState, province: string): string | null {
   return state.provinces[province]?.owner ?? null
 }
 
+/**
+ * Each owner's provinces, in map order, for one provinces record of the state. The state is never
+ * changed in place, so the index built for a record stays true for as long as that record lives; it is
+ * rebuilt for each new one. The daily loops ask it rather than scanning every province for every country.
+ */
+const OWNED = new WeakMap<
+  GameRules['provinces'],
+  WeakMap<GameState['provinces'], Map<string, ProvinceRules[]>>
+>()
+
 /** `country`'s land provinces in the state, in map order. */
 export function ownedBy(
   state: GameState,
   rules: GameRules,
   country: string,
 ): readonly ProvinceRules[] {
-  return rules.provinces.filter((p) => state.provinces[p.key]?.owner === country)
+  let byRecord = OWNED.get(rules.provinces)
+  if (!byRecord) {
+    byRecord = new WeakMap()
+    OWNED.set(rules.provinces, byRecord)
+  }
+  let index = byRecord.get(state.provinces)
+  if (!index) {
+    index = new Map()
+    for (const p of rules.provinces) {
+      const owner = state.provinces[p.key]?.owner
+      if (owner == null) continue
+      const list = index.get(owner)
+      if (list) list.push(p)
+      else index.set(owner, [p])
+    }
+    byRecord.set(state.provinces, index)
+  }
+  return index.get(country) ?? []
 }
 
 /** The country's capital in the state, or null. */
 export function capitalOf(state: GameState, country: string): string | null {
   return state.countries[country]?.capital ?? null
+}
+
+/** The occupier, or the owner. */
+export function controllerOf(state: GameState, province: string): string | null {
+  const here = state.provinces[province]
+  return here ? (here.occupier ?? here.owner) : null
 }
 
 /** Whether `province` is its owner's capital. */
@@ -105,7 +138,7 @@ function coreWholeRegions(
 
 /**
  * `province` handed to `to` (null: unowned land), as a peace or a breakaway does. Its construction stops
- * with no refund; its old owner's domestic route there closes; its revolt ends, and so do the old owner's
+ * with no refund; its old owner's domestic route there closes; its revolt, occupier and siege end, and so do the old owner's
  * modifiers on it. Going back to the country whose core it was makes it a core; otherwise it is non-core
  * until `coresOn` (today + cores.years), unless `to` then holds a whole Kush region. An old owner left
  * without its capital gets a new one.
@@ -135,7 +168,15 @@ export function cedeProvince(
     ...state,
     provinces: {
       ...state.provinces,
-      [province]: { ...here, owner: to, conquest, construction: null, revolt: false },
+      [province]: {
+        ...here,
+        owner: to,
+        conquest,
+        construction: null,
+        revolt: false,
+        occupier: null,
+        siege: null,
+      },
     },
     trade: {
       ...state.trade,

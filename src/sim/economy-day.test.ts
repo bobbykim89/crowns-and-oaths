@@ -6,6 +6,9 @@ import { fixed, percent } from './fixed'
 import { advanceDay, currentDate, newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import {
+  setRevolt,
+  withProvince,
+  withWar,
   normal,
   setStability,
   setStock,
@@ -199,4 +202,18 @@ test('gold below zero is not clamped: the day just adds its lines', () => {
   const next = runEconomyDay(g, testRules()).countries.north!
   expect(next.month.gold.upkeep).toBe(-16_667)
   expect(next.stock.gold).toBe(-fixed(1000) + ledgerChange(next.month, 'gold'))
+})
+
+test('an occupied province gives its owner nothing and builds nothing', () => {
+  const war = withWar(start(), ['north'], ['south'])
+  const occupied = withProvince(war, 'b', { occupier: 'south' })
+  const revolted = setRevolt(war, 'b')
+  const day = (s: GameState) => runEconomyDay(s, testRules()).countries.north!.month
+  // As a revolt is: no tax, no food, no minerals from b.
+  expect(day(occupied)).toEqual(day(revolted))
+  expect(day(occupied).gold.tax).toBeLessThan(day(war).gold.tax)
+  // The occupier gets nothing from it either.
+  expect(runEconomyDay(occupied, testRules()).countries.south!.month).toEqual(
+    runEconomyDay(war, testRules()).countries.south!.month,
+  )
 })

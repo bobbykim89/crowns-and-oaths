@@ -74,6 +74,8 @@ export type Notice =
     }
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
+  /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
+  | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
   /** The player declared war: who joined each side and who refused, every list without the player. */
   | {
       notice: 'warDeclared'

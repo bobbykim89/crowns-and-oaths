@@ -1,0 +1,133 @@
+import { expect, test } from 'vitest'
+import { newGame, type GameState } from './game'
+import { REBELS } from './military'
+import { controllerOf } from './ownership'
+import { siegeDay, siegeDays } from './sieges'
+import {
+  addArmy,
+  onlyArmies,
+  runDays,
+  testRules,
+  withBuildings,
+  withPower,
+  withProvince,
+  withRelation,
+} from './test-rules'
+import { declareWar } from './war-sides'
+
+const rules = testRules()
+/** North (the player) at war with south, with no armies anywhere. */
+const atWar = (): GameState => {
+  const s = withPower(withRelation(newGame(rules, 1, 'north'), 'north', 'south', 20), 'north', 100)
+  return onlyArmies(declareWar(s, rules, 'north', 'south'), [])
+}
+/** `state` after `days` of sieges alone. */
+const sieging = (state: GameState, days: number): GameState => {
+  let s = state
+  for (let i = 0; i < days; i++) s = siegeDay(s, rules)
+  return s
+}
+const fortified = (s: GameState) => withBuildings(s, 'c', ['royal_palace', 'fortress'])
+
+test('an army in an enemy province without a fortress occupies it after 10 days', () => {
+  const s = addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy'])
+  expect(siegeDays(s, rules, 'c', 'north')).toBe(10)
+  const nine = runDays(s, 9, rules)
+  expect(nine.provinces.c!.siege).toEqual({ country: 'north', days: 9 })
+  expect(nine.provinces.c!.occupier).toBeNull()
+  const ten = runDays(nine, 1, rules)
+  expect(ten.provinces.c!.occupier).toBe('north')
+  expect(ten.provinces.c!.siege).toBeNull()
+  expect(controllerOf(ten, 'c')).toBe('north')
+  expect(ten.provinces.c!.owner).toBe('south')
+})
+
+test('a fortress holds out 60 days, 10% less per auxiliary artillery and 25% per siege artillery', () => {
+  const s = fortified(atWar())
+  const days = (units: string[]) =>
+    siegeDays(addArmy(s, rules, 'army-1', 'north', 'c', units), rules, 'c', 'north')
+  expect(days(['levy'])).toBe(60)
+  expect(days(['levy', 'engineer'])).toBe(54)
+  expect(days(['siege'])).toBe(45)
+  expect(days(['engineer', 'siege'])).toBe(39)
+  // The artillery counts over every army of the side there.
+  const two = addArmy(
+    addArmy(s, rules, 'army-1', 'north', 'c', ['siege']),
+    rules,
+    'army-2',
+    'north',
+    'c',
+    ['siege'],
+  )
+  expect(siegeDays(two, rules, 'c', 'north')).toBe(30)
+  const held = sieging(addArmy(s, rules, 'army-1', 'north', 'c', ['siege']), 44)
+  expect(held.provinces.c!.occupier).toBeNull()
+  expect(sieging(held, 1).provinces.c!.occupier).toBe('north')
+})
+
+test('a siege takes at least 10 days however much artillery', () => {
+  const s = fortified(atWar())
+  const days = (units: string[]) =>
+    siegeDays(addArmy(s, rules, 'army-1', 'north', 'c', units), rules, 'c', 'north')
+  expect(days(['siege', 'siege', 'siege', 'siege'])).toBe(10)
+  expect(days(['siege', 'siege', 'siege', 'engineer', 'engineer'])).toBe(10)
+  expect(days(['siege', 'siege', 'siege'])).toBe(15)
+})
+
+test('leaving or losing a battle resets the siege', () => {
+  const s = sieging(addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy']), 5)
+  expect(s.provinces.c!.siege).toEqual({ country: 'north', days: 5 })
+  const left = siegeDay(onlyArmies(s, []), rules)
+  expect(left.provinces.c!.siege).toBeNull()
+  // Back again, it starts over.
+  const back = siegeDay(addArmy(left, rules, 'army-1', 'north', 'c', ['levy']), rules)
+  expect(back.provinces.c!.siege).toEqual({ country: 'north', days: 1 })
+})
+
+test('no siege runs while an enemy army stands there', () => {
+  let s = addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy'])
+  s = sieging(s, 3)
+  s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy'])
+  const after = sieging(s, 12)
+  expect(after.provinces.c!.siege).toBeNull()
+  expect(after.provinces.c!.occupier).toBeNull()
+})
+
+test('rebels never occupy', () => {
+  const s = addArmy(atWar(), rules, 'army-1', REBELS, 'c', ['rebels'])
+  const after = sieging(s, 12)
+  expect(after.provinces.c!.siege).toBeNull()
+  expect(after.provinces.c!.occupier).toBeNull()
+  // And a rebel army in an occupied province doesn't count as the owner's side retaking it.
+  const held = withProvince(s, 'c', { occupier: 'north' })
+  expect(sieging(held, 12).provinces.c!.occupier).toBe('north')
+})
+
+test("the owner's side retakes an occupied province the same way", () => {
+  const s = addArmy(
+    withProvince(atWar(), 'c', { occupier: 'north' }),
+    rules,
+    'army-1',
+    'south',
+    'c',
+    ['levy'],
+  )
+  const nine = sieging(s, 9)
+  expect(nine.provinces.c!.siege).toEqual({ country: 'south', days: 9 })
+  const ten = sieging(nine, 1)
+  expect(ten.provinces.c!.occupier).toBeNull()
+  expect(controllerOf(ten, 'c')).toBe('south')
+})
+
+test('the player hears a siege won', () => {
+  const s = sieging(addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy']), 10)
+  const notices = s.countries.north!.pending.filter((p) => p.kind === 'notice')
+  expect(notices).toContainEqual(
+    expect.objectContaining({
+      notice: 'siegeWon',
+      country: 'north',
+      province: 'c',
+      occupied: true,
+    }),
+  )
+})

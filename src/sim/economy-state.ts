@@ -5,6 +5,7 @@ import type { Notice, PersonSnapshot } from './succession'
 import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { ownedBy } from './ownership'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
 // stocks, harvest and monthly record. All plain data.
@@ -220,6 +221,15 @@ export interface ProvinceState {
    * unowned) and the day it becomes a core.
    */
   conquest: { from: string | null; coresOn: number } | null
+  /** The country occupying it in a war; null when its owner controls it. The controller is `occupier ?? owner`. */
+  occupier: string | null
+  /** A siege running: the besieging side's first army's country and the days counted so far. */
+  siege: { country: string; days: number } | null
+}
+
+/** In revolt or occupied: no tax, production, food, upkeep, growth or construction for its owner. */
+export function outsideEconomy(province: ProvinceState): boolean {
+  return province.revolt || province.occupier !== null
 }
 
 export interface CountryState {
@@ -276,9 +286,8 @@ export function eatenBy(population: number, rules: GameRules): Fixed {
  */
 export function foodDemand(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
-  for (const p of rules.provinces) {
-    const here = state.provinces[p.key]!
-    if (here.owner === country) total += eatenBy(here.population, rules)
+  for (const p of ownedBy(state, rules, country)) {
+    total += eatenBy(state.provinces[p.key]!.population, rules)
   }
   return total
 }
@@ -301,6 +310,8 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
         shortfall: 0,
         revolt: false,
         conquest: null,
+        occupier: null,
+        siege: null,
       },
     ]),
   )

@@ -38,6 +38,7 @@ const day: BattleDay = {
     morale: 0,
     archers: 0,
     trait: 0,
+    fortress: 0,
     food: 0,
     commander: ONE,
     dice: fixed(1.15),

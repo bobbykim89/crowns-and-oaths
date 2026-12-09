@@ -26,6 +26,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   morale: 0,
   archers: 0,
   trait: 0,
+  fortress: 0,
   food: 0,
   commander: ONE,
   dice: ONE,

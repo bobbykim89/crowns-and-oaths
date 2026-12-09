@@ -128,6 +128,7 @@ ui:
     needGoods: Not enough goods
     maxInfrastructure: Already at the highest level
     inRevolt: In revolt
+    occupied: Occupied by the enemy
     button: Build
     raise: Raise
     cost: '{gold} gold · {goods} goods · {days}'
@@ -359,6 +360,10 @@ ui:
       rebels: the rebels
       rebelsSubject: The rebels
       ours: Our armies
+    siegeWon:
+      title: '{province} taken'
+      occupied: 'Our armies hold {province} until the peace.'
+      retaken: 'Our armies took back {province}.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
@@ -551,6 +556,7 @@ ui:
       notOwned: Not your province
       inRevolt: Province in revolt
       notCore: 'Not a core: recruits only come from cores'
+      occupied: Occupied by the enemy
       inBattle: In battle
       retreating: Retreating
       moraleTooLow: Morale too low to attack

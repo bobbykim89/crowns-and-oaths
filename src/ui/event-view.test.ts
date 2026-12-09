@@ -460,6 +460,16 @@ test('a rebels notice names the province and its regiments', () => {
   expect(risen(1).province).toBe('koskenmaa')
 })
 
+test('a siege notice names the province taken or retaken', () => {
+  const g = start()
+  const won = (occupied: boolean) =>
+    noticeView(notify(g, { notice: 'siegeWon', country: player, province: 'koskenmaa', occupied }))
+  expect(won(true).title).toBe('Koskenmaa taken')
+  expect(won(true).body).toBe('Our armies hold Koskenmaa until the peace.')
+  expect(won(false).body).toBe('Our armies took back Koskenmaa.')
+  expect(won(true).province).toBe('koskenmaa')
+})
+
 test('a war notice names who joins each side and who refused', () => {
   const g = start()
   const war = (attackers: string[], defenders: string[], refused: string[]) =>

@@ -12,7 +12,8 @@ import {
   type PowerBreakdown,
   type Regiment,
 } from './military'
-import { atWar } from './war'
+import { controllerOf } from './ownership'
+import { atWar, sideOf } from './war'
 
 // Battles as pure rules: who fights whom, a side's power with what made it, the day's losses and the
 // morale each side loses. The daily step that starts, fights and ends battles is in battle-day.ts.
@@ -97,9 +98,34 @@ function bestCommander(
 }
 
 /**
+ * The defense a fortress in `province` gives the armies defending it: the best fortress there, when its
+ * controller fights on their side (the same country or the same war side); 0 otherwise.
+ */
+function fortressDefense(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  armies: readonly Army[],
+): Fixed {
+  const holder = controllerOf(state, province)
+  if (holder === null) return 0
+  const side = sideOf(state, holder)
+  const ours = armies.some(
+    (a) => a.country === holder || (side !== null && sideOf(state, a.country) === side),
+  )
+  if (!ours) return 0
+  let best = 0
+  for (const id of state.provinces[province]?.buildings ?? []) {
+    const fortress = rules.buildings.find((b) => b.id === id)?.effects.fortress
+    if (fortress) best = Math.max(best, fortress.defense)
+  }
+  return best
+}
+
+/**
  * A side's power today with `roll`, and why: each regiment's stat × soldiers ÷ regiment size × (1 +
  * terrain + matchups + morale penalty, never below 0); each army's sum × (1 + archers on attack + its
- * ruler's trait) × (1 − food shortage); the side's sum × the commander bonus × the die.
+ * ruler's trait + a defended fortress) × (1 − food shortage); the side's sum × the commander bonus × the die.
  */
 export function sidePower(
   state: GameState,
@@ -117,6 +143,7 @@ export function sidePower(
   const penalty = max === 0 ? 0 : -mul(b.moralePenalty, ONE - Math.min(ONE, ratio(morale, max)))
   const here = rules.provinces.find((p) => p.key === battle.province)
   const places = here ? [here.terrain, ...here.features] : []
+  const fortress = attacking ? 0 : fortressDefense(state, rules, battle.province, armies)
   let units = 0
   let terrainSum = 0
   let matchupSum = 0
@@ -155,7 +182,10 @@ export function sidePower(
     archersSum += mulWide(armyInner, archerBonus)
     traitSum += mulWide(armyInner, trait)
     foodSum += mulWide(armyInner, food)
-    armyTotal += mulWide(mulWide(armyInner, Math.max(0, ONE + archerBonus + trait)), ONE + food)
+    armyTotal += mulWide(
+      mulWide(armyInner, Math.max(0, ONE + archerBonus + trait + fortress)),
+      ONE + food,
+    )
   }
   const commander =
     ONE + bestCommander(state, armies, attacking ? 'offense' : 'defense') * b.commanderPerPoint
@@ -169,6 +199,7 @@ export function sidePower(
     archers: weighted(archersSum, inner),
     trait: weighted(traitSum, inner),
     food: weighted(foodSum, inner),
+    fortress,
     commander,
     dice,
     total: mulWide(mulWide(armyTotal, commander), dice),

@@ -1,11 +1,18 @@
 import { dailySalaries } from './advisors'
 import type { StockId } from './economy-rules'
-import { foodDemand, type CountryState, type Ledger, type ProvinceState } from './economy-state'
+import {
+  foodDemand,
+  outsideEconomy,
+  type CountryState,
+  type Ledger,
+  type ProvinceState,
+} from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { soldierFood } from './military'
 import { provinceOutput } from './province-output'
+import { ownedBy } from './ownership'
 
 // One day of the economy for every country: each owned province's output, recomputed from scratch, then
 // workshops, then food. Countries go in rules order; unowned land and provinces in revolt do nothing.
@@ -24,9 +31,9 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     let luxuriesWanted = 0
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
-    for (const p of rules.provinces) {
+    for (const p of ownedBy(state, rules, id)) {
       const owned = state.provinces[p.key]!
-      if (owned.owner !== id || owned.revolt) continue
+      if (outsideEconomy(owned)) continue
       const o = provinceOutput(state, rules, p.key)
       stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals

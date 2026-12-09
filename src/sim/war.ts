@@ -68,6 +68,15 @@ export function atWar(state: GameState, a: string, b: string): boolean {
   )
 }
 
+/** Which side `country` fights on, or null. */
+export function sideOf(state: GameState, country: string): 'attackers' | 'defenders' | null {
+  const war = state.war.current
+  if (!war) return null
+  if (war.sides.attackers.includes(country)) return 'attackers'
+  if (war.sides.defenders.includes(country)) return 'defenders'
+  return null
+}
+
 /** A standing claim, or a historical one (Muberk on Aidmir while Aidmir owns a Midland province). */
 export function hasClaim(state: GameState, rules: GameRules, country: string, on: string): boolean {
   if (state.war.claims.some((c) => c.country === country && c.on === on)) return true

@@ -2,7 +2,7 @@ import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { buildingWorks } from './ownership'
+import { buildingWorks, ownedBy } from './ownership'
 import { atWar } from './war'
 import type { TradeGood } from './trade-rules'
 
@@ -68,8 +68,7 @@ export function merchantsOf(
   country: string,
 ): { total: number; working: number } {
   let total = 0
-  for (const p of rules.provinces) {
-    if (state.provinces[p.key]?.owner !== country) continue
+  for (const p of ownedBy(state, rules, country)) {
     for (const id of state.provinces[p.key]?.buildings ?? []) {
       const building = rules.buildings.find((b) => b.id === id)
       if (building && buildingWorks(state, building, p.key)) total += building.effects.merchants
@@ -102,11 +101,9 @@ export function routePath(
   }
   const seen = new Set<string>()
   const queue: string[] = []
-  for (const p of rules.provinces) {
-    if (ownerAt(p.key) === from) {
-      seen.add(p.key)
-      queue.push(p.key)
-    }
+  for (const p of ownedBy(state, rules, from)) {
+    seen.add(p.key)
+    queue.push(p.key)
   }
   while (queue.length > 0) {
     const here = byKey.get(queue.shift()!)!
@@ -118,12 +115,10 @@ export function routePath(
     }
   }
   const ports = (country: string) =>
-    rules.provinces.filter(
-      (p) =>
-        ownerAt(p.key) === country &&
-        (state.provinces[p.key]?.buildings ?? []).some(
-          (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
-        ),
+    ownedBy(state, rules, country).filter((p) =>
+      (state.provinces[p.key]?.buildings ?? []).some(
+        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
+      ),
     )
   const waters = new Set(ports(from).flatMap((p) => p.waters))
   return ports(to).some((p) => p.waters.some((w) => waters.has(w))) ? 'sea' : null

@@ -13,6 +13,7 @@ import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { REBELS, type Battle } from './military'
 import {
+  withBuildings,
   addArmy,
   addBattle,
   addCommander,
@@ -314,4 +315,26 @@ test("a huge side's power stays exact: 400 knights in two armies, archers, a 6/6
   // The defender's morale loss and the loss ratio take that power without throwing.
   expect(() => moraleLoss(s, rules, battle, 'defender', fixed(1), power.total)).not.toThrow()
   expect(lossRatio(rules, power.total, fixed(1))).toBe(rules.military.battle.ratioLimit)
+})
+
+test("a fortress gives its holder's side +20% defense when defending, and nothing when attacking", () => {
+  const defending = (fortress: boolean) => {
+    let s = empty()
+    if (fortress) s = withBuildings(s, 'a', ['royal_palace', 'fortress'])
+    s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy', 'levy'])
+    s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels'])
+    return addBattle(s, ['army-2'], ['army-1'], { day: 1 })
+  }
+  const walls = sidePower(defending(true), rules, battle(defending(true)), 'defender', 3)
+  const open = sidePower(defending(false), rules, battle(defending(false)), 'defender', 3)
+  expect(walls.fortress).toBe(percent(20))
+  expect(open.fortress).toBe(0)
+  expect(walls.total).toBe(mul(open.total, ONE + percent(20)))
+  // The rebels attacking get nothing from it.
+  expect(sidePower(defending(true), rules, battle(defending(true)), 'attacker', 3).fortress).toBe(0)
+  // North attacking out of its own fortress gets nothing either.
+  const sally = fight(['levy'], ['rebels'], rules, (s) =>
+    withBuildings(s, 'a', ['royal_palace', 'fortress']),
+  )
+  expect(sidePower(sally, rules, battle(sally), 'attacker', 3).fortress).toBe(0)
 })

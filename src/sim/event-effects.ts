@@ -3,6 +3,7 @@ import { nextFloat } from './dice'
 import {
   eatenBy,
   foodDemand,
+  outsideEconomy,
   type CountryState,
   type EventTargets,
   type Ledger,
@@ -34,7 +35,7 @@ export function monthOfTax(state: GameState, rules: GameRules, country: string):
   } else {
     for (const p of rules.provinces) {
       const here = state.provinces[p.key]!
-      if (here.owner !== country || here.revolt) continue
+      if (here.owner !== country || outsideEconomy(here)) continue
       tax += provinceOutput(state, rules, p.key).tax
     }
     tax *= monthsToDays(rules, 1)
@@ -180,7 +181,7 @@ export function mostRestless(state: GameState, rules: GameRules, country: string
   let best: string | null = null
   for (const p of rules.provinces) {
     const here = state.provinces[p.key]!
-    if (here.owner !== country || here.revolt) continue
+    if (here.owner !== country || outsideEconomy(here)) continue
     if (best === null || here.stability < state.provinces[best]!.stability) best = p.key
   }
   return best
@@ -315,7 +316,7 @@ export function applyEffects(
             p.key !== province &&
             s.provinces[p.key]!.owner === country &&
             p.region === rule.region &&
-            !s.provinces[p.key]!.revolt &&
+            !outsideEconomy(s.provinces[p.key]!) &&
             (cooldowns[`${source.id}@${p.key}`] ?? 0) <= s.day,
         )
         if (eligible.length === 0) break

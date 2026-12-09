@@ -26,6 +26,7 @@ import { monthsToDays } from './modifiers'
 import { isCapital } from './ownership'
 import { optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
+import { outsideEconomy } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { applyWarCommand, isWarCommand, warCommandRefusal, type WarCommand } from './war-commands'
@@ -176,6 +177,7 @@ export function commandRefusal(
     return refuse('ui.build.notYours')
   }
   if (here.revolt) return refuse('ui.build.inRevolt')
+  if (outsideEconomy(here)) return refuse('ui.build.occupied')
 
   if (command.type === 'build') {
     const building = rules.buildings.find((b) => b.id === command.building)

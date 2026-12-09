@@ -1,6 +1,6 @@
 import type { Refusal } from './commands'
 import { fromDayNumber } from './calendar'
-import { foodUnmetShare } from './economy-state'
+import { foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
@@ -82,6 +82,8 @@ export interface PowerBreakdown {
   archers: Fixed
   trait: Fixed
   food: Fixed
+  /** A fortress's defense: its controller's side defending there; 0 otherwise. */
+  fortress: Fixed
   /** Multipliers. */
   commander: Fixed
   dice: Fixed
@@ -226,6 +228,7 @@ export function recruitProblem(
   const treasury = state.countries[country]
   if (!here || here.owner !== country || !treasury) return refuse('ui.military.refusal.notOwned')
   if (state.provinces[province]!.revolt) return refuse('ui.military.refusal.inRevolt')
+  if (outsideEconomy(state.provinces[province]!)) return refuse('ui.military.refusal.occupied')
   if (!isCore(state, province)) return refuse('ui.military.refusal.notCore')
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   const type = rules.military.units.find((u) => u.id === unit)
