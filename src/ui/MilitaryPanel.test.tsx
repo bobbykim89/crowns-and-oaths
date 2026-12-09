@@ -101,7 +101,9 @@ test('the Military panel has its sections in order and gives every order', () =>
   fireEvent.click(screen.getByTestId(`military-extend-${regiment.id}`))
   expect(commands.at(-1)).toEqual({ type: 'extendContract', regiment: regiment.id })
 
-  expect(screen.getByTestId('military-costs').textContent).toMatch(/Upkeep [\d.]+ gold a month/)
+  expect(screen.getByTestId('military-costs').textContent).toMatch(
+    /Upkeep and salaries [\d.]+ gold a month/,
+  )
   fireEvent.click(screen.getByText('×'))
   expect(closed()).toBe(1)
 })

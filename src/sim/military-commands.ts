@@ -2,7 +2,7 @@ import { findPath, mayEnter } from './army-paths'
 import { withoutCommander } from './commanders'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
-import { fixed, mul, ratio, type Fixed } from './fixed'
+import { fixed, mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
   armySoldiers,
@@ -365,15 +365,19 @@ export function applyMilitaryCommand(
       const army = state.military.armies[command.army]!
       const others = mergeable(state, army)
       const all = [army, ...others]
-      // The merged army's morale: the armies' shares weighted by their soldiers.
-      let soldiers = 0
-      let weighted = 0
+      // The merged army's morale: the armies' shares weighted by their soldiers. Soldiers are in millionths,
+      // so share × soldiers passes 2^53 past about 5,000 soldiers: the sum is kept in BigInt.
+      let soldiers = 0n
+      let weighted = 0n
       for (const a of all) {
-        const count = armySoldiers(a)
+        const count = BigInt(armySoldiers(a))
         soldiers += count
-        weighted += mul(moraleShare(rules, a), count)
+        weighted += BigInt(moraleShare(rules, a)) * count
       }
-      const share = soldiers === 0 ? moraleShare(rules, army) : ratio(weighted, soldiers)
+      const share =
+        soldiers === 0n
+          ? moraleShare(rules, army)
+          : Number((2n * weighted + soldiers) / (2n * soldiers))
       const merged = atMoraleShare(
         rules,
         // Merging stops the army: idle regiments don't join a march partway through.

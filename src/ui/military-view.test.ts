@@ -5,6 +5,8 @@ import {
   ageOf,
   applyCommand,
   armiesOf,
+  armyUpkeep,
+  commanderSalary,
   fixed,
   newGame,
   type Command,
@@ -162,7 +164,16 @@ test('the Military panel lists armies, training, commanders, candidates and cost
   // Leon's roster has no mercenaries; Seirone's has the Dagorian Nomads.
   expect(panel.mercenaries).toBeNull()
   expect(panel.contracts).toEqual([])
-  expect(panel.costs.upkeepText).toMatch(/^Upkeep [\d.]+ gold a month$/)
+  // Upkeep and every hired commander's salary, assigned or not.
+  const upkeep = armiesOf(g, player).reduce((sum, a) => sum + armyUpkeep(rules, a), 0)
+  const salaries = g.military.commanders[player]!.reduce(
+    (sum, c) => sum + commanderSalary(rules, c),
+    0,
+  )
+  expect(salaries).toBeGreaterThan(0)
+  expect(panel.costs.upkeepText).toBe(
+    `Upkeep and salaries ${text.number((upkeep + salaries) / 1_000_000, { decimals: 1 })} gold a month`,
+  )
   expect(panel.costs.foodText).toMatch(/^Soldiers eat [\d,.]+ food a month$/)
   const leon = g.countries.leon!
   expect(panel.costs.manpowerText).toBe(

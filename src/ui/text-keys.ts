@@ -435,6 +435,7 @@ export const UI_TEXT = {
   militaryUnassigned: 'ui.military.commander.unassigned',
   militarySalary: 'ui.military.commander.salary',
   militaryMercenaryCost: 'ui.military.mercenary.cost',
+  militaryCostsUpkeep: 'ui.military.costs.upkeep',
   militaryCostsFood: 'ui.military.costs.food',
   militaryCostsManpower: 'ui.military.costs.manpower',
   militaryRecruitCost: 'ui.military.recruit.cost',

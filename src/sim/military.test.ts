@@ -406,6 +406,15 @@ test('merging into a marching army stops it: the merged army has no path', () =>
   expect(armyIn(merged, 'army-1').regiments).toHaveLength(2)
 })
 
+test('merging two large full armies keeps full morale and never throws', () => {
+  const tens = Array.from({ length: 10 }, () => 'levy')
+  let g = withArmy(game(), 'army-1', tens, 'a')
+  g = withArmy(g, 'army-2', tens, 'a')
+  const merged = ok(g, { type: 'mergeArmies', army: 'army-1' })
+  expect(armyIn(merged, 'army-1').regiments).toHaveLength(20)
+  expect(armyIn(merged, 'army-1').morale).toBe(maxMorale(rules, armyIn(merged, 'army-1')))
+})
+
 test('split alternates regiments by unit into a new army', () => {
   const g = withArmy(game(), 'army-1', ['knight', 'levy', 'spear', 'levy', 'spear'])
   const split = ok(g, { type: 'splitArmy', army: 'army-1' })

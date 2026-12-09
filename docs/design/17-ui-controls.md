@@ -102,7 +102,7 @@ Non-playable countries are greyed out and can't be clicked to play.
 - **Military panel (M):** built in Phase 9a: the player's armies with soldiers, morale, where and what each is
   doing (clicking one selects it); regiments in training ("Pikemen ×2, 41 days") with Cancel; commanders with
   the army each leads (a list to assign or unassign) and Dismiss, then the candidates with their salary and
-  Hire; mercenaries for hire and on contract with Extend; and the costs (upkeep, soldiers' food, the manpower
+  Hire; mercenaries for hire and on contract with Extend; and the costs (upkeep and commanders' salaries, soldiers' food, the manpower
   pool). The war joins it in 9c.
 - **Army counters and the army panel:** built in Phase 9a, every army is a counter on the map at its
   province's centre, a fixed 60 x 18 pixels with a 4-pixel morale bar: its country's stripe and its exact

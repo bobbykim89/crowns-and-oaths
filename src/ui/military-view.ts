@@ -399,10 +399,17 @@ export function militaryPanelView(
           })),
     contracts,
     costs: {
-      upkeepText: goldAMonth(
-        text,
-        armies.reduce((sum, a) => sum + armyUpkeep(rules, a), 0),
-      ),
+      // Army upkeep and every hired commander's salary, assigned or not.
+      upkeepText: t(UI_TEXT.militaryCostsUpkeep, {
+        gold: oneDecimal(
+          text,
+          armies.reduce((sum, a) => sum + armyUpkeep(rules, a), 0) +
+            (game.military.commanders[player] ?? []).reduce(
+              (sum, c) => sum + commanderSalary(rules, c),
+              0,
+            ),
+        ),
+      }),
       foodText: t(UI_TEXT.militaryCostsFood, {
         food: short(text, toNumber(soldierFood(game, rules, player) * MONTH_DAYS)),
       }),

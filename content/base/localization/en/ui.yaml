@@ -581,6 +581,7 @@ ui:
         one: '{unit} · {army} · {count} day left'
         other: '{unit} · {army} · {count} days left'
     costs:
+      upkeep: 'Upkeep and salaries {gold} gold a month'
       food: 'Soldiers eat {food} food a month'
       manpower: 'Manpower {pool} / {max}'
     recruit:
