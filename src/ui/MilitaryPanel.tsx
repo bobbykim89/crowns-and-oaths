@@ -44,7 +44,7 @@ export function MilitaryPanel({
       {view.war && (
         <section className="province-section" data-testid="military-war">
           <h3>
-            {t(UI_TEXT.warHeading)} <WikiLink article="war-points" />
+            {t(UI_TEXT.warHeading)} <WikiLink article="war" />
           </h3>
           <p>{view.war.sidesText}</p>
           <p

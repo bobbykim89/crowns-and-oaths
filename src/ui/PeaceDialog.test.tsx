@@ -130,3 +130,11 @@ test('an offer they refuse greys Offer peace with the reason', () => {
   fireEvent.click(screen.getByTestId('peace-close'))
   expect(closed()).toBe(1)
 })
+
+test('the dialog links the peace and war points articles', () => {
+  show(atWar(60))
+  const links = [...screen.getByTestId('peace-dialog').querySelectorAll('.wiki-link')].map(
+    (l) => l.textContent,
+  )
+  expect(links).toEqual(expect.arrayContaining(['See peace', 'See war-points']))
+})

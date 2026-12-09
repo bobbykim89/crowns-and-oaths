@@ -40,7 +40,7 @@ export function PeaceDialog({ game, rules, player, onOffer, onClose }: PeaceDial
     <div className="panel peace-dialog" role="dialog" data-testid="peace-dialog">
       <div className="panel-header">
         <h2>
-          {t(UI_TEXT.warDialogTitle)} <WikiLink article="war-points" />
+          {t(UI_TEXT.warDialogTitle)} <WikiLink article="peace" />
         </h2>
         <GameButton
           label="×"
@@ -49,7 +49,9 @@ export function PeaceDialog({ game, rules, player, onOffer, onClose }: PeaceDial
           testId="peace-close"
         />
       </div>
-      <p className="number">{shown.pointsText}</p>
+      <p className="number">
+        {shown.pointsText} <WikiLink article="war-points" />
+      </p>
 
       <section className="province-section">
         <h3>{t(UI_TEXT.warProvincesHeading)}</h3>

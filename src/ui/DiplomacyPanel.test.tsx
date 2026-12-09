@@ -102,4 +102,7 @@ test("the selected country's claim shows under its relationship", () => {
     />,
   )
   expect(screen.getByTestId('diplomacy-claim').textContent).toMatch(/^Claim until /)
+  expect(screen.getByTestId('diplomacy-claim').querySelector('.wiki-link')!.textContent).toBe(
+    'See claims',
+  )
 })
