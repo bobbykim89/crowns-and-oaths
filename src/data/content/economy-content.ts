@@ -96,6 +96,12 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.tariffPercent !== undefined) out.tariffBonus = percent(file.tariffPercent)
   if (file.tradeGrowthPercent !== undefined) out.growthBonus = percent(file.tradeGrowthPercent)
   if (file.port !== undefined) out.port = file.port
+  if (file.trainingCutPercent !== undefined) {
+    out.trainingCut = {
+      infantry: percent(file.trainingCutPercent.infantry ?? 0),
+      cavalry: percent(file.trainingCutPercent.cavalry ?? 0),
+    }
+  }
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -120,6 +126,7 @@ const NO_EFFECTS: BuildingEffects = {
   tariffBonus: 0,
   growthBonus: 0,
   port: false,
+  trainingCut: { infantry: 0, cavalry: 0 },
 }
 
 export function toBuildingRules(file: BuildingsFile): {
@@ -187,6 +194,7 @@ export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
       perPoint: percent(file.manpower.percentPerPoint),
       min: percent(file.manpower.minPercent),
       max: percent(file.manpower.maxPercent),
+      refillMonths: file.manpower.refillMonths,
     },
   }
 }

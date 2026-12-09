@@ -1,0 +1,57 @@
+unit:
+  slave_infantry: { name: Slave Infantry }
+  conscripts: { name: Conscripts }
+  levy_farmers: { name: Levy Farmers }
+  militia: { name: Militia }
+  levies: { name: Levies }
+  pikemen: { name: Pikemen }
+  footman: { name: Footmen }
+  spearmen: { name: Spearmen }
+  auxiliary_archers: { name: Auxiliary Archers }
+  auxiliary_engineers: { name: Auxiliary Engineers }
+  auxiliary_artillery: { name: Auxiliary Artillery }
+  heavy_pikemen: { name: Heavy Pikemen }
+  legionary: { name: Legionaries }
+  arquebusiers: { name: Arquebusiers }
+  halberdiers: { name: Halberdiers }
+  scouts: { name: Scouts }
+  pistolier: { name: Pistoliers }
+  dagorian_nomads: { name: Dagorian Nomads }
+  horsemen: { name: Horsemen }
+  knights_of_the_realm: { name: Knights of the Realm }
+  imperial_knights: { name: Imperial Knights }
+  questing_knights: { name: Questing Knights }
+  knights_of_the_white_mountain: { name: Knights of the White Mountain }
+  cataphracts: { name: Cataphracts }
+  eccitian_legionary: { name: Eccitian Legionaries }
+  battle_engines: { name: Battle Engines }
+  rangers: { name: Rangers }
+  hussar: { name: Hussars }
+  pirate_mercenary: { name: Pirate Mercenaries }
+  war_elephants: { name: War Elephants }
+  battlemages: { name: Battlemages }
+  siege_artillery: { name: Siege Artillery }
+
+roster:
+  seirone: { name: Seirone }
+  aidmir: { name: Aidmir }
+  leon: { name: Leon }
+  mercia: { name: Mercia }
+  muberk: { name: Muberk }
+  kush: { name: Kush }
+  minor: { name: Minor countries }
+
+# Unit tags, as a unit's matchups name them: "Strong against cavalry".
+unitTag:
+  infantry: { name: infantry }
+  cavalry: { name: cavalry }
+  artillery: { name: artillery }
+  base: { name: levies }
+  light_infantry: { name: light infantry }
+  heavy_infantry: { name: heavy infantry }
+  light_cavalry: { name: light cavalry }
+  heavy_cavalry: { name: heavy cavalry }
+  armored: { name: armored troops }
+  pike: { name: pikes }
+  shock: { name: shock cavalry }
+  auxiliary: { name: auxiliaries }

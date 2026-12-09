@@ -1,0 +1,32 @@
+---
+title: Supply and attrition
+topic: army
+order: 6
+keywords: supply, supply limit, attrition, upkeep, food, refill, refilling, shortage, desert, winter, cold
+---
+
+## Supply
+
+A province can feed **5 + its infrastructure level** regiments. That doubles in your own land, and halves in
+desert and in cold provinces from December to February. All your armies in a province share its limit; the
+army panel shows it, as in "Supply: 12 of 15 regiments".
+
+## Attrition
+
+Over the limit, every one of your armies there loses **1% of its soldiers a month for each 10% over**, a
+little each day. In desert every army loses 1% a month as well, and a food shortage adds 1% a month for each
+10% short.
+
+## Upkeep and food
+
+Each regiment costs its upkeep in gold every month, a little each day, as the gold line Armies; training
+regiments cost nothing. Soldiers eat **0.15 food a day for every 5,000**, half again what your people eat,
+from your store, as the food line Armies. Engineers cut that.
+
+When the store runs short, last month's shortfall slows your armies by 5% and adds 1% attrition a month for
+each 10% short. From Phase 9b it weakens them in battle too. See [Food](wiki:food).
+
+## Refilling
+
+A regiment below 1,000 standing in your own land regains **10% of its full strength a month**, a little each
+day, paid from [manpower](wiki:manpower) and its share of equipment. Elsewhere it doesn't refill.

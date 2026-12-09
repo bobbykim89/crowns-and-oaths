@@ -91,6 +91,10 @@ merchant cap wait for Phase 11.
 | **Shipyard** | Shore | One per province *(Proposed)* | Builds ships for cargo or war | Yes, production speed |
 | **Military port** | Shore | One per province *(Proposed)* | Station and resupply warships. Holds **25** warships. | Yes, capacity up to **50** |
 
+Built in Phase 9a: the barrack cuts infantry training (base, light and heavy infantry, auxiliaries) and the
+stable cavalry training by 20% in their province; each costs 60 gold, 30 goods and 120 days, and 0.5 gold a
+month.
+
 > **Proposed:** A workshop uses 5 minerals per day at base efficiency. If minerals run short, its output
 > drops proportionally.
 

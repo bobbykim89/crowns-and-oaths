@@ -29,11 +29,26 @@ export interface Ledger {
     trade: Fixed
     /** Tariffs earned on trade routes (≥ 0). */
     tariffs: Fixed
+    /** Paid to recruit regiments (≤ 0; a cancelled one's refund comes back here). */
+    recruiting: Fixed
+    /** Paid to hire mercenaries and extend their contracts (≤ 0). */
+    mercenaries: Fixed
+    /** The regiments' upkeep (≤ 0). */
+    armies: Fixed
+    /** The commanders' salaries (≤ 0). */
+    commanders: Fixed
   }
-  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed }
+  /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
+  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed; armies: Fixed }
   minerals: { mined: Fixed; workshops: Fixed; trade: Fixed }
   goods: { made: Fixed; workshops: Fixed; construction: Fixed; trade: Fixed }
-  equipment: { workshops: Fixed; trade: Fixed }
+  equipment: { workshops: Fixed; trade: Fixed; recruiting: Fixed; refilling: Fixed }
+  /**
+   * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
+   * refilling regiments took (≤ 0), what disbanded regiments gave back (≥ 0) and what a lower maximum
+   * cut from it (≤ 0). Not a stock.
+   */
+  manpower: { refill: Fixed; recruiting: Fixed; refilling: Fixed; disbanded: Fixed; cut: Fixed }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
@@ -62,11 +77,16 @@ export function emptyLedger(): Ledger {
       routes: 0,
       trade: 0,
       tariffs: 0,
+      recruiting: 0,
+      mercenaries: 0,
+      armies: 0,
+      commanders: 0,
     },
-    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0 },
+    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0 },
     minerals: { mined: 0, workshops: 0, trade: 0 },
     goods: { made: 0, workshops: 0, construction: 0, trade: 0 },
-    equipment: { workshops: 0, trade: 0 },
+    equipment: { workshops: 0, trade: 0, recruiting: 0, refilling: 0 },
+    manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0, cut: 0 },
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,
@@ -82,7 +102,7 @@ export function emptyLedger(): Ledger {
 /** The share of food demand a ledger's month left unmet, 0..ONE; 0 when none was. */
 export function foodUnmetShare(ledger: Ledger): Fixed {
   if (ledger.foodUnmet <= 0) return 0
-  return ratio(ledger.foodUnmet, -ledger.food.eaten + ledger.foodUnmet)
+  return ratio(ledger.foodUnmet, -ledger.food.eaten - ledger.food.armies + ledger.foodUnmet)
 }
 
 /** A stock's change over a ledger: the sum of its lines. */
@@ -214,6 +234,8 @@ export interface CountryState {
   candidates: Readonly<Record<string, readonly Advisor[]>>
   /** Whole people it could draft, set on the start date and each 1st (see `withManpower`). */
   manpower: number
+  /** Soldiers it can still draft, 0 to its manpower: recruiting and refilling spend it, the 1st refills it. */
+  manpowerPool: Fixed
   /** The player's events and results waiting, oldest first; other countries' never wait. */
   pending: readonly PendingEvent[]
   modifiers: readonly Modifier[]
@@ -297,6 +319,7 @@ export function startingCountries(
         // Rolled by `newGame`, after the harvests.
         candidates: Object.fromEntries(rules.advisors.types.map((t) => [t.id, []])),
         manpower: 0,
+        manpowerPool: 0,
         pending: [],
         modifiers: [],
         cooldowns: {},

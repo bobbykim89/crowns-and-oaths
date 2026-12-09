@@ -383,6 +383,39 @@ test('a broken customs union, an ended pact and an ended marriage read as notice
   )
 })
 
+test("a commander's death or retirement and a contract's coming end read as notices", () => {
+  const g = start()
+  const commander = {
+    id: 'commander-1',
+    given: 'aldo',
+    family: 'venn',
+    offense: 3,
+    defense: 2,
+    born: g.day - 60 * 365,
+  }
+  const gone = (how: 'died' | 'retired') =>
+    noticeView(notify(g, { notice: 'commanderGone', country: player, commander, how }))
+  const given = text.t('advisorName.given.aldo')
+  const family = text.t('advisorName.family.venn')
+  const name = text.t('ui.advisor.name', { given, family })
+  expect(gone('died').title).toBe('A commander is gone')
+  expect(gone('died').body).toBe(`Our commander ${name}, 60, has died of sickness.`)
+  expect(gone('retired').body).toBe(`Our commander ${name}, 60, has retired from the field.`)
+  const ending = noticeView(
+    notify(g, {
+      notice: 'contractEnding',
+      country: player,
+      unit: 'dagorian_nomads',
+      army: 'army-1',
+      ends: g.day + 30,
+    }),
+  )
+  expect(ending.title).toBe('A mercenary contract ends soon')
+  expect(ending.body).toBe(
+    'Our Dagorian Nomads leave our service on 31 January 149 unless their contract is extended.',
+  )
+})
+
 test('nature shows and the marriage offer name the person, the trait and the matches', () => {
   const g = editDynasty(start(), player, (d) => ({
     ...d,

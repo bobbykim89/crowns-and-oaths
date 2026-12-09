@@ -1,9 +1,10 @@
 import type { CountryState } from './economy-state'
-import { mul, ONE, roundDiv, type Fixed } from './fixed'
+import { fixed, mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
 // Manpower: the people a country could draft, a share of the free population in its provinces not in
-// revolt, set by national stability. Recruiting spends it from Phase 9; until then it is always its maximum.
+// revolt, set by national stability: the pool's maximum. Recruiting and refilling regiments spend the pool;
+// each 1st it refills a share of the maximum.
 
 /** A hundredth of a percent, as a ratio: the share's step, so it shows exactly as "5.64%". */
 const SHARE_STEP = 100
@@ -31,11 +32,41 @@ export function manpowerOf(state: GameState, rules: GameRules, country: string):
   return Math.floor((people * share) / ONE)
 }
 
-/** Every country's manpower, from today's stability and provinces. */
-export function withManpower(state: GameState, rules: GameRules): GameState {
+/**
+ * Every country's manpower, from today's stability and provinces, with its pool cut to it (line
+ * `manpower.cut`). With `refill`
+ * (each 1st), the pool first gains 1/refillMonths of the maximum, never passing it, on the line
+ * `manpower.refill`.
+ */
+export function withManpower(
+  state: GameState,
+  rules: GameRules,
+  options: { refill?: boolean } = {},
+): GameState {
   const countries: Record<string, CountryState> = { ...state.countries }
   for (const id of rules.countries) {
-    countries[id] = { ...countries[id]!, manpower: manpowerOf(state, rules, id) }
+    const here = countries[id]!
+    const manpower = manpowerOf(state, rules, id)
+    const max = fixed(manpower)
+    const gain = options.refill
+      ? roundDiv(manpower * ONE, rules.government.manpower.refillMonths)
+      : 0
+    const refilled = Math.min(gain, Math.max(0, max - here.manpowerPool))
+    const cut = Math.min(0, max - here.manpowerPool)
+    const pool = here.manpowerPool + refilled + cut
+    const lines = here.month.manpower
+    countries[id] = {
+      ...here,
+      manpower,
+      manpowerPool: pool,
+      month:
+        refilled === 0 && cut === 0
+          ? here.month
+          : {
+              ...here.month,
+              manpower: { ...lines, refill: lines.refill + refilled, cut: lines.cut + cut },
+            },
+    }
   }
   return { ...state, countries }
 }

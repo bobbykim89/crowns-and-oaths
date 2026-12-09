@@ -10,6 +10,7 @@ import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { provinceEconomyView } from './economy-view'
+import { recruitOptions } from './military-view'
 import { WikiLinksProvider } from './wiki-link'
 
 afterEach(() => {
@@ -334,4 +335,34 @@ test('a province in revolt says so, and has no Produces section', () => {
   )
   expect(screen.queryByTestId('province-risk')).toBeNull()
   expect(screen.queryByTestId('produces-gold')).toBeNull()
+})
+
+test("the player's province lists Recruit with each cost on its button; a greyed one says why", () => {
+  const game = newGame(content.rules, 1, 'leon')
+  const commands: Command[] = []
+  const recruit = recruitOptions(game, content.rules, 'leon', 'leon', content.text)!
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'leon', owner: 'leon' }}
+      countries={countries}
+      economy={provinceEconomyView(game, content.rules, 'leon', content.text, 'leon')}
+      recruit={recruit}
+      onClose={() => {}}
+      onCommand={(c) => commands.push(c)}
+    />,
+  )
+  const heading = screen.getByRole('heading', { name: /^Recruit/ })
+  expect(heading.querySelector('.wiki-link')!.textContent).toBe('See recruiting')
+  const pikemen = screen.getByTestId('recruit-pikemen')
+  const option = recruit.find((o) => o.unit === 'pikemen')!
+  expect(pikemen.textContent).toBe(`Pikemen ${option.costText}`)
+  expect(pikemen.getAttribute('title')).toContain('Strong against cavalry')
+  fireEvent.click(pikemen)
+  expect(commands).toEqual([{ type: 'recruit', province: 'leon', unit: 'pikemen' }])
+  // Leon has no equipment: Knights are greyed, and say why first.
+  const knights = screen.getByTestId('recruit-knights_of_the_realm')
+  expect(knights.getAttribute('aria-disabled')).toBe('true')
+  expect(knights.getAttribute('title')!.startsWith('Not enough equipment\n')).toBe(true)
+  fireEvent.click(knights)
+  expect(commands).toHaveLength(1)
 })

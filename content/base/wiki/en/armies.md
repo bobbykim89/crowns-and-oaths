@@ -1,0 +1,54 @@
+---
+title: Armies
+topic: army
+order: 1
+keywords: army, armies, counter, move, march, right-click, path, split, merge, stop, disband, regiment, military panel
+---
+
+An army is one or more [regiments](wiki:units) of one country standing in one province, with at most one
+[commander](wiki:commanders). Every country starts with standing armies, and every army shows on the map as a
+counter: its country's stripe, its soldiers, and its morale as a bar underneath. Hovering a counter shows the
+army's units, soldiers, morale, commander and what it's doing. Several armies in one province stand side by
+side. Armies are named Army 1, Army 2 and so on, by the lowest free number.
+
+## Selecting and moving
+
+Left-click a counter to show its army in the panel on the left; other countries' armies can be read too, but
+take no orders. With one of your armies selected, **right-click** a province to march there. A right-drag
+still moves the map.
+
+An army marches the fastest path over land: your own provinces, your allies' and unowned land. Sea and
+wasteland block it, so an island can't be reached until the Navy arrives. A move that can't be made says why
+above the bottom bar. While it marches, its path shows on the map with the days it will take.
+
+## How fast
+
+Entering a province takes **50 ÷ the army's mobility** days, times the province's terrain cost:
+
+| Terrain                 | Cost |
+| ----------------------- | ---- |
+| Plains                  | 1    |
+| Desert                  | 1.25 |
+| Hills, forest and marsh | 1.5  |
+| Jungle and mountains    | 2    |
+
+An army moves at its **slowest regiment's** mobility. Each infrastructure level above 1 in the province
+entered adds 5%, auxiliary engineers add theirs (up to 25%), and a [food shortage](wiki:supply-and-attrition)
+takes 5% for each 10% short. A light infantry army crosses plains in 10 days.
+
+## Orders
+
+- **Stop** ends the march once the army finishes the step it is on.
+- **Merge** joins your other idle armies in the province into this one. Its commander stays; the others'
+  become unassigned.
+- **Split** divides it into two, half the regiments each, alternating by unit.
+- **Disband** sends it home: its soldiers go back to the [manpower](wiki:manpower) pool.
+
+An army left standing where it may no longer be, because an alliance ended, goes at once to your nearest
+province.
+
+## The Military panel
+
+The Military panel ({key:panel.military}) lists your armies with what each is doing (click one to select it),
+the regiments [in training](wiki:recruiting), your commanders, [mercenaries](wiki:mercenaries), and what your
+armies cost.

@@ -29,6 +29,8 @@ export interface UiState {
   openPanel: PanelId | null
   /** The province shown in the left panel and outlined on the map. */
   selectedProvinceId: number | null
+  /** The army shown in the left panel instead, its counter marked. Never set with a province. */
+  selectedArmy: string | null
   menuOpen: boolean
   mapMode: MapModeId
   paused: boolean
@@ -46,6 +48,7 @@ export function createInitialUiState(wikiStart: string): UiState {
   return {
     openPanel: null,
     selectedProvinceId: null,
+    selectedArmy: null,
     menuOpen: false,
     mapMode: 'political',
     paused: true,
@@ -59,6 +62,8 @@ export function createInitialUiState(wikiStart: string): UiState {
 export type UiEvent =
   | { type: 'action'; action: ActionId }
   | { type: 'select'; provinceId: number | null }
+  /** Shows an army in the left panel, or closes it. */
+  | { type: 'selectArmy'; army: string | null }
   /** Shows a wiki article, opening the wiki if it's closed. Later phases' tooltip links use this too. */
   | { type: 'wikiOpen'; articleId: string }
   | { type: 'wikiBack' }
@@ -99,8 +104,27 @@ const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
 /** The next UI state. Returns the same object when nothing changes. */
 export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (event.type === 'select') {
-    if (state.menuOpen || state.selectedProvinceId === event.provinceId) return state
-    return { ...state, selectedProvinceId: event.provinceId }
+    if (state.menuOpen) return state
+    if (state.selectedProvinceId === event.provinceId && state.selectedArmy === null) return state
+    return {
+      ...state,
+      selectedProvinceId: event.provinceId,
+      selectedArmy: event.provinceId === null ? state.selectedArmy : null,
+    }
+  }
+  if (event.type === 'selectArmy') {
+    if (state.menuOpen) return state
+    if (
+      state.selectedArmy === event.army &&
+      (event.army === null || state.selectedProvinceId === null)
+    ) {
+      return state
+    }
+    return {
+      ...state,
+      selectedArmy: event.army,
+      selectedProvinceId: event.army === null ? state.selectedProvinceId : null,
+    }
   }
   if (event.type === 'wikiOpen') {
     if (state.menuOpen) return state
@@ -147,9 +171,13 @@ export function openDiplomacy(state: UiState, country: string): UiState {
   return { ...withPanel(state, 'diplomacy'), diplomacyTarget: country }
 }
 
-/** Esc closes one thing, in order: side panel, then province panel; with nothing open, it opens the menu. */
+/**
+ * Esc closes one thing, in order: side panel, then the left panel (an army or a province); with nothing
+ * open, it opens the menu.
+ */
 function escape(state: UiState): UiState {
   if (state.openPanel !== null) return { ...state, openPanel: null }
+  if (state.selectedArmy !== null) return { ...state, selectedArmy: null }
   if (state.selectedProvinceId !== null) return { ...state, selectedProvinceId: null }
   return { ...state, menuOpen: true }
 }

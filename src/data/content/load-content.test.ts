@@ -12,6 +12,10 @@ import {
   TEST_EVENTS,
   TEST_TRAITS,
   TEST_TRADE,
+  TEST_UNITS,
+  TEST_ROSTERS,
+  TEST_MILITARY,
+  TEST_ARMIES,
   TEST_COLORS,
   TEST_ECONOMY,
   TEST_GOVERNMENT,
@@ -295,8 +299,8 @@ test('a duplicate country id', () => {
       testPack({
         'common/countries.json': JSON.stringify({
           countries: [
-            { id: 'north', color: '#112233', playable: true, government: 'none' },
-            { id: 'north', color: '#445566', playable: false, government: 'none' },
+            { id: 'north', color: '#112233', playable: true, government: 'none', roster: 'test' },
+            { id: 'north', color: '#445566', playable: false, government: 'none', roster: 'test' },
           ],
         }),
       }),
@@ -772,7 +776,13 @@ test('advisors load into the rules as millionths', () => {
     given: ['aldo', 'mira', 'teodor'],
     family: ['venn', 'harrow', 'pell'],
   })
-  expect(government.manpower).toEqual({ base: 50_000, perPoint: 1_000, min: 10_000, max: 100_000 })
+  expect(government.manpower).toEqual({
+    base: 50_000,
+    perPoint: 1_000,
+    min: 10_000,
+    max: 100_000,
+    refillMonths: 120,
+  })
 })
 
 test('advisor stat chances must add up to 100', () => {
@@ -1051,8 +1061,15 @@ const DYNASTIES = 'scenarios/149/dynasties.json'
 const COUNTRIES = 'common/countries.json'
 const TEST_COUNTRIES = {
   countries: [
-    { id: 'north', color: '#112233', playable: true, government: 'kingdom', culture: 'test' },
-    { id: 'south', color: '#445566', playable: false, government: 'none' },
+    {
+      id: 'north',
+      color: '#112233',
+      playable: true,
+      government: 'kingdom',
+      culture: 'test',
+      roster: 'test',
+    },
+    { id: 'south', color: '#445566', playable: false, government: 'none', roster: 'test' },
   ] as Record<string, unknown>[],
 }
 const dynastiesWith = (edit: (d: typeof TEST_DYNASTIES) => void) =>
@@ -1590,4 +1607,146 @@ test('land provinces know their land neighbours and the waters they touch', () =
   }
   const a = provinces.find((p) => p.key === 'a')!
   expect(a.neighbors.length).toBeGreaterThan(0)
+})
+
+const UNITS = 'common/units.json'
+const ROSTERS = 'common/rosters.json'
+
+test('the military data loads into the rules', () => {
+  const { military, government, buildings } = loaded(loadContent(testPack())).rules
+  const spear = military.units.find((u) => u.id === 'spear')!
+  expect(spear.class).toBe('lightInfantry')
+  expect(spear.attack).toBe(fixed(6))
+  expect(spear.defense).toBe(fixed(4))
+  expect(spear.gold).toBe(fixed(20))
+  expect(spear.upkeepPerMonth).toBe(fixed(0.5))
+  expect(spear.trainDays).toBe(90)
+  expect(spear.strongAgainst).toEqual(['cavalry'])
+  expect(military.rosters.test).toEqual(['levy', 'spear', 'rider'])
+  expect(military.countryRoster).toEqual({ north: 'test', south: 'test' })
+  expect(military.regimentSize).toBe(fixed(1000))
+  expect(military.movement.daysBase).toBe(50)
+  expect(military.movement.terrainCost.mountains).toBe(fixed(2))
+  expect(government.manpower.refillMonths).toBe(120)
+  const barrack = buildings.find((b) => b.id === 'barrack')!
+  expect(barrack.effects.trainingCut).toEqual({ infantry: percent(20), cavalry: 0 })
+})
+
+test('a special unit takes its class stats +15% and its costs +20%, unless it names its own', () => {
+  const { military } = loaded(
+    loadContent(
+      testPackWith(UNITS, TEST_UNITS, (u) => {
+        u.units.push(
+          { id: 'hero', class: 'lightCavalry', tags: ['cavalry', 'light_cavalry'], special: true },
+          {
+            id: 'ranger',
+            class: 'lightInfantry',
+            tags: ['infantry', 'light_infantry'],
+            special: true,
+            stats: { attack: 6, defense: 4, mobility: 6, trainMonths: 12 },
+          },
+        )
+      }),
+    ),
+  ).rules
+  const hero = military.units.find((u) => u.id === 'hero')!
+  expect(hero.attack).toBe(fixed(5.75))
+  expect(hero.defense).toBe(fixed(3.45))
+  expect(hero.gold).toBe(fixed(42))
+  expect(hero.upkeepPerMonth).toBe(fixed(0.96))
+  expect(hero.elite).toBe(true)
+  const ranger = military.units.find((u) => u.id === 'ranger')!
+  expect(ranger.attack).toBe(fixed(6))
+  expect(ranger.mobility).toBe(fixed(6))
+  expect(ranger.trainDays).toBe(360)
+  expect(ranger.gold).toBe(fixed(24))
+})
+
+test('an unknown unit in a roster is reported by name', () => {
+  const pack = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    r.rosters[0]!.units.push('nope')
+  })
+  expect(problems(loadContent(pack))).toContain(`${ROSTERS}: rosters.0.units: unknown unit "nope"`)
+})
+
+test('an unknown tag in a matchup is reported', () => {
+  const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
+    u.units[1]!.strongAgainst = ['dragons']
+  })
+  expect(problems(loadContent(pack))).toContain(
+    `${UNITS}: units.1.strongAgainst: no unit has the tag "dragons"`,
+  )
+})
+
+test('a country with no roster, or an unknown one, is reported', () => {
+  const countries = JSON.parse(testPack()[COUNTRIES] as string)
+  delete countries.countries[1].roster
+  const missing = problems(loadContent(testPack({ [COUNTRIES]: JSON.stringify(countries) })))
+  expect(missing.some((p) => p.startsWith(`${COUNTRIES}: countries.1.roster:`))).toBe(true)
+  countries.countries[1].roster = 'nobody'
+  const unknown = problems(loadContent(testPack({ [COUNTRIES]: JSON.stringify(countries) })))
+  expect(unknown).toContain(`${COUNTRIES}: countries.1.roster: unknown roster "nobody"`)
+})
+
+test('every unit and roster needs its English name', () => {
+  const english = testPack()['localization/en/test.yaml'] as string
+  const pack = testPack({
+    'localization/en/test.yaml': english
+      .replace('    spear: { name: Spearmen }\n', '')
+      .replace('roster:\n    test: { name: Test roster }\n', ''),
+  })
+  const found = problems(loadContent(pack))
+  expect(found).toContain('localization/en: unit.spear.name: missing')
+  expect(found).toContain('localization/en: roster.test.name: missing')
+})
+
+test('every tag a unit is strong or weak against needs its English name', () => {
+  const english = testPack()['localization/en/test.yaml'] as string
+  const pack = testPack({
+    'localization/en/test.yaml': english.replace('unitTag:\n    cavalry: { name: cavalry }\n', ''),
+  })
+  expect(problems(loadContent(pack))).toContain('localization/en: unitTag.cavalry.name: missing')
+})
+
+test('the movement terrain costs cover every land terrain', () => {
+  const pack = testPackWith('common/military.json', TEST_MILITARY, (m) => {
+    delete (m.movement.terrainCost as Record<string, number>).hills
+  })
+  expect(problems(loadContent(pack))).toContain(
+    'common/military.json: movement.terrainCost: no cost for terrain "hills"',
+  )
+})
+
+const ARMIES = 'scenarios/149/armies.json'
+
+test('standing armies load into the start', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.start.armies).toEqual([
+    { country: 'north', province: 'a', regiments: { levy: 2, spear: 1 } },
+  ])
+})
+
+test("a standing army must stand in its own country's land and use its roster", () => {
+  const found = problems(
+    loadContent(
+      testPackWith(ARMIES, TEST_ARMIES, (a) => {
+        a.armies.push(
+          { country: 'north', province: 'c', regiments: { levy: 1 } },
+          { country: 'north', province: 'b', regiments: { dragon: 1 } },
+          { country: 'nobody', province: 'a', regiments: { levy: 1 } },
+        )
+      }),
+    ),
+  )
+  expect(found).toContain(`${ARMIES}: armies.1.province: "c" is not land of north`)
+  expect(found).toContain(`${ARMIES}: armies.2.regiments.dragon: not in north's roster`)
+  expect(found).toContain(`${ARMIES}: armies.3.country: unknown country "nobody"`)
+  const empty = problems(
+    loadContent(
+      testPackWith(ARMIES, TEST_ARMIES, (a) => {
+        a.armies.push({ country: 'north', province: 'b', regiments: {} })
+      }),
+    ),
+  )
+  expect(empty).toContain(`${ARMIES}: armies.1.regiments: needs at least one regiment`)
 })

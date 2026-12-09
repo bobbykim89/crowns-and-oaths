@@ -39,6 +39,7 @@ test('hiring a chief of treasury pays a salary, and firing empties the post', as
 
 test('manpower shows in the top bar', async () => {
   const manpower = page.getByTestId('stat-manpower')
-  await expect(manpower).toHaveText(/^Manpower [\d,]+$/)
+  // The pool and its maximum.
+  await expect(manpower).toHaveText(/^Manpower [\d,]+ \/ [\d,]+$/)
   await expect(manpower).not.toHaveClass(/greyed/)
 })

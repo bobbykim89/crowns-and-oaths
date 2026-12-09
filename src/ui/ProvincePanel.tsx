@@ -5,6 +5,7 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { ProvinceEconomyView } from './economy-view'
 import { GameButton } from './GameButton'
+import type { RecruitOption } from './military-view'
 import {
   featureNameKey,
   panelTitleKey,
@@ -14,6 +15,7 @@ import {
   UI_TEXT,
 } from './text-keys'
 import { Tooltip } from './Tooltip'
+import { WikiLink } from './wiki-link'
 
 interface ProvincePanelProps {
   province: Province
@@ -22,9 +24,11 @@ interface ProvincePanelProps {
   economy: ProvinceEconomyView | null
   /** Another country's land: its owner's relationship with the player, and a link to the Diplomacy panel. */
   foreign?: { relation: string; onOpenDiplomacy: () => void } | null
+  /** The units to recruit here; null unless it is the player's own province and not in revolt. */
+  recruit?: RecruitOption[] | null
   /** Clears the selection, which closes the panel. */
   onClose: () => void
-  /** Gives the player's command: build, or raise infrastructure, here. */
+  /** Gives the player's command: build, raise infrastructure or recruit, here. */
   onCommand: (command: Command) => void
 }
 
@@ -38,6 +42,7 @@ export function ProvincePanel({
   countries,
   economy,
   foreign = null,
+  recruit = null,
   onClose,
   onCommand,
 }: ProvincePanelProps) {
@@ -82,6 +87,32 @@ export function ProvincePanel({
       )}
       {economy && (
         <EconomySections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+      )}
+      {recruit && (
+        <section className="province-section">
+          <h3>
+            {t(UI_TEXT.militaryRecruitHeading)} <WikiLink article="recruiting" />
+          </h3>
+          <div className="recruit-list">
+            {recruit.map((option) => (
+              <GameButton
+                key={option.unit}
+                label={t(UI_TEXT.militaryRecruitButton, {
+                  name: option.name,
+                  cost: option.costText,
+                })}
+                tooltip={
+                  option.refusal === null ? option.tooltip : `${option.refusal}\n${option.tooltip}`
+                }
+                disabled={option.refusal !== null}
+                testId={`recruit-${option.unit}`}
+                onPress={() =>
+                  onCommand({ type: 'recruit', province: province.key, unit: option.unit })
+                }
+              />
+            ))}
+          </div>
+        </section>
       )}
     </aside>
   )

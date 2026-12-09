@@ -1,0 +1,497 @@
+{
+  "classes": {
+    "base": {
+      "attack": 2,
+      "defense": 2,
+      "mobility": 4,
+      "morale": 1,
+      "gold": 10,
+      "equipment": 0,
+      "upkeep": 0.2,
+      "trainMonths": 1
+    },
+    "lightInfantry": {
+      "attack": 6,
+      "defense": 4,
+      "mobility": 5,
+      "morale": 2,
+      "gold": 20,
+      "equipment": 0,
+      "upkeep": 0.5,
+      "trainMonths": 3
+    },
+    "auxiliary": {
+      "attack": 2,
+      "defense": 2,
+      "mobility": 4,
+      "morale": 1.5,
+      "gold": 25,
+      "equipment": 5,
+      "upkeep": 0.6,
+      "trainMonths": 3
+    },
+    "heavyInfantry": {
+      "attack": 8,
+      "defense": 8,
+      "mobility": 3,
+      "morale": 3,
+      "gold": 40,
+      "equipment": 10,
+      "upkeep": 1,
+      "trainMonths": 6
+    },
+    "lightCavalry": {
+      "attack": 5,
+      "defense": 3,
+      "mobility": 8,
+      "morale": 2,
+      "gold": 35,
+      "equipment": 0,
+      "upkeep": 0.8,
+      "trainMonths": 4
+    },
+    "heavyCavalry": {
+      "attack": 10,
+      "defense": 7,
+      "mobility": 5,
+      "morale": 3,
+      "gold": 60,
+      "equipment": 15,
+      "upkeep": 1.5,
+      "trainMonths": 8
+    }
+  },
+  "special": {
+    "attackPercent": 15,
+    "defensePercent": 15,
+    "costPercent": 20
+  },
+  "units": [
+    {
+      "id": "slave_infantry",
+      "class": "base",
+      "tags": ["infantry", "base"],
+      "stats": {
+        "attack": 1,
+        "defense": 1,
+        "gold": 5,
+        "upkeep": 0.1
+      }
+    },
+    {
+      "id": "conscripts",
+      "class": "base",
+      "tags": ["infantry", "base"],
+      "stats": {
+        "attack": 2,
+        "defense": 1,
+        "gold": 8,
+        "upkeep": 0.15
+      }
+    },
+    {
+      "id": "levy_farmers",
+      "class": "base",
+      "tags": ["infantry", "base"]
+    },
+    {
+      "id": "militia",
+      "class": "base",
+      "tags": ["infantry", "base"],
+      "stats": {
+        "attack": 3,
+        "defense": 3,
+        "gold": 15,
+        "upkeep": 0.3
+      }
+    },
+    {
+      "id": "levies",
+      "class": "base",
+      "tags": ["infantry", "base"]
+    },
+    {
+      "id": "pikemen",
+      "class": "lightInfantry",
+      "tags": ["infantry", "light_infantry", "pike"],
+      "strongAgainst": ["cavalry"]
+    },
+    {
+      "id": "footman",
+      "class": "lightInfantry",
+      "tags": ["infantry", "light_infantry"],
+      "strongAgainst": ["infantry"],
+      "weakAgainst": ["shock"]
+    },
+    {
+      "id": "spearmen",
+      "class": "lightInfantry",
+      "tags": ["infantry", "light_infantry", "pike"],
+      "strongAgainst": ["cavalry"]
+    },
+    {
+      "id": "auxiliary_archers",
+      "class": "auxiliary",
+      "tags": ["infantry", "auxiliary"],
+      "auxiliary": {
+        "attackPercent": 5
+      }
+    },
+    {
+      "id": "auxiliary_engineers",
+      "class": "auxiliary",
+      "tags": ["infantry", "auxiliary"],
+      "auxiliary": {
+        "mobilityPercent": 5,
+        "foodPercent": 10
+      }
+    },
+    {
+      "id": "auxiliary_artillery",
+      "class": "auxiliary",
+      "tags": ["infantry", "auxiliary", "artillery"],
+      "weakAgainst": ["cavalry"]
+    },
+    {
+      "id": "heavy_pikemen",
+      "class": "heavyInfantry",
+      "tags": ["infantry", "heavy_infantry", "armored", "pike"],
+      "strongAgainst": ["cavalry"]
+    },
+    {
+      "id": "legionary",
+      "class": "heavyInfantry",
+      "tags": ["infantry", "heavy_infantry", "armored"],
+      "strongAgainst": ["light_infantry"]
+    },
+    {
+      "id": "arquebusiers",
+      "class": "heavyInfantry",
+      "tags": ["infantry", "heavy_infantry", "armored"],
+      "strongAgainst": ["infantry", "cavalry", "artillery"],
+      "weakAgainst": ["cavalry"]
+    },
+    {
+      "id": "halberdiers",
+      "class": "heavyInfantry",
+      "tags": ["infantry", "heavy_infantry", "armored"],
+      "strongAgainst": ["armored"]
+    },
+    {
+      "id": "scouts",
+      "class": "lightCavalry",
+      "tags": ["cavalry", "light_cavalry"]
+    },
+    {
+      "id": "pistolier",
+      "class": "lightCavalry",
+      "tags": ["cavalry", "light_cavalry"],
+      "strongAgainst": ["light_infantry"]
+    },
+    {
+      "id": "dagorian_nomads",
+      "class": "lightCavalry",
+      "tags": ["cavalry", "light_cavalry"],
+      "strongAgainst": ["light_infantry"],
+      "mercenary": {
+        "months": 12,
+        "maxMonths": 36
+      }
+    },
+    {
+      "id": "horsemen",
+      "class": "lightCavalry",
+      "tags": ["cavalry", "light_cavalry"]
+    },
+    {
+      "id": "knights_of_the_realm",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored"]
+    },
+    {
+      "id": "imperial_knights",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "strongAgainst": ["infantry", "cavalry", "artillery"]
+    },
+    {
+      "id": "questing_knights",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored"]
+    },
+    {
+      "id": "knights_of_the_white_mountain",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "strongAgainst": ["infantry", "cavalry", "artillery"]
+    },
+    {
+      "id": "cataphracts",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "terrainPenaltyPercent": 50
+    },
+    {
+      "id": "eccitian_legionary",
+      "class": "heavyInfantry",
+      "tags": ["infantry", "heavy_infantry", "armored"],
+      "special": true,
+      "strongAgainst": ["infantry", "cavalry", "artillery"],
+      "mercenary": {
+        "months": 12,
+        "maxMonths": 36
+      }
+    },
+    {
+      "id": "battle_engines",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "special": true,
+      "strongAgainst": ["infantry", "cavalry", "artillery"]
+    },
+    {
+      "id": "rangers",
+      "class": "lightInfantry",
+      "tags": ["infantry", "light_infantry", "armored"],
+      "special": true,
+      "stats": {
+        "attack": 6,
+        "defense": 4,
+        "mobility": 6,
+        "trainMonths": 12
+      }
+    },
+    {
+      "id": "hussar",
+      "class": "lightCavalry",
+      "tags": ["cavalry", "light_cavalry", "armored"],
+      "special": true,
+      "terrainPenaltyPercent": 0,
+      "strongAgainst": ["artillery"],
+      "weakAgainst": ["heavy_cavalry", "pike"]
+    },
+    {
+      "id": "pirate_mercenary",
+      "class": "lightInfantry",
+      "tags": ["infantry", "light_infantry", "armored"],
+      "special": true,
+      "mercenary": {
+        "months": 6,
+        "maxMonths": 6
+      }
+    },
+    {
+      "id": "war_elephants",
+      "class": "heavyCavalry",
+      "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "special": true,
+      "strongAgainst": ["infantry", "cavalry", "artillery"],
+      "stats": {
+        "attack": 12.5,
+        "defense": 8.75,
+        "upkeep": 2.25
+      }
+    },
+    {
+      "id": "battlemages",
+      "class": "heavyInfantry",
+      "tags": ["infantry", "heavy_infantry", "armored"],
+      "special": true,
+      "strongAgainst": ["light_infantry", "base"]
+    },
+    {
+      "id": "siege_artillery",
+      "class": "auxiliary",
+      "tags": ["infantry", "auxiliary", "artillery", "armored"],
+      "special": true,
+      "strongAgainst": ["infantry"],
+      "weakAgainst": ["cavalry"],
+      "needsRouteWithRoster": "kush"
+    }
+  ],
+  "terrain": [
+    {
+      "where": "plains",
+      "who": {
+        "tag": "shock"
+      },
+      "attack": 25
+    },
+    {
+      "where": "mountains",
+      "who": {
+        "unit": "rangers"
+      },
+      "attack": 100,
+      "defense": 100
+    },
+    {
+      "where": "mountains",
+      "who": {
+        "unit": "slave_infantry"
+      },
+      "attack": -10,
+      "defense": -10
+    },
+    {
+      "where": "mountains",
+      "who": {
+        "class": "heavyCavalry"
+      },
+      "attack": -50,
+      "mobility": -50
+    },
+    {
+      "where": "mountains",
+      "who": {
+        "all": true
+      },
+      "attack": -15,
+      "defense": -15
+    },
+    {
+      "where": "hills",
+      "who": {
+        "unit": "rangers"
+      },
+      "attack": 50,
+      "defense": 50
+    },
+    {
+      "where": "hills",
+      "who": {
+        "unit": "slave_infantry"
+      },
+      "attack": -5,
+      "defense": -5
+    },
+    {
+      "where": "hills",
+      "who": {
+        "class": "heavyCavalry"
+      },
+      "attack": -25,
+      "mobility": -25
+    },
+    {
+      "where": "hills",
+      "who": {
+        "all": true
+      },
+      "attack": -7.5,
+      "defense": -7.5
+    },
+    {
+      "where": "forest",
+      "who": {
+        "tag": "cavalry"
+      },
+      "attack": -40,
+      "defense": -40
+    },
+    {
+      "where": "forest",
+      "who": {
+        "class": "heavyInfantry"
+      },
+      "attack": -40,
+      "defense": -40
+    },
+    {
+      "where": "forest",
+      "who": {
+        "tag": "light_infantry"
+      },
+      "attack": -5,
+      "defense": -5
+    },
+    {
+      "where": "jungle",
+      "who": {
+        "unit": "war_elephants"
+      },
+      "attack": 25,
+      "defense": 25
+    },
+    {
+      "where": "jungle",
+      "who": {
+        "tag": "cavalry"
+      },
+      "attack": -40,
+      "defense": -40
+    },
+    {
+      "where": "jungle",
+      "who": {
+        "class": "heavyInfantry"
+      },
+      "attack": -40,
+      "defense": -40
+    },
+    {
+      "where": "jungle",
+      "who": {
+        "tag": "light_infantry"
+      },
+      "attack": -5,
+      "defense": -5
+    },
+    {
+      "where": "desert",
+      "who": {
+        "all": true
+      },
+      "attack": -30,
+      "defense": -30,
+      "mobility": -30
+    },
+    {
+      "where": "marsh",
+      "who": {
+        "tag": "cavalry"
+      },
+      "attack": -50,
+      "defense": -50
+    },
+    {
+      "where": "marsh",
+      "who": {
+        "class": "heavyInfantry"
+      },
+      "attack": -25,
+      "defense": -25
+    },
+    {
+      "where": "marsh",
+      "who": {
+        "tag": "light_infantry"
+      },
+      "attack": -5,
+      "defense": -5
+    },
+    {
+      "where": "shore",
+      "who": {
+        "unit": "pirate_mercenary"
+      },
+      "attack": 50
+    },
+    {
+      "where": "cold",
+      "who": {
+        "unit": "dagorian_nomads"
+      },
+      "attack": 25,
+      "defense": 25
+    },
+    {
+      "where": "cold",
+      "who": {
+        "unit": "eccitian_legionary"
+      },
+      "attack": -40,
+      "defense": -40
+    }
+  ]
+}

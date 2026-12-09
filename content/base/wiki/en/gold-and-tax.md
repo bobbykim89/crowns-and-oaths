@@ -36,18 +36,24 @@ The province panel shows each province's tax, what corruption takes, and its cor
 
 - **Building:** a building or a new infrastructure level is paid for in gold and goods the moment you order
   it (see [Buildings](wiki:buildings)). You can't order one without the gold.
-- **Upkeep:** each tax office and patrol office costs 0.5 gold a month, taken a little each day. Other buildings cost nothing
-  to keep. Upkeep is taken even when your treasury is empty, so gold can fall below zero.
+- **Upkeep:** each tax office, patrol office, barrack and stable costs 0.5 gold a month, taken a little each
+  day. Other buildings cost nothing to keep. Upkeep is taken even when your treasury is empty, so gold can fall
+  below zero.
 - **Advisors:** each costs 1 gold a month for each star, taken a little each day, empty treasury or not
   (see [Advisors](wiki:advisors)).
 - **Trade:** opening a trade route costs gold at once, and buying goods costs gold each day (see
   [Trade](wiki:trade)). Selling earns it, and every trade earns a tariff.
+- **Armies:** recruiting a regiment costs its gold at once, and every regiment costs its upkeep each month,
+  a little each day, empty treasury or not. Commanders draw a salary, and mercenaries cost gold to hire and
+  extend (see [Recruiting](wiki:recruiting), [Supply and attrition](wiki:supply-and-attrition),
+  [Commanders](wiki:commanders) and [Mercenaries](wiki:mercenaries)).
 
 ## The top bar
 
 The top bar shows your gold and how it changed last month. Hover it to see the month's tax, what
 corruption took, building upkeep, what construction cost, your advisors' salaries, what
-[events](wiki:events) and decisions gave or took, and the routes you opened, your trade and your tariffs.
+[events](wiki:events) and decisions gave or took, the routes you opened, your trade and your tariffs, and what
+recruiting, mercenaries, your armies' upkeep and your commanders cost.
 
 ## Months of tax
 

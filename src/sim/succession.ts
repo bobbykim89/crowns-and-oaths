@@ -1,4 +1,5 @@
 import { nextFloat, type DiceState } from './dice'
+import type { Commander } from './military'
 import {
   ageOf,
   heirOf,
@@ -47,6 +48,10 @@ export type Notice =
       treaty: 'nonAggression' | 'customsUnion' | 'royalMarriage'
       with: string
     }
+  /** A commander of the player's gone of sickness or age. */
+  | { notice: 'commanderGone'; country: string; commander: Commander; how: 'died' | 'retired' }
+  /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
+  | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
 
 /** A coronation or election that didn't pop up for the player. */
 export interface ChronicleEntry {

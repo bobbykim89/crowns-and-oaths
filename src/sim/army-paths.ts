@@ -1,0 +1,171 @@
+import { hasTreaty, isFederation } from './diplomacy'
+import { mul, ONE, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { foodShort, unitOf, type Army } from './military'
+
+// Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
+// and the fastest path by those days.
+
+/** No army moves slower than a tenth of a point of mobility, however bad the ground. */
+const SLOWEST: Fixed = ONE / 10
+
+/** Whether `country`'s armies may stand in `province`: its own, an ally's (alliance or Federation), or unowned land. */
+export function mayEnter(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): boolean {
+  const here = rules.provinces.find((p) => p.key === province)
+  if (!here) return false
+  const owner = here.owner
+  if (owner === null || owner === country) return true
+  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+}
+
+/** Whether `province` is `country`'s own or an ally's (alliance or Federation): not unowned land. */
+export function isFriendlyLand(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): boolean {
+  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  if (owner === null) return false
+  if (owner === country) return true
+  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+}
+
+/** The army's engineers' bonus to its mobility (a ratio), within the cap. */
+function engineersBonus(rules: GameRules, army: Army): Fixed {
+  let bonus = 0
+  for (const r of army.regiments) bonus += unitOf(rules, r.unit).auxiliary.mobility
+  return Math.min(bonus, rules.military.auxiliaryCaps.mobility)
+}
+
+/**
+ * The army's mobility entering `province` today (Fixed): its slowest regiment's after the province's
+ * terrain and features, × (1 + engineers + 5% per infrastructure level above 1), less 5% for each 10% of
+ * last month's food short, never under a tenth.
+ */
+export function armyMobility(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  province: string,
+): Fixed {
+  const here = rules.provinces.find((p) => p.key === province)
+  const places = here ? [here.terrain, ...here.features] : []
+  let slowest = Infinity
+  for (const r of army.regiments) {
+    const unit = unitOf(rules, r.unit)
+    let change = 0
+    for (const place of places) change += unit.terrain[place]?.mobility ?? 0
+    slowest = Math.min(slowest, mul(unit.mobility, ONE + change))
+  }
+  if (slowest === Infinity) slowest = 0
+  const infrastructure = Math.max(0, (state.provinces[province]?.infrastructure ?? 1) - 1)
+  const bonus =
+    engineersBonus(rules, army) + infrastructure * rules.military.movement.infrastructurePerLevel
+  const steps = Math.round(foodShort(state, army.country) / (ONE / 10))
+  const shortage = Math.min(ONE, steps * rules.military.shortage.perTenPercent)
+  return Math.max(SLOWEST, mul(mul(slowest, ONE + bonus), ONE - shortage))
+}
+
+/** Whole days to enter `province`: ceil(daysBase × terrain cost ÷ mobility). */
+export function stepDays(state: GameState, rules: GameRules, army: Army, province: string): number {
+  const here = rules.provinces.find((p) => p.key === province)
+  const cost = (here && rules.military.movement.terrainCost[here.terrain]) ?? ONE
+  const work = rules.military.movement.daysBase * cost
+  const mobility = armyMobility(state, rules, army, province)
+  return Math.floor((work + mobility - 1) / mobility)
+}
+
+/** Whole days until a marching army enters the last province of its path (0 when idle). */
+export function daysToArrive(state: GameState, rules: GameRules, army: Army): number {
+  let days = 0
+  army.path.forEach((province, i) => {
+    const step = stepDays(state, rules, army, province)
+    days += i === 0 ? Math.max(1, step - army.progress) : step
+  })
+  return days
+}
+
+/**
+ * The fastest path by days from the army's province to `to`, over land neighbours its country may enter
+ * (ties to the province first in map order), or null when there is none. The path leaves out the start.
+ */
+export function findPath(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  to: string,
+): { path: string[]; days: number } | null {
+  if (to === army.province) return { path: [], days: 0 }
+  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
+  if (!order.has(to) || !mayEnter(state, rules, army.country, to)) return null
+  const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+  const best = new Map<string, number>([[army.province, 0]])
+  const from = new Map<string, string>()
+  const done = new Set<string>()
+  for (;;) {
+    let current: string | null = null
+    for (const [key, days] of best) {
+      if (done.has(key)) continue
+      if (
+        current === null ||
+        days < best.get(current)! ||
+        (days === best.get(current)! && order.get(key)! < order.get(current)!)
+      ) {
+        current = key
+      }
+    }
+    if (current === null) return null
+    if (current === to) break
+    done.add(current)
+    for (const next of neighbors.get(current) ?? []) {
+      if (done.has(next) || !order.has(next) || !mayEnter(state, rules, army.country, next))
+        continue
+      const days = best.get(current)! + stepDays(state, rules, army, next)
+      if (!best.has(next) || days < best.get(next)!) {
+        best.set(next, days)
+        from.set(next, current)
+      }
+    }
+  }
+  const path: string[] = []
+  for (let at = to; at !== army.province; at = from.get(at)!) path.unshift(at)
+  return { path, days: best.get(to)! }
+}
+
+/**
+ * The province `country`'s army in `start` goes home to: the nearest of its own by land steps (ties to the
+ * first in map order), else its capital; null when it has no land at all.
+ */
+export function nearestOwnProvince(
+  rules: GameRules,
+  country: string,
+  start: string,
+): string | null {
+  const own = rules.provinces.filter((p) => p.owner === country)
+  if (own.length === 0) return null
+  const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
+  const seen = new Set([start])
+  let ring = [start]
+  while (ring.length > 0) {
+    const found = ring.filter((k) => own.some((p) => p.key === k))
+    if (found.length > 0) return found.sort((a, b) => order.get(a)! - order.get(b)!)[0]!
+    const next: string[] = []
+    for (const key of ring) {
+      for (const n of neighbors.get(key) ?? []) {
+        if (!seen.has(n) && order.has(n)) {
+          seen.add(n)
+          next.push(n)
+        }
+      }
+    }
+    ring = next
+  }
+  return (own.find((p) => p.capital) ?? own[0]!).key
+}

@@ -1,15 +1,21 @@
 import { expect, test } from 'vitest'
 import {
   advanceDay,
+  applyCommand,
+  armiesOf,
   constructionSpeed,
   fixed,
+  ledgerChange,
   monthOfTax,
   newGame,
   pairKey,
   percent,
   rulerEffects,
+  maxMorale,
+  supplyLimit,
   toNumber,
   TREATY_KINDS,
+  type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
@@ -32,7 +38,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time, world, economy, government, diplomacy and trade articles ship, in order', () => {
+test('the controls, time, world, economy, government, diplomacy, trade and army articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -55,6 +61,7 @@ test('the controls, time, world, economy, government, diplomacy and trade articl
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
+    ['armies', 'units', 'recruiting', 'commanders', 'mercenaries', 'supply-and-attrition'],
   ])
 })
 
@@ -253,10 +260,11 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the eleven working buildings are defined, with the spec's costs", () => {
+test("the thirteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
+    'barrack',
     'farm',
     'fishing_port',
     'irrigation',
@@ -264,6 +272,7 @@ test("the eleven working buildings are defined, with the spec's costs", () => {
     'mine',
     'patrol_office',
     'royal_palace',
+    'stable',
     'tax_office',
     'trading_port',
     'workshop',
@@ -347,6 +356,7 @@ test('the advisors and manpower load with the spec values', () => {
     perPoint: percent(0.1),
     min: percent(1),
     max: percent(10),
+    refillMonths: 120,
   })
 })
 
@@ -757,4 +767,307 @@ test('the chief of commerce is the fifth advisor type', () => {
     'commerce',
   ])
   expect(content().rules.advisors.types[4]!.tradePerStat).toBe(percent(4))
+})
+
+test('every faction recruits its own roster', () => {
+  const { military } = content().rules
+  expect(military.countryRoster.leon).toBe('leon')
+  expect(military.rosters.leon).toEqual([
+    'levy_farmers',
+    'pikemen',
+    'auxiliary_archers',
+    'auxiliary_engineers',
+    'auxiliary_artillery',
+    'heavy_pikemen',
+    'arquebusiers',
+    'pistolier',
+    'knights_of_the_realm',
+    'hussar',
+  ])
+  const kush = [
+    'tavrakand',
+    'himesh',
+    'shvetapur',
+    'ambaral',
+    'kanthira',
+    'madhyavar',
+    'rajavanti',
+    'devakshi',
+    'paschimar',
+    'gorvana',
+    'dakshavan',
+    'taluvar',
+  ]
+  for (const id of kush) expect(military.countryRoster[id]).toBe('kush')
+  const minor = [
+    'dagoria',
+    'white_mountain',
+    'ipiron',
+    'sarga',
+    'black_forest',
+    'eccitia',
+    'steppe',
+    'archipelago_natives',
+  ]
+  for (const id of minor) expect(military.countryRoster[id]).toBe('minor')
+  expect(military.minorRoster).toBe('minor')
+  for (const id of ['seirone', 'aidmir', 'mercia', 'muberk']) {
+    expect(military.countryRoster[id]).toBe(id)
+  }
+})
+
+test('units carry the class stats of the Units doc', () => {
+  const { military } = content().rules
+  const unit = (id: string) => military.units.find((u) => u.id === id)!
+  expect(unit('pikemen')).toMatchObject({
+    attack: fixed(6),
+    defense: fixed(4),
+    mobility: fixed(5),
+    morale: fixed(2),
+    gold: fixed(20),
+    equipment: 0,
+    upkeepPerMonth: fixed(0.5),
+    trainDays: 90,
+  })
+  expect(unit('heavy_pikemen')).toMatchObject({
+    attack: fixed(8),
+    defense: fixed(8),
+    gold: fixed(40),
+    equipment: fixed(10),
+    trainDays: 180,
+  })
+  expect(unit('knights_of_the_realm')).toMatchObject({
+    attack: fixed(10),
+    defense: fixed(7),
+    gold: fixed(60),
+    equipment: fixed(15),
+    trainDays: 240,
+  })
+  const base = (id: string, a: number, d: number, gold: number, upkeep: number) =>
+    expect(unit(id)).toMatchObject({
+      attack: fixed(a),
+      defense: fixed(d),
+      gold: fixed(gold),
+      upkeepPerMonth: fixed(upkeep),
+    })
+  base('slave_infantry', 1, 1, 5, 0.1)
+  base('conscripts', 2, 1, 8, 0.15)
+  base('levy_farmers', 2, 2, 10, 0.2)
+  base('militia', 3, 3, 15, 0.3)
+  expect(unit('hussar')).toMatchObject({
+    attack: fixed(5.75),
+    defense: fixed(3.45),
+    gold: fixed(42),
+    upkeepPerMonth: fixed(0.96),
+  })
+  expect(unit('rangers')).toMatchObject({
+    attack: fixed(6),
+    defense: fixed(4),
+    mobility: fixed(6),
+    trainDays: 360,
+  })
+  expect(unit('war_elephants')).toMatchObject({
+    attack: fixed(12.5),
+    upkeepPerMonth: fixed(2.25),
+  })
+})
+
+test('mercenaries and the siege artillery carry their conditions', () => {
+  const { military } = content().rules
+  const unit = (id: string) => military.units.find((u) => u.id === id)!
+  expect(unit('pirate_mercenary').mercenary).toEqual({ days: 180, maxDays: 180 })
+  expect(unit('dagorian_nomads').mercenary).toEqual({ days: 360, maxDays: 1080 })
+  expect(unit('eccitian_legionary').mercenary).toEqual({ days: 360, maxDays: 1080 })
+  expect(unit('pikemen').mercenary).toBeNull()
+  expect(unit('siege_artillery').needsRouteWithRoster).toBe('kush')
+})
+
+test('the barrack and stable cut training by 20%', () => {
+  const { buildings } = content().rules
+  const effect = (id: string) => buildings.find((b) => b.id === id)!.effects.trainingCut
+  expect(effect('barrack')).toEqual({ infantry: percent(20), cavalry: 0 })
+  expect(effect('stable')).toEqual({ infantry: 0, cavalry: percent(20) })
+})
+
+test("Aidmir's whole army runs a year without overflow, every line adding up", () => {
+  const { rules } = content()
+  const capital = rules.provinces.find((p) => p.owner === 'aidmir' && p.capital)!.key
+  const units = [
+    ...Array<string>(20).fill('slave_infantry'),
+    ...Array<string>(5).fill('auxiliary_archers'),
+    ...Array<string>(5).fill('auxiliary_engineers'),
+    ...Array<string>(5).fill('scouts'),
+    ...Array<string>(5).fill('imperial_knights'),
+    ...Array<string>(4).fill('questing_knights'),
+    'eccitian_legionary',
+  ]
+  expect(units).toHaveLength(45)
+  const start = newGame(rules, 1, 'aidmir')
+  const regiments = units.map((unit, i) => ({
+    id: `regiment-x${i}`,
+    unit,
+    soldiers: fixed(i % 3 === 0 ? 400 : 1000),
+    mercenary: unit === 'eccitian_legionary' ? { ends: 10_000_000, totalDays: 0 } : null,
+  }))
+  const aidmir = start.countries.aidmir!
+  let s: GameState = {
+    ...start,
+    // Equipment to refill the knights with.
+    countries: {
+      ...start.countries,
+      aidmir: { ...aidmir, stock: { ...aidmir.stock, equipment: fixed(500) } },
+    },
+    military: {
+      ...start.military,
+      armies: {
+        'army-x': {
+          id: 'army-x',
+          country: 'aidmir',
+          number: 1,
+          province: capital,
+          regiments,
+          commander: null,
+          morale: fixed(1),
+          path: [],
+          progress: 0,
+        },
+      },
+    },
+  }
+  const atClose = (state: GameState, stock: 'gold' | 'food' | 'equipment') =>
+    state.countries.aidmir!.stock[stock] - ledgerChange(state.countries.aidmir!.month, stock)
+  const poolAtClose = (state: GameState) => {
+    const c = state.countries.aidmir!
+    return c.manpowerPool - Object.values(c.month.manpower).reduce((a, b) => a + b, 0)
+  }
+  for (const month of rules.calendar.months) {
+    const before = s
+    for (let d = 0; d < month.days; d++) s = advanceDay(s, rules)
+    const last = s.countries.aidmir!.lastMonth!
+    for (const stock of ['gold', 'food', 'equipment'] as const) {
+      expect(ledgerChange(last, stock), `${stock} ${month.id}`).toBe(
+        atClose(s, stock) - atClose(before, stock),
+      )
+    }
+    expect(
+      Object.values(last.manpower).reduce((a, b) => a + b, 0),
+      `manpower ${month.id}`,
+    ).toBe(poolAtClose(s) - poolAtClose(before))
+  }
+  expect(s.countries.aidmir!.lastMonth!.gold.armies).toBeLessThan(0)
+  expect(s.countries.aidmir!.lastMonth!.food.armies).toBeLessThan(0)
+  // Over the supply limit all year: attrition ran, and refill drew on manpower and equipment.
+  expect(s.countries.aidmir!.lastMonth!.manpower.refilling).toBeLessThan(0)
+  expect(s.countries.aidmir!.lastMonth!.equipment.refilling).toBeLessThan(0)
+})
+
+/** Countries whose standing armies were cut below one regiment per 10,000 manpower to keep upkeep under a quarter of tax. */
+const SHRUNK_FOR_UPKEEP: string[] = []
+
+test('every country starts with about one regiment per 10,000 manpower, at least 2', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  const shrunk = new Set(SHRUNK_FOR_UPKEEP)
+  for (const country of rules.countries) {
+    if (!rules.provinces.some((p) => p.owner === country)) continue
+    const regiments = rules.start.armies
+      .filter((a) => a.country === country)
+      .reduce((n, a) => n + Object.values(a.regiments).reduce((x, y) => x + y, 0), 0)
+    const wanted = Math.max(2, Math.round(g.countries[country]!.manpower / 10_000))
+    if (shrunk.has(country)) expect(regiments, country).toBeLessThan(wanted)
+    else expect(Math.abs(regiments - wanted), country).toBeLessThanOrEqual(1)
+    expect(regiments, country).toBeGreaterThanOrEqual(2)
+  }
+})
+
+test("no standing army starts over its province's supply limit", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const army of Object.values(g.military.armies)) {
+    const here = Object.values(g.military.armies).filter(
+      (a) => a.country === army.country && a.province === army.province,
+    )
+    const regiments = here.reduce((n, a) => n + a.regiments.length, 0)
+    expect(regiments, `${army.country} in ${army.province}`).toBeLessThanOrEqual(
+      supplyLimit(g, rules, army.country, army.province),
+    )
+  }
+})
+
+test("standing armies cost under a quarter of each country's tax", () => {
+  const { rules } = content()
+  let g = newGame(rules, 1)
+  for (let i = 0; i < 30; i++) g = advanceDay(g, rules)
+  for (const country of rules.countries) {
+    const month = g.countries[country]!.month
+    if (month.gold.armies === 0) continue
+    expect(-month.gold.armies, country).toBeLessThan(month.gold.tax / 4)
+  }
+})
+
+test('the first army stands in the capital, the rest in cities and then the most populous provinces', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const country of rules.countries) {
+    const armies = armiesOf(g, country)
+    if (armies.length === 0) continue
+    const capital = rules.provinces.find((p) => p.owner === country && p.capital)!.key
+    expect(armies[0]!.province, country).toBe(capital)
+    expect(armies[0]!.number).toBe(1)
+    const places = armies.map((a) => a.province)
+    expect(new Set(places).size, `${country}: one army per province`).toBe(places.length)
+    const rest = armies.slice(1).map((a) => g.provinces[a.province]!)
+    // Cities (infrastructure 3 or more) before the rest; among each, the most people first.
+    for (let i = 1; i < rest.length; i++) {
+      const city = (p: (typeof rest)[number]) => p.infrastructure >= 3
+      const a = rest[i - 1]!
+      const b = rest[i]!
+      expect(city(a) || !city(b), country).toBe(true)
+      if (city(a) === city(b)) expect(a.population, country).toBeGreaterThanOrEqual(b.population)
+    }
+    for (const army of armies) {
+      expect(army.commander).toBeNull()
+      expect(army.morale).toBe(maxMorale(rules, army))
+      expect(army.regiments.every((r) => r.soldiers === fixed(1000) && !r.mercenary)).toBe(true)
+    }
+  }
+})
+
+test('a year with every standing army and 20 player armies on the march stays fast', () => {
+  const { rules, defaultCountry } = content()
+  let g = newGame(rules, 1, defaultCountry)
+  const own = rules.provinces.filter((p) => p.owner === defaultCountry).map((p) => p.key)
+  const armies = { ...g.military.armies }
+  for (let i = 0; i < 20; i++) {
+    const id = `army-p${i}`
+    armies[id] = {
+      id,
+      country: defaultCountry,
+      number: 100 + i,
+      province: own[i % own.length]!,
+      regiments: [
+        { id: `regiment-p${i}`, unit: 'pikemen', soldiers: fixed(1000), mercenary: null },
+      ],
+      commander: null,
+      morale: fixed(20),
+      path: [],
+      progress: 0,
+    }
+  }
+  g = { ...g, military: { ...g.military, armies } }
+  // Each marches to the province farthest along its own country's list, and back when it gets there.
+  const started = performance.now()
+  for (let day = 0; day < 365; day++) {
+    for (let i = 0; i < 20; i++) {
+      const army = g.military.armies[`army-p${i}`]!
+      if (army.path.length > 0) continue
+      const to = own[(own.indexOf(army.province) + own.length - 1 - (i % 3)) % own.length]!
+      const moved = applyCommand(g, rules, defaultCountry, { type: 'moveArmy', army: army.id, to })
+      if (moved.ok) g = moved.state
+    }
+    g = advanceDay(g, rules)
+  }
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with armies: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2)
 })

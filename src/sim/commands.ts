@@ -15,6 +15,12 @@ import {
   tradeRefusal,
   type TradeCommand,
 } from './trade-commands'
+import {
+  applyMilitaryCommand,
+  isMilitaryCommand,
+  militaryCommandRefusal,
+  type MilitaryCommand,
+} from './military-commands'
 import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
 import { optionProblem, plotProblem, runPlot } from './plots'
@@ -48,6 +54,7 @@ export type Command =
   | { type: 'plot'; plot: string; person: string }
   | DiplomacyCommand
   | TradeCommand
+  | MilitaryCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -106,6 +113,7 @@ export function commandRefusal(
     return diplomacyRefusal(state, rules, country, command)
   }
   if (isTradeCommand(command)) return tradeRefusal(state, rules, country, command)
+  if (isMilitaryCommand(command)) return militaryCommandRefusal(state, rules, country, command)
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
     const dynasty = state.countries[country].dynasty
@@ -217,6 +225,9 @@ function applyChecked(
   }
   if (isTradeCommand(command)) {
     return { ok: true, state: applyTradeCommand(state, rules, country, command) }
+  }
+  if (isMilitaryCommand(command)) {
+    return { ok: true, state: applyMilitaryCommand(state, rules, country, command) }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!

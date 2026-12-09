@@ -49,6 +49,7 @@ export class InputController {
   private readonly home: Point
   private readonly listeners = new Set<(action: ActionId) => void>()
   private readonly clickListeners = new Set<(x: number, y: number) => void>()
+  private readonly rightClickListeners = new Set<(x: number, y: number) => void>()
   /** Held hold-actions, keyed by physical key so a keyup releases them whatever `key` it reports. */
   private readonly held = new Map<string, { action: ActionId; seconds: number }>()
   private readonly drag = new DragTracker()
@@ -97,6 +98,15 @@ export class InputController {
   onClick(listener: (x: number, y: number) => void): () => void {
     this.clickListeners.add(listener)
     return () => this.clickListeners.delete(listener)
+  }
+
+  /**
+   * Subscribes to right clicks, in window coordinates: a right release near its press that never became a
+   * drag. Returns a function that unsubscribes.
+   */
+  onRightClick(listener: (x: number, y: number) => void): () => void {
+    this.rightClickListeners.add(listener)
+    return () => this.rightClickListeners.delete(listener)
   }
 
   /** Subscribes to press actions. Returns a function that unsubscribes. */
@@ -149,7 +159,7 @@ export class InputController {
   /** Cursor position in window coordinates, and the PointerEvent.buttons mask. */
   pointerMove(x: number, y: number, buttons: number): void {
     this.pointer = { x, y }
-    this.click.move(buttons)
+    this.click.move(buttons, x, y)
     const delta = this.drag.move(x, y, buttons)
     if (delta) this.pan(-delta.x, -delta.y)
   }
@@ -168,7 +178,8 @@ export class InputController {
   pointerUp(button: number, x: number, y: number): void {
     this.drag.up(button)
     if (this.click.up(button, x, y)) {
-      for (const listener of this.clickListeners) listener(x, y)
+      const listeners = button === 0 ? this.clickListeners : this.rightClickListeners
+      for (const listener of listeners) listener(x, y)
     }
   }
 

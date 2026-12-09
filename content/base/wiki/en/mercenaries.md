@@ -1,0 +1,20 @@
+---
+title: Mercenaries
+topic: army
+order: 5
+keywords: mercenary, mercenaries, company, contract, extend, hire, dagorian nomads, eccitian legionaries, pirate mercenaries
+---
+
+Three countries can hire a mercenary company: Seirone the **Dagorian Nomads**, Aidmir the **Eccitian
+Legionaries** and Mercia the **Pirate Mercenaries**. They are hired in the Military panel
+({key:panel.military}), not recruited: a company costs **gold only**, half again its usual price, and forms in
+your capital at once, ready to march. Its upkeep is half again as much as well, and the hire and every
+extension show as the gold line Mercenaries.
+
+## Contracts
+
+A contract lasts **a year**. **Extend** adds another year for the same gold, up to three years in all. Pirate
+Mercenaries sign for six months and never extend. A month before a contract ends you hear of it; on its last
+day the company leaves. An army left empty is gone.
+
+Mercenaries don't refill their losses.

@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
-import { createCamera, screenToWorld, type Point } from '../input/camera'
+import { createCamera, screenToWorld, worldToScreen, type Point } from '../input/camera'
 import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
+import { counterAt, counterLayout } from '../render/army-counters'
 import type { MapModeId, RelationShades, StabilityShade } from '../render/map-modes'
-import { createMapRenderer, type MapRenderer } from '../render/map-renderer'
+import { createMapRenderer, type MapCounter, type MapRenderer } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
 
@@ -14,6 +15,12 @@ import type { MapCover } from './map-cover'
 export interface MapTrade {
   lines: readonly { from: Point; to: Point; active: boolean }[]
   domestic: ReadonlySet<number>
+}
+
+/** The selected army's planned path, through each province's centre, and its days. */
+export interface MapPath {
+  points: readonly Point[]
+  daysText: string
 }
 
 export interface MapViewProps {
@@ -33,13 +40,27 @@ export interface MapViewProps {
   cover: MapCover
   /** Every action from the keyboard. */
   onAction: (action: ActionId) => void
+  /** Every army's counter, at its province's centre. */
+  counters: readonly MapCounter[]
+  /** The selected army's planned path, or null. */
+  path: MapPath | null
   /** A left click on the map: the province under it, or null outside the map rectangle. */
   onProvinceClick: (provinceId: number | null) => void
+  /** A left click on a counter: its army. A counter takes the click before the province under it. */
+  onArmyClick: (army: string) => void
+  /** A right click (released without dragging): the province under it, or null outside the map. */
+  onRightClick: (provinceId: number | null) => void
+  /**
+   * The counter under the mouse changed, or moved with the camera: its army and the window point just under
+   * its box, or (null, null) when the mouse leaves every counter.
+   */
+  onArmyHover: (army: string | null, at: Point | null) => void
 }
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
   const { mapMode, stability, relations, trade, selectedProvinceId, inputBlocked, cover } = props
+  const { counters, path } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
@@ -80,6 +101,24 @@ export function MapView(props: MapViewProps) {
                 return { zoom, centerX, centerY }
               },
               hoveredProvince: () => hovered,
+              counterAt: (army) => {
+                const box = counterLayout(latest.current.counters, controller.camera).find(
+                  (c) => c.army === army,
+                )
+                if (!box) return null
+                const rect = host.getBoundingClientRect()
+                return {
+                  x: rect.left + box.x + box.width / 2,
+                  y: rect.top + box.y + box.height / 2,
+                }
+              },
+              provinceCentre: (key) => {
+                const province = map.provinces.find((p) => p.key === key)
+                if (!province) return null
+                const at = worldToScreen(controller.camera, province.center[0], province.center[1])
+                const rect = host.getBoundingClientRect()
+                return { x: rect.left + at.x, y: rect.top + at.y }
+              },
             })
           : () => {}
 
@@ -102,7 +141,39 @@ export function MapView(props: MapViewProps) {
       }
 
       const offAction = controller.onAction((action) => latest.current.onAction(action))
+      /** The army whose counter is under a point in window coordinates, or null. */
+      const counterWindow = (x: number, y: number): string | null => {
+        const rect = host.getBoundingClientRect()
+        const layout = counterLayout(latest.current.counters, controller.camera)
+        return counterAt(layout, x - rect.left, y - rect.top)
+      }
+
+      /** The hovered counter and the window point under its box, as last reported. */
+      let hoveredArmy: { army: string; x: number; y: number } | null = null
+      const reportHover = (cursor: Point | null) => {
+        const rect = host.getBoundingClientRect()
+        const layout = counterLayout(latest.current.counters, controller.camera)
+        const army = cursor ? counterAt(layout, cursor.x - rect.left, cursor.y - rect.top) : null
+        const box = army === null ? undefined : layout.find((c) => c.army === army)
+        const next = box
+          ? { army: box.army, x: rect.left + box.x, y: rect.top + box.y + box.height + 4 }
+          : null
+        if (
+          next?.army === hoveredArmy?.army &&
+          next?.x === hoveredArmy?.x &&
+          next?.y === hoveredArmy?.y
+        )
+          return
+        hoveredArmy = next
+        latest.current.onArmyHover(next?.army ?? null, next ? { x: next.x, y: next.y } : null)
+      }
+
       const offClick = controller.onClick((x, y) => {
+        const army = counterWindow(x, y)
+        if (army !== null) {
+          latest.current.onArmyClick(army)
+          return
+        }
         const picked = pickWindow(x, y)
         if (picked !== null) {
           const rect = host.getBoundingClientRect()
@@ -110,12 +181,18 @@ export function MapView(props: MapViewProps) {
         }
         latest.current.onProvinceClick(picked)
       })
+      const offRightClick = controller.onRightClick((x, y) =>
+        latest.current.onRightClick(pickWindow(x, y)),
+      )
 
       renderer.setStability(latest.current.stability)
       renderer.setRelations(latest.current.relations.values, latest.current.relations.player)
       renderer.setTradeRoutes(latest.current.trade.lines, latest.current.trade.domestic)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
+      renderer.setCounters(latest.current.counters)
+      const firstPath = latest.current.path
+      renderer.setPath(firstPath?.points ?? null, firstPath?.daysText ?? '')
       controller.setBlocked(latest.current.inputBlocked)
       controller.setCover(latest.current.cover.left, latest.current.cover.right, null)
       coverLeft.current = latest.current.cover.left
@@ -126,6 +203,7 @@ export function MapView(props: MapViewProps) {
         const cursor = overMap && !controller.blocked ? controller.cursor : null
         hovered = cursor ? pickWindow(cursor.x, cursor.y) : null
         renderer.setHover(hovered)
+        reportHover(cursor)
       })
 
       teardown = () => {
@@ -135,6 +213,7 @@ export function MapView(props: MapViewProps) {
         removeHook()
         offAction()
         offClick()
+        offRightClick()
         detach()
         renderer.destroy()
       }
@@ -154,6 +233,11 @@ export function MapView(props: MapViewProps) {
   )
   useEffect(() => live.current?.renderer.setTradeRoutes(trade.lines, trade.domestic), [trade])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
+  useEffect(() => live.current?.renderer.setCounters(counters), [counters])
+  useEffect(
+    () => live.current?.renderer.setPath(path?.points ?? null, path?.daysText ?? ''),
+    [path],
+  )
   useEffect(() => live.current?.controller.setBlocked(inputBlocked), [inputBlocked])
   useEffect(() => {
     const controller = live.current?.controller

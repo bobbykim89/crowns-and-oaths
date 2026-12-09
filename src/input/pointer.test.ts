@@ -88,10 +88,35 @@ test('moving 4 px or more is not a click', () => {
   expect(t.up(0, 14, 10)).toBe(false)
 })
 
-test.each([1, 2])('button %i never clicks', (button) => {
+test('the middle button never clicks', () => {
   const t = new ClickTracker()
-  t.down(button, 10, 10)
-  expect(t.up(button, 10, 10)).toBe(false)
+  t.down(1, 10, 10)
+  expect(t.up(1, 10, 10)).toBe(false)
+})
+
+test('a right press released in place is a right click; a right drag is not', () => {
+  const t = new ClickTracker()
+  t.down(2, 10, 10)
+  t.move(2, 12, 11)
+  expect(t.up(2, 12, 11)).toBe(true)
+  // Dragged 4 px or more, even if it comes back: a drag, not a click.
+  t.down(2, 10, 10)
+  t.move(2, 30, 10)
+  t.move(2, 11, 10)
+  expect(t.up(2, 11, 10)).toBe(false)
+  // A right press doesn't cancel a pending left one, nor complete it.
+  t.down(0, 10, 10)
+  t.down(2, 10, 10)
+  t.move(3, 10, 10)
+  expect(t.up(2, 10, 10)).toBe(true)
+  expect(t.up(0, 10, 10)).toBe(true)
+})
+
+test('a move with the right bit clear cancels a pending right press', () => {
+  const t = new ClickTracker()
+  t.down(2, 10, 10)
+  t.move(0, 10, 10)
+  expect(t.up(2, 10, 10)).toBe(false)
 })
 
 test('a release without a press is not a click', () => {
@@ -115,13 +140,13 @@ test('a cancelled press is not a click', () => {
 test('a move with the left bit clear cancels a pending press', () => {
   const t = new ClickTracker()
   t.down(0, 10, 10)
-  t.move(2)
+  t.move(2, 10, 10)
   expect(t.up(0, 10, 10)).toBe(false)
 })
 
 test('a move with the left bit set keeps the press', () => {
   const t = new ClickTracker()
   t.down(0, 10, 10)
-  t.move(1)
+  t.move(1, 10, 10)
   expect(t.up(0, 10, 10)).toBe(true)
 })

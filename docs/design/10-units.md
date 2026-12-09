@@ -179,3 +179,42 @@ morale bar faster (see [Battle and War](11-battle-and-war.md#morale)).
 
 > **Proposed:** Mercenaries don't use manpower. When the contract ends without an extension, the unit
 > disbands.
+
+## As built in Phase 9a
+
+Built 2026-12-08. Units, classes and terrain in `common/units.json`; rosters in `common/rosters.json`; tuning
+values in `common/military.json`; standing armies in `scenarios/149/armies.json`.
+
+- **Units and rosters** are data: each unit has a class (its stats, cost, upkeep and training months), tags
+  (infantry, cavalry, armored, pike and so on), what it is strong and weak against, terrain effects (the first
+  matching rule wins), and special units +15% attack and defense for +20% cost. Every country names its
+  roster; the minor roster serves the countries that aren't playable.
+- **Regiments** are 1,000 soldiers. **Recruiting** (a command, in an owned province not in revolt) pays the
+  unit's gold, its equipment and 1,000 manpower at once and trains for its months x 30 days, less 20% with a
+  barrack (infantry) or stable (cavalry). Training can be cancelled for a full refund. A trained regiment
+  joins the country's idle army in the province or forms a new one at full morale.
+- **Armies** are named by the lowest free number. **Move** follows the fastest land path over own, allied
+  and unowned land; a step takes ceil(50 x terrain cost ÷ mobility) days, mobility being the slowest
+  regiment's after terrain, x (1 + engineers up to 25% + 5% per infrastructure level above 1), less 5% per
+  10% of last month's food short, never under 0.1. **Stop** finishes the current step; **merge** takes in the
+  other idle armies there; **split** halves the regiments, alternating by unit; **disband** returns the
+  soldiers to the manpower pool. An army where it may no longer stand goes to the nearest own province.
+- **Supply, attrition, upkeep, food and refill** as in [Battle and War](11-battle-and-war.md) and the Phase 9
+  spec: a supply limit of 5 + infrastructure (x2 at home, x½ in desert and in cold winters), 1% a month
+  per 10% over, plus 1% in desert and 1% per 10% food short; upkeep a 30th a day (line Armies); soldiers eat
+  0.15 food a day per 5,000, less engineers' saving up to 50% (food line Armies); a regiment at home refills
+  10% a month from manpower and equipment; morale recovers 10% a day at home or allied, 5% elsewhere.
+- **Commanders** as above, with the proposed salary (0.5 gold a month x (offense + defense)); offense and
+  defense roll 1-6 (25, 25, 20, 15, 10, 5%); each birthday a commander dies with 2% (+1% a year after 50) or
+  retires with 10% after 55. Only the player hires; standing armies have none. Their bonus applies from 9b.
+- **Mercenaries** are hired in the capital for 1.5x gold and paid 1.5x upkeep, ready at once; hiring and
+  extending show as the gold line Mercenaries. A notice comes 30 days before a contract ends. They don't
+  refill.
+- **Standing armies:** every country starts with its starting manpower ÷ 10,000 regiments (at least 2),
+  about half base units, the rest its cheapest plain unit, and a heavy cavalry per 10 regiments: the capital's
+  army up to its supply limit, the rest in its cities (infrastructure 3 or more), then by population, one
+  army per province, each within January's supply limit.
+- Not yet: battles, morale damage, matchups and terrain in combat (9b); sieges, war and peace (9c); the AI's
+  own recruiting (Phase 13); Federation Dominance, legitimacy and slaves for the units that need them
+  (Phase 12).
+

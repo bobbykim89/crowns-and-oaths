@@ -6,6 +6,7 @@ import {
   daysToFinish,
   draftableShare,
   foodDemand,
+  foodUnmetShare,
   ledgerChange,
   luxuriesShare,
   mul,
@@ -127,6 +128,10 @@ export function topBarView(
           [t(UI_TEXT.econRoutesOpened), l.gold.routes],
           [t(UI_TEXT.econTrade), l.gold.trade],
           [t(UI_TEXT.econTariffs), l.gold.tariffs],
+          [t(UI_TEXT.econRecruiting), l.gold.recruiting],
+          [t(UI_TEXT.econMercenaries), l.gold.mercenaries],
+          [t(UI_TEXT.econArmies), l.gold.armies],
+          [t(UI_TEXT.econCommanders), l.gold.commanders],
         ]
       case 'food':
         return [
@@ -135,6 +140,7 @@ export function topBarView(
           [t(UI_TEXT.econSpoiled), l.food.spoiled],
           [t(UI_TEXT.econEvents), l.food.events],
           [t(UI_TEXT.econTrade), l.food.trade],
+          [t(UI_TEXT.econArmies), l.food.armies],
         ]
       case 'minerals':
         return [
@@ -153,6 +159,8 @@ export function topBarView(
         return [
           [t(UI_TEXT.econWorkshops), l.equipment.workshops],
           [t(UI_TEXT.econTrade), l.equipment.trade],
+          [t(UI_TEXT.econRecruiting), l.equipment.recruiting],
+          [t(UI_TEXT.econRefilling), l.equipment.refilling],
         ]
     }
   }
@@ -182,10 +190,9 @@ export function topBarView(
       }),
     ]
     if (ledger.foodUnmet > 0) {
-      const demand = -ledger.food.eaten + ledger.foodUnmet
       result.push(
         t(UI_TEXT.econUnmet, {
-          share: text.number((ledger.foodUnmet / demand) * 100, { decimals: 0 }),
+          share: text.number(toNumber(foodUnmetShare(ledger)) * 100, { decimals: 0 }),
         }),
       )
     }
@@ -273,19 +280,34 @@ export function topBarView(
       const here = game.provinces[p.key]
       return here && !here.revolt ? sum + here.population : sum
     }, 0)
+    const pool = text.number(Math.floor(toNumber(state.manpowerPool)), { decimals: 0 })
+    const max = text.number(state.manpower, { decimals: 0 })
+    const m = ledger.manpower
+    const poolRows = (
+      [
+        [UI_TEXT.manpowerRefill, m.refill],
+        [UI_TEXT.manpowerRecruited, m.recruiting],
+        [UI_TEXT.manpowerRefilled, m.refilling],
+        [UI_TEXT.manpowerDisbanded, m.disbanded],
+        [UI_TEXT.manpowerCut, m.cut],
+      ] as const
+    )
+      .filter(([, v]) => v !== 0)
+      .map(([label, v]) => ({
+        label: t(label),
+        value: text.number(Math.round(toNumber(v)), { decimals: 0, signed: true }),
+      }))
     return {
       id: 'manpower',
-      text: t(UI_TEXT.manpower, {
-        name: name('manpower'),
-        value: text.number(state.manpower, { decimals: 0 }),
-      }),
+      text: t(UI_TEXT.manpower, { name: name('manpower'), pool, max }),
       change: null,
       direction: 'none',
       greyed: false,
       breakdown: {
         title: t(UI_TEXT.manpowerTitle),
-        rows: [],
+        rows: poolRows,
         notes: [
+          t(UI_TEXT.manpowerPool, { pool, max }),
           t(UI_TEXT.manpowerShare, {
             share: pct(share),
             people: text.number(free, { decimals: 0 }),
@@ -295,7 +317,6 @@ export function topBarView(
             change: pct(share - base, true),
           }),
           t(UI_TEXT.manpowerRevolt),
-          t(UI_TEXT.manpowerLater),
         ],
         article: 'manpower',
       },

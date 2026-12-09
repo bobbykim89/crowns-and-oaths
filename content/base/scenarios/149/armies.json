@@ -1,0 +1,33 @@
+{
+  "armies": [
+    {"country":"seirone","province":"seirone","regiments":{"militia":3,"pikemen":3}},
+    {"country":"aidmir","province":"aidmir","regiments":{"slave_infantry":10,"auxiliary_archers":8,"imperial_knights":2}},
+    {"country":"aidmir","province":"hengara","regiments":{"slave_infantry":6,"auxiliary_archers":5,"imperial_knights":1}},
+    {"country":"aidmir","province":"mirandum","regiments":{"slave_infantry":2,"auxiliary_archers":2}},
+    {"country":"leon","province":"leon","regiments":{"levy_farmers":10,"pikemen":8,"knights_of_the_realm":2}},
+    {"country":"leon","province":"santa_clemencia","regiments":{"levy_farmers":2,"pikemen":2}},
+    {"country":"mercia","province":"mercia","regiments":{"levy_farmers":2,"footman":2}},
+    {"country":"muberk","province":"bolganiye","regiments":{"conscripts":10,"auxiliary_archers":9,"cataphracts":1}},
+    {"country":"muberk","province":"tepekale","regiments":{"conscripts":4,"auxiliary_archers":3,"cataphracts":1}},
+    {"country":"tavrakand","province":"tavrakand","regiments":{"slave_infantry":2,"footman":2}},
+    {"country":"himesh","province":"himeshpur","regiments":{"slave_infantry":5,"footman":4,"cataphracts":1}},
+    {"country":"shvetapur","province":"shvetapur","regiments":{"slave_infantry":5,"footman":4,"cataphracts":1}},
+    {"country":"ambaral","province":"ambaral","regiments":{"slave_infantry":5,"footman":4}},
+    {"country":"kanthira","province":"kanthira","regiments":{"slave_infantry":3,"footman":2}},
+    {"country":"madhyavar","province":"madhyavar","regiments":{"slave_infantry":5,"footman":4}},
+    {"country":"rajavanti","province":"rajavanti","regiments":{"slave_infantry":3,"footman":2}},
+    {"country":"devakshi","province":"devakshi","regiments":{"slave_infantry":2,"footman":2}},
+    {"country":"paschimar","province":"paschimar","regiments":{"slave_infantry":4,"footman":3}},
+    {"country":"gorvana","province":"gorvana","regiments":{"slave_infantry":3,"footman":2}},
+    {"country":"dakshavan","province":"dakshavan","regiments":{"slave_infantry":3,"footman":2}},
+    {"country":"taluvar","province":"taluvar","regiments":{"slave_infantry":3,"footman":2}},
+    {"country":"dagoria","province":"dagor","regiments":{"levies":3,"spearmen":2}},
+    {"country":"white_mountain","province":"white_mountain","regiments":{"levies":1,"spearmen":1}},
+    {"country":"ipiron","province":"ipiron","regiments":{"levies":2,"spearmen":1}},
+    {"country":"sarga","province":"sarga","regiments":{"levies":3,"spearmen":2}},
+    {"country":"black_forest","province":"wodanhall","regiments":{"levies":4,"spearmen":3}},
+    {"country":"eccitia","province":"eccitum","regiments":{"levies":3,"spearmen":2}},
+    {"country":"steppe","province":"ordu_khan","regiments":{"levies":6,"spearmen":5}},
+    {"country":"archipelago_natives","province":"tolavu","regiments":{"levies":3,"spearmen":2}}
+  ]
+}
