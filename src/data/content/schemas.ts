@@ -69,6 +69,8 @@ export const countriesSchema = z.strictObject({
       government: z.enum(['kingdom', 'empire', 'duchy', 'chiefdom', 'order', 'none']),
       /** The culture its names come from; a country with no ruler has none. */
       culture: textId.optional(),
+      /** The roster of units it recruits. */
+      roster: textId,
     }),
   ),
 })
@@ -220,6 +222,13 @@ const effectsSchema = z.strictObject({
   tradeGrowthPercent: percent.optional(),
   /** A trading port: sea routes may start here. */
   port: z.boolean().optional(),
+  /** Days cut from training infantry or cavalry beside it. */
+  trainingCutPercent: z
+    .strictObject({
+      infantry: z.number().min(0).max(100).optional(),
+      cavalry: z.number().min(0).max(100).optional(),
+    })
+    .optional(),
 })
 export type EffectsFile = z.infer<typeof effectsSchema>
 
@@ -286,6 +295,8 @@ export const governmentSchema = z
       percentPerPoint: amount,
       minPercent: z.number().min(0).max(100),
       maxPercent: z.number().min(0).max(100),
+      /** Months an empty manpower pool takes to fill. */
+      refillMonths: z.number().int().min(1),
     }),
   })
   .superRefine((file, ctx) => {

@@ -50,6 +50,8 @@ export interface BuildingEffects {
   growthBonus: Fixed
   /** A trading port: sea routes may start here. */
   port: boolean
+  /** Training days cut for infantry (base, light and heavy infantry, auxiliaries) and for cavalry, as ratios. */
+  trainingCut: { infantry: Fixed; cavalry: Fixed }
 }
 
 export interface BuildingRules {

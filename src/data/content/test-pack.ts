@@ -172,7 +172,134 @@ export const TEST_BUILDINGS = {
       cost: { gold: 80, goods: 40, days: 150 },
       upkeepGoldPerMonth: 0.5,
     } as Record<string, unknown>,
+    {
+      id: 'barrack',
+      effects: { trainingCutPercent: { infantry: 20 } } as Record<string, unknown>,
+      cost: { gold: 60, goods: 30, days: 120 },
+      upkeepGoldPerMonth: 0.5,
+    } as Record<string, unknown>,
   ],
+}
+
+/** A small set of units: one of each kind the tests need. */
+export const TEST_UNITS: {
+  classes: Record<string, Record<string, number>>
+  special: Record<string, number>
+  units: Record<string, unknown>[]
+  terrain: Record<string, unknown>[]
+} = {
+  classes: {
+    base: {
+      attack: 2,
+      defense: 2,
+      mobility: 4,
+      morale: 1,
+      gold: 10,
+      equipment: 0,
+      upkeep: 0.2,
+      trainMonths: 1,
+    },
+    lightInfantry: {
+      attack: 6,
+      defense: 4,
+      mobility: 5,
+      morale: 2,
+      gold: 20,
+      equipment: 0,
+      upkeep: 0.5,
+      trainMonths: 3,
+    },
+    auxiliary: {
+      attack: 2,
+      defense: 2,
+      mobility: 4,
+      morale: 1.5,
+      gold: 25,
+      equipment: 5,
+      upkeep: 0.6,
+      trainMonths: 3,
+    },
+    heavyInfantry: {
+      attack: 8,
+      defense: 8,
+      mobility: 3,
+      morale: 3,
+      gold: 40,
+      equipment: 10,
+      upkeep: 1,
+      trainMonths: 6,
+    },
+    lightCavalry: {
+      attack: 5,
+      defense: 3,
+      mobility: 8,
+      morale: 2,
+      gold: 35,
+      equipment: 0,
+      upkeep: 0.8,
+      trainMonths: 4,
+    },
+    heavyCavalry: {
+      attack: 10,
+      defense: 7,
+      mobility: 5,
+      morale: 3,
+      gold: 60,
+      equipment: 15,
+      upkeep: 1.5,
+      trainMonths: 8,
+    },
+  },
+  special: { attackPercent: 15, defensePercent: 15, costPercent: 20 },
+  units: [
+    { id: 'levy', class: 'base', tags: ['infantry', 'base'] },
+    {
+      id: 'spear',
+      class: 'lightInfantry',
+      tags: ['infantry', 'light_infantry'],
+      strongAgainst: ['cavalry'],
+    },
+    { id: 'rider', class: 'lightCavalry', tags: ['cavalry', 'light_cavalry'] },
+  ],
+  terrain: [{ where: 'hills', who: { tag: 'cavalry' }, attack: -20, defense: -20 }],
+}
+
+export const TEST_ROSTERS = { rosters: [{ id: 'test', units: ['levy', 'spear', 'rider'] }] }
+
+/** The base game's military values. */
+export const TEST_MILITARY = {
+  regimentSize: 1000,
+  minorRoster: 'test',
+  movement: {
+    daysBase: 50,
+    terrainCost: { plains: 1, desert: 1.25, hills: 1.5, forest: 1.5, mountains: 2 },
+    infrastructurePercentPerLevel: 5,
+  },
+  supply: {
+    base: 5,
+    perInfrastructure: 1,
+    ownLand: 2,
+    desert: 0.5,
+    coldWinter: 0.5,
+    winterMonths: [12, 1, 2],
+  },
+  attrition: { percentPerTenOver: 1, desertPercent: 1, percentPerTenShort: 1 },
+  food: { perSoldiers: 5000, perDay: 0.15 },
+  shortage: { percentPerTen: 5 },
+  refillPercentPerMonth: 10,
+  moraleRecovery: { friendlyPercent: 10, elsewherePercent: 5 },
+  moraleScale: 10,
+  auxiliaryCaps: { attackPercent: 25, mobilityPercent: 25, foodPercent: 50 },
+  commanders: {
+    candidates: 3,
+    statChances: [25, 25, 20, 15, 10, 5],
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: 0.5,
+    death: { basePercent: 2, fromAge: 50, percentPerYear: 1 },
+    retire: { fromAge: 55, percent: 10 },
+  },
+  mercenaries: { costMultiplier: 1.5, upkeepMultiplier: 1.5, noticeDays: 30 },
 }
 
 /** The base game's trade values. */
@@ -210,7 +337,13 @@ export const TEST_GOVERNMENT = {
   localStability: { foodShortfall: -20 },
   revolt: { threshold: 30, riskPercentPerPoint: 0.5 },
   luxuries: { taxPercent: 10 },
-  manpower: { basePercent: 5, percentPerPoint: 0.1, minPercent: 1, maxPercent: 10 },
+  manpower: {
+    basePercent: 5,
+    percentPerPoint: 0.1,
+    minPercent: 1,
+    maxPercent: 10,
+    refillMonths: 120,
+  },
 }
 
 export const TEST_ADVISORS: {
@@ -565,6 +698,7 @@ const ENGLISH = [
   '  farm: { name: Farm, effect: Food up, where: Anywhere }',
   '  merchant_guild: { name: Merchant guild, effect: Merchants, where: Capital }',
   '  trading_port: { name: Trading port, effect: A merchant, where: Shore }',
+  '  barrack: { name: Barrack, effect: Faster infantry, where: Anywhere }',
   'harvest:',
   '  bountiful: { name: Bountiful }',
   '  normal: { name: Normal }',
@@ -619,6 +753,14 @@ const ENGLISH = [
   '    minerals: { name: Minerals }',
   '    equipment: { name: Equipment }',
   '    luxuries: { name: Luxuries }',
+  'unit:',
+  '    levy: { name: Levies }',
+  '    spear: { name: Spearmen }',
+  '    rider: { name: Riders }',
+  '    hero: { name: Heroes }',
+  '    ranger: { name: Rangers }',
+  'roster:',
+  '    test: { name: Test roster }',
   'trait:',
   '  pious: { name: Pious }',
   '  dissolute: { name: Dissolute }',
@@ -667,8 +809,15 @@ export function testPack(
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
     'common/countries.json': json({
       countries: [
-        { id: 'north', color: '#112233', playable: true, government: 'kingdom', culture: 'test' },
-        { id: 'south', color: '#445566', playable: false, government: 'none' },
+        {
+          id: 'north',
+          color: '#112233',
+          playable: true,
+          government: 'kingdom',
+          culture: 'test',
+          roster: 'test',
+        },
+        { id: 'south', color: '#445566', playable: false, government: 'none', roster: 'test' },
       ],
     }),
     'map/provinces.json': json(TEST_PROVINCES),
@@ -688,6 +837,9 @@ export function testPack(
     'common/diplomacy.json': json(TEST_DIPLOMACY),
     'scenarios/149/relations.json': json(TEST_RELATIONS),
     'common/trade.json': json(TEST_TRADE),
+    'common/units.json': json(TEST_UNITS),
+    'common/rosters.json': json(TEST_ROSTERS),
+    'common/military.json': json(TEST_MILITARY),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),
     'wiki/en/intro.md': ARTICLE,

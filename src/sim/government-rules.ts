@@ -49,7 +49,7 @@ export interface GovernmentRules {
    * The share of the people a country could draft, as ratios: base at base stability, changing by perPoint
    * for each point of stability away from it, kept within min and max.
    */
-  manpower: { base: Fixed; perPoint: Fixed; min: Fixed; max: Fixed }
+  manpower: { base: Fixed; perPoint: Fixed; min: Fixed; max: Fixed; refillMonths: number }
 }
 
 /** The tax level with `id`. Throws for an unknown level: callers check first. */

@@ -8,6 +8,7 @@ import type { DynastyRules, StartDynasty } from './dynasty-rules'
 import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
+import type { MilitaryRules } from './military-rules'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
 import { withDynasties } from './dynasty'
@@ -57,6 +58,7 @@ export interface GameRules {
   dynasty: DynastyRules
   diplomacy: DiplomacyRules
   trade: TradeRules
+  military: MilitaryRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     population: Readonly<Record<string, number>>

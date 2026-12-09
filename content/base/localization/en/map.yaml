@@ -63,6 +63,14 @@ building:
     name: Trading port
     effect: 1 merchant; sea routes may start here
     where: On the shore
+  barrack:
+    name: Barrack
+    effect: Infantry trains 20% faster here
+    where: Anywhere
+  stable:
+    name: Stable
+    effect: Cavalry trains 20% faster here
+    where: Anywhere
 
 harvest:
   bountiful: { name: Bountiful }

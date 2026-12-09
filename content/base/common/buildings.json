@@ -78,6 +78,18 @@
       "effects": { "merchants": 1, "port": true },
       "cost": { "gold": 80, "goods": 40, "days": 150 },
       "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "barrack",
+      "effects": { "trainingCutPercent": { "infantry": 20 } },
+      "cost": { "gold": 60, "goods": 30, "days": 120 },
+      "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "stable",
+      "effects": { "trainingCutPercent": { "cavalry": 20 } },
+      "cost": { "gold": 60, "goods": 30, "days": 120 },
+      "upkeepGoldPerMonth": 0.5
     }
   ]
 }

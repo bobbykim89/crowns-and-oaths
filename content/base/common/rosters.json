@@ -1,0 +1,94 @@
+{
+  "rosters": [
+    {
+      "id": "seirone",
+      "units": [
+        "militia",
+        "pikemen",
+        "auxiliary_archers",
+        "auxiliary_engineers",
+        "auxiliary_artillery",
+        "heavy_pikemen",
+        "legionary",
+        "arquebusiers",
+        "dagorian_nomads",
+        "knights_of_the_white_mountain",
+        "battle_engines",
+        "rangers"
+      ]
+    },
+    {
+      "id": "aidmir",
+      "units": [
+        "slave_infantry",
+        "auxiliary_archers",
+        "auxiliary_engineers",
+        "auxiliary_artillery",
+        "scouts",
+        "imperial_knights",
+        "questing_knights",
+        "eccitian_legionary"
+      ]
+    },
+    {
+      "id": "leon",
+      "units": [
+        "levy_farmers",
+        "pikemen",
+        "auxiliary_archers",
+        "auxiliary_engineers",
+        "auxiliary_artillery",
+        "heavy_pikemen",
+        "arquebusiers",
+        "pistolier",
+        "knights_of_the_realm",
+        "hussar"
+      ]
+    },
+    {
+      "id": "mercia",
+      "units": [
+        "levy_farmers",
+        "footman",
+        "auxiliary_archers",
+        "auxiliary_engineers",
+        "auxiliary_artillery",
+        "scouts",
+        "knights_of_the_realm",
+        "pirate_mercenary"
+      ]
+    },
+    {
+      "id": "muberk",
+      "units": [
+        "conscripts",
+        "auxiliary_archers",
+        "auxiliary_engineers",
+        "auxiliary_artillery",
+        "legionary",
+        "halberdiers",
+        "arquebusiers",
+        "cataphracts",
+        "siege_artillery"
+      ]
+    },
+    {
+      "id": "kush",
+      "units": [
+        "slave_infantry",
+        "footman",
+        "auxiliary_archers",
+        "auxiliary_engineers",
+        "auxiliary_artillery",
+        "scouts",
+        "cataphracts",
+        "war_elephants",
+        "battlemages"
+      ]
+    },
+    {
+      "id": "minor",
+      "units": ["levies", "spearmen", "horsemen"]
+    }
+  ]
+}

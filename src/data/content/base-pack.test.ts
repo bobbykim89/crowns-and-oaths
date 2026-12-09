@@ -253,10 +253,11 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the eleven working buildings are defined, with the spec's costs", () => {
+test("the thirteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
+    'barrack',
     'farm',
     'fishing_port',
     'irrigation',
@@ -264,6 +265,7 @@ test("the eleven working buildings are defined, with the spec's costs", () => {
     'mine',
     'patrol_office',
     'royal_palace',
+    'stable',
     'tax_office',
     'trading_port',
     'workshop',
@@ -347,6 +349,7 @@ test('the advisors and manpower load with the spec values', () => {
     perPoint: percent(0.1),
     min: percent(1),
     max: percent(10),
+    refillMonths: 120,
   })
 })
 
@@ -757,4 +760,124 @@ test('the chief of commerce is the fifth advisor type', () => {
     'commerce',
   ])
   expect(content().rules.advisors.types[4]!.tradePerStat).toBe(percent(4))
+})
+
+test('every faction recruits its own roster', () => {
+  const { military } = content().rules
+  expect(military.countryRoster.leon).toBe('leon')
+  expect(military.rosters.leon).toEqual([
+    'levy_farmers',
+    'pikemen',
+    'auxiliary_archers',
+    'auxiliary_engineers',
+    'auxiliary_artillery',
+    'heavy_pikemen',
+    'arquebusiers',
+    'pistolier',
+    'knights_of_the_realm',
+    'hussar',
+  ])
+  const kush = [
+    'tavrakand',
+    'himesh',
+    'shvetapur',
+    'ambaral',
+    'kanthira',
+    'madhyavar',
+    'rajavanti',
+    'devakshi',
+    'paschimar',
+    'gorvana',
+    'dakshavan',
+    'taluvar',
+  ]
+  for (const id of kush) expect(military.countryRoster[id]).toBe('kush')
+  const minor = [
+    'dagoria',
+    'white_mountain',
+    'ipiron',
+    'sarga',
+    'black_forest',
+    'eccitia',
+    'steppe',
+    'archipelago_natives',
+  ]
+  for (const id of minor) expect(military.countryRoster[id]).toBe('minor')
+  expect(military.minorRoster).toBe('minor')
+  for (const id of ['seirone', 'aidmir', 'mercia', 'muberk']) {
+    expect(military.countryRoster[id]).toBe(id)
+  }
+})
+
+test('units carry the class stats of the Units doc', () => {
+  const { military } = content().rules
+  const unit = (id: string) => military.units.find((u) => u.id === id)!
+  expect(unit('pikemen')).toMatchObject({
+    attack: fixed(6),
+    defense: fixed(4),
+    mobility: fixed(5),
+    morale: fixed(2),
+    gold: fixed(20),
+    equipment: 0,
+    upkeepPerMonth: fixed(0.5),
+    trainDays: 90,
+  })
+  expect(unit('heavy_pikemen')).toMatchObject({
+    attack: fixed(8),
+    defense: fixed(8),
+    gold: fixed(40),
+    equipment: fixed(10),
+    trainDays: 180,
+  })
+  expect(unit('knights_of_the_realm')).toMatchObject({
+    attack: fixed(10),
+    defense: fixed(7),
+    gold: fixed(60),
+    equipment: fixed(15),
+    trainDays: 240,
+  })
+  const base = (id: string, a: number, d: number, gold: number, upkeep: number) =>
+    expect(unit(id)).toMatchObject({
+      attack: fixed(a),
+      defense: fixed(d),
+      gold: fixed(gold),
+      upkeepPerMonth: fixed(upkeep),
+    })
+  base('slave_infantry', 1, 1, 5, 0.1)
+  base('conscripts', 2, 1, 8, 0.15)
+  base('levy_farmers', 2, 2, 10, 0.2)
+  base('militia', 3, 3, 15, 0.3)
+  expect(unit('hussar')).toMatchObject({
+    attack: fixed(5.75),
+    defense: fixed(3.45),
+    gold: fixed(42),
+    upkeepPerMonth: fixed(0.96),
+  })
+  expect(unit('rangers')).toMatchObject({
+    attack: fixed(6),
+    defense: fixed(4),
+    mobility: fixed(6),
+    trainDays: 360,
+  })
+  expect(unit('war_elephants')).toMatchObject({
+    attack: fixed(12.5),
+    upkeepPerMonth: fixed(2.25),
+  })
+})
+
+test('mercenaries and the siege artillery carry their conditions', () => {
+  const { military } = content().rules
+  const unit = (id: string) => military.units.find((u) => u.id === id)!
+  expect(unit('pirate_mercenary').mercenary).toEqual({ days: 180, maxDays: 180 })
+  expect(unit('dagorian_nomads').mercenary).toEqual({ days: 360, maxDays: 1080 })
+  expect(unit('eccitian_legionary').mercenary).toEqual({ days: 360, maxDays: 1080 })
+  expect(unit('pikemen').mercenary).toBeNull()
+  expect(unit('siege_artillery').needsRouteWithRoster).toBe('kush')
+})
+
+test('the barrack and stable cut training by 20%', () => {
+  const { buildings } = content().rules
+  const effect = (id: string) => buildings.find((b) => b.id === id)!.effects.trainingCut
+  expect(effect('barrack')).toEqual({ infantry: percent(20), cavalry: 0 })
+  expect(effect('stable')).toEqual({ infantry: 0, cavalry: percent(20) })
 })

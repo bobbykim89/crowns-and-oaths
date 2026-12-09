@@ -12,6 +12,7 @@ import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import type { TradeRules } from './trade-rules'
+import type { MilitaryRules, UnitRules } from './military-rules'
 import type { Dynasty } from './dynasty'
 import { fixed, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -36,6 +37,7 @@ const NONE: BuildingEffects = {
   tariffBonus: 0,
   growthBonus: 0,
   port: false,
+  trainingCut: { infantry: 0, cavalry: 0 },
 }
 
 function building(
@@ -251,7 +253,13 @@ export function testRules(): GameRules {
       local: { foodShortfall: fixed(-20) },
       revolt: { threshold: fixed(30), riskPerPoint: percent(0.5) },
       luxuriesTax: percent(10),
-      manpower: { base: percent(5), perPoint: percent(0.1), min: percent(1), max: percent(10) },
+      manpower: {
+        base: percent(5),
+        perPoint: percent(0.1),
+        min: percent(1),
+        max: percent(10),
+        refillMonths: 120,
+      },
     },
     advisors: {
       types: [
@@ -404,6 +412,7 @@ export function testRules(): GameRules {
     dynasty: TEST_DYNASTY_RULES,
     diplomacy: TEST_DIPLOMACY_RULES,
     trade: TEST_TRADE_RULES,
+    military: TEST_MILITARY_RULES,
     start: {
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
       infrastructure: { a: 5, c: 5 },
@@ -431,6 +440,132 @@ export function testRules(): GameRules {
 }
 
 /** The base game's trade values. */
+const NO_TERRAIN = {}
+const NO_AUXILIARY = { attack: 0, mobility: 0, food: 0 }
+
+/** A unit of the test rosters: class stats as the base pack's, no matchups, terrain or contract. */
+function testUnit(
+  id: string,
+  cls: UnitRules['class'],
+  tags: string[],
+  stats: [attack: number, defense: number, mobility: number, morale: number],
+  costs: [gold: number, equipment: number, upkeep: number, trainDays: number],
+  extra: Partial<UnitRules> = {},
+): UnitRules {
+  return {
+    id,
+    class: cls,
+    tags,
+    attack: fixed(stats[0]),
+    defense: fixed(stats[1]),
+    mobility: fixed(stats[2]),
+    morale: fixed(stats[3]),
+    gold: fixed(costs[0]),
+    equipment: fixed(costs[1]),
+    upkeepPerMonth: fixed(costs[2]),
+    trainDays: costs[3],
+    elite: cls === 'heavyInfantry' || cls === 'heavyCavalry',
+    strongAgainst: [],
+    weakAgainst: [],
+    terrain: NO_TERRAIN,
+    auxiliary: NO_AUXILIARY,
+    mercenary: null,
+    needsRouteWithRoster: null,
+    ...extra,
+  }
+}
+
+/**
+ * Rosters `test` (levy, spear, knight, archer, engineer, sellsword the mercenary) and `other` (levy, and
+ * siege, which needs an active route with a country of roster `test`). Every test country recruits
+ * `test` except `east`, on `other`.
+ */
+export const TEST_MILITARY_RULES: MilitaryRules = {
+  units: [
+    testUnit('levy', 'base', ['infantry', 'base'], [2, 2, 4, 1], [10, 0, 0.2, 30]),
+    testUnit(
+      'spear',
+      'lightInfantry',
+      ['infantry', 'light_infantry'],
+      [6, 4, 5, 2],
+      [20, 0, 0.5, 90],
+      {
+        strongAgainst: ['cavalry'],
+      },
+    ),
+    testUnit(
+      'knight',
+      'heavyCavalry',
+      ['cavalry', 'heavy_cavalry', 'shock', 'armored'],
+      [10, 7, 5, 3],
+      [60, 15, 1.5, 240],
+    ),
+    testUnit('archer', 'auxiliary', ['infantry', 'auxiliary'], [2, 2, 4, 1.5], [25, 5, 0.6, 90], {
+      auxiliary: { attack: percent(5), mobility: 0, food: 0 },
+    }),
+    testUnit('engineer', 'auxiliary', ['infantry', 'auxiliary'], [2, 2, 4, 1.5], [25, 5, 0.6, 90], {
+      auxiliary: { attack: 0, mobility: percent(5), food: percent(10) },
+    }),
+    testUnit(
+      'sellsword',
+      'lightInfantry',
+      ['infantry', 'light_infantry'],
+      [6, 4, 5, 2],
+      [20, 0, 0.5, 90],
+      { mercenary: { days: 360, maxDays: 1080 } },
+    ),
+    testUnit('siege', 'auxiliary', ['artillery', 'auxiliary'], [2, 2, 4, 1.5], [30, 6, 0.72, 90], {
+      elite: true,
+      needsRouteWithRoster: 'test',
+    }),
+  ],
+  rosters: {
+    test: ['levy', 'spear', 'knight', 'archer', 'engineer', 'sellsword'],
+    other: ['levy', 'siege'],
+  },
+  countryRoster: { north: 'test', south: 'test', east: 'other' },
+  regimentSize: fixed(1000),
+  movement: {
+    daysBase: 50,
+    terrainCost: {
+      plains: fixed(1),
+      desert: fixed(1.25),
+      hills: fixed(1.5),
+      forest: fixed(1.5),
+      marsh: fixed(1.5),
+      jungle: fixed(2),
+      mountains: fixed(2),
+    },
+    infrastructurePerLevel: percent(5),
+  },
+  supply: {
+    base: 5,
+    perInfrastructure: 1,
+    ownLand: fixed(2),
+    desert: fixed(0.5),
+    coldWinter: fixed(0.5),
+    winterMonths: [12, 1, 2],
+  },
+  attrition: { perTenPercentOver: percent(1), desert: percent(1), perTenPercentShort: percent(1) },
+  food: { perSoldiers: 5000, perDay: fixed(0.15) },
+  shortage: { perTenPercent: percent(5) },
+  refillPerMonth: percent(10),
+  moraleRecovery: { friendly: percent(10), elsewhere: percent(5) },
+  moraleScale: fixed(10),
+  auxiliaryCaps: { attack: percent(25), mobility: percent(25), food: percent(50) },
+  commanders: {
+    candidates: 3,
+    statChances: [25, 25, 20, 15, 10, 5],
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: fixed(0.5),
+    death: { base: percent(2), fromAge: 50, perYear: percent(1) },
+    retire: { fromAge: 55, chance: percent(10) },
+  },
+  mercenaries: { costMultiplier: fixed(1.5), upkeepMultiplier: fixed(1.5), noticeDays: 30 },
+  minorRoster: 'test',
+}
+
 export const TEST_TRADE_RULES: TradeRules = {
   values: {
     food: fixed(0.05),
