@@ -2,7 +2,7 @@
 title: Armies
 topic: army
 order: 1
-keywords: army, armies, counter, move, march, right-click, path, split, merge, stop, disband, regiment, military panel
+keywords: army, armies, counter, move, march, right-click, path, split, merge, stop, disband, regiment, military panel, retreat, retreating
 ---
 
 An army is one or more [regiments](wiki:units) of one country standing in one province, with at most one
@@ -46,6 +46,13 @@ takes 5% for each 10% short. A light infantry army crosses plains in 10 days.
 
 An army left standing where it may no longer be, because an alliance ended, goes at once to your nearest
 province.
+
+## In battle and retreating
+
+An army that meets a hostile army fights a [battle](wiki:battles), and takes no orders until it ends: its
+panel says which day, and its place links to the battle. A beaten army that survives **retreats** to the
+nearest friendly province and takes no orders until it gets there. An army below 25% of its
+[morale](wiki:morale) can't be sent toward a hostile army.
 
 ## The Military panel
 

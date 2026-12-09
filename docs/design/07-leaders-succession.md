@@ -62,8 +62,9 @@ Regnal numbers show from II on: King Harshadev, then Harshadev II.
   (built in Phase 7b; values in `common/dynasty.json`). Muberk's **Patriarch** isn't a ruler with a trait. He
   is represented only through the Balance of Power.
 - Only the ruler's trait counts. Stability goes to the stability target, corruption points to every
-  province's corruption rate, production beside stability's modifier. Research, diplomacy, trade, attack and
-  defense show greyed in the trait's tooltip with the phase they arrive in (8, 8, 9, 9, 11).
+  province's corruption rate, production beside stability's modifier. Research shows greyed in the trait's
+  tooltip with the phase it arrives in (11). Attack and defense took hold in Phase 9b: a ruler's attack adds to
+  each of its armies' power when they attack, and its defense when they defend (nothing in a regency).
 
 ## Heirs
 

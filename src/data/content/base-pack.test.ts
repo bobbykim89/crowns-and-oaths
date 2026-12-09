@@ -61,7 +61,16 @@ test('the controls, time, world, economy, government, diplomacy, trade and army 
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
-    ['armies', 'units', 'recruiting', 'commanders', 'mercenaries', 'supply-and-attrition'],
+    [
+      'armies',
+      'battles',
+      'morale',
+      'units',
+      'recruiting',
+      'commanders',
+      'mercenaries',
+      'supply-and-attrition',
+    ],
   ])
 })
 

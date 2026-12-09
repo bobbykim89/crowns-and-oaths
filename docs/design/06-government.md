@@ -191,7 +191,12 @@ Built in Phase 6a, the first step of this system (developer, 2026-12-04):
 - **Recovery:** on the first 1st its local stability is 30 or above after the recompute, with no roll.
 - The Government panel lists the provinces in revolt; the Stability map mode (F6) shows them in dark red.
 
-Rebel armies, fighting them and breaking away arrive in Phase 9, as the rest of this section proposes.
+Built in Phase 9b (2026-12-09): **rebel armies** rise the day after any of the player's provinces goes into
+revolt (the monthly roll or an event), one regiment of the `rebels` roster's one unit (base class) per 10,000
+people, at least one, with a notice. They don't march, pay nothing and take no attrition. An army that beats
+them ends the revolt at once and gives the province **+5 local stability for 12 months**; that also ends an
+event's hold on the revolt. A revolt that ends on its own on a 1st sends its rebels home. Breaking away, the
+6-month clock and rebel nations still wait for war (9c and later), as the rest of this section proposes.
 
 > **Proposed:** This whole section fills a gap in the notes. Revolts already exist in the notes
 > (Aidmir's slave rebellion, Eccitian Free Tribes, Leon's colonies breaking away, Muberk's civil war). This

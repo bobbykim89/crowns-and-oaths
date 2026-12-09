@@ -114,6 +114,15 @@ Non-playable countries are greyed out and can't be clicked to play.
   days in a pill at its end. A refused move shows its reason in a short notice above the bottom bar for 3
   seconds. The province panel of the player's province gains **Recruit**, a button per roster unit with its
   cost; the tooltip gives its stats, training days and matchups, a greyed one why first.
+- **Battles:** built in Phase 9b, a battle shows on the map as a 22-pixel marker ("⚔") between its attackers'
+  counters and its defenders', in the counters' row; rebels' counters have a near-black stripe. Hovering the
+  marker shows the battle, its day and each side's soldiers and morale; clicking it shows the battle on the
+  **left** in place of the army panel (380 pixels wide): its title (Battle of Koskenmaa) with the Battles wiki
+  link, the province and the day, and the two sides side by side: role, name, soldiers, losses today and in
+  all, morale with the Morale wiki link, best commander, the day's roll and power (its tooltip lists each
+  cause), and each army as a link. An army in battle says "In battle at Koskenmaa, day 3", and its place
+  links to the battle; a retreating one says where it goes. Esc closes a battle like an army. Rebels' army
+  panel shows no costs. Notices tell of rebels rising, a battle won or lost, and a commander fallen.
 - **Government panel (G):** built in Phase 6a with national stability (and its tooltip), the tax-level
   buttons (one control, the current level pressed, each button's tooltip giving its effects), and the
   provinces in revolt (clicking one selects it). Built in Phase 6b, the Advisors section lists each post's

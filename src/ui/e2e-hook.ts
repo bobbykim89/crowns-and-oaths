@@ -1,4 +1,4 @@
-import type { GameRules } from '../sim'
+import type { GameRules, GameState } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
 // camera as `globalThis.__e2e`. Production builds never install it, and Vite drops the code from them.
@@ -34,9 +34,17 @@ export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE):
   }
 }
 
-/** What an e2e test may do to the game: fire an event for the player now. */
+/** What an e2e test may do to the game: fire an event for the player now, or put a province in revolt. */
 export interface E2EGameHook {
   fireEvent(event: string, province: string | null): void
+  revolt(province: string): void
+}
+
+/** `state` with `province` in revolt (rebels rise for it the next day); unchanged for an unknown province. */
+export function inRevolt(state: GameState, province: string): GameState {
+  const here = state.provinces[province]
+  if (!here) return state
+  return { ...state, provinces: { ...state.provinces, [province]: { ...here, revolt: true } } }
 }
 
 /** Installs `hook` as `globalThis.__e2eGame` in e2e builds only. Returns a function that removes it. */

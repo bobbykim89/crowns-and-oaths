@@ -34,7 +34,7 @@ import { DecisionsPanel } from './DecisionsPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
-import { e2eRules, installE2EGameHook } from './e2e-hook'
+import { e2eRules, inRevolt, installE2EGameHook } from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
@@ -126,6 +126,7 @@ export function App({
       installE2EGameHook({
         fireEvent: (event, province) =>
           transform((s) => fireEvent(s, content.rules, player, event, province)),
+        revolt: (province) => transform((s) => inRevolt(s, province)),
       }),
     [transform, content, player],
   )

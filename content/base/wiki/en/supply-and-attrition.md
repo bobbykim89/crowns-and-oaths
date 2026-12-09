@@ -1,7 +1,7 @@
 ---
 title: Supply and attrition
 topic: army
-order: 6
+order: 8
 keywords: supply, supply limit, attrition, upkeep, food, refill, refilling, shortage, desert, winter, cold
 ---
 
@@ -24,7 +24,7 @@ regiments cost nothing. Soldiers eat **0.15 food a day for every 5,000**, half a
 from your store, as the food line Armies. Engineers cut that.
 
 When the store runs short, last month's shortfall slows your armies by 5% and adds 1% attrition a month for
-each 10% short. From Phase 9b it weakens them in battle too. See [Food](wiki:food).
+each 10% short, and takes as much from their power in [battle](wiki:battles). See [Food](wiki:food).
 
 ## Refilling
 

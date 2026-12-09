@@ -214,7 +214,9 @@ values in `common/military.json`; standing armies in `scenarios/149/armies.json`
   about half base units, the rest its cheapest plain unit, and a heavy cavalry per 10 regiments: the capital's
   army up to its supply limit, the rest in its cities (infrastructure 3 or more), then by population, one
   army per province, each within January's supply limit.
-- Not yet: battles, morale damage, matchups and terrain in combat (9b); sieges, war and peace (9c); the AI's
+- Battles, morale damage, matchups, terrain in combat and the commanders' bonus were built in Phase 9b (see
+  [Battle and War](11-battle-and-war.md#as-built-in-phase-9b)).
+- Not yet: sieges, war and peace (9c); the AI's
   own recruiting (Phase 13); Federation Dominance, legitimacy and slaves for the units that need them
   (Phase 12).
 

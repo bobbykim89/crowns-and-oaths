@@ -1,7 +1,7 @@
 ---
 title: Units
 topic: army
-order: 2
+order: 4
 keywords: unit, units, regiment, roster, infantry, cavalry, auxiliary, attack, defense, mobility, morale, strong against, weak against, elite
 ---
 
@@ -19,7 +19,9 @@ unit belongs to a class:
 
 Many units differ from their class: a country's special units hit and hold 15% harder and cost 20% more.
 The Recruit buttons in a province show each unit's cost, and their tooltips its stats, training time and what
-it is **strong** or **weak against**. Battles, where those count, arrive in Phase 9b.
+it is **strong** or **weak against**: in [battle](wiki:battles) a regiment gains 25% for the share of the enemy
+it is strong against and loses 25% for the share it is weak against. Terrain changes how hard some units hit
+and hold, and **elite** units lose 20% fewer soldiers in battle.
 
 ## Auxiliaries
 
@@ -27,9 +29,12 @@ Auxiliary units help the army they march with:
 
 - **Archers** add attack, up to 25% for the army.
 - **Engineers** add mobility (up to 25%) and cut the army's food (up to 50%).
-- **Artillery** will shorten sieges when sieges arrive.
+- **Artillery** drains the enemy's [morale](wiki:morale) in battle, and will shorten sieges when sieges
+  arrive.
 
 ## Morale
 
 An army's morale is its regiments' morale, weighted by their soldiers, times 10. It recovers 10% of its
-maximum a day in your own or allied land and 5% elsewhere. It decides battles from Phase 9b.
+maximum a day in your own or allied land and 5% elsewhere. It decides battles: artillery, battlemages and
+shock cavalry drain the enemy's faster, base units suffer that twice over and elites half. See
+[Morale](wiki:morale).

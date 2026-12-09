@@ -22,25 +22,26 @@ A ruler named after an earlier one carries a number from the second on: King Har
 Every person is born with one trait. It stays hidden until their 13th birthday, and the family section shows
 "?" until then. Hover a trait to see what it does.
 
-| Trait               | Odds    | Now                                                  | Later                             |
-| ------------------- | ------- | ---------------------------------------------------- | --------------------------------- |
-| Wise and Benevolent | 1 in 22 | Stability +5, corruption −5                          | Attack and defense +10% (Phase 9) |
-| Master Bureaucrat   | 1 in 11 | Stability +5, corruption −5                          |                                   |
-| Conqueror           | 1 in 11 |                                                      | Attack and defense +10% (Phase 9) |
-| Negotiator          | 1 in 11 | Diplomatic power +20%                                |                                   |
-| Mercantilist        | 1 in 11 | Trade income +15%                                    |                                   |
-| Engineer            | 1 in 11 | Production +10%                                      | Research +15% (Phase 11)          |
-| Pious               | 1 in 11 | Stability +10                                        | Research −15% (Phase 11)          |
-| Deliberate          | 1 in 11 | Stability +10                                        | Attack and defense −10% (Phase 9) |
-| Reserved            | 1 in 11 | Diplomatic power −20%                                |                                   |
-| Dissolute           | 1 in 11 | Corruption +5                                        |                                   |
-| Illegitimate Heir   | 1 in 11 | Stability −10                                        |                                   |
-| Tyrant              | 1 in 22 | Stability −10, corruption +10, diplomatic power −20% | Attack and defense −10% (Phase 9) |
+| Trait               | Odds    | Now                                                                           | Later                    |
+| ------------------- | ------- | ----------------------------------------------------------------------------- | ------------------------ |
+| Wise and Benevolent | 1 in 22 | Stability +5, corruption −5, attack and defense +10%                          |                          |
+| Master Bureaucrat   | 1 in 11 | Stability +5, corruption −5                                                   |                          |
+| Conqueror           | 1 in 11 | Attack and defense +10%                                                       |                          |
+| Negotiator          | 1 in 11 | Diplomatic power +20%                                                         |                          |
+| Mercantilist        | 1 in 11 | Trade income +15%                                                             |                          |
+| Engineer            | 1 in 11 | Production +10%                                                               | Research +15% (Phase 11) |
+| Pious               | 1 in 11 | Stability +10                                                                 | Research −15% (Phase 11) |
+| Deliberate          | 1 in 11 | Stability +10, attack and defense −10%                                        |                          |
+| Reserved            | 1 in 11 | Diplomatic power −20%                                                         |                          |
+| Dissolute           | 1 in 11 | Corruption +5                                                                 |                          |
+| Illegitimate Heir   | 1 in 11 | Stability −10                                                                 |                          |
+| Tyrant              | 1 in 22 | Stability −10, corruption +10, diplomatic power −20%, attack and defense −10% |                          |
 
 Only the ruler's trait counts. Its stability goes to your stability target (see [Stability](wiki:stability));
 its corruption is points added to every province's corruption rate; its production is added to everything
 your provinces make, beside stability's own change; its diplomatic power is added to the daily refill (see
-[Diplomacy](wiki:diplomacy)). Effects whose systems arrive later are shown greyed in
+[Diplomacy](wiki:diplomacy)); its attack and defense raise or lower your armies' power in
+[battle](wiki:battles), attack when they attack and defense when they defend. Effects whose systems arrive later are shown greyed in
 the tooltip, with the phase they come in.
 
 ## Ageing and death

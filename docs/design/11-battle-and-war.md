@@ -204,3 +204,32 @@ All time-limited terms last **4 years**.
 | **Cut trading with a faction** | Loser must cut trade routes with a chosen faction for 4 years | 10 |
 | **Open humiliation** | Loser suffers **-20 stability** for 4 years | 15 |
 | **Release captives** | Captured commanders are returned for ransom | — |
+
+## As built in Phase 9b
+
+Built 2026-12-09. Tuning values in `common/military.json` (`battle` and `rebels`); the rebels' unit and roster
+in `common/units.json` and `common/rosters.json`.
+
+- **Hostile:** in 9b only rebels and the countries' armies fight (war between countries is 9c). An army that
+  enters a province with a hostile army stops there; a battle starts that day. The side whose armies all
+  arrived that day attacks; if both arrived, the rebels attack.
+- **Each day:** reinforcements that arrived the day before join their side; each side rolls the dice above.
+  Power = Σ over regiments of stat × soldiers ÷ 1,000 × (1 + terrain + matchups + morale penalty, never below
+  0), each army's sum × (1 + archers on attack, up to 25% + its ruler's trait) × (1 − 5% per 10% food
+  short), the side's sum × (1 + 10% per commander point, the side's best) × the die. **Matchups** apply to the
+  stat each regiment fights with: +25% × the share of the enemy's regiments it is strong against, −25% × the
+  share it is weak against. **Morale penalty** = −0.5 × (1 − morale ÷ maximum).
+- **Casualties** as proposed above: 1.5% a day × the ratio (held to 1/3..3), elites 20% fewer.
+- **Morale** as proposed above: drain × enemy ÷ own power (all of it when its own power is 0), plus 0.5 per
+  artillery regiment, 0.3 per battlemage and 1 per shock regiment for the first 3 days, × 0.5 for elites and
+  × 2 for base units by soldiers. A side's armies share its morale in proportion to their maximums. Armies in
+  battle neither recover morale nor refill.
+- **The end:** a side at 0 morale or 0 soldiers is beaten (the attacker, if both). Beaten within 2 days, below
+  10% of the soldiers it started with (reinforcements added), or as rebels, it is **annihilated** and its
+  commanders are killed (captives are 9c's). Otherwise it **retreats** to the nearest friendly province with
+  no hostile army, by land steps; retreating, it takes no orders, starts and joins no battle, and recovers no
+  morale until it arrives. The player hears every battle they fight in a notice.
+- **The 25% rule:** a move toward a hostile army is refused below 25% of maximum morale, and a marching army
+  below it stops before entering a hostile army's province.
+- **Rebels** as in [Government](06-government.md#rebels).
+- Not yet: captured commanders and ransom, the winner occupying the province, sieges and war (9c).
