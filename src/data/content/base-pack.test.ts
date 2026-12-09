@@ -932,6 +932,7 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
           morale: fixed(1),
           path: [],
           progress: 0,
+          retreating: false,
         },
       },
     },
@@ -1054,6 +1055,7 @@ test('a year with every standing army and 20 player armies on the march stays fa
       morale: fixed(20),
       path: [],
       progress: 0,
+      retreating: false,
     }
   }
   g = { ...g, military: { ...g.military, armies } }

@@ -412,6 +412,7 @@ export function applyMilitaryCommand(
           morale: 0,
           path: [],
           progress: 0,
+          retreating: false,
         },
         share,
       )

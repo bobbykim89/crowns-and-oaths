@@ -286,6 +286,7 @@ const withArmy = (
     morale: 0,
     path: [],
     progress: 0,
+    retreating: false,
     ...extra,
   }
   const army = { ...base, morale: maxMorale(rules, base) }
@@ -311,11 +312,13 @@ test('a moving army enters each province when its days are done and stops at the
     province: 'b',
     path: ['e'],
     progress: 0,
+    retreating: false,
   })
   expect(armyIn(runDays(moving, 25), 'army-1')).toMatchObject({
     province: 'e',
     path: [],
     progress: 0,
+    retreating: false,
   })
   expect(armyIn(runDays(moving, 40), 'army-1')).toMatchObject({ province: 'e', path: [] })
 })
@@ -457,6 +460,7 @@ test('an army left on land it may no longer enter goes home to its nearest own p
     province: 'a',
     path: [],
     progress: 0,
+    retreating: false,
   })
 })
 

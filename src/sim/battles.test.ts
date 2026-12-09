@@ -1,0 +1,253 @@
+import { expect, test } from 'vitest'
+import { battleOf, hostile, lossRatio, moraleLoss, sidePower, takeLosses } from './battles'
+import { emptyLedger } from './economy-state'
+import { fixed, mul, ONE, percent } from './fixed'
+import { newGame, type GameRules, type GameState } from './game'
+import { REBELS, type Battle } from './military'
+import {
+  addArmy,
+  addBattle,
+  addCommander,
+  onlyArmies,
+  testRules,
+  withRulerTrait,
+  withRules,
+} from './test-rules'
+
+const rules = testRules()
+const empty = (r: GameRules = rules) => onlyArmies(newGame(r, 1, 'north'), [])
+
+/** North's army-1 attacking rebels' army-2 in a (plains), both full. */
+function fight(
+  attackers: string[],
+  defenders: string[],
+  r: GameRules = rules,
+  edit: (s: GameState) => GameState = (s) => s,
+): GameState {
+  let s = empty(r)
+  s = addArmy(s, r, 'army-1', 'north', 'a', attackers)
+  s = addArmy(s, r, 'army-2', REBELS, 'a', defenders)
+  return addBattle(edit(s), ['army-1'], ['army-2'], { day: 1 })
+}
+const battle = (s: GameState): Battle => s.military.battles['battle-1']!
+
+test('only the rebels are hostile in 9b', () => {
+  expect(hostile('north', REBELS)).toBe(true)
+  expect(hostile(REBELS, 'south')).toBe(true)
+  expect(hostile('north', 'south')).toBe(false)
+  expect(hostile(REBELS, REBELS)).toBe(false)
+  const s = fight(['levy'], ['rebels'])
+  expect(battleOf(s, 'army-1')?.id).toBe('battle-1')
+  expect(battleOf(s, 'army-2')?.id).toBe('battle-1')
+  expect(battleOf(s, 'army-9')).toBeNull()
+})
+
+test('power is stat × soldiers ÷ 1,000 at full morale on plains', () => {
+  const s = fight(['levy', 'levy'], ['rebels'])
+  const power = sidePower(s, rules, battle(s), 'attacker', 3)
+  expect(power.units).toBe(fixed(4))
+  expect(power.commander).toBe(ONE)
+  expect(power.dice).toBe(ONE)
+  expect(power.total).toBe(fixed(4))
+  expect(sidePower(s, rules, battle(s), 'defender', 3).total).toBe(fixed(2))
+})
+
+test("the die multiplies a side's power by the table", () => {
+  const s = fight(['levy', 'levy'], ['rebels'])
+  expect(sidePower(s, rules, battle(s), 'attacker', 1).total).toBe(fixed(3))
+  expect(sidePower(s, rules, battle(s), 'attacker', 2).total).toBe(fixed(3.4))
+  expect(sidePower(s, rules, battle(s), 'attacker', 6).total).toBe(fixed(5))
+})
+
+test('terrain, matchups and the morale penalty add up inside each regiment', () => {
+  // A spear (strong against cavalry) attacking knights: +25%.
+  let s = empty()
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['spear'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['knight'])
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  const full = sidePower(s, rules, battle(s), 'attacker', 3)
+  expect(full.matchups).toBe(percent(25))
+  expect(full.total).toBe(fixed(7.5))
+  // At half morale: −25%.
+  const half = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-1': { ...s.military.armies['army-1']!, morale: fixed(10) },
+      },
+    },
+  }
+  expect(sidePower(half, rules, battle(half), 'attacker', 3).morale).toBe(-percent(25))
+  expect(sidePower(half, rules, battle(half), 'attacker', 3).total).toBe(fixed(6))
+  // A plains rule of −15% for spears.
+  const r = withRules((x) => {
+    const spear = x.military.units.find((u) => u.id === 'spear')!
+    spear.terrain = { plains: { attack: percent(-15), defense: percent(-15), mobility: 0 } }
+  })
+  const plains = sidePower(s, r, battle(s), 'attacker', 3)
+  expect(plains.terrain).toBe(-percent(15))
+  expect(plains.total).toBe(fixed(6.6))
+})
+
+test('a weak-against matchup lowers the stat it fights with, scaled by the enemy share', () => {
+  const r = withRules((x) => {
+    x.military.units.find((u) => u.id === 'rebels')!.weakAgainst = ['cavalry']
+  })
+  let s = empty(r)
+  s = addArmy(s, r, 'army-1', 'north', 'a', ['knight', 'levy'])
+  s = addArmy(s, r, 'army-2', REBELS, 'a', ['rebels'])
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  // Half the attacker's regiments are cavalry: 2 defense × (1 − 25% × ½).
+  const power = sidePower(s, r, battle(s), 'defender', 3)
+  expect(power.matchups).toBe(-percent(12.5))
+  expect(power.total).toBe(fixed(1.75))
+})
+
+test("the best commander, archers on attack, the ruler's trait and food shortage multiply", () => {
+  const r = withRules((x) => {
+    x.dynasty.traits.push({
+      ...x.dynasty.traits[0]!,
+      id: 'conqueror',
+      chance: 0,
+      stability: 0,
+      attack: percent(10),
+      defense: percent(10),
+    })
+  })
+  const lastMonth = {
+    ...emptyLedger(),
+    food: { ...emptyLedger().food, eaten: -fixed(80) },
+    foodUnmet: fixed(20),
+  }
+  const s = fight(['spear', 'spear', 'archer', 'archer'], ['rebels'], r, (g) => {
+    const led = addCommander(withRulerTrait(g, 'north', 'conqueror'), 'north', 'cmd-1', 3, 1)
+    const army = led.military.armies['army-1']!
+    return {
+      ...led,
+      countries: { ...led.countries, north: { ...led.countries.north!, lastMonth } },
+      military: {
+        ...led.military,
+        armies: { ...led.military.armies, 'army-1': { ...army, commander: 'cmd-1' } },
+      },
+    }
+  })
+  const attack = sidePower(s, r, battle(s), 'attacker', 3)
+  expect(attack.units).toBe(fixed(16))
+  expect(attack.commander).toBe(fixed(1.3))
+  expect(attack.archers).toBe(percent(10))
+  expect(attack.trait).toBe(percent(10))
+  expect(attack.food).toBe(-percent(10))
+  // 16 × (1 + 10% + 10%) × 0.9 × 1.3
+  expect(attack.total).toBe(fixed(22.464))
+  // Defending, the same army: no archers; 12 × 1.1 × 0.9 × 1.1.
+  const swapped = addBattle(s, ['army-2'], ['army-1'], { day: 1 })
+  const defense = sidePower(swapped, r, battle(swapped), 'defender', 3)
+  expect(defense.archers).toBe(0)
+  expect(defense.commander).toBe(fixed(1.1))
+  expect(defense.total).toBe(fixed(13.068))
+})
+
+test("a regiment's factor never goes below 0", () => {
+  const r = withRules((x) => {
+    const rebels = x.military.units.find((u) => u.id === 'rebels')!
+    rebels.weakAgainst = ['cavalry']
+    rebels.terrain = { plains: { attack: percent(-90), defense: percent(-90), mobility: 0 } }
+  })
+  let s = empty(r)
+  s = addArmy(s, r, 'army-1', 'north', 'a', ['knight'])
+  s = addArmy(s, r, 'army-2', REBELS, 'a', ['rebels'], { morale: 0 })
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  expect(sidePower(s, r, battle(s), 'defender', 6).total).toBe(0)
+})
+
+test('a side with no power loses all its morale and the ratio stays within 1/3..3', () => {
+  let s = empty()
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels'])
+  const beaten = s.military.armies['army-2']!
+  s = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-2': { ...beaten, regiments: beaten.regiments.map((g) => ({ ...g, soldiers: 0 })) },
+      },
+    },
+  }
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  expect(sidePower(s, rules, battle(s), 'defender', 6).total).toBe(0)
+  const morale = s.military.armies['army-2']!.morale
+  expect(moraleLoss(s, rules, battle(s), 'defender', 0, fixed(2))).toBeGreaterThanOrEqual(morale)
+  expect(lossRatio(rules, fixed(2), 0)).toBe(fixed(3))
+  expect(lossRatio(rules, 0, fixed(2))).toBe(333_333)
+  expect(lossRatio(rules, 0, 0)).toBe(ONE)
+  expect(lossRatio(rules, fixed(10), fixed(1))).toBe(fixed(3))
+  expect(lossRatio(rules, fixed(1), fixed(10))).toBe(333_333)
+  expect(lossRatio(rules, fixed(3), fixed(2))).toBe(fixed(1.5))
+})
+
+test('losses follow the ratio, elite lose 20% fewer', () => {
+  const s = fight(['levy', 'knight'], ['rebels'])
+  const army = s.military.armies['army-1']!
+  // Ratio 2: the defender's rate, 3% a day.
+  const hit = takeLosses(rules, [army], mul(rules.military.battle.loss, fixed(2)))
+  expect(hit.armies[0]!.regiments[0]!.soldiers).toBe(fixed(970))
+  expect(hit.armies[0]!.regiments[1]!.soldiers).toBe(fixed(976))
+  expect(hit.lost).toBe(fixed(54))
+  // The attacker's rate at ratio 2: 0.75%.
+  const light = takeLosses(rules, [army], rules.military.battle.loss / 2)
+  expect(light.armies[0]!.regiments[0]!.soldiers).toBe(fixed(992.5))
+})
+
+test("morale drain is the power ratio plus the enemy's artillery, battlemages and early shock", () => {
+  const extras = ['siege', 'siege', 'mage', 'knight']
+  const day = (n: number, own: string[]) => {
+    let s = empty()
+    s = addArmy(s, rules, 'army-1', 'north', 'a', extras)
+    s = addArmy(s, rules, 'army-2', REBELS, 'a', own)
+    s = addBattle(s, ['army-1'], ['army-2'], { day: n })
+    return moraleLoss(s, rules, battle(s), 'defender', fixed(10), fixed(20))
+  }
+  // 1 × 20 ÷ 10, + 0.5 × 2 artillery + 0.3 battlemage + 1 shock in the first 3 days.
+  expect(day(1, ['spear'])).toBe(fixed(4.3))
+  expect(day(3, ['spear'])).toBe(fixed(4.3))
+  expect(day(4, ['spear'])).toBe(fixed(3.3))
+  // A side all base takes the extras double; all elite, half.
+  expect(day(1, ['rebels'])).toBe(fixed(2 + 4.6))
+  expect(day(1, ['knight'])).toBe(fixed(2 + 1.15))
+})
+
+test('the breakdown multiplies back to the total', () => {
+  const r = withRules((x) => {
+    const spear = x.military.units.find((u) => u.id === 'spear')!
+    spear.terrain = { plains: { attack: percent(-15), defense: percent(-15), mobility: 0 } }
+  })
+  let s = empty(r)
+  s = addArmy(s, r, 'army-1', 'north', 'a', ['spear', 'spear', 'archer'])
+  s = addArmy(s, r, 'army-2', REBELS, 'a', ['knight', 'rebels'])
+  s = addCommander(s, 'north', 'cmd-1', 2, 2)
+  s = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-1': { ...s.military.armies['army-1']!, commander: 'cmd-1' },
+      },
+    },
+  }
+  s = addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+  const p = sidePower(s, r, battle(s), 'attacker', 5)
+  const back = mul(
+    mul(
+      mul(mul(p.units, ONE + p.terrain + p.matchups + p.morale), ONE + p.archers + p.trait),
+      ONE + p.food,
+    ),
+    mul(p.commander, p.dice),
+  )
+  // Each weighted part is rounded to a millionth: the product drifts by a few.
+  expect(Math.abs(back - p.total)).toBeLessThanOrEqual(100)
+})
