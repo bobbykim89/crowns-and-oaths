@@ -59,6 +59,8 @@ export type Notice =
     }
   /** Rebels rose in one of the player's provinces in revolt. */
   | { notice: 'rebelsRose'; country: string; province: string; regiments: number }
+  /** Rebels left unbeaten took the province: to the country it was taken from, or unowned (null). */
+  | { notice: 'brokeAway'; country: string; province: string; to: string | null }
   /**
    * A battle the player's armies fought ended: who won, the soldiers each side lost in it, and whether
    * the beaten side retreated or was annihilated. `enemy` is a country ID or the rebels.

@@ -39,6 +39,8 @@ export interface Army {
   progress: number
   /** Beaten and marching to safety: can't be ordered, starts and joins no battle, until it arrives. */
   retreating: boolean
+  /** Rebels only: the day they rose, for breaking away. */
+  rose?: number
 }
 
 export interface Training {

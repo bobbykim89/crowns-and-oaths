@@ -6,7 +6,7 @@ import { commandersAge, payCommanders } from './commanders'
 import type { CountryState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { rebelsDay } from './rebels'
+import { breakawayDay, rebelsDay } from './rebels'
 import { notify } from './succession'
 import {
   armyUpkeep,
@@ -321,7 +321,10 @@ function arrivals(before: GameState, after: GameState): Set<string> {
 /** The military's day. */
 export function militaryDay(state: GameState, rules: GameRules): GameState {
   const marched = rebelsDay(contractsDay(marchDay(state, rules), rules), rules)
-  const fought = siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules)
+  const fought = breakawayDay(
+    siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules),
+    rules,
+  )
   // Armies beaten today: retreating now, not before the battle step.
   const beaten = new Set(
     Object.values(fought.military.armies)

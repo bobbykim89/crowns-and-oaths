@@ -444,6 +444,24 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'brokeAway': {
+      const province = textProvinceName(text)(notice.province)
+      const months = String(rules.military.war.breakawayMonths)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeBrokeAwayTitle, { province }),
+        body:
+          notice.to === null
+            ? t(UI_TEXT.noticeBrokeAwayUnowned, { province, months })
+            : t(UI_TEXT.noticeBrokeAwayReturns, {
+                province,
+                months,
+                country: t(`country.${notice.to}.name`),
+              }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'peace': {
       const list = (items: readonly string[]) => items.join(t(UI_TEXT.listSeparator))
       const lines: string[] = []

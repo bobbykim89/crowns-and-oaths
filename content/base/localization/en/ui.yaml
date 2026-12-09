@@ -370,6 +370,10 @@ ui:
       joinsUs: 'Joining us: {countries}.'
       against: 'Against us: {countries}.'
       refused: 'Refused and broke their alliance: {countries}.'
+    brokeAway:
+      title: '{province} breaks away'
+      unowned: 'Rebels left unbeaten for {months} months took {province}. It is unowned land now.'
+      returns: 'Rebels left unbeaten for {months} months took {province}. It returns to {country}.'
     peace:
       title: 'Peace with {country}'
       provinces: 'We take {provinces}.'

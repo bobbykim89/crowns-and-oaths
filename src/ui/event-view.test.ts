@@ -498,6 +498,20 @@ test('a peace notice names the enemy, the provinces taken and the terms', () => 
   expect(peace([], ['returnCaptives']).body).toBe('Terms: Return captured commanders.')
 })
 
+test('a breakaway notice names the province and where it went', () => {
+  const g = start()
+  const gone = (to: string | null) =>
+    noticeView(notify(g, { notice: 'brokeAway', country: player, province: 'koskenmaa', to }))
+  expect(gone(null).title).toBe('Koskenmaa breaks away')
+  expect(gone(null).body).toBe(
+    'Rebels left unbeaten for 6 months took Koskenmaa. It is unowned land now.',
+  )
+  expect(gone('muberk').body).toBe(
+    'Rebels left unbeaten for 6 months took Koskenmaa. It returns to Muberk.',
+  )
+  expect(gone(null).province).toBe('koskenmaa')
+})
+
 test("a battle notice says who won, the losses and the loser's fate", () => {
   const g = start()
   const battle = (won: boolean, enemy: string, loserFate: 'retreated' | 'annihilated') =>
