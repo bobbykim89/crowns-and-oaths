@@ -38,6 +38,7 @@ import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
 import { coresDay } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
+import { payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
@@ -195,7 +196,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
     return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
   }
   const newYear = date.month === 1
-  next = closeTrade(closeMonth(next, rules), rules)
+  next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
   next = coresDay(expireModifiers(next, rules), rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {

@@ -78,6 +78,14 @@ export function sideOf(state: GameState, country: string): 'attackers' | 'defend
   return null
 }
 
+/** Whether `owner`'s routes to `partner` run whatever the relationship: a guaranteed trade term. */
+export function guaranteedTrade(state: GameState, owner: string, partner: string): boolean {
+  return state.war.terms.some(
+    (t) =>
+      t.kind === 'guaranteedTrade' && t.from === partner && t.to === owner && t.until > state.day,
+  )
+}
+
 /** A standing claim, or a historical one (Muberk on Aidmir while Aidmir owns a Midland province). */
 export function hasClaim(state: GameState, rules: GameRules, country: string, on: string): boolean {
   if (state.war.claims.some((c) => c.country === country && c.on === on)) return true

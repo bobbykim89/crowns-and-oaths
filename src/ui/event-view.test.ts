@@ -20,6 +20,7 @@ import {
   type PendingEvent,
 } from '../sim'
 import { endRevolt } from '../sim/rebels'
+import type { PeaceTermId } from '../sim/war'
 import { editDynasty, setStock } from '../sim/test-rules'
 import {
   effectLines,
@@ -484,6 +485,17 @@ test('a war notice names who joins each side and who refused', () => {
     'Joining us: Leon. Against us: Muberk, Aidmir. Refused and broke their alliance: Seirone.',
   )
   expect(war([], ['muberk'], []).body).toBe('Against us: Muberk.')
+})
+
+test('a peace notice names the enemy, the provinces taken and the terms', () => {
+  const g = start()
+  const peace = (provinces: string[], terms: PeaceTermId[]) =>
+    noticeView(notify(g, { notice: 'peace', country: player, with: 'muberk', provinces, terms }))
+  const v = peace(['koskenmaa'], ['reparations', 'humiliation'])
+  expect(v.title).toBe('Peace with Muberk')
+  expect(v.body).toBe('We take Koskenmaa. Terms: War reparations, Humiliation.')
+  expect(peace([], []).body).toBe('A white peace: nothing changes hands.')
+  expect(peace([], ['returnCaptives']).body).toBe('Terms: Return captured commanders.')
 })
 
 test("a battle notice says who won, the losses and the loser's fate", () => {

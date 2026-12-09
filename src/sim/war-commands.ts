@@ -1,7 +1,10 @@
 import type { Refusal } from './commands'
 import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
+import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
+import { makePeace, offerCost, peaceAnswer, ransomOf, takeable, type PeaceOffer } from './peace'
+import { isStalemate, warPoints } from './war-points'
 import { declareWar } from './war-sides'
 import { targetProblem } from './treaties'
 import { atWar, claimCost, hasClaim, type PeaceTermId } from './war'
@@ -37,7 +40,7 @@ export function warCommandRefusal(
 ): Refusal | null {
   if (!state.countries[country]) return refuse('ui.build.notYours')
   if (command.type === 'declareWar') return declareProblem(state, rules, country, command.target)
-  if (command.type !== 'justifyClaim') return refuse('ui.war.refusal.notYet')
+  if (command.type === 'offerPeace') return peaceProblem(state, rules, country, command)
   const target = targetProblem(state, rules, country, command.target)
   if (target !== null) return target
   if (atWar(state, country, command.target)) return refuse('ui.war.refusal.atWarWith')
@@ -77,6 +80,53 @@ function declareProblem(
   return null
 }
 
+/** Whole points with a sign, as the acceptance tooltip shows them: "+9", "-5". */
+const signed = (value: Fixed) => {
+  const n = wholePoints(value)
+  return n > 0 ? `+${n}` : `${n}`
+}
+
+/** Why `country` can't offer this peace now, or null when the enemy would sign it. */
+function peaceProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  offer: PeaceOffer,
+): Refusal | null {
+  const war = state.war.current
+  if (!war || war.attacker !== country) return refuse('ui.war.refusal.noWar')
+  const { peace } = rules.military.war
+  const points = warPoints(state, rules).total
+  if (points < peace.opensAt && !isStalemate(state, rules)) {
+    return refuse('ui.war.refusal.notOpen', { points: String(wholePoints(peace.opensAt)) })
+  }
+  const open = takeable(state, rules)
+  const left = new Map<string, number>()
+  for (const province of offer.provinces) {
+    const owner = state.provinces[province]?.owner ?? null
+    if (
+      !open.includes(province) ||
+      owner === null ||
+      offer.provinces.indexOf(province) !== offer.provinces.lastIndexOf(province)
+    ) {
+      return refuse('ui.war.refusal.notTakeable', { province })
+    }
+    // Never a country's last province, however many the offer takes at once.
+    const remaining = (left.get(owner) ?? ownedBy(state, rules, owner).length) - 1
+    if (remaining < 1) return refuse('ui.war.refusal.notTakeable', { province })
+    left.set(owner, remaining)
+  }
+  if (offerCost(state, rules, offer) > Math.max(0, points)) return refuse('ui.war.refusal.tooDear')
+  if (offer.terms.includes('returnCaptives')) {
+    if (state.countries[country]!.stock.gold < ransomOf(rules, war.captives)) {
+      return refuse('ui.war.refusal.gold')
+    }
+  }
+  const answer = peaceAnswer(state, rules, offer)
+  if (!answer.accepts) return refuse('ui.war.refusal.wontAccept', { total: signed(answer.total) })
+  return null
+}
+
 /** The treaties that must be broken before war. */
 const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
 
@@ -88,7 +138,7 @@ export function applyWarCommand(
   command: WarCommand,
 ): GameState {
   if (command.type === 'declareWar') return declareWar(state, rules, country, command.target)
-  if (command.type !== 'justifyClaim') return state
+  if (command.type === 'offerPeace') return makePeace(state, rules, command)
   const cost = claimCost(state, rules, country, command.target)
   const here = state.countries[country]!
   return {

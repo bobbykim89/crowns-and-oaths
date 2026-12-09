@@ -16,6 +16,7 @@ import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { endBrokenMarriages } from './diplomacy-day'
+import type { PeaceTermId } from './war'
 
 // The crown passing: who leaves the family, who is crowned, and what the player and the chronicle hear of
 // it. Everything the dice decide here is drawn in the order each function's comment gives.
@@ -76,6 +77,15 @@ export type Notice =
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
   /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
   | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
+  /** Peace signed with the whole enemy side: the provinces taken and the terms. */
+  | {
+      notice: 'peace'
+      country: string
+      /** The beaten side's leader. */
+      with: string
+      provinces: readonly string[]
+      terms: readonly PeaceTermId[]
+    }
   /** The player declared war: who joined each side and who refused, every list without the player. */
   | {
       notice: 'warDeclared'

@@ -24,6 +24,7 @@ import {
   MODIFIER_LEFT,
   modifierEffectKey,
   NOTICE_REBELS_ROSE,
+  peaceTermKey,
   PLOT_COOLDOWN,
   provinceNameKey,
   treatyEndedTextKey,
@@ -440,6 +441,24 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticeWarTitle, { country: names(notice.defenders.slice(0, 1)) }),
         body: lines.join(' '),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'peace': {
+      const list = (items: readonly string[]) => items.join(t(UI_TEXT.listSeparator))
+      const lines: string[] = []
+      if (notice.provinces.length > 0) {
+        const provinces = list(notice.provinces.map(textProvinceName(text)))
+        lines.push(t(UI_TEXT.noticePeaceProvinces, { provinces }))
+      }
+      if (notice.terms.length > 0) {
+        const terms = list(notice.terms.map((term) => t(peaceTermKey(term))))
+        lines.push(t(UI_TEXT.noticePeaceTerms, { terms }))
+      }
+      return {
+        ...common,
+        title: t(UI_TEXT.noticePeaceTitle, { country: t(`country.${notice.with}.name`) }),
+        body: lines.length > 0 ? lines.join(' ') : t(UI_TEXT.noticePeaceWhite),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

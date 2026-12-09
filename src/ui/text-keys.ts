@@ -9,6 +9,7 @@ import {
   type GovernmentKind,
   type LaterTraitEffect,
   type ModifierKind,
+  type PeaceTermId,
   type Sex,
   type TradeGood,
 } from '../sim'
@@ -306,6 +307,10 @@ export const UI_TEXT = {
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
   noticeWarRefused: 'ui.notice.warDeclared.refused',
+  noticePeaceTitle: 'ui.notice.peace.title',
+  noticePeaceProvinces: 'ui.notice.peace.provinces',
+  noticePeaceTerms: 'ui.notice.peace.terms',
+  noticePeaceWhite: 'ui.notice.peace.white',
   chronicleTitle: 'ui.chronicle.title',
   chronicleCrowned: 'ui.chronicle.crowned',
   chronicleElected: 'ui.chronicle.elected',
@@ -427,12 +432,16 @@ export const UI_TEXT = {
   warJustifying: 'ui.war.refusal.justifying',
   warRelationship: 'ui.war.refusal.relationship',
   warGold: 'ui.war.refusal.gold',
-  warNotYet: 'ui.war.refusal.notYet',
   warAlreadyAtWar: 'ui.war.refusal.alreadyAtWar',
   warNoLand: 'ui.war.refusal.noLand',
   warFederation: 'ui.war.refusal.federation',
   warTreaty: 'ui.war.refusal.treaty',
   warPower: 'ui.war.refusal.power',
+  warNoWar: 'ui.war.refusal.noWar',
+  warNotOpen: 'ui.war.refusal.notOpen',
+  warNotTakeable: 'ui.war.refusal.notTakeable',
+  warTooDear: 'ui.war.refusal.tooDear',
+  warWontAccept: 'ui.war.refusal.wontAccept',
   militaryNotInRoster: 'ui.military.refusal.notInRoster',
   militaryMercenary: 'ui.military.refusal.mercenary',
   militaryGold: 'ui.military.refusal.gold',
@@ -643,6 +652,14 @@ const FACTORS: readonly Exclude<AcceptanceFactor, 'attitude'>[] = [
   'embargoed',
 ]
 const ATTITUDES: readonly Attitude[] = ['friendly', 'neutral', 'hostile']
+/** A peace term's name, in the peace dialog and the peace notice. */
+export const peaceTermKey = (term: PeaceTermId) => `ui.war.term.${term}`
+const PEACE_TERMS: readonly PeaceTermId[] = [
+  'reparations',
+  'guaranteedTrade',
+  'humiliation',
+  'returnCaptives',
+]
 /** The treaties that end by themselves, with a notice. */
 export const ENDING_TREATIES = ['nonAggression', 'customsUnion', 'royalMarriage'] as const
 export const treatyEndedTitleKey = (kind: string) => `ui.notice.treatyEnded.title.${kind}`
@@ -716,5 +733,6 @@ export function allCodeKeys(): string[] {
     ...FACTORS.map(factorKey),
     ...ATTITUDES.map(attitudeFactorKey),
     ...ENDING_TREATIES.flatMap((kind) => [treatyEndedTitleKey(kind), treatyEndedTextKey(kind)]),
+    ...PEACE_TERMS.map(peaceTermKey),
   ]
 }

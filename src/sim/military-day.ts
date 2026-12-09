@@ -67,8 +67,7 @@ function marchDay(state: GameState, rules: GameRules): GameState {
       continue
     }
     if (!mayEnter(state, rules, army.country, army.province)) {
-      const home = nearestOwnProvince(state, rules, army.country, army.province)
-      if (home !== null) next = { ...army, province: home, path: [], progress: 0 }
+      next = homeward(state, rules, army)
     } else if (army.path.length > 0) {
       const to = army.path[0]!
       const progress = army.progress + 1
@@ -84,6 +83,28 @@ function marchDay(state: GameState, rules: GameRules): GameState {
     armies[id] = next
   }
   return changed ? { ...state, military: { ...state.military, armies } } : state
+}
+
+/** `army` moved to its country's nearest own province, stopped; as it is when it has none. */
+function homeward(state: GameState, rules: GameRules, army: Army): Army {
+  const home = nearestOwnProvince(state, rules, army.country, army.province)
+  return home === null ? army : { ...army, province: home, path: [], progress: 0 }
+}
+
+/**
+ * Every army standing where its country may no longer enter goes home at once, as marchDay sends it: to
+ * its nearest own province, stopped. A peace uses it. Rebels never move.
+ */
+export function sendHome(state: GameState, rules: GameRules): GameState {
+  let armies: Record<string, Army> | null = null
+  for (const [id, army] of Object.entries(state.military.armies)) {
+    if (army.country === REBELS || mayEnter(state, rules, army.country, army.province)) continue
+    const next = homeward(state, rules, army)
+    if (next === army) continue
+    armies ??= { ...state.military.armies }
+    armies[id] = { ...next, retreating: false }
+  }
+  return armies ? { ...state, military: { ...state.military, armies } } : state
 }
 
 /** One day of training: each regiment done (its last day counted) takes the field at full strength. */

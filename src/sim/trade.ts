@@ -3,7 +3,7 @@ import { monthOfTax } from './event-effects'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { buildingWorks, ownedBy } from './ownership'
-import { atWar } from './war'
+import { atWar, guaranteedTrade } from './war'
 import type { TradeGood } from './trade-rules'
 
 // Trade routes as plain data: who opened them, where they go, what they carry, their merchants and trade
@@ -138,7 +138,9 @@ export function routeBlock(
   ) {
     return 'embargo'
   }
-  if (!trusted(state, rules, owner, partner)) return 'refuses'
+  if (!guaranteedTrade(state, owner, partner) && !trusted(state, rules, owner, partner)) {
+    return 'refuses'
+  }
   if (routePath(state, rules, owner, partner) === null) return 'noPath'
   return null
 }

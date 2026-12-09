@@ -370,6 +370,11 @@ ui:
       joinsUs: 'Joining us: {countries}.'
       against: 'Against us: {countries}.'
       refused: 'Refused and broke their alliance: {countries}.'
+    peace:
+      title: 'Peace with {country}'
+      provinces: 'We take {provinces}.'
+      terms: 'Terms: {terms}.'
+      white: 'A white peace: nothing changes hands.'
   chronicle:
     title: Chronicle
     crowned: '{date} · {ruler} of {country} is crowned'
@@ -684,12 +689,22 @@ ui:
       justifying: Already justifying a claim
       relationship: 'Needs a relationship below {below}'
       gold: Not enough gold
-      notYet: Not yet available
       alreadyAtWar: Already at war
       noLand: Owns no land
       federation: A fellow Federation member
       treaty: 'Break your {treaty} first'
       power: Not enough diplomatic power
+      noWar: Not at war as its attacker
+      notOpen: 'Needs {points} war points or a stalemate'
+      notTakeable: "{province} can't be taken"
+      tooDear: Costs more war points than we hold
+      wontAccept: 'Will not accept ({total})'
+    # A peace term's name.
+    term:
+      reparations: War reparations
+      guaranteedTrade: Guaranteed trade
+      humiliation: Humiliation
+      returnCaptives: Return captured commanders
   # The battle panel and the battle marker's tooltip.
   battle:
     title: 'Battle of {province}'

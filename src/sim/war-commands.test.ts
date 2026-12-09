@@ -74,9 +74,9 @@ test('justifying a claim is refused at 30 or more, while another runs, when clai
     'ui.war.refusal.gold',
   )
   expect(applyCommand(withRelation(s, 'north', 'south', 29), rules, 'north', justify).ok).toBe(true)
-  // Until its task builds it, offering peace is refused.
+  // Offering peace with no war on is refused.
   expect(refusal(s, { type: 'offerPeace', provinces: [], terms: [] }).reason).toBe(
-    'ui.war.refusal.notYet',
+    'ui.war.refusal.noWar',
   )
 })
 
