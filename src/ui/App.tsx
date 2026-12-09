@@ -220,12 +220,24 @@ export function App({
   const armies = game.military.armies
   const counters = useMemo(
     () =>
-      counterViews(gameRef.current, content.rules, content.text, state.selectedArmy).flatMap(
-        (c) => {
-          const at = centres.get(c.province)
-          return at ? [{ ...c, at }] : []
-        },
-      ),
+      // Battle markers reach the map in the next step; until then only the armies' counters show.
+      counterViews(gameRef.current, content.rules, content.text, {
+        army: state.selectedArmy,
+        battle: null,
+      }).flatMap((c) => {
+        const at = centres.get(c.province)
+        if (!at || c.kind !== 'army') return []
+        return [
+          {
+            army: c.id,
+            country: c.country,
+            soldiersText: c.soldiersText,
+            morale: c.morale,
+            selected: c.selected,
+            at,
+          },
+        ]
+      }),
     // The armies stand for the game here: counters read nothing else.
     [armies, content, centres, state.selectedArmy],
   )

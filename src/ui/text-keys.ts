@@ -431,6 +431,29 @@ export const UI_TEXT = {
   militaryInBattle: 'ui.military.refusal.inBattle',
   militaryRetreating: 'ui.military.refusal.retreating',
   militaryMoraleTooLow: 'ui.military.refusal.moraleTooLow',
+  militaryRebels: 'ui.military.rebels',
+  militaryRebelsBeaten: 'ui.military.modifier.rebelsBeaten',
+  militaryRebelsTitle: 'ui.military.army.rebelsTitle',
+  militaryArmyInBattle: 'ui.military.army.inBattle',
+  militaryDoingBattle: 'ui.military.army.doingBattle',
+  battleTitle: 'ui.battle.title',
+  battleDay: 'ui.battle.day',
+  battleAttacking: 'ui.battle.attacking',
+  battleDefending: 'ui.battle.defending',
+  battleLost: 'ui.battle.lost',
+  battleRolled: 'ui.battle.rolled',
+  battlePower: 'ui.battle.power',
+  battleTooltipSide: 'ui.battle.tooltipSide',
+  battleCauseUnits: 'ui.battle.cause.units',
+  battleCauseTerrain: 'ui.battle.cause.terrain',
+  battleCauseMatchups: 'ui.battle.cause.matchups',
+  battleCauseMorale: 'ui.battle.cause.morale',
+  battleCauseArchers: 'ui.battle.cause.archers',
+  battleCauseTrait: 'ui.battle.cause.trait',
+  battleCauseFood: 'ui.battle.cause.food',
+  battleCauseCommander: 'ui.battle.cause.commander',
+  battleCauseDice: 'ui.battle.cause.dice',
+  battleCauseTotal: 'ui.battle.cause.total',
   militaryArmyTitle: 'ui.military.army.title',
   militaryArmyName: 'ui.military.army.name',
   militaryArmyIn: 'ui.military.army.in',
@@ -507,6 +530,10 @@ export const routeFullKey = (good: TradeGood) => `ui.trade.note.full.${good}`
 
 /** Plural by days: "In Valdren · marching to Hessmoor, 9 days". */
 export const MILITARY_MARCHING = 'ui.military.army.marching'
+/** Plural by days: "In Valdren · retreating to Hessmoor, 4 days". */
+export const MILITARY_RETREATING = 'ui.military.army.retreating'
+/** Plural by days: the Military panel's "Retreating to Hessmoor, 4 days". */
+export const MILITARY_DOING_RETREATING = 'ui.military.army.doingRetreating'
 /** Plural: a march's days, in the pill at the end of its path, e.g. "9 days". */
 export const MILITARY_DAYS = 'ui.military.days'
 /** Plural by regiments: "3 regiments of rebels rise in Koskenmaa. …" */
@@ -638,6 +665,8 @@ export function allCodeKeys(): string[] {
       MILITARY_MARCHING,
       MILITARY_DAYS,
       MILITARY_DOING_MARCHING,
+      MILITARY_RETREATING,
+      MILITARY_DOING_RETREATING,
       MILITARY_TRAINING,
       MILITARY_TRAINS_IN,
       MILITARY_CONTRACT_LEFT,

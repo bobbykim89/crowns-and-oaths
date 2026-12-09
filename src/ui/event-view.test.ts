@@ -19,8 +19,15 @@ import {
   type GameState,
   type PendingEvent,
 } from '../sim'
+import { endRevolt } from '../sim/rebels'
 import { editDynasty, setStock } from '../sim/test-rules'
-import { effectLines, eventPopupView, refusalText, type EventOptionView } from './event-view'
+import {
+  effectLines,
+  eventPopupView,
+  modifierNotes,
+  refusalText,
+  type EventOptionView,
+} from './event-view'
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
 const name = (key: string) => text.t(`province.${key}.name`)
@@ -541,4 +548,11 @@ test('a family pop-up whose person has gone still names them as they were', () =
   const offer = eventPopupView(passed, rules, player, text, name)!
   expect(offer.title).toBe('A royal match')
   expect(offer.body).toContain('Queen Aldona II rules alone')
+})
+
+test('the rebels-beaten modifier is named for its province', () => {
+  const g = endRevolt(start(), rules, home)
+  expect(modifierNotes(g, rules, player, ['localStability'], [home], text, name)).toEqual([
+    `Rebels beaten in ${name(home)} +5 · 12 months left`,
+  ])
 })

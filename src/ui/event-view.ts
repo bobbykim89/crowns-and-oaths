@@ -561,9 +561,12 @@ export function modifierNotes(
           ? t(`decision.${m.source}.name`)
           : m.from === 'dynasty'
             ? t(`ui.dynasty.${m.source}`)
-            : t(`event.${m.source}.title`, {
-                province: m.province === null ? '' : provinceName(m.province),
-              })
+            : t(
+                m.from === 'military'
+                  ? `ui.military.modifier.${m.source}`
+                  : `event.${m.source}.title`,
+                { province: m.province === null ? '' : provinceName(m.province) },
+              )
       // Past its end day it still applies until the 1st removes it: never "0 months left".
       return text.plural(MODIFIER_LEFT, Math.max(1, monthsUntil(rules, game.day, m.until)), {
         source,

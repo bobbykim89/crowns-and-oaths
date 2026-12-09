@@ -535,6 +535,11 @@ ui:
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
   military:
+    # The rebels' armies, as a side's name and on their counters.
+    rebels: Rebels
+    # Timed modifiers from the military, by source, as the tooltips name them.
+    modifier:
+      rebelsBeaten: 'Rebels beaten in {province}'
     refusal:
       notOwned: Not your province
       inRevolt: Province in revolt
@@ -571,6 +576,15 @@ ui:
       doingMarching:
         one: 'Marching to {to}, {count} day'
         other: 'Marching to {to}, {count} days'
+      rebelsTitle: 'Rebels in {province}'
+      inBattle: 'In battle at {province}, day {day}'
+      retreating:
+        one: 'In {province} · retreating to {to}, {count} day'
+        other: 'In {province} · retreating to {to}, {count} days'
+      doingBattle: 'In battle at {province}'
+      doingRetreating:
+        one: 'Retreating to {to}, {count} day'
+        other: 'Retreating to {to}, {count} days'
       idle: Idle
       soldiers: '{soldiers} / {max}'
       morale: '{value} / {max}'
@@ -647,6 +661,28 @@ ui:
       mercenaryTip: 'Hire this company: it forms in the capital, ready at once'
       extend: Extend
       extendTip: Extend the contract
+  # The battle panel and the battle marker's tooltip.
+  battle:
+    title: 'Battle of {province}'
+    day: 'Day {day}'
+    attacking: Attacking
+    defending: Defending
+    lost: 'Lost {today} today, {total} in all'
+    rolled: 'Rolled {roll}: ×{factor}'
+    power: 'Power {power}'
+    tooltipSide: '{name}: {soldiers} soldiers · morale {morale}'
+    # The power's causes, one per line of its tooltip.
+    cause:
+      units: 'Units {value}'
+      terrain: 'Terrain {percent}'
+      matchups: 'Matchups {percent}'
+      morale: 'Low morale {percent}'
+      archers: 'Archers {percent}'
+      trait: "Ruler's traits {percent}"
+      food: 'Food shortage {percent}'
+      commander: 'Commander ×{factor}'
+      dice: 'Dice ×{factor}'
+      total: '= {value}'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
