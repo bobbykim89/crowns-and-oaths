@@ -1,9 +1,10 @@
 import { dailySalaries } from './advisors'
 import type { StockId } from './economy-rules'
 import { foodDemand, type CountryState, type Ledger, type ProvinceState } from './economy-state'
-import { mul, ONE, roundDiv, type Fixed } from './fixed'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
+import { soldierFood } from './military'
 import { provinceOutput } from './province-output'
 
 // One day of the economy for every country: each owned province's output, recomputed from scratch, then
@@ -68,15 +69,19 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.goods.workshops += goods
     month.equipment.workshops += equipment
 
-    // Food: the harvest in, the people's meals out, then the store's cap.
-    stock.food += farming - demand
+    // Food: the harvest in, the people's and the soldiers' meals out, then the store's cap. What the
+    // store can't feed is shared by the two in proportion to what each wanted.
+    const soldiers = soldierFood(state, rules, id)
+    stock.food += farming - demand - soldiers
     let unmet = 0
     if (stock.food < 0) {
       unmet = -stock.food
       stock.food = 0
     }
+    const soldiersUnmet = soldiers === 0 ? 0 : mul(unmet, ratio(soldiers, soldiers + demand))
     month.food.farming += farming
-    month.food.eaten -= demand - unmet
+    month.food.eaten -= demand - (unmet - soldiersUnmet)
+    month.food.armies -= soldiers - soldiersUnmet
     month.foodUnmet += unmet
     // The cap counts every one of its people, so a province rising doesn't spoil the store.
     const cap = foodDemand(state, rules, id) * rules.economy.food.storeDays

@@ -31,16 +31,20 @@ export interface Ledger {
     tariffs: Fixed
     /** Paid to recruit regiments (≤ 0; a cancelled one's refund comes back here). */
     recruiting: Fixed
+    /** The regiments' upkeep (≤ 0). */
+    armies: Fixed
   }
-  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed }
+  /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
+  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed; armies: Fixed }
   minerals: { mined: Fixed; workshops: Fixed; trade: Fixed }
   goods: { made: Fixed; workshops: Fixed; construction: Fixed; trade: Fixed }
-  equipment: { workshops: Fixed; trade: Fixed; recruiting: Fixed }
+  equipment: { workshops: Fixed; trade: Fixed; recruiting: Fixed; refilling: Fixed }
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
-   * refilling regiments took (≤ 0) and what disbanded regiments gave back (≥ 0). Not a stock.
+   * refilling regiments took (≤ 0), what disbanded regiments gave back (≥ 0) and what a lower maximum
+   * cut from it (≤ 0). Not a stock.
    */
-  manpower: { refill: Fixed; recruiting: Fixed; refilling: Fixed; disbanded: Fixed }
+  manpower: { refill: Fixed; recruiting: Fixed; refilling: Fixed; disbanded: Fixed; cut: Fixed }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
@@ -70,12 +74,13 @@ export function emptyLedger(): Ledger {
       trade: 0,
       tariffs: 0,
       recruiting: 0,
+      armies: 0,
     },
-    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0 },
+    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0 },
     minerals: { mined: 0, workshops: 0, trade: 0 },
     goods: { made: 0, workshops: 0, construction: 0, trade: 0 },
-    equipment: { workshops: 0, trade: 0, recruiting: 0 },
-    manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0 },
+    equipment: { workshops: 0, trade: 0, recruiting: 0, refilling: 0 },
+    manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0, cut: 0 },
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,
@@ -91,7 +96,7 @@ export function emptyLedger(): Ledger {
 /** The share of food demand a ledger's month left unmet, 0..ONE; 0 when none was. */
 export function foodUnmetShare(ledger: Ledger): Fixed {
   if (ledger.foodUnmet <= 0) return 0
-  return ratio(ledger.foodUnmet, -ledger.food.eaten + ledger.foodUnmet)
+  return ratio(ledger.foodUnmet, -ledger.food.eaten - ledger.food.armies + ledger.foodUnmet)
 }
 
 /** A stock's change over a ledger: the sum of its lines. */

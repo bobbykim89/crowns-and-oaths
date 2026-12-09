@@ -1,4 +1,6 @@
 import type { Refusal } from './commands'
+import { fromDayNumber } from './calendar'
+import { foodUnmetShare } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
@@ -229,6 +231,60 @@ export function atMoraleShare(rules: GameRules, army: Army, share: Fixed): Army 
 }
 
 /** The army's soldiers. */
-export function soldiersOf(army: Army): Fixed {
+export function armySoldiers(army: Army): Fixed {
   return army.regiments.reduce((sum, r) => sum + r.soldiers, 0)
+}
+
+/** Regiments the province supplies for `country` today: 5 + infrastructure, ×2 at home, ×½ in desert and in cold winters. */
+export function supplyLimit(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): number {
+  const { supply } = rules.military
+  const here = rules.provinces.find((p) => p.key === province)
+  if (!here) return 0
+  let limit =
+    (supply.base + (state.provinces[province]?.infrastructure ?? 1) * supply.perInfrastructure) *
+    ONE
+  if (here.owner === country) limit = mul(limit, supply.ownLand)
+  if (here.terrain === 'desert') limit = mul(limit, supply.desert)
+  const month = fromDayNumber(rules.calendar, state.day).month
+  if (here.features.includes('cold') && supply.winterMonths.includes(month)) {
+    limit = mul(limit, supply.coldWinter)
+  }
+  return Math.floor(limit / ONE)
+}
+
+/** Last month's national food shortfall, rounded down to whole 10% steps (0, 100_000, … ONE). */
+export function foodShort(state: GameState, country: string): Fixed {
+  const last = state.countries[country]?.lastMonth
+  if (!last) return 0
+  const step = ONE / 10
+  return Math.min(ONE, Math.floor(foodUnmetShare(last) / step) * step)
+}
+
+/** A country's soldiers in armies (Fixed). */
+export function soldiersOf(state: GameState, country: string): Fixed {
+  let soldiers = 0
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country === country) soldiers += armySoldiers(army)
+  }
+  return soldiers
+}
+
+/** A country's soldiers' food a day: perDay for every perSoldiers, less each army's engineers' saving. */
+export function soldierFood(state: GameState, rules: GameRules, country: string): Fixed {
+  const { food, auxiliaryCaps } = rules.military
+  const per = food.perSoldiers * ONE
+  let total = 0
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== country) continue
+    let saving = 0
+    for (const r of army.regiments) saving += unitOf(rules, r.unit).auxiliary.food
+    const eaten = mul(food.perDay, ratio(armySoldiers(army), per))
+    total += mul(eaten, ONE - Math.min(saving, auxiliaryCaps.food))
+  }
+  return total
 }

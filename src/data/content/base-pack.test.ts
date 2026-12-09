@@ -3,6 +3,7 @@ import {
   advanceDay,
   constructionSpeed,
   fixed,
+  ledgerChange,
   monthOfTax,
   newGame,
   pairKey,
@@ -10,6 +11,7 @@ import {
   rulerEffects,
   toNumber,
   TREATY_KINDS,
+  type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { buildLibrary, validateWiki } from '../../wiki/library'
@@ -880,4 +882,76 @@ test('the barrack and stable cut training by 20%', () => {
   const effect = (id: string) => buildings.find((b) => b.id === id)!.effects.trainingCut
   expect(effect('barrack')).toEqual({ infantry: percent(20), cavalry: 0 })
   expect(effect('stable')).toEqual({ infantry: 0, cavalry: percent(20) })
+})
+
+test("Aidmir's whole army runs a year without overflow, every line adding up", () => {
+  const { rules } = content()
+  const capital = rules.provinces.find((p) => p.owner === 'aidmir' && p.capital)!.key
+  const units = [
+    ...Array<string>(20).fill('slave_infantry'),
+    ...Array<string>(5).fill('auxiliary_archers'),
+    ...Array<string>(5).fill('auxiliary_engineers'),
+    ...Array<string>(5).fill('scouts'),
+    ...Array<string>(5).fill('imperial_knights'),
+    ...Array<string>(4).fill('questing_knights'),
+    'eccitian_legionary',
+  ]
+  expect(units).toHaveLength(45)
+  const start = newGame(rules, 1, 'aidmir')
+  const regiments = units.map((unit, i) => ({
+    id: `regiment-x${i}`,
+    unit,
+    soldiers: fixed(i % 3 === 0 ? 400 : 1000),
+    mercenary: unit === 'eccitian_legionary' ? { ends: 10_000_000, totalDays: 0 } : null,
+  }))
+  const aidmir = start.countries.aidmir!
+  let s: GameState = {
+    ...start,
+    // Equipment to refill the knights with.
+    countries: {
+      ...start.countries,
+      aidmir: { ...aidmir, stock: { ...aidmir.stock, equipment: fixed(500) } },
+    },
+    military: {
+      ...start.military,
+      armies: {
+        'army-x': {
+          id: 'army-x',
+          country: 'aidmir',
+          number: 1,
+          province: capital,
+          regiments,
+          commander: null,
+          morale: fixed(1),
+          path: [],
+          progress: 0,
+        },
+      },
+    },
+  }
+  const atClose = (state: GameState, stock: 'gold' | 'food' | 'equipment') =>
+    state.countries.aidmir!.stock[stock] - ledgerChange(state.countries.aidmir!.month, stock)
+  const poolAtClose = (state: GameState) => {
+    const c = state.countries.aidmir!
+    return c.manpowerPool - Object.values(c.month.manpower).reduce((a, b) => a + b, 0)
+  }
+  for (const month of rules.calendar.months) {
+    const before = s
+    for (let d = 0; d < month.days; d++) s = advanceDay(s, rules)
+    const last = s.countries.aidmir!.lastMonth!
+    for (const stock of ['gold', 'food', 'equipment'] as const) {
+      expect(ledgerChange(last, stock), `${stock} ${month.id}`).toBe(
+        atClose(s, stock) - atClose(before, stock),
+      )
+    }
+    expect(
+      Object.values(last.manpower).reduce((a, b) => a + b, 0),
+      `manpower ${month.id}`,
+    ).toBe(poolAtClose(s) - poolAtClose(before))
+  }
+  expect(s.countries.aidmir!.lastMonth!.gold.armies).toBeLessThan(0)
+  expect(s.countries.aidmir!.lastMonth!.food.armies).toBeLessThan(0)
+  // Over the supply limit all year: attrition ran, and refill drew on manpower and equipment.
+  expect(s.countries.aidmir!.lastMonth!.manpower.refilling).toBeLessThan(0)
+  expect(s.countries.aidmir!.lastMonth!.equipment.refilling).toBeLessThan(0)
 })

@@ -9,7 +9,7 @@ import {
   moraleShare,
   recruitCost,
   recruitProblem,
-  soldiersOf,
+  armySoldiers,
   trainingDays,
   type Army,
 } from './military'
@@ -234,7 +234,7 @@ export function applyMilitaryCommand(
       let soldiers = 0
       let weighted = 0
       for (const a of all) {
-        const count = soldiersOf(a)
+        const count = armySoldiers(a)
         soldiers += count
         weighted += mul(moraleShare(rules, a), count)
       }
@@ -280,7 +280,7 @@ export function applyMilitaryCommand(
     }
     case 'disbandArmy': {
       const army = state.military.armies[command.army]!
-      return returnToPool(withArmies(state, { [army.id]: null }), country, soldiersOf(army))
+      return returnToPool(withArmies(state, { [army.id]: null }), country, armySoldiers(army))
     }
   }
 }

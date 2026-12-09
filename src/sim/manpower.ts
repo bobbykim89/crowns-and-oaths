@@ -33,7 +33,8 @@ export function manpowerOf(state: GameState, rules: GameRules, country: string):
 }
 
 /**
- * Every country's manpower, from today's stability and provinces, with its pool cut to it. With `refill`
+ * Every country's manpower, from today's stability and provinces, with its pool cut to it (line
+ * `manpower.cut`). With `refill`
  * (each 1st), the pool first gains 1/refillMonths of the maximum, never passing it, on the line
  * `manpower.refill`.
  */
@@ -50,18 +51,20 @@ export function withManpower(
     const gain = options.refill
       ? roundDiv(manpower * ONE, rules.government.manpower.refillMonths)
       : 0
-    const pool = Math.min(max, here.manpowerPool + gain)
-    const refilled = Math.max(0, pool - here.manpowerPool)
+    const refilled = Math.min(gain, Math.max(0, max - here.manpowerPool))
+    const cut = Math.min(0, max - here.manpowerPool)
+    const pool = here.manpowerPool + refilled + cut
+    const lines = here.month.manpower
     countries[id] = {
       ...here,
       manpower,
       manpowerPool: pool,
       month:
-        refilled === 0
+        refilled === 0 && cut === 0
           ? here.month
           : {
               ...here.month,
-              manpower: { ...here.month.manpower, refill: here.month.manpower.refill + refilled },
+              manpower: { ...lines, refill: lines.refill + refilled, cut: lines.cut + cut },
             },
     }
   }

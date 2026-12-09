@@ -61,8 +61,9 @@ test("ledgerChange sums a stock's lines", () => {
       spoiled: -fixed(1),
       events: fixed(1),
       trade: fixed(2),
+      armies: -fixed(1),
     },
   }
-  expect(ledgerChange(l, 'food')).toBe(fixed(5))
+  expect(ledgerChange(l, 'food')).toBe(fixed(4))
   expect(ledgerChange(emptyLedger(), 'gold')).toBe(0)
 })

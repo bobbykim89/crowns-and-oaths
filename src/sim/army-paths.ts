@@ -23,6 +23,19 @@ export function mayEnter(
   return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
 }
 
+/** Whether `province` is `country`'s own or an ally's (alliance or Federation): not unowned land. */
+export function isFriendlyLand(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): boolean {
+  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  if (owner === null) return false
+  if (owner === country) return true
+  return isFederation(rules, country, owner) || hasTreaty(state, rules, 'alliance', country, owner)
+}
+
 /** The army's engineers' bonus to its mobility (a ratio), within the cap. */
 function engineersBonus(rules: GameRules, army: Army): Fixed {
   let bonus = 0

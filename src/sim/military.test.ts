@@ -2,7 +2,19 @@ import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { fixed, ONE, roundDiv } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
-import { armiesOf, maxMorale, trainingDays, type Army, type Regiment } from './military'
+import {
+  armiesOf,
+  foodShort,
+  maxMorale,
+  soldierFood,
+  soldiersOf,
+  supplyLimit,
+  trainingDays,
+  type Army,
+  type Regiment,
+} from './military'
+import { emptyLedger, foodDemand, ledgerChange } from './economy-state'
+import { mul, percent, ratio } from './fixed'
 import {
   onNextFirst,
   treaty,
@@ -412,4 +424,179 @@ test('an army left on land it may no longer enter goes home to its nearest own p
     path: [],
     progress: 0,
   })
+})
+
+/** `state` with province `key` at infrastructure `level`. */
+const withInfrastructure = (state: GameState, key: string, level: number): GameState => ({
+  ...state,
+  provinces: { ...state.provinces, [key]: { ...state.provinces[key]!, infrastructure: level } },
+})
+const times = (n: number, unit: string) => Array.from({ length: n }, () => unit)
+
+test('every regiment costs its upkeep a day, as the gold line Armies', () => {
+  const g = ok(withArmy(rich(), 'army-1', ['spear']), recruit('knight'))
+  expect(north(runDays(g, 1)).month.gold.armies).toBe(-roundDiv(fixed(0.5), 30))
+  const hired = withArmy(game(), 'army-1', [], 'a', {
+    regiments: [{ ...regiment('sellsword'), mercenary: { ends: 999_999, totalDays: 0 } }],
+  })
+  expect(north(runDays(hired, 1)).month.gold.armies).toBe(-roundDiv(fixed(0.75), 30))
+})
+
+test("soldiers eat 0.15 food a day per 5,000, less engineers' saving", () => {
+  const twelve = withArmy(game(), 'army-1', times(12, 'levy'))
+  expect(soldiersOf(twelve, 'north')).toBe(fixed(12_000))
+  expect(soldierFood(twelve, rules, 'north')).toBe(fixed(0.36))
+  const engineered = withArmy(game(), 'army-1', [...times(10, 'levy'), 'engineer', 'engineer'])
+  expect(soldierFood(engineered, rules, 'north')).toBe(fixed(0.288))
+  expect(soldierFood(game(), rules, 'north')).toBe(0)
+  // The day's food line.
+  expect(north(runDays(twelve, 1)).month.food.armies).toBe(-fixed(0.36))
+})
+
+test('a short store is shared by people and soldiers, line by line', () => {
+  const hungry = setStock(withArmy(game(), 'army-1', times(400, 'levy')), 'north', 'food', 0)
+  const soldiers = soldierFood(hungry, rules, 'north')
+  const people = foodDemand(hungry, rules, 'north')
+  const month = north(runDays(hungry, 1)).month
+  const unmet = month.foodUnmet
+  expect(unmet).toBeGreaterThan(0)
+  expect(month.food.eaten + month.food.armies).toBe(-(people + soldiers - unmet))
+  expect(month.food.armies).toBe(-(soldiers - mul(unmet, ratio(soldiers, soldiers + people))))
+})
+
+test('the supply limit doubles at home, halves in desert and cold winters', () => {
+  const g = withInfrastructure(withInfrastructure(game(), 'd', 5), 'e', 5)
+  expect(supplyLimit(g, rules, 'north', 'a')).toBe(20)
+  expect(supplyLimit(g, rules, 'north', 'd')).toBe(10)
+  // c: south's desert at infrastructure 5, doubled at home and halved.
+  expect(supplyLimit(g, rules, 'south', 'c')).toBe(10)
+  expect(supplyLimit(g, rules, 'north', 'c')).toBe(5)
+  // e: north's cold shore; the game starts in January.
+  expect(supplyLimit(g, rules, 'north', 'e')).toBe(10)
+  expect(supplyLimit({ ...g, day: g.day + 180 }, rules, 'north', 'e')).toBe(20)
+})
+
+test('an army over supply loses 1% a month for each 10% over', () => {
+  // 22 regiments at a's limit of 20: 10% over, 1% a month, a 30th a day. No pool, so no refill.
+  const over = withPool(withArmy(game(), 'army-1', times(22, 'levy')), 'north', 0)
+  const after = armyIn(runDays(over, 1), 'army-1')
+  expect(after.regiments.every((r) => r.soldiers === fixed(1000) - 333_333)).toBe(true)
+  // 20 fit: no loss.
+  const fits = withPool(withArmy(game(), 'army-1', times(20, 'levy')), 'north', 0)
+  expect(armyIn(runDays(fits, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(1000))
+  // Two armies share the limit: 11 and 11.
+  const shared = withPool(
+    withArmy(withArmy(game(), 'army-1', times(11, 'levy')), 'army-2', times(11, 'levy')),
+    'north',
+    0,
+  )
+  expect(armyIn(runDays(shared, 1), 'army-2').regiments[0]!.soldiers).toBe(fixed(1000) - 333_333)
+})
+
+test('armies in desert lose 1% a month; a food shortage adds 1% per 10% short', () => {
+  const inDesert = withPool(
+    withArmy(game(), 'army-1', ['levy'], 'c', { country: 'south' }),
+    'south',
+    0,
+  )
+  expect(armyIn(runDays(inDesert, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(1000) - 333_333)
+  // Last month 25% of the food went unmet: two whole steps, +2%.
+  const lastMonth = {
+    ...emptyLedger(),
+    food: { ...emptyLedger().food, eaten: -fixed(75) },
+    foodUnmet: fixed(25),
+  }
+  const short = {
+    ...inDesert,
+    countries: { ...inDesert.countries, south: { ...inDesert.countries.south!, lastMonth } },
+  }
+  expect(foodShort(short, 'south')).toBe(percent(20))
+  expect(foodShort(inDesert, 'south')).toBe(0)
+  expect(armyIn(runDays(short, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(1000) - fixed(1))
+})
+
+test('refill restores 10% a month at home, paid from the pool and equipment', () => {
+  const g = rich()
+  const pool = north(g).manpowerPool
+  const equipment = north(g).stock.equipment
+  const half = (unit: string) => ({ ...regiment(unit), soldiers: fixed(500) })
+  const home = withArmy(g, 'army-1', [], 'a', { regiments: [half('knight')] })
+  const after = runDays(home, 1)
+  expect(armyIn(after, 'army-1').regiments[0]!.soldiers).toBe(fixed(500) + 3_333_333)
+  expect(north(after).manpowerPool).toBe(pool - 3_333_333)
+  expect(north(after).month.manpower.refilling).toBe(-3_333_333)
+  expect(north(after).month.equipment.refilling).toBe(-50_000)
+  expect(north(after).stock.equipment - equipment).toBe(
+    north(after).month.equipment.workshops + north(after).month.equipment.refilling,
+  )
+  // Abroad, or a mercenary: no refill.
+  const abroad = withArmy(g, 'army-1', [], 'd', { regiments: [half('knight')] })
+  expect(armyIn(runDays(abroad, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(500))
+  const hired = withArmy(g, 'army-1', [], 'a', {
+    regiments: [{ ...half('sellsword'), mercenary: { ends: 999_999, totalDays: 0 } }],
+  })
+  expect(armyIn(runDays(hired, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(500))
+  // A full regiment takes nothing.
+  const full = withArmy(g, 'army-1', ['knight'])
+  expect(north(runDays(full, 1)).month.manpower.refilling).toBe(0)
+})
+
+test('refill stops at what the pool and equipment can pay', () => {
+  const half = { ...regiment('knight'), soldiers: fixed(500) }
+  const army = (state: GameState) => withArmy(state, 'army-1', [], 'a', { regiments: [half] })
+  const onePerson = army(withPool(rich(), 'north', fixed(1)))
+  const a = runDays(onePerson, 1)
+  expect(armyIn(a, 'army-1').regiments[0]!.soldiers).toBe(fixed(501))
+  expect(north(a).manpowerPool).toBe(0)
+  // North has no workshop. A hundredth of equipment buys 1000 × 0.01 ÷ 15 soldiers, no more.
+  const scarce = runDays(army(setStock(rich(), 'north', 'equipment', 10_000)), 1)
+  expect(armyIn(scarce, 'army-1').regiments[0]!.soldiers).toBe(fixed(500) + 666_666)
+  expect(north(scarce).stock.equipment).toBe(0)
+  const none = army(setStock(rich(), 'north', 'equipment', 0))
+  expect(armyIn(runDays(none, 1), 'army-1').regiments[0]!.soldiers).toBe(fixed(500))
+})
+
+test('morale recovers 10% of its maximum a day at home, 5% abroad', () => {
+  // withArmy sets full morale: start the army at half instead.
+  const at = (province: string) => {
+    const g = withArmy(game(), 'army-1', ['levy'], province)
+    const half = { ...armyIn(g, 'army-1'), morale: fixed(5) }
+    const start = { ...g, military: { ...g.military, armies: { 'army-1': half } } }
+    return armyIn(runDays(start, 1), 'army-1').morale
+  }
+  expect(at('a')).toBe(fixed(6))
+  expect(at('d')).toBe(fixed(5.5))
+  const full = withArmy(game(), 'army-1', ['levy'])
+  expect(armyIn(runDays(full, 1), 'army-1').morale).toBe(fixed(10))
+})
+
+test('a year of armies keeps every ledger adding up', () => {
+  let s = withArmy(rich(), 'army-1', [...times(24, 'levy'), 'knight', 'engineer'])
+  s = withArmy(s, 'army-2', times(3, 'spear'), 'c', { country: 'south' })
+  s = ok(s, recruit('knight', 'b'))
+  s = ok(s, { type: 'moveArmy', army: 'army-1', to: 'e' })
+  type Stock = 'gold' | 'food' | 'equipment'
+  const atClose = (state: GameState, id: string, stock: Stock) =>
+    state.countries[id]!.stock[stock] - ledgerChange(state.countries[id]!.month, stock)
+  const poolAtClose = (state: GameState, id: string) => {
+    const c = state.countries[id]!
+    return c.manpowerPool - Object.values(c.month.manpower).reduce((a, b) => a + b, 0)
+  }
+  for (let month = 0; month < 12; month++) {
+    const before = s
+    s = runDays(s, rules.calendar.months[month]!.days)
+    for (const id of rules.countries) {
+      const last = s.countries[id]!.lastMonth!
+      for (const stock of ['gold', 'food', 'equipment'] as const) {
+        expect(ledgerChange(last, stock), `${id} ${stock} month ${month + 1}`).toBe(
+          atClose(s, id, stock) - atClose(before, id, stock),
+        )
+      }
+      expect(
+        Object.values(last.manpower).reduce((a, b) => a + b, 0),
+        `${id} manpower month ${month + 1}`,
+      ).toBe(poolAtClose(s, id) - poolAtClose(before, id))
+    }
+  }
+  expect(north(s).lastMonth!.gold.armies).toBeLessThan(0)
 })
