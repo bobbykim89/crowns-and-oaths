@@ -662,6 +662,15 @@ ui:
       mercenaryTip: 'Hire this company: it forms in the capital, ready at once'
       extend: Extend
       extendTip: Extend the contract
+  # War: claims, declaring war and the peace.
+  war:
+    refusal:
+      atWarWith: At war with them
+      claimed: You already hold a claim on them
+      justifying: Already justifying a claim
+      relationship: 'Needs a relationship below {below}'
+      gold: Not enough gold
+      notYet: Not yet available
   # The battle panel and the battle marker's tooltip.
   battle:
     title: 'Battle of {province}'

@@ -37,6 +37,8 @@ export interface Ledger {
     armies: Fixed
     /** The commanders' salaries (≤ 0). */
     commanders: Fixed
+    /** Paid to justify claims (≤ 0). */
+    claims: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed; armies: Fixed }
@@ -81,6 +83,7 @@ export function emptyLedger(): Ledger {
       mercenaries: 0,
       armies: 0,
       commanders: 0,
+      claims: 0,
     },
     food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0 },
     minerals: { mined: 0, workshops: 0, trade: 0 },

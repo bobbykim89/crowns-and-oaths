@@ -28,6 +28,7 @@ import { optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { applyWarCommand, isWarCommand, warCommandRefusal, type WarCommand } from './war-commands'
 
 // A player's action as data. It is checked and applied at once, between days and even while paused; a
 // refusal comes back with its reason and leaves the state alone.
@@ -56,6 +57,7 @@ export type Command =
   | DiplomacyCommand
   | TradeCommand
   | MilitaryCommand
+  | WarCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -115,6 +117,7 @@ export function commandRefusal(
   }
   if (isTradeCommand(command)) return tradeRefusal(state, rules, country, command)
   if (isMilitaryCommand(command)) return militaryCommandRefusal(state, rules, country, command)
+  if (isWarCommand(command)) return warCommandRefusal(state, rules, country, command)
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
     const dynasty = state.countries[country].dynasty
@@ -230,6 +233,9 @@ function applyChecked(
   }
   if (isMilitaryCommand(command)) {
     return { ok: true, state: applyMilitaryCommand(state, rules, country, command) }
+  }
+  if (isWarCommand(command)) {
+    return { ok: true, state: applyWarCommand(state, rules, country, command) }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!

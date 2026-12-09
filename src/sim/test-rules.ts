@@ -1072,6 +1072,22 @@ export function withPower(state: GameState, country: string, power: number): Gam
   return editCountry(state, country, { diplomaticPower: fixed(power) })
 }
 
+/** The relationship between `a` and `b` set to `points` whole points. */
+export function withRelation(state: GameState, a: string, b: string, points: number): GameState {
+  return {
+    ...state,
+    diplomacy: {
+      ...state.diplomacy,
+      relations: { ...state.diplomacy.relations, [pairKey(a, b)]: fixed(points) },
+    },
+  }
+}
+
+/** `country` holding a standing claim on `on` until `until`. */
+export function withClaim(state: GameState, country: string, on: string, until: number): GameState {
+  return { ...state, war: { ...state.war, claims: [...state.war.claims, { country, on, until }] } }
+}
+
 /** `treaty` added to the treaties as it is, with no checks. */
 export function withTreaty(state: GameState, treaty: Treaty): GameState {
   return {
