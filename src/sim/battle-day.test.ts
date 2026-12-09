@@ -327,3 +327,50 @@ test('armies of the two sides fight on sight', () => {
   const fought = battleDay(withWar(s, ['north'], ['south']), rules, new Set())
   expect(theBattle(fought)?.province).toBe('d')
 })
+
+test('a commander of an army annihilated in war is captured or killed on the dice', () => {
+  /** North's army with a commander annihilated by south's in d, on `seed`'s dice. */
+  const lose = (seed: number) => {
+    let s = withWar(onlyArmies(newGame(rules, seed, 'north'), []), ['north'], ['south'])
+    s = addArmy(s, rules, 'army-1', 'north', 'd', ['levy'], { commander: 'cmd-1', morale: 1 })
+    s = addCommander(s, 'north', 'cmd-1', 2, 3)
+    s = addArmy(s, rules, 'army-2', 'south', 'd', Array(10).fill('levy'))
+    return advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
+  }
+  const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
+  const captured = outcomes.filter((s) => s.war.current!.captives.length > 0)
+  const killed = outcomes.filter((s) => s.war.current!.captives.length === 0)
+  expect(captured.length).toBeGreaterThan(0)
+  expect(killed.length).toBeGreaterThan(0)
+  for (const s of outcomes) {
+    expect(army(s, 'army-1')).toBeUndefined()
+    expect(s.military.commanders.north).toEqual([])
+  }
+  const taken = captured[0]!
+  expect(taken.war.current!.captives).toEqual([
+    expect.objectContaining({ id: 'cmd-1', offense: 2, defense: 3 }),
+  ])
+  expect(notices(taken)).toContainEqual(
+    expect.objectContaining({ notice: 'commanderGone', how: 'captured' }),
+  )
+  expect(notices(killed[0]!)).toContainEqual(
+    expect.objectContaining({ notice: 'commanderGone', how: 'killed' }),
+  )
+})
+
+test('battles against rebels give no war points and capture no one', () => {
+  let s = withWar(start(), ['north'], ['south'])
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1' })
+  s = addCommander(s, 'north', 'cmd-1', 1, 1)
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
+  const lost = advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
+  expect(lost.war.current!.captives).toEqual([])
+  expect(lost.war.current!.battles).toBe(0)
+  expect(notices(lost)).toContainEqual(
+    expect.objectContaining({ notice: 'commanderGone', how: 'killed' }),
+  )
+  let w = withWar(start(), ['north'], ['south'])
+  w = addArmy(w, rules, 'army-1', 'north', 'a', Array(10).fill('levy'))
+  w = addArmy(w, rules, 'army-2', REBELS, 'a', ['rebels'])
+  expect(advanceDay(addBattle(w, ['army-1'], ['army-2']), rules).war.current!.battles).toBe(0)
+})

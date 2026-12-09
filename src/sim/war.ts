@@ -3,6 +3,7 @@ import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Commander } from './military'
 import { monthsToDays } from './modifiers'
+import { withCalm } from './war-points'
 
 // War: the claims countries hold and justify, the one war at a time, and the peace terms that run on after
 // it. All plain data in `GameState.war`.
@@ -106,7 +107,8 @@ export function claimCost(
 
 /**
  * The day's claims: the justification pays its power and counts down a day (pausing, unpaid, when the power
- * is short), and on its last day becomes a claim for 5 years; lapsed claims go.
+ * is short), and on its last day becomes a claim for 5 years; lapsed claims go. Then the war's stalemate
+ * clock resets if its points have moved out of the band.
  */
 export function warDay(state: GameState, rules: GameRules): GameState {
   const { claims: rule } = rules.military.war
@@ -127,12 +129,10 @@ export function warDay(state: GameState, rules: GameRules): GameState {
       justifying = { ...justifying, daysLeft: justifying.daysLeft - 1 }
     }
   }
-  if (
-    claims.length === state.war.claims.length &&
-    justifying === state.war.justifying &&
-    countries === state.countries
-  ) {
-    return state
-  }
-  return { ...state, countries, war: { ...state.war, claims, justifying } }
+  const changed =
+    claims.length !== state.war.claims.length ||
+    justifying !== state.war.justifying ||
+    countries !== state.countries
+  const s = changed ? { ...state, countries, war: { ...state.war, claims, justifying } } : state
+  return withCalm(s, rules)
 }

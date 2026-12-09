@@ -386,11 +386,12 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticeCommanderGoneTitle),
         body: t(
-          notice.how === 'died'
-            ? UI_TEXT.noticeCommanderDied
-            : notice.how === 'killed'
-              ? UI_TEXT.noticeCommanderKilled
-              : UI_TEXT.noticeCommanderRetired,
+          {
+            died: UI_TEXT.noticeCommanderDied,
+            killed: UI_TEXT.noticeCommanderKilled,
+            captured: UI_TEXT.noticeCommanderCaptured,
+            retired: UI_TEXT.noticeCommanderRetired,
+          }[notice.how],
           {
             commander: t(UI_TEXT.advisorName, {
               given: t(`advisorName.given.${c.given}`),

@@ -287,6 +287,7 @@ export const UI_TEXT = {
   noticeCommanderDied: 'ui.notice.commanderGone.died',
   noticeCommanderRetired: 'ui.notice.commanderGone.retired',
   noticeCommanderKilled: 'ui.notice.commanderGone.killed',
+  noticeCommanderCaptured: 'ui.notice.commanderGone.captured',
   noticeRebelsRoseTitle: 'ui.notice.rebelsRose.title',
   noticeBattleWon: 'ui.notice.battle.won',
   noticeBattleLost: 'ui.notice.battle.lost',

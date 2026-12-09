@@ -442,6 +442,10 @@ test('a commander killed in battle says so', () => {
   })
   expect(v.title).toBe('A commander is gone')
   expect(v.body).toBe(`Our commander ${name}, 60, fell in battle.`)
+  const taken = noticeView(
+    notify(g, { notice: 'commanderGone', country: player, commander, how: 'captured' }),
+  )
+  expect(taken.body).toBe(`Our commander ${name}, 60, was taken captive.`)
 })
 
 test('a rebels notice names the province and its regiments', () => {

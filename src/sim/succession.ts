@@ -49,12 +49,12 @@ export type Notice =
       treaty: 'nonAggression' | 'customsUnion' | 'royalMarriage'
       with: string
     }
-  /** A commander of the player's gone of sickness or age, or killed with an annihilated army. */
+  /** A commander of the player's gone of sickness or age, or killed or captured with an annihilated army. */
   | {
       notice: 'commanderGone'
       country: string
       commander: Commander
-      how: 'died' | 'retired' | 'killed'
+      how: 'died' | 'retired' | 'killed' | 'captured'
     }
   /** Rebels rose in one of the player's provinces in revolt. */
   | { notice: 'rebelsRose'; country: string; province: string; regiments: number }
