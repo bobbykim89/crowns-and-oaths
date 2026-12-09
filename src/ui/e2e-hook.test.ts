@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { newGame } from '../sim'
-import { testRules } from '../sim/test-rules'
+import { runDays, testRules } from '../sim/test-rules'
 import {
   e2eRules,
   inRevolt,
@@ -81,12 +81,17 @@ test('e2e rules have no deaths or births', () => {
   )
 })
 
-test("the revolt hook puts one of the player's provinces in revolt", () => {
+test("the revolt hook puts one of the player's provinces in revolt, held as an event's revolt is", () => {
   const rules = testRules()
-  const g = newGame(rules, 1)
-  const key = rules.provinces.find((p) => p.owner !== null)!.key
-  const after = inRevolt(g, key)
+  const g = newGame(rules, 1, 'north')
+  const key = rules.provinces.find((p) => p.owner === 'north')!.key
+  const after = inRevolt(g, rules, key, 'test_province')
   expect(after.provinces[key]!.revolt).toBe(true)
   expect(g.provinces[key]!.revolt).toBe(false)
-  expect(inRevolt(g, 'nowhere')).toBe(g)
+  expect(after.countries.north!.modifiers).toContainEqual(
+    expect.objectContaining({ province: key, holdsRevolt: true }),
+  )
+  // The event's hold keeps it in revolt past the next 1st, whatever the province's stability.
+  expect(runDays(after, 40, rules).provinces[key]!.revolt).toBe(true)
+  expect(inRevolt(g, rules, 'nowhere', 'test_province')).toBe(g)
 })

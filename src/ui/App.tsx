@@ -126,7 +126,9 @@ export function App({
       installE2EGameHook({
         fireEvent: (event, province) =>
           transform((s) => fireEvent(s, content.rules, player, event, province)),
-        revolt: (province) => transform((s) => inRevolt(s, province)),
+        // The base game's peasant unrest names the revolt's stability modifier.
+        revolt: (province) =>
+          transform((s) => inRevolt(s, content.rules, province, 'peasant_unrest')),
       }),
     [transform, content, player],
   )

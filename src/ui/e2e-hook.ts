@@ -1,4 +1,4 @@
-import type { GameRules, GameState } from '../sim'
+import { applyEffects, NO_TARGETS, type GameRules, type GameState } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
 // camera as `globalThis.__e2e`. Production builds never install it, and Vite drops the code from them.
@@ -40,11 +40,23 @@ export interface E2EGameHook {
   revolt(province: string): void
 }
 
-/** `state` with `province` in revolt (rebels rise for it the next day); unchanged for an unknown province. */
-export function inRevolt(state: GameState, province: string): GameState {
-  const here = state.provinces[province]
-  if (!here) return state
-  return { ...state, provinces: { ...state.provinces, [province]: { ...here, revolt: true } } }
+/**
+ * `state` with `province` in revolt as event `event`'s revolt effect starts one: held by its stability
+ * modifier, so it lasts past the next 1st (rebels rise for it the next day). Unchanged for an unknown or
+ * unowned province.
+ */
+export function inRevolt(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  event: string,
+): GameState {
+  const owner = rules.provinces.find((p) => p.key === province)?.owner ?? null
+  if (owner === null || !state.provinces[province] || !state.countries[owner]) return state
+  return applyEffects(state, rules, owner, { ...NO_TARGETS, province }, [{ kind: 'revolt' }], {
+    from: 'event',
+    id: event,
+  }).state
 }
 
 /** Installs `hook` as `globalThis.__e2eGame` in e2e builds only. Returns a function that removes it. */
