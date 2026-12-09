@@ -11,9 +11,10 @@ import {
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
 const hoveredProvince = () => null
 const counterAt = () => null
+const provinceCentre = () => null
 
 test('the hook is installed in e2e builds and removed by the returned function', () => {
-  const remove = installE2EHook({ camera, hoveredProvince, counterAt }, 'e2e')
+  const remove = installE2EHook({ camera, hoveredProvince, counterAt, provinceCentre }, 'e2e')
   expect((globalThis as { __e2e?: E2EHook }).__e2e?.camera()).toEqual({
     zoom: 1,
     centerX: 2,
@@ -24,13 +25,16 @@ test('the hook is installed in e2e builds and removed by the returned function',
 })
 
 test('the hook is never installed in production builds', () => {
-  const remove = installE2EHook({ camera, hoveredProvince, counterAt }, 'production')
+  const remove = installE2EHook(
+    { camera, hoveredProvince, counterAt, provinceCentre },
+    'production',
+  )
   expect('__e2e' in globalThis).toBe(false)
   remove()
 })
 
 test('the hook is not installed in unit tests by default', () => {
-  installE2EHook({ camera, hoveredProvince, counterAt })
+  installE2EHook({ camera, hoveredProvince, counterAt, provinceCentre })
   expect('__e2e' in globalThis).toBe(false)
 })
 

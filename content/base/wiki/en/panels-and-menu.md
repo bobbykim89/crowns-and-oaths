@@ -21,8 +21,9 @@ The buttons on the left of the bottom bar open the side panels on the right of t
 | Decisions  | {key:panel.decisions}  |
 | Wiki       | {key:panel.wiki}       |
 
-The Trade panel lists your merchants and [trade routes](wiki:trade-routes) and opens new ones. Panels whose
-part of the game isn't built yet are empty frames for now.
+The Trade panel lists your merchants and [trade routes](wiki:trade-routes) and opens new ones. The Military
+panel lists your [armies](wiki:armies), training, commanders and mercenaries. Panels whose part of the game
+isn't built yet are empty frames for now.
 
 ## The province panel
 
@@ -38,13 +39,21 @@ Left-click a province or sea zone to open its panel on the left. Click its close
 
 A **region** is a named group of provinces, such as a stretch of coast or a valley. Every land province belongs to one.
 
+Your province's panel also lists the units you can [recruit](wiki:recruiting) there.
+
+## The army panel
+
+Left-click an army's counter to show the army on the left instead: where it is and where it marches, its
+soldiers, morale, commander, regiments and costs, and for your own armies their orders. See
+[Armies](wiki:armies).
+
 ## The game menu and Esc
 
 {key:menu.escape} closes one thing each time you press it, in this order:
 
 1. the game menu,
 2. the side panel,
-3. the province panel.
+3. the army or province panel.
 
 With nothing open, it opens the **game menu**: Resume, Save, Load, Settings and Exit Game. While the menu is open the map is dimmed and every other key is ignored. Saving and loading arrive in a later phase.
 

@@ -41,8 +41,11 @@ Every number marked "tuning value" will be balanced during development.
 
 - **Mines, workshops and equipment** (balance in Phase 9, when armies spend equipment): a mine adds a flat 5
   minerals a day on top of its percentage bonus, so a level-1 mountain province goes from 1 a day to 6.7,
-  and the flat amount dwarfs the 70% mountain bonus. Minerals and equipment pile up with nothing to spend
-  them on until then. See [Resources and Economy](04-resources-economy.md#minerals).
+  and the flat amount dwarfs the 70% mountain bonus. See [Resources and Economy](04-resources-economy.md#minerals).
+  Built in Phase 9a, recruiting spends equipment: a heavy infantry regiment 10, heavy cavalry 15, an
+  auxiliary 5, and refilling its share. One workshop makes 5 a day, 150 a month, enough for 15 heavy
+  infantry regiments a month, while countries start with no equipment at all. Whether workshops make too much
+  for what armies spend, or starting stocks too little, waits for play-testing with wars in 9b and 9c.
 - **Seirone's food** (Phase 8b): its starting farms feed it with some surplus (about 900 food a month for
   740 eaten), unlike the Resources doc's "Seirone must keep food trade routes open". It can sell the surplus
   (about 8 gold a month plus tariffs) but needs no food routes. See [Trade](09-trade.md#as-built-in-phase-8b).

@@ -42,11 +42,14 @@ On 1 January each country's harvest is rolled for the year:
 
 ## Eating and the store
 
-Every 50,000 people eat 1 food a day. The store holds at most 180 days of what your people eat; anything
-above that spoils. Each country starts with 90 days of food.
+Every 50,000 people eat 1 food a day, and your soldiers half again as much: 0.15 food a day for every 5,000
+(see [Supply and attrition](wiki:supply-and-attrition)). The tooltip shows the soldiers' meals as the line
+Armies. The store holds at most 180 days of what your people eat; anything above that spoils. Each country
+starts with 90 days of food.
 
 If the store runs dry, the people who couldn't eat go hungry: nobody grows that month and every province
-loses people (see [Population](wiki:population)). The top bar's food tooltip says how short you were.
+loses people (see [Population](wiki:population)), and your armies slow down and suffer attrition. The top
+bar's food tooltip says how short you were.
 
 ## Shortage and stability
 

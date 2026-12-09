@@ -26,6 +26,9 @@ const provinceList = JSON.parse(pack('map/provinces.json')) as {
   provinces: { id: string; region: string | null }[]
 }
 
+/** Screen pixels below a province's center that miss the army counter standing on it. */
+const BELOW_COUNTER = 24
+
 /** The default country's capital, which Home centers on. */
 const capitalKey = scenario.capitals[scenario.defaultCountry]!
 export const capitalName = names.province[capitalKey]!.name
@@ -39,7 +42,7 @@ export const capitalRegionName =
 
 /**
  * Zooms all the way in, so Home can center exactly on the capital even near the map's edge, presses Home and
- * clicks the map's center.
+ * clicks just below the map's center: the capital's army counter sits on the center itself.
  */
 export async function selectCapital(page: Page): Promise<void> {
   for (let i = 0; i < 40 && (await readCamera(page)).zoom < MAX_ZOOM; i++) {
@@ -47,7 +50,7 @@ export async function selectCapital(page: Page): Promise<void> {
   }
   await page.keyboard.press('Home')
   const box = await mapViewBox(page)
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2 + BELOW_COUNTER)
   await expect(page.getByTestId('province-panel').locator('h2')).toHaveText(capitalName)
 }
 

@@ -87,7 +87,9 @@ Built in Phase 6a (tuning values in `common/government.json`):
   Revolts use local stability (see [Rebels](#rebels)).
 - On the 1st: the month closes, then (1 January) the harvests and advisor candidates roll, then stability
   closes, then revolts roll, then manpower follows (built in Phase 6b).
-- Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower)).
+- Manpower uses its own stability rule (see [Resources](04-resources-economy.md#manpower)). Built in Phase
+  9a, it is the maximum of a pool that refills a 120th of it on each 1st (`manpower.refillMonths` in
+  `common/government.json`), after the maximum is recomputed.
 - **The ruler** (built in Phase 7b, see [Leaders and Succession](07-leaders-succession.md)): the ruler's
   trait adds its stability to the target ("Ruler: Pious +10" in the tooltip), its corruption points to every
   province's corruption rate before the clamp, and its production beside stability's modifier. A ruler under

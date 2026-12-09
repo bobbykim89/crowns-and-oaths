@@ -86,8 +86,9 @@ Built in Phase 5a (tuning values):
 
 - **Workshops** turn minerals into military equipment and consumer goods: each takes 5 minerals a day from
   the national stock and makes 0.25 goods and 5 equipment (goods cut from 5 on 2026-12-04, with the
-  provinces' goods). If minerals run short, every workshop works at the same reduced share. Equipment piles
-  up until armies need it (Phase 9). Built in Phase 5a.
+  provinces' goods). If minerals run short, every workshop works at the same reduced share. Built in
+  Phase 5a. Built in Phase 9a, recruiting spends a unit's equipment at once and refilling a regiment its
+  matching share (equipment lines Recruiting and Refilling).
 - Needed to recruit **elite units**: heavy infantry, heavy cavalry, and special units such as siege units and
   Battle Engines. It is also needed to refit ships as warships.
 - **Basic units** (slave infantry, conscripts, levies, militia) need no equipment, but they are untrained and
@@ -141,11 +142,17 @@ routes opened, trade and tariffs, and luxuries bought and sold (see
 Built in Phase 6b (tuning values in `common/government.json`): the draftable share is 5% at stability 50,
 +0.1% per point of national stability above 50 (-0.1% below), kept within 1-10%, of the population of the
 country's provinces not in revolt (everyone is free until Phase 12). Manpower is set on the start date and on
-each 1st, after revolts, and shows in the top bar with its tooltip. Until recruitment it is always its
-maximum.
+each 1st, after revolts, and shows in the top bar with its tooltip.
 
-> **Proposed (tuning values):** Manpower refills over 10 years after losses (Phase 9). Slaves don't count
-> toward manpower; they feed slave infantry instead (Aidmir, Kush; Phase 12).
+Built in Phase 9a, that figure is the **maximum** of a **pool** that starts full. Recruiting takes 1,000 a
+regiment, refilling takes the soldiers regained, and disbanding gives the soldiers back. On each 1st, after
+the maximum is recomputed, the pool refills a 120th of the maximum (all of it in 10 years) and is cut to the
+maximum if it falls below. The top bar shows "Manpower 18,400 / 21,450"; the tooltip lists the month's
+refill, recruited, refilled, disbanded and cut. Soldiers eat 0.15 food a day per 5,000 as the food line
+Armies (see [Units](10-units.md#as-built-in-phase-9a)).
+
+> **Proposed (tuning values):** Slaves don't count toward manpower; they feed slave infantry instead
+> (Aidmir, Kush; Phase 12).
 
 ## Faction-specific resources
 

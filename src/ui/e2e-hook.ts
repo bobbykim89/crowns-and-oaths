@@ -9,6 +9,8 @@ export interface E2EHook {
   hoveredProvince(): number | null
   /** An army counter's centre in window coordinates, or null when it has none. */
   counterAt(army: string): { x: number; y: number } | null
+  /** A province's centre in window coordinates, or null for an unknown key. */
+  provinceCentre(key: string): { x: number; y: number } | null
 }
 
 /**

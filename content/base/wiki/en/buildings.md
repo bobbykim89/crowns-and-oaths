@@ -53,8 +53,13 @@ has one more slot. While it is being raised, nothing else is built there.
 
 ## Upkeep
 
-A tax office and a patrol office each cost 0.5 gold a month to keep (see [Gold and tax](wiki:gold-and-tax)).
-The other buildings cost nothing.
+A tax office, a patrol office, a barrack and a stable each cost 0.5 gold a month to keep (see
+[Gold and tax](wiki:gold-and-tax)). The other buildings cost nothing.
+
+## Barrack and stable
+
+A barrack trains infantry 20% faster in its province, and a stable cavalry (see
+[Recruiting](wiki:recruiting)).
 
 ## Patrol office
 

@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, waitForMap } from './launch-app'
+import { launchApp, showTooltip, waitForMap } from './launch-app'
 import { selectCapital } from './map-helpers'
 
 let app: ElectronApplication
@@ -31,7 +31,7 @@ test('gold and food change once a month has run', async () => {
 })
 
 test('the gold tooltip shows tax and its link opens the wiki', async () => {
-  await stat('gold').hover()
+  await showTooltip(page, 'stat-gold')
   const tooltip = page.getByTestId('tooltip')
   await expect(tooltip).toContainText('Tax')
   // The mouse crosses from the number into the tooltip, which stays open, and follows its link.

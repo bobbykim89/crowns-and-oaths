@@ -73,7 +73,10 @@ Non-playable countries are greyed out and can't be clicked to play.
   1st so it holds still at any speed. A rise is green and a fall red. Luxuries show the share of demand met
   (for example 64%). Built in Phase 6a, stability shows its value and last month's change; its tooltip
   gives the target and its causes, and last month's movement and pushes. Built in Phase 6b, manpower shows
-  what the country could draft, with a tooltip of the share and why. Built in Phase 8a, diplomatic power
+  what the country could draft, with a tooltip of the share and why; built in Phase 9a, it shows the pool and
+  its maximum ("Manpower 18,400 / 21,450"), the tooltip adding the month's refill and what was spent, and the
+  gold, food and equipment tooltips gain Recruiting, Mercenaries, Armies, Commanders and Refilling. Built in
+  Phase 8a, diplomatic power
   follows stability ("Diplomacy 50/100"), its tooltip listing the day's refill and what running improve or
   damage costs. The faction meter stays a grey placeholder until Phase 12.
   Numbers use the language's number format, through the localization layer.
@@ -96,6 +99,20 @@ Non-playable countries are greyed out and can't be clicked to play.
   "Stopped"); its buttons stop or resume, close, and add or remove a merchant. Below, a new route: a partner
   list (every other country, then "Domestic:" and each of the player's provinces), the good and Buy or Sell,
   and Open with its cost. A greyed button says why in its tooltip; Open also beside it.
+- **Military panel (M):** built in Phase 9a: the player's armies with soldiers, morale, where and what each is
+  doing (clicking one selects it); regiments in training ("Pikemen ×2, 41 days") with Cancel; commanders with
+  the army each leads (a list to assign or unassign) and Dismiss, then the candidates with their salary and
+  Hire; mercenaries for hire and on contract with Extend; and the costs (upkeep, soldiers' food, the manpower
+  pool). The war joins it in 9c.
+- **Army counters and the army panel:** built in Phase 9a, every army is a counter on the map at its
+  province's centre, a fixed 52 x 18 pixels with a 4-pixel morale bar: its country's stripe and its soldiers
+  ("12k"), outlined white when selected; armies in one province stand side by side. Left-clicking a counter
+  (before the province under it) shows the army on the **left**: title, where it is and where it marches with
+  the days, soldiers, morale, commander, regiments by unit, upkeep and supply, and for the player's own
+  Split, Merge, Stop and Disband, each greyed with why. A moving army's path is dashed on the map with the
+  days in a pill at its end. A refused move shows its reason in a short notice above the bottom bar for 3
+  seconds. The province panel of the player's province gains **Recruit**, a button per roster unit with its
+  cost; the tooltip gives its stats, training days and matchups, a greyed one why first.
 - **Government panel (G):** built in Phase 6a with national stability (and its tooltip), the tax-level
   buttons (one control, the current level pressed, each button's tooltip giving its effects), and the
   provinces in revolt (clicking one selects it). Built in Phase 6b, the Advisors section lists each post's
@@ -143,8 +160,8 @@ Non-playable countries are greyed out and can't be clicked to play.
   goods, no free slot, already building), the button is greyed and its tooltip says why.
 - **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings and Exit Game. It is **modal**: while
   it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
-- **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the province
-  panel. With nothing open, it opens the game menu.
+- **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the army or
+  province panel (one is shown at a time). With nothing open, it opens the game menu.
 - Every button's **tooltip** shows its name and hotkey, for example "Economy (E)".
 
 Built in Phase 1 (2026-12-01), with placeholder values and empty panels.
@@ -160,7 +177,8 @@ Decided 2026-12-01.
 | Arrow keys or **W A S D** | Move the map; holding the key keeps it moving |
 | Mouse wheel | Zoom in and out, toward the cursor |
 | **+ / -** or **Page Up / Page Down** | Zoom in and out, toward the center of the screen |
-| Left click | Select a province (left button never drags the map) |
+| Left click | Select a province, or an army on its counter (left button never drags the map) |
+| Right click without dragging | Move the selected army there (built in Phase 9a); a right-drag of 4 pixels or more still drags the map |
 
 Zoomed all the way out, the map fills the window. It can't be moved past its edges, except that while a panel
 is open its edge can be scrolled out from under the panel. A province clicked where the province panel then

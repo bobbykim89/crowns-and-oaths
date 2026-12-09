@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
-import { createCamera, screenToWorld, type Point } from '../input/camera'
+import { createCamera, screenToWorld, worldToScreen, type Point } from '../input/camera'
 import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
 import { counterAt, counterLayout } from '../render/army-counters'
@@ -106,6 +106,13 @@ export function MapView(props: MapViewProps) {
                   x: rect.left + box.x + box.width / 2,
                   y: rect.top + box.y + box.height / 2,
                 }
+              },
+              provinceCentre: (key) => {
+                const province = map.provinces.find((p) => p.key === key)
+                if (!province) return null
+                const at = worldToScreen(controller.camera, province.center[0], province.center[1])
+                const rect = host.getBoundingClientRect()
+                return { x: rect.left + at.x, y: rect.top + at.y }
               },
             })
           : () => {}

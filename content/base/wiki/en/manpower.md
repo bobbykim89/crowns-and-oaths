@@ -2,7 +2,7 @@
 title: Manpower
 topic: government
 order: 5
-keywords: manpower, draft, recruits, soldiers, army, conscription, population
+keywords: manpower, draft, recruits, soldiers, army, conscription, population, pool, refill
 ---
 
 Manpower is how many of your people you could draft into an army. It shows in the top bar; hover it to see
@@ -18,6 +18,16 @@ Provinces in [revolt](wiki:revolts) don't count: their people won't answer your 
 
 Manpower is worked out on the 1st of each month, after stability and revolts.
 
-## Coming later
+## The pool
 
-You will recruit armies with it in Phase 9. Recruiting spends manpower, and it refills slowly afterwards.
+What the formula gives is your manpower's **maximum**. What you can draft now is the **pool**, which the top
+bar shows beside it, as in "Manpower 18,400 / 21,450". The pool starts full.
+
+- [Recruiting](wiki:recruiting) a regiment takes 1,000 from it, and refilling a regiment's losses takes the
+  soldiers it regains.
+- Disbanding an army gives its soldiers back.
+- On the 1st of each month, after the maximum is worked out, the pool refills by a 120th of the maximum, so an
+  empty pool fills again in 10 years. It never rises above the maximum; if the maximum falls below it, the
+  pool falls with it.
+
+The tooltip lists the month's refill and what was spent.
