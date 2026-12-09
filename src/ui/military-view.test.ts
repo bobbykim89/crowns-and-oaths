@@ -1,0 +1,220 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import {
+  advanceDay,
+  applyCommand,
+  armiesOf,
+  fixed,
+  newGame,
+  type Command,
+  type GameState,
+} from '../sim'
+import { armyView, counterViews, militaryPanelView, recruitOptions } from './military-view'
+
+// The base game as Leon: Army 1 (10 Levy Farmers, 8 Pikemen, 2 Knights of the Realm) in Leon, Army 2
+// (2 Levy Farmers, 2 Pikemen) in Santa Clemencia.
+const { rules, text } = await loadBaseContent()
+const player = 'leon'
+const start = () => newGame(rules, 1, player)
+
+function act(state: GameState, command: Command, country = player): GameState {
+  const result = applyCommand(state, rules, country, command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+const first = (g: GameState) => armiesOf(g, player)[0]!
+const provinceName = (key: string) => text.t(`province.${key}.name`)
+
+/** The country (Leon unless named) with plenty of gold and equipment. */
+function rich(g: GameState, country = player): GameState {
+  const here = g.countries[country]!
+  return {
+    ...g,
+    countries: {
+      ...g.countries,
+      [country]: {
+        ...here,
+        stock: { ...here.stock, gold: fixed(10_000), equipment: fixed(1_000) },
+      },
+    },
+  }
+}
+
+test('an army view shows where it is, where it goes and in how many days', () => {
+  const g = start()
+  const army = first(g)
+  const idle = armyView(g, rules, army.id, text, player)!
+  expect(idle.title).toBe('Army 1 of Leon')
+  expect(idle.whereText).toBe('In Leon')
+  expect(idle.soldiersText).toBe('20,000 / 20,000')
+  expect(idle.morale.share).toBe(1)
+  expect(idle.commander).toBeNull()
+  expect(idle.regiments).toEqual([
+    { text: 'Levy Farmers ×10', soldiersText: '10,000' },
+    { text: 'Pikemen ×8', soldiersText: '8,000' },
+    { text: 'Knights of the Realm ×2', soldiersText: '2,000' },
+  ])
+  expect(idle.upkeepText).toMatch(/^Upkeep [\d.]+ gold a month$/)
+  expect(idle.supplyText).toMatch(/^Supply: 20 of \d+ regiments$/)
+  expect(idle.actions).toEqual({
+    split: null,
+    merge: 'No other idle army here to merge',
+    stop: 'The army is not moving',
+    disband: null,
+  })
+
+  const to = rules.provinces
+    .find((p) => p.key === 'leon')!
+    .neighbors.find((n) => rules.provinces.some((p) => p.key === n && p.owner === player))!
+  let moving = act(g, { type: 'moveArmy', army: army.id, to })
+  const view = armyView(moving, rules, army.id, text, player)!
+  const days = Number(/, (\d+) days$/.exec(view.whereText)![1])
+  expect(view.whereText).toBe(`In Leon · marching to ${provinceName(to)}, ${days} days`)
+  expect(view.actions!.stop).toBeNull()
+  // The days it says are the days it takes.
+  for (let d = 1; d < days; d++) moving = advanceDay(moving, rules)
+  expect(moving.military.armies[army.id]!.province).toBe('leon')
+  expect(armyView(moving, rules, army.id, text, player)!.whereText).toMatch(/, 1 day$/)
+  moving = advanceDay(moving, rules)
+  expect(moving.military.armies[army.id]!.province).toBe(to)
+  expect(armyView(moving, rules, army.id, text, player)!.whereText).toBe(`In ${provinceName(to)}`)
+})
+
+test("another country's army shows no buttons", () => {
+  const g = start()
+  const theirs = armiesOf(g, 'seirone')[0]!
+  const view = armyView(g, rules, theirs.id, text, player)!
+  expect(view.title).toBe(`Army ${theirs.number} of Seirone`)
+  expect(view.actions).toBeNull()
+})
+
+test('a gone army has no view', () => {
+  const g = start()
+  const army = first(g)
+  const gone = act(g, { type: 'disbandArmy', army: army.id })
+  expect(armyView(gone, rules, army.id, text, player)).toBeNull()
+  expect(armyView(g, rules, 'army-nope', text, player)).toBeNull()
+})
+
+test('counters show soldiers and morale; the selected one is marked', () => {
+  const g = start()
+  const army = first(g)
+  const counters = counterViews(g, rules, text, army.id)
+  expect(counters).toHaveLength(Object.keys(g.military.armies).length)
+  const mine = counters.find((c) => c.army === army.id)!
+  expect(mine).toEqual({
+    army: army.id,
+    province: 'leon',
+    country: 'leon',
+    soldiersText: '20k',
+    morale: 1,
+    selected: true,
+  })
+  expect(counters.filter((c) => c.selected)).toHaveLength(1)
+  expect(counterViews(g, rules, text, null).some((c) => c.selected)).toBe(false)
+  const second = armiesOf(g, player)[1]!
+  expect(counters.find((c) => c.army === second.id)!.soldiersText).toBe('4k')
+})
+
+test('the Military panel lists armies, training, commanders, candidates and costs', () => {
+  let g = rich(start())
+  g = act(g, { type: 'recruit', province: 'leon', unit: 'pikemen' })
+  g = act(g, { type: 'recruit', province: 'leon', unit: 'pikemen' })
+  const candidate = g.military.candidates[0]!
+  g = act(g, { type: 'hireCommander', candidate: candidate.id })
+  const army = first(g)
+  g = act(g, { type: 'assignCommander', commander: candidate.id, army: army.id })
+
+  const panel = militaryPanelView(g, rules, player, text)
+  expect(panel.armies.map((a) => [a.title, a.soldiersText, a.moraleText, a.whereText])).toEqual([
+    ['Army 1', '20,000', '100%', 'Leon'],
+    ['Army 2', '4,000', '100%', 'Santa Clemencia'],
+  ])
+  expect(panel.armies[0]!.doingText).toBe('Idle')
+  expect(panel.training).toHaveLength(1)
+  expect(panel.training[0]!.text).toMatch(/^Pikemen ×2, \d+ days$/)
+  expect(panel.training[0]!.province).toBe('leon')
+
+  const name = `${text.t(`advisorName.given.${candidate.given}`)} ${text.t(`advisorName.family.${candidate.family}`)}`
+  expect(panel.commanders).toEqual([
+    {
+      id: candidate.id,
+      text: `${name} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
+      armyText: 'Army 1',
+      assignTo: [{ army: armiesOf(g, player)[1]!.id, title: 'Army 2' }],
+    },
+  ])
+  expect(armyView(g, rules, army.id, text, player)!.commander).toEqual({
+    id: candidate.id,
+    text: `${name} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
+  })
+  expect(panel.candidates.map((c) => c.id)).toEqual(g.military.candidates.map((c) => c.id))
+  expect(panel.candidates[0]!.salaryText).toMatch(/^\d+ gold a month$/)
+  // Leon's roster has no mercenaries; Seirone's has the Dagorian Nomads.
+  expect(panel.mercenaries).toBeNull()
+  expect(panel.contracts).toEqual([])
+  expect(panel.costs.upkeepText).toMatch(/^Upkeep [\d.]+ gold a month$/)
+  expect(panel.costs.foodText).toMatch(/^Soldiers eat [\d,.]+ food a month$/)
+  const leon = g.countries.leon!
+  expect(panel.costs.manpowerText).toBe(
+    `Manpower ${text.number(leon.manpowerPool / 1_000_000, { decimals: 0 })} / ${text.number(leon.manpower, { decimals: 0 })}`,
+  )
+
+  const seirone = militaryPanelView(
+    rich(newGame(rules, 1, 'seirone'), 'seirone'),
+    rules,
+    'seirone',
+    text,
+  )
+  expect(seirone.mercenaries!.map((m) => [m.name, m.refusal])).toEqual([['Dagorian Nomads', null]])
+  expect(seirone.mercenaries![0]!.costText).toMatch(/^[\d.]+ gold · 12 months$/)
+})
+
+test('a mercenary contract shows its days left and why it cannot be extended', () => {
+  let g = rich(newGame(rules, 1, 'seirone'), 'seirone')
+  g = act(g, { type: 'hireMercenary', unit: 'dagorian_nomads' }, 'seirone')
+  const contracts = militaryPanelView(g, rules, 'seirone', text).contracts
+  expect(contracts).toHaveLength(1)
+  expect(contracts[0]!.text).toMatch(/^Dagorian Nomads · Army \d+ · 360 days left$/)
+  expect(contracts[0]!.extendRefusal).toBeNull()
+})
+
+test('Recruit lists the roster with costs; a greyed unit says why', () => {
+  const g = start()
+  const options = recruitOptions(g, rules, 'leon', player, text)!
+  // The whole roster but its mercenaries, in roster order.
+  expect(options.map((o) => o.unit)).toEqual(rules.military.rosters.leon)
+  const pikemen = options.find((o) => o.unit === 'pikemen')!
+  const unit = rules.military.units.find((u) => u.id === 'pikemen')!
+  expect(pikemen.name).toBe('Pikemen')
+  const gold = text.number(unit.gold / 1_000_000, { decimals: 0 })
+  expect(pikemen.costText).toBe(
+    unit.equipment > 0
+      ? `${gold} gold · ${text.number(unit.equipment / 1_000_000, { decimals: 0 })} eq.`
+      : `${gold} gold`,
+  )
+  expect(pikemen.tooltip).toContain('Strong against cavalry')
+  expect(pikemen.tooltip).toMatch(
+    /Attack [\d.]+ · Defense [\d.]+ · Mobility [\d.]+ · Morale [\d.]+/,
+  )
+  expect(pikemen.tooltip).toMatch(/Trains in \d+ days here/)
+  // Leon starts with no equipment: a unit that needs some is greyed and says why.
+  const knights = options.find((o) => o.unit === 'knights_of_the_realm')!
+  expect(knights.refusal).toBe('Not enough equipment')
+
+  expect(recruitOptions(g, rules, 'seirone', player, text)).toBeNull()
+})
+
+test('a unit that needs a trade route names the roster it needs', () => {
+  // Siege Artillery needs an active route with a country of the Kush roster.
+  const country = Object.keys(rules.military.countryRoster).find((c) =>
+    rules.military.rosters[rules.military.countryRoster[c]!]!.includes('siege_artillery'),
+  )!
+  const capital = rules.provinces.find((p) => p.owner === country && p.capital)!.key
+  const g = newGame(rules, 1, country)
+  const option = recruitOptions(g, rules, capital, country, text)!.find(
+    (o) => o.unit === 'siege_artillery',
+  )!
+  expect(option.refusal).toBe('Needs an active trade route with a country of Kush')
+})

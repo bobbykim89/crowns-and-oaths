@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
+  emptyLedger,
   fixed,
   ledgerChange,
   monthsToDays,
@@ -102,7 +103,7 @@ test('rows that are 0 for the month are left out', () => {
 
 test('manpower shows in the top bar with why', () => {
   const manpower = stat(newGame(testRules(), 1), 'manpower')
-  expect(manpower).toMatchObject({ greyed: false, text: 'Manpower 17,750' })
+  expect(manpower).toMatchObject({ greyed: false, text: 'Manpower 17,750 / 17,750' })
   expect(manpower.breakdown!.notes).toContain('5% of 355,000 people can be drafted')
   expect(manpower.breakdown!.article).toBe('manpower')
 })
@@ -110,8 +111,79 @@ test('manpower shows in the top bar with why', () => {
 test("manpower's tooltip multiplies out to the manpower shown", () => {
   const s = withManpower(setStability(newGame(testRules(), 1), 'north', 56_432_100), testRules())
   const manpower = stat(s, 'manpower')
-  expect(manpower.text).toBe('Manpower 20,022')
+  // The pool refills on the 1st; the maximum moves with stability at once.
+  expect(manpower.text).toBe('Manpower 17,750 / 20,022')
   expect(manpower.breakdown!.notes).toContain('5.64% of 355,000 people can be drafted')
+})
+
+test('the gold, food, equipment and manpower tooltips gain the army lines', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const ledger = emptyLedger()
+  const month = {
+    ...ledger,
+    gold: {
+      ...ledger.gold,
+      tax: fixed(40),
+      armies: fixed(-6),
+      commanders: fixed(-2),
+      recruiting: fixed(-20),
+    },
+    food: { ...ledger.food, farming: fixed(90), eaten: fixed(-60), armies: fixed(-12) },
+    equipment: {
+      ...ledger.equipment,
+      workshops: fixed(8),
+      recruiting: fixed(-5),
+      refilling: fixed(-1),
+    },
+    manpower: {
+      refill: fixed(150),
+      recruiting: fixed(-2000),
+      refilling: fixed(-300),
+      disbanded: fixed(1000),
+      cut: fixed(-50),
+    },
+  }
+  const s: GameState = {
+    ...g,
+    countries: {
+      ...g.countries,
+      north: { ...north, lastMonth: month, manpowerPool: fixed(9_400) },
+    },
+  }
+  const labels = (id: StatView['id']) => stat(s, id).breakdown!.rows.map((r) => r.label)
+  expect(labels('gold')).toEqual(['Tax (3 provinces)', 'Recruiting', 'Armies', 'Commanders'])
+  expect(labels('food')).toEqual(['Farming (3 provinces)', 'Eaten (355,000 people)', 'Armies'])
+  expect(labels('equipment')).toEqual(['Workshops', 'Recruiting', 'Refilling'])
+
+  const manpower = stat(s, 'manpower')
+  expect(manpower.text).toBe('Manpower 9,400 / 17,750')
+  expect(manpower.breakdown!.rows).toEqual([
+    { label: 'Refill', value: '+150' },
+    { label: 'Recruited', value: '-2,000' },
+    { label: 'Refilled regiments', value: '-300' },
+    { label: 'Disbanded', value: '+1,000' },
+    { label: 'Over the maximum', value: '-50' },
+  ])
+  expect(manpower.breakdown!.notes[0]).toBe('Pool: 9,400 of 17,750 can be drafted now')
+  expect(manpower.breakdown!.notes).not.toContain('Recruiting arrives in Phase 9.')
+})
+
+test("the food tooltip's shortfall counts the soldiers' meals", () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const ledger = emptyLedger()
+  // 60 eaten by people, 20 by soldiers, 20 more wanted: 20% short.
+  const month = {
+    ...ledger,
+    food: { ...ledger.food, eaten: fixed(-60), armies: fixed(-20) },
+    foodUnmet: fixed(20),
+  }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  expect(stat(s, 'food').breakdown!.notes).toContain('Short 20% of what was needed')
 })
 
 test('the gold tooltip has an Advisors line that adds up', () => {

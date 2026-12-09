@@ -40,3 +40,18 @@ roster:
   muberk: { name: Muberk }
   kush: { name: Kush }
   minor: { name: Minor countries }
+
+# Unit tags, as a unit's matchups name them: "Strong against cavalry".
+unitTag:
+  infantry: { name: infantry }
+  cavalry: { name: cavalry }
+  artillery: { name: artillery }
+  base: { name: levies }
+  light_infantry: { name: light infantry }
+  heavy_infantry: { name: heavy infantry }
+  light_cavalry: { name: light cavalry }
+  heavy_cavalry: { name: heavy cavalry }
+  armored: { name: armored troops }
+  pike: { name: pikes }
+  shock: { name: shock cavalry }
+  auxiliary: { name: auxiliaries }

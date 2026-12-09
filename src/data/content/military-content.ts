@@ -293,6 +293,11 @@ export function militaryTextKeys(
   return [
     ...(units?.units.map((u) => `unit.${u.id}.name`) ?? []),
     ...(rosters?.rosters.map((r) => `roster.${r.id}.name`) ?? []),
+    ...new Set(
+      units?.units.flatMap((u) =>
+        [...(u.strongAgainst ?? []), ...(u.weakAgainst ?? [])].map((tag) => `unitTag.${tag}.name`),
+      ) ?? [],
+    ),
   ]
 }
 

@@ -160,7 +160,12 @@ export const UI_TEXT = {
   manpowerBase: 'ui.manpower.base',
   manpowerStability: 'ui.manpower.stability',
   manpowerRevolt: 'ui.manpower.revolt',
-  manpowerLater: 'ui.manpower.later',
+  manpowerPool: 'ui.manpower.pool',
+  manpowerRefill: 'ui.manpower.refill',
+  manpowerRecruited: 'ui.manpower.recruited',
+  manpowerRefilled: 'ui.manpower.refilled',
+  manpowerDisbanded: 'ui.manpower.disbanded',
+  manpowerCut: 'ui.manpower.cut',
   stabilityName: 'ui.stability.name',
   stabilityHeading: 'ui.stability.heading',
   stabilityBase: 'ui.stability.base',
@@ -196,6 +201,10 @@ export const UI_TEXT = {
   econShortageLater: 'ui.econ.shortageLater',
   econTaxNote: 'ui.econ.taxNote',
   econEvents: 'ui.econ.events',
+  econRecruiting: 'ui.econ.recruiting',
+  econArmies: 'ui.econ.armies',
+  econCommanders: 'ui.econ.commanders',
+  econRefilling: 'ui.econ.refilling',
   provinceFarmEvents: 'ui.province.farmEvents',
   stabilityEvents: 'ui.stability.events',
   stabilityEventsPending: 'ui.stability.eventsPending',
@@ -408,6 +417,28 @@ export const UI_TEXT = {
   militaryNotMercenary: 'ui.military.refusal.notMercenary',
   militaryNotMercenaryRegiment: 'ui.military.refusal.notMercenaryRegiment',
   militaryContractMax: 'ui.military.refusal.contractMax',
+  militaryArmyTitle: 'ui.military.army.title',
+  militaryArmyName: 'ui.military.army.name',
+  militaryArmyIn: 'ui.military.army.in',
+  militarySoldiers: 'ui.military.army.soldiers',
+  militaryMorale: 'ui.military.army.morale',
+  militaryMoralePercent: 'ui.military.army.moralePercent',
+  militaryCommander: 'ui.military.army.commander',
+  militaryRegiments: 'ui.military.army.regiments',
+  militaryUpkeep: 'ui.military.army.upkeep',
+  militarySupply: 'ui.military.army.supply',
+  militaryCounterSoldiers: 'ui.military.army.counterSoldiers',
+  militaryIdle: 'ui.military.army.idle',
+  militaryUnassigned: 'ui.military.commander.unassigned',
+  militarySalary: 'ui.military.commander.salary',
+  militaryMercenaryCost: 'ui.military.mercenary.cost',
+  militaryCostsFood: 'ui.military.costs.food',
+  militaryCostsManpower: 'ui.military.costs.manpower',
+  militaryRecruitCost: 'ui.military.recruit.cost',
+  militaryRecruitCostGold: 'ui.military.recruit.costGold',
+  militaryStats: 'ui.military.recruit.stats',
+  militaryStrongAgainst: 'ui.military.recruit.strongAgainst',
+  militaryWeakAgainst: 'ui.military.recruit.weakAgainst',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -422,6 +453,19 @@ export const routeWhatKey = (direction: 'buy' | 'sell', good: TradeGood) =>
   `ui.trade.what.${direction}.${good}`
 /** A partner that needs no more of a good: "Leon has all the food it needs". */
 export const routeFullKey = (good: TradeGood) => `ui.trade.note.full.${good}`
+
+/** Plural by days: "In Valdren · marching to Hessmoor, 9 days". */
+export const MILITARY_MARCHING = 'ui.military.army.marching'
+/** Plural by days: the Military panel's "Marching to Hessmoor, 9 days". */
+export const MILITARY_DOING_MARCHING = 'ui.military.army.doingMarching'
+/** Plural by days: "Pikemen ×2, 41 days". */
+export const MILITARY_TRAINING = 'ui.military.training'
+/** Plural by days: "Trains in 90 days here". */
+export const MILITARY_TRAINS_IN = 'ui.military.recruit.trainsIn'
+/** Plural by days: "Dagorian Nomads · Army 3 · 360 days left". */
+export const MILITARY_CONTRACT_LEFT = 'ui.military.mercenary.left'
+/** A unit tag's name, as matchups list it: "cavalry". */
+export const unitTagNameKey = (tag: string) => `unitTag.${tag}.name`
 
 /** The plural key for a number of days to build, e.g. "137 days". */
 export const BUILD_DAYS = 'ui.build.days'
@@ -527,6 +571,11 @@ export function allCodeKeys(): string[] {
       REGENCY_LEFT,
       MERCHANT_COUNT,
       LUXURY_VARIETY,
+      MILITARY_MARCHING,
+      MILITARY_DOING_MARCHING,
+      MILITARY_TRAINING,
+      MILITARY_TRAINS_IN,
+      MILITARY_CONTRACT_LEFT,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),

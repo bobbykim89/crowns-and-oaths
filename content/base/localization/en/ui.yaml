@@ -7,7 +7,7 @@ ui:
   topBar:
     resource: '{name} {value} {change}'
     luxuries: '{name} {value}%'
-    manpower: '{name} {value}'
+    manpower: '{name} {pool} / {max}'
     stability: 'Stability {value}'
     factionMeter: 'Faction meter: placeholder {value}'
     play: Play
@@ -43,6 +43,10 @@ ui:
     shortageLater: Running short lowers stability.
     taxNote: 'Tax comes from population.'
     events: Events
+    recruiting: Recruiting
+    armies: Armies
+    commanders: Commanders
+    refilling: Refilling
   bottomBar:
     panels: Panels
     mapModes: Map modes
@@ -156,7 +160,12 @@ ui:
     base: 'Base {share}%'
     stability: 'Stability {change}%'
     revolt: Provinces in revolt don't count.
-    later: Recruiting arrives in Phase 9.
+    pool: 'Pool: {pool} of {max} can be drafted now'
+    refill: Refill
+    recruited: Recruited
+    refilled: Refilled regiments
+    disbanded: Disbanded
+    cut: Over the maximum
   government:
     taxLevel: Tax level
     inRevolt: 'In revolt · {count}'
@@ -533,6 +542,49 @@ ui:
       notMercenary: Not a mercenary company
       notMercenaryRegiment: Not one of your mercenary regiments
       contractMax: The contract can't run any longer
+    army:
+      title: 'Army {number} of {country}'
+      name: 'Army {number}'
+      in: 'In {province}'
+      marching:
+        one: 'In {province} · marching to {to}, {count} day'
+        other: 'In {province} · marching to {to}, {count} days'
+      doingMarching:
+        one: 'Marching to {to}, {count} day'
+        other: 'Marching to {to}, {count} days'
+      idle: Idle
+      soldiers: '{soldiers} / {max}'
+      morale: '{value} / {max}'
+      moralePercent: '{share}%'
+      commander: '{name} · Offense {offense} · Defense {defense}'
+      regiments: '{unit} ×{count}'
+      upkeep: 'Upkeep {gold} gold a month'
+      supply: 'Supply: {count} of {limit} regiments'
+      # A map counter's soldiers in thousands: "12k".
+      counterSoldiers: '{thousands}k'
+    training:
+      one: '{unit} ×{regiments}, {count} day'
+      other: '{unit} ×{regiments}, {count} days'
+    commander:
+      unassigned: Unassigned
+      salary: '{gold} gold a month'
+    mercenary:
+      cost: '{gold} gold · {months} months'
+      left:
+        one: '{unit} · {army} · {count} day left'
+        other: '{unit} · {army} · {count} days left'
+    costs:
+      food: 'Soldiers eat {food} food a month'
+      manpower: 'Manpower {pool} / {max}'
+    recruit:
+      cost: '{gold} gold · {equipment} eq.'
+      costGold: '{gold} gold'
+      stats: 'Attack {attack} · Defense {defense} · Mobility {mobility} · Morale {morale}'
+      trainsIn:
+        one: 'Trains in {count} day here'
+        other: 'Trains in {count} days here'
+      strongAgainst: 'Strong against {list}'
+      weakAgainst: 'Weak against {list}'
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

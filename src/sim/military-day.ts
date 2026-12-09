@@ -5,6 +5,7 @@ import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { notify } from './succession'
 import {
+  armyUpkeep,
   foodShort,
   maxMorale,
   placeRegiment,
@@ -189,12 +190,7 @@ function moraleDay(state: GameState, rules: GameRules): GameState {
 function upkeepDay(state: GameState, rules: GameRules): GameState {
   const monthly = new Map<string, Fixed>()
   for (const army of Object.values(state.military.armies)) {
-    let total = monthly.get(army.country) ?? 0
-    for (const r of army.regiments) {
-      const upkeep = unitOf(rules, r.unit).upkeepPerMonth
-      total += r.mercenary ? mul(upkeep, rules.military.mercenaries.upkeepMultiplier) : upkeep
-    }
-    monthly.set(army.country, total)
+    monthly.set(army.country, (monthly.get(army.country) ?? 0) + armyUpkeep(rules, army))
   }
   if (monthly.size === 0) return state
   const countries: Record<string, CountryState> = { ...state.countries }

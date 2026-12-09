@@ -766,6 +766,8 @@ const ENGLISH = [
   '    ranger: { name: Rangers }',
   'roster:',
   '    test: { name: Test roster }',
+  'unitTag:',
+  '    cavalry: { name: cavalry }',
   'trait:',
   '  pious: { name: Pious }',
   '  dissolute: { name: Dissolute }',

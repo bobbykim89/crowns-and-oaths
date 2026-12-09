@@ -78,6 +78,16 @@ export function stepDays(state: GameState, rules: GameRules, army: Army, provinc
   return Math.floor((work + mobility - 1) / mobility)
 }
 
+/** Whole days until a marching army enters the last province of its path (0 when idle). */
+export function daysToArrive(state: GameState, rules: GameRules, army: Army): number {
+  let days = 0
+  army.path.forEach((province, i) => {
+    const step = stepDays(state, rules, army, province)
+    days += i === 0 ? Math.max(1, step - army.progress) : step
+  })
+  return days
+}
+
 /**
  * The fastest path by days from the army's province to `to`, over land neighbours its country may enter
  * (ties to the province first in map order), or null when there is none. The path leaves out the start.

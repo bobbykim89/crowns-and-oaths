@@ -1700,6 +1700,14 @@ test('every unit and roster needs its English name', () => {
   expect(found).toContain('localization/en: roster.test.name: missing')
 })
 
+test('every tag a unit is strong or weak against needs its English name', () => {
+  const english = testPack()['localization/en/test.yaml'] as string
+  const pack = testPack({
+    'localization/en/test.yaml': english.replace('unitTag:\n    cavalry: { name: cavalry }\n', ''),
+  })
+  expect(problems(loadContent(pack))).toContain('localization/en: unitTag.cavalry.name: missing')
+})
+
 test('the movement terrain costs cover every land terrain', () => {
   const pack = testPackWith('common/military.json', TEST_MILITARY, (m) => {
     delete (m.movement.terrainCost as Record<string, number>).hills

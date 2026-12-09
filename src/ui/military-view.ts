@@ -1,0 +1,437 @@
+import type { Text } from '../data/localization'
+import {
+  armiesOf,
+  armySoldiers,
+  armyUpkeep,
+  commanderSalary,
+  daysToArrive,
+  maxMorale,
+  mercenaryCost,
+  mercenaryProblem,
+  militaryCommandRefusal,
+  moraleShare,
+  recruitCost,
+  recruitProblem,
+  soldierFood,
+  supplyLimit,
+  toNumber,
+  trainingDays,
+  type Army,
+  type Commander,
+  type Fixed,
+  type GameRules,
+  type GameState,
+  type MilitaryCommand,
+  type Refusal,
+  type UnitRules,
+} from '../sim'
+import { refusalText, textProvinceName } from './event-view'
+import {
+  MILITARY_CONTRACT_LEFT,
+  MILITARY_DOING_MARCHING,
+  MILITARY_MARCHING,
+  MILITARY_TRAINING,
+  MILITARY_TRAINS_IN,
+  UI_TEXT,
+  unitTagNameKey,
+} from './text-keys'
+
+// The military as the map, the army panel, the Military panel and the province's Recruit list show it:
+// plain strings worked out from the game state.
+
+export interface ArmyView {
+  id: string
+  /** "Army 1 of Leon" */
+  title: string
+  /** "In Valdren · marching to Hessmoor, 9 days" */
+  whereText: string
+  /** "12,000 / 12,000" */
+  soldiersText: string
+  morale: { text: string; share: number }
+  commander: { text: string; id: string } | null
+  /** Grouped by unit: "Pikemen ×4", "4,000". */
+  regiments: { text: string; soldiersText: string }[]
+  upkeepText: string
+  /** "Supply: 12 of 15 regiments" */
+  supplyText: string
+  /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
+  actions: {
+    split: string | null
+    merge: string | null
+    stop: string | null
+    disband: string | null
+  } | null
+}
+
+export interface CounterView {
+  army: string
+  province: string
+  country: string
+  /** "12k" */
+  soldiersText: string
+  /** 0..1 */
+  morale: number
+  selected: boolean
+}
+
+export interface MilitaryPanelView {
+  armies: {
+    id: string
+    title: string
+    soldiersText: string
+    moraleText: string
+    whereText: string
+    doingText: string
+  }[]
+  /** "Pikemen ×2, 41 days": regiments of one unit in one province due the same day. */
+  training: { id: string; text: string; province: string }[]
+  commanders: {
+    id: string
+    text: string
+    armyText: string
+    assignTo: { army: string; title: string }[]
+  }[]
+  candidates: { id: string; text: string; salaryText: string }[]
+  /** Null for a roster without any. */
+  mercenaries: { unit: string; name: string; costText: string; refusal: string | null }[] | null
+  contracts: { regiment: string; text: string; extendRefusal: string | null }[]
+  costs: { upkeepText: string; foodText: string; manpowerText: string }
+}
+
+export interface RecruitOption {
+  unit: string
+  name: string
+  /** "40 gold · 10 eq." */
+  costText: string
+  /** Its stats, training time here and matchups, one per line. */
+  tooltip: string
+  refusal: string | null
+}
+
+/** Days in a displayed month. */
+const MONTH_DAYS = 30
+
+const unitName = (text: Text, unit: string) => text.t(`unit.${unit}.name`)
+
+/** A number with no decimals when whole, else one: "5", "1.5". */
+function short(text: Text, n: number): string {
+  const rounded = Math.round(n * 10) / 10
+  return text.number(rounded, { decimals: Number.isInteger(rounded) ? 0 : 1 })
+}
+
+const whole = (text: Text, f: Fixed) => text.number(Math.round(toNumber(f)), { decimals: 0 })
+const oneDecimal = (text: Text, f: Fixed) => text.number(toNumber(f), { decimals: 1 })
+
+/** A military refusal's text, with the province or roster it names put in by name. */
+export function militaryRefusalText(text: Text, refusal: Refusal): string {
+  const params = { ...refusal.params }
+  if (params.province !== undefined) params.province = textProvinceName(text)(params.province)
+  if (params.roster !== undefined) params.roster = text.t(`roster.${params.roster}.name`)
+  return refusalText(text, { ...refusal, params })
+}
+
+const armyName = (text: Text, army: Army) =>
+  text.t(UI_TEXT.militaryArmyName, { number: army.number })
+
+function commanderText(text: Text, c: Commander): string {
+  const { t } = text
+  return t(UI_TEXT.militaryCommander, {
+    name: t(UI_TEXT.advisorName, {
+      given: t(`advisorName.given.${c.given}`),
+      family: t(`advisorName.family.${c.family}`),
+    }),
+    offense: c.offense,
+    defense: c.defense,
+  })
+}
+
+const goldAMonth = (text: Text, f: Fixed) =>
+  text.t(UI_TEXT.militaryUpkeep, { gold: oneDecimal(text, f) })
+
+/** The army's view, or null when it is gone. `player` is the country whose armies show buttons. */
+export function armyView(
+  game: GameState,
+  rules: GameRules,
+  id: string,
+  text: Text,
+  player: string,
+): ArmyView | null {
+  const army = game.military.armies[id]
+  if (!army) return null
+  const { t } = text
+  const max = army.regiments.length * rules.military.regimentSize
+  const grouped = new Map<string, { count: number; soldiers: Fixed }>()
+  for (const r of army.regiments) {
+    const group = grouped.get(r.unit) ?? { count: 0, soldiers: 0 }
+    grouped.set(r.unit, { count: group.count + 1, soldiers: group.soldiers + r.soldiers })
+  }
+  const commander =
+    army.commander === null
+      ? undefined
+      : (game.military.commanders[army.country] ?? []).find((c) => c.id === army.commander)
+  const here = Object.values(game.military.armies)
+    .filter((a) => a.country === army.country && a.province === army.province)
+    .reduce((sum, a) => sum + a.regiments.length, 0)
+  const refusal = (command: MilitaryCommand) => {
+    const problem = militaryCommandRefusal(game, rules, player, command)
+    return problem === null ? null : militaryRefusalText(text, problem)
+  }
+  return {
+    id,
+    title: t(UI_TEXT.militaryArmyTitle, {
+      number: army.number,
+      country: t(`country.${army.country}.name`),
+    }),
+    whereText: whereText(game, rules, army, text),
+    soldiersText: t(UI_TEXT.militarySoldiers, {
+      soldiers: whole(text, armySoldiers(army)),
+      max: whole(text, max),
+    }),
+    morale: {
+      text: t(UI_TEXT.militaryMorale, {
+        value: oneDecimal(text, army.morale),
+        max: oneDecimal(text, maxMorale(rules, army)),
+      }),
+      share: toNumber(moraleShare(rules, army)),
+    },
+    commander: commander ? { id: commander.id, text: commanderText(text, commander) } : null,
+    regiments: [...grouped].map(([unit, g]) => ({
+      text: t(UI_TEXT.militaryRegiments, { unit: unitName(text, unit), count: g.count }),
+      soldiersText: whole(text, g.soldiers),
+    })),
+    upkeepText: goldAMonth(text, armyUpkeep(rules, army)),
+    supplyText: t(UI_TEXT.militarySupply, {
+      count: here,
+      limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
+    }),
+    actions:
+      army.country === player
+        ? {
+            split: refusal({ type: 'splitArmy', army: id }),
+            merge: refusal({ type: 'mergeArmies', army: id }),
+            stop: refusal({ type: 'stopArmy', army: id }),
+            disband: refusal({ type: 'disbandArmy', army: id }),
+          }
+        : null,
+  }
+}
+
+/** "In Valdren", or "In Valdren · marching to Hessmoor, 9 days". */
+function whereText(game: GameState, rules: GameRules, army: Army, text: Text): string {
+  const province = textProvinceName(text)
+  if (army.path.length === 0) {
+    return text.t(UI_TEXT.militaryArmyIn, { province: province(army.province) })
+  }
+  return text.plural(MILITARY_MARCHING, daysToArrive(game, rules, army), {
+    province: province(army.province),
+    to: province(army.path[army.path.length - 1]!),
+  })
+}
+
+/** Every army's counter on the map, by country then number. */
+export function counterViews(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  selected: string | null,
+): CounterView[] {
+  return Object.values(game.military.armies)
+    .sort((a, b) =>
+      a.country === b.country ? a.number - b.number : a.country < b.country ? -1 : 1,
+    )
+    .map((army) => ({
+      army: army.id,
+      province: army.province,
+      country: army.country,
+      soldiersText: text.t(UI_TEXT.militaryCounterSoldiers, {
+        thousands: short(text, toNumber(armySoldiers(army)) / 1000),
+      }),
+      morale: toNumber(moraleShare(rules, army)),
+      selected: army.id === selected,
+    }))
+}
+
+/** The player's Military panel. */
+export function militaryPanelView(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+): MilitaryPanelView {
+  const { t } = text
+  const province = textProvinceName(text)
+  const armies = armiesOf(game, player)
+  const here = game.countries[player]!
+  const roster = rules.military.rosters[rules.military.countryRoster[player] ?? ''] ?? []
+  const refusal = (problem: Refusal | null) =>
+    problem === null ? null : militaryRefusalText(text, problem)
+
+  const training = new Map<
+    string,
+    { id: string; unit: string; province: string; days: number; count: number }
+  >()
+  for (const tr of game.military.training) {
+    if (tr.country !== player) continue
+    const key = `${tr.province}|${tr.unit}|${tr.daysLeft}`
+    const group = training.get(key)
+    if (group) group.count++
+    else
+      training.set(key, {
+        id: tr.id,
+        unit: tr.unit,
+        province: tr.province,
+        days: tr.daysLeft,
+        count: 1,
+      })
+  }
+
+  const mercenaryUnits = roster
+    .map((id) => rules.military.units.find((u) => u.id === id))
+    .filter((u): u is UnitRules => u !== undefined && u.mercenary !== null)
+
+  const contracts: MilitaryPanelView['contracts'] = []
+  for (const army of armies) {
+    for (const r of army.regiments) {
+      if (!r.mercenary) continue
+      contracts.push({
+        regiment: r.id,
+        text: text.plural(MILITARY_CONTRACT_LEFT, r.mercenary.ends - game.day, {
+          unit: unitName(text, r.unit),
+          army: armyName(text, army),
+        }),
+        extendRefusal: refusal(
+          militaryCommandRefusal(game, rules, player, { type: 'extendContract', regiment: r.id }),
+        ),
+      })
+    }
+  }
+
+  return {
+    armies: armies.map((army) => ({
+      id: army.id,
+      title: armyName(text, army),
+      soldiersText: whole(text, armySoldiers(army)),
+      moraleText: t(UI_TEXT.militaryMoralePercent, {
+        share: text.number(Math.round(toNumber(moraleShare(rules, army)) * 100), { decimals: 0 }),
+      }),
+      whereText: province(army.province),
+      doingText:
+        army.path.length === 0
+          ? t(UI_TEXT.militaryIdle)
+          : text.plural(MILITARY_DOING_MARCHING, daysToArrive(game, rules, army), {
+              to: province(army.path[army.path.length - 1]!),
+            }),
+    })),
+    training: [...training.values()].map((g) => ({
+      id: g.id,
+      province: g.province,
+      text: text.plural(MILITARY_TRAINING, g.days, {
+        unit: unitName(text, g.unit),
+        regiments: g.count,
+      }),
+    })),
+    commanders: (game.military.commanders[player] ?? []).map((c) => {
+      const leads = armies.find((a) => a.commander === c.id)
+      return {
+        id: c.id,
+        text: commanderText(text, c),
+        armyText: leads ? armyName(text, leads) : t(UI_TEXT.militaryUnassigned),
+        assignTo: armies
+          .filter((a) => a !== leads)
+          .map((a) => ({ army: a.id, title: armyName(text, a) })),
+      }
+    }),
+    candidates:
+      game.player === player
+        ? game.military.candidates.map((c) => ({
+            id: c.id,
+            text: commanderText(text, c),
+            salaryText: t(UI_TEXT.militarySalary, {
+              gold: short(text, toNumber(commanderSalary(rules, c))),
+            }),
+          }))
+        : [],
+    mercenaries:
+      mercenaryUnits.length === 0
+        ? null
+        : mercenaryUnits.map((u) => ({
+            unit: u.id,
+            name: unitName(text, u.id),
+            costText: t(UI_TEXT.militaryMercenaryCost, {
+              gold: short(text, toNumber(mercenaryCost(rules, u.id))),
+              months: Math.round(u.mercenary!.days / MONTH_DAYS),
+            }),
+            refusal: refusal(mercenaryProblem(game, rules, player, u.id)),
+          })),
+    contracts,
+    costs: {
+      upkeepText: goldAMonth(
+        text,
+        armies.reduce((sum, a) => sum + armyUpkeep(rules, a), 0),
+      ),
+      foodText: t(UI_TEXT.militaryCostsFood, {
+        food: short(text, toNumber(soldierFood(game, rules, player) * MONTH_DAYS)),
+      }),
+      manpowerText: t(UI_TEXT.militaryCostsManpower, {
+        pool: text.number(Math.floor(toNumber(here.manpowerPool)), { decimals: 0 }),
+        max: text.number(here.manpower, { decimals: 0 }),
+      }),
+    },
+  }
+}
+
+/**
+ * The province's Recruit list: its country's roster but the mercenaries, in roster order. Null unless it
+ * is the player's own province and not in revolt.
+ */
+export function recruitOptions(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+  player: string,
+  text: Text,
+): RecruitOption[] | null {
+  const province = rules.provinces.find((p) => p.key === key)
+  if (province?.owner !== player || game.provinces[key]?.revolt) return null
+  const { t } = text
+  const roster = rules.military.rosters[rules.military.countryRoster[player] ?? ''] ?? []
+  const separator = t(UI_TEXT.listSeparator)
+  const tags = (list: readonly string[]) =>
+    list.map((tag) => t(unitTagNameKey(tag))).join(separator)
+  return roster
+    .map((id) => rules.military.units.find((u) => u.id === id))
+    .filter((u): u is UnitRules => u !== undefined && u.mercenary === null)
+    .map((u) => {
+      const cost = recruitCost(rules, u.id)
+      const gold = short(text, toNumber(cost.gold))
+      const lines = [
+        t(UI_TEXT.militaryStats, {
+          attack: short(text, toNumber(u.attack)),
+          defense: short(text, toNumber(u.defense)),
+          mobility: short(text, toNumber(u.mobility)),
+          morale: short(text, toNumber(u.morale)),
+        }),
+        text.plural(MILITARY_TRAINS_IN, trainingDays(game, rules, key, u.id)),
+      ]
+      if (u.strongAgainst.length > 0) {
+        lines.push(t(UI_TEXT.militaryStrongAgainst, { list: tags(u.strongAgainst) }))
+      }
+      if (u.weakAgainst.length > 0) {
+        lines.push(t(UI_TEXT.militaryWeakAgainst, { list: tags(u.weakAgainst) }))
+      }
+      const problem = recruitProblem(game, rules, player, key, u.id)
+      return {
+        unit: u.id,
+        name: unitName(text, u.id),
+        costText:
+          cost.equipment > 0
+            ? t(UI_TEXT.militaryRecruitCost, {
+                gold,
+                equipment: short(text, toNumber(cost.equipment)),
+              })
+            : t(UI_TEXT.militaryRecruitCostGold, { gold }),
+        tooltip: lines.join('\n'),
+        refusal: problem === null ? null : militaryRefusalText(text, problem),
+      }
+    })
+}

@@ -230,6 +230,16 @@ export function atMoraleShare(rules: GameRules, army: Army, share: Fixed): Army 
   return { ...army, morale: mul(share, maxMorale(rules, army)) }
 }
 
+/** The army's upkeep a month: each regiment's, a mercenary's × the mercenary multiplier. */
+export function armyUpkeep(rules: GameRules, army: Army): Fixed {
+  let total = 0
+  for (const r of army.regiments) {
+    const upkeep = unitOf(rules, r.unit).upkeepPerMonth
+    total += r.mercenary ? mul(upkeep, rules.military.mercenaries.upkeepMultiplier) : upkeep
+  }
+  return total
+}
+
 /** The army's soldiers. */
 export function armySoldiers(army: Army): Fixed {
   return army.regiments.reduce((sum, r) => sum + r.soldiers, 0)
