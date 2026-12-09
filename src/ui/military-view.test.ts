@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   advanceDay,
+  ageOf,
   applyCommand,
   armiesOf,
   fixed,
@@ -140,14 +141,15 @@ test('the Military panel lists armies, training, commanders, candidates and cost
   expect(panel.commanders).toEqual([
     {
       id: candidate.id,
-      text: `${name} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
+      text: `${name}, ${ageOf(rules, candidate, g.day)} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
+      army: army.id,
       armyText: 'Army 1',
       assignTo: [{ army: armiesOf(g, player)[1]!.id, title: 'Army 2' }],
     },
   ])
   expect(armyView(g, rules, army.id, text, player)!.commander).toEqual({
     id: candidate.id,
-    text: `${name} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
+    text: `${name}, ${ageOf(rules, candidate, g.day)} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
   })
   expect(panel.candidates.map((c) => c.id)).toEqual(g.military.candidates.map((c) => c.id))
   expect(panel.candidates[0]!.salaryText).toMatch(/^\d+ gold a month$/)

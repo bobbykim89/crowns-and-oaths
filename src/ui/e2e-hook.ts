@@ -7,6 +7,8 @@ export interface E2EHook {
   camera(): { zoom: number; centerX: number; centerY: number }
   /** The province the map is highlighting under the cursor, or null. */
   hoveredProvince(): number | null
+  /** An army counter's centre in window coordinates, or null when it has none. */
+  counterAt(army: string): { x: number; y: number } | null
 }
 
 /**

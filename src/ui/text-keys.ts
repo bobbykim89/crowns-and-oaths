@@ -440,6 +440,40 @@ export const UI_TEXT = {
   militaryStats: 'ui.military.recruit.stats',
   militaryStrongAgainst: 'ui.military.recruit.strongAgainst',
   militaryWeakAgainst: 'ui.military.recruit.weakAgainst',
+  militarySplit: 'ui.military.panel.split',
+  militarySplitTip: 'ui.military.panel.splitTip',
+  militaryMerge: 'ui.military.panel.merge',
+  militaryMergeTip: 'ui.military.panel.mergeTip',
+  militaryStop: 'ui.military.panel.stop',
+  militaryStopTip: 'ui.military.panel.stopTip',
+  militaryDisband: 'ui.military.panel.disband',
+  militaryDisbandTip: 'ui.military.panel.disbandTip',
+  militarySoldiersLabel: 'ui.military.panel.soldiers',
+  militaryMoraleLabel: 'ui.military.panel.morale',
+  militaryCommanderHeading: 'ui.military.panel.commander',
+  militaryPanelNoCommander: 'ui.military.panel.noCommander',
+  militaryRegimentsHeading: 'ui.military.panel.regiments',
+  militaryCostsHeading: 'ui.military.panel.costs',
+  militaryArmiesHeading: 'ui.military.panel.armies',
+  militaryNoArmies: 'ui.military.panel.noArmies',
+  militaryTrainingHeading: 'ui.military.panel.training',
+  militaryPanelNoTraining: 'ui.military.panel.noTraining',
+  militaryCancel: 'ui.military.panel.cancel',
+  militaryCancelTip: 'ui.military.panel.cancelTip',
+  militaryCommandersHeading: 'ui.military.panel.commanders',
+  militaryNoCommanders: 'ui.military.panel.noCommanders',
+  militaryCandidates: 'ui.military.panel.candidates',
+  militaryHire: 'ui.military.panel.hire',
+  militaryHireTip: 'ui.military.panel.hireTip',
+  militaryDismiss: 'ui.military.panel.dismiss',
+  militaryDismissTip: 'ui.military.panel.dismissTip',
+  militaryAssignLabel: 'ui.military.panel.assign',
+  militaryMercenariesHeading: 'ui.military.panel.mercenaries',
+  militaryMercenaryTip: 'ui.military.panel.mercenaryTip',
+  militaryExtend: 'ui.military.panel.extend',
+  militaryExtendTip: 'ui.military.panel.extendTip',
+  militaryRecruitHeading: 'ui.military.recruit.heading',
+  militaryRecruitButton: 'ui.military.recruit.button',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */
@@ -457,6 +491,8 @@ export const routeFullKey = (good: TradeGood) => `ui.trade.note.full.${good}`
 
 /** Plural by days: "In Valdren · marching to Hessmoor, 9 days". */
 export const MILITARY_MARCHING = 'ui.military.army.marching'
+/** Plural: a march's days, in the pill at the end of its path, e.g. "9 days". */
+export const MILITARY_DAYS = 'ui.military.days'
 /** Plural by days: the Military panel's "Marching to Hessmoor, 9 days". */
 export const MILITARY_DOING_MARCHING = 'ui.military.army.doingMarching'
 /** Plural by days: "Pikemen ×2, 41 days". */
@@ -573,6 +609,7 @@ export function allCodeKeys(): string[] {
       MERCHANT_COUNT,
       LUXURY_VARIETY,
       MILITARY_MARCHING,
+      MILITARY_DAYS,
       MILITARY_DOING_MARCHING,
       MILITARY_TRAINING,
       MILITARY_TRAINS_IN,

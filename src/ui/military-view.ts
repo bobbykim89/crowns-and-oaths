@@ -1,5 +1,6 @@
 import type { Text } from '../data/localization'
 import {
+  ageOf,
   armiesOf,
   armySoldiers,
   armyUpkeep,
@@ -43,6 +44,8 @@ export interface ArmyView {
   id: string
   /** "Army 1 of Leon" */
   title: string
+  /** The province it stands in, by key. */
+  province: string
   /** "In Valdren · marching to Hessmoor, 9 days" */
   whereText: string
   /** "12,000 / 12,000" */
@@ -88,6 +91,8 @@ export interface MilitaryPanelView {
   commanders: {
     id: string
     text: string
+    /** The army it leads, or null. */
+    army: string | null
     armyText: string
     assignTo: { army: string; title: string }[]
   }[]
@@ -133,9 +138,10 @@ export function militaryRefusalText(text: Text, refusal: Refusal): string {
 const armyName = (text: Text, army: Army) =>
   text.t(UI_TEXT.militaryArmyName, { number: army.number })
 
-function commanderText(text: Text, c: Commander): string {
+function commanderText(text: Text, rules: GameRules, game: GameState, c: Commander): string {
   const { t } = text
   return t(UI_TEXT.militaryCommander, {
+    age: ageOf(rules, c, game.day),
     name: t(UI_TEXT.advisorName, {
       given: t(`advisorName.given.${c.given}`),
       family: t(`advisorName.family.${c.family}`),
@@ -182,6 +188,7 @@ export function armyView(
       number: army.number,
       country: t(`country.${army.country}.name`),
     }),
+    province: army.province,
     whereText: whereText(game, rules, army, text),
     soldiersText: t(UI_TEXT.militarySoldiers, {
       soldiers: whole(text, armySoldiers(army)),
@@ -194,7 +201,9 @@ export function armyView(
       }),
       share: toNumber(moraleShare(rules, army)),
     },
-    commander: commander ? { id: commander.id, text: commanderText(text, commander) } : null,
+    commander: commander
+      ? { id: commander.id, text: commanderText(text, rules, game, commander) }
+      : null,
     regiments: [...grouped].map(([unit, g]) => ({
       text: t(UI_TEXT.militaryRegiments, { unit: unitName(text, unit), count: g.count }),
       soldiersText: whole(text, g.soldiers),
@@ -334,7 +343,8 @@ export function militaryPanelView(
       const leads = armies.find((a) => a.commander === c.id)
       return {
         id: c.id,
-        text: commanderText(text, c),
+        text: commanderText(text, rules, game, c),
+        army: leads?.id ?? null,
         armyText: leads ? armyName(text, leads) : t(UI_TEXT.militaryUnassigned),
         assignTo: armies
           .filter((a) => a !== leads)
@@ -345,7 +355,7 @@ export function militaryPanelView(
       game.player === player
         ? game.military.candidates.map((c) => ({
             id: c.id,
-            text: commanderText(text, c),
+            text: commanderText(text, rules, game, c),
             salaryText: t(UI_TEXT.militarySalary, {
               gold: short(text, toNumber(commanderSalary(rules, c))),
             }),

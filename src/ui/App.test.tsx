@@ -627,3 +627,127 @@ test('T opens the Trade panel; opening a route lists it and takes its cost', () 
   ])
   expect(mapProps.trade.domestic).toEqual(new Set())
 })
+
+/** Seirone's capital (its Army 1 stands there) as 16, Koskenmaa beside it as 17, the island Yarunai as 18. */
+const armyMap: GameMap = {
+  ...map,
+  countries: [{ id: 'seirone', name: 'Seirone', color: '#c0504d', playable: true, capital: 16 }],
+  provinces: [
+    { ...map.provinces[0]!, key: 'seirone', name: 'Seirone', owner: 'seirone', neighbors: [17] },
+    map.provinces[1]!,
+    {
+      ...map.provinces[0]!,
+      id: 17,
+      key: 'koskenmaa',
+      name: 'Koskenmaa',
+      owner: 'seirone',
+      neighbors: [16],
+      center: [0.5, 1.5],
+    },
+    {
+      ...map.provinces[0]!,
+      id: 18,
+      key: 'yarunai',
+      name: 'Yarunai',
+      owner: null,
+      neighbors: [],
+      center: [1.5, 1.5],
+    },
+  ],
+}
+const armyContent = { ...content, map: armyMap }
+const click = (testId: string) =>
+  act(() => {
+    fireEvent.click(screen.getByTestId(testId))
+  })
+
+test('clicking a counter opens the army on the left; a right click orders the move', () => {
+  renderApp({ content: armyContent })
+  const counter = () => mapProps.counters.find((c) => c.army === 'army-1')!
+  expect(counter()).toMatchObject({ at: { x: 0.5, y: 0.5 }, country: 'seirone', selected: false })
+  // Armies in provinces this map doesn't have get no counter.
+  expect(mapProps.counters.every((c) => c.at !== undefined)).toBe(true)
+  // A right click with no army selected does nothing.
+  act(() => mapProps.onRightClick(17))
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+
+  clickProvince(16)
+  act(() => mapProps.onArmyClick('army-1'))
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(screen.getByTestId('army-panel').textContent).toContain('Army 1 of Seirone')
+  expect(counter().selected).toBe(true)
+  expect(mapProps.path).toBeNull()
+
+  act(() => mapProps.onRightClick(17))
+  expect(screen.getByTestId('army-panel').textContent).toMatch(/marching to Koskenmaa, \d+ days/)
+  expect(mapProps.path).toEqual({
+    points: [
+      { x: 0.5, y: 0.5 },
+      { x: 0.5, y: 1.5 },
+    ],
+    daysText: expect.stringMatching(/^\d+ days$/),
+  })
+  // Stop clears the path.
+  click('army-stop')
+  expect(mapProps.path).toBeNull()
+})
+
+test('the left panel closes when its army is gone', () => {
+  renderApp({ content: armyContent })
+  act(() => mapProps.onArmyClick('army-1'))
+  click('army-disband')
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  expect(mapProps.counters.some((c) => c.army === 'army-1')).toBe(false)
+  // Nothing is left selected: Esc opens the menu.
+  press('menu.escape')
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})
+
+test('a refused right-click shows why above the bottom bar', () => {
+  vi.useFakeTimers()
+  renderApp({ content: armyContent })
+  act(() => mapProps.onArmyClick('army-1'))
+  act(() => mapProps.onRightClick(18))
+  expect(screen.getByTestId('map-notice').textContent).toBe('No land path')
+  expect(mapProps.path).toBeNull()
+  act(() => {
+    vi.advanceTimersByTime(3000)
+  })
+  expect(screen.queryByTestId('map-notice')).toBeNull()
+})
+
+test('M opens the Military panel; hiring a commander lists them', () => {
+  renderApp({ content: armyContent })
+  press('panel.military')
+  expect(screen.getByTestId('military-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  expect(screen.getByTestId('military-army-army-1').textContent).toContain('Army 1')
+  const hire = document.querySelector<HTMLElement>('[data-testid^="military-hire-"]')!
+  const id = hire.dataset.testid!.slice('military-hire-'.length)
+  act(() => {
+    fireEvent.click(hire)
+  })
+  expect(screen.queryByTestId(`military-hire-${id}`)).toBeNull()
+  act(() => {
+    fireEvent.change(screen.getByTestId(`military-assign-${id}`), { target: { value: 'army-1' } })
+  })
+  expect(screen.getByTestId('military-panel').textContent).toContain('Army 1')
+  // Clicking an army selects it on the left.
+  click('military-army-army-1')
+  expect(screen.getByTestId('army-panel').textContent).toMatch(/Offense \d+ · Defense \d+/)
+})
+
+test('Recruit in the province panel starts training and shows in the Military panel', () => {
+  renderApp({ content: armyContent })
+  clickProvince(16)
+  const militia = screen.getByTestId('recruit-militia')
+  expect(militia.textContent).toContain('Militia')
+  const gold = () => screen.getByTestId('stat-gold').textContent
+  const before = gold()
+  act(() => {
+    fireEvent.click(militia)
+  })
+  expect(gold()).not.toBe(before)
+  press('panel.military')
+  expect(screen.getByTestId('military-panel').textContent).toMatch(/Militia ×1, \d+ days/)
+})

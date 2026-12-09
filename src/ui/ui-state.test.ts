@@ -35,6 +35,24 @@ test('Esc closes the menu, then the side panel, then the province panel, then op
   expect(s.menuOpen).toBe(false)
 })
 
+test('selecting an army clears the province and back; Esc closes the left panel', () => {
+  const province = uiReducer(initialUiState, { type: 'select', provinceId: 16 })
+  const army = uiReducer(province, { type: 'selectArmy', army: 'army-3' })
+  expect([army.selectedArmy, army.selectedProvinceId]).toEqual(['army-3', null])
+  const back = uiReducer(army, { type: 'select', provinceId: 12 })
+  expect([back.selectedArmy, back.selectedProvinceId]).toEqual([null, 12])
+  expect(uiReducer(army, { type: 'selectArmy', army: 'army-3' })).toBe(army)
+  // Esc: the side panel first, then the army.
+  let s = act(army, 'panel.military')
+  s = act(s, 'menu.escape')
+  expect([s.openPanel, s.selectedArmy]).toEqual([null, 'army-3'])
+  s = act(s, 'menu.escape')
+  expect([s.selectedArmy, s.menuOpen]).toEqual([null, false])
+  // The menu is modal.
+  const menu: UiState = { ...initialUiState, menuOpen: true }
+  expect(uiReducer(menu, { type: 'selectArmy', army: 'army-3' })).toBe(menu)
+})
+
 test('Esc with the menu open closes only the menu', () => {
   const s: UiState = { ...run('panel.economy'), selectedProvinceId: 16, menuOpen: true }
   expect(act(s, 'menu.escape')).toEqual({ ...s, menuOpen: false })

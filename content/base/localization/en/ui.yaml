@@ -557,12 +557,15 @@ ui:
       soldiers: '{soldiers} / {max}'
       morale: '{value} / {max}'
       moralePercent: '{share}%'
-      commander: '{name} · Offense {offense} · Defense {defense}'
+      commander: '{name}, {age} · Offense {offense} · Defense {defense}'
       regiments: '{unit} ×{count}'
       upkeep: 'Upkeep {gold} gold a month'
       supply: 'Supply: {count} of {limit} regiments'
       # A map counter's soldiers in thousands: "12k".
       counterSoldiers: '{thousands}k'
+    days:
+      one: '{count} day'
+      other: '{count} days'
     training:
       one: '{unit} ×{regiments}, {count} day'
       other: '{unit} ×{regiments}, {count} days'
@@ -586,6 +589,42 @@ ui:
         other: 'Trains in {count} days here'
       strongAgainst: 'Strong against {list}'
       weakAgainst: 'Weak against {list}'
+      heading: Recruit
+      # A Recruit button: the unit and its cost.
+      button: '{name} {cost}'
+    panel:
+      split: Split
+      splitTip: Split the army in two
+      merge: Merge
+      mergeTip: Merge the other idle armies here into this one
+      stop: Stop
+      stopTip: Stop where it is
+      disband: Disband
+      disbandTip: 'Disband: its soldiers go back to the manpower pool'
+      soldiers: Soldiers
+      morale: Morale
+      commander: Commander
+      noCommander: No commander
+      regiments: Regiments
+      costs: Costs
+      armies: Armies
+      noArmies: No armies
+      training: Training
+      noTraining: None in training
+      cancel: Cancel
+      cancelTip: Cancel the training and get its cost back
+      commanders: Commanders
+      noCommanders: No commanders hired
+      candidates: Candidates
+      hire: Hire
+      hireTip: Hire this commander
+      dismiss: Dismiss
+      dismissTip: Dismiss this commander
+      assign: Leads
+      mercenaries: Mercenaries
+      mercenaryTip: 'Hire this company: it forms in the capital, ready at once'
+      extend: Extend
+      extendTip: Extend the contract
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

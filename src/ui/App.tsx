@@ -10,8 +10,17 @@ import {
 import type { GameWindowApi } from '../app/window-api'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import { fireEvent, relationOf, wholePoints } from '../sim'
-import { UI_TEXT } from './text-keys'
+import { daysToArrive, fireEvent, relationOf, wholePoints } from '../sim'
+import { MILITARY_DAYS, UI_TEXT } from './text-keys'
+import { ArmyPanel } from './ArmyPanel'
+import { MilitaryPanel } from './MilitaryPanel'
+import {
+  armyView,
+  counterViews,
+  militaryPanelView,
+  militaryRefusalText,
+  recruitOptions,
+} from './military-view'
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
@@ -26,7 +35,7 @@ import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
 import { GameMenu } from './GameMenu'
 import { useMapCover } from './map-cover'
-import { MapView, type MapTrade, type MapViewProps } from './MapView'
+import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
 import { advisorsView } from './advisors-view'
 import { GovernmentPanel } from './GovernmentPanel'
@@ -60,6 +69,9 @@ export interface AppProps {
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
+
+/** How long a refused move's notice stays above the bottom bar, in real milliseconds. */
+const NOTICE_MS = 3000
 
 /** The main screen: top bar, map with its panels, bottom bar, and the game menu over everything. */
 export function App({
@@ -199,12 +211,78 @@ export function App({
     },
     [map, handleProvinceClick],
   )
+  // Armies on the map: each counter at its province's centre (an army on a province this map lacks has none).
+  const centres = useMemo(
+    () => new Map(map.provinces.map((p) => [p.key, { x: p.center[0], y: p.center[1] }])),
+    [map],
+  )
+  const armies = game.military.armies
+  const counters = useMemo(
+    () =>
+      counterViews(gameRef.current, content.rules, content.text, state.selectedArmy).flatMap(
+        (c) => {
+          const at = centres.get(c.province)
+          return at ? [{ ...c, at }] : []
+        },
+      ),
+    // The armies stand for the game here: counters read nothing else.
+    [armies, content, centres, state.selectedArmy],
+  )
+  const selectedArmy = state.selectedArmy === null ? null : (armies[state.selectedArmy] ?? null)
+  const path = useMemo((): MapPath | null => {
+    if (!selectedArmy || selectedArmy.country !== player || selectedArmy.path.length === 0) {
+      return null
+    }
+    const points = [selectedArmy.province, ...selectedArmy.path].flatMap(
+      (key) => centres.get(key) ?? [],
+    )
+    const days = daysToArrive(gameRef.current, content.rules, selectedArmy)
+    return { points, daysText: content.text.plural(MILITARY_DAYS, days) }
+  }, [selectedArmy, centres, content, player])
+  // An army that is gone (disbanded, merged away, its contract ended) closes the left panel.
+  useEffect(() => {
+    if (state.selectedArmy !== null && !armies[state.selectedArmy]) {
+      dispatch({ type: 'selectArmy', army: null })
+    }
+  }, [armies, state.selectedArmy])
+  const handleArmyClick = useCallback(
+    (army: string | null) => dispatch({ type: 'selectArmy', army }),
+    [],
+  )
+  // A refused move has no button to grey: its reason shows above the bottom bar for a few seconds.
+  const [notice, setNotice] = useState<string | null>(null)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+    },
+    [],
+  )
+  const handleRightClick = useCallback(
+    (provinceId: number | null) => {
+      const id = stateRef.current.selectedArmy
+      const army = id === null ? undefined : gameRef.current.military.armies[id]
+      const to = map.provinces.find((p) => p.id === provinceId)
+      if (!army || army.country !== player || !to) return
+      const result = apply(player, { type: 'moveArmy', army: army.id, to: to.key })
+      if (result.ok) return
+      setNotice(militaryRefusalText(content.text, result.refusal))
+      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+      noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
+    },
+    [apply, content, map, player],
+  )
+
   const popup = useMemo(
     () => eventPopupView(game, content.rules, player, content.text, provinceName),
     [game, content, player, provinceName],
   )
 
   const selected = map.provinces.find((p) => p.id === state.selectedProvinceId) ?? null
+  const armyPanel =
+    state.selectedArmy === null
+      ? null
+      : armyView(game, content.rules, state.selectedArmy, content.text, player)
   const selectedKey = selected?.key ?? null
   const selectedEconomy = useMemo(
     () =>
@@ -244,9 +322,21 @@ export function App({
                 selectedProvinceId={state.selectedProvinceId}
                 inputBlocked={state.menuOpen}
                 cover={mapCover}
+                counters={counters}
+                path={path}
                 onAction={handleAction}
                 onProvinceClick={handleProvinceClick}
+                onArmyClick={handleArmyClick}
+                onRightClick={handleRightClick}
               />
+              {armyPanel && (
+                <ArmyPanel
+                  view={armyPanel}
+                  onCommand={(command) => apply(player, command)}
+                  onSelectProvince={selectProvinceByKey}
+                  onClose={() => handleArmyClick(null)}
+                />
+              )}
               {selected && (
                 <ProvincePanel
                   province={selected}
@@ -264,6 +354,7 @@ export function App({
                         }
                       : null
                   }
+                  recruit={recruitOptions(game, content.rules, selected.key, player, content.text)}
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                 />
@@ -312,6 +403,13 @@ export function App({
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.trade')}
                 />
+              ) : state.openPanel === 'military' ? (
+                <MilitaryPanel
+                  view={militaryPanelView(game, content.rules, player, content.text)}
+                  onCommand={(command) => apply(player, command)}
+                  onSelectArmy={handleArmyClick}
+                  onClose={() => handleAction('panel.military')}
+                />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel
                   rows={decisionsView(game, content.rules, player, content.text)}
@@ -321,6 +419,11 @@ export function App({
                 />
               ) : (
                 state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />
+              )}
+              {notice !== null && (
+                <div className="map-notice" data-testid="map-notice" role="status">
+                  {notice}
+                </div>
               )}
               {popup && (
                 <EventPopup

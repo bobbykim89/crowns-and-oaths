@@ -284,6 +284,38 @@ test('a right-drag release is not a click', () => {
   expect(clicks).toEqual([])
 })
 
+test('a right press released in place is a right click; a right drag is not', () => {
+  const c = make()
+  const clicks: number[][] = []
+  const rights: number[][] = []
+  c.onClick((x, y) => clicks.push([x, y]))
+  c.onRightClick((x, y) => rights.push([x, y]))
+  c.pointerDown(2, 300, 200)
+  c.pointerMove(302, 200, 2)
+  c.pointerUp(2, 302, 200)
+  expect(rights).toEqual([[302, 200]])
+  expect(clicks).toEqual([])
+  c.pointerDown(2, 300, 200)
+  c.pointerMove(350, 200, 2)
+  c.pointerMove(301, 200, 2)
+  c.pointerUp(2, 301, 200)
+  expect(rights).toEqual([[302, 200]])
+  // A left click is not a right click.
+  c.pointerDown(0, 300, 200)
+  c.pointerUp(0, 300, 200)
+  expect(rights).toHaveLength(1)
+})
+
+test('while blocked, a right click does nothing', () => {
+  const c = make()
+  const rights: number[][] = []
+  c.onRightClick((x, y) => rights.push([x, y]))
+  c.setBlocked(true)
+  c.pointerDown(2, 300, 200)
+  c.pointerUp(2, 300, 200)
+  expect(rights).toEqual([])
+})
+
 test('a cancelled left press is not a click', () => {
   const c = make()
   const clicks: number[][] = []

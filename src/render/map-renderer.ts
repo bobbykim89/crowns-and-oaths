@@ -1,8 +1,9 @@
 // Our CSP forbids eval; this module swaps PixiJS's generated shader code for eval-free versions.
 import 'pixi.js/unsafe-eval'
-import { Application, Container, Graphics } from 'pixi.js'
+import { Application, Container, Graphics, Text } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
-import type { Camera, Point, Size } from '../input/camera'
+import { worldToScreen, type Camera, type Point, type Size } from '../input/camera'
+import { COUNTER_BAR, COUNTER_PLATE, counterLayout } from './army-counters'
 import {
   brighten,
   dashes,
@@ -39,7 +40,25 @@ export interface MapRenderer {
   setHover(id: number | null): void
   /** Outlines the selected province; null for none. */
   setSelection(id: number | null): void
+  /**
+   * Every army's counter, at its province's centre: drawn in screen space, the same size at every zoom, its
+   * country's stripe, soldiers and morale bar, outlined when selected.
+   */
+  setCounters(counters: readonly MapCounter[]): void
+  /** The selected army's planned path, dashed from where it stands, with the days in a pill at its end; null for none. */
+  setPath(points: readonly Point[] | null, daysText: string): void
   destroy(): void
+}
+
+/** What a counter shows, and where: its province's centre in world units. */
+export interface MapCounter {
+  army: string
+  country: string
+  soldiersText: string
+  /** 0..1 */
+  morale: number
+  selected: boolean
+  at: Point
 }
 
 const BORDER = { width: 1, color: 0x1b1d22, pixelLine: true } as const
@@ -52,6 +71,15 @@ const ROUTE_COLOR = 0xffe08a
 const ROUTE_WIDTH = 2.5
 const ROUTE_DASH = 8
 const ROUTE_GAP = 6
+const COUNTER_FILL = 0x1b1d22
+const COUNTER_STRIPE = 5
+const MORALE_FILL = 0x7fbf5a
+const MORALE_EMPTY = 0x3a3d44
+const PATH_COLOR = 0xffffff
+const PATH_WIDTH = 2
+const PATH_DASH = 7
+const PATH_GAP = 5
+const TEXT_STYLE = { fill: 0xffffff, fontSize: 12, fontFamily: 'sans-serif' } as const
 
 /**
  * Draws the map into `host`. Province shapes are built once at start-up, filled white, and colored by
@@ -85,7 +113,10 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   const outline = new Graphics()
   const routes = new Graphics()
   world.addChild(borders, routes, outline)
-  app.stage.addChild(world)
+  // Counters and the path live in screen space, over the world: redrawn when they or the camera change.
+  const overlay = new Graphics()
+  const labels = new Container()
+  app.stage.addChild(world, overlay, labels)
 
   let mode: MapModeId = 'political'
   let shades: ReadonlyMap<number, StabilityShade> = new Map()
@@ -97,6 +128,13 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   let tradeLines: readonly { from: Point; to: Point; active: boolean }[] = []
   let domestic: ReadonlySet<number> = new Set()
   let routesZoom: number | null = null
+  let camera: Camera | null = null
+  let counters: readonly MapCounter[] = []
+  let path: { points: readonly Point[]; daysText: string } | null = null
+  /** The soldiers' labels by army, and the path's pill, kept between redraws. */
+  const counterTexts = new Map<string, Text>()
+  const pill = new Text({ text: '', style: TEXT_STYLE })
+  labels.addChild(pill)
 
   const tint = (id: number) => {
     const g = fills.get(id)
@@ -127,6 +165,62 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     }
     routes.stroke({ width: ROUTE_WIDTH / zoom, color: ROUTE_COLOR, cap: 'round' })
   }
+  const drawOverlay = () => {
+    overlay.clear()
+    pill.visible = false
+    if (!camera) return
+    const cam = camera
+    if (path && path.points.length > 1) {
+      const screen = path.points.map((p) => worldToScreen(cam, p.x, p.y))
+      for (let i = 1; i < screen.length; i++) {
+        for (const [a, b] of dashes(screen[i - 1]!, screen[i]!, PATH_DASH, PATH_GAP)) {
+          overlay.moveTo(a.x, a.y).lineTo(b.x, b.y)
+        }
+      }
+      overlay.stroke({ width: PATH_WIDTH, color: PATH_COLOR, cap: 'round' })
+      const end = screen[screen.length - 1]!
+      pill.text = path.daysText
+      pill.position.set(end.x + 8, end.y - pill.height / 2)
+      overlay
+        .roundRect(pill.x - 5, pill.y - 2, pill.width + 10, pill.height + 4, 6)
+        .fill({ color: COUNTER_FILL, alpha: 0.85 })
+      pill.visible = true
+    }
+    const boxes = counterLayout(counters, cam)
+    const seen = new Set<string>()
+    boxes.forEach((box, i) => {
+      const c = counters[i]!
+      seen.add(c.army)
+      overlay.rect(box.x, box.y, box.width, COUNTER_PLATE).fill(COUNTER_FILL)
+      overlay
+        .rect(box.x, box.y, COUNTER_STRIPE, COUNTER_PLATE)
+        .fill(colors.countries.get(c.country) ?? 0x888888)
+      const barY = box.y + COUNTER_PLATE
+      overlay.rect(box.x, barY, box.width, COUNTER_BAR).fill(MORALE_EMPTY)
+      overlay.rect(box.x, barY, box.width * c.morale, COUNTER_BAR).fill(MORALE_FILL)
+      if (c.selected) {
+        overlay
+          .rect(box.x - 1, box.y - 1, box.width + 2, box.height + 2)
+          .stroke({ width: 2, color: SELECTION_COLOR })
+      }
+      let label = counterTexts.get(c.army)
+      if (!label) {
+        label = new Text({ text: c.soldiersText, style: TEXT_STYLE })
+        counterTexts.set(c.army, label)
+        labels.addChild(label)
+      }
+      label.text = c.soldiersText
+      label.position.set(
+        box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - label.width) / 2,
+        box.y + (COUNTER_PLATE - label.height) / 2,
+      )
+    })
+    for (const [army, label] of counterTexts) {
+      if (seen.has(army)) continue
+      label.destroy()
+      counterTexts.delete(army)
+    }
+  }
   for (const id of fills.keys()) tint(id)
 
   return {
@@ -140,6 +234,15 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       zoom = c.zoom
       if (selected !== null && outlineZoom !== zoom) drawOutline()
       if (mode === 'tradeRoutes' && routesZoom !== zoom) drawRoutes()
+      const moved =
+        !camera ||
+        camera.zoom !== c.zoom ||
+        camera.centerX !== c.centerX ||
+        camera.centerY !== c.centerY ||
+        camera.viewWidth !== c.viewWidth ||
+        camera.viewHeight !== c.viewHeight
+      camera = c
+      if (moved && (counters.length > 0 || path)) drawOverlay()
     },
     onFrame(cb) {
       app.ticker.add((ticker) => cb(ticker.deltaMS / 1000))
@@ -180,6 +283,18 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (id === selected) return
       selected = id
       drawOutline()
+    },
+    setCounters(next) {
+      if (next === counters) return
+      counters = next
+      drawOverlay()
+    },
+    setPath(points, daysText) {
+      const next = points === null ? null : { points, daysText }
+      if (next === null && path === null) return
+      if (next && path && next.points === path.points && next.daysText === path.daysText) return
+      path = next
+      drawOverlay()
     },
     destroy() {
       app.destroy(true, { children: true })

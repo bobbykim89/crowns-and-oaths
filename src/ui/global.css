@@ -183,7 +183,8 @@ body {
 }
 
 .side-panel,
-.province-panel {
+.province-panel,
+.army-panel {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -197,7 +198,8 @@ body {
   border-width: 0 0 0 1px;
 }
 
-.province-panel {
+.province-panel,
+.army-panel {
   left: 0;
   width: 280px;
   border-width: 0 1px 0 0;
@@ -697,4 +699,102 @@ kbd {
 .trade-field select {
   min-width: 12em;
   font: inherit;
+}
+
+/* The army in the left panel: a link to its province, its morale bar, regiments and orders. */
+.link-button {
+  padding: 0;
+  margin: 6px 0;
+  border: 0;
+  background: none;
+  color: #c9d6ea;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.army-morale {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0;
+}
+
+.army-regiments {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.army-regiments li,
+.military-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.army-orders,
+.recruit-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 4px;
+}
+
+/* The Military panel's armies (each a button that selects it), commanders and mercenaries. */
+.military-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.military-army {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 8px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.military-army:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.military-commander {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
+.military-assign {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.military-assign select {
+  font: inherit;
+}
+
+/* A refused move's reason, briefly, centred above the bottom bar. */
+.map-notice {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgba(27, 29, 34, 0.92);
+  color: #f2e6b3;
+  pointer-events: none;
 }
