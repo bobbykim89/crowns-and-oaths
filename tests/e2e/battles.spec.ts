@@ -54,6 +54,8 @@ async function pause(): Promise<void> {
 const BELOW_COUNTERS = 24
 
 test('a revolt raises rebels; marching on them wins the battle and ends the revolt', async () => {
+  // A month of game time zoomed all the way in: slow on CI's software renderer, where frames are slow.
+  test.slow()
   // Koskenmaa, beside Seirone's capital where its Army 1 stands, is Seirone's.
   await raiseRevolt(page, 'koskenmaa')
   await play()
@@ -77,7 +79,7 @@ test('a revolt raises rebels; marching on them wins the battle and ends the revo
   await expect(page.getByTestId('army-panel')).toContainText(/marching to Koskenmaa/)
 
   await play()
-  await expect(popup).toContainText('Victory at Koskenmaa', { timeout: 20_000 })
+  await expect(popup).toContainText('Victory at Koskenmaa', { timeout: 60_000 })
   await expect(popup).toContainText('The rebels were annihilated.')
   await page.getByTestId('event-option-ok').click()
 

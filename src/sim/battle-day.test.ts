@@ -281,7 +281,7 @@ test('armies in battle neither recover morale nor refill; rebels take no attriti
   expect(next.countries.rebels).toBeUndefined()
 })
 
-test('a trained regiment never joins an army in battle: it forms a new army that joins next day', () => {
+test('a trained regiment never joins an army in battle: it forms a new army, queued that day, that fights the next', () => {
   let s = even()
   s = {
     ...s,
@@ -296,6 +296,9 @@ test('a trained regiment never joins an army in battle: it forms a new army that
     (a) => a.country === 'north' && a.id !== 'army-1',
   )!
   expect(formed.province).toBe('a')
+  // It goes on the battle's list the day it forms, so it can't be ordered, and fights the next day.
+  expect(battleOf(trained, formed.id)?.id).toBe('battle-1')
+  expect(battleOf(trained, formed.id)!.joining).toEqual([{ army: formed.id, side: 'attacker' }])
   const next = advanceDay(trained, rules)
-  expect(battleOf(next, formed.id)?.id).toBe('battle-1')
+  expect(next.military.battles['battle-1']!.attacker.armies).toContain(formed.id)
 })

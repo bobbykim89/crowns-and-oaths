@@ -263,7 +263,10 @@ export function moraleLoss(
   if (own === 0) base = all
   else {
     const r = ratio(enemy, own)
-    base = Number.isSafeInteger(r * b.moraleDrain) ? mul(b.moraleDrain, r) : all
+    // mulWide holds any product whose rounded result is safe; past that the side loses all it has.
+    base = Number.isSafeInteger(Math.ceil(r * (b.moraleDrain / ONE)) + 1)
+      ? mulWide(b.moraleDrain, r)
+      : all
   }
   return Math.max(base, 0) + moraleExtra(state, rules, battle, side)
 }

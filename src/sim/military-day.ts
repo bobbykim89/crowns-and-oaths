@@ -1,5 +1,5 @@
 import { isFriendlyLand, mayEnter, nearestOwnProvince, stepDays } from './army-paths'
-import { battleDay } from './battle-day'
+import { battleDay, meetFormed } from './battle-day'
 import { hostile } from './battles'
 import { commandersAge, payCommanders } from './commanders'
 import type { CountryState } from './economy-state'
@@ -310,5 +310,9 @@ export function militaryDay(state: GameState, rules: GameRules): GameState {
     moraleDay(refillDay(attritionDay(fought, rules), rules), rules, beaten),
     rules,
   )
-  return trainingDay(commandersAge(payCommanders(kept, rules), rules), rules)
+  const trained = trainingDay(commandersAge(payCommanders(kept, rules), rules), rules)
+  const formed = new Set(
+    Object.keys(trained.military.armies).filter((id) => !kept.military.armies[id]),
+  )
+  return meetFormed(trained, formed)
 }

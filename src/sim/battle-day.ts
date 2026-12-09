@@ -91,7 +91,11 @@ const hostileToAll = (side: readonly Army[], army: Army) =>
  * whose armies all arrived today attacking (the rebels' side when both did). Every army that joins or
  * starts a battle stops.
  */
-function meetDay(state: GameState, arrived: ReadonlySet<string>): GameState {
+function meetDay(
+  state: GameState,
+  arrived: ReadonlySet<string>,
+  provinces: ReadonlySet<string> | null = null,
+): GameState {
   let s = state
   const busy = new Set<string>()
   for (const b of Object.values(s.military.battles)) {
@@ -99,7 +103,7 @@ function meetDay(state: GameState, arrived: ReadonlySet<string>): GameState {
     for (const j of b.joining) busy.add(j.army)
   }
   const free = byId(Object.values(s.military.armies)).filter(
-    (a) => !busy.has(a.id) && !a.retreating,
+    (a) => !busy.has(a.id) && !a.retreating && (provinces === null || provinces.has(a.province)),
   )
   const stop = (army: Army) =>
     (s = withArmy(s, { ...s.military.armies[army.id]!, path: [], progress: 0 }))
@@ -299,4 +303,15 @@ export function battleDay(
     if (current) s = fightDay(s, rules, current)
   }
   return s
+}
+
+/**
+ * After the day's training: armies formed today (`formed`) in a battle's province go on its joining list,
+ * to fight from tomorrow, and in a province with a hostile army they meet it now, as an army that marched in
+ * would have.
+ */
+export function meetFormed(state: GameState, formed: ReadonlySet<string>): GameState {
+  if (formed.size === 0) return state
+  const provinces = new Set([...formed].flatMap((id) => state.military.armies[id]?.province ?? []))
+  return meetDay(state, formed, provinces)
 }
