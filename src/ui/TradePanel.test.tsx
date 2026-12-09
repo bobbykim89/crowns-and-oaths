@@ -102,3 +102,17 @@ test("a route's buttons send their commands; a greyed one says why", () => {
   fireEvent.click(screen.getByText('×'))
   expect(closed()).toBe(1)
 })
+
+test('picking a partner or a good lets go of the keyboard, so a key typed next does not change it', () => {
+  renderPanel(start, buyFood)
+  for (const [id, value] of [
+    ['trade-partner', 'aidmir'],
+    ['trade-good', 'luxuries'],
+  ] as const) {
+    const select = screen.getByTestId(id) as HTMLSelectElement
+    select.focus()
+    expect(document.activeElement).toBe(select)
+    fireEvent.change(select, { target: { value } })
+    expect(document.activeElement).not.toBe(select)
+  }
+})

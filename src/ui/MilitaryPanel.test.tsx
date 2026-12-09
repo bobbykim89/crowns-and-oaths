@@ -211,3 +211,14 @@ test('the war section shows the sides and points, and Make peace opens the dialo
   renderPanel(setup())
   expect(screen.queryByTestId('military-war')).toBeNull()
 })
+
+test('picking in the Leads dropdown lets go of the keyboard, so a key typed next does not change it', () => {
+  const g = setup()
+  renderPanel(g)
+  const commander = g.military.commanders[player]![0]!
+  const select = screen.getByTestId(`military-assign-${commander.id}`) as HTMLSelectElement
+  select.focus()
+  expect(document.activeElement).toBe(select)
+  fireEvent.change(select, { target: { value: armiesOf(g, player)[0]!.id } })
+  expect(document.activeElement).not.toBe(select)
+})
