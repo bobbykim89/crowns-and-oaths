@@ -380,6 +380,16 @@ export const UI_TEXT = {
   tradeAlreadyStopped: 'ui.trade.alreadyStopped',
   tradeNotStopped: 'ui.trade.notStopped',
   tradeLastMerchant: 'ui.trade.lastMerchant',
+  // Refusals of the military commands.
+  militaryNotOwned: 'ui.military.refusal.notOwned',
+  militaryInRevolt: 'ui.military.refusal.inRevolt',
+  militaryNotInRoster: 'ui.military.refusal.notInRoster',
+  militaryMercenary: 'ui.military.refusal.mercenary',
+  militaryGold: 'ui.military.refusal.gold',
+  militaryEquipment: 'ui.military.refusal.equipment',
+  militaryManpower: 'ui.military.refusal.manpower',
+  militaryNeedsRoute: 'ui.military.refusal.needsRoute',
+  militaryNoTraining: 'ui.military.refusal.noTraining',
 } as const
 
 /** The plural key for how long one day takes at a speed, e.g. "2 seconds". */

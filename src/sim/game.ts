@@ -9,6 +9,8 @@ import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
+import { emptyMilitary, type MilitaryState } from './military'
+import { militaryDay } from './military-day'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
 import { withDynasties } from './dynasty'
@@ -29,7 +31,7 @@ import {
   type CountryState,
   type ProvinceState,
 } from './economy-state'
-import type { Fixed } from './fixed'
+import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
@@ -88,6 +90,8 @@ export interface GameState {
   diplomacy: DiplomacyState
   /** Every country's trade routes. */
   trade: TradeState
+  /** Armies, regiments in training and commanders. */
+  military: MilitaryState
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -102,6 +106,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     chronicle: [],
     diplomacy: startingDiplomacy(rules, toDayNumber(rules.calendar, rules.startDate)),
     trade: startingTrade(),
+    military: emptyMilitary(),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -110,19 +115,29 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     const target = stabilityTarget(rolled, rules, id, null).target
     countries[id] = { ...countries[id]!, stability: target }
   }
-  return withManpower(withLocalStability({ ...rolled, countries }, rules), rules)
+  const manned = withManpower(withLocalStability({ ...rolled, countries }, rules), rules)
+  // Every manpower pool starts full.
+  const full = { ...manned.countries }
+  for (const id of rules.countries) {
+    full[id] = { ...full[id]!, manpowerPool: fixed(full[id]!.manpower) }
+  }
+  return { ...manned, countries: full }
 }
 
 /**
  * The game one day later: the day's economy runs, then trade (after production and eating, with the
- * day's luxuries), then construction (at that day's workshop share), then the date moves. On a 1st the
+ * day's luxuries), then construction (at that day's workshop share), then the military, then the date moves. On a 1st the
  * month closes and trade's month with it, then on 1 January the harvests and advisor candidates roll,
- * then timed modifiers end, then stability closes, then revolts roll, then manpower follows. Then, every
+ * then timed modifiers end, then stability closes, then revolts roll, then manpower follows and its pool
+ * refills. Then, every
  * day, the royal families are born and die, then diplomacy runs, and last, events roll.
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules)
+  const worked = militaryDay(
+    advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules),
+    rules,
+  )
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
   if (date.day !== 1) return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
@@ -130,7 +145,9 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   next = closeTrade(closeMonth(next, rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
   next = expireModifiers(next, rules)
-  next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules)
+  next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
+    refill: true,
+  })
   return rollEvents(diplomacyDay(dynastyDay(next, rules), rules), rules)
 }
 

@@ -1,0 +1,218 @@
+import type { Refusal } from './commands'
+import { mul, ONE, ratio, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
+import { isActive } from './trade'
+
+// Armies, the regiments training for them, and commanders: the military's state, and the rules every
+// military command and day asks about.
+
+export interface Regiment {
+  id: string
+  unit: string
+  /** Soldiers, 0 to the regiment size. */
+  soldiers: Fixed
+  /** Null for a recruited regiment; a mercenary's contract: its last day, and the days it has run in total so far. */
+  mercenary: { ends: number; totalDays: number } | null
+}
+
+export interface Army {
+  id: string
+  country: string
+  /** Shown as "Army 3": the lowest number free in its country when it formed. */
+  number: number
+  province: string
+  regiments: readonly Regiment[]
+  /** A commander's ID, or null. */
+  commander: string | null
+  /** Current morale points (0..maxMorale). */
+  morale: Fixed
+  /** Provinces still to enter, next first; empty when idle. */
+  path: readonly string[]
+  /** Days already spent toward path[0]. */
+  progress: number
+}
+
+export interface Training {
+  id: string
+  country: string
+  province: string
+  unit: string
+  daysLeft: number
+}
+
+export interface Commander {
+  id: string
+  given: string
+  family: string
+  offense: number
+  defense: number
+  /** Day number of birth. */
+  born: number
+}
+
+export interface MilitaryState {
+  armies: Readonly<Record<string, Army>>
+  /** In the order they started. */
+  training: readonly Training[]
+  /** Hired commanders by country. */
+  commanders: Readonly<Record<string, readonly Commander[]>>
+  /** The player's candidates. */
+  candidates: readonly Commander[]
+  /** The next number for army, regiment, training and commander IDs ("army-7", "regiment-12", …). */
+  nextId: number
+}
+
+export function emptyMilitary(): MilitaryState {
+  return { armies: {}, training: [], commanders: {}, candidates: [], nextId: 1 }
+}
+
+/** `country`'s armies, by number. */
+export function armiesOf(state: GameState, country: string): Army[] {
+  return Object.values(state.military.armies)
+    .filter((a) => a.country === country)
+    .sort((a, b) => a.number - b.number)
+}
+
+/** The unit type with `id`. Throws for an unknown one: callers check first. */
+export function unitOf(rules: GameRules, id: string): UnitRules {
+  const unit = rules.military.units.find((u) => u.id === id)
+  if (!unit) throw new Error(`no unit "${id}"`)
+  return unit
+}
+
+/** The regiments' morale weighted by their soldiers, × the morale scale; 0 for an army with no soldiers. */
+export function maxMorale(rules: GameRules, army: Army): Fixed {
+  let soldiers = 0
+  let weighted = 0
+  for (const r of army.regiments) {
+    soldiers += r.soldiers
+    weighted += mul(unitOf(rules, r.unit).morale, r.soldiers)
+  }
+  if (soldiers === 0) return 0
+  return mul(ratio(weighted, soldiers), rules.military.moraleScale)
+}
+
+/** The unit's training days in `province`, less its barrack's or stable's cut, rounded up. */
+export function trainingDays(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  unit: string,
+): number {
+  const type = unitOf(rules, unit)
+  const cavalry = CAVALRY_CLASSES.includes(type.class)
+  let cut = 0
+  for (const id of state.provinces[province]?.buildings ?? []) {
+    const building = rules.buildings.find((b) => b.id === id)
+    if (!building) continue
+    cut += cavalry ? building.effects.trainingCut.cavalry : building.effects.trainingCut.infantry
+  }
+  const kept = ONE - Math.min(ONE, cut)
+  return Math.ceil((type.trainDays * kept) / ONE)
+}
+
+/** What one regiment of `unit` costs to recruit: its gold, its equipment and a regiment of manpower. */
+export function recruitCost(
+  rules: GameRules,
+  unit: string,
+): { gold: Fixed; equipment: Fixed; manpower: Fixed } {
+  const type = unitOf(rules, unit)
+  return { gold: type.gold, equipment: type.equipment, manpower: rules.military.regimentSize }
+}
+
+/** True when `country` and a country of `roster` share an active international route, either's. */
+export function hasRouteWithRoster(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  roster: string,
+): boolean {
+  const ofRoster = (id: string) => rules.military.countryRoster[id] === roster
+  return state.trade.routes.some(
+    (r) =>
+      r.kind === 'international' &&
+      ((r.owner === country && ofRoster(r.partner)) ||
+        (r.partner === country && ofRoster(r.owner))) &&
+      isActive(state, rules, r),
+  )
+}
+
+const refuse = (reason: string, params: Record<string, string> = {}): Refusal => ({
+  reason,
+  params,
+})
+
+/** Why `country` can't recruit a regiment of `unit` in `province` now, or null when it can. */
+export function recruitProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+  unit: string,
+): Refusal | null {
+  const here = rules.provinces.find((p) => p.key === province)
+  const treasury = state.countries[country]
+  if (!here || here.owner !== country || !treasury) return refuse('ui.military.refusal.notOwned')
+  if (state.provinces[province]!.revolt) return refuse('ui.military.refusal.inRevolt')
+  const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
+  const type = rules.military.units.find((u) => u.id === unit)
+  if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
+  if (type.mercenary) return refuse('ui.military.refusal.mercenary')
+  const needs = type.needsRouteWithRoster
+  if (needs !== null && !hasRouteWithRoster(state, rules, country, needs)) {
+    return refuse('ui.military.refusal.needsRoute', { roster: needs })
+  }
+  const cost = recruitCost(rules, unit)
+  if (treasury.stock.gold < cost.gold) return refuse('ui.military.refusal.gold')
+  if (treasury.stock.equipment < cost.equipment) return refuse('ui.military.refusal.equipment')
+  if (treasury.manpowerPool < cost.manpower) return refuse('ui.military.refusal.manpower')
+  return null
+}
+
+/** The lowest army number `country` isn't using. */
+function freeNumber(state: GameState, country: string): number {
+  const used = new Set(armiesOf(state, country).map((a) => a.number))
+  let n = 1
+  while (used.has(n)) n++
+  return n
+}
+
+/**
+ * `regiment` joined to `country`'s first idle army in `province` (its morale keeps its share of the new
+ * maximum), or formed into a new army there at full morale.
+ */
+export function placeRegiment(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+  regiment: Regiment,
+): GameState {
+  const idle = armiesOf(state, country).find((a) => a.province === province && a.path.length === 0)
+  let army: Army
+  let nextId = state.military.nextId
+  if (idle) {
+    const before = maxMorale(rules, idle)
+    const joined: Army = { ...idle, regiments: [...idle.regiments, regiment] }
+    const after = maxMorale(rules, joined)
+    army = { ...joined, morale: before === 0 ? after : mul(ratio(idle.morale, before), after) }
+  } else {
+    const formed: Army = {
+      id: `army-${nextId++}`,
+      country,
+      number: freeNumber(state, country),
+      province,
+      regiments: [regiment],
+      commander: null,
+      morale: 0,
+      path: [],
+      progress: 0,
+    }
+    army = { ...formed, morale: maxMorale(rules, formed) }
+  }
+  return {
+    ...state,
+    military: { ...state.military, armies: { ...state.military.armies, [army.id]: army }, nextId },
+  }
+}

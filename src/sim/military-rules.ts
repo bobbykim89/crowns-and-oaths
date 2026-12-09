@@ -97,10 +97,3 @@ export interface MilitaryRules {
   /** The roster of the countries that aren't playable. */
   minorRoster: string
 }
-
-/** The unit type with `id`. Throws for an unknown one: callers check first. */
-export function unitOf(rules: MilitaryRules, id: string): UnitRules {
-  const unit = rules.units.find((u) => u.id === id)
-  if (!unit) throw new Error(`no unit "${id}"`)
-  return unit
-}

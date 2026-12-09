@@ -501,6 +501,17 @@ ui:
     alreadyStopped: Already stopped
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
+  military:
+    refusal:
+      notOwned: Not your province
+      inRevolt: Province in revolt
+      notInRoster: Not a unit you can recruit
+      mercenary: A mercenary company is hired, not recruited
+      gold: Not enough gold
+      equipment: Not enough equipment
+      manpower: Not enough manpower
+      needsRoute: 'Needs an active trade route with a country of {roster}'
+      noTraining: That regiment is no longer training
   list:
     # Between items in a list, such as a province's features.
     separator: ', '

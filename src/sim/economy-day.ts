@@ -113,6 +113,7 @@ function structuredLedger(l: Ledger): Ledger {
     minerals: { ...l.minerals },
     goods: { ...l.goods },
     equipment: { ...l.equipment },
+    manpower: { ...l.manpower },
     foodUnmet: l.foodUnmet,
     luxuriesMade: l.luxuriesMade,
     luxuriesWanted: l.luxuriesWanted,

@@ -62,7 +62,7 @@ function building(
   }
 }
 
-/** The base game's eleven buildings, with the spec's numbers. */
+/** The base game's thirteen buildings, with the spec's numbers. */
 export const TEST_BUILDINGS: readonly BuildingRules[] = [
   building('royal_palace', {
     where: { capital: true },
@@ -121,6 +121,16 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     where: { features: ['shore'] },
     effects: { merchants: 1, port: true },
     cost: [80, 40, 150],
+    upkeep: 0.5,
+  }),
+  building('barrack', {
+    effects: { trainingCut: { infantry: percent(20), cavalry: 0 } },
+    cost: [60, 30, 120],
+    upkeep: 0.5,
+  }),
+  building('stable', {
+    effects: { trainingCut: { infantry: 0, cavalry: percent(20) } },
+    cost: [60, 30, 120],
     upkeep: 0.5,
   }),
 ]
