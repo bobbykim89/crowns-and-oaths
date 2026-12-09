@@ -223,7 +223,8 @@ function fightDay(state: GameState, rules: GameRules, start: Battle): GameState 
 /**
  * The end of `battle`, `loser` beaten: annihilated if beaten within the first days, under the share of its
  * starting soldiers, or rebels; otherwise each army retreats at 0 morale to its nearest safe province, or
- * is annihilated with nowhere to go. An annihilated army's commander is killed. Beaten rebels end their
+ * is annihilated with nowhere to go. An annihilated army's commander is killed, and its soldiers count among
+ * its side's losses. Beaten rebels end their
  * revolt. The player hears the result of a battle their armies fought.
  */
 function endBattle(
@@ -244,6 +245,7 @@ function endBattle(
     rebels
   let s = withBattle(state, null, battle.id)
   let annihilated = 0
+  let gone = 0
   for (const army of losers) {
     const target = wholeSide ? null : retreatTarget(s, rules, army, battle.province)
     const path = target === null ? null : findPath(s, rules, army, target)
@@ -252,6 +254,7 @@ function endBattle(
       continue
     }
     annihilated++
+    gone += soldiersOf([army])
     if (army.commander !== null) {
       const commander = (s.military.commanders[army.country] ?? []).find(
         (c) => c.id === army.commander,
@@ -272,6 +275,8 @@ function endBattle(
     const won = ours(winners)
     const mine = won ? winner : loser
     const theirs = otherSide(mine)
+    // An annihilated army's survivors are lost too, on top of the battle's daily losses.
+    const reported = (side: BattleSideId) => battle[side].lost + (side === loser ? gone : 0)
     const enemy = (won ? losers : winners)[0]?.country ?? REBELS
     s = notify(s, {
       notice: 'battle',
@@ -279,8 +284,8 @@ function endBattle(
       province: battle.province,
       won,
       enemy,
-      lost: battle[mine].lost,
-      enemyLost: battle[theirs].lost,
+      lost: reported(mine),
+      enemyLost: reported(theirs),
       loserFate: annihilated === losers.length ? 'annihilated' : 'retreated',
     })
   }

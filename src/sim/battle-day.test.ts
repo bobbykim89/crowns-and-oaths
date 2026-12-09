@@ -197,6 +197,21 @@ test("the player hears each battle's result", () => {
   expect(notice!.enemyLost).toBeGreaterThan(0)
 })
 
+test("an annihilated side's reported losses are its whole army; a retreating side's, its battle losses", () => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'a', ['levy'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
+  s = addBattle(s, ['army-2'], ['army-1'])
+  const whole = armySoldiers(army(s, 'army-1')!)
+  const crushed = notices(advanceDay(s, rules)).find((n) => n.notice === 'battle')!
+  expect(crushed).toMatchObject({ won: false, loserFate: 'annihilated', lost: whole })
+
+  const before = edit(even(5), 'army-1', { morale: fixed(0.01) })
+  const fought = battleDay(before, rules, new Set())
+  const [retreat] = notices(fought)
+  expect(retreat).toMatchObject({ won: false, loserFate: 'retreated' })
+  expect(retreat!.lost).toBe(fixed(2000) - armySoldiers(army(fought, 'army-1')!))
+})
+
 test('both sides breaking the same day beat the attacker', () => {
   let s = edit(even(5), 'army-1', { morale: fixed(0.01) })
   s = edit(s, 'army-2', { morale: fixed(0.01) })
