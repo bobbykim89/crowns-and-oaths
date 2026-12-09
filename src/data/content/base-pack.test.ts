@@ -576,7 +576,9 @@ test('the 12 traits load with their odds', () => {
     production: 0,
     diplomacy: 0,
     trade: 0,
-    later: { attack: percent(10), defense: percent(10) },
+    attack: percent(10),
+    defense: percent(10),
+    later: {},
   })
   const tyrant = traits.find((t) => t.id === 'tyrant')!
   expect(tyrant.diplomacy).toBe(percent(-20))

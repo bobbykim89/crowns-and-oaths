@@ -535,7 +535,14 @@ export const TITLE_KEYS: readonly string[] = TITLED.flatMap(([government, roles]
   ),
 )
 type TraitEffect =
-  'stability' | 'corruption' | 'production' | 'diplomacy' | 'trade' | LaterTraitEffect
+  | 'stability'
+  | 'corruption'
+  | 'production'
+  | 'diplomacy'
+  | 'trade'
+  | 'attack'
+  | 'defense'
+  | LaterTraitEffect
 /** A trait effect's name in its tooltip, e.g. "Production". */
 export const traitEffectKey = (effect: TraitEffect) => `ui.trait.effect.${effect}`
 const TRAIT_EFFECTS: readonly TraitEffect[] = [
@@ -544,6 +551,8 @@ const TRAIT_EFFECTS: readonly TraitEffect[] = [
   'production',
   'diplomacy',
   'trade',
+  'attack',
+  'defense',
   ...LATER_TRAIT_EFFECTS,
 ]
 

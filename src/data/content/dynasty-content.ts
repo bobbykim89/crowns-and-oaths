@@ -47,6 +47,8 @@ export function toTraits(file: TraitsFile): Trait[] {
       production: percent(t.production ?? 0),
       diplomacy: percent(t.diplomacy ?? 0),
       trade: percent(t.trade ?? 0),
+      attack: percent(t.attack ?? 0),
+      defense: percent(t.defense ?? 0),
       later,
     }
   })

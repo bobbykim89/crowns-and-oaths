@@ -1272,6 +1272,8 @@ test('the rules carry the dynasty', () => {
     production: 0,
     diplomacy: 0,
     trade: 0,
+    attack: 0,
+    defense: 0,
     later: {},
   })
   expect(dynasty.traits[3]).toEqual({
@@ -1282,6 +1284,8 @@ test('the rules carry the dynasty', () => {
     production: 0,
     diplomacy: -200_000,
     trade: 0,
+    attack: 0,
+    defense: 0,
     later: {},
   })
   expect(dynasty.traits[2]!.production).toBe(100_000)

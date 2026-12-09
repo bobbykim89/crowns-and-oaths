@@ -156,6 +156,8 @@ test('the trait tooltip mutes effects whose systems come later', () => {
     { label: 'Stability', value: '-10' },
     { label: 'Corruption', value: '+10' },
     { label: 'Diplomatic power', value: '-20%' },
+    { label: 'Attack', value: '-10%' },
+    { label: 'Defense', value: '-10%' },
   ])
 })
 
@@ -182,5 +184,14 @@ test('the chronicle lists coronations newest first', () => {
 test("the trait tooltip shows the Mercantilist's trade income as an effect in force", () => {
   const b = traitBreakdown(rules, 'mercantilist', text)
   expect(b.rows).toEqual([{ label: 'Trade income', value: '+15%' }])
+  expect(b.mutedNotes).toEqual([])
+})
+
+test("a trait's attack and defense show as rows in force, not as later notes", () => {
+  const b = traitBreakdown(rules, 'conqueror', text)
+  expect(b.rows).toEqual([
+    { label: 'Attack', value: '+10%' },
+    { label: 'Defense', value: '+10%' },
+  ])
   expect(b.mutedNotes).toEqual([])
 })

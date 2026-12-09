@@ -688,6 +688,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: 0,
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -698,6 +700,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: 0,
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -708,6 +712,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: percent(10),
       diplomacy: 0,
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -718,6 +724,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: percent(-20),
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
     {
@@ -728,6 +736,8 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       production: 0,
       diplomacy: percent(-20),
       trade: 0,
+      attack: 0,
+      defense: 0,
       later: {},
     },
   ],
