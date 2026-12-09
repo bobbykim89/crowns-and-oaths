@@ -538,6 +538,9 @@ ui:
     refusal:
       notOwned: Not your province
       inRevolt: Province in revolt
+      inBattle: In battle
+      retreating: Retreating
+      moraleTooLow: Morale too low to attack
       notInRoster: Not a unit you can recruit
       mercenary: A mercenary company is hired, not recruited
       gold: Not enough gold

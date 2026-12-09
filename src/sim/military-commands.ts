@@ -1,4 +1,5 @@
 import { findPath, mayEnter } from './army-paths'
+import { hostile } from './battles'
 import { withoutCommander } from './commanders'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
@@ -8,6 +9,7 @@ import {
   armySoldiers,
   atMoraleShare,
   freeArmyNumber,
+  inBattle,
   moraleShare,
   placeRegiment,
   unitOf,
@@ -62,7 +64,7 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
   params,
 })
 
-/** `country`'s other idle armies in the army's province, by number. */
+/** `country`'s other idle armies in the army's province (not retreating or in battle), by number. */
 function mergeable(state: GameState, army: Army): Army[] {
   return Object.values(state.military.armies)
     .filter(
@@ -70,7 +72,9 @@ function mergeable(state: GameState, army: Army): Army[] {
         a.id !== army.id &&
         a.country === army.country &&
         a.province === army.province &&
-        a.path.length === 0,
+        a.path.length === 0 &&
+        !a.retreating &&
+        !inBattle(state, a.id),
     )
     .sort((a, b) => a.number - b.number)
 }
@@ -138,10 +142,18 @@ function commanderRefusal(
   }
   const hired = (state.military.commanders[country] ?? []).some((c) => c.id === command.commander)
   if (!hired) return refuse('ui.military.refusal.noCommander')
+  const leading = Object.values(state.military.armies).find(
+    (a) => a.commander === command.commander,
+  )
   if (command.type === 'assignCommander') {
     const army = state.military.armies[command.army]
-    return army?.country === country ? null : refuse('ui.military.refusal.notYourArmy')
+    if (army?.country !== country) return refuse('ui.military.refusal.notYourArmy')
+    if (inBattle(state, army.id) || (leading && inBattle(state, leading.id))) {
+      return refuse('ui.military.refusal.inBattle')
+    }
+    return null
   }
+  if (leading && inBattle(state, leading.id)) return refuse('ui.military.refusal.inBattle')
   if (command.type === 'unassignCommander') {
     const assigned = Object.values(state.military.armies).some(
       (a) => a.commander === command.commander,
@@ -151,7 +163,10 @@ function commanderRefusal(
   return null
 }
 
-/** Why `country` can't order `army` so, or null when it can. */
+/**
+ * Why `country` can't order `army` so, or null when it can: never in battle or on a retreat; below the
+ * morale to attack, never into a province with a hostile army on the way.
+ */
 function armyRefusal(
   state: GameState,
   rules: GameRules,
@@ -160,6 +175,8 @@ function armyRefusal(
 ): Refusal | null {
   const army = state.military.armies[command.army]
   if (army?.country !== country) return refuse('ui.military.refusal.notYourArmy')
+  if (inBattle(state, army.id)) return refuse('ui.military.refusal.inBattle')
+  if (army.retreating) return refuse('ui.military.refusal.retreating')
   switch (command.type) {
     case 'moveArmy': {
       if (command.to === army.province) return refuse('ui.military.refusal.alreadyThere')
@@ -169,9 +186,13 @@ function armyRefusal(
       if (!mayEnter(state, rules, country, command.to)) {
         return refuse('ui.military.refusal.closed', { province: command.to })
       }
-      return findPath(state, rules, army, command.to)
-        ? null
-        : refuse('ui.military.refusal.noLandPath')
+      const found = findPath(state, rules, army, command.to)
+      if (!found) return refuse('ui.military.refusal.noLandPath')
+      const weak = moraleShare(rules, army) < rules.military.battle.attackMorale
+      const enemyOnPath = Object.values(state.military.armies).some(
+        (a) => !a.retreating && hostile(a.country, country) && found.path.includes(a.province),
+      )
+      return weak && enemyOnPath ? refuse('ui.military.refusal.moraleTooLow') : null
     }
     case 'stopArmy':
       return army.path.length > 0 ? null : refuse('ui.military.refusal.notMoving')

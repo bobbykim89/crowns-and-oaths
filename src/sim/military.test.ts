@@ -10,12 +10,17 @@ import {
   soldiersOf,
   supplyLimit,
   trainingDays,
+  REBELS,
   type Army,
   type Regiment,
 } from './military'
 import { emptyLedger, foodDemand, ledgerChange } from './economy-state'
 import { mul, percent, ratio } from './fixed'
 import {
+  addArmy,
+  addBattle,
+  addCommander,
+  onlyArmies,
   onNextFirst,
   treaty,
   withRules,
@@ -645,4 +650,98 @@ test('a year of armies keeps every ledger adding up', () => {
     }
   }
   expect(north(s).lastMonth!.gold.armies).toBeLessThan(0)
+})
+
+// Orders in battle, in retreat, and the 25% rule.
+
+/** North's army-1 (2 levies) in a, rebels' army-2 (2 rebels) in b, b in revolt. */
+const facingRebels = (extra: Partial<Army> = {}) => {
+  let s = setRevolt(onlyArmies(game(), []), 'b')
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy', 'levy'], extra)
+  return addArmy(s, rules, 'army-2', REBELS, 'b', ['rebels', 'rebels'])
+}
+
+test("an army in battle refuses every order, and its commander can't be moved", () => {
+  let s = addArmy(facingRebels(), rules, 'army-3', 'north', 'a', ['levy'])
+  s = addArmy(s, rules, 'army-4', REBELS, 'a', ['rebels'])
+  s = setRevolt(s, 'a')
+  s = addBattle(s, ['army-4'], ['army-1', 'army-3'], { day: 1 })
+  s = addCommander(addCommander(s, 'north', 'cmd-1', 2, 2), 'north', 'cmd-2', 1, 1)
+  s = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-1': { ...s.military.armies['army-1']!, commander: 'cmd-1' },
+      },
+    },
+  }
+  const inBattle = { reason: 'ui.military.refusal.inBattle', params: {} }
+  for (const command of [
+    { type: 'moveArmy', army: 'army-1', to: 'b' },
+    { type: 'stopArmy', army: 'army-1' },
+    { type: 'mergeArmies', army: 'army-1' },
+    { type: 'splitArmy', army: 'army-1' },
+    { type: 'disbandArmy', army: 'army-1' },
+    { type: 'assignCommander', commander: 'cmd-2', army: 'army-1' },
+    { type: 'unassignCommander', commander: 'cmd-1' },
+    { type: 'dismissCommander', commander: 'cmd-1' },
+  ] as Command[]) {
+    expect(refusal(s, command)).toEqual(inBattle)
+  }
+  // Joining counts as in battle.
+  const joining = addBattle(s, ['army-4'], ['army-1'], {
+    day: 1,
+    joining: [{ army: 'army-3', side: 'defender' }],
+  })
+  expect(refusal(joining, { type: 'disbandArmy', army: 'army-3' })).toEqual(inBattle)
+})
+
+test('a retreating army refuses orders until it arrives', () => {
+  const s = facingRebels({ retreating: true, path: ['d'], morale: 0 })
+  const retreating = { reason: 'ui.military.refusal.retreating', params: {} }
+  expect(refusal(s, { type: 'stopArmy', army: 'army-1' })).toEqual(retreating)
+  expect(refusal(s, { type: 'moveArmy', army: 'army-1', to: 'b' })).toEqual(retreating)
+  expect(refusal(s, { type: 'disbandArmy', army: 'army-1' })).toEqual(retreating)
+})
+
+test('an army passing through rebels stops and fights them', () => {
+  const moving = ok(facingRebels(), { type: 'moveArmy', army: 'army-1', to: 'e' })
+  expect(armyIn(moving, 'army-1').path).toEqual(['b', 'e'])
+  let s = moving
+  for (let day = 0; day < 60 && armyIn(s, 'army-1').province !== 'b'; day++) {
+    s = advanceDay(s, rules)
+  }
+  expect(armyIn(s, 'army-1')).toMatchObject({ province: 'b', path: [] })
+  const battle = Object.values(s.military.battles)[0]!
+  expect(battle.province).toBe('b')
+  expect(battle.attacker.armies).toEqual(['army-1'])
+})
+
+test('a weak army stops short of rebels, and its order through them is refused', () => {
+  // 20% of its maximum morale of 10.
+  const weak = facingRebels({ morale: fixed(2) })
+  expect(refusal(weak, { type: 'moveArmy', army: 'army-1', to: 'e' })).toEqual({
+    reason: 'ui.military.refusal.moraleTooLow',
+    params: {},
+  })
+  expect(refusal(weak, { type: 'moveArmy', army: 'army-1', to: 'd' })).toBeNull()
+  // Already on its way when its morale fell: it stops in a rather than enter b.
+  const marching = facingRebels({ morale: fixed(2), path: ['b', 'e'], progress: 999 })
+  const next = advanceDay(marching, rules)
+  expect(armyIn(next, 'army-1')).toMatchObject({ province: 'a', path: [] })
+  expect(next.military.battles).toEqual({})
+})
+
+test('merge leaves out armies in battle or retreating', () => {
+  let s = facingRebels()
+  s = addArmy(s, rules, 'army-3', 'north', 'a', ['levy'], { retreating: true, path: ['d'] })
+  s = addArmy(s, rules, 'army-5', 'north', 'a', ['levy'])
+  s = addArmy(s, rules, 'army-6', REBELS, 'a', ['rebels'])
+  s = addBattle(setRevolt(s, 'a'), ['army-6'], ['army-5'], { day: 1 })
+  expect(refusal(s, { type: 'mergeArmies', army: 'army-1' })).toEqual({
+    reason: 'ui.military.refusal.nothingToMerge',
+    params: {},
+  })
 })
