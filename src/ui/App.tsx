@@ -57,10 +57,12 @@ import {
   e2eRules,
   inRevolt,
   installE2EGameHook,
+  routeZonesTo,
   withBattlePoints,
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withPirates,
   withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
@@ -163,6 +165,8 @@ export function App({
         battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
         finishShips: () => transform((s) => withShipsDue(s, player)),
         stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
+        pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
+        routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
       }),
     [transform, content, player],
   )

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  addPirateFleet,
   advanceDay,
   applyCommand,
   armiesOf,
@@ -15,6 +16,8 @@ import {
   newGame,
   pairKey,
   percent,
+  PIRATES,
+  fromDayNumber,
   routePath,
   seaRouteZones,
   rulerEffects,
@@ -28,6 +31,8 @@ import {
   type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
+import { withWar } from '../../sim/test-rules'
+import { withPirates } from '../../ui/e2e-hook'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
 import { loadContent, type GameContent } from './load-content'
@@ -1577,4 +1582,163 @@ test("the base pack's pirate invasion loads with its texts", () => {
   for (const key of ['title', 'text', 'option.defend', 'outcome.raided']) {
     expect(text.has(`event.pirate_invasion.${key}`)).toBe(true)
   }
+})
+
+/**
+ * Two years of Seirone with its food route to Dagoria open and a pirate fleet placed on the route each 1st: a
+ * patrol and a convoy from the first April; the second year a war with Dagoria, a raid on its shore and the pirates
+ * still coming. `check` runs after each month.
+ */
+function missionYears(
+  seed: number,
+  check: (before: GameState, after: GameState, month: string) => void,
+) {
+  const { rules } = content()
+  let s = newGame(rules, seed, 'seirone')
+  const order = (command: Parameters<typeof applyCommand>[3]) => {
+    const r = applyCommand(s, rules, 'seirone', command)
+    if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
+    s = r.state
+  }
+  const copyFleet = (id: string) => {
+    const first = fleetsOf(s, 'seirone')[0]!
+    const fleet = {
+      ...first,
+      id,
+      number: 100 + Object.keys(s.navy.fleets).length,
+      ships: first.ships.map((ship, j) => ({ ...ship, id: `ship-${id}-${j}` })),
+      admiral: null,
+    }
+    s = { ...s, navy: { ...s.navy, fleets: { ...s.navy.fleets, [id]: fleet } } }
+  }
+  order({ type: 'openRoute', partner: 'dagoria', good: 'food', direction: 'sell' })
+  const route = s.trade.routes.find((r) => r.owner === 'seirone')!.id
+  const zone = seaRouteZones(s, rules, 'seirone', 'dagoria')!.zones[0]!
+  const beyond = rules.seas.find((z) => z.key === zone)!.neighbors[0]!
+  // The standing fleet's station is on the route: it starts one zone off, so the pirates meet no one at first.
+  const standing = fleetsOf(s, 'seirone')[0]!
+  s = {
+    ...s,
+    navy: {
+      ...s.navy,
+      fleets: { ...s.navy.fleets, [standing.id]: { ...standing, place: beyond, docked: false } },
+    },
+  }
+  let raids = 0
+  let sunk = 0
+  for (let year = 0; year < 2; year++) {
+    if (year === 1) {
+      s = withWar(s, ['seirone'], ['dagoria'])
+      copyFleet('fleet-raid')
+      order({ type: 'startRaid', fleet: 'fleet-raid', zone })
+    }
+    for (const [index, month] of rules.calendar.months.entries()) {
+      // The escorts sail from April, so the first months' pirates sink cargo unopposed.
+      if (year === 0 && index === 3) {
+        copyFleet('fleet-patrol')
+        copyFleet('fleet-convoy')
+        order({ type: 'startPatrol', fleet: 'fleet-patrol', zones: [zone, beyond] })
+        order({ type: 'startConvoy', fleet: 'fleet-convoy', route })
+      }
+      s = withPirates(s, rules, zone, 2)
+      // The pirates placed this 1st are part of the month's start.
+      const opening = s
+      for (let d = 0; d < month.days; d++) s = advanceDay(s, rules)
+      check(opening, s, `${year} ${month.id}`)
+      raids += s.countries.seirone!.lastMonth!.gold.raids
+      sunk += s.countries.seirone!.lastMonth!.food.pirates
+    }
+  }
+  return { state: s, raids, sunk }
+}
+
+test('ledgers add up with operations, raids and pirates', () => {
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  const { raids, sunk } = missionYears(1, (before, after, month) => {
+    for (const country of Object.keys(after.countries)) {
+      const last = after.countries[country]!.lastMonth!
+      for (const stock of STOCK_IDS) {
+        expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+          atClose(after, country, stock) - atClose(before, country, stock),
+        )
+      }
+    }
+  })
+  // The raid took Dagoria's gold, and pirates sank Seirone's food cargo.
+  expect(raids).toBeGreaterThan(0)
+  expect(sunk).toBeLessThan(0)
+})
+
+test('two runs of operations, raids and pirates from one seed end the same', () => {
+  const a = missionYears(7, () => {}).state
+  const b = missionYears(7, () => {}).state
+  expect(b).toEqual(a)
+})
+
+test('a year with every standing fleet, 10 player fleets on patrol and pirates at their cap stays fast', () => {
+  const { rules, defaultCountry } = content()
+  let g = newGame(rules, 1, defaultCountry)
+  const first = fleetsOf(g, defaultCountry)[0]!
+  const fleets = { ...g.navy.fleets }
+  for (let i = 0; i < 10; i++) {
+    const id = `fleet-p${i}`
+    fleets[id] = {
+      ...first,
+      id,
+      number: 100 + i,
+      ships: first.ships.map((ship, j) => ({ ...ship, id: `ship-p${i}-${j}` })),
+      admiral: null,
+    }
+  }
+  g = { ...g, navy: { ...g.navy, fleets } }
+  const station = rules.seas.find((z) => z.key === first.place)!
+  // Patrols keep to coastal waters.
+  const near = station.neighbors.filter((k) => rules.seas.find((z) => z.key === k)!.kind !== 'deep')
+  for (let i = 0; i < 10; i++) {
+    const zones = [station.key, near[i % near.length]!]
+    const r = applyCommand(g, rules, defaultCountry, {
+      type: 'startPatrol',
+      fleet: `fleet-p${i}`,
+      zones,
+    })
+    if (!r.ok) throw new Error(r.refusal.reason)
+    g = r.state
+  }
+  const waters = [...new Set(rules.seas.map((z) => z.water))]
+  /** Every body of water topped up to its cap of pirate fleets, one to a zone. */
+  const pirated = (s: GameState): GameState => {
+    let out = s
+    for (const water of waters) {
+      const zones = rules.seas.filter((z) => z.water === water).map((z) => z.key)
+      const cap = Math.max(1, Math.floor(zones.length / rules.navy.pirates.zonesPerFleet))
+      const held = new Set(
+        Object.values(out.navy.fleets)
+          .filter((f) => f.country === PIRATES && zones.includes(f.place))
+          .map((f) => f.place),
+      )
+      for (const zone of zones) {
+        if (held.size >= cap) break
+        if (held.has(zone)) continue
+        out = addPirateFleet(out, rules, zone, 4)
+        held.add(zone)
+      }
+    }
+    return out
+  }
+  const started = performance.now()
+  let atCap = 0
+  for (let day = 0; day < 365; day++) {
+    if (fromDayNumber(rules.calendar, g.day).day === 1) g = pirated(g)
+    g = advanceDay(g, rules)
+    atCap = Math.max(
+      atCap,
+      Object.values(g.navy.fleets).filter((f) => f.country === PIRATES).length,
+    )
+  }
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with operations and pirates: a year took ${seconds.toFixed(3)} s`)
+  expect(atCap).toBeGreaterThanOrEqual(waters.length)
+  expect(Object.keys(g.navy.operations).length).toBeGreaterThan(0)
+  expect(seconds).toBeLessThan(2)
 })
