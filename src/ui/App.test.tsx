@@ -5,7 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
-import { declareWar, fixed, newGame, REBELS, type GameState } from '../sim'
+import { declareWar, fixed, fleetsOf, newGame, REBELS, type GameState } from '../sim'
 import {
   addArmy,
   addBattle,
@@ -15,6 +15,7 @@ import {
   withRelation,
 } from '../sim/test-rules'
 import { App } from './App'
+import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
 import type { FrameSource } from './use-game-clock'
 
@@ -882,4 +883,49 @@ test('a peace taking a province recolors it on the map', () => {
   expect(screen.queryByTestId('peace-dialog')).toBeNull()
   expect(mapProps.owners.get(16)).toBe(player)
   expect(mapProps.occupied.size).toBe(0)
+})
+
+/** Seirone's fleet's station as 41, a sea zone next to it as 42, and Seirone's inland capital as 16. */
+const seirone0 = newGame(content.rules, 1, 'seirone')
+const station = fleetsOf(seirone0, 'seirone')[0]!.place
+const nextZone = content.rules.seas.find((z) => z.key === station)!.neighbors[0]!
+const fleetMap: GameMap = {
+  ...armyMap,
+  provinces: [
+    armyMap.provinces[0]!,
+    { ...map.provinces[1]!, id: 41, key: station, name: 'Station', center: [1.5, 0.5] },
+    { ...map.provinces[1]!, id: 42, key: nextZone, name: 'Next', center: [1.5, 1.5] },
+  ],
+}
+const fleetContent = { ...content, map: fleetMap }
+
+test('clicking a fleet counter opens the fleet; a right click on a sea zone sails it there', () => {
+  vi.useFakeTimers()
+  renderApp({ content: fleetContent })
+  const fleet = fleetsOf(seirone0, 'seirone')[0]!
+  const counter = () => mapProps.counters.find((c) => c.id === fleet.id)!
+  expect(counter()).toMatchObject({ kind: 'fleet', shipsText: '⚓ 4', at: { x: 1.5, y: 0.5 } })
+  act(() => mapProps.onArmyClick('army-1'))
+  act(() => mapProps.onFleetClick(fleet.id))
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  expect(screen.getByTestId('fleet-panel').textContent).toContain('Fleet 1 of Seirone')
+  expect(counter().selected).toBe(true)
+  act(() => mapProps.onRightClick(42))
+  expect(mapProps.path).not.toBeNull()
+  // The panel names the zone in the player's language, not by the map's name for it.
+  expect(screen.getByTestId('fleet-panel').textContent).toContain(
+    `sailing to ${textProvinceName(content.text)(nextZone)}`,
+  )
+  // A fleet can't dock in an inland province: the reason shows by the map.
+  act(() => mapProps.onRightClick(16))
+  expect(screen.getByTestId('map-notice').textContent).toBe(
+    "Only your own and your allies' military ports take your fleets",
+  )
+})
+
+test('N opens the Navy panel', () => {
+  renderApp({ content: fleetContent })
+  press('panel.navy')
+  expect(screen.getByTestId('navy-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
 })

@@ -59,6 +59,10 @@ export interface MapViewProps {
   onArmyClick: (army: string) => void
   /** A left click on a battle's marker: the battle. */
   onBattleClick: (battle: string) => void
+  /** A left click on a fleet's counter: the fleet. */
+  onFleetClick: (fleet: string) => void
+  /** A left click on a naval battle's marker: the naval battle. */
+  onNavalBattleClick: (battle: string) => void
   /** A right click (released without dragging): the province under it, or null outside the map. */
   onRightClick: (provinceId: number | null) => void
   /**
@@ -187,6 +191,8 @@ export function MapView(props: MapViewProps) {
         const counter = counterWindow(x, y)
         if (counter) {
           if (counter.kind === 'battle') latest.current.onBattleClick(counter.id)
+          else if (counter.kind === 'fleet') latest.current.onFleetClick(counter.id)
+          else if (counter.kind === 'navalBattle') latest.current.onNavalBattleClick(counter.id)
           else latest.current.onArmyClick(counter.id)
           return
         }

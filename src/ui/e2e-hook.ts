@@ -53,6 +53,18 @@ export interface E2EGameHook {
   relation(country: string, points: number): void
   claim(country: string): void
   battlePoints(points: number): void
+  /** Every one of the player's ship orders and refits done tomorrow. */
+  finishShips(): void
+}
+
+/** `state` with every one of `player`'s ship orders and refits due tomorrow. */
+export function withShipsDue(state: GameState, player: string): GameState {
+  const due = <T extends { country: string; daysLeft: number }>(list: readonly T[]) =>
+    list.map((x) => (x.country === player ? { ...x, daysLeft: 1 } : x))
+  return {
+    ...state,
+    navy: { ...state.navy, orders: due(state.navy.orders), refits: due(state.navy.refits) },
+  }
 }
 
 /** `state` with `player`'s relationship with `country` at `points`, as months of actions would leave it. */

@@ -3,13 +3,7 @@ import 'pixi.js/unsafe-eval'
 import { Application, Container, Graphics, Text } from 'pixi.js'
 import type { GameMap, Province } from '../data/content/game-map'
 import { worldToScreen, type Camera, type Point, type Size } from '../input/camera'
-import {
-  BATTLE_MARK_WIDTH,
-  COUNTER_BAR,
-  COUNTER_PLATE,
-  COUNTER_WIDTH,
-  counterLayout,
-} from './army-counters'
+import { COUNTER_BAR, COUNTER_PLATE, counterLayout, counterWidth } from './army-counters'
 import {
   brighten,
   dashes,
@@ -78,10 +72,20 @@ export type MapCounter =
       at: Point
     }
   | { kind: 'battle'; id: string; selected: boolean; at: Point }
+  /** A fleet: its ships ("⚓ 6") and its hull's share of full as the bar; at its zone's or port's centre. */
+  | {
+      kind: 'fleet'
+      id: string
+      country: string
+      shipsText: string
+      /** 0..1 */
+      hull: number
+      selected: boolean
+      at: Point
+    }
+  | { kind: 'navalBattle'; id: string; selected: boolean; at: Point }
 
-/** The width each kind of counter takes in its province's row. */
-export const counterWidth = (c: MapCounter) =>
-  c.kind === 'army' ? COUNTER_WIDTH : BATTLE_MARK_WIDTH
+export { counterWidth }
 
 const BORDER = { width: 1, color: 0x1b1d22, pixelLine: true } as const
 const SELECTION_COLOR = 0xffffff
@@ -101,6 +105,8 @@ const REBEL_STRIPE = 0x202020
 const REBELS = 'rebels'
 const BATTLE_GLYPH = '⚔'
 const MORALE_FILL = 0x7fbf5a
+/** A fleet counter's hull bar. */
+const HULL_FILL = 0x6fa8dc
 const MORALE_EMPTY = 0x3a3d44
 const SIEGE_FILL = 0xd9a441
 /** The siege bar's height in screen pixels, under the morale bar. */
@@ -297,11 +303,23 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     boxes.forEach((box, i) => {
       const c = counters[i]!
       overlay.rect(box.x, box.y, box.width, COUNTER_PLATE).fill(COUNTER_FILL)
-      if (c.kind === 'battle') {
+      if (c.kind === 'battle' || c.kind === 'navalBattle') {
         const glyph = label(c.id, BATTLE_GLYPH)
         glyph.position.set(
           box.x + (box.width - glyph.width) / 2,
           box.y + (COUNTER_PLATE - glyph.height) / 2,
+        )
+      } else if (c.kind === 'fleet') {
+        overlay
+          .rect(box.x, box.y, COUNTER_STRIPE, COUNTER_PLATE)
+          .fill(colors.countries.get(c.country) ?? 0x888888)
+        const barY = box.y + COUNTER_PLATE
+        overlay.rect(box.x, barY, box.width, COUNTER_BAR).fill(MORALE_EMPTY)
+        overlay.rect(box.x, barY, box.width * c.hull, COUNTER_BAR).fill(HULL_FILL)
+        const ships = label(c.id, c.shipsText)
+        ships.position.set(
+          box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - ships.width) / 2,
+          box.y + (COUNTER_PLATE - ships.height) / 2,
         )
       } else {
         overlay
@@ -323,7 +341,9 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       }
       if (c.selected) {
         const height =
-          c.kind === 'battle' ? COUNTER_PLATE : box.height + (c.siege === null ? 0 : SIEGE_BAR)
+          c.kind === 'battle' || c.kind === 'navalBattle'
+            ? COUNTER_PLATE
+            : box.height + (c.kind === 'army' && c.siege !== null ? SIEGE_BAR : 0)
         overlay
           .rect(box.x - 1, box.y - 1, box.width + 2, height + 2)
           .stroke({ width: 2, color: SELECTION_COLOR })

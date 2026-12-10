@@ -11,6 +11,7 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { provinceEconomyView } from './economy-view'
 import { recruitOptions } from './military-view'
+import { militaryPortView, shipyardView } from './navy-view'
 import { WikiLinksProvider } from './wiki-link'
 
 afterEach(() => {
@@ -408,4 +409,47 @@ test('a non-core, occupied province shows its core years, occupier and siege', (
   expect(screen.getByTestId('province-siege').firstChild!.textContent!.trim()).toBe('Siege 3/10')
   expect(screen.getByTestId('province-core').querySelector('.wiki-link')).not.toBeNull()
   expect(screen.getByTestId('province-siege').querySelector('.wiki-link')).not.toBeNull()
+})
+
+test("the player's port province shows the shipyard and the military port", () => {
+  // Enough equipment that a galley and a refit can be ordered.
+  const game = setStock(newGame(content.rules, 1, 'seirone'), 'seirone', 'equipment', fixed(1000))
+  const commands: Command[] = []
+  const placed = applyCommand(game, content.rules, 'seirone', {
+    type: 'buildShip',
+    province: 'torvik',
+    ship: 'caravel',
+  })
+  if (!placed.ok) throw new Error(placed.refusal.reason)
+  const state = placed.state
+  const order = state.navy.orders[0]!
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(state, content.rules, 'torvik', content.text, 'seirone')}
+      shipyard={shipyardView(state, content.rules, content.text, 'seirone', 'torvik')}
+      port={militaryPortView(state, content.rules, content.text, 'seirone', 'torvik')}
+      onClose={() => {}}
+      onCommand={(c) => commands.push(c)}
+    />,
+  )
+  const yard = screen.getByRole('heading', { name: /^Shipyard/ })
+  expect(yard.querySelector('.wiki-link')).toBeTruthy()
+  expect(
+    screen.getByRole('heading', { name: /^Military port/ }).querySelector('.wiki-link'),
+  ).toBeTruthy()
+  fireEvent.click(screen.getByTestId('build-ship-galley'))
+  fireEvent.click(screen.getByTestId(`cancel-ship-${order.id}`))
+  fireEvent.click(screen.getByTestId('refit-caravel'))
+  fireEvent.click(screen.getByTestId('target-caravel-plus'))
+  fireEvent.click(screen.getByTestId('target-caravel-minus'))
+  expect(commands).toEqual([
+    { type: 'buildShip', province: 'torvik', ship: 'galley' },
+    { type: 'cancelShip', order: order.id },
+    { type: 'refitShip', province: 'torvik', ship: 'caravel' },
+    { type: 'setShipTarget', port: 'torvik', ship: 'caravel', count: 1 },
+  ])
+  expect(screen.getByTestId('port-warships').textContent).toBe('Warships 4 of 25')
 })

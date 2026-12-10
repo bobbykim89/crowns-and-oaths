@@ -245,3 +245,22 @@ test('the peace dialog opens and closes, and Esc closes it first', () => {
   const menu = { ...start, menuOpen: true }
   expect(uiReducer(menu, { type: 'openPeace' })).toBe(menu)
 })
+
+test('selectFleet clears the selected army, battle and province; selecting an army clears the fleet', () => {
+  const army = uiReducer(initialUiState, { type: 'selectArmy', army: 'army-3' })
+  const fleet = uiReducer(army, { type: 'selectFleet', fleet: 'fleet-2' })
+  expect(fleet).toMatchObject({ selectedFleet: 'fleet-2', selectedArmy: null })
+  expect(uiReducer(fleet, { type: 'selectFleet', fleet: 'fleet-2' })).toBe(fleet)
+  const naval = uiReducer(fleet, { type: 'selectNavalBattle', battle: 'naval-battle-1' })
+  expect(naval).toMatchObject({ selectedNavalBattle: 'naval-battle-1', selectedFleet: null })
+  expect(uiReducer(naval, { type: 'selectArmy', army: 'army-3' })).toMatchObject({
+    selectedArmy: 'army-3',
+    selectedNavalBattle: null,
+  })
+  expect(uiReducer(fleet, { type: 'select', provinceId: 7 })).toMatchObject({
+    selectedProvinceId: 7,
+    selectedFleet: null,
+  })
+  // Esc closes the fleet first.
+  expect(uiReducer(fleet, { type: 'action', action: 'menu.escape' }).selectedFleet).toBeNull()
+})

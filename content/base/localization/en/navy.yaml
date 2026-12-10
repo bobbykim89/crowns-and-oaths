@@ -105,6 +105,31 @@ ui:
       costsAdmirals: 'Warships {gold} gold, {food} food · Admirals {admirals} gold · Cargo ships {cargo} gold a month'
     shipyard:
       build: '{ship}: {gold} gold, {goods} goods, {days} days'
+    panelText:
+      shipsHeading: Ships
+      admiralHeading: Admiral
+      costsHeading: Costs
+      splitTip: Split off half the ships as a new fleet
+      mergeTip: Merge every other idle fleet here into this one
+      stopTip: Stop sailing
+      setHomeTip: "Make this port the ships' home, where their replacements are built"
+      merchantHeading: Merchant fleet
+      fleetsHeading: Fleets
+      noFleets: No fleets
+      buildingHeading: Building
+      nothingBuilding: Nothing building
+      admiralsHeading: Admirals
+      noAdmirals: No admirals
+      candidatesHeading: Candidates
+      hire: Hire
+      dismiss: Dismiss
+      noFleet: No fleet
+      shipyardHeading: Shipyard
+      portHeading: Military port
+      cancel: Cancel
+      target: '{ship}: keep {count}'
+      fewer: Keep one fewer
+      more: Keep one more
     port:
       refit: 'Refit a cargo {ship} as a warship'
       warships: 'Warships {count} of {capacity}'

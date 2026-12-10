@@ -11,10 +11,28 @@ import type { GameWindowApi } from '../app/window-api'
 import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
-import { daysToArrive, fireEvent, relationOf, wholePoints, type GameState } from '../sim'
+import {
+  daysToArrive,
+  daysToSail,
+  fireEvent,
+  relationOf,
+  wholePoints,
+  type GameState,
+} from '../sim'
 import type { MapCounter } from '../render/map-renderer'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
 import { ArmyPanel } from './ArmyPanel'
+import { FleetPanel } from './FleetPanel'
+import { NavalBattlePanel } from './NavalBattlePanel'
+import { NavyPanel } from './NavyPanel'
+import {
+  fleetCounterViews,
+  fleetTooltip,
+  fleetView,
+  navalBattleView,
+  navyRefusalText,
+} from './fleet-view'
+import { militaryPortView, navyPanelView, shipyardView } from './navy-view'
 import { BattlePanel } from './BattlePanel'
 import { battleTooltip, battleView } from './battle-view'
 import { MilitaryPanel } from './MilitaryPanel'
@@ -42,6 +60,7 @@ import {
   withBattlePoints,
   withClaimOn,
   withRelationTo,
+  withShipsDue,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
@@ -141,6 +160,7 @@ export function App({
         relation: (country, points) => transform((s) => withRelationTo(s, player, country, points)),
         claim: (country) => transform((s) => withClaimOn(s, content.rules, player, country)),
         battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
+        finishShips: () => transform((s) => withShipsDue(s, player)),
       }),
     [transform, content, player],
   )
@@ -260,20 +280,62 @@ export function App({
   )
   const armies = game.military.armies
   const battles = game.military.battles
+  const fleets = game.navy.fleets
+  const navalBattles = game.navy.battles
   const counters = useMemo(
-    () =>
-      counterViews(gameRef.current, content.rules, content.text, {
+    () => [
+      ...counterViews(gameRef.current, content.rules, content.text, {
         army: state.selectedArmy,
         battle: state.selectedBattle,
       }).flatMap((c): MapCounter[] => {
         const at = centres.get(c.province)
         return at ? [{ ...c, at }] : []
       }),
-    // The armies and battles stand for the game here: counters read nothing else.
-    [armies, battles, content, centres, state.selectedArmy, state.selectedBattle],
+      // Fleets at sea on their zone's centre; docked ones on their port's, beside its armies.
+      ...fleetCounterViews(gameRef.current, content.rules, content.text, {
+        fleet: state.selectedFleet,
+        navalBattle: state.selectedNavalBattle,
+      }).flatMap((c): MapCounter[] => {
+        const at = centres.get(c.place)
+        if (!at) return []
+        if (c.kind === 'navalBattle') return [{ kind: c.kind, id: c.id, selected: c.selected, at }]
+        return [
+          {
+            kind: c.kind,
+            id: c.id,
+            country: c.country,
+            shipsText: c.shipsText,
+            hull: c.hull,
+            selected: c.selected,
+            at,
+          },
+        ]
+      }),
+    ],
+    // The armies, fleets and battles stand for the game here: counters read nothing else.
+    [
+      armies,
+      battles,
+      fleets,
+      navalBattles,
+      content,
+      centres,
+      state.selectedArmy,
+      state.selectedBattle,
+      state.selectedFleet,
+      state.selectedNavalBattle,
+    ],
   )
   const selectedArmy = state.selectedArmy === null ? null : (armies[state.selectedArmy] ?? null)
+  const selectedFleet = state.selectedFleet === null ? null : (fleets[state.selectedFleet] ?? null)
   const path = useMemo((): MapPath | null => {
+    if (selectedFleet && selectedFleet.country === player && selectedFleet.path.length > 0) {
+      const points = [selectedFleet.place, ...selectedFleet.path].flatMap(
+        (key) => centres.get(key) ?? [],
+      )
+      const days = daysToSail(content.rules, selectedFleet)
+      return { points, daysText: content.text.plural(MILITARY_DAYS, days) }
+    }
     if (!selectedArmy || selectedArmy.country !== player || selectedArmy.path.length === 0) {
       return null
     }
@@ -282,7 +344,7 @@ export function App({
     )
     const days = daysToArrive(gameRef.current, content.rules, selectedArmy)
     return { points, daysText: content.text.plural(MILITARY_DAYS, days) }
-  }, [selectedArmy, centres, content, player])
+  }, [selectedArmy, selectedFleet, centres, content, player])
   // An army that is gone (disbanded, merged away, its contract ended) closes the left panel.
   useEffect(() => {
     if (state.selectedArmy !== null && !armies[state.selectedArmy]) {
@@ -295,6 +357,25 @@ export function App({
       dispatch({ type: 'selectBattle', battle: null })
     }
   }, [battles, state.selectedBattle])
+  // A fleet that is gone (sunk, merged away) and a naval battle that is over close the left panel.
+  useEffect(() => {
+    if (state.selectedFleet !== null && !fleets[state.selectedFleet]) {
+      dispatch({ type: 'selectFleet', fleet: null })
+    }
+  }, [fleets, state.selectedFleet])
+  useEffect(() => {
+    if (state.selectedNavalBattle !== null && !navalBattles[state.selectedNavalBattle]) {
+      dispatch({ type: 'selectNavalBattle', battle: null })
+    }
+  }, [navalBattles, state.selectedNavalBattle])
+  const handleFleetClick = useCallback(
+    (fleet: string | null) => dispatch({ type: 'selectFleet', fleet }),
+    [],
+  )
+  const handleNavalBattleClick = useCallback(
+    (battle: string | null) => dispatch({ type: 'selectNavalBattle', battle }),
+    [],
+  )
   const handleArmyClick = useCallback(
     (army: string | null) => dispatch({ type: 'selectArmy', army }),
     [],
@@ -312,12 +393,20 @@ export function App({
       setCounterHover(id !== null && at !== null ? { id, ...at } : null),
     [],
   )
+  const navalTip = (id: string) => {
+    const view = navalBattleView(game, content.rules, id, content.text)
+    return view ? [view.title, view.dayText] : null
+  }
   const counterTip =
     counterHover === null
       ? null
       : battles[counterHover.id]
         ? battleTooltip(game, content.rules, counterHover.id, content.text)
-        : counterTooltip(game, content.rules, counterHover.id, content.text)
+        : navalBattles[counterHover.id]
+          ? navalTip(counterHover.id)
+          : fleets[counterHover.id]
+            ? fleetTooltip(game, content.rules, content.text, counterHover.id)
+            : counterTooltip(game, content.rules, counterHover.id, content.text)
   // A refused move has no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -329,13 +418,23 @@ export function App({
   )
   const handleRightClick = useCallback(
     (provinceId: number | null) => {
+      const to = map.provinces.find((p) => p.id === provinceId)
+      const fleetId = stateRef.current.selectedFleet
+      const fleet = fleetId === null ? undefined : gameRef.current.navy.fleets[fleetId]
       const id = stateRef.current.selectedArmy
       const army = id === null ? undefined : gameRef.current.military.armies[id]
-      const to = map.provinces.find((p) => p.id === provinceId)
-      if (!army || army.country !== player || !to) return
-      const result = apply(player, { type: 'moveArmy', army: army.id, to: to.key })
-      if (result.ok) return
-      setNotice(militaryRefusalText(content.text, result.refusal))
+      let refusal: string
+      if (fleet && fleet.country === player && to) {
+        const result = apply(player, { type: 'moveFleet', fleet: fleet.id, to: to.key })
+        if (result.ok) return
+        refusal = navyRefusalText(content.text, result.refusal)
+      } else {
+        if (!army || army.country !== player || !to) return
+        const result = apply(player, { type: 'moveArmy', army: army.id, to: to.key })
+        if (result.ok) return
+        refusal = militaryRefusalText(content.text, result.refusal)
+      }
+      setNotice(refusal)
       if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
       noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
     },
@@ -353,6 +452,14 @@ export function App({
     state.selectedArmy === null
       ? null
       : armyView(game, content.rules, state.selectedArmy, content.text, player)
+  const fleetPanel =
+    state.selectedFleet === null
+      ? null
+      : fleetView(game, content.rules, state.selectedFleet, content.text, player)
+  const navalBattlePanel =
+    state.selectedNavalBattle === null
+      ? null
+      : navalBattleView(game, content.rules, state.selectedNavalBattle, content.text)
   const battlePanel =
     state.selectedBattle === null
       ? null
@@ -404,6 +511,8 @@ export function App({
                 onProvinceClick={handleProvinceClick}
                 onArmyClick={handleArmyClick}
                 onBattleClick={handleBattleClick}
+                onFleetClick={handleFleetClick}
+                onNavalBattleClick={handleNavalBattleClick}
                 onRightClick={handleRightClick}
                 onCounterHover={handleCounterHover}
               />
@@ -425,6 +534,23 @@ export function App({
                   onSelectProvince={selectProvinceByKey}
                   onSelectBattle={handleBattleClick}
                   onClose={() => handleArmyClick(null)}
+                />
+              )}
+              {fleetPanel && (
+                <FleetPanel
+                  view={fleetPanel}
+                  onCommand={(command) => apply(player, command)}
+                  onSelectPlace={selectProvinceByKey}
+                  onSelectBattle={handleNavalBattleClick}
+                  onClose={() => handleFleetClick(null)}
+                />
+              )}
+              {navalBattlePanel && (
+                <NavalBattlePanel
+                  view={navalBattlePanel}
+                  onSelectFleet={handleFleetClick}
+                  onSelectPlace={selectProvinceByKey}
+                  onClose={() => handleNavalBattleClick(null)}
                 />
               )}
               {battlePanel && (
@@ -454,6 +580,8 @@ export function App({
                       : null
                   }
                   recruit={recruitOptions(game, content.rules, selected.key, player, content.text)}
+                  shipyard={shipyardView(game, content.rules, content.text, player, selected.key)}
+                  port={militaryPortView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                 />
@@ -509,6 +637,13 @@ export function App({
                   onSelectArmy={handleArmyClick}
                   onMakePeace={() => dispatch({ type: 'openPeace' })}
                   onClose={() => handleAction('panel.military')}
+                />
+              ) : state.openPanel === 'navy' ? (
+                <NavyPanel
+                  view={navyPanelView(game, content.rules, content.text, player)}
+                  onCommand={(command) => apply(player, command)}
+                  onSelectFleet={handleFleetClick}
+                  onClose={() => handleAction('panel.navy')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

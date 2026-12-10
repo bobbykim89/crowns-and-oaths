@@ -6,8 +6,10 @@ import { useText } from './content-context'
 import type { ProvinceEconomyView } from './economy-view'
 import { GameButton } from './GameButton'
 import type { RecruitOption } from './military-view'
+import type { MilitaryPortView, ShipyardView } from './navy-view'
 import {
   featureNameKey,
+  shipNameKey,
   panelTitleKey,
   regionNameKey,
   resourceNameKey,
@@ -28,6 +30,10 @@ interface ProvincePanelProps {
   foreign?: { relation: string; onOpenDiplomacy: () => void } | null
   /** The units to recruit here; null unless it is the player's own province and not in revolt. */
   recruit?: RecruitOption[] | null
+  /** The shipyard here; null unless it is the player's own province with a shipyard. */
+  shipyard?: ShipyardView | null
+  /** The military port here; null unless it is the player's own province with a military port. */
+  port?: MilitaryPortView | null
   /** Clears the selection, which closes the panel. */
   onClose: () => void
   /** Gives the player's command: build, raise infrastructure or recruit, here. */
@@ -46,6 +52,8 @@ export function ProvincePanel({
   economy,
   foreign = null,
   recruit = null,
+  shipyard = null,
+  port = null,
   onClose,
   onCommand,
 }: ProvincePanelProps) {
@@ -90,6 +98,92 @@ export function ProvincePanel({
       )}
       {economy && (
         <EconomySections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+      )}
+      {shipyard && (
+        <section className="province-section">
+          <h3>
+            {t(UI_TEXT.navyShipyardHeading)} <WikiLink article="ships" />
+          </h3>
+          <div className="recruit-list">
+            {shipyard.build.map((option) => (
+              <GameButton
+                key={option.ship}
+                label={option.label}
+                tooltip={option.refusal ?? option.label}
+                disabled={option.refusal !== null}
+                testId={`build-ship-${option.ship}`}
+                onPress={() =>
+                  onCommand({ type: 'buildShip', province: province.key, ship: option.ship })
+                }
+              />
+            ))}
+          </div>
+          <ul className="military-list">
+            {shipyard.queue.map((q) => (
+              <li key={q.order} className="military-row">
+                <span>{q.text}</span>
+                <GameButton
+                  label={t(UI_TEXT.navyCancel)}
+                  tooltip={t(UI_TEXT.navyCancel)}
+                  testId={`cancel-ship-${q.order}`}
+                  onPress={() => onCommand({ type: 'cancelShip', order: q.order })}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {port && (
+        <section className="province-section">
+          <h3>
+            {t(UI_TEXT.navyPortHeading)} <WikiLink article="fleets" />
+          </h3>
+          <p data-testid="port-warships">{port.warships}</p>
+          {port.waiting !== null && <p className="muted">{port.waiting}</p>}
+          <div className="recruit-list">
+            {port.refit.map((option) => (
+              <GameButton
+                key={option.ship}
+                label={option.label}
+                tooltip={option.refusal ?? option.label}
+                disabled={option.refusal !== null}
+                testId={`refit-${option.ship}`}
+                onPress={() =>
+                  onCommand({ type: 'refitShip', province: province.key, ship: option.ship })
+                }
+              />
+            ))}
+          </div>
+          <ul className="military-list">
+            {port.targets.map((target) => {
+              const set = (count: number) =>
+                onCommand({ type: 'setShipTarget', port: province.key, ship: target.ship, count })
+              return (
+                <li key={target.ship} className="military-row">
+                  <span>
+                    {t(UI_TEXT.navyTarget, {
+                      ship: t(shipNameKey(target.ship)),
+                      count: target.count,
+                    })}
+                  </span>
+                  <GameButton
+                    label="−"
+                    tooltip={t(UI_TEXT.navyFewer)}
+                    disabled={target.count === 0}
+                    testId={`target-${target.ship}-minus`}
+                    onPress={() => set(target.count - 1)}
+                  />
+                  <GameButton
+                    label="+"
+                    tooltip={t(UI_TEXT.navyMore)}
+                    testId={`target-${target.ship}-plus`}
+                    onPress={() => set(target.count + 1)}
+                  />
+                </li>
+              )
+            })}
+          </ul>
+        </section>
       )}
       {recruit && (
         <section className="province-section">

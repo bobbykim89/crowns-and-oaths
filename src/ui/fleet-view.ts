@@ -40,6 +40,8 @@ export interface FleetView {
   title: string
   /** "In Grey Reach · sailing to Whale Road, 7 days", "Docked at Torvik" */
   where: string
+  /** The sea zone or port it is in. */
+  place: string
   /** The naval battle it fights in or is joining, or null. */
   battle: string | null
   /** "Hull 140 / 160" */
@@ -272,6 +274,7 @@ export function fleetView(
     id,
     title: fleetTitle(text, fleet),
     where: whereText(game, rules, fleet, text),
+    place: fleet.place,
     battle: navalBattleOf(game, id)?.id ?? null,
     hull: {
       text: t(UI_TEXT.navyFleetHull, {

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { declareWar, fixed, hasClaim, monthsToDays, newGame, relationOf, wholePoints } from '../sim'
-import { runDays, testRules } from '../sim/test-rules'
+import { runDays, setStock, testRules, withShipyard } from '../sim/test-rules'
+import { applyCommand } from '../sim'
 import {
   e2eRules,
   inRevolt,
@@ -11,6 +12,7 @@ import {
   withBattlePoints,
   withClaimOn,
   withRelationTo,
+  withShipsDue,
 } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
@@ -51,6 +53,7 @@ test('the game hook is installed in e2e builds only', () => {
     relation: () => {},
     claim: () => {},
     battlePoints: () => {},
+    finishShips: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -114,4 +117,22 @@ test('the war hooks set a relationship, grant a claim and add battle points', ()
   expect(withBattlePoints(war, 60).war.current!.battles).toBe(fixed(60))
   // At peace there are no battle points to set.
   expect(withBattlePoints(g, 60)).toBe(g)
+})
+
+test("the ships hook makes every one of the player's ship orders due tomorrow", () => {
+  const rules = testRules()
+  const s = setStock(
+    setStock(withShipyard(newGame(rules, 1, 'north'), 'e'), 'north', 'gold', fixed(500)),
+    'north',
+    'goods',
+    fixed(500),
+  )
+  const placed = applyCommand(s, rules, 'north', {
+    type: 'buildShip',
+    province: 'e',
+    ship: 'caravel',
+  })
+  if (!placed.ok) throw new Error(placed.refusal.reason)
+  const due = withShipsDue(placed.state, 'north')
+  expect(due.navy.orders.map((o) => o.daysLeft)).toEqual([1])
 })

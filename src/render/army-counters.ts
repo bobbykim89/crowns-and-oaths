@@ -13,6 +13,17 @@ export const COUNTER_GAP = 4
 
 /** A battle's marker: as high as a counter, square-ish, between the two sides' counters. */
 export const BATTLE_MARK_WIDTH = 22
+/** A fleet's counter: "⚓ 12" needs less room than an army's soldiers. */
+export const FLEET_COUNTER_WIDTH = 44
+
+/** The width each kind of counter takes in its place's row. */
+export function counterWidth<C extends { kind: 'army' | 'battle' | 'fleet' | 'navalBattle' }>(
+  c: C,
+): number {
+  if (c.kind === 'army') return COUNTER_WIDTH
+  if (c.kind === 'fleet') return FLEET_COUNTER_WIDTH
+  return BATTLE_MARK_WIDTH
+}
 
 export interface CounterBox {
   /** The army's or the battle's ID. */
