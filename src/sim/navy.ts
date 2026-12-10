@@ -134,6 +134,8 @@ export interface NavyState {
   waiting: Readonly<Record<string, string | null>>
   /** The day each shipyard last sent a "ship finished" notice. */
   noticed: Readonly<Record<string, number>>
+  /** The player's dominance in each sea zone, in Fixed points 0..100; a zone missing has 0. */
+  dominance: Readonly<Record<string, Fixed>>
   /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
   nextId: number
 }
@@ -150,6 +152,7 @@ export function emptyNavy(): NavyState {
     targets: {},
     waiting: {},
     noticed: {},
+    dominance: {},
     nextId: 1,
   }
 }

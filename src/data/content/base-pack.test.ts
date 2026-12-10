@@ -16,6 +16,7 @@ import {
   pairKey,
   percent,
   routePath,
+  seaRouteZones,
   rulerEffects,
   shipOf,
   maxMorale,
@@ -1406,6 +1407,19 @@ test("from the default start Seirone's routes to the Saltmere's ports go by sea"
     expect([partner, routePath(g, rules, 'seirone', partner)]).toEqual([partner, 'sea'])
   }
   expect(g.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+})
+
+test("Seirone's route to Dagoria sails Saltmere zones", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'seirone')
+  const sea = seaRouteZones(g, rules, 'seirone', 'dagoria')!
+  const zone = (key: string) => rules.seas.find((z) => z.key === key)!
+  expect(sea.zones.length).toBeGreaterThan(0)
+  expect(sea.zones.every((key) => zone(key).water === zone(sea.zones[0]!).water)).toBe(true)
+  expect(g.provinces[sea.from]!.owner).toBe('seirone')
+  expect(g.provinces[sea.to]!.owner).toBe('dagoria')
+  expect(zone(sea.zones[0]!).touches).toContain(sea.from)
+  expect(zone(sea.zones[sea.zones.length - 1]!).touches).toContain(sea.to)
 })
 
 test('ledgers add up with ships building and fleets sailing', () => {

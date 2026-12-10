@@ -76,6 +76,11 @@ export const navySchema = z.strictObject({
     salaryPerPoint: amount,
     bonusPerPointPercent: share,
   }),
+  dominance: z.strictObject({
+    gainPoints: share,
+    lossPoints: share,
+    hostileLossPoints: share,
+  }),
   battle: z.strictObject({
     damagePercent: share,
     sunkWithinDays: count,
@@ -132,6 +137,11 @@ export function toNavyRules(files: { ships: ShipsFile; navy: NavyFile }): NavyRu
       ageMax: n.admirals.ageMax,
       salaryPerPoint: fixed(n.admirals.salaryPerPoint),
       bonusPerPoint: percent(n.admirals.bonusPerPointPercent),
+    },
+    dominance: {
+      gain: fixed(n.dominance.gainPoints),
+      loss: fixed(n.dominance.lossPoints),
+      hostileLoss: fixed(n.dominance.hostileLossPoints),
     },
     battle: {
       damage: percent(n.battle.damagePercent),

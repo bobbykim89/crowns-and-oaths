@@ -1007,6 +1007,7 @@ export const TEST_NAVY = {
     salaryPerPoint: 0.5,
     bonusPerPointPercent: 10,
   },
+  dominance: { gainPoints: 5, lossPoints: 2, hostileLossPoints: 5 },
   battle: {
     damagePercent: 3,
     sunkWithinDays: 2,

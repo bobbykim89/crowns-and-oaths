@@ -79,6 +79,8 @@ export interface NavyRules {
     /** Attack per point of offense and defense per point of defense, as a ratio. */
     bonusPerPoint: Fixed
   }
+  /** Points a day: the player's dominance moves `gain` toward its share; falls `loss`, or `hostileLoss` with hostile ships there. */
+  dominance: { gain: Fixed; loss: Fixed; hostileLoss: Fixed }
   battle: {
     /** A day's damage, as a share of the side's hull, × the power ratio. */
     damage: Fixed

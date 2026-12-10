@@ -27,6 +27,7 @@ import {
   placeOrder,
   portProblem,
 } from './navy-commands'
+import { dominanceDay } from './dominance'
 import { navalBattleDay } from './naval-battles'
 import { notify } from './succession'
 
@@ -370,6 +371,7 @@ export function navyDay(state: GameState, rules: GameRules): GameState {
   let s = refitDay(shipyardDay(state, rules), rules)
   const sailed = sailDay(s, rules)
   s = navalBattleDay(sailed.state, rules, sailed.arrived)
+  s = dominanceDay(s, rules)
   s = rangeDay(s, rules)
   s = repairDay(s, rules)
   s = fleetMoraleDay(s, rules)

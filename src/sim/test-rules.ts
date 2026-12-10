@@ -230,6 +230,7 @@ export const TEST_NAVY_RULES: NavyRules = {
     salaryPerPoint: fixed(0.5),
     bonusPerPoint: percent(10),
   },
+  dominance: { gain: fixed(5), loss: fixed(2), hostileLoss: fixed(5) },
   battle: {
     damage: percent(3),
     sunkWithinDays: 2,
@@ -1073,6 +1074,22 @@ export function withSouthPort(edit: (rules: Mutable<GameRules>) => void = () => 
     c.waters = ['north_sea']
     r.start.buildings.c = [
       ...(r.start.buildings.c ?? []),
+      'trading_port',
+      'shipyard',
+      'military_port',
+    ]
+    edit(r)
+  })
+}
+
+/**
+ * `withSouthPort`, and e with a trading port, a shipyard and a military port, so north's route to south goes
+ * by sea over north_sea, north_deep and south_sea.
+ */
+export function withSeaLane(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withSouthPort((r) => {
+    r.start.buildings.e = [
+      ...(r.start.buildings.e ?? []),
       'trading_port',
       'shipyard',
       'military_port',
