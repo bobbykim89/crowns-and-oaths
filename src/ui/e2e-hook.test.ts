@@ -23,6 +23,7 @@ import {
   withRelationTo,
   withShipsDue,
   withStock,
+  withWarOn,
   routeZonesTo,
   withPirates,
 } from './e2e-hook'
@@ -69,6 +70,7 @@ test('the game hook is installed in e2e builds only', () => {
     stock: () => {},
     pirates: () => {},
     routeZones: () => [],
+    war: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -132,6 +134,15 @@ test('the war hooks set a relationship, grant a claim and add battle points', ()
   expect(withBattlePoints(war, 60).war.current!.battles).toBe(fixed(60))
   // At peace there are no battle points to set.
   expect(withBattlePoints(g, 60)).toBe(g)
+})
+
+test('the war hook puts the player at war with a country, once', () => {
+  const rules = testRules()
+  const g = newGame(rules, 1, 'north')
+  const war = withWarOn(g, rules, 'north', 'south')
+  expect(war.war.current?.sides.attackers).toContain('north')
+  expect(war.war.current?.sides.defenders).toContain('south')
+  expect(withWarOn(war, rules, 'north', 'south')).toBe(war)
 })
 
 test("the ships hook makes every one of the player's ship orders due tomorrow", () => {

@@ -61,6 +61,7 @@ import {
   inRevolt,
   installE2EGameHook,
   routeZonesTo,
+  withWarOn,
   withBattlePoints,
   withClaimOn,
   withRelationTo,
@@ -171,6 +172,7 @@ export function App({
         stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
+        war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
       }),
     [transform, content, player],
   )
