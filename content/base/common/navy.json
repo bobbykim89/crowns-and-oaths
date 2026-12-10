@@ -1,0 +1,24 @@
+{
+  "movement": 50,
+  "range": { "days": 60, "penaltyPercent": 50 },
+  "repair": { "perMonthPercent": 10 },
+  "moraleRecovery": { "portPercent": 10, "seaPercent": 5 },
+  "refitDays": 30,
+  "cargoPerGold": 5,
+  "startingCargo": { "caravel": 4, "carrack": 0 },
+  "portCapacity": 25,
+  "admirals": {
+    "candidates": 3,
+    "ageMin": 20,
+    "ageMax": 35,
+    "salaryPerPoint": 0.5,
+    "bonusPerPointPercent": 10
+  },
+  "battle": {
+    "damagePercent": 3,
+    "sunkWithinDays": 2,
+    "sunkBelowPercent": 10,
+    "moraleDrain": 1,
+    "admiralCapturedPercent": 50
+  }
+}

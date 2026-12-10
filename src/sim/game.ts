@@ -9,8 +9,12 @@ import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
+import type { NavyRules, SeaZoneRules, ShipType } from './navy-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
+import { rollAdmirals } from './admirals'
+import { emptyNavy, hasBuilding, withStandingFleets, type NavyState } from './navy'
+import { navyDay } from './navy-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -36,7 +40,7 @@ import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
-import { coresDay } from './ownership'
+import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
 import { payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
@@ -49,6 +53,8 @@ export interface GameRules {
   startDate: GameDate
   /** Land provinces only, in map order. Sea zones and wasteland take no part in the economy. */
   provinces: readonly ProvinceRules[]
+  /** Every sea zone, in map order. */
+  seas: readonly SeaZoneRules[]
   /** Country IDs in file order: the order countries are processed in. */
   countries: readonly string[]
   /** Farming modifier of each terrain and feature, as a ratio: hills -15% is -150_000. */
@@ -65,6 +71,7 @@ export interface GameRules {
   diplomacy: DiplomacyRules
   trade: TradeRules
   military: MilitaryRules
+  navy: NavyRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */
@@ -83,6 +90,12 @@ export interface GameRules {
       country: string
       province: string
       regiments: Readonly<Record<string, number>>
+    }[]
+    /** The standing fleets: each a country's ships by type, home at one of its ports. */
+    fleets: readonly {
+      country: string
+      port: string
+      ships: Readonly<Record<ShipType, number>>
     }[]
     /** Historical claims: a country's claim on another's land in a region, held while it holds that land. */
     claims: readonly { country: string; on: string; region: string }[]
@@ -108,6 +121,8 @@ export interface GameState {
   trade: TradeState
   /** Armies, regiments in training and commanders. */
   military: MilitaryState
+  /** Fleets, ship orders, refits, merchant fleets, admirals and naval battles. */
+  navy: NavyState
   /** Claims, the claim being justified, the one war, and the peace terms still running. */
   war: WarState
 }
@@ -125,6 +140,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     diplomacy: startingDiplomacy(rules, toDayNumber(rules.calendar, rules.startDate)),
     trade: startingTrade(),
     military: emptyMilitary(),
+    navy: emptyNavy(),
     war: emptyWar(),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
@@ -140,7 +156,26 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
   for (const id of rules.countries) {
     full[id] = { ...full[id]!, manpowerPool: fixed(full[id]!.manpower) }
   }
-  return rollCommanders(withStandingArmies({ ...manned, countries: full }, rules), rules)
+  const commanders = rollCommanders(
+    withStandingFleets(
+      withStartingCargo(withStandingArmies({ ...manned, countries: full }, rules), rules),
+      rules,
+    ),
+    rules,
+  )
+  return rollAdmirals(commanders, rules)
+}
+
+/** Every country with a trading port starts with the navy's starting cargo ships. */
+function withStartingCargo(state: GameState, rules: GameRules): GameState {
+  const merchant: Record<string, { caravel: number; carrack: number }> = {}
+  for (const country of rules.countries) {
+    const ported = ownedBy(state, rules, country).some((p) =>
+      hasBuilding(state, rules, p.key, 'port'),
+    )
+    if (ported) merchant[country] = { ...rules.navy.startingCargo }
+  }
+  return { ...state, navy: { ...state.navy, merchant } }
 }
 
 /** The scenario's standing armies, numbered from 1 in each country, at full strength and morale. */
@@ -186,8 +221,8 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = militaryDay(
-    advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules),
+  const worked = navyDay(
+    militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
     rules,
   )
   let next: GameState = { ...worked, day: state.day + 1 }
@@ -202,7 +237,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
-  if (newYear) next = rollCommanders(next, rules)
+  if (newYear) next = rollAdmirals(rollCommanders(next, rules), rules)
   return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
 }
 

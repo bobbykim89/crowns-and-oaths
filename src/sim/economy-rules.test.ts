@@ -20,6 +20,8 @@ const effects = {
   tariffBonus: 0,
   growthBonus: 0,
   port: false,
+  shipyard: false,
+  militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
 }
@@ -41,6 +43,7 @@ const province = (p: Partial<ProvinceRules>): ProvinceRules => ({
   region: 'west',
   neighbors: [],
   waters: [],
+  seaZones: [],
   ...p,
 })
 

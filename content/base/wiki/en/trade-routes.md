@@ -2,7 +2,7 @@
 title: Trade routes
 topic: trade
 order: 2
-keywords: route, routes, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode
+keywords: route, routes, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode
 ---
 
 ## Opening a route
@@ -16,13 +16,17 @@ direction.
 
 A route abroad needs a way to its partner:
 
+- **By sea:** a trading port in one of your provinces and one in theirs, on the same body of water. A route
+  goes by sea whenever it can.
 - **By land:** through provinces you own, your partner owns, nobody owns, or a country whose relationship
   with you is 30 or more.
-- **By sea:** a trading port in one of your provinces and one in theirs, on the same sea.
 
 With neither, **Open** is greyed with "No land or sea path". A route is **blocked** while it has no path,
 while its partner's relationship with you is below 30, or while an embargo stands between you: it moves
 nothing, as if stopped, until that changes. Its row says why.
+
+A sea route needs cargo ships from your [merchant fleet](wiki:merchant-fleet): its row says how many. With
+too few, every sea route moves less.
 
 ## Capacity and the trade relationship
 

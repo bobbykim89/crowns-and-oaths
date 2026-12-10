@@ -50,6 +50,10 @@ export interface BuildingEffects {
   growthBonus: Fixed
   /** A trading port: sea routes may start here. */
   port: boolean
+  /** Ships may be built here. */
+  shipyard: boolean
+  /** Warships call it home and dock here. */
+  militaryPort: boolean
   /** Training days cut for infantry (base, light and heavy infantry, auxiliaries) and for cavalry, as ratios. */
   trainingCut: { infantry: Fixed; cavalry: Fixed }
   /** A fortress: the defense its province's controller gets in battle there, and slower sieges. */
@@ -98,6 +102,8 @@ export interface ProvinceRules {
   neighbors: readonly string[]
   /** The bodies of water it touches, each named by its first sea zone's key in map order. */
   waters: readonly string[]
+  /** The sea zones it touches, in map order. */
+  seaZones: readonly string[]
 }
 
 /** The building slots a province has at an infrastructure level. */

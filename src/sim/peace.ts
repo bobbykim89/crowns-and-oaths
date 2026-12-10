@@ -4,6 +4,7 @@ import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type Commander } from './military'
 import { sendHome } from './military-day'
 import { addModifier, monthsToDays } from './modifiers'
+import type { NavalBattle } from './navy'
 import { capitalOf, cedeProvince, ownedBy } from './ownership'
 import { notify } from './succession'
 import { sideOf, type PeaceTerm, type PeaceTermId } from './war'
@@ -141,6 +142,15 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
     if (!between) battles[id] = battle
   }
   s = { ...s, military: { ...s.military, battles } }
+  const navalBattles: Record<string, NavalBattle> = {}
+  for (const [id, battle] of Object.entries(s.navy.battles)) {
+    // A fleet sunk today stays listed until the next day's join: judge by one still afloat.
+    const afloat = (ids: readonly string[]) => ids.map((id) => s.navy.fleets[id]).find(Boolean)
+    const a = afloat(battle.attacker.fleets)
+    const d = afloat(battle.defender.fleets)
+    if (!(a && d && hostile(s, a.country, d.country))) navalBattles[id] = battle
+  }
+  s = { ...s, navy: { ...s.navy, battles: navalBattles } }
   // Captives come home for their ransom, or are lost.
   const until = s.day + monthsToDays(rules, rules.military.war.peace.termYears * 12)
   const freed = offer.terms.includes('returnCaptives') ? war.captives : []
@@ -167,7 +177,26 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
       ...s.military,
       commanders: {
         ...s.military.commanders,
-        [player]: [...(s.military.commanders[player] ?? []), ...freed],
+        [player]: [...(s.military.commanders[player] ?? []), ...freed.filter((c) => !c.admiral)],
+      },
+    },
+    navy: {
+      ...s.navy,
+      admirals: {
+        ...s.navy.admirals,
+        [player]: [
+          ...(s.navy.admirals[player] ?? []),
+          ...freed
+            .filter((c) => c.admiral)
+            .map((c): Commander => ({
+              id: c.id,
+              given: c.given,
+              family: c.family,
+              offense: c.offense,
+              defense: c.defense,
+              born: c.born,
+            })),
+        ],
       },
     },
   }

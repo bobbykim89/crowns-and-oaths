@@ -138,6 +138,7 @@ test('the gold, food, equipment and manpower tooltips gain the army lines', () =
       refilling: fixed(-1),
     },
     manpower: {
+      ...ledger.manpower,
       refill: fixed(150),
       recruiting: fixed(-2000),
       refilling: fixed(-300),
@@ -174,6 +175,45 @@ test('the gold, food, equipment and manpower tooltips gain the army lines', () =
   ])
   expect(manpower.breakdown!.notes[0]).toBe('Pool: 9,400 of 17,750 can be drafted now')
   expect(manpower.breakdown!.notes).not.toContain('Recruiting arrives in Phase 9.')
+})
+
+test('the tooltips gain the navy lines', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = {
+    ...l,
+    gold: {
+      ...l.gold,
+      tax: fixed(40),
+      navy: fixed(-3),
+      admirals: fixed(-1),
+      merchantFleet: fixed(-2),
+      shipbuilding: fixed(-20),
+      repairs: fixed(-4),
+    },
+    food: { ...l.food, farming: fixed(90), navy: fixed(-2) },
+    goods: { ...l.goods, made: fixed(10), shipbuilding: fixed(-10) },
+    equipment: { ...l.equipment, workshops: fixed(8), shipbuilding: fixed(-5), refits: fixed(-3) },
+    manpower: { ...l.manpower, refill: fixed(150), crews: fixed(-100) },
+  }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  const labels = (id: StatView['id']) => stat(s, id).breakdown!.rows.map((r) => r.label)
+  expect(labels('gold')).toEqual([
+    'Tax (3 provinces)',
+    'Navy',
+    'Admirals',
+    'Merchant fleet',
+    'Shipbuilding',
+    'Repairs',
+  ])
+  expect(labels('food')).toEqual(['Farming (3 provinces)', 'Navy'])
+  expect(labels('goods')).toEqual(['Made', 'Shipbuilding'])
+  expect(labels('equipment')).toEqual(['Workshops', 'Shipbuilding', 'Refits'])
+  expect(stat(s, 'manpower').breakdown!.rows).toContainEqual({ label: 'Ship crews', value: '-100' })
 })
 
 test("the food tooltip's shortfall counts the soldiers' meals", () => {

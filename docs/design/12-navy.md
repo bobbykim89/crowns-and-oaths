@@ -26,6 +26,8 @@
 > Carracks take +50% damage from galleys in close combat unless the fleet has at least one caravel per
 > carrack.
 
+Built in Phase 10a with these values (see [As built in Phase 10a](#as-built-in-phase-10a)).
+
 ## Building and maintaining ships
 
 - The player chooses which type each shipyard builds.
@@ -43,6 +45,9 @@
 > **Proposed:** A fleet can operate for 60 days (tuning value) away from a friendly port before its attack
 > and defense drop by 50%. Friendly ports include your own, and allies' ports with an alliance or defensive
 > pact.
+
+Built in Phase 10a, with no days counted in a zone touching a friendly port (see
+[As built in Phase 10a](#as-built-in-phase-10a)).
 
 ## Naval power and dominance
 
@@ -94,6 +99,8 @@ flowchart LR
 > **hull** in place of headcount, and a morale bar. Terrain modifiers: galleys get +50% on shore tiles, and
 > carracks get +10% in deep sea. A sunk ship is gone and must be rebuilt.
 
+Built in Phase 10a (see [As built in Phase 10a](#as-built-in-phase-10a)).
+
 ## Landings
 
 - You can send troops to a chosen enemy province. They automatically follow the path with the **strongest
@@ -132,3 +139,55 @@ flowchart TD
 > **Proposed:** Pirates are an AI-controlled non-country force. Pirate fleets spawn in sea areas with low
 > naval dominance, raid cargo, and trigger the "Pirate invasion" event on unprotected shores (see
 > [Events](14-events-decisions.md#random-events)). Mercia's raider fleets are pirates in disguise.
+
+## As built in Phase 10a
+
+Built 2026-12-09. Tuning values in `common/ships.json` and `common/navy.json`; the shipyard and military port in
+`common/buildings.json`; standing fleets in `scenarios/149/fleets.json`. This settles the Proposed blocks above
+for ships, operation range and naval battles; dominance, missions, pirates and landings are Phases 10b and 10c.
+
+- **Ships:** every country builds the same three. Caravel 3/3, hull 20, speed 8, morale 2, 20 gold + 10 goods,
+  90 days, crew 100, refit 5 equipment, 0.5 gold + 0.2 food a month as a warship, 0.1 gold and 1 cargo as cargo.
+  Carrack 8/6, hull 50, speed 5, morale 3, 60 + 30, 180 days, crew 250, 15 equipment, 1.5 + 0.5, cargo 0.3 gold
+  and 2 cargo. Galley 5/3, hull 25, speed 7, morale 2, 15 + 8, 60 days, crew 200, 5 equipment, 0.4 + 0.3,
+  warship only. Galleys +50% attack in coastal zones and kept out of deep ones; carracks +10% attack and defense
+  in deep zones; a side's carracks take +50% damage × the enemy's galley share unless it has a caravel per
+  carrack.
+- **Building:** a command at the player's shipyard (not in revolt or occupied), paid at once, one ship at a time
+  per shipyard. Cancelling refunds a queued order in full and the one in work by its days left. Caravels and
+  carracks join the merchant fleet; a galley needs a military port in the province, pays crew and equipment at
+  the order, and docks there.
+- **Refit:** at the player's military port, a cargo caravel or carrack for its crew and equipment (no gold),
+  30 days, then docks there. **Decommission** returns a warship in a friendly port to cargo, and **scrap**
+  removes one; both give back crew × hull ÷ full hull, not the equipment. Both are buttons on the fleet panel's ship rows and take the type's most damaged ship.
+- **Merchant fleet:** cargo = caravels + 2 × carracks; a sea route needs ⌈capacity ÷ 5 gold⌉ cargo, at least 1;
+  below the total need every sea route moves cargo ÷ need. Every country with a trading port starts with 4 cargo
+  caravels. Upkeep is the gold line "Merchant fleet".
+- **Fleets:** move along the fastest path, ⌈50 ÷ the slowest ship's speed⌉ days a zone; another body of water
+  is refused ("No sea path"), deep zones with a galley ("Galleys can't sail the deep sea"). Fleets dock in the
+  country's own military ports and its allies' and defensive-pact partners'. Stop, split (alternate ships by
+  type), merge (idle fleets in the same place) and Set home port (a docked fleet, the player's own port).
+- **Range:** past 60 days away from a friendly port, attack and defense × 0.5; docked restocks at once, and a
+  zone touching a friendly port counts no days.
+- **Repair:** docked in its own country's port, 10% of full hull a month for that share of the gold cost and
+  crew (gold line "Repairs"); a day that can't be paid in full mends nothing. Morale recovers 10% a day docked
+  in a friendly port, 5% at sea. Upkeep a 30th a day (gold and food lines "Navy"); the food is eaten with the people's and soldiers', and a short store is shared by all three in proportion. A fleet docked where it no
+  longer may sails to its home port, or puts out to sea if there is none to reach.
+- **Home ports:** each warship calls a military port home (25 at most), counted only for the port's owner; the player sets a target per type, and
+  the port orders replacements at its province's shipyard behind the player's own orders, waiting with a reason
+  when it can't.
+- **Admirals:** 3 candidates on the start date and every 1 January, offense and defense 1-6 as commanders, age
+  20-35; salary 0.5 gold a month a point; the side's best admiral gives +10% a point of offense (attacking) or
+  defense (defending). Standing fleets have none.
+- **Standing fleets:** 19 countries; each holds its station, the first sea zone its port touches, and never builds
+  or refits. Leon 12 ships, Aidmir 10, Muberk 8, Seirone 4, the Kush ports 3, the others 1-3. Mercia (3),
+  Seirone (3 caravels, 1 galley) and the White Mountain (1) were shrunk toward caravels to keep fleet upkeep
+  under a tenth of tax.
+- **Naval battles:** between fleets at war in one sea zone, never docked. Arrivals attack. Power = Σ stat × hull
+  ÷ full × (1 + terrain + morale penalty) × best admiral × range × the die. Damage is 3% of the side's current
+  hull × the ratio (defender) or ÷ it (attacker), held to 1/3..3, the carracks' +50% on top, dealt to the most
+  damaged ship first. Morale maximum = the hull-weighted ship morale × 10, for the whole side however many fleets it has (each fleet keeps the same share of its own); drain 1 × the power ratio, held to
+  1/3..3. Beaten within 2 days, below 10% of starting hull or with no friendly port to reach: sunk entirely;
+  otherwise each fleet retreats to its nearest friendly port at 0 morale. War points +1, or +3 for a sunk side;
+  a sunk fleet's admiral on the attackers' side is captured (50%) or killed, on the defenders' side killed. A
+  peace ends naval battles with no result.

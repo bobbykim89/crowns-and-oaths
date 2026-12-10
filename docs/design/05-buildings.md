@@ -88,8 +88,8 @@ merchant cap wait for Phase 11.
 | **University** | Any | One per province | +5 research per day | Yes, output |
 | **Patrol office** | Any | One per province | +20 local stability (the notes' "+20%" read as points) | Yes, efficiency |
 | **Fortress** | Any | One per province *(Proposed)* | +20% defense in the province. Slows sieges (see [Battle and War](11-battle-and-war.md#sieges)). | Yes, efficiency |
-| **Shipyard** | Shore | One per province *(Proposed)* | Builds ships for cargo or war | Yes, production speed |
-| **Military port** | Shore | One per province *(Proposed)* | Station and resupply warships. Holds **25** warships. | Yes, capacity up to **50** |
+| **Shipyard** | Shore | One per province | Builds ships for cargo or war | Yes, production speed |
+| **Military port** | Shore | One per province | Station and resupply warships. Holds **25** warships. | Yes, capacity up to **50** |
 
 Built in Phase 9a: the barrack cuts infantry training (base, light and heavy infantry, auxiliaries) and the
 stable cavalry training by 20% in their province; each costs 60 gold, 30 goods and 120 days, and 0.5 gold a
@@ -97,6 +97,11 @@ month.
 
 > **Proposed:** A workshop uses 5 minerals per day at base efficiency. If minerals run short, its output
 > drops proportionally.
+
+**Shipyard and military port (built in Phase 10a):** shore only, one per province. The shipyard costs 100
+gold, 50 goods and 180 days, with no upkeep, and builds ships one at a time; the military port costs 120 gold,
+60 goods and 240 days, and 1 gold a month, and is home to 25 warships (50 waits for research). Every coastal
+country starts with both in its trading port's province. See [Navy](12-navy.md#as-built-in-phase-10a).
 
 **Fortress (built in Phase 9c):** taking its province is a 60-day siege, cut by artillery, instead of a
 10-day occupation, and its controller's defenders get +20% power. Aidmir, Bolganiye, Leon, Wodanhall, Ordu

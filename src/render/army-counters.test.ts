@@ -3,6 +3,8 @@ import type { Camera } from '../input/camera'
 import {
   BATTLE_MARK_WIDTH,
   counterAt,
+  counterWidth,
+  FLEET_COUNTER_WIDTH,
   counterLayout,
   COUNTER_HEIGHT,
   COUNTER_WIDTH,
@@ -91,4 +93,22 @@ test('counterAt finds the marker', () => {
   expect(counterAt(layout, 500, 400)).toBe('battle-1')
   expect(counterAt(layout, 487, 400)).toBeNull()
   expect(counterAt(layout, 520, 400)).toBe('army-90')
+})
+
+test("a fleet counter is narrower than an army's; a naval battle marker as wide as a battle's", () => {
+  const at = { x: 0, y: 0 }
+  expect(
+    counterWidth({
+      kind: 'fleet',
+      id: 'fleet-1',
+      country: 'x',
+      shipsText: '⚓ 6',
+      hull: 1,
+      selected: false,
+      at,
+    }),
+  ).toBe(FLEET_COUNTER_WIDTH)
+  expect(counterWidth({ kind: 'navalBattle', id: 'n', selected: false, at })).toBe(
+    BATTLE_MARK_WIDTH,
+  )
 })

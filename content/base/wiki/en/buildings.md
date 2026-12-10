@@ -2,7 +2,7 @@
 title: Buildings
 topic: economy
 order: 6
-keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants
+keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port
 ---
 
 Buildings stand in your provinces and change what they make. The province panel lists each province's
@@ -53,8 +53,8 @@ has one more slot. While it is being raised, nothing else is built there.
 
 ## Upkeep
 
-A tax office, a patrol office, a barrack and a stable each cost 0.5 gold a month to keep (see
-[Gold and tax](wiki:gold-and-tax)). The other buildings cost nothing.
+A tax office, a patrol office, a barrack and a stable each cost 0.5 gold a month to keep, and a military port
+1 gold (see [Gold and tax](wiki:gold-and-tax)). The other buildings cost nothing.
 
 ## Barrack and stable
 
@@ -68,6 +68,12 @@ A patrol office adds 20 to its province's local [stability](wiki:stability), whi
 revolt.
 
 Other countries keep the buildings they start with for now.
+
+## Shipyard and military port
+
+On the shore, a **shipyard** builds ships and a **military port** is home to up to 25 warships and refits
+cargo ships as warships. Your province's panel gains a section for each (see [Ships](wiki:ships)). Every
+coastal country starts with both in its trading port's province.
 
 ## Fortress
 

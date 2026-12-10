@@ -7,10 +7,17 @@ import {
   fixed,
   ledgerChange,
   monthOfTax,
+  SHIP_TYPES,
+  STOCK_IDS,
+  fleetsOf,
+  findSeaPath,
+  nearestFriendlyPort,
   newGame,
   pairKey,
   percent,
+  routePath,
   rulerEffects,
+  shipOf,
   maxMorale,
   commandRefusal,
   ownedBy,
@@ -40,7 +47,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time, world, economy, government, diplomacy, trade and army articles ship, in order', () => {
+test('the controls, time, world, economy, government, diplomacy, trade, army and navy articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -79,6 +86,7 @@ test('the controls, time, world, economy, government, diplomacy, trade and army 
       'mercenaries',
       'supply-and-attrition',
     ],
+    ['navy', 'ships', 'merchant-fleet', 'fleets', 'admirals', 'naval-battles'],
   ])
 })
 
@@ -251,7 +259,7 @@ test('the world holds about 45 million people', () => {
   expect(total).toBeLessThan(55_000_000)
 })
 
-test('every capital starts at infrastructure 5 with a royal palace; only trade buildings and fortresses besides', () => {
+test('every capital starts at infrastructure 5 with a royal palace; only trade, port and fortress buildings besides', () => {
   const { rules, map } = content()
   const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
@@ -260,7 +268,13 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade b
   const others = Object.values(rules.start.buildings).flatMap((list) =>
     list.filter((b) => b !== 'royal_palace'),
   )
-  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'fortress', 'trading_port'])
+  expect([...new Set(others)].sort()).toEqual([
+    'artisan_guild',
+    'fortress',
+    'military_port',
+    'shipyard',
+    'trading_port',
+  ])
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -277,7 +291,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the fourteen working buildings are defined, with the spec's costs", () => {
+test("the sixteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -287,9 +301,11 @@ test("the fourteen working buildings are defined, with the spec's costs", () => 
     'fortress',
     'irrigation',
     'merchant_guild',
+    'military_port',
     'mine',
     'patrol_office',
     'royal_palace',
+    'shipyard',
     'stable',
     'tax_office',
     'trading_port',
@@ -691,6 +707,20 @@ test('land provinces know their land neighbours and waters', () => {
   expect(p('seirone').waters).toEqual([])
   const seas = content().map.provinces.filter((q) => q.kind === 'sea')
   expect(seas).toHaveLength(50)
+})
+
+test('the rules know every sea zone, its kind and its body of water', () => {
+  const { rules } = content()
+  const kinds = (water: string) => {
+    const zones = rules.seas.filter((s) => s.water === water)
+    return [zones.length, zones.filter((s) => s.kind === 'coastal').length]
+  }
+  expect(kinds('emperors_bay')).toEqual([45, 32])
+  expect(kinds('saltmere')).toEqual([5, 3])
+  const torvik = rules.provinces.find((p) => p.key === 'torvik')!
+  expect([...torvik.seaZones].sort()).toEqual(['grey_reach', 'whale_road'])
+  expect(rules.seas.find((s) => s.key === 'grey_reach')!.touches).toContain('torvik')
+  expect(rules.provinces.find((p) => p.key === 'seirone')!.seaZones).toEqual([])
 })
 
 test('every coastal country starts with one trading port, in the right place', () => {
@@ -1183,4 +1213,315 @@ test("the war e2e's target: Aidmir is the only neighbour Seirone may declare on,
   expect(g.provinces.villeas!.buildings).not.toContain('fortress')
   expect(Object.values(g.military.armies).some((a) => a.province === 'villeas')).toBe(false)
   expect(armiesOf(g, 'seirone').map((a) => [a.id, a.province])).toEqual([['army-1', 'seirone']])
+})
+
+test("the three ships carry the spec's values", () => {
+  const { rules } = content()
+  const caravel = shipOf(rules, 'caravel')
+  expect([caravel.attack, caravel.defense, caravel.hull, caravel.speed, caravel.morale]).toEqual([
+    fixed(3),
+    fixed(3),
+    fixed(20),
+    8,
+    fixed(2),
+  ])
+  expect([caravel.cost, caravel.crew, caravel.equipment]).toEqual([
+    { gold: fixed(20), goods: fixed(10), days: 90 },
+    fixed(100),
+    fixed(5),
+  ])
+  expect([caravel.upkeep, caravel.cargoUpkeep, caravel.cargo]).toEqual([
+    { gold: fixed(0.5), food: fixed(0.2) },
+    fixed(0.1),
+    1,
+  ])
+  const carrack = shipOf(rules, 'carrack')
+  expect([carrack.attack, carrack.defense, carrack.hull, carrack.speed, carrack.morale]).toEqual([
+    fixed(8),
+    fixed(6),
+    fixed(50),
+    5,
+    fixed(3),
+  ])
+  expect([carrack.cost, carrack.crew, carrack.equipment, carrack.upkeep]).toEqual([
+    { gold: fixed(60), goods: fixed(30), days: 180 },
+    fixed(250),
+    fixed(15),
+    { gold: fixed(1.5), food: fixed(0.5) },
+  ])
+  expect([carrack.cargoUpkeep, carrack.cargo]).toEqual([fixed(0.3), 2])
+  expect(carrack.terrain.deep).toEqual({ attack: percent(10), defense: percent(10) })
+  const galley = shipOf(rules, 'galley')
+  expect([galley.attack, galley.defense, galley.hull, galley.speed, galley.morale]).toEqual([
+    fixed(5),
+    fixed(3),
+    fixed(25),
+    7,
+    fixed(2),
+  ])
+  expect([galley.cost, galley.crew, galley.equipment, galley.upkeep]).toEqual([
+    { gold: fixed(15), goods: fixed(8), days: 60 },
+    fixed(200),
+    fixed(5),
+    { gold: fixed(0.4), food: fixed(0.3) },
+  ])
+  expect([galley.cargoUpkeep, galley.cargo, galley.deepWater]).toEqual([null, 0, false])
+  expect(galley.terrain.coastal).toEqual({ attack: percent(50), defense: 0 })
+  expect(rules.navy.carrackRule.extraDamage).toBe(percent(50))
+})
+
+test('the navy values', () => {
+  const { navy } = content().rules
+  expect(navy.movement).toBe(50)
+  expect(navy.range).toEqual({ days: 60, penalty: percent(50) })
+  expect(navy.repair.perMonth).toBe(percent(10))
+  expect(navy.moraleRecovery).toEqual({ port: percent(10), sea: percent(5) })
+  expect(navy.refitDays).toBe(30)
+  expect(navy.cargoPerGold).toBe(fixed(5))
+  expect(navy.startingCargo).toEqual({ caravel: 4, carrack: 0 })
+  expect(navy.portCapacity).toBe(25)
+  expect(navy.admirals).toEqual({
+    candidates: 3,
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: fixed(0.5),
+    bonusPerPoint: percent(10),
+  })
+  expect(navy.battle).toEqual({
+    damage: percent(3),
+    sunkWithinDays: 2,
+    sunkBelowShare: percent(10),
+    moraleDrain: fixed(1),
+    admiralCaptured: percent(50),
+  })
+})
+
+/**
+ * Each standing fleet's caravels, carracks and galleys, as the spec sizes them, except those shrunk toward
+ * caravels to keep upkeep under a tenth of tax: Mercia (from 4/2/2), Seirone (from 2/1/1) and White Mountain
+ * (from 2/0/0).
+ */
+const FLEET_SIZES: Record<string, [number, number, number]> = {
+  leon: [6, 3, 3],
+  aidmir: [6, 2, 2],
+  muberk: [4, 2, 2],
+  mercia: [3, 0, 0],
+  seirone: [3, 0, 1],
+  white_mountain: [1, 0, 0],
+  ...Object.fromEntries(
+    [
+      'kanthira',
+      'devakshi',
+      'paschimar',
+      'dakshavan',
+      'taluvar',
+      'ambaral',
+      'rajavanti',
+      'gorvana',
+    ].map((c) => [c, [3, 0, 0]]),
+  ),
+  ...Object.fromEntries(
+    ['dagoria', 'ipiron', 'sarga', 'archipelago_natives', 'eccitia'].map((c) => [c, [2, 0, 0]]),
+  ),
+}
+
+test('every country with a trading port has a standing fleet, a military port and a shipyard there', () => {
+  const { rules } = content()
+  const sizes: Record<string, [number, number, number]> = {}
+  for (const c of rules.countries) {
+    const port = rules.provinces.find(
+      (p) =>
+        rules.start.owners[p.key] === c &&
+        (rules.start.buildings[p.key] ?? []).includes('trading_port'),
+    )
+    const fleets = rules.start.fleets.filter((f) => f.country === c)
+    if (!port) {
+      expect(fleets, c).toEqual([])
+      continue
+    }
+    expect(
+      fleets.map((f) => f.port),
+      c,
+    ).toEqual([port.key])
+    expect(rules.start.buildings[port.key], c).toEqual(
+      expect.arrayContaining(['military_port', 'shipyard']),
+    )
+    const { caravel, carrack, galley } = fleets[0]!.ships
+    sizes[c] = [caravel, carrack, galley]
+  }
+  expect(sizes).toEqual(FLEET_SIZES)
+})
+
+test("fleet upkeep stays under a tenth of each country's tax", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const fleet of rules.start.fleets) {
+    const upkeep = SHIP_TYPES.reduce(
+      (sum, type) => sum + fleet.ships[type] * shipOf(rules, type).upkeep.gold,
+      0,
+    )
+    expect(upkeep, fleet.country).toBeLessThan(monthOfTax(g, rules, fleet.country) / 10)
+  }
+})
+
+test('every standing fleet starts on its station, off its port', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  expect(Object.keys(g.navy.fleets)).toHaveLength(rules.start.fleets.length)
+  for (const fleet of Object.values(g.navy.fleets)) {
+    const home = fleet.ships[0]!.home
+    expect(rules.seas.find((z) => z.key === fleet.place)!.touches, fleet.country).toContain(home)
+    expect(fleet.station, fleet.country).toBe(fleet.country === g.player ? null : fleet.place)
+  }
+})
+
+test('the shipyard and the military port stand on shores, one per province', () => {
+  const { rules } = content()
+  const yard = rules.buildings.find((b) => b.id === 'shipyard')!
+  const port = rules.buildings.find((b) => b.id === 'military_port')!
+  expect([yard.where.features, yard.stackable, yard.effects.shipyard]).toEqual([
+    ['shore'],
+    false,
+    true,
+  ])
+  expect([yard.cost, yard.upkeepPerMonth]).toEqual([
+    { gold: fixed(100), goods: fixed(50), days: 180 },
+    0,
+  ])
+  expect([port.where.features, port.stackable, port.effects.militaryPort]).toEqual([
+    ['shore'],
+    false,
+    true,
+  ])
+  expect([port.cost, port.upkeepPerMonth]).toEqual([
+    { gold: fixed(120), goods: fixed(60), days: 240 },
+    fixed(1),
+  ])
+})
+
+test("from the default start Seirone's routes to the Saltmere's ports go by sea", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'seirone')
+  for (const partner of ['dagoria', 'sarga', 'white_mountain', 'ipiron']) {
+    expect([partner, routePath(g, rules, 'seirone', partner)]).toEqual([partner, 'sea'])
+  }
+  expect(g.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+})
+
+test('ledgers add up with ships building and fleets sailing', () => {
+  const { rules } = content()
+  const start = newGame(rules, 1, 'seirone')
+  const seirone = start.countries.seirone!
+  // Equipment for the refit.
+  let s: GameState = {
+    ...start,
+    countries: {
+      ...start.countries,
+      seirone: { ...seirone, stock: { ...seirone.stock, equipment: fixed(100) } },
+    },
+  }
+  const order = (command: Parameters<typeof applyCommand>[3]) => {
+    const r = applyCommand(s, rules, 'seirone', command)
+    if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
+    s = r.state
+  }
+  order({ type: 'buildShip', province: 'torvik', ship: 'caravel' })
+  order({ type: 'refitShip', province: 'torvik', ship: 'caravel' })
+  const station = fleetsOf(s, 'seirone')[0]!.place
+  const away = rules.seas.find((z) => z.key === station)!.neighbors[0]!
+  const sailed = new Set<string>()
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  const poolAtClose = (state: GameState, country: string) => {
+    const c = state.countries[country]!
+    return c.manpowerPool - Object.values(c.month.manpower).reduce((a, b) => a + b, 0)
+  }
+  for (let year = 0; year < 2; year++) {
+    for (const month of rules.calendar.months) {
+      const before = s
+      for (let d = 0; d < month.days; d++) {
+        // Seirone's idle fleets sail out to the next zone and back.
+        for (const fleet of fleetsOf(s, 'seirone')) {
+          if (fleet.path.length > 0 || fleet.retreating) continue
+          if (fleet.place === away) sailed.add(fleet.id)
+          const to = fleet.place === away ? station : away
+          const moved = applyCommand(s, rules, 'seirone', {
+            type: 'moveFleet',
+            fleet: fleet.id,
+            to,
+          })
+          if (moved.ok) s = moved.state
+        }
+        s = advanceDay(s, rules)
+      }
+      for (const country of Object.keys(s.countries)) {
+        const last = s.countries[country]!.lastMonth!
+        for (const stock of STOCK_IDS) {
+          expect(ledgerChange(last, stock), `${country} ${stock} ${month.id}`).toBe(
+            atClose(s, country, stock) - atClose(before, country, stock),
+          )
+        }
+        expect(
+          Object.values(last.manpower).reduce((a, b) => a + b, 0),
+          `${country} manpower ${month.id}`,
+        ).toBe(poolAtClose(s, country) - poolAtClose(before, country))
+      }
+    }
+  }
+  // The refitted caravel formed a second fleet, the new one replaced it in the merchant fleet, and both
+  // fleets sailed.
+  expect(fleetsOf(s, 'seirone')).toHaveLength(2)
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+  expect(sailed.size).toBe(2)
+  expect(s.countries.seirone!.lastMonth!.gold.navy).toBeLessThan(0)
+})
+
+test('a year with every standing fleet and 10 player fleets sailing stays fast', () => {
+  const { rules, defaultCountry } = content()
+  let g = newGame(rules, 1, defaultCountry)
+  const first = fleetsOf(g, defaultCountry)[0]!
+  const station = first.place
+  const away = rules.seas.find((z) => z.key === station)!.neighbors[0]!
+  const fleets = { ...g.navy.fleets }
+  for (let i = 0; i < 10; i++) {
+    const id = `fleet-p${i}`
+    fleets[id] = {
+      ...first,
+      id,
+      number: 100 + i,
+      ships: first.ships.map((ship, j) => ({ ...ship, id: `ship-p${i}-${j}` })),
+      admiral: null,
+    }
+  }
+  g = { ...g, navy: { ...g.navy, fleets } }
+  const started = performance.now()
+  for (let day = 0; day < 365; day++) {
+    for (let i = 0; i < 10; i++) {
+      const fleet = g.navy.fleets[`fleet-p${i}`]
+      if (!fleet || fleet.path.length > 0) continue
+      const to = fleet.place === away ? station : away
+      const moved = applyCommand(g, rules, defaultCountry, {
+        type: 'moveFleet',
+        fleet: fleet.id,
+        to,
+      })
+      if (moved.ok) g = moved.state
+    }
+    g = advanceDay(g, rules)
+  }
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with fleets: a year took ${seconds.toFixed(3)} s`)
+  expect(Object.values(g.navy.fleets).filter((f) => f.country !== defaultCountry).length).toBe(18)
+  expect(seconds).toBeLessThan(2)
+})
+
+test('every standing fleet can sail home from its station, and retreat there', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const fleet of Object.values(g.navy.fleets)) {
+    const home = fleet.ships[0]!.home
+    expect(findSeaPath(g, rules, fleet, home), fleet.country).toEqual({ path: [home] })
+    // The nearest friendly port is a step away: home, or a Federation partner's port on the same zone.
+    expect(nearestFriendlyPort(g, rules, fleet)?.path, fleet.country).toHaveLength(1)
+  }
 })

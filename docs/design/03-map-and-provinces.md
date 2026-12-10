@@ -74,6 +74,11 @@ As built in Phase 4c (2026-12-03): **291 land provinces**, **50 sea zones** (36 
 open sea) and **6 wasteland** (the Roof of Globe, the Sundering Peaks, the Seiranii Mountains, the Desert
 Heart, the Sierra del Alba and the Sierra de los Vientos).
 
+**As built in Phase 10a:** the rules know every sea zone: its sea neighbours, the land provinces it touches,
+its body of water, and whether it is **coastal** (touches land) or **deep**; every land province knows the sea
+zones it touches. All traced from `map/provinces.png`. Emperor's Bay has 45 zones (32 coastal) and the
+Saltmere 5 (3 coastal).
+
 | Holder at the start | Land provinces |
 |---|---|
 | The 12 Kush kingdoms | 66 (3 to 8 each) |

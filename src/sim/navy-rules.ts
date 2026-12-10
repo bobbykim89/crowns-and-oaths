@@ -1,0 +1,101 @@
+// The navy's rules: the sea zones fleets sail.
+import type { Fixed } from './fixed'
+
+/** A sea zone as the rules see it. */
+export interface SeaZoneRules {
+  key: string
+  /** Coastal when it touches any land province, deep otherwise. */
+  kind: 'coastal' | 'deep'
+  /** Its sea neighbours' keys, in map order. */
+  neighbors: readonly string[]
+  /** The land provinces it touches, in map order. */
+  touches: readonly string[]
+  /** Its body of water, named by its first sea zone's key in map order (as ProvinceRules.waters). */
+  water: string
+}
+
+export const SHIP_TYPES = ['caravel', 'carrack', 'galley'] as const
+export type ShipType = (typeof SHIP_TYPES)[number]
+
+/** A modifier to attack and defense, as ratios: +10% is 100_000. */
+export interface ShipTerrain {
+  attack: Fixed
+  defense: Fixed
+}
+
+export interface ShipRules {
+  id: ShipType
+  attack: Fixed
+  defense: Fixed
+  /** Full hull points. */
+  hull: Fixed
+  /** Zones-worth of sailing: days to enter a zone = movement ÷ the slowest ship's speed, rounded up. */
+  speed: number
+  /** Morale points; × the morale scale for the bar, as units. */
+  morale: Fixed
+  cost: { gold: Fixed; goods: Fixed; days: number }
+  /** Crew, from manpower. */
+  crew: Fixed
+  /** Paid at a refit, or with a galley's order. */
+  equipment: Fixed
+  /** A month, as a warship. */
+  upkeep: { gold: Fixed; food: Fixed }
+  /** Gold a month as a cargo ship; null for one that is never cargo. */
+  cargoUpkeep: Fixed | null
+  /** How many cargo ships it counts as; 0 for one that is never cargo. */
+  cargo: number
+  /** Added to its attack and defense in coastal and in deep zones. */
+  terrain: { coastal: ShipTerrain; deep: ShipTerrain }
+  /** False: it can't enter deep zones. */
+  deepWater: boolean
+}
+
+export interface NavyRules {
+  /** In SHIP_TYPES order. */
+  ships: readonly ShipRules[]
+  /** A side's carracks take this much more damage × the enemy's share of galleys, unless matched by caravels. */
+  carrackRule: { extraDamage: Fixed }
+  /** Days to enter a zone = movement ÷ speed, rounded up. */
+  movement: number
+  /** Past `days` away from a friendly port, attack and defense × `penalty`. */
+  range: { days: number; penalty: Fixed }
+  /** A month's repair, as a share of full hull. */
+  repair: { perMonth: Fixed }
+  /** A day's morale recovery as a share of the maximum: docked in a friendly port, and at sea. */
+  moraleRecovery: { port: Fixed; sea: Fixed }
+  refitDays: number
+  /** Gold a month of route capacity one cargo ship carries. */
+  cargoPerGold: Fixed
+  /** The cargo ships every country with a trading port starts with. */
+  startingCargo: Readonly<Record<'caravel' | 'carrack', number>>
+  /** Warships a military port is home to. */
+  portCapacity: number
+  admirals: {
+    candidates: number
+    ageMin: number
+    ageMax: number
+    /** A month's salary per point of offense and defense. */
+    salaryPerPoint: Fixed
+    /** Attack per point of offense and defense per point of defense, as a ratio. */
+    bonusPerPoint: Fixed
+  }
+  battle: {
+    /** A day's damage, as a share of the side's hull, × the power ratio. */
+    damage: Fixed
+    /** Beaten within this many days: sunk entirely. */
+    sunkWithinDays: number
+    /** Beaten under this share of the hull it started with: sunk entirely. */
+    sunkBelowShare: Fixed
+    /** A day's morale loss × the enemy's power ratio. */
+    moraleDrain: Fixed
+    /** A sunk fleet's admiral is captured with this chance in a war, killed otherwise. */
+    admiralCaptured: Fixed
+  }
+}
+
+/** The ship type `type`. Throws for an unknown one: callers check first. */
+export function shipOf(rules: { navy: NavyRules }, type: ShipType): ShipRules {
+  const ship = rules.navy.ships.find((s) => s.id === type)
+  if (!ship) throw new Error(`no ship "${type}"`)
+  return ship
+}

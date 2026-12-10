@@ -116,3 +116,18 @@ test('picking a partner or a good lets go of the keyboard, so a key typed next d
     expect(document.activeElement).not.toBe(select)
   }
 })
+
+test('the panel and a sea route show the cargo lines', () => {
+  const opened = applyCommand(start, content.rules, player, {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'luxuries',
+    direction: 'buy',
+  })
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  renderPanel(opened.state, buyFood)
+  expect(screen.getByTestId('trade-cargo').textContent).toMatch(
+    /^Cargo 4 of \d+ needed: \d+% of sea trade moves$/,
+  )
+  expect(screen.getByTestId('trade-route-route-1').textContent).toMatch(/Needs \d+ cargo ships?/)
+})

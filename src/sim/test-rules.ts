@@ -13,6 +13,8 @@ import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
+import { shipOf, type NavyRules, type ShipType } from './navy-rules'
+import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -38,6 +40,8 @@ const NONE: BuildingEffects = {
   tariffBonus: 0,
   growthBonus: 0,
   port: false,
+  shipyard: false,
+  militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
 }
@@ -125,6 +129,17 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [80, 40, 150],
     upkeep: 0.5,
   }),
+  building('shipyard', {
+    where: { features: ['shore'] },
+    effects: { shipyard: true },
+    cost: [100, 50, 180],
+  }),
+  building('military_port', {
+    where: { features: ['shore'] },
+    effects: { militaryPort: true },
+    cost: [120, 60, 240],
+    upkeep: 1,
+  }),
   building('barrack', {
     effects: { trainingCut: { infantry: percent(20), cavalry: 0 } },
     cost: [60, 30, 120],
@@ -142,11 +157,93 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
   }),
 ]
 
+const shipTerrain = (attack = 0, defense = 0) => ({
+  attack: percent(attack),
+  defense: percent(defense),
+})
+
+/** The base game's ships and navy values. */
+export const TEST_NAVY_RULES: NavyRules = {
+  ships: [
+    {
+      id: 'caravel',
+      attack: fixed(3),
+      defense: fixed(3),
+      hull: fixed(20),
+      speed: 8,
+      morale: fixed(2),
+      cost: { gold: fixed(20), goods: fixed(10), days: 90 },
+      crew: fixed(100),
+      equipment: fixed(5),
+      upkeep: { gold: fixed(0.5), food: fixed(0.2) },
+      cargoUpkeep: fixed(0.1),
+      cargo: 1,
+      terrain: { coastal: shipTerrain(), deep: shipTerrain() },
+      deepWater: true,
+    },
+    {
+      id: 'carrack',
+      attack: fixed(8),
+      defense: fixed(6),
+      hull: fixed(50),
+      speed: 5,
+      morale: fixed(3),
+      cost: { gold: fixed(60), goods: fixed(30), days: 180 },
+      crew: fixed(250),
+      equipment: fixed(15),
+      upkeep: { gold: fixed(1.5), food: fixed(0.5) },
+      cargoUpkeep: fixed(0.3),
+      cargo: 2,
+      terrain: { coastal: shipTerrain(), deep: shipTerrain(10, 10) },
+      deepWater: true,
+    },
+    {
+      id: 'galley',
+      attack: fixed(5),
+      defense: fixed(3),
+      hull: fixed(25),
+      speed: 7,
+      morale: fixed(2),
+      cost: { gold: fixed(15), goods: fixed(8), days: 60 },
+      crew: fixed(200),
+      equipment: fixed(5),
+      upkeep: { gold: fixed(0.4), food: fixed(0.3) },
+      cargoUpkeep: null,
+      cargo: 0,
+      terrain: { coastal: shipTerrain(50), deep: shipTerrain() },
+      deepWater: false,
+    },
+  ],
+  carrackRule: { extraDamage: percent(50) },
+  movement: 50,
+  range: { days: 60, penalty: percent(50) },
+  repair: { perMonth: percent(10) },
+  moraleRecovery: { port: percent(10), sea: percent(5) },
+  refitDays: 30,
+  cargoPerGold: fixed(5),
+  startingCargo: { caravel: 4, carrack: 0 },
+  portCapacity: 25,
+  admirals: {
+    candidates: 3,
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: fixed(0.5),
+    bonusPerPoint: percent(10),
+  },
+  battle: {
+    damage: percent(3),
+    sunkWithinDays: 2,
+    sunkBelowShare: percent(10),
+    moraleDrain: fixed(1),
+    admiralCaptured: percent(50),
+  },
+}
+
 const province = (
   key: string,
-  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters'> &
-    Partial<Pick<ProvinceRules, 'neighbors' | 'waters'>>,
-): ProvinceRules => ({ key, neighbors: [], waters: [], ...p })
+  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters' | 'seaZones'> &
+    Partial<Pick<ProvinceRules, 'neighbors' | 'waters' | 'seaZones'>>,
+): ProvinceRules => ({ key, neighbors: [], waters: [], seaZones: [], ...p })
 
 /**
  * Two countries and five land provinces: north holds a (plains capital), b (hills with minerals) and
@@ -176,12 +273,15 @@ export function testRules(): GameRules {
         region: 'west',
         neighbors: ['b'],
         waters: ['north_sea'],
+        seaZones: ['north_sea'],
       }),
       province('c', {
         terrain: 'desert',
         features: [],
         region: 'east',
         neighbors: ['d'],
+        // It touches the south sea, but takes no shore: the economy tests' numbers stay as they were.
+        seaZones: ['south_sea'],
       }),
       province('d', {
         terrain: 'plains',
@@ -189,6 +289,30 @@ export function testRules(): GameRules {
         region: 'east',
         neighbors: ['a', 'c'],
       }),
+    ],
+    // One body of water: a coastal zone off e, a deep one, and a coastal zone off c.
+    seas: [
+      {
+        key: 'north_sea',
+        kind: 'coastal',
+        neighbors: ['north_deep'],
+        touches: ['e'],
+        water: 'north_sea',
+      },
+      {
+        key: 'north_deep',
+        kind: 'deep',
+        neighbors: ['north_sea', 'south_sea'],
+        touches: [],
+        water: 'north_sea',
+      },
+      {
+        key: 'south_sea',
+        kind: 'coastal',
+        neighbors: ['north_deep'],
+        touches: ['c'],
+        water: 'north_sea',
+      },
     ],
     countries: ['north', 'south'],
     farming: {
@@ -420,6 +544,7 @@ export function testRules(): GameRules {
     diplomacy: TEST_DIPLOMACY_RULES,
     trade: TEST_TRADE_RULES,
     military: TEST_MILITARY_RULES,
+    navy: TEST_NAVY_RULES,
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -445,6 +570,7 @@ export function testRules(): GameRules {
         federation: [],
       },
       armies: [],
+      fleets: [],
       claims: [],
     },
   }
@@ -922,7 +1048,9 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
       region: 'east',
       neighbors: [],
       waters: ['north_sea'],
+      seaZones: ['north_sea'],
     })
+    r.seas.find((s) => s.key === 'north_sea')!.touches.push('f')
     r.start.owners.f = 'east'
     r.start.capitals.east = 'f'
     r.start.population.f = 10_000
@@ -930,6 +1058,25 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
     r.start.buildings.f = ['trading_port']
     r.start.relations.value[pairKey('north', 'east')] = fixed(50)
     r.start.relations.attitude[pairKey('north', 'east')] = 'neutral'
+    edit(r)
+  })
+}
+
+/**
+ * The test rules where c, south's capital, is a shore on the north sea's south_sea zone with a trading port,
+ * a shipyard and a military port.
+ */
+export function withSouthPort(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withRules((r) => {
+    const c = r.provinces.find((p) => p.key === 'c')!
+    c.features = [...c.features, 'shore']
+    c.waters = ['north_sea']
+    r.start.buildings.c = [
+      ...(r.start.buildings.c ?? []),
+      'trading_port',
+      'shipyard',
+      'military_port',
+    ]
     edit(r)
   })
 }
@@ -957,6 +1104,16 @@ export function normal(state: GameState): GameState {
 
 export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
   return editProvince(state, key, { buildings })
+}
+
+/** `key` with a shipyard added to its buildings. */
+export function withShipyard(state: GameState, key: string): GameState {
+  return withBuildings(state, key, [...state.provinces[key]!.buildings, 'shipyard'])
+}
+
+/** `key` with a military port added to its buildings. */
+export function withMilitaryPort(state: GameState, key: string): GameState {
+  return withBuildings(state, key, [...state.provinces[key]!.buildings, 'military_port'])
 }
 
 export function setConstruction(
@@ -1226,6 +1383,53 @@ export function addCommander(
     military: {
       ...state.military,
       commanders: { ...state.military.commanders, [country]: [...hired, commander] },
+    },
+  }
+}
+
+/**
+ * `state` with fleet `id` of `country` at `place` (docked when it is a port), one full-hull ship per type
+ * (IDs `<id>-s<n>`) calling `home` home, at full morale unless `extra` gives its morale.
+ */
+export function addFleet(
+  state: GameState,
+  rules: GameRules,
+  id: string,
+  country: string,
+  place: string,
+  ships: readonly ShipType[],
+  home = 'e',
+  extra: Partial<Fleet> = {},
+): GameState {
+  const base: Fleet = {
+    id,
+    country,
+    number: Number(id.replace(/\D/g, '')) || 1,
+    place,
+    docked: !rules.seas.some((z) => z.key === place),
+    ships: ships.map((type, i) => ({
+      id: `${id}-s${i}`,
+      type,
+      hull: shipOf(rules, type).hull,
+      home,
+    })),
+    admiral: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    retreating: false,
+    daysAway: 0,
+    station: null,
+    ...extra,
+  }
+  const fleet = { ...base, morale: extra.morale ?? maxFleetMorale(rules, base) }
+  const taken = Number(id.replace(/\D/g, '')) || 0
+  return {
+    ...state,
+    navy: {
+      ...state.navy,
+      fleets: { ...state.navy.fleets, [id]: fleet },
+      nextId: Math.max(state.navy.nextId, taken + 1000),
     },
   }
 }

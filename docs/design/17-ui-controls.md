@@ -114,6 +114,25 @@ Non-playable countries are greyed out and can't be clicked to play.
   days in a pill at its end. A refused move shows its reason in a short notice above the bottom bar for 3
   seconds. The province panel of the player's province gains **Recruit**, a button per roster unit with its
   cost; the tooltip gives its stats, training days and matchups, a greyed one why first.
+- **Navy panel (N), fleet counters and the fleet panel:** built in Phase 10a. A fleet is a 44 x 18 pixel
+  counter on its sea zone, or on its port when docked: its country's stripe, an anchor and its ship count
+  ("⚓ 6"), and its hull as a bar, outlined white when selected; its tooltip gives ships, hull, morale,
+  admiral, supplies and what it's doing. Left-click selects it into the **left** panel: title, where it is and
+  where it sails with the days, hull, morale, supplies ("Supplies 41 of 60 days"), admiral, ships by type, upkeep,
+  and for the player's own Split, Merge, Stop and Set home port, greyed with why, and Decommission (caravels,
+  carracks) or Scrap (galleys) on each ship row. With it selected, a
+  right-click on a sea zone or a friendly port sails it there; the path and its days are drawn, and a refusal
+  shows by the map. A naval battle is a ⚔ marker on its zone; clicking it shows both sides on the left (fleets,
+  hull lost today and in all, ships sunk, morale, admiral, roll and power with its causes). Esc closes the naval
+  battle, then the fleet, before the land battle, army and province. The **Navy panel** shows the merchant
+  fleet ("Cargo 4 of 5 needed · trade 80%", caravels and carracks), fleets with what each is doing (clicking
+  selects), ships building and refitting, admirals (assign, dismiss, hire) and the month's costs. The player's
+  province panel gains **Shipyard** (a button per ship with its cost, the queue with Cancel) and **Military
+  port** (Refit a caravel or a carrack with its crew, equipment and days, "Warships 4 of 25", and − / + targets
+  per type, + greyed at 25, with the replacements' state). A galley's build button also shows its crew and
+  equipment. The Trade panel shows the merchant fleet's cargo and each sea route's "Needs 3 cargo ships". The
+  gold, food, goods, equipment and manpower tooltips gain Navy, Admirals, Merchant fleet, Shipbuilding,
+  Repairs, Refits and Ship crews lines.
 - **Battles:** built in Phase 9b, a battle shows on the map as a 22-pixel marker ("⚔") between its attackers'
   counters and its defenders', in the counters' row; rebels' counters have a near-black stripe. Hovering the
   marker shows the battle, its day and each side's soldiers and morale; clicking it shows the battle on the

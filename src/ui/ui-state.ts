@@ -33,6 +33,10 @@ export interface UiState {
   selectedArmy: string | null
   /** The battle shown in the left panel instead, its marker marked. Never set with an army or a province. */
   selectedBattle: string | null
+  /** The fleet shown in the left panel instead, its counter marked. At most one left-panel item is set. */
+  selectedFleet: string | null
+  /** The naval battle shown in the left panel instead, its marker marked. */
+  selectedNavalBattle: string | null
   menuOpen: boolean
   mapMode: MapModeId
   paused: boolean
@@ -54,6 +58,8 @@ export function createInitialUiState(wikiStart: string): UiState {
     selectedProvinceId: null,
     selectedArmy: null,
     selectedBattle: null,
+    selectedFleet: null,
+    selectedNavalBattle: null,
     menuOpen: false,
     mapMode: 'political',
     paused: true,
@@ -72,6 +78,10 @@ export type UiEvent =
   | { type: 'selectArmy'; army: string | null }
   /** Shows a battle in the left panel, or closes it. */
   | { type: 'selectBattle'; battle: string | null }
+  /** Shows a fleet in the left panel, or closes it. */
+  | { type: 'selectFleet'; fleet: string | null }
+  /** Shows a naval battle in the left panel, or closes it. */
+  | { type: 'selectNavalBattle'; battle: string | null }
   /** Shows a wiki article, opening the wiki if it's closed. Later phases' tooltip links use this too. */
   | { type: 'wikiOpen'; articleId: string }
   | { type: 'wikiBack' }
@@ -114,54 +124,12 @@ const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
 
 /** The next UI state. Returns the same object when nothing changes. */
 export function uiReducer(state: UiState, event: UiEvent): UiState {
-  if (event.type === 'select') {
-    if (state.menuOpen) return state
-    if (
-      state.selectedProvinceId === event.provinceId &&
-      state.selectedArmy === null &&
-      state.selectedBattle === null
-    ) {
-      return state
-    }
-    const keep = event.provinceId === null
-    return {
-      ...state,
-      selectedProvinceId: event.provinceId,
-      selectedArmy: keep ? state.selectedArmy : null,
-      selectedBattle: keep ? state.selectedBattle : null,
-    }
-  }
-  if (event.type === 'selectArmy') {
-    if (state.menuOpen) return state
-    if (
-      state.selectedArmy === event.army &&
-      (event.army === null || (state.selectedProvinceId === null && state.selectedBattle === null))
-    ) {
-      return state
-    }
-    const keep = event.army === null
-    return {
-      ...state,
-      selectedArmy: event.army,
-      selectedProvinceId: keep ? state.selectedProvinceId : null,
-      selectedBattle: keep ? state.selectedBattle : null,
-    }
-  }
-  if (event.type === 'selectBattle') {
-    if (state.menuOpen) return state
-    if (
-      state.selectedBattle === event.battle &&
-      (event.battle === null || (state.selectedProvinceId === null && state.selectedArmy === null))
-    ) {
-      return state
-    }
-    const keep = event.battle === null
-    return {
-      ...state,
-      selectedBattle: event.battle,
-      selectedProvinceId: keep ? state.selectedProvinceId : null,
-      selectedArmy: keep ? state.selectedArmy : null,
-    }
+  if (event.type === 'select') return selectLeft(state, 'selectedProvinceId', event.provinceId)
+  if (event.type === 'selectArmy') return selectLeft(state, 'selectedArmy', event.army)
+  if (event.type === 'selectBattle') return selectLeft(state, 'selectedBattle', event.battle)
+  if (event.type === 'selectFleet') return selectLeft(state, 'selectedFleet', event.fleet)
+  if (event.type === 'selectNavalBattle') {
+    return selectLeft(state, 'selectedNavalBattle', event.battle)
   }
   if (event.type === 'wikiOpen') {
     if (state.menuOpen) return state
@@ -209,18 +177,45 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   return state
 }
 
+/** What the left panel can show: one at a time. */
+const LEFT_KEYS = [
+  'selectedProvinceId',
+  'selectedArmy',
+  'selectedBattle',
+  'selectedFleet',
+  'selectedNavalBattle',
+] as const
+type LeftKey = (typeof LEFT_KEYS)[number]
+
+/**
+ * Shows `value` in the left panel under `key`, clearing the others; null clears only `key`. The same
+ * object back when nothing changes, and while the menu is open.
+ */
+function selectLeft<K extends LeftKey>(state: UiState, key: K, value: UiState[K]): UiState {
+  if (state.menuOpen) return state
+  const others = LEFT_KEYS.filter((k) => k !== key)
+  if (state[key] === value && (value === null || others.every((k) => state[k] === null))) {
+    return state
+  }
+  if (value === null) return { ...state, [key]: null }
+  const cleared = Object.fromEntries(others.map((k) => [k, null]))
+  return { ...state, ...cleared, [key]: value }
+}
+
 /** The Diplomacy panel open on `country`. */
 export function openDiplomacy(state: UiState, country: string): UiState {
   return { ...withPanel(state, 'diplomacy'), diplomacyTarget: country }
 }
 
 /**
- * Esc closes one thing, in order: the peace dialog, the side panel, then the left panel (a battle, an army or a province); with nothing
+ * Esc closes one thing, in order: the peace dialog, the side panel, then the left panel (a naval battle, a fleet, a battle, an army or a province); with nothing
  * open, it opens the menu.
  */
 function escape(state: UiState): UiState {
   if (state.peaceOpen) return { ...state, peaceOpen: false }
   if (state.openPanel !== null) return { ...state, openPanel: null }
+  if (state.selectedNavalBattle !== null) return { ...state, selectedNavalBattle: null }
+  if (state.selectedFleet !== null) return { ...state, selectedFleet: null }
   if (state.selectedBattle !== null) return { ...state, selectedBattle: null }
   if (state.selectedArmy !== null) return { ...state, selectedArmy: null }
   if (state.selectedProvinceId !== null) return { ...state, selectedProvinceId: null }

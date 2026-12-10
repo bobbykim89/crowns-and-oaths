@@ -74,3 +74,5 @@ A notice tells you who won, what each side lost and what became of the loser.
   **captured** rather than killed. A peace can ransom them back (see [Peace](wiki:peace)).
 - Each war battle won gives your side [war points](wiki:war-points): +1, or +3 when every losing army was
   annihilated.
+
+Fleets fight at sea in much the same way: see [Naval battles](wiki:naval-battles).

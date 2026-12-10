@@ -222,6 +222,8 @@ const effectsSchema = z.strictObject({
   tradeGrowthPercent: percent.optional(),
   /** A trading port: sea routes may start here. */
   port: z.boolean().optional(),
+  shipyard: z.boolean().optional(),
+  militaryPort: z.boolean().optional(),
   /** Days cut from training infantry or cavalry beside it. */
   trainingCutPercent: z
     .strictObject({

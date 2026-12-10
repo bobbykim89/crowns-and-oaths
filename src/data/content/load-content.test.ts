@@ -16,6 +16,7 @@ import {
   TEST_ROSTERS,
   TEST_MILITARY,
   TEST_ARMIES,
+  TEST_FLEETS,
   TEST_CLAIMS,
   TEST_COLORS,
   TEST_ECONOMY,
@@ -27,6 +28,7 @@ import {
   testImage,
   testPack,
   testPackWith,
+  TEST_SHIPS,
 } from './test-pack'
 
 const SCENARIO = 'scenarios/149/scenario.json'
@@ -387,6 +389,28 @@ test('a piece too small to be meant is reported as stray', () => {
 test('an unknown terrain', () => {
   const found = problems(provincesWith((m) => (m.provinces[0]!.terrain = 'lava')))
   expect(found).toContain(`${PROVINCES}: provinces.0.terrain: unknown terrain "lava"`)
+})
+
+test('the rules know the sea zones: their kind, sea neighbours and the land they touch', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.seas.length).toBeGreaterThan(0)
+  const keys = new Set(rules.seas.map((s) => s.key))
+  for (const sea of rules.seas) {
+    for (const n of sea.neighbors) {
+      expect(keys.has(n)).toBe(true)
+      expect(rules.seas.find((s) => s.key === n)!.neighbors).toContain(sea.key)
+    }
+    expect(sea.kind).toBe(sea.touches.length > 0 ? 'coastal' : 'deep')
+  }
+  for (const p of rules.provinces) {
+    expect([...p.seaZones].sort()).toEqual(
+      rules.seas
+        .filter((s) => s.touches.includes(p.key))
+        .map((s) => s.key)
+        .sort(),
+    )
+  }
+  expect(rules.provinces.some((p) => p.seaZones.length > 0)).toBe(true)
 })
 
 test('an unknown feature, and shore listed by hand', () => {
@@ -1822,6 +1846,34 @@ test("a standing army must stand in its own country's land and use its roster", 
   expect(empty).toContain(`${ARMIES}: armies.1.regiments: needs at least one regiment`)
 })
 
+const FLEETS = 'scenarios/149/fleets.json'
+
+test('standing fleets load into the start, every ship type counted', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.start.fleets).toEqual([
+    { country: 'north', port: 'a', ships: { caravel: 2, carrack: 0, galley: 0 } },
+  ])
+})
+
+test('the loader names an unknown country, port or ship in a standing fleet', () => {
+  const found = problems(
+    loadContent(
+      testPackWith(FLEETS, TEST_FLEETS, (f) => {
+        f.fleets.push(
+          { country: 'nobody', port: 'a', ships: { caravel: 1 } },
+          { country: 'north', port: 'atlantis', ships: { caravel: 1 } },
+          { country: 'north', port: 'a', ships: { dragon: 1 } },
+          { country: 'north', port: 'c', ships: { caravel: 1 } },
+        )
+      }),
+    ),
+  )
+  expect(found).toContain(`${FLEETS}: fleets.1.country: unknown country "nobody"`)
+  expect(found).toContain(`${FLEETS}: fleets.2.port: unknown port "atlantis"`)
+  expect(found).toContain(`${FLEETS}: fleets.3.ships.dragon: unknown ship "dragon"`)
+  expect(found).toContain(`${FLEETS}: fleets.4.port: "c" is not land of north`)
+})
+
 test('war rules load from military.json', () => {
   const { war } = loaded(loadContent(testPack())).rules.military
   expect(war.claims).toEqual({
@@ -1921,4 +1973,31 @@ test('the fortress loads with its defense', () => {
     defense: percent(20),
   })
   expect(buildings.find((b) => b.id === 'farm')!.effects.fortress).toBeNull()
+})
+
+test('ships.json needs every ship and no other', () => {
+  const unknown = problems(
+    loadContent(
+      testPackWith('common/ships.json', TEST_SHIPS, (f) => {
+        ;(f.ships as Record<string, unknown>).cog = f.ships.caravel
+      }),
+    ),
+  )
+  expect(unknown.some((p) => p.startsWith('common/ships.json: ships') && p.includes('cog'))).toBe(
+    true,
+  )
+  const missing = problems(
+    loadContent(
+      testPackWith('common/ships.json', TEST_SHIPS, (f) => {
+        delete (f.ships as Partial<typeof f.ships>).galley
+      }),
+    ),
+  )
+  expect(missing.some((p) => p.startsWith('common/ships.json: ships.galley'))).toBe(true)
+})
+
+test('the test pack loads its ships and navy values', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.navy.ships.map((s) => s.id)).toEqual(['caravel', 'carrack', 'galley'])
+  expect(rules.navy.portCapacity).toBe(25)
 })

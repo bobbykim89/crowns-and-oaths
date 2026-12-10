@@ -29,7 +29,10 @@ import {
   provinceNameKey,
   treatyEndedTextKey,
   treatyEndedTitleKey,
+  NAVAL_SHIPS,
   UI_TEXT,
+  shipLowerKey,
+  shipNameKey,
 } from './text-keys'
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
 
@@ -412,6 +415,29 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'admiralGone': {
+      const a = notice.admiral
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeAdmiralGoneTitle),
+        body: t(
+          {
+            died: UI_TEXT.noticeAdmiralDied,
+            killed: UI_TEXT.noticeAdmiralKilled,
+            captured: UI_TEXT.noticeAdmiralCaptured,
+            retired: UI_TEXT.noticeAdmiralRetired,
+          }[notice.how],
+          {
+            admiral: t(UI_TEXT.advisorName, {
+              given: t(`advisorName.given.${a.given}`),
+              family: t(`advisorName.family.${a.family}`),
+            }),
+            age: ageOf(rules, a, notice.day),
+          },
+        ),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'contractEnding':
       return {
         ...common,
@@ -431,6 +457,17 @@ function noticePopup(
         body: t(notice.occupied ? UI_TEXT.noticeSiegeWonOccupied : UI_TEXT.noticeSiegeWonRetaken, {
           province,
         }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'shipFinished': {
+      const province = textProvinceName(text)(notice.province)
+      const ship = t(shipNameKey(notice.ship))
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeShipFinishedTitle, { ship }),
+        body: t(UI_TEXT.noticeShipFinishedText, { ship: t(shipLowerKey(notice.ship)), province }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
@@ -495,6 +532,29 @@ function noticePopup(
         province: notice.province,
         title: t(UI_TEXT.noticeRebelsRoseTitle, { province }),
         body: text.plural(NOTICE_REBELS_ROSE, notice.regiments, { province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'navalBattle': {
+      const zone = textProvinceName(text)(notice.zone)
+      const ships = (n: number) => text.plural(NAVAL_SHIPS, n)
+      const told = t(UI_TEXT.noticeNavalBattleText, {
+        sunk: ships(notice.sunk),
+        enemy: t(`country.${notice.enemy}.name`),
+        enemySunk: ships(notice.enemySunk),
+      })
+      const fate = t(
+        notice.loserFate === 'sunk'
+          ? UI_TEXT.noticeNavalBattleSunk
+          : UI_TEXT.noticeNavalBattleRetreated,
+      )
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(notice.won ? UI_TEXT.noticeNavalBattleWon : UI_TEXT.noticeNavalBattleLost, {
+          zone,
+        }),
+        body: `${told} ${fate}`,
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

@@ -1,4 +1,4 @@
-import type { GameRules, ProvinceRules } from '../../sim'
+import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
 import type { z } from '../zod'
@@ -62,6 +62,15 @@ import {
 } from './military-content'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
+import {
+  checkFleets,
+  fleetsSchema,
+  NAVY_FILES,
+  navySchema,
+  shipsSchema,
+  toNavyRules,
+  toStartFleets,
+} from './navy-content'
 import type { PackFiles } from './pack-files'
 import {
   buildingsSchema,
@@ -179,6 +188,9 @@ export function loadContent(
   const militaryFile = read(MILITARY_FILES.military, militarySchema)
   const armiesFile = read(MILITARY_FILES.armies, armiesSchema)
   const claimsFile = read(MILITARY_FILES.claims, claimsSchema)
+  const shipsFile = read(NAVY_FILES.ships, shipsSchema)
+  const navyFile = read(NAVY_FILES.navy, navySchema)
+  const fleetsFile = read(NAVY_FILES.fleets, fleetsSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -336,6 +348,15 @@ export function loadContent(
   if (armiesFile && rostersFile && countries && scenario) {
     checkArmies(armiesFile, rostersFile, countries, scenario.owners, report)
   }
+  if (fleetsFile && countries && provinces && scenario) {
+    checkFleets(
+      fleetsFile,
+      new Set(countries.map((c) => c.id)),
+      new Set(provinces.provinces.filter((p) => p.kind === 'land').map((p) => p.id)),
+      scenario.owners,
+      report,
+    )
+  }
   if (claimsFile && countries && provinces) {
     checkClaims(claimsFile, new Set(countries.map((c) => c.id)), provinceRegions(provinces), report)
   }
@@ -368,11 +389,42 @@ export function loadContent(
                   .filter((n) => kindOf(n) === 'land')
                   .map((n) => list[n - 1]!.id),
                 waters: [...new Set(touched.map((n) => list[waters.get(n)! - 1]!.id))],
+                seaZones: touched.map((n) => list[n - 1]!.id),
               },
             ]
           })
         })()
       : undefined
+  // Sea zones as the rules see them: coastal when they touch land.
+  const seaRules =
+    provinces && shapes
+      ? (() => {
+          const list = provinces.provinces
+          const kindOf = (n: number) => list[n - 1]?.kind
+          const waters = bodiesOfWater(
+            list.map((p) => p.kind),
+            shapes.traced.provinces.map((t) => t.neighbors),
+          )
+          return list.flatMap((p, i): SeaZoneRules[] => {
+            if (p.kind !== 'sea') return []
+            const traced = shapes.traced.provinces[i]!
+            const touches = traced.neighbors
+              .filter((n) => kindOf(n) === 'land')
+              .map((n) => list[n - 1]!.id)
+            return [
+              {
+                key: p.id,
+                kind: touches.length > 0 ? 'coastal' : 'deep',
+                neighbors: traced.neighbors
+                  .filter((n) => kindOf(n) === 'sea')
+                  .map((n) => list[n - 1]!.id),
+                touches,
+                water: list[waters.get(i + 1)! - 1]!.id,
+              },
+            ]
+          })
+        })()
+      : []
   if (scenario && provinces) {
     checkScenarioEconomy(
       FILES.scenario,
@@ -435,6 +487,7 @@ export function loadContent(
   if (!unitsFile || !rostersFile || !militaryFile || !armiesFile || !claimsFile) {
     return { ok: false, problems }
   }
+  if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -478,6 +531,7 @@ export function loadContent(
         calendar: { months: calendar.months },
         startDate: scenario.startDate,
         provinces: landRules,
+        seas: seaRules,
         countries: countries.map((c) => c.id),
         farming: toFarming(terrain),
         economy: toEconomyRules(economyFile),
@@ -495,6 +549,7 @@ export function loadContent(
           { units: unitsFile, rosters: rostersFile, military: militaryFile },
           countries,
         ),
+        navy: toNavyRules({ ships: shipsFile, navy: navyFile }),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,
@@ -507,6 +562,7 @@ export function loadContent(
             countries.map((c) => c.id),
           ),
           armies: armiesFile.armies,
+          fleets: toStartFleets(fleetsFile),
           claims: claimsFile.historical,
         },
       },

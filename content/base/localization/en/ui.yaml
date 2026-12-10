@@ -51,6 +51,12 @@ ui:
     reparations: Reparations
     ransom: Ransom
     refilling: Refilling
+    navy: Navy
+    admirals: Admirals
+    merchantFleet: Merchant fleet
+    shipbuilding: Shipbuilding
+    repairs: Repairs
+    refits: Refits
   bottomBar:
     panels: Panels
     mapModes: Map modes
@@ -181,6 +187,7 @@ ui:
     recruited: Recruited
     refilled: Refilled regiments
     disbanded: Disbanded
+    crews: Ship crews
     cut: Over the maximum
   government:
     taxLevel: Tax level
@@ -361,6 +368,12 @@ ui:
       retired: 'Our commander {commander}, {age}, has retired from the field.'
       killed: 'Our commander {commander}, {age}, fell in battle.'
       captured: 'Our commander {commander}, {age}, was taken captive.'
+    admiralGone:
+      title: An admiral is gone
+      died: 'Our admiral {admiral}, {age}, has died of sickness.'
+      retired: 'Our admiral {admiral}, {age}, has retired from the sea.'
+      killed: 'Our admiral {admiral}, {age}, went down with the fleet.'
+      captured: 'Our admiral {admiral}, {age}, was taken captive.'
     contractEnding:
       title: A mercenary contract ends soon
       text: 'Our {unit} leave our service on {date} unless their contract is extended.'
@@ -378,10 +391,22 @@ ui:
       rebels: the rebels
       rebelsSubject: The rebels
       ours: Our armies
+    navalBattle:
+      won: 'Naval victory at {zone}'
+      lost: 'Naval defeat at {zone}'
+      text: 'We lost {sunk} and {enemy} lost {enemySunk}.'
+      ships:
+        one: '{count} ship'
+        other: '{count} ships'
+      retreated: The beaten fleets fled to port.
+      sunk: The beaten fleets were sunk.
     siegeWon:
       title: '{province} taken'
       occupied: 'Our armies hold {province} until the peace.'
       retaken: 'Our armies took back {province}.'
+    shipFinished:
+      title: '{ship} finished'
+      text: 'A {ship} was launched at {province}.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
@@ -531,6 +556,10 @@ ui:
     merchantCount:
       one: '{count} merchant'
       other: '{count} merchants'
+    routeCargo:
+      one: 'Needs {count} cargo ship'
+      other: 'Needs {count} cargo ships'
+    cargo: 'Cargo {cargo} of {need} needed: {share}% of sea trade moves'
     domestic: Domestic
     domesticPartner: 'Domestic: {province}'
     newRoute: New route
@@ -561,6 +590,7 @@ ui:
       ourNoSpare: We have none to spare
       cantPay: "{country} can't pay"
       notEnoughGold: Not enough gold
+      noCargo: Not enough cargo ships
       stopped: Stopped
       full:
         food: '{country} has all the food it needs'

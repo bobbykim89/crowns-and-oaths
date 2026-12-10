@@ -143,6 +143,11 @@ export function topBarView(
           [t(UI_TEXT.econClaims), l.gold.claims],
           [t(UI_TEXT.econReparations), l.gold.reparations],
           [t(UI_TEXT.econRansom), l.gold.ransom],
+          [t(UI_TEXT.econNavy), l.gold.navy],
+          [t(UI_TEXT.econAdmirals), l.gold.admirals],
+          [t(UI_TEXT.econMerchantFleet), l.gold.merchantFleet],
+          [t(UI_TEXT.econShipbuilding), l.gold.shipbuilding],
+          [t(UI_TEXT.econRepairs), l.gold.repairs],
         ]
       case 'food':
         return [
@@ -152,6 +157,7 @@ export function topBarView(
           [t(UI_TEXT.econEvents), l.food.events],
           [t(UI_TEXT.econTrade), l.food.trade],
           [t(UI_TEXT.econArmies), l.food.armies],
+          [t(UI_TEXT.econNavy), l.food.navy],
         ]
       case 'minerals':
         return [
@@ -165,6 +171,7 @@ export function topBarView(
           [t(UI_TEXT.econWorkshops), l.goods.workshops],
           [t(UI_TEXT.econConstruction), l.goods.construction],
           [t(UI_TEXT.econTrade), l.goods.trade],
+          [t(UI_TEXT.econShipbuilding), l.goods.shipbuilding],
         ]
       case 'equipment':
         return [
@@ -172,6 +179,8 @@ export function topBarView(
           [t(UI_TEXT.econTrade), l.equipment.trade],
           [t(UI_TEXT.econRecruiting), l.equipment.recruiting],
           [t(UI_TEXT.econRefilling), l.equipment.refilling],
+          [t(UI_TEXT.econShipbuilding), l.equipment.shipbuilding],
+          [t(UI_TEXT.econRefits), l.equipment.refits],
         ]
     }
   }
@@ -297,6 +306,7 @@ export function topBarView(
         [UI_TEXT.manpowerRefill, m.refill],
         [UI_TEXT.manpowerRecruited, m.recruiting],
         [UI_TEXT.manpowerRefilled, m.refilling],
+        [UI_TEXT.manpowerCrews, m.crews],
         [UI_TEXT.manpowerDisbanded, m.disbanded],
         [UI_TEXT.manpowerCut, m.cut],
       ] as const

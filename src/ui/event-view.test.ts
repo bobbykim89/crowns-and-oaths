@@ -392,6 +392,29 @@ test('a broken customs union, an ended pact and an ended marriage read as notice
   )
 })
 
+test("an admiral's death, retirement, fall or capture reads as a notice", () => {
+  const g = start()
+  const admiral = {
+    id: 'admiral-1',
+    given: 'aldo',
+    family: 'venn',
+    offense: 3,
+    defense: 2,
+    born: g.day - 60 * 365,
+  }
+  const gone = (how: 'died' | 'retired' | 'killed' | 'captured') =>
+    noticeView(notify(g, { notice: 'admiralGone', country: player, admiral, how }))
+  const name = text.t('ui.advisor.name', {
+    given: text.t('advisorName.given.aldo'),
+    family: text.t('advisorName.family.venn'),
+  })
+  expect(gone('died').title).toBe('An admiral is gone')
+  expect(gone('died').body).toBe(`Our admiral ${name}, 60, has died of sickness.`)
+  expect(gone('retired').body).toBe(`Our admiral ${name}, 60, has retired from the sea.`)
+  expect(gone('killed').body).toBe(`Our admiral ${name}, 60, went down with the fleet.`)
+  expect(gone('captured').body).toBe(`Our admiral ${name}, 60, was taken captive.`)
+})
+
 test("a commander's death or retirement and a contract's coming end read as notices", () => {
   const g = start()
   const commander = {
@@ -476,6 +499,16 @@ test('a siege notice names the province taken or retaken', () => {
   expect(won(true).province).toBe('koskenmaa')
 })
 
+test('a ship notice names the ship and the shipyard', () => {
+  const g = start()
+  const v = noticeView(
+    notify(g, { notice: 'shipFinished', country: player, province: 'koskenmaa', ship: 'galley' }),
+  )
+  expect(v.title).toBe('Galley finished')
+  expect(v.body).toBe('A galley was launched at Koskenmaa.')
+  expect(v.province).toBe('koskenmaa')
+})
+
 test('a war notice names who joins each side and who refused', () => {
   const g = start()
   const war = (attackers: string[], defenders: string[], refused: string[]) =>
@@ -543,6 +576,30 @@ test("a battle notice says who won, the losses and the loser's fate", () => {
   expect(battle(true, 'leon', 'retreated').body).toBe(
     'We lost 1,200 soldiers and Leon lost 4,000. Leon retreated.',
   )
+})
+
+test("a naval battle notice says who won, the ships sunk on both sides and the loser's fate", () => {
+  const g = start()
+  const fought = (won: boolean, sunk: number, enemySunk: number, loserFate: 'retreated' | 'sunk') =>
+    noticeView(
+      notify(g, {
+        notice: 'navalBattle',
+        country: player,
+        zone: 'grey_reach',
+        won,
+        enemy: 'leon',
+        sunk,
+        enemySunk,
+        loserFate,
+      }),
+    )
+  const victory = fought(true, 1, 4, 'sunk')
+  expect(victory.title).toBe('Naval victory at Grey Reach')
+  expect(victory.body).toBe('We lost 1 ship and Leon lost 4 ships. The beaten fleets were sunk.')
+  expect(victory.province).toBe('grey_reach')
+  const defeat = fought(false, 3, 0, 'retreated')
+  expect(defeat.title).toBe('Naval defeat at Grey Reach')
+  expect(defeat.body).toBe('We lost 3 ships and Leon lost 0 ships. The beaten fleets fled to port.')
 })
 
 test('nature shows and the marriage offer name the person, the trait and the matches', () => {

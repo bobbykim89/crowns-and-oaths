@@ -11,7 +11,9 @@ import {
   type ModifierKind,
   type PeaceTermId,
   type Sex,
+  type ShipType,
   type TradeGood,
+  SHIP_TYPES,
 } from '../sim'
 import { PANELS, type PanelId } from './ui-state'
 
@@ -168,6 +170,7 @@ export const UI_TEXT = {
   manpowerRecruited: 'ui.manpower.recruited',
   manpowerRefilled: 'ui.manpower.refilled',
   manpowerDisbanded: 'ui.manpower.disbanded',
+  manpowerCrews: 'ui.manpower.crews',
   manpowerCut: 'ui.manpower.cut',
   stabilityName: 'ui.stability.name',
   stabilityHeading: 'ui.stability.heading',
@@ -209,6 +212,12 @@ export const UI_TEXT = {
   econArmies: 'ui.econ.armies',
   econCommanders: 'ui.econ.commanders',
   econRefilling: 'ui.econ.refilling',
+  econNavy: 'ui.econ.navy',
+  econAdmirals: 'ui.econ.admirals',
+  econMerchantFleet: 'ui.econ.merchantFleet',
+  econShipbuilding: 'ui.econ.shipbuilding',
+  econRepairs: 'ui.econ.repairs',
+  econRefits: 'ui.econ.refits',
   provinceFarmEvents: 'ui.province.farmEvents',
   stabilityEvents: 'ui.stability.events',
   stabilityEventsPending: 'ui.stability.eventsPending',
@@ -299,11 +308,87 @@ export const UI_TEXT = {
   noticeBattleRebels: 'ui.notice.battle.rebels',
   noticeBattleRebelsSubject: 'ui.notice.battle.rebelsSubject',
   noticeBattleOurs: 'ui.notice.battle.ours',
+  navyFleetTitle: 'ui.navy.fleet.title',
+  navyFleetName: 'ui.navy.fleet.name',
+  navyFleetIn: 'ui.navy.fleet.in',
+  navyFleetDocked: 'ui.navy.fleet.docked',
+  navyFleetInBattle: 'ui.navy.fleet.inBattle',
+  navyFleetHull: 'ui.navy.fleet.hull',
+  navyFleetMorale: 'ui.navy.fleet.morale',
+  navyFleetSupplies: 'ui.navy.fleet.supplies',
+  navyFleetShips: 'ui.navy.fleet.ships',
+  navyFleetUpkeep: 'ui.navy.fleet.upkeep',
+  navyNoAdmiral: 'ui.navy.fleet.noAdmiral',
+  navySplit: 'ui.navy.fleet.split',
+  navyMerge: 'ui.navy.fleet.merge',
+  navyStop: 'ui.navy.fleet.stop',
+  navySetHome: 'ui.navy.fleet.setHome',
+  navyCounter: 'ui.navy.fleet.counter',
+  navyDoingIdle: 'ui.navy.doing.idle',
+  navyDoingDocked: 'ui.navy.doing.docked',
+  navyDoingBattle: 'ui.navy.doing.battle',
+  navyBattleTitle: 'ui.navy.battle.title',
+  navyBattleHull: 'ui.navy.battle.hull',
+  navyBattleLost: 'ui.navy.battle.lost',
+  navyBattleSunk: 'ui.navy.battle.sunk',
+  navyBattleShips: 'ui.navy.battle.ships',
+  navyBattleAdmiral: 'ui.navy.battle.admiral',
+  navyBattleSupplies: 'ui.navy.battle.supplies',
+  navyCargo: 'ui.navy.panel.cargo',
+  navyCargoIdle: 'ui.navy.panel.cargoIdle',
+  navyMerchantShips: 'ui.navy.panel.merchantShips',
+  navyQueued: 'ui.navy.panel.queued',
+  navyCosts: 'ui.navy.panel.costs',
+  navyCostsAdmirals: 'ui.navy.panel.costsAdmirals',
+  navyBuild: 'ui.navy.shipyard.build',
+  navyBuildWarship: 'ui.navy.shipyard.buildWarship',
+  navyRefit: 'ui.navy.port.refit',
+  navyWarships: 'ui.navy.port.warships',
+  navyShipsHeading: 'ui.navy.panelText.shipsHeading',
+  navyAdmiralHeading: 'ui.navy.panelText.admiralHeading',
+  navyCostsHeading: 'ui.navy.panelText.costsHeading',
+  navySplitTip: 'ui.navy.panelText.splitTip',
+  navyDecommission: 'ui.navy.fleet.decommission',
+  navyScrap: 'ui.navy.fleet.scrap',
+  navyDecommissionTip: 'ui.navy.panelText.decommissionTip',
+  navyScrapTip: 'ui.navy.panelText.scrapTip',
+  navyMergeTip: 'ui.navy.panelText.mergeTip',
+  navyStopTip: 'ui.navy.panelText.stopTip',
+  navySetHomeTip: 'ui.navy.panelText.setHomeTip',
+  navyMerchantHeading: 'ui.navy.panelText.merchantHeading',
+  navyFleetsHeading: 'ui.navy.panelText.fleetsHeading',
+  navyNoFleets: 'ui.navy.panelText.noFleets',
+  navyBuildingHeading: 'ui.navy.panelText.buildingHeading',
+  navyNothingBuilding: 'ui.navy.panelText.nothingBuilding',
+  navyAdmiralsHeading: 'ui.navy.panelText.admiralsHeading',
+  navyNoAdmirals: 'ui.navy.panelText.noAdmirals',
+  navyCandidatesHeading: 'ui.navy.panelText.candidatesHeading',
+  navyHire: 'ui.navy.panelText.hire',
+  navyDismiss: 'ui.navy.panelText.dismiss',
+  navyNoFleet: 'ui.navy.panelText.noFleet',
+  navyShipyardHeading: 'ui.navy.panelText.shipyardHeading',
+  navyPortHeading: 'ui.navy.panelText.portHeading',
+  navyCancel: 'ui.navy.panelText.cancel',
+  navyTarget: 'ui.navy.panelText.target',
+  navyFewer: 'ui.navy.panelText.fewer',
+  navyMore: 'ui.navy.panelText.more',
+  noticeNavalBattleWon: 'ui.notice.navalBattle.won',
+  noticeNavalBattleLost: 'ui.notice.navalBattle.lost',
+  noticeNavalBattleText: 'ui.notice.navalBattle.text',
+  noticeNavalBattleRetreated: 'ui.notice.navalBattle.retreated',
+  noticeNavalBattleSunk: 'ui.notice.navalBattle.sunk',
   noticeContractEndingTitle: 'ui.notice.contractEnding.title',
   noticeContractEndingText: 'ui.notice.contractEnding.text',
   noticeSiegeWonTitle: 'ui.notice.siegeWon.title',
   noticeSiegeWonOccupied: 'ui.notice.siegeWon.occupied',
   noticeSiegeWonRetaken: 'ui.notice.siegeWon.retaken',
+  noticeShipFinishedTitle: 'ui.notice.shipFinished.title',
+  noticeAdmiralGoneTitle: 'ui.notice.admiralGone.title',
+  noticeAdmiralDied: 'ui.notice.admiralGone.died',
+  noticeAdmiralRetired: 'ui.notice.admiralGone.retired',
+  noticeAdmiralKilled: 'ui.notice.admiralGone.killed',
+  noticeAdmiralCaptured: 'ui.notice.admiralGone.captured',
+  noticeShipFinishedText: 'ui.notice.shipFinished.text',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -412,6 +497,8 @@ export const UI_TEXT = {
   tradeOurNoSpare: 'ui.trade.note.ourNoSpare',
   tradeCantPay: 'ui.trade.note.cantPay',
   tradeNotEnoughGold: 'ui.trade.note.notEnoughGold',
+  tradeNoCargo: 'ui.trade.note.noCargo',
+  tradeCargo: 'ui.trade.cargo',
   tradeStopped: 'ui.trade.note.stopped',
   tradeStop: 'ui.trade.stop',
   tradeResume: 'ui.trade.resume',
@@ -612,6 +699,55 @@ export const SPEED_PER_DAY = 'wiki.speeds.perDay'
 
 /** Plural: a route's merchants, e.g. "2 merchants". */
 export const MERCHANT_COUNT = 'ui.trade.merchantCount'
+/** Plural: "Needs 3 cargo ships". */
+export const ROUTE_CARGO = 'ui.trade.routeCargo'
+/** Plurals of the navy's views. */
+export const NAVY_SAILING = 'ui.navy.fleet.sailing'
+export const NAVY_RETREATING = 'ui.navy.fleet.retreating'
+export const NAVY_DOING_SAILING = 'ui.navy.doing.sailing'
+export const NAVY_DOING_RETREATING = 'ui.navy.doing.retreating'
+export const NAVY_SUMMARY = 'ui.navy.panel.summary'
+export const NAVY_BUILDING = 'ui.navy.panel.building'
+export const NAVY_REFITTING = 'ui.navy.panel.refitting'
+/** Every navy refusal and waiting reason the simulation can give. */
+export const NAVY_REASON_KEYS = [
+  ...[
+    'notYours',
+    'noShipyard',
+    'inRevolt',
+    'occupied',
+    'needsMilitaryPort',
+    'portFull',
+    'gold',
+    'goods',
+    'manpower',
+    'equipment',
+    'noOrder',
+    'noMilitaryPort',
+    'noCargoCaravel',
+    'noCargoCarrack',
+    'noFleet',
+    'retreating',
+    'notInPort',
+    'galleyNoCargo',
+    'notOwnPort',
+    'inBattle',
+    'notMoving',
+    'nothingToMerge',
+    'tooSmallToSplit',
+    'deepSea',
+    'noSeaPath',
+    'cantDock',
+    'noCandidate',
+    'noAdmiral',
+    'notAssigned',
+    'badTarget',
+    'noShip',
+  ].map((k) => `ui.navy.refusal.${k}`),
+  ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull'].map(
+    (k) => `ui.navy.waiting.${k}`,
+  ),
+]
 /** Plural by countries: the variety stability cause, e.g. "Foreign luxuries from 2 countries: +2". */
 export const LUXURY_VARIETY = 'ui.stability.variety'
 /** A route's goods and direction, e.g. "Buy luxuries". */
@@ -648,6 +784,8 @@ export const unitTagNameKey = (tag: string) => `unitTag.${tag}.name`
 
 /** The plural key for a number of days to build, e.g. "137 days". */
 export const BUILD_DAYS = 'ui.build.days'
+/** "{count} ship(s)", plural. */
+export const NAVAL_SHIPS = 'ui.notice.navalBattle.ships'
 /** Plural: a timed modifier's months left, e.g. "Hold a royal festival +10 · 8 months left". */
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
@@ -743,6 +881,9 @@ export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
 /** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
 export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
 export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
+/** A ship type's name, capitalised ("Caravel") and inside a sentence ("caravel"). */
+export const shipNameKey = (ship: ShipType) => `ship.${ship}.name`
+export const shipLowerKey = (ship: ShipType) => `ship.${ship}.lower`
 /** Terrain, feature and region names are data keys: the loader checks them against the map files. */
 export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
 export const featureNameKey = (feature: string) => `feature.${feature}.name`
@@ -756,16 +897,27 @@ export function allCodeKeys(): string[] {
   const actions = Object.keys(defaultKeyBindings) as ActionId[]
   return [
     ...Object.values(UI_TEXT),
+    ...NAVY_REASON_KEYS,
     `${SPEED_PER_DAY}.one`,
     `${SPEED_PER_DAY}.other`,
     `${BUILD_DAYS}.one`,
     `${BUILD_DAYS}.other`,
+    `${NAVAL_SHIPS}.one`,
+    `${NAVAL_SHIPS}.other`,
     ...[
       MODIFIER_LEFT,
       DECISION_COOLDOWN,
       PLOT_COOLDOWN,
       REGENCY_LEFT,
       MERCHANT_COUNT,
+      ROUTE_CARGO,
+      NAVY_SAILING,
+      NAVY_RETREATING,
+      NAVY_DOING_SAILING,
+      NAVY_DOING_RETREATING,
+      NAVY_SUMMARY,
+      NAVY_BUILDING,
+      NAVY_REFITTING,
       LUXURY_VARIETY,
       MILITARY_MARCHING,
       MILITARY_DAYS,
@@ -785,6 +937,7 @@ export function allCodeKeys(): string[] {
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
+    ...SHIP_TYPES.flatMap((ship) => [shipNameKey(ship), shipLowerKey(ship)]),
     ...TITLE_KEYS,
     ...TRAIT_EFFECTS.map(traitEffectKey),
     ...TRADE_GOODS.flatMap((good) => [

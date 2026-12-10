@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
+import { afterEach, expect, test } from 'vitest'
+import { applyCommand, fleetsOf, newGame, type Command, type GameState } from '../sim'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { ContentProvider } from './content-context'
+import { NavyPanel } from './NavyPanel'
+import { navyPanelView } from './navy-view'
+import { WikiLinksProvider } from './wiki-link'
+
+afterEach(cleanup)
+
+const content = await loadBaseContent()
+const render = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ContentProvider content={content}>
+        <WikiLinksProvider value={{ title: (id) => id, open: () => {} }}>
+          {children}
+        </WikiLinksProvider>
+      </ContentProvider>
+    ),
+  })
+
+const player = 'seirone'
+const game = newGame(content.rules, 1, player)
+const fleet = fleetsOf(game, player)[0]!
+
+function renderPanel(state: GameState = game) {
+  const commands: Command[] = []
+  const fleets: string[] = []
+  render(
+    <NavyPanel
+      view={navyPanelView(state, content.rules, content.text, player)}
+      onCommand={(c) => commands.push(c)}
+      onSelectFleet={(id) => fleets.push(id)}
+      onClose={() => {}}
+    />,
+  )
+  return { commands, fleets }
+}
+
+test('the Navy panel lists the merchant fleet and the fleets; clicking a fleet selects it', () => {
+  const { fleets } = renderPanel()
+  expect(screen.getByTestId('navy-merchant').textContent).toContain(
+    'Cargo 4: no sea route needs it',
+  )
+  expect(screen.getByTestId('navy-merchant').textContent).toContain('Caravels 4 · Carracks 0')
+  fireEvent.click(screen.getByTestId(`navy-fleet-${fleet.id}`))
+  expect(fleets).toEqual([fleet.id])
+  expect(screen.getByTestId('navy-panel').querySelectorAll('h3 .wiki-link').length).toBeGreaterThan(
+    2,
+  )
+})
+
+test('the Navy panel hires, assigns and dismisses admirals, and lists what is building', () => {
+  const first = renderPanel()
+  const candidate = game.navy.admiralCandidates[0]!
+  fireEvent.click(screen.getByTestId(`navy-hire-${candidate.id}`))
+  expect(first.commands).toEqual([{ type: 'hireAdmiral', candidate: candidate.id }])
+  cleanup()
+  const hired = applyCommand(game, content.rules, player, {
+    type: 'hireAdmiral',
+    candidate: candidate.id,
+  })
+  if (!hired.ok) throw new Error(hired.refusal.reason)
+  let state = hired.state
+  const built = applyCommand(state, content.rules, player, {
+    type: 'buildShip',
+    province: 'torvik',
+    ship: 'caravel',
+  })
+  if (built.ok) state = built.state
+  const { commands } = renderPanel(state)
+  const admiral = state.navy.admirals[player]![0]!
+  fireEvent.change(screen.getByTestId(`navy-assign-${admiral.id}`), {
+    target: { value: fleet.id },
+  })
+  fireEvent.click(screen.getByTestId(`navy-dismiss-${admiral.id}`))
+  expect(commands).toEqual([
+    { type: 'assignAdmiral', admiral: admiral.id, fleet: fleet.id },
+    { type: 'dismissAdmiral', admiral: admiral.id },
+  ])
+  expect(screen.getByTestId('navy-panel').textContent).toMatch(/Torvik: Caravel, \d+ days/)
+})

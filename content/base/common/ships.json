@@ -1,0 +1,48 @@
+{
+  "ships": {
+    "caravel": {
+      "attack": 3,
+      "defense": 3,
+      "hull": 20,
+      "speed": 8,
+      "morale": 2,
+      "cost": { "gold": 20, "goods": 10, "days": 90 },
+      "crew": 100,
+      "equipment": 5,
+      "upkeep": { "gold": 0.5, "food": 0.2 },
+      "cargoUpkeep": 0.1,
+      "cargo": 1,
+      "deepWater": true
+    },
+    "carrack": {
+      "attack": 8,
+      "defense": 6,
+      "hull": 50,
+      "speed": 5,
+      "morale": 3,
+      "cost": { "gold": 60, "goods": 30, "days": 180 },
+      "crew": 250,
+      "equipment": 15,
+      "upkeep": { "gold": 1.5, "food": 0.5 },
+      "cargoUpkeep": 0.3,
+      "cargo": 2,
+      "terrain": { "deep": { "attackPercent": 10, "defensePercent": 10 } },
+      "deepWater": true
+    },
+    "galley": {
+      "attack": 5,
+      "defense": 3,
+      "hull": 25,
+      "speed": 7,
+      "morale": 2,
+      "cost": { "gold": 15, "goods": 8, "days": 60 },
+      "crew": 200,
+      "equipment": 5,
+      "upkeep": { "gold": 0.4, "food": 0.3 },
+      "cargo": 0,
+      "terrain": { "coastal": { "attackPercent": 50 } },
+      "deepWater": false
+    }
+  },
+  "carrackRule": { "extraDamagePercent": 50 }
+}

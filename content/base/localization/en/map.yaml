@@ -63,6 +63,14 @@ building:
     name: Trading port
     effect: 1 merchant; sea routes may start here
     where: On the shore
+  shipyard:
+    name: Shipyard
+    effect: Ships may be built here
+    where: On the shore
+  military_port:
+    name: Military port
+    effect: Home to 25 warships; fleets dock here
+    where: On the shore
   barrack:
     name: Barrack
     effect: Infantry trains 20% faster here

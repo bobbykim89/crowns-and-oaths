@@ -1,6 +1,6 @@
 import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
-import { mul, type Fixed } from './fixed'
+import { mul, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { buildingWorks, ownedBy } from './ownership'
 import { atWar, guaranteedTrade } from './war'
@@ -10,7 +10,7 @@ import type { TradeGood } from './trade-rules'
 // relationship. A route runs every day unless its owner stopped it or something blocks it.
 
 /** Why a route moved less than its capacity on its last day: the first limit that bit. */
-export type RouteLimit = 'spare' | 'wants' | 'gold'
+export type RouteLimit = 'cargo' | 'spare' | 'wants' | 'gold'
 
 /** Why a route can't run: no path, the partner refuses (relationship), or an embargo either way. */
 export type RouteBlock = 'war' | 'noPath' | 'refuses' | 'embargo'
@@ -85,13 +85,22 @@ function trusted(state: GameState, rules: GameRules, from: string, country: stri
   return wholePoints(relationOf(state, from, country)) >= rules.trade.acceptBelow
 }
 
-/** How `from` reaches `to`: by land when it can, else by sea, else null. */
+/** How `from` reaches `to`: by sea when both have a trading port on one body of water, else by land, else null. */
 export function routePath(
   state: GameState,
   rules: GameRules,
   from: string,
   to: string,
 ): 'land' | 'sea' | null {
+  // Port to port goes by sea, even when a land path exists.
+  const ports = (country: string) =>
+    ownedBy(state, rules, country).filter((p) =>
+      (state.provinces[p.key]?.buildings ?? []).some(
+        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
+      ),
+    )
+  const waters = new Set(ports(from).flatMap((p) => p.waters))
+  if (ports(to).some((p) => p.waters.some((w) => waters.has(w)))) return 'sea'
   const byKey = new Map(rules.provinces.map((p) => [p.key, p]))
   const ownerAt = (key: string) => state.provinces[key]?.owner ?? null
   const passable = (key: string) => {
@@ -114,14 +123,7 @@ export function routePath(
       queue.push(n)
     }
   }
-  const ports = (country: string) =>
-    ownedBy(state, rules, country).filter((p) =>
-      (state.provinces[p.key]?.buildings ?? []).some(
-        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
-      ),
-    )
-  const waters = new Set(ports(from).flatMap((p) => p.waters))
-  return ports(to).some((p) => p.waters.some((w) => waters.has(w))) ? 'sea' : null
+  return null
 }
 
 /** Why an international route between them can't run now, or null. Checked: embargo, refuses, noPath. */
@@ -143,6 +145,11 @@ export function routeBlock(
   }
   if (routePath(state, rules, owner, partner) === null) return 'noPath'
   return null
+}
+
+/** A route's gold's worth a month: merchantGoldPerMonth × merchants × relationship ÷ 100. */
+export function monthlyCapacity(rules: GameRules, route: Route): Fixed {
+  return mul(rules.trade.merchantGoldPerMonth * route.merchants, roundDiv(route.relationship, 100))
 }
 
 /** Running today: not stopped by its owner and, abroad, not blocked. */

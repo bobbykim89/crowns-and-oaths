@@ -1,3 +1,4 @@
+import type { ShipType } from './navy-rules'
 import { nextFloat, type DiceState } from './dice'
 import type { Fixed } from './fixed'
 import type { Commander } from './military'
@@ -75,10 +76,30 @@ export type Notice =
       enemyLost: Fixed
       loserFate: 'retreated' | 'annihilated'
     }
+  /** A naval battle the player fought, at sea in `zone`: ships sunk on each side. */
+  | {
+      notice: 'navalBattle'
+      country: string
+      zone: string
+      won: boolean
+      enemy: string
+      sunk: number
+      enemySunk: number
+      loserFate: 'retreated' | 'sunk'
+    }
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
   /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
   | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
+  /** An admiral of the player's gone of sickness or age, or killed or captured with a sunk fleet. */
+  | {
+      notice: 'admiralGone'
+      country: string
+      admiral: Commander
+      how: 'died' | 'retired' | 'killed' | 'captured'
+    }
+  /** A ship finished at a shipyard: at most one a month per shipyard. */
+  | { notice: 'shipFinished'; country: string; province: string; ship: ShipType }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */
   | {
       notice: 'peace'
