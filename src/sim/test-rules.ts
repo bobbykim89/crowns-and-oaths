@@ -144,9 +144,9 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
 
 const province = (
   key: string,
-  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters'> &
-    Partial<Pick<ProvinceRules, 'neighbors' | 'waters'>>,
-): ProvinceRules => ({ key, neighbors: [], waters: [], ...p })
+  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters' | 'seaZones'> &
+    Partial<Pick<ProvinceRules, 'neighbors' | 'waters' | 'seaZones'>>,
+): ProvinceRules => ({ key, neighbors: [], waters: [], seaZones: [], ...p })
 
 /**
  * Two countries and five land provinces: north holds a (plains capital), b (hills with minerals) and
@@ -176,12 +176,15 @@ export function testRules(): GameRules {
         region: 'west',
         neighbors: ['b'],
         waters: ['north_sea'],
+        seaZones: ['north_sea'],
       }),
       province('c', {
         terrain: 'desert',
         features: [],
         region: 'east',
         neighbors: ['d'],
+        // It touches the south sea, but takes no shore: the economy tests' numbers stay as they were.
+        seaZones: ['south_sea'],
       }),
       province('d', {
         terrain: 'plains',
@@ -189,6 +192,30 @@ export function testRules(): GameRules {
         region: 'east',
         neighbors: ['a', 'c'],
       }),
+    ],
+    // One body of water: a coastal zone off e, a deep one, and a coastal zone off c.
+    seas: [
+      {
+        key: 'north_sea',
+        kind: 'coastal',
+        neighbors: ['north_deep'],
+        touches: ['e'],
+        water: 'north_sea',
+      },
+      {
+        key: 'north_deep',
+        kind: 'deep',
+        neighbors: ['north_sea', 'south_sea'],
+        touches: [],
+        water: 'north_sea',
+      },
+      {
+        key: 'south_sea',
+        kind: 'coastal',
+        neighbors: ['north_deep'],
+        touches: ['c'],
+        water: 'north_sea',
+      },
     ],
     countries: ['north', 'south'],
     farming: {
@@ -922,7 +949,9 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
       region: 'east',
       neighbors: [],
       waters: ['north_sea'],
+      seaZones: ['north_sea'],
     })
+    r.seas.find((s) => s.key === 'north_sea')!.touches.push('f')
     r.start.owners.f = 'east'
     r.start.capitals.east = 'f'
     r.start.population.f = 10_000

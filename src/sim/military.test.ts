@@ -338,6 +338,7 @@ test('every impossible move is refused and changes nothing', () => {
       region: 'east',
       neighbors: [],
       waters: [],
+      seaZones: [],
     })
     r.start.population.g = 100
   })

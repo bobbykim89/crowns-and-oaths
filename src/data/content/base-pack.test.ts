@@ -693,6 +693,20 @@ test('land provinces know their land neighbours and waters', () => {
   expect(seas).toHaveLength(50)
 })
 
+test('the rules know every sea zone, its kind and its body of water', () => {
+  const { rules } = content()
+  const kinds = (water: string) => {
+    const zones = rules.seas.filter((s) => s.water === water)
+    return [zones.length, zones.filter((s) => s.kind === 'coastal').length]
+  }
+  expect(kinds('emperors_bay')).toEqual([45, 32])
+  expect(kinds('saltmere')).toEqual([5, 3])
+  const torvik = rules.provinces.find((p) => p.key === 'torvik')!
+  expect([...torvik.seaZones].sort()).toEqual(['grey_reach', 'whale_road'])
+  expect(rules.seas.find((s) => s.key === 'grey_reach')!.touches).toContain('torvik')
+  expect(rules.provinces.find((p) => p.key === 'seirone')!.seaZones).toEqual([])
+})
+
 test('every coastal country starts with one trading port, in the right place', () => {
   const { rules } = content()
   const ports: Record<string, string[]> = {}

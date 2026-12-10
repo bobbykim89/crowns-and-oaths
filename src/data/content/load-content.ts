@@ -1,4 +1,4 @@
-import type { GameRules, ProvinceRules } from '../../sim'
+import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
 import type { z } from '../zod'
@@ -368,11 +368,42 @@ export function loadContent(
                   .filter((n) => kindOf(n) === 'land')
                   .map((n) => list[n - 1]!.id),
                 waters: [...new Set(touched.map((n) => list[waters.get(n)! - 1]!.id))],
+                seaZones: touched.map((n) => list[n - 1]!.id),
               },
             ]
           })
         })()
       : undefined
+  // Sea zones as the rules see them: coastal when they touch land.
+  const seaRules =
+    provinces && shapes
+      ? (() => {
+          const list = provinces.provinces
+          const kindOf = (n: number) => list[n - 1]?.kind
+          const waters = bodiesOfWater(
+            list.map((p) => p.kind),
+            shapes.traced.provinces.map((t) => t.neighbors),
+          )
+          return list.flatMap((p, i): SeaZoneRules[] => {
+            if (p.kind !== 'sea') return []
+            const traced = shapes.traced.provinces[i]!
+            const touches = traced.neighbors
+              .filter((n) => kindOf(n) === 'land')
+              .map((n) => list[n - 1]!.id)
+            return [
+              {
+                key: p.id,
+                kind: touches.length > 0 ? 'coastal' : 'deep',
+                neighbors: traced.neighbors
+                  .filter((n) => kindOf(n) === 'sea')
+                  .map((n) => list[n - 1]!.id),
+                touches,
+                water: list[waters.get(i + 1)! - 1]!.id,
+              },
+            ]
+          })
+        })()
+      : []
   if (scenario && provinces) {
     checkScenarioEconomy(
       FILES.scenario,
@@ -478,6 +509,7 @@ export function loadContent(
         calendar: { months: calendar.months },
         startDate: scenario.startDate,
         provinces: landRules,
+        seas: seaRules,
         countries: countries.map((c) => c.id),
         farming: toFarming(terrain),
         economy: toEconomyRules(economyFile),

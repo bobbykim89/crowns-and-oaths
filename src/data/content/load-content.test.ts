@@ -389,6 +389,28 @@ test('an unknown terrain', () => {
   expect(found).toContain(`${PROVINCES}: provinces.0.terrain: unknown terrain "lava"`)
 })
 
+test('the rules know the sea zones: their kind, sea neighbours and the land they touch', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.seas.length).toBeGreaterThan(0)
+  const keys = new Set(rules.seas.map((s) => s.key))
+  for (const sea of rules.seas) {
+    for (const n of sea.neighbors) {
+      expect(keys.has(n)).toBe(true)
+      expect(rules.seas.find((s) => s.key === n)!.neighbors).toContain(sea.key)
+    }
+    expect(sea.kind).toBe(sea.touches.length > 0 ? 'coastal' : 'deep')
+  }
+  for (const p of rules.provinces) {
+    expect([...p.seaZones].sort()).toEqual(
+      rules.seas
+        .filter((s) => s.touches.includes(p.key))
+        .map((s) => s.key)
+        .sort(),
+    )
+  }
+  expect(rules.provinces.some((p) => p.seaZones.length > 0)).toBe(true)
+})
+
 test('an unknown feature, and shore listed by hand', () => {
   const found = problems(provincesWith((m) => (m.provinces[0]!.features = ['volcano', 'shore'])))
   expect(found).toContain(`${PROVINCES}: provinces.0.features: unknown feature "volcano"`)

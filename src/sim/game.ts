@@ -9,6 +9,7 @@ import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
+import type { SeaZoneRules } from './navy-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
 import { rollCommanders } from './commanders'
@@ -49,6 +50,8 @@ export interface GameRules {
   startDate: GameDate
   /** Land provinces only, in map order. Sea zones and wasteland take no part in the economy. */
   provinces: readonly ProvinceRules[]
+  /** Every sea zone, in map order. */
+  seas: readonly SeaZoneRules[]
   /** Country IDs in file order: the order countries are processed in. */
   countries: readonly string[]
   /** Farming modifier of each terrain and feature, as a ratio: hills -15% is -150_000. */
