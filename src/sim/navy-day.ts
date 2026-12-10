@@ -26,6 +26,7 @@ import {
   placeOrder,
   portProblem,
 } from './navy-commands'
+import { navalBattleDay } from './naval-battles'
 import { notify } from './succession'
 
 // The navy's day: shipyards work.
@@ -380,7 +381,8 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
   let s = refitDay(shipyardDay(state, rules), rules)
-  s = sailDay(s, rules).state
+  const sailed = sailDay(s, rules)
+  s = navalBattleDay(sailed.state, rules, sailed.arrived)
   s = rangeDay(s, rules)
   s = repairDay(s, rules)
   s = fleetMoraleDay(s, rules)

@@ -384,6 +384,15 @@ ui:
       rebels: the rebels
       rebelsSubject: The rebels
       ours: Our armies
+    navalBattle:
+      won: 'Naval victory at {zone}'
+      lost: 'Naval defeat at {zone}'
+      text: 'We lost {sunk} and {enemy} lost {enemySunk}.'
+      ships:
+        one: '{count} ship'
+        other: '{count} ships'
+      retreated: The beaten fleets fled to port.
+      sunk: The beaten fleets were sunk.
     siegeWon:
       title: '{province} taken'
       occupied: 'Our armies hold {province} until the peace.'

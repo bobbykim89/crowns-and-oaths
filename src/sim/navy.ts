@@ -76,13 +76,45 @@ export interface Refit {
 }
 
 /** A naval battle: filled in by the naval battles. */
+/** A side's power on a day and what made it: terrain, morale and range as shares, admiral and dice as factors. */
+export interface NavalPower {
+  /** Σ over ships of stat × hull ÷ full hull. */
+  ships: Fixed
+  terrain: Fixed
+  morale: Fixed
+  admiral: Fixed
+  range: Fixed
+  dice: Fixed
+  total: Fixed
+}
+
+/** A side's day of battle: its die, power, the hull damage it took and the morale it lost. */
+export interface NavalBattleDay {
+  roll: number
+  power: NavalPower
+  damage: Fixed
+  moraleLost: Fixed
+}
+
+export interface NavalBattleSide {
+  fleets: readonly string[]
+  /** The side's hull when it started, with each joining fleet's hull added. */
+  startHull: Fixed
+  lostHull: Fixed
+  /** Ships sunk. */
+  sunk: number
+}
+
 export interface NavalBattle {
   id: string
   zone: string
+  /** Days fought. */
   day: number
-  attacker: { fleets: readonly string[] }
-  defender: { fleets: readonly string[] }
+  attacker: NavalBattleSide
+  defender: NavalBattleSide
+  /** Fleets that arrived and join their side tomorrow. */
   joining: readonly { fleet: string; side: BattleSideId }[]
+  last: { attacker: NavalBattleDay; defender: NavalBattleDay } | null
 }
 
 export interface NavyState {

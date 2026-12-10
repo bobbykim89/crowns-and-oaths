@@ -29,6 +29,7 @@ import {
   provinceNameKey,
   treatyEndedTextKey,
   treatyEndedTitleKey,
+  NAVAL_SHIPS,
   UI_TEXT,
   shipLowerKey,
   shipNameKey,
@@ -531,6 +532,29 @@ function noticePopup(
         province: notice.province,
         title: t(UI_TEXT.noticeRebelsRoseTitle, { province }),
         body: text.plural(NOTICE_REBELS_ROSE, notice.regiments, { province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'navalBattle': {
+      const zone = textProvinceName(text)(notice.zone)
+      const ships = (n: number) => text.plural(NAVAL_SHIPS, n)
+      const told = t(UI_TEXT.noticeNavalBattleText, {
+        sunk: ships(notice.sunk),
+        enemy: t(`country.${notice.enemy}.name`),
+        enemySunk: ships(notice.enemySunk),
+      })
+      const fate = t(
+        notice.loserFate === 'sunk'
+          ? UI_TEXT.noticeNavalBattleSunk
+          : UI_TEXT.noticeNavalBattleRetreated,
+      )
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(notice.won ? UI_TEXT.noticeNavalBattleWon : UI_TEXT.noticeNavalBattleLost, {
+          zone,
+        }),
+        body: `${told} ${fate}`,
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

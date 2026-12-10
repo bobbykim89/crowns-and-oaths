@@ -76,6 +76,17 @@ export type Notice =
       enemyLost: Fixed
       loserFate: 'retreated' | 'annihilated'
     }
+  /** A naval battle the player fought, at sea in `zone`: ships sunk on each side. */
+  | {
+      notice: 'navalBattle'
+      country: string
+      zone: string
+      won: boolean
+      enemy: string
+      sunk: number
+      enemySunk: number
+      loserFate: 'retreated' | 'sunk'
+    }
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
   /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */

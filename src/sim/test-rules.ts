@@ -13,7 +13,8 @@ import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
-import type { NavyRules } from './navy-rules'
+import { shipOf, type NavyRules, type ShipType } from './navy-rules'
+import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -1382,6 +1383,53 @@ export function addCommander(
     military: {
       ...state.military,
       commanders: { ...state.military.commanders, [country]: [...hired, commander] },
+    },
+  }
+}
+
+/**
+ * `state` with fleet `id` of `country` at `place` (docked when it is a port), one full-hull ship per type
+ * (IDs `<id>-s<n>`) calling `home` home, at full morale unless `extra` gives its morale.
+ */
+export function addFleet(
+  state: GameState,
+  rules: GameRules,
+  id: string,
+  country: string,
+  place: string,
+  ships: readonly ShipType[],
+  home = 'e',
+  extra: Partial<Fleet> = {},
+): GameState {
+  const base: Fleet = {
+    id,
+    country,
+    number: Number(id.replace(/\D/g, '')) || 1,
+    place,
+    docked: !rules.seas.some((z) => z.key === place),
+    ships: ships.map((type, i) => ({
+      id: `${id}-s${i}`,
+      type,
+      hull: shipOf(rules, type).hull,
+      home,
+    })),
+    admiral: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    retreating: false,
+    daysAway: 0,
+    station: null,
+    ...extra,
+  }
+  const fleet = { ...base, morale: extra.morale ?? maxFleetMorale(rules, base) }
+  const taken = Number(id.replace(/\D/g, '')) || 0
+  return {
+    ...state,
+    navy: {
+      ...state.navy,
+      fleets: { ...state.navy.fleets, [id]: fleet },
+      nextId: Math.max(state.navy.nextId, taken + 1000),
     },
   }
 }

@@ -1,0 +1,339 @@
+import { expect, test } from 'vitest'
+import { applyCommand, type Command } from './commands'
+import { fixed, mul, mulWide, percent, ratio } from './fixed'
+import { newGame, type GameState } from './game'
+import { lossRatio } from './battles'
+import type { Commander } from './military'
+import { carrackExtra, navalBattleDay, navalSidePower, takeHullDamage } from './naval-battles'
+import type { NavalBattle, Ship } from './navy'
+import { navyDay } from './navy-day'
+import { shipOf, type ShipType } from './navy-rules'
+import { makePeace } from './peace'
+import {
+  addFleet,
+  setStock,
+  withBuildings,
+  withMilitaryPort,
+  withSouthPort,
+  withWar,
+} from './test-rules'
+
+const rules = withSouthPort()
+
+/** North with a military port at e, south with one at c, at peace, played as north. */
+function peaceful(seed = 1): GameState {
+  const s = withMilitaryPort(newGame(rules, seed, 'north'), 'e')
+  return setStock(setStock(s, 'north', 'gold', fixed(1000)), 'south', 'gold', fixed(1000))
+}
+const atWar = (seed = 1) => withWar(peaceful(seed), ['north'], ['south'])
+
+function days(state: GameState, n: number): GameState {
+  let s = state
+  for (let i = 0; i < n; i++) s = { ...navyDay(s, rules), day: s.day + 1 }
+  return s
+}
+
+function apply(state: GameState, command: Command): GameState {
+  const result = applyCommand(state, rules, 'north', command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+const hullOf = (s: GameState, ids: readonly string[]) =>
+  ids.reduce((sum, id) => sum + s.navy.fleets[id]!.ships.reduce((h, x) => h + x.hull, 0), 0)
+
+/** `state` with naval battle `naval-battle-1` in `zone` between fleets already there. */
+function withBattle(
+  state: GameState,
+  zone: string,
+  attackers: readonly string[],
+  defenders: readonly string[],
+  extra: Partial<NavalBattle> = {},
+): GameState {
+  const battle: NavalBattle = {
+    id: 'naval-battle-1',
+    zone,
+    day: 0,
+    attacker: { fleets: attackers, startHull: hullOf(state, attackers), lostHull: 0, sunk: 0 },
+    defender: { fleets: defenders, startHull: hullOf(state, defenders), lostHull: 0, sunk: 0 },
+    joining: [],
+    last: null,
+    ...extra,
+  }
+  return { ...state, navy: { ...state.navy, battles: { [battle.id]: battle } } }
+}
+const theBattle = (s: GameState) => s.navy.battles['naval-battle-1']!
+const fight = (s: GameState) => navalBattleDay(s, rules, new Set())
+
+const ship = (type: ShipType, hull = shipOf(rules, type).hull, id: string = type): Ship => ({
+  id,
+  type,
+  hull,
+  home: 'e',
+})
+
+/** An admiral with `offense` and 1 defense, 30 years old. */
+function anAdmiral(state: GameState, offense: number): Commander {
+  return {
+    id: 'adm-1',
+    given: 'aldric',
+    family: 'venn',
+    offense,
+    defense: 1,
+    born: state.day - 30 * 360,
+  }
+}
+function hire(state: GameState, country: string, fleet: string, offense: number): GameState {
+  const admiral = anAdmiral(state, offense)
+  return {
+    ...state,
+    navy: {
+      ...state.navy,
+      admirals: { ...state.navy.admirals, [country]: [admiral] },
+      fleets: {
+        ...state.navy.fleets,
+        [fleet]: { ...state.navy.fleets[fleet]!, admiral: admiral.id },
+      },
+    },
+  }
+}
+
+const notices = (s: GameState) =>
+  s.countries.north!.pending.filter((p) => p.kind === 'notice') as unknown as Record<
+    string,
+    unknown
+  >[]
+
+/** North's five caravels against south's one, worn to `morale`, in north_sea; `extra` edits the battle. */
+function lopsided(morale: number, extra: Partial<NavalBattle> = {}, s0 = atWar()): GameState {
+  let s = addFleet(s0, rules, 'fleet-1', 'north', 'north_sea', Array(5).fill('caravel'))
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c', { morale })
+  return withBattle(s, 'north_sea', ['fleet-1'], ['fleet-2'], extra)
+}
+
+// Meeting.
+
+test("a fleet entering an enemy's zone stops and attacks", () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_deep', ['caravel'], 'c')
+  s = apply(s, { type: 'moveFleet', fleet: 'fleet-1', to: 'south_sea' })
+  s = days(s, 7)
+  expect(s.navy.fleets['fleet-1']).toMatchObject({ place: 'north_deep', path: [] })
+  const battle = Object.values(s.navy.battles)[0]!
+  expect([battle.zone, battle.attacker.fleets, battle.defender.fleets]).toEqual([
+    'north_deep',
+    ['fleet-1'],
+    ['fleet-2'],
+  ])
+})
+
+test('a retreating fleet starts no battle', () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_deep', ['caravel'], 'e', {
+    retreating: true,
+    path: ['north_sea', 'e'],
+  })
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_deep', ['caravel'], 'c')
+  expect(days(s, 1).navy.battles).toEqual({})
+})
+
+test('docked fleets never fight', () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'e', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  expect(days(s, 3).navy.battles).toEqual({})
+})
+
+test('fleets at peace never fight', () => {
+  let s = addFleet(peaceful(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  expect(days(s, 3).navy.battles).toEqual({})
+})
+
+// Power.
+
+test('power counts hull share, terrain, admiral and range', () => {
+  /** North's `ships` attacking south's caravel in `zone`, the attacker's power on a die of 3. */
+  const power = (
+    zone: string,
+    ships: ShipType[],
+    edit = (s: GameState) => s,
+    side = 'attacker',
+  ) => {
+    let s = addFleet(atWar(), rules, 'fleet-1', 'north', zone, ships)
+    s = addFleet(s, rules, 'fleet-2', 'south', zone, ['caravel'], 'c')
+    s = edit(withBattle(s, zone, ['fleet-1'], ['fleet-2']))
+    return navalSidePower(s, rules, theBattle(s), side as 'attacker', 3)
+  }
+  expect(power('north_sea', ['galley']).total).toBe(fixed(7.5))
+  const defending = (s: GameState) => withBattle(s, 'north_deep', ['fleet-2'], ['fleet-1'])
+  expect(power('north_deep', ['carrack'], defending, 'defender').total).toBe(fixed(6.6))
+  expect(power('north_sea', ['caravel'], (s) => hire(s, 'north', 'fleet-1', 3)).total).toBe(
+    fixed(3.9),
+  )
+  const away = (s: GameState) => ({
+    ...s,
+    navy: {
+      ...s.navy,
+      fleets: { ...s.navy.fleets, 'fleet-1': { ...s.navy.fleets['fleet-1']!, daysAway: 61 } },
+    },
+  })
+  expect(power('north_sea', ['caravel'], away).total).toBe(fixed(1.5))
+  const halfHull = (s: GameState) => {
+    const f = s.navy.fleets['fleet-1']!
+    const ships = f.ships.map((x) => ({ ...x, hull: x.hull / 2 }))
+    return { ...s, navy: { ...s.navy, fleets: { ...s.navy.fleets, 'fleet-1': { ...f, ships } } } }
+  }
+  expect(power('north_sea', ['caravel'], halfHull).total).toBe(fixed(1.5))
+})
+
+test('carracks take +50% damage scaled by the enemy galley share unless matched by caravels', () => {
+  expect(carrackExtra(rules, [ship('carrack')], [ship('galley'), ship('galley')])).toBe(percent(50))
+  expect(carrackExtra(rules, [ship('carrack')], [ship('galley'), ship('caravel')])).toBe(
+    percent(25),
+  )
+  expect(carrackExtra(rules, [ship('carrack'), ship('caravel')], [ship('galley')])).toBe(0)
+  expect(carrackExtra(rules, [ship('caravel')], [ship('galley')])).toBe(0)
+})
+
+test('damage goes to one ship at a time, most damaged first, and sinks it at 0', () => {
+  const ships = [
+    ship('caravel', fixed(20), 'a'),
+    ship('caravel', fixed(5), 'b'),
+    ship('caravel', fixed(10), 'c'),
+  ]
+  expect(takeHullDamage(rules, ships, fixed(12), 0)).toEqual({
+    ships: [ship('caravel', fixed(20), 'a'), ship('caravel', fixed(3), 'c')],
+    sunk: 1,
+  })
+  expect(takeHullDamage(rules, [ship('carrack', fixed(10))], fixed(4), percent(50))).toEqual({
+    ships: [ship('carrack', fixed(4))],
+    sunk: 0,
+  })
+})
+
+// A day of battle.
+
+test('the defender takes 3% of its hull × the ratio and the attacker 3% ÷ it', () => {
+  const s = fight(lopsided(fixed(20)))
+  const last = theBattle(s).last!
+  const r = lossRatio(rules, last.attacker.power.total, last.defender.power.total)
+  expect(r).toBe(fixed(3))
+  expect(last.defender.damage).toBe(mul(mul(fixed(20), percent(3)), r))
+  expect(last.attacker.damage).toBe(ratio(mul(fixed(100), percent(3)), r))
+  expect(hullOf(s, ['fleet-2'])).toBe(fixed(20) - last.defender.damage)
+  expect(theBattle(s).defender.lostHull).toBe(last.defender.damage)
+  expect(theBattle(s).day).toBe(1)
+})
+
+test("morale drains 1 × the enemy's power ratio, within 1/3..3", () => {
+  const s = fight(lopsided(fixed(20)))
+  const last = theBattle(s).last!
+  expect(last.defender.moraleLost).toBe(fixed(3))
+  expect(last.attacker.moraleLost).toBe(
+    mulWide(fixed(1), lossRatio(rules, last.defender.power.total, last.attacker.power.total)),
+  )
+  expect(last.attacker.moraleLost).toBe(ratio(fixed(1), fixed(3)))
+  expect(s.navy.fleets['fleet-2']!.morale).toBe(fixed(17))
+})
+
+// The end.
+
+test('a side beaten in the first 2 days is sunk entirely', () => {
+  const s = fight(lopsided(fixed(1)))
+  expect(s.navy.battles).toEqual({})
+  expect(s.navy.fleets['fleet-2']).toBeUndefined()
+})
+
+test('a side under 10% of its starting hull is sunk entirely', () => {
+  const s = fight(
+    lopsided(fixed(1), {
+      day: 5,
+      defender: { fleets: ['fleet-2'], startHull: fixed(300), lostHull: 0, sunk: 0 },
+    }),
+  )
+  expect(s.navy.fleets['fleet-2']).toBeUndefined()
+})
+
+test('otherwise a beaten side retreats to its nearest friendly port at 0 morale', () => {
+  const s = fight(lopsided(fixed(1), { day: 5 }))
+  expect(s.navy.battles).toEqual({})
+  expect(s.navy.fleets['fleet-2']).toMatchObject({
+    retreating: true,
+    morale: 0,
+    path: ['north_deep', 'south_sea', 'c'],
+  })
+})
+
+test('a beaten side with no friendly port to reach is sunk', () => {
+  const noPort = withBuildings(atWar(), 'c', ['royal_palace', 'trading_port', 'shipyard'])
+  const s = fight(lopsided(fixed(1), { day: 5 }, noPort))
+  expect(s.navy.fleets['fleet-2']).toBeUndefined()
+})
+
+test("a sunk fleet's admiral is captured or killed by the dice", () => {
+  /** North's fleet with an admiral sunk by south's five caravels, on `seed`'s dice. */
+  const lose = (seed: number) => {
+    let s = addFleet(atWar(seed), rules, 'fleet-1', 'north', 'north_sea', ['caravel'], 'e', {
+      morale: fixed(1),
+    })
+    s = hire(s, 'north', 'fleet-1', 2)
+    s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', Array(5).fill('caravel'), 'c')
+    return fight(withBattle(s, 'north_sea', ['fleet-2'], ['fleet-1']))
+  }
+  const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
+  const captured = outcomes.filter((s) => s.war.current!.captives.length > 0)
+  const killed = outcomes.filter((s) => s.war.current!.captives.length === 0)
+  expect(captured.length).toBeGreaterThan(0)
+  expect(killed.length).toBeGreaterThan(0)
+  for (const s of outcomes) {
+    expect(s.navy.fleets['fleet-1']).toBeUndefined()
+    expect(s.navy.admirals.north).toEqual([])
+  }
+  expect(captured[0]!.war.current!.captives).toEqual([
+    expect.objectContaining({ id: 'adm-1', offense: 2, admiral: true }),
+  ])
+  expect(notices(captured[0]!)).toContainEqual(
+    expect.objectContaining({ notice: 'admiralGone', how: 'captured' }),
+  )
+  expect(notices(killed[0]!)).toContainEqual(
+    expect.objectContaining({ notice: 'admiralGone', how: 'killed' }),
+  )
+})
+
+test('a won naval battle adds 1 war point, 3 when the loser was sunk entirely', () => {
+  expect(fight(lopsided(fixed(1))).war.current!.battles).toBe(fixed(3))
+  expect(fight(lopsided(fixed(1), { day: 5 })).war.current!.battles).toBe(fixed(1))
+})
+
+test("peace ends the sides' naval battles", () => {
+  const s = makePeace(lopsided(fixed(20)), rules, { provinces: [], terms: [] })
+  expect(s.navy.battles).toEqual({})
+})
+
+test('ransom returns a captured admiral to the admirals', () => {
+  const s0 = atWar()
+  const admiral = anAdmiral(s0, 2)
+  const s = {
+    ...s0,
+    war: { ...s0.war, current: { ...s0.war.current!, captives: [{ ...admiral, admiral: true }] } },
+  } as GameState
+  const freed = makePeace(s, rules, { provinces: [], terms: ['returnCaptives'] })
+  expect(freed.navy.admirals.north).toEqual([admiral])
+  expect(freed.military.commanders.north ?? []).not.toContainEqual(
+    expect.objectContaining({ id: 'adm-1' }),
+  )
+})
+
+test('the player gets a result notice with ships sunk on both sides', () => {
+  const s = fight(lopsided(fixed(1)))
+  expect(notices(s)).toContainEqual(
+    expect.objectContaining({
+      notice: 'navalBattle',
+      zone: 'north_sea',
+      won: true,
+      enemy: 'south',
+      sunk: 0,
+      enemySunk: 1,
+      loserFate: 'sunk',
+    }),
+  )
+})

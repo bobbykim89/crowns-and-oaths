@@ -31,6 +31,9 @@ export interface PeaceTerm {
   until: number
 }
 
+/** A captured commander or, marked, admiral. */
+export type Captive = Commander & { admiral?: true }
+
 export interface War {
   /** The player, who declared it, and the target, who leads the other side. */
   attacker: string
@@ -43,8 +46,8 @@ export interface War {
   battles: Fixed
   /** The stalemate clock: the war points it counts from, and since when. */
   calm: { points: Fixed; since: number }
-  /** The attackers' commanders the defenders hold. */
-  captives: readonly Commander[]
+  /** The attackers' commanders the defenders hold; `admiral` marks an admiral, freed back to the admirals. */
+  captives: readonly Captive[]
 }
 
 export interface WarState {

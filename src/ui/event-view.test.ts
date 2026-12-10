@@ -578,6 +578,30 @@ test("a battle notice says who won, the losses and the loser's fate", () => {
   )
 })
 
+test("a naval battle notice says who won, the ships sunk on both sides and the loser's fate", () => {
+  const g = start()
+  const fought = (won: boolean, sunk: number, enemySunk: number, loserFate: 'retreated' | 'sunk') =>
+    noticeView(
+      notify(g, {
+        notice: 'navalBattle',
+        country: player,
+        zone: 'grey_reach',
+        won,
+        enemy: 'leon',
+        sunk,
+        enemySunk,
+        loserFate,
+      }),
+    )
+  const victory = fought(true, 1, 4, 'sunk')
+  expect(victory.title).toBe('Naval victory at Grey Reach')
+  expect(victory.body).toBe('We lost 1 ship and Leon lost 4 ships. The beaten fleets were sunk.')
+  expect(victory.province).toBe('grey_reach')
+  const defeat = fought(false, 3, 0, 'retreated')
+  expect(defeat.title).toBe('Naval defeat at Grey Reach')
+  expect(defeat.body).toBe('We lost 3 ships and Leon lost 0 ships. The beaten fleets fled to port.')
+})
+
 test('nature shows and the marriage offer name the person, the trait and the matches', () => {
   const g = editDynasty(start(), player, (d) => ({
     ...d,
