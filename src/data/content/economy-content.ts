@@ -96,6 +96,8 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.tariffPercent !== undefined) out.tariffBonus = percent(file.tariffPercent)
   if (file.tradeGrowthPercent !== undefined) out.growthBonus = percent(file.tradeGrowthPercent)
   if (file.port !== undefined) out.port = file.port
+  if (file.shipyard !== undefined) out.shipyard = file.shipyard
+  if (file.militaryPort !== undefined) out.militaryPort = file.militaryPort
   if (file.trainingCutPercent !== undefined) {
     out.trainingCut = {
       infantry: percent(file.trainingCutPercent.infantry ?? 0),
@@ -127,6 +129,8 @@ const NO_EFFECTS: BuildingEffects = {
   tariffBonus: 0,
   growthBonus: 0,
   port: false,
+  shipyard: false,
+  militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
 }

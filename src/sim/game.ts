@@ -9,7 +9,7 @@ import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
-import type { SeaZoneRules } from './navy-rules'
+import type { NavyRules, SeaZoneRules } from './navy-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
 import { rollCommanders } from './commanders'
@@ -68,6 +68,7 @@ export interface GameRules {
   diplomacy: DiplomacyRules
   trade: TradeRules
   military: MilitaryRules
+  navy: NavyRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */

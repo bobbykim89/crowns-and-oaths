@@ -50,6 +50,10 @@ export interface BuildingEffects {
   growthBonus: Fixed
   /** A trading port: sea routes may start here. */
   port: boolean
+  /** Ships may be built here. */
+  shipyard: boolean
+  /** Warships call it home and dock here. */
+  militaryPort: boolean
   /** Training days cut for infantry (base, light and heavy infantry, auxiliaries) and for cavalry, as ratios. */
   trainingCut: { infantry: Fixed; cavalry: Fixed }
   /** A fortress: the defense its province's controller gets in battle there, and slower sieges. */

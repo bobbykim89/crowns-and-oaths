@@ -13,6 +13,7 @@ import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
+import type { NavyRules } from './navy-rules'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -38,6 +39,8 @@ const NONE: BuildingEffects = {
   tariffBonus: 0,
   growthBonus: 0,
   port: false,
+  shipyard: false,
+  militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
 }
@@ -125,6 +128,17 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [80, 40, 150],
     upkeep: 0.5,
   }),
+  building('shipyard', {
+    where: { features: ['shore'] },
+    effects: { shipyard: true },
+    cost: [100, 50, 180],
+  }),
+  building('military_port', {
+    where: { features: ['shore'] },
+    effects: { militaryPort: true },
+    cost: [120, 60, 240],
+    upkeep: 1,
+  }),
   building('barrack', {
     effects: { trainingCut: { infantry: percent(20), cavalry: 0 } },
     cost: [60, 30, 120],
@@ -141,6 +155,88 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     upkeep: 2,
   }),
 ]
+
+const shipTerrain = (attack = 0, defense = 0) => ({
+  attack: percent(attack),
+  defense: percent(defense),
+})
+
+/** The base game's ships and navy values. */
+export const TEST_NAVY_RULES: NavyRules = {
+  ships: [
+    {
+      id: 'caravel',
+      attack: fixed(3),
+      defense: fixed(3),
+      hull: fixed(20),
+      speed: 8,
+      morale: fixed(2),
+      cost: { gold: fixed(20), goods: fixed(10), days: 90 },
+      crew: fixed(100),
+      equipment: fixed(5),
+      upkeep: { gold: fixed(0.5), food: fixed(0.2) },
+      cargoUpkeep: fixed(0.1),
+      cargo: 1,
+      terrain: { coastal: shipTerrain(), deep: shipTerrain() },
+      deepWater: true,
+    },
+    {
+      id: 'carrack',
+      attack: fixed(8),
+      defense: fixed(6),
+      hull: fixed(50),
+      speed: 5,
+      morale: fixed(3),
+      cost: { gold: fixed(60), goods: fixed(30), days: 180 },
+      crew: fixed(250),
+      equipment: fixed(15),
+      upkeep: { gold: fixed(1.5), food: fixed(0.5) },
+      cargoUpkeep: fixed(0.3),
+      cargo: 2,
+      terrain: { coastal: shipTerrain(), deep: shipTerrain(10, 10) },
+      deepWater: true,
+    },
+    {
+      id: 'galley',
+      attack: fixed(5),
+      defense: fixed(3),
+      hull: fixed(25),
+      speed: 7,
+      morale: fixed(2),
+      cost: { gold: fixed(15), goods: fixed(8), days: 60 },
+      crew: fixed(200),
+      equipment: fixed(5),
+      upkeep: { gold: fixed(0.4), food: fixed(0.3) },
+      cargoUpkeep: null,
+      cargo: 0,
+      terrain: { coastal: shipTerrain(50), deep: shipTerrain() },
+      deepWater: false,
+    },
+  ],
+  carrackRule: { extraDamage: percent(50) },
+  movement: 50,
+  range: { days: 60, penalty: percent(50) },
+  repair: { perMonth: percent(10) },
+  moraleRecovery: { port: percent(10), sea: percent(5) },
+  refitDays: 30,
+  cargoPerGold: fixed(5),
+  startingCargo: { caravel: 4, carrack: 0 },
+  portCapacity: 25,
+  admirals: {
+    candidates: 3,
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: fixed(0.5),
+    bonusPerPoint: percent(10),
+  },
+  battle: {
+    damage: percent(3),
+    sunkWithinDays: 2,
+    sunkBelowShare: percent(10),
+    moraleDrain: fixed(1),
+    admiralCaptured: percent(50),
+  },
+}
 
 const province = (
   key: string,
@@ -447,6 +543,7 @@ export function testRules(): GameRules {
     diplomacy: TEST_DIPLOMACY_RULES,
     trade: TEST_TRADE_RULES,
     military: TEST_MILITARY_RULES,
+    navy: TEST_NAVY_RULES,
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },

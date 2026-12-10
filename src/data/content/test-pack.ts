@@ -892,6 +892,125 @@ const ARTICLE = [
   '',
 ].join('\n')
 
+/** The base game's ships. */
+export const TEST_SHIPS = {
+  ships: {
+    caravel: {
+      attack: 3,
+      defense: 3,
+      hull: 20,
+      speed: 8,
+      morale: 2,
+      cost: {
+        gold: 20,
+        goods: 10,
+        days: 90,
+      },
+      crew: 100,
+      equipment: 5,
+      upkeep: {
+        gold: 0.5,
+        food: 0.2,
+      },
+      cargoUpkeep: 0.1,
+      cargo: 1,
+      deepWater: true,
+    },
+    carrack: {
+      attack: 8,
+      defense: 6,
+      hull: 50,
+      speed: 5,
+      morale: 3,
+      cost: {
+        gold: 60,
+        goods: 30,
+        days: 180,
+      },
+      crew: 250,
+      equipment: 15,
+      upkeep: {
+        gold: 1.5,
+        food: 0.5,
+      },
+      cargoUpkeep: 0.3,
+      cargo: 2,
+      terrain: {
+        deep: {
+          attackPercent: 10,
+          defensePercent: 10,
+        },
+      },
+      deepWater: true,
+    },
+    galley: {
+      attack: 5,
+      defense: 3,
+      hull: 25,
+      speed: 7,
+      morale: 2,
+      cost: {
+        gold: 15,
+        goods: 8,
+        days: 60,
+      },
+      crew: 200,
+      equipment: 5,
+      upkeep: {
+        gold: 0.4,
+        food: 0.3,
+      },
+      cargo: 0,
+      terrain: {
+        coastal: {
+          attackPercent: 50,
+        },
+      },
+      deepWater: false,
+    },
+  },
+  carrackRule: {
+    extraDamagePercent: 50,
+  },
+}
+
+/** The base game's navy values. */
+export const TEST_NAVY = {
+  movement: 50,
+  range: {
+    days: 60,
+    penaltyPercent: 50,
+  },
+  repair: {
+    perMonthPercent: 10,
+  },
+  moraleRecovery: {
+    portPercent: 10,
+    seaPercent: 5,
+  },
+  refitDays: 30,
+  cargoPerGold: 5,
+  startingCargo: {
+    caravel: 4,
+    carrack: 0,
+  },
+  portCapacity: 25,
+  admirals: {
+    candidates: 3,
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: 0.5,
+    bonusPerPointPercent: 10,
+  },
+  battle: {
+    damagePercent: 3,
+    sunkWithinDays: 2,
+    sunkBelowPercent: 10,
+    moraleDrain: 1,
+    admiralCapturedPercent: 50,
+  },
+}
+
 const json = (value: unknown) => JSON.stringify(value, null, 2)
 
 /** The test pack. An override replaces a file's text; `null` leaves the file out. */
@@ -935,6 +1054,8 @@ export function testPack(
     'common/units.json': json(TEST_UNITS),
     'common/rosters.json': json(TEST_ROSTERS),
     'common/military.json': json(TEST_MILITARY),
+    'common/ships.json': json(TEST_SHIPS),
+    'common/navy.json': json(TEST_NAVY),
     'scenarios/149/armies.json': json(TEST_ARMIES),
     'scenarios/149/claims.json': json(TEST_CLAIMS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),

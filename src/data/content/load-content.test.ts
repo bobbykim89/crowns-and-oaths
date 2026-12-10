@@ -27,6 +27,7 @@ import {
   testImage,
   testPack,
   testPackWith,
+  TEST_SHIPS,
 } from './test-pack'
 
 const SCENARIO = 'scenarios/149/scenario.json'
@@ -1943,4 +1944,31 @@ test('the fortress loads with its defense', () => {
     defense: percent(20),
   })
   expect(buildings.find((b) => b.id === 'farm')!.effects.fortress).toBeNull()
+})
+
+test('ships.json needs every ship and no other', () => {
+  const unknown = problems(
+    loadContent(
+      testPackWith('common/ships.json', TEST_SHIPS, (f) => {
+        ;(f.ships as Record<string, unknown>).cog = f.ships.caravel
+      }),
+    ),
+  )
+  expect(unknown.some((p) => p.startsWith('common/ships.json: ships') && p.includes('cog'))).toBe(
+    true,
+  )
+  const missing = problems(
+    loadContent(
+      testPackWith('common/ships.json', TEST_SHIPS, (f) => {
+        delete (f.ships as Partial<typeof f.ships>).galley
+      }),
+    ),
+  )
+  expect(missing.some((p) => p.startsWith('common/ships.json: ships.galley'))).toBe(true)
+})
+
+test('the test pack loads its ships and navy values', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.navy.ships.map((s) => s.id)).toEqual(['caravel', 'carrack', 'galley'])
+  expect(rules.navy.portCapacity).toBe(25)
 })

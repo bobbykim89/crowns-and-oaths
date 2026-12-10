@@ -80,6 +80,20 @@
       "upkeepGoldPerMonth": 0.5
     },
     {
+      "id": "shipyard",
+      "where": { "features": ["shore"] },
+      "effects": { "shipyard": true },
+      "cost": { "gold": 100, "goods": 50, "days": 180 },
+      "upkeepGoldPerMonth": 0
+    },
+    {
+      "id": "military_port",
+      "where": { "features": ["shore"] },
+      "effects": { "militaryPort": true },
+      "cost": { "gold": 120, "goods": 60, "days": 240 },
+      "upkeepGoldPerMonth": 1
+    },
+    {
       "id": "barrack",
       "effects": { "trainingCutPercent": { "infantry": 20 } },
       "cost": { "gold": 60, "goods": 30, "days": 120 },

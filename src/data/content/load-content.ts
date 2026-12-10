@@ -62,6 +62,7 @@ import {
 } from './military-content'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
+import { NAVY_FILES, navySchema, shipsSchema, toNavyRules } from './navy-content'
 import type { PackFiles } from './pack-files'
 import {
   buildingsSchema,
@@ -179,6 +180,8 @@ export function loadContent(
   const militaryFile = read(MILITARY_FILES.military, militarySchema)
   const armiesFile = read(MILITARY_FILES.armies, armiesSchema)
   const claimsFile = read(MILITARY_FILES.claims, claimsSchema)
+  const shipsFile = read(NAVY_FILES.ships, shipsSchema)
+  const navyFile = read(NAVY_FILES.navy, navySchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -466,6 +469,7 @@ export function loadContent(
   if (!unitsFile || !rostersFile || !militaryFile || !armiesFile || !claimsFile) {
     return { ok: false, problems }
   }
+  if (!shipsFile || !navyFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -527,6 +531,7 @@ export function loadContent(
           { units: unitsFile, rosters: rostersFile, military: militaryFile },
           countries,
         ),
+        navy: toNavyRules({ ships: shipsFile, navy: navyFile }),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,

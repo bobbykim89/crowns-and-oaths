@@ -11,6 +11,7 @@ import {
   pairKey,
   percent,
   rulerEffects,
+  shipOf,
   maxMorale,
   commandRefusal,
   ownedBy,
@@ -277,7 +278,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the fourteen working buildings are defined, with the spec's costs", () => {
+test("the sixteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -287,9 +288,11 @@ test("the fourteen working buildings are defined, with the spec's costs", () => 
     'fortress',
     'irrigation',
     'merchant_guild',
+    'military_port',
     'mine',
     'patrol_office',
     'royal_palace',
+    'shipyard',
     'stable',
     'tax_office',
     'trading_port',
@@ -1197,4 +1200,109 @@ test("the war e2e's target: Aidmir is the only neighbour Seirone may declare on,
   expect(g.provinces.villeas!.buildings).not.toContain('fortress')
   expect(Object.values(g.military.armies).some((a) => a.province === 'villeas')).toBe(false)
   expect(armiesOf(g, 'seirone').map((a) => [a.id, a.province])).toEqual([['army-1', 'seirone']])
+})
+
+test("the three ships carry the spec's values", () => {
+  const { rules } = content()
+  const caravel = shipOf(rules, 'caravel')
+  expect([caravel.attack, caravel.defense, caravel.hull, caravel.speed, caravel.morale]).toEqual([
+    fixed(3),
+    fixed(3),
+    fixed(20),
+    8,
+    fixed(2),
+  ])
+  expect([caravel.cost, caravel.crew, caravel.equipment]).toEqual([
+    { gold: fixed(20), goods: fixed(10), days: 90 },
+    fixed(100),
+    fixed(5),
+  ])
+  expect([caravel.upkeep, caravel.cargoUpkeep, caravel.cargo]).toEqual([
+    { gold: fixed(0.5), food: fixed(0.2) },
+    fixed(0.1),
+    1,
+  ])
+  const carrack = shipOf(rules, 'carrack')
+  expect([carrack.attack, carrack.defense, carrack.hull, carrack.speed, carrack.morale]).toEqual([
+    fixed(8),
+    fixed(6),
+    fixed(50),
+    5,
+    fixed(3),
+  ])
+  expect([carrack.cost, carrack.crew, carrack.equipment, carrack.upkeep]).toEqual([
+    { gold: fixed(60), goods: fixed(30), days: 180 },
+    fixed(250),
+    fixed(15),
+    { gold: fixed(1.5), food: fixed(0.5) },
+  ])
+  expect([carrack.cargoUpkeep, carrack.cargo]).toEqual([fixed(0.3), 2])
+  expect(carrack.terrain.deep).toEqual({ attack: percent(10), defense: percent(10) })
+  const galley = shipOf(rules, 'galley')
+  expect([galley.attack, galley.defense, galley.hull, galley.speed, galley.morale]).toEqual([
+    fixed(5),
+    fixed(3),
+    fixed(25),
+    7,
+    fixed(2),
+  ])
+  expect([galley.cost, galley.crew, galley.equipment, galley.upkeep]).toEqual([
+    { gold: fixed(15), goods: fixed(8), days: 60 },
+    fixed(200),
+    fixed(5),
+    { gold: fixed(0.4), food: fixed(0.3) },
+  ])
+  expect([galley.cargoUpkeep, galley.cargo, galley.deepWater]).toEqual([null, 0, false])
+  expect(galley.terrain.coastal).toEqual({ attack: percent(50), defense: 0 })
+  expect(rules.navy.carrackRule.extraDamage).toBe(percent(50))
+})
+
+test('the navy values', () => {
+  const { navy } = content().rules
+  expect(navy.movement).toBe(50)
+  expect(navy.range).toEqual({ days: 60, penalty: percent(50) })
+  expect(navy.repair.perMonth).toBe(percent(10))
+  expect(navy.moraleRecovery).toEqual({ port: percent(10), sea: percent(5) })
+  expect(navy.refitDays).toBe(30)
+  expect(navy.cargoPerGold).toBe(fixed(5))
+  expect(navy.startingCargo).toEqual({ caravel: 4, carrack: 0 })
+  expect(navy.portCapacity).toBe(25)
+  expect(navy.admirals).toEqual({
+    candidates: 3,
+    ageMin: 20,
+    ageMax: 35,
+    salaryPerPoint: fixed(0.5),
+    bonusPerPoint: percent(10),
+  })
+  expect(navy.battle).toEqual({
+    damage: percent(3),
+    sunkWithinDays: 2,
+    sunkBelowShare: percent(10),
+    moraleDrain: fixed(1),
+    admiralCaptured: percent(50),
+  })
+})
+
+test('the shipyard and the military port stand on shores, one per province', () => {
+  const { rules } = content()
+  const yard = rules.buildings.find((b) => b.id === 'shipyard')!
+  const port = rules.buildings.find((b) => b.id === 'military_port')!
+  expect([yard.where.features, yard.stackable, yard.effects.shipyard]).toEqual([
+    ['shore'],
+    false,
+    true,
+  ])
+  expect([yard.cost, yard.upkeepPerMonth]).toEqual([
+    { gold: fixed(100), goods: fixed(50), days: 180 },
+    0,
+  ])
+  expect([port.where.features, port.stackable, port.effects.militaryPort]).toEqual([
+    ['shore'],
+    false,
+    true,
+  ])
+  expect([port.cost, port.upkeepPerMonth]).toEqual([
+    { gold: fixed(120), goods: fixed(60), days: 240 },
+    fixed(1),
+  ])
 })
