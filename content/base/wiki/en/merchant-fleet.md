@@ -1,0 +1,28 @@
+---
+title: Merchant fleet
+topic: navy
+order: 3
+keywords: merchant fleet, cargo, cargo ship, cargo ships, sea route, need, needs, shortfall, caravel, carrack, trade
+---
+
+Your merchant fleet is your cargo ships: caravels and carracks with no place on the map. Its **cargo** is one
+for each caravel and two for each carrack. Every country with a trading port starts with **4 cargo
+caravels**.
+
+## What sea routes need
+
+A [trade route](wiki:trade-routes) that goes by sea **needs** one cargo for each 5 gold a month of its
+capacity, rounded up, at least 1. A one-merchant route needs 1 at a trade relationship of 20 and 3 at 100. A
+route that moves nothing (stopped or blocked) needs none, and land and domestic routes never do.
+
+While your cargo is less than what your sea routes need together, **every sea route moves only cargo ÷ need**
+of what it would. The Trade panel shows "Cargo 4 of 5 needed: 80% of sea trade moves", each sea route shows
+what it needs, and a route held back by it says "Not enough cargo ships".
+
+## Getting more
+
+Build caravels and carracks at a shipyard (see [Ships](wiki:ships)). Refitting one as a warship takes it out
+of the merchant fleet.
+
+Each cargo ship costs a little gold a month (0.1 for a caravel, 0.3 for a carrack), the gold line Merchant
+fleet.

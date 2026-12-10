@@ -2,7 +2,7 @@
 title: War points
 topic: army
 order: 7
-keywords: war points, warscore, points, occupation, battles, stalemate, 50, 100, capitulate
+keywords: war points, warscore, points, occupation, battles, naval battles, stalemate, 50, 100, capitulate
 ---
 
 War points measure how the [war](wiki:war) is going for your side, from −100 to +100. The Military panel's
@@ -14,7 +14,8 @@ war section shows them, with their causes in the tooltip.
   owner's side. A province weighs 1, one with infrastructure 3 or more 2, and a capital 4. So holding
   everything is worth 100. Your own provinces the enemy holds count against you the same way.
 - **Battles:** each battle your side wins gives +1, or +3 when every losing army was annihilated. Each one
-  you lose takes the same away.
+  you lose takes the same away. [Naval battles](wiki:naval-battles) count the same way: +3 when the losing
+  fleets were sunk entirely.
 
 ## What they open
 

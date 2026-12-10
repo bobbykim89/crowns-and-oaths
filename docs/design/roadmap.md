@@ -20,7 +20,7 @@ teaches us things. Agreed 2026-12-01.
 | 7 | **Rulers, events and decisions** | Rulers age and die, heirs are born and chosen, event pop-ups fire, decisions can be taken. Two PRs: 7a events and decisions (built 2026-12-05); 7b the dynasty (built 2026-12-06). Done. | [Leaders and Succession](07-leaders-succession.md), [Events and Decisions](14-events-decisions.md) |
 | 8 | **Diplomacy and trade** | Relations, diplomatic power, alliances and pacts, trade routes and embargoes. Two PRs: 8a diplomacy (built 2026-12-07); 8b trade (built 2026-12-07). | [Diplomacy](08-diplomacy.md), [Trade](09-trade.md) |
 | 9 | **Armies and war** | Recruit and move armies, fight daily battles, siege, earn war points and make peace. Three PRs: 9a armies (built 2026-12-08); 9b battles (built 2026-12-09); 9c war and peace (built 2026-12-09). | [Units](10-units.md), [Battle and War](11-battle-and-war.md) |
-| 10 | **Navy** | Build fleets, naval missions, convoys, raids and landings. | [Navy](12-navy.md) |
+| 10 | **Navy** | Build fleets, naval missions, convoys, raids and landings. Three PRs: 10a ships and fleets (built 2026-12-09); 10b dominance, missions and pirates; 10c landings. | [Navy](12-navy.md) |
 | 11 | **Research** | The research trees and what they unlock. | [Research](13-research.md) |
 | 12 | **Faction mechanics** | Each faction's unique meter: Federation Dominance and coal, legitimacy and slaves (slave population moved here from Phase 6), Bond with Colonies, Balance of Power, Merchant Council, caste rigidity. Kush unification. | [Faction Mechanics](15-faction-mechanics.md) |
 | 13 | **AI** | Other factions pursue their own goals: build, trade, ally, go to war. | [AI](16-ai.md) |

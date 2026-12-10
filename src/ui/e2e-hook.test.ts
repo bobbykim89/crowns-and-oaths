@@ -13,6 +13,7 @@ import {
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withStock,
 } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
@@ -54,6 +55,7 @@ test('the game hook is installed in e2e builds only', () => {
     claim: () => {},
     battlePoints: () => {},
     finishShips: () => {},
+    stock: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -135,4 +137,11 @@ test("the ships hook makes every one of the player's ship orders due tomorrow", 
   if (!placed.ok) throw new Error(placed.refusal.reason)
   const due = withShipsDue(placed.state, 'north')
   expect(due.navy.orders.map((o) => o.daysLeft)).toEqual([1])
+})
+
+test("withStock sets one of the player's stocks", () => {
+  const state = newGame(testRules(), 1, 'north')
+  const stocked = withStock(state, 'north', 'equipment', 40)
+  expect(stocked.countries.north!.stock.equipment).toBe(fixed(40))
+  expect(stocked.countries.north!.stock.gold).toBe(state.countries.north!.stock.gold)
 })

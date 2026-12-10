@@ -1,0 +1,55 @@
+---
+title: Fleets
+topic: navy
+order: 4
+keywords: fleet, fleets, counter, sail, move, right-click, path, days, dock, docked, port, split, merge, stop, set home port, supplies, range, restock, repair, morale, upkeep, station, standing fleet
+---
+
+A fleet is one or more warships of one country, in one sea zone or docked in one port, with at most one
+[admiral](wiki:admirals). Fleets are named Fleet 1, Fleet 2 and so on, by the lowest free number. Each shows
+on the map as a counter: its country's stripe, an anchor and its ship count, and its hull as a bar
+underneath. A docked fleet's counter stands on its port. Hover a counter for its ships, hull, morale, admiral,
+supplies and what it's doing.
+
+## Selecting and sailing
+
+Left-click a counter to show its fleet on the left; other countries' fleets can be read too. With one of
+your fleets selected, **right-click** a sea zone, or a port it may dock in, to sail there. Its path and days
+are drawn while it is selected.
+
+A fleet takes **50 ÷ its speed** days, rounded up, to enter each zone: its slowest ship's speed, so 7 days for
+caravels, 8 with a galley and 10 with a carrack. A fleet with a galley can't enter deep zones ("Galleys can't
+sail the deep sea"), and no fleet can reach another body of water ("No sea path").
+
+A fleet may dock in your own military ports and in your allies' and defensive-pact partners'. Enemy ports
+never take it.
+
+## Orders
+
+- **Stop** ends its voyage where it is.
+- **Split** takes half its ships into a new fleet.
+- **Merge** joins your other idle fleets in the same place into it.
+- **Set home port** makes the port it is docked in home to its ships (see [Ships](wiki:ships)).
+
+A fleet can't be ordered while in a battle or retreating.
+
+## Supplies
+
+A fleet counts its **days away** from a friendly port. Docked in one it restocks at once; in a sea zone that
+touches one it counts no days. Past **60 days** away its attack and defense are **halved** until it
+restocks. The fleet panel shows "Supplies 41 of 60 days".
+
+## Repair, morale and upkeep
+
+- Docked in one of your own ports, a damaged warship regains **10% of its hull a month**, paying that share
+  of its gold cost and its lost crew from [manpower](wiki:manpower) (the gold line Repairs).
+- Morale recovers 10% of its maximum a day docked in a friendly port, 5% at sea.
+- Each warship costs its upkeep in gold and food a little each day (the gold and food lines Navy). Ships being
+  built or refitted cost nothing.
+
+If a port stops being friendly, say an alliance ends, a fleet docked there sails to its home port at once.
+
+## Standing fleets
+
+Other countries' fleets hold their **station**, the first sea zone beside their port, and only leave it to
+retreat when beaten and to sail back once repaired.

@@ -128,3 +128,9 @@ Tuning values in `common/trade.json`; the buildings in `common/buildings.json`; 
 **Phase 9c:** war closes the routes between the sides and refuses new ones until the peace. A peace's
 guaranteed trade term makes the beaten leader accept the player's routes for 4 years whatever the
 relationship; embargoes and paths still apply.
+
+**Phase 10a:** a route abroad goes **by sea first** when both sides have a Trading port on the same body of
+water, overland otherwise; a domestic route stays overland. Each sea route needs cargo ships from the player's
+merchant fleet (⌈capacity ÷ 5 gold a month⌉, at least 1, none while it moves nothing); below the total need,
+every sea route moves cargo ÷ need, named as the limit "Not enough cargo ships". The Trade panel shows the
+merchant fleet's cargo against the need and each sea route's need. See [Navy](12-navy.md#as-built-in-phase-10a).

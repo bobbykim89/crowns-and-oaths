@@ -7,6 +7,7 @@ import {
   withRelationChange,
   type GameRules,
   type GameState,
+  type StockId,
 } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
@@ -55,6 +56,26 @@ export interface E2EGameHook {
   battlePoints(points: number): void
   /** Every one of the player's ship orders and refits done tomorrow. */
   finishShips(): void
+  /** One of the player's stocks set to `amount`. */
+  stock(stock: StockId, amount: number): void
+}
+
+/** `state` with `player`'s `stock` at `amount`. */
+export function withStock(
+  state: GameState,
+  player: string,
+  stock: StockId,
+  amount: number,
+): GameState {
+  const country = state.countries[player]
+  if (!country) return state
+  return {
+    ...state,
+    countries: {
+      ...state.countries,
+      [player]: { ...country, stock: { ...country.stock, [stock]: fixed(amount) } },
+    },
+  }
 }
 
 /** `state` with every one of `player`'s ship orders and refits due tomorrow. */

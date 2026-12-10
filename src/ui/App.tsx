@@ -61,6 +61,7 @@ import {
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { eventPopupView } from './event-view'
@@ -161,6 +162,7 @@ export function App({
         claim: (country) => transform((s) => withClaimOn(s, content.rules, player, country)),
         battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
         finishShips: () => transform((s) => withShipsDue(s, player)),
+        stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
       }),
     [transform, content, player],
   )

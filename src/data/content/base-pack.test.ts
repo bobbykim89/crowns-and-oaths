@@ -8,6 +8,8 @@ import {
   ledgerChange,
   monthOfTax,
   SHIP_TYPES,
+  STOCK_IDS,
+  fleetsOf,
   newGame,
   pairKey,
   percent,
@@ -43,7 +45,7 @@ test('its wiki is valid', () => {
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time, world, economy, government, diplomacy, trade and army articles ship, in order', () => {
+test('the controls, time, world, economy, government, diplomacy, trade, army and navy articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -82,6 +84,7 @@ test('the controls, time, world, economy, government, diplomacy, trade and army 
       'mercenaries',
       'supply-and-attrition',
     ],
+    ['navy', 'ships', 'merchant-fleet', 'fleets', 'admirals', 'naval-battles'],
   ])
 })
 
@@ -1401,4 +1404,111 @@ test("from the default start Seirone's routes to the Saltmere's ports go by sea"
     expect([partner, routePath(g, rules, 'seirone', partner)]).toEqual([partner, 'sea'])
   }
   expect(g.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+})
+
+test('ledgers add up with ships building and fleets sailing', () => {
+  const { rules } = content()
+  const start = newGame(rules, 1, 'seirone')
+  const seirone = start.countries.seirone!
+  // Equipment for the refit.
+  let s: GameState = {
+    ...start,
+    countries: {
+      ...start.countries,
+      seirone: { ...seirone, stock: { ...seirone.stock, equipment: fixed(100) } },
+    },
+  }
+  const order = (command: Parameters<typeof applyCommand>[3]) => {
+    const r = applyCommand(s, rules, 'seirone', command)
+    if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
+    s = r.state
+  }
+  order({ type: 'buildShip', province: 'torvik', ship: 'caravel' })
+  order({ type: 'refitShip', province: 'torvik', ship: 'caravel' })
+  const station = fleetsOf(s, 'seirone')[0]!.place
+  const away = rules.seas.find((z) => z.key === station)!.neighbors[0]!
+  const sailed = new Set<string>()
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  const poolAtClose = (state: GameState, country: string) => {
+    const c = state.countries[country]!
+    return c.manpowerPool - Object.values(c.month.manpower).reduce((a, b) => a + b, 0)
+  }
+  for (let year = 0; year < 2; year++) {
+    for (const month of rules.calendar.months) {
+      const before = s
+      for (let d = 0; d < month.days; d++) {
+        // Seirone's idle fleets sail out to the next zone and back.
+        for (const fleet of fleetsOf(s, 'seirone')) {
+          if (fleet.path.length > 0 || fleet.retreating) continue
+          if (fleet.place === away) sailed.add(fleet.id)
+          const to = fleet.place === away ? station : away
+          const moved = applyCommand(s, rules, 'seirone', {
+            type: 'moveFleet',
+            fleet: fleet.id,
+            to,
+          })
+          if (moved.ok) s = moved.state
+        }
+        s = advanceDay(s, rules)
+      }
+      for (const country of Object.keys(s.countries)) {
+        const last = s.countries[country]!.lastMonth!
+        for (const stock of STOCK_IDS) {
+          expect(ledgerChange(last, stock), `${country} ${stock} ${month.id}`).toBe(
+            atClose(s, country, stock) - atClose(before, country, stock),
+          )
+        }
+        expect(
+          Object.values(last.manpower).reduce((a, b) => a + b, 0),
+          `${country} manpower ${month.id}`,
+        ).toBe(poolAtClose(s, country) - poolAtClose(before, country))
+      }
+    }
+  }
+  // The refitted caravel formed a second fleet, the new one replaced it in the merchant fleet, and both
+  // fleets sailed.
+  expect(fleetsOf(s, 'seirone')).toHaveLength(2)
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+  expect(sailed.size).toBe(2)
+  expect(s.countries.seirone!.lastMonth!.gold.navy).toBeLessThan(0)
+})
+
+test('a year with every standing fleet and 10 player fleets sailing stays fast', () => {
+  const { rules, defaultCountry } = content()
+  let g = newGame(rules, 1, defaultCountry)
+  const first = fleetsOf(g, defaultCountry)[0]!
+  const station = first.place
+  const away = rules.seas.find((z) => z.key === station)!.neighbors[0]!
+  const fleets = { ...g.navy.fleets }
+  for (let i = 0; i < 10; i++) {
+    const id = `fleet-p${i}`
+    fleets[id] = {
+      ...first,
+      id,
+      number: 100 + i,
+      ships: first.ships.map((ship, j) => ({ ...ship, id: `ship-p${i}-${j}` })),
+      admiral: null,
+    }
+  }
+  g = { ...g, navy: { ...g.navy, fleets } }
+  const started = performance.now()
+  for (let day = 0; day < 365; day++) {
+    for (let i = 0; i < 10; i++) {
+      const fleet = g.navy.fleets[`fleet-p${i}`]
+      if (!fleet || fleet.path.length > 0) continue
+      const to = fleet.place === away ? station : away
+      const moved = applyCommand(g, rules, defaultCountry, {
+        type: 'moveFleet',
+        fleet: fleet.id,
+        to,
+      })
+      if (moved.ok) g = moved.state
+    }
+    g = advanceDay(g, rules)
+  }
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with fleets: a year took ${seconds.toFixed(3)} s`)
+  expect(Object.values(g.navy.fleets).filter((f) => f.country !== defaultCountry).length).toBe(18)
+  expect(seconds).toBeLessThan(2)
 })

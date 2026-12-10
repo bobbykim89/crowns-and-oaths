@@ -282,3 +282,8 @@ historical claims in `scenarios/149/claims.json`.
   country it was taken from, or unowned. A country's last province never breaks away.
 - Not yet: wars declared by other countries, separate peace, truces and rebel nations (Phase 13).
 
+## As built in Phase 10a
+
+Naval battles use the daily loop above with ships and hull: see [Navy](12-navy.md#as-built-in-phase-10a). A war's
+naval battles count for war points as land battles do (+1 won, +3 when the loser was sunk entirely), captured
+admirals are captives ransomed in a peace, and a peace ends the sides' naval battles with no result.
