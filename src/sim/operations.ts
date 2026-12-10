@@ -2,6 +2,7 @@ import type { Refusal } from './commands'
 import type { GameRules, GameState } from './game'
 import { inNavalBattle, offDuty, withFleets, type Duty, type Fleet, type Operation } from './navy'
 import { findSeaPath, seaRouteZones } from './sea-paths'
+import { isActive } from './trade'
 import { atWar, sideOf } from './war'
 
 // Operations: jobs given to fleets by command (patrol sea zones, convoy a sea route, raid an enemy shore).
@@ -106,6 +107,7 @@ export function operationProblem(
       }
       const sea = seaRouteZones(state, rules, route.owner, route.partner)
       if (!sea) return refuse('notSeaRoute')
+      if (!isActive(state, rules, route)) return refuse('routeInactive')
       return reachProblem(state, rules, fleet, sea.zones)
     }
     case 'startRaid':
@@ -117,6 +119,10 @@ export function operationProblem(
       if (!op || op.country !== country) return refuse('noOperation')
       const zones = operationZones(state, rules, op)
       if (zones === null) return refuse('notSeaRoute')
+      if (op.kind === 'convoy') {
+        const route = state.trade.routes.find((r) => r.id === op.route)
+        if (route && !isActive(state, rules, route)) return refuse('routeInactive')
+      }
       return reachProblem(state, rules, fleet, zones)
     }
   }

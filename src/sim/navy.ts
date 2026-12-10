@@ -300,7 +300,8 @@ export function offDuty(state: GameState, fleets: readonly string[]): GameState 
 
 /**
  * A new warship of `type` docked in `port`, at full hull: it joins `country`'s lowest-numbered idle fleet
- * docked there, its added morale full, or forms a new fleet.
+ * docked there and on no operation (a galley would keep it off the deep sea), its added morale full, or forms a
+ * new fleet.
  */
 export function dockWarship(
   state: GameState,
@@ -317,7 +318,12 @@ export function dockWarship(
   }
   let nextId = state.navy.nextId + 1
   const idle = fleetsOf(state, country).find(
-    (f) => f.docked && f.place === port && f.path.length === 0 && !f.retreating,
+    (f) =>
+      f.docked &&
+      f.place === port &&
+      f.path.length === 0 &&
+      !f.retreating &&
+      !state.navy.duties[f.id],
   )
   let fleet: Fleet
   if (idle) {

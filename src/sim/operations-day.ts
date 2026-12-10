@@ -84,8 +84,11 @@ function choose(
   routeZones: readonly string[],
 ): { path?: string[]; duty: Duty } {
   let duty = start
-  // Help a fellow fleet in battle.
-  const battle = fellowBattle(state, op, fleet.id)
+  const inPort =
+    fleet.docked && fleet.path.length === 0 && mayDock(state, rules, fleet.country, fleet.place)
+  const recovering = inPort && fleet.morale < maxFleetMorale(rules, fleet)
+  // Help a fellow fleet in battle, unless restocking or waiting in port for full morale.
+  const battle = duty.errand === 'restock' || recovering ? null : fellowBattle(state, op, fleet.id)
   if (battle) {
     if (standsIn(fleet, battle.zone) || fleet.path.at(-1) === battle.zone) {
       return { duty: { ...duty, errand: 'help' } }
@@ -99,8 +102,6 @@ function choose(
     path = []
   }
   // Restock, and wait in port for full morale.
-  const inPort =
-    fleet.docked && fleet.path.length === 0 && mayDock(state, rules, fleet.country, fleet.place)
   if (duty.errand === 'restock') {
     if (!inPort) {
       if (fleet.path.length > 0) return { duty }
@@ -115,7 +116,7 @@ function choose(
       return { path: port.path, duty: { ...duty, errand: 'restock' } }
     }
   }
-  if (inPort && fleet.morale < maxFleetMorale(rules, fleet)) return { path, duty }
+  if (recovering) return { path, duty }
   const sailing = (path ?? fleet.path).length > 0
   // Work.
   switch (op.kind) {
@@ -212,7 +213,8 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
 }
 
 /**
- * Each raid with one of its fleets holding its zone (at sea there, not fighting or retreating) takes the raid
+ * Each raid with one of its fleets holding its zone (at sea there, not fighting or retreating), once per raider
+ * and zone however many raids it gave there, takes the raid
  * share of the day's tax after corruption and farming of every province touching the zone that a country at
  * war with the raider owns and keeps in its economy; never more than that country holds. Both sides' Raids
  * lines show it.
@@ -220,14 +222,17 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
 export function raidDay(state: GameState, rules: GameRules): GameState {
   let s = state
   const share = rules.navy.operations.raidShare
+  const taken = new Set<string>()
   for (const op of Object.values(state.navy.operations)) {
     if (op.kind !== 'raid') continue
     const zone = op.zones[0]!
+    if (taken.has(`${op.country}:${zone}`)) continue
     const holding = op.fleets.some((id) => {
       const fleet = s.navy.fleets[id]
       return fleet && standsIn(fleet, zone) && !fleet.retreating && !inNavalBattle(s, id)
     })
     if (!holding) continue
+    taken.add(`${op.country}:${zone}`)
     for (const key of rules.seas.find((z) => z.key === zone)?.touches ?? []) {
       const here = s.provinces[key]
       const owner = here?.owner ?? null

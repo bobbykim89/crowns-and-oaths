@@ -776,6 +776,7 @@ export const NAVY_REASON_KEYS = [
     'notAtWar',
     'noEnemyShore',
     'notSeaRoute',
+    'routeInactive',
     'noZones',
     'noOperation',
   ].map((k) => `ui.navy.refusal.${k}`),

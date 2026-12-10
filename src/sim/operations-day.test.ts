@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
-import { applyCommand, type Command } from './commands'
+import { applyCommand, commandRefusal, type Command } from './commands'
 import { fixed, mul, percent } from './fixed'
 import { newGame, type GameState } from './game'
+import { dockWarship } from './navy'
 import { navyDay } from './navy-day'
 import { operationOf } from './operations'
 import { raidDay } from './operations-day'
@@ -205,6 +206,71 @@ test('a beaten fleet on an operation waits in port for full morale', () => {
   expect(fleet(s, 'fleet-1').docked).toBe(false)
 })
 
+test('a new galley in port forms its own fleet rather than joining a fleet on a deep patrol', () => {
+  let s = apply(start(), { type: 'startPatrol', fleet: 'fleet-1', zones: ['north_deep'] })
+  s = dockWarship(s, rules, 'north', 'e', 'galley')
+  expect(fleet(s, 'fleet-1').ships.map((x) => x.type)).toEqual(['caravel'])
+  expect(until(s, 'fleet-1', 'north_deep', 30).days).toBeLessThan(30)
+})
+
+/** fleet-4 (5 caravels) patrolling south_sea with pirates there, fleet-1 docked at e on the same patrol. */
+function fellowFighting(): GameState {
+  let s = addFleet(start(), rules, 'fleet-4', 'north', 'south_sea', Array(5).fill('caravel'))
+  s = apply(s, { type: 'startPatrol', fleet: 'fleet-4', zones: ['south_sea'] })
+  s = apply(s, {
+    type: 'joinOperation',
+    fleet: 'fleet-1',
+    operation: operationOf(s, 'fleet-4')!.id,
+  })
+  return addPirateFleet(s, rules, 'south_sea', 2)
+}
+
+test('a fleet waiting in port for full morale does not sail out to help', () => {
+  let s = fellowFighting()
+  s = {
+    ...s,
+    navy: {
+      ...s.navy,
+      fleets: { ...s.navy.fleets, 'fleet-1': { ...fleet(s, 'fleet-1'), morale: 0 } },
+    },
+  }
+  s = days(s, 2)
+  expect(Object.values(s.navy.battles).some((b) => b.zone === 'south_sea')).toBe(true)
+  expect(fleet(s, 'fleet-1')).toMatchObject({ place: 'e', docked: true, path: [] })
+  expect(s.navy.duties['fleet-1']!.errand).not.toBe('help')
+})
+
+test('a fleet sailing home to restock does not turn back to help', () => {
+  let s = addFleet(start(), rules, 'fleet-4', 'north', 'south_sea', Array(5).fill('caravel'))
+  s = apply(s, { type: 'startPatrol', fleet: 'fleet-4', zones: ['south_sea', 'north_deep'] })
+  s = addFleet(s, rules, 'fleet-3', 'north', 'north_deep', ['caravel'], 'e', { daysAway: 58 })
+  s = apply(s, {
+    type: 'joinOperation',
+    fleet: 'fleet-3',
+    operation: operationOf(s, 'fleet-4')!.id,
+  })
+  s = addPirateFleet(s, rules, 'south_sea', 2)
+  s = days(s, 2)
+  expect(Object.values(s.navy.battles).some((b) => b.zone === 'south_sea')).toBe(true)
+  expect(s.navy.duties['fleet-3']!.errand).toBe('restock')
+  expect(fleet(s, 'fleet-3').path.at(-1)).toBe('e')
+})
+
+test("a convoy can't start or be joined on a route that isn't running", () => {
+  let s = routed()
+  const route = s.trade.routes[0]!.id
+  s = apply(s, { type: 'startConvoy', fleet: 'fleet-2', route })
+  const operation = operationOf(s, 'fleet-2')!.id
+  s = apply(s, { type: 'routeAction', route, action: 'stop' })
+  const reason = (c: Command) => commandRefusal(s, rules, 'north', c)?.reason
+  expect(reason({ type: 'startConvoy', fleet: 'fleet-1', route })).toBe(
+    'ui.navy.refusal.routeInactive',
+  )
+  expect(reason({ type: 'joinOperation', fleet: 'fleet-1', operation })).toBe(
+    'ui.navy.refusal.routeInactive',
+  )
+})
+
 // Raids.
 
 /** North at war with south, fleet-1 raiding south_sea and standing there; `extra` fleets join the raid. */
@@ -242,6 +308,14 @@ test('two fleets raiding one zone take it once', () => {
   expect(raids(raidDay(raiding(['fleet-6']), rules), 'north')).toEqual(
     raids(raidDay(raiding(), rules), 'north'),
   )
+})
+
+test('two raids given separately on one zone take it once', () => {
+  let s = raiding()
+  s = addFleet(s, rules, 'fleet-6', 'north', 'south_sea', ['caravel'])
+  s = apply(s, { type: 'startRaid', fleet: 'fleet-6', zone: 'south_sea' })
+  expect(Object.keys(s.navy.operations)).toHaveLength(2)
+  expect(raids(raidDay(s, rules), 'north')).toEqual(raids(raidDay(raiding(), rules), 'north'))
 })
 
 test('a fleet still sailing to the zone takes nothing', () => {

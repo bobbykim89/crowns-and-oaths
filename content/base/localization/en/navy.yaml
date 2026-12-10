@@ -40,6 +40,7 @@ ui:
       notAtWar: Not at war
       noEnemyShore: No enemy shore here
       notSeaRoute: Not a sea route
+      routeInactive: The trade route isn't running
       noZones: Pick at least one sea zone
       noOperation: No such operation
     # Why a home port's replacements wait.
