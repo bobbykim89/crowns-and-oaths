@@ -565,3 +565,78 @@ test('a fleet docked in a lost port sails out to its station zone when no home p
   s = sdays(s, 1)
   expect(fleet1(s)).toMatchObject({ place: 'north_sea', docked: false, path: [] })
 })
+
+// Home port targets and replacements.
+
+/** North with a shipyard and military port at e, plenty of everything, and a target set there. */
+function targeted(ship: 'caravel' | 'carrack' | 'galley', count: number, s0 = port()): GameState {
+  return apply(s0, { type: 'setShipTarget', port: 'e', ship, count })
+}
+const replacements = (s: GameState) => s.navy.orders.filter((o) => o.replacement)
+
+test('a port below its target orders a replacement at its shipyard', () => {
+  const s0 = targeted('galley', 1)
+  expect(s0.navy.targets.e).toEqual({ caravel: 0, carrack: 0, galley: 1 })
+  const pool = north(s0).manpowerPool
+  const s = days(s0, 1)
+  expect(replacements(s)).toHaveLength(1)
+  expect(replacements(s)[0]).toMatchObject({ province: 'e', type: 'galley', daysLeft: 60 })
+  expect(north(s).month.gold.shipbuilding).toBe(-fixed(15))
+  expect(north(s).manpowerPool).toBe(pool - fixed(200))
+  expect(s.navy.waiting.e).toBeNull()
+})
+
+test('a replacement caravel is paid in full at the order and docks as a warship', () => {
+  let s = days(targeted('caravel', 1), 1)
+  expect(north(s).month.gold.shipbuilding).toBe(-fixed(20))
+  expect(north(s).month.goods.shipbuilding).toBe(-fixed(10))
+  expect(north(s).month.manpower.crews).toBe(-fixed(100))
+  expect(north(s).month.equipment.shipbuilding).toBe(-fixed(5))
+  s = days(s, 90)
+  expect(fleet1(s).ships.map((x) => [x.type, x.home])).toEqual([['caravel', 'e']])
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1 })
+  // At its target now: no more orders.
+  expect(replacements(days(s, 5))).toHaveLength(0)
+})
+
+test('no shipyard here: the port waits with its reason', () => {
+  let s = withCargo(withMilitaryPort(newGame(rules, 1, 'north'), 'e'), 'north', 4)
+  s = setStock(s, 'north', 'gold', fixed(1000))
+  s = days(targeted('galley', 1, s), 1)
+  expect(replacements(s)).toHaveLength(0)
+  expect(s.navy.waiting.e).toBe('ui.navy.waiting.noShipyard')
+})
+
+test('not enough gold: it waits for gold', () => {
+  const s = days(targeted('galley', 1, setStock(port(), 'north', 'gold', fixed(5))), 1)
+  expect(replacements(s)).toHaveLength(0)
+  expect(s.navy.waiting.e).toBe('ui.navy.waiting.gold')
+})
+
+test("replacements queue behind the player's own orders", () => {
+  let s = apply(port(), { type: 'buildShip', province: 'e', ship: 'caravel' })
+  s = days(targeted('galley', 2, s), 1)
+  s = apply(s, { type: 'buildShip', province: 'e', ship: 'carrack' })
+  expect(s.navy.orders.map((o) => [o.type, o.replacement])).toEqual([
+    ['caravel', false],
+    ['carrack', false],
+    ['galley', true],
+  ])
+})
+
+test('one replacement at a time per type', () => {
+  const s = days(targeted('galley', 3), 3)
+  expect(replacements(s)).toHaveLength(1)
+})
+
+test('a target is set only on the player own military port, within its room', () => {
+  expect(refusal(port(), { type: 'setShipTarget', port: 'b', ship: 'galley', count: 1 })).toBe(
+    'ui.navy.refusal.notOwnPort',
+  )
+  expect(refusal(port(), { type: 'setShipTarget', port: 'e', ship: 'galley', count: 26 })).toBe(
+    'ui.navy.refusal.badTarget',
+  )
+  expect(refusal(port(), { type: 'setShipTarget', port: 'e', ship: 'galley', count: -1 })).toBe(
+    'ui.navy.refusal.badTarget',
+  )
+})

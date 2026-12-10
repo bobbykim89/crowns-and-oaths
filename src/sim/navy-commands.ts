@@ -46,6 +46,8 @@ export type NavyCommand =
   | { type: 'assignAdmiral'; admiral: string; fleet: string }
   | { type: 'unassignAdmiral'; admiral: string }
   | { type: 'dismissAdmiral'; admiral: string }
+  /** How many warships of a type the player's military port keeps, replacing those lost. */
+  | { type: 'setShipTarget'; port: string; ship: ShipType; count: number }
 
 export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'buildShip',
@@ -62,6 +64,7 @@ export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'assignAdmiral',
   'unassignAdmiral',
   'dismissAdmiral',
+  'setShipTarget',
 ]
 
 export function isNavyCommand(command: { type: string }): command is NavyCommand {
@@ -293,6 +296,39 @@ export function payShips(state: GameState, country: string, cost: Paid, sign: 1 
   return charge(s, country, 'equipment', 'shipbuilding', sign * cost.equipment)
 }
 
+/**
+ * A ship of `type` ordered at `province`'s shipyard, `cost` paid. A replacement joins the end of the queue;
+ * the player's own order goes ahead of the replacements not yet in work.
+ */
+export function placeOrder(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+  type: ShipType,
+  cost: Paid,
+  replacement: boolean,
+): GameState {
+  const paid = payShips(state, country, cost, 1)
+  const order: ShipOrder = {
+    id: `order-${paid.navy.nextId}`,
+    country,
+    province,
+    type,
+    daysLeft: shipOf(rules, type).cost.days,
+    replacement,
+    paid: cost,
+  }
+  const orders = [...paid.navy.orders]
+  const working = orders.find((o) => o.province === province)
+  const before = replacement
+    ? -1
+    : orders.findIndex((o) => o.province === province && o.replacement && o.id !== working?.id)
+  if (before < 0) orders.push(order)
+  else orders.splice(before, 0, order)
+  return { ...paid, navy: { ...paid.navy, orders, nextId: paid.navy.nextId + 1 } }
+}
+
 /** `paid` × `share`, each part. */
 export function shareOf(paid: Paid, share: Fixed): Paid {
   return {
@@ -352,6 +388,15 @@ export function navyCommandRefusal(
     case 'unassignAdmiral':
     case 'dismissAdmiral':
       return admiralProblem(state, country, command)
+    case 'setShipTarget': {
+      const here = state.provinces[command.port]
+      if (here?.owner !== country || !hasBuilding(state, rules, command.port, 'militaryPort')) {
+        return refuse('ui.navy.refusal.notOwnPort')
+      }
+      const { count } = command
+      const fits = Number.isInteger(count) && count >= 0 && count <= rules.navy.portCapacity
+      return fits && SHIP_TYPES.includes(command.ship) ? null : refuse('ui.navy.refusal.badTarget')
+    }
     case 'setHomePort': {
       const fleet = state.navy.fleets[command.fleet]
       if (!fleet || fleet.country !== country) return refuse('ui.navy.refusal.noFleet')
@@ -379,20 +424,7 @@ export function applyNavyCommand(
     case 'buildShip': {
       const warship = shipOf(rules, command.ship).cargo === 0
       const cost = orderCost(rules, command.ship, warship)
-      const paid = payShips(state, country, cost, 1)
-      const order: ShipOrder = {
-        id: `order-${paid.navy.nextId}`,
-        country,
-        province: command.province,
-        type: command.ship,
-        daysLeft: shipOf(rules, command.ship).cost.days,
-        replacement: false,
-        paid: cost,
-      }
-      return {
-        ...paid,
-        navy: { ...paid.navy, orders: [...paid.navy.orders, order], nextId: paid.navy.nextId + 1 },
-      }
+      return placeOrder(state, rules, country, command.province, command.ship, cost, false)
     }
     case 'cancelShip':
       return cancelOrder(
@@ -533,5 +565,13 @@ export function applyNavyCommand(
     }
     case 'dismissAdmiral':
       return withoutAdmiral(state, country, command.admiral)
+    case 'setShipTarget': {
+      const current = state.navy.targets[command.port] ?? { caravel: 0, carrack: 0, galley: 0 }
+      const next = { ...current, [command.ship]: command.count }
+      return {
+        ...state,
+        navy: { ...state.navy, targets: { ...state.navy.targets, [command.port]: next } },
+      }
+    }
   }
 }
