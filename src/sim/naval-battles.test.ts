@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
-import { fixed, mul, mulWide, percent, ratio } from './fixed'
+import { fixed, mul, mulWide, ONE, percent, ratio } from './fixed'
 import { newGame, type GameState } from './game'
 import { lossRatio } from './battles'
 import type { Commander } from './military'
 import { carrackExtra, navalBattleDay, navalSidePower, takeHullDamage } from './naval-battles'
-import type { NavalBattle, Ship } from './navy'
+import { maxFleetMorale, type NavalBattle, type Ship } from './navy'
 import { navyDay } from './navy-day'
 import { shipOf, type ShipType } from './navy-rules'
 import { makePeace } from './peace'
@@ -250,6 +250,28 @@ test("morale drains 1 × the enemy's power ratio, within 1/3..3", () => {
   )
   expect(last.attacker.moraleLost).toBe(ratio(fixed(1), fixed(3)))
   expect(s.navy.fleets['fleet-2']!.morale).toBe(fixed(17))
+})
+
+test('splitting a side into more fleets gives it no more morale to lose', () => {
+  // The same two caravels against south's one: as one fleet, or as two one-ship fleets.
+  const share = (s: GameState, ids: string[]) => {
+    const fleets = ids.map((id) => s.navy.fleets[id]!)
+    const max = fleets.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
+    return ratio(
+      fleets.reduce((sum, f) => sum + f.morale, 0),
+      max,
+    )
+  }
+  let one = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel', 'caravel'])
+  one = addFleet(one, rules, 'fleet-3', 'south', 'north_sea', ['caravel'], 'c')
+  one = fight(withBattle(one, 'north_sea', ['fleet-1'], ['fleet-3']))
+  let two = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  two = addFleet(two, rules, 'fleet-2', 'north', 'north_sea', ['caravel'])
+  two = addFleet(two, rules, 'fleet-3', 'south', 'north_sea', ['caravel'], 'c')
+  two = fight(withBattle(two, 'north_sea', ['fleet-1', 'fleet-2'], ['fleet-3']))
+  expect(theBattle(two).last!.attacker.moraleLost).toBe(theBattle(one).last!.attacker.moraleLost)
+  expect(share(two, ['fleet-1', 'fleet-2'])).toBe(share(one, ['fleet-1']))
+  expect(share(one, ['fleet-1'])).toBeLessThan(ONE)
 })
 
 // The end.

@@ -3,7 +3,9 @@ import {
   commandRefusal,
   daysToSail,
   maxFleetMorale,
+  mul,
   ONE,
+  ratio,
   sideFleets,
   SHIP_TYPES,
   shipOf,
@@ -447,8 +449,11 @@ function sideView(
 ): NavalBattleSideView {
   const { t } = text
   const fleets = sideFleets(game, battle, side)
-  const morale = fleets.reduce((sum, f) => sum + f.morale, 0)
-  const max = fleets.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
+  // On the battle's scale: the hull-weighted average of the side's ships' morale × 10, however many fleets.
+  const max = maxFleetMorale(rules, { ships: fleets.flatMap((f) => f.ships) })
+  const held = fleets.reduce((sum, f) => sum + f.morale, 0)
+  const maxSum = fleets.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
+  const morale = maxSum === 0 ? 0 : mul(max, ratio(held, maxSum))
   const today = battle.last?.[side] ?? null
   const stat = side === 'attacker' ? 'offense' : 'defense'
   let best: Commander | undefined

@@ -186,7 +186,7 @@ for ships, operation range and naval battles; dominance, missions, pirates and l
 - **Naval battles:** between fleets at war in one sea zone, never docked. Arrivals attack. Power = Σ stat × hull
   ÷ full × (1 + terrain + morale penalty) × best admiral × range × the die. Damage is 3% of the side's current
   hull × the ratio (defender) or ÷ it (attacker), held to 1/3..3, the carracks' +50% on top, dealt to the most
-  damaged ship first. Morale maximum = the hull-weighted ship morale × 10; drain 1 × the power ratio, held to
+  damaged ship first. Morale maximum = the hull-weighted ship morale × 10, for the whole side however many fleets it has (each fleet keeps the same share of its own); drain 1 × the power ratio, held to
   1/3..3. Beaten within 2 days, below 10% of starting hull or with no friendly port to reach: sunk entirely;
   otherwise each fleet retreats to its nearest friendly port at 0 morale. War points +1, or +3 for a sunk side;
   a sunk fleet's admiral on the attackers' side is captured (50%) or killed, on the defenders' side killed. A

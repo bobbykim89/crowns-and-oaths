@@ -340,9 +340,15 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
   for (const side of SIDES) {
     const own = power[side].total
     const enemy = power[otherSide(side)].total
-    const morale = fleets[side].reduce((sum, f) => sum + f.morale, 0)
+    // The side's morale on one scale, the hull-weighted average of its ships' morale × 10, so splitting it
+    // into more fleets gives it no more to lose; each fleet then keeps the same share of its own maximum.
+    const sideMax = maxFleetMorale(rules, { ships: shipsOf(fleets[side]) })
+    const maxSum = fleets[side].reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
+    const held = fleets[side].reduce((sum, f) => sum + f.morale, 0)
+    const morale = maxSum === 0 ? 0 : mul(sideMax, ratio(held, maxSum))
     const moraleLost =
       own === 0 ? morale : mulWide(rules.navy.battle.moraleDrain, lossRatio(rules, enemy, own))
+    const keep = sideMax === 0 ? 0 : ratio(Math.max(0, morale - moraleLost), sideMax)
     const before = hullOf(shipsOf(fleets[side]))
     const hit = takeHullDamage(rules, shipsOf(fleets[side]), damage[side], extra[side])
     const kept = new Map(hit.ships.map((x) => [x.id, x]))
@@ -350,7 +356,8 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
       ...f,
       ships: f.ships.flatMap((x) => kept.get(x.id) ?? []),
     }))
-    const shared = shareMorale(rules, damaged, Math.max(0, morale - moraleLost))
+    const damagedMax = damaged.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
+    const shared = shareMorale(rules, damaged, mul(damagedMax, keep))
     for (const fleet of shared) {
       s = withFleets(s, { [fleet.id]: fleet })
       if (fleet.ships.length === 0) emptied.push(fleet)

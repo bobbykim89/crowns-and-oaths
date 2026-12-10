@@ -124,3 +124,27 @@ test('the naval battle view shows each side with its hull lost and ships sunk', 
   expect(view.attacker.powerTooltip.at(-1)).toMatch(/^= [\d.]+$/)
   expect(navalBattleView(g, rules, 'naval-battle-9', text)).toBeNull()
 })
+
+test("a side's morale reads on its ships' scale, however many fleets it has", () => {
+  let g = withWar(start(), [player], ['leon'])
+  const zone = ours(g).place
+  g = addFleet(g, rules, 'fleet-901', player, zone, ['caravel'], 'torvik')
+  g = addFleet(g, rules, 'fleet-902', player, zone, ['caravel'], 'torvik', { morale: fixed(10) })
+  g = addFleet(g, rules, 'fleet-903', 'leon', zone, ['caravel'], 'leon')
+  const side = (fleets: string[]) => ({ fleets, startHull: fixed(20), lostHull: 0, sunk: 0 })
+  const battle = {
+    id: 'naval-battle-1',
+    zone,
+    day: 0,
+    attacker: side(['fleet-901', 'fleet-902']),
+    defender: side(['fleet-903']),
+    joining: [],
+    last: null,
+  }
+  g = { ...g, navy: { ...g.navy, battles: { [battle.id]: battle } } }
+  // Two caravels at 20 and 10 of 20 each: three quarters of the side's 20.
+  expect(navalBattleView(g, rules, battle.id, text)!.attacker.morale).toEqual({
+    text: 'Morale 15.0 / 20.0',
+    share: 0.75,
+  })
+})
