@@ -134,3 +134,8 @@ water, overland otherwise; a domestic route stays overland. Each sea route needs
 merchant fleet (⌈capacity ÷ 5 gold a month⌉, at least 1, none while it moves nothing); below the total need,
 every sea route moves cargo ÷ need, named as the limit "Not enough cargo ships". The Trade panel shows the
 merchant fleet's cargo against the need and each sea route's need. See [Navy](12-navy.md#as-built-in-phase-10a).
+
+**Phase 10b:** a sea route sails from the owner's trading port through the fewest sea zones of their body of
+water to the partner's, and the Trade routes map mode draws it port, zones, port. Pirates appear on those
+zones where the player's naval dominance is below 50 and sink the cargo ships that carry it, each with a week
+of its route's trade (the Pirates lines); a convoy guards a route. See [Navy](12-navy.md#as-built-in-phase-10b).

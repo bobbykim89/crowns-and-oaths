@@ -1,8 +1,26 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { fixed, fleetsOf, navalBattleDay, newGame, type GameState } from '../sim'
+import {
+  addPirateFleet,
+  applyCommand,
+  fixed,
+  fleetsOf,
+  navalBattleDay,
+  newGame,
+  PIRATES,
+  type Command,
+  type GameState,
+} from '../sim'
 import { addFleet, withWar } from '../sim/test-rules'
-import { fleetCounterViews, fleetTooltip, fleetView, navalBattleView } from './fleet-view'
+import { navyPanelView } from './navy-view'
+import {
+  fleetCounterViews,
+  fleetTitle,
+  fleetTooltip,
+  fleetView,
+  navalBattleView,
+  zoneTooltip,
+} from './fleet-view'
 
 // The base game as Seirone: its standing fleet of 3 caravels and a galley holds the first sea zone Torvik
 // touches; Leon's 12 ships hold Leon's.
@@ -147,4 +165,94 @@ test("a side's morale reads on its ships' scale, however many fleets it has", ()
     text: 'Morale 15.0 / 20.0',
     share: 0.75,
   })
+})
+
+test('a pirate fleet is titled Pirates', () => {
+  const g = addPirateFleet(start(), rules, 'grey_reach', 2)
+  const pirates = Object.values(g.navy.fleets).find((f) => f.country === PIRATES)!
+  expect(fleetTitle(text, pirates)).toBe('Pirates')
+  expect(fleetTooltip(g, rules, text, pirates.id)[0]).toBe('Pirates')
+  const counter = fleetCounterViews(g, rules, text, { fleet: null, navalBattle: null }).find(
+    (c) => c.id === pirates.id,
+  )
+  expect(counter).toMatchObject({ kind: 'fleet', country: PIRATES })
+})
+
+test('the zone tooltip gives the dominance and the fleets there', () => {
+  // Seirone's and Dagoria's standing fleets both keep station in the Grey Reach.
+  let g = addPirateFleet(start(), rules, 'grey_reach', 2)
+  g = { ...g, navy: { ...g.navy, dominance: { grey_reach: fixed(35) } } }
+  const seirone = fleetsOf(g, player)[0]!
+  const dagoria = fleetsOf(g, 'dagoria')[0]!
+  expect(zoneTooltip(g, rules, text, 'grey_reach')).toEqual([
+    'Dominance 35',
+    `Fleet ${seirone.number} of Seirone`,
+    `Fleet ${dagoria.number} of Dagoria`,
+    'Pirates',
+  ])
+  // An empty zone: dominance 0 and no fleets.
+  const empty = rules.seas.find(
+    (z) => !Object.values(g.navy.fleets).some((f) => f.place === z.key),
+  )!
+  expect(zoneTooltip(g, rules, text, empty.key)).toEqual(['Dominance 0'])
+})
+
+function act(state: GameState, command: Command): GameState {
+  const result = applyCommand(state, rules, player, command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+const coastalNext = (zone: string) =>
+  rules.seas
+    .find((z) => z.key === zone)!
+    .neighbors.find((k) => rules.seas.find((z) => z.key === k)!.kind !== 'deep')!
+
+test('the fleet panel names its operation', () => {
+  const g0 = start()
+  const fleet = ours(g0)
+  expect(fleetView(g0, rules, fleet.id, text, player)!.operation).toBeNull()
+  const beyond = coastalNext(fleet.place)
+  const g = act(g0, { type: 'startPatrol', fleet: fleet.id, zones: [fleet.place, beyond] })
+  expect(fleetView(g, rules, fleet.id, text, player)!.operation).toBe(
+    `Patrol: ${zoneName(fleet.place)}, ${zoneName(beyond)}`,
+  )
+  // The Navy panel says what it does.
+  expect(navyPanelView(g, rules, text, player).fleets[0]!.doing).toBe(
+    `Patrolling ${zoneName(fleet.place)}`,
+  )
+  const convoy = act(
+    act(g0, { type: 'openRoute', partner: 'dagoria', good: 'food', direction: 'sell' }),
+    { type: 'startConvoy', fleet: fleet.id, route: 'route-1' },
+  )
+  expect(fleetView(convoy, rules, fleet.id, text, player)!.operation).toBe('Convoy to Dagoria')
+  expect(navyPanelView(convoy, rules, text, player).fleets[0]!.doing).toBe('Convoying to Dagoria')
+})
+
+test('the Operation menu offers patrol, each sea route to convoy, raid and joining, greyed with reasons', () => {
+  let g = act(start(), { type: 'openRoute', partner: 'dagoria', good: 'food', direction: 'sell' })
+  const station = ours(g).place
+  g = addFleet(g, rules, 'fleet-900', player, station, ['caravel'], 'torvik')
+  g = act(g, { type: 'startPatrol', fleet: 'fleet-900', zones: [station] })
+  const joined = g.navy.duties['fleet-900']!.operation
+  const menu = (id: string, state = g) => fleetView(state, rules, id, text, player)!.operationMenu
+  expect(menu(ours(g).id).map((m) => [m.id, m.label, m.refusal])).toEqual([
+    ['patrol', 'Patrol…', null],
+    ['convoy:route-1', 'Convoy to Dagoria', null],
+    ['raid', 'Raid…', 'Not at war'],
+    [`join:${joined}`, `Join Patrol: ${zoneName(station)}`, null],
+  ])
+  // A fleet isn't offered the operation it is on.
+  expect(menu('fleet-900').map((m) => m.id)).toEqual(['patrol', 'convoy:route-1', 'raid'])
+  // At war with Dagoria, raiding is open (its shore touches the station).
+  const war = withWar(g, [player], ['dagoria'])
+  expect(menu(ours(war).id, war).find((m) => m.id === 'raid')!.refusal).toBeNull()
+  // Another country's fleet has no menu.
+  expect(menu(fleetsOf(g, 'dagoria')[0]!.id)).toEqual([])
+})
+
+test('a naval battle with pirates names them Pirates', () => {
+  const g = navalBattleDay(addPirateFleet(start(), rules, 'grey_reach', 2), rules, new Set())
+  const battle = Object.values(g.navy.battles)[0]!
+  const view = navalBattleView(g, rules, battle.id, text)!
+  expect([view.attacker.name, view.defender.name]).toContain('Pirates')
 })

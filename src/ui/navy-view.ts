@@ -18,7 +18,13 @@ import {
   type ShipType,
 } from '../sim'
 import { textProvinceName } from './event-view'
-import { fleetDoingText, fleetMoraleShare, hullShare, navyRefusalText } from './fleet-view'
+import {
+  fleetDoingText,
+  fleetMoraleShare,
+  hullShare,
+  navyRefusalText,
+  operationText,
+} from './fleet-view'
 import { commanderText } from './military-view'
 import {
   NAVY_BUILDING,
@@ -40,6 +46,8 @@ export interface NavyPanelView {
     ships: string
   }
   fleets: readonly { id: string; name: string; summary: string; doing: string }[]
+  /** Each operation: "Patrol: Grey Reach", and its fleets, "Fleet 1, Fleet 3". */
+  operations: readonly { id: string; label: string; fleets: string }[]
   /** "Torvik: Caravel, 42 days", "Torvik: Galley (queued)", "Torvik: refitting a caravel, 20 days" */
   building: readonly string[]
   admirals: {
@@ -170,6 +178,18 @@ export function navyPanelView(
       }),
       doing: fleetDoingText(game, rules, fleet, text),
     })),
+    operations: Object.values(game.navy.operations)
+      .filter((op) => op.country === player)
+      .map((op) => ({
+        id: op.id,
+        label: operationText(game, text, op),
+        fleets: op.fleets
+          .flatMap((id) => {
+            const fleet = game.navy.fleets[id]
+            return fleet ? [t(UI_TEXT.navyFleetName, { number: fleet.number })] : []
+          })
+          .join(t(UI_TEXT.listSeparator)),
+      })),
     building: buildingLines(game, text, player, null).map((line) => line.text),
     admirals: {
       hired: hired.map((a) => ({

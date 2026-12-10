@@ -2,7 +2,7 @@
 title: Navy
 topic: navy
 order: 1
-keywords: navy, sea, ships, fleet, fleets, naval, navy panel, shipyard, military port, merchant fleet, admiral, sea zone, coastal, deep
+keywords: navy, sea, ships, fleet, fleets, naval, navy panel, shipyard, military port, merchant fleet, admiral, sea zone, coastal, deep, operations, dominance, pirates
 ---
 
 Your navy is two things: a **merchant fleet** of cargo ships that carries your sea trade, and **fleets** of
@@ -14,6 +14,9 @@ warships that sail the sea zones and fight.
 - [Fleets](wiki:fleets): warships on the map, moving, docking, supplies and repair.
 - [Admirals](wiki:admirals): who leads your fleets.
 - [Naval battles](wiki:naval-battles): fleets fighting in a [war](wiki:war).
+- [Naval dominance](wiki:naval-dominance): how firmly you hold each sea zone.
+- [Operations](wiki:operations): patrols, convoys and raids your fleets carry out by themselves.
+- [Pirates](wiki:pirates): raiders on your sea trade.
 
 ## Sea zones
 
@@ -24,7 +27,8 @@ one body of water to another.
 ## The Navy panel
 
 The Navy panel ({key:panel.navy}) shows your merchant fleet (its cargo, what your routes need and the share of
-sea trade that moves), each of your fleets and what it is doing (click one to select it), the ships being
+sea trade that moves), each of your fleets and what it is doing (click one to select it), your operations with their fleets and an
+End button, the ships being
 built and refitted, your admirals, and what the navy costs each month.
 
 Every coastal country starts with a shipyard and a military port in its trading port's province, and a

@@ -14,7 +14,7 @@ export type ConditionFile =
   | { kind: 'taxLevelAtLeast' | 'taxLevelAtMost'; level: string }
   | { kind: 'harvest'; in: string[] }
   | { kind: 'corruptionAtLeast'; percent: number }
-  | { kind: 'hasAdvisor' | 'foodShortfall' }
+  | { kind: 'hasAdvisor' | 'foodShortfall' | 'isPlayer' | 'shore' }
   | { kind: 'months'; in: number[] }
   | { kind: 'hasBuilding'; in?: string[] | undefined }
   | { kind: 'anyOf'; conditions: ConditionFile[] }
@@ -30,6 +30,8 @@ const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     z.strictObject({ kind: z.literal('corruptionAtLeast'), percent: z.number().min(0).max(100) }),
     z.strictObject({ kind: z.literal('hasAdvisor') }),
     z.strictObject({ kind: z.literal('foodShortfall') }),
+    z.strictObject({ kind: z.literal('isPlayer') }),
+    z.strictObject({ kind: z.literal('shore') }),
     z.strictObject({ kind: z.literal('months'), in: z.array(whole.min(1).max(12)).min(1) }),
     z.strictObject({ kind: z.literal('hasBuilding'), in: z.array(textId).min(1).optional() }),
     z.strictObject({ kind: z.literal('anyOf'), conditions: z.array(conditionSchema).min(2) }),
@@ -105,19 +107,36 @@ const gambleSchema = z.strictObject({
     }),
 })
 
+const repelOutcome = z.strictObject({ id: textId, effects: z.array(plainEffectSchema) })
+
+/** Pirates landing: each protection of the event's province gives `percentPerProtection` to repel them. */
+const repelSchema = z
+  .strictObject({
+    kind: z.literal('repel'),
+    percentPerProtection: chance,
+    dominanceAtLeast: points,
+    repelled: repelOutcome,
+    raided: repelOutcome,
+  })
+  .refine((r) => r.repelled.id !== r.raided.id, {
+    path: ['raided', 'id'],
+    message: 'repelled and raided need different ids',
+  })
+
 /** A plot's effects: anything but another plot. */
 export const plotEffectSchema = z.union([plainEffectSchema, gambleSchema])
 
 const effectSchema = z.union([
   plainEffectSchema,
   gambleSchema,
+  repelSchema,
   z.strictObject({ kind: z.literal('plot'), plot: textId }),
 ])
 
 export type EffectFile = z.infer<typeof effectSchema>
 export type PlainEffectFile = z.infer<typeof plainEffectSchema>
 
-/** Whether an effect takes gold or food up front (not inside a gamble). */
+/** Whether an effect takes gold or food up front (not inside a gamble or a repel). */
 export function takesUpFront(effect: EffectFile): boolean {
   if (effect.kind === 'gold') return (effect.months ?? effect.buildingPercent ?? 0) < 0
   if (effect.kind === 'food') return effect.days < 0
@@ -136,7 +155,7 @@ const eventSchema = z
     default: textId,
     options: z
       .array(z.strictObject({ id: textId, effects: z.array(effectSchema) }))
-      .min(2)
+      .min(1)
       .max(3),
   })
   .superRefine((event, ctx) => {

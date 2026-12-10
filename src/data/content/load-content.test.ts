@@ -963,14 +963,52 @@ test('modifier amounts are points or ratios by kind, and conditions convert', ()
   ])
 })
 
-test('an event needs 2 or 3 options', () => {
-  const found = problems(
+test('an event needs 1 to 3 options', () => {
+  const none = problems(
     eventsWith((e) => {
-      e.events[0].options = [e.events[0].options[0]]
-      e.events[0].default = 'free'
+      e.events[0].options = []
     }),
   )
-  expect(found.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
+  expect(none.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
+  const four = problems(
+    eventsWith((e) => {
+      const free = e.events[0].options[0]
+      e.events[0].options = [free, ...['a', 'b', 'c'].map((id) => ({ ...free, id }))]
+    }),
+  )
+  expect(four.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
+  // One option, when nothing can be chosen, loads.
+  const one = eventsWith((e) => {
+    e.events[0].options = [e.events[0].options[0]]
+  })
+  expect(loaded(one).rules.events.events[0]!.options.map((o) => o.id)).toEqual(['free'])
+})
+
+test('a repel loads as Fixed and its outcomes need English text', () => {
+  const repel = {
+    kind: 'repel',
+    percentPerProtection: 30,
+    dominanceAtLeast: 50,
+    repelled: { id: 'held', effects: [] },
+    raided: { id: 'sacked', effects: [{ kind: 'population', percent: -3 }] },
+  }
+  const found = problems(
+    eventsWith((e) => {
+      e.events[1].options[0].effects = [repel]
+    }),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: event.test_province.outcome.held: missing',
+      'localization/en: event.test_province.outcome.sacked: missing',
+    ]),
+  )
+  const bad = problems(
+    eventsWith((e) => {
+      e.events[1].options[0].effects = [{ ...repel, percentPerProtection: 101 }]
+    }),
+  )
+  expect(bad.some((p) => p.startsWith(`${EVENTS}: events.1.options.0.effects.0`))).toBe(true)
 })
 
 test('an event needs exactly one default option', () => {

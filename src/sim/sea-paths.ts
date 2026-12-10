@@ -1,6 +1,8 @@
 import type { GameRules, GameState } from './game'
 import { hasBuilding, mayDock, type Fleet } from './navy'
 import { shipOf, type SeaZoneRules } from './navy-rules'
+import { ownedBy } from './ownership'
+import { routePath } from './trade'
 
 // How fleets get about: their speed, the days a zone takes, and paths over sea zones to a zone or a port.
 
@@ -114,4 +116,55 @@ export function nearestFriendlyPort(
   const ports = (zone: string) => seaOf(rules, zone)?.touches ?? []
   const path = search(rules, fleet.place, canSailDeep(rules, fleet), friendly, ports)
   return path && path.length > 0 ? { port: path[path.length - 1]!, path } : null
+}
+
+/** `country`'s provinces with a trading port, in map order. */
+function tradingPorts(state: GameState, rules: GameRules, country: string): string[] {
+  return ownedBy(state, rules, country)
+    .filter((p) => hasBuilding(state, rules, p.key, 'port'))
+    .map((p) => p.key)
+}
+
+/**
+ * The zones a sea route between `owner` and `partner` sails, fewest first (ties in map order), and the
+ * trading port provinces at its ends; null when the route doesn't go by sea.
+ */
+export function seaRouteZones(
+  state: GameState,
+  rules: GameRules,
+  owner: string,
+  partner: string,
+): { from: string; zones: string[]; to: string } | null {
+  if (routePath(state, rules, owner, partner) !== 'sea') return null
+  const order = new Map(rules.seas.map((z, i) => [z.key, i]))
+  const zonesOf = (ports: readonly string[]) =>
+    [...new Set(ports.flatMap((p) => rules.provinces.find((q) => q.key === p)?.seaZones ?? []))]
+      .filter((z) => order.has(z))
+      .sort((a, b) => order.get(a)! - order.get(b)!)
+  const fromPorts = tradingPorts(state, rules, owner)
+  const toPorts = tradingPorts(state, rules, partner)
+  const goals = new Set(zonesOf(toPorts))
+  const back = new Map<string, string | null>()
+  const queue: string[] = []
+  for (const zone of zonesOf(fromPorts)) {
+    back.set(zone, null)
+    queue.push(zone)
+  }
+  while (queue.length > 0) {
+    const here = queue.shift()!
+    if (goals.has(here)) {
+      const zones: string[] = []
+      for (let at: string | null = here; at !== null; at = back.get(at)!) zones.unshift(at)
+      const touches = (zone: string) => seaOf(rules, zone)?.touches ?? []
+      const from = fromPorts.find((p) => touches(zones[0]!).includes(p))!
+      const to = toPorts.find((p) => touches(here).includes(p))!
+      return { from, zones, to }
+    }
+    for (const next of seaOf(rules, here)?.neighbors ?? []) {
+      if (back.has(next)) continue
+      back.set(next, here)
+      queue.push(next)
+    }
+  }
+  return null
 }

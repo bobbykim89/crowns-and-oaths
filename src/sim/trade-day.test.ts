@@ -224,7 +224,10 @@ test('advanceDay runs trade after the economy and closes it on the 1st', () => {
 })
 
 test('ledgers add up over a year of trade, for the player and every partner', () => {
-  const r = withHarbour()
+  // No pirates: they'd sink the merchant fleet and stop the sea routes this test watches.
+  const r = withHarbour((rules) => {
+    rules.navy = { ...rules.navy, pirates: { ...rules.navy.pirates, spawnChance: 0 } }
+  })
   let g = withBuildings(newGame(r, 1, 'north'), 'a', ['royal_palace', 'merchant_guild'])
   g = withBuildings(g, 'f', ['trading_port', 'artisan_guild', 'workshop'])
   g = withBuildings(g, 'c', ['royal_palace', 'mine'])

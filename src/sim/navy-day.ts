@@ -10,6 +10,7 @@ import {
   inNavalBattle,
   maxFleetMorale,
   mayDock,
+  PIRATES,
   portWarships,
   withFleets,
   type Fleet,
@@ -27,6 +28,9 @@ import {
   placeOrder,
   portProblem,
 } from './navy-commands'
+import { dominanceDay } from './dominance'
+import { operationsDay, raidDay } from './operations-day'
+import { piratesLeaveDay, sinkCargoDay, spawnPiratesDay } from './pirates'
 import { navalBattleDay } from './naval-battles'
 import { notify } from './succession'
 
@@ -204,6 +208,7 @@ export function sailDay(
 export function rangeDay(state: GameState, rules: GameRules): GameState {
   const fleets: Record<string, Fleet> = {}
   for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.country === PIRATES) continue
     let daysAway = fleet.daysAway
     if (fleet.docked && mayDock(state, rules, fleet.country, fleet.place)) daysAway = 0
     else if (!touchesFriendlyPort(state, rules, fleet.country, fleet.place)) daysAway++
@@ -368,8 +373,13 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
   let s = refitDay(shipyardDay(state, rules), rules)
-  const sailed = sailDay(s, rules)
+  const sailed = sailDay(operationsDay(s, rules), rules)
   s = navalBattleDay(sailed.state, rules, sailed.arrived)
+  s = dominanceDay(s, rules)
+  s = raidDay(s, rules)
+  s = piratesLeaveDay(s)
+  s = sinkCargoDay(s, rules)
+  s = spawnPiratesDay(s, rules)
   s = rangeDay(s, rules)
   s = repairDay(s, rules)
   s = fleetMoraleDay(s, rules)

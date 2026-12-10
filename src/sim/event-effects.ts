@@ -85,6 +85,13 @@ export function conditionHolds(
         : place.buildings.some((b) => condition.in!.includes(b))
     case 'foodShortfall':
       return place !== undefined && place.shortfall > 0
+    case 'isPlayer':
+      return state.player === country
+    case 'shore':
+      return (
+        province !== null &&
+        !!rules.provinces.find((p) => p.key === province)?.features.includes('shore')
+      )
     case 'anyOf':
       return condition.conditions.some((c) => conditionHolds(state, rules, country, province, c))
   }
@@ -128,6 +135,32 @@ export function spreadChance(
     chance = roundDiv(chance, 2)
   }
   return Math.max(effect.min, chance)
+}
+
+/**
+ * How many protections `province` has against pirates landing, for `country`: a fortress there, an army of
+ * the country there, and the country's dominance at `dominance` or more in a zone the province touches.
+ */
+export function protections(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+  dominance: Fixed,
+): number {
+  const place = state.provinces[province]
+  if (!place) return 0
+  const fortress = place.buildings.some(
+    (b) => !!rules.buildings.find((r) => r.id === b)?.effects.fortress,
+  )
+  const army = Object.values(state.military.armies).some(
+    (a) => a.country === country && a.province === province,
+  )
+  // Dominance is the player's own (pirates.ts reads it the same way, to keep imports one-way).
+  const zones = rules.provinces.find((p) => p.key === province)?.seaZones ?? []
+  const held =
+    state.player === country && zones.some((z) => (state.navy.dominance[z] ?? 0) >= dominance)
+  return Number(fortress) + Number(army) + Number(held)
 }
 
 /** Gold and food taken up front (≥ 0), outside gambles; a plot's own upfront costs count. */
@@ -382,6 +415,16 @@ export function applyEffects(
             break
           }
         }
+        s = applyEffects(s, rules, country, targets, chosen.effects, source).state
+        outcome = chosen.id
+        break
+      }
+      case 'repel': {
+        const [roll, next] = nextFloat(s.dice)
+        s = { ...s, dice: next }
+        const guards =
+          province === null ? 0 : protections(s, rules, country, province, effect.dominance)
+        const chosen = roll * ONE < guards * effect.perProtection ? effect.repelled : effect.raided
         s = applyEffects(s, rules, country, targets, chosen.effects, source).state
         outcome = chosen.id
         break

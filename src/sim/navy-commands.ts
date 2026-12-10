@@ -5,12 +5,19 @@ import type { GameRules, GameState } from './game'
 import { withoutAdmiral } from './admirals'
 import { findSeaPath } from './sea-paths'
 import {
+  applyOperationCommand,
+  OPERATION_COMMANDS,
+  operationProblem,
+  type OperationCommand,
+} from './operations'
+import {
   charge,
   freeFleetNumber,
   hasBuilding,
   inNavalBattle,
   maxFleetMorale,
   mayDock,
+  offDuty,
   portWarships,
   withFleets,
   type Fleet,
@@ -48,6 +55,7 @@ export type NavyCommand =
   | { type: 'dismissAdmiral'; admiral: string }
   /** How many warships of a type the player's military port keeps, replacing those lost. */
   | { type: 'setShipTarget'; port: string; ship: ShipType; count: number }
+  | OperationCommand
 
 export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'buildShip',
@@ -65,6 +73,7 @@ export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'unassignAdmiral',
   'dismissAdmiral',
   'setShipTarget',
+  ...OPERATION_COMMANDS,
 ]
 
 export function isNavyCommand(command: { type: string }): command is NavyCommand {
@@ -367,6 +376,12 @@ export function navyCommandRefusal(
   command: NavyCommand,
 ): Refusal | null {
   switch (command.type) {
+    case 'startPatrol':
+    case 'startConvoy':
+    case 'startRaid':
+    case 'joinOperation':
+    case 'endOperation':
+      return operationProblem(state, rules, country, command)
     case 'buildShip':
       return buildProblem(state, rules, country, command.province, command.ship)
     case 'cancelShip': {
@@ -479,18 +494,28 @@ export function applyNavyCommand(
       const ships = fleet.ships.map((x) => ({ ...x, home: fleet.place }))
       return withFleets(state, { [fleet.id]: { ...fleet, ships } })
     }
+    case 'startPatrol':
+    case 'startConvoy':
+    case 'startRaid':
+    case 'joinOperation':
+    case 'endOperation':
+      return applyOperationCommand(state, rules, country, command)
+    // Ordering a fleet by hand takes it off its operation.
     case 'moveFleet': {
-      const fleet = state.navy.fleets[command.fleet]!
-      const found = findSeaPath(state, rules, fleet, command.to) as { path: string[] }
-      return withFleets(state, { [fleet.id]: { ...fleet, path: found.path, progress: 0 } })
+      const s = offDuty(state, [command.fleet])
+      const fleet = s.navy.fleets[command.fleet]!
+      const found = findSeaPath(s, rules, fleet, command.to) as { path: string[] }
+      return withFleets(s, { [fleet.id]: { ...fleet, path: found.path, progress: 0 } })
     }
     case 'stopFleet': {
-      const fleet = state.navy.fleets[command.fleet]!
-      return withFleets(state, { [fleet.id]: { ...fleet, path: [], progress: 0 } })
+      const s = offDuty(state, [command.fleet])
+      const fleet = s.navy.fleets[command.fleet]!
+      return withFleets(s, { [fleet.id]: { ...fleet, path: [], progress: 0 } })
     }
     case 'mergeFleets': {
       const fleet = state.navy.fleets[command.fleet]!
       const others = mergeable(state, fleet)
+      state = offDuty(state, [fleet.id, ...others.map((f) => f.id)])
       const all = [fleet, ...others]
       const ships = all.flatMap((f) => f.ships)
       const share = moraleShare(rules, all)
@@ -510,6 +535,7 @@ export function applyNavyCommand(
       })
     }
     case 'splitFleet': {
+      state = offDuty(state, [command.fleet])
       const fleet = state.navy.fleets[command.fleet]!
       const order = (type: ShipType) => SHIP_TYPES.indexOf(type)
       const sorted = [...fleet.ships].sort((a, b) => order(a.type) - order(b.type))

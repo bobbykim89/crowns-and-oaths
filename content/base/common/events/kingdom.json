@@ -280,6 +280,35 @@
           ]
         }
       ]
+    },
+    {
+      "id": "pirate_invasion",
+      "scope": "province",
+      "weight": 2,
+      "cooldownMonths": 24,
+      "conditions": [{ "kind": "isPlayer" }, { "kind": "shore" }],
+      "default": "defend",
+      "options": [
+        {
+          "id": "defend",
+          "effects": [
+            {
+              "kind": "repel",
+              "percentPerProtection": 30,
+              "dominanceAtLeast": 50,
+              "repelled": { "id": "repulsed", "effects": [] },
+              "raided": {
+                "id": "raided",
+                "effects": [
+                  { "kind": "gold", "months": -1 },
+                  { "kind": "food", "days": -30, "of": "province" },
+                  { "kind": "population", "percent": -3 }
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

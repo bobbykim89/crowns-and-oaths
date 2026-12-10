@@ -56,8 +56,9 @@ battle's marker for the battle, on land or at sea.
 {key:menu.escape} closes one thing each time you press it, in this order:
 
 1. the game menu,
-2. the side panel,
-3. the battle, fleet, army or province panel.
+2. picking sea zones for a fleet's [operation](wiki:operations),
+3. the side panel,
+4. the battle, fleet, army or province panel.
 
 With nothing open, it opens the **game menu**: Resume, Save, Load, Settings and Exit Game. While the menu is open the map is dimmed and every other key is ignored. Saving and loading arrive in a later phase.
 

@@ -1,12 +1,19 @@
 import type { Country, GameMap, Province } from '../data/content/game-map'
 import type { Point } from '../input/camera'
 
-/** Map modes that draw something. F4 comes in a later phase. */
-export type MapModeId = 'political' | 'terrain' | 'tradeRoutes' | 'relationship' | 'stability'
+/** The six map modes. */
+export type MapModeId =
+  'political' | 'terrain' | 'tradeRoutes' | 'navalDominance' | 'relationship' | 'stability'
 
 /** Every other country's relationship with the player, in whole points, for the relationship mode. */
 export interface RelationShades {
   values: ReadonlyMap<string, number>
+  player: string
+}
+
+/** The player's naval dominance (0-100) in each sea zone, by province ID, for the naval dominance mode. */
+export interface DominanceShades {
+  values: ReadonlyMap<number, number>
   player: string
 }
 
@@ -60,6 +67,17 @@ function mix(from: number, to: number, amount: number): number {
   return channel(16) | channel(8) | channel(0)
 }
 
+/** The naval dominance mode: a sea zone with none is a pale sea. */
+const PALE_SEA = 0xb4cfe6
+/** Land in the naval dominance mode: its color mixed this far toward dark grey, so the sea stands out. */
+const LAND_DIM = 0.6
+const DIM_TO = 0x2a2a2a
+
+/** A sea zone's color at `points` (0-100) of the player's dominance: pale sea to the player's color. */
+export function dominanceColor(points: number, playerColor: number): number {
+  return mix(PALE_SEA, playerColor, Math.min(100, Math.max(0, points)) / 100)
+}
+
 /** Red at 0, yellow at 50, green at 100; dark red in revolt. */
 export function stabilityColor(shade: StabilityShade): number {
   if (shade.revolt) return REVOLT
@@ -78,7 +96,7 @@ export function relationshipColor(points: number): number {
  * A province's fill color in a map mode, for `owner` (its owner now, not the map data's). The stability mode reads `shades`, by province ID: owned land
  * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
  * the player's own land keeps its country color. The trade routes mode is political, with the provinces in
- * `domestic` (by ID) in gold.
+ * `domestic` (by ID) in gold. The naval dominance mode shades each sea zone by `dominance` and dims land.
  */
 export function provinceColor(
   province: Province,
@@ -88,9 +106,18 @@ export function provinceColor(
   shades?: ReadonlyMap<number, StabilityShade>,
   relations?: RelationShades,
   domestic?: ReadonlySet<number>,
+  dominance?: DominanceShades,
 ): number {
   if (province.kind === 'wasteland') return WASTELAND
   if (mode === 'terrain') return colors.terrains.get(province.terrain) ?? UNOWNED
+  if (mode === 'navalDominance') {
+    if (province.kind === 'sea') {
+      const player = colors.countries.get(dominance?.player ?? '') ?? SEA
+      return dominanceColor(dominance?.values.get(province.id) ?? 0, player)
+    }
+    const owned = owner === null ? undefined : colors.countries.get(owner)
+    return mix(owned ?? UNOWNED, DIM_TO, LAND_DIM)
+  }
   if (province.kind === 'sea') return SEA
   if (mode === 'stability') {
     const shade = shades?.get(province.id)

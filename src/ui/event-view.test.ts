@@ -698,3 +698,77 @@ test("a peace taking a country's last province says so", () => {
     refusalText(text, { reason: 'ui.war.refusal.lastProvince', params: { province: 'villeas' } }),
   ).toBe(`${text.t('province.villeas.name')} is their last province`)
 })
+
+test("the pirate invasion's odds count the province's protections", () => {
+  const shore = rules.provinces.find(
+    (p) => rules.start.owners[p.key] === player && p.features.includes('shore'),
+  )!.key
+  const g = fireEvent(start(), rules, player, 'pirate_invasion', shore)
+  const event = rules.events.events.find((e) => e.id === 'pirate_invasion')!
+  const repel = event.options[0]!.effects[0]!
+  if (repel.kind !== 'repel') throw new Error('expected a repel')
+  const targets = { ...NO_TARGETS, province: shore }
+  const raid = effectLines(g, rules, player, targets, repel.raided.effects, text, name).map(
+    (l) => l.text,
+  )
+  const defend = (game: GameState) =>
+    eventPopupView(game, rules, player, text, name)!.options.find((o) => o.id === 'defend')!
+  // Unprotected: the raid is certain, so it reads as plain lines.
+  expect(texts(defend(g))).toEqual(raid)
+  // A fortress: 3 in 10 to repel them.
+  const fortress = rules.buildings.find((b) => b.effects.fortress)!.id
+  const walled: GameState = {
+    ...g,
+    provinces: {
+      ...g.provinces,
+      [shore]: { ...g.provinces[shore]!, buildings: [...g.provinces[shore]!.buildings, fortress] },
+    },
+  }
+  const lines = defend(walled).lines
+  expect(lines.map((l) => l.text)).toEqual([
+    '3 in 10: Nothing happens',
+    `7 in 10: ${raid.join(', ')}`,
+  ])
+  expect(lines[0]!.article).toBe('pirates')
+  expect(lines[0]!.note).toContain('30%')
+})
+
+test('a repelled invasion shows its outcome text', () => {
+  const shore = rules.provinces.find(
+    (p) => rules.start.owners[p.key] === player && p.features.includes('shore'),
+  )!.key
+  const g = withPending(start(), [
+    {
+      kind: 'result',
+      instance: 'pirate_invasion-0-0:result',
+      event: 'pirate_invasion',
+      option: 'defend',
+      outcome: 'repulsed',
+      day: 0,
+      targets: { ...NO_TARGETS, province: shore },
+    },
+  ])
+  expect(eventPopupView(g, rules, player, text, name)!.body).toBe('We repulsed the pirates!')
+})
+
+test("the pirates' notices read as the spec writes them", () => {
+  const zone = rules.seas[0]!.key
+  const popup = (n: Parameters<typeof notify>[1]) =>
+    eventPopupView(notify(start(), n), rules, player, text, name)!
+  const sank = popup({ notice: 'piratesSank', country: player, zone, ships: 2 })
+  expect(sank.body).toContain(`Pirates sank 2 cargo ships near ${name(zone)}`)
+  const appeared = popup({ notice: 'piratesAppeared', country: player, zone, ships: 3 })
+  expect(appeared.body).toContain(`Pirates have appeared near ${name(zone)}`)
+  // A naval battle with pirates names them as the enemy.
+  const battle = popup({
+    notice: 'navalBattle',
+    country: player,
+    zone,
+    won: true,
+    enemy: 'pirates',
+    sunk: 0,
+    enemySunk: 2,
+    loserFate: 'sunk',
+  })
+  expect(battle.body).toContain('the pirates lost 2 ships')
+})

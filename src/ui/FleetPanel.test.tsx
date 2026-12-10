@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
-import { fleetsOf, newGame, type Command, type GameState } from '../sim'
+import { applyCommand, fleetsOf, newGame, type Command, type GameState } from '../sim'
 import { addFleet } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -31,17 +31,19 @@ const fleet = fleetsOf(game, 'seirone')[0]!
 function renderPanel(id: string, state: GameState = game) {
   const commands: Command[] = []
   const places: string[] = []
+  const picks: string[] = []
   let closed = 0
   render(
     <FleetPanel
       view={fleetView(state, content.rules, id, content.text, 'seirone')!}
       onCommand={(c) => commands.push(c)}
+      onPick={(kind) => picks.push(kind)}
       onSelectPlace={(key) => places.push(key)}
       onSelectBattle={() => {}}
       onClose={() => closed++}
     />,
   )
-  return { commands, places, closed: () => closed }
+  return { commands, places, picks, closed: () => closed }
 }
 
 test('the fleet panel shows the fleet and gives its orders; a greyed one says why', () => {
@@ -126,4 +128,47 @@ test('each ship type can be decommissioned (or a galley scrapped) in port, its m
     { type: 'decommissionShip', fleet: fleet.id, ship: damaged.id },
     { type: 'scrapShip', fleet: fleet.id, ship: galley.id },
   ])
+})
+
+test('the Operation menu opens; patrol starts picking, a convoy orders at once, raid is greyed with why', () => {
+  const opened = applyCommand(game, content.rules, 'seirone', {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'food',
+    direction: 'sell',
+  })
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  const { commands, picks } = renderPanel(fleet.id, opened.state)
+  expect(screen.queryByTestId('fleet-op-patrol')).toBeNull()
+  fireEvent.click(screen.getByTestId('fleet-operation'))
+  fireEvent.click(screen.getByTestId('fleet-op-patrol'))
+  expect(picks).toEqual(['patrol'])
+  // Choosing closes the menu.
+  expect(screen.queryByTestId('fleet-op-patrol')).toBeNull()
+  fireEvent.click(screen.getByTestId('fleet-operation'))
+  const raid = screen.getByTestId('fleet-op-raid')
+  expect(raid.getAttribute('aria-disabled')).toBe('true')
+  expect(raid.getAttribute('title')).toBe('Not at war')
+  fireEvent.click(screen.getByTestId('fleet-op-convoy:route-1'))
+  expect(commands).toEqual([{ type: 'startConvoy', fleet: fleet.id, route: 'route-1' }])
+})
+
+test("another country's fleet has no Operation menu", () => {
+  renderPanel(fleetsOf(game, 'dagoria')[0]!.id)
+  expect(screen.queryByTestId('fleet-operation')).toBeNull()
+})
+
+test("the fleet's operation links to the Operations article", () => {
+  opened = []
+  const patrolling = applyCommand(game, content.rules, 'seirone', {
+    type: 'startPatrol',
+    fleet: fleet.id,
+    zones: [fleet.place],
+  })
+  if (!patrolling.ok) throw new Error(patrolling.refusal.reason)
+  renderPanel(fleet.id, patrolling.state)
+  const line = screen.getByTestId('fleet-operation-line')
+  expect(line.textContent).toContain('Patrol: Grey Reach')
+  fireEvent.click(line.querySelector('.wiki-link')!)
+  expect(opened).toEqual(['operations'])
 })

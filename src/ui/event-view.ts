@@ -6,7 +6,10 @@ import {
   canMarry,
   fromDayNumber,
   monthsUntil,
+  ONE,
   optionProblem,
+  PIRATES,
+  protections,
   REBELS,
   spreadChance,
   toNumber,
@@ -30,6 +33,7 @@ import {
   treatyEndedTextKey,
   treatyEndedTitleKey,
   NAVAL_SHIPS,
+  PIRATES_SANK,
   UI_TEXT,
   shipLowerKey,
   shipNameKey,
@@ -295,6 +299,38 @@ export function effectLines(
       }
       continue
     }
+    if (e.kind === 'repel') {
+      const guards =
+        province === null ? 0 : protections(game, rules, country, province, e.dominance)
+      const chance = Math.min(ONE, guards * e.perProtection)
+      const note = t(UI_TEXT.explainRepel, {
+        percent: Math.round(toNumber(e.perProtection) * 100),
+        dominance: Math.round(toNumber(e.dominance)),
+      })
+      const certain = chance >= ONE ? e.repelled : chance <= 0 ? e.raided : null
+      if (certain) {
+        lines.push(
+          ...certain.effects
+            .map(plain)
+            .flatMap((l) => (l === null ? [] : [{ text: l, note, article: 'pirates' }])),
+        )
+        continue
+      }
+      for (const [outcome, odd] of [
+        [e.repelled, chance],
+        [e.raided, ONE - chance],
+      ] as const) {
+        const parts = outcome.effects.map(plain).filter((l): l is string => l !== null)
+        const effect =
+          parts.length > 0 ? parts.join(t(UI_TEXT.listSeparator)) : t(UI_TEXT.effectNothing)
+        lines.push({
+          text: t(UI_TEXT.effectChance, { ...odds(odd), effect }),
+          note,
+          article: 'pirates',
+        })
+      }
+      continue
+    }
     if (e.kind !== 'gamble') {
       const line = plain(e)
       if (line !== null) lines.push(explain(e.kind, line))
@@ -471,6 +507,29 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'piratesAppeared': {
+      const zone = textProvinceName(text)(notice.zone)
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(UI_TEXT.noticePiratesAppearedTitle, { zone }),
+        body: t(UI_TEXT.noticePiratesAppearedText, {
+          zone,
+          ships: text.plural(NAVAL_SHIPS, notice.ships),
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'piratesSank': {
+      const zone = textProvinceName(text)(notice.zone)
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(UI_TEXT.noticePiratesSankTitle, { zone }),
+        body: text.plural(PIRATES_SANK, notice.ships, { zone }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'warDeclared': {
       const names = (list: readonly string[]) =>
         list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))
@@ -540,7 +599,10 @@ function noticePopup(
       const ships = (n: number) => text.plural(NAVAL_SHIPS, n)
       const told = t(UI_TEXT.noticeNavalBattleText, {
         sunk: ships(notice.sunk),
-        enemy: t(`country.${notice.enemy}.name`),
+        enemy:
+          notice.enemy === PIRATES
+            ? t(UI_TEXT.noticeNavalBattlePirates)
+            : t(`country.${notice.enemy}.name`),
         enemySunk: ships(notice.enemySunk),
       })
       const fate = t(
@@ -651,7 +713,9 @@ export function eventPopupView(
 
   const outcome = event.options
     .find((o) => o.id === first.option)
-    ?.effects.flatMap((e) => (e.kind === 'gamble' ? e.outcomes : []))
+    ?.effects.flatMap((e): readonly { id: string; effects: readonly PlainEffect[] }[] =>
+      e.kind === 'gamble' ? e.outcomes : e.kind === 'repel' ? [e.repelled, e.raided] : [],
+    )
     .find((o) => o.id === first.outcome)
   // A revolt with no province to rise did nothing; the outcome's own text would say otherwise.
   const fizzled =

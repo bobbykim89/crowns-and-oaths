@@ -1,5 +1,11 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, mapViewBox, waitForMap } from './launch-app'
+import { launchApp, waitForMap } from './launch-app'
+import {
+  nextDay as nextDayOn,
+  pause as pauseOn,
+  reveal as revealOn,
+  spot as spotOn,
+} from './navy-helpers'
 
 let app: ElectronApplication
 let page: Page
@@ -14,62 +20,15 @@ test.afterEach(async () => {
   await app.close()
 })
 
-type Spot = { x: number; y: number } | null
-interface MapHook {
-  counterAt(id: string): Spot
-  provinceCentre(key: string): Spot
-}
 interface NavyHook {
   finishShips(): void
   stock(stock: string, amount: number): void
 }
 
-/** A point in window coordinates read through the e2e build's hook. */
-async function spot(
-  read: 'counterAt' | 'provinceCentre',
-  id: string,
-): Promise<{ x: number; y: number }> {
-  const at = await page.evaluate(
-    ([method, arg]) => (globalThis as unknown as { __e2e: MapHook }).__e2e[method](arg),
-    [read, id] as const,
-  )
-  if (!at) throw new Error(`no ${read} for ${id}`)
-  return at
-}
-
-/** Screen pixels kept clear between a point and the map's edges, and the left panel's width. */
-const MARGIN = 60
-const LEFT_PANEL = 420
-
-/**
- * Pans the map until `key`'s centre is on screen, clear of the left panel when one is open. Where the
- * camera stops at the map's edge before that, it zooms in a step, which leaves room to pan.
- */
-async function reveal(key: string, leftPanel: boolean): Promise<{ x: number; y: number }> {
-  const box = await mapViewBox(page)
-  const left = box.x + (leftPanel ? LEFT_PANEL : MARGIN)
-  let at = await spot('provinceCentre', key)
-  for (let i = 0; i < 80; i++) {
-    const press =
-      at.x < left
-        ? 'ArrowLeft'
-        : at.x > box.x + box.width - MARGIN
-          ? 'ArrowRight'
-          : at.y < box.y + MARGIN
-            ? 'ArrowUp'
-            : at.y > box.y + box.height - MARGIN
-              ? 'ArrowDown'
-              : null
-    if (press === null) return at
-    await page.keyboard.down(press)
-    await page.waitForTimeout(100)
-    await page.keyboard.up(press)
-    const moved = await spot('provinceCentre', key)
-    if (moved.x === at.x && moved.y === at.y) await page.keyboard.press('PageUp')
-    at = await spot('provinceCentre', key)
-  }
-  throw new Error(`${key} never came into view`)
-}
+const spot = (read: 'counterAt' | 'provinceCentre', id: string) => spotOn(page, read, id)
+const reveal = (key: string, leftPanel: boolean) => revealOn(page, key, leftPanel)
+const pause = () => pauseOn(page)
+const nextDay = () => nextDayOn(page)
 
 /** Makes every one of the player's ship orders and refits due tomorrow, through the e2e build's hook. */
 async function finishShips(): Promise<void> {
@@ -86,25 +45,6 @@ async function setStock(stock: string, amount: number): Promise<void> {
     ([s, a]) => (globalThis as unknown as { __e2eGame: NavyHook }).__e2eGame.stock(s, a),
     [stock, amount] as const,
   )
-}
-
-/** Pauses the clock if it is running. */
-async function pause(): Promise<void> {
-  const button = page.getByRole('button', { name: 'Pause' })
-  if ((await button.count()) > 0) await button.click()
-  await expect(page.getByTestId('speed-display')).toHaveText(/^Paused/)
-}
-
-/**
- * Lets the clock run until the date changes, then pauses it, with the top bar's buttons. A ship's notice
- * may be holding it already.
- */
-async function nextDay(): Promise<void> {
-  const date = page.getByTestId('date')
-  const before = (await date.textContent())!
-  await page.getByRole('button', { name: 'Play' }).click()
-  await expect(date).not.toHaveText(before, { timeout: 10_000 })
-  await pause()
 }
 
 test('a route to Dagoria goes by sea and needs cargo ships', async () => {

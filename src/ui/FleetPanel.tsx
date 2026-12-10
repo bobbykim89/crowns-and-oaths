@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Command } from '../sim'
 import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
@@ -8,8 +9,10 @@ import { WikiLink } from './wiki-link'
 
 interface FleetPanelProps {
   view: FleetView
-  /** Splits, merges, stops or rehomes the fleet. */
+  /** Splits, merges, stops or rehomes the fleet, or puts it on a convoy or another operation. */
   onCommand: (command: Command) => void
+  /** Starts picking sea zones on the map for the fleet's patrol or raid. */
+  onPick: (kind: 'patrol' | 'raid') => void
   /** Shows the sea zone or port it is in. */
   onSelectPlace: (key: string) => void
   /** Shows the naval battle it fights in. */
@@ -33,11 +36,24 @@ const COMMANDS = {
 export function FleetPanel({
   view,
   onCommand,
+  onPick,
   onSelectPlace,
   onSelectBattle,
   onClose,
 }: FleetPanelProps) {
   const { t } = useText()
+  const [menuOpen, setMenuOpen] = useState(false)
+  /** An Operation menu item chosen: patrol and raid pick zones; a convoy or a join orders at once. */
+  const choose = (id: string) => {
+    setMenuOpen(false)
+    if (id === 'patrol' || id === 'raid') return onPick(id)
+    const [kind, target] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)]
+    onCommand(
+      kind === 'convoy'
+        ? { type: 'startConvoy', fleet: view.id, route: target }
+        : { type: 'joinOperation', fleet: view.id, operation: target },
+    )
+  }
   const bar = (share: number) => (
     <div
       className="progress"
@@ -77,6 +93,11 @@ export function FleetPanel({
         {bar(view.morale.share)}
       </div>
       <p>{view.supplies}</p>
+      {view.operation && (
+        <p data-testid="fleet-operation-line">
+          {view.operation} <WikiLink article="operations" />
+        </p>
+      )}
       <section className="province-section">
         <h3>
           {t(UI_TEXT.navyAdmiralHeading)} <WikiLink article="admirals" />
@@ -122,6 +143,32 @@ export function FleetPanel({
         </h3>
         <p>{view.costs}</p>
       </section>
+      {view.operationMenu.length > 0 && (
+        <div className="army-orders">
+          <GameButton
+            label={t(UI_TEXT.navyOperationMenu)}
+            tooltip={t(UI_TEXT.navyOperationMenuTip)}
+            pressed={menuOpen}
+            testId="fleet-operation"
+            onPress={() => setMenuOpen(!menuOpen)}
+          />
+          {menuOpen && (
+            <ul className="military-list" role="menu">
+              {view.operationMenu.map((item) => (
+                <li key={item.id}>
+                  <GameButton
+                    label={item.label}
+                    tooltip={item.refusal ?? item.label}
+                    disabled={item.refusal !== null}
+                    testId={`fleet-op-${item.id}`}
+                    onPress={() => choose(item.id)}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {view.actions.length > 0 && (
         <div className="army-orders">
           {view.actions.map((action) => {

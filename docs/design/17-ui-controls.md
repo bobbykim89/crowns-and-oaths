@@ -87,7 +87,10 @@ Non-playable countries are greyed out and can't be clicked to play.
   relationship with the player, the player's land in its own color; its button's tooltip gives the legend.
   Built in Phase 8b, the Trade routes mode (F3) keeps the political colors, draws the player's routes from
   capital to capital (solid while active, dashed while stopped or blocked, at a fixed screen width) and
-  colors provinces with a domestic route gold.
+  colors provinces with a domestic route gold. Since Phase 10b a sea route is drawn port to port through the
+  sea zones it sails. Built in Phase 10b, the Naval dominance mode (F4) shades each sea zone from pale sea
+  (none) to the player's color (100) by its dominance and dims land; hovering a zone shows "Dominance 35" and
+  the fleets there (the player's, others', then pirates); its button's tooltip gives the legend.
 - **Diplomacy panel (F):** built in Phase 8a: diplomatic power and its daily change, then every other
   country sorted by relationship (an arrow while improving or damaging) with its treaties. Selecting one
   shows the relationship, its baseline and drift, and its actions: improve, damage or stop; propose or break
@@ -133,6 +136,17 @@ Non-playable countries are greyed out and can't be clicked to play.
   equipment. The Trade panel shows the merchant fleet's cargo and each sea route's "Needs 3 cargo ships". The
   gold, food, goods, equipment and manpower tooltips gain Navy, Admirals, Merchant fleet, Shipbuilding,
   Repairs, Refits and Ship crews lines.
+- **Operations and the zone picker:** built in Phase 10b. The fleet panel names a fleet's operation ("Patrol:
+  Grey Reach, Whale Road") and, for the player's own, opens **Operation ▾**: Patrol…, Convoy to … (one per sea
+  route), Raid… and Join … (each other operation), greyed with why. Patrol and Raid start **picking**: a bar at
+  the top of the map ("Patrol: pick sea zones" with the zones picked, and Done, greyed with none); a left-click
+  on a sea zone, or on a fleet's counter standing in one, picks it (a patrol toggles it, a raid's one zone
+  orders at once) and selects nothing, a land click does nothing, picked zones are outlined gold, and Esc
+  cancels picking before anything else. The Navy panel lists **Operations** with their fleets and End, and a
+  fleet on one says what it does ("Patrolling Grey Reach", "Convoying to Dagoria", "Raiding …", "Restocking
+  at Torvik", "Joining the battle at …"). Pirate fleets' counters carry a black stripe and read "Pirates"; a
+  naval battle with them names them. The stock tooltips gain Raids and Pirates lines, and two notices tell of
+  pirates appearing and of cargo ships sunk.
 - **Battles:** built in Phase 9b, a battle shows on the map as a 22-pixel marker ("⚔") between its attackers'
   counters and its defenders', in the counters' row; rebels' counters have a near-black stripe. Hovering the
   marker shows the battle, its day and each side's soldiers and morale; clicking it shows the battle on the

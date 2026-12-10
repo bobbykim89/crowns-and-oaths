@@ -2,18 +2,19 @@
 title: Map modes
 topic: controls
 order: 5
-keywords: map mode, political, terrain, trade routes, colors, view, wasteland, desert, jungle, marsh, hills
+keywords: map mode, political, terrain, trade routes, naval dominance, colors, view, wasteland, desert, jungle, marsh, hills
 ---
 
 Map modes color the map to show one kind of information at a time. Switch them with the buttons on the right of the bottom bar or with their keys.
 
-| Mode         | Key                        | Shows                                          |
-| ------------ | -------------------------- | ---------------------------------------------- |
-| Political    | {key:mapMode.political}    | Who owns each province, and who occupies it    |
-| Terrain      | {key:mapMode.terrain}      | The land each province is, and the sea         |
-| Trade routes | {key:mapMode.tradeRoutes}  | Your trade routes                              |
-| Relationship | {key:mapMode.relationship} | How each country feels about you               |
-| Stability    | {key:mapMode.stability}    | Each of your provinces' stability, and revolts |
+| Mode            | Key                          | Shows                                          |
+| --------------- | ---------------------------- | ---------------------------------------------- |
+| Political       | {key:mapMode.political}      | Who owns each province, and who occupies it    |
+| Terrain         | {key:mapMode.terrain}        | The land each province is, and the sea         |
+| Trade routes    | {key:mapMode.tradeRoutes}    | Your trade routes                              |
+| Naval dominance | {key:mapMode.navalDominance} | How firmly you hold each sea zone              |
+| Relationship    | {key:mapMode.relationship}   | How each country feels about you               |
+| Stability       | {key:mapMode.stability}      | Each of your provinces' stability, and revolts |
 
 In the political, trade routes and relationship modes, a province occupied in a war shows stripes in its
 occupier's color (see [Sieges](wiki:sieges)).
@@ -30,10 +31,13 @@ In the stability mode land runs from red (0) through yellow (50) to green (100) 
 In the relationship mode each country runs from red (0) through yellow (50) to green (100) by its
 [relationship](wiki:relationships) with you; your own land keeps your color.
 
-In the trade routes mode the map keeps its political colors and draws your [trade routes](wiki:trade-routes)
-from your capital to each partner's: solid while they run, dashed while stopped or blocked. Provinces with a
-domestic route are gold.
+In the trade routes mode the map keeps its political colors and draws your [trade routes](wiki:trade-routes):
+a sea route from your port through the sea zones it sails to your partner's port, a land route from your
+capital to your partner's; solid while they run, dashed while stopped or blocked. Provinces with a domestic
+route are gold.
 
-One more mode arrives with the system it shows: naval dominance. Its button is greyed out until then.
+In the naval dominance mode each sea zone runs from pale, where you hold none, to your color, where you hold it
+all, by your [naval dominance](wiki:naval-dominance) there, and the land is dimmed. Hover a zone for your
+dominance and the fleets in it.
 
 To find your way around the map, see [Moving the map](wiki:moving-the-map).

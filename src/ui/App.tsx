@@ -14,8 +14,10 @@ import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import {
   daysToArrive,
   daysToSail,
+  dominanceOf,
   fireEvent,
   relationOf,
+  toNumber,
   wholePoints,
   type GameState,
 } from '../sim'
@@ -28,6 +30,7 @@ import { NavyPanel } from './NavyPanel'
 import {
   fleetCounterViews,
   fleetTooltip,
+  zoneTooltip,
   fleetView,
   navalBattleView,
   navyRefusalText,
@@ -57,14 +60,17 @@ import {
   e2eRules,
   inRevolt,
   installE2EGameHook,
+  routeZonesTo,
   withBattlePoints,
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withPirates,
   withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
-import { eventPopupView } from './event-view'
+import { eventPopupView, textProvinceName } from './event-view'
+import { GameButton } from './GameButton'
 import { GameMenu } from './GameMenu'
 import { PeaceDialog } from './PeaceDialog'
 import { useMapCover } from './map-cover'
@@ -82,7 +88,7 @@ import {
 } from './stability-view'
 import { TopBar } from './TopBar'
 import { TradePanel } from './TradePanel'
-import { tradeLines, tradeView } from './trade-view'
+import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
 import { createInitialUiState, uiReducer } from './ui-state'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
 import { WikiLinksProvider, type WikiLinks } from './wiki-link'
@@ -163,6 +169,8 @@ export function App({
         battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
         finishShips: () => transform((s) => withShipsDue(s, player)),
         stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
+        pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
+        routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
       }),
     [transform, content, player],
   )
@@ -195,6 +203,21 @@ export function App({
     // The signature stands for the game here.
     [relationsKey, content, player],
   )
+  // The dominance shades change only when a zone's whole points do: keyed on those.
+  const seaIds = useMemo(
+    () => map.provinces.filter((p) => p.kind === 'sea').map((p) => [p.id, p.key] as const),
+    [map],
+  )
+  const dominancePoints = seaIds.map(([, key]) => Math.round(toNumber(dominanceOf(game, key))))
+  const dominanceKey = dominancePoints.join(',')
+  const dominance = useMemo(
+    () => ({
+      values: new Map(seaIds.map(([id], i) => [id, dominancePoints[i]!] as const)),
+      player,
+    }),
+    // The key stands for the points here.
+    [dominanceKey, seaIds, player],
+  )
   // Owners and occupiers change only at a peace, a breakaway or a siege's end: keyed on them.
   const ownersKey = ownerSignature(game, map)
   const owners = useMemo(
@@ -218,16 +241,15 @@ export function App({
   const tradeKey = JSON.stringify(tradeLines(game, content.rules, player))
   const trade = useMemo((): MapTrade => {
     const lines = tradeLines(gameRef.current, content.rules, player)
-    const capitalOf = (country: string) => {
-      const key = gameRef.current.countries[country]?.capital ?? null
+    const centre = (key: string) => {
       const at = map.provinces.find((p) => p.key === key)?.center
       return at ? { x: at[0], y: at[1] } : null
     }
-    const home = capitalOf(player)
     return {
+      // A sea route runs port to port through its zones; one overland, capital to capital.
       lines: lines.routes.flatMap((r) => {
-        const to = capitalOf(r.partner)
-        return home && to ? [{ from: home, to, active: r.active }] : []
+        const points = tradeLinePoints(gameRef.current, player, r, centre)
+        return points.length > 1 ? [{ points, active: r.active }] : []
       }),
       domestic: new Set(lines.domestic.flatMap((key) => provinceIds.get(key) ?? [])),
     }
@@ -259,10 +281,46 @@ export function App({
     },
     [windowApi],
   )
-  const handleProvinceClick = useCallback(
-    (provinceId: number | null) => dispatch({ type: 'select', provinceId }),
+  // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
+  const [notice, setNotice] = useState<string | null>(null)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+    },
     [],
   )
+  const showNotice = useCallback((text: string) => {
+    setNotice(text)
+    if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+    noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
+  }, [])
+  // While picking zones, a click on a sea zone picks it (a raid starts at once) and selects nothing.
+  const handleProvinceClick = useCallback(
+    (provinceId: number | null) => {
+      const picking = stateRef.current.picking
+      if (!picking) return dispatch({ type: 'select', provinceId })
+      const zone = map.provinces.find((p) => p.id === provinceId && p.kind === 'sea')
+      if (!zone) return
+      if (picking.kind === 'raid') {
+        const result = apply(player, { type: 'startRaid', fleet: picking.fleet, zone: zone.key })
+        if (!result.ok) return showNotice(navyRefusalText(content.text, result.refusal))
+      }
+      dispatch({ type: 'pickZone', zone: zone.key })
+    },
+    [apply, content, map, player, showNotice],
+  )
+  const finishPicking = useCallback(() => {
+    const picking = stateRef.current.picking
+    if (!picking) return
+    const result = apply(player, {
+      type: 'startPatrol',
+      fleet: picking.fleet,
+      zones: [...picking.zones],
+    })
+    if (!result.ok) return showNotice(navyRefusalText(content.text, result.refusal))
+    dispatch({ type: 'pickEnd' })
+  }, [apply, content, player, showNotice])
 
   const provinceName = useCallback(
     (key: string) => map.provinces.find((p) => p.key === key)?.name ?? key,
@@ -271,9 +329,9 @@ export function App({
   const selectProvinceByKey = useCallback(
     (key: string) => {
       const province = map.provinces.find((p) => p.key === key)
-      if (province) handleProvinceClick(province.id)
+      if (province) dispatch({ type: 'select', provinceId: province.id })
     },
-    [map, handleProvinceClick],
+    [map],
   )
   // Armies on the map: each counter at its province's centre (an army on a province this map lacks has none).
   const centres = useMemo(
@@ -386,6 +444,41 @@ export function App({
     (battle: string | null) => dispatch({ type: 'selectBattle', battle }),
     [],
   )
+  // The map's counter clicks. While picking zones a fleet's or naval battle's counter stands for the zone it
+  // is in (it covers the zone's centre), and a land counter does nothing.
+  const pickUnder = useCallback(
+    (place: string | undefined) => {
+      const id = map.provinces.find((p) => p.key === place)?.id
+      if (id !== undefined) handleProvinceClick(id)
+    },
+    [map, handleProvinceClick],
+  )
+  const mapFleetClick = useCallback(
+    (fleet: string) =>
+      stateRef.current.picking
+        ? pickUnder(gameRef.current.navy.fleets[fleet]?.place)
+        : handleFleetClick(fleet),
+    [pickUnder, handleFleetClick],
+  )
+  const mapNavalBattleClick = useCallback(
+    (battle: string) =>
+      stateRef.current.picking
+        ? pickUnder(gameRef.current.navy.battles[battle]?.zone)
+        : handleNavalBattleClick(battle),
+    [pickUnder, handleNavalBattleClick],
+  )
+  const mapArmyClick = useCallback(
+    (army: string) => {
+      if (!stateRef.current.picking) handleArmyClick(army)
+    },
+    [handleArmyClick],
+  )
+  const mapBattleClick = useCallback(
+    (battle: string) => {
+      if (!stateRef.current.picking) handleBattleClick(battle)
+    },
+    [handleBattleClick],
+  )
   // The counter under the mouse, and the window point under it where its tooltip shows.
   const [counterHover, setCounterHover] = useState<{ id: string; x: number; y: number } | null>(
     null,
@@ -395,6 +488,25 @@ export function App({
       setCounterHover(id !== null && at !== null ? { id, ...at } : null),
     [],
   )
+  // The zones picked for a patrol, outlined on the map.
+  const picked = useMemo(
+    () => new Set((state.picking?.zones ?? []).flatMap((key) => provinceIds.get(key) ?? [])),
+    [state.picking, provinceIds],
+  )
+  // In the naval dominance mode, the sea zone under the mouse and the window point where its tooltip shows.
+  const [zoneHover, setZoneHover] = useState<{ zone: string; x: number; y: number } | null>(null)
+  const handleZoneHover = useCallback(
+    (id: number | null, at: { x: number; y: number } | null) => {
+      const sea =
+        id === null ? undefined : map.provinces.find((p) => p.id === id && p.kind === 'sea')
+      setZoneHover(sea && at ? { zone: sea.key, ...at } : null)
+    },
+    [map],
+  )
+  const zoneTip =
+    zoneHover && state.mapMode === 'navalDominance'
+      ? zoneTooltip(game, content.rules, content.text, zoneHover.zone)
+      : null
   const navalTip = (id: string) => {
     const view = navalBattleView(game, content.rules, id, content.text)
     return view ? [view.title, view.dayText] : null
@@ -409,15 +521,6 @@ export function App({
           : fleets[counterHover.id]
             ? fleetTooltip(game, content.rules, content.text, counterHover.id)
             : counterTooltip(game, content.rules, counterHover.id, content.text)
-  // A refused move has no button to grey: its reason shows above the bottom bar for a few seconds.
-  const [notice, setNotice] = useState<string | null>(null)
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(
-    () => () => {
-      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
-    },
-    [],
-  )
   const handleRightClick = useCallback(
     (provinceId: number | null) => {
       const to = map.provinces.find((p) => p.id === provinceId)
@@ -436,11 +539,9 @@ export function App({
         if (result.ok) return
         refusal = militaryRefusalText(content.text, result.refusal)
       }
-      setNotice(refusal)
-      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
-      noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
+      showNotice(refusal)
     },
-    [apply, content, map, player],
+    [apply, content, map, player, showNotice],
   )
 
   const popup = useMemo(
@@ -501,6 +602,8 @@ export function App({
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}
+                dominance={dominance}
+                picked={picked}
                 owners={owners}
                 occupied={occupied}
                 trade={trade}
@@ -511,13 +614,25 @@ export function App({
                 path={path}
                 onAction={handleAction}
                 onProvinceClick={handleProvinceClick}
-                onArmyClick={handleArmyClick}
-                onBattleClick={handleBattleClick}
-                onFleetClick={handleFleetClick}
-                onNavalBattleClick={handleNavalBattleClick}
+                onArmyClick={mapArmyClick}
+                onBattleClick={mapBattleClick}
+                onFleetClick={mapFleetClick}
+                onNavalBattleClick={mapNavalBattleClick}
                 onRightClick={handleRightClick}
                 onCounterHover={handleCounterHover}
+                onZoneHover={handleZoneHover}
               />
+              {zoneTip && zoneHover && !counterTip && (
+                <div
+                  className="tooltip counter-tooltip"
+                  data-testid="zone-tooltip"
+                  style={{ left: zoneHover.x, top: zoneHover.y }}
+                >
+                  {zoneTip.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
+              )}
               {counterTip && counterHover && (
                 <div
                   className="tooltip counter-tooltip"
@@ -542,6 +657,7 @@ export function App({
                 <FleetPanel
                   view={fleetPanel}
                   onCommand={(command) => apply(player, command)}
+                  onPick={(kind) => dispatch({ type: 'pickStart', kind, fleet: fleetPanel.id })}
                   onSelectPlace={selectProvinceByKey}
                   onSelectBattle={handleNavalBattleClick}
                   onClose={() => handleFleetClick(null)}
@@ -656,6 +772,31 @@ export function App({
                 />
               ) : (
                 state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />
+              )}
+              {state.picking && (
+                <div className="zone-picker" data-testid="zone-picker" role="status">
+                  <span>
+                    {content.text.t(
+                      state.picking.kind === 'patrol'
+                        ? UI_TEXT.navyPatrolPrompt
+                        : UI_TEXT.navyRaidPrompt,
+                    )}
+                  </span>
+                  <span>
+                    {state.picking.zones
+                      .map(textProvinceName(content.text))
+                      .join(content.text.t(UI_TEXT.listSeparator))}
+                  </span>
+                  {state.picking.kind === 'patrol' && (
+                    <GameButton
+                      label={content.text.t(UI_TEXT.navyPickDone)}
+                      tooltip={content.text.t(UI_TEXT.navyPickDoneTip)}
+                      disabled={state.picking.zones.length === 0}
+                      testId="zone-picker-done"
+                      onPress={finishPicking}
+                    />
+                  )}
+                </div>
               )}
               {notice !== null && (
                 <div className="map-notice" data-testid="map-notice" role="status">

@@ -77,6 +77,14 @@ event:
     option:
       let_go: Let them go quietly
       pension: Grant a generous pension
+  pirate_invasion:
+    title: 'Pirates land at {province}'
+    text: 'Sails on the horizon at dawn: pirates have run their boats onto the beaches of {province}. Only stout walls, soldiers on hand or our own ships nearby can turn them back.'
+    option:
+      defend: To arms!
+    outcome:
+      repulsed: 'We repulsed the pirates!'
+      raided: 'The pirates sacked the coast of {province} and sailed off with gold, grain and captives.'
   # The dynasty's events (common/events/dynasty.json), fired by the family's rules, never at random.
   marriage_offer:
     title: A royal match

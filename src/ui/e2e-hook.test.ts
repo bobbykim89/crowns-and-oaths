@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest'
-import { declareWar, fixed, hasClaim, monthsToDays, newGame, relationOf, wholePoints } from '../sim'
-import { runDays, setStock, testRules, withShipyard } from '../sim/test-rules'
+import {
+  declareWar,
+  fixed,
+  hasClaim,
+  monthsToDays,
+  newGame,
+  PIRATES,
+  relationOf,
+  wholePoints,
+} from '../sim'
+import { runDays, setStock, testRules, withSeaLane, withShipyard } from '../sim/test-rules'
 import { applyCommand } from '../sim'
 import {
   e2eRules,
@@ -14,6 +23,8 @@ import {
   withRelationTo,
   withShipsDue,
   withStock,
+  routeZonesTo,
+  withPirates,
 } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
@@ -56,6 +67,8 @@ test('the game hook is installed in e2e builds only', () => {
     battlePoints: () => {},
     finishShips: () => {},
     stock: () => {},
+    pirates: () => {},
+    routeZones: () => [],
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -144,4 +157,27 @@ test("withStock sets one of the player's stocks", () => {
   const stocked = withStock(state, 'north', 'equipment', 40)
   expect(stocked.countries.north!.stock.equipment).toBe(fixed(40))
   expect(stocked.countries.north!.stock.gold).toBe(state.countries.north!.stock.gold)
+})
+
+test('e2e builds spawn no pirates of their own', () => {
+  const rules = testRules()
+  expect(e2eRules(rules, 'e2e').navy.pirates.spawnChance).toBe(0)
+  expect(e2eRules(rules, 'e2e').navy.pirates.sizes).toBe(rules.navy.pirates.sizes)
+  expect(e2eRules(rules, 'production').navy.pirates.spawnChance).toBe(
+    rules.navy.pirates.spawnChance,
+  )
+})
+
+test('the pirates hook places a pirate fleet, and the route hook names the sea zones', () => {
+  const rules = withSeaLane()
+  const s = newGame(rules, 1, 'north')
+  const placed = withPirates(s, rules, 'north_deep', 3)
+  const pirates = Object.values(placed.navy.fleets).filter((f) => f.country === PIRATES)
+  expect(pirates.map((f) => [f.place, f.ships.length])).toEqual([['north_deep', 3]])
+  // An unknown zone places nothing.
+  expect(withPirates(s, rules, 'nowhere', 3)).toBe(s)
+  expect(routeZonesTo(s, rules, 'north', 'south')).toEqual(['north_sea', 'north_deep', 'south_sea'])
+  // Without the sea lane the route goes by land: no zones.
+  const land = testRules()
+  expect(routeZonesTo(newGame(land, 1, 'north'), land, 'north', 'south')).toEqual([])
 })

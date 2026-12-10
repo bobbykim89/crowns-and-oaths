@@ -100,6 +100,10 @@ export type Notice =
     }
   /** A ship finished at a shipyard: at most one a month per shipyard. */
   | { notice: 'shipFinished'; country: string; province: string; ship: ShipType }
+  /** A pirate fleet appeared on one of the player's sea routes. */
+  | { notice: 'piratesAppeared'; country: string; zone: string; ships: number }
+  /** Pirates sank the player's cargo ships this week, named by the zone where most sank. */
+  | { notice: 'piratesSank'; country: string; zone: string; ships: number }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */
   | {
       notice: 'peace'

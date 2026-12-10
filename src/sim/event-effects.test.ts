@@ -8,6 +8,7 @@ import {
   monthOfTax,
   mostRestless,
   paymentProblem,
+  protections,
   upfrontCost,
 } from './event-effects'
 import { fixed, mul, ONE, percent } from './fixed'
@@ -15,6 +16,7 @@ import { newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { provinceOutput } from './province-output'
 import {
+  addArmy,
   normal,
   runDays,
   setRevolt,
@@ -424,4 +426,89 @@ test('the most restless province is the lowest local stability not in revolt', (
   expect(mostRestless(setRevolt(s, 'b'), rules, 'north')).toBe('e')
   const all = setRevolt(setRevolt(setRevolt(s, 'a'), 'b'), 'e')
   expect(mostRestless(all, rules, 'north')).toBeNull()
+})
+
+const repel: Effect = {
+  kind: 'repel',
+  perProtection: percent(30),
+  dominance: fixed(50),
+  repelled: { id: 'repulsed', effects: [] },
+  raided: {
+    id: 'raided',
+    effects: [
+      { kind: 'gold', months: -fixed(1) },
+      { kind: 'food', days: -30, of: 'province' },
+      { kind: 'population', share: -percent(3) },
+    ],
+  },
+}
+const withDominance = (s: GameState, zone: string, points: number): GameState => ({
+  ...s,
+  navy: { ...s.navy, dominance: { ...s.navy.dominance, [zone]: fixed(points) } },
+})
+
+test('each protection adds 30% to repel the pirates', () => {
+  // e is north's shore on the north sea's north_sea zone. Dominance is the player's.
+  const bare = setStock(normal(newGame(rules, 1, 'north')), 'north', 'food', fixed(100_000))
+  expect(protections(bare, rules, 'north', 'e', fixed(50))).toBe(0)
+  const walled = withBuildings(bare, 'e', ['fortress'])
+  expect(protections(walled, rules, 'north', 'e', fixed(50))).toBe(1)
+  // Another country's army doesn't help; one of north's elsewhere doesn't either.
+  const foreign = addArmy(walled, rules, 'army-9', 'south', 'e', ['levy'])
+  expect(protections(foreign, rules, 'north', 'e', fixed(50))).toBe(1)
+  const away = addArmy(walled, rules, 'army-8', 'north', 'b', ['levy'])
+  expect(protections(away, rules, 'north', 'e', fixed(50))).toBe(1)
+  const guarded = addArmy(walled, rules, 'army-1', 'north', 'e', ['levy'])
+  expect(protections(guarded, rules, 'north', 'e', fixed(50))).toBe(2)
+  expect(protections(withDominance(guarded, 'north_sea', 49), rules, 'north', 'e', fixed(50))).toBe(
+    2,
+  )
+  // Dominance in a zone e doesn't touch doesn't count.
+  expect(protections(withDominance(guarded, 'south_sea', 90), rules, 'north', 'e', fixed(50))).toBe(
+    2,
+  )
+  const held = withDominance(guarded, 'north_sea', 50)
+  expect(protections(held, rules, 'north', 'e', fixed(50))).toBe(3)
+  // Three protections: 90% repelled.
+  let repelled = 0
+  for (let seed = 1; seed <= 2000; seed++) {
+    const { outcome } = apply({ ...held, dice: seedDice(seed) }, [repel], at('e'))
+    if (outcome === 'repulsed') repelled++
+  }
+  expect(Math.abs(repelled / 2000 - 0.9)).toBeLessThan(0.03)
+})
+
+test('repelled pirates take nothing; otherwise gold, people and food are lost', () => {
+  // Two protections: 60% to repel.
+  const s = addArmy(
+    withBuildings(setStock(g(), 'north', 'food', fixed(100_000)), 'e', ['fortress']),
+    rules,
+    'army-1',
+    'north',
+    'e',
+    ['levy'],
+  )
+  let repelled = 0
+  let raided = 0
+  for (let seed = 1; seed <= 2000; seed++) {
+    const before = { ...s, dice: seedDice(seed) }
+    const { state, outcome } = apply(before, [repel], at('e'))
+    expect(state.dice).not.toEqual(before.dice)
+    const north = state.countries.north!
+    if (outcome === 'repulsed') {
+      repelled++
+      expect(north.stock).toEqual(s.countries.north!.stock)
+      expect(state.provinces.e!.population).toBe(s.provinces.e!.population)
+    } else {
+      expect(outcome).toBe('raided')
+      raided++
+      expect(north.month.gold.events).toBe(-fixed(10))
+      expect(north.month.food.events).toBe(-eatenBy(s.provinces.e!.population, rules) * 30)
+      expect(state.provinces.e!.population).toBeLessThan(s.provinces.e!.population)
+    }
+  }
+  expect(raided).toBeGreaterThan(0)
+  expect(Math.abs(repelled / 2000 - 0.6)).toBeLessThan(0.04)
+  // Nothing is taken up front: the raid is a chance, like a gamble's.
+  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0 })
 })

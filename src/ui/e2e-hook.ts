@@ -1,9 +1,11 @@
 import {
+  addPirateFleet,
   applyEffects,
   fixed,
   monthsToDays,
   NO_TARGETS,
   relationOf,
+  seaRouteZones,
   withRelationChange,
   type GameRules,
   type GameState,
@@ -34,6 +36,8 @@ export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE):
   return {
     ...rules,
     events: { ...rules.events, oneInDays: 1e15 },
+    // No pirates but the ones a test places.
+    navy: { ...rules.navy, pirates: { ...rules.navy.pirates, spawnChance: 0 } },
     // No deaths or births, so a test that runs the clock is never held by a family pop-up.
     dynasty: {
       ...dynasty,
@@ -58,6 +62,31 @@ export interface E2EGameHook {
   finishShips(): void
   /** One of the player's stocks set to `amount`. */
   stock(stock: StockId, amount: number): void
+  /** A pirate fleet of `ships` in `zone`. */
+  pirates(zone: string, ships: number): void
+  /** The sea zones the player's route to `partner` sails, or [] when it doesn't sail. */
+  routeZones(partner: string): string[]
+}
+
+/** `state` with a pirate fleet of `ships` in `zone`; unchanged for an unknown zone. */
+export function withPirates(
+  state: GameState,
+  rules: GameRules,
+  zone: string,
+  ships: number,
+): GameState {
+  if (!rules.seas.some((z) => z.key === zone)) return state
+  return addPirateFleet(state, rules, zone, ships)
+}
+
+/** The sea zones `player`'s route to `partner` sails, in order; [] when it goes by land or not at all. */
+export function routeZonesTo(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  partner: string,
+): string[] {
+  return [...(seaRouteZones(state, rules, player, partner)?.zones ?? [])]
 }
 
 /** `state` with `player`'s `stock` at `amount`. */

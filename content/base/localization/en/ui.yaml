@@ -52,6 +52,8 @@ ui:
     ransom: Ransom
     refilling: Refilling
     navy: Navy
+    raids: Raids
+    pirates: Pirates
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -69,6 +71,7 @@ ui:
     relationship: Relationship
     relationshipLegend: 'How each country feels about us: red at 0, yellow at 50, green at 100. Our own land keeps our color.'
     tradeRoutesLegend: 'Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.'
+    navalDominanceLegend: 'Our naval dominance in each sea zone: pale where we hold none, our color where we hold it all. Hover a zone for its fleets.'
     stability: Stability
   menu:
     title: Game menu
@@ -289,6 +292,7 @@ ui:
       dies: Their death is final. A ruler who dies gives the crown to the heir.
       marry: The ruler weds at once. Children may follow while the mother is 18 to 45.
       gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
+      repel: 'Each protection gives {percent}% to drive the pirates off: a fortress here, an army of ours here, and our naval dominance of {dominance}% or more on a sea zone this province touches.'
       nothing: This choice changes nothing.
   decision:
     cost: 'Cost {gold} gold'
@@ -395,6 +399,8 @@ ui:
       won: 'Naval victory at {zone}'
       lost: 'Naval defeat at {zone}'
       text: 'We lost {sunk} and {enemy} lost {enemySunk}.'
+      # The enemy in that text when it was pirates.
+      pirates: the pirates
       ships:
         one: '{count} ship'
         other: '{count} ships'
@@ -407,6 +413,14 @@ ui:
     shipFinished:
       title: '{ship} finished'
       text: 'A {ship} was launched at {province}.'
+    piratesAppeared:
+      title: 'Pirates near {zone}'
+      text: 'Pirates have appeared near {zone}: {ships}, on our sea trade.'
+    piratesSank:
+      title: 'Cargo ships lost near {zone}'
+      text:
+        one: 'Pirates sank {count} cargo ship near {zone}, with the cargo it carried.'
+        other: 'Pirates sank {count} cargo ships near {zone}, with the cargo they carried.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
@@ -840,7 +854,6 @@ ui:
     # Between items in a list, such as a province's features.
     separator: ', '
   coming:
-    laterPhase: Coming in a later phase
     phase14: Coming in Phase 14
   wiki:
     searchLabel: Search the wiki

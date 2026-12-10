@@ -3,6 +3,7 @@ import { fromDayNumber } from './calendar'
 import { seedDice } from './dice'
 import { ledgerChange } from './economy-state'
 import type { GameEvent } from './event-rules'
+import { conditionHolds } from './event-effects'
 import { defaultChoice, fireEvent, rollEvents } from './event-firing'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
@@ -17,6 +18,7 @@ import {
   withBuildings,
   withProvince,
   withRules,
+  withSouthPort,
   eventOf,
 } from './test-rules'
 
@@ -335,4 +337,30 @@ test('an event of weight 0 is never drawn at random', () => {
   const s = runDays(game(rules, 1, 'north'), 365, rules)
   expect(s.countries.north!.pending).toEqual([])
   expect(s.countries.north!.dynasty!.spouse?.id).toBe('north-1')
+})
+
+test("the pirate invasion fires only for the player's shore provinces", () => {
+  // c, south's, is a shore too; north's only shore is e.
+  const events = [
+    {
+      ...provinceEvent,
+      conditions: [{ kind: 'isPlayer' }, { kind: 'shore' }],
+    },
+  ] as GameEvent[]
+  const rules = withSouthPort((r) => {
+    r.events.oneInDays = 1
+    r.events.events = events as never
+  })
+  const s = game(rules, 1, 'north')
+  for (let seed = 1; seed <= 30; seed++) {
+    const after = rollEvents({ ...s, dice: seedDice(seed) }, rules)
+    expect(after.countries.north!.pending.map((p) => eventOf(p).targets.province)).toEqual(['e'])
+  }
+  // South's shore never qualifies: south isn't the player.
+  expect(conditionHolds(s, rules, 'south', 'c', { kind: 'shore' })).toBe(true)
+  expect(conditionHolds(s, rules, 'south', 'c', { kind: 'isPlayer' })).toBe(false)
+  // With no player, nobody qualifies.
+  const unplayed = game(rules, 1)
+  expect(conditionHolds(unplayed, rules, 'north', 'e', { kind: 'isPlayer' })).toBe(false)
+  expect(conditionHolds(s, rules, 'north', 'a', { kind: 'shore' })).toBe(false)
 })

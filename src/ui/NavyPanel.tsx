@@ -61,6 +61,25 @@ export function NavyPanel({ view, onCommand, onSelectFleet, onClose }: NavyPanel
           ))}
         </ul>
       </section>
+      <section className="province-section" data-testid="navy-operations">
+        <h3>
+          {t(UI_TEXT.navyOperationsHeading)} <WikiLink article="operations" />
+        </h3>
+        {view.operations.length === 0 && <p className="muted">{t(UI_TEXT.navyOperationsNone)}</p>}
+        <ul className="military-list">
+          {view.operations.map((op) => (
+            <li key={op.id} data-testid={`navy-operation-${op.id}`}>
+              <span>{op.label}</span> <span className="muted">{op.fleets}</span>{' '}
+              <GameButton
+                label={t(UI_TEXT.navyOperationEnd)}
+                tooltip={t(UI_TEXT.navyOperationEndTip)}
+                testId={`navy-operation-end-${op.id}`}
+                onPress={() => onCommand({ type: 'endOperation', operation: op.id })}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
       <section className="province-section">
         <h3>
           {t(UI_TEXT.navyBuildingHeading)} <WikiLink article="ships" />

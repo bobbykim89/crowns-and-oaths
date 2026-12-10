@@ -49,6 +49,15 @@ export interface UiState {
   tradeDraft: TradeDraft
   /** The peace dialog is open, over the map. */
   peaceOpen: boolean
+  /** Picking sea zones on the map for a fleet's patrol (any number) or raid (one), or null. */
+  picking: Picking | null
+}
+
+export interface Picking {
+  kind: 'patrol' | 'raid'
+  fleet: string
+  /** The zones picked so far, in the order picked. */
+  zones: readonly string[]
 }
 
 /** The UI when the game starts. The wiki will open on `wikiStart`. */
@@ -68,6 +77,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
     peaceOpen: false,
+    picking: null,
   }
 }
 
@@ -92,6 +102,12 @@ export type UiEvent =
   /** Opens the peace dialog, pausing the game; and closes it. */
   | { type: 'openPeace' }
   | { type: 'closePeace' }
+  /** Starts picking sea zones for `fleet`'s patrol or raid. */
+  | { type: 'pickStart'; kind: 'patrol' | 'raid'; fleet: string }
+  /** A sea zone clicked while picking: a patrol toggles it; a raid's one zone ends picking. */
+  | { type: 'pickZone'; zone: string }
+  /** Done, or picking cancelled. */
+  | { type: 'pickEnd' }
 
 /** Each side panel, its action, and the roadmap phase that fills it in. Titles are text (`panelTitleKey`). */
 export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[] = [
@@ -118,6 +134,7 @@ const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.political': 'political',
   'mapMode.terrain': 'terrain',
   'mapMode.tradeRoutes': 'tradeRoutes',
+  'mapMode.navalDominance': 'navalDominance',
   'mapMode.relationship': 'relationship',
   'mapMode.stability': 'stability',
 }
@@ -149,6 +166,23 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   }
   if (event.type === 'closePeace') {
     return state.peaceOpen ? { ...state, peaceOpen: false } : state
+  }
+  if (event.type === 'pickStart') {
+    return state.menuOpen
+      ? state
+      : { ...state, picking: { kind: event.kind, fleet: event.fleet, zones: [] } }
+  }
+  if (event.type === 'pickZone') {
+    const picking = state.picking
+    if (!picking || state.menuOpen) return state
+    if (picking.kind === 'raid') return { ...state, picking: null }
+    const zones = picking.zones.includes(event.zone)
+      ? picking.zones.filter((z) => z !== event.zone)
+      : [...picking.zones, event.zone]
+    return { ...state, picking: { ...picking, zones } }
+  }
+  if (event.type === 'pickEnd') {
+    return state.picking === null ? state : { ...state, picking: null }
   }
   if (event.type === 'wikiBack') {
     if (state.menuOpen) return state
@@ -208,10 +242,11 @@ export function openDiplomacy(state: UiState, country: string): UiState {
 }
 
 /**
- * Esc closes one thing, in order: the peace dialog, the side panel, then the left panel (a naval battle, a fleet, a battle, an army or a province); with nothing
+ * Esc closes one thing, in order: zone picking, the peace dialog, the side panel, then the left panel (a naval battle, a fleet, a battle, an army or a province); with nothing
  * open, it opens the menu.
  */
 function escape(state: UiState): UiState {
+  if (state.picking !== null) return { ...state, picking: null }
   if (state.peaceOpen) return { ...state, peaceOpen: false }
   if (state.openPanel !== null) return { ...state, openPanel: null }
   if (state.selectedNavalBattle !== null) return { ...state, selectedNavalBattle: null }

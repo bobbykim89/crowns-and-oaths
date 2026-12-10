@@ -35,7 +35,8 @@ never take it.
   the fleet docked in a friendly port, and both return the ship's crew to [manpower](wiki:manpower), fewer the
   more it was damaged. The refit's equipment is not returned.
 
-A fleet can't be ordered while in a battle or retreating.
+A fleet can't be ordered while in a battle or retreating. **Operation ▾** puts it on a patrol, convoy or raid
+that it carries out by itself (see [Operations](wiki:operations)).
 
 ## Supplies
 

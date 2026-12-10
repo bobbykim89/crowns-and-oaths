@@ -8,9 +8,19 @@ import {
   findSeaPath,
   fleetSpeed,
   nearestFriendlyPort,
+  seaRouteZones,
   zoneDays,
 } from './sea-paths'
-import { treaty, withMilitaryPort, withRules, withSouthPort, withTreaty } from './test-rules'
+import {
+  testRules,
+  treaty,
+  withHarbour,
+  withMilitaryPort,
+  withRules,
+  withSeaLane,
+  withSouthPort,
+  withTreaty,
+} from './test-rules'
 
 const rules = withSouthPort()
 
@@ -86,4 +96,28 @@ test('a fleet in a zone docks at a port that zone touches, and retreats to it', 
   const s = withFleets(state, { [fleet.id]: out })
   expect(findSeaPath(s, rules, out, 'e')).toEqual({ path: ['e'] })
   expect(nearestFriendlyPort(s, rules, out)).toEqual({ port: 'e', path: ['e'] })
+})
+
+test('a sea route sails the fewest zones between the two trading ports', () => {
+  const lane = withSeaLane()
+  const s = newGame(lane, 1, 'north')
+  expect(seaRouteZones(s, lane, 'north', 'south')).toEqual({
+    from: 'e',
+    zones: ['north_sea', 'north_deep', 'south_sea'],
+    to: 'c',
+  })
+})
+
+test('a route that goes overland has no sea zones', () => {
+  const r = testRules()
+  expect(seaRouteZones(newGame(r, 1, 'north'), r, 'north', 'south')).toBeNull()
+})
+
+test('ports on one zone sail just that zone', () => {
+  const r = withHarbour()
+  expect(seaRouteZones(newGame(r, 1, 'north'), r, 'north', 'east')).toEqual({
+    from: 'e',
+    zones: ['north_sea'],
+    to: 'f',
+  })
 })
