@@ -53,6 +53,8 @@ export interface MapRenderer {
   setHover(id: number | null): void
   /** Outlines the selected province; null for none. */
   setSelection(id: number | null): void
+  /** The sea zones picked for an operation, by ID, outlined. */
+  setPicked(ids: ReadonlySet<number>): void
   /**
    * Every army's counter, at its province's centre: drawn in screen space, the same size at every zoom, its
    * country's stripe, soldiers and morale bar, outlined when selected.
@@ -97,6 +99,8 @@ const BORDER = { width: 1, color: 0x1b1d22, pixelLine: true } as const
 const SELECTION_COLOR = 0xffffff
 /** Selection outline width in screen pixels, kept the same at every zoom. */
 const SELECTION_WIDTH = 3
+/** The sea zones picked for a patrol or raid: a gold outline. */
+const PICKED_COLOR = 0xffd24a
 const HOVER_BRIGHTEN = 0.25
 const ROUTE_COLOR = 0xffe08a
 /** Route line width, dash and gap in screen pixels, kept the same at every zoom. */
@@ -161,10 +165,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   for (const line of map.borders) borders.poly(line.flat(), false)
   borders.stroke(BORDER)
   const outline = new Graphics()
+  const pickedOutline = new Graphics()
   const routes = new Graphics()
   // Occupation stripes sit over the fills and under the borders: one masked graphic per occupied province.
   const stripes = new Container()
-  world.addChild(stripes, borders, routes, outline)
+  world.addChild(stripes, borders, routes, pickedOutline, outline)
   // Counters and the path live in screen space, over the world: redrawn when they or the camera change.
   const overlay = new Graphics()
   const labels = new Container()
@@ -182,6 +187,8 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   let selected: number | null = null
   let zoom = 1
   let outlineZoom: number | null = null
+  let picked: ReadonlySet<number> = new Set()
+  let pickedZoom: number | null = null
   let tradeLines: readonly TradeLine[] = []
   let domestic: ReadonlySet<number> = new Set()
   let routesZoom: number | null = null
@@ -251,6 +258,18 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       stripes.addChild(layer)
     }
     stripes.visible = STRIPED_MODES.includes(mode)
+  }
+  const drawPicked = () => {
+    pickedOutline.clear()
+    pickedZoom = zoom
+    for (const id of picked) {
+      for (const piece of byId.get(id)?.pieces ?? []) {
+        for (const ring of [piece.outer, ...piece.holes]) pickedOutline.poly(ring.flat())
+      }
+    }
+    if (picked.size > 0) {
+      pickedOutline.stroke({ width: SELECTION_WIDTH / zoom, color: PICKED_COLOR, join: 'round' })
+    }
   }
   const drawOutline = () => {
     outline.clear()
@@ -388,6 +407,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       )
       zoom = c.zoom
       if (selected !== null && outlineZoom !== zoom) drawOutline()
+      if (picked.size > 0 && pickedZoom !== zoom) drawPicked()
       if (mode === 'tradeRoutes' && routesZoom !== zoom) drawRoutes()
       const moved =
         !camera ||
@@ -456,6 +476,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (id === selected) return
       selected = id
       drawOutline()
+    },
+    setPicked(ids) {
+      if (ids === picked) return
+      picked = ids
+      drawPicked()
     },
     setCounters(next) {
       if (next === counters) return

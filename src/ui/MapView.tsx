@@ -51,6 +51,8 @@ export interface MapViewProps {
   /** The player's trade routes, port to port through the sea or capital to capital, and provinces with a domestic route by ID. */
   trade: MapTrade
   selectedProvinceId: number | null
+  /** The sea zones picked for a patrol or raid, by province ID: outlined. */
+  picked: ReadonlySet<number>
   /** True while the game menu is open: the map ignores everything but Esc. */
   inputBlocked: boolean
   /** How much of the view the open panels cover; the map can scroll out from under them. */
@@ -89,7 +91,7 @@ export interface MapViewProps {
 export function MapView(props: MapViewProps) {
   const { mapMode, stability, relations, dominance, trade, selectedProvinceId, inputBlocked } =
     props
-  const { cover } = props
+  const { cover, picked } = props
   const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
@@ -249,6 +251,7 @@ export function MapView(props: MapViewProps) {
       renderer.setTradeRoutes(latest.current.trade.lines, latest.current.trade.domestic)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
+      renderer.setPicked(latest.current.picked)
       renderer.setCounters(latest.current.counters)
       const firstPath = latest.current.path
       renderer.setPath(firstPath?.points ?? null, firstPath?.daysText ?? '')
@@ -299,6 +302,7 @@ export function MapView(props: MapViewProps) {
   )
   useEffect(() => live.current?.renderer.setTradeRoutes(trade.lines, trade.domestic), [trade])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
+  useEffect(() => live.current?.renderer.setPicked(picked), [picked])
   useEffect(() => live.current?.renderer.setCounters(counters), [counters])
   useEffect(
     () => live.current?.renderer.setPath(path?.points ?? null, path?.daysText ?? ''),

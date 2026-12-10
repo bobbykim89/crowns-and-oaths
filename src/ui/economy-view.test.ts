@@ -712,3 +712,27 @@ test("manpower's tooltip counts a non-core province's people at half and an occu
     'Provinces not a core count half their people.',
   )
 })
+
+test('the gold tooltip shows Raids and Pirates', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = {
+    ...l,
+    gold: { ...l.gold, tax: fixed(40), raids: fixed(6), pirates: fixed(-2) },
+    food: { ...l.food, farming: fixed(90), raids: fixed(5), pirates: fixed(-3) },
+    minerals: { ...l.minerals, mined: fixed(9), pirates: fixed(-1) },
+    goods: { ...l.goods, made: fixed(10), pirates: fixed(-1) },
+    equipment: { ...l.equipment, workshops: fixed(8), pirates: fixed(-1) },
+  }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  const labels = (id: StatView['id']) => stat(s, id).breakdown!.rows.map((r) => r.label)
+  expect(labels('gold')).toEqual(['Tax (3 provinces)', 'Raids', 'Pirates'])
+  expect(labels('food')).toEqual(['Farming (3 provinces)', 'Raids', 'Pirates'])
+  expect(labels('minerals')).toEqual(['Mined', 'Pirates'])
+  expect(labels('goods')).toEqual(['Made', 'Pirates'])
+  expect(labels('equipment')).toEqual(['Workshops', 'Pirates'])
+})

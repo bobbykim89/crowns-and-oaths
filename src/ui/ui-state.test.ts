@@ -265,3 +265,26 @@ test('selectFleet clears the selected army, battle and province; selecting an ar
   // Esc closes the fleet first.
   expect(uiReducer(fleet, { type: 'action', action: 'menu.escape' }).selectedFleet).toBeNull()
 })
+
+test('picking toggles zones; a raid ends on its zone; Done and Esc end picking', () => {
+  const fleet = uiReducer(initialUiState, { type: 'selectFleet', fleet: 'fleet-1' })
+  let s = uiReducer(fleet, { type: 'pickStart', kind: 'patrol', fleet: 'fleet-1' })
+  expect(s.picking).toEqual({ kind: 'patrol', fleet: 'fleet-1', zones: [] })
+  s = uiReducer(s, { type: 'pickZone', zone: 'a' })
+  s = uiReducer(s, { type: 'pickZone', zone: 'b' })
+  expect(s.picking!.zones).toEqual(['a', 'b'])
+  s = uiReducer(s, { type: 'pickZone', zone: 'a' })
+  expect(s.picking!.zones).toEqual(['b'])
+  expect(uiReducer(s, { type: 'pickEnd' }).picking).toBeNull()
+  // Esc ends picking first: the fleet stays selected and the menu stays shut.
+  const escaped = act(s, 'menu.escape')
+  expect(escaped).toMatchObject({ picking: null, selectedFleet: 'fleet-1', menuOpen: false })
+  // A raid's one zone ends it.
+  const raid = uiReducer(fleet, { type: 'pickStart', kind: 'raid', fleet: 'fleet-1' })
+  expect(uiReducer(raid, { type: 'pickZone', zone: 'a' }).picking).toBeNull()
+  // Not picking, a zone does nothing; nor does anything behind the menu.
+  expect(uiReducer(fleet, { type: 'pickZone', zone: 'a' })).toBe(fleet)
+  const menu = { ...fleet, menuOpen: true }
+  expect(uiReducer(menu, { type: 'pickStart', kind: 'patrol', fleet: 'fleet-1' })).toBe(menu)
+  expect(initialUiState.picking).toBeNull()
+})

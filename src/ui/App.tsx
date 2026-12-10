@@ -69,7 +69,8 @@ import {
   withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
-import { eventPopupView } from './event-view'
+import { eventPopupView, textProvinceName } from './event-view'
+import { GameButton } from './GameButton'
 import { GameMenu } from './GameMenu'
 import { PeaceDialog } from './PeaceDialog'
 import { useMapCover } from './map-cover'
@@ -280,10 +281,46 @@ export function App({
     },
     [windowApi],
   )
-  const handleProvinceClick = useCallback(
-    (provinceId: number | null) => dispatch({ type: 'select', provinceId }),
+  // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
+  const [notice, setNotice] = useState<string | null>(null)
+  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  useEffect(
+    () => () => {
+      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+    },
     [],
   )
+  const showNotice = useCallback((text: string) => {
+    setNotice(text)
+    if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
+    noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
+  }, [])
+  // While picking zones, a click on a sea zone picks it (a raid starts at once) and selects nothing.
+  const handleProvinceClick = useCallback(
+    (provinceId: number | null) => {
+      const picking = stateRef.current.picking
+      if (!picking) return dispatch({ type: 'select', provinceId })
+      const zone = map.provinces.find((p) => p.id === provinceId && p.kind === 'sea')
+      if (!zone) return
+      if (picking.kind === 'raid') {
+        const result = apply(player, { type: 'startRaid', fleet: picking.fleet, zone: zone.key })
+        if (!result.ok) return showNotice(navyRefusalText(content.text, result.refusal))
+      }
+      dispatch({ type: 'pickZone', zone: zone.key })
+    },
+    [apply, content, map, player, showNotice],
+  )
+  const finishPicking = useCallback(() => {
+    const picking = stateRef.current.picking
+    if (!picking) return
+    const result = apply(player, {
+      type: 'startPatrol',
+      fleet: picking.fleet,
+      zones: [...picking.zones],
+    })
+    if (!result.ok) return showNotice(navyRefusalText(content.text, result.refusal))
+    dispatch({ type: 'pickEnd' })
+  }, [apply, content, player, showNotice])
 
   const provinceName = useCallback(
     (key: string) => map.provinces.find((p) => p.key === key)?.name ?? key,
@@ -292,9 +329,9 @@ export function App({
   const selectProvinceByKey = useCallback(
     (key: string) => {
       const province = map.provinces.find((p) => p.key === key)
-      if (province) handleProvinceClick(province.id)
+      if (province) dispatch({ type: 'select', provinceId: province.id })
     },
-    [map, handleProvinceClick],
+    [map],
   )
   // Armies on the map: each counter at its province's centre (an army on a province this map lacks has none).
   const centres = useMemo(
@@ -416,6 +453,11 @@ export function App({
       setCounterHover(id !== null && at !== null ? { id, ...at } : null),
     [],
   )
+  // The zones picked for a patrol, outlined on the map.
+  const picked = useMemo(
+    () => new Set((state.picking?.zones ?? []).flatMap((key) => provinceIds.get(key) ?? [])),
+    [state.picking, provinceIds],
+  )
   // In the naval dominance mode, the sea zone under the mouse and the window point where its tooltip shows.
   const [zoneHover, setZoneHover] = useState<{ zone: string; x: number; y: number } | null>(null)
   const handleZoneHover = useCallback(
@@ -444,15 +486,6 @@ export function App({
           : fleets[counterHover.id]
             ? fleetTooltip(game, content.rules, content.text, counterHover.id)
             : counterTooltip(game, content.rules, counterHover.id, content.text)
-  // A refused move has no button to grey: its reason shows above the bottom bar for a few seconds.
-  const [notice, setNotice] = useState<string | null>(null)
-  const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  useEffect(
-    () => () => {
-      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
-    },
-    [],
-  )
   const handleRightClick = useCallback(
     (provinceId: number | null) => {
       const to = map.provinces.find((p) => p.id === provinceId)
@@ -471,11 +504,9 @@ export function App({
         if (result.ok) return
         refusal = militaryRefusalText(content.text, result.refusal)
       }
-      setNotice(refusal)
-      if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
-      noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
+      showNotice(refusal)
     },
-    [apply, content, map, player],
+    [apply, content, map, player, showNotice],
   )
 
   const popup = useMemo(
@@ -537,6 +568,7 @@ export function App({
                 stability={shades}
                 relations={relations}
                 dominance={dominance}
+                picked={picked}
                 owners={owners}
                 occupied={occupied}
                 trade={trade}
@@ -590,6 +622,7 @@ export function App({
                 <FleetPanel
                   view={fleetPanel}
                   onCommand={(command) => apply(player, command)}
+                  onPick={(kind) => dispatch({ type: 'pickStart', kind, fleet: fleetPanel.id })}
                   onSelectPlace={selectProvinceByKey}
                   onSelectBattle={handleNavalBattleClick}
                   onClose={() => handleFleetClick(null)}
@@ -704,6 +737,31 @@ export function App({
                 />
               ) : (
                 state.openPanel && <SidePanel panel={state.openPanel} onAction={handleAction} />
+              )}
+              {state.picking && (
+                <div className="zone-picker" data-testid="zone-picker" role="status">
+                  <span>
+                    {content.text.t(
+                      state.picking.kind === 'patrol'
+                        ? UI_TEXT.navyPatrolPrompt
+                        : UI_TEXT.navyRaidPrompt,
+                    )}
+                  </span>
+                  <span>
+                    {state.picking.zones
+                      .map(textProvinceName(content.text))
+                      .join(content.text.t(UI_TEXT.listSeparator))}
+                  </span>
+                  {state.picking.kind === 'patrol' && (
+                    <GameButton
+                      label={content.text.t(UI_TEXT.navyPickDone)}
+                      tooltip={content.text.t(UI_TEXT.navyPickDoneTip)}
+                      disabled={state.picking.zones.length === 0}
+                      testId="zone-picker-done"
+                      onPress={finishPicking}
+                    />
+                  )}
+                </div>
               )}
               {notice !== null && (
                 <div className="map-notice" data-testid="map-notice" role="status">

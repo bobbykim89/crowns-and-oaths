@@ -148,6 +148,8 @@ export function topBarView(
           [t(UI_TEXT.econMerchantFleet), l.gold.merchantFleet],
           [t(UI_TEXT.econShipbuilding), l.gold.shipbuilding],
           [t(UI_TEXT.econRepairs), l.gold.repairs],
+          [t(UI_TEXT.econRaids), l.gold.raids],
+          [t(UI_TEXT.econPirates), l.gold.pirates],
         ]
       case 'food':
         return [
@@ -158,12 +160,15 @@ export function topBarView(
           [t(UI_TEXT.econTrade), l.food.trade],
           [t(UI_TEXT.econArmies), l.food.armies],
           [t(UI_TEXT.econNavy), l.food.navy],
+          [t(UI_TEXT.econRaids), l.food.raids],
+          [t(UI_TEXT.econPirates), l.food.pirates],
         ]
       case 'minerals':
         return [
           [t(UI_TEXT.econMined), l.minerals.mined],
           [t(UI_TEXT.econWorkshops), l.minerals.workshops],
           [t(UI_TEXT.econTrade), l.minerals.trade],
+          [t(UI_TEXT.econPirates), l.minerals.pirates],
         ]
       case 'goods':
         return [
@@ -172,6 +177,7 @@ export function topBarView(
           [t(UI_TEXT.econConstruction), l.goods.construction],
           [t(UI_TEXT.econTrade), l.goods.trade],
           [t(UI_TEXT.econShipbuilding), l.goods.shipbuilding],
+          [t(UI_TEXT.econPirates), l.goods.pirates],
         ]
       case 'equipment':
         return [
@@ -181,6 +187,7 @@ export function topBarView(
           [t(UI_TEXT.econRefilling), l.equipment.refilling],
           [t(UI_TEXT.econShipbuilding), l.equipment.shipbuilding],
           [t(UI_TEXT.econRefits), l.equipment.refits],
+          [t(UI_TEXT.econPirates), l.equipment.pirates],
         ]
     }
   }

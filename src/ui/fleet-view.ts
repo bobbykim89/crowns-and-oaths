@@ -5,9 +5,11 @@ import {
   dominanceOf,
   maxFleetMorale,
   mul,
+  operationOf,
   ONE,
   PIRATES,
   ratio,
+  seaRouteZones,
   sideFleets,
   SHIP_TYPES,
   shipOf,
@@ -21,6 +23,7 @@ import {
   type GameState,
   type NavalBattle,
   type NavalPower,
+  type Operation,
   type Refusal,
   type Ship,
   type ShipType,
@@ -59,6 +62,13 @@ export interface FleetView {
   ships: readonly { type: ShipType; text: string; id: string; order: FleetShipOrder | null }[]
   /** "Upkeep -3.0 gold, -1.1 food a month" */
   costs: string
+  /** "Patrol: Grey Reach, Whale Road", "Convoy to Dagoria", "Raid: Grey Reach", or null when on none. */
+  operation: string | null
+  /**
+   * The Operation menu, empty for another country's fleet: 'patrol' and 'raid' start picking zones;
+   * 'convoy:<route>' and 'join:<operation>' order at once. Each refusal is the greyed reason, or null.
+   */
+  operationMenu: readonly { id: string; label: string; refusal: string | null }[]
   /** Empty for another country's fleet. Each refusal is the greyed reason, or null. */
   actions: readonly {
     id: 'split' | 'merge' | 'stop' | 'setHome'
@@ -226,7 +236,27 @@ function whereText(game: GameState, rules: GameRules, fleet: Fleet, text: Text):
   })
 }
 
-/** "Idle", "Docked at Torvik", "Sailing to Whale Road, 7 days", "In battle at Grey Reach" or "Retreating …". */
+/** An operation as the player reads it: "Patrol: Grey Reach, Whale Road", "Convoy to Dagoria", "Raid: …". */
+export function operationText(game: GameState, text: Text, op: Operation): string {
+  const name = textProvinceName(text)
+  if (op.kind === 'patrol') {
+    return text.t(UI_TEXT.navyOperationPatrol, {
+      zones: op.zones.map(name).join(text.t(UI_TEXT.listSeparator)),
+    })
+  }
+  if (op.kind === 'raid') return text.t(UI_TEXT.navyOperationRaid, { zone: name(op.zones[0]!) })
+  const route = game.trade.routes.find((r) => r.id === op.route)
+  const partner = route?.kind === 'international' ? route.partner : null
+  return text.t(UI_TEXT.navyOperationConvoy, {
+    partner: partner === null ? '' : text.t(`country.${partner}.name`),
+  })
+}
+
+/**
+ * "Idle", "Docked at Torvik", "Sailing to Whale Road, 7 days", "In battle at Grey Reach", "Retreating …"; on
+ * an operation, "Patrolling Grey Reach", "Convoying to Dagoria", "Raiding Grey Reach", "Restocking at
+ * Torvik" or "Joining the battle at Grey Reach".
+ */
 export function fleetDoingText(
   game: GameState,
   rules: GameRules,
@@ -236,6 +266,22 @@ export function fleetDoingText(
   const name = textProvinceName(text)
   const battle = navalBattleOf(game, fleet.id)
   if (battle) return text.t(UI_TEXT.navyDoingBattle, { zone: name(battle.zone) })
+  const duty = game.navy.duties[fleet.id]
+  const op = operationOf(game, fleet.id)
+  if (duty && op && !fleet.retreating) {
+    const target = fleet.path[fleet.path.length - 1] ?? fleet.place
+    if (duty.errand === 'help') return text.t(UI_TEXT.navyDoingJoining, { zone: name(target) })
+    if (duty.errand === 'restock')
+      return text.t(UI_TEXT.navyDoingRestocking, { port: name(target) })
+    if (op.kind === 'patrol') return text.t(UI_TEXT.navyDoingPatrolling, { zone: name(target) })
+    if (op.kind === 'raid') return text.t(UI_TEXT.navyDoingRaiding, { zone: name(op.zones[0]!) })
+    const route = game.trade.routes.find((r) => r.id === op.route)
+    if (route?.kind === 'international') {
+      return text.t(UI_TEXT.navyDoingConvoying, {
+        partner: text.t(`country.${route.partner}.name`),
+      })
+    }
+  }
   if (fleet.path.length > 0) {
     const key = fleet.retreating ? NAVY_DOING_RETREATING : NAVY_DOING_SAILING
     return text.plural(key, daysToSail(rules, fleet), {
@@ -245,6 +291,61 @@ export function fleetDoingText(
   return fleet.docked
     ? text.t(UI_TEXT.navyDoingDocked, { port: name(fleet.place) })
     : text.t(UI_TEXT.navyDoingIdle)
+}
+
+/**
+ * The Operation menu for the player's `fleet`, on `current` or none: patrol, a convoy for each of its sea
+ * routes, raid, and joining each of its other operations. Patrol and raid are greyed only for what picking
+ * zones can't fix.
+ */
+function operationMenu(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  fleet: Fleet,
+  current: Operation | null,
+): FleetView['operationMenu'] {
+  const { t } = text
+  const refusal = (command: Command, ignore: readonly string[] = []) => {
+    const problem = commandRefusal(game, rules, fleet.country, command)
+    if (problem === null || ignore.some((r) => problem.reason.endsWith(`.${r}`))) return null
+    return navyRefusalText(text, problem)
+  }
+  const routes = game.trade.routes.flatMap((r) =>
+    r.owner === fleet.country &&
+    r.kind === 'international' &&
+    seaRouteZones(game, rules, r.owner, r.partner) !== null
+      ? [r]
+      : [],
+  )
+  const others = Object.values(game.navy.operations).filter(
+    (op) => op.country === fleet.country && op.id !== current?.id,
+  )
+  return [
+    {
+      id: 'patrol',
+      label: t(UI_TEXT.navyOperationPickPatrol),
+      refusal: refusal({ type: 'startPatrol', fleet: fleet.id, zones: [] }, ['noZones']),
+    },
+    ...routes.map((r) => {
+      const command: Command = { type: 'startConvoy', fleet: fleet.id, route: r.id }
+      return {
+        id: `convoy:${r.id}`,
+        label: t(UI_TEXT.navyOperationConvoy, { partner: t(`country.${r.partner}.name`) }),
+        refusal: refusal(command),
+      }
+    }),
+    {
+      id: 'raid',
+      label: t(UI_TEXT.navyOperationPickRaid),
+      refusal: refusal({ type: 'startRaid', fleet: fleet.id, zone: '' }, ['noEnemyShore']),
+    },
+    ...others.map((op) => ({
+      id: `join:${op.id}`,
+      label: t(UI_TEXT.navyOperationJoin, { operation: operationText(game, text, op) }),
+      refusal: refusal({ type: 'joinOperation', fleet: fleet.id, operation: op.id }),
+    })),
+  ]
 }
 
 /** The fleet's view, or null when it is gone. `player` is the country whose fleets show buttons. */
@@ -301,6 +402,7 @@ export function fleetView(
   })
   const admiral = admiralOf(game, fleet)
   const days = rules.navy.range.days
+  const op = operationOf(game, id)
   return {
     id,
     title: fleetTitle(text, fleet),
@@ -325,6 +427,8 @@ export function fleetView(
     admiral: admiral ? commanderText(text, rules, game, admiral) : null,
     ships,
     costs: upkeepText(text, rules, fleet.ships),
+    operation: op ? operationText(game, text, op) : null,
+    operationMenu: own ? operationMenu(game, rules, text, fleet, op) : [],
     actions: own
       ? [
           {
@@ -488,7 +592,12 @@ function sideView(
   }
   const country = fleets[0]?.country
   return {
-    name: country === undefined ? '' : t(`country.${country}.name`),
+    name:
+      country === undefined
+        ? ''
+        : country === PIRATES
+          ? t(UI_TEXT.navyPiratesTitle)
+          : t(`country.${country}.name`),
     roleText: t(side === 'attacker' ? UI_TEXT.battleAttacking : UI_TEXT.battleDefending),
     fleets: fleets.map((f) => ({ id: f.id, title: fleetTitle(text, f) })),
     hullText: t(UI_TEXT.navyBattleHull, {

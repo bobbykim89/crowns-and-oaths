@@ -8,6 +8,7 @@ import {
   monthsUntil,
   ONE,
   optionProblem,
+  PIRATES,
   protections,
   REBELS,
   spreadChance,
@@ -598,7 +599,10 @@ function noticePopup(
       const ships = (n: number) => text.plural(NAVAL_SHIPS, n)
       const told = t(UI_TEXT.noticeNavalBattleText, {
         sunk: ships(notice.sunk),
-        enemy: t(`country.${notice.enemy}.name`),
+        enemy:
+          notice.enemy === PIRATES
+            ? t(UI_TEXT.noticeNavalBattlePirates)
+            : t(`country.${notice.enemy}.name`),
         enemySunk: ships(notice.enemySunk),
       })
       const fate = t(

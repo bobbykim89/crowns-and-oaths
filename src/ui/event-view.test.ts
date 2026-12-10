@@ -750,3 +750,25 @@ test('a repelled invasion shows its outcome text', () => {
   ])
   expect(eventPopupView(g, rules, player, text, name)!.body).toBe('We repulsed the pirates!')
 })
+
+test("the pirates' notices read as the spec writes them", () => {
+  const zone = rules.seas[0]!.key
+  const popup = (n: Parameters<typeof notify>[1]) =>
+    eventPopupView(notify(start(), n), rules, player, text, name)!
+  const sank = popup({ notice: 'piratesSank', country: player, zone, ships: 2 })
+  expect(sank.body).toContain(`Pirates sank 2 cargo ships near ${name(zone)}`)
+  const appeared = popup({ notice: 'piratesAppeared', country: player, zone, ships: 3 })
+  expect(appeared.body).toContain(`Pirates have appeared near ${name(zone)}`)
+  // A naval battle with pirates names them as the enemy.
+  const battle = popup({
+    notice: 'navalBattle',
+    country: player,
+    zone,
+    won: true,
+    enemy: 'pirates',
+    sunk: 0,
+    enemySunk: 2,
+    loserFate: 'sunk',
+  })
+  expect(battle.body).toContain('the pirates lost 2 ships')
+})

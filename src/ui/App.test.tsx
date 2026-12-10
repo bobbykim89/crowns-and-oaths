@@ -17,6 +17,7 @@ import {
 import { App } from './App'
 import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
+import { withWar } from '../sim/test-rules'
 import type { FrameSource } from './use-game-clock'
 
 afterEach(() => {
@@ -954,4 +955,54 @@ test('in the naval dominance mode, hovering a sea zone shows its tooltip', () =>
   act(() => mapProps.onZoneHover(41, { x: 30, y: 60 }))
   act(() => mapProps.onZoneHover(null, null))
   expect(screen.queryByTestId('zone-tooltip')).toBeNull()
+})
+
+const operationContent = fleetContent
+const openFleet = () => act(() => mapProps.onFleetClick(fleetsOf(seirone0, 'seirone')[0]!.id))
+const zoneText = (key: string) => textProvinceName(content.text)(key)
+
+test('picking toggles zones and Done sends one patrol command', () => {
+  renderApp({ content: operationContent })
+  openFleet()
+  click('fleet-operation')
+  click('fleet-op-patrol')
+  const picker = () => screen.getByTestId('zone-picker')
+  expect(picker().textContent).toContain('Patrol: pick sea zones')
+  expect(screen.getByTestId('zone-picker-done').getAttribute('aria-disabled')).toBe('true')
+  clickProvince(41)
+  clickProvince(42)
+  clickProvince(41)
+  // Land does nothing, and picking selects nothing.
+  clickProvince(16)
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(picker().textContent).toContain(zoneText(nextZone))
+  expect(picker().textContent).not.toContain(zoneText(station))
+  expect(mapProps.picked).toEqual(new Set([42]))
+  click('zone-picker-done')
+  expect(screen.queryByTestId('zone-picker')).toBeNull()
+  expect(mapProps.picked).toEqual(new Set())
+  expect(screen.getByTestId('fleet-panel').textContent).toContain(`Patrol: ${zoneText(nextZone)}`)
+})
+
+test('Esc while picking cancels it and does not open the menu', () => {
+  renderApp({ content: operationContent })
+  openFleet()
+  click('fleet-operation')
+  click('fleet-op-patrol')
+  press('menu.escape')
+  expect(screen.queryByTestId('zone-picker')).toBeNull()
+  expect(screen.getByTestId('fleet-panel')).toBeTruthy()
+  expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('a raid takes one click on a zone', () => {
+  renderApp({ content: operationContent, startGame: withWar(seirone0, ['seirone'], ['dagoria']) })
+  openFleet()
+  click('fleet-operation')
+  click('fleet-op-raid')
+  expect(screen.getByTestId('zone-picker').textContent).toContain('Raid: pick a sea zone')
+  expect(screen.queryByTestId('zone-picker-done')).toBeNull()
+  clickProvince(41)
+  expect(screen.queryByTestId('zone-picker')).toBeNull()
+  expect(screen.getByTestId('fleet-panel').textContent).toContain(`Raid: ${zoneText(station)}`)
 })

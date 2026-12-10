@@ -84,3 +84,33 @@ test('the Navy panel hires, assigns and dismisses admirals, and lists what is bu
   ])
   expect(screen.getByTestId('navy-panel').textContent).toMatch(/Torvik: Caravel, \d+ days/)
 })
+
+test('the Navy panel lists operations with their fleets and ends one', () => {
+  const act = (state: GameState, command: Command) => {
+    const r = applyCommand(state, content.rules, player, command)
+    if (!r.ok) throw new Error(r.refusal.reason)
+    return r.state
+  }
+  const zone = (key: string) => content.text.t(`province.${key}.name`)
+  let g = act(game, { type: 'splitFleet', fleet: fleet.id })
+  const second = fleetsOf(g, player).find((f) => f.id !== fleet.id)!
+  g = act(g, { type: 'startPatrol', fleet: fleet.id, zones: [fleet.place] })
+  const op = g.navy.duties[fleet.id]!.operation
+  g = act(g, { type: 'joinOperation', fleet: second.id, operation: op })
+  expect(navyPanelView(g, content.rules, content.text, player).operations).toEqual([
+    {
+      id: op,
+      label: `Patrol: ${zone(fleet.place)}`,
+      fleets: `Fleet ${fleet.number}, Fleet ${second.number}`,
+    },
+  ])
+  const { commands } = renderPanel(g)
+  expect(screen.getByTestId(`navy-operation-${op}`).textContent).toContain(
+    `Patrol: ${zone(fleet.place)}`,
+  )
+  fireEvent.click(screen.getByTestId(`navy-operation-end-${op}`))
+  expect(commands).toEqual([{ type: 'endOperation', operation: op }])
+  // No operations: the section says so.
+  renderPanel()
+  expect(screen.getAllByTestId('navy-operations').at(-1)!.textContent).toContain('No operations')
+})

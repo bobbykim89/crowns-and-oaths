@@ -92,6 +92,29 @@ ui:
       retreating:
         one: 'Retreating to {to}, {count} day'
         other: 'Retreating to {to}, {count} days'
+      patrolling: 'Patrolling {zone}'
+      convoying: 'Convoying to {partner}'
+      raiding: 'Raiding {zone}'
+      restocking: 'Restocking at {port}'
+      joining: 'Joining the battle at {zone}'
+    # Operations: patrols, convoys and raids, from the fleet panel's Operation menu and the Navy panel.
+    operation:
+      patrol: 'Patrol: {zones}'
+      convoy: 'Convoy to {partner}'
+      raid: 'Raid: {zone}'
+      join: 'Join {operation}'
+      pickPatrol: Patrol…
+      pickRaid: Raid…
+      menu: Operation ▾
+      menuTip: 'Put this fleet on a patrol, a convoy or a raid, or join it to another operation.'
+      heading: Operations
+      none: No operations
+      end: End
+      endTip: 'End the operation: its fleets stop where they are.'
+      patrolPrompt: 'Patrol: pick sea zones'
+      raidPrompt: 'Raid: pick a sea zone'
+      done: Done
+      doneTip: 'Send the fleet to patrol the zones picked. Esc cancels.'
     battle:
       title: 'Naval battle at {zone}'
       hull: 'Hull {hull}'

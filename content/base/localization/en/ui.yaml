@@ -52,6 +52,8 @@ ui:
     ransom: Ransom
     refilling: Refilling
     navy: Navy
+    raids: Raids
+    pirates: Pirates
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -397,6 +399,8 @@ ui:
       won: 'Naval victory at {zone}'
       lost: 'Naval defeat at {zone}'
       text: 'We lost {sunk} and {enemy} lost {enemySunk}.'
+      # The enemy in that text when it was pirates.
+      pirates: the pirates
       ships:
         one: '{count} ship'
         other: '{count} ships'
