@@ -461,3 +461,11 @@ test('the Military panel says an army is landing', () => {
   expect(row.doingText).toBe(`Landing at ${provinceName('quinara')}, 1 day`)
   expect(row.whereText).toBe(provinceName('saltmere'))
 })
+
+test('an army at sea shows no supply line, since the sea feeds no attrition', () => {
+  const { g, army } = seironeAt(3)
+  expect(armyView(g, rules, army, text, 'seirone')!.supplyText).not.toBeNull()
+  let s = act(g, { type: 'landArmy', army, to: 'quinara' }, 'seirone')
+  for (let d = 0; d < 3; d++) s = advanceDay(s, rules)
+  expect(armyView(s, rules, army, text, 'seirone')!.supplyText).toBeNull()
+})

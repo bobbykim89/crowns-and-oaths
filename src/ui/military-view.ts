@@ -74,7 +74,7 @@ export interface ArmyView {
   siege: number | null
   /** Null for the rebels, who pay nothing. */
   upkeepText: string | null
-  /** "Supply: 12 of 15 regiments"; null for the rebels. */
+  /** "Supply: 12 of 15 regiments"; null for the rebels and an army at sea, which takes no attrition. */
   supplyText: string | null
   /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
   actions: {
@@ -269,12 +269,13 @@ export function armyView(
     })),
     siege: armySiege(game, rules, army)?.share ?? null,
     upkeepText: rebels ? null : goldAMonth(text, armyUpkeep(rules, army)),
-    supplyText: rebels
-      ? null
-      : t(UI_TEXT.militarySupply, {
-          count: here,
-          limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
-        }),
+    supplyText:
+      rebels || landingOf(game, id) !== null
+        ? null
+        : t(UI_TEXT.militarySupply, {
+            count: here,
+            limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
+          }),
     actions:
       army.country === player
         ? {
