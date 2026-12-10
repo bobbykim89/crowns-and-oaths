@@ -104,6 +104,12 @@ function Side({
           >
             <span className="number">{side.powerText}</span>
           </Tooltip>
+          {side.landing && (
+            <>
+              {' '}
+              <WikiLink article="landings" />
+            </>
+          )}
         </p>
       )}
       <ul className="battle-armies">

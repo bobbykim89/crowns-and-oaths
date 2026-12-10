@@ -62,6 +62,8 @@ export interface ArmyView {
   battle: string | null
   /** "In Valdren · marching to Hessmoor, 9 days", "In battle at Koskenmaa, day 3" */
   whereText: string
+  /** Aboard transports on a landing: the where line links the Landings article. */
+  atSea: boolean
   /** "12,000 / 12,000" */
   soldiersText: string
   morale: { text: string; share: number }
@@ -246,6 +248,7 @@ export function armyView(
     province: army.province,
     battle: battleOf(game, id)?.id ?? null,
     whereText: whereText(game, rules, army, text),
+    atSea: landingOf(game, id) !== null,
     soldiersText: t(UI_TEXT.militarySoldiers, {
       soldiers: whole(text, armySoldiers(army)),
       max: whole(text, max),

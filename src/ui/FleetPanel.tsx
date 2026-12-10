@@ -163,6 +163,7 @@ export function FleetPanel({
                     testId={`fleet-op-${item.id}`}
                     onPress={() => choose(item.id)}
                   />
+                  {item.id === 'support' && <WikiLink article="landings" />}
                 </li>
               ))}
             </ul>

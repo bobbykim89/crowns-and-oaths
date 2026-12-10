@@ -24,6 +24,10 @@ what it needs, and a route held back by it says "Not enough cargo ships".
 [Pirates](wiki:pirates) on a sea route's zones sink cargo ships every week, with the cargo they carry. A
 [patrol or convoy](wiki:operations) keeps them away.
 
+A [landing](wiki:landings) borrows cargo ships as transports, caravels first. While they are away they are
+missing from the merchant fleet, and the Navy panel says how many are "away as transports"; transports sunk at
+sea are gone for good.
+
 ## Getting more
 
 Build caravels and carracks at a shipyard (see [Ships](wiki:ships)). Refitting one as a warship takes it out

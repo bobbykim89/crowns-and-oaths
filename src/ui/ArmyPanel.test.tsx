@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
-import { armiesOf, newGame, REBELS, type Command, type GameState } from '../sim'
+import { applyCommand, armiesOf, newGame, REBELS, type Command, type GameState } from '../sim'
 import { addArmy, addBattle } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ArmyPanel } from './ArmyPanel'
@@ -99,4 +99,29 @@ test("the rebels' panel shows no costs", () => {
   expect(panel.textContent).toContain('Rebels in Leon')
   expect(panel.textContent).not.toContain('Upkeep')
   expect(screen.queryByRole('button', { name: 'See supply-and-attrition' })).toBeNull()
+})
+
+test('an army at sea links its voyage line to the Landings article', () => {
+  opened = []
+  const theirs = armiesOf(game, 'seirone')[0]!
+  const moved = { ...theirs, province: 'torvik', regiments: theirs.regiments.slice(0, 3) }
+  let g: GameState = {
+    ...game,
+    military: { ...game.military, armies: { ...game.military.armies, [theirs.id]: moved } },
+  }
+  const sailed = applyCommand(g, content.rules, 'seirone', {
+    type: 'landArmy',
+    army: theirs.id,
+    to: 'kaskimaa',
+  })
+  if (!sailed.ok) throw new Error(sailed.refusal.reason)
+  g = sailed.state
+  renderPanel(theirs.id, g)
+  expect(screen.getByTestId('army-where').textContent).toContain('At sea near')
+  fireEvent.click(screen.getByRole('button', { name: 'See landings' }))
+  expect(opened).toEqual(['landings'])
+  // An army ashore has no such link.
+  cleanup()
+  renderPanel(army.id)
+  expect(screen.queryByRole('button', { name: 'See landings' })).toBeNull()
 })

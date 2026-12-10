@@ -104,6 +104,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army and
       'naval-dominance',
       'operations',
       'pirates',
+      'landings',
     ],
   ])
 })

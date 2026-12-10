@@ -172,3 +172,13 @@ test("the fleet's operation links to the Operations article", () => {
   fireEvent.click(line.querySelector('.wiki-link')!)
   expect(opened).toEqual(['operations'])
 })
+
+test('the Landing support item picks a zone and links the Landings article', () => {
+  opened = []
+  const { picks } = renderPanel(fleet.id)
+  fireEvent.click(screen.getByTestId('fleet-operation'))
+  fireEvent.click(screen.getByRole('button', { name: 'See landings' }))
+  expect(opened).toEqual(['landings'])
+  fireEvent.click(screen.getByTestId('fleet-op-support'))
+  expect(picks).toEqual(['support'])
+})

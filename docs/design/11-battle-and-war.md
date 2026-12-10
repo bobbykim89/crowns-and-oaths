@@ -287,3 +287,11 @@ historical claims in `scenarios/149/claims.json`.
 Naval battles use the daily loop above with ships and hull: see [Navy](12-navy.md#as-built-in-phase-10a). A war's
 naval battles count for war points as land battles do (+1 won, +3 when the loser was sunk entirely), captured
 admirals are captives ransomed in a peace, and a peace ends the sides' naval battles with no result.
+
+## As built in Phase 10c
+
+Armies cross the sea by landing: see [Navy](12-navy.md#as-built-in-phase-10c). An army that starts or joins a
+battle on the day it lands fights it at −50% power per regiment, −20% with the player's landing support in a zone
+the province touches at 75+ dominance; Pirate Mercenaries take no penalty. The power's causes gain a Landing line.
+Transports sunk at sea take 1,000 soldiers each, and an army whose transports all sink is lost with its commander.
+An army beaten on an island with no friendly province to reach by land is still annihilated (no evacuation by sea).

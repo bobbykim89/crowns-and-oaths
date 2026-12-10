@@ -15,8 +15,10 @@ warships that sail the sea zones and fight.
 - [Admirals](wiki:admirals): who leads your fleets.
 - [Naval battles](wiki:naval-battles): fleets fighting in a [war](wiki:war).
 - [Naval dominance](wiki:naval-dominance): how firmly you hold each sea zone.
-- [Operations](wiki:operations): patrols, convoys and raids your fleets carry out by themselves.
+- [Operations](wiki:operations): patrols, convoys, raids and landing support your fleets carry out by
+  themselves.
 - [Pirates](wiki:pirates): raiders on your sea trade.
+- [Landings](wiki:landings): carrying an army across the sea in borrowed cargo ships.
 
 ## Sea zones
 

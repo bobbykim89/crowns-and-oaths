@@ -2,7 +2,7 @@
 title: Armies
 topic: army
 order: 1
-keywords: army, armies, counter, move, march, right-click, path, split, merge, stop, disband, regiment, military panel, retreat, retreating
+keywords: army, armies, counter, move, march, right-click, shift, path, split, merge, stop, disband, regiment, military panel, retreat, retreating
 ---
 
 An army is one or more [regiments](wiki:units) of one country standing in one province, with at most one
@@ -15,11 +15,12 @@ side. Armies are named Army 1, Army 2 and so on, by the lowest free number.
 
 Left-click a counter to show its army in the panel on the left; other countries' armies can be read too, but
 take no orders. With one of your armies selected, **right-click** a province to march there. A right-drag
-still moves the map.
+still moves the map. Where no land path reaches a shore across the sea, the right-click sends the army by sea
+instead, and **Shift** with the right-click always does: see [Landings](wiki:landings).
 
 An army marches the fastest path over land: your own provinces, your allies' and unowned land, and at
 [war](wiki:war) your enemies' land too, where it [besieges](wiki:sieges) what it stands in. Sea and
-wasteland block it, so an island can't be reached until the Navy arrives. A move that can't be made says why
+wasteland block it, so an island is reached only by a [landing](wiki:landings). A move that can't be made says why
 above the bottom bar. When a [peace](wiki:peace) leaves an army on land it may no longer enter, it goes home
 at once. While it marches, its path shows on the map with the days it will take.
 

@@ -121,6 +121,8 @@ flowchart TD
     Support -- no --> Pen50[Landing penalty -50%]
 ```
 
+Built in Phase 10c (see [As built in Phase 10c](#as-built-in-phase-10c)).
+
 ## Upgrades
 
 - Ships are upgraded through **research**.
@@ -227,3 +229,36 @@ support, Phase 10c) and pirates.
 - **Pirate invasion:** a province event on the player's shore provinces, weight 2, cooldown 24 months, one
   option. Each protection (a fortress there, an army of the player there, dominance 50+ in a zone it touches)
   gives 30% to repel them; otherwise a month of tax, 30 days of the province's food and 3% of its people.
+
+## As built in Phase 10c
+
+Built 2026-12-10. Tuning values in `common/navy.json` (`landings`); Pirate Mercenaries' `landsFreely` in
+`common/units.json`. This settles the Landings section above and landing support.
+
+- **Landing:** a command for the player's army in one of its own shore provinces (a province a sea zone touches),
+  not in battle, retreating or at sea, to a shore province it may enter (own, allies', unowned, at war with) other
+  than where it stands. A right-click lands when no land path reaches the province, and Shift with the
+  right-click always lands. Refused: "Start from your own shore", "Not a shore", a closed province, "No sea path"
+  (no path through one body of water), "Needs 6 cargo ships, 4 free".
+- **Transports:** ⌈soldiers ÷ 1,000⌉ cargo, at least 1, borrowed from the merchant fleet, caravels first, then
+  carracks at 2 cargo each. While away they are missing from the merchant fleet (the sea routes' share falls); the
+  Navy panel says "3 away as transports".
+- **Path and voyage:** from a zone the start touches to one the target touches, the path whose weakest zone has
+  the player's highest dominance, ties by fewest zones. The army stands on the voyage's zone, 7 days a zone, can't
+  be ordered ("At sea"), doesn't march and takes no attrition. Its counter carries a ⛵ and its panel reads "At
+  sea near Whale Road · landing at Quinara in 9 days".
+- **Interception:** each day, in a zone with a naval battle, or with a hostile fleet (pirates, or an enemy at war)
+  and one of the player's, the transports wait. With hostile fleets at sea there (not retreating, not in battle)
+  and none of the player's, each hostile ship sinks 1 transport a day, caravels first; each cargo sunk takes 1,000
+  soldiers, spread over the regiments by headcount. With every transport sunk the army is lost at sea and its
+  commander killed. Notices: transports sunk, an army lost at sea.
+- **Coming ashore:** after the last zone the army stands in the target, or in its nearest own province if it may
+  no longer enter it; a notice says it landed. The transports still afloat sail home and rejoin the merchant fleet
+  as many days after the landing as the voyage took.
+- **Landing penalty:** an army that starts or joins a battle on the day it lands fights that battle at −50% power
+  for each of its regiments, −20% when a fleet of the player on landing support stands at sea, not retreating, in
+  a zone the target touches where the player's dominance is 75 or more. Pirate Mercenary regiments take none.
+  The battle's power tooltip shows "Landing -50%".
+- **Landing support:** an operation from the fleet panel's Operation menu: one sea zone touching land, picked with
+  one click ("Landing support: pick a sea zone"); the fleet sails there and holds it ("Supporting landings in
+  Whale Road"), like a raid, but in war or peace.
