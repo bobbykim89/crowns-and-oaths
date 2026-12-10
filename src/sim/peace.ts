@@ -144,8 +144,10 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
   s = { ...s, military: { ...s.military, battles } }
   const navalBattles: Record<string, NavalBattle> = {}
   for (const [id, battle] of Object.entries(s.navy.battles)) {
-    const a = s.navy.fleets[battle.attacker.fleets[0] ?? '']
-    const d = s.navy.fleets[battle.defender.fleets[0] ?? '']
+    // A fleet sunk today stays listed until the next day's join: judge by one still afloat.
+    const afloat = (ids: readonly string[]) => ids.map((id) => s.navy.fleets[id]).find(Boolean)
+    const a = afloat(battle.attacker.fleets)
+    const d = afloat(battle.defender.fleets)
     if (!(a && d && hostile(s, a.country, d.country))) navalBattles[id] = battle
   }
   s = { ...s, navy: { ...s.navy, battles: navalBattles } }

@@ -5,7 +5,7 @@ import { newGame, type GameState } from './game'
 import { lossRatio } from './battles'
 import type { Commander } from './military'
 import { carrackExtra, navalBattleDay, navalSidePower, takeHullDamage } from './naval-battles'
-import { maxFleetMorale, type NavalBattle, type Ship } from './navy'
+import { maxFleetMorale, withFleets, type NavalBattle, type Ship } from './navy'
 import { navyDay } from './navy-day'
 import { shipOf, type ShipType } from './navy-rules'
 import { makePeace } from './peace'
@@ -346,6 +346,17 @@ test('a won naval battle adds 1 war point, 3 when the loser was sunk entirely', 
 test("peace ends the sides' naval battles", () => {
   const s = makePeace(lopsided(fixed(20)), rules, { provinces: [], terms: [] })
   expect(s.navy.battles).toEqual({})
+})
+
+test("peace ends a naval battle whose side's first-listed fleet sank today", () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, rules, 'fleet-3', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = withBattle(s, 'north_sea', ['fleet-1', 'fleet-3'], ['fleet-2'])
+  // Fleet 1 sank: it stays on the battle's list until the next day's join.
+  s = withFleets(s, { 'fleet-1': null })
+  const after = makePeace(s, rules, { provinces: [], terms: [] })
+  expect(after.navy.battles).toEqual({})
 })
 
 test('ransom returns a captured admiral to the admirals', () => {
