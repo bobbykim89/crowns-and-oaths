@@ -6,6 +6,8 @@ import { commandersAge, payCommanders } from './commanders'
 import type { CountryState } from './economy-state'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { armiesAtSea } from './landings'
+import { voyageDay } from './landings-day'
 import { breakawayDay, rebelsDay } from './rebels'
 import { notify } from './succession'
 import {
@@ -60,9 +62,10 @@ function marchDay(state: GameState, rules: GameRules): GameState {
     Object.values(state.military.armies).some(
       (a) => a.province === province && !a.retreating && hostile(state, a.country, army.country),
     )
+  const atSea = armiesAtSea(state)
   for (const [id, army] of Object.entries(state.military.armies)) {
     let next = army
-    if (army.country === REBELS) {
+    if (army.country === REBELS || atSea.has(id)) {
       armies[id] = army
       continue
     }
@@ -97,8 +100,10 @@ function homeward(state: GameState, rules: GameRules, army: Army): Army {
  */
 export function sendHome(state: GameState, rules: GameRules): GameState {
   let armies: Record<string, Army> | null = null
+  const atSea = armiesAtSea(state)
   for (const [id, army] of Object.entries(state.military.armies)) {
-    if (army.country === REBELS || mayEnter(state, rules, army.country, army.province)) continue
+    if (army.country === REBELS || atSea.has(id)) continue
+    if (mayEnter(state, rules, army.country, army.province)) continue
     const next = homeward(state, rules, army)
     if (next === army) continue
     armies ??= { ...state.military.armies }
@@ -134,7 +139,8 @@ function trainingDay(state: GameState, rules: GameRules): GameState {
 /**
  * Each army's attrition: 1% of its soldiers a month for each 10% (rounded up) its country's regiments in
  * the province are over the supply limit, 1% in desert, and 1% for each whole 10% of food its country
- * lacked last month; a 30th a day, from each regiment by its soldiers. Rebels live off the land.
+ * lacked last month; a 30th a day, from each regiment by its soldiers. Rebels live off the land; armies at sea
+ * live off their transports.
  */
 function attritionDay(state: GameState, rules: GameRules): GameState {
   const { attrition } = rules.military
@@ -145,8 +151,9 @@ function attritionDay(state: GameState, rules: GameRules): GameState {
   }
   let changed = false
   const armies: Record<string, Army> = {}
+  const atSea = armiesAtSea(state)
   for (const [id, army] of Object.entries(state.military.armies)) {
-    if (army.country === REBELS) {
+    if (army.country === REBELS || atSea.has(id)) {
       armies[id] = army
       continue
     }
@@ -320,7 +327,7 @@ function arrivals(before: GameState, after: GameState): Set<string> {
 
 /** The military's day. */
 export function militaryDay(state: GameState, rules: GameRules): GameState {
-  const marched = rebelsDay(contractsDay(marchDay(state, rules), rules), rules)
+  const marched = rebelsDay(contractsDay(voyageDay(marchDay(state, rules), rules), rules), rules)
   const fought = breakawayDay(
     siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules),
     rules,

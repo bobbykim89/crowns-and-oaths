@@ -104,6 +104,8 @@ export type Notice =
   | { notice: 'piratesAppeared'; country: string; zone: string; ships: number }
   /** Pirates sank the player's cargo ships this week, named by the zone where most sank. */
   | { notice: 'piratesSank'; country: string; zone: string; ships: number }
+  /** An army of the player's came ashore from a landing. */
+  | { notice: 'landed'; country: string; army: string; number: number; province: string }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */
   | {
       notice: 'peace'

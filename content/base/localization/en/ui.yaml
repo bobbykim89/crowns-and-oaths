@@ -421,6 +421,9 @@ ui:
       text:
         one: 'Pirates sank {count} cargo ship near {zone}, with the cargo it carried.'
         other: 'Pirates sank {count} cargo ships near {zone}, with the cargo they carried.'
+    landed:
+      title: 'Army {number} landed'
+      text: 'Army {number} landed at {province}.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'

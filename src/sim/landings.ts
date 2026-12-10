@@ -38,6 +38,11 @@ export function landingOf(state: GameState, army: string): Landing | null {
   return null
 }
 
+/** The armies at sea, by ID. */
+export function armiesAtSea(state: GameState): Set<string> {
+  return new Set(Object.values(state.military.landings).map((l) => l.army))
+}
+
 /** Whether `province` touches a sea zone. */
 export function isShore(rules: GameRules, province: string): boolean {
   return rules.seas.some((z) => z.touches.includes(province))

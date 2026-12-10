@@ -42,6 +42,8 @@ export interface Army {
   retreating: boolean
   /** Rebels only: the day they rose, for breaking away. */
   rose?: number
+  /** Its last landing: the day it came ashore, and the penalty a battle it starts or joins that day takes. */
+  landed?: { day: number; penalty: Fixed }
 }
 
 export interface Training {

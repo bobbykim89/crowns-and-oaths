@@ -530,6 +530,16 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'landed': {
+      const province = textProvinceName(text)(notice.province)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeLandedTitle, { number: notice.number }),
+        body: t(UI_TEXT.noticeLandedText, { number: notice.number, province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'warDeclared': {
       const names = (list: readonly string[]) =>
         list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))

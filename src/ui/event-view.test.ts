@@ -772,3 +772,17 @@ test("the pirates' notices read as the spec writes them", () => {
   })
   expect(battle.body).toContain('the pirates lost 2 ships')
 })
+
+test('a landing notice reads where the army landed', () => {
+  const s = start()
+  const province = rules.provinces[0]!.key
+  const view = eventPopupView(
+    notify(s, { notice: 'landed', country: player, army: 'army-1', number: 2, province }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(view.title).toBe('Army 2 landed')
+  expect(view.body).toContain(`Army 2 landed at ${name(province)}.`)
+})
