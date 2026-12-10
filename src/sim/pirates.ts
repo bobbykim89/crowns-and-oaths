@@ -1,3 +1,6 @@
+import { fromDayNumber } from './calendar'
+import { nextFloat, rollDie } from './dice'
+import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 import {
@@ -5,11 +8,14 @@ import {
   inNavalBattle,
   maxFleetMorale,
   PIRATES,
+  routeNeed,
   withFleets,
   type Fleet,
   type Ship,
 } from './navy'
 import { shipOf } from './navy-rules'
+import { seaRouteZones } from './sea-paths'
+import { notify } from './succession'
 import { atWar } from './war'
 
 // Pirates: a side of their own at sea, like the rebels on land. They have no country, fight only the
@@ -80,4 +86,59 @@ export function piratesLeaveDay(state: GameState): GameState {
   }
   const s = withFleets(state, gone)
   return { ...s, navy: { ...s.navy, pirates } }
+}
+
+/** The zones of the player's sea routes that move something, in map order, each once. */
+export function pirateWaters(state: GameState, rules: GameRules): string[] {
+  const player = state.player
+  if (player === null) return []
+  const zones = new Set<string>()
+  for (const route of state.trade.routes) {
+    if (route.kind !== 'international' || routeNeed(state, rules, route) === 0) continue
+    for (const zone of seaRouteZones(state, rules, route.owner, route.partner)?.zones ?? []) {
+      zones.add(zone)
+    }
+  }
+  return rules.seas.map((z) => z.key).filter((key) => zones.has(key))
+}
+
+/** A zone's chance of pirates on the 1st at the player's `dominance` there: none at or above the threshold. */
+export function spawnChance(rules: GameRules, dominance: Fixed): Fixed {
+  const { spawnBelow, spawnChance: chance } = rules.navy.pirates
+  if (dominance >= spawnBelow) return 0
+  return mul(chance, ratio(spawnBelow - dominance, spawnBelow))
+}
+
+/**
+ * On the 1st, each zone of the player's sea routes rolls for pirates with `spawnChance`, unless pirates are
+ * there already or its body of water holds its share of pirate fleets (one per `zonesPerFleet` zones, at
+ * least one); a new fleet's size comes from a die. The player hears of each.
+ */
+export function spawnPiratesDay(state: GameState, rules: GameRules): GameState {
+  const player = state.player
+  if (player === null || fromDayNumber(rules.calendar, state.day).day !== 1) return state
+  const { zonesPerFleet, sizes } = rules.navy.pirates
+  const waterOf = new Map(rules.seas.map((z) => [z.key, z.water]))
+  const zonesIn = new Map<string, number>()
+  for (const zone of rules.seas) zonesIn.set(zone.water, (zonesIn.get(zone.water) ?? 0) + 1)
+  const cap = (water: string) => Math.max(1, Math.floor((zonesIn.get(water) ?? 0) / zonesPerFleet))
+  let s = state
+  const pirates = () => Object.values(s.navy.fleets).filter((f) => f.country === PIRATES)
+  for (const zone of pirateWaters(state, rules)) {
+    const water = waterOf.get(zone)!
+    const here = pirates()
+    if (here.some((f) => f.place === zone)) continue
+    if (here.filter((f) => waterOf.get(f.place) === water).length >= cap(water)) continue
+    const chance = spawnChance(rules, s.navy.dominance[zone] ?? 0)
+    if (chance === 0) continue
+    const [roll, afterRoll] = nextFloat(s.dice)
+    s = { ...s, dice: afterRoll }
+    if (Math.floor(roll * ONE) >= chance) continue
+    const [die, afterDie] = rollDie(s.dice, 6)
+    s = { ...s, dice: afterDie }
+    const ships = sizes[die - 1]!
+    s = addPirateFleet(s, rules, zone, ships)
+    s = notify(s, { notice: 'piratesAppeared', country: player, zone, ships })
+  }
+  return s
 }

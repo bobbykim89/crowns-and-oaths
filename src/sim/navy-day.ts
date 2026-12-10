@@ -29,7 +29,7 @@ import {
   portProblem,
 } from './navy-commands'
 import { dominanceDay } from './dominance'
-import { piratesLeaveDay } from './pirates'
+import { piratesLeaveDay, spawnPiratesDay } from './pirates'
 import { navalBattleDay } from './naval-battles'
 import { notify } from './succession'
 
@@ -376,6 +376,7 @@ export function navyDay(state: GameState, rules: GameRules): GameState {
   s = navalBattleDay(sailed.state, rules, sailed.arrived)
   s = dominanceDay(s, rules)
   s = piratesLeaveDay(s)
+  s = spawnPiratesDay(s, rules)
   s = rangeDay(s, rules)
   s = repairDay(s, rules)
   s = fleetMoraleDay(s, rules)

@@ -471,6 +471,19 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'piratesAppeared': {
+      const zone = textProvinceName(text)(notice.zone)
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(UI_TEXT.noticePiratesAppearedTitle, { zone }),
+        body: t(UI_TEXT.noticePiratesAppearedText, {
+          zone,
+          ships: text.plural(NAVAL_SHIPS, notice.ships),
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'warDeclared': {
       const names = (list: readonly string[]) =>
         list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))

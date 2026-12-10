@@ -389,6 +389,8 @@ export const UI_TEXT = {
   noticeAdmiralKilled: 'ui.notice.admiralGone.killed',
   noticeAdmiralCaptured: 'ui.notice.admiralGone.captured',
   noticeShipFinishedText: 'ui.notice.shipFinished.text',
+  noticePiratesAppearedTitle: 'ui.notice.piratesAppeared.title',
+  noticePiratesAppearedText: 'ui.notice.piratesAppeared.text',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',

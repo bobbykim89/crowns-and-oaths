@@ -407,6 +407,9 @@ ui:
     shipFinished:
       title: '{ship} finished'
       text: 'A {ship} was launched at {province}.'
+    piratesAppeared:
+      title: 'Pirates near {zone}'
+      text: 'Pirates have appeared near {zone}: {ships}, on our sea trade.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
