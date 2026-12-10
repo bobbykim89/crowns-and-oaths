@@ -138,6 +138,7 @@ test('the gold, food, equipment and manpower tooltips gain the army lines', () =
       refilling: fixed(-1),
     },
     manpower: {
+      ...ledger.manpower,
       refill: fixed(150),
       recruiting: fixed(-2000),
       refilling: fixed(-300),

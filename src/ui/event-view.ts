@@ -30,6 +30,8 @@ import {
   treatyEndedTextKey,
   treatyEndedTitleKey,
   UI_TEXT,
+  shipLowerKey,
+  shipNameKey,
 } from './text-keys'
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
 
@@ -431,6 +433,17 @@ function noticePopup(
         body: t(notice.occupied ? UI_TEXT.noticeSiegeWonOccupied : UI_TEXT.noticeSiegeWonRetaken, {
           province,
         }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'shipFinished': {
+      const province = textProvinceName(text)(notice.province)
+      const ship = t(shipNameKey(notice.ship))
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeShipFinishedTitle, { ship }),
+        body: t(UI_TEXT.noticeShipFinishedText, { ship: t(shipLowerKey(notice.ship)), province }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

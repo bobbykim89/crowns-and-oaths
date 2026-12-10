@@ -476,6 +476,16 @@ test('a siege notice names the province taken or retaken', () => {
   expect(won(true).province).toBe('koskenmaa')
 })
 
+test('a ship notice names the ship and the shipyard', () => {
+  const g = start()
+  const v = noticeView(
+    notify(g, { notice: 'shipFinished', country: player, province: 'koskenmaa', ship: 'galley' }),
+  )
+  expect(v.title).toBe('Galley finished')
+  expect(v.body).toBe('A galley was launched at Koskenmaa.')
+  expect(v.province).toBe('koskenmaa')
+})
+
 test('a war notice names who joins each side and who refused', () => {
   const g = start()
   const war = (attackers: string[], defenders: string[], refused: string[]) =>

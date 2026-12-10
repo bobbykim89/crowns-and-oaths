@@ -44,18 +44,52 @@ export interface Ledger {
     reparations: Fixed
     /** Paid to free captured commanders at a peace (≤ 0). */
     ransom: Fixed
+    /** The warships' upkeep (≤ 0). */
+    navy: Fixed
+    /** The admirals' salaries (≤ 0). */
+    admirals: Fixed
+    /** The cargo ships' upkeep (≤ 0). */
+    merchantFleet: Fixed
+    /** Paid to build ships (≤ 0; a cancelled one's refund comes back here). */
+    shipbuilding: Fixed
+    /** Paid to repair ships (≤ 0). */
+    repairs: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
-  food: { farming: Fixed; eaten: Fixed; spoiled: Fixed; events: Fixed; trade: Fixed; armies: Fixed }
+  food: {
+    farming: Fixed
+    eaten: Fixed
+    spoiled: Fixed
+    events: Fixed
+    trade: Fixed
+    armies: Fixed
+    /** The warships' food (≤ 0). */
+    navy: Fixed
+  }
   minerals: { mined: Fixed; workshops: Fixed; trade: Fixed }
-  goods: { made: Fixed; workshops: Fixed; construction: Fixed; trade: Fixed }
-  equipment: { workshops: Fixed; trade: Fixed; recruiting: Fixed; refilling: Fixed }
+  goods: { made: Fixed; workshops: Fixed; construction: Fixed; trade: Fixed; shipbuilding: Fixed }
+  /** Shipbuilding is what galleys and replacements paid at their order; refits what refits paid (both ≤ 0). */
+  equipment: {
+    workshops: Fixed
+    trade: Fixed
+    recruiting: Fixed
+    refilling: Fixed
+    shipbuilding: Fixed
+    refits: Fixed
+  }
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
    * refilling regiments took (≤ 0), what disbanded regiments gave back (≥ 0) and what a lower maximum
-   * cut from it (≤ 0). Not a stock.
+   * cut from it (≤ 0), and ships' crews taken (≤ 0) or given back (≥ 0). Not a stock.
    */
-  manpower: { refill: Fixed; recruiting: Fixed; refilling: Fixed; disbanded: Fixed; cut: Fixed }
+  manpower: {
+    refill: Fixed
+    recruiting: Fixed
+    refilling: Fixed
+    disbanded: Fixed
+    cut: Fixed
+    crews: Fixed
+  }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
@@ -91,12 +125,24 @@ export function emptyLedger(): Ledger {
       claims: 0,
       reparations: 0,
       ransom: 0,
+      navy: 0,
+      admirals: 0,
+      merchantFleet: 0,
+      shipbuilding: 0,
+      repairs: 0,
     },
-    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0 },
+    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0, navy: 0 },
     minerals: { mined: 0, workshops: 0, trade: 0 },
-    goods: { made: 0, workshops: 0, construction: 0, trade: 0 },
-    equipment: { workshops: 0, trade: 0, recruiting: 0, refilling: 0 },
-    manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0, cut: 0 },
+    goods: { made: 0, workshops: 0, construction: 0, trade: 0, shipbuilding: 0 },
+    equipment: {
+      workshops: 0,
+      trade: 0,
+      recruiting: 0,
+      refilling: 0,
+      shipbuilding: 0,
+      refits: 0,
+    },
+    manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0, cut: 0, crews: 0 },
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,

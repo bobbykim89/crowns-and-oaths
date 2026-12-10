@@ -1,0 +1,4 @@
+ship:
+  caravel: { name: Caravel, lower: caravel }
+  carrack: { name: Carrack, lower: carrack }
+  galley: { name: Galley, lower: galley }

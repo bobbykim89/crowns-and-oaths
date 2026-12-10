@@ -1060,6 +1060,25 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
   })
 }
 
+/**
+ * The test rules where c, south's capital, is a shore on the north sea's south_sea zone with a trading port,
+ * a shipyard and a military port.
+ */
+export function withSouthPort(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withRules((r) => {
+    const c = r.provinces.find((p) => p.key === 'c')!
+    c.features = [...c.features, 'shore']
+    c.waters = ['north_sea']
+    r.start.buildings.c = [
+      ...(r.start.buildings.c ?? []),
+      'trading_port',
+      'shipyard',
+      'military_port',
+    ]
+    edit(r)
+  })
+}
+
 function editCountry(state: GameState, id: string, edit: Partial<CountryState>): GameState {
   return { ...state, countries: { ...state.countries, [id]: { ...state.countries[id]!, ...edit } } }
 }
@@ -1083,6 +1102,16 @@ export function normal(state: GameState): GameState {
 
 export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
   return editProvince(state, key, { buildings })
+}
+
+/** `key` with a shipyard added to its buildings. */
+export function withShipyard(state: GameState, key: string): GameState {
+  return withBuildings(state, key, [...state.provinces[key]!.buildings, 'shipyard'])
+}
+
+/** `key` with a military port added to its buildings. */
+export function withMilitaryPort(state: GameState, key: string): GameState {
+  return withBuildings(state, key, [...state.provinces[key]!.buildings, 'military_port'])
 }
 
 export function setConstruction(

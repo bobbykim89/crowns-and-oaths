@@ -382,6 +382,9 @@ ui:
       title: '{province} taken'
       occupied: 'Our armies hold {province} until the peace.'
       retaken: 'Our armies took back {province}.'
+    shipFinished:
+      title: '{ship} finished'
+      text: 'A {ship} was launched at {province}.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'

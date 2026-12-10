@@ -1,0 +1,242 @@
+import { mul, ratio, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import type { BattleSideId, Commander } from './military'
+import { shipOf, type ShipType } from './navy-rules'
+import type { CountryState } from './economy-state'
+
+// The navy's state: fleets of warships, the shipyards' queues, refits, every country's merchant fleet,
+// admirals and naval battles; and the questions every navy command and day asks about it.
+
+export interface Ship {
+  id: string
+  type: ShipType
+  /** Hull points, 0 to the type's full hull. */
+  hull: Fixed
+  /** The military port it calls home. */
+  home: string
+}
+
+export interface Fleet {
+  id: string
+  country: string
+  /** Shown as "Fleet 3": the lowest number free in its country when it formed. */
+  number: number
+  /** A sea zone's key, or a port province's key when docked. */
+  place: string
+  docked: boolean
+  ships: readonly Ship[]
+  /** An admiral's ID, or null. */
+  admiral: string | null
+  /** Current morale points (0..maxFleetMorale). */
+  morale: Fixed
+  /** Places still to enter, next first; empty when idle. */
+  path: readonly string[]
+  /** Days already spent toward path[0]. */
+  progress: number
+  /** Beaten and sailing to a friendly port: can't be ordered or attacked until it docks. */
+  retreating: boolean
+  /** Days away from a friendly port. */
+  daysAway: number
+  /** Other countries' fleets: the sea zone they hold; null for the player's. */
+  station: string | null
+}
+
+/** What an order or a refit paid, for refunds. */
+export interface Paid {
+  gold: Fixed
+  goods: Fixed
+  manpower: Fixed
+  equipment: Fixed
+}
+
+export interface ShipOrder {
+  id: string
+  country: string
+  /** The shipyard's province. */
+  province: string
+  type: ShipType
+  daysLeft: number
+  /** A replacement a home port ordered: a caravel or carrack docks as a warship when built. */
+  replacement: boolean
+  paid: Paid
+}
+
+export interface Refit {
+  id: string
+  country: string
+  /** The military port's province. */
+  province: string
+  type: ShipType
+  daysLeft: number
+  paid: Paid
+}
+
+/** A naval battle: filled in by the naval battles. */
+export interface NavalBattle {
+  id: string
+  zone: string
+  day: number
+  attacker: { fleets: readonly string[] }
+  defender: { fleets: readonly string[] }
+  joining: readonly { fleet: string; side: BattleSideId }[]
+}
+
+export interface NavyState {
+  fleets: Readonly<Record<string, Fleet>>
+  /** Every shipyard's queue, in order; a province's first is the one in work. */
+  orders: readonly ShipOrder[]
+  refits: readonly Refit[]
+  /** Each country's cargo ships. */
+  merchant: Readonly<Record<string, { caravel: number; carrack: number }>>
+  /** Hired admirals by country. */
+  admirals: Readonly<Record<string, readonly Commander[]>>
+  /** The player's candidates. */
+  admiralCandidates: readonly Commander[]
+  battles: Readonly<Record<string, NavalBattle>>
+  /** Each of the player's military ports: the warships of each type it keeps. */
+  targets: Readonly<Record<string, Readonly<Record<ShipType, number>>>>
+  /** Each of the player's military ports: why its replacements wait, as a text key; null when they don't. */
+  waiting: Readonly<Record<string, string | null>>
+  /** The day each shipyard last sent a "ship finished" notice. */
+  noticed: Readonly<Record<string, number>>
+  /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
+  nextId: number
+}
+
+export function emptyNavy(): NavyState {
+  return {
+    fleets: {},
+    orders: [],
+    refits: [],
+    merchant: {},
+    admirals: {},
+    admiralCandidates: [],
+    battles: {},
+    targets: {},
+    waiting: {},
+    noticed: {},
+    nextId: 1,
+  }
+}
+
+/** `country`'s fleets, by number. */
+export function fleetsOf(state: GameState, country: string): Fleet[] {
+  return Object.values(state.navy.fleets)
+    .filter((f) => f.country === country)
+    .sort((a, b) => a.number - b.number)
+}
+
+/** The lowest fleet number `country` isn't using. */
+export function freeFleetNumber(state: GameState, country: string): number {
+  const used = new Set(fleetsOf(state, country).map((f) => f.number))
+  let n = 1
+  while (used.has(n)) n++
+  return n
+}
+
+/** Whether `province` has a building with `effect`. */
+export function hasBuilding(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  effect: 'shipyard' | 'militaryPort' | 'port',
+): boolean {
+  return (state.provinces[province]?.buildings ?? []).some(
+    (id) => rules.buildings.find((b) => b.id === id)?.effects[effect] === true,
+  )
+}
+
+/** The fleet's ships' morale weighted by their hull, × the morale scale; 0 for a fleet with no hull. */
+export function maxFleetMorale(rules: GameRules, fleet: Pick<Fleet, 'ships'>): Fixed {
+  let hull = 0
+  let weighted = 0
+  for (const ship of fleet.ships) {
+    hull += ship.hull
+    weighted += mul(shipOf(rules, ship.type).morale, ship.hull)
+  }
+  if (hull === 0) return 0
+  return mul(ratio(weighted, hull), rules.military.moraleScale)
+}
+
+type Stock = 'gold' | 'goods' | 'equipment' | 'food' | 'manpower'
+
+/**
+ * `country` paying `amount` (or, negative, getting it back) from a stock, on the month's line `line`.
+ * Manpower comes from the manpower pool.
+ */
+export function charge(
+  state: GameState,
+  country: string,
+  stock: Stock,
+  line: string,
+  amount: Fixed,
+): GameState {
+  const here = state.countries[country]
+  if (!here || amount === 0) return state
+  const lines = here.month[stock] as Readonly<Record<string, Fixed>>
+  const month = { ...here.month, [stock]: { ...lines, [line]: (lines[line] ?? 0) - amount } }
+  const next: CountryState =
+    stock === 'manpower'
+      ? { ...here, manpowerPool: here.manpowerPool - amount, month }
+      : { ...here, stock: { ...here.stock, [stock]: here.stock[stock] - amount }, month }
+  return { ...state, countries: { ...state.countries, [country]: next } }
+}
+
+/** `state` with `fleets` replacing those of the same IDs; null removes one. */
+export function withFleets(state: GameState, fleets: Record<string, Fleet | null>): GameState {
+  const next: Record<string, Fleet> = { ...state.navy.fleets }
+  for (const [id, fleet] of Object.entries(fleets)) {
+    if (fleet === null) delete next[id]
+    else next[id] = fleet
+  }
+  return { ...state, navy: { ...state.navy, fleets: next } }
+}
+
+/**
+ * A new warship of `type` docked in `port`, at full hull: it joins `country`'s lowest-numbered idle fleet
+ * docked there, its added morale full, or forms a new fleet.
+ */
+export function dockWarship(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  port: string,
+  type: ShipType,
+): GameState {
+  const ship: Ship = {
+    id: `ship-${state.navy.nextId}`,
+    type,
+    hull: shipOf(rules, type).hull,
+    home: port,
+  }
+  let nextId = state.navy.nextId + 1
+  const idle = fleetsOf(state, country).find(
+    (f) => f.docked && f.place === port && f.path.length === 0 && !f.retreating,
+  )
+  let fleet: Fleet
+  if (idle) {
+    const ships = [...idle.ships, ship]
+    const before = maxFleetMorale(rules, idle)
+    const after = maxFleetMorale(rules, { ships })
+    fleet = { ...idle, ships, morale: Math.max(0, idle.morale + after - before) }
+  } else {
+    const base: Fleet = {
+      id: `fleet-${nextId++}`,
+      country,
+      number: freeFleetNumber(state, country),
+      place: port,
+      docked: true,
+      ships: [ship],
+      admiral: null,
+      morale: 0,
+      path: [],
+      progress: 0,
+      retreating: false,
+      daysAway: 0,
+      station: null,
+    }
+    fleet = { ...base, morale: maxFleetMorale(rules, base) }
+  }
+  const s = withFleets(state, { [fleet.id]: fleet })
+  return { ...s, navy: { ...s.navy, nextId } }
+}

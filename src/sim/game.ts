@@ -12,6 +12,8 @@ import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules } from './navy-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
+import { emptyNavy, type NavyState } from './navy'
+import { navyDay } from './navy-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -112,6 +114,8 @@ export interface GameState {
   trade: TradeState
   /** Armies, regiments in training and commanders. */
   military: MilitaryState
+  /** Fleets, ship orders, refits, merchant fleets, admirals and naval battles. */
+  navy: NavyState
   /** Claims, the claim being justified, the one war, and the peace terms still running. */
   war: WarState
 }
@@ -129,6 +133,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     diplomacy: startingDiplomacy(rules, toDayNumber(rules.calendar, rules.startDate)),
     trade: startingTrade(),
     military: emptyMilitary(),
+    navy: emptyNavy(),
     war: emptyWar(),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
@@ -190,8 +195,8 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = militaryDay(
-    advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules),
+  const worked = navyDay(
+    militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
     rules,
   )
   let next: GameState = { ...worked, day: state.day + 1 }

@@ -1,3 +1,4 @@
+import type { ShipType } from './navy-rules'
 import { nextFloat, type DiceState } from './dice'
 import type { Fixed } from './fixed'
 import type { Commander } from './military'
@@ -79,6 +80,8 @@ export type Notice =
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
   /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
   | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
+  /** A ship finished at a shipyard: at most one a month per shipyard. */
+  | { notice: 'shipFinished'; country: string; province: string; ship: ShipType }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */
   | {
       notice: 'peace'

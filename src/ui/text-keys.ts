@@ -11,7 +11,9 @@ import {
   type ModifierKind,
   type PeaceTermId,
   type Sex,
+  type ShipType,
   type TradeGood,
+  SHIP_TYPES,
 } from '../sim'
 import { PANELS, type PanelId } from './ui-state'
 
@@ -304,6 +306,8 @@ export const UI_TEXT = {
   noticeSiegeWonTitle: 'ui.notice.siegeWon.title',
   noticeSiegeWonOccupied: 'ui.notice.siegeWon.occupied',
   noticeSiegeWonRetaken: 'ui.notice.siegeWon.retaken',
+  noticeShipFinishedTitle: 'ui.notice.shipFinished.title',
+  noticeShipFinishedText: 'ui.notice.shipFinished.text',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -743,6 +747,9 @@ export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
 /** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
 export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
 export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
+/** A ship type's name, capitalised ("Caravel") and inside a sentence ("caravel"). */
+export const shipNameKey = (ship: ShipType) => `ship.${ship}.name`
+export const shipLowerKey = (ship: ShipType) => `ship.${ship}.lower`
 /** Terrain, feature and region names are data keys: the loader checks them against the map files. */
 export const terrainNameKey = (terrain: string) => `terrain.${terrain}.name`
 export const featureNameKey = (feature: string) => `feature.${feature}.name`
@@ -785,6 +792,7 @@ export function allCodeKeys(): string[] {
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
+    ...SHIP_TYPES.flatMap((ship) => [shipNameKey(ship), shipLowerKey(ship)]),
     ...TITLE_KEYS,
     ...TRAIT_EFFECTS.map(traitEffectKey),
     ...TRADE_GOODS.flatMap((good) => [

@@ -29,6 +29,12 @@ import type { CountryState, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import {
+  applyNavyCommand,
+  isNavyCommand,
+  navyCommandRefusal,
+  type NavyCommand,
+} from './navy-commands'
 import { applyWarCommand, isWarCommand, warCommandRefusal, type WarCommand } from './war-commands'
 
 // A player's action as data. It is checked and applied at once, between days and even while paused; a
@@ -58,6 +64,7 @@ export type Command =
   | DiplomacyCommand
   | TradeCommand
   | MilitaryCommand
+  | NavyCommand
   | WarCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
@@ -118,6 +125,7 @@ export function commandRefusal(
   }
   if (isTradeCommand(command)) return tradeRefusal(state, rules, country, command)
   if (isMilitaryCommand(command)) return militaryCommandRefusal(state, rules, country, command)
+  if (isNavyCommand(command)) return navyCommandRefusal(state, rules, country, command)
   if (isWarCommand(command)) return warCommandRefusal(state, rules, country, command)
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
@@ -235,6 +243,9 @@ function applyChecked(
   }
   if (isMilitaryCommand(command)) {
     return { ok: true, state: applyMilitaryCommand(state, rules, country, command) }
+  }
+  if (isNavyCommand(command)) {
+    return { ok: true, state: applyNavyCommand(state, rules, country, command) }
   }
   if (isWarCommand(command)) {
     return { ok: true, state: applyWarCommand(state, rules, country, command) }
