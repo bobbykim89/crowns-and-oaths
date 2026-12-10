@@ -1,0 +1,23 @@
+{
+  "fleets": [
+    {"country":"leon","port":"leon","ships":{"caravel":6,"carrack":3,"galley":3}},
+    {"country":"aidmir","port":"aidmir","ships":{"caravel":6,"carrack":2,"galley":2}},
+    {"country":"muberk","port":"sultansu","ships":{"caravel":4,"carrack":2,"galley":2}},
+    {"country":"mercia","port":"mercia","ships":{"caravel":3}},
+    {"country":"seirone","port":"torvik","ships":{"caravel":3,"galley":1}},
+    {"country":"kanthira","port":"kanthira","ships":{"caravel":3}},
+    {"country":"devakshi","port":"devakshi","ships":{"caravel":3}},
+    {"country":"paschimar","port":"paschimar","ships":{"caravel":3}},
+    {"country":"dakshavan","port":"dakshavan","ships":{"caravel":3}},
+    {"country":"taluvar","port":"taluvar","ships":{"caravel":3}},
+    {"country":"ambaral","port":"mrigavan","ships":{"caravel":3}},
+    {"country":"rajavanti","port":"swarnadi","ships":{"caravel":3}},
+    {"country":"gorvana","port":"lakshmikhet","ships":{"caravel":3}},
+    {"country":"dagoria","port":"dagor","ships":{"caravel":2}},
+    {"country":"ipiron","port":"ipiron","ships":{"caravel":2}},
+    {"country":"sarga","port":"sarga","ships":{"caravel":2}},
+    {"country":"archipelago_natives","port":"tolavu","ships":{"caravel":2}},
+    {"country":"white_mountain","port":"heiligenfels","ships":{"caravel":1}},
+    {"country":"eccitia","port":"durnovac","ships":{"caravel":2}}
+  ]
+}

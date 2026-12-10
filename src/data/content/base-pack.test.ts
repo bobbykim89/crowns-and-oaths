@@ -7,6 +7,7 @@ import {
   fixed,
   ledgerChange,
   monthOfTax,
+  SHIP_TYPES,
   newGame,
   pairKey,
   percent,
@@ -253,7 +254,7 @@ test('the world holds about 45 million people', () => {
   expect(total).toBeLessThan(55_000_000)
 })
 
-test('every capital starts at infrastructure 5 with a royal palace; only trade buildings and fortresses besides', () => {
+test('every capital starts at infrastructure 5 with a royal palace; only trade, port and fortress buildings besides', () => {
   const { rules, map } = content()
   const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
@@ -262,7 +263,13 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade b
   const others = Object.values(rules.start.buildings).flatMap((list) =>
     list.filter((b) => b !== 'royal_palace'),
   )
-  expect([...new Set(others)].sort()).toEqual(['artisan_guild', 'fortress', 'trading_port'])
+  expect([...new Set(others)].sort()).toEqual([
+    'artisan_guild',
+    'fortress',
+    'military_port',
+    'shipyard',
+    'trading_port',
+  ])
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -1282,6 +1289,85 @@ test('the navy values', () => {
     moraleDrain: fixed(1),
     admiralCaptured: percent(50),
   })
+})
+
+/**
+ * Each standing fleet's caravels, carracks and galleys, as the spec sizes them, except those shrunk toward
+ * caravels to keep upkeep under a tenth of tax: Mercia (from 4/2/2), Seirone (from 2/1/1) and White Mountain
+ * (from 2/0/0).
+ */
+const FLEET_SIZES: Record<string, [number, number, number]> = {
+  leon: [6, 3, 3],
+  aidmir: [6, 2, 2],
+  muberk: [4, 2, 2],
+  mercia: [3, 0, 0],
+  seirone: [3, 0, 1],
+  white_mountain: [1, 0, 0],
+  ...Object.fromEntries(
+    [
+      'kanthira',
+      'devakshi',
+      'paschimar',
+      'dakshavan',
+      'taluvar',
+      'ambaral',
+      'rajavanti',
+      'gorvana',
+    ].map((c) => [c, [3, 0, 0]]),
+  ),
+  ...Object.fromEntries(
+    ['dagoria', 'ipiron', 'sarga', 'archipelago_natives', 'eccitia'].map((c) => [c, [2, 0, 0]]),
+  ),
+}
+
+test('every country with a trading port has a standing fleet, a military port and a shipyard there', () => {
+  const { rules } = content()
+  const sizes: Record<string, [number, number, number]> = {}
+  for (const c of rules.countries) {
+    const port = rules.provinces.find(
+      (p) =>
+        rules.start.owners[p.key] === c &&
+        (rules.start.buildings[p.key] ?? []).includes('trading_port'),
+    )
+    const fleets = rules.start.fleets.filter((f) => f.country === c)
+    if (!port) {
+      expect(fleets, c).toEqual([])
+      continue
+    }
+    expect(
+      fleets.map((f) => f.port),
+      c,
+    ).toEqual([port.key])
+    expect(rules.start.buildings[port.key], c).toEqual(
+      expect.arrayContaining(['military_port', 'shipyard']),
+    )
+    const { caravel, carrack, galley } = fleets[0]!.ships
+    sizes[c] = [caravel, carrack, galley]
+  }
+  expect(sizes).toEqual(FLEET_SIZES)
+})
+
+test("fleet upkeep stays under a tenth of each country's tax", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const fleet of rules.start.fleets) {
+    const upkeep = SHIP_TYPES.reduce(
+      (sum, type) => sum + fleet.ships[type] * shipOf(rules, type).upkeep.gold,
+      0,
+    )
+    expect(upkeep, fleet.country).toBeLessThan(monthOfTax(g, rules, fleet.country) / 10)
+  }
+})
+
+test('every standing fleet starts on its station, off its port', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  expect(Object.keys(g.navy.fleets)).toHaveLength(rules.start.fleets.length)
+  for (const fleet of Object.values(g.navy.fleets)) {
+    const home = fleet.ships[0]!.home
+    expect(rules.seas.find((z) => z.key === fleet.place)!.touches, fleet.country).toContain(home)
+    expect(fleet.station, fleet.country).toBe(fleet.country === g.player ? null : fleet.place)
+  }
 })
 
 test('the shipyard and the military port stand on shores, one per province', () => {

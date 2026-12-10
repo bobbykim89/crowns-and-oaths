@@ -569,6 +569,7 @@ export function testRules(): GameRules {
         federation: [],
       },
       armies: [],
+      fleets: [],
       claims: [],
     },
   }

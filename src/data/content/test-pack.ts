@@ -284,6 +284,11 @@ export const TEST_ARMIES: { armies: Record<string, unknown>[] } = {
   armies: [{ country: 'north', province: 'a', regiments: { levy: 2, spear: 1 } }],
 }
 
+/** North's standing fleet of two caravels, home at a; south has none. */
+export const TEST_FLEETS: { fleets: Record<string, unknown>[] } = {
+  fleets: [{ country: 'north', port: 'a', ships: { caravel: 2 } }],
+}
+
 /** The base game's military values. */
 export const TEST_MILITARY = {
   regimentSize: 1000,
@@ -1057,6 +1062,7 @@ export function testPack(
     'common/ships.json': json(TEST_SHIPS),
     'common/navy.json': json(TEST_NAVY),
     'scenarios/149/armies.json': json(TEST_ARMIES),
+    'scenarios/149/fleets.json': json(TEST_FLEETS),
     'scenarios/149/claims.json': json(TEST_CLAIMS),
     'scenarios/149/scenario.json': json(TEST_SCENARIO),
     'wiki/topics.json': json({ start: 'intro', topics: [{ id: 'basics' }] }),

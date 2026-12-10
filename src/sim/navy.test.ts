@@ -20,6 +20,7 @@ import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
 import { navyDay } from './navy-day'
+import { shipOf } from './navy-rules'
 import {
   setRevolt,
   setStock,
@@ -639,4 +640,52 @@ test('a target is set only on the player own military port, within its room', ()
   expect(refusal(port(), { type: 'setShipTarget', port: 'e', ship: 'galley', count: -1 })).toBe(
     'ui.navy.refusal.badTarget',
   )
+})
+
+// Standing fleets.
+
+/** The south-port map where south starts with a standing fleet of 2 caravels at c, played as north. */
+const standing = withSouthPort((r) => {
+  r.start.fleets = [{ country: 'south', port: 'c', ships: { caravel: 2, carrack: 0, galley: 0 } }]
+})
+const southFleet = (s: GameState) => fleetsOf(s, 'south')[0]!
+const stdays = (s: GameState, n: number) => days(s, n, standing)
+
+test('a standing fleet holds its station and never moves', () => {
+  let s = newGame(standing, 1, 'north')
+  expect(southFleet(s)).toMatchObject({
+    place: 'south_sea',
+    station: 'south_sea',
+    docked: false,
+    path: [],
+    daysAway: 0,
+  })
+  expect(southFleet(s).ships.map((x) => [x.type, x.hull, x.home])).toEqual([
+    ['caravel', shipOf(standing, 'caravel').hull, 'c'],
+    ['caravel', shipOf(standing, 'caravel').hull, 'c'],
+  ])
+  expect(southFleet(s).morale).toBe(maxFleetMorale(standing, southFleet(s)))
+  s = stdays(s, 60)
+  expect(southFleet(s)).toMatchObject({ place: 'south_sea', docked: false, path: [] })
+})
+
+test("the player's standing fleet has no station", () => {
+  const s = newGame(standing, 1, 'south')
+  expect(southFleet(s)).toMatchObject({ place: 'south_sea', station: null })
+})
+
+test('a beaten standing fleet sails back to its station once repaired and at full morale', () => {
+  let s = setStock(newGame(standing, 1, 'north'), 'south', 'gold', fixed(1000))
+  const beaten = southFleet(s)
+  s = moved(s, beaten, {
+    place: 'c',
+    docked: true,
+    morale: 0,
+    ships: beaten.ships.map((x) => ({ ...x, hull: x.hull / 2 })),
+  })
+  s = stdays(s, 120)
+  expect(southFleet(s)).toMatchObject({ place: 'c', docked: true, path: [] })
+  s = stdays(s, 50)
+  expect(southFleet(s).ships.every((x) => x.hull === shipOf(standing, 'caravel').hull)).toBe(true)
+  expect(southFleet(s)).toMatchObject({ place: 'south_sea', docked: false, path: [] })
 })

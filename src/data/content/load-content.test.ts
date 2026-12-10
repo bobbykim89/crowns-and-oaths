@@ -16,6 +16,7 @@ import {
   TEST_ROSTERS,
   TEST_MILITARY,
   TEST_ARMIES,
+  TEST_FLEETS,
   TEST_CLAIMS,
   TEST_COLORS,
   TEST_ECONOMY,
@@ -1843,6 +1844,34 @@ test("a standing army must stand in its own country's land and use its roster", 
     ),
   )
   expect(empty).toContain(`${ARMIES}: armies.1.regiments: needs at least one regiment`)
+})
+
+const FLEETS = 'scenarios/149/fleets.json'
+
+test('standing fleets load into the start, every ship type counted', () => {
+  const { rules } = loaded(loadContent(testPack()))
+  expect(rules.start.fleets).toEqual([
+    { country: 'north', port: 'a', ships: { caravel: 2, carrack: 0, galley: 0 } },
+  ])
+})
+
+test('the loader names an unknown country, port or ship in a standing fleet', () => {
+  const found = problems(
+    loadContent(
+      testPackWith(FLEETS, TEST_FLEETS, (f) => {
+        f.fleets.push(
+          { country: 'nobody', port: 'a', ships: { caravel: 1 } },
+          { country: 'north', port: 'atlantis', ships: { caravel: 1 } },
+          { country: 'north', port: 'a', ships: { dragon: 1 } },
+          { country: 'north', port: 'c', ships: { caravel: 1 } },
+        )
+      }),
+    ),
+  )
+  expect(found).toContain(`${FLEETS}: fleets.1.country: unknown country "nobody"`)
+  expect(found).toContain(`${FLEETS}: fleets.2.port: unknown port "atlantis"`)
+  expect(found).toContain(`${FLEETS}: fleets.3.ships.dragon: unknown ship "dragon"`)
+  expect(found).toContain(`${FLEETS}: fleets.4.port: "c" is not land of north`)
 })
 
 test('war rules load from military.json', () => {

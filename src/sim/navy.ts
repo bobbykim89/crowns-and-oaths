@@ -1,7 +1,7 @@
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { BattleSideId, Commander } from './military'
-import { shipOf, type ShipType } from './navy-rules'
+import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
 import type { CountryState } from './economy-state'
 import { isActive, monthlyCapacity, routePath, type Route } from './trade'
 import { isFriendlyLand } from './army-paths'
@@ -243,6 +243,50 @@ export function dockWarship(
   }
   const s = withFleets(state, { [fleet.id]: fleet })
   return { ...s, navy: { ...s.navy, nextId } }
+}
+
+/** A standing fleet's station: the first sea zone, in map order, that its port touches. */
+export function stationOf(rules: GameRules, port: string): string | undefined {
+  return rules.seas.find((z) => z.touches.includes(port))?.key
+}
+
+/**
+ * The scenario's standing fleets, each on its port's station (docked at the port when it touches no sea),
+ * at full hull and morale, home at its port; holding that station unless it is the player's.
+ */
+export function withStandingFleets(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const start of rules.start.fleets) {
+    let nextId = s.navy.nextId
+    const ships = SHIP_TYPES.flatMap((type) =>
+      Array.from({ length: start.ships[type] }, (): Ship => ({
+        id: `ship-${nextId++}`,
+        type,
+        hull: shipOf(rules, type).hull,
+        home: start.port,
+      })),
+    )
+    const station = stationOf(rules, start.port)
+    const base: Fleet = {
+      id: `fleet-${nextId++}`,
+      country: start.country,
+      number: freeFleetNumber(s, start.country),
+      place: station ?? start.port,
+      docked: station === undefined,
+      ships,
+      admiral: null,
+      morale: 0,
+      path: [],
+      progress: 0,
+      retreating: false,
+      daysAway: 0,
+      station: start.country === s.player ? null : (station ?? null),
+    }
+    const fleet = { ...base, morale: maxFleetMorale(rules, base) }
+    s = withFleets(s, { [fleet.id]: fleet })
+    s = { ...s, navy: { ...s.navy, nextId } }
+  }
+  return s
 }
 
 /** `country`'s cargo: its cargo caravels and carracks, each counted as many as its type carries. */

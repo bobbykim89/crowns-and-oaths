@@ -310,6 +310,23 @@ export function evictDay(state: GameState, rules: GameRules): GameState {
   return s
 }
 
+/**
+ * A standing fleet off its station, idle, not fighting or retreating, at full hull and morale, sets sail
+ * back to its station.
+ */
+export function stationDay(state: GameState, rules: GameRules): GameState {
+  const fleets: Record<string, Fleet> = {}
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.station === null || fleet.place === fleet.station) continue
+    if (fleet.path.length > 0 || fleet.retreating || !free(state, fleet)) continue
+    if (fleet.morale < maxFleetMorale(rules, fleet)) continue
+    if (fleet.ships.some((x) => x.hull < shipOf(rules, x.type).hull)) continue
+    const found = findSeaPath(state, rules, fleet, fleet.station)
+    if ('path' in found) fleets[fleet.id] = { ...fleet, path: found.path, progress: 0 }
+  }
+  return withFleets(state, fleets)
+}
+
 /** Warships of `type` calling `port` home, refitting there, or on order there as warships. */
 function portWarshipsOf(state: GameState, port: string, type: ShipType): number {
   let count = 0
@@ -369,6 +386,7 @@ export function navyDay(state: GameState, rules: GameRules): GameState {
   s = fleetMoraleDay(s, rules)
   s = navyUpkeepDay(s, rules)
   s = evictDay(s, rules)
+  s = stationDay(s, rules)
   s = replacementsDay(s, rules)
   s = admiralsAge(payAdmirals(s, rules), rules)
   return merchantUpkeepDay(s, rules)

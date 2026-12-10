@@ -15,7 +15,10 @@ import { z } from '../zod'
 export const NAVY_FILES = {
   ships: 'common/ships.json',
   navy: 'common/navy.json',
+  fleets: 'scenarios/149/fleets.json',
 } as const
+
+type Report = (file: string, field: string | null, message: string) => void
 
 const amount = z.number().min(0)
 const share = z.number().min(0).max(100)
@@ -138,4 +141,60 @@ export function toNavyRules(files: { ships: ShipsFile; navy: NavyFile }): NavyRu
       admiralCaptured: percent(n.battle.admiralCapturedPercent),
     },
   }
+}
+
+/** The scenario's standing fleets: each a country's ships by type, home at one of its ports. */
+export const fleetsSchema = z.strictObject({
+  fleets: z.array(
+    z.strictObject({
+      country: z.string(),
+      port: z.string(),
+      ships: z
+        .record(z.string(), z.number().int().min(1))
+        .refine((r) => Object.keys(r).length > 0, 'needs at least one ship'),
+    }),
+  ),
+})
+export type FleetsFile = z.infer<typeof fleetsSchema>
+
+/** Each standing fleet belongs to a known country, is home at a port of its land, and has known ships. */
+export function checkFleets(
+  file: FleetsFile,
+  countries: ReadonlySet<string>,
+  provinces: ReadonlySet<string>,
+  owners: Readonly<Record<string, string>>,
+  report: Report,
+): void {
+  file.fleets.forEach((fleet, i) => {
+    if (!countries.has(fleet.country)) {
+      report(NAVY_FILES.fleets, `fleets.${i}.country`, `unknown country "${fleet.country}"`)
+    } else if (!provinces.has(fleet.port)) {
+      report(NAVY_FILES.fleets, `fleets.${i}.port`, `unknown port "${fleet.port}"`)
+    } else if (owners[fleet.port] !== fleet.country) {
+      report(
+        NAVY_FILES.fleets,
+        `fleets.${i}.port`,
+        `"${fleet.port}" is not land of ${fleet.country}`,
+      )
+    }
+    for (const ship of Object.keys(fleet.ships)) {
+      if (!(SHIP_TYPES as readonly string[]).includes(ship)) {
+        report(NAVY_FILES.fleets, `fleets.${i}.ships.${ship}`, `unknown ship "${ship}"`)
+      }
+    }
+  })
+}
+
+/** The standing fleets with every ship type counted, absent ones as 0. */
+export function toStartFleets(
+  file: FleetsFile,
+): { country: string; port: string; ships: Record<ShipType, number> }[] {
+  return file.fleets.map((f) => ({
+    country: f.country,
+    port: f.port,
+    ships: Object.fromEntries(SHIP_TYPES.map((t) => [t, f.ships[t] ?? 0])) as Record<
+      ShipType,
+      number
+    >,
+  }))
 }

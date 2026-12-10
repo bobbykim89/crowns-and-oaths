@@ -62,7 +62,15 @@ import {
 } from './military-content'
 import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
-import { NAVY_FILES, navySchema, shipsSchema, toNavyRules } from './navy-content'
+import {
+  checkFleets,
+  fleetsSchema,
+  NAVY_FILES,
+  navySchema,
+  shipsSchema,
+  toNavyRules,
+  toStartFleets,
+} from './navy-content'
 import type { PackFiles } from './pack-files'
 import {
   buildingsSchema,
@@ -182,6 +190,7 @@ export function loadContent(
   const claimsFile = read(MILITARY_FILES.claims, claimsSchema)
   const shipsFile = read(NAVY_FILES.ships, shipsSchema)
   const navyFile = read(NAVY_FILES.navy, navySchema)
+  const fleetsFile = read(NAVY_FILES.fleets, fleetsSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -339,6 +348,15 @@ export function loadContent(
   if (armiesFile && rostersFile && countries && scenario) {
     checkArmies(armiesFile, rostersFile, countries, scenario.owners, report)
   }
+  if (fleetsFile && countries && provinces && scenario) {
+    checkFleets(
+      fleetsFile,
+      new Set(countries.map((c) => c.id)),
+      new Set(provinces.provinces.filter((p) => p.kind === 'land').map((p) => p.id)),
+      scenario.owners,
+      report,
+    )
+  }
   if (claimsFile && countries && provinces) {
     checkClaims(claimsFile, new Set(countries.map((c) => c.id)), provinceRegions(provinces), report)
   }
@@ -469,7 +487,7 @@ export function loadContent(
   if (!unitsFile || !rostersFile || !militaryFile || !armiesFile || !claimsFile) {
     return { ok: false, problems }
   }
-  if (!shipsFile || !navyFile) return { ok: false, problems }
+  if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -544,6 +562,7 @@ export function loadContent(
             countries.map((c) => c.id),
           ),
           armies: armiesFile.armies,
+          fleets: toStartFleets(fleetsFile),
           claims: claimsFile.historical,
         },
       },
