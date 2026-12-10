@@ -2,9 +2,12 @@ import type { Refusal } from './commands'
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { findSeaPath } from './sea-paths'
 import {
   charge,
+  freeFleetNumber,
   hasBuilding,
+  inNavalBattle,
   maxFleetMorale,
   mayDock,
   portWarships,
@@ -31,6 +34,12 @@ export type NavyCommand =
   | { type: 'scrapShip'; fleet: string; ship: string }
   /** The fleet's ships call home the player's military port it is docked in. */
   | { type: 'setHomePort'; fleet: string }
+  /** Sails along the fastest path to a sea zone or a port it may dock in. */
+  | { type: 'moveFleet'; fleet: string; to: string }
+  | { type: 'stopFleet'; fleet: string }
+  /** Every other idle fleet of the country in the same place joins this one. */
+  | { type: 'mergeFleets'; fleet: string }
+  | { type: 'splitFleet'; fleet: string }
 
 export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'buildShip',
@@ -39,6 +48,10 @@ export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'decommissionShip',
   'scrapShip',
   'setHomePort',
+  'moveFleet',
+  'stopFleet',
+  'mergeFleets',
+  'splitFleet',
 ]
 
 export function isNavyCommand(command: { type: string }): command is NavyCommand {
@@ -153,6 +166,59 @@ function withoutShip(state: GameState, rules: GameRules, fleet: Fleet, ship: Shi
   return charge(withFleets(state, { [fleet.id]: left }), fleet.country, 'manpower', 'crews', -crew)
 }
 
+type FleetCommand = Extract<
+  NavyCommand,
+  { type: 'moveFleet' | 'stopFleet' | 'mergeFleets' | 'splitFleet' }
+>
+
+/** `country`'s other idle fleets in the fleet's place (not moving, retreating or fighting), by number. */
+function mergeable(state: GameState, fleet: Fleet): Fleet[] {
+  return Object.values(state.navy.fleets)
+    .filter(
+      (f) =>
+        f.id !== fleet.id &&
+        f.country === fleet.country &&
+        f.place === fleet.place &&
+        f.docked === fleet.docked &&
+        f.path.length === 0 &&
+        !f.retreating &&
+        !inNavalBattle(state, f.id),
+    )
+    .sort((a, b) => a.number - b.number)
+}
+
+/** Why `country` can't give `fleet` an order, or null. */
+function fleetProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: FleetCommand,
+): Refusal | null {
+  const fleet = state.navy.fleets[command.fleet]
+  if (!fleet || fleet.country !== country) return refuse('ui.navy.refusal.noFleet')
+  if (inNavalBattle(state, fleet.id)) return refuse('ui.navy.refusal.inBattle')
+  if (fleet.retreating) return refuse('ui.navy.refusal.retreating')
+  switch (command.type) {
+    case 'moveFleet': {
+      const found = findSeaPath(state, rules, fleet, command.to)
+      return 'refusal' in found ? refuse(`ui.navy.refusal.${found.refusal}`) : null
+    }
+    case 'stopFleet':
+      return fleet.path.length > 0 ? null : refuse('ui.navy.refusal.notMoving')
+    case 'mergeFleets':
+      return mergeable(state, fleet).length > 0 ? null : refuse('ui.navy.refusal.nothingToMerge')
+    case 'splitFleet':
+      return fleet.ships.length > 1 ? null : refuse('ui.navy.refusal.tooSmallToSplit')
+  }
+}
+
+/** The fleet's morale as a share of its maximum (ONE for a fleet with none to lose). */
+function moraleShare(rules: GameRules, fleets: readonly Fleet[]): Fixed {
+  const max = fleets.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
+  const morale = fleets.reduce((sum, f) => sum + f.morale, 0)
+  return max === 0 ? ONE : Math.min(ONE, ratio(morale, max))
+}
+
 /** Why `country` can't order a ship of `type` at `province`'s shipyard, or null. */
 export function buildProblem(
   state: GameState,
@@ -233,6 +299,11 @@ export function navyCommandRefusal(
     case 'decommissionShip':
     case 'scrapShip':
       return shipProblem(state, rules, country, command)
+    case 'moveFleet':
+    case 'stopFleet':
+    case 'mergeFleets':
+    case 'splitFleet':
+      return fleetProblem(state, rules, country, command)
     case 'setHomePort': {
       const fleet = state.navy.fleets[command.fleet]
       if (!fleet || fleet.country !== country) return refuse('ui.navy.refusal.noFleet')
@@ -327,6 +398,61 @@ export function applyNavyCommand(
       const fleet = state.navy.fleets[command.fleet]!
       const ships = fleet.ships.map((x) => ({ ...x, home: fleet.place }))
       return withFleets(state, { [fleet.id]: { ...fleet, ships } })
+    }
+    case 'moveFleet': {
+      const fleet = state.navy.fleets[command.fleet]!
+      const found = findSeaPath(state, rules, fleet, command.to) as { path: string[] }
+      return withFleets(state, { [fleet.id]: { ...fleet, path: found.path, progress: 0 } })
+    }
+    case 'stopFleet': {
+      const fleet = state.navy.fleets[command.fleet]!
+      return withFleets(state, { [fleet.id]: { ...fleet, path: [], progress: 0 } })
+    }
+    case 'mergeFleets': {
+      const fleet = state.navy.fleets[command.fleet]!
+      const others = mergeable(state, fleet)
+      const all = [fleet, ...others]
+      const ships = all.flatMap((f) => f.ships)
+      const share = moraleShare(rules, all)
+      const admiral = fleet.admiral ?? others.find((f) => f.admiral !== null)?.admiral ?? null
+      const merged: Fleet = {
+        ...fleet,
+        ships,
+        admiral,
+        morale: mul(maxFleetMorale(rules, { ships }), share),
+        daysAway: Math.max(...all.map((f) => f.daysAway)),
+        path: [],
+        progress: 0,
+      }
+      return withFleets(state, {
+        [fleet.id]: merged,
+        ...Object.fromEntries(others.map((f) => [f.id, null])),
+      })
+    }
+    case 'splitFleet': {
+      const fleet = state.navy.fleets[command.fleet]!
+      const order = (type: ShipType) => SHIP_TYPES.indexOf(type)
+      const sorted = [...fleet.ships].sort((a, b) => order(a.type) - order(b.type))
+      const share = moraleShare(rules, [fleet])
+      const keptShips = sorted.filter((_, i) => i % 2 === 0)
+      const splitShips = sorted.filter((_, i) => i % 2 === 1)
+      const kept: Fleet = {
+        ...fleet,
+        ships: keptShips,
+        morale: mul(maxFleetMorale(rules, { ships: keptShips }), share),
+      }
+      const split: Fleet = {
+        ...fleet,
+        id: `fleet-${state.navy.nextId}`,
+        number: freeFleetNumber(state, country),
+        ships: splitShips,
+        admiral: null,
+        morale: mul(maxFleetMorale(rules, { ships: splitShips }), share),
+        path: [],
+        progress: 0,
+      }
+      const next = withFleets(state, { [fleet.id]: kept, [split.id]: split })
+      return { ...next, navy: { ...next.navy, nextId: next.navy.nextId + 1 } }
     }
   }
 }

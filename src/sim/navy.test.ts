@@ -8,12 +8,15 @@ import {
   cargoShare,
   dockWarship,
   fleetsOf,
+  maxFleetMorale,
   mayDock,
+  rangeFactor,
   portWarships,
   routeNeed,
   withFleets,
+  type Fleet,
 } from './navy'
-import { ONE, ratio, roundDiv } from './fixed'
+import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
 import { navyDay } from './navy-day'
@@ -397,4 +400,168 @@ test('docking: own, allied and defensive-pact ports with a military port, never 
   expect(
     mayDock(withTreaty(s, treaty('defensivePact', 'south', 'north', s.day)), r, 'north', 'c'),
   ).toBe(true)
+})
+
+// Fleets at sea.
+
+const south = withSouthPort()
+/** North with a military port at e and a docked fleet there of `ships`, on the south-port map. */
+function fleetGame(ships: ('caravel' | 'carrack' | 'galley')[]): GameState {
+  let s = withMilitaryPort(newGame(south, 1, 'north'), 'e')
+  s = setStock(setStock(s, 'north', 'gold', fixed(1000)), 'north', 'food', fixed(1000))
+  for (const ship of ships) s = dockWarship(s, south, 'north', 'e', ship)
+  return s
+}
+const sapply = (s: GameState, c: Command) => apply(s, c, south)
+const srefusal = (s: GameState, c: Command) => {
+  const result = applyCommand(s, south, 'north', c)
+  return result.ok ? null : result.refusal.reason
+}
+const sdays = (s: GameState, n: number) => days(s, n, south)
+const moved = (s: GameState, fleet: Fleet, edit: Partial<Fleet>) =>
+  withFleets(s, { [fleet.id]: { ...fleet, ...edit } })
+
+test('a fleet sails a zone every 7 days and docks', () => {
+  let s = fleetGame(['caravel'])
+  s = sapply(s, { type: 'moveFleet', fleet: fleet1(s).id, to: 'south_sea' })
+  s = sdays(s, 6)
+  expect(fleet1(s)).toMatchObject({ place: 'e', docked: true })
+  s = sdays(s, 1)
+  expect(fleet1(s)).toMatchObject({ place: 'north_sea', docked: false })
+  s = sdays(s, 7)
+  expect(fleet1(s).place).toBe('north_deep')
+  s = sdays(s, 7)
+  expect(fleet1(s)).toMatchObject({ place: 'south_sea', docked: false, path: [] })
+  s = sapply(s, { type: 'moveFleet', fleet: fleet1(s).id, to: 'e' })
+  s = sdays(s, 21)
+  expect(fleet1(s)).toMatchObject({ place: 'e', docked: true, path: [] })
+})
+
+test('move refusals say why', () => {
+  const s = fleetGame(['galley'])
+  const id = fleet1(s).id
+  expect(srefusal(s, { type: 'moveFleet', fleet: id, to: 'south_sea' })).toBe(
+    'ui.navy.refusal.deepSea',
+  )
+  expect(srefusal(s, { type: 'moveFleet', fleet: id, to: 'c' })).toBe('ui.navy.refusal.cantDock')
+  expect(srefusal(s, { type: 'moveFleet', fleet: 'fleet-999', to: 'north_sea' })).toBe(
+    'ui.navy.refusal.noFleet',
+  )
+  const back = moved(s, fleet1(s), { retreating: true })
+  expect(srefusal(back, { type: 'moveFleet', fleet: id, to: 'north_sea' })).toBe(
+    'ui.navy.refusal.retreating',
+  )
+})
+
+test('stop clears the path', () => {
+  let s = fleetGame(['caravel'])
+  expect(srefusal(s, { type: 'stopFleet', fleet: fleet1(s).id })).toBe('ui.navy.refusal.notMoving')
+  s = sapply(s, { type: 'moveFleet', fleet: fleet1(s).id, to: 'north_deep' })
+  s = sdays(s, 8)
+  s = sapply(s, { type: 'stopFleet', fleet: fleet1(s).id })
+  expect(fleet1(s)).toMatchObject({ place: 'north_sea', path: [], progress: 0 })
+})
+
+test('split refuses a one-ship fleet and halves a bigger one', () => {
+  const one = fleetGame(['caravel'])
+  expect(srefusal(one, { type: 'splitFleet', fleet: fleet1(one).id })).toBe(
+    'ui.navy.refusal.tooSmallToSplit',
+  )
+  let s = fleetGame(['caravel', 'caravel', 'galley', 'galley'])
+  s = moved(s, fleet1(s), { morale: fleet1(s).morale / 2 })
+  s = sapply(s, { type: 'splitFleet', fleet: fleet1(s).id })
+  const [a, b] = fleetsOf(s, 'north')
+  expect(a!.ships.map((x) => x.type)).toEqual(['caravel', 'galley'])
+  expect(b!).toMatchObject({ number: 2, place: 'e', docked: true, admiral: null })
+  expect(b!.ships.map((x) => x.type)).toEqual(['caravel', 'galley'])
+  expect(a!.morale).toBe(maxFleetMorale(south, a!) / 2)
+  expect(b!.morale).toBe(maxFleetMorale(south, b!) / 2)
+})
+
+test('merging keeps one admiral and unassigns the other', () => {
+  let s = fleetGame(['caravel'])
+  s = dockWarship(s, south, 'north', 'e', 'carrack')
+  const [a] = fleetsOf(s, 'north')
+  const lone = { ...a!, id: 'fleet-x', number: 2, ships: [a!.ships[1]!], admiral: 'admiral-2' }
+  s = withFleets(s, {
+    [a!.id]: { ...a!, ships: [a!.ships[0]!], admiral: 'admiral-1' },
+    'fleet-x': lone,
+  })
+  s = sapply(s, { type: 'mergeFleets', fleet: a!.id })
+  expect(fleetsOf(s, 'north')).toHaveLength(1)
+  expect(fleet1(s).admiral).toBe('admiral-1')
+  expect(fleet1(s).ships.map((x) => x.type)).toEqual(['caravel', 'carrack'])
+  expect(srefusal(s, { type: 'mergeFleets', fleet: fleet1(s).id })).toBe(
+    'ui.navy.refusal.nothingToMerge',
+  )
+})
+
+test('days away count at sea and restock to 0 when docked', () => {
+  let s = fleetGame(['caravel'])
+  s = moved(s, fleet1(s), { place: 'north_deep', docked: false })
+  s = sdays(s, 5)
+  expect(fleet1(s).daysAway).toBe(5)
+  s = moved(s, fleet1(s), { place: 'e', docked: true })
+  s = sdays(s, 1)
+  expect(fleet1(s).daysAway).toBe(0)
+})
+
+test('a zone touching a friendly port counts no days', () => {
+  let s = fleetGame(['caravel'])
+  s = moved(s, fleet1(s), { place: 'north_sea', docked: false, daysAway: 4 })
+  s = sdays(s, 10)
+  expect(fleet1(s).daysAway).toBe(4)
+})
+
+test('past 60 days attack and defense halve', () => {
+  const f = fleet1(fleetGame(['caravel']))
+  expect(rangeFactor(south, { ...f, daysAway: 60 })).toBe(ONE)
+  expect(rangeFactor(south, { ...f, daysAway: 61 })).toBe(ONE / 2)
+})
+
+test('a docked ship repairs a 30th of 10% of its hull a day for that share of its gold, and its crew', () => {
+  let s = fleetGame(['caravel'])
+  const f = fleet1(s)
+  s = moved(s, f, { ships: [{ ...f.ships[0]!, hull: fixed(10) }] })
+  const pool = north(s).manpowerPool
+  s = sdays(s, 30)
+  const perDay = roundDiv(mul(fixed(20), percent(10)), 30)
+  expect(fleet1(s).ships[0]!.hull).toBe(fixed(10) + 30 * perDay)
+  expect(north(s).month.gold.repairs).toBe(-30 * mul(fixed(20), ratio(perDay, fixed(20))))
+  expect(north(s).month.manpower.crews).toBe(-30 * mul(fixed(100), ratio(perDay, fixed(20))))
+  expect(north(s).manpowerPool).toBeLessThan(pool)
+})
+
+test('morale recovers 10% a day in port and 5% at sea', () => {
+  const s = fleetGame(['caravel'])
+  const f = fleet1(s)
+  const max = maxFleetMorale(south, f)
+  const inPort = sdays(moved(s, f, { morale: 0 }), 1)
+  expect(fleet1(inPort).morale).toBe(mul(max, percent(10)))
+  const atSea = sdays(moved(s, f, { morale: 0, place: 'north_deep', docked: false }), 1)
+  expect(fleet1(atSea).morale).toBe(mul(max, percent(5)))
+  expect(fleet1(sdays(moved(s, f, { morale: max }), 1)).morale).toBe(max)
+})
+
+test('warships pay upkeep on the Navy lines', () => {
+  const s = sdays(fleetGame(['carrack']), 30)
+  expect(north(s).month.gold.navy).toBe(-30 * roundDiv(fixed(1.5), 30))
+  expect(north(s).month.food.navy).toBe(-30 * roundDiv(fixed(0.5), 30))
+})
+
+test('a fleet docked where it may no longer dock sails home', () => {
+  let s = fleetGame(['caravel'])
+  s = withTreaty(s, treaty('alliance', 'north', 'south', s.day))
+  s = moved(s, fleet1(s), { place: 'c', docked: true })
+  // The alliance ends.
+  s = { ...s, diplomacy: { ...s.diplomacy, treaties: [] } }
+  s = sdays(s, 1)
+  expect(fleet1(s).path).toEqual(['south_sea', 'north_deep', 'north_sea', 'e'])
+})
+
+test('a fleet docked in a lost port sails out to its station zone when no home port is left', () => {
+  let s = fleetGame(['caravel'])
+  s = withProvince(s, 'e', { owner: 'south' })
+  s = sdays(s, 1)
+  expect(fleet1(s)).toMatchObject({ place: 'north_sea', docked: false, path: [] })
 })

@@ -308,3 +308,18 @@ export function mayDock(
   const holder = controllerOf(state, port)
   return holder !== null && hasTreaty(state, rules, 'defensivePact', country, holder)
 }
+
+/** Whether `fleet` fights in a naval battle or is joining one. */
+export function inNavalBattle(state: GameState, fleet: string): boolean {
+  return Object.values(state.navy.battles).some(
+    (b) =>
+      b.attacker.fleets.includes(fleet) ||
+      b.defender.fleets.includes(fleet) ||
+      b.joining.some((j) => j.fleet === fleet),
+  )
+}
+
+/** The fleet's attack and defense factor from its supplies: whole, or the range penalty past the range. */
+export function rangeFactor(rules: GameRules, fleet: Pick<Fleet, 'daysAway'>): Fixed {
+  return fleet.daysAway > rules.navy.range.days ? rules.navy.range.penalty : ONE
+}

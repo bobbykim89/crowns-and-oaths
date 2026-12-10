@@ -1,8 +1,20 @@
 import { fromDayNumber } from './calendar'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
-import { roundDiv } from './fixed'
-import { charge, dockWarship, type ShipOrder } from './navy'
+import { mul, ratio, roundDiv } from './fixed'
+import {
+  charge,
+  dockWarship,
+  inNavalBattle,
+  maxFleetMorale,
+  mayDock,
+  withFleets,
+  type Fleet,
+  type Ship,
+  type ShipOrder,
+} from './navy'
+import { controllerOf } from './ownership'
+import { findSeaPath, zoneDays } from './sea-paths'
 import { shipOf } from './navy-rules'
 import { cancelOrder } from './navy-commands'
 import { notify } from './succession'
@@ -125,7 +137,178 @@ export function merchantUpkeepDay(state: GameState, rules: GameRules): GameState
   return s
 }
 
+/** A fleet that isn't fighting: the ones the day's sailing, repair and morale steps touch. */
+function free(state: GameState, fleet: Fleet): boolean {
+  return !inNavalBattle(state, fleet.id)
+}
+
+/** Whether `zone` touches a port `country`'s fleets may dock in. */
+function touchesFriendlyPort(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  zone: string,
+): boolean {
+  const sea = rules.seas.find((z) => z.key === zone)
+  return sea !== undefined && sea.touches.some((p) => mayDock(state, rules, country, p))
+}
+
+/**
+ * Each fleet with a path and not fighting sails a day; on its zone's last day it enters the next place,
+ * docking when that is a port (a retreating fleet stops retreating there). Returns the fleets that entered
+ * a place today, for the battles.
+ */
+export function sailDay(
+  state: GameState,
+  rules: GameRules,
+): { state: GameState; arrived: Set<string> } {
+  const arrived = new Set<string>()
+  const fleets: Record<string, Fleet> = {}
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.path.length === 0 || !free(state, fleet)) continue
+    const progress = fleet.progress + 1
+    if (progress < zoneDays(rules, fleet)) {
+      fleets[fleet.id] = { ...fleet, progress }
+      continue
+    }
+    const [next, ...rest] = fleet.path
+    const docked = !rules.seas.some((z) => z.key === next)
+    arrived.add(fleet.id)
+    fleets[fleet.id] = {
+      ...fleet,
+      place: next!,
+      docked,
+      path: rest,
+      progress: 0,
+      retreating: fleet.retreating && !docked,
+    }
+  }
+  return { state: withFleets(state, fleets), arrived }
+}
+
+/**
+ * Days away: back to 0 docked in a friendly port, unchanged in a zone touching one, and one more anywhere
+ * else.
+ */
+export function rangeDay(state: GameState, rules: GameRules): GameState {
+  const fleets: Record<string, Fleet> = {}
+  for (const fleet of Object.values(state.navy.fleets)) {
+    let daysAway = fleet.daysAway
+    if (fleet.docked && mayDock(state, rules, fleet.country, fleet.place)) daysAway = 0
+    else if (!touchesFriendlyPort(state, rules, fleet.country, fleet.place)) daysAway++
+    if (daysAway !== fleet.daysAway) fleets[fleet.id] = { ...fleet, daysAway }
+  }
+  return withFleets(state, fleets)
+}
+
+/**
+ * Each ship docked in a port its country holds, not fighting, regains a 30th of its monthly repair share of
+ * full hull, paying that share of its gold cost and of its crew, when the country can pay both.
+ */
+export function repairDay(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (!fleet.docked || !free(s, fleet)) continue
+    if (controllerOf(s, fleet.place) !== fleet.country) continue
+    let changed = false
+    const ships = fleet.ships.map((ship): Ship => {
+      const type = shipOf(rules, ship.type)
+      if (ship.hull >= type.hull) return ship
+      const repaired = Math.min(
+        type.hull - ship.hull,
+        roundDiv(mul(type.hull, rules.navy.repair.perMonth), 30),
+      )
+      const share = ratio(repaired, type.hull)
+      const gold = mul(type.cost.gold, share)
+      const crew = mul(type.crew, share)
+      const here = s.countries[fleet.country]
+      if (!here || here.stock.gold < gold || here.manpowerPool < crew) return ship
+      s = charge(
+        charge(s, fleet.country, 'gold', 'repairs', gold),
+        fleet.country,
+        'manpower',
+        'crews',
+        crew,
+      )
+      changed = true
+      return { ...ship, hull: ship.hull + repaired }
+    })
+    if (changed) s = withFleets(s, { [fleet.id]: { ...s.navy.fleets[fleet.id]!, ships } })
+  }
+  return s
+}
+
+/** Morale recovers a share of its maximum a day: more docked in a friendly port than at sea. */
+export function fleetMoraleDay(state: GameState, rules: GameRules): GameState {
+  const fleets: Record<string, Fleet> = {}
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (!free(state, fleet)) continue
+    const max = maxFleetMorale(rules, fleet)
+    if (fleet.morale >= max) continue
+    const inPort = fleet.docked && mayDock(state, rules, fleet.country, fleet.place)
+    const rate = inPort ? rules.navy.moraleRecovery.port : rules.navy.moraleRecovery.sea
+    fleets[fleet.id] = { ...fleet, morale: Math.min(max, fleet.morale + mul(max, rate)) }
+  }
+  return withFleets(state, fleets)
+}
+
+/** Each country pays its warships' upkeep, a 30th of a month's a day, as the gold and food lines Navy. */
+export function navyUpkeepDay(state: GameState, rules: GameRules): GameState {
+  const monthly: Record<string, { gold: number; food: number }> = {}
+  for (const fleet of Object.values(state.navy.fleets)) {
+    const sum = (monthly[fleet.country] ??= { gold: 0, food: 0 })
+    for (const ship of fleet.ships) {
+      const { upkeep } = shipOf(rules, ship.type)
+      sum.gold += upkeep.gold
+      sum.food += upkeep.food
+    }
+  }
+  let s = state
+  for (const [country, m] of Object.entries(monthly)) {
+    s = charge(s, country, 'gold', 'navy', roundDiv(m.gold, 30))
+    s = charge(s, country, 'food', 'navy', roundDiv(m.food, 30))
+  }
+  return s
+}
+
+/**
+ * An idle fleet docked where it may no longer dock sails for its ships' first home port it may reach; with
+ * none, it puts out to the first zone its port touches.
+ */
+export function evictDay(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (!fleet.docked || fleet.path.length > 0 || !free(s, fleet)) continue
+    if (mayDock(s, rules, fleet.country, fleet.place)) continue
+    let path: string[] | null = null
+    for (const home of [...new Set(fleet.ships.map((x) => x.home))]) {
+      if (home === fleet.place) continue
+      const found = findSeaPath(s, rules, fleet, home)
+      if ('path' in found) {
+        path = found.path
+        break
+      }
+    }
+    const out = rules.provinces.find((p) => p.key === fleet.place)?.seaZones[0]
+    const next: Fleet =
+      path !== null
+        ? { ...fleet, path, progress: 0 }
+        : out !== undefined
+          ? { ...fleet, place: out, docked: false, path: [], progress: 0 }
+          : fleet
+    s = withFleets(s, { [fleet.id]: next })
+  }
+  return s
+}
+
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
-  return merchantUpkeepDay(refitDay(shipyardDay(state, rules), rules), rules)
+  let s = refitDay(shipyardDay(state, rules), rules)
+  s = sailDay(s, rules).state
+  s = rangeDay(s, rules)
+  s = repairDay(s, rules)
+  s = fleetMoraleDay(s, rules)
+  s = navyUpkeepDay(s, rules)
+  s = evictDay(s, rules)
+  return merchantUpkeepDay(s, rules)
 }
