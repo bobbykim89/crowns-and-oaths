@@ -19,6 +19,10 @@ export type Condition =
   /** Null: any building. */
   | { kind: 'hasBuilding'; in: readonly string[] | null }
   | { kind: 'foodShortfall' }
+  /** The country is the player's. */
+  | { kind: 'isPlayer' }
+  /** The event's province has the shore feature. */
+  | { kind: 'shore' }
   | { kind: 'anyOf'; conditions: readonly Condition[] }
 
 export const MODIFIER_KINDS = [
@@ -65,6 +69,23 @@ export type Effect =
   | { kind: 'gamble'; outcomes: readonly GambleOutcome[] }
   /** Runs a plot on the targeted person: never inside a gamble or another plot. */
   | { kind: 'plot'; plot: string }
+  /**
+   * Pirates land on the event's province: `repelled` happens with chance `perProtection` for each protection
+   * (a fortress there, an army of the country there, its dominance at `dominance` or more in a zone the
+   * province touches), otherwise `raided`.
+   */
+  | {
+      kind: 'repel'
+      perProtection: Fixed
+      dominance: Fixed
+      repelled: RepelOutcome
+      raided: RepelOutcome
+    }
+
+export interface RepelOutcome {
+  id: string
+  effects: readonly PlainEffect[]
+}
 
 export interface GambleOutcome {
   id: string

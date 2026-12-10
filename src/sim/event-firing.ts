@@ -72,7 +72,11 @@ function provincesFor(
 const everyEffect = (event: GameEvent): Effect[] =>
   event.options.flatMap((o) =>
     o.effects.flatMap((e): Effect[] =>
-      e.kind === 'gamble' ? e.outcomes.flatMap((out) => out.effects) : [e],
+      e.kind === 'gamble'
+        ? e.outcomes.flatMap((out) => out.effects)
+        : e.kind === 'repel'
+          ? [...e.repelled.effects, ...e.raided.effects]
+          : [e],
     ),
   )
 

@@ -256,6 +256,7 @@ export const UI_TEXT = {
   explainSpread: 'ui.event.explain.spread',
   explainAdvisorLeaves: 'ui.event.explain.advisorLeaves',
   explainGamble: 'ui.event.explain.gamble',
+  explainRepel: 'ui.event.explain.repel',
   explainLeaveFamily: 'ui.event.explain.leaveFamily',
   explainDies: 'ui.event.explain.dies',
   explainMarry: 'ui.event.explain.marry',

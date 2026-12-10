@@ -289,6 +289,7 @@ ui:
       dies: Their death is final. A ruler who dies gives the crown to the heir.
       marry: The ruler weds at once. Children may follow while the mother is 18 to 45.
       gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
+      repel: 'Each protection gives {percent}% to drive the pirates off: a fortress here, an army of ours here, and our naval dominance of {dominance}% or more on a sea zone this province touches.'
       nothing: This choice changes nothing.
   decision:
     cost: 'Cost {gold} gold'

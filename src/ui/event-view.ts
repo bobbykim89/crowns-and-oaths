@@ -6,7 +6,9 @@ import {
   canMarry,
   fromDayNumber,
   monthsUntil,
+  ONE,
   optionProblem,
+  protections,
   REBELS,
   spreadChance,
   toNumber,
@@ -293,6 +295,38 @@ export function effectLines(
       const plot = rules.dynasty.plots.find((p) => p.id === e.plot)
       if (plot) {
         lines.push(...effectLines(game, rules, country, targets, plot.effects, text, provinceName))
+      }
+      continue
+    }
+    if (e.kind === 'repel') {
+      const guards =
+        province === null ? 0 : protections(game, rules, country, province, e.dominance)
+      const chance = Math.min(ONE, guards * e.perProtection)
+      const note = t(UI_TEXT.explainRepel, {
+        percent: Math.round(toNumber(e.perProtection) * 100),
+        dominance: Math.round(toNumber(e.dominance)),
+      })
+      const certain = chance >= ONE ? e.repelled : chance <= 0 ? e.raided : null
+      if (certain) {
+        lines.push(
+          ...certain.effects
+            .map(plain)
+            .flatMap((l) => (l === null ? [] : [{ text: l, note, article: 'events' }])),
+        )
+        continue
+      }
+      for (const [outcome, odd] of [
+        [e.repelled, chance],
+        [e.raided, ONE - chance],
+      ] as const) {
+        const parts = outcome.effects.map(plain).filter((l): l is string => l !== null)
+        const effect =
+          parts.length > 0 ? parts.join(t(UI_TEXT.listSeparator)) : t(UI_TEXT.effectNothing)
+        lines.push({
+          text: t(UI_TEXT.effectChance, { ...odds(odd), effect }),
+          note,
+          article: 'events',
+        })
       }
       continue
     }
@@ -675,7 +709,9 @@ export function eventPopupView(
 
   const outcome = event.options
     .find((o) => o.id === first.option)
-    ?.effects.flatMap((e) => (e.kind === 'gamble' ? e.outcomes : []))
+    ?.effects.flatMap((e): readonly { id: string; effects: readonly PlainEffect[] }[] =>
+      e.kind === 'gamble' ? e.outcomes : e.kind === 'repel' ? [e.repelled, e.raided] : [],
+    )
     .find((o) => o.id === first.outcome)
   // A revolt with no province to rise did nothing; the outcome's own text would say otherwise.
   const fizzled =

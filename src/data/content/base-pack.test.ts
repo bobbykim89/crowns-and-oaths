@@ -402,7 +402,7 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
   expect(monthOfTax(g, rules, 'aidmir')).toBeGreaterThan(fixed(100))
 })
 
-test('the twelve kingdom events, the two dynasty events and the royal festival load', () => {
+test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
   // Files in path order: events/dynasty.json, then events/kingdom.json.
   expect(events.events.map((e) => e.id)).toEqual([
@@ -420,6 +420,7 @@ test('the twelve kingdom events, the two dynasty events and the royal festival l
     'corrupt_official',
     'bandits',
     'advisor_retires',
+    'pirate_invasion',
   ])
   expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
     ['freemen', ['aidmir']],
@@ -1537,5 +1538,43 @@ test('every standing fleet can sail home from its station, and retreat there', (
     expect(findSeaPath(g, rules, fleet, home), fleet.country).toEqual({ path: [home] })
     // The nearest friendly port is a step away: home, or a Federation partner's port on the same zone.
     expect(nearestFriendlyPort(g, rules, fleet)?.path, fleet.country).toHaveLength(1)
+  }
+})
+
+test("the base pack's pirate invasion loads with its texts", () => {
+  const { rules, text } = content()
+  const event = rules.events.events.find((e) => e.id === 'pirate_invasion')!
+  expect(event).toMatchObject({
+    scope: 'province',
+    who: null,
+    weight: 2,
+    cooldownMonths: 24,
+    conditions: [{ kind: 'isPlayer' }, { kind: 'shore' }],
+    defaultOption: 'defend',
+  })
+  expect(event.options).toEqual([
+    {
+      id: 'defend',
+      effects: [
+        {
+          kind: 'repel',
+          perProtection: percent(30),
+          dominance: fixed(50),
+          repelled: { id: 'repulsed', effects: [] },
+          raided: {
+            id: 'raided',
+            effects: [
+              { kind: 'gold', months: fixed(-1) },
+              { kind: 'food', days: -30, of: 'province' },
+              { kind: 'population', share: percent(-3) },
+            ],
+          },
+        },
+      ],
+    },
+  ])
+  expect(text.t('event.pirate_invasion.outcome.repulsed')).toBe('We repulsed the pirates!')
+  for (const key of ['title', 'text', 'option.defend', 'outcome.raided']) {
+    expect(text.has(`event.pirate_invasion.${key}`)).toBe(true)
   }
 })

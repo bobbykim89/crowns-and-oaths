@@ -77,6 +77,16 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
 
 export function toEffect(e: EffectFile): Effect {
   if (e.kind === 'plot') return e
+  if (e.kind === 'repel') {
+    const outcome = (o: typeof e.repelled) => ({ id: o.id, effects: o.effects.map(toPlainEffect) })
+    return {
+      kind: 'repel',
+      perProtection: percent(e.percentPerProtection),
+      dominance: fixed(e.dominanceAtLeast),
+      repelled: outcome(e.repelled),
+      raided: outcome(e.raided),
+    }
+  }
   if (e.kind === 'gamble') {
     return {
       kind: 'gamble',
@@ -175,6 +185,9 @@ function checkEffects(
     if (e.kind === 'gamble') {
       for (const o of e.outcomes) checkEffects(o.effects, known, file, path, report)
     }
+    if (e.kind === 'repel') {
+      for (const o of [e.repelled, e.raided]) checkEffects(o.effects, known, file, path, report)
+    }
     if (e.kind === 'spread' && e.halvedBy !== undefined && !known.buildings.has(e.halvedBy)) {
       report(file, path, `unknown building "${e.halvedBy}"`)
     }
@@ -234,7 +247,12 @@ export function eventTextKeys(
       ...e.options.map((o) => `event.${e.id}.option.${o.id}`),
       ...e.options.flatMap((o) =>
         o.effects.flatMap((eff) =>
-          eff.kind === 'gamble' ? eff.outcomes.map((out) => `event.${e.id}.outcome.${out.id}`) : [],
+          (eff.kind === 'gamble'
+            ? eff.outcomes
+            : eff.kind === 'repel'
+              ? [eff.repelled, eff.raided]
+              : []
+          ).map((out) => `event.${e.id}.outcome.${out.id}`),
         ),
       ),
     ]),
