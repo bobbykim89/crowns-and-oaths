@@ -230,6 +230,7 @@ export const TEST_NAVY_RULES: NavyRules = {
     salaryPerPoint: fixed(0.5),
     bonusPerPoint: percent(10),
   },
+  operations: { patrolStay: 10, raidShare: percent(20) },
   pirates: {
     spawnBelow: fixed(50),
     spawnChance: percent(5),

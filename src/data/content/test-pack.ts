@@ -1007,6 +1007,7 @@ export const TEST_NAVY = {
     salaryPerPoint: 0.5,
     bonusPerPointPercent: 10,
   },
+  operations: { patrolStayDays: 10, raidPercent: 20 },
   pirates: {
     spawnBelowDominance: 50,
     spawnPercent: 5,

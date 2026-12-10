@@ -1,0 +1,207 @@
+import type { GameRules, GameState } from './game'
+import {
+  inNavalBattle,
+  maxFleetMorale,
+  mayDock,
+  offDuty,
+  PIRATES,
+  withFleets,
+  type Duty,
+  type Fleet,
+  type NavalBattle,
+  type Operation,
+} from './navy'
+import { beatOf, enemyShore, operationZones } from './operations'
+import { findSeaPath, nearestFriendlyPort, zoneDays } from './sea-paths'
+import { isActive } from './trade'
+
+// Operations at work: each day, before the fleets sail, every fleet on an operation chooses where to go. It
+// helps a fellow fleet in battle, restocks before its supplies run out, or works: a patrol sails among its
+// zones, a convoy along its route and back (to pirates on it first), a raid to its zone.
+
+/** Why an operation can no longer go on: its fleets are gone, its route stopped going by sea, or peace. */
+function finished(state: GameState, rules: GameRules, op: Operation): boolean {
+  if (op.fleets.every((id) => !state.navy.fleets[id])) return true
+  if (op.kind === 'convoy') {
+    const route = state.trade.routes.find((r) => r.id === op.route)
+    if (!route || !isActive(state, rules, route)) return true
+    return operationZones(state, rules, op) === null
+  }
+  if (op.kind === 'raid') return !enemyShore(state, rules, op.country, op.zones[0]!)
+  return false
+}
+
+/** `op` ended: its fleets stop where they are. */
+function endOperation(state: GameState, op: Operation): GameState {
+  const stopped: Record<string, Fleet> = {}
+  for (const id of op.fleets) {
+    const fleet = state.navy.fleets[id]
+    if (fleet) stopped[id] = { ...fleet, path: [], progress: 0 }
+  }
+  return offDuty(withFleets(state, stopped), op.fleets)
+}
+
+/** The first battle (by ID) a fellow fleet of `op` fights in, that `fleet` doesn't. */
+function fellowBattle(state: GameState, op: Operation, fleet: string): NavalBattle | null {
+  const fellows = op.fleets.filter((id) => id !== fleet)
+  const battles = Object.values(state.navy.battles).sort(
+    (a, b) => Number(a.id.replace(/\D/g, '')) - Number(b.id.replace(/\D/g, '')),
+  )
+  return (
+    battles.find((b) =>
+      [...b.attacker.fleets, ...b.defender.fleets, ...b.joining.map((j) => j.fleet)].some((id) =>
+        fellows.includes(id),
+      ),
+    ) ?? null
+  )
+}
+
+/** The path to `to`, or null when the fleet can't sail there. */
+function pathTo(state: GameState, rules: GameRules, fleet: Fleet, to: string): string[] | null {
+  const found = findSeaPath(state, rules, fleet, to)
+  return 'path' in found ? found.path : null
+}
+
+/** Whether the fleet stands in sea zone `zone` (not docked). */
+const standsIn = (fleet: Fleet, zone: string) => !fleet.docked && fleet.place === zone
+
+/**
+ * One fleet's choice for the day on `op` as fleet `index` of its fleets: its new path (undefined to keep it)
+ * and its duty.
+ */
+function choose(
+  state: GameState,
+  rules: GameRules,
+  op: Operation,
+  index: number,
+  fleet: Fleet,
+  start: Duty,
+  routeZones: readonly string[],
+): { path?: string[]; duty: Duty } {
+  let duty = start
+  // Help a fellow fleet in battle.
+  const battle = fellowBattle(state, op, fleet.id)
+  if (battle) {
+    if (standsIn(fleet, battle.zone) || fleet.path.at(-1) === battle.zone) {
+      return { duty: { ...duty, errand: 'help' } }
+    }
+    const path = pathTo(state, rules, fleet, battle.zone)
+    if (path) return { path, duty: { ...duty, errand: 'help' } }
+  }
+  let path: string[] | undefined
+  if (duty.errand === 'help') {
+    duty = { ...duty, errand: 'work' }
+    path = []
+  }
+  // Restock, and wait in port for full morale.
+  const inPort =
+    fleet.docked && fleet.path.length === 0 && mayDock(state, rules, fleet.country, fleet.place)
+  if (duty.errand === 'restock') {
+    if (!inPort) {
+      if (fleet.path.length > 0) return { duty }
+      const port = nearestFriendlyPort(state, rules, fleet)
+      return port ? { path: port.path, duty } : { duty: { ...duty, errand: 'work' } }
+    }
+    duty = { ...duty, errand: 'work' }
+  } else if (!inPort) {
+    const port = nearestFriendlyPort(state, rules, fleet)
+    const back = port ? port.path.length * zoneDays(rules, fleet) : 0
+    if (port && port.path.length > 0 && fleet.daysAway >= rules.navy.range.days - back) {
+      return { path: port.path, duty: { ...duty, errand: 'restock' } }
+    }
+  }
+  if (inPort && fleet.morale < maxFleetMorale(rules, fleet)) return { path, duty }
+  const sailing = (path ?? fleet.path).length > 0
+  // Work.
+  switch (op.kind) {
+    case 'patrol': {
+      const beat = beatOf(op.zones, op.fleets.length, index)
+      if (beat.length === 0 || sailing) return { path, duty }
+      const at = duty.at % beat.length
+      if (!standsIn(fleet, beat[at]!)) {
+        return {
+          path: pathTo(state, rules, fleet, beat[at]!) ?? path,
+          duty: { ...duty, at, stay: 0 },
+        }
+      }
+      const stay = duty.stay + 1
+      if (beat.length === 1 || stay < rules.navy.operations.patrolStay) {
+        return { path, duty: { ...duty, at, stay } }
+      }
+      const next = (at + 1) % beat.length
+      return {
+        path: pathTo(state, rules, fleet, beat[next]!) ?? path,
+        duty: { ...duty, at: next, stay: 0 },
+      }
+    }
+    case 'convoy': {
+      if (routeZones.length === 0) return { path, duty }
+      const pirates = new Set(
+        Object.values(state.navy.fleets)
+          .filter((f) => f.country === PIRATES && routeZones.includes(f.place))
+          .map((f) => f.place),
+      )
+      if (pirates.size > 0) {
+        if ([...pirates].some((z) => standsIn(fleet, z) || fleet.path.at(-1) === z)) {
+          return { path, duty }
+        }
+        let best: string[] | null = null
+        for (const zone of routeZones) {
+          if (!pirates.has(zone)) continue
+          const found = pathTo(state, rules, fleet, zone)
+          if (found && (best === null || found.length < best.length)) best = found
+        }
+        if (best) return { path: best, duty }
+      }
+      if (sailing) return { path, duty }
+      let { at, heading } = duty
+      at = Math.min(at, routeZones.length - 1)
+      if (standsIn(fleet, routeZones[at]!)) {
+        if (routeZones.length === 1) return { path, duty: { ...duty, at } }
+        if (at + heading < 0 || at + heading >= routeZones.length) heading = heading === 1 ? -1 : 1
+        at += heading
+      }
+      return {
+        path: pathTo(state, rules, fleet, routeZones[at]!) ?? path,
+        duty: { ...duty, at, heading },
+      }
+    }
+    case 'raid': {
+      const zone = op.zones[0]!
+      if (sailing || standsIn(fleet, zone)) return { path, duty }
+      return { path: pathTo(state, rules, fleet, zone) ?? path, duty }
+    }
+  }
+}
+
+/**
+ * The day's operations, before sailing: an operation that can't go on ends, its fleets stopped; each fleet on
+ * one, not retreating or fighting, chooses its path for the day.
+ */
+export function operationsDay(state: GameState, rules: GameRules): GameState {
+  let s = state
+  const ops = Object.values(state.navy.operations).sort(
+    (a, b) => Number(a.id.replace(/\D/g, '')) - Number(b.id.replace(/\D/g, '')),
+  )
+  for (const start of ops) {
+    const op = s.navy.operations[start.id]
+    if (!op) continue
+    if (finished(s, rules, op)) {
+      s = endOperation(s, op)
+      continue
+    }
+    const routeZones = op.kind === 'convoy' ? (operationZones(s, rules, op) ?? []) : []
+    const fleets: Record<string, Fleet> = {}
+    const duties: Record<string, Duty> = { ...s.navy.duties }
+    op.fleets.forEach((id, index) => {
+      const fleet = s.navy.fleets[id]
+      const duty = s.navy.duties[id]
+      if (!fleet || !duty || fleet.retreating || inNavalBattle(s, id)) return
+      const chosen = choose(s, rules, op, index, fleet, duty, routeZones)
+      duties[id] = chosen.duty
+      if (chosen.path !== undefined) fleets[id] = { ...fleet, path: chosen.path, progress: 0 }
+    })
+    s = withFleets({ ...s, navy: { ...s.navy, duties } }, fleets)
+  }
+  return s
+}

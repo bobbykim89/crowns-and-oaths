@@ -79,6 +79,12 @@ export interface NavyRules {
     /** Attack per point of offense and defense per point of defense, as a ratio. */
     bonusPerPoint: Fixed
   }
+  operations: {
+    /** Days a patrolling fleet stays in each of its zones. */
+    patrolStay: number
+    /** A raid's share of the day's gold and food of the enemy shores on its zone. */
+    raidShare: Fixed
+  }
   pirates: {
     /** Pirates appear only where the player's dominance is below this (Fixed points). */
     spawnBelow: Fixed

@@ -76,6 +76,7 @@ export const navySchema = z.strictObject({
     salaryPerPoint: amount,
     bonusPerPointPercent: share,
   }),
+  operations: z.strictObject({ patrolStayDays: days, raidPercent: share }),
   pirates: z.strictObject({
     spawnBelowDominance: share,
     spawnPercent: share,
@@ -148,6 +149,10 @@ export function toNavyRules(files: { ships: ShipsFile; navy: NavyFile }): NavyRu
       ageMax: n.admirals.ageMax,
       salaryPerPoint: fixed(n.admirals.salaryPerPoint),
       bonusPerPoint: percent(n.admirals.bonusPerPointPercent),
+    },
+    operations: {
+      patrolStay: n.operations.patrolStayDays,
+      raidShare: percent(n.operations.raidPercent),
     },
     pirates: {
       spawnBelow: fixed(n.pirates.spawnBelowDominance),

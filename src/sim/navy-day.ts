@@ -29,6 +29,7 @@ import {
   portProblem,
 } from './navy-commands'
 import { dominanceDay } from './dominance'
+import { operationsDay } from './operations-day'
 import { piratesLeaveDay, sinkCargoDay, spawnPiratesDay } from './pirates'
 import { navalBattleDay } from './naval-battles'
 import { notify } from './succession'
@@ -372,7 +373,7 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
   let s = refitDay(shipyardDay(state, rules), rules)
-  const sailed = sailDay(s, rules)
+  const sailed = sailDay(operationsDay(s, rules), rules)
   s = navalBattleDay(sailed.state, rules, sailed.arrived)
   s = dominanceDay(s, rules)
   s = piratesLeaveDay(s)
