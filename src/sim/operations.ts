@@ -12,6 +12,8 @@ export type OperationCommand =
   | { type: 'startPatrol'; fleet: string; zones: readonly string[] }
   | { type: 'startConvoy'; fleet: string; route: string }
   | { type: 'startRaid'; fleet: string; zone: string }
+  /** Hold a zone off a shore, so armies landing there fight at the supported penalty. */
+  | { type: 'startSupport'; fleet: string; zone: string }
   | { type: 'joinOperation'; fleet: string; operation: string }
   | { type: 'endOperation'; operation: string }
 
@@ -19,6 +21,7 @@ export const OPERATION_COMMANDS: readonly OperationCommand['type'][] = [
   'startPatrol',
   'startConvoy',
   'startRaid',
+  'startSupport',
   'joinOperation',
   'endOperation',
 ]
@@ -114,6 +117,11 @@ export function operationProblem(
       if (sideOf(state, country) === null) return refuse('notAtWar')
       if (!enemyShore(state, rules, country, command.zone)) return refuse('noEnemyShore')
       return reachProblem(state, rules, fleet, [command.zone])
+    case 'startSupport':
+      if ((rules.seas.find((z) => z.key === command.zone)?.touches.length ?? 0) === 0) {
+        return refuse('noShore')
+      }
+      return reachProblem(state, rules, fleet, [command.zone])
     case 'joinOperation': {
       const op = state.navy.operations[command.operation]
       if (!op || op.country !== country) return refuse('noOperation')
@@ -183,6 +191,11 @@ export function applyOperationCommand(
       ? { ...base, kind: 'patrol', zones: [...new Set(command.zones)], route: null }
       : command.type === 'startConvoy'
         ? { ...base, kind: 'convoy', zones: [], route: command.route }
-        : { ...base, kind: 'raid', zones: [command.zone], route: null }
+        : {
+            ...base,
+            kind: command.type === 'startRaid' ? 'raid' : 'support',
+            zones: [command.zone],
+            route: null,
+          }
   return join(s, command.fleet, op)
 }

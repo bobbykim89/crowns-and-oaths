@@ -1,6 +1,7 @@
 import { mayEnter } from './army-paths'
 import type { Refusal } from './commands'
 import { dominanceOf } from './dominance'
+import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, type Army } from './military'
 import { cargoOf } from './navy'
@@ -102,6 +103,28 @@ export function landingPath(
     if (path) return path
   }
   return null
+}
+
+/**
+ * The penalty `country`'s army landing in `to` takes today: the supported one when a fleet of `country` on a
+ * landing support operation stands at sea, not retreating, in a zone `to` touches where the player's dominance
+ * is at least `supportDominance`; the full one otherwise.
+ */
+export function landingPenalty(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  to: string,
+): Fixed {
+  const { penalty, supportedPenalty, supportDominance } = rules.navy.landings
+  const zones = new Set(rules.seas.filter((z) => z.touches.includes(to)).map((z) => z.key))
+  const supported = Object.values(state.navy.fleets).some((f) => {
+    if (f.country !== country || f.docked || f.retreating || !zones.has(f.place)) return false
+    const duty = state.navy.duties[f.id]
+    const op = duty ? state.navy.operations[duty.operation] : undefined
+    return op?.kind === 'support' && dominanceOf(state, f.place) >= supportDominance
+  })
+  return supported ? supportedPenalty : penalty
 }
 
 /** The cargo `army` needs to sail: one per `soldiersPerCargo` soldiers, rounded up, at least 1. */

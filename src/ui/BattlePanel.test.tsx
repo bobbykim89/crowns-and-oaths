@@ -36,6 +36,7 @@ const day: BattleDay = {
     terrain: fixed(-0.15),
     matchups: 0,
     morale: 0,
+    landing: 0,
     archers: 0,
     trait: 0,
     fortress: 0,

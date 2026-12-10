@@ -90,7 +90,8 @@ const hostileToAll = (state: GameState, side: readonly Army[], army: Army) =>
  * Armies meeting a hostile army: one in a battle's province, hostile to one side only, goes on the list to
  * join the other side tomorrow; mutually hostile armies in a province without a battle start one, the side
  * whose armies all arrived today attacking (the rebels' side when both did). Every army that joins or
- * starts a battle stops.
+ * starts a battle stops. An army that does either on its landing day carries its landing penalty into the
+ * battle.
  */
 function meetDay(
   state: GameState,
@@ -118,14 +119,16 @@ function meetDay(
       const attackers = sideArmies(s, battle, 'attacker')
       const defenders = sideArmies(s, battle, 'defender')
       const joining = [...battle.joining]
+      let landing = battle.landing
       for (const army of armies) {
         const vsAttackers = hostileToAll(s, attackers, army)
         const vsDefenders = hostileToAll(s, defenders, army)
         if (vsAttackers === vsDefenders) continue
         joining.push({ army: army.id, side: vsAttackers ? 'defender' : 'attacker' })
+        if (army.landed?.day === s.day) landing = { ...landing, [army.id]: army.landed.penalty }
         stop(army)
       }
-      s = withBattle(s, { ...battle, joining }, battle.id)
+      s = withBattle(s, { ...battle, joining, ...(landing ? { landing } : {}) }, battle.id)
       continue
     }
     const first = armies[0]!
@@ -140,6 +143,8 @@ function meetDay(
     const id = `battle-${s.military.nextId}`
     s = { ...s, military: { ...s.military, nextId: s.military.nextId + 1 } }
     for (const army of [...attackers, ...defenders]) stop(army)
+    const landed = [...attackers, ...defenders].filter((a) => a.landed?.day === s.day)
+    const landing = Object.fromEntries(landed.map((a) => [a.id, a.landed!.penalty]))
     s = withBattle(
       s,
       {
@@ -150,6 +155,7 @@ function meetDay(
         defender: { armies: defenders.map((a) => a.id), start: soldiersOf(defenders), lost: 0 },
         joining: [],
         last: null,
+        ...(landed.length > 0 ? { landing } : {}),
       },
       id,
     )

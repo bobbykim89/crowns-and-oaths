@@ -161,7 +161,8 @@ function choose(
         duty: { ...duty, at, heading },
       }
     }
-    case 'raid': {
+    case 'raid':
+    case 'support': {
       const zone = op.zones[0]!
       if (sailing || standsIn(fleet, zone)) return { path, duty }
       return { path: pathTo(state, rules, fleet, zone) ?? path, duty }

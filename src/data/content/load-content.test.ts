@@ -1705,6 +1705,19 @@ test('the military data loads into the rules', () => {
   expect(barrack.effects.trainingCut).toEqual({ infantry: percent(20), cavalry: 0 })
 })
 
+test('a unit that lands freely loads with landsFreely', () => {
+  const { military } = loaded(
+    loadContent(
+      testPackWith(UNITS, TEST_UNITS, (u) => {
+        const rider = u.units.find((x) => x.id === 'rider')!
+        Object.assign(rider, { landsFreely: true })
+      }),
+    ),
+  ).rules
+  expect(military.units.find((u) => u.id === 'rider')!.landsFreely).toBe(true)
+  expect(military.units.find((u) => u.id === 'spear')!.landsFreely).toBe(false)
+})
+
 test('a special unit takes its class stats +15% and its costs +20%, unless it names its own', () => {
   const { military } = loaded(
     loadContent(

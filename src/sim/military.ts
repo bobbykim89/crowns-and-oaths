@@ -89,6 +89,8 @@ export interface PowerBreakdown {
   food: Fixed
   /** A fortress's defense: its controller's side defending there; 0 otherwise. */
   fortress: Fixed
+  /** The landing penalty, weighted like terrain (≤ 0); 0 when no army of the side landed into the battle. */
+  landing: Fixed
   /** Multipliers. */
   commander: Fixed
   dice: Fixed
@@ -115,6 +117,8 @@ export interface Battle {
   joining: readonly { army: string; side: BattleSideId }[]
   /** The last day fought; null before the first. */
   last: { attacker: BattleDay; defender: BattleDay } | null
+  /** Armies that started or joined it on their landing day: each one's landing penalty (≤ 0). */
+  landing?: Readonly<Record<string, Fixed>>
 }
 
 export interface MilitaryState {

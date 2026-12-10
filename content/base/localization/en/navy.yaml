@@ -43,6 +43,7 @@ ui:
       routeInactive: The trade route isn't running
       noZones: Pick at least one sea zone
       noOperation: No such operation
+      noShore: No shore here
     # Why a home port's replacements wait.
     waiting:
       noShipyard: Replacements need a shipyard here

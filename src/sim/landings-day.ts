@@ -2,7 +2,7 @@ import { mayEnter, nearestOwnProvince } from './army-paths'
 import { withoutCommander } from './commanders'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import type { Landing } from './landings'
+import { landingPenalty, type Landing } from './landings'
 import { armySoldiers, type Army } from './military'
 import { inNavalBattle } from './navy'
 import { shipOf } from './navy-rules'
@@ -45,7 +45,7 @@ function comeAshore(state: GameState, rules: GameRules, landing: Landing, army: 
     province,
     path: [],
     progress: 0,
-    landed: { day: state.day, penalty: rules.navy.landings.penalty },
+    landed: { day: state.day, penalty: landingPenalty(state, rules, army.country, province) },
   }
   let s: GameState = {
     ...state,

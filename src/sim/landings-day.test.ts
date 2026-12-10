@@ -3,12 +3,20 @@ import { nearestOwnProvince } from './army-paths'
 import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
 import { newGame, type GameState } from './game'
-import { landingOf } from './landings'
+import { landingOf, landingPenalty } from './landings'
 import { militaryDay } from './military-day'
 import { PIRATES } from './navy'
 import { navyDay } from './navy-day'
 import { addPirateFleet } from './pirates'
-import { addArmy, addCommander, addFleet, onlyArmies, withSeaLane, withWar } from './test-rules'
+import {
+  addArmy,
+  addBattle,
+  addCommander,
+  addFleet,
+  onlyArmies,
+  withSeaLane,
+  withWar,
+} from './test-rules'
 
 // North's Army 1 (3 levies) in e, at war with south; the voyage to c sails north_sea, north_deep, south_sea.
 const rules = withSeaLane()
@@ -249,4 +257,50 @@ test('a retreating hostile fleet sinks nothing', () => {
     },
   }
   expect(transports(days(s, 8))).toEqual({ caravel: 3, carrack: 0 })
+})
+
+// The landing penalty.
+
+const battleIn = (s: GameState, province: string) =>
+  Object.values(s.military.battles).find((b) => b.province === province)
+
+test('a battle started on the landing day carries the landing penalty', () => {
+  const s = days(addArmy(landed(start()), rules, 'army-9', 'south', 'c', ['levy']), 21)
+  expect(battleIn(s, 'c')?.landing).toEqual({ 'army-1': -500_000 })
+})
+
+test('an army landing into a battle joins it with the penalty', () => {
+  // East, north's ally in the war, is fighting south's army in c when Army 1 lands there.
+  let s = withWar(days(landed(start()), 20), ['north', 'east'], ['south'])
+  s = addArmy(s, rules, 'army-8', 'east', 'c', Array(6).fill('levy'))
+  s = addArmy(s, rules, 'army-9', 'south', 'c', Array(6).fill('levy'))
+  s = addBattle(s, ['army-8'], ['army-9'], { day: 1 })
+  s = day(s)
+  const battle = battleIn(s, 'c')!
+  expect(battle.joining).toContainEqual({ army: 'army-1', side: 'attacker' })
+  expect(battle.landing).toEqual({ 'army-1': -500_000 })
+})
+
+test('a battle started the day after the landing has no penalty', () => {
+  let s = days(landed(start()), 21)
+  s = day(addArmy(s, rules, 'army-9', 'south', 'c', ['levy']))
+  expect(battleIn(s, 'c')).toBeDefined()
+  expect(battleIn(s, 'c')!.landing?.['army-1']).toBeUndefined()
+})
+
+test('landing support at 75 dominance cuts the penalty to -20%', () => {
+  let s = addFleet(start(), rules, 'fleet-5', 'north', 'south_sea', ['caravel'])
+  s = apply(s, { type: 'startSupport', fleet: 'fleet-5', zone: 'south_sea' })
+  const at = (points: number): GameState => ({
+    ...s,
+    navy: { ...s.navy, dominance: { south_sea: fixed(points) } },
+  })
+  expect(landingPenalty(at(75), rules, 'north', 'c')).toBe(-200_000)
+  expect(landingPenalty(at(74), rules, 'north', 'c')).toBe(-500_000)
+  // No fleet on support there: dominance alone doesn't do it.
+  const unsupported = {
+    ...start(),
+    navy: { ...start().navy, dominance: { south_sea: fixed(100) } },
+  }
+  expect(landingPenalty(unsupported, rules, 'north', 'c')).toBe(-500_000)
 })

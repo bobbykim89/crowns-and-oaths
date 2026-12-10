@@ -275,6 +275,7 @@
       "class": "lightInfantry",
       "tags": ["infantry", "light_infantry", "armored"],
       "special": true,
+      "landsFreely": true,
       "mercenary": {
         "months": 6,
         "maxMonths": 6

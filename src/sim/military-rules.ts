@@ -46,6 +46,8 @@ export interface UnitRules {
   mercenary: { days: number; maxDays: number } | null
   /** Recruitable only with an active international route with a country of this roster (Siege Artillery: 'kush'). */
   needsRouteWithRoster: string | null
+  /** Takes no landing penalty (Pirate Mercenaries). */
+  landsFreely: boolean
 }
 
 /** How battles are fought: the dice, power, losses and morale. */

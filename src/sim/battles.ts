@@ -124,7 +124,7 @@ function fortressDefense(
 
 /**
  * A side's power today with `roll`, and why: each regiment's stat × soldiers ÷ regiment size × (1 +
- * terrain + matchups + morale penalty, never below 0); each army's sum × (1 + archers on attack + its
+ * terrain + matchups + morale penalty + a landing penalty, never below 0); each army's sum × (1 + archers on attack + its
  * ruler's trait + a defended fortress) × (1 − food shortage); the side's sum × the commander bonus × the die.
  */
 export function sidePower(
@@ -148,6 +148,7 @@ export function sidePower(
   let terrainSum = 0
   let matchupSum = 0
   let moraleSum = 0
+  let landingSum = 0
   let inner = 0
   let archersSum = 0
   let traitSum = 0
@@ -156,6 +157,7 @@ export function sidePower(
   for (const army of armies) {
     let armyInner = 0
     let archers = 0
+    const landed = battle.landing?.[army.id] ?? 0
     for (const r of army.regiments) {
       const unit = unitOf(rules, r.unit)
       archers += unit.auxiliary.attack
@@ -166,11 +168,13 @@ export function sidePower(
       const matchups =
         mul(b.matchup.strong, tagShare(rules, enemy, unit.strongAgainst)) -
         mul(b.matchup.weak, tagShare(rules, enemy, unit.weakAgainst))
+      const landing = unit.landsFreely ? 0 : landed
       units += strength
       terrainSum += mul(strength, terrain)
       matchupSum += mul(strength, matchups)
       moraleSum += mul(strength, penalty)
-      armyInner += mul(strength, Math.max(0, ONE + terrain + matchups + penalty))
+      landingSum += mul(strength, landing)
+      armyInner += mul(strength, Math.max(0, ONE + terrain + matchups + penalty + landing))
     }
     const archerBonus = attacking ? Math.min(archers, rules.military.auxiliaryCaps.attack) : 0
     const rebel = army.country === REBELS
@@ -196,6 +200,7 @@ export function sidePower(
     terrain: weighted(terrainSum, units),
     matchups: weighted(matchupSum, units),
     morale: weighted(moraleSum, units),
+    landing: weighted(landingSum, units),
     archers: weighted(archersSum, inner),
     trait: weighted(traitSum, inner),
     food: weighted(foodSum, inner),

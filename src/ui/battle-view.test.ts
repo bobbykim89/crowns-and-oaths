@@ -24,6 +24,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   terrain: 0,
   matchups: 0,
   morale: 0,
+  landing: 0,
   archers: 0,
   trait: 0,
   fortress: 0,

@@ -123,8 +123,8 @@ export interface NavalBattle {
 export interface Operation {
   id: string
   country: string
-  kind: 'patrol' | 'convoy' | 'raid'
-  /** A patrol's zones in the order picked; a raid's one zone; empty for a convoy. */
+  kind: 'patrol' | 'convoy' | 'raid' | 'support'
+  /** A patrol's zones in the order picked; a raid's or landing support's one zone; empty for a convoy. */
   zones: readonly string[]
   /** A convoy's route ID; null otherwise. */
   route: string | null
