@@ -444,6 +444,41 @@ export function App({
     (battle: string | null) => dispatch({ type: 'selectBattle', battle }),
     [],
   )
+  // The map's counter clicks. While picking zones a fleet's or naval battle's counter stands for the zone it
+  // is in (it covers the zone's centre), and a land counter does nothing.
+  const pickUnder = useCallback(
+    (place: string | undefined) => {
+      const id = map.provinces.find((p) => p.key === place)?.id
+      if (id !== undefined) handleProvinceClick(id)
+    },
+    [map, handleProvinceClick],
+  )
+  const mapFleetClick = useCallback(
+    (fleet: string) =>
+      stateRef.current.picking
+        ? pickUnder(gameRef.current.navy.fleets[fleet]?.place)
+        : handleFleetClick(fleet),
+    [pickUnder, handleFleetClick],
+  )
+  const mapNavalBattleClick = useCallback(
+    (battle: string) =>
+      stateRef.current.picking
+        ? pickUnder(gameRef.current.navy.battles[battle]?.zone)
+        : handleNavalBattleClick(battle),
+    [pickUnder, handleNavalBattleClick],
+  )
+  const mapArmyClick = useCallback(
+    (army: string) => {
+      if (!stateRef.current.picking) handleArmyClick(army)
+    },
+    [handleArmyClick],
+  )
+  const mapBattleClick = useCallback(
+    (battle: string) => {
+      if (!stateRef.current.picking) handleBattleClick(battle)
+    },
+    [handleBattleClick],
+  )
   // The counter under the mouse, and the window point under it where its tooltip shows.
   const [counterHover, setCounterHover] = useState<{ id: string; x: number; y: number } | null>(
     null,
@@ -579,10 +614,10 @@ export function App({
                 path={path}
                 onAction={handleAction}
                 onProvinceClick={handleProvinceClick}
-                onArmyClick={handleArmyClick}
-                onBattleClick={handleBattleClick}
-                onFleetClick={handleFleetClick}
-                onNavalBattleClick={handleNavalBattleClick}
+                onArmyClick={mapArmyClick}
+                onBattleClick={mapBattleClick}
+                onFleetClick={mapFleetClick}
+                onNavalBattleClick={mapNavalBattleClick}
                 onRightClick={handleRightClick}
                 onCounterHover={handleCounterHover}
                 onZoneHover={handleZoneHover}

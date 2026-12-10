@@ -1006,3 +1006,17 @@ test('a raid takes one click on a zone', () => {
   expect(screen.queryByTestId('zone-picker')).toBeNull()
   expect(screen.getByTestId('fleet-panel').textContent).toContain(`Raid: ${zoneText(station)}`)
 })
+
+test("while picking, a click on a fleet's counter picks the zone it is in", () => {
+  renderApp({ content: operationContent })
+  openFleet()
+  click('fleet-operation')
+  click('fleet-op-patrol')
+  // The fleet's own counter stands on its station.
+  act(() => mapProps.onFleetClick(fleetsOf(seirone0, 'seirone')[0]!.id))
+  expect(mapProps.picked).toEqual(new Set([41]))
+  // An army's counter, on land, picks nothing.
+  act(() => mapProps.onArmyClick('army-1'))
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  expect(mapProps.picked).toEqual(new Set([41]))
+})
