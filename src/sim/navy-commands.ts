@@ -2,16 +2,44 @@ import type { Refusal } from './commands'
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { charge, hasBuilding, type Paid, type ShipOrder } from './navy'
+import {
+  charge,
+  hasBuilding,
+  maxFleetMorale,
+  mayDock,
+  portWarships,
+  withFleets,
+  type Fleet,
+  type Paid,
+  type Refit,
+  type Ship,
+  type ShipOrder,
+} from './navy'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
 
-// The player's navy as commands: build a ship at a shipyard or cancel it. Checked, then applied at once,
-// even while paused.
+// The player's navy as commands: build ships at shipyards, refit, decommission and scrap them, and set
+// home ports. Checked, then applied at once, even while paused.
 
 export type NavyCommand =
-  { type: 'buildShip'; province: string; ship: ShipType } | { type: 'cancelShip'; order: string }
+  | { type: 'buildShip'; province: string; ship: ShipType }
+  | { type: 'cancelShip'; order: string }
+  /** A cargo ship of the merchant fleet refitted as a warship at a military port. */
+  | { type: 'refitShip'; province: string; ship: 'caravel' | 'carrack' }
+  /** A warship back to the merchant fleet, in a friendly port. */
+  | { type: 'decommissionShip'; fleet: string; ship: string }
+  /** A warship removed, its crew back to manpower, in a friendly port. */
+  | { type: 'scrapShip'; fleet: string; ship: string }
+  /** The fleet's ships call home the player's military port it is docked in. */
+  | { type: 'setHomePort'; fleet: string }
 
-export const NAVY_COMMANDS: readonly NavyCommand['type'][] = ['buildShip', 'cancelShip']
+export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
+  'buildShip',
+  'cancelShip',
+  'refitShip',
+  'decommissionShip',
+  'scrapShip',
+  'setHomePort',
+]
 
 export function isNavyCommand(command: { type: string }): command is NavyCommand {
   return (NAVY_COMMANDS as readonly string[]).includes(command.type)
@@ -52,6 +80,79 @@ export function portProblem(state: GameState, country: string, province: string)
   return null
 }
 
+/** "The port is full (25 of 25)" when `port` can call no more warships home, else null. */
+export function fullProblem(
+  state: GameState,
+  rules: GameRules,
+  port: string,
+  adding = 1,
+): Refusal | null {
+  const count = portWarships(state, port)
+  const capacity = rules.navy.portCapacity
+  return count + adding > capacity
+    ? refuse('ui.navy.refusal.portFull', { count: String(count), capacity: String(capacity) })
+    : null
+}
+
+/** What a refit of `type` pays: the ship's crew and equipment. */
+export function refitCost(rules: GameRules, type: ShipType): Paid {
+  const ship = shipOf(rules, type)
+  return { gold: 0, goods: 0, manpower: ship.crew, equipment: ship.equipment }
+}
+
+/** Why `country` can't refit a cargo ship of `type` at `province`, or null. */
+export function refitProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+  type: 'caravel' | 'carrack',
+): Refusal | null {
+  const place = portProblem(state, country, province)
+  if (place) return place
+  if (!hasBuilding(state, rules, province, 'militaryPort')) {
+    return refuse('ui.navy.refusal.noMilitaryPort')
+  }
+  if ((state.navy.merchant[country]?.[type] ?? 0) < 1) {
+    return refuse(
+      type === 'caravel' ? 'ui.navy.refusal.noCargoCaravel' : 'ui.navy.refusal.noCargoCarrack',
+    )
+  }
+  return fullProblem(state, rules, province) ?? costProblem(state, country, refitCost(rules, type))
+}
+
+/** Why `country` can't decommission or scrap `ship` of `fleet`, or null. */
+function shipProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: { type: 'decommissionShip' | 'scrapShip'; fleet: string; ship: string },
+): Refusal | null {
+  const fleet = state.navy.fleets[command.fleet]
+  const ship = fleet?.ships.find((s) => s.id === command.ship)
+  if (!fleet || fleet.country !== country || !ship) return refuse('ui.navy.refusal.noFleet')
+  if (fleet.retreating) return refuse('ui.navy.refusal.retreating')
+  if (!fleet.docked || !mayDock(state, rules, country, fleet.place)) {
+    return refuse('ui.navy.refusal.notInPort')
+  }
+  if (command.type === 'decommissionShip' && shipOf(rules, ship.type).cargo === 0) {
+    return refuse('ui.navy.refusal.galleyNoCargo')
+  }
+  return null
+}
+
+/** `ship` taken off `fleet` (the fleet gone with its last ship), its crew back in the share of its hull left. */
+function withoutShip(state: GameState, rules: GameRules, fleet: Fleet, ship: Ship): GameState {
+  const type = shipOf(rules, ship.type)
+  const ships = fleet.ships.filter((s) => s.id !== ship.id)
+  const left: Fleet | null =
+    ships.length === 0
+      ? null
+      : { ...fleet, ships, morale: Math.min(fleet.morale, maxFleetMorale(rules, { ships })) }
+  const crew = mul(type.crew, ratio(ship.hull, type.hull))
+  return charge(withFleets(state, { [fleet.id]: left }), fleet.country, 'manpower', 'crews', -crew)
+}
+
 /** Why `country` can't order a ship of `type` at `province`'s shipyard, or null. */
 export function buildProblem(
   state: GameState,
@@ -67,6 +168,10 @@ export function buildProblem(
   const warship = shipOf(rules, type).cargo === 0
   if (warship && !hasBuilding(state, rules, province, 'militaryPort')) {
     return refuse('ui.navy.refusal.needsMilitaryPort')
+  }
+  if (warship) {
+    const full = fullProblem(state, rules, province)
+    if (full) return full
   }
   return costProblem(state, country, orderCost(rules, type, warship))
 }
@@ -123,6 +228,25 @@ export function navyCommandRefusal(
       const order = state.navy.orders.find((o) => o.id === command.order)
       return order?.country === country ? null : refuse('ui.navy.refusal.noOrder')
     }
+    case 'refitShip':
+      return refitProblem(state, rules, country, command.province, command.ship)
+    case 'decommissionShip':
+    case 'scrapShip':
+      return shipProblem(state, rules, country, command)
+    case 'setHomePort': {
+      const fleet = state.navy.fleets[command.fleet]
+      if (!fleet || fleet.country !== country) return refuse('ui.navy.refusal.noFleet')
+      const here = state.provinces[fleet.place]
+      if (
+        !fleet.docked ||
+        here?.owner !== country ||
+        !hasBuilding(state, rules, fleet.place, 'militaryPort')
+      ) {
+        return refuse('ui.navy.refusal.notOwnPort')
+      }
+      const moving = fleet.ships.filter((s) => s.home !== fleet.place).length
+      return moving === 0 ? null : fullProblem(state, rules, fleet.place, moving)
+    }
   }
 }
 
@@ -157,5 +281,52 @@ export function applyNavyCommand(
         rules,
         state.navy.orders.find((o) => o.id === command.order)!,
       )
+    case 'refitShip': {
+      const cost = refitCost(rules, command.ship)
+      let s = charge(state, country, 'manpower', 'crews', cost.manpower)
+      s = charge(s, country, 'equipment', 'refits', cost.equipment)
+      const fleet = s.navy.merchant[country]!
+      const refit: Refit = {
+        id: `refit-${s.navy.nextId}`,
+        country,
+        province: command.province,
+        type: command.ship,
+        daysLeft: rules.navy.refitDays,
+        paid: cost,
+      }
+      const merchant = { ...fleet, [command.ship]: fleet[command.ship] - 1 }
+      return {
+        ...s,
+        navy: {
+          ...s.navy,
+          merchant: { ...s.navy.merchant, [country]: merchant },
+          refits: [...s.navy.refits, refit],
+          nextId: s.navy.nextId + 1,
+        },
+      }
+    }
+    case 'decommissionShip': {
+      const fleet = state.navy.fleets[command.fleet]!
+      const ship = fleet.ships.find((x) => x.id === command.ship)!
+      const s = withoutShip(state, rules, fleet, ship)
+      const merchant = s.navy.merchant[country] ?? { caravel: 0, carrack: 0 }
+      const type = ship.type as 'caravel' | 'carrack'
+      const back = { ...merchant, [type]: merchant[type] + 1 }
+      return { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [country]: back } } }
+    }
+    case 'scrapShip': {
+      const fleet = state.navy.fleets[command.fleet]!
+      return withoutShip(
+        state,
+        rules,
+        fleet,
+        fleet.ships.find((x) => x.id === command.ship)!,
+      )
+    }
+    case 'setHomePort': {
+      const fleet = state.navy.fleets[command.fleet]!
+      const ships = fleet.ships.map((x) => ({ ...x, home: fleet.place }))
+      return withFleets(state, { [fleet.id]: { ...fleet, ships } })
+    }
   }
 }

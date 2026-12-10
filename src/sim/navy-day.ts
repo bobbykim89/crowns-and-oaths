@@ -74,6 +74,45 @@ export function shipyardDay(state: GameState, rules: GameRules): GameState {
   return s
 }
 
+/**
+ * Each refit works a day, unless its port is in revolt or occupied, and docks its warship when done; one
+ * whose port changed owner is cancelled: its crew, equipment and cargo ship come back.
+ */
+export function refitDay(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const refit of state.navy.refits) {
+    const here = s.provinces[refit.province]
+    const others = s.navy.refits.filter((r) => r.id !== refit.id)
+    if (here?.owner !== refit.country) {
+      s = charge(s, refit.country, 'manpower', 'crews', -refit.paid.manpower)
+      s = charge(s, refit.country, 'equipment', 'refits', -refit.paid.equipment)
+      const fleet = s.navy.merchant[refit.country] ?? { caravel: 0, carrack: 0 }
+      const type = refit.type as 'caravel' | 'carrack'
+      const merchant = {
+        ...s.navy.merchant,
+        [refit.country]: { ...fleet, [type]: fleet[type] + 1 },
+      }
+      s = { ...s, navy: { ...s.navy, refits: others, merchant } }
+    } else if (outsideEconomy(here)) {
+      continue
+    } else if (refit.daysLeft > 1) {
+      const refits = s.navy.refits.map((r) =>
+        r.id === refit.id ? { ...r, daysLeft: r.daysLeft - 1 } : r,
+      )
+      s = { ...s, navy: { ...s.navy, refits } }
+    } else {
+      s = dockWarship(
+        { ...s, navy: { ...s.navy, refits: others } },
+        rules,
+        refit.country,
+        refit.province,
+        refit.type,
+      )
+    }
+  }
+  return s
+}
+
 /** Each country pays its cargo ships' upkeep, a 30th of a month's a day, as the line Merchant fleet. */
 export function merchantUpkeepDay(state: GameState, rules: GameRules): GameState {
   let s = state
@@ -88,5 +127,5 @@ export function merchantUpkeepDay(state: GameState, rules: GameRules): GameState
 
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
-  return merchantUpkeepDay(shipyardDay(state, rules), rules)
+  return merchantUpkeepDay(refitDay(shipyardDay(state, rules), rules), rules)
 }

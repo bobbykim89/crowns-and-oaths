@@ -4,6 +4,9 @@ import type { BattleSideId, Commander } from './military'
 import { shipOf, type ShipType } from './navy-rules'
 import type { CountryState } from './economy-state'
 import { isActive, monthlyCapacity, routePath, type Route } from './trade'
+import { isFriendlyLand } from './army-paths'
+import { hasTreaty } from './diplomacy'
+import { controllerOf } from './ownership'
 
 // The navy's state: fleets of warships, the shipyards' queues, refits, every country's merchant fleet,
 // admirals and naval battles; and the questions every navy command and day asks about it.
@@ -275,4 +278,33 @@ export function cargoShare(state: GameState, rules: GameRules, country: string):
   const need = cargoNeed(state, rules, country)
   const cargo = cargoOf(state, rules, country)
   return need === 0 || cargo >= need ? ONE : ratio(cargo, need)
+}
+
+/** Warships calling `port` home: in fleets, refitting there, and galleys or replacements on order there. */
+export function portWarships(state: GameState, port: string): number {
+  let count = 0
+  for (const fleet of Object.values(state.navy.fleets)) {
+    for (const ship of fleet.ships) if (ship.home === port) count++
+  }
+  count += state.navy.refits.filter((r) => r.province === port).length
+  count += state.navy.orders.filter(
+    (o) => o.province === port && (o.type === 'galley' || o.replacement),
+  ).length
+  return count
+}
+
+/**
+ * Whether `country`'s fleets may dock in `port`: a military port held by the country, its federation or an
+ * ally, or by a defensive-pact partner.
+ */
+export function mayDock(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  port: string,
+): boolean {
+  if (!hasBuilding(state, rules, port, 'militaryPort')) return false
+  if (isFriendlyLand(state, rules, country, port)) return true
+  const holder = controllerOf(state, port)
+  return holder !== null && hasTreaty(state, rules, 'defensivePact', country, holder)
 }

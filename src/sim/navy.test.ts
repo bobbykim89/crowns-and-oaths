@@ -2,9 +2,19 @@ import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
-import { cargoNeed, cargoOf, cargoShare, fleetsOf, routeNeed } from './navy'
+import {
+  cargoNeed,
+  cargoOf,
+  cargoShare,
+  dockWarship,
+  fleetsOf,
+  mayDock,
+  portWarships,
+  routeNeed,
+  withFleets,
+} from './navy'
 import { ONE, ratio, roundDiv } from './fixed'
-import { treaty, withHarbour, withTreaty } from './test-rules'
+import { treaty, withHarbour, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
 import { navyDay } from './navy-day'
 import {
@@ -238,4 +248,153 @@ test('cargo ships cost upkeep on the Merchant fleet line', () => {
   const s = days(newGame(harbour, 1, 'north'), 30, harbour)
   // 4 caravels × 0.1 gold a month, a 30th a day.
   expect(north(s).month.gold.merchantFleet).toBe(-30 * roundDiv(fixed(0.4), 30))
+})
+
+// Refits, decommissioning, scrapping and home ports.
+
+/** North with a shipyard and a military port at e, plenty of everything, and 4 cargo caravels. */
+function port(): GameState {
+  return withCargo(withMilitaryPort(start(), 'e'), 'north', 4, 1)
+}
+/** `port()` with a docked fleet at e of `ships`. */
+function docked(ships: ('caravel' | 'carrack' | 'galley')[], s: GameState = port()): GameState {
+  let x = s
+  for (const ship of ships) x = dockWarship(x, rules, 'north', 'e', ship)
+  return x
+}
+const fleet1 = (s: GameState) => fleetsOf(s, 'north')[0]!
+
+test('a refit takes a cargo caravel, pays crew and equipment, and docks a warship in 30 days', () => {
+  const s0 = port()
+  const pool = north(s0).manpowerPool
+  let s = apply(s0, { type: 'refitShip', province: 'e', ship: 'caravel' })
+  expect(s.navy.merchant.north).toEqual({ caravel: 3, carrack: 1 })
+  expect(north(s).manpowerPool).toBe(pool - fixed(100))
+  expect(north(s).month.manpower.crews).toBe(-fixed(100))
+  expect(north(s).month.equipment.refits).toBe(-fixed(5))
+  s = days(s, 29)
+  expect(fleetsOf(s, 'north')).toHaveLength(0)
+  s = days(s, 1)
+  expect(fleet1(s).ships).toEqual([
+    { id: expect.stringMatching(/^ship-/), type: 'caravel', hull: fixed(20), home: 'e' },
+  ])
+  expect(s.navy.refits).toHaveLength(0)
+})
+
+test('refit refusals: no cargo caravel or carrack, manpower, equipment, revolt, occupied, no port', () => {
+  const caravel: Command = { type: 'refitShip', province: 'e', ship: 'caravel' }
+  const carrack: Command = { type: 'refitShip', province: 'e', ship: 'carrack' }
+  expect(refusal(withCargo(port(), 'north', 0, 1), caravel)).toBe('ui.navy.refusal.noCargoCaravel')
+  expect(refusal(withCargo(port(), 'north', 4, 0), carrack)).toBe('ui.navy.refusal.noCargoCarrack')
+  const s = port()
+  const noCrew = {
+    ...s,
+    countries: { ...s.countries, north: { ...north(s), manpowerPool: fixed(99) } },
+  }
+  expect(refusal(noCrew, caravel)).toBe('ui.navy.refusal.manpower')
+  expect(refusal(setStock(port(), 'north', 'equipment', fixed(4)), caravel)).toBe(
+    'ui.navy.refusal.equipment',
+  )
+  expect(refusal(setRevolt(port(), 'e'), caravel)).toBe('ui.navy.refusal.inRevolt')
+  expect(refusal(withProvince(port(), 'e', { occupier: 'south' }), caravel)).toBe(
+    'ui.navy.refusal.occupied',
+  )
+  expect(refusal(withCargo(start(), 'north', 4), caravel)).toBe('ui.navy.refusal.noMilitaryPort')
+})
+
+test("the port's 25 counts refits and galleys on order", () => {
+  let s = docked(Array.from({ length: 23 }, () => 'caravel' as const))
+  s = apply(s, { type: 'refitShip', province: 'e', ship: 'caravel' })
+  s = apply(s, { type: 'buildShip', province: 'e', ship: 'galley' })
+  expect(portWarships(s, 'e')).toBe(25)
+  const full = applyCommand(s, rules, 'north', {
+    type: 'refitShip',
+    province: 'e',
+    ship: 'caravel',
+  })
+  expect(full.ok ? null : full.refusal).toEqual({
+    reason: 'ui.navy.refusal.portFull',
+    params: { count: '25', capacity: '25' },
+  })
+  expect(refusal(s, { type: 'buildShip', province: 'e', ship: 'galley' })).toBe(
+    'ui.navy.refusal.portFull',
+  )
+  // A cargo caravel isn't a warship: the yard still builds one.
+  expect(refusal(s, { type: 'buildShip', province: 'e', ship: 'caravel' })).toBeNull()
+})
+
+test('decommissioning returns the ship to the merchant fleet and its crew to manpower, not its equipment', () => {
+  const s0 = docked(['caravel', 'carrack'])
+  const pool = north(s0).manpowerPool
+  const carrack = fleet1(s0).ships[1]!
+  const s = apply(s0, { type: 'decommissionShip', fleet: fleet1(s0).id, ship: carrack.id })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 2 })
+  expect(north(s).manpowerPool).toBe(pool + fixed(250))
+  expect(north(s).month.manpower.crews).toBe(fixed(250))
+  expect(north(s).month.equipment.refits).toBe(0)
+  expect(fleet1(s).ships.map((x) => x.type)).toEqual(['caravel'])
+})
+
+test('a damaged ship decommissioned returns its crew in the share of its hull left', () => {
+  const s0 = docked(['caravel'])
+  const f = fleet1(s0)
+  const hurt = withFleets(s0, { [f.id]: { ...f, ships: [{ ...f.ships[0]!, hull: fixed(10) }] } })
+  const s = apply(hurt, { type: 'decommissionShip', fleet: f.id, ship: f.ships[0]!.id })
+  expect(north(s).month.manpower.crews).toBe(fixed(50))
+})
+
+test('the last ship decommissioned removes its fleet', () => {
+  const s0 = docked(['caravel'])
+  const f = fleet1(s0)
+  const s = apply(s0, { type: 'decommissionShip', fleet: f.id, ship: f.ships[0]!.id })
+  expect(fleetsOf(s, 'north')).toHaveLength(0)
+})
+
+test('decommission needs a friendly port; a galley is scrapped instead', () => {
+  const s0 = docked(['caravel', 'galley'])
+  const f = fleet1(s0)
+  const atSea = withFleets(s0, { [f.id]: { ...f, place: 'north_sea', docked: false } })
+  expect(refusal(atSea, { type: 'decommissionShip', fleet: f.id, ship: f.ships[0]!.id })).toBe(
+    'ui.navy.refusal.notInPort',
+  )
+  expect(refusal(s0, { type: 'decommissionShip', fleet: f.id, ship: f.ships[1]!.id })).toBe(
+    'ui.navy.refusal.galleyNoCargo',
+  )
+  const pool = north(s0).manpowerPool
+  const s = apply(s0, { type: 'scrapShip', fleet: f.id, ship: f.ships[1]!.id })
+  expect(fleet1(s).ships.map((x) => x.type)).toEqual(['caravel'])
+  expect(north(s).manpowerPool).toBe(pool + fixed(200))
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1 })
+  expect(refusal(atSea, { type: 'scrapShip', fleet: f.id, ship: f.ships[1]!.id })).toBe(
+    'ui.navy.refusal.notInPort',
+  )
+})
+
+test("set home port moves the fleet's ships' home to the port it's docked in", () => {
+  // Built at e, the fleet docks at f, east's port, then at c, south's.
+  const r = withSouthPort()
+  let s = withCargo(withMilitaryPort(withShipyard(newGame(r, 1, 'north'), 'e'), 'e'), 'north', 4)
+  s = withShipyard(s, 'c')
+  s = dockWarship(s, r, 'north', 'e', 'caravel')
+  const f = fleet1(s)
+  const atC = withFleets(s, { [f.id]: { ...f, place: 'c' } })
+  const notOurs = applyCommand(atC, r, 'north', { type: 'setHomePort', fleet: f.id })
+  expect(notOurs.ok ? null : notOurs.refusal.reason).toBe('ui.navy.refusal.notOwnPort')
+  const ours = withProvince(atC, 'c', { owner: 'north' })
+  const moved = applyCommand(ours, r, 'north', { type: 'setHomePort', fleet: f.id })
+  expect(moved.ok && fleet1(moved.state).ships[0]!.home).toBe('c')
+})
+
+test('docking: own, allied and defensive-pact ports with a military port, never others', () => {
+  const r = withSouthPort()
+  const s = newGame(r, 1, 'north')
+  expect(mayDock(withMilitaryPort(s, 'e'), r, 'north', 'e')).toBe(true)
+  expect(mayDock(s, r, 'north', 'e')).toBe(false)
+  expect(mayDock(s, r, 'north', 'c')).toBe(false)
+  expect(mayDock(withTreaty(s, treaty('alliance', 'north', 'south', s.day)), r, 'north', 'c')).toBe(
+    true,
+  )
+  expect(
+    mayDock(withTreaty(s, treaty('defensivePact', 'south', 'north', s.day)), r, 'north', 'c'),
+  ).toBe(true)
 })
