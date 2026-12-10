@@ -49,7 +49,8 @@ restocks. The fleet panel shows "Supplies 41 of 60 days".
   of its gold cost and its lost crew from [manpower](wiki:manpower) (the gold line Repairs).
 - Morale recovers 10% of its maximum a day docked in a friendly port, 5% at sea.
 - Each warship costs its upkeep in gold and food a little each day (the gold and food lines Navy). Ships being
-  built or refitted cost nothing.
+  built or refitted cost nothing. When your [food](wiki:food) runs short, your sailors go short with your people
+  and soldiers.
 
 If a port stops being friendly, say an alliance ends, a fleet docked there sails to its home port at once.
 

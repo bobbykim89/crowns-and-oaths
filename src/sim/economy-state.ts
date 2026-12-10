@@ -158,7 +158,10 @@ export function emptyLedger(): Ledger {
 /** The share of food demand a ledger's month left unmet, 0..ONE; 0 when none was. */
 export function foodUnmetShare(ledger: Ledger): Fixed {
   if (ledger.foodUnmet <= 0) return 0
-  return ratio(ledger.foodUnmet, -ledger.food.eaten - ledger.food.armies + ledger.foodUnmet)
+  return ratio(
+    ledger.foodUnmet,
+    -ledger.food.eaten - ledger.food.armies - ledger.food.navy + ledger.foodUnmet,
+  )
 }
 
 /** A stock's change over a ledger: the sum of its lines. */

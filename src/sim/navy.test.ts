@@ -1,7 +1,9 @@
 import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
-import { newGame, type GameRules, type GameState } from './game'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import { foodDemand } from './economy-state'
+import { soldierFood } from './military'
 import {
   cargoNeed,
   cargoOf,
@@ -12,6 +14,7 @@ import {
   mayDock,
   rangeFactor,
   portWarships,
+  sailorFood,
   routeNeed,
   withFleets,
   type Fleet,
@@ -22,6 +25,7 @@ import type { Route } from './trade'
 import { navyDay } from './navy-day'
 import { shipOf } from './navy-rules'
 import {
+  addArmy,
   addFleet,
   setRevolt,
   setStock,
@@ -546,7 +550,10 @@ test('morale recovers 10% a day in port and 5% at sea', () => {
 })
 
 test('warships pay upkeep on the Navy lines', () => {
-  const s = sdays(fleetGame(['carrack']), 30)
+  // The whole day: the food is eaten in the economy's day, the gold paid in the navy's.
+  let s = fleetGame(['carrack'])
+  expect(sailorFood(s, south, 'north')).toBe(roundDiv(fixed(0.5), 30))
+  for (let i = 0; i < 30; i++) s = advanceDay(s, south)
   expect(north(s).month.gold.navy).toBe(-30 * roundDiv(fixed(1.5), 30))
   expect(north(s).month.food.navy).toBe(-30 * roundDiv(fixed(0.5), 30))
 })
@@ -700,4 +707,30 @@ test("a port counts only its owner's warships: a conquered port's old fleet call
   expect(portWarships(own, 'e')).toBe(1)
   expect(portWarships(own, 'e', 'caravel')).toBe(1)
   expect(portWarships(own, 'e', 'galley')).toBe(0)
+})
+
+test('a short store is shared by people, soldiers and sailors, and never goes below 0', () => {
+  let s = fleetGame(Array(20).fill('carrack'))
+  s = addArmy(
+    setStock(s, 'north', 'food', 0),
+    south,
+    'army-1',
+    'north',
+    'a',
+    Array(400).fill('levy'),
+  )
+  const people = foodDemand(s, south, 'north')
+  const soldiers = soldierFood(s, south, 'north')
+  const sailors = sailorFood(s, south, 'north')
+  expect(sailors).toBe(roundDiv(fixed(10), 30))
+  const after = north(advanceDay(s, south))
+  const { month } = after
+  expect(after.stock.food).toBe(0)
+  expect(month.foodUnmet).toBeGreaterThan(0)
+  expect(month.food.eaten + month.food.armies + month.food.navy).toBe(
+    -(people + soldiers + sailors - month.foodUnmet),
+  )
+  expect(month.food.navy).toBe(
+    -(sailors - mul(month.foodUnmet, ratio(sailors, people + soldiers + sailors))),
+  )
 })

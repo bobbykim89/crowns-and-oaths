@@ -171,7 +171,7 @@ for ships, operation range and naval battles; dominance, missions, pirates and l
   zone touching a friendly port counts no days.
 - **Repair:** docked in its own country's port, 10% of full hull a month for that share of the gold cost and
   crew (gold line "Repairs"); a day that can't be paid in full mends nothing. Morale recovers 10% a day docked
-  in a friendly port, 5% at sea. Upkeep a 30th a day (gold and food lines "Navy"). A fleet docked where it no
+  in a friendly port, 5% at sea. Upkeep a 30th a day (gold and food lines "Navy"); the food is eaten with the people's and soldiers', and a short store is shared by all three in proportion. A fleet docked where it no
   longer may sails to its home port, or puts out to sea if there is none to reach.
 - **Home ports:** each warship calls a military port home (25 at most), counted only for the port's owner; the player sets a target per type, and
   the port orders replacements at its province's shipyard behind the player's own orders, waiting with a reason

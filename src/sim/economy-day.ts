@@ -11,6 +11,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { soldierFood } from './military'
+import { sailorFood } from './navy'
 import { provinceOutput } from './province-output'
 import { ownedBy } from './ownership'
 
@@ -77,19 +78,24 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.goods.workshops += goods
     month.equipment.workshops += equipment
 
-    // Food: the harvest in, the people's and the soldiers' meals out, then the store's cap. What the
-    // store can't feed is shared by the two in proportion to what each wanted.
+    // Food: the harvest in, the people's, the soldiers' and the sailors' meals out, then the store's cap.
+    // What the store can't feed is shared by the three in proportion to what each wanted.
     const soldiers = soldierFood(state, rules, id)
-    stock.food += farming - demand - soldiers
+    const sailors = sailorFood(state, rules, id)
+    const wanted = demand + soldiers + sailors
+    stock.food += farming - wanted
     let unmet = 0
     if (stock.food < 0) {
       unmet = -stock.food
       stock.food = 0
     }
-    const soldiersUnmet = soldiers === 0 ? 0 : mul(unmet, ratio(soldiers, soldiers + demand))
+    const shareOf = (eaten: Fixed) => (eaten === 0 ? 0 : mul(unmet, ratio(eaten, wanted)))
+    const soldiersUnmet = shareOf(soldiers)
+    const sailorsUnmet = shareOf(sailors)
     month.food.farming += farming
-    month.food.eaten -= demand - (unmet - soldiersUnmet)
+    month.food.eaten -= demand - (unmet - soldiersUnmet - sailorsUnmet)
     month.food.armies -= soldiers - soldiersUnmet
+    month.food.navy -= sailors - sailorsUnmet
     month.foodUnmet += unmet
     // The cap counts every one of its people, so a province rising doesn't spoil the store.
     const cap = foodDemand(state, rules, id) * rules.economy.food.storeDays

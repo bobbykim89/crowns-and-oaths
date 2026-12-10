@@ -1,4 +1,4 @@
-import { mul, ONE, ratio, type Fixed } from './fixed'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { BattleSideId, Commander } from './military'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
@@ -410,4 +410,14 @@ export function inNavalBattle(state: GameState, fleet: string): boolean {
 /** The fleet's attack and defense factor from its supplies: whole, or the range penalty past the range. */
 export function rangeFactor(rules: GameRules, fleet: Pick<Fleet, 'daysAway'>): Fixed {
   return fleet.daysAway > rules.navy.range.days ? rules.navy.range.penalty : ONE
+}
+
+/** The food `country`'s warships eat today: a 30th of their month's food upkeep. */
+export function sailorFood(state: GameState, rules: GameRules, country: string): Fixed {
+  let monthly = 0
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.country !== country) continue
+    for (const ship of fleet.ships) monthly += shipOf(rules, ship.type).upkeep.food
+  }
+  return roundDiv(monthly, 30)
 }
