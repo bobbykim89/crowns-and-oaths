@@ -51,12 +51,21 @@ test('selecting an army and right-clicking moves it, showing the path and days',
   for (let i = 0; i < 40 && (await readCamera(page)).zoom < MAX_ZOOM; i++) {
     await page.keyboard.press('PageUp')
   }
-  await page.keyboard.press('Home')
-  const counter = await spot('counterAt', 'army-1')
-  // Hovering the counter shows its tooltip.
-  await page.mouse.move(counter.x, counter.y)
+  // Hovering the counter shows its tooltip. The e2e window runs on the real desktop, so a pointer move
+  // from the system cursor can land between the steps: near a window edge it scrolls the camera, and the
+  // counter drifts out from under the mouse. Each try parks the mouse on the map clear of the edges,
+  // recentres on the capital and hovers the counter where it stands now.
   const tooltip = page.getByTestId('counter-tooltip')
-  await expect(tooltip).toContainText('Army 1 of Seirone')
+  let counter = { x: 0, y: 0 }
+  await expect(async () => {
+    const box = await page.locator('.map-view').boundingBox()
+    if (!box) throw new Error('no map view')
+    await page.mouse.move(box.x + box.width / 2, box.y + 40)
+    await page.keyboard.press('Home')
+    counter = await spot('counterAt', 'army-1')
+    await page.mouse.move(counter.x, counter.y)
+    await expect(tooltip).toContainText('Army 1 of Seirone', { timeout: 1000 })
+  }).toPass({ timeout: 10_000 })
   await expect(tooltip).toContainText(/Soldiers [\d,]+ \/ [\d,]+/)
   await page.mouse.click(counter.x, counter.y)
   const panel = page.getByTestId('army-panel')
