@@ -6,7 +6,6 @@ import {
   inNavalBattle,
   maxFleetMorale,
   mayDock,
-  offDuty,
   PIRATES,
   withFleets,
   type Duty,
@@ -14,7 +13,7 @@ import {
   type NavalBattle,
   type Operation,
 } from './navy'
-import { beatOf, enemyShore, operationZones } from './operations'
+import { beatOf, enemyShore, operationZones, stopOperation } from './operations'
 import { findSeaPath, nearestFriendlyPort, zoneDays } from './sea-paths'
 import { provinceOutput } from './province-output'
 import { isActive } from './trade'
@@ -34,16 +33,6 @@ function finished(state: GameState, rules: GameRules, op: Operation): boolean {
   }
   if (op.kind === 'raid') return !enemyShore(state, rules, op.country, op.zones[0]!)
   return false
-}
-
-/** `op` ended: its fleets stop where they are. */
-function endOperation(state: GameState, op: Operation): GameState {
-  const stopped: Record<string, Fleet> = {}
-  for (const id of op.fleets) {
-    const fleet = state.navy.fleets[id]
-    if (fleet) stopped[id] = { ...fleet, path: [], progress: 0 }
-  }
-  return offDuty(withFleets(state, stopped), op.fleets)
 }
 
 /** The first battle (by ID) a fellow fleet of `op` fights in, that `fleet` doesn't. */
@@ -193,7 +182,7 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
     const op = s.navy.operations[start.id]
     if (!op) continue
     if (finished(s, rules, op)) {
-      s = endOperation(s, op)
+      s = stopOperation(s, op)
       continue
     }
     const routeZones = op.kind === 'convoy' ? (operationZones(s, rules, op) ?? []) : []

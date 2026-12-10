@@ -271,6 +271,31 @@ test("a convoy can't start or be joined on a route that isn't running", () => {
   )
 })
 
+/** `id` beaten and retreating to port e along `path`. */
+function retreatingTo(s: GameState, id: string, path: string[]): GameState {
+  const beaten = { ...fleet(s, id), retreating: true, morale: 0, path, progress: 0 }
+  return { ...s, navy: { ...s.navy, fleets: { ...s.navy.fleets, [id]: beaten } } }
+}
+
+test('ending an operation by hand leaves a retreating fleet its way to port', () => {
+  let s = apply(start(), { type: 'startPatrol', fleet: 'fleet-2', zones: ['north_sea'] })
+  s = retreatingTo(s, 'fleet-2', ['e'])
+  s = apply(s, { type: 'endOperation', operation: operationOf(s, 'fleet-2')!.id })
+  expect(fleet(s, 'fleet-2')).toMatchObject({ retreating: true, path: ['e'] })
+  s = until(s, 'fleet-2', 'e', 30).state
+  expect(fleet(s, 'fleet-2')).toMatchObject({ docked: true, retreating: false })
+})
+
+test('an operation that ends on its own leaves a retreating fleet its way to port', () => {
+  let s = withWar(start(), ['north'], ['south'])
+  s = apply(s, { type: 'startRaid', fleet: 'fleet-2', zone: 'south_sea' })
+  s = retreatingTo(s, 'fleet-2', ['e'])
+  s = day({ ...s, war: { ...s.war, current: null } })
+  expect(s.navy.operations).toEqual({})
+  s = until(s, 'fleet-2', 'e', 30).state
+  expect(fleet(s, 'fleet-2')).toMatchObject({ docked: true, retreating: false })
+})
+
 // Raids.
 
 /** North at war with south, fleet-1 raiding south_sea and standing there; `extra` fleets join the raid. */

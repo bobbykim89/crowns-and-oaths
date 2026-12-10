@@ -153,6 +153,16 @@ function join(state: GameState, fleet: string, op: Operation): GameState {
   }
 }
 
+/** `op` ended: its fleets stop where they are, but a retreating fleet keeps its way to port. */
+export function stopOperation(state: GameState, op: Operation): GameState {
+  const stopped: Record<string, Fleet> = {}
+  for (const id of op.fleets) {
+    const fleet = state.navy.fleets[id]
+    if (fleet && !fleet.retreating) stopped[id] = { ...fleet, path: [], progress: 0 }
+  }
+  return offDuty(withFleets(state, stopped), op.fleets)
+}
+
 export function applyOperationCommand(
   state: GameState,
   rules: GameRules,
@@ -160,14 +170,7 @@ export function applyOperationCommand(
   command: OperationCommand,
 ): GameState {
   if (command.type === 'endOperation') {
-    const op = state.navy.operations[command.operation]!
-    const stopped = Object.fromEntries(
-      op.fleets.flatMap((id) => {
-        const fleet = state.navy.fleets[id]
-        return fleet ? [[id, { ...fleet, path: [], progress: 0 }]] : []
-      }),
-    )
-    return offDuty(withFleets(state, stopped), op.fleets)
+    return stopOperation(state, state.navy.operations[command.operation]!)
   }
   if (command.type === 'joinOperation') {
     return join(state, command.fleet, state.navy.operations[command.operation]!)
