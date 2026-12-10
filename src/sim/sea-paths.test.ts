@@ -79,3 +79,11 @@ test('the nearest friendly port is the one fewest zones away', () => {
     path: ['north_deep', 'north_sea', 'e'],
   })
 })
+
+test('a fleet in a zone docks at a port that zone touches, and retreats to it', () => {
+  const { state, fleet } = game(['caravel'])
+  const out = { ...fleet, place: 'north_sea', docked: false }
+  const s = withFleets(state, { [fleet.id]: out })
+  expect(findSeaPath(s, rules, out, 'e')).toEqual({ path: ['e'] })
+  expect(nearestFriendlyPort(s, rules, out)).toEqual({ port: 'e', path: ['e'] })
+})

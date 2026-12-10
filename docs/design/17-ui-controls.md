@@ -119,7 +119,8 @@ Non-playable countries are greyed out and can't be clicked to play.
   ("⚓ 6"), and its hull as a bar, outlined white when selected; its tooltip gives ships, hull, morale,
   admiral, supplies and what it's doing. Left-click selects it into the **left** panel: title, where it is and
   where it sails with the days, hull, morale, supplies ("Supplies 41 of 60 days"), admiral, ships by type, upkeep,
-  and for the player's own Split, Merge, Stop and Set home port, greyed with why. With it selected, a
+  and for the player's own Split, Merge, Stop and Set home port, greyed with why, and Decommission (caravels,
+  carracks) or Scrap (galleys) on each ship row. With it selected, a
   right-click on a sea zone or a friendly port sails it there; the path and its days are drawn, and a refusal
   shows by the map. A naval battle is a ⚔ marker on its zone; clicking it shows both sides on the left (fleets,
   hull lost today and in all, ships sunk, morale, admiral, roll and power with its causes). Esc closes the naval
@@ -127,8 +128,9 @@ Non-playable countries are greyed out and can't be clicked to play.
   fleet ("Cargo 4 of 5 needed · trade 80%", caravels and carracks), fleets with what each is doing (clicking
   selects), ships building and refitting, admirals (assign, dismiss, hire) and the month's costs. The player's
   province panel gains **Shipyard** (a button per ship with its cost, the queue with Cancel) and **Military
-  port** (Refit a caravel or a carrack, "Warships 4 of 25", and − / + targets per type with the replacements'
-  state). The Trade panel shows the merchant fleet's cargo and each sea route's "Needs 3 cargo ships". The
+  port** (Refit a caravel or a carrack with its crew, equipment and days, "Warships 4 of 25", and − / + targets
+  per type, + greyed at 25, with the replacements' state). A galley's build button also shows its crew and
+  equipment. The Trade panel shows the merchant fleet's cargo and each sea route's "Needs 3 cargo ships". The
   gold, food, goods, equipment and manpower tooltips gain Navy, Admirals, Merchant fleet, Shipbuilding,
   Repairs, Refits and Ship crews lines.
 - **Battles:** built in Phase 9b, a battle shows on the map as a 22-pixel marker ("⚔") between its attackers'

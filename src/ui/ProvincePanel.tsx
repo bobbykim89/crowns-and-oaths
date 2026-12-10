@@ -175,7 +175,8 @@ export function ProvincePanel({
                   />
                   <GameButton
                     label="+"
-                    tooltip={t(UI_TEXT.navyMore)}
+                    tooltip={target.more ?? t(UI_TEXT.navyMore)}
+                    disabled={target.more !== null}
                     testId={`target-${target.ship}-plus`}
                     onPress={() => set(target.count + 1)}
                   />

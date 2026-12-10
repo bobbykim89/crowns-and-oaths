@@ -18,6 +18,7 @@ import {
   type NavalBattle,
   type NavalPower,
   type Refusal,
+  type Ship,
   type ShipType,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
@@ -50,8 +51,8 @@ export interface FleetView {
   /** "Supplies 41 of 60 days" */
   supplies: string
   admiral: string | null
-  /** Grouped by type: "Caravel ×3 60/60". */
-  ships: readonly { type: ShipType; text: string; id: string }[]
+  /** Grouped by type: "Caravel ×3 60/60", with its order for the player's own fleet. */
+  ships: readonly { type: ShipType; text: string; id: string; order: FleetShipOrder | null }[]
   /** "Upkeep -3.0 gold, -1.1 food a month" */
   costs: string
   /** Empty for another country's fleet. Each refusal is the greyed reason, or null. */
@@ -61,6 +62,14 @@ export interface FleetView {
     refusal: string | null
   }[]
   own: boolean
+}
+
+/** Decommissioning (a cargo type) or scrapping (a galley) the type's most damaged ship, greyed with why. */
+export interface FleetShipOrder {
+  kind: 'decommission' | 'scrap'
+  label: string
+  command: Command
+  refusal: string | null
 }
 
 export interface FleetCounterView {
@@ -249,6 +258,22 @@ export function fleetView(
     const problem = commandRefusal(game, rules, fleet.country, command)
     return problem === null ? null : navyRefusalText(text, problem)
   }
+  // A cargo type goes back to the merchant fleet, a galley is scrapped: its most damaged ship first.
+  const shipOrder = (type: ShipType, of: readonly Ship[]): FleetShipOrder => {
+    const worst = of.reduce((a, b) => (b.hull < a.hull ? b : a))
+    const kind = shipOf(rules, type).cargo > 0 ? 'decommission' : 'scrap'
+    const command: Command = {
+      type: kind === 'decommission' ? 'decommissionShip' : 'scrapShip',
+      fleet: id,
+      ship: worst.id,
+    }
+    return {
+      kind,
+      label: t(kind === 'decommission' ? UI_TEXT.navyDecommission : UI_TEXT.navyScrap),
+      command,
+      refusal: refusal(command),
+    }
+  }
   const ships = SHIP_TYPES.flatMap((type) => {
     const of = fleet.ships.filter((x) => x.type === type)
     if (of.length === 0) return []
@@ -265,6 +290,7 @@ export function fleetView(
           ),
           max: whole(text, of.length * shipOf(rules, type).hull),
         }),
+        order: own ? shipOrder(type, of) : null,
       },
     ]
   })

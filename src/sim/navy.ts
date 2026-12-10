@@ -355,15 +355,28 @@ export function cargoShare(state: GameState, rules: GameRules, country: string):
   return need === 0 || cargo >= need ? ONE : ratio(cargo, need)
 }
 
-/** Warships calling `port` home: in fleets, refitting there, and galleys or replacements on order there. */
-export function portWarships(state: GameState, port: string): number {
+/**
+ * The port owner's warships (of `type`, or of every type) calling `port` home: in fleets, refitting there, and
+ * galleys or replacements on order there. Another country's ships that called it home before it changed hands
+ * don't count.
+ */
+export function portWarships(state: GameState, port: string, type?: ShipType): number {
+  const owner = state.provinces[port]?.owner ?? null
+  const counts = (t: ShipType) => type === undefined || t === type
   let count = 0
   for (const fleet of Object.values(state.navy.fleets)) {
-    for (const ship of fleet.ships) if (ship.home === port) count++
+    if (fleet.country !== owner) continue
+    for (const ship of fleet.ships) if (ship.home === port && counts(ship.type)) count++
   }
-  count += state.navy.refits.filter((r) => r.province === port).length
+  count += state.navy.refits.filter(
+    (r) => r.province === port && r.country === owner && counts(r.type),
+  ).length
   count += state.navy.orders.filter(
-    (o) => o.province === port && (o.type === 'galley' || o.replacement),
+    (o) =>
+      o.province === port &&
+      o.country === owner &&
+      counts(o.type) &&
+      (o.type === 'galley' || o.replacement),
   ).length
   return count
 }

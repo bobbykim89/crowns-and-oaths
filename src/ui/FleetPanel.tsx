@@ -91,7 +91,28 @@ export function FleetPanel({
         </h3>
         <ul className="army-regiments">
           {view.ships.map((s) => (
-            <li key={s.id}>{s.text}</li>
+            <li key={s.id}>
+              {s.text}
+              {s.order && (
+                <>
+                  {' '}
+                  <GameButton
+                    label={s.order.label}
+                    tooltip={
+                      s.order.refusal ??
+                      t(
+                        s.order.kind === 'decommission'
+                          ? UI_TEXT.navyDecommissionTip
+                          : UI_TEXT.navyScrapTip,
+                      )
+                    }
+                    disabled={s.order.refusal !== null}
+                    testId={`fleet-${s.order.kind}-${s.type}`}
+                    onPress={() => onCommand(s.order!.command)}
+                  />
+                </>
+              )}
+            </li>
           ))}
         </ul>
       </section>

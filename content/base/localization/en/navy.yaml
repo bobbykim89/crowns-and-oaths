@@ -67,6 +67,8 @@ ui:
       merge: Merge
       stop: Stop
       setHome: Set home port
+      decommission: Decommission
+      scrap: Scrap
       # A fleet's map counter: its ships.
       counter: '⚓ {count}'
     doing:
@@ -105,6 +107,7 @@ ui:
       costsAdmirals: 'Warships {gold} gold, {food} food · Admirals {admirals} gold · Cargo ships {cargo} gold a month'
     shipyard:
       build: '{ship}: {gold} gold, {goods} goods, {days} days'
+      buildWarship: '{ship}: {gold} gold, {goods} goods, {crew} crew, {equipment} equipment, {days} days'
     panelText:
       shipsHeading: Ships
       admiralHeading: Admiral
@@ -113,6 +116,8 @@ ui:
       mergeTip: Merge every other idle fleet here into this one
       stopTip: Stop sailing
       setHomeTip: "Make this port the ships' home, where their replacements are built"
+      decommissionTip: 'Turn the most damaged one back into a cargo ship; its crew return to manpower, the equipment does not'
+      scrapTip: 'Break up the most damaged one; its crew return to manpower'
       merchantHeading: Merchant fleet
       fleetsHeading: Fleets
       noFleets: No fleets
@@ -131,5 +136,5 @@ ui:
       fewer: Keep one fewer
       more: Keep one more
     port:
-      refit: 'Refit a cargo {ship} as a warship'
+      refit: 'Refit a cargo {ship} as a warship: {crew} crew, {equipment} equipment, {days} days'
       warships: 'Warships {count} of {capacity}'

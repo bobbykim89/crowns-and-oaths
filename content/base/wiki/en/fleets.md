@@ -2,7 +2,7 @@
 title: Fleets
 topic: navy
 order: 4
-keywords: fleet, fleets, counter, sail, move, right-click, path, days, dock, docked, port, split, merge, stop, set home port, supplies, range, restock, repair, morale, upkeep, station, standing fleet
+keywords: fleet, fleets, decommission, scrap, counter, sail, move, right-click, path, days, dock, docked, port, split, merge, stop, set home port, supplies, range, restock, repair, morale, upkeep, station, standing fleet
 ---
 
 A fleet is one or more warships of one country, in one sea zone or docked in one port, with at most one
@@ -30,6 +30,10 @@ never take it.
 - **Split** takes half its ships into a new fleet.
 - **Merge** joins your other idle fleets in the same place into it.
 - **Set home port** makes the port it is docked in home to its ships (see [Ships](wiki:ships)).
+- **Decommission**, beside a caravel or carrack row, turns the most damaged ship of that type back into a cargo
+  ship for your [merchant fleet](wiki:merchant-fleet); **Scrap**, beside the galleys, breaks one up. Both need
+  the fleet docked in a friendly port, and both return the ship's crew to [manpower](wiki:manpower), fewer the
+  more it was damaged. The refit's equipment is not returned.
 
 A fleet can't be ordered while in a battle or retreating.
 

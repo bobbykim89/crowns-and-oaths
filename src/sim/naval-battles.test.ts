@@ -127,6 +127,23 @@ test("a fleet entering an enemy's zone stops and attacks", () => {
   ])
 })
 
+test('a neutral fleet in the zone neither blocks the battle nor joins it', () => {
+  // West is in nobody's war. Its fleet sorts first (fleet-0) in one case and last (fleet-3) in the other.
+  for (const neutral of ['fleet-0', 'fleet-3']) {
+    let s = addFleet(atWar(), rules, neutral, 'west', 'north_deep', ['caravel'], 'c')
+    s = addFleet(s, rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+    s = addFleet(s, rules, 'fleet-2', 'south', 'north_deep', ['caravel'], 'c')
+    s = apply(s, { type: 'moveFleet', fleet: 'fleet-1', to: 'south_sea' })
+    s = days(s, 7)
+    expect(s.navy.fleets['fleet-1'], neutral).toMatchObject({ place: 'north_deep', path: [] })
+    const battle = Object.values(s.navy.battles)[0]
+    expect([battle?.attacker.fleets, battle?.defender.fleets], neutral).toEqual([
+      ['fleet-1'],
+      ['fleet-2'],
+    ])
+  }
+})
+
 test('a retreating fleet starts no battle', () => {
   let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_deep', ['caravel'], 'e', {
     retreating: true,

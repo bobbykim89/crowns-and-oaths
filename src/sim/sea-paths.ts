@@ -47,6 +47,11 @@ function search(
   ports: (zone: string) => readonly string[],
 ): string[] | null {
   if (isGoal(from)) return []
+  // A port the starting zone touches is one step away.
+  if (seaOf(rules, from)) {
+    const port = ports(from).find(isGoal)
+    if (port !== undefined) return [port]
+  }
   const back = new Map<string, string>([[from, '']])
   const queue = [from]
   const pathTo = (place: string) => {

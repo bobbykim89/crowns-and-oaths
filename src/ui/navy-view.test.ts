@@ -83,6 +83,8 @@ test('the shipyard greys a galley without a military port', () => {
     ['galley', 'Needs a military port here'],
   ])
   expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 90 days')
+  // A galley is a warship from the start: its crew and equipment are paid with the order.
+  expect(view.build[2]!.label).toBe('Galley: 15 gold, 8 goods, 200 crew, 5 equipment, 60 days')
   expect(shipyardView(g, rules, text, player, 'leon')).toBeNull()
 })
 
@@ -91,14 +93,18 @@ test('the military port counts its warships and greys a refit when full', () => 
   for (let i = 0; i < 21; i++) g = dockWarship(g, rules, player, 'torvik', 'caravel')
   const view = militaryPortView(g, rules, text, player, 'torvik')!
   expect(view.warships).toBe('Warships 25 of 25')
+  expect(view.refit.map((r) => r.label)).toEqual([
+    'Refit a cargo caravel as a warship: 100 crew, 5 equipment, 30 days',
+    'Refit a cargo carrack as a warship: 250 crew, 15 equipment, 30 days',
+  ])
   expect(view.refit.map((r) => [r.ship, r.refusal])).toEqual([
     ['caravel', 'The port is full (25 of 25)'],
     ['carrack', 'No cargo carrack to refit'],
   ])
   expect(view.targets).toEqual([
-    { ship: 'caravel', count: 0 },
-    { ship: 'carrack', count: 0 },
-    { ship: 'galley', count: 0 },
+    { ship: 'caravel', count: 0, more: null },
+    { ship: 'carrack', count: 0, more: null },
+    { ship: 'galley', count: 0, more: null },
   ])
   expect(view.waiting).toBeNull()
   expect(militaryPortView(g, rules, text, player, 'leon')).toBeNull()

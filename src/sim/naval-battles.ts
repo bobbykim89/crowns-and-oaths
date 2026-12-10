@@ -215,10 +215,11 @@ function meetDay(state: GameState, rules: GameRules, arrived: ReadonlySet<string
       s = withBattle(s, { ...battle, joining }, battle.id)
       continue
     }
-    const first = fleets[0]!
+    // The sides form around the first fleet with an enemy here; a fleet hostile to neither side stays out.
+    const first = fleets.find((f) => fleets.some((g) => hostile(s, g.country, f.country)))
+    if (!first) continue
     const theirs = fleets.filter((f) => hostile(s, f.country, first.country))
-    if (theirs.length === 0) continue
-    const ours = fleets.filter((f) => !hostile(s, f.country, first.country))
+    const ours = fleets.filter((f) => hostileToAll(s, theirs, f))
     const allArrived = (side: readonly Fleet[]) => side.every((f) => arrived.has(f.id))
     const attackers = allArrived(theirs) && !allArrived(ours) ? theirs : ours
     const defenders = attackers === ours ? theirs : ours

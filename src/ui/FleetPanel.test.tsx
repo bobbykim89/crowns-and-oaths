@@ -90,3 +90,40 @@ test('a docked fleet can set its home port', () => {
   fireEvent.click(screen.getByTestId('fleet-setHome'))
   expect(commands).toEqual([{ type: 'setHomePort', fleet: 'fleet-900' }])
 })
+
+test('each ship type can be decommissioned (or a galley scrapped) in port, its most damaged ship first', () => {
+  // At sea: greyed with why.
+  renderPanel(fleet.id)
+  const atSea = screen.getByTestId('fleet-decommission-caravel')
+  expect(atSea.getAttribute('aria-disabled')).toBe('true')
+  expect(atSea.getAttribute('title')).toContain('The fleet is not in port')
+  cleanup()
+  // Docked at Torvik with one caravel damaged.
+  const caravels = fleet.ships.filter((s) => s.type === 'caravel')
+  const damaged = caravels[1]!
+  const docked: GameState = {
+    ...game,
+    navy: {
+      ...game.navy,
+      fleets: {
+        ...game.navy.fleets,
+        [fleet.id]: {
+          ...fleet,
+          place: 'torvik',
+          docked: true,
+          ships: fleet.ships.map((s) => (s.id === damaged.id ? { ...s, hull: s.hull / 2 } : s)),
+        },
+      },
+    },
+  }
+  const { commands } = renderPanel(fleet.id, docked)
+  expect(screen.queryByTestId('fleet-scrap-caravel')).toBeNull()
+  expect(screen.queryByTestId('fleet-decommission-galley')).toBeNull()
+  fireEvent.click(screen.getByTestId('fleet-decommission-caravel'))
+  const galley = fleet.ships.find((s) => s.type === 'galley')!
+  fireEvent.click(screen.getByTestId('fleet-scrap-galley'))
+  expect(commands).toEqual([
+    { type: 'decommissionShip', fleet: fleet.id, ship: damaged.id },
+    { type: 'scrapShip', fleet: fleet.id, ship: galley.id },
+  ])
+})

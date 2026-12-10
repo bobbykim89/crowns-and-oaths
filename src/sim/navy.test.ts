@@ -22,6 +22,7 @@ import type { Route } from './trade'
 import { navyDay } from './navy-day'
 import { shipOf } from './navy-rules'
 import {
+  addFleet,
   setRevolt,
   setStock,
   testRules,
@@ -688,4 +689,15 @@ test('a beaten standing fleet sails back to its station once repaired and at ful
   s = stdays(s, 50)
   expect(southFleet(s).ships.every((x) => x.hull === shipOf(standing, 'caravel').hull)).toBe(true)
   expect(southFleet(s)).toMatchObject({ place: 'south_sea', docked: false, path: [] })
+})
+
+test("a port counts only its owner's warships: a conquered port's old fleet calls it home no more", () => {
+  const rules = testRules()
+  const s = withMilitaryPort(newGame(rules, 1, 'north'), 'e')
+  // South's two caravels still call e home, from before north held it.
+  const foreign = addFleet(s, rules, 'fleet-9', 'south', 'north_sea', ['caravel', 'caravel'], 'e')
+  const own = addFleet(foreign, rules, 'fleet-8', 'north', 'e', ['caravel'], 'e')
+  expect(portWarships(own, 'e')).toBe(1)
+  expect(portWarships(own, 'e', 'caravel')).toBe(1)
+  expect(portWarships(own, 'e', 'galley')).toBe(0)
 })

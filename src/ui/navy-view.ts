@@ -58,7 +58,8 @@ export interface MilitaryPortView {
   refit: readonly { ship: 'caravel' | 'carrack'; label: string; refusal: string | null }[]
   /** "Warships 4 of 25" */
   warships: string
-  targets: readonly { ship: ShipType; count: number }[]
+  /** Each type's target, and why its + is greyed, or null. */
+  targets: readonly { ship: ShipType; count: number; more: string | null }[]
   /** Why its replacements wait, or null. */
   waiting: string | null
 }
@@ -201,13 +202,17 @@ export function shipyardView(
   const { t } = text
   return {
     build: SHIP_TYPES.map((ship) => {
-      const { cost } = shipOf(rules, ship)
+      const type = shipOf(rules, ship)
+      const { cost } = type
+      // A warship-only type (a galley) pays its crew and equipment with the order.
       return {
         ship,
-        label: t(UI_TEXT.navyBuild, {
+        label: t(type.cargo > 0 ? UI_TEXT.navyBuild : UI_TEXT.navyBuildWarship, {
           ship: t(shipNameKey(ship)),
           gold: whole(text, toNumber(cost.gold)),
           goods: whole(text, toNumber(cost.goods)),
+          crew: whole(text, toNumber(type.crew)),
+          equipment: whole(text, toNumber(type.equipment)),
           days: cost.days,
         }),
         refusal: refusalOf(game, rules, text, player, { type: 'buildShip', province, ship }),
@@ -237,14 +242,23 @@ export function militaryPortView(
   return {
     refit: (['caravel', 'carrack'] as const).map((ship) => ({
       ship,
-      label: t(UI_TEXT.navyRefit, { ship: t(shipLowerKey(ship)) }),
+      label: t(UI_TEXT.navyRefit, {
+        ship: t(shipLowerKey(ship)),
+        crew: whole(text, toNumber(shipOf(rules, ship).crew)),
+        equipment: whole(text, toNumber(shipOf(rules, ship).equipment)),
+        days: rules.navy.refitDays,
+      }),
       refusal: refusalOf(game, rules, text, player, { type: 'refitShip', province, ship }),
     })),
     warships: t(UI_TEXT.navyWarships, {
       count: portWarships(game, province),
       capacity: rules.navy.portCapacity,
     }),
-    targets: SHIP_TYPES.map((ship) => ({ ship, count: targets?.[ship] ?? 0 })),
+    targets: SHIP_TYPES.map((ship) => {
+      const count = targets?.[ship] ?? 0
+      const more = { type: 'setShipTarget', port: province, ship, count: count + 1 } as const
+      return { ship, count, more: refusalOf(game, rules, text, player, more) }
+    }),
     waiting: waiting === null ? null : t(waiting),
   }
 }

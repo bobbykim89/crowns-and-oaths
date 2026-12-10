@@ -10,6 +10,7 @@ import {
   inNavalBattle,
   maxFleetMorale,
   mayDock,
+  portWarships,
   withFleets,
   type Fleet,
   type Ship,
@@ -17,7 +18,7 @@ import {
 } from './navy'
 import { controllerOf } from './ownership'
 import { findSeaPath, zoneDays } from './sea-paths'
-import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
+import { shipOf, SHIP_TYPES } from './navy-rules'
 import {
   cancelOrder,
   costProblem,
@@ -328,19 +329,6 @@ export function stationDay(state: GameState, rules: GameRules): GameState {
   return withFleets(state, fleets)
 }
 
-/** Warships of `type` calling `port` home, refitting there, or on order there as warships. */
-function portWarshipsOf(state: GameState, port: string, type: ShipType): number {
-  let count = 0
-  for (const fleet of Object.values(state.navy.fleets)) {
-    for (const ship of fleet.ships) if (ship.home === port && ship.type === type) count++
-  }
-  count += state.navy.refits.filter((r) => r.province === port && r.type === type).length
-  count += state.navy.orders.filter(
-    (o) => o.province === port && o.type === type && (o.type === 'galley' || o.replacement),
-  ).length
-  return count
-}
-
 /**
  * Each of the player's military ports below its target of a type orders one replacement of it at a time
  * at its province's shipyard, paid in full as a warship; or waits, with why.
@@ -354,7 +342,7 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
     let waiting: string | null = null
     for (const type of SHIP_TYPES) {
       const target = targets[type]
-      if (target === 0 || portWarshipsOf(s, port, type) >= target) continue
+      if (target === 0 || portWarships(s, port, type) >= target) continue
       const ordered = s.navy.orders.some(
         (o) => o.province === port && o.type === type && o.replacement,
       )

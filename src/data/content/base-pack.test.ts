@@ -10,6 +10,8 @@ import {
   SHIP_TYPES,
   STOCK_IDS,
   fleetsOf,
+  findSeaPath,
+  nearestFriendlyPort,
   newGame,
   pairKey,
   percent,
@@ -1511,4 +1513,15 @@ test('a year with every standing fleet and 10 player fleets sailing stays fast',
   console.log(`base game with fleets: a year took ${seconds.toFixed(3)} s`)
   expect(Object.values(g.navy.fleets).filter((f) => f.country !== defaultCountry).length).toBe(18)
   expect(seconds).toBeLessThan(2)
+})
+
+test('every standing fleet can sail home from its station, and retreat there', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1)
+  for (const fleet of Object.values(g.navy.fleets)) {
+    const home = fleet.ships[0]!.home
+    expect(findSeaPath(g, rules, fleet, home), fleet.country).toEqual({ path: [home] })
+    // The nearest friendly port is a step away: home, or a Federation partner's port on the same zone.
+    expect(nearestFriendlyPort(g, rules, fleet)?.path, fleet.country).toHaveLength(1)
+  }
 })

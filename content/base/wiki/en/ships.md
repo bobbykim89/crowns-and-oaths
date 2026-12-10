@@ -2,7 +2,7 @@
 title: Ships
 topic: navy
 order: 2
-keywords: ship, ships, caravel, carrack, galley, build, shipyard, military port, queue, cancel, refit, warship, cargo ship, crew, home port, replacements, target
+keywords: ship, ships, decommission, scrap, caravel, carrack, galley, build, shipyard, military port, queue, cancel, refit, warship, cargo ship, crew, home port, replacements, target
 ---
 
 Every country builds the same three ships:
@@ -37,8 +37,9 @@ warship only: it can be ordered only where the province also has a military port
 ## Refitting
 
 In the Military port section, **Refit** takes one cargo caravel or carrack from your merchant fleet and makes
-it a warship. It pays the ship's crew and equipment and takes **30 days**; the warship then joins a fleet in
-that port.
+it a warship. It pays the ship's crew and equipment, shown on its button, and takes **30 days**; the warship
+then joins a fleet in that port. A warship can go back to cargo with **Decommission** in the fleet panel, and a
+galley can be scrapped (see [Fleets](wiki:fleets)).
 
 ## Home ports and replacements
 

@@ -159,7 +159,7 @@ for ships, operation range and naval battles; dominance, missions, pirates and l
   the order, and docks there.
 - **Refit:** at the player's military port, a cargo caravel or carrack for its crew and equipment (no gold),
   30 days, then docks there. **Decommission** returns a warship in a friendly port to cargo, and **scrap**
-  removes one; both give back crew × hull ÷ full hull, not the equipment. (Neither has a button yet.)
+  removes one; both give back crew × hull ÷ full hull, not the equipment. Both are buttons on the fleet panel's ship rows and take the type's most damaged ship.
 - **Merchant fleet:** cargo = caravels + 2 × carracks; a sea route needs ⌈capacity ÷ 5 gold⌉ cargo, at least 1;
   below the total need every sea route moves cargo ÷ need. Every country with a trading port starts with 4 cargo
   caravels. Upkeep is the gold line "Merchant fleet".
@@ -173,7 +173,7 @@ for ships, operation range and naval battles; dominance, missions, pirates and l
   crew (gold line "Repairs"); a day that can't be paid in full mends nothing. Morale recovers 10% a day docked
   in a friendly port, 5% at sea. Upkeep a 30th a day (gold and food lines "Navy"). A fleet docked where it no
   longer may sails to its home port, or puts out to sea if there is none to reach.
-- **Home ports:** each warship calls a military port home (25 at most); the player sets a target per type, and
+- **Home ports:** each warship calls a military port home (25 at most), counted only for the port's owner; the player sets a target per type, and
   the port orders replacements at its province's shipyard behind the player's own orders, waiting with a reason
   when it can't.
 - **Admirals:** 3 candidates on the start date and every 1 January, offense and defense 1-6 as commanders, age

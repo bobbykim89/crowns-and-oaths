@@ -453,3 +453,29 @@ test("the player's port province shows the shipyard and the military port", () =
   ])
   expect(screen.getByTestId('port-warships').textContent).toBe('Warships 4 of 25')
 })
+
+test('a replacement target at the port capacity greys its + button with why', () => {
+  const game = newGame(content.rules, 1, 'seirone')
+  const set = applyCommand(game, content.rules, 'seirone', {
+    type: 'setShipTarget',
+    port: 'torvik',
+    ship: 'galley',
+    count: 25,
+  })
+  if (!set.ok) throw new Error(set.refusal.reason)
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(set.state, content.rules, 'torvik', content.text, 'seirone')}
+      port={militaryPortView(set.state, content.rules, content.text, 'seirone', 'torvik')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  const plus = screen.getByTestId('target-galley-plus')
+  expect(plus.getAttribute('aria-disabled')).toBe('true')
+  expect(plus.getAttribute('title')).toBe(content.text.t('ui.navy.refusal.badTarget'))
+  expect(screen.getByTestId('target-caravel-plus').getAttribute('aria-disabled')).not.toBe('true')
+})
