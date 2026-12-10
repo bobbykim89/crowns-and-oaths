@@ -216,8 +216,8 @@ are in `common/events.json`, `common/events/*.json` and `common/decisions.json`.
 | **An advisor retires** | Country | An advisor is hired; 24 months | **Let them go quietly**: they leave. **Grant a generous pension**: gold −2T, stability +2, they leave. |
 
 The proposed random events built here are plague, bountiful harvest, earthquake, generous patron and
-peasant unrest. Events that need later systems wait for them: mineral discovery, pirate invasion,
-smugglers, the talented commander, the federation, faction and Muberk events, and the Emperor's missing
+peasant unrest. Events that need later systems wait for them: mineral discovery, pirate invasion (built
+in Phase 10b, below), smugglers, the talented commander, the federation, faction and Muberk events, and the Emperor's missing
 bird.
 
 ## As built in Phase 7b
@@ -238,3 +238,15 @@ unwed, is greyed with "No longer in the family".
 powers' (the coronation global event above), a succession crisis, a birth, a death in the family, and a
 plot's result (shown before the coronation it caused). Gamble odds read as the simplest fraction with a
 denominator of 12 or less within half a percent: 67% is "2 in 3".
+
+## As built in Phase 10b
+
+Built 2026-12-10, in `common/events/kingdom.json`, with two new conditions (`isPlayer`, `shore`) and a new
+effect, `repel`, whose outcome shows as a gamble's does. An event may now have a single option.
+
+| Event | When | Options |
+|---|---|---|
+| **Pirates land** (`pirate_invasion`) | The player's shore provinces; weight 2, 24 months | **To arms!**: each protection (a fortress there, an army of the player there, naval dominance 50+ in a zone it touches) gives 30% to repel them, "We repulsed the pirates!"; otherwise gold −1T, food −30 days of the province, population −3%. |
+
+The pop-up shows the odds from the province's protections now ("3 in 10: Nothing happens", "7 in 10: …"), and
+the plain losses when it has none.

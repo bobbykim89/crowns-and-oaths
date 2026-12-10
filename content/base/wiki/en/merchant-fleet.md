@@ -19,6 +19,11 @@ While your cargo is less than what your sea routes need together, **every sea ro
 of what it would. The Trade panel shows "Cargo 4 of 5 needed: 80% of sea trade moves", each sea route shows
 what it needs, and a route held back by it says "Not enough cargo ships".
 
+## Losing them
+
+[Pirates](wiki:pirates) on a sea route's zones sink cargo ships every week, with the cargo they carry. A
+[patrol or convoy](wiki:operations) keeps them away.
+
 ## Getting more
 
 Build caravels and carracks at a shipyard (see [Ships](wiki:ships)). Refitting one as a warship takes it out

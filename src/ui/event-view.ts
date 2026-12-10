@@ -312,7 +312,7 @@ export function effectLines(
         lines.push(
           ...certain.effects
             .map(plain)
-            .flatMap((l) => (l === null ? [] : [{ text: l, note, article: 'events' }])),
+            .flatMap((l) => (l === null ? [] : [{ text: l, note, article: 'pirates' }])),
         )
         continue
       }
@@ -326,7 +326,7 @@ export function effectLines(
         lines.push({
           text: t(UI_TEXT.effectChance, { ...odds(odd), effect }),
           note,
-          article: 'events',
+          article: 'pirates',
         })
       }
       continue

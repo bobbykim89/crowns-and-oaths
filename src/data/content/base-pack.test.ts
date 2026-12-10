@@ -92,7 +92,17 @@ test('the controls, time, world, economy, government, diplomacy, trade, army and
       'mercenaries',
       'supply-and-attrition',
     ],
-    ['navy', 'ships', 'merchant-fleet', 'fleets', 'admirals', 'naval-battles'],
+    [
+      'navy',
+      'ships',
+      'merchant-fleet',
+      'fleets',
+      'admirals',
+      'naval-battles',
+      'naval-dominance',
+      'operations',
+      'pirates',
+    ],
   ])
 })
 

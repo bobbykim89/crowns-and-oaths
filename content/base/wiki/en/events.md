@@ -2,7 +2,7 @@
 title: Events
 topic: government
 order: 6
-keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage
+keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage, pirate invasion, pirates
 ---
 
 Every few months something happens in your country: a famine, a plague, nobles who won't pay, a merchant
@@ -46,6 +46,14 @@ Food is counted in days of eating, for the province or the whole country.
 
 Some options are a gamble: "3 in 5: Stability +3 on the 1st", "2 in 5: Koskenmaa rises in revolt". The
 lines give the odds and what each outcome does. After you choose, a second pop-up tells you how it went.
+
+## Pirate invasion
+
+On one of your shore provinces, pirates may land. The one option, **To arms!**, shows the odds: each
+protection gives 30% to repel them (a fortress there, one of your armies there, and your
+[naval dominance](wiki:naval-dominance) of 50 or more in a zone it touches). Repelled, they take nothing;
+otherwise they take a month of tax, 30 days of the province's food and 3% of its people. See
+[Pirates](wiki:pirates).
 
 ## The royal family
 

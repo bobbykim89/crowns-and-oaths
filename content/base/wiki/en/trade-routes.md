@@ -26,7 +26,10 @@ while its partner's relationship with you is below 30, or while an embargo stand
 nothing, as if stopped, until that changes. Its row says why.
 
 A sea route needs cargo ships from your [merchant fleet](wiki:merchant-fleet): its row says how many. With
-too few, every sea route moves less.
+too few, every sea route moves less. It sails from your trading port through the sea zones between, by the
+fewest zones, to theirs, and the trade routes map mode draws it that way. [Pirates](wiki:pirates) prey on
+those zones where your [naval dominance](wiki:naval-dominance) is weak; a [convoy](wiki:operations) guards a
+route.
 
 ## Capacity and the trade relationship
 

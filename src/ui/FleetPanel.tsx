@@ -93,7 +93,11 @@ export function FleetPanel({
         {bar(view.morale.share)}
       </div>
       <p>{view.supplies}</p>
-      {view.operation && <p data-testid="fleet-operation-line">{view.operation}</p>}
+      {view.operation && (
+        <p data-testid="fleet-operation-line">
+          {view.operation} <WikiLink article="operations" />
+        </p>
+      )}
       <section className="province-section">
         <h3>
           {t(UI_TEXT.navyAdmiralHeading)} <WikiLink article="admirals" />

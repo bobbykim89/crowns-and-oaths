@@ -729,7 +729,7 @@ test("the pirate invasion's odds count the province's protections", () => {
     '3 in 10: Nothing happens',
     `7 in 10: ${raid.join(', ')}`,
   ])
-  expect(lines[0]!.article).toBe('events')
+  expect(lines[0]!.article).toBe('pirates')
   expect(lines[0]!.note).toContain('30%')
 })
 

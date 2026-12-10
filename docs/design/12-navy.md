@@ -136,9 +136,11 @@ flowchart TD
 
 ## Pirates
 
-> **Proposed:** Pirates are an AI-controlled non-country force. Pirate fleets spawn in sea areas with low
-> naval dominance, raid cargo, and trigger the "Pirate invasion" event on unprotected shores (see
-> [Events](14-events-decisions.md#random-events)). Mercia's raider fleets are pirates in disguise.
+Pirates are a non-country force. Pirate fleets spawn in sea areas with low naval dominance, raid cargo, and
+the "Pirate invasion" event lands them on unprotected shores (see [Events](14-events-decisions.md#random-events)).
+Built in Phase 10b; see [As built in Phase 10b](#as-built-in-phase-10b).
+
+> **Proposed:** Mercia's raider fleets are pirates in disguise (with Mercia's faction events).
 
 ## As built in Phase 10a
 
@@ -191,3 +193,37 @@ for ships, operation range and naval battles; dominance, missions, pirates and l
   otherwise each fleet retreats to its nearest friendly port at 0 morale. War points +1, or +3 for a sunk side;
   a sunk fleet's admiral on the attackers' side is captured (50%) or killed, on the defenders' side killed. A
   peace ends naval battles with no result.
+
+## As built in Phase 10b
+
+Built 2026-12-10. Tuning values in `common/navy.json` (`operations`, `pirates`, `dominance`); the Pirate
+invasion in `common/events/kingdom.json`. This settles the sections above on dominance, missions (but landing
+support, Phase 10c) and pirates.
+
+- **Sea routes:** a sea route sails from the owner's trading port through the fewest sea zones of one body of
+  water to the partner's, found breadth-first in map order; the Trade routes map mode draws it port, zones, port.
+- **Dominance:** the player's only, per sea zone, 0-100. Each day, where the player has fleets at sea (not
+  retreating), it moves 5 points toward 100 × own ÷ (own + hostile), power being Σ ship attack × (1 + the zone's
+  terrain attack) × hull ÷ full; elsewhere it falls 2 a day, or 5 with hostile ships there. Hostile: at war, or
+  pirates. The Naval dominance map mode (F4) shades each zone from pale sea to the player's color and dims land;
+  hovering a zone gives the dominance and the fleets there.
+- **Operations:** patrol (zones picked on the map), convoy (one of the player's sea routes) and raid (one zone
+  touching an enemy's shore, in a war), from the fleet panel's Operation menu; several fleets may share one
+  (Join). A patrol's zones are shared out in contiguous runs, and each fleet stays 10 days a zone. A convoy sails
+  its route out and back, heading first for pirates on it. A raid holds its zone and each day takes 20% of the
+  enemy shore provinces' tax and corruption (gold) and farming (food), capped at the enemy's stock (the Raids
+  lines). Every fleet on an operation sails to a fellow fleet's battle, and restocks at the nearest friendly port
+  when its supplies would run out on the way home, waiting there for full morale. Any other order takes a fleet
+  off its operation; an operation ends with its last fleet, when its route stops or no longer sails, or when a
+  raid has no enemy shore. The Navy panel lists operations with End.
+- **Pirates:** on each 1st, each zone of the player's moving sea routes rolls 5% for a pirate fleet where the
+  player's dominance is below 50: at most one a zone and one per 10 zones of a body of water (at least one), 2-4
+  ships by a die, galleys in coastal zones and caravels in deep ones, at 1.5 × morale, leaving after 6 months.
+  They fight only the player, are never given a retreat port (beaten, they are sunk), and every 7 days each
+  pirate fleet not in battle sinks one cargo ship per 2 of its ships, rounded up, caravels first, from the most
+  valuable route crossing its zone: a week of the route's capacity ÷ need × the ship's cargo, as gold on a buy
+  route and as the good on a sell route (the Pirates lines). Notices: pirates appeared, and the week's ships
+  sunk. Counters carry a black stripe and read "Pirates".
+- **Pirate invasion:** a province event on the player's shore provinces, weight 2, cooldown 24 months, one
+  option. Each protection (a fortress there, an army of the player there, dominance 50+ in a zone it touches)
+  gives 30% to repel them; otherwise a month of tax, 30 days of the province's food and 3% of its people.

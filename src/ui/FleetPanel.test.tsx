@@ -157,3 +157,18 @@ test("another country's fleet has no Operation menu", () => {
   renderPanel(fleetsOf(game, 'dagoria')[0]!.id)
   expect(screen.queryByTestId('fleet-operation')).toBeNull()
 })
+
+test("the fleet's operation links to the Operations article", () => {
+  opened = []
+  const patrolling = applyCommand(game, content.rules, 'seirone', {
+    type: 'startPatrol',
+    fleet: fleet.id,
+    zones: [fleet.place],
+  })
+  if (!patrolling.ok) throw new Error(patrolling.refusal.reason)
+  renderPanel(fleet.id, patrolling.state)
+  const line = screen.getByTestId('fleet-operation-line')
+  expect(line.textContent).toContain('Patrol: Grey Reach')
+  fireEvent.click(line.querySelector('.wiki-link')!)
+  expect(opened).toEqual(['operations'])
+})
