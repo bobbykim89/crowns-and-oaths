@@ -391,6 +391,7 @@ export const UI_TEXT = {
   noticeShipFinishedText: 'ui.notice.shipFinished.text',
   noticePiratesAppearedTitle: 'ui.notice.piratesAppeared.title',
   noticePiratesAppearedText: 'ui.notice.piratesAppeared.text',
+  noticePiratesSankTitle: 'ui.notice.piratesSank.title',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -788,6 +789,8 @@ export const unitTagNameKey = (tag: string) => `unitTag.${tag}.name`
 export const BUILD_DAYS = 'ui.build.days'
 /** "{count} ship(s)", plural. */
 export const NAVAL_SHIPS = 'ui.notice.navalBattle.ships'
+/** "Pirates sank 2 cargo ships near {zone} …", by the count. */
+export const PIRATES_SANK = 'ui.notice.piratesSank.text'
 /** Plural: a timed modifier's months left, e.g. "Hold a royal festival +10 · 8 months left". */
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
@@ -906,6 +909,8 @@ export function allCodeKeys(): string[] {
     `${BUILD_DAYS}.other`,
     `${NAVAL_SHIPS}.one`,
     `${NAVAL_SHIPS}.other`,
+    `${PIRATES_SANK}.one`,
+    `${PIRATES_SANK}.other`,
     ...[
       MODIFIER_LEFT,
       DECISION_COOLDOWN,

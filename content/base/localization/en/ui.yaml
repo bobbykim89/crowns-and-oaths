@@ -410,6 +410,11 @@ ui:
     piratesAppeared:
       title: 'Pirates near {zone}'
       text: 'Pirates have appeared near {zone}: {ships}, on our sea trade.'
+    piratesSank:
+      title: 'Cargo ships lost near {zone}'
+      text:
+        one: 'Pirates sank {count} cargo ship near {zone}, with the cargo it carried.'
+        other: 'Pirates sank {count} cargo ships near {zone}, with the cargo they carried.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'

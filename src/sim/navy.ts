@@ -210,7 +210,7 @@ export function maxFleetMorale(
   return mul(ratio(weighted, hull), rules.military.moraleScale)
 }
 
-type Stock = 'gold' | 'goods' | 'equipment' | 'food' | 'manpower'
+type Stock = 'gold' | 'goods' | 'minerals' | 'equipment' | 'food' | 'manpower'
 
 /**
  * `country` paying `amount` (or, negative, getting it back) from a stock, on the month's line `line`.

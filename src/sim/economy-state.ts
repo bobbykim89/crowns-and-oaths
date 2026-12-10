@@ -54,6 +54,10 @@ export interface Ledger {
     shipbuilding: Fixed
     /** Paid to repair ships (≤ 0). */
     repairs: Fixed
+    /** Taken by our raids (≥ 0) or the enemy's (≤ 0). */
+    raids: Fixed
+    /** Lost with cargo ships pirates sank (≤ 0). */
+    pirates: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -65,9 +69,21 @@ export interface Ledger {
     armies: Fixed
     /** The warships' food (≤ 0). */
     navy: Fixed
+    /** Taken by our raids (≥ 0) or the enemy's (≤ 0). */
+    raids: Fixed
+    /** Lost with cargo ships pirates sank (≤ 0). */
+    pirates: Fixed
   }
-  minerals: { mined: Fixed; workshops: Fixed; trade: Fixed }
-  goods: { made: Fixed; workshops: Fixed; construction: Fixed; trade: Fixed; shipbuilding: Fixed }
+  /** Pirates: lost with cargo ships pirates sank (≤ 0), in each stock a route sells. */
+  minerals: { mined: Fixed; workshops: Fixed; trade: Fixed; pirates: Fixed }
+  goods: {
+    made: Fixed
+    workshops: Fixed
+    construction: Fixed
+    trade: Fixed
+    shipbuilding: Fixed
+    pirates: Fixed
+  }
   /** Shipbuilding is what galleys and replacements paid at their order; refits what refits paid (both ≤ 0). */
   equipment: {
     workshops: Fixed
@@ -76,6 +92,7 @@ export interface Ledger {
     refilling: Fixed
     shipbuilding: Fixed
     refits: Fixed
+    pirates: Fixed
   }
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
@@ -130,10 +147,22 @@ export function emptyLedger(): Ledger {
       merchantFleet: 0,
       shipbuilding: 0,
       repairs: 0,
+      raids: 0,
+      pirates: 0,
     },
-    food: { farming: 0, eaten: 0, spoiled: 0, events: 0, trade: 0, armies: 0, navy: 0 },
-    minerals: { mined: 0, workshops: 0, trade: 0 },
-    goods: { made: 0, workshops: 0, construction: 0, trade: 0, shipbuilding: 0 },
+    food: {
+      farming: 0,
+      eaten: 0,
+      spoiled: 0,
+      events: 0,
+      trade: 0,
+      armies: 0,
+      navy: 0,
+      raids: 0,
+      pirates: 0,
+    },
+    minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
+    goods: { made: 0, workshops: 0, construction: 0, trade: 0, shipbuilding: 0, pirates: 0 },
     equipment: {
       workshops: 0,
       trade: 0,
@@ -141,6 +170,7 @@ export function emptyLedger(): Ledger {
       refilling: 0,
       shipbuilding: 0,
       refits: 0,
+      pirates: 0,
     },
     manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0, cut: 0, crews: 0 },
     foodUnmet: 0,

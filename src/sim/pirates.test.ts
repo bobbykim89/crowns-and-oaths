@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { applyCommand } from './commands'
 import { fromDayNumber } from './calendar'
-import { fixed, ONE, percent } from './fixed'
+import { fixed, ONE, percent, ratio, roundDiv } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { navalBattleDay } from './naval-battles'
@@ -9,12 +9,15 @@ import { maxFleetMorale, PIRATES, type NavalBattle } from './navy'
 import { navyDay, rangeDay } from './navy-day'
 import {
   addPirateFleet,
+  cargoLoss,
   navalHostile,
   pirateWaters,
   piratesLeaveDay,
   spawnChance,
+  sinkCargoDay,
   spawnPiratesDay,
 } from './pirates'
+import type { Route } from './trade'
 import { addFleet, setStock, withSeaLane, withWar } from './test-rules'
 
 const rules = withSeaLane()
@@ -245,4 +248,116 @@ test('the same seed gives the same pirates', () => {
     expect(a.navy.fleets).toEqual(b.navy.fleets)
     expect(a.dice).toEqual(b.dice)
   }
+})
+
+// Sinking cargo.
+
+/** `routed()` on the next day divisible by 7, its route at 2 merchants and relationship 100 (30 gold a month, need 6), with `caravel` and `carrack` cargo ships and `edit` applied to the route. */
+function sinking(caravel: number, carrack = 0, edit: Partial<Route> = {}): GameState {
+  let s = routed()
+  while (s.day % 7 !== 0) s = { ...s, day: s.day + 1 }
+  const routes = s.trade.routes.map(
+    (r) => ({ ...r, merchants: 2, relationship: fixed(100), ...edit }) as Route,
+  )
+  return {
+    ...s,
+    trade: { ...s.trade, routes },
+    navy: { ...s.navy, merchant: { ...s.navy.merchant, north: { caravel, carrack } } },
+  }
+}
+
+const merchant = (s: GameState) => s.navy.merchant.north!
+const line = (s: GameState, stock: 'gold' | 'food' | 'goods', name: string) =>
+  (s.countries.north!.month[stock] as Record<string, number>)[name] ?? 0
+/** A week of the 30-gold route over its need of 6, × `cargo`. */
+const weekShare = (cargo = 1) => roundDiv(roundDiv(fixed(30) * 7, 30) * cargo, 6)
+
+test('three pirate ships sink two cargo ships a week', () => {
+  const s = addPirateFleet(sinking(4), rules, 'north_deep', 3)
+  expect(merchant(sinkCargoDay(s, rules))).toEqual({ caravel: 2, carrack: 0 })
+  expect(merchant(sinkCargoDay({ ...s, day: s.day + 1 }, rules))).toEqual({
+    caravel: 4,
+    carrack: 0,
+  })
+})
+
+test("a sunk ship on a buy route loses its share of a week of the route's value as gold", () => {
+  const s = addPirateFleet(sinking(4, 0, { direction: 'buy' }), rules, 'north_deep', 2)
+  const after = sinkCargoDay(s, rules)
+  expect(line(after, 'gold', 'pirates')).toBe(-weekShare())
+  expect(after.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold - weekShare())
+  const route = after.trade.routes[0]!
+  expect(cargoLoss(s, rules, route, 2)).toEqual({ stock: 'gold', amount: weekShare(2) })
+})
+
+test('a sunk ship on a sell route loses the goods it carried', () => {
+  let s = sinking(4, 0, { good: 'goods', direction: 'sell' } as Partial<Route>)
+  s = setStock(s, 'north', 'goods', fixed(100))
+  s = addPirateFleet(s, rules, 'north_deep', 2)
+  const units = ratio(weekShare(), rules.trade.values.goods)
+  const after = sinkCargoDay(s, rules)
+  expect(line(after, 'goods', 'pirates')).toBe(-units)
+  expect(after.countries.north!.stock.goods).toBe(fixed(100) - units)
+})
+
+test('a luxury sell route loses gold', () => {
+  const s = addPirateFleet(
+    sinking(4, 0, { good: 'luxuries', direction: 'sell' } as Partial<Route>),
+    rules,
+    'north_deep',
+    2,
+  )
+  expect(line(sinkCargoDay(s, rules), 'gold', 'pirates')).toBe(-weekShare())
+})
+
+test('caravels sink before carracks', () => {
+  const s = addPirateFleet(sinking(1, 2), rules, 'north_deep', 4)
+  const after = sinkCargoDay(s, rules)
+  expect(merchant(after)).toEqual({ caravel: 0, carrack: 1 })
+  // One caravel (cargo 1) and one carrack (cargo 2) of the sell route's food.
+  expect(line(after, 'food', 'pirates')).toBe(
+    -ratio(weekShare(1), rules.trade.values.food) - ratio(weekShare(2), rules.trade.values.food),
+  )
+})
+
+test('with no cargo ships left pirates sink nothing', () => {
+  const s = addPirateFleet(sinking(0), rules, 'north_deep', 4)
+  const after = sinkCargoDay(s, rules)
+  expect(merchant(after)).toEqual({ caravel: 0, carrack: 0 })
+  expect(notices(after).filter((n) => n.notice === 'piratesSank')).toEqual([])
+})
+
+test('pirates in a battle sink nothing', () => {
+  let s = addPirateFleet(sinking(4), rules, 'north_deep', 2)
+  s = addFleet(s, rules, 'fleet-1', 'north', 'north_deep', ['caravel'])
+  s = navalBattleDay(s, rules, new Set())
+  expect(Object.keys(s.navy.battles)).toHaveLength(1)
+  expect(merchant(sinkCargoDay(s, rules))).toEqual({ caravel: 4, carrack: 0 })
+})
+
+test('the most valuable route crossing the zone is hit', () => {
+  let s = sinking(4, 0, { relationship: fixed(20) })
+  const food = s.trade.routes[0]!
+  const goods = {
+    ...food,
+    id: 'route-9',
+    good: 'goods',
+    direction: 'buy',
+    relationship: fixed(100),
+  } as Route
+  s = { ...s, trade: { ...s.trade, routes: [food, goods] } }
+  s = addPirateFleet(s, rules, 'north_deep', 2)
+  const after = sinkCargoDay(s, rules)
+  expect(line(after, 'gold', 'pirates')).toBeLessThan(0)
+  expect(line(after, 'food', 'pirates')).toBe(0)
+})
+
+test('one notice a week names the zone where most sank', () => {
+  let s = addPirateFleet(sinking(10), rules, 'north_sea', 2)
+  s = addPirateFleet(s, rules, 'south_sea', 4)
+  const after = sinkCargoDay(s, rules)
+  const sank = notices(after).filter((n) => n.notice === 'piratesSank')
+  expect(sank).toEqual([
+    expect.objectContaining({ notice: 'piratesSank', zone: 'south_sea', ships: 3 }),
+  ])
 })

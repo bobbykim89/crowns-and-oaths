@@ -30,6 +30,7 @@ import {
   treatyEndedTextKey,
   treatyEndedTitleKey,
   NAVAL_SHIPS,
+  PIRATES_SANK,
   UI_TEXT,
   shipLowerKey,
   shipNameKey,
@@ -481,6 +482,16 @@ function noticePopup(
           zone,
           ships: text.plural(NAVAL_SHIPS, notice.ships),
         }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'piratesSank': {
+      const zone = textProvinceName(text)(notice.zone)
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(UI_TEXT.noticePiratesSankTitle, { zone }),
+        body: text.plural(PIRATES_SANK, notice.ships, { zone }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
