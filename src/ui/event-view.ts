@@ -34,6 +34,7 @@ import {
   treatyEndedTitleKey,
   NAVAL_SHIPS,
   PIRATES_SANK,
+  TRANSPORTS_SUNK,
   UI_TEXT,
   shipLowerKey,
   shipNameKey,
@@ -527,6 +528,29 @@ function noticePopup(
         province: notice.zone,
         title: t(UI_TEXT.noticePiratesSankTitle, { zone }),
         body: text.plural(PIRATES_SANK, notice.ships, { zone }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'transportsSunk': {
+      const zone = textProvinceName(text)(notice.zone)
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(UI_TEXT.noticeTransportsSunkTitle, { zone }),
+        body: text.plural(TRANSPORTS_SUNK, notice.ships, {
+          zone,
+          soldiers: text.number(Math.round(toNumber(notice.soldiers)), { decimals: 0 }),
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'lostAtSea': {
+      const zone = textProvinceName(text)(notice.zone)
+      return {
+        ...common,
+        province: notice.zone,
+        title: t(UI_TEXT.noticeLostAtSeaTitle, { number: notice.number }),
+        body: t(UI_TEXT.noticeLostAtSeaText, { number: notice.number, zone }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

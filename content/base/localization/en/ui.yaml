@@ -421,6 +421,14 @@ ui:
       text:
         one: 'Pirates sank {count} cargo ship near {zone}, with the cargo it carried.'
         other: 'Pirates sank {count} cargo ships near {zone}, with the cargo they carried.'
+    transportsSunk:
+      title: 'Transports lost near {zone}'
+      text:
+        one: '{count} transport sunk near {zone}: {soldiers} soldiers lost.'
+        other: '{count} transports sunk near {zone}: {soldiers} soldiers lost.'
+    lostAtSea:
+      title: 'Army {number} lost at sea'
+      text: 'Army {number} was lost at sea near {zone}.'
     landed:
       title: 'Army {number} landed'
       text: 'Army {number} landed at {province}.'

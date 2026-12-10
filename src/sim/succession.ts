@@ -104,6 +104,10 @@ export type Notice =
   | { notice: 'piratesAppeared'; country: string; zone: string; ships: number }
   /** Pirates sank the player's cargo ships this week, named by the zone where most sank. */
   | { notice: 'piratesSank'; country: string; zone: string; ships: number }
+  /** Hostile ships sank transports of the player's landing in `zone`, with the soldiers aboard. */
+  | { notice: 'transportsSunk'; country: string; zone: string; ships: number; soldiers: Fixed }
+  /** An army of the player's lost at sea with every transport, or every soldier. */
+  | { notice: 'lostAtSea'; country: string; number: number; zone: string }
   /** An army of the player's came ashore from a landing. */
   | { notice: 'landed'; country: string; army: string; number: number; province: string }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */
