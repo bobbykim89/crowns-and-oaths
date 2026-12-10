@@ -169,6 +169,8 @@ export interface NavyState {
   operations: Readonly<Record<string, Operation>>
   /** Each fleet on an operation, by fleet ID. */
   duties: Readonly<Record<string, Duty>>
+  /** Transports sailing home from a landing: they rejoin `country`'s merchant fleet on `day`. */
+  returning: readonly { country: string; caravel: number; carrack: number; day: number }[]
   /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
   nextId: number
 }
@@ -189,6 +191,7 @@ export function emptyNavy(): NavyState {
     pirates: {},
     operations: {},
     duties: {},
+    returning: [],
     nextId: 1,
   }
 }

@@ -663,6 +663,11 @@ ui:
       notYourArmy: Not your army
       alreadyThere: The army is already there
       noLandPath: No land path
+      atSea: At sea
+      notShore: Not a shore
+      notOwnShore: Start from your own shore
+      noSeaPath: No sea path
+      transports: 'Needs {need} cargo ships, {free} free'
       closed: 'Closed: {province} belongs to a country that is not your ally'
       notMoving: The army is not moving
       nothingToMerge: No other idle army here to merge

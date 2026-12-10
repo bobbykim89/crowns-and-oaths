@@ -6,6 +6,7 @@ import type { CountryState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import { fixed, mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { applyLanding, landingOf, landingProblem } from './landings'
 import {
   armySoldiers,
   atMoraleShare,
@@ -28,6 +29,8 @@ export type MilitaryCommand =
   | { type: 'recruit'; province: string; unit: string }
   | { type: 'cancelTraining'; training: string }
   | { type: 'moveArmy'; army: string; to: string }
+  /** Carried by transports from the merchant fleet to a shore across the sea. */
+  | { type: 'landArmy'; army: string; to: string }
   | { type: 'stopArmy'; army: string }
   | { type: 'mergeArmies'; army: string }
   | { type: 'splitArmy'; army: string }
@@ -45,6 +48,7 @@ export const MILITARY_COMMANDS: readonly MilitaryCommand['type'][] = [
   'recruit',
   'cancelTraining',
   'moveArmy',
+  'landArmy',
   'stopArmy',
   'mergeArmies',
   'splitArmy',
@@ -83,7 +87,7 @@ function mergeable(state: GameState, army: Army): Army[] {
 
 type ArmyCommand = Extract<
   MilitaryCommand,
-  { type: 'moveArmy' | 'stopArmy' | 'mergeArmies' | 'splitArmy' | 'disbandArmy' }
+  { type: 'moveArmy' | 'landArmy' | 'stopArmy' | 'mergeArmies' | 'splitArmy' | 'disbandArmy' }
 >
 
 /** What a mercenary regiment of `unit` costs to hire or extend: its gold × the mercenary multiplier. */
@@ -175,7 +179,10 @@ function armyRefusal(
   if (army?.country !== country) return refuse('ui.military.refusal.notYourArmy')
   if (inBattle(state, army.id)) return refuse('ui.military.refusal.inBattle')
   if (army.retreating) return refuse('ui.military.refusal.retreating')
+  if (landingOf(state, army.id)) return refuse('ui.military.refusal.atSea')
   switch (command.type) {
+    case 'landArmy':
+      return landingProblem(state, rules, country, army, command.to)
     case 'moveArmy': {
       if (command.to === army.province) return refuse('ui.military.refusal.alreadyThere')
       if (!rules.provinces.some((p) => p.key === command.to)) {
@@ -368,6 +375,8 @@ export function applyMilitaryCommand(
         },
       }
     }
+    case 'landArmy':
+      return applyLanding(state, rules, state.military.armies[command.army]!, command.to)
     case 'moveArmy': {
       const army = state.military.armies[command.army]!
       const { path } = findPath(state, rules, army, command.to)!

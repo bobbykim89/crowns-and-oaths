@@ -88,6 +88,14 @@ export const navySchema = z.strictObject({
     sinkEveryDays: days,
     shipsPerSinking: z.number().int().min(1),
   }),
+  landings: z.strictObject({
+    soldiersPerCargo: z.number().int().min(1),
+    daysPerZone: days,
+    sinkPerShip: z.number().int().min(0),
+    penaltyPercent: share,
+    supportedPenaltyPercent: share,
+    supportDominance: share,
+  }),
   dominance: z.strictObject({
     gainPoints: share,
     lossPoints: share,
@@ -164,6 +172,14 @@ export function toNavyRules(files: { ships: ShipsFile; navy: NavyFile }): NavyRu
       months: n.pirates.months,
       sinkEveryDays: n.pirates.sinkEveryDays,
       shipsPerSinking: n.pirates.shipsPerSinking,
+    },
+    landings: {
+      soldiersPerCargo: fixed(n.landings.soldiersPerCargo),
+      daysPerZone: n.landings.daysPerZone,
+      sinkPerShip: n.landings.sinkPerShip,
+      penalty: -percent(n.landings.penaltyPercent),
+      supportedPenalty: -percent(n.landings.supportedPenaltyPercent),
+      supportDominance: fixed(n.landings.supportDominance),
     },
     dominance: {
       gain: fixed(n.dominance.gainPoints),

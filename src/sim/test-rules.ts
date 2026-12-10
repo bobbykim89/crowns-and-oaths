@@ -242,6 +242,14 @@ export const TEST_NAVY_RULES: NavyRules = {
     sinkEveryDays: 7,
     shipsPerSinking: 2,
   },
+  landings: {
+    soldiersPerCargo: fixed(1000),
+    daysPerZone: 7,
+    sinkPerShip: 1,
+    penalty: -percent(50),
+    supportedPenalty: -percent(20),
+    supportDominance: fixed(75),
+  },
   dominance: { gain: fixed(5), loss: fixed(2), hostileLoss: fixed(5) },
   battle: {
     damage: percent(3),

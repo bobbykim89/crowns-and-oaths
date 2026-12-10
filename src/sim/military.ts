@@ -3,6 +3,7 @@ import { fromDayNumber } from './calendar'
 import { foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import type { Landing } from './landings'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
 import { isActive } from './trade'
@@ -124,12 +125,22 @@ export interface MilitaryState {
   candidates: readonly Commander[]
   /** Battles being fought, by ID ("battle-N"). */
   battles: Readonly<Record<string, Battle>>
+  /** Armies at sea, by landing ID ("landing-N"). */
+  landings: Readonly<Record<string, Landing>>
   /** The next number for army, regiment, training and commander IDs ("army-7", "regiment-12", …). */
   nextId: number
 }
 
 export function emptyMilitary(): MilitaryState {
-  return { armies: {}, training: [], commanders: {}, candidates: [], battles: {}, nextId: 1 }
+  return {
+    armies: {},
+    training: [],
+    commanders: {},
+    candidates: [],
+    battles: {},
+    landings: {},
+    nextId: 1,
+  }
 }
 
 /** Whether `army` fights in a battle or is joining one. */
