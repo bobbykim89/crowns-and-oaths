@@ -9,11 +9,18 @@ import {
   dashes,
   mapColors,
   provinceColor,
+  type DominanceShades,
   type MapModeId,
   type RelationShades,
   type StabilityShade,
 } from './map-modes'
 import { drawProvinceShape } from './province-shape'
+
+/** A trade route's line on the map: through its points in order, solid while the route runs. */
+export interface TradeLine {
+  points: readonly Point[]
+  active: boolean
+}
 
 export interface MapRenderer {
   /** The map view's size in screen pixels. */
@@ -28,14 +35,13 @@ export interface MapRenderer {
   setStability(shades: ReadonlyMap<number, StabilityShade>): void
   /** The relationship mode's values, by country, and the player; recolors only while that mode shows. */
   setRelations(values: ReadonlyMap<string, number>, player: string): void
+  /** The player's naval dominance (0-100) by sea province ID, for the naval dominance mode. */
+  setDominance(values: ReadonlyMap<number, number>, player: string): void
   /**
-   * The trade routes mode's lines, capital to capital (solid while active, dashed while not), and the
+   * The trade routes mode's lines, each through its points (solid while active, dashed while not), and the
    * provinces with a domestic route, by ID; drawn only while that mode shows.
    */
-  setTradeRoutes(
-    lines: readonly { from: Point; to: Point; active: boolean }[],
-    domestic: ReadonlySet<number>,
-  ): void
+  setTradeRoutes(lines: readonly TradeLine[], domestic: ReadonlySet<number>): void
   /** Each province's owner now, by ID; recolors only the provinces whose owner changed. */
   setOwners(owners: ReadonlyMap<number, string | null>): void
   /**
@@ -103,6 +109,9 @@ const COUNTER_STRIPE = 5
 const REBEL_STRIPE = 0x202020
 /** The rebels' country ID, as the simulation names it (the renderer imports nothing from it). */
 const REBELS = 'rebels'
+/** The pirates' stripe, black, and their ID as the simulation names it. */
+const PIRATE_STRIPE = 0x000000
+const PIRATES = 'pirates'
 const BATTLE_GLYPH = '⚔'
 const MORALE_FILL = 0x7fbf5a
 /** A fleet counter's hull bar. */
@@ -168,11 +177,12 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   const striped = new Map<number, { occupier: string; layer: Container }>()
   let shades: ReadonlyMap<number, StabilityShade> = new Map()
   let relations: RelationShades = { values: new Map(), player: '' }
+  let dominance: DominanceShades = { values: new Map(), player: '' }
   let hovered: number | null = null
   let selected: number | null = null
   let zoom = 1
   let outlineZoom: number | null = null
-  let tradeLines: readonly { from: Point; to: Point; active: boolean }[] = []
+  let tradeLines: readonly TradeLine[] = []
   let domestic: ReadonlySet<number> = new Set()
   let routesZoom: number | null = null
   let camera: Camera | null = null
@@ -195,6 +205,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       shades,
       relations,
       domestic,
+      dominance,
     )
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
@@ -256,10 +267,14 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     routesZoom = zoom
     if (mode !== 'tradeRoutes') return
     for (const line of tradeLines) {
-      const segments = line.active
-        ? [[line.from, line.to] as const]
-        : dashes(line.from, line.to, ROUTE_DASH / zoom, ROUTE_GAP / zoom)
-      for (const [a, b] of segments) routes.moveTo(a.x, a.y).lineTo(b.x, b.y)
+      for (let i = 1; i < line.points.length; i++) {
+        const from = line.points[i - 1]!
+        const to = line.points[i]!
+        const segments = line.active
+          ? [[from, to] as const]
+          : dashes(from, to, ROUTE_DASH / zoom, ROUTE_GAP / zoom)
+        for (const [a, b] of segments) routes.moveTo(a.x, a.y).lineTo(b.x, b.y)
+      }
     }
     routes.stroke({ width: ROUTE_WIDTH / zoom, color: ROUTE_COLOR, cap: 'round' })
   }
@@ -324,7 +339,13 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       } else {
         overlay
           .rect(box.x, box.y, COUNTER_STRIPE, COUNTER_PLATE)
-          .fill(c.country === REBELS ? REBEL_STRIPE : (colors.countries.get(c.country) ?? 0x888888))
+          .fill(
+            c.country === REBELS
+              ? REBEL_STRIPE
+              : c.country === PIRATES
+                ? PIRATE_STRIPE
+                : (colors.countries.get(c.country) ?? 0x888888),
+          )
         const barY = box.y + COUNTER_PLATE
         overlay.rect(box.x, barY, box.width, COUNTER_BAR).fill(MORALE_EMPTY)
         overlay.rect(box.x, barY, box.width * c.morale, COUNTER_BAR).fill(MORALE_FILL)
@@ -418,6 +439,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (values === relations.values && player === relations.player) return
       relations = { values, player }
       if (mode === 'relationship') for (const id of fills.keys()) tint(id)
+    },
+    setDominance(values, player) {
+      if (values === dominance.values && player === dominance.player) return
+      dominance = { values, player }
+      if (mode === 'navalDominance') for (const id of fills.keys()) tint(id)
     },
     setHover(id) {
       if (id === hovered) return

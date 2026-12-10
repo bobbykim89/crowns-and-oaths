@@ -7,10 +7,11 @@ import { buttonTooltip } from './hotkey-label'
 import { mapModeNameKey, panelTitleKey, UI_TEXT } from './text-keys'
 import { PANELS, type UiState } from './ui-state'
 
-/** The six map modes. Only the ones with a `mode` work so far. */
+/** The six map modes. */
 /** A working mode's legend, given in its button's tooltip. */
 const LEGENDS: Partial<Record<ActionId, string>> = {
   'mapMode.tradeRoutes': UI_TEXT.mapModeTradeRoutesLegend,
+  'mapMode.navalDominance': UI_TEXT.mapModeNavalDominanceLegend,
   'mapMode.relationship': UI_TEXT.mapModeRelationshipLegend,
 }
 
@@ -18,7 +19,7 @@ const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
   { action: 'mapMode.political', mode: 'political' },
   { action: 'mapMode.terrain', mode: 'terrain' },
   { action: 'mapMode.tradeRoutes', mode: 'tradeRoutes' },
-  { action: 'mapMode.navalDominance' },
+  { action: 'mapMode.navalDominance', mode: 'navalDominance' },
   { action: 'mapMode.relationship', mode: 'relationship' },
   { action: 'mapMode.stability', mode: 'stability' },
 ]

@@ -108,12 +108,13 @@ test('openDiplomacy opens the panel on a country', () => {
   expect(uiReducer(menu, { type: 'diplomacyOpen', country: 'leon' })).toBe(menu)
 })
 
-test('F1, F2, F3, F5 and F6 set the map mode; F4 changes nothing', () => {
+test('F1 to F6 set the map mode', () => {
   expect(run('mapMode.terrain').mapMode).toBe('terrain')
   expect(run('mapMode.terrain', 'mapMode.political').mapMode).toBe('political')
   expect(run('mapMode.stability').mapMode).toBe('stability')
   expect(run('mapMode.tradeRoutes').mapMode).toBe('tradeRoutes')
-  const s = run('mapMode.terrain')
+  expect(run('mapMode.navalDominance').mapMode).toBe('navalDominance')
+  const s = run('mapMode.navalDominance')
   expect(act(s, 'mapMode.navalDominance')).toBe(s)
 })
 

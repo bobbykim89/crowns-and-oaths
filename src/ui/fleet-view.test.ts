@@ -1,8 +1,23 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { fixed, fleetsOf, navalBattleDay, newGame, type GameState } from '../sim'
+import {
+  addPirateFleet,
+  fixed,
+  fleetsOf,
+  navalBattleDay,
+  newGame,
+  PIRATES,
+  type GameState,
+} from '../sim'
 import { addFleet, withWar } from '../sim/test-rules'
-import { fleetCounterViews, fleetTooltip, fleetView, navalBattleView } from './fleet-view'
+import {
+  fleetCounterViews,
+  fleetTitle,
+  fleetTooltip,
+  fleetView,
+  navalBattleView,
+  zoneTooltip,
+} from './fleet-view'
 
 // The base game as Seirone: its standing fleet of 3 caravels and a galley holds the first sea zone Torvik
 // touches; Leon's 12 ships hold Leon's.
@@ -147,4 +162,34 @@ test("a side's morale reads on its ships' scale, however many fleets it has", ()
     text: 'Morale 15.0 / 20.0',
     share: 0.75,
   })
+})
+
+test('a pirate fleet is titled Pirates', () => {
+  const g = addPirateFleet(start(), rules, 'grey_reach', 2)
+  const pirates = Object.values(g.navy.fleets).find((f) => f.country === PIRATES)!
+  expect(fleetTitle(text, pirates)).toBe('Pirates')
+  expect(fleetTooltip(g, rules, text, pirates.id)[0]).toBe('Pirates')
+  const counter = fleetCounterViews(g, rules, text, { fleet: null, navalBattle: null }).find(
+    (c) => c.id === pirates.id,
+  )
+  expect(counter).toMatchObject({ kind: 'fleet', country: PIRATES })
+})
+
+test('the zone tooltip gives the dominance and the fleets there', () => {
+  // Seirone's and Dagoria's standing fleets both keep station in the Grey Reach.
+  let g = addPirateFleet(start(), rules, 'grey_reach', 2)
+  g = { ...g, navy: { ...g.navy, dominance: { grey_reach: fixed(35) } } }
+  const seirone = fleetsOf(g, player)[0]!
+  const dagoria = fleetsOf(g, 'dagoria')[0]!
+  expect(zoneTooltip(g, rules, text, 'grey_reach')).toEqual([
+    'Dominance 35',
+    `Fleet ${seirone.number} of Seirone`,
+    `Fleet ${dagoria.number} of Dagoria`,
+    'Pirates',
+  ])
+  // An empty zone: dominance 0 and no fleets.
+  const empty = rules.seas.find(
+    (z) => !Object.values(g.navy.fleets).some((f) => f.place === z.key),
+  )!
+  expect(zoneTooltip(g, rules, text, empty.key)).toEqual(['Dominance 0'])
 })

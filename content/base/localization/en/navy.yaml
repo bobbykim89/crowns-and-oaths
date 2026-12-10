@@ -50,6 +50,12 @@ ui:
       manpower: Waiting for manpower
       equipment: Waiting for equipment
       portFull: Waiting for room in the port
+    # Pirate fleets have no number or country.
+    pirates:
+      title: Pirates
+    # The naval dominance mode's tooltip over a sea zone.
+    zone:
+      dominance: 'Dominance {points}'
     fleet:
       title: 'Fleet {number} of {country}'
       name: 'Fleet {number}'

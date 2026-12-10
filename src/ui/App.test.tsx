@@ -643,7 +643,13 @@ test('T opens the Trade panel; opening a route lists it and takes its cost', () 
   expect(gold()).not.toBe(before)
   // The map hears of the route, from Seirone's capital to Leon's.
   expect(mapProps.trade.lines).toEqual([
-    { from: { x: 0.5, y: 0.5 }, to: { x: 1.5, y: 1.5 }, active: true },
+    {
+      points: [
+        { x: 0.5, y: 0.5 },
+        { x: 1.5, y: 1.5 },
+      ],
+      active: true,
+    },
   ])
   expect(mapProps.trade.domestic).toEqual(new Set())
 })
@@ -928,4 +934,24 @@ test('N opens the Navy panel', () => {
   press('panel.navy')
   expect(screen.getByTestId('navy-panel')).toBeTruthy()
   expect(screen.queryByTestId('side-panel')).toBeNull()
+})
+
+test('in the naval dominance mode, hovering a sea zone shows its tooltip', () => {
+  renderApp()
+  // Not in other modes.
+  act(() => mapProps.onZoneHover(41, { x: 30, y: 60 }))
+  expect(screen.queryByTestId('zone-tooltip')).toBeNull()
+  act(() => mapProps.onAction('mapMode.navalDominance'))
+  expect(mapProps.mapMode).toBe('navalDominance')
+  expect(mapProps.dominance.values).toEqual(new Map([[41, 0]]))
+  act(() => mapProps.onZoneHover(41, { x: 30, y: 60 }))
+  const tooltip = screen.getByTestId('zone-tooltip')
+  expect(tooltip.textContent).toBe('Dominance 0')
+  expect([tooltip.style.left, tooltip.style.top]).toEqual(['30px', '60px'])
+  // Land has no zone tooltip; leaving hides it.
+  act(() => mapProps.onZoneHover(16, { x: 1, y: 1 }))
+  expect(screen.queryByTestId('zone-tooltip')).toBeNull()
+  act(() => mapProps.onZoneHover(41, { x: 30, y: 60 }))
+  act(() => mapProps.onZoneHover(null, null))
+  expect(screen.queryByTestId('zone-tooltip')).toBeNull()
 })

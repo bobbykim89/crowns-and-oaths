@@ -118,6 +118,7 @@ const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.political': 'political',
   'mapMode.terrain': 'terrain',
   'mapMode.tradeRoutes': 'tradeRoutes',
+  'mapMode.navalDominance': 'navalDominance',
   'mapMode.relationship': 'relationship',
   'mapMode.stability': 'stability',
 }

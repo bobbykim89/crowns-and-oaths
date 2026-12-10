@@ -1,4 +1,5 @@
 import type { Text } from '../data/localization'
+import type { Point } from '../input/camera'
 import {
   blockRefusal,
   cargoNeed,
@@ -11,6 +12,7 @@ import {
   openingCost,
   roundDiv,
   routeNeed,
+  seaRouteZones,
   routeBlock,
   toNumber,
   TRADE_GOODS,
@@ -275,20 +277,64 @@ export function cargoText(
   })
 }
 
+/** A route's path at sea: the owner's port, the sea zones it sails in order, and the partner's port. */
+export interface SeaPath {
+  from: string
+  zones: readonly string[]
+  to: string
+}
+
+/** One of the map's trade lines: its partner, whether it runs, and its path at sea (null overland). */
+export interface TradeLineRoute {
+  partner: string
+  active: boolean
+  sea: SeaPath | null
+}
+
 /** The map's trade lines and domestic provinces, for the Trade routes mode. */
 export function tradeLines(
   game: GameState,
   rules: GameRules,
   player: string,
 ): {
-  routes: readonly { partner: string; active: boolean }[]
+  routes: readonly TradeLineRoute[]
   domestic: readonly string[]
 } {
   const mine = game.trade.routes.filter((r) => r.owner === player)
   return {
     routes: mine.flatMap((r) =>
-      r.kind === 'international' ? [{ partner: r.partner, active: isActive(game, rules, r) }] : [],
+      r.kind === 'international'
+        ? [
+            {
+              partner: r.partner,
+              active: isActive(game, rules, r),
+              sea: seaRouteZones(game, rules, player, r.partner),
+            },
+          ]
+        : [],
     ),
     domestic: mine.flatMap((r) => (r.kind === 'domestic' ? [r.province] : [])),
   }
+}
+
+/**
+ * The points a trade line runs through, from each place's centre: port, sea zones, port for a sea route;
+ * capital to capital overland. Empty when a place has no centre.
+ */
+export function tradeLinePoints(
+  game: GameState,
+  player: string,
+  route: TradeLineRoute,
+  centre: (key: string) => Point | null,
+): Point[] {
+  const keys = route.sea
+    ? [route.sea.from, ...route.sea.zones, route.sea.to]
+    : [game.countries[player]?.capital ?? null, game.countries[route.partner]?.capital ?? null]
+  const points: Point[] = []
+  for (const key of keys) {
+    const at = key === null ? null : centre(key)
+    if (!at) return []
+    points.push(at)
+  }
+  return points
 }

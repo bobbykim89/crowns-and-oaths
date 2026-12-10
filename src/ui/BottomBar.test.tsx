@@ -83,13 +83,15 @@ test('F3 switches to the trade routes mode, its tooltip giving the legend', () =
   expect(seen).toEqual(['mapMode.tradeRoutes'])
 })
 
-test('the F4 button is disabled with a note and does nothing', () => {
+test('F4 switches to the Naval dominance mode and the bottom bar button is live', () => {
   const seen: ActionId[] = []
   render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
-  const button = screen.getByTitle('Naval dominance (F4) — Coming in a later phase')
-  expect(button.getAttribute('aria-disabled')).toBe('true')
+  const button = screen.getByTitle(
+    'Naval dominance (F4) — Our naval dominance in each sea zone: pale where we hold none, our color where we hold it all. Hover a zone for its fleets.',
+  )
+  expect(button.getAttribute('aria-disabled')).toBeNull()
   fireEvent.click(button)
-  expect(seen).toEqual([])
+  expect(seen).toEqual(['mapMode.navalDominance'])
 })
 
 test('pressing a button with the mouse does not focus it', () => {

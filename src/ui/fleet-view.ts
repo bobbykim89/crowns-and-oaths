@@ -2,9 +2,11 @@ import type { Text } from '../data/localization'
 import {
   commandRefusal,
   daysToSail,
+  dominanceOf,
   maxFleetMorale,
   mul,
   ONE,
+  PIRATES,
   ratio,
   sideFleets,
   SHIP_TYPES,
@@ -146,7 +148,8 @@ export function navyRefusalText(text: Text, refusal: Refusal): string {
 }
 
 /** "Fleet 1 of Seirone". */
-export function fleetTitle(text: Text, fleet: Fleet): string {
+export function fleetTitle(text: Text, fleet: Pick<Fleet, 'country' | 'number'>): string {
+  if (fleet.country === PIRATES) return text.t(UI_TEXT.navyPiratesTitle)
   return text.t(UI_TEXT.navyFleetTitle, {
     number: fleet.number,
     country: text.t(`country.${fleet.country}.name`),
@@ -363,6 +366,28 @@ export function fleetTooltip(game: GameState, rules: GameRules, text: Text, id: 
     view.admiral ?? text.t(UI_TEXT.navyNoAdmiral),
     view.where,
     view.supplies,
+  ]
+}
+
+/**
+ * The naval dominance mode's tooltip over a sea zone: the player's dominance there, then the fleets in it:
+ * the player's, then other countries' by country and number, then pirates.
+ */
+export function zoneTooltip(game: GameState, rules: GameRules, text: Text, zone: string): string[] {
+  const points = Math.round(toNumber(dominanceOf(game, zone)))
+  const rank = (f: Fleet) => (f.country === game.player ? 0 : f.country === PIRATES ? 2 : 1)
+  const here = Object.values(game.navy.fleets)
+    .filter((f) => f.place === zone)
+    .sort(
+      (a, b) =>
+        rank(a) - rank(b) ||
+        (a.country < b.country ? -1 : a.country > b.country ? 1 : 0) ||
+        a.number - b.number,
+    )
+  void rules
+  return [
+    text.t(UI_TEXT.navyZoneDominance, { points: text.number(points, { decimals: 0 }) }),
+    ...here.map((f) => fleetTitle(text, f)),
   ]
 }
 

@@ -6,19 +6,25 @@ import { createCamera, screenToWorld, worldToScreen, type Point } from '../input
 import { InputController } from '../input/controller'
 import { pickAt } from '../input/picking'
 import { counterAt, counterLayout } from '../render/army-counters'
-import type { MapModeId, RelationShades, StabilityShade } from '../render/map-modes'
+import type {
+  DominanceShades,
+  MapModeId,
+  RelationShades,
+  StabilityShade,
+} from '../render/map-modes'
 import {
   counterWidth,
   createMapRenderer,
   type MapCounter,
   type MapRenderer,
+  type TradeLine,
 } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
 
 /** The trade routes mode's lines and domestic provinces. */
 export interface MapTrade {
-  lines: readonly { from: Point; to: Point; active: boolean }[]
+  lines: readonly TradeLine[]
   domestic: ReadonlySet<number>
 }
 
@@ -36,11 +42,13 @@ export interface MapViewProps {
   stability: ReadonlyMap<number, StabilityShade>
   /** Every other country's relationship with the player, for the relationship mode. */
   relations: RelationShades
+  /** The player's naval dominance in each sea zone, by province ID, for the naval dominance mode. */
+  dominance: DominanceShades
   /** Each land province's owner now, by province ID: conquests recolor the map. */
   owners: ReadonlyMap<number, string | null>
   /** The occupied provinces, by province ID, and who holds each: striped in the occupier's color. */
   occupied: ReadonlyMap<number, string>
-  /** The player's trade routes, capital to capital, and provinces with a domestic route by ID. */
+  /** The player's trade routes, port to port through the sea or capital to capital, and provinces with a domestic route by ID. */
   trade: MapTrade
   selectedProvinceId: number | null
   /** True while the game menu is open: the map ignores everything but Esc. */
@@ -70,11 +78,18 @@ export interface MapViewProps {
    * point just under its box, or (null, null) when the mouse leaves every counter.
    */
   onCounterHover: (id: string | null, at: Point | null) => void
+  /**
+   * In the naval dominance mode, the province under the mouse changed while no counter is under it: its ID
+   * and the window point just under the cursor, or (null, null) when there is none.
+   */
+  onZoneHover: (provinceId: number | null, at: Point | null) => void
 }
 
 /** The map canvas, with the camera, input and picking. Its look follows the props. */
 export function MapView(props: MapViewProps) {
-  const { mapMode, stability, relations, trade, selectedProvinceId, inputBlocked, cover } = props
+  const { mapMode, stability, relations, dominance, trade, selectedProvinceId, inputBlocked } =
+    props
+  const { cover } = props
   const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
@@ -186,6 +201,25 @@ export function MapView(props: MapViewProps) {
         hoveredCounter = next
         latest.current.onCounterHover(next?.id ?? null, next ? { x: next.x, y: next.y } : null)
       }
+      /** The zone last reported to `onZoneHover`, with the point it was reported at. */
+      let hoveredZone: { id: number; x: number; y: number } | null = null
+      const reportZone = (cursor: Point | null, province: number | null) => {
+        const next =
+          cursor &&
+          province !== null &&
+          hoveredCounter === null &&
+          latest.current.mapMode === 'navalDominance'
+            ? { id: province, x: cursor.x + 12, y: cursor.y + 16 }
+            : null
+        if (
+          next?.id === hoveredZone?.id &&
+          next?.x === hoveredZone?.x &&
+          next?.y === hoveredZone?.y
+        )
+          return
+        hoveredZone = next
+        latest.current.onZoneHover(next?.id ?? null, next ? { x: next.x, y: next.y } : null)
+      }
 
       const offClick = controller.onClick((x, y) => {
         const counter = counterWindow(x, y)
@@ -211,6 +245,7 @@ export function MapView(props: MapViewProps) {
       renderer.setOccupied(latest.current.occupied)
       renderer.setStability(latest.current.stability)
       renderer.setRelations(latest.current.relations.values, latest.current.relations.player)
+      renderer.setDominance(latest.current.dominance.values, latest.current.dominance.player)
       renderer.setTradeRoutes(latest.current.trade.lines, latest.current.trade.domestic)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
@@ -228,6 +263,7 @@ export function MapView(props: MapViewProps) {
         hovered = cursor ? pickWindow(cursor.x, cursor.y) : null
         renderer.setHover(hovered)
         reportHover(cursor)
+        reportZone(cursor, hovered)
       })
 
       teardown = () => {
@@ -256,6 +292,10 @@ export function MapView(props: MapViewProps) {
   useEffect(
     () => live.current?.renderer.setRelations(relations.values, relations.player),
     [relations],
+  )
+  useEffect(
+    () => live.current?.renderer.setDominance(dominance.values, dominance.player),
+    [dominance],
   )
   useEffect(() => live.current?.renderer.setTradeRoutes(trade.lines, trade.domestic), [trade])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])

@@ -14,8 +14,10 @@ import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import {
   daysToArrive,
   daysToSail,
+  dominanceOf,
   fireEvent,
   relationOf,
+  toNumber,
   wholePoints,
   type GameState,
 } from '../sim'
@@ -28,6 +30,7 @@ import { NavyPanel } from './NavyPanel'
 import {
   fleetCounterViews,
   fleetTooltip,
+  zoneTooltip,
   fleetView,
   navalBattleView,
   navyRefusalText,
@@ -84,7 +87,7 @@ import {
 } from './stability-view'
 import { TopBar } from './TopBar'
 import { TradePanel } from './TradePanel'
-import { tradeLines, tradeView } from './trade-view'
+import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
 import { createInitialUiState, uiReducer } from './ui-state'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
 import { WikiLinksProvider, type WikiLinks } from './wiki-link'
@@ -199,6 +202,21 @@ export function App({
     // The signature stands for the game here.
     [relationsKey, content, player],
   )
+  // The dominance shades change only when a zone's whole points do: keyed on those.
+  const seaIds = useMemo(
+    () => map.provinces.filter((p) => p.kind === 'sea').map((p) => [p.id, p.key] as const),
+    [map],
+  )
+  const dominancePoints = seaIds.map(([, key]) => Math.round(toNumber(dominanceOf(game, key))))
+  const dominanceKey = dominancePoints.join(',')
+  const dominance = useMemo(
+    () => ({
+      values: new Map(seaIds.map(([id], i) => [id, dominancePoints[i]!] as const)),
+      player,
+    }),
+    // The key stands for the points here.
+    [dominanceKey, seaIds, player],
+  )
   // Owners and occupiers change only at a peace, a breakaway or a siege's end: keyed on them.
   const ownersKey = ownerSignature(game, map)
   const owners = useMemo(
@@ -222,16 +240,15 @@ export function App({
   const tradeKey = JSON.stringify(tradeLines(game, content.rules, player))
   const trade = useMemo((): MapTrade => {
     const lines = tradeLines(gameRef.current, content.rules, player)
-    const capitalOf = (country: string) => {
-      const key = gameRef.current.countries[country]?.capital ?? null
+    const centre = (key: string) => {
       const at = map.provinces.find((p) => p.key === key)?.center
       return at ? { x: at[0], y: at[1] } : null
     }
-    const home = capitalOf(player)
     return {
+      // A sea route runs port to port through its zones; one overland, capital to capital.
       lines: lines.routes.flatMap((r) => {
-        const to = capitalOf(r.partner)
-        return home && to ? [{ from: home, to, active: r.active }] : []
+        const points = tradeLinePoints(gameRef.current, player, r, centre)
+        return points.length > 1 ? [{ points, active: r.active }] : []
       }),
       domestic: new Set(lines.domestic.flatMap((key) => provinceIds.get(key) ?? [])),
     }
@@ -399,6 +416,20 @@ export function App({
       setCounterHover(id !== null && at !== null ? { id, ...at } : null),
     [],
   )
+  // In the naval dominance mode, the sea zone under the mouse and the window point where its tooltip shows.
+  const [zoneHover, setZoneHover] = useState<{ zone: string; x: number; y: number } | null>(null)
+  const handleZoneHover = useCallback(
+    (id: number | null, at: { x: number; y: number } | null) => {
+      const sea =
+        id === null ? undefined : map.provinces.find((p) => p.id === id && p.kind === 'sea')
+      setZoneHover(sea && at ? { zone: sea.key, ...at } : null)
+    },
+    [map],
+  )
+  const zoneTip =
+    zoneHover && state.mapMode === 'navalDominance'
+      ? zoneTooltip(game, content.rules, content.text, zoneHover.zone)
+      : null
   const navalTip = (id: string) => {
     const view = navalBattleView(game, content.rules, id, content.text)
     return view ? [view.title, view.dayText] : null
@@ -505,6 +536,7 @@ export function App({
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}
+                dominance={dominance}
                 owners={owners}
                 occupied={occupied}
                 trade={trade}
@@ -521,7 +553,19 @@ export function App({
                 onNavalBattleClick={handleNavalBattleClick}
                 onRightClick={handleRightClick}
                 onCounterHover={handleCounterHover}
+                onZoneHover={handleZoneHover}
               />
+              {zoneTip && zoneHover && !counterTip && (
+                <div
+                  className="tooltip counter-tooltip"
+                  data-testid="zone-tooltip"
+                  style={{ left: zoneHover.x, top: zoneHover.y }}
+                >
+                  {zoneTip.map((line, i) => (
+                    <div key={i}>{line}</div>
+                  ))}
+                </div>
+              )}
               {counterTip && counterHover && (
                 <div
                   className="tooltip counter-tooltip"

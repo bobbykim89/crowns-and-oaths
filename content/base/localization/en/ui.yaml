@@ -69,6 +69,7 @@ ui:
     relationship: Relationship
     relationshipLegend: 'How each country feels about us: red at 0, yellow at 50, green at 100. Our own land keeps our color.'
     tradeRoutesLegend: 'Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.'
+    navalDominanceLegend: 'Our naval dominance in each sea zone: pale where we hold none, our color where we hold it all. Hover a zone for its fleets.'
     stability: Stability
   menu:
     title: Game menu
@@ -849,7 +850,6 @@ ui:
     # Between items in a list, such as a province's features.
     separator: ', '
   coming:
-    laterPhase: Coming in a later phase
     phase14: Coming in Phase 14
   wiki:
     searchLabel: Search the wiki

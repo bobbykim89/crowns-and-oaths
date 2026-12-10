@@ -15,7 +15,7 @@ import {
 import { setStock } from '../sim/test-rules'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { stabilityView } from './stability-view'
-import { tradeLines, tradeView } from './trade-view'
+import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
 import type { TradeDraft } from './ui-state'
 
 // The base game as Seirone: its trading port in Torvik gives it one merchant; Leon (70) has an artisan
@@ -198,11 +198,13 @@ test('the stability tooltip shows variety', () => {
 test('the trade lines follow the routes', () => {
   const g = opened()
   expect(tradeLines(g, rules, player)).toEqual({
-    routes: [{ partner: 'leon', active: true }],
+    routes: [{ partner: 'leon', active: true, sea: null }],
     domestic: [],
   })
   const stopped = act(g, { type: 'routeAction', route: 'route-1', action: 'stop' })
-  expect(tradeLines(stopped, rules, player).routes).toEqual([{ partner: 'leon', active: false }])
+  expect(tradeLines(stopped, rules, player).routes).toEqual([
+    { partner: 'leon', active: false, sea: null },
+  ])
   const home = act(act(stopped, { type: 'routeAction', route: 'route-1', action: 'close' }), {
     type: 'openDomesticRoute',
     province: 'seirone',
@@ -216,4 +218,27 @@ test('a province with a domestic route notes its trade tax', () => {
     (p) => p.id === 'gold',
   )!
   expect(gold.breakdown!.notes).toContain('Domestic trade: tax +5%')
+})
+
+test("a sea route's line runs port to port through its zones", () => {
+  const g = act(start(), { type: 'openRoute', partner: 'dagoria', good: 'food', direction: 'sell' })
+  const [route] = tradeLines(g, rules, player).routes
+  expect(route).toEqual({
+    partner: 'dagoria',
+    active: true,
+    sea: { from: 'torvik', zones: ['grey_reach'], to: 'dagor' },
+  })
+  const centre = (key: string) => ({ x: key.length, y: key.charCodeAt(0) })
+  expect(tradeLinePoints(g, player, route!, centre)).toEqual(
+    ['torvik', 'grey_reach', 'dagor'].map(centre),
+  )
+  // A land route runs capital to capital.
+  const land = { partner: 'leon', active: true, sea: null }
+  expect(tradeLinePoints(g, player, land, centre)).toEqual(
+    [g.countries[player]!.capital, g.countries.leon!.capital].map((k) => centre(k!)),
+  )
+  // A place with no centre draws nothing.
+  expect(
+    tradeLinePoints(g, player, route!, (k) => (k === 'grey_reach' ? null : centre(k))),
+  ).toEqual([])
 })

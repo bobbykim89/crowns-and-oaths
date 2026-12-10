@@ -5,6 +5,7 @@ import {
   countryColorMap,
   dashes,
   DOMESTIC_ROUTE,
+  dominanceColor,
   mapColors,
   provinceColor,
   relationshipColor,
@@ -162,4 +163,30 @@ test("a province is colored by the owner it is given, not the map data's", () =>
   })
   expect(provinceColor(p, 'Q', 'political', other)).toBe(0x000080)
   expect(provinceColor(p, null, 'political', other)).toBe(0x7f7f7f)
+})
+
+test("F4 shades a sea zone from pale to the player's color by dominance and dims land", () => {
+  const sea = land({ id: 7, kind: 'sea', terrain: 'sea', owner: null })
+  const other = land({ id: 8, kind: 'sea', terrain: 'sea', owner: null })
+  const dominance = { values: new Map([[7, 100]]), player: 'A' }
+  const shade = (p: Province, values = dominance) =>
+    colorOf(p, 'navalDominance', realms, undefined, undefined, undefined, values)
+  expect(shade(sea)).toBe(0xc0504d)
+  // No dominance: pale sea, lighter than the political sea.
+  const pale = shade(other)
+  expect(pale).toBe(dominanceColor(0, 0xc0504d))
+  expect(pale).not.toBe(0x2f5f8f)
+  // Halfway is between the two, channel by channel.
+  const half = shade(sea, { values: new Map([[7, 50]]), player: 'A' })
+  for (const shift of [16, 8, 0]) {
+    const c = (n: number) => (n >> shift) & 0xff
+    expect(c(half)).toBe(Math.round((c(pale) + c(0xc0504d)) / 2))
+  }
+  // Land is its political color, dimmed; wasteland stays.
+  const dimmed = shade(land({}))
+  expect(dimmed).not.toBe(0xc0504d)
+  expect((dimmed >> 16) & 0xff).toBeLessThan(0xc0)
+  expect(shade(land({ kind: 'wasteland' }))).toBe(
+    colorOf(land({ kind: 'wasteland' }), 'political', realms),
+  )
 })
