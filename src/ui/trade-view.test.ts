@@ -71,6 +71,11 @@ test('a route row says what it moves, its relationship and why it moved less', (
   // In debt: the day's tax comes in before trade runs, and still leaves nothing to pay with.
   const broke = advanceDay(setStock(g, player, 'gold', fixed(-100)), rules)
   expect(view(broke).routes[0]!.note).toBe('Not enough gold')
+  const short = {
+    ...g,
+    trade: { ...g.trade, routes: [{ ...g.trade.routes[0]!, limit: 'cargo' as const }] },
+  }
+  expect(view(short).routes[0]!.note).toBe('Not enough cargo ships')
   const stopped = act(g, { type: 'routeAction', route: 'route-1', action: 'stop' })
   expect(view(stopped).routes[0]!.note).toBe('Stopped')
   expect(view(stopped).routes[0]!.actions[0]!.testId).toBe('trade-resume-route-1')

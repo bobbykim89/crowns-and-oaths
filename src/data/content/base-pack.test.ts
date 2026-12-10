@@ -10,6 +10,7 @@ import {
   newGame,
   pairKey,
   percent,
+  routePath,
   rulerEffects,
   shipOf,
   maxMorale,
@@ -1305,4 +1306,13 @@ test('the shipyard and the military port stand on shores, one per province', () 
     { gold: fixed(120), goods: fixed(60), days: 240 },
     fixed(1),
   ])
+})
+
+test("from the default start Seirone's routes to the Saltmere's ports go by sea", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'seirone')
+  for (const partner of ['dagoria', 'sarga', 'white_mountain', 'ipiron']) {
+    expect([partner, routePath(g, rules, 'seirone', partner)]).toEqual([partner, 'sea'])
+  }
+  expect(g.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
 })

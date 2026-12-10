@@ -1,7 +1,9 @@
 import { fromDayNumber } from './calendar'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
-import { dockWarship, type ShipOrder } from './navy'
+import { roundDiv } from './fixed'
+import { charge, dockWarship, type ShipOrder } from './navy'
+import { shipOf } from './navy-rules'
 import { cancelOrder } from './navy-commands'
 import { notify } from './succession'
 
@@ -72,7 +74,19 @@ export function shipyardDay(state: GameState, rules: GameRules): GameState {
   return s
 }
 
+/** Each country pays its cargo ships' upkeep, a 30th of a month's a day, as the line Merchant fleet. */
+export function merchantUpkeepDay(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const [country, fleet] of Object.entries(state.navy.merchant)) {
+    const monthly =
+      fleet.caravel * (shipOf(rules, 'caravel').cargoUpkeep ?? 0) +
+      fleet.carrack * (shipOf(rules, 'carrack').cargoUpkeep ?? 0)
+    s = charge(s, country, 'gold', 'merchantFleet', roundDiv(monthly, 30))
+  }
+  return s
+}
+
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
-  return shipyardDay(state, rules)
+  return merchantUpkeepDay(shipyardDay(state, rules), rules)
 }

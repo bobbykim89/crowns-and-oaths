@@ -116,6 +116,8 @@ export function tradeView(
     const country = countryName(route.partner)
     const sells = route.direction === 'sell'
     switch (route.limit) {
+      case 'cargo':
+        return t(UI_TEXT.tradeNoCargo)
       case 'spare':
         return sells ? t(UI_TEXT.tradeOurNoSpare) : t(UI_TEXT.tradeNoSpare, { country })
       case 'wants':

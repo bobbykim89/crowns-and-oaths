@@ -5,7 +5,7 @@ import { withRelationChange } from './diplomacy'
 import { ledgerChange, foodDemand } from './economy-state'
 import { STOCK_IDS } from './economy-rules'
 import { monthOfTax } from './event-effects'
-import { fixed, mul, ONE, percent, roundDiv } from './fixed'
+import { fixed, mul, mulWide, ONE, percent, ratio, roundDiv } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import {
   editDynasty,
@@ -255,4 +255,39 @@ test('ledgers add up over a year of trade, for the player and every partner', ()
   }
   const moved = g.trade.routes.map((x) => x.lastMonth?.moved ?? 0)
   expect(moved.filter((m) => m > 0).length).toBeGreaterThanOrEqual(3)
+})
+
+// The merchant fleet's cut.
+
+const harbour = withHarbour()
+/** North selling food to east by sea at relationship 100 (15 gold a month: 3 cargo ships), with `caravels`. */
+function cargoRoute(caravels: number): GameState {
+  let s = newGame(harbour, 1, 'north')
+  s = open(s, sell('east', 'food'), harbour)
+  const routes = s.trade.routes.map((r) => ({ ...r, relationship: fixed(100) }))
+  s = { ...s, trade: { ...s.trade, routes } }
+  s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
+  return { ...s, navy: { ...s.navy, merchant: { north: { caravel: caravels, carrack: 0 } } } }
+}
+
+test('below need every sea route moves cargo ÷ need of its units', () => {
+  const s = cargoRoute(2)
+  const daily = dailyCapacity(s, harbour, route(s))
+  const after = tradeDay(s, harbour)
+  expect(route(after).month.moved).toBe(unitsOf(mulWide(daily, ratio(2, 3)), fixed(0.05)))
+  expect(route(after).limit).toBe('cargo')
+  const full = tradeDay(cargoRoute(3), harbour)
+  expect(route(full).month.moved).toBe(unitsOf(daily, fixed(0.05)))
+  expect(route(full).limit).toBeNull()
+})
+
+test('zero cargo stops every sea route and need 0 cuts nothing', () => {
+  const none = tradeDay(cargoRoute(0), harbour)
+  expect(route(none).month.moved).toBe(0)
+  expect(route(none).limit).toBe('cargo')
+  // An overland route with no cargo ships at all moves its capacity.
+  const land = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  const after = tradeDay({ ...land, navy: { ...land.navy, merchant: {} } }, rules)
+  expect(route(after).limit).toBeNull()
+  expect(route(after).month.moved).toBeGreaterThan(0)
 })

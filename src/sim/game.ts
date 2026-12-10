@@ -12,7 +12,7 @@ import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules } from './navy-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
-import { emptyNavy, type NavyState } from './navy'
+import { emptyNavy, hasBuilding, type NavyState } from './navy'
 import { navyDay } from './navy-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
@@ -39,7 +39,7 @@ import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
-import { coresDay } from './ownership'
+import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
 import { payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
@@ -149,10 +149,25 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
   for (const id of rules.countries) {
     full[id] = { ...full[id]!, manpowerPool: fixed(full[id]!.manpower) }
   }
-  return rollCommanders(withStandingArmies({ ...manned, countries: full }, rules), rules)
+  return rollCommanders(
+    withStartingCargo(withStandingArmies({ ...manned, countries: full }, rules), rules),
+    rules,
+  )
 }
 
 /** The scenario's standing armies, numbered from 1 in each country, at full strength and morale. */
+/** Every country with a trading port starts with the navy's starting cargo ships. */
+function withStartingCargo(state: GameState, rules: GameRules): GameState {
+  const merchant: Record<string, { caravel: number; carrack: number }> = {}
+  for (const country of rules.countries) {
+    const ported = ownedBy(state, rules, country).some((p) =>
+      hasBuilding(state, rules, p.key, 'port'),
+    )
+    if (ported) merchant[country] = { ...rules.navy.startingCargo }
+  }
+  return { ...state, navy: { ...state.navy, merchant } }
+}
+
 function withStandingArmies(state: GameState, rules: GameRules): GameState {
   let s = state
   for (const start of rules.start.armies) {

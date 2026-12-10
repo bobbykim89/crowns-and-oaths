@@ -564,6 +564,7 @@ ui:
       ourNoSpare: We have none to spare
       cantPay: "{country} can't pay"
       notEnoughGold: Not enough gold
+      noCargo: Not enough cargo ships
       stopped: Stopped
       full:
         food: '{country} has all the food it needs'

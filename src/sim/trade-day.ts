@@ -3,11 +3,20 @@ import { hasTreaty } from './diplomacy'
 import { rulerEffects } from './dynasty'
 import { foodDemand, type CountryState, type Ledger } from './economy-state'
 import { monthOfTax } from './event-effects'
-import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
+import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { fromDayNumber } from './calendar'
 import { buildingWorks, ownedBy } from './ownership'
-import { EMPTY_MONTH, fitMerchants, isActive, type Route, type RouteLimit } from './trade'
+import { cargoShare } from './navy'
+import {
+  EMPTY_MONTH,
+  fitMerchants,
+  isActive,
+  monthlyCapacity,
+  routePath,
+  type Route,
+  type RouteLimit,
+} from './trade'
 
 // Trade's day and month. Each day, after the economy, every active international route moves its good
 // for gold, in the order the routes were opened, and both sides earn a tariff; on the 1st each route's
@@ -49,11 +58,7 @@ export function tradeBonus(
 export function dailyCapacity(state: GameState, rules: GameRules, route: Route): Fixed {
   const date = fromDayNumber(rules.calendar, state.day)
   const days = rules.calendar.months[date.month - 1]!.days
-  const monthly = mul(
-    rules.trade.merchantGoldPerMonth * route.merchants,
-    roundDiv(route.relationship, 100),
-  )
-  return roundDiv(monthly, days)
+  return roundDiv(monthlyCapacity(rules, route), days)
 }
 
 /** Next month's growth of a route while it runs (Fixed points). */
@@ -77,6 +82,7 @@ function routeDay(
   state: GameState,
   rules: GameRules,
   route: Extract<Route, { kind: 'international' }>,
+  cargo: Fixed,
 ): { units: Fixed; cost: Fixed; limit: RouteLimit | null } {
   const { trade } = rules
   const value = trade.values[route.good]
@@ -86,8 +92,9 @@ function routeDay(
   const seller = countries[sellerId]!
   const buyer = countries[buyerId]!
 
-  let units = unitsFor(dailyCapacity(state, rules, route), value)
-  let limit: RouteLimit | null = null
+  // A shortfall of cargo ships cuts a sea route's day in proportion.
+  let units = unitsFor(mulWide(dailyCapacity(state, rules, route), cargo), value)
+  let limit: RouteLimit | null = cargo < ONE ? 'cargo' : null
 
   let spare: Fixed
   if (route.good === 'luxuries') {
@@ -182,10 +189,18 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
   const fitted = fitMerchants(state, rules)
   if (fitted.trade.routes.length === 0) return fitted
   const countries: Record<string, CountryState> = { ...fitted.countries }
+  const player = fitted.player
+  const share = player === null ? ONE : cargoShare(fitted, rules, player)
   const routes = fitted.trade.routes.map((route): Route => {
     if (route.kind === 'domestic') return route
     if (!isActive(fitted, rules, route)) return { ...route, limit: null }
-    const { units, cost, limit } = routeDay(countries, fitted, rules, route)
+    const cargo =
+      share < ONE &&
+      route.owner === player &&
+      routePath(fitted, rules, route.owner, route.partner) === 'sea'
+        ? share
+        : ONE
+    const { units, cost, limit } = routeDay(countries, fitted, rules, route, cargo)
     const sells = route.direction === 'sell'
     const sellerId = sells ? route.owner : route.partner
     const buyerId = sells ? route.partner : route.owner

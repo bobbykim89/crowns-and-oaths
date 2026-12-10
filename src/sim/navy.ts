@@ -1,8 +1,9 @@
-import { mul, ratio, type Fixed } from './fixed'
+import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { BattleSideId, Commander } from './military'
 import { shipOf, type ShipType } from './navy-rules'
 import type { CountryState } from './economy-state'
+import { isActive, monthlyCapacity, routePath, type Route } from './trade'
 
 // The navy's state: fleets of warships, the shipyards' queues, refits, every country's merchant fleet,
 // admirals and naval battles; and the questions every navy command and day asks about it.
@@ -239,4 +240,39 @@ export function dockWarship(
   }
   const s = withFleets(state, { [fleet.id]: fleet })
   return { ...s, navy: { ...s.navy, nextId } }
+}
+
+/** `country`'s cargo: its cargo caravels and carracks, each counted as many as its type carries. */
+export function cargoOf(state: GameState, rules: GameRules, country: string): number {
+  const fleet = state.navy.merchant[country]
+  if (!fleet) return 0
+  return (
+    fleet.caravel * shipOf(rules, 'caravel').cargo + fleet.carrack * shipOf(rules, 'carrack').cargo
+  )
+}
+
+/**
+ * Cargo ships one route needs: none unless it is the player's, abroad, running and by sea; then its month's
+ * capacity ÷ the gold one cargo ship carries, rounded up, at least 1.
+ */
+export function routeNeed(state: GameState, rules: GameRules, route: Route): number {
+  if (route.kind !== 'international' || route.owner !== state.player) return 0
+  if (!isActive(state, rules, route)) return 0
+  if (routePath(state, rules, route.owner, route.partner) !== 'sea') return 0
+  const ships = Math.ceil(monthlyCapacity(rules, route) / rules.navy.cargoPerGold)
+  return Math.max(1, ships)
+}
+
+/** The cargo ships all of `country`'s routes need. */
+export function cargoNeed(state: GameState, rules: GameRules, country: string): number {
+  return state.trade.routes
+    .filter((r) => r.owner === country)
+    .reduce((sum, r) => sum + routeNeed(state, rules, r), 0)
+}
+
+/** The share of its sea routes' trade `country` moves: cargo ÷ need, whole when cargo covers it. */
+export function cargoShare(state: GameState, rules: GameRules, country: string): Fixed {
+  const need = cargoNeed(state, rules, country)
+  const cargo = cargoOf(state, rules, country)
+  return need === 0 || cargo >= need ? ONE : ratio(cargo, need)
 }

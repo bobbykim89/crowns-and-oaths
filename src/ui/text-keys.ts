@@ -416,6 +416,7 @@ export const UI_TEXT = {
   tradeOurNoSpare: 'ui.trade.note.ourNoSpare',
   tradeCantPay: 'ui.trade.note.cantPay',
   tradeNotEnoughGold: 'ui.trade.note.notEnoughGold',
+  tradeNoCargo: 'ui.trade.note.noCargo',
   tradeStopped: 'ui.trade.note.stopped',
   tradeStop: 'ui.trade.stop',
   tradeResume: 'ui.trade.resume',

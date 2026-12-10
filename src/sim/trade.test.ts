@@ -70,11 +70,12 @@ test('a sea path needs a trading port on the same water at each end', () => {
   expect(routePath(game(apart), apart, 'north', 'east')).toBeNull()
 })
 
-test('land wins when both are open', () => {
+test('two ports on one body of water go by sea even with a land path', () => {
   const r = withHarbour((x) => {
     x.start.owners.d = 'east'
   })
-  expect(routePath(game(r), r, 'north', 'east')).toBe('land')
+  expect(routePath(game(r), r, 'north', 'east')).toBe('sea')
+  expect(routePath(withBuildings(game(r), 'f', []), r, 'north', 'east')).toBe('land')
 })
 
 test('opening a route pays a month of tax, never under 10 gold, and uses a merchant', () => {
