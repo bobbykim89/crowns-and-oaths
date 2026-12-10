@@ -1,12 +1,16 @@
 import type { Text } from '../data/localization'
 import {
   blockRefusal,
+  cargoNeed,
+  cargoOf,
+  cargoShare,
   commandRefusal,
   isActive,
   merchantsOf,
   mul,
   openingCost,
   roundDiv,
+  routeNeed,
   routeBlock,
   toNumber,
   TRADE_GOODS,
@@ -19,7 +23,7 @@ import {
   type TradeGood,
 } from '../sim'
 import { refusalText } from './event-view'
-import { MERCHANT_COUNT, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
+import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
 import type { TradeDraft } from './ui-state'
 
 // The Trade panel and the map's trade lines, worked out from the game state as plain strings.
@@ -48,6 +52,8 @@ export interface RouteRow {
   lastMonth: string
   /** Why it moved less than its capacity, or why it is blocked, or "Stopped"; null when it runs full. */
   note: string | null
+  /** "Needs 3 cargo ships"; null for a route that isn't by sea or needs none. */
+  cargo: string | null
   /** Stop or resume, close, add and remove a merchant. */
   actions: readonly TradeAction[]
 }
@@ -55,6 +61,8 @@ export interface RouteRow {
 export interface TradeView {
   /** "Merchants 3 of 3 working". */
   merchants: string
+  /** "Cargo 14 of 16 needed: 88% of sea trade moves"; null when no route needs cargo ships. */
+  cargo: string | null
   routes: readonly RouteRow[]
   newRoute: {
     /** Country IDs, then "province:<key>" as "Domestic: Kivela". */
@@ -152,6 +160,11 @@ export function tradeView(
   ) =>
     action(t(label), { type: 'routeAction', route: route.id, action: kind }, testId, [t(tooltip)])
 
+  const routeCargo = (r: Route) => {
+    const need = routeNeed(game, rules, r)
+    return need === 0 ? null : text.plural(ROUTE_CARGO, need, { count: need })
+  }
+
   const routes = game.trade.routes
     .filter((r) => r.owner === player)
     .map((r): RouteRow => ({
@@ -165,6 +178,7 @@ export function tradeView(
       }),
       lastMonth: lastMonth(r),
       note: note(r),
+      cargo: routeCargo(r),
       actions: [
         r.stopped
           ? routeAction(
@@ -239,9 +253,26 @@ export function tradeView(
   const { total, working } = merchantsOf(game, rules, player)
   return {
     merchants: t(UI_TEXT.tradeMerchants, { working, total }),
+    cargo: cargoText(game, rules, text, player),
     routes,
     newRoute: { partners, goods, draft: filled, open },
   }
+}
+
+/** "Cargo 14 of 16 needed: 88% of sea trade moves"; null when no route of `player`'s needs cargo ships. */
+export function cargoText(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  player: string,
+): string | null {
+  const need = cargoNeed(game, rules, player)
+  if (need === 0) return null
+  return text.t(UI_TEXT.tradeCargo, {
+    cargo: cargoOf(game, rules, player),
+    need,
+    share: Math.round(toNumber(cargoShare(game, rules, player)) * 100),
+  })
 }
 
 /** The map's trade lines and domestic provinces, for the Trade routes mode. */

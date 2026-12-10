@@ -51,6 +51,12 @@ ui:
     reparations: Reparations
     ransom: Ransom
     refilling: Refilling
+    navy: Navy
+    admirals: Admirals
+    merchantFleet: Merchant fleet
+    shipbuilding: Shipbuilding
+    repairs: Repairs
+    refits: Refits
   bottomBar:
     panels: Panels
     mapModes: Map modes
@@ -181,6 +187,7 @@ ui:
     recruited: Recruited
     refilled: Refilled regiments
     disbanded: Disbanded
+    crews: Ship crews
     cut: Over the maximum
   government:
     taxLevel: Tax level
@@ -549,6 +556,10 @@ ui:
     merchantCount:
       one: '{count} merchant'
       other: '{count} merchants'
+    routeCargo:
+      one: 'Needs {count} cargo ship'
+      other: 'Needs {count} cargo ships'
+    cargo: 'Cargo {cargo} of {need} needed: {share}% of sea trade moves'
     domestic: Domestic
     domesticPartner: 'Domestic: {province}'
     newRoute: New route

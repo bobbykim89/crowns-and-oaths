@@ -2,3 +2,109 @@ ship:
   caravel: { name: Caravel, lower: caravel }
   carrack: { name: Carrack, lower: carrack }
   galley: { name: Galley, lower: galley }
+ui:
+  navy:
+    # Why a navy command can't be given, from the simulation's refusals.
+    refusal:
+      notYours: Not your province
+      noShipyard: Needs a shipyard here
+      inRevolt: Province in revolt
+      occupied: Occupied by the enemy
+      needsMilitaryPort: Needs a military port here
+      portFull: 'The port is full ({count} of {capacity})'
+      gold: Not enough gold
+      goods: Not enough consumer goods
+      manpower: Not enough manpower
+      equipment: Not enough equipment
+      noOrder: That ship is no longer on order
+      noMilitaryPort: Needs a military port here
+      noCargoCaravel: No cargo caravel to refit
+      noCargoCarrack: No cargo carrack to refit
+      noFleet: Not your fleet
+      retreating: Retreating
+      notInPort: The fleet is not in port
+      galleyNoCargo: A galley can't carry cargo
+      notOwnPort: Not one of your military ports
+      inBattle: In battle
+      notMoving: The fleet is not moving
+      nothingToMerge: No other idle fleet here to merge
+      tooSmallToSplit: A fleet of one ship can't split
+      deepSea: Galleys can't sail the deep sea
+      noSeaPath: No sea path
+      cantDock: Only your own and your allies' military ports take your fleets
+      noCandidate: That candidate is no longer available
+      noAdmiral: Not one of your admirals
+      notAssigned: That admiral leads no fleet
+      badTarget: The port can't keep that many warships
+      noShip: Not a ship type
+    # Why a home port's replacements wait.
+    waiting:
+      noShipyard: Replacements need a shipyard here
+      gold: Waiting for gold
+      goods: Waiting for consumer goods
+      manpower: Waiting for manpower
+      equipment: Waiting for equipment
+      portFull: Waiting for room in the port
+    fleet:
+      title: 'Fleet {number} of {country}'
+      name: 'Fleet {number}'
+      in: 'In {place}'
+      docked: 'Docked at {port}'
+      inBattle: 'In battle at {zone}, day {day}'
+      sailing:
+        one: 'In {place} · sailing to {to}, {count} day'
+        other: 'In {place} · sailing to {to}, {count} days'
+      retreating:
+        one: 'In {place} · retreating to {to}, {count} day'
+        other: 'In {place} · retreating to {to}, {count} days'
+      hull: 'Hull {hull} / {max}'
+      morale: 'Morale {value} / {max}'
+      supplies: 'Supplies {left} of {days} days'
+      ships: '{ship} ×{count} {hull}/{max}'
+      upkeep: 'Upkeep {gold} gold, {food} food a month'
+      noAdmiral: No admiral
+      split: Split
+      merge: Merge
+      stop: Stop
+      setHome: Set home port
+      # A fleet's map counter: its ships.
+      counter: '⚓ {count}'
+    doing:
+      idle: Idle
+      docked: 'Docked at {port}'
+      battle: 'In battle at {zone}'
+      sailing:
+        one: 'Sailing to {to}, {count} day'
+        other: 'Sailing to {to}, {count} days'
+      retreating:
+        one: 'Retreating to {to}, {count} day'
+        other: 'Retreating to {to}, {count} days'
+    battle:
+      title: 'Naval battle at {zone}'
+      hull: 'Hull {hull}'
+      lost: 'Lost {today} hull today, {total} in all'
+      sunk: 'Sunk {count}'
+      ships: 'Ships {value}'
+      admiral: 'Admiral ×{factor}'
+      supplies: 'Supplies ×{factor}'
+    panel:
+      cargo: 'Cargo {cargo} of {need} needed · trade {share}%'
+      cargoIdle: 'Cargo {cargo}: no sea route needs it'
+      merchantShips: 'Caravels {caravels} · Carracks {carracks}'
+      summary:
+        one: '{count} ship · Hull {hull}% · Morale {morale}%'
+        other: '{count} ships · Hull {hull}% · Morale {morale}%'
+      building:
+        one: '{port}: {ship}, {count} day'
+        other: '{port}: {ship}, {count} days'
+      queued: '{port}: {ship} (queued)'
+      refitting:
+        one: '{port}: refitting a {ship}, {count} day'
+        other: '{port}: refitting a {ship}, {count} days'
+      costs: 'Warships {gold} gold, {food} food · Cargo ships {cargo} gold a month'
+      costsAdmirals: 'Warships {gold} gold, {food} food · Admirals {admirals} gold · Cargo ships {cargo} gold a month'
+    shipyard:
+      build: '{ship}: {gold} gold, {goods} goods, {days} days'
+    port:
+      refit: 'Refit a cargo {ship} as a warship'
+      warships: 'Warships {count} of {capacity}'

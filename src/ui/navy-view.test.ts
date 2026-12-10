@@ -1,0 +1,105 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import {
+  applyCommand,
+  dockWarship,
+  fixed,
+  newGame,
+  routeNeed,
+  type Command,
+  type GameState,
+} from '../sim'
+import { setStock, withBuildings } from '../sim/test-rules'
+import { militaryPortView, navyPanelView, shipyardView } from './navy-view'
+
+// The base game as Seirone: 4 cargo caravels, a shipyard and a military port at Torvik, and a standing
+// fleet of 3 caravels and a galley calling Torvik home.
+const { rules, text } = await loadBaseContent()
+const player = 'seirone'
+const rich = (g: GameState) =>
+  ['gold', 'goods', 'equipment'].reduce(
+    (s, stock) => setStock(s, player, stock as 'gold', fixed(10_000)),
+    g,
+  )
+const start = () => rich(newGame(rules, 1, player))
+
+function act(state: GameState, command: Command): GameState {
+  const result = applyCommand(state, rules, player, command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+test("the Navy panel's merchant line says how much sea trade the cargo moves", () => {
+  const g = act(start(), {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'luxuries',
+    direction: 'buy',
+  })
+  const route = g.trade.routes[0]!
+  const need = routeNeed(g, rules, route)
+  // Three routes like it, and cargo for two of them.
+  const three: GameState = {
+    ...g,
+    trade: {
+      ...g.trade,
+      routes: [route, { ...route, id: 'route-8' }, { ...route, id: 'route-9' }],
+    },
+    navy: { ...g.navy, merchant: { [player]: { caravel: 2 * need, carrack: 0 } } },
+  }
+  expect(navyPanelView(three, rules, text, player).merchant).toEqual({
+    cargo: `Cargo ${2 * need} of ${3 * need} needed · trade 67%`,
+    ships: `Caravels ${2 * need} · Carracks 0`,
+  })
+  expect(navyPanelView(start(), rules, text, player).merchant.cargo).toBe(
+    'Cargo 4: no sea route needs it',
+  )
+})
+
+test("the Navy panel lists the fleets, what's building, the admirals and the costs", () => {
+  let g = act(start(), { type: 'buildShip', province: 'torvik', ship: 'galley' })
+  g = act(g, { type: 'buildShip', province: 'torvik', ship: 'caravel' })
+  const view = navyPanelView(g, rules, text, player)
+  expect(view.fleets).toHaveLength(1)
+  expect(view.fleets[0]).toMatchObject({
+    name: 'Fleet 1',
+    summary: '4 ships · Hull 100% · Morale 100%',
+    doing: 'Idle',
+  })
+  const days = rules.navy.ships.find((s) => s.id === 'galley')!.cost.days
+  expect(view.building).toEqual([`Torvik: Galley, ${days} days`, 'Torvik: Caravel (queued)'])
+  expect(view.admirals.hired).toEqual([])
+  expect(view.admirals.candidates).toHaveLength(rules.navy.admirals.candidates)
+  expect(view.admirals.candidates[0]!.refusal).toBeNull()
+  expect(view.costs).toBe('Warships -1.9 gold, -0.9 food · Cargo ships -0.4 gold a month')
+})
+
+test('the shipyard greys a galley without a military port', () => {
+  const g = withBuildings(start(), 'torvik', ['trading_port', 'shipyard'])
+  const view = shipyardView(g, rules, text, player, 'torvik')!
+  expect(view.build.map((b) => [b.ship, b.refusal])).toEqual([
+    ['caravel', null],
+    ['carrack', null],
+    ['galley', 'Needs a military port here'],
+  ])
+  expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 90 days')
+  expect(shipyardView(g, rules, text, player, 'leon')).toBeNull()
+})
+
+test('the military port counts its warships and greys a refit when full', () => {
+  let g = start()
+  for (let i = 0; i < 21; i++) g = dockWarship(g, rules, player, 'torvik', 'caravel')
+  const view = militaryPortView(g, rules, text, player, 'torvik')!
+  expect(view.warships).toBe('Warships 25 of 25')
+  expect(view.refit.map((r) => [r.ship, r.refusal])).toEqual([
+    ['caravel', 'The port is full (25 of 25)'],
+    ['carrack', 'No cargo carrack to refit'],
+  ])
+  expect(view.targets).toEqual([
+    { ship: 'caravel', count: 0 },
+    { ship: 'carrack', count: 0 },
+    { ship: 'galley', count: 0 },
+  ])
+  expect(view.waiting).toBeNull()
+  expect(militaryPortView(g, rules, text, player, 'leon')).toBeNull()
+})

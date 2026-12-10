@@ -170,6 +170,7 @@ export const UI_TEXT = {
   manpowerRecruited: 'ui.manpower.recruited',
   manpowerRefilled: 'ui.manpower.refilled',
   manpowerDisbanded: 'ui.manpower.disbanded',
+  manpowerCrews: 'ui.manpower.crews',
   manpowerCut: 'ui.manpower.cut',
   stabilityName: 'ui.stability.name',
   stabilityHeading: 'ui.stability.heading',
@@ -211,6 +212,12 @@ export const UI_TEXT = {
   econArmies: 'ui.econ.armies',
   econCommanders: 'ui.econ.commanders',
   econRefilling: 'ui.econ.refilling',
+  econNavy: 'ui.econ.navy',
+  econAdmirals: 'ui.econ.admirals',
+  econMerchantFleet: 'ui.econ.merchantFleet',
+  econShipbuilding: 'ui.econ.shipbuilding',
+  econRepairs: 'ui.econ.repairs',
+  econRefits: 'ui.econ.refits',
   provinceFarmEvents: 'ui.province.farmEvents',
   stabilityEvents: 'ui.stability.events',
   stabilityEventsPending: 'ui.stability.eventsPending',
@@ -301,6 +308,41 @@ export const UI_TEXT = {
   noticeBattleRebels: 'ui.notice.battle.rebels',
   noticeBattleRebelsSubject: 'ui.notice.battle.rebelsSubject',
   noticeBattleOurs: 'ui.notice.battle.ours',
+  navyFleetTitle: 'ui.navy.fleet.title',
+  navyFleetName: 'ui.navy.fleet.name',
+  navyFleetIn: 'ui.navy.fleet.in',
+  navyFleetDocked: 'ui.navy.fleet.docked',
+  navyFleetInBattle: 'ui.navy.fleet.inBattle',
+  navyFleetHull: 'ui.navy.fleet.hull',
+  navyFleetMorale: 'ui.navy.fleet.morale',
+  navyFleetSupplies: 'ui.navy.fleet.supplies',
+  navyFleetShips: 'ui.navy.fleet.ships',
+  navyFleetUpkeep: 'ui.navy.fleet.upkeep',
+  navyNoAdmiral: 'ui.navy.fleet.noAdmiral',
+  navySplit: 'ui.navy.fleet.split',
+  navyMerge: 'ui.navy.fleet.merge',
+  navyStop: 'ui.navy.fleet.stop',
+  navySetHome: 'ui.navy.fleet.setHome',
+  navyCounter: 'ui.navy.fleet.counter',
+  navyDoingIdle: 'ui.navy.doing.idle',
+  navyDoingDocked: 'ui.navy.doing.docked',
+  navyDoingBattle: 'ui.navy.doing.battle',
+  navyBattleTitle: 'ui.navy.battle.title',
+  navyBattleHull: 'ui.navy.battle.hull',
+  navyBattleLost: 'ui.navy.battle.lost',
+  navyBattleSunk: 'ui.navy.battle.sunk',
+  navyBattleShips: 'ui.navy.battle.ships',
+  navyBattleAdmiral: 'ui.navy.battle.admiral',
+  navyBattleSupplies: 'ui.navy.battle.supplies',
+  navyCargo: 'ui.navy.panel.cargo',
+  navyCargoIdle: 'ui.navy.panel.cargoIdle',
+  navyMerchantShips: 'ui.navy.panel.merchantShips',
+  navyQueued: 'ui.navy.panel.queued',
+  navyCosts: 'ui.navy.panel.costs',
+  navyCostsAdmirals: 'ui.navy.panel.costsAdmirals',
+  navyBuild: 'ui.navy.shipyard.build',
+  navyRefit: 'ui.navy.port.refit',
+  navyWarships: 'ui.navy.port.warships',
   noticeNavalBattleWon: 'ui.notice.navalBattle.won',
   noticeNavalBattleLost: 'ui.notice.navalBattle.lost',
   noticeNavalBattleText: 'ui.notice.navalBattle.text',
@@ -427,6 +469,7 @@ export const UI_TEXT = {
   tradeCantPay: 'ui.trade.note.cantPay',
   tradeNotEnoughGold: 'ui.trade.note.notEnoughGold',
   tradeNoCargo: 'ui.trade.note.noCargo',
+  tradeCargo: 'ui.trade.cargo',
   tradeStopped: 'ui.trade.note.stopped',
   tradeStop: 'ui.trade.stop',
   tradeResume: 'ui.trade.resume',
@@ -627,6 +670,55 @@ export const SPEED_PER_DAY = 'wiki.speeds.perDay'
 
 /** Plural: a route's merchants, e.g. "2 merchants". */
 export const MERCHANT_COUNT = 'ui.trade.merchantCount'
+/** Plural: "Needs 3 cargo ships". */
+export const ROUTE_CARGO = 'ui.trade.routeCargo'
+/** Plurals of the navy's views. */
+export const NAVY_SAILING = 'ui.navy.fleet.sailing'
+export const NAVY_RETREATING = 'ui.navy.fleet.retreating'
+export const NAVY_DOING_SAILING = 'ui.navy.doing.sailing'
+export const NAVY_DOING_RETREATING = 'ui.navy.doing.retreating'
+export const NAVY_SUMMARY = 'ui.navy.panel.summary'
+export const NAVY_BUILDING = 'ui.navy.panel.building'
+export const NAVY_REFITTING = 'ui.navy.panel.refitting'
+/** Every navy refusal and waiting reason the simulation can give. */
+export const NAVY_REASON_KEYS = [
+  ...[
+    'notYours',
+    'noShipyard',
+    'inRevolt',
+    'occupied',
+    'needsMilitaryPort',
+    'portFull',
+    'gold',
+    'goods',
+    'manpower',
+    'equipment',
+    'noOrder',
+    'noMilitaryPort',
+    'noCargoCaravel',
+    'noCargoCarrack',
+    'noFleet',
+    'retreating',
+    'notInPort',
+    'galleyNoCargo',
+    'notOwnPort',
+    'inBattle',
+    'notMoving',
+    'nothingToMerge',
+    'tooSmallToSplit',
+    'deepSea',
+    'noSeaPath',
+    'cantDock',
+    'noCandidate',
+    'noAdmiral',
+    'notAssigned',
+    'badTarget',
+    'noShip',
+  ].map((k) => `ui.navy.refusal.${k}`),
+  ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull'].map(
+    (k) => `ui.navy.waiting.${k}`,
+  ),
+]
 /** Plural by countries: the variety stability cause, e.g. "Foreign luxuries from 2 countries: +2". */
 export const LUXURY_VARIETY = 'ui.stability.variety'
 /** A route's goods and direction, e.g. "Buy luxuries". */
@@ -776,6 +868,7 @@ export function allCodeKeys(): string[] {
   const actions = Object.keys(defaultKeyBindings) as ActionId[]
   return [
     ...Object.values(UI_TEXT),
+    ...NAVY_REASON_KEYS,
     `${SPEED_PER_DAY}.one`,
     `${SPEED_PER_DAY}.other`,
     `${BUILD_DAYS}.one`,
@@ -788,6 +881,14 @@ export function allCodeKeys(): string[] {
       PLOT_COOLDOWN,
       REGENCY_LEFT,
       MERCHANT_COUNT,
+      ROUTE_CARGO,
+      NAVY_SAILING,
+      NAVY_RETREATING,
+      NAVY_DOING_SAILING,
+      NAVY_DOING_RETREATING,
+      NAVY_SUMMARY,
+      NAVY_BUILDING,
+      NAVY_REFITTING,
       LUXURY_VARIETY,
       MILITARY_MARCHING,
       MILITARY_DAYS,

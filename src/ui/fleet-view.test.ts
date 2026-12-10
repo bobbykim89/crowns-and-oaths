@@ -1,0 +1,126 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { fixed, fleetsOf, navalBattleDay, newGame, type GameState } from '../sim'
+import { addFleet, withWar } from '../sim/test-rules'
+import { fleetCounterViews, fleetTooltip, fleetView, navalBattleView } from './fleet-view'
+
+// The base game as Seirone: its standing fleet of 3 caravels and a galley holds the first sea zone Torvik
+// touches; Leon's 12 ships hold Leon's.
+const { rules, text } = await loadBaseContent()
+const player = 'seirone'
+const start = () => newGame(rules, 1, player)
+const ours = (g: GameState) => fleetsOf(g, player)[0]!
+const zoneName = (key: string) => text.t(`province.${key}.name`)
+
+test("the fleet view shows a fleet's hull, morale, supplies, ships and costs", () => {
+  const g = start()
+  const fleet = ours(g)
+  const view = fleetView(g, rules, fleet.id, text, player)!
+  expect(view).toMatchObject({
+    id: fleet.id,
+    title: 'Fleet 1 of Seirone',
+    where: `In ${zoneName(fleet.place)}`,
+    hull: { text: 'Hull 85 / 85', share: 1 },
+    morale: { text: 'Morale 20.0 / 20.0', share: 1 },
+    supplies: 'Supplies 60 of 60 days',
+    admiral: null,
+    costs: 'Upkeep -1.9 gold, -0.9 food a month',
+    own: true,
+  })
+  expect(view.ships.map((s) => s.text)).toEqual(['Caravel ×3 60/60', 'Galley ×1 25/25'])
+  expect(view.actions.map((a) => [a.id, a.label, a.refusal])).toEqual([
+    ['split', 'Split', null],
+    ['merge', 'Merge', 'No other idle fleet here to merge'],
+    ['stop', 'Stop', 'The fleet is not moving'],
+    ['setHome', 'Set home port', 'Not one of your military ports'],
+  ])
+})
+
+test("a fleet of one ship can't split; another country's fleet shows no buttons", () => {
+  const g = addFleet(start(), rules, 'fleet-900', player, 'torvik', ['caravel'], 'torvik')
+  const view = fleetView(g, rules, 'fleet-900', text, player)!
+  expect(view.where).toBe('Docked at Torvik')
+  expect(view.actions.find((a) => a.id === 'split')!.refusal).toBe(
+    "A fleet of one ship can't split",
+  )
+  const leon = fleetsOf(g, 'leon')[0]!
+  expect(fleetView(g, rules, leon.id, text, player)).toMatchObject({ own: false, actions: [] })
+  expect(fleetView(g, rules, 'fleet-gone', text, player)).toBeNull()
+})
+
+test('each fleet has a counter with its ships, and a naval battle a marker', () => {
+  const g = start()
+  const counters = fleetCounterViews(g, rules, text, { fleet: ours(g).id, navalBattle: null })
+  expect(counters).toContainEqual({
+    kind: 'fleet',
+    id: ours(g).id,
+    country: player,
+    shipsText: '⚓ 4',
+    hull: 1,
+    selected: true,
+    place: ours(g).place,
+  })
+  const leon = fleetsOf(g, 'leon')[0]!
+  expect(counters.find((c) => c.id === leon.id)).toMatchObject({ shipsText: '⚓ 12' })
+  const fought = navalBattleDay(battle(), rules, new Set())
+  expect(fleetCounterViews(fought, rules, text, { fleet: null, navalBattle: null })).toContainEqual(
+    { kind: 'navalBattle', id: 'naval-battle-1', selected: false, place: ours(g).place },
+  )
+})
+
+test("a fleet's tooltip: title, ships, hull, morale, admiral, where and supplies", () => {
+  const g = start()
+  expect(fleetTooltip(g, rules, text, ours(g).id)).toEqual([
+    'Fleet 1 of Seirone',
+    'Caravel ×3 60/60',
+    'Galley ×1 25/25',
+    'Hull 85 / 85',
+    'Morale 20.0 / 20.0',
+    'No admiral',
+    `In ${zoneName(ours(g).place)}`,
+    'Supplies 60 of 60 days',
+  ])
+})
+
+/** At war with Leon: five Seirone caravels meet two of Leon's, one nearly sunk, on Seirone's station. */
+function battle(): GameState {
+  let g = withWar(start(), [player], ['leon'])
+  const zone = ours(g).place
+  g = addFleet(g, rules, 'fleet-901', player, zone, Array(5).fill('caravel'), 'torvik')
+  g = addFleet(g, rules, 'fleet-902', 'leon', zone, ['caravel', 'caravel'], 'leon')
+  const leon = g.navy.fleets['fleet-902']!
+  const ships = [{ ...leon.ships[0]!, hull: fixed(0.5) }, leon.ships[1]!]
+  const battle = {
+    id: 'naval-battle-1',
+    zone,
+    day: 3,
+    attacker: { fleets: ['fleet-901'], startHull: fixed(100), lostHull: 0, sunk: 0 },
+    defender: { fleets: ['fleet-902'], startHull: fixed(20.5), lostHull: 0, sunk: 0 },
+    joining: [],
+    last: null,
+  }
+  return {
+    ...g,
+    navy: {
+      ...g.navy,
+      fleets: { ...g.navy.fleets, 'fleet-902': { ...leon, ships } },
+      battles: { [battle.id]: battle },
+    },
+  }
+}
+
+test('the naval battle view shows each side with its hull lost and ships sunk', () => {
+  const g = navalBattleDay(battle(), rules, new Set())
+  const view = navalBattleView(g, rules, 'naval-battle-1', text)!
+  expect(view.title).toBe(`Naval battle at ${zoneName(ours(g).place)}`)
+  expect(view.dayText).toBe('Day 4')
+  expect(view.attacker).toMatchObject({
+    name: 'Seirone',
+    roleText: 'Attacking',
+    sunkText: 'Sunk 0',
+  })
+  expect(view.defender).toMatchObject({ name: 'Leon', roleText: 'Defending', sunkText: 'Sunk 1' })
+  expect(view.defender.lostText).toMatch(/^Lost [\d.]+ hull today, [\d.]+ in all$/)
+  expect(view.attacker.powerTooltip.at(-1)).toMatch(/^= [\d.]+$/)
+  expect(navalBattleView(g, rules, 'naval-battle-9', text)).toBeNull()
+})

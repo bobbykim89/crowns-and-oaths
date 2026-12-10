@@ -7,6 +7,7 @@ import {
   fixed,
   newGame,
   openingCost,
+  routeNeed,
   toNumber,
   type Command,
   type GameState,
@@ -85,6 +86,30 @@ test('a route row says what it moves, its relationship and why it moved less', (
   expect(view(month).routes[0]!.lastMonth).toMatch(
     /^Luxuries \+[\d.]+, Gold -[\d.]+, Tariff \+[\d.]+$/,
   )
+})
+
+test('a sea route says the cargo ships it needs, and the panel how much sea trade moves', () => {
+  expect(view(opened()).cargo).toBeNull()
+  expect(view(opened()).routes[0]!.cargo).toBeNull()
+  const g = act(start(), {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'luxuries',
+    direction: 'buy',
+  })
+  const route = g.trade.routes[0]!
+  const need = routeNeed(g, rules, route)
+  expect(view(g).routes[0]!.cargo).toBe(`Needs ${need} cargo ship${need === 1 ? '' : 's'}`)
+  // Three routes like it, and cargo for two of them: two thirds of sea trade moves.
+  const three: GameState = {
+    ...g,
+    trade: {
+      ...g.trade,
+      routes: [route, { ...route, id: 'route-8' }, { ...route, id: 'route-9' }],
+    },
+    navy: { ...g.navy, merchant: { [player]: { caravel: 2 * need, carrack: 0 } } },
+  }
+  expect(view(three).cargo).toBe(`Cargo ${2 * need} of ${3 * need} needed: 67% of sea trade moves`)
 })
 
 test('a domestic route shows its tax bonus', () => {

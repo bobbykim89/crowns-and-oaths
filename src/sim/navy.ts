@@ -75,7 +75,6 @@ export interface Refit {
   paid: Paid
 }
 
-/** A naval battle: filled in by the naval battles. */
 /** A side's power on a day and what made it: terrain, morale and range as shares, admiral and dice as factors. */
 export interface NavalPower {
   /** Σ over ships of stat × hull ÷ full hull. */

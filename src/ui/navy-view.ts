@@ -1,0 +1,250 @@
+import type { Text } from '../data/localization'
+import {
+  admiralSalary,
+  cargoNeed,
+  cargoOf,
+  cargoShare,
+  commandRefusal,
+  fleetsOf,
+  hasBuilding,
+  portWarships,
+  SHIP_TYPES,
+  shipOf,
+  toNumber,
+  type Command,
+  type Fixed,
+  type GameRules,
+  type GameState,
+  type ShipType,
+} from '../sim'
+import { textProvinceName } from './event-view'
+import { fleetDoingText, fleetMoraleShare, hullShare, navyRefusalText } from './fleet-view'
+import { commanderText } from './military-view'
+import {
+  NAVY_BUILDING,
+  NAVY_REFITTING,
+  NAVY_SUMMARY,
+  shipLowerKey,
+  shipNameKey,
+  UI_TEXT,
+} from './text-keys'
+
+// The Navy panel (N) and the province panel's shipyard and military port sections: plain strings worked
+// out from the game state.
+
+export interface NavyPanelView {
+  merchant: {
+    /** "Cargo 14 of 16 needed · trade 88%" */
+    cargo: string
+    /** "Caravels 10 · Carracks 2" */
+    ships: string
+  }
+  fleets: readonly { id: string; name: string; summary: string; doing: string }[]
+  /** "Torvik: Caravel, 42 days", "Torvik: Galley (queued)", "Torvik: refitting a caravel, 20 days" */
+  building: readonly string[]
+  admirals: {
+    hired: readonly { id: string; text: string; fleet: string | null }[]
+    candidates: readonly { id: string; text: string; refusal: string | null }[]
+  }
+  costs: string
+}
+
+export interface ShipyardView {
+  build: readonly { ship: ShipType; label: string; refusal: string | null }[]
+  queue: readonly { order: string; text: string }[]
+}
+
+export interface MilitaryPortView {
+  refit: readonly { ship: 'caravel' | 'carrack'; label: string; refusal: string | null }[]
+  /** "Warships 4 of 25" */
+  warships: string
+  targets: readonly { ship: ShipType; count: number }[]
+  /** Why its replacements wait, or null. */
+  waiting: string | null
+}
+
+const whole = (text: Text, n: number) => text.number(Math.round(n), { decimals: 0 })
+const oneDecimal = (text: Text, f: Fixed) => text.number(toNumber(f), { decimals: 1 })
+const percent = (text: Text, share: number) => whole(text, share * 100)
+
+function refusalOf(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  player: string,
+  command: Command,
+): string | null {
+  const problem = commandRefusal(game, rules, player, command)
+  return problem === null ? null : navyRefusalText(text, problem)
+}
+
+/** The orders and refits of `player`, at `province` when given, as the panel lists them, in queue order. */
+function buildingLines(
+  game: GameState,
+  text: Text,
+  player: string,
+  province: string | null,
+): { id: string; text: string }[] {
+  const { t } = text
+  const name = textProvinceName(text)
+  const seen = new Set<string>()
+  const orders = game.navy.orders
+    .filter((o) => o.country === player && (province === null || o.province === province))
+    .map((o) => {
+      const first = !seen.has(o.province)
+      seen.add(o.province)
+      const port = name(o.province)
+      const ship = t(shipNameKey(o.type))
+      return {
+        id: o.id,
+        text: first
+          ? text.plural(NAVY_BUILDING, o.daysLeft, { port, ship })
+          : t(UI_TEXT.navyQueued, { port, ship }),
+      }
+    })
+  const refits = game.navy.refits
+    .filter((r) => r.country === player && (province === null || r.province === province))
+    .map((r) => ({
+      id: r.id,
+      text: text.plural(NAVY_REFITTING, r.daysLeft, {
+        port: name(r.province),
+        ship: t(shipLowerKey(r.type)),
+      }),
+    }))
+  return [...orders, ...refits]
+}
+
+/** The player's Navy panel. */
+export function navyPanelView(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  player: string,
+): NavyPanelView {
+  const { t } = text
+  const merchant = game.navy.merchant[player] ?? { caravel: 0, carrack: 0 }
+  const need = cargoNeed(game, rules, player)
+  const cargo = cargoOf(game, rules, player)
+  const fleets = fleetsOf(game, player)
+  let gold = 0
+  let food = 0
+  for (const fleet of fleets) {
+    for (const ship of fleet.ships) {
+      gold += shipOf(rules, ship.type).upkeep.gold
+      food += shipOf(rules, ship.type).upkeep.food
+    }
+  }
+  const cargoGold =
+    merchant.caravel * (shipOf(rules, 'caravel').cargoUpkeep ?? 0) +
+    merchant.carrack * (shipOf(rules, 'carrack').cargoUpkeep ?? 0)
+  const hired = game.navy.admirals[player] ?? []
+  const salaries = hired.reduce((sum, a) => sum + admiralSalary(rules, a), 0)
+  const costs = {
+    gold: oneDecimal(text, -gold),
+    food: oneDecimal(text, -food),
+    cargo: oneDecimal(text, -cargoGold),
+    admirals: oneDecimal(text, -salaries),
+  }
+  return {
+    merchant: {
+      cargo:
+        need === 0
+          ? t(UI_TEXT.navyCargoIdle, { cargo })
+          : t(UI_TEXT.navyCargo, {
+              cargo,
+              need,
+              share: percent(text, toNumber(cargoShare(game, rules, player))),
+            }),
+      ships: t(UI_TEXT.navyMerchantShips, {
+        caravels: merchant.caravel,
+        carracks: merchant.carrack,
+      }),
+    },
+    fleets: fleets.map((fleet) => ({
+      id: fleet.id,
+      name: t(UI_TEXT.navyFleetName, { number: fleet.number }),
+      summary: text.plural(NAVY_SUMMARY, fleet.ships.length, {
+        hull: percent(text, hullShare(rules, fleet)),
+        morale: percent(text, fleetMoraleShare(rules, fleet)),
+      }),
+      doing: fleetDoingText(game, rules, fleet, text),
+    })),
+    building: buildingLines(game, text, player, null).map((line) => line.text),
+    admirals: {
+      hired: hired.map((a) => ({
+        id: a.id,
+        text: commanderText(text, rules, game, a),
+        fleet: fleets.find((f) => f.admiral === a.id)?.id ?? null,
+      })),
+      candidates: (game.navy.admiralCandidates ?? []).map((a) => ({
+        id: a.id,
+        text: commanderText(text, rules, game, a),
+        refusal: refusalOf(game, rules, text, player, { type: 'hireAdmiral', candidate: a.id }),
+      })),
+    },
+    costs: t(salaries === 0 ? UI_TEXT.navyCosts : UI_TEXT.navyCostsAdmirals, costs),
+  }
+}
+
+/** The province panel's shipyard section: null unless it is the player's province with a shipyard. */
+export function shipyardView(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  player: string,
+  province: string,
+): ShipyardView | null {
+  const here = game.provinces[province]
+  if (!here || here.owner !== player || !hasBuilding(game, rules, province, 'shipyard')) {
+    return null
+  }
+  const { t } = text
+  return {
+    build: SHIP_TYPES.map((ship) => {
+      const { cost } = shipOf(rules, ship)
+      return {
+        ship,
+        label: t(UI_TEXT.navyBuild, {
+          ship: t(shipNameKey(ship)),
+          gold: whole(text, toNumber(cost.gold)),
+          goods: whole(text, toNumber(cost.goods)),
+          days: cost.days,
+        }),
+        refusal: refusalOf(game, rules, text, player, { type: 'buildShip', province, ship }),
+      }
+    }),
+    queue: buildingLines(game, text, player, province)
+      .filter((line) => game.navy.orders.some((o) => o.id === line.id))
+      .map((line) => ({ order: line.id, text: line.text })),
+  }
+}
+
+/** The province panel's military port section: null unless it is the player's with a military port. */
+export function militaryPortView(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  player: string,
+  province: string,
+): MilitaryPortView | null {
+  const here = game.provinces[province]
+  if (!here || here.owner !== player || !hasBuilding(game, rules, province, 'militaryPort')) {
+    return null
+  }
+  const { t } = text
+  const targets = game.navy.targets[province]
+  const waiting = game.navy.waiting[province] ?? null
+  return {
+    refit: (['caravel', 'carrack'] as const).map((ship) => ({
+      ship,
+      label: t(UI_TEXT.navyRefit, { ship: t(shipLowerKey(ship)) }),
+      refusal: refusalOf(game, rules, text, player, { type: 'refitShip', province, ship }),
+    })),
+    warships: t(UI_TEXT.navyWarships, {
+      count: portWarships(game, province),
+      capacity: rules.navy.portCapacity,
+    }),
+    targets: SHIP_TYPES.map((ship) => ({ ship, count: targets?.[ship] ?? 0 })),
+    waiting: waiting === null ? null : t(waiting),
+  }
+}
