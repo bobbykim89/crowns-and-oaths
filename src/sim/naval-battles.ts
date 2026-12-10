@@ -1,11 +1,12 @@
 import { admiralFactor, withoutAdmiral } from './admirals'
-import { hostile, lossRatio, otherSide } from './battles'
+import { lossRatio, otherSide } from './battles'
 import { nextFloat, rollDie } from './dice'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { BattleSideId } from './military'
 import {
   maxFleetMorale,
+  PIRATES,
   rangeFactor,
   withFleets,
   type Fleet,
@@ -16,6 +17,7 @@ import {
   type Ship,
 } from './navy'
 import { shipOf } from './navy-rules'
+import { navalHostile } from './pirates'
 import { nearestFriendlyPort } from './sea-paths'
 import { notify } from './succession'
 import { sideOf } from './war'
@@ -176,7 +178,7 @@ function joinDay(state: GameState): GameState {
 
 /** Whether every fleet of `side` is hostile to `fleet`'s country. */
 const hostileToAll = (state: GameState, side: readonly Fleet[], fleet: Fleet) =>
-  side.length > 0 && side.every((f) => hostile(state, f.country, fleet.country))
+  side.length > 0 && side.every((f) => navalHostile(state, f.country, fleet.country))
 
 /**
  * Fleets meeting a hostile fleet at sea (never docked or retreating ones): one in a battle's zone, hostile to
@@ -216,9 +218,9 @@ function meetDay(state: GameState, rules: GameRules, arrived: ReadonlySet<string
       continue
     }
     // The sides form around the first fleet with an enemy here; a fleet hostile to neither side stays out.
-    const first = fleets.find((f) => fleets.some((g) => hostile(s, g.country, f.country)))
+    const first = fleets.find((f) => fleets.some((g) => navalHostile(s, g.country, f.country)))
     if (!first) continue
-    const theirs = fleets.filter((f) => hostile(s, f.country, first.country))
+    const theirs = fleets.filter((f) => navalHostile(s, f.country, first.country))
     const ours = fleets.filter((f) => hostileToAll(s, theirs, f))
     const allArrived = (side: readonly Fleet[]) => side.every((f) => arrived.has(f.id))
     const attackers = allArrived(theirs) && !allArrived(ours) ? theirs : ours
@@ -342,7 +344,15 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
     const enemy = power[otherSide(side)].total
     // The side's morale on one scale, the hull-weighted average of its ships' morale × 10, so splitting it
     // into more fleets gives it no more to lose; each fleet then keeps the same share of its own maximum.
-    const sideMax = maxFleetMorale(rules, { ships: shipsOf(fleets[side]) })
+    // Each fleet's maximum weighted by its hull is the same average, with pirates' ships at their own morale.
+    const sideHull = hullOf(shipsOf(fleets[side]))
+    const sideMax =
+      sideHull === 0
+        ? 0
+        : fleets[side].reduce(
+            (sum, f) => sum + mul(maxFleetMorale(rules, f), ratio(hullOf(f.ships), sideHull)),
+            0,
+          )
     const maxSum = fleets[side].reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
     const held = fleets[side].reduce((sum, f) => sum + f.morale, 0)
     const morale = maxSum === 0 ? 0 : mul(sideMax, ratio(held, maxSum))
@@ -405,7 +415,9 @@ function endBattle(
   let retreated = 0
   let sunkShips = 0
   for (const fleet of losers) {
-    const port = wholeSide ? null : nearestFriendlyPort(s, rules, fleet)
+    // Pirates have no port: beaten, they are sunk.
+    const port =
+      wholeSide || fleet.country === PIRATES ? null : nearestFriendlyPort(s, rules, fleet)
     if (port && port.path.length > 0) {
       s = withFleets(s, {
         [fleet.id]: { ...fleet, morale: 0, retreating: true, path: port.path, progress: 0 },

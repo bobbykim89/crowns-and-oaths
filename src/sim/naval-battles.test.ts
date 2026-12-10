@@ -5,10 +5,11 @@ import { newGame, type GameState } from './game'
 import { lossRatio } from './battles'
 import type { Commander } from './military'
 import { carrackExtra, navalBattleDay, navalSidePower, takeHullDamage } from './naval-battles'
-import { maxFleetMorale, withFleets, type NavalBattle, type Ship } from './navy'
+import { maxFleetMorale, PIRATES, withFleets, type NavalBattle, type Ship } from './navy'
 import { navyDay } from './navy-day'
 import { shipOf, type ShipType } from './navy-rules'
 import { makePeace } from './peace'
+import { addPirateFleet } from './pirates'
 import {
   addFleet,
   setStock,
@@ -336,6 +337,22 @@ test("a sunk fleet's admiral is captured or killed by the dice", () => {
   expect(notices(killed[0]!)).toContainEqual(
     expect.objectContaining({ notice: 'admiralGone', how: 'killed' }),
   )
+})
+
+test('a player admiral sunk by pirates is killed, never captured', () => {
+  for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) {
+    let s = addFleet(peaceful(seed), rules, 'fleet-1', 'north', 'north_sea', ['caravel'], 'e', {
+      morale: fixed(1),
+    })
+    s = hire(s, 'north', 'fleet-1', 2)
+    s = addPirateFleet(s, rules, 'north_sea', 4)
+    const pirate = Object.values(s.navy.fleets).find((f) => f.country === PIRATES)!
+    const after = fight(withBattle(s, 'north_sea', [pirate.id], ['fleet-1']))
+    expect(after.navy.fleets['fleet-1']).toBeUndefined()
+    expect(notices(after)).toContainEqual(
+      expect.objectContaining({ notice: 'admiralGone', how: 'killed' }),
+    )
+  }
 })
 
 test('a won naval battle adds 1 war point, 3 when the loser was sunk entirely', () => {

@@ -79,6 +79,26 @@ export interface NavyRules {
     /** Attack per point of offense and defense per point of defense, as a ratio. */
     bonusPerPoint: Fixed
   }
+  pirates: {
+    /** Pirates appear only where the player's dominance is below this (Fixed points). */
+    spawnBelow: Fixed
+    /** A zone's chance at 0 dominance, as a ratio. */
+    spawnChance: Fixed
+    /** At most one pirate fleet per this many zones of a body of water, at least one. */
+    zonesPerFleet: number
+    /** A pirate fleet's ships by a d6, index 0 for a 1. */
+    sizes: readonly number[]
+    /** Their ships in coastal and in deep zones. */
+    ships: { coastal: ShipType; deep: ShipType }
+    /** Morale points a ship, in place of its type's. */
+    morale: Fixed
+    /** They leave after this many months. */
+    months: number
+    /** They sink cargo on every day number divisible by this. */
+    sinkEveryDays: number
+    /** One cargo ship sunk per this many pirate ships, rounded up. */
+    shipsPerSinking: number
+  }
   /** Points a day: the player's dominance moves `gain` toward its share; falls `loss`, or `hostileLoss` with hostile ships there. */
   dominance: { gain: Fixed; loss: Fixed; hostileLoss: Fixed }
   battle: {

@@ -8,6 +8,9 @@ import { isFriendlyLand } from './army-paths'
 import { hasTreaty } from './diplomacy'
 import { controllerOf } from './ownership'
 
+/** The country of pirate fleets: it owns nothing, has no treasury, and fights only the player's fleets. */
+export const PIRATES = 'pirates'
+
 // The navy's state: fleets of warships, the shipyards' queues, refits, every country's merchant fleet,
 // admirals and naval battles; and the questions every navy command and day asks about it.
 
@@ -136,6 +139,8 @@ export interface NavyState {
   noticed: Readonly<Record<string, number>>
   /** The player's dominance in each sea zone, in Fixed points 0..100; a zone missing has 0. */
   dominance: Readonly<Record<string, Fixed>>
+  /** Each pirate fleet: the day it leaves. */
+  pirates: Readonly<Record<string, { leaves: number }>>
   /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
   nextId: number
 }
@@ -153,6 +158,7 @@ export function emptyNavy(): NavyState {
     waiting: {},
     noticed: {},
     dominance: {},
+    pirates: {},
     nextId: 1,
   }
 }
@@ -184,13 +190,21 @@ export function hasBuilding(
   )
 }
 
-/** The fleet's ships' morale weighted by their hull, × the morale scale; 0 for a fleet with no hull. */
-export function maxFleetMorale(rules: GameRules, fleet: Pick<Fleet, 'ships'>): Fixed {
+/**
+ * The fleet's ships' morale weighted by their hull, × the morale scale; 0 for a fleet with no hull. A pirate
+ * fleet's ships each count the pirates' morale.
+ */
+export function maxFleetMorale(
+  rules: GameRules,
+  fleet: Pick<Fleet, 'ships'> & { country?: string },
+): Fixed {
   let hull = 0
   let weighted = 0
   for (const ship of fleet.ships) {
     hull += ship.hull
-    weighted += mul(shipOf(rules, ship.type).morale, ship.hull)
+    const morale =
+      fleet.country === PIRATES ? rules.navy.pirates.morale : shipOf(rules, ship.type).morale
+    weighted += mul(morale, ship.hull)
   }
   if (hull === 0) return 0
   return mul(ratio(weighted, hull), rules.military.moraleScale)

@@ -1,8 +1,8 @@
-import { atWar } from './war'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Fleet } from './navy'
 import { shipOf } from './navy-rules'
+import { navalHostile } from './pirates'
 
 // Naval dominance: the player's hold on each sea zone, 0 to 100 points. It moves toward the player's share of
 // the naval power there while its fleets hold the zone, and falls while they're away.
@@ -28,11 +28,6 @@ export function dominanceOf(state: GameState, zone: string): Fixed {
   return state.navy.dominance[zone] ?? 0
 }
 
-/** Whether fleets of `country` are hostile to the player's at sea. */
-function hostileToPlayer(state: GameState, player: string, country: string): boolean {
-  return country !== player && atWar(state, player, country)
-}
-
 /**
  * A day of the player's dominance: in each zone where its fleets are at sea (not retreating) it moves `gain`
  * toward 100 × its power ÷ (its power + hostile power there); elsewhere it falls `loss`, or `hostileLoss`
@@ -54,7 +49,7 @@ export function dominanceDay(state: GameState, rules: GameRules): GameState {
   for (const zone of zones) {
     const here = present.filter((f) => f.place === zone)
     const mine = here.filter((f) => f.country === player)
-    const hostile = here.filter((f) => hostileToPlayer(state, player, f.country))
+    const hostile = here.filter((f) => navalHostile(state, player, f.country))
     const now = dominanceOf(state, zone)
     let next: Fixed
     if (mine.length > 0) {

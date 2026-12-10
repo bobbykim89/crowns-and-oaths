@@ -230,6 +230,17 @@ export const TEST_NAVY_RULES: NavyRules = {
     salaryPerPoint: fixed(0.5),
     bonusPerPoint: percent(10),
   },
+  pirates: {
+    spawnBelow: fixed(50),
+    spawnChance: percent(5),
+    zonesPerFleet: 10,
+    sizes: [2, 2, 3, 3, 4, 4],
+    ships: { coastal: 'galley', deep: 'caravel' },
+    morale: fixed(1.5),
+    months: 6,
+    sinkEveryDays: 7,
+    shipsPerSinking: 2,
+  },
   dominance: { gain: fixed(5), loss: fixed(2), hostileLoss: fixed(5) },
   battle: {
     damage: percent(3),

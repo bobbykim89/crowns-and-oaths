@@ -1007,6 +1007,17 @@ export const TEST_NAVY = {
     salaryPerPoint: 0.5,
     bonusPerPointPercent: 10,
   },
+  pirates: {
+    spawnBelowDominance: 50,
+    spawnPercent: 5,
+    zonesPerFleet: 10,
+    sizes: [2, 2, 3, 3, 4, 4],
+    ships: { coastal: 'galley', deep: 'caravel' },
+    morale: 1.5,
+    months: 6,
+    sinkEveryDays: 7,
+    shipsPerSinking: 2,
+  },
   dominance: { gainPoints: 5, lossPoints: 2, hostileLossPoints: 5 },
   battle: {
     damagePercent: 3,
