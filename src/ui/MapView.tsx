@@ -74,7 +74,8 @@ export interface MapViewProps {
   /** A left click on a naval battle's marker: the naval battle. */
   onNavalBattleClick: (battle: string) => void
   /** A right click (released without dragging): the province under it, or null outside the map. */
-  onRightClick: (provinceId: number | null) => void
+  /** A right-click on a province (null off the map), and whether Shift was held. */
+  onRightClick: (provinceId: number | null, shift: boolean) => void
   /**
    * The counter under the mouse changed, or moved with the camera: its army's or battle's ID and the window
    * point just under its box, or (null, null) when the mouse leaves every counter.
@@ -239,8 +240,8 @@ export function MapView(props: MapViewProps) {
         }
         latest.current.onProvinceClick(picked)
       })
-      const offRightClick = controller.onRightClick((x, y) =>
-        latest.current.onRightClick(pickWindow(x, y)),
+      const offRightClick = controller.onRightClick((x, y, shift) =>
+        latest.current.onRightClick(pickWindow(x, y), shift),
       )
 
       renderer.setOwners(latest.current.owners)

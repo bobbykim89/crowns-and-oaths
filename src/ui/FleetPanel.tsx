@@ -11,8 +11,8 @@ interface FleetPanelProps {
   view: FleetView
   /** Splits, merges, stops or rehomes the fleet, or puts it on a convoy or another operation. */
   onCommand: (command: Command) => void
-  /** Starts picking sea zones on the map for the fleet's patrol or raid. */
-  onPick: (kind: 'patrol' | 'raid') => void
+  /** Starts picking sea zones on the map for the fleet's patrol, raid or landing support. */
+  onPick: (kind: 'patrol' | 'raid' | 'support') => void
   /** Shows the sea zone or port it is in. */
   onSelectPlace: (key: string) => void
   /** Shows the naval battle it fights in. */
@@ -43,10 +43,10 @@ export function FleetPanel({
 }: FleetPanelProps) {
   const { t } = useText()
   const [menuOpen, setMenuOpen] = useState(false)
-  /** An Operation menu item chosen: patrol and raid pick zones; a convoy or a join orders at once. */
+  /** An Operation menu item chosen: patrol, raid and landing support pick zones; a convoy or a join orders at once. */
   const choose = (id: string) => {
     setMenuOpen(false)
-    if (id === 'patrol' || id === 'raid') return onPick(id)
+    if (id === 'patrol' || id === 'raid' || id === 'support') return onPick(id)
     const [kind, target] = [id.slice(0, id.indexOf(':')), id.slice(id.indexOf(':') + 1)]
     onCommand(
       kind === 'convoy'

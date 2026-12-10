@@ -97,24 +97,28 @@ ui:
       patrolling: 'Patrolling {zone}'
       convoying: 'Convoying to {partner}'
       raiding: 'Raiding {zone}'
+      supporting: 'Supporting landings in {zone}'
       restocking: 'Restocking at {port}'
       joining: 'Joining the battle at {zone}'
-    # Operations: patrols, convoys and raids, from the fleet panel's Operation menu and the Navy panel.
+    # Operations: patrols, convoys, raids and landing support, from the fleet panel's Operation menu and the Navy panel.
     operation:
       patrol: 'Patrol: {zones}'
       convoy: 'Convoy to {partner}'
       raid: 'Raid: {zone}'
+      support: 'Landing support: {zone}'
       join: 'Join {operation}'
       pickPatrol: Patrol…
       pickRaid: Raid…
+      pickSupport: Landing support…
       menu: Operation ▾
-      menuTip: 'Put this fleet on a patrol, a convoy or a raid, or join it to another operation.'
+      menuTip: 'Put this fleet on a patrol, a convoy, a raid or landing support, or join it to another operation.'
       heading: Operations
       none: No operations
       end: End
       endTip: 'End the operation: its fleets stop where they are.'
       patrolPrompt: 'Patrol: pick sea zones'
       raidPrompt: 'Raid: pick a sea zone'
+      supportPrompt: 'Landing support: pick a sea zone'
       done: Done
       doneTip: 'Send the fleet to patrol the zones picked. Esc cancels.'
     battle:
@@ -129,6 +133,7 @@ ui:
       cargo: 'Cargo {cargo} of {need} needed · trade {share}%'
       cargoIdle: 'Cargo {cargo}: no sea route needs it'
       merchantShips: 'Caravels {caravels} · Carracks {carracks}'
+      transportsAway: '{cargo} away as transports'
       summary:
         one: '{count} ship · Hull {hull}% · Morale {morale}%'
         other: '{count} ships · Hull {hull}% · Morale {morale}%'

@@ -5,7 +5,16 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
 import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
-import { declareWar, fixed, fleetsOf, newGame, REBELS, type GameState } from '../sim'
+import {
+  armiesOf,
+  declareWar,
+  fixed,
+  fleetsOf,
+  landingPath,
+  newGame,
+  REBELS,
+  type GameState,
+} from '../sim'
 import {
   addArmy,
   addBattle,
@@ -695,7 +704,7 @@ test('clicking a counter opens the army on the left; a right click orders the mo
   // Armies in provinces this map doesn't have get no counter.
   expect(mapProps.counters.every((c) => c.at !== undefined)).toBe(true)
   // A right click with no army selected does nothing.
-  act(() => mapProps.onRightClick(17))
+  act(() => mapProps.onRightClick(17, false))
   expect(screen.queryByTestId('army-panel')).toBeNull()
 
   clickProvince(16)
@@ -705,7 +714,7 @@ test('clicking a counter opens the army on the left; a right click orders the mo
   expect(counter().selected).toBe(true)
   expect(mapProps.path).toBeNull()
 
-  act(() => mapProps.onRightClick(17))
+  act(() => mapProps.onRightClick(17, false))
   expect(screen.getByTestId('army-panel').textContent).toMatch(/marching to Koskenmaa, \d+ days/)
   expect(mapProps.path).toEqual({
     points: [
@@ -796,8 +805,9 @@ test('a refused right-click shows why above the bottom bar', () => {
   vi.useFakeTimers()
   renderApp({ content: armyContent })
   act(() => mapProps.onArmyClick('army-1'))
-  act(() => mapProps.onRightClick(18))
-  expect(screen.getByTestId('map-notice').textContent).toBe('No land path')
+  // No land path reaches the island, so the right-click orders a landing, which says why it can't sail.
+  act(() => mapProps.onRightClick(18, false))
+  expect(screen.getByTestId('map-notice').textContent).toBe('Start from your own shore')
   expect(mapProps.path).toBeNull()
   act(() => {
     vi.advanceTimersByTime(3000)
@@ -917,14 +927,14 @@ test('clicking a fleet counter opens the fleet; a right click on a sea zone sail
   expect(screen.queryByTestId('army-panel')).toBeNull()
   expect(screen.getByTestId('fleet-panel').textContent).toContain('Fleet 1 of Seirone')
   expect(counter().selected).toBe(true)
-  act(() => mapProps.onRightClick(42))
+  act(() => mapProps.onRightClick(42, false))
   expect(mapProps.path).not.toBeNull()
   // The panel names the zone in the player's language, not by the map's name for it.
   expect(screen.getByTestId('fleet-panel').textContent).toContain(
     `sailing to ${textProvinceName(content.text)(nextZone)}`,
   )
   // A fleet can't dock in an inland province: the reason shows by the map.
-  act(() => mapProps.onRightClick(16))
+  act(() => mapProps.onRightClick(16, false))
   expect(screen.getByTestId('map-notice').textContent).toBe(
     "Only your own and your allies' military ports take your fleets",
   )
@@ -1005,6 +1015,61 @@ test('a raid takes one click on a zone', () => {
   clickProvince(41)
   expect(screen.queryByTestId('zone-picker')).toBeNull()
   expect(screen.getByTestId('fleet-panel').textContent).toContain(`Raid: ${zoneText(station)}`)
+})
+
+test('landing support takes one click on a zone', () => {
+  renderApp({ content: operationContent })
+  openFleet()
+  click('fleet-operation')
+  click('fleet-op-support')
+  expect(screen.getByTestId('zone-picker').textContent).toContain(
+    'Landing support: pick a sea zone',
+  )
+  expect(screen.queryByTestId('zone-picker-done')).toBeNull()
+  clickProvince(41)
+  expect(screen.queryByTestId('zone-picker')).toBeNull()
+  expect(screen.getByTestId('fleet-panel').textContent).toContain(
+    `Landing support: ${zoneText(station)}`,
+  )
+})
+
+/**
+ * Seirone's Army 1, three regiments of it, in Torvik (16) on the coast; Kaskimaa (17), another Seirone shore;
+ * and the first sea zone (41) of the voyage between them.
+ */
+const firstZone = landingPath(seirone0, content.rules, 'torvik', 'kaskimaa')![0]!
+const landingMap: GameMap = {
+  ...armyMap,
+  provinces: [
+    { ...armyMap.provinces[0]!, key: 'torvik', name: 'Torvik', neighbors: [] },
+    { ...armyMap.provinces[2]!, key: 'kaskimaa', name: 'Kaskimaa', neighbors: [] },
+    { ...map.provinces[1]!, id: 41, key: firstZone, name: 'Zone', center: [1.5, 0.5] },
+  ],
+}
+function torvikStart(): GameState {
+  const army = armiesOf(seirone0, 'seirone')[0]!
+  const moved = { ...army, province: 'torvik', regiments: army.regiments.slice(0, 3) }
+  return {
+    ...seirone0,
+    military: { ...seirone0.military, armies: { ...seirone0.military.armies, [army.id]: moved } },
+  }
+}
+
+test('a right-click with Shift on a shore across the sea lands the selected army', () => {
+  renderApp({ content: { ...content, map: landingMap }, startGame: torvikStart() })
+  const army = armiesOf(seirone0, 'seirone')[0]!.id
+  act(() => mapProps.onArmyClick(army))
+  act(() => mapProps.onRightClick(17, true))
+  expect(screen.getByTestId('army-panel').textContent).toContain(
+    `landing at ${textProvinceName(content.text)('kaskimaa')}`,
+  )
+  expect(mapProps.counters.find((c) => c.id === army)).toMatchObject({
+    atSea: true,
+    at: { x: 1.5, y: 0.5 },
+  })
+  // At sea, a right-click can't order it: the reason shows by the map.
+  act(() => mapProps.onRightClick(16, false))
+  expect(screen.getByTestId('map-notice').textContent).toBe('At sea')
 })
 
 test("while picking, a click on a fleet's counter picks the zone it is in", () => {

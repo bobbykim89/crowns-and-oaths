@@ -282,6 +282,10 @@ test('picking toggles zones; a raid ends on its zone; Done and Esc end picking',
   // A raid's one zone ends it.
   const raid = uiReducer(fleet, { type: 'pickStart', kind: 'raid', fleet: 'fleet-1' })
   expect(uiReducer(raid, { type: 'pickZone', zone: 'a' }).picking).toBeNull()
+  // So does landing support's.
+  const support = uiReducer(fleet, { type: 'pickStart', kind: 'support', fleet: 'fleet-1' })
+  expect(support.picking).toEqual({ kind: 'support', fleet: 'fleet-1', zones: [] })
+  expect(uiReducer(support, { type: 'pickZone', zone: 'a' }).picking).toBeNull()
   // Not picking, a zone does nothing; nor does anything behind the menu.
   expect(uiReducer(fleet, { type: 'pickZone', zone: 'a' })).toBe(fleet)
   const menu = { ...fleet, menuOpen: true }

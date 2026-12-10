@@ -306,6 +306,20 @@ test('a right press released in place is a right click; a right drag is not', ()
   expect(rights).toHaveLength(1)
 })
 
+test('a right click passes whether Shift was held', () => {
+  const c = make()
+  const rights: [number, number, boolean][] = []
+  c.onRightClick((x, y, shift) => rights.push([x, y, shift]))
+  c.pointerDown(2, 300, 200)
+  c.pointerUp(2, 300, 200, true)
+  c.pointerDown(2, 300, 200)
+  c.pointerUp(2, 300, 200)
+  expect(rights).toEqual([
+    [300, 200, true],
+    [300, 200, false],
+  ])
+})
+
 test('while blocked, a right click does nothing', () => {
   const c = make()
   const rights: number[][] = []

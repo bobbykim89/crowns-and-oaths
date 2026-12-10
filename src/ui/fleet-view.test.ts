@@ -239,10 +239,16 @@ test('the Operation menu offers patrol, each sea route to convoy, raid and joini
     ['patrol', 'Patrol…', null],
     ['convoy:route-1', 'Convoy to Dagoria', null],
     ['raid', 'Raid…', 'Not at war'],
+    ['support', 'Landing support…', null],
     [`join:${joined}`, `Join Patrol: ${zoneName(station)}`, null],
   ])
   // A fleet isn't offered the operation it is on.
-  expect(menu('fleet-900').map((m) => m.id)).toEqual(['patrol', 'convoy:route-1', 'raid'])
+  expect(menu('fleet-900').map((m) => m.id)).toEqual([
+    'patrol',
+    'convoy:route-1',
+    'raid',
+    'support',
+  ])
   // At war with Dagoria, raiding is open (its shore touches the station).
   const war = withWar(g, [player], ['dagoria'])
   expect(menu(ours(war).id, war).find((m) => m.id === 'raid')!.refusal).toBeNull()
@@ -255,4 +261,15 @@ test('a naval battle with pirates names them Pirates', () => {
   const battle = Object.values(g.navy.battles)[0]!
   const view = navalBattleView(g, rules, battle.id, text)!
   expect([view.attacker.name, view.defender.name]).toContain('Pirates')
+})
+
+test('a landing support operation reads its zone in the panel and the fleet', () => {
+  const fleet = ours(start())
+  const g = act(start(), { type: 'startSupport', fleet: fleet.id, zone: fleet.place })
+  expect(fleetView(g, rules, fleet.id, text, player)!.operation).toBe(
+    `Landing support: ${zoneName(fleet.place)}`,
+  )
+  expect(navyPanelView(g, rules, text, player).fleets[0]!.doing).toBe(
+    `Supporting landings in ${zoneName(fleet.place)}`,
+  )
 })

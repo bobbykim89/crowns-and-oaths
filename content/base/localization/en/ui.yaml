@@ -699,6 +699,12 @@ ui:
       doingMarching:
         one: 'Marching to {to}, {count} day'
         other: 'Marching to {to}, {count} days'
+      atSea:
+        one: 'At sea near {zone} · landing at {province} in {count} day'
+        other: 'At sea near {zone} · landing at {province} in {count} days'
+      doingLanding:
+        one: 'Landing at {province}, {count} day'
+        other: 'Landing at {province}, {count} days'
       rebelsTitle: 'Rebels in {province}'
       inBattle: 'In battle at {province}, day {day}'
       retreating:
@@ -858,6 +864,7 @@ ui:
       units: 'Units {value}'
       terrain: 'Terrain {percent}'
       matchups: 'Matchups {percent}'
+      landing: 'Landing {percent}'
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'
       trait: "Ruler's traits {percent}"

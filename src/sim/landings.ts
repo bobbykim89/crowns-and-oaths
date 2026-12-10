@@ -39,6 +39,26 @@ export function landingOf(state: GameState, army: string): Landing | null {
   return null
 }
 
+/** The days until `landing` comes ashore, if nothing holds it up: what is left in its zone and every zone after. */
+export function daysToLand(rules: GameRules, landing: Landing): number {
+  return (landing.zones.length - landing.at) * rules.navy.landings.daysPerZone - landing.days
+}
+
+/** The cargo `country`'s merchant fleet has away as transports: at sea on landings, or sailing home. */
+export function cargoAway(state: GameState, rules: GameRules, country: string): number {
+  const caravel = shipOf(rules, 'caravel').cargo
+  const carrack = shipOf(rules, 'carrack').cargo
+  let away = 0
+  for (const landing of Object.values(state.military.landings)) {
+    if (landing.country !== country) continue
+    away += landing.transports.caravel * caravel + landing.transports.carrack * carrack
+  }
+  for (const back of state.navy.returning) {
+    if (back.country === country) away += back.caravel * caravel + back.carrack * carrack
+  }
+  return away
+}
+
 /** The armies at sea, by ID. */
 export function armiesAtSea(state: GameState): Set<string> {
   return new Set(Object.values(state.military.landings).map((l) => l.army))

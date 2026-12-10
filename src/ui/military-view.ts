@@ -7,6 +7,8 @@ import {
   battleOf,
   commanderSalary,
   daysToArrive,
+  daysToLand,
+  landingOf,
   maxMorale,
   mercenaryCost,
   mercenaryProblem,
@@ -35,6 +37,8 @@ import { refusalText, textProvinceName } from './event-view'
 import { warSectionView, type WarSectionView } from './war-view'
 import {
   MILITARY_CONTRACT_LEFT,
+  MILITARY_AT_SEA,
+  MILITARY_DOING_LANDING,
   MILITARY_DOING_MARCHING,
   MILITARY_DOING_RETREATING,
   MILITARY_MARCHING,
@@ -92,6 +96,8 @@ export type CounterView =
       morale: number
       /** The share done of the siege its side runs where it stands (0..1), or null. */
       siege: number | null
+      /** Aboard transports on a landing: the counter shows a ship. */
+      atSea: boolean
       selected: boolean
     }
   | { kind: 'battle'; id: string; province: string; selected: boolean }
@@ -158,6 +164,25 @@ export function militaryRefusalText(text: Text, refusal: Refusal): string {
 
 const armyName = (text: Text, army: Army) =>
   text.t(UI_TEXT.militaryArmyName, { number: army.number })
+
+/**
+ * What a right-click on `to` orders the selected `army` to do: a landing when Shift is held, or when no land
+ * path reaches `to`; a march otherwise, which keeps its own refusal (a closed border is not a landing).
+ */
+export function armyOrder(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  army: string,
+  to: string,
+  shift: boolean,
+): MilitaryCommand {
+  const move: MilitaryCommand = { type: 'moveArmy', army, to }
+  const land: MilitaryCommand = { type: 'landArmy', army, to }
+  if (shift) return land
+  const refusal = militaryCommandRefusal(game, rules, player, move)
+  return refusal?.reason === 'ui.military.refusal.noLandPath' ? land : move
+}
 
 /** "Army 1 of Leon", or "Rebels in Koskenmaa". */
 export function armyTitle(text: Text, army: Army): string {
@@ -272,6 +297,13 @@ function whereText(game: GameState, rules: GameRules, army: Army, text: Text): s
       day: battle.day,
     })
   }
+  const landing = landingOf(game, army.id)
+  if (landing) {
+    return text.plural(MILITARY_AT_SEA, daysToLand(rules, landing), {
+      zone: province(army.province),
+      province: province(landing.to),
+    })
+  }
   if (army.path.length === 0) {
     return text.t(UI_TEXT.militaryArmyIn, { province: province(army.province) })
   }
@@ -323,6 +355,7 @@ export function counterViews(
     soldiersText: whole(text, armySoldiers(army)),
     morale: toNumber(moraleShare(rules, army)),
     siege: armySiege(game, rules, army)?.share ?? null,
+    atSea: landingOf(game, army.id) !== null,
     selected: army.id === selected.army,
   })
   const battles = Object.values(game.military.battles).sort((a, b) =>
@@ -392,6 +425,12 @@ function doingText(game: GameState, rules: GameRules, army: Army, text: Text): s
   const province = textProvinceName(text)
   const battle = battleOf(game, army.id)
   if (battle) return text.t(UI_TEXT.militaryDoingBattle, { province: province(battle.province) })
+  const landing = landingOf(game, army.id)
+  if (landing) {
+    return text.plural(MILITARY_DOING_LANDING, daysToLand(rules, landing), {
+      province: province(landing.to),
+    })
+  }
   const siege = armySiege(game, rules, army)
   if (siege) {
     return text.t(siege.fortress ? UI_TEXT.militaryBesieging : UI_TEXT.militaryOccupying, {

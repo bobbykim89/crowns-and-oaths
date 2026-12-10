@@ -204,3 +204,17 @@ test("a fortress shows in the defender's power tooltip", () => {
     '= 4',
   ])
 })
+
+test('the power tooltip shows the landing penalty', () => {
+  const { g: before, mine } = facing()
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: day({ matchups: percent(10), landing: percent(-50) }), defender: day() },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+    'Units 4',
+    'Matchups +10%',
+    'Landing -50%',
+    '= 4',
+  ])
+})

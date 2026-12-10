@@ -83,6 +83,7 @@ function powerTooltip(text: Text, p: PowerBreakdown): string[] {
   const percents: [Fixed, string][] = [
     [p.terrain, UI_TEXT.battleCauseTerrain],
     [p.matchups, UI_TEXT.battleCauseMatchups],
+    [p.landing, UI_TEXT.battleCauseLanding],
     [p.morale, UI_TEXT.battleCauseMorale],
     [p.archers, UI_TEXT.battleCauseArchers],
     [p.trait, UI_TEXT.battleCauseTrait],

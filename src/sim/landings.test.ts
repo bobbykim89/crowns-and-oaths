@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { applyCommand, commandRefusal, type Command } from './commands'
 import { fixed, type Fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
-import { cargoNeeded, landingOf, landingPath } from './landings'
+import { cargoNeeded, daysToLand, landingOf, landingPath } from './landings'
 import { addArmy, withSeaLane, withWar } from './test-rules'
 
 // North (e, on north_sea) and south (c, on south_sea) at war; north's merchant fleet starts with 4 caravels.
@@ -153,4 +153,20 @@ test('an army at sea refuses every order', () => {
   for (const order of orders) {
     expect(refusal(s, order)?.reason).toBe('ui.military.refusal.atSea')
   }
+})
+
+test('a landing lands after the days left in its zone and every zone after it', () => {
+  const landing = {
+    id: 'landing-1',
+    country: 'north',
+    army: 'a',
+    from: 'e',
+    to: 'c',
+    zones: ['north_sea', 'north_deep', 'south_sea'],
+    at: 1,
+    days: 5,
+    transports: { caravel: 1, carrack: 0 },
+  }
+  expect(daysToLand(rules, landing)).toBe(9)
+  expect(daysToLand(rules, { ...landing, at: 0, days: 0 })).toBe(21)
 })

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import type { Camera } from '../input/camera'
 import {
+  AT_SEA_COUNTER_WIDTH,
   BATTLE_MARK_WIDTH,
   counterAt,
   counterWidth,
@@ -111,4 +112,21 @@ test("a fleet counter is narrower than an army's; a naval battle marker as wide 
   expect(counterWidth({ kind: 'navalBattle', id: 'n', selected: false, at })).toBe(
     BATTLE_MARK_WIDTH,
   )
+})
+
+test('an army counter at sea is wider, to fit the ship after its soldiers', () => {
+  const army = {
+    kind: 'army' as const,
+    id: 'army-1',
+    country: 'x',
+    soldiersText: '100,000',
+    morale: 1,
+    siege: null,
+    atSea: false,
+    selected: false,
+    at: { x: 0, y: 0 },
+  }
+  expect(counterWidth(army)).toBe(COUNTER_WIDTH)
+  expect(counterWidth({ ...army, atSea: true })).toBe(AT_SEA_COUNTER_WIDTH)
+  expect(AT_SEA_COUNTER_WIDTH).toBeGreaterThan(COUNTER_WIDTH)
 })

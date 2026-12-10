@@ -25,6 +25,7 @@ import {
   withRelation,
 } from '../sim/test-rules'
 import {
+  armyOrder,
   armyView,
   counterTooltip,
   counterViews,
@@ -132,6 +133,7 @@ test('counters show soldiers and morale; the selected one is marked', () => {
     soldiersText: '20,000',
     morale: 1,
     siege: null,
+    atSea: false,
     selected: true,
   })
   expect(counters.filter((c) => c.selected)).toHaveLength(1)
@@ -377,4 +379,85 @@ test("an army besieging shows its days, and its counter the siege's share", () =
   expect(armyView(start(), rules, first(start()).id, text, player)!.siege).toBeNull()
   expect(panel.war).not.toBeNull()
   expect(militaryPanelView(start(), rules, player, text).war).toBeNull()
+})
+
+// Landings, as Seirone: Army 1's first `regiments` regiments in Torvik, at war with `enemy` (Aidmir across the
+// Saltmere unless named; null for peace). Aidmir's Quinara is reached by land too; Eccitia's Durnovac only by sea.
+function seironeAt(
+  regiments: number,
+  enemy: string | null = 'aidmir',
+): { g: GameState; army: string } {
+  let g = newGame(rules, 1, 'seirone')
+  if (enemy) g = declareWar(g, rules, 'seirone', enemy)
+  const army = armiesOf(g, 'seirone')[0]!
+  const moved = { ...army, province: 'torvik', regiments: army.regiments.slice(0, regiments) }
+  g = { ...g, military: { ...g.military, armies: { ...g.military.armies, [army.id]: moved } } }
+  return { g, army: army.id }
+}
+
+test('a right-click with no land path orders a landing', () => {
+  const { g, army } = seironeAt(3, 'eccitia')
+  expect(armyOrder(g, rules, 'seirone', army, 'durnovac', false)).toEqual({
+    type: 'landArmy',
+    army,
+    to: 'durnovac',
+  })
+  // Quinara is reached by land: a plain right-click marches there.
+  expect(armyOrder(seironeAt(3).g, rules, 'seirone', army, 'quinara', false).type).toBe('moveArmy')
+})
+
+test('Shift with a right-click orders a landing even with a land path', () => {
+  const { g, army } = seironeAt(3)
+  expect(armyOrder(g, rules, 'seirone', army, 'kaskimaa', false)).toEqual({
+    type: 'moveArmy',
+    army,
+    to: 'kaskimaa',
+  })
+  expect(armyOrder(g, rules, 'seirone', army, 'kaskimaa', true)).toEqual({
+    type: 'landArmy',
+    army,
+    to: 'kaskimaa',
+  })
+})
+
+test('a right-click on land the army may not enter keeps the march refusal', () => {
+  const { g, army } = seironeAt(3, null)
+  expect(armyOrder(g, rules, 'seirone', army, 'durnovac', false)).toEqual({
+    type: 'moveArmy',
+    army,
+    to: 'durnovac',
+  })
+})
+
+test('an army at sea reads where it sails and when it lands', () => {
+  const { g, army } = seironeAt(3)
+  let s = act(g, { type: 'landArmy', army, to: 'quinara' }, 'seirone')
+  for (let d = 0; d < 5; d++) s = advanceDay(s, rules)
+  const view = armyView(s, rules, army, text, 'seirone')!
+  expect(view.whereText).toBe(
+    `At sea near ${provinceName('whale_road')} · landing at ${provinceName('quinara')} in 9 days`,
+  )
+  expect(view.actions).toEqual({
+    split: 'At sea',
+    merge: 'At sea',
+    stop: 'At sea',
+    disband: 'At sea',
+  })
+  const counter = counterViews(s, rules, text, { army: null, battle: null }).find(
+    (c) => c.kind === 'army' && c.id === army,
+  )
+  expect(counter).toMatchObject({ atSea: true, province: 'whale_road' })
+  const ashore = counterViews(g, rules, text, { army: null, battle: null }).find(
+    (c) => c.kind === 'army' && c.id === army,
+  )
+  expect(ashore).toMatchObject({ atSea: false })
+})
+
+test('the Military panel says an army is landing', () => {
+  const { g, army } = seironeAt(3)
+  let s = act(g, { type: 'landArmy', army, to: 'quinara' }, 'seirone')
+  for (let d = 0; d < 13; d++) s = advanceDay(s, rules)
+  const row = militaryPanelView(s, rules, 'seirone', text).armies.find((a) => a.id === army)!
+  expect(row.doingText).toBe(`Landing at ${provinceName('quinara')}, 1 day`)
+  expect(row.whereText).toBe(provinceName('saltmere'))
 })

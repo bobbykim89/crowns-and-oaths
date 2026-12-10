@@ -76,6 +76,8 @@ export type MapCounter =
       morale: number
       /** The share done of its side's siege where it stands (0..1), drawn as a bar under the morale; null for none. */
       siege: number | null
+      /** Aboard transports: a ship is drawn after the soldiers. */
+      atSea: boolean
       selected: boolean
       at: Point
     }
@@ -117,6 +119,9 @@ const REBELS = 'rebels'
 const PIRATE_STRIPE = 0x000000
 const PIRATES = 'pirates'
 const BATTLE_GLYPH = '⚔'
+/** On an army counter at sea, after its soldiers, with a gap in screen pixels. */
+const SHIP_GLYPH = '⛵'
+const SHIP_GAP = 3
 const MORALE_FILL = 0x7fbf5a
 /** A fleet counter's hull bar. */
 const HULL_FILL = 0x6fa8dc
@@ -374,9 +379,13 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
           overlay.rect(box.x, siegeY, box.width * c.siege, SIEGE_BAR).fill(SIEGE_FILL)
         }
         const soldiers = label(c.id, c.soldiersText)
-        soldiers.position.set(
-          box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - soldiers.width) / 2,
-          box.y + (COUNTER_PLATE - soldiers.height) / 2,
+        const ship = c.atSea ? label(`${c.id}:ship`, SHIP_GLYPH) : null
+        const width = soldiers.width + (ship ? SHIP_GAP + ship.width : 0)
+        const left = box.x + COUNTER_STRIPE + (box.width - COUNTER_STRIPE - width) / 2
+        soldiers.position.set(left, box.y + (COUNTER_PLATE - soldiers.height) / 2)
+        ship?.position.set(
+          left + soldiers.width + SHIP_GAP,
+          box.y + (COUNTER_PLATE - ship.height) / 2,
         )
       }
       if (c.selected) {

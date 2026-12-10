@@ -1,6 +1,7 @@
 import type { Text } from '../data/localization'
 import {
   admiralSalary,
+  cargoAway,
   cargoNeed,
   cargoOf,
   cargoShare,
@@ -44,6 +45,8 @@ export interface NavyPanelView {
     cargo: string
     /** "Caravels 10 · Carracks 2" */
     ships: string
+    /** "3 away as transports", or null with none away. */
+    transports: string | null
   }
   fleets: readonly { id: string; name: string; summary: string; doing: string }[]
   /** Each operation: "Patrol: Grey Reach", and its fleets, "Fleet 1, Fleet 3". */
@@ -134,6 +137,7 @@ export function navyPanelView(
   const merchant = game.navy.merchant[player] ?? { caravel: 0, carrack: 0 }
   const need = cargoNeed(game, rules, player)
   const cargo = cargoOf(game, rules, player)
+  const away = cargoAway(game, rules, player)
   const fleets = fleetsOf(game, player)
   let gold = 0
   let food = 0
@@ -168,6 +172,7 @@ export function navyPanelView(
         caravels: merchant.caravel,
         carracks: merchant.carrack,
       }),
+      transports: away === 0 ? null : t(UI_TEXT.navyTransportsAway, { cargo: away }),
     },
     fleets: fleets.map((fleet) => ({
       id: fleet.id,
