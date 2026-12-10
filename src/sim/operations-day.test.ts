@@ -1,15 +1,18 @@
 import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
-import { fixed } from './fixed'
+import { fixed, mul, percent } from './fixed'
 import { newGame, type GameState } from './game'
 import { navyDay } from './navy-day'
 import { operationOf } from './operations'
+import { raidDay } from './operations-day'
+import { provinceOutput } from './province-output'
 import { addPirateFleet } from './pirates'
 import { addFleet, setStock, withBuildings, withSeaLane, withWar } from './test-rules'
 
-// No pirates of their own: the tests place the ones they need.
+// No pirates of their own: the tests place the ones they need. South's c farms (plains), for the raids.
 const rules = withSeaLane((r) => {
   r.navy = { ...r.navy, pirates: { ...r.navy.pirates, spawnChance: 0 } }
+  r.provinces.find((p) => p.key === 'c')!.terrain = 'plains'
 })
 
 /** North with fleet-1 (a caravel) docked at e and fleet-2 (a caravel) in north_sea. */
@@ -200,4 +203,72 @@ test('a beaten fleet on an operation waits in port for full morale', () => {
   expect(fleet(s, 'fleet-1')).toMatchObject({ place: 'e', docked: true, path: [] })
   s = until(s, 'fleet-1', 'north_sea', 30).state
   expect(fleet(s, 'fleet-1').docked).toBe(false)
+})
+
+// Raids.
+
+/** North at war with south, fleet-1 raiding south_sea and standing there; `extra` fleets join the raid. */
+function raiding(extra: string[] = []): GameState {
+  let s = withWar(start(), ['north'], ['south'])
+  s = setStock(setStock(s, 'south', 'gold', fixed(500)), 'south', 'food', fixed(500))
+  s = addFleet(s, rules, 'fleet-5', 'north', 'south_sea', ['caravel'])
+  s = apply(s, { type: 'startRaid', fleet: 'fleet-5', zone: 'south_sea' })
+  for (const id of extra) {
+    s = addFleet(s, rules, id, 'north', 'south_sea', ['caravel'])
+    s = apply(s, { type: 'joinOperation', fleet: id, operation: operationOf(s, 'fleet-5')!.id })
+  }
+  return s
+}
+const raids = (s: GameState, country: string) => ({
+  gold: s.countries[country]!.month.gold.raids,
+  food: s.countries[country]!.month.food.raids,
+})
+
+test("a raid takes 20% of the day's tax and farming of enemy shores on its zone, on both ledgers", () => {
+  const s = raiding()
+  const out = provinceOutput(s, rules, 'c')
+  const gold = mul(out.tax + out.corruption, percent(20))
+  const food = mul(out.farming, percent(20))
+  expect(gold).toBeGreaterThan(0)
+  expect(food).toBeGreaterThan(0)
+  const after = raidDay(s, rules)
+  expect(raids(after, 'north')).toEqual({ gold, food })
+  expect(raids(after, 'south')).toEqual({ gold: -gold, food: -food })
+  expect(after.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold + gold)
+  expect(after.countries.south!.stock.food).toBe(s.countries.south!.stock.food - food)
+})
+
+test('two fleets raiding one zone take it once', () => {
+  expect(raids(raidDay(raiding(['fleet-6']), rules), 'north')).toEqual(
+    raids(raidDay(raiding(), rules), 'north'),
+  )
+})
+
+test('a fleet still sailing to the zone takes nothing', () => {
+  let s = withWar(start(), ['north'], ['south'])
+  s = apply(s, { type: 'startRaid', fleet: 'fleet-1', zone: 'south_sea' })
+  expect(raids(raidDay(s, rules), 'north')).toEqual({ gold: 0, food: 0 })
+})
+
+test('an occupied enemy province gives nothing', () => {
+  const s = raiding()
+  const occupied = {
+    ...s,
+    provinces: { ...s.provinces, c: { ...s.provinces.c!, occupier: 'north' } },
+  }
+  expect(raids(raidDay(occupied, rules), 'north')).toEqual({ gold: 0, food: 0 })
+})
+
+test('a raid never takes more than the enemy holds', () => {
+  let s = raiding()
+  s = setStock(setStock(s, 'south', 'gold', 0), 'south', 'food', fixed(0.001))
+  const after = raidDay(s, rules)
+  expect(raids(after, 'north')).toEqual({ gold: 0, food: fixed(0.001) })
+  expect(after.countries.south!.stock.food).toBe(0)
+})
+
+test('a peace ends the raid', () => {
+  const s = raiding()
+  const peace = day({ ...s, war: { ...s.war, current: null } })
+  expect(peace.navy.operations).toEqual({})
 })

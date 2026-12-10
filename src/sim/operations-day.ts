@@ -1,5 +1,8 @@
+import { outsideEconomy } from './economy-state'
+import { mul } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
+  charge,
   inNavalBattle,
   maxFleetMorale,
   mayDock,
@@ -13,7 +16,9 @@ import {
 } from './navy'
 import { beatOf, enemyShore, operationZones } from './operations'
 import { findSeaPath, nearestFriendlyPort, zoneDays } from './sea-paths'
+import { provinceOutput } from './province-output'
 import { isActive } from './trade'
+import { atWar } from './war'
 
 // Operations at work: each day, before the fleets sail, every fleet on an operation chooses where to go. It
 // helps a fellow fleet in battle, restocks before its supplies run out, or works: a patrol sails among its
@@ -202,6 +207,38 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
       if (chosen.path !== undefined) fleets[id] = { ...fleet, path: chosen.path, progress: 0 }
     })
     s = withFleets({ ...s, navy: { ...s.navy, duties } }, fleets)
+  }
+  return s
+}
+
+/**
+ * Each raid with one of its fleets holding its zone (at sea there, not fighting or retreating) takes the raid
+ * share of the day's tax after corruption and farming of every province touching the zone that a country at
+ * war with the raider owns and keeps in its economy; never more than that country holds. Both sides' Raids
+ * lines show it.
+ */
+export function raidDay(state: GameState, rules: GameRules): GameState {
+  let s = state
+  const share = rules.navy.operations.raidShare
+  for (const op of Object.values(state.navy.operations)) {
+    if (op.kind !== 'raid') continue
+    const zone = op.zones[0]!
+    const holding = op.fleets.some((id) => {
+      const fleet = s.navy.fleets[id]
+      return fleet && standsIn(fleet, zone) && !fleet.retreating && !inNavalBattle(s, id)
+    })
+    if (!holding) continue
+    for (const key of rules.seas.find((z) => z.key === zone)?.touches ?? []) {
+      const here = s.provinces[key]
+      const owner = here?.owner ?? null
+      if (!here || owner === null || !atWar(s, op.country, owner) || outsideEconomy(here)) continue
+      const out = provinceOutput(s, rules, key)
+      const enemy = s.countries[owner]!
+      const gold = Math.min(Math.max(0, enemy.stock.gold), mul(out.tax + out.corruption, share))
+      const food = Math.min(Math.max(0, enemy.stock.food), mul(out.farming, share))
+      s = charge(charge(s, owner, 'gold', 'raids', gold), op.country, 'gold', 'raids', -gold)
+      s = charge(charge(s, owner, 'food', 'raids', food), op.country, 'food', 'raids', -food)
+    }
   }
   return s
 }
