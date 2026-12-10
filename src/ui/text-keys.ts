@@ -746,6 +746,11 @@ export const NAVY_REASON_KEYS = [
     'notAssigned',
     'badTarget',
     'noShip',
+    'notAtWar',
+    'noEnemyShore',
+    'notSeaRoute',
+    'noZones',
+    'noOperation',
   ].map((k) => `ui.navy.refusal.${k}`),
   ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull'].map(
     (k) => `ui.navy.waiting.${k}`,

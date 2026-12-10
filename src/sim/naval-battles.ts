@@ -297,9 +297,7 @@ function sinkFleet(state: GameState, rules: GameRules, fleet: Fleet, war: boolea
       s = notify(s, { notice: 'admiralGone', country: fleet.country, admiral, how })
     }
   }
-  const fleets = { ...s.navy.fleets }
-  delete fleets[fleet.id]
-  return { ...s, navy: { ...s.navy, fleets } }
+  return withFleets(s, { [fleet.id]: null })
 }
 
 /** One day of `battle`: the dice, both powers, the hull damage and the morale; then, if a side broke, the end. */

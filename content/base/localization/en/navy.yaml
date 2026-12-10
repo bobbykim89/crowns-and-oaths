@@ -37,6 +37,11 @@ ui:
       notAssigned: That admiral leads no fleet
       badTarget: The port can't keep that many warships
       noShip: Not a ship type
+      notAtWar: Not at war
+      noEnemyShore: No enemy shore here
+      notSeaRoute: Not a sea route
+      noZones: Pick at least one sea zone
+      noOperation: No such operation
     # Why a home port's replacements wait.
     waiting:
       noShipyard: Replacements need a shipyard here

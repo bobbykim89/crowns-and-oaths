@@ -119,6 +119,31 @@ export interface NavalBattle {
   last: { attacker: NavalBattleDay; defender: NavalBattleDay } | null
 }
 
+/** A job given to fleets by command. */
+export interface Operation {
+  id: string
+  country: string
+  kind: 'patrol' | 'convoy' | 'raid'
+  /** A patrol's zones in the order picked; a raid's one zone; empty for a convoy. */
+  zones: readonly string[]
+  /** A convoy's route ID; null otherwise. */
+  route: string | null
+  /** In the order they joined. */
+  fleets: readonly string[]
+}
+
+/** Where a fleet on an operation is in its job. */
+export interface Duty {
+  operation: string
+  /** The patrol zone (in its beat) or the convoy zone (in the route's zones) it is at or heading for. */
+  at: number
+  /** A convoy sails out (1) or back (-1). */
+  heading: 1 | -1
+  /** Days spent in its patrol zone. */
+  stay: number
+  errand: 'work' | 'restock' | 'help'
+}
+
 export interface NavyState {
   fleets: Readonly<Record<string, Fleet>>
   /** Every shipyard's queue, in order; a province's first is the one in work. */
@@ -141,6 +166,9 @@ export interface NavyState {
   dominance: Readonly<Record<string, Fixed>>
   /** Each pirate fleet: the day it leaves. */
   pirates: Readonly<Record<string, { leaves: number }>>
+  operations: Readonly<Record<string, Operation>>
+  /** Each fleet on an operation, by fleet ID. */
+  duties: Readonly<Record<string, Duty>>
   /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
   nextId: number
 }
@@ -159,6 +187,8 @@ export function emptyNavy(): NavyState {
     noticed: {},
     dominance: {},
     pirates: {},
+    operations: {},
+    duties: {},
     nextId: 1,
   }
 }
@@ -234,14 +264,38 @@ export function charge(
   return { ...state, countries: { ...state.countries, [country]: next } }
 }
 
-/** `state` with `fleets` replacing those of the same IDs; null removes one. */
+/**
+ * `state` with `fleets` replacing those of the same IDs; null removes one, taking it off its operation (an
+ * operation left with no fleets ends).
+ */
 export function withFleets(state: GameState, fleets: Record<string, Fleet | null>): GameState {
   const next: Record<string, Fleet> = { ...state.navy.fleets }
+  const removed: string[] = []
   for (const [id, fleet] of Object.entries(fleets)) {
-    if (fleet === null) delete next[id]
-    else next[id] = fleet
+    if (fleet === null) {
+      delete next[id]
+      removed.push(id)
+    } else next[id] = fleet
   }
-  return { ...state, navy: { ...state.navy, fleets: next } }
+  const s = { ...state, navy: { ...state.navy, fleets: next } }
+  return removed.length === 0 ? s : offDuty(s, removed)
+}
+
+/** `state` with `fleets` off their operations; an operation left with no fleets ends. */
+export function offDuty(state: GameState, fleets: readonly string[]): GameState {
+  const leaving = fleets.filter((id) => state.navy.duties[id] !== undefined)
+  if (leaving.length === 0) return state
+  const duties = { ...state.navy.duties }
+  const operations = { ...state.navy.operations }
+  for (const id of leaving) {
+    const op = operations[duties[id]!.operation]
+    delete duties[id]
+    if (!op) continue
+    const left = op.fleets.filter((f) => f !== id)
+    if (left.length === 0) delete operations[op.id]
+    else operations[op.id] = { ...op, fleets: left }
+  }
+  return { ...state, navy: { ...state.navy, duties, operations } }
 }
 
 /**
