@@ -11,7 +11,7 @@ import { notify } from './succession'
 // hired ones draw a salary, lead an army each, and may die or retire on their birthday.
 
 /** A stat from the chances table: stat = index + 1. */
-function rollStat(dice: DiceState, chances: readonly number[]): [number, DiceState] {
+export function rollStat(dice: DiceState, chances: readonly number[]): [number, DiceState] {
   const [roll, next] = nextFloat(dice)
   const target = roll * 100
   let running = 0
@@ -22,7 +22,7 @@ function rollStat(dice: DiceState, chances: readonly number[]): [number, DiceSta
   return [chances.length, next]
 }
 
-function rollPick(dice: DiceState, list: readonly string[]): [string, DiceState] {
+export function rollPick(dice: DiceState, list: readonly string[]): [string, DiceState] {
   const [roll, next] = nextFloat(dice)
   return [list[Math.floor(roll * list.length)]!, next]
 }

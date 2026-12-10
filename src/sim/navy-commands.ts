@@ -2,6 +2,7 @@ import type { Refusal } from './commands'
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { withoutAdmiral } from './admirals'
 import { findSeaPath } from './sea-paths'
 import {
   charge,
@@ -40,6 +41,11 @@ export type NavyCommand =
   /** Every other idle fleet of the country in the same place joins this one. */
   | { type: 'mergeFleets'; fleet: string }
   | { type: 'splitFleet'; fleet: string }
+  | { type: 'hireAdmiral'; candidate: string }
+  /** Puts an admiral on a fleet; a fleet that has one swaps them. */
+  | { type: 'assignAdmiral'; admiral: string; fleet: string }
+  | { type: 'unassignAdmiral'; admiral: string }
+  | { type: 'dismissAdmiral'; admiral: string }
 
 export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'buildShip',
@@ -52,6 +58,10 @@ export const NAVY_COMMANDS: readonly NavyCommand['type'][] = [
   'stopFleet',
   'mergeFleets',
   'splitFleet',
+  'hireAdmiral',
+  'assignAdmiral',
+  'unassignAdmiral',
+  'dismissAdmiral',
 ]
 
 export function isNavyCommand(command: { type: string }): command is NavyCommand {
@@ -219,6 +229,39 @@ function moraleShare(rules: GameRules, fleets: readonly Fleet[]): Fixed {
   return max === 0 ? ONE : Math.min(ONE, ratio(morale, max))
 }
 
+type AdmiralCommand = Extract<
+  NavyCommand,
+  { type: 'hireAdmiral' | 'assignAdmiral' | 'unassignAdmiral' | 'dismissAdmiral' }
+>
+
+/** Why `country` can't hire, assign, unassign or dismiss an admiral, or null. */
+function admiralProblem(
+  state: GameState,
+  country: string,
+  command: AdmiralCommand,
+): Refusal | null {
+  if (command.type === 'hireAdmiral') {
+    return state.player === country &&
+      state.navy.admiralCandidates.some((c) => c.id === command.candidate)
+      ? null
+      : refuse('ui.navy.refusal.noCandidate')
+  }
+  const hired = (state.navy.admirals[country] ?? []).some((a) => a.id === command.admiral)
+  if (!hired) return refuse('ui.navy.refusal.noAdmiral')
+  const leading = Object.values(state.navy.fleets).find((f) => f.admiral === command.admiral)
+  if (command.type === 'assignAdmiral') {
+    const fleet = state.navy.fleets[command.fleet]
+    if (fleet?.country !== country) return refuse('ui.navy.refusal.noFleet')
+    if (inNavalBattle(state, fleet.id) || (leading && inNavalBattle(state, leading.id))) {
+      return refuse('ui.navy.refusal.inBattle')
+    }
+    return null
+  }
+  if (leading && inNavalBattle(state, leading.id)) return refuse('ui.navy.refusal.inBattle')
+  if (command.type === 'unassignAdmiral' && !leading) return refuse('ui.navy.refusal.notAssigned')
+  return null
+}
+
 /** Why `country` can't order a ship of `type` at `province`'s shipyard, or null. */
 export function buildProblem(
   state: GameState,
@@ -304,6 +347,11 @@ export function navyCommandRefusal(
     case 'mergeFleets':
     case 'splitFleet':
       return fleetProblem(state, rules, country, command)
+    case 'hireAdmiral':
+    case 'assignAdmiral':
+    case 'unassignAdmiral':
+    case 'dismissAdmiral':
+      return admiralProblem(state, country, command)
     case 'setHomePort': {
       const fleet = state.navy.fleets[command.fleet]
       if (!fleet || fleet.country !== country) return refuse('ui.navy.refusal.noFleet')
@@ -454,5 +502,36 @@ export function applyNavyCommand(
       const next = withFleets(state, { [fleet.id]: kept, [split.id]: split })
       return { ...next, navy: { ...next.navy, nextId: next.navy.nextId + 1 } }
     }
+    case 'hireAdmiral': {
+      const hired = state.navy.admiralCandidates.find((c) => c.id === command.candidate)!
+      return {
+        ...state,
+        navy: {
+          ...state.navy,
+          admiralCandidates: state.navy.admiralCandidates.filter((c) => c.id !== hired.id),
+          admirals: {
+            ...state.navy.admirals,
+            [country]: [...(state.navy.admirals[country] ?? []), hired],
+          },
+        },
+      }
+    }
+    case 'assignAdmiral': {
+      const target = state.navy.fleets[command.fleet]!
+      const previous = Object.values(state.navy.fleets).find((f) => f.admiral === command.admiral)
+      if (previous?.id === target.id) return state
+      const changes: Record<string, Fleet> = {
+        [target.id]: { ...target, admiral: command.admiral },
+      }
+      // Swap: the target's admiral takes the moved one's old fleet, or none.
+      if (previous) changes[previous.id] = { ...previous, admiral: target.admiral }
+      return withFleets(state, changes)
+    }
+    case 'unassignAdmiral': {
+      const fleet = Object.values(state.navy.fleets).find((f) => f.admiral === command.admiral)!
+      return withFleets(state, { [fleet.id]: { ...fleet, admiral: null } })
+    }
+    case 'dismissAdmiral':
+      return withoutAdmiral(state, country, command.admiral)
   }
 }

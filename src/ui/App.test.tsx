@@ -110,7 +110,7 @@ function renderApp(
       content={options.content ?? content}
       MapComponent={StubMap}
       frames={options.frames ?? manualFrames().source}
-      seed={options.seed ?? 1}
+      seed={options.seed ?? 2}
       startGame={options.startGame}
     />
   )

@@ -392,6 +392,29 @@ test('a broken customs union, an ended pact and an ended marriage read as notice
   )
 })
 
+test("an admiral's death, retirement, fall or capture reads as a notice", () => {
+  const g = start()
+  const admiral = {
+    id: 'admiral-1',
+    given: 'aldo',
+    family: 'venn',
+    offense: 3,
+    defense: 2,
+    born: g.day - 60 * 365,
+  }
+  const gone = (how: 'died' | 'retired' | 'killed' | 'captured') =>
+    noticeView(notify(g, { notice: 'admiralGone', country: player, admiral, how }))
+  const name = text.t('ui.advisor.name', {
+    given: text.t('advisorName.given.aldo'),
+    family: text.t('advisorName.family.venn'),
+  })
+  expect(gone('died').title).toBe('An admiral is gone')
+  expect(gone('died').body).toBe(`Our admiral ${name}, 60, has died of sickness.`)
+  expect(gone('retired').body).toBe(`Our admiral ${name}, 60, has retired from the sea.`)
+  expect(gone('killed').body).toBe(`Our admiral ${name}, 60, went down with the fleet.`)
+  expect(gone('captured').body).toBe(`Our admiral ${name}, 60, was taken captive.`)
+})
+
 test("a commander's death or retirement and a contract's coming end read as notices", () => {
   const g = start()
   const commander = {

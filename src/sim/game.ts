@@ -12,6 +12,7 @@ import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules } from './navy-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
+import { rollAdmirals } from './admirals'
 import { emptyNavy, hasBuilding, type NavyState } from './navy'
 import { navyDay } from './navy-day'
 import { rollCommanders } from './commanders'
@@ -149,10 +150,11 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
   for (const id of rules.countries) {
     full[id] = { ...full[id]!, manpowerPool: fixed(full[id]!.manpower) }
   }
-  return rollCommanders(
+  const commanders = rollCommanders(
     withStartingCargo(withStandingArmies({ ...manned, countries: full }, rules), rules),
     rules,
   )
+  return rollAdmirals(commanders, rules)
 }
 
 /** The scenario's standing armies, numbered from 1 in each country, at full strength and morale. */
@@ -226,7 +228,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
-  if (newYear) next = rollCommanders(next, rules)
+  if (newYear) next = rollAdmirals(rollCommanders(next, rules), rules)
   return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
 }
 

@@ -80,6 +80,13 @@ export type Notice =
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
   /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
   | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
+  /** An admiral of the player's gone of sickness or age, or killed or captured with a sunk fleet. */
+  | {
+      notice: 'admiralGone'
+      country: string
+      admiral: Commander
+      how: 'died' | 'retired' | 'killed' | 'captured'
+    }
   /** A ship finished at a shipyard: at most one a month per shipyard. */
   | { notice: 'shipFinished'; country: string; province: string; ship: ShipType }
   /** Peace signed with the whole enemy side: the provinces taken and the terms. */

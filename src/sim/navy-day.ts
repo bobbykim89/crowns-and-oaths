@@ -1,3 +1,4 @@
+import { admiralsAge, payAdmirals } from './admirals'
 import { fromDayNumber } from './calendar'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
@@ -310,5 +311,6 @@ export function navyDay(state: GameState, rules: GameRules): GameState {
   s = fleetMoraleDay(s, rules)
   s = navyUpkeepDay(s, rules)
   s = evictDay(s, rules)
+  s = admiralsAge(payAdmirals(s, rules), rules)
   return merchantUpkeepDay(s, rules)
 }

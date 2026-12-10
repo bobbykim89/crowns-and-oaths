@@ -361,6 +361,12 @@ ui:
       retired: 'Our commander {commander}, {age}, has retired from the field.'
       killed: 'Our commander {commander}, {age}, fell in battle.'
       captured: 'Our commander {commander}, {age}, was taken captive.'
+    admiralGone:
+      title: An admiral is gone
+      died: 'Our admiral {admiral}, {age}, has died of sickness.'
+      retired: 'Our admiral {admiral}, {age}, has retired from the sea.'
+      killed: 'Our admiral {admiral}, {age}, went down with the fleet.'
+      captured: 'Our admiral {admiral}, {age}, was taken captive.'
     contractEnding:
       title: A mercenary contract ends soon
       text: 'Our {unit} leave our service on {date} unless their contract is extended.'

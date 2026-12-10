@@ -414,6 +414,29 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'admiralGone': {
+      const a = notice.admiral
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeAdmiralGoneTitle),
+        body: t(
+          {
+            died: UI_TEXT.noticeAdmiralDied,
+            killed: UI_TEXT.noticeAdmiralKilled,
+            captured: UI_TEXT.noticeAdmiralCaptured,
+            retired: UI_TEXT.noticeAdmiralRetired,
+          }[notice.how],
+          {
+            admiral: t(UI_TEXT.advisorName, {
+              given: t(`advisorName.given.${a.given}`),
+              family: t(`advisorName.family.${a.family}`),
+            }),
+            age: ageOf(rules, a, notice.day),
+          },
+        ),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'contractEnding':
       return {
         ...common,
