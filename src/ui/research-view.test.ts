@@ -45,7 +45,7 @@ test("the Production tab lists its lines in data order, Crop Rotation's levels o
     'Farm efficiency +10%',
     'Needs Crop Rotation I',
   ])
-  expect(crop.needs).toBe('needs Crop Rotation I')
+  expect(crop.needs).toBeNull()
   // A single project is its own line, its cell unlabelled.
   const irrigation = production.lines[6]!
   expect(irrigation.cells.map((c) => [c.label, c.state])).toEqual([['', 'locked']])
@@ -169,4 +169,12 @@ test('a project set aside shows the research it keeps', () => {
   expect(cell.state).toBe('open')
   expect(cell.percent).toBe(50)
   expect(cell.tooltip).toContain('3,000 / 6,000')
+})
+
+test("a line doesn't name its own earlier level as a need", () => {
+  const production = tab(start(), 'production')
+  expect(production.lines.find((l) => l.name === 'Crop Rotation')!.needs).toBeNull()
+  expect(production.lines.find((l) => l.name === 'Master Artisans')!.needs).toBe(
+    'needs Workshop Methods I',
+  )
 })

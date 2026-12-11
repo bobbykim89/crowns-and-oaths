@@ -923,7 +923,6 @@ ui:
       active: '▶ {percent}%'
       waiting: ·
       kept: '· {percent}%'
-    pickTip: 'Research {project}'
     # Why a research order is refused.
     unknown: No such research project
     done: Already finished

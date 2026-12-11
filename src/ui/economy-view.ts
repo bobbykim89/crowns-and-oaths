@@ -485,7 +485,6 @@ export function provinceEconomyView(
     /** The owner's timed modifiers of `kinds` that reach this province: its own and the country's. */
     const modifiers = (kinds: Parameters<typeof modifierNotes>[3]) =>
       modifierNotes(game, rules, ownerId, kinds, [key, null], text, textProvinceName(text))
-    /** The ruler's corruption points, when their trait has any. */
     /** The owner's research notes for this province's buildings that make any of `kinds`. */
     const research = (kinds: Parameters<typeof provinceResearchNotes>[3]) =>
       provinceResearchNotes(game, rules, key, kinds, text)

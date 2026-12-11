@@ -7,8 +7,8 @@ import { RESEARCH_CATEGORIES } from './research-rules'
 import { notify } from './succession'
 
 /**
- * The player's research for the day: the day's points (the boost paid in gold, or switched off with an empty
- * treasury), split evenly over the active projects in category order (the remainder and any share beyond a
+ * The player's research for the day: the day's points (the boost paid in gold, or switched off when the
+ * treasury can't cover it), split evenly over the active projects in category order (the remainder and any share beyond a
  * project's need go to the pool, as does everything with nothing active), then every active project at its
  * cost finishes, and its category moves on to the next level of its line when that is open. Other countries
  * don't research until the AI.
@@ -20,14 +20,10 @@ export function researchDay(state: GameState, rules: GameRules): GameState {
   const points = researchPoints(s, rules, player)
   let total = points.total
   if (s.research[player]!.boost) {
-    if (s.countries[player]!.stock.gold > 0) {
-      s = charge(
-        s,
-        player,
-        'gold',
-        'research',
-        mul(points.boost, rules.research.goldPerBoostedPoint),
-      )
+    // The boost pays only when the treasury covers the whole day; otherwise it switches off.
+    const cost = mul(points.boost, rules.research.goldPerBoostedPoint)
+    if (s.countries[player]!.stock.gold >= cost) {
+      s = charge(s, player, 'gold', 'research', cost)
     } else {
       total -= points.boost
       s = withCountryResearch(s, player, (here) => ({ ...here, boost: false }))

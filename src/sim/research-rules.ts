@@ -1,5 +1,6 @@
 import type { BuildingEffects, BuildingRules } from './economy-rules'
 import type { Fixed } from './fixed'
+import { SHIP_TYPES } from './navy-rules'
 
 // Research: projects in four categories whose effects name a stat and an amount, or an unlock. The stat
 // registry below is every stat a formula asks research for; a stat in data that isn't here is a load error,
@@ -72,11 +73,43 @@ export function takesEfficiency(building: BuildingRules): boolean {
   return all.some(hasHooked) && !all.some(unhooked)
 }
 
+/** What a stat's kind is checked against: the pack's buildings and unit ids. */
+export interface StatContext {
+  buildings: readonly BuildingRules[]
+  units: readonly string[]
+}
+
+/** The stat of the share a unit cuts from a siege's days. */
+export function siegeCutStat(unit: string): string {
+  return `siege.cut.${unit}`
+}
+
+/** The stat of a ship type's attack. */
+export function shipAttackStat(type: string): string {
+  return `ship.${type}.attack`
+}
+
+/** The stat of the merchants a building gives. */
+export function merchantsStat(building: string): string {
+  return `building.${building}.merchants`
+}
+
+/** Whether a building gives merchants, in its effects or a terrain's. */
+function givesMerchants(building: BuildingRules): boolean {
+  return [building.effects, ...Object.values(building.inTerrain)].some(
+    (e) => (e.merchants ?? 0) !== 0,
+  )
+}
+
 /** A stat's kind, or null when no formula reads it. */
-export function statKind(stat: string, buildings: readonly BuildingRules[]): StatKind | null {
+export function statKind(stat: string, known: StatContext): StatKind | null {
   if (Object.hasOwn(RESEARCH_STATS, stat)) return RESEARCH_STATS[stat]!
-  const building = buildings.find((b) => efficiencyStat(b.id) === stat)
-  return building && takesEfficiency(building) ? 'percent' : null
+  if (known.units.some((u) => siegeCutStat(u) === stat)) return 'percent'
+  if (SHIP_TYPES.some((t) => shipAttackStat(t) === stat)) return 'percent'
+  const building = known.buildings.find((b) => efficiencyStat(b.id) === stat)
+  if (building) return takesEfficiency(building) ? 'percent' : null
+  const merchants = known.buildings.find((b) => merchantsStat(b.id) === stat)
+  return merchants && givesMerchants(merchants) ? 'add' : null
 }
 
 export type ResearchEffect =

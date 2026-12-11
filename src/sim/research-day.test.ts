@@ -142,6 +142,17 @@ test('the boost switches off when the treasury is empty', () => {
   }
 })
 
+test('the boost never takes the treasury below zero', () => {
+  const s = researchDay(
+    setStock(withResearch(start(), 'north', { boost: true }), 'north', 'gold', fixed(0.05)),
+    rules,
+  )
+  expect(s.countries.north!.stock.gold).toBe(fixed(0.05))
+  expect(s.research.north!.boost).toBe(false)
+  expect(s.research.north!.pool).toBe(fixed(2))
+  expect(notices(s, 'researchBoostOff')).toHaveLength(1)
+})
+
 test('only the player researches', () => {
   let s = withResearch(start(), 'south', { active: { production: 'secret_rig' } })
   for (let i = 0; i < 30; i++) s = researchDay(s, rules)

@@ -332,11 +332,15 @@ export function loadContent(
     }
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
   }
-  if (countries && buildingRules && researchFile && researchStart) {
+  if (countries && buildingRules && unitsFile && researchFile && researchStart) {
     checkResearch(
       researchFile,
       researchStart,
-      { countries: new Set(countries.map((c) => c.id)), buildings: buildingRules.buildings },
+      {
+        countries: new Set(countries.map((c) => c.id)),
+        buildings: buildingRules.buildings,
+        units: unitsFile.units.map((u) => u.id),
+      },
       report,
     )
   }
@@ -571,7 +575,10 @@ export function loadContent(
           countries,
         ),
         navy: toNavyRules({ ships: shipsFile, navy: navyFile }),
-        research: toResearchRules(researchFile),
+        research: toResearchRules(researchFile, {
+          buildings: buildingRules.buildings,
+          units: unitsFile.units.map((u) => u.id),
+        }),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,

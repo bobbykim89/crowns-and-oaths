@@ -319,8 +319,13 @@ export function researchPanelView(
     }
     const lines = [...grouped].map(([key, group]) => {
       const cells = group.map(cell)
-      const locked = group.find((p) => projectState(game, rules, player, p.id) === 'locked')
-      const need = locked ? firstNeed(game, locked, player) : null
+      // The first need outside the line: a line's own earlier levels go without saying.
+      const finished = here.finished
+      const need =
+        group
+          .filter((p) => projectState(game, rules, player, p.id) === 'locked')
+          .flatMap((p) => p.requires)
+          .find((r) => !finished.includes(r) && !group.some((p) => p.id === r)) ?? null
       return {
         name: t(`research.${key}.name`),
         cells,
