@@ -1978,12 +1978,14 @@ test('two runs with research from one seed end the same', () => {
 test('a year with every 11a project finished stays under the time limit', () => {
   const { rules } = content()
   const all = rules.research.projects.map((p) => p.id)
-  let g = newGame(rules, 1)
+  let g = newGame(rules, 1, 'seirone')
   for (const country of rules.countries) g = withFinished(g, country, all)
   const started = performance.now()
   for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
   const seconds = (performance.now() - started) / 1000
   console.log(`base game with all research: a year took ${seconds.toFixed(3)} s`)
+  // The research step ran for the player: with every project finished, its research went to the pool.
+  expect(g.research.seirone!.pool).toBeGreaterThan(0)
   expect(seconds).toBeLessThan(2)
 })
 

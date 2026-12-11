@@ -32,7 +32,9 @@ export function ResearchPanel({ view, onCommand, onClose }: ResearchPanelProps) 
         ? t(UI_TEXT.researchMarkDone)
         : cell.state === 'active'
           ? t(UI_TEXT.researchMarkActive, { percent: cell.percent ?? 0 })
-          : t(UI_TEXT.researchMarkWaiting)
+          : cell.percent !== null
+            ? t(UI_TEXT.researchMarkKept, { percent: cell.percent })
+            : t(UI_TEXT.researchMarkWaiting)
     return cell.label === '' ? mark : `${cell.label} ${mark}`
   }
 

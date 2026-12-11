@@ -460,6 +460,7 @@ export const UI_TEXT = {
   researchMarkDone: 'ui.research.mark.done',
   researchMarkActive: 'ui.research.mark.active',
   researchMarkWaiting: 'ui.research.mark.waiting',
+  researchMarkKept: 'ui.research.mark.kept',
   researchPickTip: 'ui.research.pickTip',
   econResearch: 'ui.econ.research',
   noticeWarTitle: 'ui.notice.warDeclared.title',

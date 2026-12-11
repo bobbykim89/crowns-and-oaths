@@ -36,14 +36,16 @@ as much again: 6,000, 9,000, 13,500, 20,250 and 30,375.
 
 - Each category has at most one **active** project. Click an open level in the panel to make it active.
 - Your research a day is split evenly between the active projects.
-- **Stop** sets a project aside. The research already put into it is kept, so you can pick it up later.
+- **Stop** sets a project aside. The research already put into it is kept, and its cell shows how far it got,
+  so you can pick it up later.
 - When a project finishes, a notice says what it did, and the next level of its line becomes active if it
   is open.
 
 ## The pool
 
 Research with nowhere to go, because no project is active or a project needed less than its share, goes into
-the **pool**. The next project you pick takes from the pool at once, up to its cost.
+the **pool**. The next project you pick, or the next level that takes over when one finishes, takes from the
+pool at once, up to its cost.
 
 ## The gold boost
 

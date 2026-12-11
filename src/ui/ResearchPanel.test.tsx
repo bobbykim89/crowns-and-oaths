@@ -88,3 +88,25 @@ test('the title links to the Research article and the open tab to its own', () =
   fireEvent.click(screen.getByRole('button', { name: 'See production-research' }))
   expect(opened).toEqual(['research', 'production-research'])
 })
+
+test('a set-aside level shows its kept percent', () => {
+  const picked = applyCommand(newGame(rules, 1, player), rules, player, {
+    type: 'pickResearch',
+    project: 'crop_rotation_1',
+  })
+  if (!picked.ok) throw new Error(picked.refusal.reason)
+  const half = {
+    ...picked.state,
+    research: {
+      ...picked.state.research,
+      [player]: { ...picked.state.research[player]!, progress: { crop_rotation_1: 3_000_000_000 } },
+    },
+  }
+  const stopped = applyCommand(half, rules, player, {
+    type: 'stopResearch',
+    category: 'production',
+  })
+  if (!stopped.ok) throw new Error(stopped.refusal.reason)
+  panel(stopped.state)
+  expect(screen.getByTestId('research-cell-crop_rotation_1').textContent).toBe('I · 50%')
+})

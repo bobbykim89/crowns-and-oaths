@@ -234,7 +234,7 @@ export interface ResearchCell {
   /** The level's numeral; empty for a single project. */
   label: string
   state: ResearchCellState
-  /** How far the active project is, 0 to 100; null for the others. */
+  /** How far the active project is, or one set aside with research kept, 0 to 100; null for the others. */
   percent: number | null
   /** Its name, cost, effects and what it needs. */
   tooltip: string[]
@@ -286,15 +286,20 @@ export function researchPanelView(
   const cell = (project: ResearchProject): ResearchCell => {
     const where = projectState(game, rules, player, project.id) as ResearchCellState
     const need = where === 'locked' ? firstNeed(game, project, player) : null
+    const kept = here.progress[project.id] ?? 0
+    const shown = where === 'active' || (where === 'open' && kept > 0)
     return {
       project: project.id,
       label: project.line === null ? '' : t(researchNumeralKey(project.level)),
       state: where,
-      percent: where === 'active' ? percentOf(project) : null,
+      percent: shown ? percentOf(project) : null,
       tooltip: [
         researchProjectName(text, rules, project.id),
         t(UI_TEXT.researchCost, { cost: whole(project.cost) }),
         projectEffectsText(text, rules, project.id),
+        ...(kept > 0
+          ? [t(UI_TEXT.researchProgress, { done: whole(kept), cost: whole(project.cost) })]
+          : []),
         ...(need
           ? [t(UI_TEXT.researchNeedsTip, { project: researchProjectName(text, rules, need) })]
           : []),

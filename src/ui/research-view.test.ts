@@ -154,3 +154,19 @@ test('research notes name each line at its highest level with its total, and say
     'Capped: Workshop efficiency +50%',
   ])
 })
+
+test('a project set aside shows the research it keeps', () => {
+  let g = act(start(), { type: 'pickResearch', project: 'crop_rotation_1' })
+  g = {
+    ...g,
+    research: {
+      ...g.research,
+      [player]: { ...g.research[player]!, progress: { crop_rotation_1: 3_000_000_000 } },
+    },
+  }
+  g = act(g, { type: 'stopResearch', category: 'production' })
+  const cell = tab(g, 'production').lines[0]!.cells[0]!
+  expect(cell.state).toBe('open')
+  expect(cell.percent).toBe(50)
+  expect(cell.tooltip).toContain('3,000 / 6,000')
+})

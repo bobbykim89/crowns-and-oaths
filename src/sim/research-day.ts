@@ -74,10 +74,18 @@ export function researchDay(state: GameState, rules: GameRules): GameState {
     )
     const nextId = next && projectState(s, rules, player, next.id) === 'open' ? next.id : null
     if (nextId !== null) {
-      s = withCountryResearch(s, player, (r) => ({
-        ...r,
-        active: { ...r.active, [category]: nextId },
-      }))
+      // The next level takes the pool at once, up to what it still needs, as a pick does.
+      const cost = next!.cost
+      s = withCountryResearch(s, player, (r) => {
+        const had = r.progress[nextId] ?? 0
+        const taken = Math.min(r.pool, cost - had)
+        return {
+          ...r,
+          active: { ...r.active, [category]: nextId },
+          progress: { ...r.progress, [nextId]: had + taken },
+          pool: r.pool - taken,
+        }
+      })
     }
     s = notify(s, { notice: 'researchFinished', country: player, project: id, next: nextId })
   }

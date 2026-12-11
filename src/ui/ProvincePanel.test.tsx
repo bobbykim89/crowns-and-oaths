@@ -5,7 +5,15 @@ import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Country, Province } from '../data/content/game-map'
 import { applyCommand, fixed, monthsToDays, newGame, type Command } from '../sim'
-import { normal, runDays, setRevolt, setStock, testRules, withProvince } from '../sim/test-rules'
+import {
+  normal,
+  runDays,
+  setRevolt,
+  setStock,
+  testRules,
+  withFinishedResearch,
+  withProvince,
+} from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
@@ -478,4 +486,30 @@ test('a replacement target at the port capacity greys its + button with why', ()
   expect(plus.getAttribute('aria-disabled')).toBe('true')
   expect(plus.getAttribute('title')).toBe(content.text.t('ui.navy.refusal.badTarget'))
   expect(screen.getByTestId('target-caravel-plus').getAttribute('aria-disabled')).not.toBe('true')
+})
+
+test("the shipyard shows the research that shortens its ships, and each order's tooltip names it", () => {
+  const game = withFinishedResearch(
+    newGame(content.rules, 1, 'seirone'),
+    content.rules,
+    'seirone',
+    ['shipwright_guilds_1'],
+  )
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(game, content.rules, 'torvik', content.text, 'seirone')}
+      shipyard={shipyardView(game, content.rules, content.text, 'seirone', 'torvik')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('shipyard-research').textContent).toBe(
+    'Shipwright Guilds I: Shipyard speed +10%',
+  )
+  expect(screen.getByTestId('build-ship-caravel').getAttribute('title')).toContain(
+    'Shipwright Guilds I: Shipyard speed +10%',
+  )
 })

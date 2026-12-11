@@ -75,7 +75,7 @@ test('with no active project the research goes to the pool', () => {
   expect(researchDay(start(), rules).research.north!.pool).toBe(fixed(2))
 })
 
-test('a project at its cost finishes, gives its effects, and the next level becomes active', () => {
+test('a project at its cost finishes, gives its effects, and the next level becomes active with the pool', () => {
   const picked = apply(withResearch(start(), 'north', { pool: fixed(7000) }), {
     type: 'pickResearch',
     project: 'crop_rotation_1',
@@ -85,8 +85,9 @@ test('a project at its cost finishes, gives its effects, and the next level beco
   expect(north.finished).toEqual(['crop_rotation_1'])
   expect(north.bonuses).toEqual({ 'building.farm.efficiency': percent(10) })
   expect(north.active).toEqual({ production: 'crop_rotation_2' })
-  expect(north.progress).toEqual({})
-  expect(north.pool).toBe(fixed(1002))
+  // The next level takes the pool at once, as a pick would.
+  expect(north.progress).toEqual({ crop_rotation_2: fixed(1002) })
+  expect(north.pool).toBe(0)
   const finished = notices(s, 'researchFinished')
   expect(finished).toHaveLength(1)
   expect(finished[0]).toMatchObject({ project: 'crop_rotation_1', next: 'crop_rotation_2' })
@@ -146,4 +147,15 @@ test('only the player researches', () => {
   for (let i = 0; i < 30; i++) s = researchDay(s, rules)
   expect(s.research.south!.progress).toEqual({})
   expect(s.research.south!.pool).toBe(0)
+})
+
+test('a pool larger than the next level keeps what the next level leaves', () => {
+  const picked = apply(withResearch(start(), 'north', { pool: fixed(20_000) }), {
+    type: 'pickResearch',
+    project: 'crop_rotation_1',
+  })
+  const north = researchDay(picked, rules).research.north!
+  // 14,000 left after level I, plus the day's 2; level II takes 9,000 of it.
+  expect(north.progress).toEqual({ crop_rotation_2: fixed(9000) })
+  expect(north.pool).toBe(fixed(5002))
 })

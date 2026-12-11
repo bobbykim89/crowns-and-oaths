@@ -128,6 +128,7 @@ Decisions made in the 11a plan:
 5. `research.json` keeps lines (expanded to `<line>_<n>`) and single projects apart; the four categories are
    the code's, the panel's tabs.
 6. The split gives each active project an equal whole share; the remainder and any share past a project's need
-   go to the pool. A pick takes the pool at once, up to the project's remaining cost.
+   go to the pool. A pick, and the next level the day's step makes active, takes the pool at once, up to the
+   project's remaining cost (the second added in the final review's fix pass).
 7. Only the player researches; other countries keep their starting projects.
 8. The research notice has no panel link (pop-ups link a province only); the family panel's refusal stays text.
