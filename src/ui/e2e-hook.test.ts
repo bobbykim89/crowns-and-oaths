@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   declareWar,
   fixed,
+  percent,
   hasClaim,
   monthsToDays,
   newGame,
@@ -24,6 +25,7 @@ import {
   withShipsDue,
   withStock,
   withResearchPool,
+  withProjectFinished,
   withBuilding,
   withWarOn,
   routeZonesTo,
@@ -74,6 +76,7 @@ test('the game hook is installed in e2e builds only', () => {
     routeZones: () => [],
     war: () => {},
     researchPool: () => {},
+    finishResearch: () => {},
     building: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
@@ -208,4 +211,16 @@ test('withBuilding adds a finished building to a province', () => {
   const built = withBuilding(state, 'b', 'university')
   expect(built.provinces.b!.buildings).toEqual([...state.provinces.b!.buildings, 'university'])
   expect(withBuilding(state, 'nowhere', 'university')).toBe(state)
+})
+
+test('withProjectFinished adds the project and its bonuses', () => {
+  const rules = testRules()
+  const state = newGame(rules, 1, 'north')
+  const done = withProjectFinished(state, rules, 'north', 'crop_rotation_1')
+  expect(done.research.north!.finished).toContain('crop_rotation_1')
+  expect(done.research.north!.bonuses['building.farm.efficiency']).toBe(percent(10))
+  // Once is enough: finishing it again changes nothing.
+  expect(withProjectFinished(done, rules, 'north', 'crop_rotation_1')).toBe(done)
+  expect(withProjectFinished(state, rules, 'north', 'no_such_project')).toBe(state)
+  expect(withProjectFinished(state, rules, 'nobody', 'crop_rotation_1')).toBe(state)
 })

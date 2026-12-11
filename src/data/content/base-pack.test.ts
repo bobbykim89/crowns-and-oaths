@@ -7,6 +7,7 @@ import {
   bonusesOf,
   projectState,
   researchPoints,
+  RESEARCH_CATEGORIES,
   constructionSpeed,
   fixed,
   ledgerChange,
@@ -67,6 +68,16 @@ test('the research tree costs 285,750 in Production', () => {
       research.projects.filter((p) => p.category === category).reduce((sum, p) => sum + p.cost, 0),
     )
   expect(total('production')).toBe(285_750)
+})
+
+test('the research tree costs 369,875 in Military and 99,000 in Commerce', () => {
+  const { research } = content().rules
+  const total = (category: string) =>
+    toNumber(
+      research.projects.filter((p) => p.category === category).reduce((sum, p) => sum + p.cost, 0),
+    )
+  expect(total('military')).toBe(369_875)
+  expect(total('commerce')).toBe(99_000)
 })
 
 test("Seirone and Mercia start with the Revision of Succession Law and Aidmir doesn't", () => {
@@ -1921,7 +1932,7 @@ function withFinished(state: GameState, country: string, finished: readonly stri
 
 /**
  * Two years of Seirone researching from `seed`: universities in three provinces, the boost on, and a project
- * picked in Production and in Government whenever either is idle. `check` sees each month.
+ * picked in every category whenever one is idle. `check` sees each month.
  */
 function researchYears(
   seed: number,
@@ -1939,7 +1950,7 @@ function researchYears(
     for (const month of rules.calendar.months) {
       const before = s
       for (let d = 0; d < month.days; d++) {
-        for (const category of ['production', 'government'] as const) {
+        for (const category of RESEARCH_CATEGORIES) {
           if (s.research.seirone!.active[category]) continue
           const next = rules.research.projects.find(
             (p) => p.category === category && projectState(s, rules, 'seirone', p.id) === 'open',
@@ -1969,20 +1980,21 @@ test('ledgers add up with research and the boost', () => {
     }
     paid += after.countries.seirone!.lastMonth!.gold.research
   })
-  // The boost cost gold, and Seirone finished projects in both categories.
+  // The boost cost gold, and every category's project took its even share.
   expect(paid).toBeLessThan(0)
-  const finished = s.research.seirone!.finished.map(
-    (id) => content().rules.research.projects.find((p) => p.id === id)!.category,
-  )
-  expect(finished).toContain('production')
-  expect(finished).toContain('government')
+  const here = s.research.seirone!
+  for (const category of RESEARCH_CATEGORIES) {
+    const active = here.active[category]
+    expect(active, category).toBeDefined()
+    expect(here.progress[active!], category).toBeGreaterThan(0)
+  }
 })
 
 test('two runs with research from one seed end the same', () => {
   expect(researchYears(5, () => {})).toEqual(researchYears(5, () => {}))
 })
 
-test('a year with every 11a project finished stays under the time limit', () => {
+test('a year with every project finished stays under the time limit', () => {
   const { rules } = content()
   const all = rules.research.projects.map((p) => p.id)
   let g = newGame(rules, 1, 'seirone')
