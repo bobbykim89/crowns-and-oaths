@@ -17,6 +17,7 @@ import type { Breakdown, TooltipRow } from './economy-view'
 import { modifierNotes, textProvinceName } from './event-view'
 import { roundToTotal } from './round-to-total'
 import { LUXURY_VARIETY, UI_TEXT } from './text-keys'
+import { provinceResearchNotes } from './research-view'
 
 // Stability as the top bar, the Government panel and the province panel show it. Every number comes from
 // the state's record, so a tooltip's rows add up to the change in its title.
@@ -261,15 +262,18 @@ export function provinceStabilityView(
         [t(UI_TEXT.stabilityNotCore), causes.nonCore],
         [t(UI_TEXT.stabilityCapped), capped],
       ]),
-      notes: modifierNotes(
-        game,
-        rules,
-        owner,
-        ['localStability'],
-        [key],
-        text,
-        textProvinceName(text),
-      ),
+      notes: [
+        ...modifierNotes(
+          game,
+          rules,
+          owner,
+          ['localStability'],
+          [key],
+          text,
+          textProvinceName(text),
+        ),
+        ...provinceResearchNotes(game, rules, key, ['localStability'], text),
+      ],
       article: ARTICLE,
     },
     risk: here.revolt

@@ -112,6 +112,11 @@ body {
   color: #7d838e;
 }
 
+/* Something going to waste: research with no project to go into. */
+.stat.warning {
+  color: #e0b25a;
+}
+
 .breakdown-title {
   margin-bottom: 6px;
   font-weight: 600;
@@ -890,4 +895,52 @@ kbd {
 
 .province-panel .occupied {
   color: #e08a5a;
+}
+
+/* The Research panel: its tabs, the active project, and a row of level cells per line. */
+.research-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+.research-tabs .game-button[aria-selected='true'] {
+  border-color: #c9a85a;
+}
+
+.research-tabs .game-button.greyed {
+  color: #7d838e;
+}
+
+.research-pool {
+  margin-left: 8px;
+}
+
+.research-active progress {
+  width: 80px;
+  vertical-align: middle;
+}
+
+.research-lines td {
+  padding: 2px 6px 2px 0;
+  vertical-align: middle;
+}
+
+.research-cell {
+  margin-right: 4px;
+}
+
+/* A finished or active level isn't a button to press, but it isn't greyed either. */
+.research-cell.done .game-button[aria-disabled='true'],
+.research-cell.active .game-button[aria-disabled='true'] {
+  opacity: 1;
+}
+
+.research-cell.done .game-button {
+  color: #8fc77a;
+}
+
+.research-cell.active .game-button {
+  color: #e0b25a;
 }

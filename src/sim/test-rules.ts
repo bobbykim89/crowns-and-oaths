@@ -11,6 +11,7 @@ import type {
 import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
+import { bonusesOf } from './research'
 import type { ResearchCategory, ResearchProject, ResearchRules } from './research-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
@@ -1552,4 +1553,21 @@ export function withResearchBonuses(
 ): GameState {
   const here = state.research[country]!
   return { ...state, research: { ...state.research, [country]: { ...here, bonuses, unlocks } } }
+}
+
+/** `country`'s finished research set to `finished`, its bonuses and unlocks to match. */
+export function withFinishedResearch(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  finished: readonly string[],
+): GameState {
+  const here = state.research[country]!
+  return {
+    ...state,
+    research: {
+      ...state.research,
+      [country]: { ...here, finished, ...bonusesOf(rules, finished) },
+    },
+  }
 }

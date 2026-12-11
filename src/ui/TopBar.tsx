@@ -19,6 +19,8 @@ interface TopBarProps {
   stability: StabilityView
   /** The player's diplomatic power, from `diplomacyStat`. */
   diplomacy: StatView
+  /** The player's research a day, from `researchStat`. */
+  research: StatView
   /** An event waits for an answer: the clock shows paused, and Pause can't start it. */
   held?: boolean
   onAction: (action: ActionId) => void
@@ -31,6 +33,7 @@ export function TopBar({
   stats,
   stability,
   diplomacy,
+  research,
   held = false,
   onAction,
 }: TopBarProps) {
@@ -54,6 +57,9 @@ export function TopBar({
         </Tooltip>
         <Tooltip content={<BreakdownView breakdown={diplomacy.breakdown!} />}>
           <Stat stat={diplomacy} testId="stat-diplomacy" />
+        </Tooltip>
+        <Tooltip content={<BreakdownView breakdown={research.breakdown!} />}>
+          <Stat stat={research} testId="stat-research" />
         </Tooltip>
         {/* A placeholder until Phase 12. */}
         <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
@@ -90,13 +96,14 @@ function Stat({
   stat,
   testId,
 }: {
-  stat: Pick<StatView, 'text' | 'change' | 'direction'> & { greyed?: boolean }
+  stat: Pick<StatView, 'text' | 'change' | 'direction' | 'warning'> & { greyed?: boolean }
   testId: string
 }) {
   const classes = [
     'stat',
     stat.direction === 'none' ? '' : stat.direction,
     stat.greyed ? 'greyed' : '',
+    stat.warning ? 'warning' : '',
   ]
   const at = stat.change === null ? -1 : stat.text.lastIndexOf(stat.change)
   return (

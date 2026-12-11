@@ -57,6 +57,7 @@ ui:
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
+    research: Research boost
     repairs: Repairs
     refits: Refits
   bottomBar:
@@ -890,6 +891,45 @@ ui:
       shipyardSpeed: 'Shipyard speed {amount}'
     unlock:
       heirDaughter: Name a daughter as heir
+    # The top bar and the panel's research a day.
+    topBar: 'Research {value} a day'
+    perDay: '{value} a day'
+    perDayTitle: Research a day
+    palace: Royal palace
+    university: '{building} in {province}'
+    boostRow: Gold boost
+    pool: 'Pool: {value}'
+    boostOn: 'Boost: on'
+    boostOff: 'Boost: off'
+    boostTip: Spend gold for half as much research again
+    boostLine: '{extra} a day for {gold} gold a day'
+    arrives: Arrives in Phase 11b
+    activeLabel: 'Active:'
+    idle: No project. Research a day goes into the pool.
+    progress: '{done} / {cost}'
+    days:
+      one: '{days} day'
+      other: '{days} days'
+    noDays: —
+    stop: Stop
+    stopTip: Set this project aside; its research is kept
+    cost: 'Costs {cost} research'
+    needsTip: 'Needs {project}'
+    needsLine: 'needs {project}'
+    note: '{project}: {effect}'
+    capped: 'Capped: {stat}'
+    mark:
+      done: ✓
+      active: '▶ {percent}%'
+      waiting: ·
+    pickTip: 'Research {project}'
+    # Why a research order is refused.
+    unknown: No such research project
+    done: Already finished
+    alreadyActive: Already being researched
+    locked: 'Needs {needs}'
+    noneActive: Nothing is being researched there
+    noGold: The treasury is empty
   coming:
     phase14: Coming in Phase 14
   wiki:

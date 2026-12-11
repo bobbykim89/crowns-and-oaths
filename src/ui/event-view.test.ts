@@ -804,3 +804,24 @@ test('the landing notices read what sank and who was lost', () => {
   expect(lost.title).toBe('Army 3 lost at sea')
   expect(lost.body).toBe(`Army 3 was lost at sea near ${name(zone)}.`)
 })
+
+test('a finished project reads its effects and what comes next', () => {
+  const finished = (next: string | null) =>
+    noticeView(
+      notify(start(), {
+        notice: 'researchFinished',
+        country: player,
+        project: 'crop_rotation_2',
+        next,
+      }),
+    )
+  expect(finished('crop_rotation_3').title).toBe('Crop Rotation II finished')
+  expect(finished('crop_rotation_3').body).toBe('Farm efficiency +10%. Next: Crop Rotation III.')
+  expect(finished(null).body).toBe('Farm efficiency +10%. Production has no project now.')
+})
+
+test('the boost switching off says why', () => {
+  const v = noticeView(notify(start(), { notice: 'researchBoostOff', country: player }))
+  expect(v.title).toBe('Research boost stopped')
+  expect(v.body).toBe('The treasury is empty, so the gold boost has switched off.')
+})

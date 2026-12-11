@@ -25,6 +25,7 @@ import {
   withProvince,
   withRules,
   withRulerTrait,
+  withFinishedResearch,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -735,4 +736,68 @@ test('the gold tooltip shows Raids and Pirates', () => {
   expect(labels('minerals')).toEqual(['Mined', 'Pirates'])
   expect(labels('goods')).toEqual(['Made', 'Pirates'])
   expect(labels('equipment')).toEqual(['Workshops', 'Pirates'])
+})
+
+// The base game as Seirone, its buildings and research set by hand.
+const seirone = (key: string, buildings: string[], finished: string[] = []) => {
+  const start = newGame(base, 1, 'seirone')
+  const here = start.provinces[key]!
+  const built = withProvince(start, key, { buildings: [...here.buildings, ...buildings] })
+  return withFinishedResearch(built, base, 'seirone', finished)
+}
+const produced = (g: GameState, key: string, id: string) =>
+  provinceEconomyView(g, base, key, text, 'seirone')!.produces.find((p) => p.id === id)!
+
+test("a province's food tooltip names the research that raises its farm", () => {
+  const g = seirone('torvik', ['farm'], ['crop_rotation_1', 'crop_rotation_2'])
+  expect(produced(g, 'torvik', 'food').breakdown!.notes).toContain(
+    'Crop Rotation II: Farm efficiency +20%',
+  )
+  expect(produced(seirone('torvik', ['farm']), 'torvik', 'food').breakdown!.notes).not.toContain(
+    'Crop Rotation II: Farm efficiency +20%',
+  )
+})
+
+test("a province's gold tooltip names the research that raises its tax office", () => {
+  const g = seirone('torvik', ['tax_office'], ['bureaucracy_1'])
+  expect(produced(g, 'torvik', 'gold').breakdown!.notes).toContain(
+    'Bureaucracy I: Tax office efficiency +10%',
+  )
+})
+
+test('minerals, goods, equipment and luxuries get a tooltip only when research changes them', () => {
+  const plain = seirone('koskenmaa', ['mine', 'workshop', 'artisan_guild'])
+  for (const id of ['minerals', 'goods', 'equipment', 'luxuries']) {
+    expect(produced(plain, 'koskenmaa', id).breakdown, id).toBeNull()
+  }
+  const g = seirone(
+    'koskenmaa',
+    ['mine', 'workshop', 'artisan_guild'],
+    ['deep_mining_1', 'workshop_methods_1', 'master_artisans_1'],
+  )
+  expect(produced(g, 'koskenmaa', 'minerals').breakdown!.notes).toEqual([
+    'Deep Mining I: Mine efficiency +10%',
+  ])
+  for (const id of ['goods', 'equipment']) {
+    expect(produced(g, 'koskenmaa', id).breakdown!.notes, id).toEqual([
+      'Workshop Methods I: Workshop efficiency +10%',
+    ])
+  }
+  expect(produced(g, 'koskenmaa', 'luxuries').breakdown!.notes).toEqual([
+    'Master Artisans I: Artisan guild efficiency +20%',
+  ])
+})
+
+test("the gold tooltip's month has a Research boost line", () => {
+  let g = newGame(base, 1, 'seirone')
+  const s = g.countries.seirone!
+  g = {
+    ...g,
+    countries: {
+      ...g.countries,
+      seirone: { ...s, month: { ...s.month, gold: { ...s.month.gold, research: -fixed(3) } } },
+    },
+  }
+  const gold = topBarView(g, base, 'seirone', text).find((v) => v.id === 'gold')!
+  expect(gold.breakdown!.rows.map((r) => r.label)).toContain('Research boost')
 })

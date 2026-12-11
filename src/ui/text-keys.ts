@@ -434,6 +434,34 @@ export const UI_TEXT = {
   researchStatEfficiency: 'ui.research.stat.efficiency',
   researchStatShipyardSpeed: 'ui.research.stat.shipyardSpeed',
   researchUnlockHeirDaughter: 'ui.research.unlock.heirDaughter',
+  researchTopBar: 'ui.research.topBar',
+  researchPerDay: 'ui.research.perDay',
+  researchPerDayTitle: 'ui.research.perDayTitle',
+  researchPalace: 'ui.research.palace',
+  researchUniversity: 'ui.research.university',
+  researchBoostRow: 'ui.research.boostRow',
+  researchPool: 'ui.research.pool',
+  researchBoostOn: 'ui.research.boostOn',
+  researchBoostOff: 'ui.research.boostOff',
+  researchBoostTip: 'ui.research.boostTip',
+  researchBoostLine: 'ui.research.boostLine',
+  researchArrives: 'ui.research.arrives',
+  researchActiveLabel: 'ui.research.activeLabel',
+  researchIdle: 'ui.research.idle',
+  researchProgress: 'ui.research.progress',
+  researchNoDays: 'ui.research.noDays',
+  researchStop: 'ui.research.stop',
+  researchStopTip: 'ui.research.stopTip',
+  researchCost: 'ui.research.cost',
+  researchNeedsTip: 'ui.research.needsTip',
+  researchNeedsLine: 'ui.research.needsLine',
+  researchNote: 'ui.research.note',
+  researchCapped: 'ui.research.capped',
+  researchMarkDone: 'ui.research.mark.done',
+  researchMarkActive: 'ui.research.mark.active',
+  researchMarkWaiting: 'ui.research.mark.waiting',
+  researchPickTip: 'ui.research.pickTip',
+  econResearch: 'ui.econ.research',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -761,12 +789,23 @@ export const NAVY_DOING_RETREATING = 'ui.navy.doing.retreating'
 export const NAVY_SUMMARY = 'ui.navy.panel.summary'
 export const NAVY_BUILDING = 'ui.navy.panel.building'
 export const NAVY_REFITTING = 'ui.navy.panel.refitting'
-/** Every navy refusal and waiting reason the simulation can give. */
 /** The levels a research line may have, by numeral. */
 export const RESEARCH_NUMERALS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 /** A research level's numeral, e.g. "II". */
 export const researchNumeralKey = (level: number) => `ui.research.numeral.${level}`
+/** Plural: the days a research project has left, e.g. "3,000 days". */
+export const RESEARCH_DAYS = 'ui.research.days'
+/** Every research refusal the simulation can give. */
+export const RESEARCH_REASON_KEYS = [
+  'unknown',
+  'done',
+  'alreadyActive',
+  'locked',
+  'noneActive',
+  'noGold',
+].map((reason) => `ui.research.${reason}`)
 
+/** Every navy refusal and waiting reason the simulation can give. */
 export const NAVY_REASON_KEYS = [
   ...[
     'notYours',
@@ -969,6 +1008,7 @@ export function allCodeKeys(): string[] {
   return [
     ...Object.values(UI_TEXT),
     ...NAVY_REASON_KEYS,
+    ...RESEARCH_REASON_KEYS,
     `${SPEED_PER_DAY}.one`,
     `${SPEED_PER_DAY}.other`,
     `${BUILD_DAYS}.one`,
@@ -1008,6 +1048,7 @@ export function allCodeKeys(): string[] {
       MILITARY_TRAINS_IN,
       MILITARY_CONTRACT_LEFT,
       NOTICE_REBELS_ROSE,
+      RESEARCH_DAYS,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),

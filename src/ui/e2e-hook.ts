@@ -69,6 +69,10 @@ export interface E2EGameHook {
   routeZones(partner: string): string[]
   /** The player at war with `country`, as declared. */
   war(country: string): void
+  /** The player's research pool set to `amount`. */
+  researchPool(amount: number): void
+  /** A finished `building` added to `province`. */
+  building(province: string, building: string): void
 }
 
 /** `state` with a pirate fleet of `ships` in `zone`; unchanged for an unknown zone. */
@@ -106,6 +110,26 @@ export function withStock(
     countries: {
       ...state.countries,
       [player]: { ...country, stock: { ...country.stock, [stock]: fixed(amount) } },
+    },
+  }
+}
+
+/** `state` with `player`'s research pool at `amount`. */
+export function withResearchPool(state: GameState, player: string, amount: number): GameState {
+  const here = state.research[player]
+  if (!here) return state
+  return { ...state, research: { ...state.research, [player]: { ...here, pool: fixed(amount) } } }
+}
+
+/** `state` with a finished `building` in `province`. */
+export function withBuilding(state: GameState, province: string, building: string): GameState {
+  const here = state.provinces[province]
+  if (!here) return state
+  return {
+    ...state,
+    provinces: {
+      ...state.provinces,
+      [province]: { ...here, buildings: [...here.buildings, building] },
     },
   }
 }

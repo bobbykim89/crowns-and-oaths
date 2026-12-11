@@ -45,6 +45,7 @@ import {
   UI_TEXT,
   type ResourceId,
 } from './text-keys'
+import { provinceResearchNotes } from './research-view'
 
 // What the top bar shows, worked out from the game state: plain strings, so the component only draws them.
 // Every number comes from the country's monthly record, so a tooltip's lines add up to its title.
@@ -65,13 +66,15 @@ export interface Breakdown {
 }
 
 export interface StatView {
-  id: ResourceId | 'diplomacy'
+  id: ResourceId | 'diplomacy' | 'research'
   /** The whole stat, e.g. "Gold 142 +8.2". */
   text: string
   /** The change inside `text`, colored by `direction`; null when there is none. */
   change: string | null
   direction: 'up' | 'down' | 'none'
   greyed: boolean
+  /** Shown amber: something is going to waste (research with no project). */
+  warning?: boolean
   breakdown: Breakdown | null
 }
 
@@ -147,6 +150,7 @@ export function topBarView(
           [t(UI_TEXT.econAdmirals), l.gold.admirals],
           [t(UI_TEXT.econMerchantFleet), l.gold.merchantFleet],
           [t(UI_TEXT.econShipbuilding), l.gold.shipbuilding],
+          [t(UI_TEXT.econResearch), l.gold.research],
           [t(UI_TEXT.econRepairs), l.gold.repairs],
           [t(UI_TEXT.econRaids), l.gold.raids],
           [t(UI_TEXT.econPirates), l.gold.pirates],
@@ -482,6 +486,24 @@ export function provinceEconomyView(
     const modifiers = (kinds: Parameters<typeof modifierNotes>[3]) =>
       modifierNotes(game, rules, ownerId, kinds, [key, null], text, textProvinceName(text))
     /** The ruler's corruption points, when their trait has any. */
+    /** The owner's research notes for this province's buildings that make any of `kinds`. */
+    const research = (kinds: Parameters<typeof provinceResearchNotes>[3]) =>
+      provinceResearchNotes(game, rules, key, kinds, text)
+    /** A tooltip of research notes alone, or none when research doesn't change this output. */
+    const researchOnly = (
+      id: ResourceId,
+      perDay: Fixed,
+      kinds: Parameters<typeof provinceResearchNotes>[3],
+    ): Breakdown | null => {
+      const notes = research(kinds)
+      if (notes.length === 0) return null
+      return {
+        title: perMonth(id, monthly(perDay)),
+        rows: [],
+        notes,
+        article: ARTICLES[id as StockId],
+      }
+    }
     const rulerCorruption = (country: string): string[] => {
       const points = rulerEffects(game, rules, country).corruption
       const ruler = game.countries[country]?.dynasty?.ruler
@@ -519,6 +541,7 @@ export function provinceEconomyView(
               ]
             : []),
           ...modifiers(['tax', 'corruption']),
+          ...research(['taxBonus', 'corruptionCut']),
         ],
         article: ARTICLES.gold,
       },
@@ -541,12 +564,16 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmRuler), parts.ruler],
           [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
-        notes: modifiers(['farming']),
+        notes: [...modifiers(['farming']), ...research(['foodBonus', 'foodPerDay'])],
         article: ARTICLES.food,
       },
     })
     if (province.features.includes('minerals')) {
-      produces.push({ id: 'minerals', text: signed(monthly(o.minerals)), breakdown: null })
+      produces.push({
+        id: 'minerals',
+        text: signed(monthly(o.minerals)),
+        breakdown: researchOnly('minerals', o.minerals, ['mineralsBonus', 'mineralsPerDay']),
+      })
     }
     // Workshops run at the country's share of the minerals they need, each by its own recipe.
     const atShare = (perDay: Fixed) => mul(perDay, owner.workshopShare)
@@ -554,13 +581,21 @@ export function provinceEconomyView(
       produces.push({
         id: 'equipment',
         text: signed(monthly(atShare(o.workshop.equipment))),
-        breakdown: null,
+        breakdown: researchOnly('equipment', atShare(o.workshop.equipment), ['workshop']),
       })
     }
     const goods = o.goods + atShare(o.workshop.goods)
-    produces.push({ id: 'goods', text: signed(monthly(goods)), breakdown: null })
+    produces.push({
+      id: 'goods',
+      text: signed(monthly(goods)),
+      breakdown: researchOnly('goods', goods, ['workshop']),
+    })
     if (o.luxuries > 0) {
-      produces.push({ id: 'luxuries', text: signed(monthly(o.luxuries)), breakdown: null })
+      produces.push({
+        id: 'luxuries',
+        text: signed(monthly(o.luxuries)),
+        breakdown: researchOnly('luxuries', o.luxuries, ['luxuriesPerDay']),
+      })
     }
   }
 
