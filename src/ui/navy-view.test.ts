@@ -157,3 +157,26 @@ test('the shipyard names the research that shortens its ships', () => {
   expect(view.research).toEqual(['Shipwright Guilds I: Shipyard speed +10%'])
   expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 82 days')
 })
+
+test('the military port reads its capacity and names Naval Docks', () => {
+  const g = withFinishedResearch(start(), rules, player, ['naval_docks_1'])
+  const view = militaryPortView(g, rules, text, player, 'torvik')!
+  expect(view.warships).toBe('Warships 4 of 30')
+  expect(view.research).toEqual(['Naval Docks I: Military port capacity +5'])
+  expect(militaryPortView(start(), rules, text, player, 'torvik')!.research).toEqual([])
+  // Gunpowder's refits read their dearer equipment.
+  const gunpowder = withFinishedResearch(start(), rules, player, ['gunpowder_weapons'])
+  const port = militaryPortView(gunpowder, rules, text, player, 'torvik')!
+  expect(port.refit[0]!.label).toBe(
+    'Refit a cargo caravel as a warship: 100 crew, 8 equipment, 30 days',
+  )
+  expect(port.research).toEqual(['Gunpowder Weapons: Refit equipment +50%'])
+})
+
+test("the Navy panel's costs count Gunpowder", () => {
+  const g = withFinishedResearch(start(), rules, player, ['gunpowder_weapons'])
+  const view = navyPanelView(g, rules, text, player)
+  expect(view.costs).toBe('Warships -2.4 gold, -0.9 food · Cargo ships -0.4 gold a month')
+  expect(view.research).toEqual(['Gunpowder Weapons: Warship upkeep +25%'])
+  expect(navyPanelView(start(), rules, text, player).research).toEqual([])
+})

@@ -68,7 +68,10 @@ test('the Military tab is open, its lines in data order, Formations waiting on D
     'Formations',
     'Training Grounds',
     'Fortification',
+    'Naval Docks',
+    'Naval Gunnery',
     'Logistics',
+    'Gunpowder Weapons',
     'Battle Engine Siege Rig',
   ])
   const formations = military.lines[1]!

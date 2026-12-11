@@ -24,6 +24,12 @@ export const RESEARCH_STATS: Readonly<Record<string, StatKind>> = {
   'army.trainingTime': 'percent',
   /** The regiments a province supplies: the limit × (1 + this), before the floor. */
   'army.supplyLimit': 'percent',
+  /** Warships a military port holds: the rules' capacity + this, in whole ships. */
+  'militaryPort.capacity': 'add',
+  /** A warship's monthly gold × (1 + this). */
+  'warship.upkeep': 'percent',
+  /** A refit's equipment × (1 + this). */
+  'refit.equipment': 'percent',
 }
 
 /** Everything research can unlock. */

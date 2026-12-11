@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { applyCommand, fleetsOf, newGame, type Command, type GameState } from '../sim'
+import { withFinishedResearch } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { NavyPanel } from './NavyPanel'
@@ -113,4 +114,14 @@ test('the Navy panel lists operations with their fleets and ends one', () => {
   // No operations: the section says so.
   renderPanel()
   expect(screen.getAllByTestId('navy-operations').at(-1)!.textContent).toContain('No operations')
+})
+
+test("the costs name the research in the warships' upkeep", () => {
+  renderPanel()
+  expect(screen.queryByTestId('navy-costs-research')).toBeNull()
+  cleanup()
+  renderPanel(withFinishedResearch(game, content.rules, player, ['gunpowder_weapons']))
+  expect(screen.getByTestId('navy-costs-research').textContent).toBe(
+    'Gunpowder Weapons: Warship upkeep +25%',
+  )
 })

@@ -159,6 +159,37 @@
           "percent": 15
         }
       ]
+    },
+    {
+      "id": "naval_docks",
+      "category": "military",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "militaryPort.capacity",
+          "add": 5
+        }
+      ]
+    },
+    {
+      "id": "naval_gunnery",
+      "category": "military",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "ship.caravel.attack",
+          "percent": 10
+        },
+        {
+          "stat": "ship.carrack.attack",
+          "percent": 10
+        },
+        {
+          "stat": "ship.galley.attack",
+          "percent": 10
+        }
+      ],
+      "requires": ["gunpowder_weapons"]
     }
   ],
   "projects": [
@@ -185,6 +216,33 @@
         }
       ],
       "requires": ["training_grounds_3"]
+    },
+    {
+      "id": "gunpowder_weapons",
+      "category": "military",
+      "cost": 20000,
+      "effects": [
+        {
+          "stat": "ship.caravel.attack",
+          "percent": 150
+        },
+        {
+          "stat": "ship.carrack.attack",
+          "percent": 100
+        },
+        {
+          "stat": "ship.galley.attack",
+          "percent": 20
+        },
+        {
+          "stat": "warship.upkeep",
+          "percent": 25
+        },
+        {
+          "stat": "refit.equipment",
+          "percent": 50
+        }
+      ]
     },
     {
       "id": "battle_engine_siege_rig",

@@ -18,6 +18,9 @@ research:
   logistics: { name: Logistics }
   fortification: { name: Fortification }
   battle_engine_siege_rig: { name: Battle Engine Siege Rig }
+  naval_docks: { name: Naval Docks }
+  gunpowder_weapons: { name: Gunpowder Weapons }
+  naval_gunnery: { name: Naval Gunnery }
   bureaucracy: { name: Bureaucracy }
   royal_administration: { name: Royal Administration }
   academies: { name: Academies }

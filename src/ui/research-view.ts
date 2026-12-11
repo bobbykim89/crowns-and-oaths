@@ -7,6 +7,8 @@ import {
   projectState,
   RESEARCH_CATEGORIES,
   researchPoints,
+  SHIP_TYPES,
+  shipAttackStat,
   siegeCutStat,
   statKind,
   toNumber,
@@ -23,7 +25,13 @@ import {
   type ResearchUnlock,
 } from '../sim'
 import type { Breakdown, StatView } from './economy-view'
-import { provinceNameKey, RESEARCH_DAYS, researchNumeralKey, UI_TEXT } from './text-keys'
+import {
+  provinceNameKey,
+  RESEARCH_DAYS,
+  researchNumeralKey,
+  shipNameKey,
+  UI_TEXT,
+} from './text-keys'
 
 // Research as the player reads it: project names, what each effect does, the panel, the top bar's research.
 
@@ -34,6 +42,9 @@ const STAT_TEXT: Readonly<Record<string, string>> = {
   'army.defense': UI_TEXT.researchStatArmyDefense,
   'army.trainingTime': UI_TEXT.researchStatTrainingTime,
   'army.supplyLimit': UI_TEXT.researchStatSupplyLimit,
+  'militaryPort.capacity': UI_TEXT.researchStatPortCapacity,
+  'warship.upkeep': UI_TEXT.researchStatWarshipUpkeep,
+  'refit.equipment': UI_TEXT.researchStatRefitEquipment,
 }
 
 /** The text of each unlock. */
@@ -66,6 +77,13 @@ export function statText(text: Text, rules: GameRules, stat: string, amount: num
   if (building) {
     return text.t(UI_TEXT.researchStatEfficiency, {
       building: text.t(`building.${building.id}.name`),
+      amount: value,
+    })
+  }
+  const ship = SHIP_TYPES.find((type) => shipAttackStat(type) === stat)
+  if (ship) {
+    return text.t(UI_TEXT.researchStatShipAttack, {
+      ship: text.t(shipNameKey(ship)),
       amount: value,
     })
   }

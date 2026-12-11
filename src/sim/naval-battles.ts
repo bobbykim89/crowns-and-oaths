@@ -17,6 +17,8 @@ import {
   type Ship,
 } from './navy'
 import { shipOf } from './navy-rules'
+import { researchBonus } from './research'
+import { shipAttackStat } from './research-rules'
 import { navalHostile } from './pirates'
 import { nearestFriendlyPort } from './sea-paths'
 import { notify } from './succession'
@@ -50,7 +52,7 @@ export function sideFleets(state: GameState, battle: NavalBattle, side: BattleSi
 
 /**
  * A side's power today with `roll`, and why: each ship's stat × hull ÷ full hull × (1 + the zone's terrain
- * + the morale penalty, never below 0); each fleet's sum × its range factor; the side's sum × its best
+ * + its country's attack research for its type when attacking + the morale penalty, never below 0); each fleet's sum × its range factor; the side's sum × its best
  * admiral's bonus × the die. The attacker uses attack, the defender defense.
  */
 export function navalSidePower(
@@ -73,6 +75,7 @@ export function navalSidePower(
   const penalty = max === 0 ? 0 : -mul(b.moralePenalty, ONE - Math.min(ONE, ratio(morale, max)))
   let ships = 0
   let terrainSum = 0
+  let researchSum = 0
   let moraleSum = 0
   let inner = 0
   let ranged = 0
@@ -84,10 +87,15 @@ export function navalSidePower(
       if (ship.hull <= 0) continue
       const strength = mul(type[stat], ratio(ship.hull, type.hull))
       const terrain = type.terrain[kind][stat]
+      const research =
+        stat === 'attack' && fleet.country !== PIRATES
+          ? researchBonus(state, rules, fleet.country, shipAttackStat(ship.type))
+          : 0
       ships += strength
       terrainSum += mul(strength, terrain)
+      researchSum += mul(strength, research)
       moraleSum += mul(strength, penalty)
-      fleetInner += mul(strength, Math.max(0, ONE + terrain + penalty))
+      fleetInner += mul(strength, Math.max(0, ONE + terrain + research + penalty))
     }
     inner += fleetInner
     ranged += mulWide(fleetInner, rangeFactor(rules, fleet))
@@ -98,6 +106,7 @@ export function navalSidePower(
   return {
     ships,
     terrain: weighted(terrainSum, ships),
+    research: weighted(researchSum, ships),
     morale: weighted(moraleSum, ships),
     admiral,
     range: inner === 0 ? ONE : ratio(ranged, inner),

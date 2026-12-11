@@ -33,6 +33,10 @@ import {
   supplyLimit,
   fortressIn,
   siegeDays,
+  researchBonus,
+  shipAttackStat,
+  mul,
+  ONE,
   toNumber,
   TREATY_KINDS,
   type GameState,
@@ -2057,4 +2061,17 @@ test('only Seirone sees the Battle Engine Siege Rig', () => {
   })
   expect(refused.ok).toBe(false)
   if (!refused.ok) expect(refused.refusal.reason).toBe('ui.research.unknown')
+})
+
+test('after Gunpowder Weapons a caravel out-attacks a galley at open sea', () => {
+  const { rules } = content()
+  const g = withFinishedResearch(newGame(rules, 1, 'seirone'), rules, 'seirone', [
+    'gunpowder_weapons',
+  ])
+  // Each ship's attack × (1 + its research), before a zone's terrain.
+  const attack = (type: 'caravel' | 'galley') =>
+    mul(shipOf(rules, type).attack, ONE + researchBonus(g, rules, 'seirone', shipAttackStat(type)))
+  expect(attack('caravel')).toBe(fixed(7.5))
+  expect(attack('galley')).toBe(fixed(6))
+  expect(attack('caravel')).toBeGreaterThan(attack('galley'))
 })

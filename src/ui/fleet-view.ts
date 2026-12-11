@@ -14,6 +14,7 @@ import {
   SHIP_TYPES,
   shipOf,
   toNumber,
+  warshipGold,
   type BattleSideId,
   type Command,
   type Commander,
@@ -30,6 +31,7 @@ import {
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
 import { commanderText } from './military-view'
+import { researchNotes } from './research-view'
 import {
   NAVY_DOING_RETREATING,
   NAVY_DOING_SAILING,
@@ -62,6 +64,8 @@ export interface FleetView {
   ships: readonly { type: ShipType; text: string; id: string; order: FleetShipOrder | null }[]
   /** "Upkeep -3.0 gold, -1.1 food a month" */
   costs: string
+  /** The research in its upkeep: "Gunpowder Weapons: Warship upkeep +25%". */
+  research: readonly string[]
   /** "Patrol: Grey Reach, Whale Road", "Convoy to Dagoria", "Raid: Grey Reach", or null when on none. */
   operation: string | null
   /**
@@ -196,12 +200,18 @@ export function fleetMoraleShare(rules: GameRules, fleet: Fleet): number {
   return max === 0 ? 0 : toNumber(fleet.morale) / toNumber(max)
 }
 
-/** "Upkeep -3.0 gold, -1.1 food a month" for `ships`. */
-export function upkeepText(text: Text, rules: GameRules, ships: readonly { type: ShipType }[]) {
+/** "Upkeep -3.0 gold, -1.1 food a month" for `country`'s `ships`, its Gunpowder in the gold. */
+export function upkeepText(
+  text: Text,
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  ships: readonly { type: ShipType }[],
+) {
   let gold = 0
   let food = 0
   for (const ship of ships) {
-    gold += shipOf(rules, ship.type).upkeep.gold
+    gold += warshipGold(game, rules, country, ship.type)
     food += shipOf(rules, ship.type).upkeep.food
   }
   return text.t(UI_TEXT.navyFleetUpkeep, {
@@ -437,7 +447,8 @@ export function fleetView(
     supplies: t(UI_TEXT.navyFleetSupplies, { left: Math.max(0, days - fleet.daysAway), days }),
     admiral: admiral ? commanderText(text, rules, game, admiral) : null,
     ships,
-    costs: upkeepText(text, rules, fleet.ships),
+    costs: upkeepText(text, game, rules, fleet.country, fleet.ships),
+    research: researchNotes(game, rules, fleet.country, ['warship.upkeep'], text),
     operation: op ? operationText(game, text, op) : null,
     operationMenu: own ? operationMenu(game, rules, text, fleet, op) : [],
     actions: own
@@ -565,6 +576,9 @@ function powerTooltip(text: Text, p: NavalPower): string[] {
   const lines = [t(UI_TEXT.navyBattleShips, { value: trimmed(text, p.ships, 1) })]
   if (p.terrain !== 0) {
     lines.push(t(UI_TEXT.battleCauseTerrain, { percent: signedPercent(text, p.terrain) }))
+  }
+  if (p.research !== 0) {
+    lines.push(t(UI_TEXT.battleCauseResearch, { percent: signedPercent(text, p.research) }))
   }
   if (p.morale !== 0) {
     lines.push(t(UI_TEXT.battleCauseMorale, { percent: signedPercent(text, p.morale) }))

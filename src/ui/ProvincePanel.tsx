@@ -144,6 +144,11 @@ export function ProvincePanel({
             {t(UI_TEXT.navyPortHeading)} <WikiLink article="fleets" />
           </h3>
           <p data-testid="port-warships">{port.warships}</p>
+          {port.research.length > 0 && (
+            <p className="muted" data-testid="port-research">
+              {port.research.join(t(UI_TEXT.listSeparator))}
+            </p>
+          )}
           {port.waiting !== null && <p className="muted">{port.waiting}</p>}
           <div className="recruit-list">
             {port.refit.map((option) => (

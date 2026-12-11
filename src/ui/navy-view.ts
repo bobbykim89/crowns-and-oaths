@@ -8,10 +8,13 @@ import {
   commandRefusal,
   fleetsOf,
   hasBuilding,
+  portCapacity,
   portWarships,
+  refitCost,
   SHIP_TYPES,
   shipOf,
   toNumber,
+  warshipGold,
   type Command,
   type Fixed,
   type GameRules,
@@ -60,6 +63,8 @@ export interface NavyPanelView {
     candidates: readonly { id: string; text: string; refusal: string | null }[]
   }
   costs: string
+  /** The research in the warships' costs: "Gunpowder Weapons: Warship upkeep +25%". */
+  research: readonly string[]
 }
 
 export interface ShipyardView {
@@ -73,6 +78,8 @@ export interface MilitaryPortView {
   refit: readonly { ship: 'caravel' | 'carrack'; label: string; refusal: string | null }[]
   /** "Warships 4 of 25" */
   warships: string
+  /** The research in its capacity and refits: "Naval Docks I: Military port capacity +5". */
+  research: readonly string[]
   /** Each type's target, and why its + is greyed, or null. */
   targets: readonly { ship: ShipType; count: number; more: string | null }[]
   /** Why its replacements wait, or null. */
@@ -147,7 +154,7 @@ export function navyPanelView(
   let food = 0
   for (const fleet of fleets) {
     for (const ship of fleet.ships) {
-      gold += shipOf(rules, ship.type).upkeep.gold
+      gold += warshipGold(game, rules, player, ship.type)
       food += shipOf(rules, ship.type).upkeep.food
     }
   }
@@ -213,6 +220,7 @@ export function navyPanelView(
       })),
     },
     costs: t(salaries === 0 ? UI_TEXT.navyCosts : UI_TEXT.navyCostsAdmirals, costs),
+    research: researchNotes(game, rules, player, ['warship.upkeep'], text),
   }
 }
 
@@ -275,15 +283,22 @@ export function militaryPortView(
       label: t(UI_TEXT.navyRefit, {
         ship: t(shipLowerKey(ship)),
         crew: whole(text, toNumber(shipOf(rules, ship).crew)),
-        equipment: whole(text, toNumber(shipOf(rules, ship).equipment)),
+        equipment: whole(text, toNumber(refitCost(game, rules, player, ship).equipment)),
         days: rules.navy.refitDays,
       }),
       refusal: refusalOf(game, rules, text, player, { type: 'refitShip', province, ship }),
     })),
     warships: t(UI_TEXT.navyWarships, {
       count: portWarships(game, province),
-      capacity: rules.navy.portCapacity,
+      capacity: portCapacity(game, rules, player),
     }),
+    research: researchNotes(
+      game,
+      rules,
+      player,
+      ['militaryPort.capacity', 'refit.equipment'],
+      text,
+    ),
     targets: SHIP_TYPES.map((ship) => {
       const count = targets?.[ship] ?? 0
       const more = { type: 'setShipTarget', port: province, ship, count: count + 1 } as const

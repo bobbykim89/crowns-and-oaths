@@ -513,3 +513,28 @@ test("the shipyard shows the research that shortens its ships, and each order's 
     'Shipwright Guilds I: Shipyard speed +10%',
   )
 })
+
+test('the military port names the research in its capacity', () => {
+  const game = withFinishedResearch(
+    newGame(content.rules, 1, 'seirone'),
+    content.rules,
+    'seirone',
+    ['naval_docks_1'],
+  )
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(game, content.rules, 'torvik', content.text, 'seirone')}
+      shipyard={shipyardView(game, content.rules, content.text, 'seirone', 'torvik')}
+      port={militaryPortView(game, content.rules, content.text, 'seirone', 'torvik')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('port-warships').textContent).toBe('Warships 4 of 30')
+  expect(screen.getByTestId('port-research').textContent).toBe(
+    'Naval Docks I: Military port capacity +5',
+  )
+})
