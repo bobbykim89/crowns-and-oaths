@@ -379,6 +379,7 @@ export function navyCommandRefusal(
     case 'startPatrol':
     case 'startConvoy':
     case 'startRaid':
+    case 'startSupport':
     case 'joinOperation':
     case 'endOperation':
       return operationProblem(state, rules, country, command)
@@ -497,6 +498,7 @@ export function applyNavyCommand(
     case 'startPatrol':
     case 'startConvoy':
     case 'startRaid':
+    case 'startSupport':
     case 'joinOperation':
     case 'endOperation':
       return applyOperationCommand(state, rules, country, command)

@@ -49,7 +49,7 @@ export class InputController {
   private readonly home: Point
   private readonly listeners = new Set<(action: ActionId) => void>()
   private readonly clickListeners = new Set<(x: number, y: number) => void>()
-  private readonly rightClickListeners = new Set<(x: number, y: number) => void>()
+  private readonly rightClickListeners = new Set<(x: number, y: number, shift: boolean) => void>()
   /** Held hold-actions, keyed by physical key so a keyup releases them whatever `key` it reports. */
   private readonly held = new Map<string, { action: ActionId; seconds: number }>()
   private readonly drag = new DragTracker()
@@ -104,7 +104,7 @@ export class InputController {
    * Subscribes to right clicks, in window coordinates: a right release near its press that never became a
    * drag. Returns a function that unsubscribes.
    */
-  onRightClick(listener: (x: number, y: number) => void): () => void {
+  onRightClick(listener: (x: number, y: number, shift: boolean) => void): () => void {
     this.rightClickListeners.add(listener)
     return () => this.rightClickListeners.delete(listener)
   }
@@ -174,12 +174,12 @@ export class InputController {
     this.click.down(button, x, y)
   }
 
-  /** A release at (x, y), in window coordinates. */
-  pointerUp(button: number, x: number, y: number): void {
+  /** A release at (x, y), in window coordinates; `shift` says whether Shift was held. */
+  pointerUp(button: number, x: number, y: number, shift = false): void {
     this.drag.up(button)
     if (this.click.up(button, x, y)) {
-      const listeners = button === 0 ? this.clickListeners : this.rightClickListeners
-      for (const listener of listeners) listener(x, y)
+      if (button === 0) for (const listener of this.clickListeners) listener(x, y)
+      else for (const listener of this.rightClickListeners) listener(x, y, shift)
     }
   }
 

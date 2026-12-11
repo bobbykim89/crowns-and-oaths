@@ -60,6 +60,7 @@ export function ArmyPanel({
       >
         {view.whereText}
       </button>
+      {view.atSea && <WikiLink article="landings" />}
       <p>
         {t(UI_TEXT.militarySoldiersLabel)} <span className="number">{view.soldiersText}</span>
       </p>

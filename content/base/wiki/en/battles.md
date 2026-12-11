@@ -37,6 +37,8 @@ A side's **power** is each regiment's stat × its share of a full regiment's sol
 - **matchups:** a regiment gains 25% for the share of the enemy's regiments it is strong against, and loses
   25% for the share it is weak against;
 - **low morale:** up to −50%, at half the share of morale the side has lost;
+- **landing:** −50% for an army that landed from the sea on the day the battle began, or −20% with landing
+  support (see [Landings](wiki:landings));
 
 then each army's total by its **archers** (on attack, up to 25%), its ruler's
 [traits](wiki:rulers-and-traits) and any [food shortage](wiki:supply-and-attrition), and the side's total by

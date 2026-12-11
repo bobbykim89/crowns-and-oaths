@@ -242,6 +242,14 @@ export const TEST_NAVY_RULES: NavyRules = {
     sinkEveryDays: 7,
     shipsPerSinking: 2,
   },
+  landings: {
+    soldiersPerCargo: fixed(1000),
+    daysPerZone: 7,
+    sinkPerShip: 1,
+    penalty: -percent(50),
+    supportedPenalty: -percent(20),
+    supportDominance: fixed(75),
+  },
   dominance: { gain: fixed(5), loss: fixed(2), hostileLoss: fixed(5) },
   battle: {
     damage: percent(3),
@@ -620,6 +628,7 @@ function testUnit(
     auxiliary: NO_AUXILIARY,
     mercenary: null,
     needsRouteWithRoster: null,
+    landsFreely: false,
     ...extra,
   }
 }
@@ -661,7 +670,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       ['infantry', 'light_infantry'],
       [6, 4, 5, 2],
       [20, 0, 0.5, 90],
-      { mercenary: { days: 360, maxDays: 1080 } },
+      { mercenary: { days: 360, maxDays: 1080 }, landsFreely: true },
     ),
     testUnit('siege', 'auxiliary', ['artillery', 'auxiliary'], [2, 2, 4, 1.5], [30, 6, 0.72, 90], {
       elite: true,

@@ -105,6 +105,20 @@ export interface NavyRules {
     /** One cargo ship sunk per this many pirate ships, rounded up. */
     shipsPerSinking: number
   }
+  landings: {
+    /** One cargo per this many soldiers, rounded up; a sunk transport takes this many per cargo it carried. */
+    soldiersPerCargo: Fixed
+    /** Days the transports spend in each zone of the voyage. */
+    daysPerZone: number
+    /** Transports each hostile ship in their zone sinks a day. */
+    sinkPerShip: number
+    /** A landing army's attack and defense in a battle on its landing day, as a ratio (≤ 0). */
+    penalty: Fixed
+    /** The same with landing support at `supportDominance` or more. */
+    supportedPenalty: Fixed
+    /** The player's dominance (Fixed points) landing support needs in its zone. */
+    supportDominance: Fixed
+  }
   /** Points a day: the player's dominance moves `gain` toward its share; falls `loss`, or `hostileLoss` with hostile ships there. */
   dominance: { gain: Fixed; loss: Fixed; hostileLoss: Fixed }
   battle: {

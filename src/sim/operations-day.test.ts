@@ -149,6 +149,24 @@ test('a convoy ends when its route stops going by sea', () => {
   expect(fleet(s, 'fleet-2').path).toEqual([])
 })
 
+test('landing support holds its zone and needs no war', () => {
+  let s = apply(start(), { type: 'startSupport', fleet: 'fleet-1', zone: 'south_sea' })
+  s = until(s, 'fleet-1', 'south_sea').state
+  s = days(s, 20)
+  expect(fleet(s, 'fleet-1')).toMatchObject({ place: 'south_sea', path: [] })
+  expect(operationOf(s, 'fleet-1')).toMatchObject({ kind: 'support', zones: ['south_sea'] })
+})
+
+test('landing support on a deep zone is refused', () => {
+  expect(
+    commandRefusal(start(), rules, 'north', {
+      type: 'startSupport',
+      fleet: 'fleet-1',
+      zone: 'north_deep',
+    })?.reason,
+  ).toBe('ui.navy.refusal.noShore')
+})
+
 test('a raid fleet sails to its zone and holds it', () => {
   let s = withWar(start(), ['north'], ['south'])
   s = apply(s, { type: 'startRaid', fleet: 'fleet-1', zone: 'south_sea' })

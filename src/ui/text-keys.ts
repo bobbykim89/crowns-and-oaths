@@ -334,14 +334,17 @@ export const UI_TEXT = {
   navyDoingPatrolling: 'ui.navy.doing.patrolling',
   navyDoingConvoying: 'ui.navy.doing.convoying',
   navyDoingRaiding: 'ui.navy.doing.raiding',
+  navyDoingSupporting: 'ui.navy.doing.supporting',
   navyDoingRestocking: 'ui.navy.doing.restocking',
   navyDoingJoining: 'ui.navy.doing.joining',
   navyOperationPatrol: 'ui.navy.operation.patrol',
   navyOperationConvoy: 'ui.navy.operation.convoy',
   navyOperationRaid: 'ui.navy.operation.raid',
+  navyOperationSupport: 'ui.navy.operation.support',
   navyOperationJoin: 'ui.navy.operation.join',
   navyOperationPickPatrol: 'ui.navy.operation.pickPatrol',
   navyOperationPickRaid: 'ui.navy.operation.pickRaid',
+  navyOperationPickSupport: 'ui.navy.operation.pickSupport',
   navyOperationMenu: 'ui.navy.operation.menu',
   navyOperationMenuTip: 'ui.navy.operation.menuTip',
   navyOperationsHeading: 'ui.navy.operation.heading',
@@ -350,6 +353,7 @@ export const UI_TEXT = {
   navyOperationEndTip: 'ui.navy.operation.endTip',
   navyPatrolPrompt: 'ui.navy.operation.patrolPrompt',
   navyRaidPrompt: 'ui.navy.operation.raidPrompt',
+  navySupportPrompt: 'ui.navy.operation.supportPrompt',
   navyPickDone: 'ui.navy.operation.done',
   navyPickDoneTip: 'ui.navy.operation.doneTip',
   navyBattleTitle: 'ui.navy.battle.title',
@@ -362,6 +366,7 @@ export const UI_TEXT = {
   navyCargo: 'ui.navy.panel.cargo',
   navyCargoIdle: 'ui.navy.panel.cargoIdle',
   navyMerchantShips: 'ui.navy.panel.merchantShips',
+  navyTransportsAway: 'ui.navy.panel.transportsAway',
   navyQueued: 'ui.navy.panel.queued',
   navyCosts: 'ui.navy.panel.costs',
   navyCostsAdmirals: 'ui.navy.panel.costsAdmirals',
@@ -418,6 +423,11 @@ export const UI_TEXT = {
   noticePiratesAppearedTitle: 'ui.notice.piratesAppeared.title',
   noticePiratesAppearedText: 'ui.notice.piratesAppeared.text',
   noticePiratesSankTitle: 'ui.notice.piratesSank.title',
+  noticeTransportsSunkTitle: 'ui.notice.transportsSunk.title',
+  noticeLostAtSeaTitle: 'ui.notice.lostAtSea.title',
+  noticeLostAtSeaText: 'ui.notice.lostAtSea.text',
+  noticeLandedTitle: 'ui.notice.landed.title',
+  noticeLandedText: 'ui.notice.landed.text',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -610,6 +620,11 @@ export const UI_TEXT = {
   militaryNotYourArmy: 'ui.military.refusal.notYourArmy',
   militaryAlreadyThere: 'ui.military.refusal.alreadyThere',
   militaryNoLandPath: 'ui.military.refusal.noLandPath',
+  militaryAtSea: 'ui.military.refusal.atSea',
+  militaryNotShore: 'ui.military.refusal.notShore',
+  militaryNotOwnShore: 'ui.military.refusal.notOwnShore',
+  militaryNoSeaPath: 'ui.military.refusal.noSeaPath',
+  militaryTransports: 'ui.military.refusal.transports',
   militaryClosed: 'ui.military.refusal.closed',
   militaryNotMoving: 'ui.military.refusal.notMoving',
   militaryNothingToMerge: 'ui.military.refusal.nothingToMerge',
@@ -653,6 +668,7 @@ export const UI_TEXT = {
   battleCauseUnits: 'ui.battle.cause.units',
   battleCauseTerrain: 'ui.battle.cause.terrain',
   battleCauseMatchups: 'ui.battle.cause.matchups',
+  battleCauseLanding: 'ui.battle.cause.landing',
   battleCauseMorale: 'ui.battle.cause.morale',
   battleCauseArchers: 'ui.battle.cause.archers',
   battleCauseTrait: 'ui.battle.cause.trait',
@@ -779,6 +795,7 @@ export const NAVY_REASON_KEYS = [
     'routeInactive',
     'noZones',
     'noOperation',
+    'noShore',
   ].map((k) => `ui.navy.refusal.${k}`),
   ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull'].map(
     (k) => `ui.navy.waiting.${k}`,
@@ -807,6 +824,10 @@ export const CORE_MONTHS = 'ui.province.coreMonths'
 export const CLAIM_JUSTIFYING = 'ui.diplomacy.claim.justifying'
 /** Plural by regiments: "3 regiments of rebels rise in Koskenmaa. …" */
 export const NOTICE_REBELS_ROSE = 'ui.notice.rebelsRose.text'
+/** Plural by days: "At sea near Whale Road · landing at Quinara in 9 days". */
+export const MILITARY_AT_SEA = 'ui.military.army.atSea'
+/** Plural by days: the Military panel's "Landing at Quinara, 9 days". */
+export const MILITARY_DOING_LANDING = 'ui.military.army.doingLanding'
 /** Plural by days: the Military panel's "Marching to Hessmoor, 9 days". */
 export const MILITARY_DOING_MARCHING = 'ui.military.army.doingMarching'
 /** Plural by days: "Pikemen ×2, 41 days". */
@@ -824,6 +845,7 @@ export const BUILD_DAYS = 'ui.build.days'
 export const NAVAL_SHIPS = 'ui.notice.navalBattle.ships'
 /** "Pirates sank 2 cargo ships near {zone} …", by the count. */
 export const PIRATES_SANK = 'ui.notice.piratesSank.text'
+export const TRANSPORTS_SUNK = 'ui.notice.transportsSunk.text'
 /** Plural: a timed modifier's months left, e.g. "Hold a royal festival +10 · 8 months left". */
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
@@ -944,6 +966,8 @@ export function allCodeKeys(): string[] {
     `${NAVAL_SHIPS}.other`,
     `${PIRATES_SANK}.one`,
     `${PIRATES_SANK}.other`,
+    `${TRANSPORTS_SUNK}.one`,
+    `${TRANSPORTS_SUNK}.other`,
     ...[
       MODIFIER_LEFT,
       DECISION_COOLDOWN,
@@ -965,6 +989,8 @@ export function allCodeKeys(): string[] {
       CORE_YEARS,
       CORE_MONTHS,
       MILITARY_DOING_MARCHING,
+      MILITARY_AT_SEA,
+      MILITARY_DOING_LANDING,
       MILITARY_RETREATING,
       MILITARY_DOING_RETREATING,
       MILITARY_TRAINING,

@@ -38,6 +38,7 @@ export function NavyPanel({ view, onCommand, onSelectFleet, onClose }: NavyPanel
         </h3>
         <p>{view.merchant.cargo}</p>
         <p>{view.merchant.ships}</p>
+        {view.merchant.transports && <p>{view.merchant.transports}</p>}
       </section>
       <section className="province-section">
         <h3>

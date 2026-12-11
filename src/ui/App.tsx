@@ -45,6 +45,7 @@ import {
   counterViews,
   militaryPanelView,
   militaryRefusalText,
+  armyOrder,
   recruitOptions,
 } from './military-view'
 import { buildLibrary } from '../wiki/library'
@@ -61,6 +62,7 @@ import {
   inRevolt,
   installE2EGameHook,
   routeZonesTo,
+  withWarOn,
   withBattlePoints,
   withClaimOn,
   withRelationTo,
@@ -171,6 +173,7 @@ export function App({
         stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
+        war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
       }),
     [transform, content, player],
   )
@@ -295,15 +298,17 @@ export function App({
     if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
     noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
   }, [])
-  // While picking zones, a click on a sea zone picks it (a raid starts at once) and selects nothing.
+  // While picking zones, a click on a sea zone picks it (a raid or landing support starts at once) and selects
+  // nothing.
   const handleProvinceClick = useCallback(
     (provinceId: number | null) => {
       const picking = stateRef.current.picking
       if (!picking) return dispatch({ type: 'select', provinceId })
       const zone = map.provinces.find((p) => p.id === provinceId && p.kind === 'sea')
       if (!zone) return
-      if (picking.kind === 'raid') {
-        const result = apply(player, { type: 'startRaid', fleet: picking.fleet, zone: zone.key })
+      if (picking.kind !== 'patrol') {
+        const type = picking.kind === 'raid' ? 'startRaid' : 'startSupport'
+        const result = apply(player, { type, fleet: picking.fleet, zone: zone.key })
         if (!result.ok) return showNotice(navyRefusalText(content.text, result.refusal))
       }
       dispatch({ type: 'pickZone', zone: zone.key })
@@ -522,7 +527,7 @@ export function App({
             ? fleetTooltip(game, content.rules, content.text, counterHover.id)
             : counterTooltip(game, content.rules, counterHover.id, content.text)
   const handleRightClick = useCallback(
-    (provinceId: number | null) => {
+    (provinceId: number | null, shift: boolean) => {
       const to = map.provinces.find((p) => p.id === provinceId)
       const fleetId = stateRef.current.selectedFleet
       const fleet = fleetId === null ? undefined : gameRef.current.navy.fleets[fleetId]
@@ -535,7 +540,8 @@ export function App({
         refusal = navyRefusalText(content.text, result.refusal)
       } else {
         if (!army || army.country !== player || !to) return
-        const result = apply(player, { type: 'moveArmy', army: army.id, to: to.key })
+        const order = armyOrder(gameRef.current, content.rules, player, army.id, to.key, shift)
+        const result = apply(player, order)
         if (result.ok) return
         refusal = militaryRefusalText(content.text, result.refusal)
       }
@@ -779,7 +785,9 @@ export function App({
                     {content.text.t(
                       state.picking.kind === 'patrol'
                         ? UI_TEXT.navyPatrolPrompt
-                        : UI_TEXT.navyRaidPrompt,
+                        : state.picking.kind === 'raid'
+                          ? UI_TEXT.navyRaidPrompt
+                          : UI_TEXT.navySupportPrompt,
                     )}
                   </span>
                   <span>

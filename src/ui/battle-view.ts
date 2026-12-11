@@ -42,6 +42,8 @@ export interface BattleSideView {
   powerText: string | null
   /** The power's causes, one per line: units, then each modifier that isn't 0, then the total. */
   powerTooltip: string[]
+  /** Whether today's power carried a landing penalty: the power links the Landings article. */
+  landing: boolean
   /** The side's best commander for the stat it uses, or "No commander". */
   commanderText: string
 }
@@ -83,6 +85,7 @@ function powerTooltip(text: Text, p: PowerBreakdown): string[] {
   const percents: [Fixed, string][] = [
     [p.terrain, UI_TEXT.battleCauseTerrain],
     [p.matchups, UI_TEXT.battleCauseMatchups],
+    [p.landing, UI_TEXT.battleCauseLanding],
     [p.morale, UI_TEXT.battleCauseMorale],
     [p.archers, UI_TEXT.battleCauseArchers],
     [p.trait, UI_TEXT.battleCauseTrait],
@@ -174,6 +177,7 @@ function sideView(
         ? null
         : t(UI_TEXT.battlePower, { power: trimmed(text, today.power.total, 1) }),
     powerTooltip: today === null ? [] : powerTooltip(text, today.power),
+    landing: today !== null && today.power.landing !== 0,
     commanderText: commander
       ? commanderText(text, rules, game, commander)
       : t(UI_TEXT.militaryPanelNoCommander),

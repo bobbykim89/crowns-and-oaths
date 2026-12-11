@@ -26,6 +26,14 @@
     "sinkEveryDays": 7,
     "shipsPerSinking": 2
   },
+  "landings": {
+    "soldiersPerCargo": 1000,
+    "daysPerZone": 7,
+    "sinkPerShip": 1,
+    "penaltyPercent": 50,
+    "supportedPenaltyPercent": 20,
+    "supportDominance": 75
+  },
   "dominance": { "gainPoints": 5, "lossPoints": 2, "hostileLossPoints": 5 },
   "battle": {
     "damagePercent": 3,

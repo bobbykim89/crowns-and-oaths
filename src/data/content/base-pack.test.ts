@@ -12,6 +12,8 @@ import {
   STOCK_IDS,
   fleetsOf,
   findSeaPath,
+  landingOf,
+  landingPath,
   nearestFriendlyPort,
   newGame,
   pairKey,
@@ -102,6 +104,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army and
       'naval-dominance',
       'operations',
       'pirates',
+      'landings',
     ],
   ])
 })
@@ -1602,6 +1605,7 @@ test("the base pack's pirate invasion loads with its texts", () => {
 function missionYears(
   seed: number,
   check: (before: GameState, after: GameState, month: string) => void,
+  landings = false,
 ) {
   const { rules } = content()
   let s = newGame(rules, seed, 'seirone')
@@ -1634,6 +1638,42 @@ function missionYears(
       fleets: { ...s.navy.fleets, [standing.id]: { ...standing, place: beyond, docked: false } },
     },
   }
+  // With landings: Army 50 (two of Army 1's regiments) sails between Torvik and Kaskimaa each quarter, on the
+  // waters the pirates sink cargo in.
+  const army1 = armiesOf(s, 'seirone')[0]!
+  const lander = () => ({
+    ...army1,
+    id: 'army-land',
+    number: 50,
+    province: 'torvik',
+    regiments: army1.regiments.slice(0, 2).map((r, j) => ({ ...r, id: `regiment-land-${j}` })),
+    commander: null,
+    path: [],
+    progress: 0,
+  })
+  let landed = 0
+  const land = () => {
+    if (!s.military.armies['army-land']) {
+      s = {
+        ...s,
+        military: { ...s.military, armies: { ...s.military.armies, 'army-land': lander() } },
+      }
+    }
+    const army = s.military.armies['army-land']!
+    if (landingOf(s, army.id)) return
+    const to = army.province === 'torvik' ? 'kaskimaa' : 'torvik'
+    const r = applyCommand(s, rules, 'seirone', { type: 'landArmy', army: army.id, to })
+    if (r.ok) {
+      s = r.state
+      landed++
+    }
+  }
+  if (landings) {
+    // Cargo enough for the pirates to sink and still carry the army.
+    const merchant = { ...s.navy.merchant, seirone: { caravel: 30, carrack: 0 } }
+    s = { ...s, navy: { ...s.navy, merchant } }
+    land()
+  }
   let raids = 0
   let sunk = 0
   for (let year = 0; year < 2; year++) {
@@ -1651,6 +1691,7 @@ function missionYears(
         order({ type: 'startConvoy', fleet: 'fleet-convoy', route })
       }
       s = withPirates(s, rules, zone, 2)
+      if (landings && index % 3 === 1) land()
       // The pirates placed this 1st are part of the month's start.
       const opening = s
       for (let d = 0; d < month.days; d++) s = advanceDay(s, rules)
@@ -1659,7 +1700,7 @@ function missionYears(
       sunk += s.countries.seirone!.lastMonth!.food.pirates
     }
   }
-  return { state: s, raids, sunk }
+  return { state: s, raids, sunk, landed }
 }
 
 test('ledgers add up with operations, raids and pirates', () => {
@@ -1678,6 +1719,68 @@ test('ledgers add up with operations, raids and pirates', () => {
   // The raid took Dagoria's gold, and pirates sank Seirone's food cargo.
   expect(raids).toBeGreaterThan(0)
   expect(sunk).toBeLessThan(0)
+})
+
+test('ledgers add up with landings at sea and pirates sinking transports', () => {
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  const { landed, state } = missionYears(
+    1,
+    (before, after, month) => {
+      for (const country of Object.keys(after.countries)) {
+        const last = after.countries[country]!.lastMonth!
+        for (const stock of STOCK_IDS) {
+          expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+            atClose(after, country, stock) - atClose(before, country, stock),
+          )
+        }
+      }
+    },
+    true,
+  )
+  expect(landed).toBeGreaterThan(0)
+  const pending = state.countries.seirone!.pending as readonly { notice?: string }[]
+  expect(pending.filter((p) => p.notice === 'transportsSunk').length).toBeGreaterThan(0)
+})
+
+test('two runs with landings from one seed end the same', () => {
+  const a = missionYears(7, () => {}, true).state
+  const b = missionYears(7, () => {}, true).state
+  expect(b).toEqual(a)
+})
+
+/** Seirone at war with Aidmir, its Army 1 standing in Torvik with its first `regiments` regiments. */
+function saltmereStart(regiments: number): GameState {
+  const { rules } = content()
+  const s = withWar(newGame(rules, 1, 'seirone'), ['seirone'], ['aidmir'])
+  const army = armiesOf(s, 'seirone')[0]!
+  const moved = { ...army, province: 'torvik', regiments: army.regiments.slice(0, regiments) }
+  return { ...s, military: { ...s.military, armies: { ...s.military.armies, [army.id]: moved } } }
+}
+
+test("Seirone lands half of Army 1 on Aidmir's Saltmere shore in a war", () => {
+  const { rules } = content()
+  let s = saltmereStart(3)
+  const army = armiesOf(s, 'seirone')[0]!.id
+  expect(landingPath(s, rules, 'torvik', 'quinara')).toEqual(['whale_road', 'saltmere'])
+  const r = applyCommand(s, rules, 'seirone', { type: 'landArmy', army, to: 'quinara' })
+  if (!r.ok) throw new Error(r.refusal.reason)
+  s = r.state
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 1, carrack: 0 })
+  for (let d = 0; d < 14; d++) s = advanceDay(s, rules)
+  expect(s.military.armies[army]!.province).toBe('quinara')
+  for (let d = 0; d < 14; d++) s = advanceDay(s, rules)
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+})
+
+test('a landing on the Saltmere is refused for the whole Army 1 with what it needs', () => {
+  const { rules } = content()
+  const s = saltmereStart(6)
+  const army = armiesOf(s, 'seirone')[0]!.id
+  expect(commandRefusal(s, rules, 'seirone', { type: 'landArmy', army, to: 'quinara' })).toEqual({
+    reason: 'ui.military.refusal.transports',
+    params: { need: '6', free: '4' },
+  })
 })
 
 test('two runs of operations, raids and pirates from one seed end the same', () => {

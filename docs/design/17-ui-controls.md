@@ -147,6 +147,14 @@ Non-playable countries are greyed out and can't be clicked to play.
   at Torvik", "Joining the battle at …"). Pirate fleets' counters carry a black stripe and read "Pirates"; a
   naval battle with them names them. The stock tooltips gain Raids and Pirates lines, and two notices tell of
   pirates appearing and of cargo ships sunk.
+- **Landings:** built in Phase 10c. With one of the player's armies selected, a right-click on a shore no land
+  path reaches orders a landing, and **Shift** with the right-click always does; a refusal shows by the map. An
+  army at sea is a 78-pixel counter on its sea zone with a ⛵ after its soldiers; its panel reads "At sea near
+  Whale Road · landing at Quinara in 9 days" with a link to the Landings article, every order greyed "At sea",
+  and the Military panel says "Landing at Quinara, 9 days". The Operation menu gains **Landing support…** (one
+  click on a zone, like Raid, with a link to Landings); the battle's power tooltip gains a Landing line, and the
+  power links Landings when it carries one; the Navy panel's merchant fleet says "3 away as transports". Three
+  notices tell of an army landed, transports sunk and an army lost at sea.
 - **Battles:** built in Phase 9b, a battle shows on the map as a 22-pixel marker ("⚔") between its attackers'
   counters and its defenders', in the counters' row; rebels' counters have a near-black stripe. Hovering the
   marker shows the battle, its day and each side's soldiers and morale; clicking it shows the battle on the
@@ -228,7 +236,8 @@ Decided 2026-12-01.
 | Mouse wheel | Zoom in and out, toward the cursor |
 | **+ / -** or **Page Up / Page Down** | Zoom in and out, toward the center of the screen |
 | Left click | Select a province, or an army on its counter (left button never drags the map) |
-| Right click without dragging | Move the selected army there (built in Phase 9a); a right-drag of 4 pixels or more still drags the map |
+| Right click without dragging | Move the selected army there (built in Phase 9a), or land it there when no land path reaches a shore across the sea (built in Phase 10c); a right-drag of 4 pixels or more still drags the map |
+| Shift + right click | Land the selected army on that shore by sea even when a land path exists (built in Phase 10c) |
 
 Zoomed all the way out, the map fills the window. It can't be moved past its edges, except that while a panel
 is open its edge can be scrolled out from under the panel. A province clicked where the province panel then

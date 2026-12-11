@@ -123,8 +123,8 @@ export interface NavalBattle {
 export interface Operation {
   id: string
   country: string
-  kind: 'patrol' | 'convoy' | 'raid'
-  /** A patrol's zones in the order picked; a raid's one zone; empty for a convoy. */
+  kind: 'patrol' | 'convoy' | 'raid' | 'support'
+  /** A patrol's zones in the order picked; a raid's or landing support's one zone; empty for a convoy. */
   zones: readonly string[]
   /** A convoy's route ID; null otherwise. */
   route: string | null
@@ -169,6 +169,8 @@ export interface NavyState {
   operations: Readonly<Record<string, Operation>>
   /** Each fleet on an operation, by fleet ID. */
   duties: Readonly<Record<string, Duty>>
+  /** Transports sailing home from a landing: they rejoin `country`'s merchant fleet on `day`. */
+  returning: readonly { country: string; caravel: number; carrack: number; day: number }[]
   /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
   nextId: number
 }
@@ -189,6 +191,7 @@ export function emptyNavy(): NavyState {
     pirates: {},
     operations: {},
     duties: {},
+    returning: [],
     nextId: 1,
   }
 }

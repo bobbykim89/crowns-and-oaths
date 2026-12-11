@@ -245,6 +245,9 @@ export function operationText(game: GameState, text: Text, op: Operation): strin
     })
   }
   if (op.kind === 'raid') return text.t(UI_TEXT.navyOperationRaid, { zone: name(op.zones[0]!) })
+  if (op.kind === 'support') {
+    return text.t(UI_TEXT.navyOperationSupport, { zone: name(op.zones[0]!) })
+  }
   const route = game.trade.routes.find((r) => r.id === op.route)
   const partner = route?.kind === 'international' ? route.partner : null
   return text.t(UI_TEXT.navyOperationConvoy, {
@@ -275,6 +278,9 @@ export function fleetDoingText(
       return text.t(UI_TEXT.navyDoingRestocking, { port: name(target) })
     if (op.kind === 'patrol') return text.t(UI_TEXT.navyDoingPatrolling, { zone: name(target) })
     if (op.kind === 'raid') return text.t(UI_TEXT.navyDoingRaiding, { zone: name(op.zones[0]!) })
+    if (op.kind === 'support') {
+      return text.t(UI_TEXT.navyDoingSupporting, { zone: name(op.zones[0]!) })
+    }
     const route = game.trade.routes.find((r) => r.id === op.route)
     if (route?.kind === 'international') {
       return text.t(UI_TEXT.navyDoingConvoying, {
@@ -295,8 +301,8 @@ export function fleetDoingText(
 
 /**
  * The Operation menu for the player's `fleet`, on `current` or none: patrol, a convoy for each of its sea
- * routes, raid, and joining each of its other operations. Patrol and raid are greyed only for what picking
- * zones can't fix.
+ * routes, raid, landing support, and joining each of its other operations. Patrol, raid and landing support
+ * are greyed only for what picking zones can't fix.
  */
 function operationMenu(
   game: GameState,
@@ -339,6 +345,11 @@ function operationMenu(
       id: 'raid',
       label: t(UI_TEXT.navyOperationPickRaid),
       refusal: refusal({ type: 'startRaid', fleet: fleet.id, zone: '' }, ['noEnemyShore']),
+    },
+    {
+      id: 'support',
+      label: t(UI_TEXT.navyOperationPickSupport),
+      refusal: refusal({ type: 'startSupport', fleet: fleet.id, zone: '' }, ['noShore']),
     },
     ...others.map((op) => ({
       id: `join:${op.id}`,

@@ -1,6 +1,7 @@
 import {
   addPirateFleet,
   applyEffects,
+  declareWar,
   fixed,
   monthsToDays,
   NO_TARGETS,
@@ -66,6 +67,8 @@ export interface E2EGameHook {
   pirates(zone: string, ships: number): void
   /** The sea zones the player's route to `partner` sails, or [] when it doesn't sail. */
   routeZones(partner: string): string[]
+  /** The player at war with `country`, as declared. */
+  war(country: string): void
 }
 
 /** `state` with a pirate fleet of `ships` in `zone`; unchanged for an unknown zone. */
@@ -144,6 +147,17 @@ export function withClaimOn(
     ...state,
     war: { ...state.war, claims: [...state.war.claims, { country: player, on: country, until }] },
   }
+}
+
+/** `state` with `player` at war with `country`, declared as the diplomacy panel does; unchanged at war already. */
+export function withWarOn(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  country: string,
+): GameState {
+  if (state.war.current) return state
+  return declareWar(state, rules, player, country)
 }
 
 /** `state` with the war's battle points at `points`, as months of battles would leave them; unchanged at peace. */

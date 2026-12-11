@@ -49,12 +49,12 @@ export interface UiState {
   tradeDraft: TradeDraft
   /** The peace dialog is open, over the map. */
   peaceOpen: boolean
-  /** Picking sea zones on the map for a fleet's patrol (any number) or raid (one), or null. */
+  /** Picking sea zones on the map for a fleet's patrol (any number), raid or landing support (one), or null. */
   picking: Picking | null
 }
 
 export interface Picking {
-  kind: 'patrol' | 'raid'
+  kind: 'patrol' | 'raid' | 'support'
   fleet: string
   /** The zones picked so far, in the order picked. */
   zones: readonly string[]
@@ -103,8 +103,8 @@ export type UiEvent =
   | { type: 'openPeace' }
   | { type: 'closePeace' }
   /** Starts picking sea zones for `fleet`'s patrol or raid. */
-  | { type: 'pickStart'; kind: 'patrol' | 'raid'; fleet: string }
-  /** A sea zone clicked while picking: a patrol toggles it; a raid's one zone ends picking. */
+  | { type: 'pickStart'; kind: 'patrol' | 'raid' | 'support'; fleet: string }
+  /** A sea zone clicked while picking: a patrol toggles it; a raid's or landing support's one zone ends picking. */
   | { type: 'pickZone'; zone: string }
   /** Done, or picking cancelled. */
   | { type: 'pickEnd' }
@@ -175,7 +175,7 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (event.type === 'pickZone') {
     const picking = state.picking
     if (!picking || state.menuOpen) return state
-    if (picking.kind === 'raid') return { ...state, picking: null }
+    if (picking.kind !== 'patrol') return { ...state, picking: null }
     const zones = picking.zones.includes(event.zone)
       ? picking.zones.filter((z) => z !== event.zone)
       : [...picking.zones, event.zone]

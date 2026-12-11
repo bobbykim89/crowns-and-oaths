@@ -21,7 +21,8 @@ Many units differ from their class: a country's special units hit and hold 15% h
 The Recruit buttons in a province show each unit's cost, and their tooltips its stats, training time and what
 it is **strong** or **weak against**: in [battle](wiki:battles) a regiment gains 25% for the share of the enemy
 it is strong against and loses 25% for the share it is weak against. Terrain changes how hard some units hit
-and hold, and **elite** units lose 20% fewer soldiers in battle.
+and hold, and **elite** units lose 20% fewer soldiers in battle. Mercia's Pirate Mercenaries take no penalty
+when they [land](wiki:landings) from the sea.
 
 ## Auxiliaries
 

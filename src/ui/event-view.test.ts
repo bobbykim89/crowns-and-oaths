@@ -772,3 +772,35 @@ test("the pirates' notices read as the spec writes them", () => {
   })
   expect(battle.body).toContain('the pirates lost 2 ships')
 })
+
+test('a landing notice reads where the army landed', () => {
+  const s = start()
+  const province = rules.provinces[0]!.key
+  const view = eventPopupView(
+    notify(s, { notice: 'landed', country: player, army: 'army-1', number: 2, province }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(view.title).toBe('Army 2 landed')
+  expect(view.body).toContain(`Army 2 landed at ${name(province)}.`)
+})
+
+test('the landing notices read what sank and who was lost', () => {
+  const zone = rules.seas[0]!.key
+  const popup = (n: Parameters<typeof notify>[1]) =>
+    eventPopupView(notify(start(), n), rules, player, text, name)!
+  const sunk = popup({
+    notice: 'transportsSunk',
+    country: player,
+    zone,
+    ships: 2,
+    soldiers: fixed(2000),
+  })
+  expect(sunk.title).toBe(`Transports lost near ${name(zone)}`)
+  expect(sunk.body).toBe(`2 transports sunk near ${name(zone)}: 2,000 soldiers lost.`)
+  const lost = popup({ notice: 'lostAtSea', country: player, number: 3, zone })
+  expect(lost.title).toBe('Army 3 lost at sea')
+  expect(lost.body).toBe(`Army 3 was lost at sea near ${name(zone)}.`)
+})

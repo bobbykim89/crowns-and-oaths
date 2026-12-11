@@ -64,6 +64,31 @@ test('power is stat × soldiers ÷ 1,000 at full morale on plains', () => {
   expect(sidePower(s, rules, battle(s), 'defender', 3).total).toBe(fixed(2))
 })
 
+/** `s` with army-1 landing in battle-1 at `penalty`. */
+const landing = (s: GameState, penalty: number): GameState => ({
+  ...s,
+  military: {
+    ...s.military,
+    battles: { 'battle-1': { ...battle(s), landing: { 'army-1': penalty } } },
+  },
+})
+
+test('a landing army fights at -50% attack and defense', () => {
+  const s = landing(fight(['levy', 'levy'], ['rebels']), -percent(50))
+  const power = sidePower(s, rules, battle(s), 'attacker', 3)
+  expect(power.landing).toBe(-percent(50))
+  expect(power.total).toBe(fixed(2))
+  expect(sidePower(s, rules, battle(s), 'defender', 3).landing).toBe(0)
+})
+
+test('regiments that land freely take no landing penalty', () => {
+  // A sellsword lands freely: the levy's 2 is halved, the sellsword's 6 is not.
+  const s = landing(fight(['levy', 'sellsword'], ['rebels']), -percent(50))
+  const power = sidePower(s, rules, battle(s), 'attacker', 3)
+  expect(power.total).toBe(fixed(7))
+  expect(power.landing).toBe(-percent(12.5))
+})
+
 test("the die multiplies a side's power by the table", () => {
   const s = fight(['levy', 'levy'], ['rebels'])
   expect(sidePower(s, rules, battle(s), 'attacker', 1).total).toBe(fixed(3))

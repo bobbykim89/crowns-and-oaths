@@ -421,6 +421,17 @@ ui:
       text:
         one: 'Pirates sank {count} cargo ship near {zone}, with the cargo it carried.'
         other: 'Pirates sank {count} cargo ships near {zone}, with the cargo they carried.'
+    transportsSunk:
+      title: 'Transports lost near {zone}'
+      text:
+        one: '{count} transport sunk near {zone}: {soldiers} soldiers lost.'
+        other: '{count} transports sunk near {zone}: {soldiers} soldiers lost.'
+    lostAtSea:
+      title: 'Army {number} lost at sea'
+      text: 'Army {number} was lost at sea near {zone}.'
+    landed:
+      title: 'Army {number} landed'
+      text: 'Army {number} landed at {province}.'
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
@@ -663,6 +674,11 @@ ui:
       notYourArmy: Not your army
       alreadyThere: The army is already there
       noLandPath: No land path
+      atSea: At sea
+      notShore: Not a shore
+      notOwnShore: Start from your own shore
+      noSeaPath: No sea path
+      transports: 'Needs {need} cargo ships, {free} free'
       closed: 'Closed: {province} belongs to a country that is not your ally'
       notMoving: The army is not moving
       nothingToMerge: No other idle army here to merge
@@ -683,6 +699,12 @@ ui:
       doingMarching:
         one: 'Marching to {to}, {count} day'
         other: 'Marching to {to}, {count} days'
+      atSea:
+        one: 'At sea near {zone} · landing at {province} in {count} day'
+        other: 'At sea near {zone} · landing at {province} in {count} days'
+      doingLanding:
+        one: 'Landing at {province}, {count} day'
+        other: 'Landing at {province}, {count} days'
       rebelsTitle: 'Rebels in {province}'
       inBattle: 'In battle at {province}, day {day}'
       retreating:
@@ -842,6 +864,7 @@ ui:
       units: 'Units {value}'
       terrain: 'Terrain {percent}'
       matchups: 'Matchups {percent}'
+      landing: 'Landing {percent}'
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'
       trait: "Ruler's traits {percent}"

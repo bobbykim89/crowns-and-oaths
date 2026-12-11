@@ -1,7 +1,10 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
+  advanceDay,
   applyCommand,
+  armiesOf,
+  declareWar,
   dockWarship,
   fixed,
   newGame,
@@ -50,6 +53,7 @@ test("the Navy panel's merchant line says how much sea trade the cargo moves", (
   expect(navyPanelView(three, rules, text, player).merchant).toEqual({
     cargo: `Cargo ${2 * need} of ${3 * need} needed · trade 67%`,
     ships: `Caravels ${2 * need} · Carracks 0`,
+    transports: null,
   })
   expect(navyPanelView(start(), rules, text, player).merchant.cargo).toBe(
     'Cargo 4: no sea route needs it',
@@ -108,4 +112,23 @@ test('the military port counts its warships and greys a refit when full', () => 
   ])
   expect(view.waiting).toBeNull()
   expect(militaryPortView(g, rules, text, player, 'leon')).toBeNull()
+})
+
+test('the merchant fleet line counts the cargo away as transports', () => {
+  expect(navyPanelView(start(), rules, text, player).merchant.transports).toBeNull()
+  let g = declareWar(start(), rules, player, 'aidmir')
+  const army = armiesOf(g, player)[0]!
+  const moved = { ...army, province: 'torvik', regiments: army.regiments.slice(0, 3) }
+  g = { ...g, military: { ...g.military, armies: { ...g.military.armies, [army.id]: moved } } }
+  g = act(g, { type: 'landArmy', army: army.id, to: 'quinara' })
+  expect(navyPanelView(g, rules, text, player).merchant).toMatchObject({
+    cargo: 'Cargo 1: no sea route needs it',
+    transports: '3 away as transports',
+  })
+  // Ashore, the transports are still away until they sail home.
+  for (let d = 0; d < 14; d++) g = advanceDay(g, rules)
+  expect(g.military.armies[army.id]!.province).toBe('quinara')
+  expect(navyPanelView(g, rules, text, player).merchant.transports).toBe('3 away as transports')
+  for (let d = 0; d < 14; d++) g = advanceDay(g, rules)
+  expect(navyPanelView(g, rules, text, player).merchant.transports).toBeNull()
 })

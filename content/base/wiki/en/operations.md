@@ -2,7 +2,7 @@
 title: Operations
 topic: navy
 order: 8
-keywords: operation, operations, patrol, convoy, raid, raiding, join, end, pick, picker, zones, restock, escort, mission, missions
+keywords: operation, operations, patrol, convoy, raid, raiding, landing support, support, join, end, pick, picker, zones, restock, escort, mission, missions
 ---
 
 An operation is a standing job for your [fleets](wiki:fleets): they carry it out by themselves, day after day,
@@ -16,6 +16,9 @@ until you end it. Select one of your fleets and open **Operation ▾** in its pa
 - **Raid…**: in a [war](wiki:war), pick one sea zone that touches an enemy's shore. The fleet sails there and
   holds it, and each day takes **20%** of the gold (tax and corruption) and food (farming) of the enemy's
   provinces on that shore, the gold and food lines Raids on both sides. A raid ends with the war.
+- **Landing support…**: pick one sea zone. The fleet sails there and holds it, and an army
+  [landing](wiki:landings) on a shore that zone touches, with your dominance there at **75% or more**, fights
+  at **−20%** instead of **−50%**.
 - **Join …**: another of your operations, so several fleets share it. On a patrol, the zones are shared out
   between them.
 

@@ -17,6 +17,7 @@ import {
   type Ship,
   type ShipOrder,
 } from './navy'
+import { transportsHomeDay } from './landings-day'
 import { controllerOf } from './ownership'
 import { findSeaPath, zoneDays } from './sea-paths'
 import { shipOf, SHIP_TYPES } from './navy-rules'
@@ -372,7 +373,7 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
 
 /** The navy's day. */
 export function navyDay(state: GameState, rules: GameRules): GameState {
-  let s = refitDay(shipyardDay(state, rules), rules)
+  let s = refitDay(shipyardDay(transportsHomeDay(state), rules), rules)
   const sailed = sailDay(operationsDay(s, rules), rules)
   s = navalBattleDay(sailed.state, rules, sailed.arrived)
   s = dominanceDay(s, rules)

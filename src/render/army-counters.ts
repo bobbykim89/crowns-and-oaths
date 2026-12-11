@@ -16,11 +16,14 @@ export const BATTLE_MARK_WIDTH = 22
 /** A fleet's counter: "⚓ 12" needs less room than an army's soldiers. */
 export const FLEET_COUNTER_WIDTH = 44
 
+/** An army at sea: room for the ship drawn after its soldiers. */
+export const AT_SEA_COUNTER_WIDTH = 78
+
 /** The width each kind of counter takes in its place's row. */
-export function counterWidth<C extends { kind: 'army' | 'battle' | 'fleet' | 'navalBattle' }>(
-  c: C,
-): number {
-  if (c.kind === 'army') return COUNTER_WIDTH
+export function counterWidth<
+  C extends { kind: 'army' | 'battle' | 'fleet' | 'navalBattle'; atSea?: boolean },
+>(c: C): number {
+  if (c.kind === 'army') return c.atSea ? AT_SEA_COUNTER_WIDTH : COUNTER_WIDTH
   if (c.kind === 'fleet') return FLEET_COUNTER_WIDTH
   return BATTLE_MARK_WIDTH
 }

@@ -36,6 +36,7 @@ const day: BattleDay = {
     terrain: fixed(-0.15),
     matchups: 0,
     morale: 0,
+    landing: 0,
     archers: 0,
     trait: 0,
     fortress: 0,
@@ -118,4 +119,25 @@ test('the morale lost today shows its causes in a tooltip', () => {
   const tip = screen.getByTestId('tooltip')
   expect(tip.textContent).toContain("The enemy's power ÷ ours: 1")
   expect(tip.textContent).toContain('Enemy artillery, battlemages and shock: 0.5')
+})
+
+test('a side fighting at a landing penalty links its power to the Landings article', () => {
+  opened = []
+  const landed = addBattle(game, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: { ...day, power: { ...day.power, landing: fixed(-0.5) } }, defender: day },
+  })
+  render(
+    <BattlePanel
+      view={battleView(landed, content.rules, 'battle-1', content.text)!}
+      onSelectArmy={() => {}}
+      onSelectProvince={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  const links = screen.getAllByRole('button', { name: 'See landings' })
+  expect(links).toHaveLength(1)
+  expect(screen.getByTestId('battle-attacker').contains(links[0]!)).toBe(true)
+  fireEvent.click(links[0]!)
+  expect(opened).toEqual(['landings'])
 })
