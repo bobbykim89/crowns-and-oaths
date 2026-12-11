@@ -34,6 +34,7 @@ import {
   siegeDays,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
+import { researchNotes } from './research-view'
 import { warSectionView, type WarSectionView } from './war-view'
 import {
   MILITARY_CONTRACT_LEFT,
@@ -76,6 +77,8 @@ export interface ArmyView {
   upkeepText: string | null
   /** "Supply: 12 of 15 regiments"; null for the rebels and an army at sea, which takes no attrition. */
   supplyText: string | null
+  /** The research that raises its country's supply limits: "Logistics: Supply limit +25%". */
+  supplyNotes: readonly string[]
   /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
   actions: {
     split: string | null
@@ -276,6 +279,10 @@ export function armyView(
             count: here,
             limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
           }),
+    supplyNotes:
+      rebels || landingOf(game, id) !== null
+        ? []
+        : researchNotes(game, rules, army.country, ['army.supplyLimit'], text),
     actions:
       army.country === player
         ? {
@@ -624,6 +631,7 @@ export function recruitOptions(
       if (u.weakAgainst.length > 0) {
         lines.push(t(UI_TEXT.militaryWeakAgainst, { list: tags(u.weakAgainst) }))
       }
+      lines.push(...researchNotes(game, rules, player, ['army.trainingTime'], text))
       const problem = recruitProblem(game, rules, player, key, u.id)
       return {
         unit: u.id,

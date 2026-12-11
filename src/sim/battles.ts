@@ -13,6 +13,7 @@ import {
   type Regiment,
 } from './military'
 import { controllerOf } from './ownership'
+import { researchBonus } from './research'
 import { atWar, sideOf } from './war'
 
 // Battles as pure rules: who fights whom, a side's power with what made it, the day's losses and the
@@ -125,7 +126,7 @@ function fortressDefense(
 /**
  * A side's power today with `roll`, and why: each regiment's stat × soldiers ÷ regiment size × (1 +
  * terrain + matchups + morale penalty + a landing penalty, never below 0); each army's sum × (1 + archers on attack + its
- * ruler's trait + a defended fortress) × (1 − food shortage); the side's sum × the commander bonus × the die.
+ * ruler's trait + its country's research + a defended fortress) × (1 − food shortage); the side's sum × the commander bonus × the die.
  */
 export function sidePower(
   state: GameState,
@@ -152,6 +153,7 @@ export function sidePower(
   let inner = 0
   let archersSum = 0
   let traitSum = 0
+  let researchSum = 0
   let foodSum = 0
   let armyTotal = 0
   for (const army of armies) {
@@ -179,15 +181,17 @@ export function sidePower(
     const archerBonus = attacking ? Math.min(archers, rules.military.auxiliaryCaps.attack) : 0
     const rebel = army.country === REBELS
     const trait = rebel ? 0 : rulerEffects(state, rules, army.country)[stat]
+    const research = rebel ? 0 : researchBonus(state, rules, army.country, `army.${stat}`)
     const steps = rebel ? 0 : Math.round(foodShort(state, army.country) / (ONE / 10))
     const food = -Math.min(ONE, steps * rules.military.shortage.perTenPercent)
     inner += armyInner
     // An army's and a side's sums can be large: their products go through mulWide.
     archersSum += mulWide(armyInner, archerBonus)
     traitSum += mulWide(armyInner, trait)
+    researchSum += mulWide(armyInner, research)
     foodSum += mulWide(armyInner, food)
     armyTotal += mulWide(
-      mulWide(armyInner, Math.max(0, ONE + archerBonus + trait + fortress)),
+      mulWide(armyInner, Math.max(0, ONE + archerBonus + trait + research + fortress)),
       ONE + food,
     )
   }
@@ -203,6 +207,7 @@ export function sidePower(
     landing: weighted(landingSum, units),
     archers: weighted(archersSum, inner),
     trait: weighted(traitSum, inner),
+    research: weighted(researchSum, inner),
     food: weighted(foodSum, inner),
     fortress,
     commander,

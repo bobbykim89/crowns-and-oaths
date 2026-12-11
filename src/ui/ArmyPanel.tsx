@@ -106,6 +106,11 @@ export function ArmyPanel({
           </h3>
           <p>{view.upkeepText}</p>
           <p>{view.supplyText}</p>
+          {view.supplyNotes.length > 0 && (
+            <p className="muted" data-testid="army-supply-research">
+              {view.supplyNotes.join(t(UI_TEXT.listSeparator))}
+            </p>
+          )}
         </section>
       )}
       {view.actions && (

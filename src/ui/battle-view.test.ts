@@ -27,6 +27,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   landing: 0,
   archers: 0,
   trait: 0,
+  research: 0,
   fortress: 0,
   food: 0,
   commander: ONE,
@@ -215,6 +216,20 @@ test('the power tooltip shows the landing penalty', () => {
     'Units 4',
     'Matchups +10%',
     'Landing -50%',
+    '= 4',
+  ])
+})
+
+test('the power tooltip has a Research line', () => {
+  const { g: before, mine } = facing()
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: day({ trait: percent(5), research: percent(10) }), defender: day() },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+    'Units 4',
+    "Ruler's traits +5%",
+    'Research +10%',
     '= 4',
   ])
 })

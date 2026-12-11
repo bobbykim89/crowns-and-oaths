@@ -17,6 +17,13 @@ export type StatKind = 'percent' | 'add'
 export const RESEARCH_STATS: Readonly<Record<string, StatKind>> = {
   /** A shipyard's speed: a new ship order takes its days ÷ (1 + this). */
   'shipyard.speed': 'percent',
+  /** An army's attack and defense, in a battle's bracket beside its ruler's trait. */
+  'army.attack': 'percent',
+  'army.defense': 'percent',
+  /** A recruit's training days, beside its barrack's or stable's cut (research's is negative). */
+  'army.trainingTime': 'percent',
+  /** The regiments a province supplies: the limit × (1 + this), before the floor. */
+  'army.supplyLimit': 'percent',
 }
 
 /** Everything research can unlock. */

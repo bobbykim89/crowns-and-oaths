@@ -29,6 +29,10 @@ import { provinceNameKey, RESEARCH_DAYS, researchNumeralKey, UI_TEXT } from './t
 /** The text of each stat besides building efficiency. */
 const STAT_TEXT: Readonly<Record<string, string>> = {
   'shipyard.speed': UI_TEXT.researchStatShipyardSpeed,
+  'army.attack': UI_TEXT.researchStatArmyAttack,
+  'army.defense': UI_TEXT.researchStatArmyDefense,
+  'army.trainingTime': UI_TEXT.researchStatTrainingTime,
+  'army.supplyLimit': UI_TEXT.researchStatSupplyLimit,
 }
 
 /** The text of each unlock. */

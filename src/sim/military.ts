@@ -6,6 +6,7 @@ import type { GameRules, GameState } from './game'
 import type { Landing } from './landings'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
+import { researchBonus } from './research'
 import { isActive } from './trade'
 
 // Armies, the regiments training for them, and commanders: the military's state, and the rules every
@@ -83,9 +84,13 @@ export interface PowerBreakdown {
   terrain: Fixed
   matchups: Fixed
   morale: Fixed
-  /** Ratios weighted by each army's share: archers (attack only), the ruler's trait, food shortage (≤ 0). */
+  /**
+   * Ratios weighted by each army's share: archers (attack only), the ruler's trait, its country's attack or
+   * defense research, food shortage (≤ 0).
+   */
   archers: Fixed
   trait: Fixed
+  research: Fixed
   food: Fixed
   /** A fortress's defense: its controller's side defending there; 0 otherwise. */
   fortress: Fixed
@@ -185,7 +190,10 @@ export function maxMorale(rules: GameRules, army: Army): Fixed {
   return mul(ratio(weighted, soldiers), rules.military.moraleScale)
 }
 
-/** The unit's training days in `province`, less its barrack's or stable's cut, rounded up. */
+/**
+ * The unit's training days in `province`, less its barrack's or stable's cut and its owner's Training Grounds,
+ * rounded up.
+ */
 export function trainingDays(
   state: GameState,
   rules: GameRules,
@@ -200,7 +208,8 @@ export function trainingDays(
     if (!building) continue
     cut += cavalry ? building.effects.trainingCut.cavalry : building.effects.trainingCut.infantry
   }
-  const kept = ONE - Math.min(ONE, cut)
+  cut -= researchBonus(state, rules, state.provinces[province]?.owner ?? null, 'army.trainingTime')
+  const kept = ONE - Math.min(ONE, Math.max(0, cut))
   return Math.ceil((type.trainDays * kept) / ONE)
 }
 
@@ -341,7 +350,10 @@ export function armySoldiers(army: Army): Fixed {
   return army.regiments.reduce((sum, r) => sum + r.soldiers, 0)
 }
 
-/** Regiments the province supplies for `country` today: 5 + infrastructure, ×2 at home, ×½ in desert and in cold winters. */
+/**
+ * Regiments the province supplies for `country` today: 5 + infrastructure, ×2 at home, ×½ in desert and in cold
+ * winters, × (1 + its Logistics).
+ */
 export function supplyLimit(
   state: GameState,
   rules: GameRules,
@@ -360,6 +372,7 @@ export function supplyLimit(
   if (here.features.includes('cold') && supply.winterMonths.includes(month)) {
     limit = mul(limit, supply.coldWinter)
   }
+  limit = mul(limit, ONE + researchBonus(state, rules, country, 'army.supplyLimit'))
   return Math.floor(limit / ONE)
 }
 

@@ -22,6 +22,7 @@ import {
   onlyArmies,
   withPower,
   withProvince,
+  withFinishedResearch,
   withRelation,
 } from '../sim/test-rules'
 import {
@@ -468,4 +469,28 @@ test('an army at sea shows no supply line, since the sea feeds no attrition', ()
   let s = act(g, { type: 'landArmy', army, to: 'quinara' }, 'seirone')
   for (let d = 0; d < 3; d++) s = advanceDay(s, rules)
   expect(armyView(s, rules, army, text, 'seirone')!.supplyText).toBeNull()
+})
+
+test("a recruit option's tooltip names Training Grounds", () => {
+  const g = withFinishedResearch(start(), rules, player, ['training_grounds_1'])
+  const option = recruitOptions(g, rules, 'leon', player, text)!.find((o) => o.unit === 'pikemen')!
+  expect(option.tooltip.split('\n').at(-1)).toBe('Training Grounds I: Training time -10%')
+  const plain = recruitOptions(start(), rules, 'leon', player, text)!.find(
+    (o) => o.unit === 'pikemen',
+  )!
+  expect(plain.tooltip).not.toContain('Training Grounds')
+})
+
+test("the army's supply notes name Logistics", () => {
+  const before = start()
+  expect(armyView(before, rules, first(before).id, text, player)!.supplyNotes).toEqual([])
+  const g = withFinishedResearch(before, rules, player, [
+    'training_grounds_1',
+    'training_grounds_2',
+    'training_grounds_3',
+    'logistics',
+  ])
+  expect(armyView(g, rules, first(g).id, text, player)!.supplyNotes).toEqual([
+    'Logistics: Supply limit +25%',
+  ])
 })

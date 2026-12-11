@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { applyCommand, armiesOf, newGame, REBELS, type Command, type GameState } from '../sim'
-import { addArmy, addBattle } from '../sim/test-rules'
+import { addArmy, addBattle, withFinishedResearch } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ArmyPanel } from './ArmyPanel'
 import { ContentProvider } from './content-context'
@@ -124,4 +124,20 @@ test('an army at sea links its voyage line to the Landings article', () => {
   cleanup()
   renderPanel(army.id)
   expect(screen.queryByRole('button', { name: 'See landings' })).toBeNull()
+})
+
+test('the supply line is followed by the research that raises it', () => {
+  renderPanel(army.id)
+  expect(screen.queryByTestId('army-supply-research')).toBeNull()
+  cleanup()
+  const researched = withFinishedResearch(game, content.rules, 'leon', [
+    'training_grounds_1',
+    'training_grounds_2',
+    'training_grounds_3',
+    'logistics',
+  ])
+  renderPanel(army.id, researched)
+  expect(screen.getByTestId('army-supply-research').textContent).toBe(
+    'Logistics: Supply limit +25%',
+  )
 })

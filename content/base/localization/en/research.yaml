@@ -12,6 +12,10 @@ research:
   master_artisans: { name: Master Artisans }
   fishing_fleets: { name: Fishing Fleets }
   shipwright_guilds: { name: Shipwright Guilds }
+  drill: { name: Drill }
+  formations: { name: Formations }
+  training_grounds: { name: Training Grounds }
+  logistics: { name: Logistics }
   bureaucracy: { name: Bureaucracy }
   royal_administration: { name: Royal Administration }
   academies: { name: Academies }

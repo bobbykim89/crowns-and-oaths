@@ -21,6 +21,7 @@ import {
   testRules,
   withRulerTrait,
   withRules,
+  withResearchBonuses,
   withWar,
 } from './test-rules'
 
@@ -369,4 +370,64 @@ test("a fortress gives its holder's side +20% defense when defending, and nothin
     withBuildings(s, 'a', ['royal_palace', 'fortress']),
   )
   expect(sidePower(sally, rules, battle(sally), 'attacker', 3).fortress).toBe(0)
+})
+
+test("Drill raises an army's attack in the bracket with the trait", () => {
+  const without = fight(['levy', 'levy'], ['rebels'])
+  const s = withResearchBonuses(without, 'north', { 'army.attack': percent(10) })
+  const before = sidePower(without, rules, battle(without), 'attacker', 3)
+  const power = sidePower(s, rules, battle(s), 'attacker', 3)
+  expect(before.research).toBe(0)
+  expect(power.research).toBe(percent(10))
+  expect(power.total).toBe(mul(before.total, ONE + percent(10)))
+})
+
+test('defense research counts when defending', () => {
+  const plain = addBattle(fight(['levy', 'levy'], ['rebels']), ['army-2'], ['army-1'], { day: 1 })
+  const s = withResearchBonuses(plain, 'north', { 'army.defense': percent(10) })
+  const before = sidePower(plain, rules, battle(plain), 'defender', 3)
+  const power = sidePower(s, rules, battle(s), 'defender', 3)
+  expect(power.research).toBe(percent(10))
+  expect(power.total).toBe(mul(before.total, ONE + percent(10)))
+  // Attack research does nothing for a defender.
+  const attackOnly = withResearchBonuses(plain, 'north', { 'army.attack': percent(10) })
+  expect(sidePower(attackOnly, rules, battle(attackOnly), 'defender', 3).research).toBe(0)
+})
+
+test('a cap holds attack at +25%', () => {
+  const r = withRules((x) => {
+    x.research.caps = { ...x.research.caps, 'army.attack': percent(25) }
+  })
+  const s = withResearchBonuses(fight(['levy'], ['rebels'], r), 'north', {
+    'army.attack': percent(40),
+  })
+  expect(sidePower(s, r, battle(s), 'attacker', 3).research).toBe(percent(25))
+})
+
+test('rebels take no research', () => {
+  const s = fight(['levy'], ['rebels'])
+  const withRebelResearch: GameState = {
+    ...s,
+    research: {
+      ...s.research,
+      [REBELS]: { ...s.research.north!, bonuses: { 'army.defense': percent(10) } },
+    },
+  }
+  expect(sidePower(withRebelResearch, rules, battle(s), 'defender', 3).research).toBe(0)
+})
+
+test("each allied army takes its own country's research", () => {
+  let s = empty()
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy', 'levy'])
+  s = addArmy(s, rules, 'army-3', 'south', 'a', ['levy', 'levy'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels'])
+  s = addBattle(s, ['army-1', 'army-3'], ['army-2'], { day: 1 })
+  s = withResearchBonuses(s, 'north', { 'army.attack': percent(10) })
+  const power = sidePower(s, rules, battle(s), 'attacker', 3)
+  expect(power.research).toBe(percent(5))
+  // North's half × 1.1 and south's half × 1: the whole × 1.05.
+  const without = withResearchBonuses(s, 'north', {})
+  expect(power.total).toBe(
+    mul(sidePower(without, rules, battle(s), 'attacker', 3).total, ONE + percent(5)),
+  )
 })

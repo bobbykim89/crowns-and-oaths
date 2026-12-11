@@ -10,7 +10,9 @@
   },
   "caps": {
     "building.workshop.efficiency": 50,
-    "building.artisan_guild.efficiency": 100
+    "building.artisan_guild.efficiency": 100,
+    "army.attack": 25,
+    "army.defense": 25
   },
   "lines": [
     {
@@ -112,6 +114,40 @@
           "percent": 10
         }
       ]
+    },
+    {
+      "id": "drill",
+      "category": "military",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "army.attack",
+          "percent": 5
+        }
+      ]
+    },
+    {
+      "id": "formations",
+      "category": "military",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "army.defense",
+          "percent": 5
+        }
+      ],
+      "sameLevelOf": "drill"
+    },
+    {
+      "id": "training_grounds",
+      "category": "military",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "army.trainingTime",
+          "percent": -10
+        }
+      ]
     }
   ],
   "projects": [
@@ -126,6 +162,18 @@
         }
       ],
       "requires": ["crop_rotation_3"]
+    },
+    {
+      "id": "logistics",
+      "category": "military",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "army.supplyLimit",
+          "percent": 25
+        }
+      ],
+      "requires": ["training_grounds_3"]
     },
     {
       "id": "royal_administration",

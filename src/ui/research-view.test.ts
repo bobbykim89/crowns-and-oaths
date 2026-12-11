@@ -52,14 +52,27 @@ test("the Production tab lists its lines in data order, Crop Rotation's levels o
   expect(irrigation.needs).toBe('needs Crop Rotation III')
 })
 
-test('the Government tab shows the Revision of Succession Law done; Military and Commerce wait for 11b', () => {
+test('the Government tab shows the Revision of Succession Law done; Commerce waits for 11b', () => {
   const government = tab(start(), 'government')
   const law = government.lines.find((l) => l.name === 'Revision of Succession Law')!
   expect(law.cells.map((c) => c.state)).toEqual(['done'])
   expect(law.needs).toBeNull()
-  expect(tab(start(), 'military').greyed).toBe('Arrives in Phase 11b')
   expect(tab(start(), 'commerce').greyed).toBe('Arrives in Phase 11b')
-  expect(tab(start(), 'military').lines).toEqual([])
+})
+
+test('the Military tab is open, its lines in data order, Formations waiting on Drill', () => {
+  const military = tab(start(), 'military')
+  expect(military.greyed).toBeNull()
+  expect(military.lines.map((l) => l.name)).toEqual([
+    'Drill',
+    'Formations',
+    'Training Grounds',
+    'Logistics',
+  ])
+  const formations = military.lines[1]!
+  expect(formations.cells[0]!.state).toBe('locked')
+  expect(formations.needs).toBe('needs Drill I')
+  expect(military.lines[0]!.cells[0]!.tooltip).toContain('Army attack +5%')
 })
 
 test("an active project's line reads its progress, percent and days left", () => {

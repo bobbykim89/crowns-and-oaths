@@ -33,6 +33,7 @@ import {
   testRules,
   withBuildings,
   withHarbour,
+  withResearchBonuses,
 } from './test-rules'
 
 const rules = testRules()
@@ -752,4 +753,29 @@ test('recruiting in a non-core province is refused', () => {
   const result = applyCommand(taken, rules, 'north', recruit('levy', 'b'))
   expect(result.ok ? null : result.refusal.reason).toBe('ui.military.refusal.notCore')
   expect(applyCommand(g, rules, 'north', recruit('levy', 'b')).ok).toBe(true)
+})
+
+test('Training Grounds cut training days with the barrack', () => {
+  const g = withResearchBonuses(withBuildings(game(), 'a', ['barrack']), 'north', {
+    'army.trainingTime': -percent(10),
+  })
+  // A 30-day levy: the barrack's 20% and Training Grounds' 10% leave 70%.
+  expect(trainingDays(g, rules, 'a', 'levy')).toBe(21)
+  // The province's owner's research: south's doesn't count.
+  const theirs = withResearchBonuses(withBuildings(game(), 'a', ['barrack']), 'south', {
+    'army.trainingTime': -percent(10),
+  })
+  expect(trainingDays(theirs, rules, 'a', 'levy')).toBe(24)
+})
+
+test('Logistics raises the supply limit', () => {
+  const g = withResearchBonuses(withInfrastructure(game(), 'd', 5), 'north', {
+    'army.supplyLimit': percent(25),
+  })
+  // 10 at +25% is 12.5, floored.
+  expect(supplyLimit(g, rules, 'north', 'd')).toBe(12)
+  // Only the country's own research counts.
+  expect(supplyLimit(g, rules, 'south', 'd')).toBe(
+    supplyLimit(withInfrastructure(game(), 'd', 5), rules, 'south', 'd'),
+  )
 })

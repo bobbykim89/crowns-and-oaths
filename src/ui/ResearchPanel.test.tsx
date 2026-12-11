@@ -74,11 +74,15 @@ test('the active project shows its progress and a Stop button', () => {
   expect(onCommand).toHaveBeenCalledWith({ type: 'stopResearch', category: 'production' })
 })
 
-test('switching tabs shows Government; Military is greyed until 11b', () => {
+test('switching tabs shows Government and Military; Commerce is greyed until 11b', () => {
   panel(newGame(rules, 1, player))
   fireEvent.click(screen.getByTestId('research-tab-government'))
   expect(screen.getByTestId('research-cell-revision_of_succession_law').textContent).toBe('✓')
   fireEvent.click(screen.getByTestId('research-tab-military'))
+  expect(screen.queryByTestId('research-greyed')).toBeNull()
+  expect(screen.getByTestId('research-cell-drill_1').textContent).toBe('I ·')
+  expect(screen.getByText('needs Drill I')).toBeTruthy()
+  fireEvent.click(screen.getByTestId('research-tab-commerce'))
   expect(screen.getByTestId('research-greyed').textContent).toBe('Arrives in Phase 11b')
 })
 

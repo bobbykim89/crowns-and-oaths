@@ -875,6 +875,7 @@ ui:
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'
       trait: "Ruler's traits {percent}"
+      research: 'Research {percent}'
       fortress: 'Fortress {percent}'
       food: 'Food shortage {percent}'
       commander: 'Commander ×{factor}'
@@ -889,6 +890,10 @@ ui:
     stat:
       efficiency: '{building} efficiency {amount}'
       shipyardSpeed: 'Shipyard speed {amount}'
+      armyAttack: 'Army attack {amount}'
+      armyDefense: 'Army defense {amount}'
+      trainingTime: 'Training time {amount}'
+      supplyLimit: 'Supply limit {amount}'
     unlock:
       heirDaughter: Name a daughter as heir
     # The top bar and the panel's research a day.
