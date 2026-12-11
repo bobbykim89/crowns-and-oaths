@@ -58,6 +58,8 @@ export interface Ledger {
     raids: Fixed
     /** Lost with cargo ships pirates sank (≤ 0). */
     pirates: Fixed
+    /** Paid for the research boost (≤ 0). */
+    research: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -149,6 +151,7 @@ export function emptyLedger(): Ledger {
       repairs: 0,
       raids: 0,
       pirates: 0,
+      research: 0,
     },
     food: {
       farming: 0,

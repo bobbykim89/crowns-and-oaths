@@ -425,6 +425,15 @@ export const UI_TEXT = {
   noticeLostAtSeaText: 'ui.notice.lostAtSea.text',
   noticeLandedTitle: 'ui.notice.landed.title',
   noticeLandedText: 'ui.notice.landed.text',
+  noticeResearchFinishedTitle: 'ui.notice.researchFinished.title',
+  noticeResearchFinishedNext: 'ui.notice.researchFinished.next',
+  noticeResearchFinishedIdle: 'ui.notice.researchFinished.idle',
+  noticeResearchBoostOffTitle: 'ui.notice.researchBoostOff.title',
+  noticeResearchBoostOffText: 'ui.notice.researchBoostOff.text',
+  researchLevel: 'ui.research.level',
+  researchStatEfficiency: 'ui.research.stat.efficiency',
+  researchStatShipyardSpeed: 'ui.research.stat.shipyardSpeed',
+  researchUnlockHeirDaughter: 'ui.research.unlock.heirDaughter',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -753,6 +762,11 @@ export const NAVY_SUMMARY = 'ui.navy.panel.summary'
 export const NAVY_BUILDING = 'ui.navy.panel.building'
 export const NAVY_REFITTING = 'ui.navy.panel.refitting'
 /** Every navy refusal and waiting reason the simulation can give. */
+/** The levels a research line may have, by numeral. */
+export const RESEARCH_NUMERALS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
+/** A research level's numeral, e.g. "II". */
+export const researchNumeralKey = (level: number) => `ui.research.numeral.${level}`
+
 export const NAVY_REASON_KEYS = [
   ...[
     'notYours',
@@ -1013,5 +1027,6 @@ export function allCodeKeys(): string[] {
     ...ATTITUDES.map(attitudeFactorKey),
     ...ENDING_TREATIES.flatMap((kind) => [treatyEndedTitleKey(kind), treatyEndedTextKey(kind)]),
     ...PEACE_TERMS.map(peaceTermKey),
+    ...RESEARCH_NUMERALS.map(researchNumeralKey),
   ]
 }

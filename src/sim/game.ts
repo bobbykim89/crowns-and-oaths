@@ -17,6 +17,7 @@ import { militaryDay } from './military-day'
 import { rollAdmirals } from './admirals'
 import { emptyNavy, hasBuilding, withStandingFleets, type NavyState } from './navy'
 import { navyDay } from './navy-day'
+import { researchDay } from './research-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -221,7 +222,8 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
 
 /**
  * The game one day later: the day's economy runs, then trade (after production and eating, with the
- * day's luxuries), then construction (at that day's workshop share), then the military, then the date moves. On a 1st the
+ * day's luxuries), then construction (at that day's workshop share), then the military, the navy and the player's
+ * research, then the date moves. On a 1st the
  * month closes and trade's month with it, then on 1 January the harvests and advisor candidates roll,
  * then timed modifiers end, then stability closes, then revolts roll, then manpower follows and its pool
  * refills, then on 1 January the player's commander candidates roll. Then, every
@@ -229,8 +231,11 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = navyDay(
-    militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
+  const worked = researchDay(
+    navyDay(
+      militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
+      rules,
+    ),
     rules,
   )
   let next: GameState = { ...worked, day: state.day + 1 }

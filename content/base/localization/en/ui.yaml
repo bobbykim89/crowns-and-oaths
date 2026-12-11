@@ -431,6 +431,13 @@ ui:
     landed:
       title: 'Army {number} landed'
       text: 'Army {number} landed at {province}.'
+    researchFinished:
+      title: '{project} finished'
+      next: '{effects}. Next: {next}.'
+      idle: '{effects}. {category} has no project now.'
+    researchBoostOff:
+      title: Research boost stopped
+      text: The treasury is empty, so the gold boost has switched off.
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
@@ -875,6 +882,14 @@ ui:
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
+  research:
+    level: '{name} {level}'
+    numeral: { '1': I, '2': II, '3': III, '4': IV, '5': V, '6': VI, '7': VII, '8': VIII, '9': IX }
+    stat:
+      efficiency: '{building} efficiency {amount}'
+      shipyardSpeed: 'Shipyard speed {amount}'
+    unlock:
+      heirDaughter: Name a daughter as heir
   coming:
     phase14: Coming in Phase 14
   wiki:

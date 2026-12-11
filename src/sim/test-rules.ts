@@ -189,12 +189,13 @@ function researchLine(
   }))
 }
 
-/** A small tree: two Production lines, a Government line, the law, a follow-on and a southern secret. */
+/** A small tree: two Production lines, a Government and a Military line, the law, a follow-on and a southern secret. */
 export const TEST_RESEARCH_RULES: ResearchRules = {
   projects: [
     ...researchLine('crop_rotation', 'production', 3, 'building.farm.efficiency', 10),
     ...researchLine('deep_mining', 'production', 1, 'building.mine.efficiency', 10),
     ...researchLine('bureaucracy', 'government', 3, 'building.tax_office.efficiency', 10),
+    ...researchLine('drill', 'military', 1, 'army.attack', 5),
     {
       id: 'revision_of_succession_law',
       category: 'government',
