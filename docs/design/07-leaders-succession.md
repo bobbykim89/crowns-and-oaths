@@ -21,7 +21,7 @@ Every ruler has **one of 12 traits**. Each trait has positive and/or negative mo
 
 Built in Phase 8a, the diplomacy effects (Negotiator, Reserved, Tyrant) are in force: a share of the daily
 diplomatic power refill. Built in Phase 8b, the Mercantilist's +15% trade income is in force, added to the
-tariff bonus. Research and the military effects stay greyed until their phases.
+tariff bonus. Built in Phase 11a, Engineer's +15% and Pious's −15% research are in force.
 
 **Odds:** the two rare traits (Wise and Benevolent, Tyrant) each have **1/22**, half the odds of the others.
 The other 10 each have **1/11**. (2 x 1/22 + 10 x 1/11 = 1.)
@@ -62,16 +62,15 @@ Regnal numbers show from II on: King Harshadev, then Harshadev II.
   (built in Phase 7b; values in `common/dynasty.json`). Muberk's **Patriarch** isn't a ruler with a trait. He
   is represented only through the Balance of Power.
 - Only the ruler's trait counts. Stability goes to the stability target, corruption points to every
-  province's corruption rate, production beside stability's modifier. Research shows greyed in the trait's
-  tooltip with the phase it arrives in (11). Attack and defense took hold in Phase 9b: a ruler's attack adds to
+  province's corruption rate, production beside stability's modifier, research on the kingdom's research a day (built in Phase 11a). Attack and defense took hold in Phase 9b: a ruler's attack adds to
   each of its armies' power when they attack, and its defense when they defend (nothing in a regency).
 
 ## Heirs
 
 - **Primogeniture** (the eldest son) is the default rule.
 - You can choose another son, or a **daughter**, as heir instead, but it costs **stability**.
-- Naming a daughter requires the research **Revision of Succession Law**. **Seirone** and **Mercia** start
-  with it already done: Seirone's first monarch was a queen, and Mercia has had duchesses since the pirate
+- Naming a daughter requires the research **Revision of Succession Law** (a Government project since Phase 11a,
+  9,000 research). **Seirone** and **Mercia** start with it already done: Seirone's first monarch was a queen, and Mercia has had duchesses since the pirate
   duchess who sank Leon's golden fleet.
 - Young heirs can die of sickness or injury at any age before adulthood, so it is wise to wait until an heir
   is an adult before choosing.

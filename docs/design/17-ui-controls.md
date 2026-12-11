@@ -147,6 +147,14 @@ Non-playable countries are greyed out and can't be clicked to play.
   at Torvik", "Joining the battle at …"). Pirate fleets' counters carry a black stripe and read "Pirates"; a
   naval battle with them names them. The stock tooltips gain Raids and Pirates lines, and two notices tell of
   pirates appearing and of cargo ships sunk.
+- **Research panel (R):** built in Phase 11a. Its header shows research a day (its tooltip lists the palace,
+  each university, the ruler's trait and the boost, and links the University article) beside the title's
+  Research link; then the boost switch with "+1 a day for 0.1 gold a day" and the pool. Four tabs, one per
+  category, each linking its article; Military and Commerce are greyed "Arrives in Phase 11b". A tab shows its
+  active project (name, a bar, "5,400 / 9,000", days left, Stop) or "No project", then a row per line with a cell
+  per level: ✓ done, ▶ active with its percent, · open or locked; an open cell picks the project, and a cell's
+  tooltip gives its name, cost, effects and what it needs. The top bar shows "Research 2 a day" after
+  diplomacy, amber while no project is active.
 - **Landings:** built in Phase 10c. With one of the player's armies selected, a right-click on a shore no land
   path reaches orders a landing, and **Shift** with the right-click always does; a refusal shows by the map. An
   army at sea is a 78-pixel counter on its sea zone with a ⛵ after its soldiers; its panel reads "At sea near
