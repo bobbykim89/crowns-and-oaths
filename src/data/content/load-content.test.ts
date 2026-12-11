@@ -1360,7 +1360,6 @@ test('the rules carry the dynasty', () => {
   expect(dynasty.traits[2]!.production).toBe(100_000)
   const north = rules.start.dynasties.north!
   expect(north.house).toBe('testhouse')
-  expect(north.successionLaw).toBe(false)
   expect(north.ruler).toEqual({ given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'pious' })
   expect(north.spouse).toEqual({ given: 'bert', age: 42 })
   expect(north.children).toEqual([

@@ -1,13 +1,23 @@
 import { expect, test } from 'vitest'
 import { fixed, percent } from './fixed'
 import { newGame, type GameState } from './game'
-import { fallingTotal, researchPoints, startingResearch } from './research'
+import { ONE } from './fixed'
+import {
+  effectsIn,
+  fallingTotal,
+  researchBonus,
+  researchPoints,
+  shipDays,
+  startingResearch,
+  withEfficiency,
+} from './research'
 import {
   editDynasty,
   setRevolt,
   testRules,
   withBuildings,
   withProvince,
+  withResearchBonuses,
   withRules,
 } from './test-rules'
 
@@ -102,4 +112,67 @@ test('every country starts with its finished projects', () => {
   expect(north.bonuses).toEqual({ 'building.farm.efficiency': percent(10) })
   expect(north.unlocks).toEqual(['heir.daughter'])
   expect(startingResearch(started).south!.finished).toEqual([])
+})
+
+const buildingOf = (id: string) => rules.buildings.find((b) => b.id === id)!
+
+test("efficiency multiplies a building's numbers", () => {
+  expect(withEfficiency(buildingOf('farm').effects, percent(30)).foodBonus).toBe(percent(65))
+  const fishing = withEfficiency(buildingOf('fishing_port').effects, percent(30))
+  expect(fishing.foodPerDay).toBe(fixed(6.5))
+  expect(fishing.foodBonus).toBe(percent(39))
+  const workshop = withEfficiency(buildingOf('workshop').effects, percent(30)).workshop!
+  expect(workshop.goodsPerDay).toBe(fixed(6.5))
+  expect(workshop.equipmentPerDay).toBe(fixed(6.5))
+  expect(workshop.mineralsPerDay).toBe(fixed(5))
+  expect(withEfficiency(buildingOf('patrol_office').effects, percent(30)).localStability).toBe(
+    fixed(26),
+  )
+  const palace = buildingOf('royal_palace').effects
+  expect(withEfficiency(palace, percent(20)).corruptionCut).toBe(percent(60))
+  expect(withEfficiency(palace, percent(20)).researchPerDay).toBe(fixed(2.4))
+  expect(withEfficiency(palace, percent(150)).corruptionCut).toBe(ONE)
+  expect(withEfficiency(palace, 0)).toBe(palace)
+})
+
+test("effectsIn applies the province owner's efficiency to the terrain's overlay", () => {
+  const s = withResearchBonuses(start(), 'north', { 'building.farm.efficiency': percent(10) })
+  const hills = rules.provinces.find((p) => p.key === 'b')!
+  expect(effectsIn(s, rules, buildingOf('farm'), hills).foodBonus).toBe(percent(55))
+  const southern = withProvince(s, 'b', { owner: 'south' })
+  expect(effectsIn(southern, rules, buildingOf('farm'), hills).foodBonus).toBe(percent(50))
+})
+
+test("a cap clamps a stat's total", () => {
+  const capped = withRules((r) => {
+    r.research = { ...r.research, caps: { 'building.workshop.efficiency': percent(50) } }
+  })
+  const s = withResearchBonuses(newGame(capped, 1, 'north'), 'north', {
+    'building.workshop.efficiency': percent(70),
+  })
+  expect(researchBonus(s, capped, 'north', 'building.workshop.efficiency')).toBe(percent(50))
+  expect(researchBonus(s, capped, null, 'building.workshop.efficiency')).toBe(0)
+})
+
+test('Shipwright Guilds shorten a ship: a 90-day caravel at +10% takes 82', () => {
+  const s = withResearchBonuses(start(), 'north', { 'shipyard.speed': percent(10) })
+  expect(shipDays(s, rules, 'north', 'caravel')).toBe(82)
+  expect(shipDays(start(), rules, 'north', 'caravel')).toBe(90)
+})
+
+test('Academies raise each university before the falloff', () => {
+  const s = withResearchBonuses(twoUniversities(), 'north', {
+    'building.university.efficiency': percent(10),
+  })
+  expect(researchPoints(s, rules, 'north').universities).toEqual([
+    { province: 'b', amount: fixed(5.5) },
+    { province: 'e', amount: fixed(4.4) },
+  ])
+})
+
+test('Royal Administration raises the palace', () => {
+  const s = withResearchBonuses(start(), 'north', {
+    'building.royal_palace.efficiency': percent(20),
+  })
+  expect(researchPoints(s, rules, 'north').palace).toBe(fixed(2.4))
 })

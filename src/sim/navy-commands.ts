@@ -27,6 +27,7 @@ import {
   type ShipOrder,
 } from './navy'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
+import { shipDays } from './research'
 
 // The player's navy as commands: build ships at shipyards, refit, decommission and scrap them, and set
 // home ports. Checked, then applied at once, even while paused.
@@ -319,12 +320,14 @@ export function placeOrder(
   replacement: boolean,
 ): GameState {
   const paid = payShips(state, country, cost, 1)
+  const days = shipDays(state, rules, country, type)
   const order: ShipOrder = {
     id: `order-${paid.navy.nextId}`,
     country,
     province,
     type,
-    daysLeft: shipOf(rules, type).cost.days,
+    daysLeft: days,
+    days,
     replacement,
     paid: cost,
   }
@@ -360,8 +363,7 @@ export function cancelOrder(
   order: ShipOrder,
   full = false,
 ): GameState {
-  const share =
-    full || !inWork(state, order) ? ONE : ratio(order.daysLeft, shipOf(rules, order.type).cost.days)
+  const share = full || !inWork(state, order) ? ONE : ratio(order.daysLeft, order.days)
   const refunded = payShips(state, order.country, shareOf(order.paid, share), -1)
   return {
     ...refunded,

@@ -147,7 +147,6 @@ function withOrderAndWidower(): GameRules {
     r.dynasty.realms.south = { government: 'order', culture: 'test' }
     r.start.dynasties.south = {
       house: null,
-      successionLaw: false,
       ruler: { given: 'gus', sex: 'male', age: 50, regnal: 1, trait: 'reserved' },
       spouse: null,
       children: [],

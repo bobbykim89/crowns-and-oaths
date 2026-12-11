@@ -9,6 +9,7 @@ import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal, nextFirst } from './modifiers'
 import { buildingWorks, isCore } from './ownership'
+import { effectsIn } from './research'
 
 // Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
 // and sets each owned province's local stability. Points are Fixed (50 is 50_000_000), clamped to 0-100.
@@ -127,8 +128,7 @@ export function localCauses(
   for (const id of here.buildings) {
     const building = rules.buildings.find((b) => b.id === id)
     if (!building || !buildingWorks(state, building, key)) continue
-    buildings +=
-      { ...building.effects, ...building.inTerrain[province.terrain] }.localStability ?? 0
+    buildings += effectsIn(state, rules, building, province).localStability
   }
   const owner = here.owner === null ? undefined : state.countries[here.owner]
   return {

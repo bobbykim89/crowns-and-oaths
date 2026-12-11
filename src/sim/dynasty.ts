@@ -36,8 +36,6 @@ export interface Dynasty {
   chosenHeir: string | null
   /** The highest regnal number used for each given name. */
   regnal: Readonly<Record<string, number>>
-  /** Whether a daughter may be named heir over a son. */
-  successionLaw: boolean
   /** Person ID → the first day a plot may target them again. */
   plotCooldowns: Readonly<Record<string, number>>
   /** The day the marriage offer comes; null while married or when none is due. */
@@ -130,7 +128,6 @@ export function withDynasties(state: GameState, rules: GameRules): GameState {
         children,
         chosenHeir: null,
         regnal: { [ruler.given]: ruler.regnal },
-        successionLaw: start.successionLaw,
         plotCooldowns: {},
         // A widowed ruler of a house gets the offer `delayMonths` in.
         marriageDay:

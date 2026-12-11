@@ -542,7 +542,6 @@ test('every ruled country starts with the family of the spec', () => {
   )
   expect(dynasties.seirone).toEqual({
     house: 'varena',
-    successionLaw: true,
     ruler: { given: 'aldona', sex: 'female', age: 44, regnal: 2, trait: 'wise_benevolent' },
     spouse: { given: 'tadas', age: 46 },
     children: [
@@ -567,7 +566,6 @@ test('every ruled country starts with the family of the spec', () => {
   expect(dynasties.madhyavar!.children).toEqual([{ given: 'indira', sex: 'female', age: 33 }])
   expect(dynasties.white_mountain).toEqual({
     house: null,
-    successionLaw: false,
     ruler: { given: 'ottokar', sex: 'male', age: 61, regnal: 1, trait: null },
     spouse: null,
     children: [],
@@ -588,7 +586,7 @@ test('every ruled country starts with the family of the spec', () => {
   })
 })
 
-test('only the great powers start with a set trait, and only Seirone and Mercia with the succession law', () => {
+test('only the great powers start with a set trait', () => {
   const { dynasties } = content().rules.start
   const traits = Object.fromEntries(
     Object.entries(dynasties)
@@ -602,12 +600,6 @@ test('only the great powers start with a set trait, and only Seirone and Mercia 
     mercia: 'mercantilist',
     muberk: 'master_bureaucrat',
   })
-  expect(
-    Object.entries(dynasties)
-      .filter(([, d]) => d.successionLaw)
-      .map(([id]) => id)
-      .sort(),
-  ).toEqual(['mercia', 'seirone'])
 })
 
 test('every culture has at least 20 names of each sex', () => {

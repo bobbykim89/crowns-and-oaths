@@ -52,7 +52,6 @@ export interface StartPerson {
 
 export interface StartDynasty {
   house: string | null
-  successionLaw: boolean
   /** A null trait is rolled each new game. */
   ruler: StartPerson & { regnal: number; trait: string | null }
   /** The spouse is the ruler's opposite sex; null for a widowed ruler or an order. */

@@ -1,9 +1,11 @@
 import { rulerEffects } from './dynasty'
+import type { BuildingEffects, BuildingRules, ProvinceRules } from './economy-rules'
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { shipOf, type ShipType } from './navy-rules'
 import { buildingWorks } from './ownership'
-import type { ResearchCategory } from './research-rules'
+import { efficiencyStat, EFFICIENCY_EFFECTS, type ResearchCategory } from './research-rules'
 
 // Each country's research: what it has finished, what it works on, and the research it earns a day.
 
@@ -64,6 +66,70 @@ export function startingResearch(rules: GameRules): ResearchState {
   )
 }
 
+/** `country`'s total of `stat` from its finished projects, held to the stat's cap; none for no country. */
+export function researchBonus(
+  state: GameState,
+  rules: GameRules,
+  country: string | null,
+  stat: string,
+): Fixed {
+  if (country === null) return 0
+  const total = state.research[country]?.bonuses[stat] ?? 0
+  const cap = rules.research.caps[stat]
+  return cap === undefined ? total : Math.min(total, cap)
+}
+
+/** Whether `country`'s finished projects unlocked `unlock`. */
+export function hasUnlock(state: GameState, country: string, unlock: string): boolean {
+  return state.research[country]?.unlocks.includes(unlock) ?? false
+}
+
+/**
+ * `effects` with every number efficiency scales raised by `efficiency`: the workshop's goods and equipment
+ * but not the minerals it uses, and a corruption cut no more than all of it.
+ */
+export function withEfficiency(effects: BuildingEffects, efficiency: Fixed): BuildingEffects {
+  if (efficiency === 0) return effects
+  const up = (n: Fixed) => mul(n, ONE + efficiency)
+  const scaled: BuildingEffects = { ...effects }
+  for (const kind of EFFICIENCY_EFFECTS) {
+    if (kind === 'workshop') continue
+    scaled[kind] = up(effects[kind])
+  }
+  scaled.corruptionCut = Math.min(scaled.corruptionCut, ONE)
+  if (effects.workshop) {
+    scaled.workshop = {
+      ...effects.workshop,
+      goodsPerDay: up(effects.workshop.goodsPerDay),
+      equipmentPerDay: up(effects.workshop.equipmentPerDay),
+    }
+  }
+  return scaled
+}
+
+/** `building`'s effects in `province`: its terrain's overlay, then its owner's efficiency for it. */
+export function effectsIn(
+  state: GameState,
+  rules: GameRules,
+  building: BuildingRules,
+  province: ProvinceRules,
+): BuildingEffects {
+  const effects = { ...building.effects, ...building.inTerrain[province.terrain] }
+  const owner = state.provinces[province.key]?.owner ?? null
+  return withEfficiency(effects, researchBonus(state, rules, owner, efficiencyStat(building.id)))
+}
+
+/** The days a ship of `type` takes `country`'s shipyards: its days ÷ (1 + shipyard speed), rounded up. */
+export function shipDays(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  type: ShipType,
+): number {
+  const speed = researchBonus(state, rules, country, 'shipyard.speed')
+  return Math.ceil((shipOf(rules, type).cost.days * ONE) / (ONE + speed))
+}
+
 /** `amounts` summed with each after the first worth `further` of the one before. */
 export function fallingTotal(amounts: readonly Fixed[], further: Fixed): Fixed {
   let factor = ONE
@@ -99,7 +165,7 @@ export function researchPoints(
     for (const id of here.buildings) {
       const building = rules.buildings.find((b) => b.id === id)
       if (!building || !buildingWorks(state, building, province.key)) continue
-      const amount = { ...building.effects, ...building.inTerrain[province.terrain] }.researchPerDay
+      const amount = effectsIn(state, rules, building, province).researchPerDay
       if (!amount) continue
       if (building.where.capital) palace += amount
       else raw.push({ province: province.key, amount })

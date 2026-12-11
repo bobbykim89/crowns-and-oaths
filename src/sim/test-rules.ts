@@ -647,7 +647,6 @@ export function testRules(): GameRules {
       dynasties: {
         north: {
           house: 'testhouse',
-          successionLaw: false,
           ruler: { given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'reserved' },
           spouse: { given: 'bert', age: 42 },
           children: [
@@ -1117,7 +1116,6 @@ export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): 
     r.dynasty.realms.east = { government: 'empire', culture: 'test' }
     r.start.dynasties.east = {
       house: null,
-      successionLaw: false,
       ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
       spouse: { given: 'fay', age: 40 },
       children: [],
@@ -1543,4 +1541,15 @@ export function addFleet(
       nextId: Math.max(state.navy.nextId, taken + 1000),
     },
   }
+}
+
+/** `country`'s finished research set to `bonuses` and `unlocks`, as if its projects had given them. */
+export function withResearchBonuses(
+  state: GameState,
+  country: string,
+  bonuses: Record<string, Fixed>,
+  unlocks: string[] = [],
+): GameState {
+  const here = state.research[country]!
+  return { ...state, research: { ...state.research, [country]: { ...here, bonuses, unlocks } } }
 }

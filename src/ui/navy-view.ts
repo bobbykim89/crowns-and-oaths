@@ -17,6 +17,7 @@ import {
   type GameRules,
   type GameState,
   type ShipType,
+  shipDays,
 } from '../sim'
 import { textProvinceName } from './event-view'
 import {
@@ -238,7 +239,7 @@ export function shipyardView(
           goods: whole(text, toNumber(cost.goods)),
           crew: whole(text, toNumber(type.crew)),
           equipment: whole(text, toNumber(type.equipment)),
-          days: cost.days,
+          days: shipDays(game, rules, player, ship),
         }),
         refusal: refusalOf(game, rules, text, player, { type: 'buildShip', province, ship }),
       }

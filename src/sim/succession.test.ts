@@ -123,14 +123,12 @@ function withSouth(government: 'order' | 'kingdom', announced: string[] = ['nort
       government === 'order'
         ? {
             house: null,
-            successionLaw: false,
             ruler: { given: 'gus', sex: 'male', age: 62, regnal: 1, trait: null },
             spouse: null,
             children: [],
           }
         : {
             house: 'testhouse',
-            successionLaw: false,
             ruler: { given: 'gus', sex: 'male', age: 62, regnal: 1, trait: null },
             spouse: { given: 'eva', age: 60 },
             children: [{ given: 'finn', sex: 'male', age: 30 }],

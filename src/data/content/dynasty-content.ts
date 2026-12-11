@@ -100,7 +100,6 @@ export function toStartDynasties(file: DynastiesFile): Record<string, StartDynas
       id,
       {
         house: d.house ?? null,
-        successionLaw: d.successionLaw,
         ruler: { ...d.ruler, trait: d.ruler.trait ?? null },
         spouse: d.spouse ?? null,
         children: d.children ?? [],

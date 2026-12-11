@@ -29,7 +29,6 @@ test('a new game starts each ruled country with its family', () => {
     ['north-4', 'emil', 'male'],
   ])
   expect(d.chosenHeir).toBeNull()
-  expect(d.successionLaw).toBe(false)
   expect(d.plotCooldowns).toEqual({})
   expect(d.marriageDay).toBeNull()
   expect(d.nextId).toBe(5)

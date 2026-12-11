@@ -35,6 +35,7 @@ import {
   navyCommandRefusal,
   type NavyCommand,
 } from './navy-commands'
+import { hasUnlock } from './research'
 import { applyWarCommand, isWarCommand, warCommandRefusal, type WarCommand } from './war-commands'
 import {
   applyResearchCommand,
@@ -143,7 +144,9 @@ export function commandRefusal(
     const chosen = dynasty.children.find((c) => c.id === dynasty.chosenHeir)
     if (chosen) return refuse('ui.family.locked', { name: chosen.id })
     const cost = heirCost(rules, dynasty, command.person)
-    if (cost.needsLaw && !dynasty.successionLaw) return refuse('ui.family.needLaw')
+    if (cost.needsLaw && !hasUnlock(state, country, 'heir.daughter')) {
+      return refuse('ui.family.needLaw')
+    }
     return null
   }
   if (command.type === 'plot') {
