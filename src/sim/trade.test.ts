@@ -317,6 +317,21 @@ test('Merchant Charters add merchants to a guild', () => {
   )
 })
 
+test("a building's terrain gives its merchants, and Merchant Charters add to them", () => {
+  // A modded guild whose merchants come only on plains (a, north's capital, is plains).
+  const plainsGuild = withRules((r) => {
+    const guild = r.buildings.find((b) => b.id === 'merchant_guild')!
+    guild.effects = { ...guild.effects, merchants: 0 }
+    guild.inTerrain = { plains: { merchants: 2 } }
+  })
+  const charters = { 'building.merchant_guild.merchants': fixed(1) }
+  expect(merchantsOf(guilded(plainsGuild), plainsGuild, 'north').total).toBe(2)
+  expect(
+    merchantsOf(withResearchBonuses(guilded(plainsGuild), 'north', charters), plainsGuild, 'north')
+      .total,
+  ).toBe(3)
+})
+
 test("Trade Contracts raise a route's capacity", () => {
   const g = ok(guilded(), sellFood)
   const route = routes(g)[0]!

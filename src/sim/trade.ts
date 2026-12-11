@@ -63,7 +63,10 @@ export function startingTrade(): TradeState {
   return { routes: [], next: 1 }
 }
 
-/** The merchants every building of `country` gives (with its Merchant Charters), and those on its routes. */
+/**
+ * The merchants every building of `country` gives (its terrain's overlay, with its Merchant Charters), and
+ * those on its routes.
+ */
 export function merchantsOf(
   state: GameState,
   rules: GameRules,
@@ -74,9 +77,10 @@ export function merchantsOf(
     for (const id of state.provinces[p.key]?.buildings ?? []) {
       const building = rules.buildings.find((b) => b.id === id)
       if (!building || !buildingWorks(state, building, p.key)) continue
-      const research = researchBonus(state, rules, country, merchantsStat(building.id))
-      if (building.effects.merchants > 0) {
-        total += building.effects.merchants + Math.floor(research / ONE)
+      const merchants = building.inTerrain[p.terrain]?.merchants ?? building.effects.merchants
+      if (merchants > 0) {
+        const research = researchBonus(state, rules, country, merchantsStat(building.id))
+        total += merchants + Math.floor(research / ONE)
       }
     }
   }
