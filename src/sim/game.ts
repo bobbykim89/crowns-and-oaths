@@ -10,6 +10,7 @@ import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules, ShipType } from './navy-rules'
+import type { ResearchRules } from './research-rules'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
 import { rollAdmirals } from './admirals'
@@ -72,6 +73,7 @@ export interface GameRules {
   trade: TradeRules
   military: MilitaryRules
   navy: NavyRules
+  research: ResearchRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */
@@ -99,6 +101,8 @@ export interface GameRules {
     }[]
     /** Historical claims: a country's claim on another's land in a region, held while it holds that land. */
     claims: readonly { country: string; on: string; region: string }[]
+    /** Each country's finished research projects; a country absent has none. */
+    research: Readonly<Record<string, readonly string[]>>
   }
 }
 

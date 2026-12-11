@@ -71,6 +71,15 @@ import {
   toNavyRules,
   toStartFleets,
 } from './navy-content'
+import {
+  checkResearch,
+  RESEARCH_FILES,
+  researchSchema,
+  researchStartSchema,
+  researchTextKeys,
+  toResearchRules,
+  toStartResearch,
+} from './research-content'
 import type { PackFiles } from './pack-files'
 import {
   buildingsSchema,
@@ -191,6 +200,8 @@ export function loadContent(
   const shipsFile = read(NAVY_FILES.ships, shipsSchema)
   const navyFile = read(NAVY_FILES.navy, navySchema)
   const fleetsFile = read(NAVY_FILES.fleets, fleetsSchema)
+  const researchFile = read(RESEARCH_FILES.research, researchSchema)
+  const researchStart = read(RESEARCH_FILES.start, researchStartSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -320,6 +331,14 @@ export function loadContent(
       if (file) checkEvents(path, file.events, known, report)
     }
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
+  }
+  if (countries && buildingRules && researchFile && researchStart) {
+    checkResearch(
+      researchFile,
+      researchStart,
+      { countries: new Set(countries.map((c) => c.id)), buildings: buildingRules.buildings },
+      report,
+    )
   }
   if (countries && dynastyFile && traitsFile && dynastiesFile) {
     checkDynasties(countries, dynastyFile, traitsFile, dynastiesFile, report)
@@ -466,6 +485,7 @@ export function loadContent(
       ...diplomacyTextKeys(),
       ...tradeTextKeys(),
       ...militaryTextKeys(unitsFile, rostersFile),
+      ...researchTextKeys(researchFile),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -488,6 +508,7 @@ export function loadContent(
     return { ok: false, problems }
   }
   if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
+  if (!researchFile || !researchStart) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -550,6 +571,7 @@ export function loadContent(
           countries,
         ),
         navy: toNavyRules({ ships: shipsFile, navy: navyFile }),
+        research: toResearchRules(researchFile),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,
@@ -564,6 +586,7 @@ export function loadContent(
           armies: armiesFile.armies,
           fleets: toStartFleets(fleetsFile),
           claims: claimsFile.historical,
+          research: toStartResearch(researchStart),
         },
       },
       speeds: speeds.daysPerSecond,

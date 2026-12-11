@@ -11,6 +11,7 @@ import type {
 import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
+import type { ResearchCategory, ResearchProject, ResearchRules } from './research-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
 import { shipOf, type NavyRules, type ShipType } from './navy-rules'
@@ -161,6 +162,69 @@ const shipTerrain = (attack = 0, defense = 0) => ({
   attack: percent(attack),
   defense: percent(defense),
 })
+
+/** A line's levels as projects: level I 6,000, each next 50% more, each needing the one before. */
+function researchLine(
+  id: string,
+  category: ResearchCategory,
+  levels: number,
+  stat: string,
+  amount: number,
+): ResearchProject[] {
+  return Array.from({ length: levels }, (_, i) => ({
+    id: `${id}_${i + 1}`,
+    category,
+    line: id,
+    level: i + 1,
+    cost: fixed(6000 * 1.5 ** i),
+    effects: [{ kind: 'stat' as const, stat, amount: percent(amount) }],
+    requires: i === 0 ? [] : [`${id}_${i}`],
+    countries: null,
+  }))
+}
+
+/** A small tree: two Production lines, a Government line, the law, a follow-on and a southern secret. */
+export const TEST_RESEARCH_RULES: ResearchRules = {
+  projects: [
+    ...researchLine('crop_rotation', 'production', 3, 'building.farm.efficiency', 10),
+    ...researchLine('deep_mining', 'production', 1, 'building.mine.efficiency', 10),
+    ...researchLine('bureaucracy', 'government', 3, 'building.tax_office.efficiency', 10),
+    {
+      id: 'revision_of_succession_law',
+      category: 'government',
+      line: null,
+      level: 1,
+      cost: fixed(9000),
+      effects: [{ kind: 'unlock', unlock: 'heir.daughter' }],
+      requires: [],
+      countries: null,
+    },
+    {
+      id: 'irrigation_works',
+      category: 'production',
+      line: null,
+      level: 1,
+      cost: fixed(13500),
+      effects: [{ kind: 'stat', stat: 'building.irrigation.efficiency', amount: percent(25) }],
+      requires: ['crop_rotation_3'],
+      countries: null,
+    },
+    {
+      id: 'secret_rig',
+      category: 'production',
+      line: null,
+      level: 1,
+      cost: fixed(6000),
+      effects: [{ kind: 'stat', stat: 'shipyard.speed', amount: percent(10) }],
+      requires: [],
+      countries: ['south'],
+    },
+  ],
+  caps: {},
+  boost: percent(50),
+  goldPerBoostedPoint: fixed(0.1),
+  furtherUniversity: percent(80),
+}
 
 /** The base game's ships and navy values. */
 export const TEST_NAVY_RULES: NavyRules = {
@@ -566,6 +630,7 @@ export function testRules(): GameRules {
     trade: TEST_TRADE_RULES,
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
+    research: TEST_RESEARCH_RULES,
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -593,6 +658,7 @@ export function testRules(): GameRules {
       armies: [],
       fleets: [],
       claims: [],
+      research: {},
     },
   }
 }

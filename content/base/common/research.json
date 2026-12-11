@@ -1,0 +1,142 @@
+{
+  "points": {
+    "boostPercent": 50,
+    "goldPerBoostedPoint": 0.1,
+    "furtherUniversityPercent": 80
+  },
+  "levels": {
+    "firstCost": 6000,
+    "costGrowthPercent": 50
+  },
+  "caps": {
+    "building.workshop.efficiency": 50,
+    "building.artisan_guild.efficiency": 100
+  },
+  "lines": [
+    {
+      "id": "crop_rotation",
+      "category": "production",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.farm.efficiency",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "deep_mining",
+      "category": "production",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.mine.efficiency",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "workshop_methods",
+      "category": "production",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "building.workshop.efficiency",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "master_artisans",
+      "category": "production",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "building.artisan_guild.efficiency",
+          "percent": 20
+        }
+      ],
+      "sameLevelOf": "workshop_methods"
+    },
+    {
+      "id": "fishing_fleets",
+      "category": "production",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.fishing_port.efficiency",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "shipwright_guilds",
+      "category": "production",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "shipyard.speed",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "bureaucracy",
+      "category": "government",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.tax_office.efficiency",
+          "percent": 10
+        }
+      ]
+    },
+    {
+      "id": "policing",
+      "category": "government",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.patrol_office.efficiency",
+          "percent": 10
+        }
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "irrigation_works",
+      "category": "production",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "building.irrigation.efficiency",
+          "percent": 25
+        }
+      ],
+      "requires": ["crop_rotation_3"]
+    },
+    {
+      "id": "royal_administration",
+      "category": "government",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "building.royal_palace.efficiency",
+          "percent": 20
+        }
+      ],
+      "requires": ["bureaucracy_3"]
+    },
+    {
+      "id": "revision_of_succession_law",
+      "category": "government",
+      "cost": 9000,
+      "effects": [
+        {
+          "unlock": "heir.daughter"
+        }
+      ]
+    }
+  ]
+}

@@ -50,6 +50,22 @@ test('the base pack loads with no problems', () => {
   expect(result.ok ? [] : result.problems).toEqual([])
 })
 
+test('the research tree costs 285,750 in Production', () => {
+  const { research } = content().rules
+  const total = (category: string) =>
+    toNumber(
+      research.projects.filter((p) => p.category === category).reduce((sum, p) => sum + p.cost, 0),
+    )
+  expect(total('production')).toBe(285_750)
+})
+
+test("Seirone and Mercia start with the Revision of Succession Law and Aidmir doesn't", () => {
+  const { start } = content().rules
+  expect(start.research.seirone).toEqual(['revision_of_succession_law'])
+  expect(start.research.mercia).toEqual(['revision_of_succession_law'])
+  expect(start.research.aidmir ?? []).toEqual([])
+})
+
 test('its wiki is valid', () => {
   const { wiki } = content()
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])

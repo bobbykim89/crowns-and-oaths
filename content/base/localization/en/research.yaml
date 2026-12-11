@@ -1,0 +1,19 @@
+# Research: each line's or single project's name, and each category's.
+research:
+  category:
+    production: Production
+    military: Military
+    government: Government
+    commerce: Commerce
+  crop_rotation: { name: Crop Rotation }
+  irrigation_works: { name: Irrigation Works }
+  deep_mining: { name: Deep Mining }
+  workshop_methods: { name: Workshop Methods }
+  master_artisans: { name: Master Artisans }
+  fishing_fleets: { name: Fishing Fleets }
+  shipwright_guilds: { name: Shipwright Guilds }
+  bureaucracy: { name: Bureaucracy }
+  royal_administration: { name: Royal Administration }
+  academies: { name: Academies }
+  policing: { name: Policing }
+  revision_of_succession_law: { name: Revision of Succession Law }
