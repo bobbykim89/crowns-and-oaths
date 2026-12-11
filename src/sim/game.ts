@@ -10,11 +10,14 @@ import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules, ShipType } from './navy-rules'
+import type { ResearchRules } from './research-rules'
+import { startingResearch, type ResearchState } from './research'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
 import { rollAdmirals } from './admirals'
 import { emptyNavy, hasBuilding, withStandingFleets, type NavyState } from './navy'
 import { navyDay } from './navy-day'
+import { researchDay } from './research-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
 import { seedDice, type DiceState } from './dice'
@@ -72,6 +75,7 @@ export interface GameRules {
   trade: TradeRules
   military: MilitaryRules
   navy: NavyRules
+  research: ResearchRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */
@@ -99,6 +103,8 @@ export interface GameRules {
     }[]
     /** Historical claims: a country's claim on another's land in a region, held while it holds that land. */
     claims: readonly { country: string; on: string; region: string }[]
+    /** Each country's finished research projects; a country absent has none. */
+    research: Readonly<Record<string, readonly string[]>>
   }
 }
 
@@ -125,6 +131,8 @@ export interface GameState {
   navy: NavyState
   /** Claims, the claim being justified, the one war, and the peace terms still running. */
   war: WarState
+  /** Every country's research. */
+  research: ResearchState
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -142,6 +150,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     military: emptyMilitary(),
     navy: emptyNavy(),
     war: emptyWar(),
+    research: startingResearch(rules),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -213,7 +222,8 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
 
 /**
  * The game one day later: the day's economy runs, then trade (after production and eating, with the
- * day's luxuries), then construction (at that day's workshop share), then the military, then the date moves. On a 1st the
+ * day's luxuries), then construction (at that day's workshop share), then the military, the navy and the player's
+ * research, then the date moves. On a 1st the
  * month closes and trade's month with it, then on 1 January the harvests and advisor candidates roll,
  * then timed modifiers end, then stability closes, then revolts roll, then manpower follows and its pool
  * refills, then on 1 January the player's commander candidates roll. Then, every
@@ -221,8 +231,11 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
-  const worked = navyDay(
-    militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
+  const worked = researchDay(
+    navyDay(
+      militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
+      rules,
+    ),
     rules,
   )
   let next: GameState = { ...worked, day: state.day + 1 }

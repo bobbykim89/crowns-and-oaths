@@ -32,6 +32,7 @@ import {
   withProvince,
   withRules,
   withRulerTrait,
+  withResearchBonuses,
 } from './test-rules'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
@@ -344,4 +345,12 @@ test('a non-core province has −10 local stability as its own cause', () => {
   expect(localStability(taken, testRules(), 'b')).toBe(
     localStability(s, testRules(), 'b') - fixed(10),
   )
+})
+
+test("Policing raises a patrol office's local stability", () => {
+  const rules = testRules()
+  const s = withResearchBonuses(withBuildings(newGame(rules, 1), 'a', ['patrol_office']), 'north', {
+    'building.patrol_office.efficiency': percent(10),
+  })
+  expect(localCauses(s, rules, 'a').buildings).toBe(fixed(22))
 })

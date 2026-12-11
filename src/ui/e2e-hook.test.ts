@@ -23,6 +23,8 @@ import {
   withRelationTo,
   withShipsDue,
   withStock,
+  withResearchPool,
+  withBuilding,
   withWarOn,
   routeZonesTo,
   withPirates,
@@ -71,6 +73,8 @@ test('the game hook is installed in e2e builds only', () => {
     pirates: () => {},
     routeZones: () => [],
     war: () => {},
+    researchPool: () => {},
+    building: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -191,4 +195,17 @@ test('the pirates hook places a pirate fleet, and the route hook names the sea z
   // Without the sea lane the route goes by land: no zones.
   const land = testRules()
   expect(routeZonesTo(newGame(land, 1, 'north'), land, 'north', 'south')).toEqual([])
+})
+
+test("withResearchPool sets the player's research pool", () => {
+  const state = newGame(testRules(), 1, 'north')
+  expect(withResearchPool(state, 'north', 6000).research.north!.pool).toBe(fixed(6000))
+  expect(withResearchPool(state, 'nobody', 6000)).toBe(state)
+})
+
+test('withBuilding adds a finished building to a province', () => {
+  const state = newGame(testRules(), 1, 'north')
+  const built = withBuilding(state, 'b', 'university')
+  expect(built.provinces.b!.buildings).toEqual([...state.provinces.b!.buildings, 'university'])
+  expect(withBuilding(state, 'nowhere', 'university')).toBe(state)
 })

@@ -13,6 +13,8 @@ import {
   withModifier,
   withRulerTrait,
   editDynasty,
+  withFinishedResearch,
+  withProvince,
 } from '../sim/test-rules'
 import {
   governmentView,
@@ -21,7 +23,7 @@ import {
   stabilityView,
 } from './stability-view'
 
-const { text } = await loadBaseContent()
+const { rules: base, text } = await loadBaseContent()
 const g = () => normal(newGame(testRules(), 1))
 const name = (key: string) => key.toUpperCase()
 
@@ -235,5 +237,16 @@ test('the crisis modifier is named in the stability tooltip', () => {
   const s = crown(childless, testRules(), 'north', 'died')
   expect(stabilityView(s, testRules(), 'north', text).breakdown.notes).toContain(
     'Succession crisis -20 · 24 months left',
+  )
+})
+
+test('the local stability tooltip names Policing', () => {
+  const start = newGame(base, 1, 'seirone')
+  const built = withProvince(start, 'torvik', {
+    buildings: [...start.provinces.torvik!.buildings, 'patrol_office'],
+  })
+  const s = withFinishedResearch(built, base, 'seirone', ['policing_1'])
+  expect(provinceStabilityView(s, base, 'torvik', text)!.breakdown.notes).toContain(
+    'Policing I: Patrol office efficiency +10%',
   )
 })

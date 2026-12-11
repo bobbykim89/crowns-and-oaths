@@ -145,11 +145,14 @@ test('a regency shows its years left', () => {
   expect(v.ruler.trait).toBe('?')
 })
 
-test('the trait tooltip mutes effects whose systems come later', () => {
+test("the trait tooltip shows Engineer's research as a row in force", () => {
   const b = traitBreakdown(rules, 'engineer', text)
   expect(b.title).toBe('Engineer')
-  expect(b.rows).toEqual([{ label: 'Production', value: '+10%' }])
-  expect(b.mutedNotes).toEqual(['Research +15% (from Phase 11)'])
+  expect(b.rows).toEqual([
+    { label: 'Production', value: '+10%' },
+    { label: 'Research', value: '+15%' },
+  ])
+  expect(b.mutedNotes).toBeUndefined()
   expect(b.article).toBe('rulers-and-traits')
   const tyrant = traitBreakdown(rules, 'tyrant', text)
   expect(tyrant.rows).toEqual([
@@ -164,7 +167,7 @@ test('the trait tooltip mutes effects whose systems come later', () => {
 test('the trait tooltip shows diplomacy as an effect in force', () => {
   const b = traitBreakdown(rules, 'negotiator', text)
   expect(b.rows).toEqual([{ label: 'Diplomatic power', value: '+20%' }])
-  expect(b.mutedNotes).toEqual([])
+  expect(b.mutedNotes).toBeUndefined()
 })
 
 test('the chronicle lists coronations newest first', () => {
@@ -184,7 +187,7 @@ test('the chronicle lists coronations newest first', () => {
 test("the trait tooltip shows the Mercantilist's trade income as an effect in force", () => {
   const b = traitBreakdown(rules, 'mercantilist', text)
   expect(b.rows).toEqual([{ label: 'Trade income', value: '+15%' }])
-  expect(b.mutedNotes).toEqual([])
+  expect(b.mutedNotes).toBeUndefined()
 })
 
 test("a trait's attack and defense show as rows in force, not as later notes", () => {
@@ -193,5 +196,5 @@ test("a trait's attack and defense show as rows in force, not as later notes", (
     { label: 'Attack', value: '+10%' },
     { label: 'Defense', value: '+10%' },
   ])
-  expect(b.mutedNotes).toEqual([])
+  expect(b.mutedNotes).toBeUndefined()
 })

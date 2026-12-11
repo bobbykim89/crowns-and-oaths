@@ -17,6 +17,7 @@ import {
   type GameRules,
   type GameState,
   type ShipType,
+  shipDays,
 } from '../sim'
 import { textProvinceName } from './event-view'
 import {
@@ -35,6 +36,7 @@ import {
   shipNameKey,
   UI_TEXT,
 } from './text-keys'
+import { researchNotes } from './research-view'
 
 // The Navy panel (N) and the province panel's shipyard and military port sections: plain strings worked
 // out from the game state.
@@ -63,6 +65,8 @@ export interface NavyPanelView {
 export interface ShipyardView {
   build: readonly { ship: ShipType; label: string; refusal: string | null }[]
   queue: readonly { order: string; text: string }[]
+  /** The research that shortens the player's ships: "Shipwright Guilds I: Shipyard speed +10%". */
+  research: readonly string[]
 }
 
 export interface MilitaryPortView {
@@ -238,7 +242,7 @@ export function shipyardView(
           goods: whole(text, toNumber(cost.goods)),
           crew: whole(text, toNumber(type.crew)),
           equipment: whole(text, toNumber(type.equipment)),
-          days: cost.days,
+          days: shipDays(game, rules, player, ship),
         }),
         refusal: refusalOf(game, rules, text, player, { type: 'buildShip', province, ship }),
       }
@@ -246,6 +250,7 @@ export function shipyardView(
     queue: buildingLines(game, text, player, province)
       .filter((line) => game.navy.orders.some((o) => o.id === line.id))
       .map((line) => ({ order: line.id, text: line.text })),
+    research: researchNotes(game, rules, player, ['shipyard.speed'], text),
   }
 }
 

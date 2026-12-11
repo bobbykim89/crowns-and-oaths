@@ -4,6 +4,9 @@ import {
   advanceDay,
   applyCommand,
   armiesOf,
+  bonusesOf,
+  projectState,
+  researchPoints,
   constructionSpeed,
   fixed,
   ledgerChange,
@@ -50,12 +53,28 @@ test('the base pack loads with no problems', () => {
   expect(result.ok ? [] : result.problems).toEqual([])
 })
 
+test('the research tree costs 285,750 in Production', () => {
+  const { research } = content().rules
+  const total = (category: string) =>
+    toNumber(
+      research.projects.filter((p) => p.category === category).reduce((sum, p) => sum + p.cost, 0),
+    )
+  expect(total('production')).toBe(285_750)
+})
+
+test("Seirone and Mercia start with the Revision of Succession Law and Aidmir doesn't", () => {
+  const { start } = content().rules
+  expect(start.research.seirone).toEqual(['revision_of_succession_law'])
+  expect(start.research.mercia).toEqual(['revision_of_succession_law'])
+  expect(start.research.aidmir ?? []).toEqual([])
+})
+
 test('its wiki is valid', () => {
   const { wiki } = content()
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])
 })
 
-test('the controls, time, world, economy, government, diplomacy, trade, army and navy articles ship, in order', () => {
+test('the controls, time, world, economy, government, diplomacy, trade, army, navy and research articles ship, in order', () => {
   const { wiki } = content()
   expect(
     buildLibrary(wiki.sources, wiki.topics).topics.map((t) => t.articles.map((a) => a.id)),
@@ -106,6 +125,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army and
       'pirates',
       'landings',
     ],
+    ['research', 'university', 'production-research', 'government-research'],
   ])
 })
 
@@ -310,7 +330,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the sixteen working buildings are defined, with the spec's costs", () => {
+test("the seventeen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -328,6 +348,7 @@ test("the sixteen working buildings are defined, with the spec's costs", () => {
     'stable',
     'tax_office',
     'trading_port',
+    'university',
     'workshop',
   ])
   expect([b.farm!.cost.gold, b.farm!.cost.goods, b.farm!.cost.days]).toEqual([
@@ -525,7 +546,6 @@ test('every ruled country starts with the family of the spec', () => {
   )
   expect(dynasties.seirone).toEqual({
     house: 'varena',
-    successionLaw: true,
     ruler: { given: 'aldona', sex: 'female', age: 44, regnal: 2, trait: 'wise_benevolent' },
     spouse: { given: 'tadas', age: 46 },
     children: [
@@ -550,7 +570,6 @@ test('every ruled country starts with the family of the spec', () => {
   expect(dynasties.madhyavar!.children).toEqual([{ given: 'indira', sex: 'female', age: 33 }])
   expect(dynasties.white_mountain).toEqual({
     house: null,
-    successionLaw: false,
     ruler: { given: 'ottokar', sex: 'male', age: 61, regnal: 1, trait: null },
     spouse: null,
     children: [],
@@ -571,7 +590,7 @@ test('every ruled country starts with the family of the spec', () => {
   })
 })
 
-test('only the great powers start with a set trait, and only Seirone and Mercia with the succession law', () => {
+test('only the great powers start with a set trait', () => {
   const { dynasties } = content().rules.start
   const traits = Object.fromEntries(
     Object.entries(dynasties)
@@ -585,12 +604,6 @@ test('only the great powers start with a set trait, and only Seirone and Mercia 
     mercia: 'mercantilist',
     muberk: 'master_bureaucrat',
   })
-  expect(
-    Object.entries(dynasties)
-      .filter(([, d]) => d.successionLaw)
-      .map(([id]) => id)
-      .sort(),
-  ).toEqual(['mercia', 'seirone'])
 })
 
 test('every culture has at least 20 names of each sex', () => {
@@ -632,14 +645,15 @@ test('the 12 traits load with their odds', () => {
     trade: 0,
     attack: percent(10),
     defense: percent(10),
-    later: {},
+    research: 0,
   })
   const tyrant = traits.find((t) => t.id === 'tyrant')!
   expect(tyrant.diplomacy).toBe(percent(-20))
-  expect(tyrant.later).not.toHaveProperty('diplomacy')
+  expect(tyrant.research).toBe(0)
   const mercantilist = traits.find((t) => t.id === 'mercantilist')!
   expect(mercantilist.trade).toBe(percent(15))
-  expect(mercantilist.later).not.toHaveProperty('trade')
+  expect(traits.find((t) => t.id === 'engineer')!.research).toBe(percent(15))
+  expect(traits.find((t) => t.id === 'pious')!.research).toBe(percent(-15))
 })
 
 test('starting relations follow the faction table', () => {
@@ -1191,6 +1205,24 @@ test('every country with 10 or more provinces starts with a fortress in its capi
 test('Muberk holds a historical claim on Aidmir while it holds the Midland', () => {
   const { rules } = content()
   expect(rules.start.claims).toEqual([{ country: 'muberk', on: 'aidmir', region: 'midland' }])
+})
+
+test('the university costs 150 gold, 75 goods, 365 days and 0.5 gold a month and gives 5 research a day; the palace gives 2', () => {
+  const { buildings } = content().rules
+  const university = buildings.find((b) => b.id === 'university')!
+  expect(university.effects.researchPerDay).toBe(fixed(5))
+  expect(university.cost).toEqual({ gold: fixed(150), goods: fixed(75), days: 365 })
+  expect(university.upkeepPerMonth).toBe(fixed(0.5))
+  expect(university.stackable).toBe(false)
+  expect(university.where.capital).toBe(false)
+  expect(buildings.find((b) => b.id === 'royal_palace')!.effects.researchPerDay).toBe(fixed(2))
+})
+
+test('the research tree costs 108,000 in Government', () => {
+  const total = content()
+    .rules.research.projects.filter((p) => p.category === 'government')
+    .reduce((sum, p) => sum + p.cost, 0)
+  expect(toNumber(total)).toBe(108_000)
 })
 
 test('the fortress gives +20% defense and costs 150 gold, 60 goods, 360 days and 2 gold a month', () => {
@@ -1854,4 +1886,137 @@ test('a year with every standing fleet, 10 player fleets on patrol and pirates a
   expect(atCap).toBeGreaterThanOrEqual(waters.length)
   expect(Object.keys(g.navy.operations).length).toBeGreaterThan(0)
   expect(seconds).toBeLessThan(2)
+})
+
+/** `state` with a working university added in each of `provinces`. */
+function withUniversities(state: GameState, provinces: readonly string[]): GameState {
+  const changed = Object.fromEntries(
+    provinces.map((key) => {
+      const here = state.provinces[key]!
+      return [key, { ...here, buildings: [...here.buildings, 'university'] }]
+    }),
+  )
+  return { ...state, provinces: { ...state.provinces, ...changed } }
+}
+
+/** `state` with `country`'s research finished as `finished`, its bonuses and unlocks to match. */
+function withFinished(state: GameState, country: string, finished: readonly string[]): GameState {
+  const { rules } = content()
+  const here = state.research[country]!
+  return {
+    ...state,
+    research: {
+      ...state.research,
+      [country]: { ...here, finished, ...bonusesOf(rules, finished) },
+    },
+  }
+}
+
+/**
+ * Two years of Seirone researching from `seed`: universities in three provinces, the boost on, and a project
+ * picked in Production and in Government whenever either is idle. `check` sees each month.
+ */
+function researchYears(
+  seed: number,
+  check: (before: GameState, after: GameState, month: string) => void,
+): GameState {
+  const { rules } = content()
+  let s = withUniversities(newGame(rules, seed, 'seirone'), ['torvik', 'koskenmaa', 'sniegowo'])
+  const order = (command: Parameters<typeof applyCommand>[3]) => {
+    const r = applyCommand(s, rules, 'seirone', command)
+    if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
+    s = r.state
+  }
+  order({ type: 'setResearchBoost', on: true })
+  for (let year = 0; year < 2; year++) {
+    for (const month of rules.calendar.months) {
+      const before = s
+      for (let d = 0; d < month.days; d++) {
+        for (const category of ['production', 'government'] as const) {
+          if (s.research.seirone!.active[category]) continue
+          const next = rules.research.projects.find(
+            (p) => p.category === category && projectState(s, rules, 'seirone', p.id) === 'open',
+          )
+          if (next) order({ type: 'pickResearch', project: next.id })
+        }
+        s = advanceDay(s, rules)
+      }
+      check(before, s, month.id)
+    }
+  }
+  return s
+}
+
+test('ledgers add up with research and the boost', () => {
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  let paid = 0
+  const s = researchYears(1, (before, after, month) => {
+    for (const country of Object.keys(after.countries)) {
+      const last = after.countries[country]!.lastMonth!
+      for (const stock of STOCK_IDS) {
+        expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+          atClose(after, country, stock) - atClose(before, country, stock),
+        )
+      }
+    }
+    paid += after.countries.seirone!.lastMonth!.gold.research
+  })
+  // The boost cost gold, and Seirone finished projects in both categories.
+  expect(paid).toBeLessThan(0)
+  const finished = s.research.seirone!.finished.map(
+    (id) => content().rules.research.projects.find((p) => p.id === id)!.category,
+  )
+  expect(finished).toContain('production')
+  expect(finished).toContain('government')
+})
+
+test('two runs with research from one seed end the same', () => {
+  expect(researchYears(5, () => {})).toEqual(researchYears(5, () => {}))
+})
+
+test('a year with every 11a project finished stays under the time limit', () => {
+  const { rules } = content()
+  const all = rules.research.projects.map((p) => p.id)
+  let g = newGame(rules, 1, 'seirone')
+  for (const country of rules.countries) g = withFinished(g, country, all)
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with all research: a year took ${seconds.toFixed(3)} s`)
+  // The research step ran for the player: with every project finished, its research went to the pool.
+  expect(g.research.seirone!.pool).toBeGreaterThan(0)
+  expect(seconds).toBeLessThan(2)
+})
+
+test('the first decade finishes a handful of level-I projects', () => {
+  const { rules } = content()
+  const start = newGame(rules, 1, 'seirone')
+  const daily = (universities: readonly string[]) =>
+    researchPoints(withUniversities(start, universities), rules, 'seirone').total
+  // A university from the second year, a second from the third.
+  const decade =
+    365 * daily([]) + 365 * daily(['torvik']) + 365 * 8 * daily(['torvik', 'koskenmaa'])
+  console.log(`Seirone's first decade: ${toNumber(decade)} research`)
+  expect(decade).toBeGreaterThanOrEqual(fixed(18_000))
+  expect(decade).toBeLessThanOrEqual(fixed(42_000))
+})
+
+test("a big kingdom's research stays under 40 a day", () => {
+  const { rules } = content()
+  const start = newGame(rules, 1, 'seirone')
+  const provinces = Object.entries(start.provinces)
+    .filter(([, p]) => p.owner === 'aidmir')
+    .map(([key]) => key)
+  expect(provinces.length).toBe(54)
+  const g = withFinished(withUniversities(start, provinces), 'aidmir', [
+    'academies_1',
+    'academies_2',
+    'academies_3',
+    'royal_administration',
+  ])
+  const { total } = researchPoints(g, rules, 'aidmir')
+  console.log(`Aidmir's ceiling: ${toNumber(total)} research a day`)
+  expect(total).toBeGreaterThanOrEqual(fixed(25))
+  expect(total).toBeLessThanOrEqual(fixed(40))
 })

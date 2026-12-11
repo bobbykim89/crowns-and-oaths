@@ -11,6 +11,8 @@ import type {
 import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
+import { bonusesOf } from './research'
+import type { ResearchCategory, ResearchProject, ResearchRules } from './research-rules'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
 import { shipOf, type NavyRules, type ShipType } from './navy-rules'
@@ -35,6 +37,7 @@ const NONE: BuildingEffects = {
   mineralsPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
+  researchPerDay: 0,
   workshop: null,
   merchants: 0,
   tariffBonus: 0,
@@ -72,7 +75,7 @@ function building(
 export const TEST_BUILDINGS: readonly BuildingRules[] = [
   building('royal_palace', {
     where: { capital: true },
-    effects: { taxBonus: percent(20), corruptionCut: percent(50) },
+    effects: { taxBonus: percent(20), corruptionCut: percent(50), researchPerDay: fixed(2) },
     cost: [200, 100, 365],
   }),
   building('tax_office', {
@@ -112,6 +115,11 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [80, 60, 180],
   }),
   building('artisan_guild', { effects: { luxuriesPerDay: fixed(5) }, cost: [100, 60, 240] }),
+  building('university', {
+    effects: { researchPerDay: fixed(5) },
+    cost: [150, 75, 365],
+    upkeep: 0.5,
+  }),
   building('patrol_office', {
     effects: { localStability: fixed(20) },
     cost: [80, 40, 180],
@@ -161,6 +169,70 @@ const shipTerrain = (attack = 0, defense = 0) => ({
   attack: percent(attack),
   defense: percent(defense),
 })
+
+/** A line's levels as projects: level I 6,000, each next 50% more, each needing the one before. */
+function researchLine(
+  id: string,
+  category: ResearchCategory,
+  levels: number,
+  stat: string,
+  amount: number,
+): ResearchProject[] {
+  return Array.from({ length: levels }, (_, i) => ({
+    id: `${id}_${i + 1}`,
+    category,
+    line: id,
+    level: i + 1,
+    cost: fixed(6000 * 1.5 ** i),
+    effects: [{ kind: 'stat' as const, stat, amount: percent(amount) }],
+    requires: i === 0 ? [] : [`${id}_${i}`],
+    countries: null,
+  }))
+}
+
+/** A small tree: two Production lines, a Government and a Military line, the law, a follow-on and a southern secret. */
+export const TEST_RESEARCH_RULES: ResearchRules = {
+  projects: [
+    ...researchLine('crop_rotation', 'production', 3, 'building.farm.efficiency', 10),
+    ...researchLine('deep_mining', 'production', 1, 'building.mine.efficiency', 10),
+    ...researchLine('bureaucracy', 'government', 3, 'building.tax_office.efficiency', 10),
+    ...researchLine('drill', 'military', 1, 'army.attack', 5),
+    {
+      id: 'revision_of_succession_law',
+      category: 'government',
+      line: null,
+      level: 1,
+      cost: fixed(9000),
+      effects: [{ kind: 'unlock', unlock: 'heir.daughter' }],
+      requires: [],
+      countries: null,
+    },
+    {
+      id: 'irrigation_works',
+      category: 'production',
+      line: null,
+      level: 1,
+      cost: fixed(13500),
+      effects: [{ kind: 'stat', stat: 'building.irrigation.efficiency', amount: percent(25) }],
+      requires: ['crop_rotation_3'],
+      countries: null,
+    },
+    {
+      id: 'secret_rig',
+      category: 'production',
+      line: null,
+      level: 1,
+      cost: fixed(6000),
+      effects: [{ kind: 'stat', stat: 'shipyard.speed', amount: percent(10) }],
+      requires: [],
+      countries: ['south'],
+    },
+  ],
+  caps: {},
+  boost: percent(50),
+  goldPerBoostedPoint: fixed(0.1),
+  furtherUniversity: percent(80),
+}
 
 /** The base game's ships and navy values. */
 export const TEST_NAVY_RULES: NavyRules = {
@@ -566,6 +638,7 @@ export function testRules(): GameRules {
     trade: TEST_TRADE_RULES,
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
+    research: TEST_RESEARCH_RULES,
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -575,7 +648,6 @@ export function testRules(): GameRules {
       dynasties: {
         north: {
           house: 'testhouse',
-          successionLaw: false,
           ruler: { given: 'anna', sex: 'female', age: 40, regnal: 2, trait: 'reserved' },
           spouse: { given: 'bert', age: 42 },
           children: [
@@ -593,6 +665,7 @@ export function testRules(): GameRules {
       armies: [],
       fleets: [],
       claims: [],
+      research: {},
     },
   }
 }
@@ -887,7 +960,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: percent(-15),
     },
     {
       id: 'dissolute',
@@ -899,7 +972,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     },
     {
       id: 'engineer',
@@ -911,7 +984,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: percent(15),
     },
     {
       id: 'tyrant',
@@ -923,7 +996,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     },
     {
       id: 'reserved',
@@ -935,7 +1008,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     },
   ],
   death: [
@@ -1044,7 +1117,6 @@ export function withEast(edit: (rules: Mutable<GameRules>) => void = () => {}): 
     r.dynasty.realms.east = { government: 'empire', culture: 'test' }
     r.start.dynasties.east = {
       house: null,
-      successionLaw: false,
       ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
       spouse: { given: 'fay', age: 40 },
       children: [],
@@ -1468,6 +1540,34 @@ export function addFleet(
       ...state.navy,
       fleets: { ...state.navy.fleets, [id]: fleet },
       nextId: Math.max(state.navy.nextId, taken + 1000),
+    },
+  }
+}
+
+/** `country`'s finished research set to `bonuses` and `unlocks`, as if its projects had given them. */
+export function withResearchBonuses(
+  state: GameState,
+  country: string,
+  bonuses: Record<string, Fixed>,
+  unlocks: string[] = [],
+): GameState {
+  const here = state.research[country]!
+  return { ...state, research: { ...state.research, [country]: { ...here, bonuses, unlocks } } }
+}
+
+/** `country`'s finished research set to `finished`, its bonuses and unlocks to match. */
+export function withFinishedResearch(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  finished: readonly string[],
+): GameState {
+  const here = state.research[country]!
+  return {
+    ...state,
+    research: {
+      ...state.research,
+      [country]: { ...here, finished, ...bonusesOf(rules, finished) },
     },
   }
 }

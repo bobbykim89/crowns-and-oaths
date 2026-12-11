@@ -36,8 +36,6 @@ export interface Dynasty {
   chosenHeir: string | null
   /** The highest regnal number used for each given name. */
   regnal: Readonly<Record<string, number>>
-  /** Whether a daughter may be named heir over a son. */
-  successionLaw: boolean
   /** Person ID → the first day a plot may target them again. */
   plotCooldowns: Readonly<Record<string, number>>
   /** The day the marriage offer comes; null while married or when none is due. */
@@ -130,7 +128,6 @@ export function withDynasties(state: GameState, rules: GameRules): GameState {
         children,
         chosenHeir: null,
         regnal: { [ruler.given]: ruler.regnal },
-        successionLaw: start.successionLaw,
         plotCooldowns: {},
         // A widowed ruler of a house gets the offer `delayMonths` in.
         marriageDay:
@@ -171,8 +168,8 @@ export function isRegency(rules: GameRules, dynasty: Dynasty, day: number): bool
 }
 
 /**
- * What the ruler adds today: the trait's stability, corruption, production, diplomacy, trade, attack and
- * defense; in a regency only its stability penalty; nothing without a ruler.
+ * What the ruler adds today: the trait's stability, corruption, production, diplomacy, trade, attack,
+ * defense and research; in a regency only its stability penalty; nothing without a ruler.
  */
 export function rulerEffects(
   state: GameState,
@@ -186,6 +183,7 @@ export function rulerEffects(
   trade: Fixed
   attack: Fixed
   defense: Fixed
+  research: Fixed
 } {
   const none = {
     stability: 0,
@@ -195,6 +193,7 @@ export function rulerEffects(
     trade: 0,
     attack: 0,
     defense: 0,
+    research: 0,
   }
   const dynasty = state.countries[country]?.dynasty
   if (!dynasty) return none
@@ -211,6 +210,7 @@ export function rulerEffects(
     trade: trait.trade,
     attack: trait.attack,
     defense: trait.defense,
+    research: trait.research,
   }
 }
 

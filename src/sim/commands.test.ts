@@ -26,6 +26,7 @@ import {
   withRules,
   eventOf,
   editDynasty,
+  withResearchBonuses,
 } from './test-rules'
 
 // North owns a (the level-5 capital with a palace), b (level-1 hills with minerals) and e (a cold shore);
@@ -378,7 +379,7 @@ test('a notice is dismissed, not answered', () => {
 
 // North's children: carl 15 (north-2), dora 12 (north-3), emil 8 (north-4).
 const nameHeir = (person: string): Command => ({ type: 'nameHeir', person })
-const withLaw = (s: GameState) => editDynasty(s, 'north', (d) => ({ ...d, successionLaw: true }))
+const withLaw = (s: GameState) => withResearchBonuses(s, 'north', {}, ['heir.daughter'])
 
 test('naming the eldest son is free and locks him in', () => {
   const north = run(played(), nameHeir('north-2')).countries.north!

@@ -8,6 +8,7 @@ import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
 import { luxuryTaxBonus, stabilityModifier } from './stability'
 import { buildingWorks, isCore } from './ownership'
+import { effectsIn } from './research'
 import { isActive } from './trade'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
@@ -88,7 +89,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     if (!building) continue
     upkeepPerMonth += building.upkeepPerMonth
     if (!buildingWorks(state, building, key)) continue
-    const e: BuildingEffects = { ...building.effects, ...building.inTerrain[province.terrain] }
+    const e: BuildingEffects = effectsIn(state, rules, building, province)
     taxBonus += e.taxBonus
     foodBonus += e.foodBonus
     foodPerDay += e.foodPerDay

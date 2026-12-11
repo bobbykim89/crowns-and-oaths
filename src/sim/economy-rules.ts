@@ -42,6 +42,8 @@ export interface BuildingEffects {
   luxuriesPerDay: Fixed
   /** Points added to the province's local stability. */
   localStability: Fixed
+  /** Research points it gives its country a day. */
+  researchPerDay: Fixed
   workshop: { mineralsPerDay: Fixed; goodsPerDay: Fixed; equipmentPerDay: Fixed } | null
   /** Merchants it gives its country. */
   merchants: number

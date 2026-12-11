@@ -1085,3 +1085,15 @@ test("while picking, a click on a fleet's counter picks the zone it is in", () =
   expect(screen.queryByTestId('army-panel')).toBeNull()
   expect(mapProps.picked).toEqual(new Set([41]))
 })
+
+test('R opens the Research panel, and clicking an open level makes it the active project', () => {
+  renderApp()
+  press('panel.research')
+  expect(screen.getByTestId('research-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  act(() => {
+    fireEvent.click(screen.getByTestId('research-cell-crop_rotation_1'))
+  })
+  expect(screen.getByTestId('research-active').textContent).toContain('Crop Rotation I')
+  expect(screen.getByTestId('stat-research').className).not.toContain('warning')
+})

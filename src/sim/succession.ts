@@ -119,6 +119,10 @@ export type Notice =
       provinces: readonly string[]
       terms: readonly PeaceTermId[]
     }
+  /** A research project finished; `next` is the project its category moved on to, or null. */
+  | { notice: 'researchFinished'; country: string; project: string; next: string | null }
+  /** The treasury was empty, so the research boost switched off. */
+  | { notice: 'researchBoostOff'; country: string }
   /** The player declared war: who joined each side and who refused, every list without the player. */
   | {
       notice: 'warDeclared'

@@ -102,7 +102,7 @@ test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', 
       trade: percent(15),
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     })
   })
   const g = withRulerTrait(open(guilded(r), sell('south', 'goods'), r), 'north', 'mercantilist')

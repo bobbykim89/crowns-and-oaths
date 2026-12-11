@@ -109,7 +109,7 @@ export function ProvincePanel({
               <GameButton
                 key={option.ship}
                 label={option.label}
-                tooltip={option.refusal ?? option.label}
+                tooltip={option.refusal ?? [option.label, ...shipyard.research].join('\n')}
                 disabled={option.refusal !== null}
                 testId={`build-ship-${option.ship}`}
                 onPress={() =>
@@ -118,6 +118,11 @@ export function ProvincePanel({
               />
             ))}
           </div>
+          {shipyard.research.length > 0 && (
+            <p className="muted" data-testid="shipyard-research">
+              {shipyard.research.join(t(UI_TEXT.listSeparator))}
+            </p>
+          )}
           <ul className="military-list">
             {shipyard.queue.map((q) => (
               <li key={q.order} className="military-row">

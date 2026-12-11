@@ -85,7 +85,7 @@ merchant cap wait for Phase 11.
 | **Mine** | Provinces with minerals | Stackable *(Proposed)* | +5 minerals (and +5 coal for Seirone), +50% mineral (and coal) production. +20% in mountain provinces. | Yes, efficiency |
 | **Workshop** | Any | Stackable *(Proposed)* | Turns minerals into +0.25 consumer goods and +5 military equipment per day | Yes, up to +50% efficiency |
 | **Artisan guild** | Any | One per province | +5 luxury goods per day | Yes, up to 100% efficiency |
-| **University** | Any | One per province | +5 research per day | Yes, output |
+| **University** | Any | One per province | +5 research per day; each further one gives 80% of the one before (built in Phase 11a: 150 gold, 75 goods, 365 days, 0.5 gold a month) | Yes, output |
 | **Patrol office** | Any | One per province | +20 local stability (the notes' "+20%" read as points) | Yes, efficiency |
 | **Fortress** | Any | One per province *(Proposed)* | +20% defense in the province. Slows sieges (see [Battle and War](11-battle-and-war.md#sieges)). | Yes, efficiency |
 | **Shipyard** | Shore | One per province | Builds ships for cargo or war | Yes, production speed |
@@ -123,7 +123,9 @@ is the building slot they use. Upkeep may take the treasury below zero.
 
 ## Research links
 
-Building upgrades are unlocked through research (see [Research](13-research.md)):
+Building upgrades are unlocked through research (see [Research](13-research.md)). Built in Phase 11a: a
+finished project raises a building's **efficiency**, every number it gives, for the province's owner; the
+royal palace also gives 2 research a day.
 
 - **Production:** farm, mine, workshop, artisan guild, fishing port, shipyard
 - **Military:** barrack, stable, fortress, military port

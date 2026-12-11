@@ -9,6 +9,7 @@ wiki:
     trade: Trade
     army: Army
     navy: Navy
+    research: Research
   speeds:
     perDay:
       one: '{count} second'

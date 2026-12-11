@@ -113,7 +113,6 @@ export const dynastiesSchema = z.strictObject({
     textId,
     z.strictObject({
       house: textId.optional(),
-      successionLaw: z.boolean().default(false),
       ruler: startPerson.extend({ regnal: whole.min(1).default(1), trait: textId.optional() }),
       spouse: z.strictObject({ given: textId, age }).optional(),
       children: z.array(startPerson).optional(),

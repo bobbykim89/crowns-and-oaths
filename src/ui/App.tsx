@@ -54,14 +54,18 @@ import { BottomBar } from './BottomBar'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
+import { ResearchPanel } from './ResearchPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
+import { researchPanelView, researchStat } from './research-view'
 import {
   e2eRules,
   inRevolt,
   installE2EGameHook,
   routeZonesTo,
+  withBuilding,
+  withResearchPool,
   withWarOn,
   withBattlePoints,
   withClaimOn,
@@ -171,6 +175,8 @@ export function App({
         battlePoints: (points) => transform((s) => withBattlePoints(s, points)),
         finishShips: () => transform((s) => withShipsDue(s, player)),
         stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
+        researchPool: (amount) => transform((s) => withResearchPool(s, player, amount)),
+        building: (province, building) => transform((s) => withBuilding(s, province, building)),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
         war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
@@ -197,6 +203,10 @@ export function App({
   )
   const diplomacy = useMemo(
     () => diplomacyStat(game, content.rules, player, content.text),
+    [game, content, player],
+  )
+  const research = useMemo(
+    () => researchStat(game, content.rules, player, content.text),
     [game, content, player],
   )
   // The relationship shades change only when a whole point does: keyed on that.
@@ -599,6 +609,7 @@ export function App({
               stats={stats}
               stability={stability}
               diplomacy={diplomacy}
+              research={research}
               held={held}
               onAction={handleAction}
             />
@@ -768,6 +779,12 @@ export function App({
                   onCommand={(command) => apply(player, command)}
                   onSelectFleet={handleFleetClick}
                   onClose={() => handleAction('panel.navy')}
+                />
+              ) : state.openPanel === 'research' ? (
+                <ResearchPanel
+                  view={researchPanelView(game, content.rules, player, content.text)}
+                  onCommand={(command) => apply(player, command)}
+                  onClose={() => handleAction('panel.research')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

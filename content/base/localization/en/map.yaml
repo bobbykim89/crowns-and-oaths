@@ -21,7 +21,7 @@ feature:
 building:
   royal_palace:
     name: Royal palace
-    effect: Tax +20%, corruption halved
+    effect: Tax +20%, corruption halved, 2 research a day
     where: Capital only
   tax_office:
     name: Tax office
@@ -50,6 +50,10 @@ building:
   artisan_guild:
     name: Artisan guild
     effect: 5 luxuries a day
+    where: Anywhere
+  university:
+    name: University
+    effect: 5 research a day, less for each further one
     where: Anywhere
   patrol_office:
     name: Patrol office

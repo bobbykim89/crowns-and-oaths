@@ -40,6 +40,7 @@ import {
   shipNameKey,
 } from './text-keys'
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
+import { projectEffectsText, researchProjectName } from './research-view'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -564,6 +565,33 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'researchFinished': {
+      const project = researchProjectName(text, rules, notice.project)
+      const effects = projectEffectsText(text, rules, notice.project)
+      const category = rules.research.projects.find((p) => p.id === notice.project)?.category
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeResearchFinishedTitle, { project }),
+        body:
+          notice.next === null
+            ? t(UI_TEXT.noticeResearchFinishedIdle, {
+                effects,
+                category: category ? t(`research.category.${category}`) : '',
+              })
+            : t(UI_TEXT.noticeResearchFinishedNext, {
+                effects,
+                next: researchProjectName(text, rules, notice.next),
+              }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'researchBoostOff':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeResearchBoostOffTitle),
+        body: t(UI_TEXT.noticeResearchBoostOffText),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
     case 'warDeclared': {
       const names = (list: readonly string[]) =>
         list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))

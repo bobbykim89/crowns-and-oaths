@@ -2,7 +2,6 @@
   "dynasties": {
     "seirone": {
       "house": "varena",
-      "successionLaw": true,
       "ruler": {
         "given": "aldona",
         "sex": "female",
@@ -91,7 +90,6 @@
     },
     "mercia": {
       "house": "ashcombe",
-      "successionLaw": true,
       "ruler": {
         "given": "rowena",
         "sex": "female",

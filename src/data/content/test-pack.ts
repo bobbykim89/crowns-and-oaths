@@ -1,5 +1,6 @@
 import { encode } from 'fast-png'
 import type { PackFiles } from './pack-files'
+import type { ResearchFile, ResearchStartFile } from './research-content'
 
 // A tiny, valid content pack for tests: two countries, three land provinces in a row above one sea zone with
 // a lake in the third, two regions, a full calendar, one wiki topic with one article. Only tests import it.
@@ -787,6 +788,13 @@ const ENGLISH = [
   '  cold: { name: Cold }',
   '  tropical: { name: Tropical }',
   '  minerals: { name: Minerals }',
+  'research:',
+  '  category: { production: Production, military: Military, government: Government, commerce: Commerce }',
+  '  crop_rotation: { name: Crop Rotation }',
+  '  revision_of_succession_law: { name: Revision of Succession Law }',
+  '  secret_rig: { name: Secret Rig }',
+  '  workshop_methods: { name: Workshop Methods }',
+  '  master_artisans: { name: Master Artisans }',
   'building:',
   '  royal_palace: { name: Royal palace, effect: Tax up, where: Capital }',
   '  farm: { name: Farm, effect: Food up, where: Anywhere }',
@@ -979,6 +987,38 @@ export const TEST_SHIPS = {
   },
 }
 
+/** A small research tree: a Production line, the law, and a project only the south sees. */
+export const TEST_RESEARCH: ResearchFile = {
+  points: { boostPercent: 50, goldPerBoostedPoint: 0.1, furtherUniversityPercent: 80 },
+  levels: { firstCost: 6000, costGrowthPercent: 50 },
+  caps: {},
+  lines: [
+    {
+      id: 'crop_rotation',
+      category: 'production',
+      levels: 3,
+      effects: [{ stat: 'building.farm.efficiency', percent: 10 }],
+    },
+  ],
+  projects: [
+    {
+      id: 'revision_of_succession_law',
+      category: 'government',
+      cost: 9000,
+      effects: [{ unlock: 'heir.daughter' }],
+    },
+    {
+      id: 'secret_rig',
+      category: 'production',
+      cost: 6000,
+      effects: [{ stat: 'shipyard.speed', percent: 10 }],
+      countries: ['south'],
+    },
+  ],
+}
+
+export const TEST_RESEARCH_START: ResearchStartFile = { finished: { north: [] } }
+
 /** The base game's navy values. */
 export const TEST_NAVY = {
   movement: 50,
@@ -1082,6 +1122,8 @@ export function testPack(
     'common/military.json': json(TEST_MILITARY),
     'common/ships.json': json(TEST_SHIPS),
     'common/navy.json': json(TEST_NAVY),
+    'common/research.json': json(TEST_RESEARCH),
+    'scenarios/149/research.json': json(TEST_RESEARCH_START),
     'scenarios/149/armies.json': json(TEST_ARMIES),
     'scenarios/149/fleets.json': json(TEST_FLEETS),
     'scenarios/149/claims.json': json(TEST_CLAIMS),

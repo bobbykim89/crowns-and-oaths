@@ -9,6 +9,7 @@
     { "id": "diplomacy" },
     { "id": "trade" },
     { "id": "army" },
-    { "id": "navy" }
+    { "id": "navy" },
+    { "id": "research" }
   ]
 }

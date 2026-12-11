@@ -23,8 +23,8 @@ Any of the ruler's children can be named heir with **Name heir**, even while the
 | A younger son, or a younger daughter with no sons | Stability −10 on the next 1st         |
 | A daughter while a son lives                      | Stability −15, and the succession law |
 
-Naming a daughter over her brothers needs the **Revision of Succession Law**. Seirone and Mercia start with
-it; others will gain it with research (Phase 11).
+Naming a daughter over her brothers needs the **Revision of Succession Law**, a
+[Government research](wiki:government-research) project. Seirone and Mercia start with it.
 
 Once named, the choice is **locked** for as long as that heir lives and stays in the family. If they die or
 leave, the line names the next heir again, and you may choose anew.

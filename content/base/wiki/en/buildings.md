@@ -2,7 +2,7 @@
 title: Buildings
 topic: economy
 order: 6
-keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port
+keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port, university, efficiency
 ---
 
 Buildings stand in your provinces and change what they make. The province panel lists each province's
@@ -22,7 +22,8 @@ building takes one slot.
 {table:buildings}
 
 Gold and goods are paid when you order the building; days are at base speed. Every capital starts with a
-royal palace, and some provinces start with other buildings.
+royal palace, and some provinces start with other buildings. [Research](wiki:research) raises most buildings'
+efficiency, and the [university](wiki:university) gives research.
 
 ## Building
 

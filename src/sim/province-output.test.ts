@@ -15,6 +15,7 @@ import {
   withModifier,
   withRules,
   withRulerTrait,
+  withResearchBonuses,
 } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
@@ -273,4 +274,30 @@ test('a non-core province pays half its tax', () => {
   expect(core.taxNonCore).toBe(0)
   expect(taken.taxNonCore).toBe(percent(-50))
   expect(taken.tax).toBe(mul(core.tax, percent(50)))
+})
+
+test("a finished Crop Rotation raises a farm's food", () => {
+  const rules = testRules()
+  const farmed = withBuildings(start(), 'b', ['farm'])
+  const plain = provinceOutput(farmed, rules, 'b').farmingParts.buildings
+  const researched = withResearchBonuses(farmed, 'north', {
+    'building.farm.efficiency': percent(10),
+  })
+  expect(provinceOutput(researched, rules, 'b').farmingParts.buildings).toBe(
+    roundDiv(plain * 11, 10),
+  )
+})
+
+test("a province takes its owner's research", () => {
+  const rules = testRules()
+  const farmed = withBuildings(start(), 'b', ['farm'])
+  const plain = provinceOutput(withProvince(farmed, 'b', { owner: 'south' }), rules, 'b')
+  const researched = withProvince(
+    withResearchBonuses(farmed, 'north', { 'building.farm.efficiency': percent(10) }),
+    'b',
+    { owner: 'south' },
+  )
+  expect(provinceOutput(researched, rules, 'b').farmingParts.buildings).toBe(
+    plain.farmingParts.buildings,
+  )
 })

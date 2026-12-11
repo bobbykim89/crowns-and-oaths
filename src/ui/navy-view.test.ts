@@ -8,11 +8,17 @@ import {
   dockWarship,
   fixed,
   newGame,
+  percent,
   routeNeed,
   type Command,
   type GameState,
 } from '../sim'
-import { setStock, withBuildings } from '../sim/test-rules'
+import {
+  setStock,
+  withBuildings,
+  withFinishedResearch,
+  withResearchBonuses,
+} from '../sim/test-rules'
 import { militaryPortView, navyPanelView, shipyardView } from './navy-view'
 
 // The base game as Seirone: 4 cargo caravels, a shipyard and a military port at Torvik, and a standing
@@ -131,4 +137,23 @@ test('the merchant fleet line counts the cargo away as transports', () => {
   expect(navyPanelView(g, rules, text, player).merchant.transports).toBe('3 away as transports')
   for (let d = 0; d < 14; d++) g = advanceDay(g, rules)
   expect(navyPanelView(g, rules, text, player).merchant.transports).toBeNull()
+})
+
+test("the shipyard's days count Shipwright Guilds", () => {
+  const g = withResearchBonuses(
+    withBuildings(start(), 'torvik', ['trading_port', 'shipyard']),
+    player,
+    { 'shipyard.speed': percent(10) },
+  )
+  const view = shipyardView(g, rules, text, player, 'torvik')!
+  expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 82 days')
+})
+
+test('the shipyard names the research that shortens its ships', () => {
+  const built = withBuildings(start(), 'torvik', ['trading_port', 'shipyard'])
+  expect(shipyardView(built, rules, text, player, 'torvik')!.research).toEqual([])
+  const g = withFinishedResearch(built, rules, player, ['shipwright_guilds_1'])
+  const view = shipyardView(g, rules, text, player, 'torvik')!
+  expect(view.research).toEqual(['Shipwright Guilds I: Shipyard speed +10%'])
+  expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 82 days')
 })

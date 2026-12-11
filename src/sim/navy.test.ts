@@ -20,7 +20,7 @@ import {
   type Fleet,
 } from './navy'
 import { mul, ONE, percent, ratio, roundDiv } from './fixed'
-import { treaty, withHarbour, withSouthPort, withTreaty } from './test-rules'
+import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
 import { navyDay } from './navy-day'
 import { shipOf } from './navy-rules'
@@ -733,4 +733,17 @@ test('a short store is shared by people, soldiers and sailors, and never goes be
   expect(month.food.navy).toBe(
     -(sailors - mul(month.foodUnmet, ratio(sailors, people + soldiers + sailors))),
   )
+})
+
+test('Shipwright Guilds shorten a new order, and a cancelled one refunds by its own days', () => {
+  const fast = withResearchBonuses(start(), 'north', { 'shipyard.speed': percent(10) })
+  const s = apply(fast, { type: 'buildShip', province: 'e', ship: 'caravel' })
+  expect(s.navy.orders[0]).toMatchObject({ daysLeft: 82, days: 82 })
+  // Half its days worked: half its 20 gold back.
+  const half: GameState = {
+    ...s,
+    navy: { ...s.navy, orders: s.navy.orders.map((o) => ({ ...o, daysLeft: 41 })) },
+  }
+  const cancelled = apply(half, { type: 'cancelShip', order: s.navy.orders[0]!.id })
+  expect(north(cancelled).stock.gold).toBe(fixed(990))
 })

@@ -1,11 +1,9 @@
 import {
   fixed,
-  LATER_TRAIT_EFFECTS,
   ONE,
   percent,
   type DynastyRules,
   type GovernmentKind,
-  type LaterTraitEffect,
   type Sex,
   type StartDynasty,
   type Trait,
@@ -34,11 +32,6 @@ export interface CountryRealm {
 
 export function toTraits(file: TraitsFile): Trait[] {
   return file.traits.map((t) => {
-    const later: Partial<Record<LaterTraitEffect, number>> = {}
-    for (const effect of LATER_TRAIT_EFFECTS) {
-      const value = t[effect]
-      if (value !== undefined && value !== 0) later[effect] = percent(value)
-    }
     return {
       id: t.id,
       chance: Math.round(ONE / t.oneIn),
@@ -49,7 +42,7 @@ export function toTraits(file: TraitsFile): Trait[] {
       trade: percent(t.trade ?? 0),
       attack: percent(t.attack ?? 0),
       defense: percent(t.defense ?? 0),
-      later,
+      research: percent(t.research ?? 0),
     }
   })
 }
@@ -107,7 +100,6 @@ export function toStartDynasties(file: DynastiesFile): Record<string, StartDynas
       id,
       {
         house: d.house ?? null,
-        successionLaw: d.successionLaw,
         ruler: { ...d.ruler, trait: d.ruler.trait ?? null },
         spouse: d.spouse ?? null,
         children: d.children ?? [],

@@ -63,6 +63,8 @@ export interface ShipOrder {
   province: string
   type: ShipType
   daysLeft: number
+  /** The days it took when ordered, its shipyard's speed counted. */
+  days: number
   /** A replacement a home port ordered: a caravel or carrack docks as a warship when built. */
   replacement: boolean
   paid: Paid
