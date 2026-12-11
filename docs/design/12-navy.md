@@ -5,7 +5,7 @@
 - A **Military port** is needed to have a navy, and a **Shipyard** to build warships (see
   [Buildings](05-buildings.md)).
 - Each military port has a **cap** on how many warships it can hold: **25**, upgradable through research to
-  **50**.
+  **50** (Naval Docks I-V, +5 a level; built in Phase 11b).
 
 ## Ships
 
@@ -130,6 +130,9 @@ Built in Phase 10c (see [As built in Phase 10c](#as-built-in-phase-10c)).
   and gives galleys some attack bonus, but makes refitting and upkeep more expensive.
 - After the gunpowder upgrade, **caravels become stronger than galleys**, which makes galleys mostly
   obsolete. Before it, galleys are a cheap but effective coastal defense.
+- Built in Phase 11b: Gunpowder Weapons gives caravel attack +150%, carrack +100% and galley +20%, warship
+  upkeep +25% and refit equipment +50%; Naval Gunnery I-III adds +10% to each type's attack. Ship research counts
+  only when attacking, and pirates have none (see [Research](13-research.md#as-built-in-phase-11b)).
 
 ## Admirals
 

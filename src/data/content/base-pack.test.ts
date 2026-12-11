@@ -143,7 +143,14 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'pirates',
       'landings',
     ],
-    ['research', 'university', 'production-research', 'government-research'],
+    [
+      'research',
+      'university',
+      'production-research',
+      'military-research',
+      'government-research',
+      'commerce-research',
+    ],
   ])
 })
 

@@ -38,7 +38,8 @@ The route's row in the panel says which one held it back.
 
 Both sides of a trade earn a **tariff**: 10% of what the goods cost, on top of the price. Yours rise with a
 Merchant guild (+20%), a chief of commerce (+4% for each star, see [Advisors](wiki:advisors)) and a
-Mercantilist ruler (+15%, see [Rulers and traits](wiki:rulers-and-traits)).
+Mercantilist ruler (+15%, see [Rulers and traits](wiki:rulers-and-traits)), and with Customs Houses and,
+by sea, Harbor Expansion (see [Commerce research](wiki:commerce-research)).
 
 The gold tooltip in the top bar shows the month's routes opened, trade (what you paid for goods and earned
 for them) and tariffs. Each stock's tooltip shows what trade moved.

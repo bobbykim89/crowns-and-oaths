@@ -20,7 +20,8 @@ The fleets that sailed in attack with their ships' **attack**; those already the
 ## Each day
 
 Each side rolls a die, as on land. A side's **power** is each ship's stat × its share of full hull, raised by
-its terrain (a galley's +50% in coastal zones, a carrack's +10% in deep ones) and lowered by low
+its terrain (a galley's +50% in coastal zones, a carrack's +10% in deep ones) and, when attacking, by its
+kingdom's Gunpowder Weapons and Naval Gunnery ([Military research](wiki:military-research)), lowered by low
 [morale](wiki:morale), then by its best [admiral](wiki:admirals), by half for a fleet past its 60 days of
 supplies (see [Fleets](wiki:fleets)), and by the die.
 

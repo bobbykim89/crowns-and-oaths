@@ -118,7 +118,9 @@ Each army has a **morale bar**. It drains every day of battle, and the army **re
 >   there.
 > - A province with a **Fortress** must be **besieged**: 60 days base. Each Auxiliary Artillery regiment
 >   cuts that by 10%, and each Siege Artillery or upgraded Battle Engine regiment by 25% (minimum 10 days).
->   Fortress research upgrades add time.
+>   Fortress research upgrades add time. *(Built in Phase 11b: the fortress controller's Fortification
+>   multiplies the 60 days by 1 + its efficiency, and Seirone's Battle Engine Siege Rig gives Battle Engines a
+>   25% cut; see [Research](13-research.md#as-built-in-phase-11b).)*
 > - The defender in a fortress province gets the fortress's **+20% defense** in battles.
 > - An occupied province gives its income to nobody, and counts for war points (see below).
 

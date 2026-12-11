@@ -72,7 +72,7 @@ Other countries keep the buildings they start with for now.
 
 ## Shipyard and military port
 
-On the shore, a **shipyard** builds ships and a **military port** is home to up to 25 warships and refits
+On the shore, a **shipyard** builds ships and a **military port** is home to up to 25 warships (more with Naval Docks) and refits
 cargo ships as warships. Your province's panel gains a section for each (see [Ships](wiki:ships)). Every
 coastal country starts with both in its trading port's province.
 

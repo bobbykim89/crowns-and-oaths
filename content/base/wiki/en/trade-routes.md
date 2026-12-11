@@ -34,10 +34,12 @@ route.
 ## Capacity and the trade relationship
 
 A route's capacity is 15 gold of goods a month for each merchant on it, times its **trade relationship** in
-percent. A new route starts at 20, so with one merchant it carries 3 gold of goods a month.
+percent. A new route starts at 20, so with one merchant it carries 3 gold of goods a month. Trade Contracts
+raise it (see [Commerce research](wiki:commerce-research)).
 
 On the 1st of each month a running route's relationship grows by 1, and 0.5 more for each extra merchant, up
-to 100. A Merchant guild makes it grow 20% faster, and a customs union with the partner 50% faster. A route
+to 100. A Merchant guild makes it grow 20% faster, a customs union with the partner 50% faster, and
+Harbor Expansion faster still on a route that goes by sea. A route
 that is stopped or blocked loses 1 a month instead.
 
 ## Stopping and closing
