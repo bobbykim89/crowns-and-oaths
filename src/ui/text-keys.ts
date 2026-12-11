@@ -1,13 +1,11 @@
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import {
-  LATER_TRAIT_EFFECTS,
   MODIFIER_KINDS,
   TRADE_GOODS,
   TREATY_KINDS,
   type AcceptanceFactor,
   type Attitude,
   type GovernmentKind,
-  type LaterTraitEffect,
   type ModifierKind,
   type PeaceTermId,
   type Sex,
@@ -282,7 +280,6 @@ export const UI_TEXT = {
   familyNameHeirCost: 'ui.family.nameHeirCost',
   familyNameHeirFree: 'ui.family.nameHeirFree',
   titleRegnal: 'ui.title.regnal',
-  traitLater: 'ui.trait.later',
   noticeCoronationTitle: 'ui.notice.coronation.title',
   noticeCoronationDied: 'ui.notice.coronation.died',
   noticeCoronationAbdicated: 'ui.notice.coronation.abdicated',
@@ -879,7 +876,7 @@ type TraitEffect =
   | 'trade'
   | 'attack'
   | 'defense'
-  | LaterTraitEffect
+  | 'research'
 /** A trait effect's name in its tooltip, e.g. "Production". */
 export const traitEffectKey = (effect: TraitEffect) => `ui.trait.effect.${effect}`
 const TRAIT_EFFECTS: readonly TraitEffect[] = [
@@ -890,7 +887,7 @@ const TRAIT_EFFECTS: readonly TraitEffect[] = [
   'trade',
   'attack',
   'defense',
-  ...LATER_TRAIT_EFFECTS,
+  'research',
 ]
 
 /** A treaty's buttons, e.g. "Propose an alliance", "Close the embassy". */

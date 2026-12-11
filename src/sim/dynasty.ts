@@ -171,8 +171,8 @@ export function isRegency(rules: GameRules, dynasty: Dynasty, day: number): bool
 }
 
 /**
- * What the ruler adds today: the trait's stability, corruption, production, diplomacy, trade, attack and
- * defense; in a regency only its stability penalty; nothing without a ruler.
+ * What the ruler adds today: the trait's stability, corruption, production, diplomacy, trade, attack,
+ * defense and research; in a regency only its stability penalty; nothing without a ruler.
  */
 export function rulerEffects(
   state: GameState,
@@ -186,6 +186,7 @@ export function rulerEffects(
   trade: Fixed
   attack: Fixed
   defense: Fixed
+  research: Fixed
 } {
   const none = {
     stability: 0,
@@ -195,6 +196,7 @@ export function rulerEffects(
     trade: 0,
     attack: 0,
     defense: 0,
+    research: 0,
   }
   const dynasty = state.countries[country]?.dynasty
   if (!dynasty) return none
@@ -211,6 +213,7 @@ export function rulerEffects(
     trade: trait.trade,
     attack: trait.attack,
     defense: trait.defense,
+    research: trait.research,
   }
 }
 

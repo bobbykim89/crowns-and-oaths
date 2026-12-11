@@ -213,6 +213,8 @@ const effectsSchema = z.strictObject({
   mineralsPerDay: amount.optional(),
   luxuriesPerDay: amount.optional(),
   localStability: z.number().min(-100).max(100).optional(),
+  /** Research points a day. */
+  researchPerDay: amount.optional(),
   workshop: z
     .strictObject({ mineralsPerDay: amount, goodsPerDay: amount, equipmentPerDay: amount })
     .optional(),

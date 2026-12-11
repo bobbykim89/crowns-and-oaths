@@ -326,7 +326,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the sixteen working buildings are defined, with the spec's costs", () => {
+test("the seventeen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -344,6 +344,7 @@ test("the sixteen working buildings are defined, with the spec's costs", () => {
     'stable',
     'tax_office',
     'trading_port',
+    'university',
     'workshop',
   ])
   expect([b.farm!.cost.gold, b.farm!.cost.goods, b.farm!.cost.days]).toEqual([
@@ -648,14 +649,15 @@ test('the 12 traits load with their odds', () => {
     trade: 0,
     attack: percent(10),
     defense: percent(10),
-    later: {},
+    research: 0,
   })
   const tyrant = traits.find((t) => t.id === 'tyrant')!
   expect(tyrant.diplomacy).toBe(percent(-20))
-  expect(tyrant.later).not.toHaveProperty('diplomacy')
+  expect(tyrant.research).toBe(0)
   const mercantilist = traits.find((t) => t.id === 'mercantilist')!
   expect(mercantilist.trade).toBe(percent(15))
-  expect(mercantilist.later).not.toHaveProperty('trade')
+  expect(traits.find((t) => t.id === 'engineer')!.research).toBe(percent(15))
+  expect(traits.find((t) => t.id === 'pious')!.research).toBe(percent(-15))
 })
 
 test('starting relations follow the faction table', () => {
@@ -1207,6 +1209,24 @@ test('every country with 10 or more provinces starts with a fortress in its capi
 test('Muberk holds a historical claim on Aidmir while it holds the Midland', () => {
   const { rules } = content()
   expect(rules.start.claims).toEqual([{ country: 'muberk', on: 'aidmir', region: 'midland' }])
+})
+
+test('the university costs 150 gold, 75 goods, 365 days and 0.5 gold a month and gives 5 research a day; the palace gives 2', () => {
+  const { buildings } = content().rules
+  const university = buildings.find((b) => b.id === 'university')!
+  expect(university.effects.researchPerDay).toBe(fixed(5))
+  expect(university.cost).toEqual({ gold: fixed(150), goods: fixed(75), days: 365 })
+  expect(university.upkeepPerMonth).toBe(fixed(0.5))
+  expect(university.stackable).toBe(false)
+  expect(university.where.capital).toBe(false)
+  expect(buildings.find((b) => b.id === 'royal_palace')!.effects.researchPerDay).toBe(fixed(2))
+})
+
+test('the research tree costs 108,000 in Government', () => {
+  const total = content()
+    .rules.research.projects.filter((p) => p.category === 'government')
+    .reduce((sum, p) => sum + p.cost, 0)
+  expect(toNumber(total)).toBe(108_000)
 })
 
 test('the fortress gives +20% defense and costs 150 gold, 60 goods, 360 days and 2 gold a month', () => {

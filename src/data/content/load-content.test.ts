@@ -1343,7 +1343,7 @@ test('the rules carry the dynasty', () => {
     trade: 0,
     attack: 0,
     defense: 0,
-    later: {},
+    research: 0,
   })
   expect(dynasty.traits[3]).toEqual({
     id: 'tyrant',
@@ -1355,7 +1355,7 @@ test('the rules carry the dynasty', () => {
     trade: 0,
     attack: 0,
     defense: 0,
-    later: {},
+    research: 0,
   })
   expect(dynasty.traits[2]!.production).toBe(100_000)
   const north = rules.start.dynasties.north!
@@ -1592,7 +1592,7 @@ test('the exterior advisor and trait diplomacy load', () => {
     ),
   ).rules.dynasty.traits
   expect(traits[0]!.diplomacy).toBe(percent(20))
-  expect(traits[0]!.later).not.toHaveProperty('diplomacy')
+  expect(traits[0]!.research).toBe(0)
 })
 
 const TRADE = 'common/trade.json'
@@ -1670,7 +1670,7 @@ test('the commerce advisor and trait trade load', () => {
     ),
   ).rules.dynasty.traits
   expect(traits[0]!.trade).toBe(percent(15))
-  expect(traits[0]!.later).toEqual({})
+  expect(traits[0]!.research).toBe(0)
 })
 
 test('land provinces know their land neighbours and the waters they touch', () => {

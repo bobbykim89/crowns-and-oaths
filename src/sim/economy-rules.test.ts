@@ -15,6 +15,7 @@ const effects = {
   mineralsPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
+  researchPerDay: 0,
   workshop: null,
   merchants: 0,
   tariffBonus: 0,

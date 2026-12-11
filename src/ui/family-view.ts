@@ -7,14 +7,12 @@ import {
   heirCost,
   heirOf,
   isRegency,
-  LATER_TRAIT_EFFECTS,
   NO_TARGETS,
   toNumber,
   type Command,
   type Dynasty,
   type GameRules,
   type GameState,
-  type LaterTraitEffect,
   type Person,
   type PersonSnapshot,
   type Refusal,
@@ -27,11 +25,6 @@ import { REGENCY_LEFT, titleKey, traitEffectKey, UI_TEXT } from './text-keys'
 // show), the buttons for naming an heir and the dark options, and the chronicle of coronations elsewhere.
 
 const ARTICLE = 'rulers-and-traits'
-
-/** The phase whose system each later trait effect waits for. */
-const LATER_PHASE: Record<LaterTraitEffect, number> = {
-  research: 11,
-}
 
 /** Why the heir is the heir. */
 const WHY = {
@@ -135,7 +128,7 @@ export function visibleTrait(rules: GameRules, trait: string, age: number, text:
     : text.t(UI_TEXT.familyTraitHidden)
 }
 
-/** The trait's effects: those in force as rows, the later ones as muted notes "Research +15% (from Phase 11)". */
+/** The trait's effects, each a row. */
 export function traitBreakdown(rules: GameRules, trait: string, text: Text): Breakdown {
   const found = rules.dynasty.traits.find((t) => t.id === trait)
   const signedWhole = (n: number) => text.number(n, { decimals: 0, signed: true })
@@ -169,23 +162,12 @@ export function traitBreakdown(rules: GameRules, trait: string, text: Text): Bre
   if (found && found.trade !== 0) {
     rows.push({ label: text.t(traitEffectKey('trade')), value: signedPercent(found.trade) })
   }
-  for (const effect of ['attack', 'defense'] as const) {
+  for (const effect of ['attack', 'defense', 'research'] as const) {
     if (found && found[effect] !== 0) {
       rows.push({ label: text.t(traitEffectKey(effect)), value: signedPercent(found[effect]) })
     }
   }
-  const mutedNotes = LATER_TRAIT_EFFECTS.flatMap((effect) => {
-    const amount = found?.later[effect]
-    if (amount === undefined) return []
-    return [
-      text.t(UI_TEXT.traitLater, {
-        effect: text.t(traitEffectKey(effect)),
-        amount: signedPercent(amount),
-        phase: LATER_PHASE[effect],
-      }),
-    ]
-  })
-  return { title: text.t(`trait.${trait}.name`), rows, notes: [], mutedNotes, article: ARTICLE }
+  return { title: text.t(`trait.${trait}.name`), rows, notes: [], article: ARTICLE }
 }
 
 export interface FamilyActionView {

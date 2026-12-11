@@ -101,6 +101,7 @@ test('a regency gives −5 and no trait effects until 16', () => {
     trade: 0,
     attack: 0,
     defense: 0,
+    research: 0,
   })
   const grown = { ...g, day: born + 16 * YEAR + 1 }
   expect(isRegency(rules, grown.countries.north!.dynasty!, grown.day)).toBe(false)
@@ -112,6 +113,7 @@ test('a regency gives −5 and no trait effects until 16', () => {
     trade: 0,
     attack: 0,
     defense: 0,
+    research: percent(15),
   })
 })
 
@@ -124,6 +126,7 @@ test('a country without a ruler has no ruler effects', () => {
     trade: 0,
     attack: 0,
     defense: 0,
+    research: 0,
   })
 })
 
@@ -161,4 +164,13 @@ test('a conqueror adds 10% attack and defense; a regency adds none', () => {
     ruler: { ...d.ruler, born: g0.day - 10 * YEAR, trait: 'conqueror' },
   }))
   expect(rulerEffects(child, r, 'north')).toMatchObject({ attack: 0, defense: 0 })
+})
+
+test("rulerEffects gives the trait's research", () => {
+  const rules = testRules()
+  const pious = editDynasty(newGame(rules, 1), 'north', (d) => ({
+    ...d,
+    ruler: { ...d.ruler, trait: 'pious' },
+  }))
+  expect(rulerEffects(pious, rules, 'north').research).toBe(percent(-15))
 })

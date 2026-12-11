@@ -17,10 +17,6 @@ export const GOVERNMENT_KINDS: readonly GovernmentKind[] = [
 
 export type Sex = 'male' | 'female'
 
-/** Trait effects whose systems arrive in later phases: shown, greyed, but not applied. */
-export const LATER_TRAIT_EFFECTS = ['research'] as const
-export type LaterTraitEffect = (typeof LATER_TRAIT_EFFECTS)[number]
-
 export interface Trait {
   id: string
   /** Its odds at birth, as a ratio: 1 in 11 is 90_909. */
@@ -38,8 +34,8 @@ export interface Trait {
   /** Added to a side's power in battle when attacking, and when defending, as ratios: +10% is 100_000. */
   attack: Fixed
   defense: Fixed
-  /** Effects whose systems arrive later, as ratios; shown greyed. Absent means none. */
-  later: Readonly<Partial<Record<LaterTraitEffect, Fixed>>>
+  /** Added to the research points' rate, as a ratio: +15% is 150_000. */
+  research: Fixed
 }
 
 export interface Realm {

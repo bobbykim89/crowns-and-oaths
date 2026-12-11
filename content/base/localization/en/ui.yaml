@@ -335,7 +335,6 @@ ui:
       trade: Trade income
       attack: Attack
       defense: Defense
-    later: '{effect} {amount} (from Phase {phase})'
   notice:
     # Family moments, as pop-ups with one button.
     coronation:

@@ -35,6 +35,7 @@ export const EFFICIENCY_EFFECTS = [
   'mineralsPerDay',
   'luxuriesPerDay',
   'localStability',
+  'researchPerDay',
   'workshop',
 ] as const satisfies readonly (keyof BuildingEffects)[]
 

@@ -11,7 +11,7 @@
     {
       "id": "royal_palace",
       "where": { "capital": true },
-      "effects": { "taxPercent": 20, "corruptionCutPercent": 50 },
+      "effects": { "taxPercent": 20, "corruptionCutPercent": 50, "researchPerDay": 2 },
       "cost": { "gold": 200, "goods": 100, "days": 365 }
     },
     {
@@ -58,6 +58,12 @@
       "id": "artisan_guild",
       "effects": { "luxuriesPerDay": 5 },
       "cost": { "gold": 100, "goods": 60, "days": 240 }
+    },
+    {
+      "id": "university",
+      "effects": { "researchPerDay": 5 },
+      "cost": { "gold": 150, "goods": 75, "days": 365 },
+      "upkeepGoldPerMonth": 0.5
     },
     {
       "id": "patrol_office",

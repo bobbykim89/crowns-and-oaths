@@ -36,6 +36,7 @@ const NONE: BuildingEffects = {
   mineralsPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
+  researchPerDay: 0,
   workshop: null,
   merchants: 0,
   tariffBonus: 0,
@@ -73,7 +74,7 @@ function building(
 export const TEST_BUILDINGS: readonly BuildingRules[] = [
   building('royal_palace', {
     where: { capital: true },
-    effects: { taxBonus: percent(20), corruptionCut: percent(50) },
+    effects: { taxBonus: percent(20), corruptionCut: percent(50), researchPerDay: fixed(2) },
     cost: [200, 100, 365],
   }),
   building('tax_office', {
@@ -113,6 +114,11 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [80, 60, 180],
   }),
   building('artisan_guild', { effects: { luxuriesPerDay: fixed(5) }, cost: [100, 60, 240] }),
+  building('university', {
+    effects: { researchPerDay: fixed(5) },
+    cost: [150, 75, 365],
+    upkeep: 0.5,
+  }),
   building('patrol_office', {
     effects: { localStability: fixed(20) },
     cost: [80, 40, 180],
@@ -953,7 +959,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: percent(-15),
     },
     {
       id: 'dissolute',
@@ -965,7 +971,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     },
     {
       id: 'engineer',
@@ -977,7 +983,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: percent(15),
     },
     {
       id: 'tyrant',
@@ -989,7 +995,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     },
     {
       id: 'reserved',
@@ -1001,7 +1007,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
       trade: 0,
       attack: 0,
       defense: 0,
-      later: {},
+      research: 0,
     },
   ],
   death: [

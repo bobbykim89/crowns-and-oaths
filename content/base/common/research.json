@@ -92,6 +92,17 @@
       ]
     },
     {
+      "id": "academies",
+      "category": "government",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.university.efficiency",
+          "percent": 10
+        }
+      ]
+    },
+    {
       "id": "policing",
       "category": "government",
       "levels": 3,

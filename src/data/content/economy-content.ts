@@ -92,6 +92,7 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.mineralsPerDay !== undefined) out.mineralsPerDay = fixed(file.mineralsPerDay)
   if (file.luxuriesPerDay !== undefined) out.luxuriesPerDay = fixed(file.luxuriesPerDay)
   if (file.localStability !== undefined) out.localStability = fixed(file.localStability)
+  if (file.researchPerDay !== undefined) out.researchPerDay = fixed(file.researchPerDay)
   if (file.merchants !== undefined) out.merchants = file.merchants
   if (file.tariffPercent !== undefined) out.tariffBonus = percent(file.tariffPercent)
   if (file.tradeGrowthPercent !== undefined) out.growthBonus = percent(file.tradeGrowthPercent)
@@ -124,6 +125,7 @@ const NO_EFFECTS: BuildingEffects = {
   mineralsPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
+  researchPerDay: 0,
   workshop: null,
   merchants: 0,
   tariffBonus: 0,
