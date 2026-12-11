@@ -4,6 +4,9 @@ import {
   advanceDay,
   applyCommand,
   armiesOf,
+  bonusesOf,
+  projectState,
+  researchPoints,
   constructionSpeed,
   fixed,
   ledgerChange,
@@ -1882,4 +1885,135 @@ test('a year with every standing fleet, 10 player fleets on patrol and pirates a
   expect(atCap).toBeGreaterThanOrEqual(waters.length)
   expect(Object.keys(g.navy.operations).length).toBeGreaterThan(0)
   expect(seconds).toBeLessThan(2)
+})
+
+/** `state` with a working university added in each of `provinces`. */
+function withUniversities(state: GameState, provinces: readonly string[]): GameState {
+  const changed = Object.fromEntries(
+    provinces.map((key) => {
+      const here = state.provinces[key]!
+      return [key, { ...here, buildings: [...here.buildings, 'university'] }]
+    }),
+  )
+  return { ...state, provinces: { ...state.provinces, ...changed } }
+}
+
+/** `state` with `country`'s research finished as `finished`, its bonuses and unlocks to match. */
+function withFinished(state: GameState, country: string, finished: readonly string[]): GameState {
+  const { rules } = content()
+  const here = state.research[country]!
+  return {
+    ...state,
+    research: {
+      ...state.research,
+      [country]: { ...here, finished, ...bonusesOf(rules, finished) },
+    },
+  }
+}
+
+/**
+ * Two years of Seirone researching from `seed`: universities in three provinces, the boost on, and a project
+ * picked in Production and in Government whenever either is idle. `check` sees each month.
+ */
+function researchYears(
+  seed: number,
+  check: (before: GameState, after: GameState, month: string) => void,
+): GameState {
+  const { rules } = content()
+  let s = withUniversities(newGame(rules, seed, 'seirone'), ['torvik', 'koskenmaa', 'sniegowo'])
+  const order = (command: Parameters<typeof applyCommand>[3]) => {
+    const r = applyCommand(s, rules, 'seirone', command)
+    if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
+    s = r.state
+  }
+  order({ type: 'setResearchBoost', on: true })
+  for (let year = 0; year < 2; year++) {
+    for (const month of rules.calendar.months) {
+      const before = s
+      for (let d = 0; d < month.days; d++) {
+        for (const category of ['production', 'government'] as const) {
+          if (s.research.seirone!.active[category]) continue
+          const next = rules.research.projects.find(
+            (p) => p.category === category && projectState(s, rules, 'seirone', p.id) === 'open',
+          )
+          if (next) order({ type: 'pickResearch', project: next.id })
+        }
+        s = advanceDay(s, rules)
+      }
+      check(before, s, month.id)
+    }
+  }
+  return s
+}
+
+test('ledgers add up with research and the boost', () => {
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  let paid = 0
+  const s = researchYears(1, (before, after, month) => {
+    for (const country of Object.keys(after.countries)) {
+      const last = after.countries[country]!.lastMonth!
+      for (const stock of STOCK_IDS) {
+        expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+          atClose(after, country, stock) - atClose(before, country, stock),
+        )
+      }
+    }
+    paid += after.countries.seirone!.lastMonth!.gold.research
+  })
+  // The boost cost gold, and Seirone finished projects in both categories.
+  expect(paid).toBeLessThan(0)
+  const finished = s.research.seirone!.finished.map(
+    (id) => content().rules.research.projects.find((p) => p.id === id)!.category,
+  )
+  expect(finished).toContain('production')
+  expect(finished).toContain('government')
+})
+
+test('two runs with research from one seed end the same', () => {
+  expect(researchYears(5, () => {})).toEqual(researchYears(5, () => {}))
+})
+
+test('a year with every 11a project finished stays under the time limit', () => {
+  const { rules } = content()
+  const all = rules.research.projects.map((p) => p.id)
+  let g = newGame(rules, 1)
+  for (const country of rules.countries) g = withFinished(g, country, all)
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game with all research: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2)
+})
+
+test('the first decade finishes a handful of level-I projects', () => {
+  const { rules } = content()
+  const start = newGame(rules, 1, 'seirone')
+  const daily = (universities: readonly string[]) =>
+    researchPoints(withUniversities(start, universities), rules, 'seirone').total
+  // A university from the second year, a second from the third.
+  const decade =
+    365 * daily([]) + 365 * daily(['torvik']) + 365 * 8 * daily(['torvik', 'koskenmaa'])
+  console.log(`Seirone's first decade: ${toNumber(decade)} research`)
+  expect(decade).toBeGreaterThanOrEqual(fixed(18_000))
+  expect(decade).toBeLessThanOrEqual(fixed(42_000))
+})
+
+test("a big kingdom's research stays under 40 a day", () => {
+  const { rules } = content()
+  const start = newGame(rules, 1, 'seirone')
+  const provinces = Object.entries(start.provinces)
+    .filter(([, p]) => p.owner === 'aidmir')
+    .map(([key]) => key)
+  expect(provinces.length).toBe(54)
+  const g = withFinished(withUniversities(start, provinces), 'aidmir', [
+    'academies_1',
+    'academies_2',
+    'academies_3',
+    'royal_administration',
+  ])
+  const { total } = researchPoints(g, rules, 'aidmir')
+  console.log(`Aidmir's ceiling: ${toNumber(total)} research a day`)
+  expect(total).toBeGreaterThanOrEqual(fixed(25))
+  expect(total).toBeLessThanOrEqual(fixed(40))
 })
