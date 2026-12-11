@@ -1,8 +1,10 @@
 import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
-import { mul, roundDiv, type Fixed } from './fixed'
+import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { buildingWorks, ownedBy } from './ownership'
+import { researchBonus } from './research'
+import { merchantsStat } from './research-rules'
 import { atWar, guaranteedTrade } from './war'
 import type { TradeGood } from './trade-rules'
 
@@ -61,7 +63,7 @@ export function startingTrade(): TradeState {
   return { routes: [], next: 1 }
 }
 
-/** The merchants every building of `country` gives, and those on its routes. */
+/** The merchants every building of `country` gives (with its Merchant Charters), and those on its routes. */
 export function merchantsOf(
   state: GameState,
   rules: GameRules,
@@ -71,7 +73,11 @@ export function merchantsOf(
   for (const p of ownedBy(state, rules, country)) {
     for (const id of state.provinces[p.key]?.buildings ?? []) {
       const building = rules.buildings.find((b) => b.id === id)
-      if (building && buildingWorks(state, building, p.key)) total += building.effects.merchants
+      if (!building || !buildingWorks(state, building, p.key)) continue
+      const research = researchBonus(state, rules, country, merchantsStat(building.id))
+      if (building.effects.merchants > 0) {
+        total += building.effects.merchants + Math.floor(research / ONE)
+      }
     }
   }
   const working = state.trade.routes
@@ -147,9 +153,16 @@ export function routeBlock(
   return null
 }
 
-/** A route's gold's worth a month: merchantGoldPerMonth × merchants × relationship ÷ 100. */
-export function monthlyCapacity(rules: GameRules, route: Route): Fixed {
-  return mul(rules.trade.merchantGoldPerMonth * route.merchants, roundDiv(route.relationship, 100))
+/**
+ * A route's gold's worth a month: merchantGoldPerMonth × merchants × relationship ÷ 100 × (1 + its owner's
+ * Trade Contracts).
+ */
+export function monthlyCapacity(state: GameState, rules: GameRules, route: Route): Fixed {
+  const base = mul(
+    rules.trade.merchantGoldPerMonth * route.merchants,
+    roundDiv(route.relationship, 100),
+  )
+  return mul(base, ONE + researchBonus(state, rules, route.owner, 'trade.capacity'))
 }
 
 /** Running today: not stopped by its owner and, abroad, not blocked. */

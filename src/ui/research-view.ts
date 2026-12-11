@@ -3,6 +3,7 @@ import {
   commandRefusal,
   efficiencyStat,
   firstNeed,
+  merchantsStat,
   mul,
   projectState,
   RESEARCH_CATEGORIES,
@@ -45,6 +46,10 @@ const STAT_TEXT: Readonly<Record<string, string>> = {
   'militaryPort.capacity': UI_TEXT.researchStatPortCapacity,
   'warship.upkeep': UI_TEXT.researchStatWarshipUpkeep,
   'refit.equipment': UI_TEXT.researchStatRefitEquipment,
+  'trade.capacity': UI_TEXT.researchStatTradeCapacity,
+  'trade.tariffs': UI_TEXT.researchStatTariffs,
+  'seaTrade.tariffs': UI_TEXT.researchStatSeaTariffs,
+  'seaTrade.growth': UI_TEXT.researchStatSeaGrowth,
 }
 
 /** The text of each unlock. */
@@ -77,6 +82,13 @@ export function statText(text: Text, rules: GameRules, stat: string, amount: num
   if (building) {
     return text.t(UI_TEXT.researchStatEfficiency, {
       building: text.t(`building.${building.id}.name`),
+      amount: value,
+    })
+  }
+  const merchants = rules.buildings.find((b) => merchantsStat(b.id) === stat)
+  if (merchants) {
+    return text.t(UI_TEXT.researchStatMerchants, {
+      building: text.t(`building.${merchants.id}.name`),
       amount: value,
     })
   }
@@ -387,7 +399,7 @@ export function researchPanelView(
       category,
       title: t(`research.category.${category}`),
       article: projects.length === 0 ? null : `${category}-research`,
-      greyed: projects.length === 0 ? t(UI_TEXT.researchArrives) : null,
+      greyed: projects.length === 0 ? t(UI_TEXT.researchEmpty) : null,
       active,
       lines,
     }

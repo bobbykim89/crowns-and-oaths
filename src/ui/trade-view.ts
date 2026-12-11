@@ -8,9 +8,9 @@ import {
   commandRefusal,
   isActive,
   merchantsOf,
-  mul,
+  merchantsStat,
+  monthlyCapacity,
   openingCost,
-  roundDiv,
   routeNeed,
   seaRouteZones,
   routeBlock,
@@ -25,6 +25,7 @@ import {
   type TradeGood,
 } from '../sim'
 import { refusalText } from './event-view'
+import { researchNotes } from './research-view'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
 import type { TradeDraft } from './ui-state'
 
@@ -66,6 +67,8 @@ export interface TradeView {
   /** "Cargo 14 of 16 needed: 88% of sea trade moves"; null when no route needs cargo ships. */
   cargo: string | null
   routes: readonly RouteRow[]
+  /** The research in merchants, capacity, tariffs and growth: "Merchant Charters I: Merchant guild merchants +1". */
+  research: readonly string[]
   newRoute: {
     /** Country IDs, then "province:<key>" as "Domestic: Kivela". */
     partners: readonly { value: string; label: string }[]
@@ -86,10 +89,6 @@ export function tradeRefusalText(text: Text, refusal: Refusal): string {
     params: { ...refusal.params, country: text.t(`country.${country}.name`) },
   })
 }
-
-/** A route's capacity in gold a month at today's relationship. */
-const goldPerMonth = (rules: GameRules, route: Route): Fixed =>
-  mul(rules.trade.merchantGoldPerMonth * route.merchants, roundDiv(route.relationship, 100))
 
 /** The Trade panel for `player`, with the new route as `draft` has it so far. */
 export function tradeView(
@@ -176,7 +175,7 @@ export function tradeView(
       merchants: text.plural(MERCHANT_COUNT, r.merchants, { count: r.merchants }),
       relationship: t(UI_TEXT.tradeRelationship, {
         value: whole(toNumber(r.relationship)),
-        gold: whole(toNumber(goldPerMonth(rules, r))),
+        gold: whole(toNumber(monthlyCapacity(game, rules, r))),
       }),
       lastMonth: lastMonth(r),
       note: note(r),
@@ -257,6 +256,19 @@ export function tradeView(
     merchants: t(UI_TEXT.tradeMerchants, { working, total }),
     cargo: cargoText(game, rules, text, player),
     routes,
+    research: researchNotes(
+      game,
+      rules,
+      player,
+      [
+        ...rules.buildings.map((b) => merchantsStat(b.id)),
+        'trade.capacity',
+        'trade.tariffs',
+        'seaTrade.tariffs',
+        'seaTrade.growth',
+      ],
+      text,
+    ),
     newRoute: { partners, goods, draft: filled, open },
   }
 }

@@ -14,12 +14,14 @@ import {
   treaty,
   withBuildings,
   withHarbour,
+  withResearchBonuses,
   withRules,
   withRulerTrait,
+  withSeaLane,
   withTreaty,
 } from './test-rules'
 import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
-import type { Route } from './trade'
+import { routePath, type Route } from './trade'
 
 const rules = testRules()
 const YEAR = daysInYear(rules.calendar)
@@ -110,6 +112,7 @@ test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', 
     guild: percent(20),
     advisor: 0,
     ruler: percent(15),
+    research: 0,
     total: percent(35),
   })
   const after = tradeDay(g, r)
@@ -293,4 +296,49 @@ test('zero cargo stops every sea route and need 0 cuts nothing', () => {
   const after = tradeDay({ ...land, navy: { ...land.navy, merchant: {} } }, rules)
   expect(route(after).limit).toBeNull()
   expect(route(after).month.moved).toBeGreaterThan(0)
+})
+
+test("Customs Houses raise both countries' tariffs, each by its own research", () => {
+  let g = setStock(open(guilded(), sell('south', 'food')), 'south', 'food', 0)
+  g = withResearchBonuses(g, 'north', { 'trade.tariffs': percent(10) })
+  g = withResearchBonuses(g, 'south', { 'trade.tariffs': percent(20) })
+  expect(tradeBonus(g, rules, 'north')).toMatchObject({ research: percent(10), total: percent(30) })
+  const after = tradeDay(g, rules)
+  const value = route(after).month.gold
+  expect(value).toBeGreaterThan(0)
+  // North: 10% × (1 + its guild's 20% + 10%); south: 10% × (1 + 20%).
+  expect(after.countries.north!.month.gold.tariffs).toBe(mul(value, mul(percent(10), percent(130))))
+  expect(after.countries.south!.month.gold.tariffs).toBe(mul(value, mul(percent(10), percent(120))))
+})
+
+test("Harbor Expansion's tariff and growth reach only sea routes", () => {
+  const lane = withSeaLane()
+  const harbor = { 'seaTrade.tariffs': percent(20), 'seaTrade.growth': percent(20) }
+  let sea = open(guilded(lane), sell('south', 'food'), lane)
+  sea = withResearchBonuses(setStock(sea, 'south', 'food', 0), 'north', harbor)
+  // North's port gone, the same pair goes by land.
+  const land = withBuildings(sea, 'e', ['shipyard', 'military_port'])
+  expect(routePath(sea, lane, 'north', 'south')).toBe('sea')
+  expect(routePath(land, lane, 'north', 'south')).toBe('land')
+  expect(tradeBonus(sea, lane, 'north', true).research).toBe(percent(20))
+  expect(tradeBonus(sea, lane, 'north').research).toBe(0)
+  // Tariffs: 10% × (1 + the guild's 20% + 20%) by sea, × (1 + 20%) by land.
+  const tariff = (s: GameState) => {
+    const month = route(tradeDay(s, lane)).month
+    expect(month.gold).toBeGreaterThan(0)
+    return [month.tariff, month.gold] as const
+  }
+  const [seaTariff, seaGold] = tariff(sea)
+  expect(seaTariff).toBe(mul(seaGold, mul(percent(10), percent(140))))
+  const [landTariff, landGold] = tariff(land)
+  expect(landTariff).toBe(mul(landGold, mul(percent(10), percent(120))))
+  // Growth: 1 × (1 + 20% + 20%) by sea, × 1.2 by land.
+  expect(routeGrowth(sea, lane, route(sea))).toBe(fixed(1.4))
+  expect(routeGrowth(land, lane, route(land))).toBe(fixed(1.2))
+  // A domestic route gets neither.
+  const home = open(guilded(lane), { type: 'openDomesticRoute', province: 'b' }, lane)
+  const domestic = route(home)
+  expect(routeGrowth(withResearchBonuses(home, 'north', harbor), lane, domestic)).toBe(
+    routeGrowth(home, lane, domestic),
+  )
 })

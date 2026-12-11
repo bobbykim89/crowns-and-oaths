@@ -422,7 +422,7 @@ export function routeNeed(state: GameState, rules: GameRules, route: Route): num
   if (route.kind !== 'international' || route.owner !== state.player) return 0
   if (!isActive(state, rules, route)) return 0
   if (routePath(state, rules, route.owner, route.partner) !== 'sea') return 0
-  const ships = Math.ceil(monthlyCapacity(rules, route) / rules.navy.cargoPerGold)
+  const ships = Math.ceil(monthlyCapacity(state, rules, route) / rules.navy.cargoPerGold)
   return Math.max(1, ships)
 }
 

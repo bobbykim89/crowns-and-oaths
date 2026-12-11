@@ -52,12 +52,41 @@ test("the Production tab lists its lines in data order, Crop Rotation's levels o
   expect(irrigation.needs).toBe('needs Crop Rotation III')
 })
 
-test('the Government tab shows the Revision of Succession Law done; Commerce waits for 11b', () => {
+test('the Government tab shows the Revision of Succession Law done', () => {
   const government = tab(start(), 'government')
   const law = government.lines.find((l) => l.name === 'Revision of Succession Law')!
   expect(law.cells.map((c) => c.state)).toEqual(['done'])
   expect(law.needs).toBeNull()
-  expect(tab(start(), 'commerce').greyed).toBe('Arrives in Phase 11b')
+})
+
+test("every tab is open; Harbor Expansion's levels give +5%, +5% and +10%", () => {
+  const view = researchPanelView(start(), rules, player, text)
+  expect(view.tabs.map((t) => t.greyed)).toEqual([null, null, null, null])
+  const commerce = tab(start(), 'commerce')
+  expect(commerce.lines.map((l) => l.name)).toEqual([
+    'Merchant Charters',
+    'Trade Contracts',
+    'Harbor Expansion',
+    'Customs Houses',
+  ])
+  const and = text.t('ui.list.separator')
+  expect(commerce.lines[2]!.cells.map((c) => c.tooltip[2])).toEqual(
+    [5, 5, 10].map((n) => `Sea route tariffs +${n}%${and}Sea route growth +${n}%`),
+  )
+  expect(commerce.lines[3]!.needs).toBe('needs Merchant Charters III')
+  // A category a mod leaves empty reads so.
+  const empty = {
+    ...rules,
+    research: {
+      ...rules.research,
+      projects: rules.research.projects.filter((p) => p.category !== 'commerce'),
+    },
+  }
+  expect(
+    researchPanelView(newGame(empty, 1, player), empty, player, text).tabs.find(
+      (t) => t.category === 'commerce',
+    )!.greyed,
+  ).toBe('No projects in this category')
 })
 
 test('the Military tab is open, its lines in data order, Formations waiting on Drill', () => {

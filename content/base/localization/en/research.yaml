@@ -21,6 +21,10 @@ research:
   naval_docks: { name: Naval Docks }
   gunpowder_weapons: { name: Gunpowder Weapons }
   naval_gunnery: { name: Naval Gunnery }
+  merchant_charters: { name: Merchant Charters }
+  trade_contracts: { name: Trade Contracts }
+  harbor_expansion: { name: Harbor Expansion }
+  customs_houses: { name: Customs Houses }
   bureaucracy: { name: Bureaucracy }
   royal_administration: { name: Royal Administration }
   academies: { name: Academies }

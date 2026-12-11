@@ -899,6 +899,11 @@ ui:
       shipAttack: '{ship} attack {amount}'
       warshipUpkeep: 'Warship upkeep {amount}'
       refitEquipment: 'Refit equipment {amount}'
+      merchants: '{building} merchants {amount}'
+      tradeCapacity: 'Trade capacity {amount}'
+      tariffs: 'Tariffs {amount}'
+      seaTariffs: 'Sea route tariffs {amount}'
+      seaGrowth: 'Sea route growth {amount}'
     unlock:
       heirDaughter: Name a daughter as heir
     # The top bar and the panel's research a day.
@@ -913,7 +918,7 @@ ui:
     boostOff: 'Boost: off'
     boostTip: Spend gold for half as much research again
     boostLine: '{extra} a day for {gold} gold a day'
-    arrives: Arrives in Phase 11b
+    empty: No projects in this category
     activeLabel: 'Active:'
     idle: No project. Research a day goes into the pool.
     progress: '{done} / {cost}'

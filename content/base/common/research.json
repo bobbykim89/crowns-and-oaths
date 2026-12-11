@@ -190,6 +190,66 @@
         }
       ],
       "requires": ["gunpowder_weapons"]
+    },
+    {
+      "id": "merchant_charters",
+      "category": "commerce",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.merchant_guild.merchants",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "trade_contracts",
+      "category": "commerce",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "trade.capacity",
+          "percent": 10
+        }
+      ],
+      "sameLevelOf": "merchant_charters"
+    },
+    {
+      "id": "harbor_expansion",
+      "category": "commerce",
+      "levels": 3,
+      "effectsPerLevel": [
+        [
+          {
+            "stat": "seaTrade.tariffs",
+            "percent": 5
+          },
+          {
+            "stat": "seaTrade.growth",
+            "percent": 5
+          }
+        ],
+        [
+          {
+            "stat": "seaTrade.tariffs",
+            "percent": 5
+          },
+          {
+            "stat": "seaTrade.growth",
+            "percent": 5
+          }
+        ],
+        [
+          {
+            "stat": "seaTrade.tariffs",
+            "percent": 10
+          },
+          {
+            "stat": "seaTrade.growth",
+            "percent": 10
+          }
+        ]
+      ]
     }
   ],
   "projects": [
@@ -277,6 +337,18 @@
           "unlock": "heir.daughter"
         }
       ]
+    },
+    {
+      "id": "customs_houses",
+      "category": "commerce",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "trade.tariffs",
+          "percent": 10
+        }
+      ],
+      "requires": ["merchant_charters_3"]
     }
   ]
 }

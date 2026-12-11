@@ -30,6 +30,14 @@ export const RESEARCH_STATS: Readonly<Record<string, StatKind>> = {
   'warship.upkeep': 'percent',
   /** A refit's equipment × (1 + this). */
   'refit.equipment': 'percent',
+  /** A route's gold's worth a month, for its owner: × (1 + this). */
+  'trade.capacity': 'percent',
+  /** A country's tariffs on every route: beside the guild in its trade bonus. */
+  'trade.tariffs': 'percent',
+  /** Its tariffs again on a route that sails today. */
+  'seaTrade.tariffs': 'percent',
+  /** A sea route's relationship growth, for its owner: beside the guild's growth. */
+  'seaTrade.growth': 'percent',
 }
 
 /** Everything research can unlock. */
