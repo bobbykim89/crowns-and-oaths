@@ -276,6 +276,11 @@ function EconomySections({
             {economy.siege} <WikiLink article="sieges" />
           </p>
         )}
+        {economy.siegeResearch.length > 0 && (
+          <p className="muted" data-testid="province-siege-research">
+            {economy.siegeResearch.join(t(UI_TEXT.listSeparator))}
+          </p>
+        )}
         <div className="infrastructure-row">
           <p data-testid="province-infrastructure">
             {t(UI_TEXT.provinceInfrastructure)} {economy.infrastructure}

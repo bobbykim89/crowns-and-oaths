@@ -438,7 +438,7 @@ ui:
       idle: '{effects}. {category} has no project now.'
     researchBoostOff:
       title: Research boost stopped
-      text: The treasury is empty, so the gold boost has switched off.
+      text: "The treasury can't pay for today's boost, so it has switched off."
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'

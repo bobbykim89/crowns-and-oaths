@@ -1,7 +1,10 @@
 import type { Text } from '../data/localization'
 import {
   commandRefusal,
+  controllerOf,
   efficiencyStat,
+  hasFortress,
+  sideOf,
   firstNeed,
   merchantsStat,
   mul,
@@ -176,6 +179,40 @@ export function researchNotes(
     if (cap !== undefined && (here.bonuses[stat] ?? 0) > cap) {
       notes.push(text.t(UI_TEXT.researchCapped, { stat: statText(text, rules, stat, cap) }))
     }
+  }
+  return notes
+}
+
+/**
+ * The research behind a fortress siege's days in `province`: the fortress controller's Fortification, then each
+ * besieging country's siege cuts for the units it has there. None without a siege or a fortress.
+ */
+export function siegeResearchNotes(
+  game: GameState,
+  rules: GameRules,
+  province: string,
+  text: Text,
+): string[] {
+  const siege = game.provinces[province]?.siege
+  if (!siege || !hasFortress(game, rules, province)) return []
+  const fortresses = rules.buildings
+    .filter((b) => b.effects.fortress)
+    .map((b) => efficiencyStat(b.id))
+  const controller = controllerOf(game, province)
+  const notes = controller ? researchNotes(game, rules, controller, fortresses, text) : []
+  const side = sideOf(game, siege.country)
+  const besiegers = new Map<string, Set<string>>()
+  for (const army of Object.values(game.military.armies)) {
+    if (army.province !== province) continue
+    if (army.country !== siege.country && (side === null || sideOf(game, army.country) !== side)) {
+      continue
+    }
+    const units = besiegers.get(army.country) ?? new Set<string>()
+    for (const r of army.regiments) units.add(siegeCutStat(r.unit))
+    besiegers.set(army.country, units)
+  }
+  for (const [country, stats] of besiegers) {
+    notes.push(...researchNotes(game, rules, country, [...stats], text))
   }
   return notes
 }

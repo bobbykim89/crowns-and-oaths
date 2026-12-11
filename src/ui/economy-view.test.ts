@@ -801,3 +801,15 @@ test("the gold tooltip's month has a Research boost line", () => {
   const gold = topBarView(g, base, 'seirone', text).find((v) => v.id === 'gold')!
   expect(gold.breakdown!.rows.map((r) => r.label)).toContain('Research boost')
 })
+
+test("a fortress siege's line names the research that sets its days", () => {
+  // Aidmir besieges Seirone's Koskenmaa, given a fortress; Seirone has Fortification I.
+  const start = withBuildings(newGame(base, 1, 'seirone'), 'koskenmaa', ['fortress'])
+  const view = (g: GameState) => provinceEconomyView(g, base, 'koskenmaa', text, 'seirone')!
+  const besieged = withProvince(start, 'koskenmaa', { siege: { country: 'aidmir', days: 3 } })
+  expect(view(besieged).siegeResearch).toEqual([])
+  const walls = withFinishedResearch(besieged, base, 'seirone', ['fortification_1'])
+  expect(view(walls).siege).toBe('Siege 3/69')
+  expect(view(walls).siegeResearch).toEqual(['Fortification I: Fortress efficiency +15%'])
+  expect(view(start).siegeResearch).toEqual([])
+})

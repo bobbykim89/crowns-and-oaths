@@ -51,8 +51,7 @@ as Siege Artillery does. The army panel names the research in a siege under the 
 targets and refits can go that high too.
 
 **Gunpowder Weapons** arms your [ships](wiki:ships): caravel attack +150%, carrack attack +100% and galley
-attack +20%. A caravel's 3 attack becomes 7.5, ahead of a galley's 6, though a galley still gets +50% in
-coastal zones. It also makes warships cost
+attack +20%. A caravel's 3 attack becomes 7.5, ahead of a galley's 6 (9 in coastal zones with its +50%). It also makes warships cost
 **25%** more gold upkeep and refits **50%** more equipment.
 
 **Naval Gunnery** adds +10% to every ship type's attack for each level. Ship research counts only when

@@ -148,7 +148,7 @@ Engine Siege Rig.
 - **Where each term sits:** army research beside the ruler's trait in each army's battle bracket, weighted by the
   army's share; training time beside the barrack's and stable's cut; supply limit as a factor before the floor;
   fortress efficiency on its defense and as a factor on the siege's days before the cuts; a siege cut added to
-  the unit's own; ship attack beside the zone's terrain, attacking only; port capacity, warship upkeep and refit
+  the unit's own; ship attack as a factor on the ship's attack before terrain, attacking only; port capacity, warship upkeep and refit
   equipment where each is read; trade capacity on the owner's route; tariffs beside the guild's in the trade
   bonus; sea growth beside the guild's growth bonus.
 - **UI:** a Research line in the land and naval power tooltips, research notes under the army's supply and

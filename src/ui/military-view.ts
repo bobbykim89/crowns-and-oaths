@@ -29,15 +29,12 @@ import {
   type MilitaryCommand,
   type Refusal,
   type UnitRules,
-  controllerOf,
-  efficiencyStat,
   hasFortress,
   sideOf,
-  siegeCutStat,
   siegeDays,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
-import { researchNotes } from './research-view'
+import { researchNotes, siegeResearchNotes } from './research-view'
 import { warSectionView, type WarSectionView } from './war-view'
 import {
   MILITARY_CONTRACT_LEFT,
@@ -439,30 +436,9 @@ function armySiege(
 
 /** The research notes for the fortress siege `army` takes part in; none for an occupation or no siege. */
 function siegeNotes(game: GameState, rules: GameRules, army: Army, text: Text): string[] {
-  const siege = armySiege(game, rules, army)
-  if (!siege?.fortress) return []
-  const fortresses = rules.buildings
-    .filter((b) => b.effects.fortress)
-    .map((b) => efficiencyStat(b.id))
-  const controller = controllerOf(game, army.province)
-  const notes = controller ? researchNotes(game, rules, controller, fortresses, text) : []
-  // Each besieging country's cuts, for the units it has there.
-  const besiegers = new Map<string, Set<string>>()
-  const besieger = game.provinces[army.province]!.siege!.country
-  const side = sideOf(game, besieger)
-  for (const other of Object.values(game.military.armies)) {
-    if (other.province !== army.province) continue
-    if (other.country !== besieger && (side === null || sideOf(game, other.country) !== side)) {
-      continue
-    }
-    const units = besiegers.get(other.country) ?? new Set<string>()
-    for (const r of other.regiments) units.add(siegeCutStat(r.unit))
-    besiegers.set(other.country, units)
-  }
-  for (const [country, stats] of besiegers) {
-    notes.push(...researchNotes(game, rules, country, [...stats], text))
-  }
-  return notes
+  return armySiege(game, rules, army)?.fortress
+    ? siegeResearchNotes(game, rules, army.province, text)
+    : []
 }
 
 /**

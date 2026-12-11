@@ -451,3 +451,14 @@ test('pirates take no research', () => {
   expect(power.research).toBe(0)
   expect(power.total).toBe(navalSidePower(s, rules, theBattle(s), 'attacker', 3).total)
 })
+
+test("ship research multiplies a ship's attack, terrain and all", () => {
+  // A galley's 5 attack at +20% is 6, and its coastal +50% makes 9.
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['galley'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = withResearchBonuses(s, 'north', { 'ship.galley.attack': percent(20) })
+  s = withBattle(s, 'north_sea', ['fleet-1'], ['fleet-2'])
+  const power = navalSidePower(s, rules, theBattle(s), 'attacker', 3)
+  expect(power.total).toBe(fixed(9))
+  expect(power.research).toBe(percent(20))
+})
