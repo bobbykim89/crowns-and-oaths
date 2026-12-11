@@ -494,3 +494,20 @@ test("the army's supply notes name Logistics", () => {
     'Logistics: Supply limit +25%',
   ])
 })
+
+test("the siege line's notes name Fortification and the Siege Rig", () => {
+  // Seirone's Battle Engines besiege Aidmir's fortified capital; Aidmir has Fortification I.
+  let g = declareWar(newGame(rules, 1, 'seirone'), rules, 'seirone', 'aidmir')
+  g = onlyArmies(g, [])
+  g = addArmy(g, rules, 'army-77', 'seirone', 'aidmir', ['battle_engines'])
+  g = withProvince(g, 'aidmir', { siege: { country: 'seirone', days: 3 } })
+  expect(armyView(g, rules, 'army-77', text, 'seirone')!.siegeNotes).toEqual([])
+  g = withFinishedResearch(g, rules, 'aidmir', ['fortification_1'])
+  g = withFinishedResearch(g, rules, 'seirone', ['battle_engine_siege_rig'])
+  expect(armyView(g, rules, 'army-77', text, 'seirone')!.siegeNotes).toEqual([
+    'Fortification I: Fortress efficiency +15%',
+    'Battle Engine Siege Rig: Battle Engines siege cut +25%',
+  ])
+  // An army not besieging has none.
+  expect(armyView(start(), rules, first(start()).id, text, player)!.siegeNotes).toEqual([])
+})

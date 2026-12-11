@@ -67,7 +67,9 @@ test('the Military tab is open, its lines in data order, Formations waiting on D
     'Drill',
     'Formations',
     'Training Grounds',
+    'Fortification',
     'Logistics',
+    'Battle Engine Siege Rig',
   ])
   const formations = military.lines[1]!
   expect(formations.cells[0]!.state).toBe('locked')

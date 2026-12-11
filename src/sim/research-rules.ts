@@ -32,7 +32,8 @@ export type ResearchUnlock = (typeof RESEARCH_UNLOCKS)[number]
 
 /**
  * The building effects a formula scales by the building's efficiency: a building takes efficiency only when
- * every number it has is one of these (the workshop's goods and equipment, never its minerals).
+ * every number it has is one of these (the workshop's goods and equipment, never its minerals; a fortress's
+ * defense, and with it the days its siege takes).
  */
 export const EFFICIENCY_EFFECTS = [
   'taxBonus',
@@ -45,6 +46,7 @@ export const EFFICIENCY_EFFECTS = [
   'localStability',
   'researchPerDay',
   'workshop',
+  'fortress',
 ] as const satisfies readonly (keyof BuildingEffects)[]
 
 /** The stat of a building's efficiency. */

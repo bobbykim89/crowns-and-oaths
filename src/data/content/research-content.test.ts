@@ -97,7 +97,7 @@ test('an unknown stat is reported', () => {
 })
 
 test("a building whose numbers aren't all hooked takes no efficiency", () => {
-  for (const building of ['merchant_guild', 'fortress', 'trading_port']) {
+  for (const building of ['merchant_guild', 'trading_port']) {
     const stat = `building.${building}.efficiency`
     expect(
       problems(
@@ -107,6 +107,14 @@ test("a building whose numbers aren't all hooked takes no efficiency", () => {
       ),
     ).toContain(`unknown stat "${stat}"`)
   }
+})
+
+test("a fortress takes efficiency: its defense and its siege's days", () => {
+  loaded(
+    researchWith((f) => {
+      f.lines[0]!.effects = [{ stat: 'building.fortress.efficiency', percent: 15 }]
+    }),
+  )
 })
 
 test('a stat given the other kind is reported', () => {

@@ -437,6 +437,7 @@ export const UI_TEXT = {
   researchStatArmyDefense: 'ui.research.stat.armyDefense',
   researchStatTrainingTime: 'ui.research.stat.trainingTime',
   researchStatSupplyLimit: 'ui.research.stat.supplyLimit',
+  researchStatSiegeCut: 'ui.research.stat.siegeCut',
   researchUnlockHeirDaughter: 'ui.research.unlock.heirDaughter',
   researchTopBar: 'ui.research.topBar',
   researchPerDay: 'ui.research.perDay',

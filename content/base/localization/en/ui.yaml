@@ -894,6 +894,7 @@ ui:
       armyDefense: 'Army defense {amount}'
       trainingTime: 'Training time {amount}'
       supplyLimit: 'Supply limit {amount}'
+      siegeCut: '{unit} siege cut {amount}'
     unlock:
       heirDaughter: Name a daughter as heir
     # The top bar and the panel's research a day.

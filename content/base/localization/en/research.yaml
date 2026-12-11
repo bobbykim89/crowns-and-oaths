@@ -16,6 +16,8 @@ research:
   formations: { name: Formations }
   training_grounds: { name: Training Grounds }
   logistics: { name: Logistics }
+  fortification: { name: Fortification }
+  battle_engine_siege_rig: { name: Battle Engine Siege Rig }
   bureaucracy: { name: Bureaucracy }
   royal_administration: { name: Royal Administration }
   academies: { name: Academies }

@@ -61,6 +61,11 @@ export function ArmyPanel({
         {view.whereText}
       </button>
       {view.atSea && <WikiLink article="landings" />}
+      {view.siegeNotes.length > 0 && (
+        <p className="muted" data-testid="army-siege-research">
+          {view.siegeNotes.join(t(UI_TEXT.listSeparator))}
+        </p>
+      )}
       <p>
         {t(UI_TEXT.militarySoldiersLabel)} <span className="number">{view.soldiersText}</span>
       </p>

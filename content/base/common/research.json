@@ -148,6 +148,17 @@
           "percent": -10
         }
       ]
+    },
+    {
+      "id": "fortification",
+      "category": "military",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.fortress.efficiency",
+          "percent": 15
+        }
+      ]
     }
   ],
   "projects": [
@@ -174,6 +185,18 @@
         }
       ],
       "requires": ["training_grounds_3"]
+    },
+    {
+      "id": "battle_engine_siege_rig",
+      "category": "military",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "siege.cut.battle_engines",
+          "percent": 25
+        }
+      ],
+      "countries": ["seirone"]
     },
     {
       "id": "royal_administration",

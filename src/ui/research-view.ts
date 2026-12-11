@@ -6,8 +6,9 @@ import {
   mul,
   projectState,
   RESEARCH_CATEGORIES,
-  RESEARCH_STATS,
   researchPoints,
+  siegeCutStat,
+  statKind,
   toNumber,
   visibleProject,
   type BuildingEffects,
@@ -53,7 +54,8 @@ export function researchProjectName(text: Text, rules: GameRules, id: string): s
 
 /** A stat's change as "Farm efficiency +20%". */
 export function statText(text: Text, rules: GameRules, stat: string, amount: number): string {
-  const kind = RESEARCH_STATS[stat] ?? 'percent'
+  const units = rules.military.units.map((u) => u.id)
+  const kind = statKind(stat, { buildings: rules.buildings, units }) ?? 'percent'
   const value =
     kind === 'percent'
       ? text.t(UI_TEXT.percent, {
@@ -64,6 +66,13 @@ export function statText(text: Text, rules: GameRules, stat: string, amount: num
   if (building) {
     return text.t(UI_TEXT.researchStatEfficiency, {
       building: text.t(`building.${building.id}.name`),
+      amount: value,
+    })
+  }
+  const unit = units.find((u) => siegeCutStat(u) === stat)
+  if (unit) {
+    return text.t(UI_TEXT.researchStatSiegeCut, {
+      unit: text.t(`unit.${unit}.name`),
       amount: value,
     })
   }

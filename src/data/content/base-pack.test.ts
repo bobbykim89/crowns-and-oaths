@@ -31,13 +31,16 @@ import {
   commandRefusal,
   ownedBy,
   supplyLimit,
+  fortressIn,
+  siegeDays,
   toNumber,
   TREATY_KINDS,
   type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
-import { withWar } from '../../sim/test-rules'
+import { onlyArmies, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
+import { researchPanelView } from '../../ui/research-view'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
 import { loadContent, type GameContent } from './load-content'
@@ -2019,4 +2022,39 @@ test("a big kingdom's research stays under 40 a day", () => {
   console.log(`Aidmir's ceiling: ${toNumber(total)} research a day`)
   expect(total).toBeGreaterThanOrEqual(fixed(25))
   expect(total).toBeLessThanOrEqual(fixed(40))
+})
+
+test('Fortification gives 23%, 26%, 29% and 69, 78, 87 days', () => {
+  const { rules } = content()
+  const g = onlyArmies(newGame(rules, 1, 'seirone'), [])
+  const levels = [1, 2, 3].map((n) =>
+    withFinishedResearch(
+      g,
+      rules,
+      'aidmir',
+      Array.from({ length: n }, (_, i) => `fortification_${i + 1}`),
+    ),
+  )
+  expect(levels.map((s) => fortressIn(s, rules, 'aidmir')!.defense)).toEqual(
+    [23, 26, 29].map((n) => percent(n)),
+  )
+  expect(levels.map((s) => siegeDays(s, rules, 'aidmir', 'seirone'))).toEqual([69, 78, 87])
+})
+
+test('only Seirone sees the Battle Engine Siege Rig', () => {
+  const { rules, text } = content()
+  const g = newGame(rules, 1, 'aidmir')
+  expect(projectState(g, rules, 'seirone', 'battle_engine_siege_rig')).toBe('open')
+  const military = (country: string) =>
+    researchPanelView(newGame(rules, 1, country), rules, country, text)
+      .tabs.find((t) => t.category === 'military')!
+      .lines.map((l) => l.name)
+  expect(military('seirone')).toContain('Battle Engine Siege Rig')
+  expect(military('aidmir')).not.toContain('Battle Engine Siege Rig')
+  const refused = applyCommand(g, rules, 'aidmir', {
+    type: 'pickResearch',
+    project: 'battle_engine_siege_rig',
+  })
+  expect(refused.ok).toBe(false)
+  if (!refused.ok) expect(refused.refusal.reason).toBe('ui.research.unknown')
 })

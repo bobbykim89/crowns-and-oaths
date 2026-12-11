@@ -13,7 +13,7 @@ import {
   type Regiment,
 } from './military'
 import { controllerOf } from './ownership'
-import { researchBonus } from './research'
+import { fortressIn, researchBonus } from './research'
 import { atWar, sideOf } from './war'
 
 // Battles as pure rules: who fights whom, a side's power with what made it, the day's losses and the
@@ -99,8 +99,8 @@ function bestCommander(
 }
 
 /**
- * The defense a fortress in `province` gives the armies defending it: the best fortress there, when its
- * controller fights on their side (the same country or the same war side); 0 otherwise.
+ * The defense a fortress in `province` gives the armies defending it: the best fortress there, with its
+ * controller's Fortification, when its controller fights on their side (the same country or the same war side); 0 otherwise.
  */
 function fortressDefense(
   state: GameState,
@@ -115,12 +115,7 @@ function fortressDefense(
     (a) => a.country === holder || (side !== null && sideOf(state, a.country) === side),
   )
   if (!ours) return 0
-  let best = 0
-  for (const id of state.provinces[province]?.buildings ?? []) {
-    const fortress = rules.buildings.find((b) => b.id === id)?.effects.fortress
-    if (fortress) best = Math.max(best, fortress.defense)
-  }
-  return best
+  return fortressIn(state, rules, province)?.defense ?? 0
 }
 
 /**

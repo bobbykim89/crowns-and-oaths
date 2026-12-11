@@ -431,3 +431,12 @@ test("each allied army takes its own country's research", () => {
     mul(sidePower(without, rules, battle(s), 'attacker', 3).total, ONE + percent(5)),
   )
 })
+
+test("a defended fortress gives its controller's Fortification", () => {
+  let s = withBuildings(empty(), 'a', ['royal_palace', 'fortress'])
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy', 'levy'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels'])
+  s = addBattle(s, ['army-2'], ['army-1'], { day: 1 })
+  s = withResearchBonuses(s, 'north', { 'building.fortress.efficiency': percent(15) })
+  expect(sidePower(s, rules, battle(s), 'defender', 3).fortress).toBe(percent(23))
+})

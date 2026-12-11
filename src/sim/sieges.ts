@@ -1,8 +1,10 @@
 import type { ProvinceState } from './economy-state'
-import { ONE } from './fixed'
+import { mul, ONE } from './fixed'
 import type { GameRules, GameState } from './game'
 import { REBELS, type Army } from './military'
 import { controllerOf } from './ownership'
+import { fortressIn, researchBonus } from './research'
+import { siegeCutStat } from './research-rules'
 import { notify } from './succession'
 import { sideOf } from './war'
 
@@ -20,7 +22,11 @@ export function hasFortress(state: GameState, rules: GameRules, province: string
   )
 }
 
-/** Days `country`'s side needs to take `province` now: occupyDays without a fortress; with one fortressDays × (1 − the artillery's cuts), rounded up, at least minDays. */
+/**
+ * Days `country`'s side needs to take `province` now: occupyDays without a fortress; with one fortressDays ×
+ * (1 + its controller's Fortification) × (1 − the artillery's cuts and each army's Siege Rig), rounded up, at
+ * least minDays.
+ */
 export function siegeDays(
   state: GameState,
   rules: GameRules,
@@ -28,17 +34,22 @@ export function siegeDays(
   country: string,
 ): number {
   const { siege } = rules.military.war
-  if (!hasFortress(state, rules, province)) return siege.occupyDays
+  const fortress = fortressIn(state, rules, province)
+  if (fortress === null) return siege.occupyDays
   const side = sideOf(state, country)
   let cut = 0
   for (const army of Object.values(state.military.armies)) {
     if (army.province !== province) continue
     if (army.country !== country && (side === null || sideOf(state, army.country) !== side))
       continue
-    for (const r of army.regiments) cut += siege.cut[r.unit] ?? 0
+    for (const r of army.regiments) {
+      cut +=
+        (siege.cut[r.unit] ?? 0) + researchBonus(state, rules, army.country, siegeCutStat(r.unit))
+    }
   }
   if (cut >= ONE) return siege.minDays
-  return Math.max(siege.minDays, Math.ceil((siege.fortressDays * (ONE - cut)) / ONE))
+  const days = mul(siege.fortressDays * ONE, ONE + fortress.efficiency)
+  return Math.max(siege.minDays, Math.ceil(mul(days, ONE - cut) / ONE))
 }
 
 /**
