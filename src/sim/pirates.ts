@@ -159,7 +159,7 @@ export function cargoLoss(
   cargo: number,
 ): { stock: LossStock; amount: Fixed } {
   const need = Math.max(1, routeNeed(state, rules, route))
-  const week = roundDiv(monthlyCapacity(rules, route) * rules.navy.pirates.sinkEveryDays, 30)
+  const week = roundDiv(monthlyCapacity(state, rules, route) * rules.navy.pirates.sinkEveryDays, 30)
   const worth = roundDiv(week * cargo, need)
   if (route.kind !== 'international' || route.direction === 'buy' || route.good === 'luxuries') {
     return { stock: 'gold', amount: worth }
@@ -176,7 +176,8 @@ function routeThrough(state: GameState, rules: GameRules, zone: string): Route |
     if (route.kind !== 'international' || route.owner !== state.player) continue
     if (!isActive(state, rules, route) || routeNeed(state, rules, route) === 0) continue
     if (!seaRouteZones(state, rules, route.owner, route.partner)?.zones.includes(zone)) continue
-    if (best === null || monthlyCapacity(rules, route) > monthlyCapacity(rules, best)) best = route
+    if (best === null || monthlyCapacity(state, rules, route) > monthlyCapacity(state, rules, best))
+      best = route
   }
   return best
 }

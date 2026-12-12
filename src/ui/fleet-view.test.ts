@@ -11,7 +11,7 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { addFleet, withWar } from '../sim/test-rules'
+import { addFleet, withFinishedResearch, withWar } from '../sim/test-rules'
 import { navyPanelView } from './navy-view'
 import {
   fleetCounterViews,
@@ -272,4 +272,29 @@ test('a landing support operation reads its zone in the panel and the fleet', ()
   expect(navyPanelView(g, rules, text, player).fleets[0]!.doing).toBe(
     `Supporting landings in ${zoneName(fleet.place)}`,
   )
+})
+
+test("a fleet's upkeep counts Gunpowder", () => {
+  const g = withFinishedResearch(start(), rules, player, ['gunpowder_weapons'])
+  const view = fleetView(g, rules, ours(g).id, text, player)!
+  // 3 caravels and a galley: 1.9 gold × 1.25.
+  expect(view.costs).toBe('Upkeep -2.4 gold, -0.9 food a month')
+  expect(view.research).toEqual(['Gunpowder Weapons: Warship upkeep +25%'])
+  expect(fleetView(start(), rules, ours(start()).id, text, player)!.research).toEqual([])
+})
+
+test('the naval power tooltip has a Research line', () => {
+  const g = navalBattleDay(
+    withFinishedResearch(battle(), rules, player, ['gunpowder_weapons']),
+    rules,
+    new Set(),
+  )
+  const tooltip = navalBattleView(g, rules, 'naval-battle-1', text)!.attacker.powerTooltip
+  expect(tooltip.some((line) => /^Research \+\d+%$/.test(line))).toBe(true)
+  const plain = navalBattleDay(battle(), rules, new Set())
+  expect(
+    navalBattleView(plain, rules, 'naval-battle-1', text)!.attacker.powerTooltip.some((l) =>
+      l.startsWith('Research'),
+    ),
+  ).toBe(false)
 })

@@ -795,6 +795,8 @@ const ENGLISH = [
   '  secret_rig: { name: Secret Rig }',
   '  workshop_methods: { name: Workshop Methods }',
   '  master_artisans: { name: Master Artisans }',
+  '  families: { name: Families }',
+  '  harbor: { name: Harbor }',
   'building:',
   '  royal_palace: { name: Royal palace, effect: Tax up, where: Capital }',
   '  farm: { name: Farm, effect: Food up, where: Anywhere }',

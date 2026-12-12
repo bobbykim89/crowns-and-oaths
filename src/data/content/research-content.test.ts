@@ -97,7 +97,7 @@ test('an unknown stat is reported', () => {
 })
 
 test("a building whose numbers aren't all hooked takes no efficiency", () => {
-  for (const building of ['merchant_guild', 'fortress', 'trading_port']) {
+  for (const building of ['merchant_guild', 'trading_port']) {
     const stat = `building.${building}.efficiency`
     expect(
       problems(
@@ -107,6 +107,14 @@ test("a building whose numbers aren't all hooked takes no efficiency", () => {
       ),
     ).toContain(`unknown stat "${stat}"`)
   }
+})
+
+test("a fortress takes efficiency: its defense and its siege's days", () => {
+  loaded(
+    researchWith((f) => {
+      f.lines[0]!.effects = [{ stat: 'building.fortress.efficiency', percent: 15 }]
+    }),
+  )
 })
 
 test('a stat given the other kind is reported', () => {
@@ -200,4 +208,108 @@ test('every project and category needs its name', () => {
       ),
     ),
   ).toContain('research.unnamed.name')
+})
+
+test('the stat families are known for real units, ships and merchant buildings', () => {
+  const effects = [
+    { stat: 'siege.cut.engine', percent: 25 },
+    { stat: 'ship.galley.attack', percent: 10 },
+    { stat: 'building.trading_port.merchants', add: 1 },
+  ]
+  loaded(
+    researchWith((f) => {
+      f.projects.push({ id: 'families', category: 'military', cost: 6000, effects })
+    }),
+  )
+  const bad = problems(
+    researchWith((f) => {
+      f.projects.push({
+        id: 'families',
+        category: 'military',
+        cost: 6000,
+        effects: [
+          { stat: 'siege.cut.nobody', percent: 25 },
+          { stat: 'building.farm.merchants', add: 1 },
+          { stat: 'building.trading_port.merchants', percent: 1 },
+        ],
+      })
+    }),
+  )
+  expect(bad).toContain('unknown stat "siege.cut.nobody"')
+  expect(bad).toContain('unknown stat "building.farm.merchants"')
+  expect(bad).toContain('building.trading_port.merchants takes add')
+})
+
+test("a line's levels may give different effects", () => {
+  const { research } = loaded(
+    researchWith((f) => {
+      f.lines.push({
+        id: 'harbor',
+        category: 'commerce',
+        levels: 3,
+        effectsPerLevel: [[farm(5)], [farm(5)], [farm(10)]],
+      })
+    }),
+  ).rules
+  expect(research.projects.filter((p) => p.line === 'harbor').map((p) => p.effects[0]!)).toEqual(
+    [5, 5, 10].map((n) => ({ kind: 'stat', stat: 'building.farm.efficiency', amount: percent(n) })),
+  )
+  expect(
+    problems(
+      researchWith((f) => {
+        f.lines.push({
+          id: 'harbor',
+          category: 'commerce',
+          levels: 3,
+          effectsPerLevel: [[farm(5)], [farm(5)]],
+        })
+      }),
+    ),
+  ).toContain('harbor has 3 levels but effects for 2')
+  expect(
+    problems(
+      researchWith((f) => {
+        f.lines.push({
+          id: 'harbor',
+          category: 'commerce',
+          levels: 1,
+          effects: [farm(5)],
+          effectsPerLevel: [[farm(5)]],
+        })
+      }),
+    ),
+  ).toContain('harbor gives both effects and effectsPerLevel')
+})
+
+test("an add stat's cap loads as an amount, a percent stat's as a ratio", () => {
+  const { research } = loaded(
+    researchWith((f) => {
+      f.caps = { 'building.trading_port.merchants': 50, 'building.farm.efficiency': 50 }
+    }),
+  ).rules
+  expect(research.caps['building.trading_port.merchants']).toBe(fixed(50))
+  expect(research.caps['building.farm.efficiency']).toBe(percent(50))
+})
+
+test("a start project hidden from its country, and a requirement its countries can't see, are reported", () => {
+  expect(
+    problems(
+      startWith((f) => {
+        f.finished.north = ['secret_rig']
+      }),
+    ),
+  ).toContain("north starts with secret_rig, which it can't see")
+  expect(
+    problems(
+      researchWith((f) => {
+        f.projects.push({
+          id: 'after_rig',
+          category: 'production',
+          cost: 6000,
+          effects: [farm(1)],
+          requires: ['secret_rig'],
+        })
+      }),
+    ),
+  ).toContain("after_rig needs secret_rig, which north can't see")
 })

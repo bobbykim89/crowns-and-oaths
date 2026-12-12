@@ -10,7 +10,9 @@
   },
   "caps": {
     "building.workshop.efficiency": 50,
-    "building.artisan_guild.efficiency": 100
+    "building.artisan_guild.efficiency": 100,
+    "army.attack": 25,
+    "army.defense": 25
   },
   "lines": [
     {
@@ -112,6 +114,142 @@
           "percent": 10
         }
       ]
+    },
+    {
+      "id": "drill",
+      "category": "military",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "army.attack",
+          "percent": 5
+        }
+      ]
+    },
+    {
+      "id": "formations",
+      "category": "military",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "army.defense",
+          "percent": 5
+        }
+      ],
+      "sameLevelOf": "drill"
+    },
+    {
+      "id": "training_grounds",
+      "category": "military",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "army.trainingTime",
+          "percent": -10
+        }
+      ]
+    },
+    {
+      "id": "fortification",
+      "category": "military",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.fortress.efficiency",
+          "percent": 15
+        }
+      ]
+    },
+    {
+      "id": "naval_docks",
+      "category": "military",
+      "levels": 5,
+      "effects": [
+        {
+          "stat": "militaryPort.capacity",
+          "add": 5
+        }
+      ]
+    },
+    {
+      "id": "naval_gunnery",
+      "category": "military",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "ship.caravel.attack",
+          "percent": 10
+        },
+        {
+          "stat": "ship.carrack.attack",
+          "percent": 10
+        },
+        {
+          "stat": "ship.galley.attack",
+          "percent": 10
+        }
+      ],
+      "requires": ["gunpowder_weapons"]
+    },
+    {
+      "id": "merchant_charters",
+      "category": "commerce",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "building.merchant_guild.merchants",
+          "add": 1
+        }
+      ]
+    },
+    {
+      "id": "trade_contracts",
+      "category": "commerce",
+      "levels": 3,
+      "effects": [
+        {
+          "stat": "trade.capacity",
+          "percent": 10
+        }
+      ],
+      "sameLevelOf": "merchant_charters"
+    },
+    {
+      "id": "harbor_expansion",
+      "category": "commerce",
+      "levels": 3,
+      "effectsPerLevel": [
+        [
+          {
+            "stat": "seaTrade.tariffs",
+            "percent": 5
+          },
+          {
+            "stat": "seaTrade.growth",
+            "percent": 5
+          }
+        ],
+        [
+          {
+            "stat": "seaTrade.tariffs",
+            "percent": 5
+          },
+          {
+            "stat": "seaTrade.growth",
+            "percent": 5
+          }
+        ],
+        [
+          {
+            "stat": "seaTrade.tariffs",
+            "percent": 10
+          },
+          {
+            "stat": "seaTrade.growth",
+            "percent": 10
+          }
+        ]
+      ]
     }
   ],
   "projects": [
@@ -126,6 +264,57 @@
         }
       ],
       "requires": ["crop_rotation_3"]
+    },
+    {
+      "id": "logistics",
+      "category": "military",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "army.supplyLimit",
+          "percent": 25
+        }
+      ],
+      "requires": ["training_grounds_3"]
+    },
+    {
+      "id": "gunpowder_weapons",
+      "category": "military",
+      "cost": 20000,
+      "effects": [
+        {
+          "stat": "ship.caravel.attack",
+          "percent": 150
+        },
+        {
+          "stat": "ship.carrack.attack",
+          "percent": 100
+        },
+        {
+          "stat": "ship.galley.attack",
+          "percent": 20
+        },
+        {
+          "stat": "warship.upkeep",
+          "percent": 25
+        },
+        {
+          "stat": "refit.equipment",
+          "percent": 50
+        }
+      ]
+    },
+    {
+      "id": "battle_engine_siege_rig",
+      "category": "military",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "siege.cut.battle_engines",
+          "percent": 25
+        }
+      ],
+      "countries": ["seirone"]
     },
     {
       "id": "royal_administration",
@@ -148,6 +337,18 @@
           "unlock": "heir.daughter"
         }
       ]
+    },
+    {
+      "id": "customs_houses",
+      "category": "commerce",
+      "cost": 13500,
+      "effects": [
+        {
+          "stat": "trade.tariffs",
+          "percent": 10
+        }
+      ],
+      "requires": ["merchant_charters_3"]
     }
   ]
 }

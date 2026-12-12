@@ -4,7 +4,7 @@ import { outsideEconomy } from './economy-state'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { shipOf, type ShipType } from './navy-rules'
-import { buildingWorks } from './ownership'
+import { buildingWorks, controllerOf } from './ownership'
 import { efficiencyStat, EFFICIENCY_EFFECTS, type ResearchCategory } from './research-rules'
 
 // Each country's research: what it has finished, what it works on, and the research it earns a day.
@@ -93,9 +93,10 @@ export function withEfficiency(effects: BuildingEffects, efficiency: Fixed): Bui
   const up = (n: Fixed) => mul(n, ONE + efficiency)
   const scaled: BuildingEffects = { ...effects }
   for (const kind of EFFICIENCY_EFFECTS) {
-    if (kind === 'workshop') continue
+    if (kind === 'workshop' || kind === 'fortress') continue
     scaled[kind] = up(effects[kind])
   }
+  if (effects.fortress) scaled.fortress = { defense: up(effects.fortress.defense) }
   scaled.corruptionCut = Math.min(scaled.corruptionCut, ONE)
   if (effects.workshop) {
     scaled.workshop = {
@@ -117,6 +118,30 @@ export function effectsIn(
   const effects = { ...building.effects, ...building.inTerrain[province.terrain] }
   const owner = state.provinces[province.key]?.owner ?? null
   return withEfficiency(effects, researchBonus(state, rules, owner, efficiencyStat(building.id)))
+}
+
+/**
+ * The fortress in `province` (its best, by defense, through its terrain's overlay) with its controller's
+ * efficiency: the occupier's when occupied, else the owner's. Null without one.
+ */
+export function fortressIn(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+): { defense: Fixed; efficiency: Fixed } | null {
+  let best: { defense: Fixed; efficiency: Fixed } | null = null
+  const controller = controllerOf(state, province)
+  const terrain = rules.provinces.find((p) => p.key === province)?.terrain
+  for (const id of state.provinces[province]?.buildings ?? []) {
+    const building = rules.buildings.find((b) => b.id === id)
+    if (!building) continue
+    const effects = { ...building.effects, ...(terrain ? building.inTerrain[terrain] : undefined) }
+    if (!effects.fortress) continue
+    const efficiency = researchBonus(state, rules, controller, efficiencyStat(building.id))
+    const defense = withEfficiency(effects, efficiency).fortress!.defense
+    if (best === null || defense > best.defense) best = { defense, efficiency }
+  }
+  return best
 }
 
 /** The days a ship of `type` takes `country`'s shipyards: its days ÷ (1 + shipyard speed), rounded up. */

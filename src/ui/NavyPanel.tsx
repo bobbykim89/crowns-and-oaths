@@ -154,6 +154,11 @@ export function NavyPanel({ view, onCommand, onSelectFleet, onClose }: NavyPanel
           {t(UI_TEXT.navyCostsHeading)} <WikiLink article="navy" />
         </h3>
         <p>{view.costs}</p>
+        {view.research.length > 0 && (
+          <p className="muted" data-testid="navy-costs-research">
+            {view.research.join(t(UI_TEXT.listSeparator))}
+          </p>
+        )}
       </section>
     </aside>
   )

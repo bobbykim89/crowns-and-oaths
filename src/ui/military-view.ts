@@ -34,6 +34,7 @@ import {
   siegeDays,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
+import { researchNotes, siegeResearchNotes } from './research-view'
 import { warSectionView, type WarSectionView } from './war-view'
 import {
   MILITARY_CONTRACT_LEFT,
@@ -72,10 +73,17 @@ export interface ArmyView {
   regiments: { text: string; soldiersText: string }[]
   /** The share done of the siege its side runs where it stands (0..1), or null. */
   siege: number | null
+  /**
+   * The research that sets a fortress siege's days: the fortress controller's Fortification, then each
+   * besieging country's siege cuts ("Battle Engine Siege Rig: Battle Engines siege cut +25%").
+   */
+  siegeNotes: readonly string[]
   /** Null for the rebels, who pay nothing. */
   upkeepText: string | null
   /** "Supply: 12 of 15 regiments"; null for the rebels and an army at sea, which takes no attrition. */
   supplyText: string | null
+  /** The research that raises its country's supply limits: "Logistics: Supply limit +25%". */
+  supplyNotes: readonly string[]
   /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
   actions: {
     split: string | null
@@ -268,6 +276,7 @@ export function armyView(
       soldiersText: whole(text, g.soldiers),
     })),
     siege: armySiege(game, rules, army)?.share ?? null,
+    siegeNotes: siegeNotes(game, rules, army, text),
     upkeepText: rebels ? null : goldAMonth(text, armyUpkeep(rules, army)),
     supplyText:
       rebels || landingOf(game, id) !== null
@@ -276,6 +285,10 @@ export function armyView(
             count: here,
             limit: Math.max(1, supplyLimit(game, rules, army.country, army.province)),
           }),
+    supplyNotes:
+      rebels || landingOf(game, id) !== null
+        ? []
+        : researchNotes(game, rules, army.country, ['army.supplyLimit'], text),
     actions:
       army.country === player
         ? {
@@ -419,6 +432,13 @@ function armySiege(
     share: Math.min(1, siege.days / needed),
     fortress: hasFortress(game, rules, army.province),
   }
+}
+
+/** The research notes for the fortress siege `army` takes part in; none for an occupation or no siege. */
+function siegeNotes(game: GameState, rules: GameRules, army: Army, text: Text): string[] {
+  return armySiege(game, rules, army)?.fortress
+    ? siegeResearchNotes(game, rules, army.province, text)
+    : []
 }
 
 /**
@@ -624,6 +644,7 @@ export function recruitOptions(
       if (u.weakAgainst.length > 0) {
         lines.push(t(UI_TEXT.militaryWeakAgainst, { list: tags(u.weakAgainst) }))
       }
+      lines.push(...researchNotes(game, rules, player, ['army.trainingTime'], text))
       const problem = recruitProblem(game, rules, player, key, u.id)
       return {
         unit: u.id,

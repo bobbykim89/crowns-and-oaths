@@ -1,5 +1,6 @@
 import type { BuildingEffects, BuildingRules } from './economy-rules'
 import type { Fixed } from './fixed'
+import { SHIP_TYPES } from './navy-rules'
 
 // Research: projects in four categories whose effects name a stat and an amount, or an unlock. The stat
 // registry below is every stat a formula asks research for; a stat in data that isn't here is a load error,
@@ -16,6 +17,27 @@ export type StatKind = 'percent' | 'add'
 export const RESEARCH_STATS: Readonly<Record<string, StatKind>> = {
   /** A shipyard's speed: a new ship order takes its days ÷ (1 + this). */
   'shipyard.speed': 'percent',
+  /** An army's attack and defense, in a battle's bracket beside its ruler's trait. */
+  'army.attack': 'percent',
+  'army.defense': 'percent',
+  /** A recruit's training days, beside its barrack's or stable's cut (research's is negative). */
+  'army.trainingTime': 'percent',
+  /** The regiments a province supplies: the limit × (1 + this), before the floor. */
+  'army.supplyLimit': 'percent',
+  /** Warships a military port holds: the rules' capacity + this, in whole ships. */
+  'militaryPort.capacity': 'add',
+  /** A warship's monthly gold × (1 + this). */
+  'warship.upkeep': 'percent',
+  /** A refit's equipment × (1 + this). */
+  'refit.equipment': 'percent',
+  /** A route's gold's worth a month, for its owner: × (1 + this). */
+  'trade.capacity': 'percent',
+  /** A country's tariffs on every route: beside the guild in its trade bonus. */
+  'trade.tariffs': 'percent',
+  /** Its tariffs again on a route that sails today. */
+  'seaTrade.tariffs': 'percent',
+  /** A sea route's relationship growth, for its owner: beside the guild's growth. */
+  'seaTrade.growth': 'percent',
 }
 
 /** Everything research can unlock. */
@@ -24,7 +46,8 @@ export type ResearchUnlock = (typeof RESEARCH_UNLOCKS)[number]
 
 /**
  * The building effects a formula scales by the building's efficiency: a building takes efficiency only when
- * every number it has is one of these (the workshop's goods and equipment, never its minerals).
+ * every number it has is one of these (the workshop's goods and equipment, never its minerals; a fortress's
+ * defense, and with it the days its siege takes).
  */
 export const EFFICIENCY_EFFECTS = [
   'taxBonus',
@@ -37,6 +60,7 @@ export const EFFICIENCY_EFFECTS = [
   'localStability',
   'researchPerDay',
   'workshop',
+  'fortress',
 ] as const satisfies readonly (keyof BuildingEffects)[]
 
 /** The stat of a building's efficiency. */
@@ -72,11 +96,43 @@ export function takesEfficiency(building: BuildingRules): boolean {
   return all.some(hasHooked) && !all.some(unhooked)
 }
 
+/** What a stat's kind is checked against: the pack's buildings and unit ids. */
+export interface StatContext {
+  buildings: readonly BuildingRules[]
+  units: readonly string[]
+}
+
+/** The stat of the share a unit cuts from a siege's days. */
+export function siegeCutStat(unit: string): string {
+  return `siege.cut.${unit}`
+}
+
+/** The stat of a ship type's attack. */
+export function shipAttackStat(type: string): string {
+  return `ship.${type}.attack`
+}
+
+/** The stat of the merchants a building gives. */
+export function merchantsStat(building: string): string {
+  return `building.${building}.merchants`
+}
+
+/** Whether a building gives merchants, in its effects or a terrain's. */
+function givesMerchants(building: BuildingRules): boolean {
+  return [building.effects, ...Object.values(building.inTerrain)].some(
+    (e) => (e.merchants ?? 0) !== 0,
+  )
+}
+
 /** A stat's kind, or null when no formula reads it. */
-export function statKind(stat: string, buildings: readonly BuildingRules[]): StatKind | null {
+export function statKind(stat: string, known: StatContext): StatKind | null {
   if (Object.hasOwn(RESEARCH_STATS, stat)) return RESEARCH_STATS[stat]!
-  const building = buildings.find((b) => efficiencyStat(b.id) === stat)
-  return building && takesEfficiency(building) ? 'percent' : null
+  if (known.units.some((u) => siegeCutStat(u) === stat)) return 'percent'
+  if (SHIP_TYPES.some((t) => shipAttackStat(t) === stat)) return 'percent'
+  const building = known.buildings.find((b) => efficiencyStat(b.id) === stat)
+  if (building) return takesEfficiency(building) ? 'percent' : null
+  const merchants = known.buildings.find((b) => merchantsStat(b.id) === stat)
+  return merchants && givesMerchants(merchants) ? 'add' : null
 }
 
 export type ResearchEffect =

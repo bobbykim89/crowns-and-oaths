@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { applyCommand, fleetsOf, newGame, type Command, type GameState } from '../sim'
-import { addFleet } from '../sim/test-rules'
+import { addFleet, withFinishedResearch } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { FleetPanel } from './FleetPanel'
@@ -181,4 +181,11 @@ test('the Landing support item picks a zone and links the Landings article', () 
   expect(opened).toEqual(['landings'])
   fireEvent.click(screen.getByTestId('fleet-op-support'))
   expect(picks).toEqual(['support'])
+})
+
+test("the fleet's costs name the research in its upkeep", () => {
+  renderPanel(fleet.id, withFinishedResearch(game, content.rules, 'seirone', ['gunpowder_weapons']))
+  expect(screen.getByTestId('fleet-costs-research').textContent).toBe(
+    'Gunpowder Weapons: Warship upkeep +25%',
+  )
 })

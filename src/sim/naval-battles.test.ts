@@ -15,6 +15,7 @@ import {
   setStock,
   withBuildings,
   withMilitaryPort,
+  withResearchBonuses,
   withSouthPort,
   withWar,
 } from './test-rules'
@@ -403,4 +404,61 @@ test('the player gets a result notice with ships sunk on both sides', () => {
       loserFate: 'sunk',
     }),
   )
+})
+
+/** North's `ships` attacking (or defending against) south's caravel in north_sea, on a die of 3. */
+function gunpowder(side: 'attacker' | 'defender', bonuses: Record<string, number>) {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = withResearchBonuses(s, 'north', bonuses)
+  s =
+    side === 'attacker'
+      ? withBattle(s, 'north_sea', ['fleet-1'], ['fleet-2'])
+      : withBattle(s, 'north_sea', ['fleet-2'], ['fleet-1'])
+  return navalSidePower(s, rules, theBattle(s), side, 3)
+}
+
+test("Gunpowder raises a caravel's attack", () => {
+  const power = gunpowder('attacker', { 'ship.caravel.attack': percent(150) })
+  expect(power.research).toBe(percent(150))
+  // The caravel's 3 attack fights as 7.5.
+  expect(power.total).toBe(fixed(7.5))
+  expect(gunpowder('attacker', {}).research).toBe(0)
+})
+
+test('defense is unchanged', () => {
+  const power = gunpowder('defender', { 'ship.caravel.attack': percent(150) })
+  expect(power.research).toBe(0)
+  expect(power.total).toBe(gunpowder('defender', {}).total)
+})
+
+test('pirates take no research', () => {
+  let s = addFleet(peaceful(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addPirateFleet(s, rules, 'north_sea', 2)
+  const pirate = Object.values(s.navy.fleets).find((f) => f.country === PIRATES)!
+  s = withBattle(s, 'north_sea', [pirate.id], ['fleet-1'])
+  const withPirateResearch: GameState = {
+    ...s,
+    research: {
+      ...s.research,
+      [PIRATES]: {
+        ...s.research.north!,
+        bonuses: { 'ship.caravel.attack': percent(150), 'ship.galley.attack': percent(150) },
+      },
+    },
+  }
+  const power = navalSidePower(withPirateResearch, rules, theBattle(s), 'attacker', 3)
+  expect(power.research).toBe(0)
+  expect(power.total).toBe(navalSidePower(s, rules, theBattle(s), 'attacker', 3).total)
+})
+
+test("ship research multiplies a ship's attack, terrain and all", () => {
+  // A galley's 5 attack at +20% is 6, and its coastal +50% makes 9.
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['galley'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = withResearchBonuses(s, 'north', { 'ship.galley.attack': percent(20) })
+  s = withBattle(s, 'north_sea', ['fleet-1'], ['fleet-2'])
+  const power = navalSidePower(s, rules, theBattle(s), 'attacker', 3)
+  expect(power.total).toBe(fixed(9))
+  expect(power.research).toBe(percent(20))
 })

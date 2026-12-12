@@ -8,6 +8,7 @@ import type { GameRules, GameState } from './game'
 import { fromDayNumber } from './calendar'
 import { buildingWorks, ownedBy } from './ownership'
 import { cargoShare } from './navy'
+import { researchBonus } from './research'
 import {
   EMPTY_MONTH,
   fitMerchants,
@@ -41,27 +42,34 @@ function buildingsTotal(
   return total
 }
 
-/** The trade bonus of a country and its causes, as ratios: guild, Chief of Commerce, ruler. */
+/**
+ * The trade bonus of a country and its causes, as ratios: guild, Chief of Commerce, ruler, research (Customs
+ * Houses, and Harbor Expansion on a route that sails today: `sea`).
+ */
 export function tradeBonus(
   state: GameState,
   rules: GameRules,
   country: string,
-): { guild: Fixed; advisor: Fixed; ruler: Fixed; total: Fixed } {
+  sea = false,
+): { guild: Fixed; advisor: Fixed; ruler: Fixed; research: Fixed; total: Fixed } {
   const here = state.countries[country]
   const guild = buildingsTotal(state, rules, country, 'tariffBonus')
   const advisor = here ? advisorEffects(rules, here).trade : 0
   const ruler = here ? rulerEffects(state, rules, country).trade : 0
-  return { guild, advisor, ruler, total: guild + advisor + ruler }
+  const research =
+    researchBonus(state, rules, country, 'trade.tariffs') +
+    (sea ? researchBonus(state, rules, country, 'seaTrade.tariffs') : 0)
+  return { guild, advisor, ruler, research, total: guild + advisor + ruler + research }
 }
 
 /** A route's gold's worth a day: merchantGoldPerMonth × merchants × relationship ÷ 100 ÷ the month's days. */
 export function dailyCapacity(state: GameState, rules: GameRules, route: Route): Fixed {
   const date = fromDayNumber(rules.calendar, state.day)
   const days = rules.calendar.months[date.month - 1]!.days
-  return roundDiv(monthlyCapacity(rules, route), days)
+  return roundDiv(monthlyCapacity(state, rules, route), days)
 }
 
-/** Next month's growth of a route while it runs (Fixed points). */
+/** Next month's growth of a route while it runs (Fixed points), with its owner's Harbor Expansion by sea. */
 export function routeGrowth(state: GameState, rules: GameRules, route: Route): Fixed {
   const { relationship } = rules.trade
   const base = relationship.growth + relationship.growthPerMore * (route.merchants - 1)
@@ -70,7 +78,11 @@ export function routeGrowth(state: GameState, rules: GameRules, route: Route): F
     hasTreaty(state, rules, 'customsUnion', route.owner, route.partner)
       ? relationship.customsUnion
       : 0
-  return mul(base, ONE + buildingsTotal(state, rules, route.owner, 'growthBonus') + union)
+  const sea =
+    route.kind === 'international' && routePath(state, rules, route.owner, route.partner) === 'sea'
+      ? researchBonus(state, rules, route.owner, 'seaTrade.growth')
+      : 0
+  return mul(base, ONE + buildingsTotal(state, rules, route.owner, 'growthBonus') + union + sea)
 }
 
 /** Units of a good worth `value` each that `gold` buys, rounded down. */
@@ -194,18 +206,14 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
   const routes = fitted.trade.routes.map((route): Route => {
     if (route.kind === 'domestic') return route
     if (!isActive(fitted, rules, route)) return { ...route, limit: null }
-    const cargo =
-      share < ONE &&
-      route.owner === player &&
-      routePath(fitted, rules, route.owner, route.partner) === 'sea'
-        ? share
-        : ONE
+    const sea = routePath(fitted, rules, route.owner, route.partner) === 'sea'
+    const cargo = share < ONE && route.owner === player && sea ? share : ONE
     const { units, cost, limit } = routeDay(countries, fitted, rules, route, cargo)
     const sells = route.direction === 'sell'
     const sellerId = sells ? route.owner : route.partner
     const buyerId = sells ? route.partner : route.owner
     const tariffOf = (country: string) =>
-      mul(cost, mul(rules.trade.tariff, ONE + tradeBonus(fitted, rules, country).total))
+      mul(cost, mul(rules.trade.tariff, ONE + tradeBonus(fitted, rules, country, sea).total))
     const sellerTariff = tariffOf(sellerId)
     const buyerTariff = tariffOf(buyerId)
     countries[sellerId] = settle(

@@ -1,13 +1,20 @@
 import type { Text } from '../data/localization'
 import {
   commandRefusal,
+  controllerOf,
   efficiencyStat,
+  hasFortress,
+  sideOf,
   firstNeed,
+  merchantsStat,
   mul,
   projectState,
   RESEARCH_CATEGORIES,
-  RESEARCH_STATS,
   researchPoints,
+  SHIP_TYPES,
+  shipAttackStat,
+  siegeCutStat,
+  statKind,
   toNumber,
   visibleProject,
   type BuildingEffects,
@@ -22,13 +29,30 @@ import {
   type ResearchUnlock,
 } from '../sim'
 import type { Breakdown, StatView } from './economy-view'
-import { provinceNameKey, RESEARCH_DAYS, researchNumeralKey, UI_TEXT } from './text-keys'
+import {
+  provinceNameKey,
+  RESEARCH_DAYS,
+  researchNumeralKey,
+  shipNameKey,
+  UI_TEXT,
+} from './text-keys'
 
 // Research as the player reads it: project names, what each effect does, the panel, the top bar's research.
 
 /** The text of each stat besides building efficiency. */
 const STAT_TEXT: Readonly<Record<string, string>> = {
   'shipyard.speed': UI_TEXT.researchStatShipyardSpeed,
+  'army.attack': UI_TEXT.researchStatArmyAttack,
+  'army.defense': UI_TEXT.researchStatArmyDefense,
+  'army.trainingTime': UI_TEXT.researchStatTrainingTime,
+  'army.supplyLimit': UI_TEXT.researchStatSupplyLimit,
+  'militaryPort.capacity': UI_TEXT.researchStatPortCapacity,
+  'warship.upkeep': UI_TEXT.researchStatWarshipUpkeep,
+  'refit.equipment': UI_TEXT.researchStatRefitEquipment,
+  'trade.capacity': UI_TEXT.researchStatTradeCapacity,
+  'trade.tariffs': UI_TEXT.researchStatTariffs,
+  'seaTrade.tariffs': UI_TEXT.researchStatSeaTariffs,
+  'seaTrade.growth': UI_TEXT.researchStatSeaGrowth,
 }
 
 /** The text of each unlock. */
@@ -49,7 +73,8 @@ export function researchProjectName(text: Text, rules: GameRules, id: string): s
 
 /** A stat's change as "Farm efficiency +20%". */
 export function statText(text: Text, rules: GameRules, stat: string, amount: number): string {
-  const kind = RESEARCH_STATS[stat] ?? 'percent'
+  const units = rules.military.units.map((u) => u.id)
+  const kind = statKind(stat, { buildings: rules.buildings, units }) ?? 'percent'
   const value =
     kind === 'percent'
       ? text.t(UI_TEXT.percent, {
@@ -60,6 +85,27 @@ export function statText(text: Text, rules: GameRules, stat: string, amount: num
   if (building) {
     return text.t(UI_TEXT.researchStatEfficiency, {
       building: text.t(`building.${building.id}.name`),
+      amount: value,
+    })
+  }
+  const merchants = rules.buildings.find((b) => merchantsStat(b.id) === stat)
+  if (merchants) {
+    return text.t(UI_TEXT.researchStatMerchants, {
+      building: text.t(`building.${merchants.id}.name`),
+      amount: value,
+    })
+  }
+  const ship = SHIP_TYPES.find((type) => shipAttackStat(type) === stat)
+  if (ship) {
+    return text.t(UI_TEXT.researchStatShipAttack, {
+      ship: text.t(shipNameKey(ship)),
+      amount: value,
+    })
+  }
+  const unit = units.find((u) => siegeCutStat(u) === stat)
+  if (unit) {
+    return text.t(UI_TEXT.researchStatSiegeCut, {
+      unit: text.t(`unit.${unit}.name`),
       amount: value,
     })
   }
@@ -133,6 +179,40 @@ export function researchNotes(
     if (cap !== undefined && (here.bonuses[stat] ?? 0) > cap) {
       notes.push(text.t(UI_TEXT.researchCapped, { stat: statText(text, rules, stat, cap) }))
     }
+  }
+  return notes
+}
+
+/**
+ * The research behind a fortress siege's days in `province`: the fortress controller's Fortification, then each
+ * besieging country's siege cuts for the units it has there. None without a siege or a fortress.
+ */
+export function siegeResearchNotes(
+  game: GameState,
+  rules: GameRules,
+  province: string,
+  text: Text,
+): string[] {
+  const siege = game.provinces[province]?.siege
+  if (!siege || !hasFortress(game, rules, province)) return []
+  const fortresses = rules.buildings
+    .filter((b) => [b.effects, ...Object.values(b.inTerrain)].some((e) => e.fortress))
+    .map((b) => efficiencyStat(b.id))
+  const controller = controllerOf(game, province)
+  const notes = controller ? researchNotes(game, rules, controller, fortresses, text) : []
+  const side = sideOf(game, siege.country)
+  const besiegers = new Map<string, Set<string>>()
+  for (const army of Object.values(game.military.armies)) {
+    if (army.province !== province) continue
+    if (army.country !== siege.country && (side === null || sideOf(game, army.country) !== side)) {
+      continue
+    }
+    const units = besiegers.get(army.country) ?? new Set<string>()
+    for (const r of army.regiments) units.add(siegeCutStat(r.unit))
+    besiegers.set(army.country, units)
+  }
+  for (const [country, stats] of besiegers) {
+    notes.push(...researchNotes(game, rules, country, [...stats], text))
   }
   return notes
 }
@@ -319,8 +399,13 @@ export function researchPanelView(
     }
     const lines = [...grouped].map(([key, group]) => {
       const cells = group.map(cell)
-      const locked = group.find((p) => projectState(game, rules, player, p.id) === 'locked')
-      const need = locked ? firstNeed(game, locked, player) : null
+      // The first need outside the line: a line's own earlier levels go without saying.
+      const finished = here.finished
+      const need =
+        group
+          .filter((p) => projectState(game, rules, player, p.id) === 'locked')
+          .flatMap((p) => p.requires)
+          .find((r) => !finished.includes(r) && !group.some((p) => p.id === r)) ?? null
       return {
         name: t(`research.${key}.name`),
         cells,
@@ -351,7 +436,7 @@ export function researchPanelView(
       category,
       title: t(`research.category.${category}`),
       article: projects.length === 0 ? null : `${category}-research`,
-      greyed: projects.length === 0 ? t(UI_TEXT.researchArrives) : null,
+      greyed: projects.length === 0 ? t(UI_TEXT.researchEmpty) : null,
       active,
       lines,
     }

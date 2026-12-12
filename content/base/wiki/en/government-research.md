@@ -1,7 +1,7 @@
 ---
 title: Government research
 topic: research
-order: 4
+order: 5
 keywords: government research, bureaucracy, royal administration, academies, policing, revision of succession law, tax office, royal palace, university, patrol office, daughter, heir
 ---
 

@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { applyCommand, newGame, type Command, type GameState } from '../sim'
+import { withFinishedResearch } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { TradePanel } from './TradePanel'
@@ -130,4 +131,14 @@ test('the panel and a sea route show the cargo lines', () => {
     /^Cargo 4 of \d+ needed: \d+% of sea trade moves$/,
   )
   expect(screen.getByTestId('trade-route-route-1').textContent).toMatch(/Needs \d+ cargo ships?/)
+})
+
+test("the merchants line is followed by the research in the panel's numbers", () => {
+  renderPanel(start, buyFood)
+  expect(screen.queryByTestId('trade-research')).toBeNull()
+  cleanup()
+  renderPanel(withFinishedResearch(start, content.rules, player, ['merchant_charters_1']), buyFood)
+  expect(screen.getByTestId('trade-research').textContent).toBe(
+    'Merchant Charters I: Merchant guild merchants +1',
+  )
 })

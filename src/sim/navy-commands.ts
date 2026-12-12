@@ -25,9 +25,10 @@ import {
   type Refit,
   type Ship,
   type ShipOrder,
+  portCapacity,
 } from './navy'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
-import { shipDays } from './research'
+import { researchBonus, shipDays } from './research'
 
 // The player's navy as commands: build ships at shipyards, refit, decommission and scrap them, and set
 // home ports. Checked, then applied at once, even while paused.
@@ -124,16 +125,26 @@ export function fullProblem(
   adding = 1,
 ): Refusal | null {
   const count = portWarships(state, port)
-  const capacity = rules.navy.portCapacity
+  const owner = state.provinces[port]?.owner ?? null
+  const capacity = owner === null ? rules.navy.portCapacity : portCapacity(state, rules, owner)
   return count + adding > capacity
     ? refuse('ui.navy.refusal.portFull', { count: String(count), capacity: String(capacity) })
     : null
 }
 
-/** What a refit of `type` pays: the ship's crew and equipment. */
-export function refitCost(rules: GameRules, type: ShipType): Paid {
+/** What `country`'s refit of `type` pays: the ship's crew, and its equipment × (1 + Gunpowder's refit equipment). */
+export function refitCost(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  type: ShipType,
+): Paid {
   const ship = shipOf(rules, type)
-  return { gold: 0, goods: 0, manpower: ship.crew, equipment: ship.equipment }
+  const equipment = mul(
+    ship.equipment,
+    ONE + researchBonus(state, rules, country, 'refit.equipment'),
+  )
+  return { gold: 0, goods: 0, manpower: ship.crew, equipment }
 }
 
 /** Why `country` can't refit a cargo ship of `type` at `province`, or null. */
@@ -154,7 +165,10 @@ export function refitProblem(
       type === 'caravel' ? 'ui.navy.refusal.noCargoCaravel' : 'ui.navy.refusal.noCargoCarrack',
     )
   }
-  return fullProblem(state, rules, province) ?? costProblem(state, country, refitCost(rules, type))
+  return (
+    fullProblem(state, rules, province) ??
+    costProblem(state, country, refitCost(state, rules, country, type))
+  )
 }
 
 /** Why `country` can't decommission or scrap `ship` of `fleet`, or null. */
@@ -412,7 +426,8 @@ export function navyCommandRefusal(
         return refuse('ui.navy.refusal.notOwnPort')
       }
       const { count } = command
-      const fits = Number.isInteger(count) && count >= 0 && count <= rules.navy.portCapacity
+      const fits =
+        Number.isInteger(count) && count >= 0 && count <= portCapacity(state, rules, country)
       return fits && SHIP_TYPES.includes(command.ship) ? null : refuse('ui.navy.refusal.badTarget')
     }
     case 'setHomePort': {
@@ -451,7 +466,7 @@ export function applyNavyCommand(
         state.navy.orders.find((o) => o.id === command.order)!,
       )
     case 'refitShip': {
-      const cost = refitCost(rules, command.ship)
+      const cost = refitCost(state, rules, country, command.ship)
       let s = charge(state, country, 'manpower', 'crews', cost.manpower)
       s = charge(s, country, 'equipment', 'refits', cost.equipment)
       const fleet = s.navy.merchant[country]!

@@ -16,6 +16,7 @@ import {
   type Fleet,
   type Ship,
   type ShipOrder,
+  warshipGold,
 } from './navy'
 import { transportsHomeDay } from './landings-day'
 import { controllerOf } from './ownership'
@@ -270,14 +271,15 @@ export function fleetMoraleDay(state: GameState, rules: GameRules): GameState {
 }
 
 /**
- * Each country pays its warships' gold upkeep, a 30th of a month's a day, as the gold line Navy. Their food
+ * Each country pays its warships' gold upkeep (with its Gunpowder), a 30th of a month's a day, as the gold line Navy. Their food
  * is eaten in the economy's day with the people's and the soldiers' (`sailorFood`), sharing any shortage.
  */
 export function navyUpkeepDay(state: GameState, rules: GameRules): GameState {
   const monthly: Record<string, number> = {}
   for (const fleet of Object.values(state.navy.fleets)) {
     for (const ship of fleet.ships) {
-      monthly[fleet.country] = (monthly[fleet.country] ?? 0) + shipOf(rules, ship.type).upkeep.gold
+      monthly[fleet.country] =
+        (monthly[fleet.country] ?? 0) + warshipGold(state, rules, fleet.country, ship.type)
     }
   }
   let s = state

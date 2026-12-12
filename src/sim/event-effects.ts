@@ -16,6 +16,7 @@ import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
+import { fortressIn } from './research'
 import { localStability } from './stability'
 import { leaveFamily } from './succession'
 
@@ -150,9 +151,7 @@ export function protections(
 ): number {
   const place = state.provinces[province]
   if (!place) return 0
-  const fortress = place.buildings.some(
-    (b) => !!rules.buildings.find((r) => r.id === b)?.effects.fortress,
-  )
+  const fortress = fortressIn(state, rules, province) !== null
   const army = Object.values(state.military.armies).some(
     (a) => a.country === country && a.province === province,
   )

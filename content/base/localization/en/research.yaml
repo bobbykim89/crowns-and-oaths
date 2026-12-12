@@ -12,6 +12,19 @@ research:
   master_artisans: { name: Master Artisans }
   fishing_fleets: { name: Fishing Fleets }
   shipwright_guilds: { name: Shipwright Guilds }
+  drill: { name: Drill }
+  formations: { name: Formations }
+  training_grounds: { name: Training Grounds }
+  logistics: { name: Logistics }
+  fortification: { name: Fortification }
+  battle_engine_siege_rig: { name: Battle Engine Siege Rig }
+  naval_docks: { name: Naval Docks }
+  gunpowder_weapons: { name: Gunpowder Weapons }
+  naval_gunnery: { name: Naval Gunnery }
+  merchant_charters: { name: Merchant Charters }
+  trade_contracts: { name: Trade Contracts }
+  harbor_expansion: { name: Harbor Expansion }
+  customs_houses: { name: Customs Houses }
   bureaucracy: { name: Bureaucracy }
   royal_administration: { name: Royal Administration }
   academies: { name: Academies }

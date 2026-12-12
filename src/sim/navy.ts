@@ -7,6 +7,7 @@ import { isActive, monthlyCapacity, routePath, type Route } from './trade'
 import { isFriendlyLand } from './army-paths'
 import { hasTreaty } from './diplomacy'
 import { controllerOf } from './ownership'
+import { researchBonus } from './research'
 
 /** The country of pirate fleets: it owns nothing, has no treasury, and fights only the player's fleets. */
 export const PIRATES = 'pirates'
@@ -85,6 +86,8 @@ export interface NavalPower {
   /** Σ over ships of stat × hull ÷ full hull. */
   ships: Fixed
   terrain: Fixed
+  /** Each ship type's attack research (attacking only), weighted like terrain; none for pirates. */
+  research: Fixed
   morale: Fixed
   admiral: Fixed
   range: Fixed
@@ -419,7 +422,7 @@ export function routeNeed(state: GameState, rules: GameRules, route: Route): num
   if (route.kind !== 'international' || route.owner !== state.player) return 0
   if (!isActive(state, rules, route)) return 0
   if (routePath(state, rules, route.owner, route.partner) !== 'sea') return 0
-  const ships = Math.ceil(monthlyCapacity(rules, route) / rules.navy.cargoPerGold)
+  const ships = Math.ceil(monthlyCapacity(state, rules, route) / rules.navy.cargoPerGold)
   return Math.max(1, ships)
 }
 
@@ -492,6 +495,25 @@ export function inNavalBattle(state: GameState, fleet: string): boolean {
 /** The fleet's attack and defense factor from its supplies: whole, or the range penalty past the range. */
 export function rangeFactor(rules: GameRules, fleet: Pick<Fleet, 'daysAway'>): Fixed {
   return fleet.daysAway > rules.navy.range.days ? rules.navy.range.penalty : ONE
+}
+
+/** The warships one of `country`'s military ports holds: the rules' capacity + its Naval Docks, whole ships. */
+export function portCapacity(state: GameState, rules: GameRules, country: string): number {
+  const extra = researchBonus(state, rules, country, 'militaryPort.capacity')
+  return rules.navy.portCapacity + Math.floor(extra / ONE)
+}
+
+/** A warship of `type`'s monthly gold for `country`: its upkeep × (1 + Gunpowder's warship upkeep). */
+export function warshipGold(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  type: ShipType,
+): Fixed {
+  return mul(
+    shipOf(rules, type).upkeep.gold,
+    ONE + researchBonus(state, rules, country, 'warship.upkeep'),
+  )
 }
 
 /** The food `country`'s warships eat today: a 30th of their month's food upkeep. */

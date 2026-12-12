@@ -31,7 +31,8 @@ one body of water to another.
 The Navy panel ({key:panel.navy}) shows your merchant fleet (its cargo, what your routes need and the share of
 sea trade that moves), each of your fleets and what it is doing (click one to select it), your operations with their fleets and an
 End button, the ships being
-built and refitted, your admirals, and what the navy costs each month.
+built and refitted, your admirals, and what the navy costs each month, with the research in it (see
+[Military research](wiki:military-research)).
 
 Every coastal country starts with a shipyard and a military port in its trading port's province, and a
 standing fleet. Other countries' fleets hold their station and never build; yours do as you order.

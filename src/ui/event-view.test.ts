@@ -823,5 +823,5 @@ test('a finished project reads its effects and what comes next', () => {
 test('the boost switching off says why', () => {
   const v = noticeView(notify(start(), { notice: 'researchBoostOff', country: player }))
   expect(v.title).toBe('Research boost stopped')
-  expect(v.body).toBe('The treasury is empty, so the gold boost has switched off.')
+  expect(v.body).toBe("The treasury can't pay for today's boost, so it has switched off.")
 })

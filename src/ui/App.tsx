@@ -66,6 +66,7 @@ import {
   routeZonesTo,
   withBuilding,
   withResearchPool,
+  withProjectFinished,
   withWarOn,
   withBattlePoints,
   withClaimOn,
@@ -176,6 +177,8 @@ export function App({
         finishShips: () => transform((s) => withShipsDue(s, player)),
         stock: (stock, amount) => transform((s) => withStock(s, player, stock, amount)),
         researchPool: (amount) => transform((s) => withResearchPool(s, player, amount)),
+        finishResearch: (project) =>
+          transform((s) => withProjectFinished(s, content.rules, player, project)),
         building: (province, building) => transform((s) => withBuilding(s, province, building)),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),

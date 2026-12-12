@@ -48,6 +48,11 @@ export function TradePanel({ view, onDraft, onCommand, onClose }: TradePanelProp
       <p className="trade-merchants">
         <span data-testid="trade-merchants">{view.merchants}</span> <WikiLink article="merchants" />
       </p>
+      {view.research.length > 0 && (
+        <p className="muted" data-testid="trade-research">
+          {view.research.join(t(UI_TEXT.listSeparator))}
+        </p>
+      )}
       {view.cargo !== null && (
         <p className="trade-merchants">
           <span data-testid="trade-cargo">{view.cargo}</span> <WikiLink article="merchant-fleet" />

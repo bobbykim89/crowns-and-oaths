@@ -12,7 +12,7 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { setStock } from '../sim/test-rules'
+import { setStock, withFinishedResearch } from '../sim/test-rules'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { stabilityView } from './stability-view'
 import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
@@ -241,4 +241,27 @@ test("a sea route's line runs port to port through its zones", () => {
   expect(
     tradeLinePoints(g, player, route!, (k) => (k === 'grey_reach' ? null : centre(k))),
   ).toEqual([])
+})
+
+test('the Trade panel names its research', () => {
+  expect(view(start()).research).toEqual([])
+  const g = withFinishedResearch(opened(), rules, player, [
+    'merchant_charters_1',
+    'merchant_charters_2',
+    'merchant_charters_3',
+    'trade_contracts_1',
+    'trade_contracts_2',
+    'trade_contracts_3',
+    'harbor_expansion_1',
+    'customs_houses',
+  ])
+  const and = text.t('ui.list.separator')
+  expect(view(g).research).toEqual([
+    'Merchant Charters III: Merchant guild merchants +3',
+    'Trade Contracts III: Trade capacity +30%',
+    `Harbor Expansion I: Sea route tariffs +5%${and}Sea route growth +5%`,
+    'Customs Houses: Tariffs +10%',
+  ])
+  // The route's capacity counts Trade Contracts: 3 gold × 1.3.
+  expect(view(g).routes[0]!.relationship).toBe('Trade relationship 20 → 4 gold a month')
 })

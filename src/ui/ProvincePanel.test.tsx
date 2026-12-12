@@ -11,6 +11,7 @@ import {
   setRevolt,
   setStock,
   testRules,
+  withBuildings,
   withFinishedResearch,
   withProvince,
 } from '../sim/test-rules'
@@ -511,5 +512,49 @@ test("the shipyard shows the research that shortens its ships, and each order's 
   )
   expect(screen.getByTestId('build-ship-caravel').getAttribute('title')).toContain(
     'Shipwright Guilds I: Shipyard speed +10%',
+  )
+})
+
+test('the military port names the research in its capacity', () => {
+  const game = withFinishedResearch(
+    newGame(content.rules, 1, 'seirone'),
+    content.rules,
+    'seirone',
+    ['naval_docks_1'],
+  )
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(game, content.rules, 'torvik', content.text, 'seirone')}
+      shipyard={shipyardView(game, content.rules, content.text, 'seirone', 'torvik')}
+      port={militaryPortView(game, content.rules, content.text, 'seirone', 'torvik')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('port-warships').textContent).toBe('Warships 4 of 30')
+  expect(screen.getByTestId('port-research').textContent).toBe(
+    'Naval Docks I: Military port capacity +5',
+  )
+})
+
+test("a fortress siege's research shows under the siege line", () => {
+  let g = withBuildings(newGame(content.rules, 1, 'seirone'), 'koskenmaa', ['fortress'])
+  g = withProvince(g, 'koskenmaa', { siege: { country: 'aidmir', days: 3 } })
+  g = withFinishedResearch(g, content.rules, 'seirone', ['fortification_1'])
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'koskenmaa' }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(g, content.rules, 'koskenmaa', content.text, 'seirone')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('province-siege-research').textContent).toBe(
+    'Fortification I: Fortress efficiency +15%',
   )
 })

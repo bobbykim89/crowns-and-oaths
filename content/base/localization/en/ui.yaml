@@ -438,7 +438,7 @@ ui:
       idle: '{effects}. {category} has no project now.'
     researchBoostOff:
       title: Research boost stopped
-      text: The treasury is empty, so the gold boost has switched off.
+      text: "The treasury can't pay for today's boost, so it has switched off."
     warDeclared:
       title: 'War with {country}'
       joinsUs: 'Joining us: {countries}.'
@@ -875,6 +875,7 @@ ui:
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'
       trait: "Ruler's traits {percent}"
+      research: 'Research {percent}'
       fortress: 'Fortress {percent}'
       food: 'Food shortage {percent}'
       commander: 'Commander ×{factor}'
@@ -889,6 +890,20 @@ ui:
     stat:
       efficiency: '{building} efficiency {amount}'
       shipyardSpeed: 'Shipyard speed {amount}'
+      armyAttack: 'Army attack {amount}'
+      armyDefense: 'Army defense {amount}'
+      trainingTime: 'Training time {amount}'
+      supplyLimit: 'Supply limit {amount}'
+      siegeCut: '{unit} siege cut {amount}'
+      portCapacity: 'Military port capacity {amount}'
+      shipAttack: '{ship} attack {amount}'
+      warshipUpkeep: 'Warship upkeep {amount}'
+      refitEquipment: 'Refit equipment {amount}'
+      merchants: '{building} merchants {amount}'
+      tradeCapacity: 'Trade capacity {amount}'
+      tariffs: 'Tariffs {amount}'
+      seaTariffs: 'Sea route tariffs {amount}'
+      seaGrowth: 'Sea route growth {amount}'
     unlock:
       heirDaughter: Name a daughter as heir
     # The top bar and the panel's research a day.
@@ -903,7 +918,7 @@ ui:
     boostOff: 'Boost: off'
     boostTip: Spend gold for half as much research again
     boostLine: '{extra} a day for {gold} gold a day'
-    arrives: Arrives in Phase 11b
+    empty: No projects in this category
     activeLabel: 'Active:'
     idle: No project. Research a day goes into the pool.
     progress: '{done} / {cost}'
@@ -923,7 +938,6 @@ ui:
       active: '▶ {percent}%'
       waiting: ·
       kept: '· {percent}%'
-    pickTip: 'Research {project}'
     # Why a research order is refused.
     unknown: No such research project
     done: Already finished

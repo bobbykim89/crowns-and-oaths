@@ -5,6 +5,7 @@ import { ONE } from './fixed'
 import {
   effectsIn,
   fallingTotal,
+  fortressIn,
   researchBonus,
   researchPoints,
   shipDays,
@@ -175,4 +176,16 @@ test('Royal Administration raises the palace', () => {
     'building.royal_palace.efficiency': percent(20),
   })
   expect(researchPoints(s, rules, 'north').palace).toBe(fixed(2.4))
+})
+
+test('fortress efficiency scales its defense', () => {
+  expect(withEfficiency(buildingOf('fortress').effects, percent(15)).fortress).toEqual({
+    defense: percent(23),
+  })
+  // fortressIn: the province's fortress with its controller's efficiency.
+  const s = withResearchBonuses(withBuildings(start(), 'a', ['fortress']), 'north', {
+    'building.fortress.efficiency': percent(15),
+  })
+  expect(fortressIn(s, rules, 'a')).toEqual({ defense: percent(23), efficiency: percent(15) })
+  expect(fortressIn(start(), rules, 'a')).toBeNull()
 })

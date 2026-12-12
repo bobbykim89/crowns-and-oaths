@@ -44,7 +44,8 @@ galley can be scrapped (see [Fleets](wiki:fleets)).
 ## Home ports and replacements
 
 Each warship calls a military port **home**: the one it was built or refitted in. The Military port section
-shows how many call it home, out of 25. **Set home port** in the fleet panel moves the fleet's ships to the
+shows how many call it home, out of 25, or more with Naval Docks (see
+[Military research](wiki:military-research)). **Set home port** in the fleet panel moves the fleet's ships to the
 port it is docked in, if it is yours.
 
 The section also sets a **target** for each ship type with − and +. When fewer warships of a type call the

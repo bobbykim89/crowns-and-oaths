@@ -13,10 +13,19 @@ import {
   withBuildings,
   withEast,
   withHarbour,
+  withResearchBonuses,
   withRules,
   withTreaty,
 } from './test-rules'
-import { fitMerchants, merchantsOf, openingCost, routeBlock, routePath, type Route } from './trade'
+import {
+  fitMerchants,
+  merchantsOf,
+  monthlyCapacity,
+  openingCost,
+  routeBlock,
+  routePath,
+  type Route,
+} from './trade'
 
 const rules = testRules()
 const game = (r: GameRules = rules) => newGame(r, 1, 'north')
@@ -288,4 +297,61 @@ test('a route across the sides is blocked by the war', () => {
   const war = withWar(g, ['north'], ['south'])
   expect(routeBlock(war, rules, 'north', 'south')).toBe('war')
   expect(refusal(withWar(guilded(), ['north'], ['south']), sellFood)?.reason).toBe('ui.trade.atWar')
+})
+
+test('Merchant Charters add merchants to a guild', () => {
+  const charters = { 'building.merchant_guild.merchants': fixed(1) }
+  expect(merchantsOf(withResearchBonuses(guilded(), 'north', charters), rules, 'north').total).toBe(
+    3,
+  )
+  // A guild outside the capital doesn't work: no merchants, research or not.
+  const away = withResearchBonuses(
+    withBuildings(game(), 'b', ['merchant_guild']),
+    'north',
+    charters,
+  )
+  expect(merchantsOf(away, rules, 'north').total).toBe(0)
+  // South's research gives north nothing.
+  expect(merchantsOf(withResearchBonuses(guilded(), 'south', charters), rules, 'north').total).toBe(
+    2,
+  )
+})
+
+test("a building's terrain gives its merchants, and Merchant Charters add to them", () => {
+  // A modded guild whose merchants come only on plains (a, north's capital, is plains).
+  const plainsGuild = withRules((r) => {
+    const guild = r.buildings.find((b) => b.id === 'merchant_guild')!
+    guild.effects = { ...guild.effects, merchants: 0 }
+    guild.inTerrain = { plains: { merchants: 2 } }
+  })
+  const charters = { 'building.merchant_guild.merchants': fixed(1) }
+  expect(merchantsOf(guilded(plainsGuild), plainsGuild, 'north').total).toBe(2)
+  expect(
+    merchantsOf(withResearchBonuses(guilded(plainsGuild), 'north', charters), plainsGuild, 'north')
+      .total,
+  ).toBe(3)
+})
+
+test('a route with many merchants and Trade Contracts holds its capacity without overflowing', () => {
+  const g = withResearchBonuses(ok(guilded(), sellFood), 'north', { 'trade.capacity': percent(30) })
+  const route = (merchants: number): Route => ({
+    ...routes(g)[0]!,
+    merchants,
+    relationship: fixed(100),
+  })
+  // 15 gold a merchant at full relationship, × 1.3.
+  expect(monthlyCapacity(g, rules, route(232))).toBe(fixed(4_524))
+  expect(monthlyCapacity(g, rules, route(400))).toBe(fixed(7_800))
+})
+
+test("Trade Contracts raise a route's capacity", () => {
+  const g = ok(guilded(), sellFood)
+  const route = routes(g)[0]!
+  const contracted = withResearchBonuses(g, 'north', { 'trade.capacity': percent(10) })
+  expect(monthlyCapacity(contracted, rules, route)).toBe(
+    mul(monthlyCapacity(g, rules, route), percent(110)),
+  )
+  // The partner's research doesn't count.
+  const theirs = withResearchBonuses(g, 'south', { 'trade.capacity': percent(10) })
+  expect(monthlyCapacity(theirs, rules, route)).toBe(monthlyCapacity(g, rules, route))
 })

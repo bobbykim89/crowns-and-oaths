@@ -142,6 +142,11 @@ export function FleetPanel({
           {t(UI_TEXT.navyCostsHeading)} <WikiLink article="navy" />
         </h3>
         <p>{view.costs}</p>
+        {view.research.length > 0 && (
+          <p className="muted" data-testid="fleet-costs-research">
+            {view.research.join(t(UI_TEXT.listSeparator))}
+          </p>
+        )}
       </section>
       {view.operationMenu.length > 0 && (
         <div className="army-orders">

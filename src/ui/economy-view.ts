@@ -45,7 +45,7 @@ import {
   UI_TEXT,
   type ResourceId,
 } from './text-keys'
-import { provinceResearchNotes } from './research-view'
+import { provinceResearchNotes, siegeResearchNotes } from './research-view'
 
 // What the top bar shows, worked out from the game state: plain strings, so the component only draws them.
 // Every number comes from the country's monthly record, so a tooltip's lines add up to its title.
@@ -375,6 +375,8 @@ export interface ProvinceEconomyView {
   occupied: string | null
   /** "Siege 12/60" while one runs here, else null. */
   siege: string | null
+  /** The research behind a fortress siege's days: "Fortification I: Fortress efficiency +15%". */
+  siegeResearch: readonly string[]
   /** e.g. "2 / 5" */
   infrastructure: string
   /**
@@ -485,7 +487,6 @@ export function provinceEconomyView(
     /** The owner's timed modifiers of `kinds` that reach this province: its own and the country's. */
     const modifiers = (kinds: Parameters<typeof modifierNotes>[3]) =>
       modifierNotes(game, rules, ownerId, kinds, [key, null], text, textProvinceName(text))
-    /** The ruler's corruption points, when their trait has any. */
     /** The owner's research notes for this province's buildings that make any of `kinds`. */
     const research = (kinds: Parameters<typeof provinceResearchNotes>[3]) =>
       provinceResearchNotes(game, rules, key, kinds, text)
@@ -696,6 +697,7 @@ export function provinceEconomyView(
             days: siege.days,
             needed: siegeDays(game, rules, key, siege.country),
           }),
+    siegeResearch: siegeResearchNotes(game, rules, key, text),
     construction,
     raise,
     build,

@@ -6,7 +6,7 @@ import {
   RESEARCH_CATEGORIES,
   RESEARCH_UNLOCKS,
   statKind,
-  type BuildingRules,
+  type StatContext,
   type ResearchEffect,
   type ResearchProject,
   type ResearchRules,
@@ -47,8 +47,9 @@ export const researchSchema = z.strictObject({
       id,
       category,
       levels: z.number().int().min(1).max(9),
-      /** Each level's effects. */
-      effects: z.array(effectSchema).min(1),
+      /** Each level's effects; or `effectsPerLevel`, one list per level. */
+      effects: z.array(effectSchema).min(1).optional(),
+      effectsPerLevel: z.array(z.array(effectSchema).min(1)).optional(),
       requires: z.array(z.string()).optional(),
       /** A line whose level N each level N here needs too. */
       sameLevelOf: id.optional(),
@@ -97,7 +98,7 @@ function projectsOf(file: ResearchFile): ResearchProject[] {
         line: line.id,
         level,
         cost,
-        effects: line.effects.map(toEffect),
+        effects: (line.effectsPerLevel?.[level - 1] ?? line.effects ?? []).map(toEffect),
         requires,
         countries: line.countries ?? null,
       })
@@ -119,10 +120,16 @@ function projectsOf(file: ResearchFile): ResearchProject[] {
   return projects
 }
 
-export function toResearchRules(file: ResearchFile): ResearchRules {
+/** Research's rules; each cap converts by its stat's kind (an add stat's cap is an amount). */
+export function toResearchRules(file: ResearchFile, known: StatContext): ResearchRules {
   return {
     projects: projectsOf(file),
-    caps: Object.fromEntries(Object.entries(file.caps).map(([stat, cap]) => [stat, percent(cap)])),
+    caps: Object.fromEntries(
+      Object.entries(file.caps).map(([stat, cap]) => [
+        stat,
+        statKind(stat, known) === 'add' ? fixed(cap) : percent(cap),
+      ]),
+    ),
     boost: percent(file.points.boostPercent),
     goldPerBoostedPoint: fixed(file.points.goldPerBoostedPoint),
     furtherUniversity: percent(file.points.furtherUniversityPercent),
@@ -133,11 +140,14 @@ export function toStartResearch(file: ResearchStartFile): Record<string, readonl
   return file.finished
 }
 
-/** Every stat, unlock, requirement, country and start project names something real; no requirement loops. */
+/**
+ * Every stat, unlock, requirement, country and start project names something real; no requirement loops; a
+ * country sees every project it starts with, and every requirement of a project it sees.
+ */
 export function checkResearch(
   file: ResearchFile,
   start: ResearchStartFile,
-  known: { countries: ReadonlySet<string>; buildings: readonly BuildingRules[] },
+  known: StatContext & { countries: ReadonlySet<string> },
   report: Report,
 ): void {
   const FILE = RESEARCH_FILES.research
@@ -157,7 +167,7 @@ export function checkResearch(
         }
         return
       }
-      const kind = statKind(e.stat, known.buildings)
+      const kind = statKind(e.stat, known)
       if (kind === null) report(FILE, field, `unknown stat "${e.stat}"`)
       else if (('percent' in e ? 'percent' : 'add') !== kind) {
         report(FILE, field, `${e.stat} takes ${kind}`)
@@ -170,16 +180,42 @@ export function checkResearch(
     }
   }
   file.lines.forEach((line, i) => {
-    checkEffects(`lines.${i}`, line.effects)
+    if (line.effects && line.effectsPerLevel) {
+      report(FILE, `lines.${i}`, `${line.id} gives both effects and effectsPerLevel`)
+    } else if (!line.effects && !line.effectsPerLevel) {
+      report(FILE, `lines.${i}`, `${line.id} gives no effects`)
+    }
+    if (line.effectsPerLevel && line.effectsPerLevel.length !== line.levels) {
+      report(
+        FILE,
+        `lines.${i}.effectsPerLevel`,
+        `${line.id} has ${line.levels} levels but effects for ${line.effectsPerLevel.length}`,
+      )
+    }
+    checkEffects(`lines.${i}`, line.effects ?? [])
+    ;(line.effectsPerLevel ?? []).forEach((effects, level) =>
+      checkEffects(`lines.${i}.effectsPerLevel.${level}`, effects),
+    )
     checkCountries(`lines.${i}`, line.countries)
   })
   file.projects.forEach((p, i) => {
     checkEffects(`projects.${i}`, p.effects)
     checkCountries(`projects.${i}`, p.countries)
   })
+  const sees = (country: string, project: ResearchProject) =>
+    project.countries === null || project.countries.includes(country)
   for (const p of projects) {
     for (const r of p.requires) {
-      if (!byId.has(r)) report(FILE, p.id, `unknown project "${r}"`)
+      const required = byId.get(r)
+      if (!required) {
+        report(FILE, p.id, `unknown project "${r}"`)
+        continue
+      }
+      // Reported for the first country that sees the project but not its requirement.
+      const blind = [...(p.countries ?? known.countries)].find(
+        (c) => known.countries.has(c) && !sees(c, required),
+      )
+      if (blind) report(FILE, p.id, `${p.id} needs ${r}, which ${blind} can't see`)
     }
   }
   // Requirement loops, each reported once from its first project in data order.
@@ -196,8 +232,7 @@ export function checkResearch(
   }
   for (const p of projects) visit(p.id, [])
   for (const stat of Object.keys(file.caps)) {
-    if (statKind(stat, known.buildings) === null)
-      report(FILE, `caps.${stat}`, `unknown stat "${stat}"`)
+    if (statKind(stat, known) === null) report(FILE, `caps.${stat}`, `unknown stat "${stat}"`)
   }
 
   const START = RESEARCH_FILES.start
@@ -212,6 +247,9 @@ export function checkResearch(
       if (!project) {
         report(START, `finished.${country}`, `unknown project "${pid}"`)
         continue
+      }
+      if (!sees(country, project)) {
+        report(START, `finished.${country}`, `${country} starts with ${pid}, which it can't see`)
       }
       for (const r of project.requires) {
         if (!have.has(r)) {

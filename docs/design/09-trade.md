@@ -32,6 +32,9 @@ Trade can be **domestic** or **international**. You need a **Merchant guild** or
 - Establishing a trade route costs gold.
 - Several merchants can use the same route, which makes the relationship grow faster.
 - Commerce research raises the cap on how many merchants can use a guild or port, and raises trading capacity.
+  Built in Phase 11b: Merchant Charters (Merchant guild merchants +1 a level), Trade Contracts (trade capacity
+  +10% a level), Harbor Expansion (tariffs and growth on sea routes) and Customs Houses (tariffs +10%); see
+  [Research](13-research.md#as-built-in-phase-11b).
 
 > **Proposed (tuning values):** The Merchant guild provides 2 merchants and each Trading port provides 1.
 > Opening a route costs 25 gold. A route's capacity is 10 goods per month per merchant, times the trade
@@ -122,7 +125,7 @@ Tuning values in `common/trade.json`; the buildings in `common/buildings.json`; 
   that province's build speed only. No tariff.
 - **Scenario:** 19 countries start with a Trading port, and Aidmir, Leon, Mercia, Muberk and the 12 Kush
   kingdoms with an artisan guild in the capital. Nobody starts with a Merchant guild or a route.
-- Not yet: naval raids and convoys (Phase 10), commerce research (Phase 11), the AI's own routes (Phase
+- Not yet: naval raids and convoys (Phase 10), the AI's own routes (Phase
   13), peace terms on trade (Phase 9), Muberk's siege artillery needing a Kush route (Phase 9 or later).
 
 **Phase 9c:** war closes the routes between the sides and refuses new ones until the peace. A peace's

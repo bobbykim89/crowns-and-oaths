@@ -34,12 +34,9 @@ Decided with the developer for Phase 11 (2026-12-10; spec
 
 ## Starter trees
 
-Production and Government were built in Phase 11a as drawn below (see
-[As built in Phase 11a](#as-built-in-phase-11a)); Mining Methods waits for coal.
-
-> **Proposed (Military and Commerce, Phase 11b).** The notes name only a few research projects: the military
-> port capacity increase, **gunpowder** weapons for ships, the Battle Engine siege upgrade and Seirone's mining
-> methods. The Military and Commerce subgraphs below are a starting structure to fill in.
+Production and Government were built in Phase 11a and Military and Commerce in Phase 11b, as drawn below (see
+[As built in Phase 11a](#as-built-in-phase-11a) and [As built in Phase 11b](#as-built-in-phase-11b)); Mining
+Methods waits for coal.
 
 ```mermaid
 flowchart LR
@@ -65,9 +62,9 @@ flowchart LR
         G5[Revision of Succession Law]
     end
     subgraph Commerce
-        C1[Merchant Charters I-III: guild merchant cap] --> C2[Trade Contracts I-III: trade capacity]
-        C3[Harbor Expansion I-III: trading port +20% income, +20% growth]
-        C4[Customs Houses: tariff income]
+        C1[Merchant Charters I-III: guild merchants] --> C2[Trade Contracts I-III: trade capacity]
+        C1 --> C4[Customs Houses: tariffs]
+        C3[Harbor Expansion I-III: sea route tariffs and growth, up to +20%]
     end
 ```
 
@@ -80,15 +77,15 @@ flowchart LR
 | **Naval Docks I-V** | Military | Military port capacity from 25 up to 50 (+5 per level). |
 | **Workshop Methods I-V** | Production | Workshop efficiency, up to +50%. |
 | **Master Artisans I-V** | Production | Artisan guild efficiency, up to 100%. |
-| **Harbor Expansion I-III** | Commerce | Trading port gets +20% trade income and +20% trade-relationship growth. |
-| **Merchant Charters I-III** | Commerce | More merchants per guild or port. |
+| **Harbor Expansion I-III** | Commerce | Routes that go by sea get up to +20% tariffs and +20% trade-relationship growth. |
+| **Merchant Charters I-III** | Commerce | Each Merchant guild gets one more merchant a level (2 to 5). |
 | **Mining Methods** | Production | Seirone: more coal production. |
 | **Battle Engine Siege Rig** | Military | Seirone: Battle Engines can act as siege artillery. |
 
 Faction-only projects are hidden for other factions, and bonus caps follow each building's own limit in
 [Buildings](05-buildings.md) (workshop +50%, artisan guild +100%); both built in Phase 11a.
 
-> **Proposed (Phase 11b):** +25% total attack or defense from research.
+Research gives at most +25% attack and +25% defense (built in Phase 11b).
 
 ## As built in Phase 11a
 
@@ -132,3 +129,49 @@ Decisions made in the 11a plan:
    project's remaining cost (the second added in the final review's fix pass).
 7. Only the player researches; other countries keep their starting projects.
 8. The research notice has no panel link (pop-ups link a province only); the family panel's refusal stays text.
+
+## As built in Phase 11b
+
+Built 2026-12-11. The Military and Commerce projects are in `common/research.json`; Seirone alone sees the Battle
+Engine Siege Rig.
+
+- **Military** (369,875 in all): Drill I-V (army attack +5%), Formations I-V (army defense +5%, each level needs
+  Drill of its level), Training Grounds I-III (training time −10%), Logistics (13,500, supply limit +25%, needs
+  Training Grounds III), Fortification I-III (fortress efficiency +15%: defense 23%, 26%, 29%; sieges 69, 78, 87
+  days), Naval Docks I-V (military port capacity +5, 25 to 50), Gunpowder Weapons (20,000: caravel attack
+  +150%, carrack +100%, galley +20%, warship upkeep +25%, refit equipment +50%), Naval Gunnery I-III (each ship
+  type's attack +10%, needs Gunpowder Weapons), Battle Engine Siege Rig (13,500, Seirone only, Battle Engines cut
+  sieges 25% a regiment). Caps: army attack and defense +25% each.
+- **Commerce** (99,000 in all): Merchant Charters I-III (Merchant guild merchants +1), Trade Contracts I-III
+  (trade capacity +10%, each level needs Merchant Charters of its level), Harbor Expansion I-III (sea route
+  tariffs and growth +5%, +5%, +10%), Customs Houses (13,500, tariffs +10%, needs Merchant Charters III).
+- **Where each term sits:** army research beside the ruler's trait in each army's battle bracket, weighted by the
+  army's share; training time beside the barrack's and stable's cut; supply limit as a factor before the floor;
+  fortress efficiency on its defense and as a factor on the siege's days before the cuts; a siege cut added to
+  the unit's own; ship attack as a factor on the ship's attack before terrain, attacking only; port capacity, warship upkeep and refit
+  equipment where each is read; trade capacity on the owner's route; tariffs beside the guild's in the trade
+  bonus; sea growth beside the guild's growth bonus.
+- **UI:** a Research line in the land and naval power tooltips, research notes under the army's supply and
+  siege lines, in the recruit tooltips, the military port, the Navy panel's and the fleet's costs, and the
+  Trade panel. The empty-tab text is "No projects in this category", for a mod's empty category.
+
+Decisions made in the 11b plan:
+
+1. Three stat families keep ids out of code: `siege.cut.<unit>` for every unit, `ship.<type>.attack` for every
+   ship type, and `building.<id>.merchants` for every building that gives merchants. The spec's
+   `merchantGuild.merchants` is `building.merchant_guild.merchants`.
+2. `siege.cut.<unit>` is a percent stat whose amount adds to the unit's cut (25 is 0.25, like the cuts in
+   `military.json`).
+3. Add stats are whole numbers in their formulas (a port's capacity and a guild's merchants take ⌊bonus⌋), and
+   caps load by their stat's kind: a percent cap as a ratio, an add cap as an amount.
+4. A fortress takes its controller's efficiency (the occupier's when occupied, else the owner's), for its
+   defense and its siege's days. Every other building keeps its owner's.
+5. A line may give different effects per level with `effectsPerLevel`, in place of `effects`.
+6. Sea bonuses follow today's path: a route gets `seaTrade.*` while it goes by sea, for the country whose tariff
+   or growth it is. Domestic routes get none.
+7. A tab with no projects reads "No projects in this category".
+8. The e2e hook gains `finishResearch(project)`.
+
+Also fixed in 11b, from 11a's review: the boost pays only when the treasury covers the whole day, and otherwise
+switches off without taking gold; a line's "needs" skips its own earlier levels; the content check reports a
+start project its country can't see and a requirement its countries can't see.

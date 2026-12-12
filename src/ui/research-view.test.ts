@@ -45,21 +45,68 @@ test("the Production tab lists its lines in data order, Crop Rotation's levels o
     'Farm efficiency +10%',
     'Needs Crop Rotation I',
   ])
-  expect(crop.needs).toBe('needs Crop Rotation I')
+  expect(crop.needs).toBeNull()
   // A single project is its own line, its cell unlabelled.
   const irrigation = production.lines[6]!
   expect(irrigation.cells.map((c) => [c.label, c.state])).toEqual([['', 'locked']])
   expect(irrigation.needs).toBe('needs Crop Rotation III')
 })
 
-test('the Government tab shows the Revision of Succession Law done; Military and Commerce wait for 11b', () => {
+test('the Government tab shows the Revision of Succession Law done', () => {
   const government = tab(start(), 'government')
   const law = government.lines.find((l) => l.name === 'Revision of Succession Law')!
   expect(law.cells.map((c) => c.state)).toEqual(['done'])
   expect(law.needs).toBeNull()
-  expect(tab(start(), 'military').greyed).toBe('Arrives in Phase 11b')
-  expect(tab(start(), 'commerce').greyed).toBe('Arrives in Phase 11b')
-  expect(tab(start(), 'military').lines).toEqual([])
+})
+
+test("every tab is open; Harbor Expansion's levels give +5%, +5% and +10%", () => {
+  const view = researchPanelView(start(), rules, player, text)
+  expect(view.tabs.map((t) => t.greyed)).toEqual([null, null, null, null])
+  const commerce = tab(start(), 'commerce')
+  expect(commerce.lines.map((l) => l.name)).toEqual([
+    'Merchant Charters',
+    'Trade Contracts',
+    'Harbor Expansion',
+    'Customs Houses',
+  ])
+  const and = text.t('ui.list.separator')
+  expect(commerce.lines[2]!.cells.map((c) => c.tooltip[2])).toEqual(
+    [5, 5, 10].map((n) => `Sea route tariffs +${n}%${and}Sea route growth +${n}%`),
+  )
+  expect(commerce.lines[3]!.needs).toBe('needs Merchant Charters III')
+  // A category a mod leaves empty reads so.
+  const empty = {
+    ...rules,
+    research: {
+      ...rules.research,
+      projects: rules.research.projects.filter((p) => p.category !== 'commerce'),
+    },
+  }
+  expect(
+    researchPanelView(newGame(empty, 1, player), empty, player, text).tabs.find(
+      (t) => t.category === 'commerce',
+    )!.greyed,
+  ).toBe('No projects in this category')
+})
+
+test('the Military tab is open, its lines in data order, Formations waiting on Drill', () => {
+  const military = tab(start(), 'military')
+  expect(military.greyed).toBeNull()
+  expect(military.lines.map((l) => l.name)).toEqual([
+    'Drill',
+    'Formations',
+    'Training Grounds',
+    'Fortification',
+    'Naval Docks',
+    'Naval Gunnery',
+    'Logistics',
+    'Gunpowder Weapons',
+    'Battle Engine Siege Rig',
+  ])
+  const formations = military.lines[1]!
+  expect(formations.cells[0]!.state).toBe('locked')
+  expect(formations.needs).toBe('needs Drill I')
+  expect(military.lines[0]!.cells[0]!.tooltip).toContain('Army attack +5%')
 })
 
 test("an active project's line reads its progress, percent and days left", () => {
@@ -169,4 +216,12 @@ test('a project set aside shows the research it keeps', () => {
   expect(cell.state).toBe('open')
   expect(cell.percent).toBe(50)
   expect(cell.tooltip).toContain('3,000 / 6,000')
+})
+
+test("a line doesn't name its own earlier level as a need", () => {
+  const production = tab(start(), 'production')
+  expect(production.lines.find((l) => l.name === 'Crop Rotation')!.needs).toBeNull()
+  expect(production.lines.find((l) => l.name === 'Master Artisans')!.needs).toBe(
+    'needs Workshop Methods I',
+  )
 })

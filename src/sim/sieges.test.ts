@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
+import { percent } from './fixed'
 import { newGame, type GameState } from './game'
 import { REBELS } from './military'
 import { controllerOf } from './ownership'
-import { siegeDay, siegeDays } from './sieges'
+import { fortressIn } from './research'
+import { hasFortress, siegeDay, siegeDays } from './sieges'
 import {
   addArmy,
   onlyArmies,
@@ -12,6 +14,8 @@ import {
   withPower,
   withProvince,
   withRelation,
+  withResearchBonuses,
+  withRules,
 } from './test-rules'
 import { declareWar } from './war-sides'
 
@@ -140,4 +144,69 @@ test('an army marching through an enemy province neither besieges it nor holds o
   // A second army of its side standing there still besieges, with the marcher passing through.
   const both = addArmy(marching, rules, 'army-2', 'north', 'c', ['levy'])
   expect(sieging(both, 3).provinces.c!.siege).toEqual({ country: 'north', days: 3 })
+})
+
+test('Fortification lengthens a fortress siege', () => {
+  const s = addArmy(fortified(atWar()), rules, 'army-1', 'north', 'c', ['levy'])
+  const walls = (amount: number) =>
+    siegeDays(
+      withResearchBonuses(s, 'south', { 'building.fortress.efficiency': percent(amount) }),
+      rules,
+      'c',
+      'north',
+    )
+  expect(walls(15)).toBe(69)
+  expect(walls(45)).toBe(87)
+  // The besieger's own Fortification does nothing here.
+  expect(
+    siegeDays(
+      withResearchBonuses(s, 'north', { 'building.fortress.efficiency': percent(45) }),
+      rules,
+      'c',
+      'north',
+    ),
+  ).toBe(60)
+})
+
+test('a fortress only its terrain gives holds out, and takes Fortification', () => {
+  // A modded fortress that stands only in desert (c is desert, d plains).
+  const desertFort = withRules((r) => {
+    const fort = r.buildings.find((b) => b.id === 'fortress')!
+    fort.inTerrain = { desert: { fortress: fort.effects.fortress } }
+    fort.effects = { ...fort.effects, fortress: null }
+  })
+  const s = addArmy(fortified(atWar()), rules, 'army-1', 'north', 'c', ['levy'])
+  expect(hasFortress(s, desertFort, 'c')).toBe(true)
+  expect(fortressIn(s, desertFort, 'c')?.defense).toBe(percent(20))
+  expect(siegeDays(s, desertFort, 'c', 'north')).toBe(60)
+  const walls = withResearchBonuses(s, 'south', { 'building.fortress.efficiency': percent(15) })
+  expect(siegeDays(walls, desertFort, 'c', 'north')).toBe(69)
+  // On d's plains the same building is no fortress.
+  const plains = withBuildings(s, 'd', ['fortress'])
+  expect(hasFortress(plains, desertFort, 'd')).toBe(false)
+  expect(fortressIn(plains, desertFort, 'd')).toBeNull()
+})
+
+test('the Siege Rig makes a unit cut sieges', () => {
+  const s = addArmy(fortified(atWar()), rules, 'army-1', 'north', 'c', ['knight'])
+  expect(siegeDays(s, rules, 'c', 'north')).toBe(60)
+  const rigged = withResearchBonuses(s, 'north', { 'siege.cut.knight': percent(25) })
+  expect(siegeDays(rigged, rules, 'c', 'north')).toBe(45)
+  // Another country's rig cuts nothing for north.
+  const theirs = withResearchBonuses(s, 'south', { 'siege.cut.knight': percent(25) })
+  expect(siegeDays(theirs, rules, 'c', 'north')).toBe(60)
+})
+
+test("an occupied fortress defends and holds out with its occupier's research", () => {
+  // North occupies south's fortified c; south comes to retake it.
+  let s = withProvince(fortified(atWar()), 'c', { occupier: 'north' })
+  s = withResearchBonuses(s, 'north', { 'building.fortress.efficiency': percent(30) })
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  expect(siegeDays(s, rules, 'c', 'south')).toBe(78)
+  // Its walls defend the occupier: 20% × 1.3.
+  expect(fortressIn(s, rules, 'c')!.defense).toBe(percent(26))
+  const ownersOnly = withResearchBonuses(withResearchBonuses(s, 'north', {}), 'south', {
+    'building.fortress.efficiency': percent(30),
+  })
+  expect(siegeDays(ownersOnly, rules, 'c', 'south')).toBe(60)
 })

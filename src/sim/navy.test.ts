@@ -13,8 +13,10 @@ import {
   maxFleetMorale,
   mayDock,
   rangeFactor,
+  portCapacity,
   portWarships,
   sailorFood,
+  warshipGold,
   routeNeed,
   withFleets,
   type Fleet,
@@ -23,6 +25,7 @@ import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
 import { navyDay } from './navy-day'
+import { refitCost } from './navy-commands'
 import { shipOf } from './navy-rules'
 import {
   addArmy,
@@ -746,4 +749,39 @@ test('Shipwright Guilds shorten a new order, and a cancelled one refunds by its 
   }
   const cancelled = apply(half, { type: 'cancelShip', order: s.navy.orders[0]!.id })
   expect(north(cancelled).stock.gold).toBe(fixed(990))
+})
+
+test("Naval Docks raise the port's capacity", () => {
+  const s = withResearchBonuses(port(), 'north', { 'militaryPort.capacity': fixed(5) })
+  expect(portCapacity(s, rules, 'north')).toBe(30)
+  expect(portCapacity(s, rules, 'south')).toBe(25)
+  // The warship target may go to 30 now, and no further.
+  const target = (count: number): Command => ({
+    type: 'setShipTarget',
+    port: 'e',
+    ship: 'galley',
+    count,
+  })
+  expect(refusal(s, target(30))).toBeNull()
+  expect(refusal(s, target(31))).toBe('ui.navy.refusal.badTarget')
+  expect(refusal(port(), target(26))).toBe('ui.navy.refusal.badTarget')
+})
+
+test('Gunpowder makes warships and refits dearer', () => {
+  const s = withResearchBonuses(port(), 'north', {
+    'warship.upkeep': percent(25),
+    'refit.equipment': percent(50),
+  })
+  expect(warshipGold(s, rules, 'north', 'caravel')).toBe(fixed(0.625))
+  expect(warshipGold(s, rules, 'south', 'caravel')).toBe(fixed(0.5))
+  expect(refitCost(s, rules, 'north', 'caravel').equipment).toBe(fixed(7.5))
+  expect(refitCost(port(), rules, 'north', 'caravel').equipment).toBe(fixed(5))
+  const refitted = apply(s, { type: 'refitShip', province: 'e', ship: 'caravel' })
+  expect(north(refitted).month.equipment.refits).toBe(-fixed(7.5))
+  // The month's Navy line: a carrack's 1.5 gold × 1.25.
+  let fleet = withResearchBonuses(fleetGame(['carrack']), 'north', {
+    'warship.upkeep': percent(25),
+  })
+  for (let i = 0; i < 30; i++) fleet = advanceDay(fleet, south)
+  expect(north(fleet).month.gold.navy).toBe(-30 * roundDiv(fixed(1.875), 30))
 })

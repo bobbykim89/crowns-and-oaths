@@ -1,4 +1,5 @@
 import {
+  bonusesOf,
   addPirateFleet,
   applyEffects,
   declareWar,
@@ -71,6 +72,8 @@ export interface E2EGameHook {
   war(country: string): void
   /** The player's research pool set to `amount`. */
   researchPool(amount: number): void
+  /** `project` finished at once for the player, its bonuses and all. */
+  finishResearch(project: string): void
   /** A finished `building` added to `province`. */
   building(province: string, building: string): void
 }
@@ -119,6 +122,28 @@ export function withResearchPool(state: GameState, player: string, amount: numbe
   const here = state.research[player]
   if (!here) return state
   return { ...state, research: { ...state.research, [player]: { ...here, pool: fixed(amount) } } }
+}
+
+/** `state` with `project` finished for `player`, its bonuses with it; unchanged when unknown or done. */
+export function withProjectFinished(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  project: string,
+): GameState {
+  const here = state.research[player]
+  if (!here || here.finished.includes(project)) return state
+  if (!rules.research.projects.some((p) => p.id === project)) return state
+  const finished = [...here.finished, project]
+  // A project being researched leaves its category's slot.
+  const active = Object.fromEntries(Object.entries(here.active).filter(([, id]) => id !== project))
+  return {
+    ...state,
+    research: {
+      ...state.research,
+      [player]: { ...here, finished, active, ...bonusesOf(rules, finished) },
+    },
+  }
 }
 
 /** `state` with a finished `building` in `province`. */
