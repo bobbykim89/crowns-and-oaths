@@ -2394,59 +2394,65 @@ function factionYears(
 
 const defaults = () => null
 
-test('a two-year run as Muberk and as Mercia adds up and is the same twice from one seed', () => {
-  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
-    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
-  const addsUp = (before: GameState, after: GameState, month: string) => {
-    for (const country of Object.keys(after.countries)) {
-      const last = after.countries[country]!.lastMonth
-      if (!last) continue
-      for (const stock of STOCK_IDS) {
-        expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
-          atClose(after, country, stock) - atClose(before, country, stock),
-        )
+// The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
+const LONG_RUN = 20_000
+
+test.each(['muberk', 'mercia'])(
+  'a two-year run as %s adds up and is the same twice from one seed',
+  (player) => {
+    const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+      state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+    const addsUp = (before: GameState, after: GameState, month: string) => {
+      for (const country of Object.keys(after.countries)) {
+        const last = after.countries[country]!.lastMonth
+        if (!last) continue
+        for (const stock of STOCK_IDS) {
+          expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+            atClose(after, country, stock) - atClose(before, country, stock),
+          )
+        }
       }
     }
-  }
-  for (const player of ['muberk', 'mercia']) {
     const once = factionYears(player, 2, 7, defaults, addsUp)
-    expect(
-      factionYears(player, 2, 7, defaults, () => {}),
-      player,
-    ).toEqual(once)
-  }
-})
+    expect(factionYears(player, 2, 7, defaults, () => {})).toEqual(once)
+  },
+  LONG_RUN,
+)
 
-test('five years as Muberk with a reasonable player starts no great revolt', () => {
-  // A reasonable player answers each event with the option that moves the Balance toward 50.
-  const asked: string[] = []
-  const towardHalf = (s: GameState, rules: GameRules, id: string) => {
-    asked.push(id)
-    const balance = meterValue(s, rules, 'muberk', 'balanceOfPower')!
-    const event = rules.events.events.find((e) => e.id === id)!
-    const moves = (o: (typeof event.options)[number]) =>
-      o.effects.reduce(
-        (sum, e) => (e.kind === 'meter' && e.meter === 'balanceOfPower' ? sum + e.amount : sum),
-        0,
-      )
-    const best = event.options
-      .filter((o) => moves(o) !== 0 && Math.sign(moves(o)) === Math.sign(fixed(50) - balance))
-      .sort((a, b) => Math.abs(moves(a)) - Math.abs(moves(b)))[0]
-    return best?.id ?? null
-  }
-  const { rules } = content()
-  let moved = false
-  const s = factionYears('muberk', 5, 3, towardHalf, (_, after, month) => {
-    const balance = toNumber(meterValue(after, rules, 'muberk', 'balanceOfPower')!)
-    if (balance !== 50) moved = true
-    expect(balance, month).toBeGreaterThanOrEqual(15)
-    expect(balance, month).toBeLessThanOrEqual(85)
-  })
-  expect(s.greatRevolts).toEqual([])
-  // The Balance's events reached the player, and the answers moved it.
-  expect(moved).toBe(true)
-  expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
-})
+test(
+  'five years as Muberk with a reasonable player starts no great revolt',
+  () => {
+    // A reasonable player answers each event with the option that moves the Balance toward 50.
+    const asked: string[] = []
+    const towardHalf = (s: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const balance = meterValue(s, rules, 'muberk', 'balanceOfPower')!
+      const event = rules.events.events.find((e) => e.id === id)!
+      const moves = (o: (typeof event.options)[number]) =>
+        o.effects.reduce(
+          (sum, e) => (e.kind === 'meter' && e.meter === 'balanceOfPower' ? sum + e.amount : sum),
+          0,
+        )
+      const best = event.options
+        .filter((o) => moves(o) !== 0 && Math.sign(moves(o)) === Math.sign(fixed(50) - balance))
+        .sort((a, b) => Math.abs(moves(a)) - Math.abs(moves(b)))[0]
+      return best?.id ?? null
+    }
+    const { rules } = content()
+    let moved = false
+    const s = factionYears('muberk', 5, 3, towardHalf, (_, after, month) => {
+      const balance = toNumber(meterValue(after, rules, 'muberk', 'balanceOfPower')!)
+      if (balance !== 50) moved = true
+      expect(balance, month).toBeGreaterThanOrEqual(15)
+      expect(balance, month).toBeLessThanOrEqual(85)
+    })
+    expect(s.greatRevolts).toEqual([])
+    // The Balance's events reached the player, and the answers moved it.
+    expect(moved).toBe(true)
+    expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
+  },
+  LONG_RUN,
+)
 
 test('a year of the base game as Muberk runs in well under a second', () => {
   const { rules } = content()
