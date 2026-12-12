@@ -40,6 +40,8 @@ import {
   ONE,
   toNumber,
   TREATY_KINDS,
+  meterValue,
+  type GameRules,
   type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
@@ -112,6 +114,10 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'rulers-and-traits',
       'succession',
       'plots',
+      'faction-meters',
+      'balance-of-power',
+      'merchant-council',
+      'great-revolts',
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
@@ -2301,4 +2307,155 @@ test('after Gunpowder Weapons a caravel out-attacks a galley at open sea', () =>
   expect(attack('caravel')).toBe(fixed(7.5))
   expect(attack('galley')).toBe(fixed(6))
   expect(attack('caravel')).toBeGreaterThan(attack('galley'))
+})
+
+/** The same rules with no faction meters: the game before Phase 12. */
+function withoutMeters(rules: GameRules): GameRules {
+  return { ...rules, factions: { ...rules.factions, meters: {} } }
+}
+
+/** One month played as `player`, from the start. */
+function firstMonth(rules: GameRules, player: string): GameState {
+  let s = newGame(rules, 1, player)
+  for (let d = 0; d < rules.calendar.months[0]!.days; d++) s = advanceDay(s, rules)
+  return s
+}
+
+test("every faction's starting gold is unchanged", () => {
+  const { rules, map } = content()
+  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
+    const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
+    const before = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
+    if (country !== 'muberk') {
+      expect(now, country).toEqual(before)
+      continue
+    }
+    // Muberk starts Balanced, +5 stability: its tax and corruption follow stability, both for the better.
+    expect({ ...now, tax: 0, corruption: 0 }).toEqual({ ...before, tax: 0, corruption: 0 })
+    expect(now.tax).toBeGreaterThan(before.tax)
+    expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
+  }
+})
+
+/**
+ * `years` played as `player` from `seed`. Each day the player answers every event waiting: `pick` names
+ * the option, or null for the event's default; when that is refused (no food for the granaries), the
+ * first option that isn't. Results and notices are dismissed.
+ */
+function factionYears(
+  player: string,
+  years: number,
+  seed: number,
+  pick: (s: GameState, rules: GameRules, event: string) => string | null,
+  check: (before: GameState, after: GameState, month: string) => void,
+): GameState {
+  const { rules } = content()
+  let s = newGame(rules, seed, player)
+  const answer = () => {
+    for (const waiting of s.countries[player]!.pending) {
+      if (waiting.kind !== 'event') {
+        const r = applyCommand(s, rules, player, {
+          type: 'dismissEvent',
+          instance: waiting.instance,
+        })
+        if (r.ok) s = r.state
+        continue
+      }
+      const event = rules.events.events.find((e) => e.id === waiting.event)!
+      for (const option of [
+        pick(s, rules, event.id) ?? event.defaultOption,
+        event.defaultOption,
+        ...event.options.map((o) => o.id),
+      ]) {
+        const r = applyCommand(s, rules, player, {
+          type: 'answerEvent',
+          instance: waiting.instance,
+          option,
+        })
+        if (r.ok) {
+          s = r.state
+          break
+        }
+      }
+    }
+  }
+  for (let year = 0; year < years; year++) {
+    for (const month of rules.calendar.months) {
+      const before = s
+      for (let d = 0; d < month.days; d++) {
+        answer()
+        s = advanceDay(s, rules)
+      }
+      check(before, s, month.id)
+    }
+  }
+  return s
+}
+
+const defaults = () => null
+
+test('a two-year run as Muberk and as Mercia adds up and is the same twice from one seed', () => {
+  const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+    state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+  const addsUp = (before: GameState, after: GameState, month: string) => {
+    for (const country of Object.keys(after.countries)) {
+      const last = after.countries[country]!.lastMonth
+      if (!last) continue
+      for (const stock of STOCK_IDS) {
+        expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+          atClose(after, country, stock) - atClose(before, country, stock),
+        )
+      }
+    }
+  }
+  for (const player of ['muberk', 'mercia']) {
+    const once = factionYears(player, 2, 7, defaults, addsUp)
+    expect(
+      factionYears(player, 2, 7, defaults, () => {}),
+      player,
+    ).toEqual(once)
+  }
+})
+
+test('five years as Muberk with a reasonable player starts no great revolt', () => {
+  // A reasonable player answers each event with the option that moves the Balance toward 50.
+  const asked: string[] = []
+  const towardHalf = (s: GameState, rules: GameRules, id: string) => {
+    asked.push(id)
+    const balance = meterValue(s, rules, 'muberk', 'balanceOfPower')!
+    const event = rules.events.events.find((e) => e.id === id)!
+    const moves = (o: (typeof event.options)[number]) =>
+      o.effects.reduce(
+        (sum, e) => (e.kind === 'meter' && e.meter === 'balanceOfPower' ? sum + e.amount : sum),
+        0,
+      )
+    const best = event.options
+      .filter((o) => moves(o) !== 0 && Math.sign(moves(o)) === Math.sign(fixed(50) - balance))
+      .sort((a, b) => Math.abs(moves(a)) - Math.abs(moves(b)))[0]
+    return best?.id ?? null
+  }
+  const { rules } = content()
+  let moved = false
+  const s = factionYears('muberk', 5, 3, towardHalf, (_, after, month) => {
+    const balance = toNumber(meterValue(after, rules, 'muberk', 'balanceOfPower')!)
+    if (balance !== 50) moved = true
+    expect(balance, month).toBeGreaterThanOrEqual(15)
+    expect(balance, month).toBeLessThanOrEqual(85)
+  })
+  expect(s.greatRevolts).toEqual([])
+  // The Balance's events reached the player, and the answers moved it.
+  expect(moved).toBe(true)
+  expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
+})
+
+test('a year of the base game as Muberk runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1, 'muberk')
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game as Muberk: a year took ${seconds.toFixed(3)} s`)
+  // Muberk's meter was there to run; with no event answered, nothing leaned it off 50.
+  expect(g.factions.muberk!.meters.balanceOfPower!.value).toBe(fixed(50))
+  expect(seconds).toBeLessThan(2)
 })

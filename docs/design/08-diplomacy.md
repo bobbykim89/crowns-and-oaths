@@ -53,8 +53,8 @@ flowchart LR
 
 > **Proposed:**
 > - **Breaking a treaty** (pact, customs union or alliance) costs -30 relationship with the partner and -5 with
->   everyone else. **Mercia** pays only -10 with the partner, but -10 with everyone else: breaking treaties is
->   cheap for Mercia, but everyone's trust in it drops.
+>   everyone else. **Mercia** pays less with the partner (built in Phase 12a, see
+>   [As built in Phase 12a](#as-built-in-phase-12a)).
 > - **Peace treaty** actions (offering, accepting, rejecting terms) cost no diplomatic power (see
 >   [Battle and War](11-battle-and-war.md#war-points)).
 > - Non-Aggression Pacts end after 4 years and can be renewed.
@@ -88,8 +88,7 @@ Tuning values in `common/diplomacy.json`; starting relationships in `scenarios/1
   stops every trade route between the two, either way (see [Trade](09-trade.md#as-built-in-phase-8b)).
 - **The Northern Federation:** members always count as having a defensive pact and customs union with each
   other (shown as "Federation", neither proposed nor broken) and start with embassies both ways.
-- Not yet: Mercia's cheaper breaking (when Mercia is playable), war (Phase 9), the AI's own diplomacy
-  (Phase 13).
+- Not yet: war (Phase 9), the AI's own diplomacy (Phase 13).
 
 ## Calls to war
 
@@ -110,6 +109,14 @@ flowchart TD
 are in [Battle and War](11-battle-and-war.md#as-built-in-phase-9c). Pacts and alliances with the target
 block a declaration until broken; Federation members can't fight each other; a country tied to both
 leaders stays out; an ally that refuses breaks the alliance with its caller.
+
+## As built in Phase 12a
+
+Built 2026-12-11. **Mercia breaks treaties cheaply:** when Mercia breaks a pact, customs union or alliance
+the partner's relation falls by **15**, not 30; every other country's still falls by 5, so everyone's trust in
+Mercia drops all the same. It is a per-country override, `breaking.byCountry` in `common/diplomacy.json`
+(`"mercia": { "partner": -15 }`), so other countries or a mod can get one. The proposed -10 with everyone else
+was not adopted. An event's `declareWar` that finds a treaty in the way breaks it at the breaker's normal cost.
 
 ## Faction diplomacy notes
 

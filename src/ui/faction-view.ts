@@ -159,7 +159,7 @@ export function topBarMeter(
       title: t(UI_TEXT.factionTopBarTitle, { name: v.name, value: v.value, band: v.band }),
       rows: v.causeRows,
       notes: v.effects,
-      article: 'events',
+      article: 'faction-meters',
     },
   }
 }

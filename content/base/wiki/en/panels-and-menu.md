@@ -25,7 +25,7 @@ The buttons on the left of the bottom bar open the side panels on the right of t
 The Trade panel lists your merchants and [trade routes](wiki:trade-routes) and opens new ones. The Military
 panel lists your [armies](wiki:armies), training, commanders and mercenaries. The Navy panel lists your
 [merchant fleet](wiki:merchant-fleet), [fleets](wiki:fleets), ships being built and
-[admirals](wiki:admirals). The Faction panel shows your faction's meters, what moves them, what each
+[admirals](wiki:admirals). The Faction panel shows your [faction's meters](wiki:faction-meters), what moves them, what each
 band does, and the decisions only your faction can take. Panels whose part of the game
 isn't built yet are empty frames for now.
 

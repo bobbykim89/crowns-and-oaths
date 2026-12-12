@@ -52,3 +52,8 @@ Rebels left unbeaten for **6 months** take their province, unless they are fight
 taken from another country goes back to it, as its core; any other becomes unowned land, a non-core of
 yours (see [Cores](wiki:cores)). The rebels disband, and a notice tells you. A country's last province never
 breaks away: its rebels stay until beaten or the revolt ends.
+
+## Great revolts
+
+Some causes raise many provinces at once, with armies of their own and the power to break away as a new
+country. See [Great revolts](wiki:great-revolts).

@@ -77,4 +77,5 @@ test("the top bar shows the first meter, its month's change, and a tooltip of ca
     factionStatText(text, rules, 'army.attack', percent(5)),
     factionStatText(text, rules, 'army.defense', percent(5)),
   ])
+  expect(stat.breakdown!.article).toBe('faction-meters')
 })

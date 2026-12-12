@@ -111,6 +111,14 @@ overrides below; every pair it doesn't name is neutral.
 > above the 50 a customs union needs); membership itself works as a defensive pact regardless of relationship;
 > the White Mountain starts at 60 with Seirone.
 
+## Dormant countries
+
+Built in Phase 12a. A country in `countries.json` with `dormant: true` has no provinces at the start, but its
+own color, roster, government and name. It exists for a [great revolt](06-government.md#great-revolts) to
+break away to, and **wakes** when it does: it owns the provinces and gets a ruler, and from then on is an
+ordinary country. Muberk has two, `muberk_patriarchs` (the Patriarch's faction) and `muberk_loyalists` (the
+Emperor's). Aidmir's and Leon's follow in 12b and 12d; Eccitia's Free Tribes are the existing `eccitia`.
+
 ## Faction goals
 
 The AI follows these goals (see [AI](16-ai.md)). They are also what a player of that faction is pushed
@@ -118,7 +126,7 @@ toward.
 
 | Faction | Goal |
 |---|---|
-| Aidmir | Keep legitimacy up and keep expanding: north, across the southern kingdom, and into the eastern empire. The slave economy needs expansion to grow. |
+| Aidmir | Defend a falling empire: keep expanding (north, across the southern kingdom, and into the eastern empire, because the slave economy pushes outward) **and** hold what it has (legitimacy, and the slave population next to the free Aidmirii), which eats everything. This is the trap Aidmir is caught in. |
 | Seirone | Dominate the Northern Federation and reclaim the motherland. Seirone is stuck because it depends on food trade. The only permanent fix is to march south and retake Aravell, but the members disagree about that, so Seirone must first dominate the federation. |
 | Leon | Keep the colonies loyal and hold naval dominance. The bond with the colonies is weakening, yet they provide more people and resources than the mainland. Muberk and pirates threaten Leon, so it needs a strong navy to protect trade ships. |
 | Mercia | Isolated on its islands with little room to expand, and most of the New World already belongs to Leon. Its aim is to dominate trade between east and west, take Leon's colonies, and profit from the mainland empires' quarrels. |

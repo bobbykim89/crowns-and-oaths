@@ -78,7 +78,10 @@ Non-playable countries are greyed out and can't be clicked to play.
   gold, food and equipment tooltips gain Recruiting, Mercenaries, Armies, Commanders and Refilling. Built in
   Phase 8a, diplomatic power
   follows stability ("Diplomacy 50/100"), its tooltip listing the day's refill and what running improve or
-  damage costs. The faction meter stays a grey placeholder until Phase 12.
+  damage costs. Built in Phase 12a, the faction meter
+  shows the player's main meter with its value and the month's change ("Balance of Power 50 (+0.5)"); its tooltip
+  lists the change's causes and the current band's effects. A country whose faction has no meter yet keeps the
+  grey placeholder (Seirone, Aidmir, Leon and Kush until 12b-12d).
   Numbers use the language's number format, through the localization layer.
 - **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels. Built
   in Phase 6a, the Stability mode (F6) colors owned land by local stability from red (0) through yellow
@@ -181,6 +184,11 @@ Non-playable countries are greyed out and can't be clicked to play.
   regency's years left, the spouse, the heir with why ("(eldest son)"), and the other children; a trait
   shows "?" until 13. The ruler has Abdicate and Illness; each child Name heir (with its stability cost),
   Monastery and Accident. Each button's tooltip lists the effects and odds, then why it's greyed.
+- **Faction panel (B):** built in Phase 12a: each of the faction's meters with its value, its band and what
+  the band gives now, a scale of its bands with the current one lit and the value marked, the month's change
+  with its causes, and the faction's own decisions with what each needs, as in the Decisions panel. A country
+  without meters shows nothing there. The Government panel (G) lists great revolts with their provinces, rebels and months left (see
+  [Government](06-government.md#great-revolts)).
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
   local causes), its monthly revolt risk, and "In revolt" with what it means. Built in Phase 8a, another
   country's land shows the player's relationship with its owner and a Diplomacy button that opens the panel
@@ -266,6 +274,7 @@ opens slides just clear of it, and closing a panel slides the map back to fill t
 | N | Navy panel |
 | R | Research panel |
 | C | Decisions panel |
+| B | Faction panel (built in Phase 12a) |
 | H | In-game wiki |
 | Arrows, W A S D | Move the map |
 | + / -, Page Up / Page Down | Zoom in / out |

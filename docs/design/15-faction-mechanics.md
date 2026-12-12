@@ -171,12 +171,10 @@ flowchart LR
     Low["Below 30: trade income penalty"] --- Mid["30-69: the Duke rules, Council advises"] --- High["70+: Council overrides the Duke, trade income bonus"]
 ```
 
-> **Proposed (tuning values):**
-> - Starts at 55. +0.2 per month, +0.05 per month for each active trade route.
-> - At 70+: +20% trade income, and Council orders can't be refused. Below 30: -20% trade income.
-> - **Royal Prerogative** (Mercia-only decision): spend 100 gold and -10 stability to reduce Council power by
->   15. 3-year cooldown. This is how the Council gets "weakened enough."
-> - Successful Raiders and Estrangement missions: +3 Council power.
+Built in Phase 12a (the Estrangement mission is not: it needs wars between AIs, so it waits for Phase 13):
+the numbers are in [As built in Phase 12a](#as-built-in-phase-12a).
+
+> **Proposed:** Successful Estrangement missions also give +3 Council power.
 
 ## Muberk
 
@@ -196,13 +194,7 @@ flowchart LR
     CWP["0-14: civil war, Emperor's faction revolts"] --- P["15-39: Patriarch strong. More stability, less military"] --- B["40-60: balanced. Moderate bonus to both"] --- E["61-85: Emperor strong. More military, less stability"] --- CWE["86-100: civil war, Patriarch's faction revolts"]
 ```
 
-> **Proposed (tuning values):** Scale 0 (Patriarch) to 100 (Emperor), starting at 50.
-> - Balanced (40-60): +5% attack and defense, +5 stability.
-> - Emperor side: up to +15% attack and defense and -10 stability at 85.
-> - Patriarch side: up to +15 stability and -10% attack and defense at 15.
-> - Beyond 85 or below 15: a civil war starts. The losing side takes about a third of the provinces and army
->   as a rebel faction. Winning resets the balance to 50.
-> - Balance drifts toward whichever side the last event favored, by 0.5 per month for 2 years.
+Built in Phase 12a: the numbers are in [As built in Phase 12a](#as-built-in-phase-12a).
 
 ## Kush kingdoms
 
@@ -247,3 +239,85 @@ flowchart TD
 > **Proposed:** The Kush Empire keeps caste rigidity, gains permanent bonuses (see
 > [Decisions](14-events-decisions.md#decisions)), and draws outside powers' attention. Muberk's relationship
 > drops and its AI may switch from friendship to containment.
+
+## As built in Phase 12a
+
+Built 2026-12-11 (spec: `docs/superpowers/specs/2026-12-11-phase-12-faction-mechanics-design.md`). The
+shared machinery, Muberk and Mercia. Tuning values are in `common/factions.json`, the decisions in
+`common/decisions.json`, the events in `common/events/muberk.json` and `common/events/mercia.json`. Seirone,
+Aidmir, Leon and Kush stay as proposed above until 12b-12d.
+
+### The shared machinery
+
+- **Only the player's meters run** (the rule research and pirates already follow). Other countries keep their
+  starting values, frozen, and their bands give no effects. Every faction event and decision is gated to the
+  player's country.
+- **Factions in data:** `countries.json` gives each country a `faction` (`seirone`, `aidmir`, `leon`,
+  `mercia`, `muberk`, `kush`, `federation`); `factions.json` lists each faction's `meters` (empty for all but
+  Mercia and Muberk so far). A meter has `min`, `max`, `start`, `drift`, `inputs`, `bands` and `triggers`.
+- **Monthly step:** on the 1st, value += drift + inputs + the running lean, held to `min`..`max`. Events and
+  decisions move it at once. A lean (`eventLean`) adds an amount a month until its end day; the next lean
+  replaces it. The tooltip names each cause.
+- **Bands** are keyed by their lower edge: a band runs from its `from` up to the next band's. An effect is
+  fixed (`add` or `percent`) or **slides** linearly from its value at the band's bottom to `to` at the next
+  band's edge. An effect may apply only `atWar`.
+- **Inputs** are a code registry: `perActiveTradeRoute` (an amount per active trade route of the country),
+  `raids` (an amount per raid operation of the country that took something that month), `warLean` (a monthly
+  push while the country is at war and has taken a named decision). A lean from an event is the
+  `meter` effect's `lean`, not an input in data. An unregistered input is a load error.
+- **Stats** come from one lookup shared with research, so a tooltip lists research and faction sources on
+  separate lines: `army.attack`, `army.defense`, `stability.target` (points) and `trade.income` (percent of
+  trade gold, tariffs included). An unregistered stat in a band is a load error.
+- **Triggers:** `civilWar` (above or below a value, naming a cause) starts a [great
+  revolt](06-government.md#great-revolts); `event` fires a named event with a monthly chance when its
+  conditions hold. The causes (`waitMonths`, `defectOneIn`, the dormant country, the meter reset) are in
+  `factions.json`'s `causes`.
+- **Events and decisions:** see [Events and Decisions](14-events-decisions.md#as-built-in-phase-12a).
+- **UI:** the top-bar meter and the Faction panel (key B), see [UI and Controls](17-ui-controls.md).
+
+### Muberk: Balance of Power
+
+- 0 (Patriarch) to 100 (Emperor), starts at 50, no drift.
+- Bands: **0-14** none (below 15 the Emperor's faction rises). **15-39 Patriarch strong:** stability +15
+  sliding to +5, attack and defense -10% sliding to +5%. **40-59 balanced:** stability +5, attack and defense
+  +5%. **60-84 Emperor strong:** stability +5 sliding to -10, attack and defense +5% sliding to +15%. **85+:**
+  stability -10, attack and defense +15% (above 85 the Patriarch's faction rises).
+- **Lean:** each event that favors a side moves the Balance by 3 to 10 and leans it 0.5 a month toward that
+  side for 24 months; the next such event replaces the lean. Eleven events in `events/muberk.json`: the
+  court's quarrel, the Patriarch's sermon, the generals' pay, temple tithes, famine relief, the border
+  garrisons, a Kush embassy, Leonese ships, caravans and trade tolls (trade relationship moved with
+  `routeRelationship`, firing only while Muberk has a route with that partner), and the war sermon after
+  Restore the Empire.
+- **Restore the Empire** (decision, once only): the Balance 40-59, stability 50+, not at war, 300 gold.
+  War claims on Aidmir and Leon, a permanent +10% attack, relations -15 with Aidmir, Leon and Mercia, and the
+  `warLean`: **0.5 a month toward the Emperor while at war**, so a long war risks the civil war.
+- **Civil war** (a great revolt, 6 months to break away): above 85 the Patriarch's faction rises
+  (`muberk_patriarchs`), below 15 the Emperor's (`muberk_loyalists`). It takes about a third of the provinces,
+  those furthest from the capital by path, never the capital; a third of each army's regiments (rounded
+  down, never mercenaries) defects. Beating every army resets the Balance to 50; the breakaway resets it to 50
+  too. The two **dormant countries** have no provinces until then.
+
+### Mercia: Merchant Council power
+
+- 1-100, starts at 55. Drift +0.2 a month, +0.05 per active trade route, +1 per raid that took something
+  that month, +3 for a successful Raiders.
+- Bands: **1-29** trade income -20%. **30-69** none. **70+** trade income +20%, and another -10% while at war;
+  Council orders can't be refused.
+- **Peacetime raids:** Mercia's raid operation works at peace against any country it has no treaty with other
+  than an embassy; each month a fleet raids at peace, relations with each victim fall by 2 (see
+  [Navy](12-navy.md#as-built-in-phase-12a)).
+- **Raiders** (event): 70% to succeed against a shore province of Aidmir, Leon or Muberk, a third less for each
+  of a fortress, an army of the target's and a fleet of the target's in a zone the province touches (0% with
+  all three). Success: 3 months of the province's tax and Council +3. Failure: relation -20 with the target,
+  and a claim on Mercia if that leaves it below 30.
+- **Orders from the Council** (events while the Council is 50+): declare war on Leon, Muberk or Aidmir (at
+  peace only), end the war (at war only), embargo Leon or Muberk. Obeying pays 2 months of tax at once;
+  refusing costs 10 stability and 5 Council power, and at 70+ the refuse option is greyed ("The Council can't
+  be refused"). While at war with the Council at 70+, the Council orders the war ended on a 1-in-6 chance each
+  month (`event` trigger on the meter). Also letters of marque: grant (Council +5, a month of tax) or refuse
+  (Council -5, stability -3).
+- **Royal Prerogative** (decision, 36-month cooldown): 100 gold and -10 stability for Council -15.
+- **The Crown's Ambition** (decision, once only): Council below 50 and 200 gold. War claims on Leon and
+  Eccitia, and the Council gains another 0.2 a month for 60 months (a lean).
+- **Cheap treaty breaking:** the partner's relation falls by 15, not 30 (see
+  [Diplomacy](08-diplomacy.md#as-built-in-phase-12a)).
