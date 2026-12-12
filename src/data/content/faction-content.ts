@@ -1,0 +1,261 @@
+import {
+  FACTION_STATS,
+  fixed,
+  percent,
+  type BandEffect,
+  type FactionRules,
+  type MeterInput,
+  type MeterRules,
+  type MeterTrigger,
+} from '../../sim'
+import { z } from '../zod'
+import { toCondition } from './event-content'
+import { conditionSchema } from './event-schemas'
+
+// Factions from common/factions.json: each faction's meters, their bands, inputs and triggers, the great
+// revolts' kinds, and who raids at peace. Countries name their faction in countries.json; a scenario may give
+// a country its own meter starts (scenario.json's `meters`).
+
+export const FACTION_FILE = 'common/factions.json'
+
+type Report = (file: string, field: string | null, message: string) => void
+
+const id = z.string().regex(/^[a-z][a-zA-Z0-9_]*$/)
+const points = z.number()
+
+const effectSchema = z.union([
+  z.strictObject({
+    stat: z.string(),
+    percent: z.number(),
+    to: z.number().optional(),
+    atWar: z.literal(true).optional(),
+  }),
+  z.strictObject({
+    stat: z.string(),
+    add: z.number(),
+    to: z.number().optional(),
+    atWar: z.literal(true).optional(),
+  }),
+])
+type EffectFile = z.infer<typeof effectSchema>
+
+const inputSchema = z.discriminatedUnion('kind', [
+  z.strictObject({ kind: z.literal('eventLean') }),
+  z.strictObject({ kind: z.literal('warLean'), decision: id, perMonth: points }),
+  z.strictObject({ kind: z.literal('perActiveTradeRoute'), amount: points }),
+  z.strictObject({ kind: z.literal('raids'), amount: points }),
+])
+
+const triggerSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('civilWar'),
+    above: points.optional(),
+    below: points.optional(),
+    cause: id,
+  }),
+  z.strictObject({
+    kind: z.literal('event'),
+    event: id,
+    chancePercent: z.number().min(0).max(100),
+    conditions: z.array(conditionSchema).default([]),
+  }),
+])
+
+const meterSchema = z.strictObject({
+  id,
+  min: points,
+  max: points,
+  start: points,
+  drift: points.default(0),
+  inputs: z.array(inputSchema).default([]),
+  bands: z.array(z.strictObject({ from: points, effects: z.array(effectSchema) })).min(1),
+  triggers: z.array(triggerSchema).default([]),
+})
+
+export const factionsSchema = z.strictObject({
+  factions: z.array(z.strictObject({ id, meters: z.array(meterSchema) })),
+  raidsAtPeace: z.array(id).default([]),
+  /** Relation lost a month per raid at peace that took from a country (a positive number). */
+  peaceRaidRelation: z.number().min(0),
+  causes: z.array(
+    z.strictObject({
+      id,
+      to: id.nullable(),
+      waitMonths: z.number().int().min(0),
+      defectOneIn: z.number().int().min(0),
+      reset: z.strictObject({ meter: id, value: points }).nullable(),
+    }),
+  ),
+})
+export type FactionsFile = z.infer<typeof factionsSchema>
+
+/** A band effect in millionths: a percent stat's amounts as ratios, an add stat's as points. */
+function toEffect(e: EffectFile): BandEffect {
+  const convert = 'percent' in e ? percent : fixed
+  const amount = 'percent' in e ? e.percent : e.add
+  return {
+    stat: e.stat,
+    amount: convert(amount),
+    ...(e.to === undefined ? {} : { to: convert(e.to) }),
+    ...(e.atWar ? { atWar: true as const } : {}),
+  }
+}
+
+function toInput(i: z.infer<typeof inputSchema>): MeterInput {
+  switch (i.kind) {
+    case 'eventLean':
+      return i
+    case 'warLean':
+      return { kind: 'warLean', decision: i.decision, perMonth: fixed(i.perMonth) }
+    case 'perActiveTradeRoute':
+    case 'raids':
+      return { kind: i.kind, amount: fixed(i.amount) }
+  }
+}
+
+function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
+  if (t.kind === 'event') {
+    return {
+      kind: 'event',
+      event: t.event,
+      chance: percent(t.chancePercent),
+      conditions: t.conditions.map(toCondition),
+    }
+  }
+  return {
+    kind: 'civilWar',
+    cause: t.cause,
+    ...(t.above === undefined ? {} : { above: fixed(t.above) }),
+    ...(t.below === undefined ? {} : { below: fixed(t.below) }),
+  }
+}
+
+function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
+  return {
+    id: m.id,
+    min: fixed(m.min),
+    max: fixed(m.max),
+    start: fixed(m.start),
+    drift: fixed(m.drift),
+    inputs: m.inputs.map(toInput),
+    bands: m.bands.map((b) => ({ from: fixed(b.from), effects: b.effects.map(toEffect) })),
+    triggers: m.triggers.map(toTrigger),
+  }
+}
+
+export interface FactionCountry {
+  id: string
+  faction?: string | undefined
+  dormant?: boolean | undefined
+}
+
+export function toFactionRules(
+  file: FactionsFile,
+  countries: readonly FactionCountry[],
+  starts: Readonly<Record<string, Readonly<Record<string, number>>>>,
+): FactionRules {
+  return {
+    of: Object.fromEntries(
+      countries.filter((c) => c.faction !== undefined).map((c) => [c.id, c.faction!]),
+    ),
+    meters: Object.fromEntries(file.factions.map((f) => [f.id, f.meters.map(toMeter)])),
+    starts: Object.fromEntries(
+      Object.entries(starts).map(([country, meters]) => [
+        country,
+        Object.fromEntries(Object.entries(meters).map(([m, v]) => [m, fixed(v)])),
+      ]),
+    ),
+    raidsAtPeace: file.raidsAtPeace,
+    peaceRaidRelation: -fixed(file.peaceRaidRelation),
+    causes: file.causes.map((c) => ({
+      id: c.id,
+      to: c.to,
+      waitMonths: c.waitMonths,
+      defectOneIn: c.defectOneIn,
+      reset: c.reset === null ? null : { meter: c.reset.meter, value: fixed(c.reset.value) },
+    })),
+    dormant: countries.filter((c) => c.dormant).map((c) => c.id),
+  }
+}
+
+/** The mistakes Zod can't see: names that must match, bands that must rise, starts in range. */
+export function checkFactions(
+  file: FactionsFile,
+  countries: readonly FactionCountry[],
+  starts: Readonly<Record<string, Readonly<Record<string, number>>>>,
+  report: Report,
+): void {
+  const factions = new Set(file.factions.map((f) => f.id))
+  const dormant = new Set(countries.filter((c) => c.dormant).map((c) => c.id))
+  for (const c of countries) {
+    if (c.faction !== undefined && !factions.has(c.faction)) {
+      report('common/countries.json', 'countries', `${c.id}: unknown faction "${c.faction}"`)
+    }
+  }
+  const causes = new Set(file.causes.map((c) => c.id))
+  file.factions.forEach((f, fi) => {
+    f.meters.forEach((m, mi) => {
+      const at = `factions.${fi}.meters.${mi}`
+      if (m.min >= m.max) report(FACTION_FILE, at, `${m.id}: min must be below max`)
+      if (m.start < m.min || m.start > m.max) {
+        report(FACTION_FILE, at, `${m.id}: start ${m.start} is outside ${m.min}-${m.max}`)
+      }
+      if (m.bands[0]!.from !== m.min) {
+        report(FACTION_FILE, at, `${m.id}: the first band must start at its min, ${m.min}`)
+      }
+      for (let i = 1; i < m.bands.length; i++) {
+        if (m.bands[i]!.from <= m.bands[i - 1]!.from) {
+          report(FACTION_FILE, `${at}.bands`, `${m.id}: bands must rise`)
+          break
+        }
+      }
+      for (const band of m.bands) {
+        for (const e of band.effects) {
+          const kind = FACTION_STATS[e.stat]
+          if (kind === undefined) {
+            report(FACTION_FILE, `${at}.bands`, `"${e.stat}" is not a stat a faction can change`)
+          } else if ('percent' in e !== (kind === 'percent')) {
+            report(
+              FACTION_FILE,
+              `${at}.bands`,
+              `"${e.stat}" takes ${kind === 'percent' ? 'percent' : 'add'}`,
+            )
+          }
+        }
+      }
+      for (const t of m.triggers) {
+        if (t.kind === 'civilWar' && !causes.has(t.cause)) {
+          report(FACTION_FILE, `${at}.triggers`, `unknown cause "${t.cause}"`)
+        }
+      }
+    })
+  })
+  file.causes.forEach((c, i) => {
+    if (c.to !== null && !dormant.has(c.to)) {
+      report(FACTION_FILE, `causes.${i}`, `"${c.to}" is not a dormant country`)
+    }
+  })
+  for (const r of file.raidsAtPeace) {
+    if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  const byFaction = new Map(file.factions.map((f) => [f.id, new Set(f.meters.map((m) => m.id))]))
+  const factionOf = new Map(countries.map((c) => [c.id, c.faction]))
+  for (const [country, meters] of Object.entries(starts)) {
+    const faction = factionOf.get(country)
+    const known = faction === undefined ? undefined : byFaction.get(faction)
+    for (const meter of Object.keys(meters)) {
+      if (!known?.has(meter)) {
+        report('scenarios/149/scenario.json', 'meters', `${country} has no meter "${meter}"`)
+      }
+    }
+  }
+}
+
+/** The text keys factions name: each faction's and meter's name. */
+export function factionTextKeys(file: FactionsFile | undefined): string[] {
+  if (!file) return []
+  return file.factions.flatMap((f) => [
+    `faction.${f.id}.name`,
+    ...f.meters.map((m) => `meter.${m.id}.name`),
+  ])
+}

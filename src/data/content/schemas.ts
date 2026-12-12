@@ -71,6 +71,10 @@ export const countriesSchema = z.strictObject({
       culture: textId.optional(),
       /** The roster of units it recruits. */
       roster: textId,
+      /** Its faction in common/factions.json; a country with none has no meters. */
+      faction: textId.optional(),
+      /** Starts with no provinces, to wake in a great revolt. */
+      dormant: z.boolean().optional(),
     }),
   ),
 })
@@ -149,6 +153,8 @@ export const scenarioSchema = z.strictObject({
   infrastructure: z.record(textId, whole).default({}),
   /** Province ID → the buildings it starts with. */
   buildings: z.record(textId, z.array(textId)).default({}),
+  /** Country ID → its meter starts where they differ from common/factions.json's. */
+  meters: z.record(textId, z.record(z.string(), z.number())).default({}),
 })
 
 export const economySchema = z.strictObject({

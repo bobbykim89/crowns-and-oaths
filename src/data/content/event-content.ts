@@ -27,7 +27,7 @@ export const EVENT_FILES = {
   decisions: 'common/decisions.json',
 } as const
 
-function toCondition(c: ConditionFile): Condition {
+export function toCondition(c: ConditionFile): Condition {
   switch (c.kind) {
     case 'stabilityBelow':
     case 'stabilityAtLeast':

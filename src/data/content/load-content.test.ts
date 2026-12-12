@@ -28,6 +28,7 @@ import {
   testImage,
   testPack,
   testPackWith,
+  TEST_COUNTRIES,
   TEST_SHIPS,
 } from './test-pack'
 
@@ -90,6 +91,7 @@ test('a minimal pack loads', () => {
   expect(map.countries).toEqual([
     { id: 'north', name: 'Northmark', color: '#112233', playable: true, capital: 1 },
     { id: 'south', name: 'Southvale', color: '#445566', playable: false, capital: 3 },
+    { id: 'rebelland', name: 'Rebelland', color: '#778899', playable: false, capital: null },
   ])
   expect(content.defaultCountry).toBe('north')
   expect(content.rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
@@ -179,6 +181,7 @@ test('a country the scenario gives no capital has none', () => {
   expect(content.map.countries.map((c) => [c.id, c.capital])).toEqual([
     ['north', 1],
     ['south', null],
+    ['rebelland', null],
   ])
 })
 
@@ -510,7 +513,7 @@ test('the economy loads into the rules as millionths', () => {
     ['c', 'south', true],
   ])
   expect(rules.provinces[0]!.features).toEqual(['river', 'shore'])
-  expect(rules.countries).toEqual(['north', 'south'])
+  expect(rules.countries).toEqual(['north', 'south', 'rebelland'])
   expect(rules.start.population.b).toBe(100000)
   expect(rules.start.infrastructure).toEqual({ a: 5, c: 5 })
   expect(rules.start.buildings).toEqual({ a: ['royal_palace'], c: ['royal_palace'] })
@@ -1128,19 +1131,6 @@ const TRAITS = 'common/traits.json'
 const DYNASTY = 'common/dynasty.json'
 const DYNASTIES = 'scenarios/149/dynasties.json'
 const COUNTRIES = 'common/countries.json'
-const TEST_COUNTRIES = {
-  countries: [
-    {
-      id: 'north',
-      color: '#112233',
-      playable: true,
-      government: 'kingdom',
-      culture: 'test',
-      roster: 'test',
-    },
-    { id: 'south', color: '#445566', playable: false, government: 'none', roster: 'test' },
-  ] as Record<string, unknown>[],
-}
 const dynastiesWith = (edit: (d: typeof TEST_DYNASTIES) => void) =>
   loadContent(testPackWith(DYNASTIES, TEST_DYNASTIES, edit))
 
@@ -1204,6 +1194,15 @@ test('every country with a ruler needs a starting dynasty, and no other', () => 
     }),
   )
   expect(unknown).toContain(`${DYNASTIES}: dynasties.atlantis: unknown country`)
+})
+
+test('a dormant country with a ruler needs no starting dynasty: its family is founded when it wakes', () => {
+  const pack = testPackWith(COUNTRIES, TEST_COUNTRIES, (c) => {
+    const rebels = c.countries.find((x) => x.id === 'rebelland')!
+    rebels.government = 'kingdom'
+    rebels.culture = 'test'
+  })
+  loaded(loadContent(pack))
 })
 
 test('a starting family names only names of its culture and sex', () => {
@@ -1695,7 +1694,7 @@ test('the military data loads into the rules', () => {
   expect(spear.trainDays).toBe(90)
   expect(spear.strongAgainst).toEqual(['cavalry'])
   expect(military.rosters.test).toEqual(['levy', 'spear', 'rider'])
-  expect(military.countryRoster).toEqual({ north: 'test', south: 'test' })
+  expect(military.countryRoster).toEqual({ north: 'test', south: 'test', rebelland: 'test' })
   expect(military.regimentSize).toBe(fixed(1000))
   expect(military.movement.daysBase).toBe(50)
   expect(military.movement.terrainCost.mountains).toBe(fixed(2))

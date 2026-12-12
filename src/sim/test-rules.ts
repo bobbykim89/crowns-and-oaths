@@ -19,6 +19,7 @@ import { shipOf, type NavyRules, type ShipType } from './navy-rules'
 import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
+import { emptyFactionRules, type MeterRules } from './faction-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
@@ -639,6 +640,7 @@ export function testRules(): GameRules {
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
+    factions: emptyFactionRules(),
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -1570,4 +1572,29 @@ export function withFinishedResearch(
       [country]: { ...here, finished, ...bonusesOf(rules, finished) },
     },
   }
+}
+
+/**
+ * `rules` with `country` of `faction`, whose meters are `meters`; `starts` overrides countries' starts, and
+ * each of `dormant` is a dormant country (added, a kingdom of culture `test`, when it isn't one already).
+ */
+export function withFaction(
+  rules: GameRules,
+  country: string,
+  faction: string,
+  meters: readonly MeterRules[],
+  starts: Readonly<Record<string, Readonly<Record<string, Fixed>>>> = {},
+  dormant: readonly string[] = [],
+): GameRules {
+  const copy = JSON.parse(JSON.stringify(rules)) as Mutable<GameRules>
+  for (const id of [country, ...dormant]) {
+    if (copy.countries.includes(id)) continue
+    copy.countries.push(id)
+    copy.dynasty.realms[id] = { government: 'kingdom', culture: 'test' }
+  }
+  copy.factions.of[country] = faction
+  copy.factions.meters[faction] = JSON.parse(JSON.stringify(meters))
+  copy.factions.starts = { ...copy.factions.starts, ...JSON.parse(JSON.stringify(starts)) }
+  copy.factions.dormant = [...copy.factions.dormant, ...dormant]
+  return copy as GameRules
 }

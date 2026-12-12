@@ -20,6 +20,7 @@ import {
   withRules,
   withSouthPort,
   eventOf,
+  withFaction,
 } from './test-rules'
 
 // North owns a, b and e (west); south owns c (east); d is unowned.
@@ -91,6 +92,18 @@ test('an event fires only for the countries in its who', () => {
   const s = rollEvents(game(rules, 1), rules)
   expect(s.countries.north!.cooldowns.test_country).toBeUndefined()
   expect(s.countries.south!.cooldowns.test_country).toBe(s.day + monthsToDays(rules, 12))
+})
+
+test("an event's who may name a faction", () => {
+  const rules = withFaction(
+    rulesWith([{ ...countryEvent, who: ['testers'] }], 1),
+    'north',
+    'testers',
+    [],
+  )
+  const s = rollEvents(game(rules, 1), rules)
+  expect(s.countries.north!.cooldowns.test_country).toBe(s.day + monthsToDays(rules, 12))
+  expect(s.countries.south!.cooldowns.test_country).toBeUndefined()
 })
 
 test('events are drawn by weight', () => {

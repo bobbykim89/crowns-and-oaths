@@ -6,6 +6,7 @@ import type { Decision } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { optionProblem } from './plots'
+import { whoMatches } from './faction-rules'
 
 // Decisions: one-off actions the player takes when their conditions are met, then waits out a cooldown.
 
@@ -41,7 +42,7 @@ export function decisionProblems(
 ): Refusal[] {
   const here = state.countries[country]
   if (!here) return [{ reason: 'ui.build.notYours', params: {} }]
-  if (decision.who !== null && !decision.who.includes(country)) {
+  if (!whoMatches(rules, decision.who, country)) {
     return [{ reason: 'ui.decision.notYours', params: {} }]
   }
   const problems: Refusal[] = []

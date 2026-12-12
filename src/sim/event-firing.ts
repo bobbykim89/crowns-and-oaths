@@ -8,6 +8,7 @@ import { monthsToDays } from './modifiers'
 import { rollNewcomer, snapshot } from './succession'
 import type { Person } from './dynasty'
 import { optionProblem } from './plots'
+import { whoMatches } from './faction-rules'
 
 // Events happening: each day every country may get one, drawn by weight from those that can happen. The
 // player's wait for an answer; every other country takes the event's default at once.
@@ -38,7 +39,7 @@ function canFire(
   event: GameEvent,
   province: string | null,
 ): boolean {
-  if (event.who !== null && !event.who.includes(country)) return false
+  if (!whoMatches(rules, event.who, country)) return false
   const here = state.countries[country]!
   if ((here.cooldowns[cooldownKey(event, province)] ?? 0) > state.day) return false
   if (event.scope === 'province') {

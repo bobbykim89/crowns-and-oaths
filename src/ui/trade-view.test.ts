@@ -146,9 +146,13 @@ test('the Open button names the cost and greys with the reason for the draft', (
   expect(domestic.command).toEqual({ type: 'openDomesticRoute', province: 'seirone' })
 })
 
-test('the partner list offers every other country, then each of our provinces as domestic', () => {
+test('the partner list offers every other country awake, then each of our provinces as domestic', () => {
   const { partners, goods, draft } = view(start(), { ...buyLuxuries, partner: null }).newRoute
-  const countries = rules.countries.filter((c) => c !== player)
+  // A dormant country holds nothing to trade with.
+  const countries = rules.countries.filter(
+    (c) => c !== player && !rules.factions.dormant.includes(c),
+  )
+  expect(countries.length).toBe(rules.countries.length - 3)
   const mine = rules.provinces.filter((p) => rules.start.owners[p.key] === player)
   expect(partners.map((p) => p.value)).toEqual([
     ...countries,

@@ -1,0 +1,83 @@
+{
+  "factions": [
+    { "id": "seirone", "meters": [] },
+    { "id": "aidmir", "meters": [] },
+    { "id": "leon", "meters": [] },
+    {
+      "id": "mercia",
+      "meters": [
+        {
+          "id": "councilPower",
+          "min": 1,
+          "max": 100,
+          "start": 55,
+          "drift": 0.2,
+          "inputs": [{ "kind": "perActiveTradeRoute", "amount": 0.05 }],
+          "bands": [
+            { "from": 1, "effects": [{ "stat": "trade.income", "percent": -20 }] },
+            { "from": 30, "effects": [] },
+            {
+              "from": 70,
+              "effects": [
+                { "stat": "trade.income", "percent": 20 },
+                { "stat": "trade.income", "percent": -10, "atWar": true }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk",
+      "meters": [
+        {
+          "id": "balanceOfPower",
+          "min": 0,
+          "max": 100,
+          "start": 50,
+          "inputs": [{ "kind": "eventLean" }],
+          "bands": [
+            { "from": 0, "effects": [] },
+            {
+              "from": 15,
+              "effects": [
+                { "stat": "stability.target", "add": 15, "to": 5 },
+                { "stat": "army.attack", "percent": -10, "to": 5 },
+                { "stat": "army.defense", "percent": -10, "to": 5 }
+              ]
+            },
+            {
+              "from": 40,
+              "effects": [
+                { "stat": "stability.target", "add": 5 },
+                { "stat": "army.attack", "percent": 5 },
+                { "stat": "army.defense", "percent": 5 }
+              ]
+            },
+            {
+              "from": 60,
+              "effects": [
+                { "stat": "stability.target", "add": 5, "to": -10 },
+                { "stat": "army.attack", "percent": 5, "to": 15 },
+                { "stat": "army.defense", "percent": 5, "to": 15 }
+              ]
+            },
+            {
+              "from": 85,
+              "effects": [
+                { "stat": "stability.target", "add": -10 },
+                { "stat": "army.attack", "percent": 15 },
+                { "stat": "army.defense", "percent": 15 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    { "id": "kush", "meters": [] },
+    { "id": "federation", "meters": [] }
+  ],
+  "raidsAtPeace": ["mercia"],
+  "peaceRaidRelation": 2,
+  "causes": []
+}

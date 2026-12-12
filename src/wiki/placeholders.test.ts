@@ -97,6 +97,15 @@ test('countryRows lists every country with its capital and land provinces, in fi
       provinces: 1,
       playable: false,
     },
+    // A dormant country is listed too, with nothing until it wakes.
+    {
+      id: 'rebelland',
+      name: 'Rebelland',
+      color: '#778899',
+      capital: null,
+      provinces: 0,
+      playable: false,
+    },
   ])
 })
 

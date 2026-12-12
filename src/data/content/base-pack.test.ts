@@ -169,6 +169,9 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
+/** The two Muberk factions that wake in a civil war. */
+const DORMANT = ['muberk_patriarchs', 'muberk_loyalists']
+
 const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
   north_kush: ['tavrakand', 'himesh'],
   white_kush: ['shvetapur', 'ambaral', 'kanthira'],
@@ -192,9 +195,18 @@ test('about 300 land provinces and 40-60 sea zones; regions only on land', () =>
   expect(map.provinces.filter((p) => p.kind !== 'land' && p.region !== null)).toEqual([])
 })
 
-test('every country owns land and a capital it holds', () => {
-  const { map } = content()
+test('every country owns land and a capital it holds, but the two dormant Muberk factions', () => {
+  const { map, rules } = content()
+  expect(rules.factions.dormant).toEqual(DORMANT)
   for (const c of map.countries) {
+    if (DORMANT.includes(c.id)) {
+      expect(c.capital, c.id).toBeNull()
+      expect(
+        map.provinces.some((p) => p.owner === c.id),
+        c.id,
+      ).toBe(false)
+      continue
+    }
     expect(c.capital, c.id).not.toBeNull()
     expect(map.provinces[c.capital! - 1]!.owner, c.id).toBe(c.id)
   }
@@ -325,7 +337,10 @@ test('the world holds about 45 million people', () => {
 
 test('every capital starts at infrastructure 5 with a royal palace; only trade, port and fortress buildings besides', () => {
   const { rules, map } = content()
-  const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
+  const capitals = map.countries
+    .filter((c) => !DORMANT.includes(c.id))
+    .map((c) => map.provinces[c.capital! - 1]!.key)
+    .sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
   expect(Object.values(rules.start.infrastructure).every((l) => l === 5)).toBe(true)
   for (const key of capitals) expect(rules.start.buildings[key]?.[0], key).toBe('royal_palace')
@@ -554,6 +569,8 @@ test('every country has its government and culture', () => {
     eccitia: ['none', null],
     steppe: ['none', null],
     archipelago_natives: ['none', null],
+    muberk_patriarchs: ['order', 'muberk'],
+    muberk_loyalists: ['empire', 'muberk'],
     ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
   }
   expect(
@@ -565,7 +582,7 @@ test('every ruled country starts with the family of the spec', () => {
   const { dynasties } = content().rules.start
   expect(Object.keys(dynasties).sort()).toEqual(
     Object.entries(content().rules.dynasty.realms)
-      .filter(([, r]) => r.government !== 'none')
+      .filter(([id, r]) => r.government !== 'none' && !DORMANT.includes(id))
       .map(([id]) => id)
       .sort(),
   )
@@ -699,7 +716,9 @@ test('starting relations follow the faction table', () => {
   expect(attitude[pairKey('seirone', 'dagoria')]).toBe('friendly')
   expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
   expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
-  expect(Object.keys(value)).toHaveLength((25 * 24) / 2)
+  // The dormant Muberk factions start neutral with everyone.
+  expect(Object.keys(value)).toHaveLength((27 * 26) / 2)
+  expect(attitude[pairKey('muberk_patriarchs', 'muberk')]).toBe('neutral')
 })
 
 test('diplomacy has the spec values', () => {

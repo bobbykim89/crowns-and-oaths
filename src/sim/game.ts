@@ -11,6 +11,7 @@ import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules, ShipType } from './navy-rules'
 import type { ResearchRules } from './research-rules'
+import { startingFactions, type FactionRules, type FactionState } from './faction-rules'
 import { startingResearch, type ResearchState } from './research'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
@@ -76,6 +77,7 @@ export interface GameRules {
   military: MilitaryRules
   navy: NavyRules
   research: ResearchRules
+  factions: FactionRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */
@@ -133,6 +135,8 @@ export interface GameState {
   war: WarState
   /** Every country's research. */
   research: ResearchState
+  /** Every country's meters; only the player's move. */
+  factions: Readonly<Record<string, FactionState>>
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -151,6 +155,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     navy: emptyNavy(),
     war: emptyWar(),
     research: startingResearch(rules),
+    factions: startingFactions(rules),
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.

@@ -10,6 +10,7 @@ import {
   warSides,
   commandRefusal,
   hasTreaty,
+  isDormant,
   isFederation,
   oneTimeCost,
   pairKey,
@@ -164,7 +165,7 @@ export function relationShades(
 ): ReadonlyMap<string, number> {
   return new Map(
     rules.countries
-      .filter((c) => c !== player && game.countries[c])
+      .filter((c) => c !== player && game.countries[c] && !isDormant(game, rules, c))
       .map((c) => [c, wholePoints(relationOf(game, player, c))]),
   )
 }
@@ -186,7 +187,9 @@ export function diplomacyView(
   if (!here) throw new Error(`no country "${player}"`)
   const { t } = text
   const countryName = (c: string) => t(`country.${c}.name`)
-  const others = rules.countries.filter((c) => c !== player && game.countries[c])
+  const others = rules.countries.filter(
+    (c) => c !== player && game.countries[c] && !isDormant(game, rules, c),
+  )
 
   const treatyNames = (c: string): string => {
     const names: string[] = []

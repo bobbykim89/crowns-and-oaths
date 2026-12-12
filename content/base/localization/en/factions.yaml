@@ -1,0 +1,20 @@
+faction:
+  seirone:
+    name: 'Seirone'
+  aidmir:
+    name: 'Aidmir'
+  leon:
+    name: 'Leon'
+  mercia:
+    name: 'Mercia'
+  muberk:
+    name: 'Muberk'
+  kush:
+    name: 'The Kush kingdoms'
+  federation:
+    name: 'The Northern Federation'
+meter:
+  councilPower:
+    name: 'Merchant Council'
+  balanceOfPower:
+    name: 'Balance of Power'

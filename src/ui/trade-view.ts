@@ -7,6 +7,7 @@ import {
   cargoShare,
   commandRefusal,
   isActive,
+  isDormant,
   merchantsOf,
   merchantsStat,
   monthlyCapacity,
@@ -220,7 +221,9 @@ export function tradeView(
       ],
     }))
 
-  const countries = rules.countries.filter((c) => c !== player && game.countries[c])
+  const countries = rules.countries.filter(
+    (c) => c !== player && game.countries[c] && !isDormant(game, rules, c),
+  )
   const provinces = rules.provinces
     .filter((p) => game.provinces[p.key]?.owner === player)
     .map((p) => p.key)

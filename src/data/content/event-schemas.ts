@@ -19,7 +19,7 @@ export type ConditionFile =
   | { kind: 'hasBuilding'; in?: string[] | undefined }
   | { kind: 'anyOf'; conditions: ConditionFile[] }
 
-const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
+export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('stabilityBelow'), points }),
     z.strictObject({ kind: z.literal('stabilityAtLeast'), points }),
