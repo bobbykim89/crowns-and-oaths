@@ -490,6 +490,7 @@ export function applyEffects(
           ? {
               perMonth: effect.lean.perMonth,
               until: s.day + monthsToDays(rules, effect.lean.months),
+              source: { from: source.from, id: source.id },
             }
           : current.lean
         s = {

@@ -131,7 +131,12 @@ export function isDormant(state: GameState, rules: GameRules, country: string): 
 /** A meter's value and its lean: an amount a month added until a day. */
 export interface MeterState {
   value: Fixed
-  lean: { perMonth: Fixed; until: number } | null
+  /** Its source: the event or decision that started it, for its line in the Faction panel. */
+  lean: {
+    perMonth: Fixed
+    until: number
+    source?: { from: 'event' | 'decision' | 'dynasty' | 'military'; id: string }
+  } | null
 }
 
 /** A country's meters and the stat bonuses its decisions gave for good. */

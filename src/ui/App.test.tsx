@@ -488,6 +488,15 @@ test('Space does nothing while an event waits', () => {
   expect(date()).toBe('3 January 149')
 })
 
+test('B opens the Faction panel', () => {
+  renderApp()
+  press('panel.faction')
+  expect(screen.getByTestId('faction-panel')).toBeTruthy()
+  expect(screen.queryByTestId('side-panel')).toBeNull()
+  press('panel.faction')
+  expect(screen.queryByTestId('faction-panel')).toBeNull()
+})
+
 test('C opens the Decisions panel, and taking the festival puts it on cooldown', () => {
   renderApp()
   press('panel.decisions')

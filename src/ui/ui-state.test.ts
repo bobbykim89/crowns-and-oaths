@@ -151,7 +151,7 @@ test('unchanged values return the same state', () => {
   expect(uiReducer(initialUiState, { type: 'select', provinceId: null })).toBe(initialUiState)
 })
 
-test('PANELS lists the nine panels with their phases', () => {
+test('PANELS lists the ten panels with their phases', () => {
   expect(PANELS.map((p) => [p.id, p.phase])).toEqual([
     ['economy', 5],
     ['government', 6],
@@ -161,6 +161,7 @@ test('PANELS lists the nine panels with their phases', () => {
     ['navy', 10],
     ['research', 11],
     ['decisions', 7],
+    ['faction', 12],
     ['wiki', 2],
   ])
 })

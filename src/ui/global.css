@@ -599,6 +599,46 @@ kbd {
   color: #7d838e;
 }
 
+/* The Faction panel's meter: its bands side by side, the current one lit, the value marked. */
+.meter-scale {
+  position: relative;
+  display: flex;
+  margin: 6px 0;
+  border: 1px solid #4a5060;
+  font-size: 11px;
+}
+
+.meter-band {
+  padding: 4px 2px;
+  text-align: center;
+  color: #7d838e;
+  border-right: 1px solid #4a5060;
+}
+
+.meter-band:last-of-type {
+  border-right: none;
+}
+
+.meter-band.current {
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.meter-mark {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: #e8c35a;
+}
+
+.meter-effects,
+.meter-causes {
+  margin: 4px 0 0;
+  padding-left: 22px;
+}
+
 /* A tooltip note for what doesn't apply yet, and the chronicle's empty line. */
 .muted {
   color: #7d838e;

@@ -617,7 +617,7 @@ test('a meter effect moves the meter, held to its range, and may start a lean', 
   ).state
   expect(leaning.factions.north!.meters.balanceOfPower).toEqual({
     value: fixed(55),
-    lean: { perMonth: fixed(0.5), until: s.day + monthsToDays(muberk, 24) },
+    lean: { perMonth: fixed(0.5), until: s.day + monthsToDays(muberk, 24), source },
   })
   // A move without a lean keeps the one running.
   expect(up(1, leaning).factions.north!.meters.balanceOfPower!.lean).toEqual(
@@ -644,6 +644,7 @@ test('a newer lean replaces the older', () => {
   expect(after.factions.north!.meters.balanceOfPower!.lean).toEqual({
     perMonth: fixed(-0.5),
     until: s.day + monthsToDays(muberk, 12),
+    source,
   })
 })
 
@@ -885,4 +886,24 @@ test("raiders' success takes 3 months of the shore's tax; failure costs 20 relat
   const angry = outcomeOf(withRelation(bare, 'north', 'south', 40))
   expect(relationOf(angry.state, 'north', 'south')).toBe(fixed(20))
   expect(hasClaim(angry.state, rules, 'north', 'south')).toBe(true)
+})
+
+test('a lean remembers the event or decision that started it', () => {
+  const rules = withFaction(testRules(), 'north', 'muberk', [BALANCE_METER])
+  const s = newGame(rules, 1, 'north')
+  const effect: Effect = {
+    kind: 'meter',
+    meter: 'balanceOfPower',
+    amount: fixed(10),
+    lean: { perMonth: fixed(0.5), months: 24 },
+  }
+  const after = applyEffects(s, rules, 'north', none, [effect], {
+    from: 'event',
+    id: 'quarrel',
+  }).state
+  expect(after.factions.north!.meters.balanceOfPower!.lean).toEqual({
+    perMonth: fixed(0.5),
+    until: s.day + monthsToDays(rules, 24),
+    source: { from: 'event', id: 'quarrel' },
+  })
 })

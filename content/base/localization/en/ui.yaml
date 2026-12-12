@@ -933,6 +933,24 @@ ui:
   faction:
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
+    # What moves a meter each month.
+    cause:
+      drift: Drift
+      perActiveTradeRoute: Active trade routes
+      raids: Raids that took plunder
+      warLean: The war
+      lean: Lean
+      leanFrom: '{name} (lean)'
+    # The top bar: "Balance of Power 50 (+0.5)", its tooltip's title "Balance of Power 50: Balanced".
+    topBar: '{name} {value} ({change})'
+    topBarStill: '{name} {value}'
+    topBarTitle: '{name} {value}: {band}'
+    # The Faction panel.
+    none: 'No faction meter yet: this country has none.'
+    band: 'Now: {band}'
+    moves: 'Each month:'
+    still: 'Nothing moves it this month.'
+    decisions: Decisions
     # The stats a faction changes that research doesn't.
     stat:
       stabilityTarget: 'Stability target {amount}'
@@ -1052,6 +1070,7 @@ panel:
   navy: { title: Navy }
   research: { title: Research }
   decisions: { title: Decisions }
+  faction: { title: Faction }
   wiki: { title: Wiki }
 
 resource:
@@ -1091,6 +1110,7 @@ action:
     navy: { name: Open Navy }
     research: { name: Open Research }
     decisions: { name: Open Decisions }
+    faction: { name: Open Faction }
     wiki: { name: Open the wiki }
   mapMode:
     political: { name: Political map mode }

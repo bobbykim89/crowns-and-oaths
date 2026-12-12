@@ -16,8 +16,19 @@ faction:
 meter:
   councilPower:
     name: 'Merchant Council'
+    # Each band by its place, lowest first.
+    band:
+      '0': 'Council weak'
+      '1': 'Council steady'
+      '2': 'Council dominant'
   balanceOfPower:
     name: 'Balance of Power'
+    band:
+      '0': 'Patriarch supreme'
+      '1': 'Patriarch strong'
+      '2': 'Balanced'
+      '3': 'Emperor strong'
+      '4': 'Emperor supreme'
 # Placeholders until the developer names them (Phase 12 spec, Names still open).
 greatRevolt:
   muberk_patriarchs_rising:

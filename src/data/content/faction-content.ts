@@ -248,13 +248,16 @@ export function checkFactions(
   }
 }
 
-/** The text keys factions name: each faction's, meter's and great revolt's name. */
+/** The text keys factions name: each faction's, meter's, band's (by place) and great revolt's name. */
 export function factionTextKeys(file: FactionsFile | undefined): string[] {
   if (!file) return []
   return [
     ...file.factions.flatMap((f) => [
       `faction.${f.id}.name`,
-      ...f.meters.map((m) => `meter.${m.id}.name`),
+      ...f.meters.flatMap((m) => [
+        `meter.${m.id}.name`,
+        ...m.bands.map((_, i) => `meter.${m.id}.band.${i}`),
+      ]),
     ]),
     ...file.causes.map((c) => `greatRevolt.${c.id}.name`),
   ]

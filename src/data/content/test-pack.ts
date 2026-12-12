@@ -793,7 +793,7 @@ const ENGLISH = [
   'faction:',
   '  testers: { name: Testers }',
   'meter:',
-  '  mood: { name: Mood }',
+  "  mood: { name: Mood, band: { '0': Gloomy, '1': Cheerful } }",
   'greatRevolt:',
   '  uprising: { name: The Uprising }',
   'research:',

@@ -1,0 +1,80 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { applyEffects, fixed, newGame, NO_TARGETS, percent, type GameState } from '../sim'
+import { withMeter } from '../sim/test-rules'
+import { factionStatText } from './faction-text'
+import { factionView, topBarMeter } from './faction-view'
+
+const { rules, text } = await loadBaseContent()
+
+/** Muberk played, the court quarrel's Emperor option taken, then the Balance set to `value`. */
+function muberkAt(value: number): GameState {
+  const g = newGame(rules, 1, 'muberk')
+  const option = rules.events.events
+    .find((e) => e.id === 'muberk_court_quarrel')!
+    .options.find((o) => o.id === 'back_emperor')!
+  const backed = applyEffects(g, rules, 'muberk', NO_TARGETS, option.effects, {
+    from: 'event',
+    id: 'muberk_court_quarrel',
+  }).state
+  const lean = backed.factions.muberk!.meters.balanceOfPower!.lean
+  return withMeter(backed, 'muberk', 'balanceOfPower', fixed(value), lean)
+}
+
+test("the Faction view shows Muberk's Balance: value, band, effects and what moves it", () => {
+  const v = factionView(muberkAt(72.5), rules, 'muberk', text)!
+  expect(v.meters).toHaveLength(1)
+  const [balance] = v.meters
+  expect(balance!.name).toBe('Balance of Power')
+  expect(balance!.value).toBe('72.5')
+  expect(balance!.change).toBe('+0.5')
+  expect(balance!.band).toBe('Emperor strong')
+  expect(balance!.effects).toEqual([
+    factionStatText(text, rules, 'stability.target', fixed(-2.5)),
+    factionStatText(text, rules, 'army.attack', percent(10)),
+    factionStatText(text, rules, 'army.defense', percent(10)),
+  ])
+  expect(balance!.causes).toEqual(['A quarrel at court (lean) +0.5'])
+  expect(balance!.scale).toEqual([
+    { from: 0, name: 'Patriarch supreme' },
+    { from: 15, name: 'Patriarch strong' },
+    { from: 40, name: 'Balanced' },
+    { from: 60, name: 'Emperor strong' },
+    { from: 85, name: 'Emperor supreme' },
+  ])
+  expect(balance!.position).toBeCloseTo(0.725)
+  expect(v.decisions.map((d) => d.id)).toEqual(['restore_the_empire'])
+})
+
+test("Mercia's decisions are listed with what stops them", () => {
+  const g = newGame(rules, 1, 'mercia')
+  const v = factionView(g, rules, 'mercia', text)!
+  expect(v.meters.map((m) => [m.name, m.value, m.band])).toEqual([
+    ['Merchant Council', '55', 'Council steady'],
+  ])
+  expect(v.meters[0]!.causes).toEqual(['Drift +0.2'])
+  expect(v.decisions.map((d) => d.id)).toEqual(['royal_prerogative', 'crowns_ambition'])
+  // The Council is at 55: the Crown's Ambition needs it below 50.
+  expect(v.decisions.find((d) => d.id === 'crowns_ambition')!.disabled).not.toBe(null)
+})
+
+test('a country whose faction has no meters has no Faction view and no top-bar meter', () => {
+  const g = newGame(rules, 1, 'seirone')
+  expect(factionView(g, rules, 'seirone', text)).toBe(null)
+  expect(topBarMeter(g, rules, 'seirone', text)).toBe(null)
+})
+
+test("the top bar shows the first meter, its month's change, and a tooltip of causes and effects", () => {
+  const stat = topBarMeter(muberkAt(50), rules, 'muberk', text)!
+  expect(stat.text).toBe('Balance of Power 50 (+0.5)')
+  expect(stat.change).toBe('+0.5')
+  expect(stat.direction).toBe('up')
+  expect(stat.greyed).toBe(false)
+  expect(stat.breakdown!.title).toBe('Balance of Power 50: Balanced')
+  expect(stat.breakdown!.rows).toEqual([{ label: 'A quarrel at court (lean)', value: '+0.5' }])
+  expect(stat.breakdown!.notes).toEqual([
+    factionStatText(text, rules, 'stability.target', fixed(5)),
+    factionStatText(text, rules, 'army.attack', percent(5)),
+    factionStatText(text, rules, 'army.defense', percent(5)),
+  ])
+})

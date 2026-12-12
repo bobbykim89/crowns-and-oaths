@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
-import { newGame } from '../sim'
+import { applyEffects, newGame, NO_TARGETS } from '../sim'
 import { TopBar } from './TopBar'
 import { createInitialUiState } from './ui-state'
 import { loadBaseContent } from '../../tests/support/base-content'
@@ -13,6 +13,7 @@ import { topBarView } from './economy-view'
 import { diplomacyStat } from './diplomacy-view'
 import { researchStat } from './research-view'
 import { stabilityView } from './stability-view'
+import { topBarMeter } from './faction-view'
 import { WikiLinksProvider } from './wiki-link'
 
 const initialUiState = createInitialUiState('using-the-wiki')
@@ -302,4 +303,38 @@ test('research a day sits beside diplomacy, amber while no project is active', (
   expect(
     diplomacyStat.compareDocumentPosition(stat) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy()
+})
+
+test("Muberk's top bar shows the Balance of Power, its change and a tooltip of causes and effects", () => {
+  const g = newGame(content.rules, 1, 'muberk')
+  const option = content.rules.events.events
+    .find((e) => e.id === 'muberk_court_quarrel')!
+    .options.find((o) => o.id === 'back_emperor')!
+  const backed = applyEffects(g, content.rules, 'muberk', NO_TARGETS, option.effects, {
+    from: 'event',
+    id: 'muberk_court_quarrel',
+  }).state
+  const faction = topBarMeter(backed, content.rules, 'muberk', content.text)
+  vi.useFakeTimers()
+  render(
+    <TopBar
+      stability={stability}
+      diplomacy={diplomacy}
+      research={research}
+      faction={faction}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
+  const meter = screen.getByTestId('stat-faction')
+  expect(meter.textContent).toBe('Balance of Power 60 (+0.5)')
+  expect(meter.className).not.toContain('greyed')
+  expect(screen.queryByText('Faction meter: placeholder 50')).toBeNull()
+  fireEvent.pointerEnter(meter)
+  act(() => vi.advanceTimersByTime(300))
+  const tooltip = screen.getByTestId('tooltip').textContent
+  expect(tooltip).toContain('Balance of Power 60: Emperor strong')
+  expect(tooltip).toContain('A quarrel at court (lean)')
 })
