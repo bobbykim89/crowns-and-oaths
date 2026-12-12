@@ -332,6 +332,18 @@ test("a building's terrain gives its merchants, and Merchant Charters add to the
   ).toBe(3)
 })
 
+test('a route with many merchants and Trade Contracts holds its capacity without overflowing', () => {
+  const g = withResearchBonuses(ok(guilded(), sellFood), 'north', { 'trade.capacity': percent(30) })
+  const route = (merchants: number): Route => ({
+    ...routes(g)[0]!,
+    merchants,
+    relationship: fixed(100),
+  })
+  // 15 gold a merchant at full relationship, × 1.3.
+  expect(monthlyCapacity(g, rules, route(232))).toBe(fixed(4_524))
+  expect(monthlyCapacity(g, rules, route(400))).toBe(fixed(7_800))
+})
+
 test("Trade Contracts raise a route's capacity", () => {
   const g = ok(guilded(), sellFood)
   const route = routes(g)[0]!

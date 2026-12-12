@@ -1,6 +1,6 @@
 import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
-import { mul, ONE, roundDiv, type Fixed } from './fixed'
+import { mul, mulWide, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { buildingWorks, ownedBy } from './ownership'
 import { researchBonus } from './research'
@@ -162,11 +162,12 @@ export function routeBlock(
  * Trade Contracts).
  */
 export function monthlyCapacity(state: GameState, rules: GameRules, route: Route): Fixed {
-  const base = mul(
+  // Wide: many merchants' gold times a Fixed share passes 2^53 before the division brings it back.
+  const base = mulWide(
     rules.trade.merchantGoldPerMonth * route.merchants,
     roundDiv(route.relationship, 100),
   )
-  return mul(base, ONE + researchBonus(state, rules, route.owner, 'trade.capacity'))
+  return mulWide(base, ONE + researchBonus(state, rules, route.owner, 'trade.capacity'))
 }
 
 /** Running today: not stopped by its owner and, abroad, not blocked. */
