@@ -84,6 +84,8 @@ Until a faction's PR lands, its top-bar meter stays the grey placeholder.
 - **Approach A** (see Approaches): the meters are one kind of thing in data; the special systems are code.
 - **Order:** 12a Muberk and Mercia with the shared machinery; 12b Aidmir and Kush caste; 12c Seirone and Kush
   unification; 12d Leon.
+- **Leon's colonies:** every building finished in a colony raises the bond, and a colony's manpower scales
+  with the bond (100% of a mainland province's at bond 100, 50% at 50).
 
 ## Approaches
 
@@ -401,10 +403,14 @@ A meter is data:
 
 - **Bond with Colonies**, 0-100, starts at 60; drift -0.5 a month (the cultures drift apart). Covers Leon's
   **colonies**: the `leon_colonies` and `eastern_isles` regions and every province Leon settles.
-  - Bands: **50+**: the colonies' production, luxuries and manpower +10%, sliding to +25% at 100. **Below
-    20:** each colony adds (20 - bond) × 0.5% to its monthly revolt risk. **0:** the colonies break away
-    together (a great revolt to the dormant colonial country, 6 months).
-  - Inputs: +2 per infrastructure level built in a colony, +3 per colony settled, and **the colonial
+  - **Manpower follows the bond** *(developer, 2026-12-11)*: a colony gives its manpower × bond ÷ 100. At 100
+    it gives as much as a mainland province of its size, at 50 half, at 0 none. The top bar's manpower
+    tooltip shows the line ("Bond with Colonies 62: colonies give 62% of their manpower").
+  - Bands: **50+**: the colonies' production and luxuries +10%, sliding to +25% at 100. **Below 20:** each
+    colony adds (20 - bond) × 0.5% to its monthly revolt risk. **0:** the colonies break away together (a
+    great revolt to the dormant colonial country, 6 months).
+  - Inputs: **+2 per building finished in a colony**, infrastructure levels included *(developer,
+    2026-12-11: every building counts, not only infrastructure)*; +3 per colony settled; and **the colonial
     link**: -1 a month while Leon's average dominance over the colonial sea lanes (named zones in data) is
     below 50%.
 - **Emigration:** each year the mainland loses 0.2% of its people to the colonies (doubled while
