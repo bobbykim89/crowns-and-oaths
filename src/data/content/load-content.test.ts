@@ -28,6 +28,7 @@ import {
   testImage,
   testPack,
   testPackWith,
+  TEST_COUNTRIES,
   TEST_SHIPS,
 } from './test-pack'
 
@@ -90,6 +91,7 @@ test('a minimal pack loads', () => {
   expect(map.countries).toEqual([
     { id: 'north', name: 'Northmark', color: '#112233', playable: true, capital: 1 },
     { id: 'south', name: 'Southvale', color: '#445566', playable: false, capital: 3 },
+    { id: 'rebelland', name: 'Rebelland', color: '#778899', playable: false, capital: null },
   ])
   expect(content.defaultCountry).toBe('north')
   expect(content.rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
@@ -179,6 +181,7 @@ test('a country the scenario gives no capital has none', () => {
   expect(content.map.countries.map((c) => [c.id, c.capital])).toEqual([
     ['north', 1],
     ['south', null],
+    ['rebelland', null],
   ])
 })
 
@@ -510,7 +513,7 @@ test('the economy loads into the rules as millionths', () => {
     ['c', 'south', true],
   ])
   expect(rules.provinces[0]!.features).toEqual(['river', 'shore'])
-  expect(rules.countries).toEqual(['north', 'south'])
+  expect(rules.countries).toEqual(['north', 'south', 'rebelland'])
   expect(rules.start.population.b).toBe(100000)
   expect(rules.start.infrastructure).toEqual({ a: 5, c: 5 })
   expect(rules.start.buildings).toEqual({ a: ['royal_palace'], c: ['royal_palace'] })
@@ -1066,12 +1069,112 @@ test('events may only name countries, tax levels, harvests and buildings that ex
   )
   expect(found).toEqual(
     expect.arrayContaining([
-      `${EVENTS}: events.0.who: unknown country "atlantis"`,
+      `${EVENTS}: events.0.who: unknown country or faction "atlantis"`,
       `${EVENTS}: events.0.conditions: unknown tax level "crushing"`,
       `${EVENTS}: events.0.conditions: unknown harvest "golden"`,
       `${EVENTS}: events.0.conditions: unknown building "castle"`,
     ]),
   )
+})
+
+test('the faction tools name meters, stats, decisions, countries and factions that exist', () => {
+  const found = problems(
+    eventsWith((e) => {
+      const event = e.events[0] as unknown as Record<string, unknown>
+      event.who = ['testers']
+      event.conditions = [
+        { kind: 'meter', meter: 'gloom', atLeast: 10 },
+        { kind: 'hasDecision', decision: 'conquer' },
+        { kind: 'hasRoute', partner: 'atlantis' },
+        { kind: 'atWar', is: false },
+      ]
+      ;(event.options as { effects: unknown[] }[])[0]!.effects = [
+        { kind: 'meter', meter: 'gloom', amount: 5, lean: { perMonth: 0.5, months: 24 } },
+        { kind: 'relation', with: 'atlantis', amount: -15 },
+        { kind: 'claim', on: 'atlantis' },
+        { kind: 'bonus', stat: 'army.speed', percent: 10 },
+        { kind: 'routeRelationship', partner: 'atlantis', amount: 5 },
+        { kind: 'declareWar', on: 'atlantis' },
+        { kind: 'embargo', on: 'atlantis' },
+      ]
+    }),
+  )
+  const at = `${EVENTS}: events.0`
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${at}.conditions: unknown meter "gloom"`,
+      `${at}.conditions: unknown decision "conquer"`,
+      `${at}.conditions: unknown country or faction "atlantis"`,
+      `${at}.options.0.effects: unknown meter "gloom"`,
+      `${at}.options.0.effects: unknown country or faction "atlantis"`,
+      `${at}.options.0.effects: unknown country "atlantis"`,
+      `${at}.options.0.effects: "army.speed" is not a stat a faction can change`,
+    ]),
+  )
+  // A faction may be who an event is for.
+  expect(found.some((p) => p.includes('"testers"'))).toBe(false)
+  // Named rightly, they load.
+  loaded(
+    eventsWith((e) => {
+      const event = e.events[0] as unknown as Record<string, unknown>
+      event.who = ['testers']
+      event.conditions = [
+        { kind: 'meter', meter: 'mood', below: 60 },
+        { kind: 'hasDecision', decision: 'royal_festival' },
+        { kind: 'hasRoute', partner: 'testers' },
+        { kind: 'hasRoute' },
+      ]
+      ;(event.options as { effects: unknown[] }[])[0]!.effects = [
+        { kind: 'meter', meter: 'mood', amount: -5 },
+        { kind: 'relation', with: 'testers', amount: -15 },
+        { kind: 'claim', on: 'south' },
+        { kind: 'bonus', stat: 'stability.target', add: 5 },
+        { kind: 'routeRelationship', amount: 5 },
+        { kind: 'embargo', on: 'south' },
+        { kind: 'gold', amount: 100 },
+      ]
+    }),
+  )
+})
+
+test('an option that declares war or forces peace needs the text for when it cannot', () => {
+  const found = problems(
+    eventsWith((e) => {
+      ;(e.events[0]!.options[0] as { effects: unknown[] }).effects = [
+        { kind: 'declareWar', on: 'south' },
+      ]
+      ;(e.events[1]!.options[0] as { effects: unknown[] }).effects = [{ kind: 'forcedPeace' }]
+    }),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: event.test_country.outcome.atWar: missing',
+      'localization/en: event.test_province.outcome.noWar: missing',
+    ]),
+  )
+})
+
+test("a blocked option's reason is English text", () => {
+  const found = problems(
+    eventsWith((e) => {
+      Object.assign(e.events[0]!.options[0]!, {
+        conditions: [{ kind: 'stabilityAtLeast', points: 90 }],
+        blocked: 'event.test_country.cantRefuse',
+      })
+    }),
+  )
+  expect(found).toContain('localization/en: event.test_country.cantRefuse: missing')
+})
+
+test('a decision may be once only', () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/decisions.json', TEST_DECISIONS, (d) => {
+        Object.assign(d.decisions[0]!, { once: true })
+      }),
+    ),
+  )
+  expect(rules.decisions[0]!.once).toBe(true)
 })
 
 test('every event option and outcome needs its English text', () => {
@@ -1128,19 +1231,6 @@ const TRAITS = 'common/traits.json'
 const DYNASTY = 'common/dynasty.json'
 const DYNASTIES = 'scenarios/149/dynasties.json'
 const COUNTRIES = 'common/countries.json'
-const TEST_COUNTRIES = {
-  countries: [
-    {
-      id: 'north',
-      color: '#112233',
-      playable: true,
-      government: 'kingdom',
-      culture: 'test',
-      roster: 'test',
-    },
-    { id: 'south', color: '#445566', playable: false, government: 'none', roster: 'test' },
-  ] as Record<string, unknown>[],
-}
 const dynastiesWith = (edit: (d: typeof TEST_DYNASTIES) => void) =>
   loadContent(testPackWith(DYNASTIES, TEST_DYNASTIES, edit))
 
@@ -1204,6 +1294,15 @@ test('every country with a ruler needs a starting dynasty, and no other', () => 
     }),
   )
   expect(unknown).toContain(`${DYNASTIES}: dynasties.atlantis: unknown country`)
+})
+
+test('a dormant country with a ruler needs no starting dynasty: its family is founded when it wakes', () => {
+  const pack = testPackWith(COUNTRIES, TEST_COUNTRIES, (c) => {
+    const rebels = c.countries.find((x) => x.id === 'rebelland')!
+    rebels.government = 'kingdom'
+    rebels.culture = 'test'
+  })
+  loaded(loadContent(pack))
 })
 
 test('a starting family names only names of its culture and sex', () => {
@@ -1568,7 +1667,11 @@ test("the rules carry diplomacy and every pair's start", () => {
     perDay: fixed(0.5),
     perEmbassy: percent(5),
   })
-  expect(rules.diplomacy.breaking).toEqual({ partner: fixed(-30), others: fixed(-5) })
+  expect(rules.diplomacy.breaking).toEqual({
+    partner: fixed(-30),
+    others: fixed(-5),
+    byCountry: {},
+  })
   expect(rules.start.relations.value[pairKey('north', 'south')]).toBe(fixed(50))
   expect(rules.start.relations.attitude[pairKey('south', 'north')]).toBe('neutral')
   expect(rules.start.relations.federation).toEqual([])
@@ -1695,7 +1798,7 @@ test('the military data loads into the rules', () => {
   expect(spear.trainDays).toBe(90)
   expect(spear.strongAgainst).toEqual(['cavalry'])
   expect(military.rosters.test).toEqual(['levy', 'spear', 'rider'])
-  expect(military.countryRoster).toEqual({ north: 'test', south: 'test' })
+  expect(military.countryRoster).toEqual({ north: 'test', south: 'test', rebelland: 'test' })
   expect(military.regimentSize).toBe(fixed(1000))
   expect(military.movement.daysBase).toBe(50)
   expect(military.movement.terrainCost.mountains).toBe(fixed(2))

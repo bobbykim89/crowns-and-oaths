@@ -80,6 +80,13 @@ import {
   toResearchRules,
   toStartResearch,
 } from './research-content'
+import {
+  checkFactions,
+  FACTION_FILE,
+  factionsSchema,
+  factionTextKeys,
+  toFactionRules,
+} from './faction-content'
 import type { PackFiles } from './pack-files'
 import {
   buildingsSchema,
@@ -202,6 +209,7 @@ export function loadContent(
   const fleetsFile = read(NAVY_FILES.fleets, fleetsSchema)
   const researchFile = read(RESEARCH_FILES.research, researchSchema)
   const researchStart = read(RESEARCH_FILES.start, researchStartSchema)
+  const factionsFile = read(FACTION_FILE, factionsSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -326,11 +334,19 @@ export function loadContent(
       buildings: new Set(buildingsFile.buildings.map((b) => b.id)),
       plots: new Set(dynastyFile.plots.map((p) => p.id)),
       matches: dynastyFile.marriage.matches,
+      factions: new Set(factionsFile?.factions.map((f) => f.id) ?? []),
+      meters: new Set(factionsFile?.factions.flatMap((f) => f.meters.map((m) => m.id)) ?? []),
+      decisions: new Set(decisionsFile?.decisions.map((d) => d.id) ?? []),
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)
     }
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
+  }
+  if (countries && factionsFile && scenario) {
+    // An event file that failed to load would hide its events: the triggers' events wait for it.
+    const eventIds = eventFiles.every((f) => f.file) ? new Set(events.map((e) => e.id)) : null
+    checkFactions(factionsFile, countries, scenario.meters, eventIds, report)
   }
   if (countries && buildingRules && unitsFile && researchFile && researchStart) {
     checkResearch(
@@ -348,9 +364,10 @@ export function loadContent(
     checkDynasties(countries, dynastyFile, traitsFile, dynastiesFile, report)
   }
   if (countries && relationsFile) {
+    // A dormant country has no starting attitudes: it is in no relations faction.
     checkRelations(
       relationsFile,
-      countries.map((c) => c.id),
+      countries.filter((c) => !c.dormant).map((c) => c.id),
       report,
     )
   }
@@ -490,6 +507,7 @@ export function loadContent(
       ...tradeTextKeys(),
       ...militaryTextKeys(unitsFile, rostersFile),
       ...researchTextKeys(researchFile),
+      ...factionTextKeys(factionsFile),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -513,6 +531,7 @@ export function loadContent(
   }
   if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
   if (!researchFile || !researchStart) return { ok: false, problems }
+  if (!factionsFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -579,6 +598,7 @@ export function loadContent(
           buildings: buildingRules.buildings,
           units: unitsFile.units.map((u) => u.id),
         }),
+        factions: toFactionRules(factionsFile, countries, scenario.meters),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,

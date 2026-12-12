@@ -103,6 +103,7 @@ test('the Navy panel lists operations with their fleets and ends one', () => {
       id: op,
       label: `Patrol: ${zone(fleet.place)}`,
       fleets: `Fleet ${fleet.number}, Fleet ${second.number}`,
+      note: null,
     },
   ])
   const { commands } = renderPanel(g)

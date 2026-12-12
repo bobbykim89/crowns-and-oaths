@@ -14,7 +14,7 @@
   "customsUnionBreaksBelow": 50,
   "royalMarriageBaseline": 15,
   "embargo": { "cost": 10, "below": 30 },
-  "breaking": { "partner": -30, "others": -5 },
+  "breaking": { "partner": -30, "others": -5, "byCountry": { "mercia": { "partner": -15 } } },
   "acceptance": {
     "attitude": { "friendly": 10, "neutral": 0, "hostile": -20 },
     "proposerEmbassy": 5,

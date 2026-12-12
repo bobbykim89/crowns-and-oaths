@@ -7,6 +7,11 @@ export const textId = z
   .string()
   .regex(/^[a-z][a-z0-9_]*$/, 'must be lower-case letters, digits and _, starting with a letter')
 
+/** A meter's ID, as factions.json names it: camelCase, like `balanceOfPower`. */
+export const meterId = z
+  .string()
+  .regex(/^[a-z][a-zA-Z0-9_]*$/, 'must be letters, digits and _, starting with a lower-case letter')
+
 const whole = z.number().int()
 const positiveWhole = whole.min(1)
 /** A non-negative amount; decimals are fine, the loader turns them into millionths. */
@@ -71,6 +76,10 @@ export const countriesSchema = z.strictObject({
       culture: textId.optional(),
       /** The roster of units it recruits. */
       roster: textId,
+      /** Its faction in common/factions.json; a country with none has no meters. */
+      faction: textId.optional(),
+      /** Starts with no provinces, to wake in a great revolt. */
+      dormant: z.boolean().optional(),
     }),
   ),
 })
@@ -149,6 +158,8 @@ export const scenarioSchema = z.strictObject({
   infrastructure: z.record(textId, whole).default({}),
   /** Province ID → the buildings it starts with. */
   buildings: z.record(textId, z.array(textId)).default({}),
+  /** Country ID → its meter starts where they differ from common/factions.json's. */
+  meters: z.record(textId, z.record(z.string(), z.number())).default({}),
 })
 
 export const economySchema = z.strictObject({

@@ -20,6 +20,7 @@ import {
   withRules,
   withSouthPort,
   eventOf,
+  withFaction,
 } from './test-rules'
 
 // North owns a, b and e (west); south owns c (east); d is unowned.
@@ -91,6 +92,18 @@ test('an event fires only for the countries in its who', () => {
   const s = rollEvents(game(rules, 1), rules)
   expect(s.countries.north!.cooldowns.test_country).toBeUndefined()
   expect(s.countries.south!.cooldowns.test_country).toBe(s.day + monthsToDays(rules, 12))
+})
+
+test("an event's who may name a faction", () => {
+  const rules = withFaction(
+    rulesWith([{ ...countryEvent, who: ['testers'] }], 1),
+    'north',
+    'testers',
+    [],
+  )
+  const s = rollEvents(game(rules, 1), rules)
+  expect(s.countries.north!.cooldowns.test_country).toBe(s.day + monthsToDays(rules, 12))
+  expect(s.countries.south!.cooldowns.test_country).toBeUndefined()
 })
 
 test('events are drawn by weight', () => {
@@ -363,4 +376,31 @@ test("the pirate invasion fires only for the player's shore provinces", () => {
   const unplayed = game(rules, 1)
   expect(conditionHolds(unplayed, rules, 'north', 'e', { kind: 'isPlayer' })).toBe(false)
   expect(conditionHolds(s, rules, 'north', 'a', { kind: 'shore' })).toBe(false)
+})
+
+test('the default never takes an option whose conditions fail', () => {
+  // "free" is the default, but only while stability is 90 or more.
+  const event: GameEvent = {
+    ...countryEvent,
+    options: countryEvent.options.map((o) =>
+      o.id === 'free'
+        ? {
+            ...o,
+            conditions: [{ kind: 'stabilityAtLeast', points: fixed(90) }],
+            blocked: 'ui.event.blocked',
+          }
+        : o,
+    ),
+  }
+  const rules = rulesWith([event], 1)
+  const none = {
+    province: null,
+    building: null,
+    advisorType: null,
+    advisor: null,
+    person: null,
+    subject: null,
+    matches: [],
+  }
+  expect(defaultChoice(game(rules), rules, 'north', event, none).id).toBe('pay')
 })

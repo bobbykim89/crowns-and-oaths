@@ -15,6 +15,7 @@ export type PanelId =
   | 'navy'
   | 'research'
   | 'decisions'
+  | 'faction'
   | 'wiki'
 
 export type Speed = 1 | 2 | 3 | 4 | 5
@@ -119,6 +120,7 @@ export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[]
   { id: 'navy', action: 'panel.navy', phase: 10 },
   { id: 'research', action: 'panel.research', phase: 11 },
   { id: 'decisions', action: 'panel.decisions', phase: 7 },
+  { id: 'faction', action: 'panel.faction', phase: 12 },
   { id: 'wiki', action: 'panel.wiki', phase: 2 },
 ]
 

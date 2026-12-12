@@ -19,6 +19,7 @@ import { shipOf, type NavyRules, type ShipType } from './navy-rules'
 import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
+import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
@@ -639,6 +640,7 @@ export function testRules(): GameRules {
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
+    factions: emptyFactionRules(),
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -921,7 +923,7 @@ export const TEST_DIPLOMACY_RULES: DiplomacyRules = {
   customsUnionBreaksBelow: 50,
   royalMarriageBaseline: fixed(15),
   embargo: { cost: fixed(10), below: 30 },
-  breaking: { partner: fixed(-30), others: fixed(-5) },
+  breaking: { partner: fixed(-30), others: fixed(-5), byCountry: {} },
   acceptance: {
     attitude: { friendly: 10, neutral: 0, hostile: -20 },
     proposerEmbassy: 5,
@@ -1570,4 +1572,143 @@ export function withFinishedResearch(
       [country]: { ...here, finished, ...bonusesOf(rules, finished) },
     },
   }
+}
+
+/**
+ * `rules` with `country` of `faction`, whose meters are `meters`; `starts` overrides countries' starts, and
+ * each of `dormant` is a dormant country (added, a kingdom of culture `test`, when it isn't one already).
+ */
+export function withFaction(
+  rules: GameRules,
+  country: string,
+  faction: string,
+  meters: readonly MeterRules[],
+  starts: Readonly<Record<string, Readonly<Record<string, Fixed>>>> = {},
+  dormant: readonly string[] = [],
+): GameRules {
+  const copy = JSON.parse(JSON.stringify(rules)) as Mutable<GameRules>
+  for (const id of [country, ...dormant]) {
+    if (copy.countries.includes(id)) continue
+    copy.countries.push(id)
+    copy.dynasty.realms[id] = { government: 'kingdom', culture: 'test' }
+    copy.military.countryRoster[id] ??= 'test'
+  }
+  copy.factions.of[country] = faction
+  copy.factions.meters[faction] = JSON.parse(JSON.stringify(meters))
+  copy.factions.starts = { ...copy.factions.starts, ...JSON.parse(JSON.stringify(starts)) }
+  copy.factions.dormant = [...copy.factions.dormant, ...dormant]
+  return copy as GameRules
+}
+
+/** Muberk's Balance of Power as the spec gives it: 0-100, start 50, moved only by events' leans. */
+export const BALANCE_METER: MeterRules = {
+  id: 'balanceOfPower',
+  min: 0,
+  max: fixed(100),
+  start: fixed(50),
+  drift: 0,
+  inputs: [],
+  bands: [
+    { from: 0, effects: [] },
+    {
+      from: fixed(15),
+      effects: [
+        { stat: 'stability.target', amount: fixed(15), to: fixed(5) },
+        { stat: 'army.attack', amount: percent(-10), to: percent(5) },
+        { stat: 'army.defense', amount: percent(-10), to: percent(5) },
+      ],
+    },
+    {
+      from: fixed(40),
+      effects: [
+        { stat: 'stability.target', amount: fixed(5) },
+        { stat: 'army.attack', amount: percent(5) },
+        { stat: 'army.defense', amount: percent(5) },
+      ],
+    },
+    {
+      from: fixed(60),
+      effects: [
+        { stat: 'stability.target', amount: fixed(5), to: fixed(-10) },
+        { stat: 'army.attack', amount: percent(5), to: percent(15) },
+        { stat: 'army.defense', amount: percent(5), to: percent(15) },
+      ],
+    },
+    {
+      from: fixed(85),
+      effects: [
+        { stat: 'stability.target', amount: fixed(-10) },
+        { stat: 'army.attack', amount: percent(15) },
+        { stat: 'army.defense', amount: percent(15) },
+      ],
+    },
+  ],
+  triggers: [],
+}
+
+/** Mercia's Merchant Council as the spec gives it: 1-100, start 55, drifting up with its routes. */
+export const COUNCIL_METER: MeterRules = {
+  id: 'councilPower',
+  min: fixed(1),
+  max: fixed(100),
+  start: fixed(55),
+  drift: fixed(0.2),
+  inputs: [{ kind: 'perActiveTradeRoute', amount: fixed(0.05) }],
+  bands: [
+    { from: fixed(1), effects: [{ stat: 'trade.income', amount: percent(-20) }] },
+    { from: fixed(30), effects: [] },
+    {
+      from: fixed(70),
+      effects: [
+        { stat: 'trade.income', amount: percent(20) },
+        { stat: 'trade.income', amount: percent(-10), atWar: true },
+      ],
+    },
+  ],
+  triggers: [],
+}
+
+/** `country`'s `meter` set to `value`, with `lean` (none by default). */
+export function withMeter(
+  state: GameState,
+  country: string,
+  meter: string,
+  value: Fixed,
+  lean: { perMonth: Fixed; until: number } | null = null,
+): GameState {
+  const here = state.factions[country]!
+  return {
+    ...state,
+    factions: {
+      ...state.factions,
+      [country]: { ...here, meters: { ...here.meters, [meter]: { value, lean } } },
+    },
+  }
+}
+
+/** The testers' one meter, `mood`: 0-100, start 50, still. */
+export const MOOD_METER: MeterRules = {
+  id: 'mood',
+  min: 0,
+  max: fixed(100),
+  start: fixed(50),
+  drift: 0,
+  inputs: [],
+  bands: [{ from: 0, effects: [] }],
+  triggers: [],
+}
+
+/** The testers' great revolt: into the dormant rebelland after 6 months, a third of each army defecting. */
+export const UPRISING: GreatRevoltRules = {
+  id: 'uprising',
+  to: 'rebelland',
+  waitMonths: 6,
+  defectOneIn: 3,
+  reset: { meter: 'mood', value: fixed(50) },
+}
+
+/** North of the testers, with one meter and one great revolt into the dormant rebelland. */
+export function revoltRules(): GameRules {
+  const rules = withFaction(testRules(), 'north', 'testers', [MOOD_METER], {}, ['rebelland'])
+  return { ...rules, factions: { ...rules.factions, causes: [UPRISING] } }
 }

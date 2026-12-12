@@ -40,6 +40,8 @@ import {
   ONE,
   toNumber,
   TREATY_KINDS,
+  meterValue,
+  type GameRules,
   type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
@@ -112,6 +114,10 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'rulers-and-traits',
       'succession',
       'plots',
+      'faction-meters',
+      'balance-of-power',
+      'merchant-council',
+      'great-revolts',
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
@@ -169,6 +175,9 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
+/** The two Muberk factions that wake in a civil war. */
+const DORMANT = ['muberk_patriarchs', 'muberk_loyalists']
+
 const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
   north_kush: ['tavrakand', 'himesh'],
   white_kush: ['shvetapur', 'ambaral', 'kanthira'],
@@ -192,9 +201,18 @@ test('about 300 land provinces and 40-60 sea zones; regions only on land', () =>
   expect(map.provinces.filter((p) => p.kind !== 'land' && p.region !== null)).toEqual([])
 })
 
-test('every country owns land and a capital it holds', () => {
-  const { map } = content()
+test('every country owns land and a capital it holds, but the two dormant Muberk factions', () => {
+  const { map, rules } = content()
+  expect(rules.factions.dormant).toEqual(DORMANT)
   for (const c of map.countries) {
+    if (DORMANT.includes(c.id)) {
+      expect(c.capital, c.id).toBeNull()
+      expect(
+        map.provinces.some((p) => p.owner === c.id),
+        c.id,
+      ).toBe(false)
+      continue
+    }
     expect(c.capital, c.id).not.toBeNull()
     expect(map.provinces[c.capital! - 1]!.owner, c.id).toBe(c.id)
   }
@@ -325,7 +343,10 @@ test('the world holds about 45 million people', () => {
 
 test('every capital starts at infrastructure 5 with a royal palace; only trade, port and fortress buildings besides', () => {
   const { rules, map } = content()
-  const capitals = map.countries.map((c) => map.provinces[c.capital! - 1]!.key).sort()
+  const capitals = map.countries
+    .filter((c) => !DORMANT.includes(c.id))
+    .map((c) => map.provinces[c.capital! - 1]!.key)
+    .sort()
   expect(Object.keys(rules.start.infrastructure).sort()).toEqual(capitals)
   expect(Object.values(rules.start.infrastructure).every((l) => l === 5)).toBe(true)
   for (const key of capitals) expect(rules.start.buildings[key]?.[0], key).toBe('royal_palace')
@@ -468,8 +489,11 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json.
-  expect(events.events.map((e) => e.id)).toEqual([
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Muberk's follow).
+  const general = events.events.filter(
+    (e) => !e.id.startsWith('muberk_') && !e.id.startsWith('mercia_'),
+  )
+  expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
     'famine',
@@ -486,16 +510,16 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
     'advisor_retires',
     'pirate_invasion',
   ])
-  expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
+  expect(general.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
     ['freemen', ['aidmir']],
   ])
-  expect(events.events.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
+  expect(general.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
   ])
   expect(events.oneInDays).toBe(150)
   expect(events.minMonthOfTax).toBe(fixed(10))
-  expect(decisions).toEqual([
+  expect(decisions.filter((d) => d.who === null)).toEqual([
     expect.objectContaining({
       id: 'royal_festival',
       cooldownMonths: 60,
@@ -511,6 +535,188 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
       ],
     }),
   ])
+})
+
+test("Muberk's events and Restore the Empire load and are the player's", () => {
+  const { events, decisions, factions } = content().rules
+  const muberk = events.events.filter((e) => e.id.startsWith('muberk_'))
+  expect(muberk.map((e) => e.id)).toEqual([
+    'muberk_court_quarrel',
+    'muberk_patriarch_sermon',
+    'muberk_generals_pay',
+    'muberk_temple_tithes',
+    'muberk_famine_relief',
+    'muberk_border_garrisons',
+    'muberk_kush_embassy',
+    'muberk_leonese_ships',
+    'muberk_caravans',
+    'muberk_trade_tolls',
+    'muberk_war_sermon',
+  ])
+  for (const e of muberk) {
+    expect(e.who).toEqual(['muberk'])
+    expect(e.scope).toBe('country')
+    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+  }
+  // Every option that moves the Balance leans it 0.5 a month for 24 months the same way.
+  for (const e of muberk) {
+    for (const o of e.options) {
+      for (const effect of o.effects) {
+        if (effect.kind !== 'meter') continue
+        const toward = Math.sign(effect.amount)
+        expect(effect.lean).toEqual({ perMonth: fixed(0.5 * toward), months: 24 })
+      }
+    }
+  }
+  const restore = decisions.find((d) => d.id === 'restore_the_empire')!
+  expect(restore.once).toBe(true)
+  expect(restore.who).toEqual(['muberk'])
+  expect(restore.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'meter', meter: 'balanceOfPower', atLeast: fixed(40), below: fixed(60) },
+    { kind: 'stabilityAtLeast', points: fixed(50) },
+    { kind: 'atWar', is: false },
+  ])
+  expect(restore.effects).toEqual([
+    { kind: 'gold', amount: fixed(-300) },
+    { kind: 'claim', on: 'aidmir' },
+    { kind: 'claim', on: 'leon' },
+    { kind: 'bonus', stat: 'army.attack', amount: percent(10) },
+    { kind: 'relation', with: 'aidmir', amount: fixed(-15) },
+    { kind: 'relation', with: 'leon', amount: fixed(-15) },
+    { kind: 'relation', with: 'mercia', amount: fixed(-15) },
+  ])
+  const balance = factions.meters.muberk!.find((m) => m.id === 'balanceOfPower')!
+  expect(balance.inputs).toEqual([
+    { kind: 'warLean', decision: 'restore_the_empire', perMonth: fixed(0.5) },
+  ])
+  expect(balance.triggers).toEqual([
+    { kind: 'civilWar', above: fixed(85), cause: 'muberk_patriarchs_rising' },
+    { kind: 'civilWar', below: fixed(15), cause: 'muberk_emperor_rising' },
+  ])
+  expect(factions.causes).toEqual([
+    {
+      id: 'muberk_patriarchs_rising',
+      to: 'muberk_patriarchs',
+      waitMonths: 6,
+      defectOneIn: 3,
+      reset: { meter: 'balanceOfPower', value: fixed(50) },
+    },
+    {
+      id: 'muberk_emperor_rising',
+      to: 'muberk_loyalists',
+      waitMonths: 6,
+      defectOneIn: 3,
+      reset: { meter: 'balanceOfPower', value: fixed(50) },
+    },
+  ])
+})
+
+test("Mercia's events and decisions load and are the player's", () => {
+  const { events, decisions, factions, diplomacy } = content().rules
+  const mercia = events.events.filter((e) => e.id.startsWith('mercia_'))
+  expect(mercia.map((e) => e.id)).toEqual([
+    'mercia_raiders',
+    'mercia_order_war_leon',
+    'mercia_order_war_muberk',
+    'mercia_order_war_aidmir',
+    'mercia_order_peace',
+    'mercia_order_embargo_leon',
+    'mercia_order_embargo_muberk',
+    'mercia_letters_of_marque',
+  ])
+  for (const e of mercia) {
+    expect(e.who).toEqual(['mercia'])
+    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+  }
+  const byId = (id: string) => mercia.find((e) => e.id === id)!
+  const council = (amount: number) => ({
+    kind: 'meter',
+    meter: 'councilPower',
+    amount: fixed(amount),
+  })
+  const refuse = {
+    id: 'refuse',
+    effects: [{ kind: 'stability', points: fixed(-10) }, council(-5)],
+    conditions: [{ kind: 'meter', meter: 'councilPower', below: fixed(70) }],
+    blocked: 'event.mercia.councilCantBeRefused',
+  }
+  const orders: [string, unknown, boolean][] = [
+    ['mercia_order_war_leon', { kind: 'declareWar', on: 'leon' }, false],
+    ['mercia_order_war_muberk', { kind: 'declareWar', on: 'muberk' }, false],
+    ['mercia_order_war_aidmir', { kind: 'declareWar', on: 'aidmir' }, false],
+    ['mercia_order_peace', { kind: 'forcedPeace' }, true],
+    ['mercia_order_embargo_leon', { kind: 'embargo', on: 'leon' }, false],
+    ['mercia_order_embargo_muberk', { kind: 'embargo', on: 'muberk' }, false],
+  ]
+  for (const [id, order, war] of orders) {
+    const e = byId(id)
+    expect(e.conditions).toContainEqual({
+      kind: 'meter',
+      meter: 'councilPower',
+      atLeast: fixed(50),
+    })
+    if (id.includes('_war_') || war) expect(e.conditions).toContainEqual({ kind: 'atWar', is: war })
+    expect(e.options).toEqual([
+      { id: 'obey', effects: [order, { kind: 'gold', months: fixed(2) }] },
+      refuse,
+    ])
+  }
+  expect(byId('mercia_letters_of_marque').options).toEqual([
+    { id: 'grant', effects: [council(5), { kind: 'gold', months: fixed(1) }] },
+    { id: 'refuse', effects: [council(-5), { kind: 'stability', points: fixed(-3) }] },
+  ])
+  expect(byId('mercia_raiders').options[0]!.effects).toEqual([
+    {
+      kind: 'raiders',
+      targets: ['aidmir', 'leon', 'muberk'],
+      chance: percent(70),
+      taxMonths: 3,
+      relation: fixed(-20),
+      success: { id: 'plundered', effects: [council(3)] },
+      failure: { id: 'caught', effects: [] },
+      claimBelow: fixed(30),
+    },
+  ])
+  const prerogative = decisions.find((d) => d.id === 'royal_prerogative')!
+  expect(prerogative.who).toEqual(['mercia'])
+  expect(prerogative.cooldownMonths).toBe(36)
+  expect(prerogative.effects).toEqual([
+    { kind: 'gold', amount: fixed(-100) },
+    { kind: 'stability', points: fixed(-10) },
+    council(-15),
+  ])
+  const ambition = decisions.find((d) => d.id === 'crowns_ambition')!
+  expect(ambition.once).toBe(true)
+  expect(ambition.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'meter', meter: 'councilPower', below: fixed(50) },
+  ])
+  expect(ambition.effects).toEqual([
+    { kind: 'gold', amount: fixed(-200) },
+    { kind: 'claim', on: 'leon' },
+    { kind: 'claim', on: 'eccitia' },
+    { ...council(0), lean: { perMonth: fixed(0.2), months: 60 } },
+  ])
+  const councilPower = factions.meters.mercia!.find((m) => m.id === 'councilPower')!
+  expect(councilPower.inputs).toEqual([
+    { kind: 'perActiveTradeRoute', amount: fixed(0.05) },
+    { kind: 'raids', amount: fixed(1) },
+  ])
+  expect(councilPower.triggers).toEqual([
+    {
+      kind: 'event',
+      event: 'mercia_order_peace',
+      chance: percent(16.67),
+      conditions: [
+        { kind: 'meter', meter: 'councilPower', atLeast: fixed(70) },
+        { kind: 'atWar', is: true },
+      ],
+    },
+  ])
+  expect(factions.raidsAtPeace).toEqual(['mercia'])
+  expect(factions.peaceRaidRelation).toBe(fixed(-2))
+  expect(diplomacy.breaking.byCountry).toEqual({ mercia: { partner: fixed(-15) } })
 })
 
 test('a year of the base game runs in well under a second', () => {
@@ -554,6 +760,8 @@ test('every country has its government and culture', () => {
     eccitia: ['none', null],
     steppe: ['none', null],
     archipelago_natives: ['none', null],
+    muberk_patriarchs: ['order', 'muberk'],
+    muberk_loyalists: ['empire', 'muberk'],
     ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
   }
   expect(
@@ -565,7 +773,7 @@ test('every ruled country starts with the family of the spec', () => {
   const { dynasties } = content().rules.start
   expect(Object.keys(dynasties).sort()).toEqual(
     Object.entries(content().rules.dynasty.realms)
-      .filter(([, r]) => r.government !== 'none')
+      .filter(([id, r]) => r.government !== 'none' && !DORMANT.includes(id))
       .map(([id]) => id)
       .sort(),
   )
@@ -699,7 +907,9 @@ test('starting relations follow the faction table', () => {
   expect(attitude[pairKey('seirone', 'dagoria')]).toBe('friendly')
   expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
   expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
-  expect(Object.keys(value)).toHaveLength((25 * 24) / 2)
+  // The dormant Muberk factions start neutral with everyone.
+  expect(Object.keys(value)).toHaveLength((27 * 26) / 2)
+  expect(attitude[pairKey('muberk_patriarchs', 'muberk')]).toBe('neutral')
 })
 
 test('diplomacy has the spec values', () => {
@@ -733,7 +943,11 @@ test('diplomacy has the spec values', () => {
   expect(diplomacy.customsUnionBreaksBelow).toBe(50)
   expect(diplomacy.royalMarriageBaseline).toBe(fixed(15))
   expect(diplomacy.embargo).toEqual({ cost: fixed(10), below: 30 })
-  expect(diplomacy.breaking).toEqual({ partner: fixed(-30), others: fixed(-5) })
+  expect(diplomacy.breaking).toEqual({
+    partner: fixed(-30),
+    others: fixed(-5),
+    byCountry: { mercia: { partner: fixed(-15) } },
+  })
   expect(diplomacy.acceptance).toEqual({
     attitude: { friendly: 10, neutral: 0, hostile: -20 },
     proposerEmbassy: 5,
@@ -2093,4 +2307,161 @@ test('after Gunpowder Weapons a caravel out-attacks a galley at open sea', () =>
   expect(attack('caravel')).toBe(fixed(7.5))
   expect(attack('galley')).toBe(fixed(6))
   expect(attack('caravel')).toBeGreaterThan(attack('galley'))
+})
+
+/** The same rules with no faction meters: the game before Phase 12. */
+function withoutMeters(rules: GameRules): GameRules {
+  return { ...rules, factions: { ...rules.factions, meters: {} } }
+}
+
+/** One month played as `player`, from the start. */
+function firstMonth(rules: GameRules, player: string): GameState {
+  let s = newGame(rules, 1, player)
+  for (let d = 0; d < rules.calendar.months[0]!.days; d++) s = advanceDay(s, rules)
+  return s
+}
+
+test("every faction's starting gold is unchanged", () => {
+  const { rules, map } = content()
+  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
+    const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
+    const before = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
+    if (country !== 'muberk') {
+      expect(now, country).toEqual(before)
+      continue
+    }
+    // Muberk starts Balanced, +5 stability: its tax and corruption follow stability, both for the better.
+    expect({ ...now, tax: 0, corruption: 0 }).toEqual({ ...before, tax: 0, corruption: 0 })
+    expect(now.tax).toBeGreaterThan(before.tax)
+    expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
+  }
+})
+
+/**
+ * `years` played as `player` from `seed`. Each day the player answers every event waiting: `pick` names
+ * the option, or null for the event's default; when that is refused (no food for the granaries), the
+ * first option that isn't. Results and notices are dismissed.
+ */
+function factionYears(
+  player: string,
+  years: number,
+  seed: number,
+  pick: (s: GameState, rules: GameRules, event: string) => string | null,
+  check: (before: GameState, after: GameState, month: string) => void,
+): GameState {
+  const { rules } = content()
+  let s = newGame(rules, seed, player)
+  const answer = () => {
+    for (const waiting of s.countries[player]!.pending) {
+      if (waiting.kind !== 'event') {
+        const r = applyCommand(s, rules, player, {
+          type: 'dismissEvent',
+          instance: waiting.instance,
+        })
+        if (r.ok) s = r.state
+        continue
+      }
+      const event = rules.events.events.find((e) => e.id === waiting.event)!
+      for (const option of [
+        pick(s, rules, event.id) ?? event.defaultOption,
+        event.defaultOption,
+        ...event.options.map((o) => o.id),
+      ]) {
+        const r = applyCommand(s, rules, player, {
+          type: 'answerEvent',
+          instance: waiting.instance,
+          option,
+        })
+        if (r.ok) {
+          s = r.state
+          break
+        }
+      }
+    }
+  }
+  for (let year = 0; year < years; year++) {
+    for (const month of rules.calendar.months) {
+      const before = s
+      for (let d = 0; d < month.days; d++) {
+        answer()
+        s = advanceDay(s, rules)
+      }
+      check(before, s, month.id)
+    }
+  }
+  return s
+}
+
+const defaults = () => null
+
+// The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
+const LONG_RUN = 20_000
+
+test.each(['muberk', 'mercia'])(
+  'a two-year run as %s adds up and is the same twice from one seed',
+  (player) => {
+    const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
+      state.countries[country]!.stock[stock] - ledgerChange(state.countries[country]!.month, stock)
+    const addsUp = (before: GameState, after: GameState, month: string) => {
+      for (const country of Object.keys(after.countries)) {
+        const last = after.countries[country]!.lastMonth
+        if (!last) continue
+        for (const stock of STOCK_IDS) {
+          expect(ledgerChange(last, stock), `${country} ${stock} ${month}`).toBe(
+            atClose(after, country, stock) - atClose(before, country, stock),
+          )
+        }
+      }
+    }
+    const once = factionYears(player, 2, 7, defaults, addsUp)
+    expect(factionYears(player, 2, 7, defaults, () => {})).toEqual(once)
+  },
+  LONG_RUN,
+)
+
+test(
+  'five years as Muberk with a reasonable player starts no great revolt',
+  () => {
+    // A reasonable player answers each event with the option that moves the Balance toward 50.
+    const asked: string[] = []
+    const towardHalf = (s: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const balance = meterValue(s, rules, 'muberk', 'balanceOfPower')!
+      const event = rules.events.events.find((e) => e.id === id)!
+      const moves = (o: (typeof event.options)[number]) =>
+        o.effects.reduce(
+          (sum, e) => (e.kind === 'meter' && e.meter === 'balanceOfPower' ? sum + e.amount : sum),
+          0,
+        )
+      const best = event.options
+        .filter((o) => moves(o) !== 0 && Math.sign(moves(o)) === Math.sign(fixed(50) - balance))
+        .sort((a, b) => Math.abs(moves(a)) - Math.abs(moves(b)))[0]
+      return best?.id ?? null
+    }
+    const { rules } = content()
+    let moved = false
+    const s = factionYears('muberk', 5, 3, towardHalf, (_, after, month) => {
+      const balance = toNumber(meterValue(after, rules, 'muberk', 'balanceOfPower')!)
+      if (balance !== 50) moved = true
+      expect(balance, month).toBeGreaterThanOrEqual(15)
+      expect(balance, month).toBeLessThanOrEqual(85)
+    })
+    expect(s.greatRevolts).toEqual([])
+    // The Balance's events reached the player, and the answers moved it.
+    expect(moved).toBe(true)
+    expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
+  },
+  LONG_RUN,
+)
+
+test('a year of the base game as Muberk runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1, 'muberk')
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game as Muberk: a year took ${seconds.toFixed(3)} s`)
+  // Muberk's meter was there to run; with no event answered, nothing leaned it off 50.
+  expect(g.factions.muberk!.meters.balanceOfPower!.value).toBe(fixed(50))
+  expect(seconds).toBeLessThan(2)
 })

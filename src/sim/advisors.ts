@@ -1,6 +1,7 @@
 import type { CountryState } from './economy-state'
 import { nextFloat, type DiceState } from './dice'
 import { roundDiv, type Fixed } from './fixed'
+import { isDormant } from './faction-rules'
 import type { GameRules, GameState } from './game'
 
 // Advisors: each country may fill one post of each type from that type's candidates, rolled with the game's
@@ -38,13 +39,15 @@ function rollPick(dice: DiceState, list: readonly string[]): [string, DiceState]
 
 /**
  * Every country's candidates replaced with new ones: countries in rules order, types in data order, each
- * candidate's stat, given name and family name in that order. Hired advisors stay.
+ * candidate's stat, given name and family name in that order. Hired advisors stay; dormant countries roll none.
  */
 export function rollCandidates(state: GameState, rules: GameRules): GameState {
   const { advisors } = rules
   let dice = state.dice
   const countries: Record<string, CountryState> = { ...state.countries }
   for (const id of rules.countries) {
+    // A sleeping country has no court to fill: it rolls at the first new year after it wakes.
+    if (isDormant(state, rules, id)) continue
     const candidates: Record<string, Advisor[]> = {}
     for (const type of advisors.types) {
       const list: Advisor[] = []

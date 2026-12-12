@@ -1,0 +1,438 @@
+{
+  "events": [
+    {
+      "id": "mercia_raiders",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "refrain",
+      "options": [
+        {
+          "id": "send",
+          "effects": [
+            {
+              "kind": "raiders",
+              "targets": ["aidmir", "leon", "muberk"],
+              "chancePercent": 70,
+              "taxMonths": 3,
+              "relation": -20,
+              "success": {
+                "id": "plundered",
+                "effects": [
+                  {
+                    "kind": "meter",
+                    "meter": "councilPower",
+                    "amount": 3
+                  }
+                ]
+              },
+              "failure": {
+                "id": "caught",
+                "effects": []
+              },
+              "claimBelow": 30
+            }
+          ]
+        },
+        {
+          "id": "refrain",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "mercia_order_war_leon",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "atLeast": 50
+        },
+        {
+          "kind": "atWar",
+          "is": false
+        }
+      ],
+      "default": "obey",
+      "options": [
+        {
+          "id": "obey",
+          "effects": [
+            {
+              "kind": "declareWar",
+              "on": "leon"
+            },
+            {
+              "kind": "gold",
+              "months": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "below": 70
+            }
+          ],
+          "blocked": "event.mercia.councilCantBeRefused",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercia_order_war_muberk",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "atLeast": 50
+        },
+        {
+          "kind": "atWar",
+          "is": false
+        }
+      ],
+      "default": "obey",
+      "options": [
+        {
+          "id": "obey",
+          "effects": [
+            {
+              "kind": "declareWar",
+              "on": "muberk"
+            },
+            {
+              "kind": "gold",
+              "months": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "below": 70
+            }
+          ],
+          "blocked": "event.mercia.councilCantBeRefused",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercia_order_war_aidmir",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "atLeast": 50
+        },
+        {
+          "kind": "atWar",
+          "is": false
+        }
+      ],
+      "default": "obey",
+      "options": [
+        {
+          "id": "obey",
+          "effects": [
+            {
+              "kind": "declareWar",
+              "on": "aidmir"
+            },
+            {
+              "kind": "gold",
+              "months": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "below": 70
+            }
+          ],
+          "blocked": "event.mercia.councilCantBeRefused",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercia_order_peace",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "atLeast": 50
+        },
+        {
+          "kind": "atWar",
+          "is": true
+        }
+      ],
+      "default": "obey",
+      "options": [
+        {
+          "id": "obey",
+          "effects": [
+            {
+              "kind": "forcedPeace"
+            },
+            {
+              "kind": "gold",
+              "months": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "below": 70
+            }
+          ],
+          "blocked": "event.mercia.councilCantBeRefused",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercia_order_embargo_leon",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "atLeast": 50
+        }
+      ],
+      "default": "obey",
+      "options": [
+        {
+          "id": "obey",
+          "effects": [
+            {
+              "kind": "embargo",
+              "on": "leon"
+            },
+            {
+              "kind": "gold",
+              "months": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "below": 70
+            }
+          ],
+          "blocked": "event.mercia.councilCantBeRefused",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercia_order_embargo_muberk",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "atLeast": 50
+        }
+      ],
+      "default": "obey",
+      "options": [
+        {
+          "id": "obey",
+          "effects": [
+            {
+              "kind": "embargo",
+              "on": "muberk"
+            },
+            {
+              "kind": "gold",
+              "months": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "below": 70
+            }
+          ],
+          "blocked": "event.mercia.councilCantBeRefused",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mercia_letters_of_marque",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "grant",
+      "options": [
+        {
+          "id": "grant",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": 5
+            },
+            {
+              "kind": "gold",
+              "months": 1
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "councilPower",
+              "amount": -5
+            },
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,15 +1,18 @@
 import { nextFloat } from './dice'
+import { isDormant } from './faction-rules'
 import { emptyLedger, foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
 // What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
 
-/** Rolls every country's harvest for the year, in country order, with the game's dice. */
+/** Rolls every country's harvest for the year, in country order, with the game's dice; a dormant one rolls none. */
 export function rollHarvests(state: GameState, rules: GameRules): GameState {
   let dice = state.dice
   const countries = { ...state.countries }
   for (const id of rules.countries) {
+    // A sleeping country has no fields to harvest.
+    if (isDormant(state, rules, id)) continue
     const [roll, next] = nextFloat(dice)
     dice = next
     const target = roll * 100

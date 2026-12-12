@@ -54,7 +54,16 @@ export function toDiplomacyRules(file: DiplomacyFile): DiplomacyRules {
     customsUnionBreaksBelow: file.customsUnionBreaksBelow,
     royalMarriageBaseline: fixed(file.royalMarriageBaseline),
     embargo: { cost: fixed(file.embargo.cost), below: file.embargo.below },
-    breaking: { partner: fixed(file.breaking.partner), others: fixed(file.breaking.others) },
+    breaking: {
+      partner: fixed(file.breaking.partner),
+      others: fixed(file.breaking.others),
+      byCountry: Object.fromEntries(
+        Object.entries(file.breaking.byCountry).map(([id, c]) => [
+          id,
+          { partner: fixed(c.partner) },
+        ]),
+      ),
+    },
     acceptance: { ...file.acceptance, attitude: { ...file.acceptance.attitude } },
   }
 }

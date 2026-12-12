@@ -19,6 +19,9 @@ import {
   withRulerTrait,
   withSeaLane,
   withTreaty,
+  COUNCIL_METER,
+  withFaction,
+  withMeter,
 } from './test-rules'
 import { closeTrade, dailyCapacity, routeGrowth, tradeBonus, tradeDay } from './trade-day'
 import { routePath, type Route } from './trade'
@@ -113,6 +116,7 @@ test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', 
     advisor: 0,
     ruler: percent(15),
     research: 0,
+    faction: 0,
     total: percent(35),
   })
   const after = tradeDay(g, r)
@@ -341,4 +345,20 @@ test("Harbor Expansion's tariff and growth reach only sea routes", () => {
   expect(routeGrowth(withResearchBonuses(home, 'north', harbor), lane, domestic)).toBe(
     routeGrowth(home, lane, domestic),
   )
+})
+
+test('trade income scales tariffs: a weak Council takes a fifth', () => {
+  const mercia = withFaction(rules, 'north', 'mercia', [COUNCIL_METER])
+  const g = withMeter(guilded(mercia), 'north', 'councilPower', fixed(25))
+  expect(tradeBonus(g, mercia, 'north')).toMatchObject({
+    guild: percent(20),
+    faction: percent(-20),
+    total: 0,
+  })
+  // A strong one adds a fifth.
+  const strong = withMeter(g, 'north', 'councilPower', fixed(80))
+  expect(tradeBonus(strong, mercia, 'north')).toMatchObject({
+    faction: percent(20),
+    total: percent(40),
+  })
 })

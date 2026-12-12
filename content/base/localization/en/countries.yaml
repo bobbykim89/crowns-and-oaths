@@ -49,3 +49,8 @@ country:
     name: 'Steppe People'
   archipelago_natives:
     name: 'Archipelago Natives'
+  # Placeholders until the developer names them (Phase 12 spec, Names still open).
+  muberk_patriarchs:
+    name: "The Patriarch's Faction"
+  muberk_loyalists:
+    name: "The Emperor's Faction"

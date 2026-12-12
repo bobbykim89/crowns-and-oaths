@@ -215,7 +215,7 @@ export function breakProblem(
 
 /**
  * `treaty` between `from` and `to` gone. Closing one's embassy is free; breaking anything else costs the
- * breaker its partner's and everyone else's regard.
+ * breaker its partner's regard (its own price when it has one, as Mercia does) and everyone else's.
  */
 export function breakTreaty(
   state: GameState,
@@ -226,7 +226,8 @@ export function breakTreaty(
 ): GameState {
   let s = withoutTreaty(state, treaty, from, to)
   if (treaty === 'embassy') return s
-  const { partner, others } = rules.diplomacy.breaking
+  const { others, byCountry } = rules.diplomacy.breaking
+  const partner = byCountry[from]?.partner ?? rules.diplomacy.breaking.partner
   for (const other of rules.countries) {
     if (other === from || !s.countries[other]) continue
     s = withRelationChange(s, from, other, other === to ? partner : others)

@@ -62,6 +62,25 @@ export type Notice =
   | { notice: 'rebelsRose'; country: string; province: string; regiments: number }
   /** Rebels left unbeaten took the province: to the country it was taken from, or unowned (null). */
   | { notice: 'brokeAway'; country: string; province: string; to: string | null }
+  /** A great revolt rose: its provinces, its rebel regiments (defectors included) and its wait in months. */
+  | {
+      notice: 'greatRevoltRose'
+      country: string
+      cause: string
+      provinces: readonly string[]
+      regiments: number
+      months: number
+    }
+  /** Every rebel army of a great revolt was beaten. */
+  | { notice: 'greatRevoltBeaten'; country: string; cause: string }
+  /** A great revolt's provinces broke away together: to a country, or unowned (null). */
+  | {
+      notice: 'greatRevoltBrokeAway'
+      country: string
+      cause: string
+      provinces: readonly string[]
+      to: string | null
+    }
   /**
    * A battle the player's armies fought ended: who won, the soldiers each side lost in it, and whether
    * the beaten side retreated or was annihilated. `enemy` is a country ID or the rebels.
@@ -271,6 +290,41 @@ export function rollNewcomer(
   const [born, d3] = rollBorn(rules, d2, age, state.day)
   const [trait, d4] = rollTrait(rules, d3)
   return [{ id, given, sex: chosen, born, trait }, d4]
+}
+
+/**
+ * A ruler for `country`, of its realm's culture, if it has no family: as an order's Grand Master or a new
+ * house's founder (sex, name, age, birthday, trait), regnal number 1, with no spouse or children. A country
+ * with a family or no ruler changes nothing.
+ */
+export function foundDynasty(state: GameState, rules: GameRules, country: string): GameState {
+  const here = state.countries[country]
+  const realm = rules.dynasty.realms[country]
+  if (!here || here.dynasty || !realm || realm.government === 'none') return state
+  const order = realm.government === 'order'
+  const range = order ? rules.dynasty.electionAge : rules.dynasty.crisis.age
+  const [founder, dice] = rollNewcomer(
+    state,
+    rules,
+    realm.culture ?? '',
+    range,
+    `${country}-0`,
+    null,
+    state.dice,
+  )
+  const ruler: Ruler = { ...founder, regnal: 1 }
+  const dynasty: Dynasty = {
+    house: null,
+    ruler,
+    spouse: null,
+    children: [],
+    chosenHeir: null,
+    regnal: { [ruler.given]: 1 },
+    plotCooldowns: {},
+    marriageDay: order ? null : marriageDayFor(rules, ruler, state.day, 0),
+    nextId: 1,
+  }
+  return withDynasty({ ...state, dice }, country, dynasty)
 }
 
 /**

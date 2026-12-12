@@ -89,6 +89,9 @@ subject:
 
 ### Mercia
 
+Raiders and the Council's orders are built in Phase 12a, see [As built in Phase 12a](#as-built-in-phase-12a);
+Estrangement waits for Phase 13.
+
 | Event | Trigger | Options and effects |
 |---|---|---|
 | **Raiders** | Random | Option to sabotage a neighbor (Aidmir, Leon, Muberk) with pirates disguised as merchant ships, who raid a random shore province. Success: gold, and the Merchant Council is pleased. Success chance drops if the target province has a fortress, an army stationed there, or a navy nearby, and is **0%** if it has all three. Failure: the pirates confess who sent them, damaging the relationship. If the relationship is already bad enough, the target may gain a **war claim**. |
@@ -97,7 +100,8 @@ subject:
 
 ### Muberk
 
-Mostly about the **balance of power** and **trade**:
+Built in Phase 12a, see [As built in Phase 12a](#as-built-in-phase-12a). Mostly about the **balance of power**
+and **trade**:
 
 - Choose the **Emperor's** or the **Patriarch's** side: empowers the chosen side and weakens the other.
 - Events that strengthen one side, or impose a gold, food or stability penalty.
@@ -177,8 +181,11 @@ Decisions panel (see [UI](17-ui-controls.md)).
 | **Reclaim Aravell** | Seirone | *(Proposed)* Owns every province of the Aravell region | Global "Seirone reclaims homeland" event. Ends Seirone's food dependency. Leads to the federation choice below. *(Proposed: cores on the whole region at once, +20 stability, food shortage penalties removed.)* |
 | **Leave or stay in the federation** | Seirone, after reclaiming | Aravell reclaimed | **Leave**: dominance meter removed, federation cavalry lost, the federation continues without Seirone (Sarga or Ipiron leads). **Stay**: keep friendship, dominance continues and decays more slowly. *(Proposed details)* |
 | **Expedition** *(Proposed)* | Leon | No expedition currently out | Same as the Expedition event, started by the player. 5-year cooldown. |
-| **Royal Prerogative** *(Proposed)* | Mercia | 3-year cooldown | Spend 100 gold and -10 stability to cut Merchant Council power by 15 (see [Faction Mechanics](15-faction-mechanics.md#mercia)). |
+| **Royal Prerogative** | Mercia | 3-year cooldown | Spend 100 gold and -10 stability to cut Merchant Council power by 15 (see [Faction Mechanics](15-faction-mechanics.md#mercia)). |
 | **Hold a royal festival** | Anyone | Enough gold to pay | Built in Phase 7a: costs 3 months of tax; stability target +10 for 12 months; 60-month cooldown. |
+
+Built in Phase 12a: **Restore the Empire** (Muberk), the **Royal Prerogative** and the **Crown's Ambition**
+(Mercia), see [As built in Phase 12a](#as-built-in-phase-12a).
 
 > **Proposed:** After reclaiming, Seirone may choose to restyle itself the **Kingdom of Aravell**, uniting the
 > exiles' new home with their old one.
@@ -250,3 +257,45 @@ effect, `repel`, whose outcome shows as a gamble's does. An event may now have a
 
 The pop-up shows the odds from the province's protections now ("3 in 10: Nothing happens", "7 in 10: …"), and
 the plain losses when it has none.
+
+## As built in Phase 12a
+
+Built 2026-12-11. Tuning values are in `common/events/muberk.json`, `common/events/mercia.json` and
+`common/decisions.json`; the faction meters they move are in [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12a).
+
+- **Who:** an event's or decision's `who` may name a faction as well as countries. Every faction event and
+  decision is gated to the player's country (`isPlayer`), since only the player's meters run.
+- **New conditions:** `meter` (the country's meter at least `atLeast` and below `below`), `atWar` (is or is
+  not), `hasDecision` (a decision taken before), `hasRoute` (an active trade route with a country or faction,
+  or any). Events written in 12a use `isPlayer` with these.
+- **New effects:** `meter` (move by points, optionally with a `lean` of `perMonth` for `months` that replaces
+  the meter's running lean), `relation` (with a country, or every country of a faction), `claim` (a war claim
+  on a country), `bonus` (a permanent faction bonus to a stat, percent or add), `routeRelationship` (move the
+  trade relationship of the country's routes with a country or faction), `embargo`, `declareWar` (war at once
+  with the claim the effect grants, never during a war), `forcedPeace` (the current war ends as a white peace)
+  and `raiders` (below). A great revolt is not an effect: a meter's `civilWar` trigger starts it (see
+  [Government](06-government.md#great-revolts)).
+- **Held decisions:** a decision with `once: true` is a committing one: it can be taken only once and shows
+  as taken afterward. The `bonus` and `warLean` it names stay for good (`hasDecision` records it).
+- **Raiders** (`raiders` effect): picks a random shore province of the listed targets; `chancePercent` loses
+  a third for each defense (fortress, an army of the target's there, a fleet of the target's in a touching
+  zone); success takes `taxMonths` of the province's tax and runs its success effects; failure moves relations
+  by `relation` and, when relations end below `claimBelow`, gives the target a claim.
+- **Options with a requirement:** an option may carry `conditions` and a `blocked` text key; while one fails
+  it is greyed with that reason ("The Council can't be refused").
+- **Meter triggers:** a meter may fire a named event on the 1st with a monthly chance while its conditions
+  hold (Mercia's order to end the war).
+- **Muberk events** (`events/muberk.json`, 36-month cooldown, weight 4, all `isPlayer`): court quarrel (back
+  the Emperor: Balance +10, lean +0.5; the Patriarch: -10, lean -0.5), Patriarch's sermon, the generals' pay,
+  temple tithes, famine relief, border garrisons, a Kush embassy, Leonese ships, caravans (Kush or the north:
+  +20 and -20 trade relationship, only while a route to one of them runs), trade tolls and the war sermon
+  (only after Restore the Empire, at war). Each Balance move comes with a 24-month lean.
+- **Mercia events** (`events/mercia.json`): Raiders; Council orders to declare war on Leon, Muberk or Aidmir
+  (at peace), to make peace (at war), or to embargo Leon or Muberk, all while the Council is 50+, obeying
+  paying 2 months of tax, refusing costing 10 stability and 5 Council power and greyed at 70+; letters of
+  marque (grant: Council +5, a month of tax; refuse: Council -5, stability -3).
+- **Decisions:** **Restore the Empire** (Muberk, once): the Balance 40-59, stability 50+, not at war, 300
+  gold; claims on Aidmir and Leon, +10% attack for good, relations -15 with Aidmir, Leon and Mercia, and a war
+  lean toward the Emperor. **Royal Prerogative** (Mercia, 36-month cooldown): 100 gold, stability -10,
+  Council -15. **The Crown's Ambition** (Mercia, once): Council below 50, 200 gold; claims on Leon and
+  Eccitia, and a 0.2-a-month Council lean for 60 months.

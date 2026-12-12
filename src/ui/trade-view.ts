@@ -7,6 +7,7 @@ import {
   cargoShare,
   commandRefusal,
   isActive,
+  isDormant,
   merchantsOf,
   merchantsStat,
   monthlyCapacity,
@@ -26,6 +27,7 @@ import {
 } from '../sim'
 import { refusalText } from './event-view'
 import { researchNotes } from './research-view'
+import { factionNotes } from './faction-text'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
 import type { TradeDraft } from './ui-state'
 
@@ -69,6 +71,8 @@ export interface TradeView {
   routes: readonly RouteRow[]
   /** The research in merchants, capacity, tariffs and growth: "Merchant Charters I: Merchant guild merchants +1". */
   research: readonly string[]
+  /** The faction's hold on trade income: "Merchant Council −20%". */
+  faction: readonly string[]
   newRoute: {
     /** Country IDs, then "province:<key>" as "Domestic: Kivela". */
     partners: readonly { value: string; label: string }[]
@@ -220,7 +224,9 @@ export function tradeView(
       ],
     }))
 
-  const countries = rules.countries.filter((c) => c !== player && game.countries[c])
+  const countries = rules.countries.filter(
+    (c) => c !== player && game.countries[c] && !isDormant(game, rules, c),
+  )
   const provinces = rules.provinces
     .filter((p) => game.provinces[p.key]?.owner === player)
     .map((p) => p.key)
@@ -269,6 +275,7 @@ export function tradeView(
       ],
       text,
     ),
+    faction: factionNotes(game, rules, player, 'trade.income', text),
     newRoute: { partners, goods, draft: filled, open },
   }
 }

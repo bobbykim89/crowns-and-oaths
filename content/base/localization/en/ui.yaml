@@ -196,6 +196,9 @@ ui:
   government:
     taxLevel: Tax level
     inRevolt: 'In revolt · {count}'
+    greatRevolt:
+      one: '{cause} in {provinces}: rebels ×{regiments}; breaks away in {count} month unless beaten'
+      other: '{cause} in {provinces}: rebels ×{regiments}; breaks away in {count} months unless beaten'
     selectProvince: 'Select {name}'
     advisors: Advisors
   stability:
@@ -244,6 +247,8 @@ ui:
     waiting: An event is waiting
     more: '{count} more waiting'
     noProvince: The unrest came to nothing.
+    # An option whose conditions aren't met, when its event names no reason of its own.
+    blocked: Not possible now
     # One line per effect, under an option, with its real amounts.
     effect:
       gold: 'Gold {amount}'
@@ -261,6 +266,23 @@ ui:
       marry: 'Marry {person}, {age}'
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
+      meter: '{name} {amount}'
+      meterLean:
+        one: '{name} {amount}, then {perMonth} a month for {count} month'
+        other: '{name} {amount}, then {perMonth} a month for {count} months'
+      lean:
+        one: '{name} {perMonth} a month for {count} month'
+        other: '{name} {perMonth} a month for {count} months'
+      relation: 'Relations with {name} {amount}'
+      claim: 'A claim on {country}'
+      bonus: '{effect} for good'
+      routeRelationship: 'Trade relationship with {name} {amount}'
+      routeRelationshipAll: 'Trade relationship of every route {amount}'
+      embargo: 'Embargo on {country}'
+      declareWar: 'Declares war on {country}'
+      forcedPeace: Ends the war
+      raiders: 'Raiders hit a shore of {targets}: {percent}% to succeed, less for each defense'
+      raidersSuccess: 'If they succeed: {effect}'
       modifier:
         stabilityTarget:
           one: 'Stability target {amount} for {count} month'
@@ -295,9 +317,19 @@ ui:
       gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
       repel: 'Each protection gives {percent}% to drive the pirates off: a fortress here, an army of ours here, and our naval dominance of {dominance}% or more on a sea zone this province touches.'
       nothing: This choice changes nothing.
+      meter: "Moves your faction's meter at once; its bands change your numbers. A lean keeps moving it each month until it ends or a newer one replaces it."
+      relation: 'Changes at once, within 0 to 100.'
+      claim: 'A war claim: a war on them costs no stability. It lasts as a justified claim does.'
+      bonus: 'Counts for the rest of the game, beside your research.'
+      routeRelationship: "Your routes' trade relationship moves at once, within 0 to 100."
+      embargo: 'Starts at once, at no diplomatic power.'
+      declareWar: 'War at once, with the claim this grants and no diplomatic power paid. A treaty in the way is broken, and every country thinks less of us for it. Nothing happens while a war is on.'
+      forcedPeace: 'The current war ends at once, with no provinces and no terms. Nothing happens if there is no war.'
+      raiders: "A random shore province of theirs. Each defense takes a third of the chance: a fortress there, an army of its owner's there, a fleet of its owner's on a sea zone it touches; with all three they fail. Success takes {months} months of the province's tax from its owner. Failure costs {relation} relations with them, and below {below} they gain a claim on us."
   decision:
     cost: 'Cost {gold} gold'
     take: Take
+    taken: Already taken
     cooldown:
       one: 'Cooldown: {count} month left'
       other: 'Cooldown: {count} months left'
@@ -444,6 +476,20 @@ ui:
       joinsUs: 'Joining us: {countries}.'
       against: 'Against us: {countries}.'
       refused: 'Refused and broke their alliance: {countries}.'
+    greatRevolt:
+      rose:
+        one: '{count} regiment of rebels rises together in {provinces}.'
+        other: '{count} regiments of rebels rise together in {provinces}.'
+      wait:
+        one: 'Beat every one of them within {count} month, or these provinces break away.'
+        other: 'Beat every one of them within {count} months, or these provinces break away.'
+      beaten:
+        title: '{cause} is beaten'
+        text: 'The last of its rebels are beaten, and its provinces are ours again.'
+      brokeAway:
+        title: '{cause}: provinces break away'
+        to: '{provinces} break away together as {country}.'
+        unowned: '{provinces} break away together. They are unowned land now.'
     brokeAway:
       title: '{province} breaks away'
       unowned: 'Rebels left unbeaten for {months} months took {province}. It is unowned land now.'
@@ -884,6 +930,31 @@ ui:
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
+  faction:
+    # A meter's line in a tooltip: "Balance of Power +5%".
+    line: '{name} {change}'
+    # What moves a meter each month.
+    cause:
+      drift: Drift
+      perActiveTradeRoute: Active trade routes
+      raids: Raids that took plunder
+      warLean: The war
+      lean: Lean
+      leanFrom: '{name} (lean)'
+    # The top bar: "Balance of Power 50 (+0.5)", its tooltip's title "Balance of Power 50: Balanced".
+    topBar: '{name} {value} ({change})'
+    topBarStill: '{name} {value}'
+    topBarTitle: '{name} {value}: {band}'
+    # The Faction panel.
+    none: 'No faction meter yet: this country has none.'
+    band: 'Now: {band}'
+    moves: 'Each month:'
+    still: 'Nothing moves it this month.'
+    decisions: Decisions
+    # The stats a faction changes that research doesn't.
+    stat:
+      stabilityTarget: 'Stability target {amount}'
+      tradeIncome: 'Trade income {amount}'
   research:
     level: '{name} {level}'
     numeral: { '1': I, '2': II, '3': III, '4': IV, '5': V, '6': VI, '7': VII, '8': VIII, '9': IX }
@@ -999,6 +1070,7 @@ panel:
   navy: { title: Navy }
   research: { title: Research }
   decisions: { title: Decisions }
+  faction: { title: Faction }
   wiki: { title: Wiki }
 
 resource:
@@ -1038,6 +1110,7 @@ action:
     navy: { name: Open Navy }
     research: { name: Open Research }
     decisions: { name: Open Decisions }
+    faction: { name: Open Faction }
     wiki: { name: Open the wiki }
   mapMode:
     political: { name: Political map mode }

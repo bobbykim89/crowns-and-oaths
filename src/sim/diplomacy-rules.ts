@@ -41,8 +41,15 @@ export interface DiplomacyRules {
   royalMarriageBaseline: Fixed
   /** An embargo needs the relationship's whole points below `below`. */
   embargo: { cost: Fixed; below: number }
-  /** Relationship changes for breaking a treaty: with the partner, and with every other country. */
-  breaking: { partner: Fixed; others: Fixed }
+  /**
+   * Relationship changes for breaking a treaty: with the partner, and with every other country; a country in
+   * `byCountry` pays its own price with the partner.
+   */
+  breaking: {
+    partner: Fixed
+    others: Fixed
+    byCountry: Readonly<Record<string, { partner: Fixed }>>
+  }
   /** The acceptance rule's factors, in whole points. */
   acceptance: {
     attitude: Readonly<Record<Attitude, number>>

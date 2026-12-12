@@ -8,6 +8,7 @@ import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armiesAtSea } from './landings'
 import { voyageDay } from './landings-day'
+import { greatRevoltDay } from './great-revolts'
 import { breakawayDay, rebelsDay } from './rebels'
 import { notify } from './succession'
 import {
@@ -329,7 +330,7 @@ function arrivals(before: GameState, after: GameState): Set<string> {
 export function militaryDay(state: GameState, rules: GameRules): GameState {
   const marched = rebelsDay(contractsDay(voyageDay(marchDay(state, rules), rules), rules), rules)
   const fought = breakawayDay(
-    siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules),
+    greatRevoltDay(siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules), rules),
     rules,
   )
   // Armies beaten today: retreating now, not before the battle step.
