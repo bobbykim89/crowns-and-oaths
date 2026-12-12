@@ -14,7 +14,7 @@ import type { Condition, Effect, PlainEffect } from './event-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
-import { hasTreaty, withRelationChange } from './diplomacy'
+import { hasTreaty, relationOf, withRelationChange } from './diplomacy'
 import { factionOf, metersOf } from './faction-rules'
 import { meterValue } from './meters'
 import { makePeace } from './peace'
@@ -130,6 +130,30 @@ export function conditionHolds(
 }
 
 /** Whether `id` names `country`: the country itself, or its faction. */
+/**
+ * How many protections `province` has against raiders, for its owner `country`: a fortress there, an army of
+ * the country's there and a fleet of the country's in a zone the province touches.
+ */
+export function raiderProtections(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): number {
+  const fortress = fortressIn(state, rules, province) !== null
+  const army = Object.values(state.military.armies).some(
+    (a) => a.country === country && a.province === province,
+  )
+  const zones = rules.provinces.find((p) => p.key === province)?.seaZones ?? []
+  const fleet = Object.values(state.navy.fleets).some(
+    (f) => f.country === country && zones.includes(f.place),
+  )
+  return Number(fortress) + Number(army) + Number(fleet)
+}
+
+/** The protections against raiders that make a raid hopeless. */
+const RAIDER_GUARDS = 3
+
 function names(rules: GameRules, id: string, country: string): boolean {
   return id === country || factionOf(rules, country) === id
 }
@@ -257,9 +281,9 @@ export function mostRestless(state: GameState, rules: GameRules, country: string
 }
 
 /**
- * The game after `effects`, in order, for `country`; and the outcome a gamble among them rolled, or null.
- * Effects that name a province, building, advisor or person that isn't there do nothing, as does a plot
- * that can't run.
+ * The game after `effects`, in order, for `country`; the outcome a gamble among them rolled, or null; and
+ * the targets its result names (the raiders' province in place of the event's). Effects that name a
+ * province, building, advisor or person that isn't there do nothing, as does a plot that can't run.
  */
 export function applyEffects(
   state: GameState,
@@ -268,9 +292,10 @@ export function applyEffects(
   targets: EventTargets,
   effects: readonly Effect[],
   source: { from: Modifier['from']; id: string },
-): { state: GameState; outcome: string | null } {
+): { state: GameState; outcome: string | null; targets: EventTargets } {
   let s = state
   let outcome: string | null = null
+  let named = targets
   const editCountry = (edit: (c: CountryState) => CountryState) => {
     s = { ...s, countries: { ...s.countries, [country]: edit(s.countries[country]!) } }
   }
@@ -556,6 +581,51 @@ export function applyEffects(
         }
         s = makePeace(s, rules, { provinces: [], terms: [] })
         break
+      case 'raiders': {
+        const shores = rules.provinces.filter((p) => {
+          const here = s.provinces[p.key]
+          const owner = here?.owner ?? null
+          return (
+            p.seaZones.length > 0 &&
+            owner !== null &&
+            owner !== country &&
+            effect.targets.some((id) => names(rules, id, owner)) &&
+            !outsideEconomy(here!)
+          )
+        })
+        if (shores.length === 0) break
+        const [pick, afterPick] = nextFloat(s.dice)
+        const [roll, afterRoll] = nextFloat(afterPick)
+        s = { ...s, dice: afterRoll }
+        const shore = shores[Math.floor(pick * shores.length)]!.key
+        const owner = s.provinces[shore]!.owner!
+        const guards = Math.min(RAIDER_GUARDS, raiderProtections(s, rules, owner, shore))
+        const chance = Math.round((effect.chance * (RAIDER_GUARDS - guards)) / RAIDER_GUARDS)
+        named = { ...targets, province: shore }
+        if (roll * ONE < chance) {
+          const tax =
+            provinceOutput(s, rules, shore).tax * monthsToDays(rules, 1) * effect.taxMonths
+          const gold = Math.min(Math.max(0, s.countries[owner]!.stock.gold), tax)
+          const take = (c: CountryState, amount: Fixed): CountryState =>
+            editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
+              ...m,
+              gold: { ...m.gold, events: m.gold.events + amount },
+            }))
+          s = { ...s, countries: { ...s.countries, [owner]: take(s.countries[owner]!, -gold) } }
+          editCountry((c) => take(c, gold))
+          s = applyEffects(s, rules, country, targets, effect.success.effects, source).state
+          outcome = effect.success.id
+        } else {
+          s = withRelationChange(s, country, owner, effect.relation)
+          if (relationOf(s, country, owner) < effect.claimBelow) {
+            const claim: Effect = { kind: 'claim', on: country }
+            s = applyEffects(s, rules, owner, targets, [claim], source).state
+          }
+          s = applyEffects(s, rules, country, targets, effect.failure.effects, source).state
+          outcome = effect.failure.id
+        }
+        break
+      }
       case 'repel': {
         const [roll, next] = nextFloat(s.dice)
         s = { ...s, dice: next }
@@ -568,5 +638,5 @@ export function applyEffects(
       }
     }
   }
-  return { state: s, outcome }
+  return { state: s, outcome, targets: named }
 }

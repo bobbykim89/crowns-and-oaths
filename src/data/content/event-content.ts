@@ -114,6 +114,19 @@ export function toEffect(e: EffectFile): Effect {
       raided: outcome(e.raided),
     }
   }
+  if (e.kind === 'raiders') {
+    const outcome = (o: typeof e.success) => ({ id: o.id, effects: o.effects.map(toPlainEffect) })
+    return {
+      kind: 'raiders',
+      targets: e.targets,
+      chance: percent(e.chancePercent),
+      taxMonths: e.taxMonths,
+      relation: fixed(e.relation),
+      success: outcome(e.success),
+      failure: outcome(e.failure),
+      claimBelow: fixed(e.claimBelow),
+    }
+  }
   if (e.kind === 'gamble') {
     return {
       kind: 'gamble',
@@ -245,6 +258,14 @@ function checkEffects(
     if (e.kind === 'repel') {
       for (const o of [e.repelled, e.raided]) checkEffects(o.effects, known, file, path, report)
     }
+    if (e.kind === 'raiders') {
+      for (const o of [e.success, e.failure]) checkEffects(o.effects, known, file, path, report)
+      e.targets.forEach((id, i) => {
+        if (!known.countries.has(id) && !known.factions.has(id)) {
+          report(file, `${path}.targets.${i}`, `unknown country or faction "${id}"`)
+        }
+      })
+    }
     if (e.kind === 'spread' && e.halvedBy !== undefined && !known.buildings.has(e.halvedBy)) {
       report(file, path, `unknown building "${e.halvedBy}"`)
     }
@@ -335,11 +356,13 @@ export function eventTextKeys(
             ? eff.outcomes
             : eff.kind === 'repel'
               ? [eff.repelled, eff.raided]
-              : eff.kind === 'declareWar'
-                ? [{ id: 'atWar' }]
-                : eff.kind === 'forcedPeace'
-                  ? [{ id: 'noWar' }]
-                  : []
+              : eff.kind === 'raiders'
+                ? [eff.success, eff.failure]
+                : eff.kind === 'declareWar'
+                  ? [{ id: 'atWar' }]
+                  : eff.kind === 'forcedPeace'
+                    ? [{ id: 'noWar' }]
+                    : []
           ).map((out) => `event.${e.id}.outcome.${out.id}`),
         ),
       ),

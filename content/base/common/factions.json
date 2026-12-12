@@ -12,7 +12,21 @@
           "max": 100,
           "start": 55,
           "drift": 0.2,
-          "inputs": [{ "kind": "perActiveTradeRoute", "amount": 0.05 }],
+          "inputs": [
+            { "kind": "perActiveTradeRoute", "amount": 0.05 },
+            { "kind": "raids", "amount": 1 }
+          ],
+          "triggers": [
+            {
+              "kind": "event",
+              "event": "mercia_order_peace",
+              "chancePercent": 16.67,
+              "conditions": [
+                { "kind": "meter", "meter": "councilPower", "atLeast": 70 },
+                { "kind": "atWar", "is": true }
+              ]
+            }
+          ],
           "bands": [
             { "from": 1, "effects": [{ "stat": "trade.income", "percent": -20 }] },
             { "from": 30, "effects": [] },

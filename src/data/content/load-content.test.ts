@@ -1667,7 +1667,11 @@ test("the rules carry diplomacy and every pair's start", () => {
     perDay: fixed(0.5),
     perEmbassy: percent(5),
   })
-  expect(rules.diplomacy.breaking).toEqual({ partner: fixed(-30), others: fixed(-5) })
+  expect(rules.diplomacy.breaking).toEqual({
+    partner: fixed(-30),
+    others: fixed(-5),
+    byCountry: {},
+  })
   expect(rules.start.relations.value[pairKey('north', 'south')]).toBe(fixed(50))
   expect(rules.start.relations.attitude[pairKey('south', 'north')]).toBe('neutral')
   expect(rules.start.relations.federation).toEqual([])

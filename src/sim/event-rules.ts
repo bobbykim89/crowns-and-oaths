@@ -115,6 +115,24 @@ export type Effect =
   | { kind: 'declareWar'; on: string }
   /** The current war ends as a white peace. With no war it does nothing: the outcome `noWar`. */
   | { kind: 'forcedPeace' }
+  /**
+   * Raiders disguised as merchants hit a random shore province of one of `targets` (countries or factions):
+   * `chance` to succeed, a third less for each of a fortress there, an army of the owner's there and a fleet
+   * of the owner's in a zone the province touches. Success takes `taxMonths` of that province's tax from its
+   * owner (never more than it holds), then `success`; failure moves the relationship with the owner by
+   * `relation`, gives the owner a claim on the country when it falls below `claimBelow`, then `failure`.
+   * The result names the province raided.
+   */
+  | {
+      kind: 'raiders'
+      targets: readonly string[]
+      chance: Fixed
+      taxMonths: number
+      relation: Fixed
+      success: RepelOutcome
+      failure: RepelOutcome
+      claimBelow: Fixed
+    }
 
 export interface RepelOutcome {
   id: string

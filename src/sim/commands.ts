@@ -287,14 +287,14 @@ function applyChecked(
         [country]: { ...here, pending: here.pending.filter((_, i) => i !== at) },
       },
     }
-    const { state: after, outcome } = applyEffects(
-      removed,
-      rules,
-      country,
-      waiting.targets,
-      option.effects,
-      { from: 'event', id: event.id },
-    )
+    const {
+      state: after,
+      outcome,
+      targets: named,
+    } = applyEffects(removed, rules, country, waiting.targets, option.effects, {
+      from: 'event',
+      id: event.id,
+    })
     if (outcome === null) return { ok: true, state: after }
     // The result shows where the event was, before anything else waiting.
     const now = after.countries[country]!
@@ -306,7 +306,7 @@ function applyChecked(
       option: option.id,
       outcome,
       day: after.day,
-      targets: waiting.targets,
+      targets: named,
     })
     return {
       ok: true,

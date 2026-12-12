@@ -41,7 +41,12 @@ export const diplomacySchema = z.strictObject({
   customsUnionBreaksBelow: wholePoints,
   royalMarriageBaseline: points,
   embargo: z.strictObject({ cost: points, below: wholePoints }),
-  breaking: z.strictObject({ partner: pointChange, others: pointChange }),
+  breaking: z.strictObject({
+    partner: pointChange,
+    others: pointChange,
+    /** A country's own price with the partner, e.g. Mercia's -15. */
+    byCountry: z.record(z.string(), z.strictObject({ partner: pointChange })).default({}),
+  }),
   acceptance: z.strictObject({
     attitude: z.strictObject({ friendly: whole, neutral: whole, hostile: whole }),
     proposerEmbassy: whole,

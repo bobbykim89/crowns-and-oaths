@@ -1,24 +1,28 @@
-import { mulWide, ratio, type Fixed } from './fixed'
+import { nextFloat } from './dice'
+import { withRelationChange } from './diplomacy'
+import { conditionHolds } from './event-effects'
+import { fireEvent } from './event-firing'
+import { mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { civilWarProvinces } from './civil-war'
 import { metersOf, type MeterInput, type MeterRules, type MeterTrigger } from './faction-rules'
 import { startGreatRevolt } from './great-revolts'
 import { isActive } from './trade'
-import { sideOf } from './war'
+import { atWar, sideOf } from './war'
 
 // The meters' month and what their bands give. Only the player's country runs its meters: on each 1st they
 // move by their drift, their inputs and any lean, held to their range. Every other country's stay at their
 // start, and their bands give nothing.
 
-/** Each input's change this month for `country`. Task-by-task: an input not here adds nothing yet. */
-export const METER_INPUTS: Partial<{
+/** Each input's change this month for `country`. */
+export const METER_INPUTS: {
   [K in MeterInput['kind']]: (
     state: GameState,
     rules: GameRules,
     country: string,
     input: Extract<MeterInput, { kind: K }>,
   ) => Fixed
-}> = {
+} = {
   perActiveTradeRoute: (state, rules, country, input) =>
     input.amount *
     state.trade.routes.filter((r) => r.owner === country && isActive(state, rules, r)).length,
@@ -28,10 +32,16 @@ export const METER_INPUTS: Partial<{
     Object.hasOwn(state.countries[country]?.decisions ?? {}, input.decision)
       ? input.perMonth
       : 0,
+  // Each of the country's raids that took anything this month.
+  raids: (state, _rules, country, input) =>
+    input.amount *
+    Object.values(state.navy.operations).filter(
+      (op) => op.country === country && op.kind === 'raid' && op.took.length > 0,
+    ).length,
 }
 
-/** What each trigger does on the 1st with its meter's new value. Task-by-task: a trigger not here does nothing yet. */
-export const METER_TRIGGERS: Partial<{
+/** What each trigger does on the 1st with its meter's new value. */
+export const METER_TRIGGERS: {
   [K in MeterTrigger['kind']]: (
     state: GameState,
     rules: GameRules,
@@ -39,7 +49,7 @@ export const METER_TRIGGERS: Partial<{
     trigger: Extract<MeterTrigger, { kind: K }>,
     value: Fixed,
   ) => GameState
-}> = {
+} = {
   // Past its edge, its cause rises in the provinces furthest from the capital; a cause already risen waits.
   civilWar: (state, rules, country, trigger, value) => {
     const above = trigger.above !== undefined && value > trigger.above
@@ -52,6 +62,19 @@ export const METER_TRIGGERS: Partial<{
       trigger.cause,
       civilWarProvinces(state, rules, country),
     )
+  },
+  // While its conditions hold, its event on its monthly chance; never while that event already waits.
+  event: (state, rules, country, trigger) => {
+    if (!trigger.conditions.every((c) => conditionHolds(state, rules, country, null, c))) {
+      return state
+    }
+    const waiting = state.countries[country]?.pending.some(
+      (p) => p.kind === 'event' && p.event === trigger.event,
+    )
+    if (waiting) return state
+    const [roll, dice] = nextFloat(state.dice)
+    const s = { ...state, dice }
+    return roll * ONE < trigger.chance ? fireEvent(s, rules, country, trigger.event, null) : s
   },
 }
 
@@ -152,9 +175,13 @@ export function meterCauses(
   const causes: { cause: string; amount: Fixed }[] = []
   if (m.drift !== 0) causes.push({ cause: 'drift', amount: m.drift })
   for (const input of m.inputs) {
-    const formula = METER_INPUTS[input.kind] as
-      ((s: GameState, r: GameRules, c: string, i: MeterInput) => Fixed) | undefined
-    const amount = formula ? formula(state, rules, country, input) : 0
+    const formula = METER_INPUTS[input.kind] as (
+      s: GameState,
+      r: GameRules,
+      c: string,
+      i: MeterInput,
+    ) => Fixed
+    const amount = formula(state, rules, country, input)
     if (amount !== 0) causes.push({ cause: input.kind, amount })
   }
   const lean = state.factions[country]?.meters[meter]?.lean
@@ -188,11 +215,36 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
     const value = meters[m.id]?.value
     if (value === undefined) continue
     for (const trigger of m.triggers) {
-      const act = METER_TRIGGERS[trigger.kind] as
-        | ((s: GameState, r: GameRules, c: string, t: MeterTrigger, v: Fixed) => GameState)
-        | undefined
-      if (act) s = act(s, rules, country, trigger, value)
+      const act = METER_TRIGGERS[trigger.kind] as (
+        s: GameState,
+        r: GameRules,
+        c: string,
+        t: MeterTrigger,
+        v: Fixed,
+      ) => GameState
+      s = act(s, rules, country, trigger, value)
     }
   }
   return s
+}
+
+/**
+ * On the 1st, after the meters: each raid's victims this month that it is at peace with lose the faction's
+ * peace-raid relation with the raider, once per raid; then every raid's records clear.
+ */
+export function closeRaids(state: GameState, rules: GameRules): GameState {
+  let s = state
+  const operations = { ...state.navy.operations }
+  let changed = false
+  for (const op of Object.values(state.navy.operations)) {
+    if (op.took.length === 0) continue
+    for (const victim of op.took) {
+      if (!atWar(s, op.country, victim)) {
+        s = withRelationChange(s, op.country, victim, rules.factions.peaceRaidRelation)
+      }
+    }
+    operations[op.id] = { ...op, took: [] }
+    changed = true
+  }
+  return changed ? { ...s, navy: { ...s.navy, operations } } : s
 }

@@ -17,6 +17,7 @@ import { monthsToDays } from './modifiers'
 import { provinceOutput } from './province-output'
 import {
   addArmy,
+  addFleet,
   normal,
   runDays,
   setRevolt,
@@ -40,6 +41,7 @@ import {
 } from './test-rules'
 import { hasTreaty, relationOf } from './diplomacy'
 import { factionBonus, meterValue } from './meters'
+import { hasClaim } from './war'
 import { EMPTY_MONTH, type Route } from './trade'
 
 // North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
@@ -825,4 +827,62 @@ test('gold amount takes or gives that much and counts in the upfront cost', () =
   expect(
     apply(rich, [{ kind: 'gold', amount: fixed(100) }]).state.countries.north!.stock.gold,
   ).toBe(fixed(600))
+})
+
+const raidersEffect: Effect = {
+  kind: 'raiders',
+  targets: ['north'],
+  chance: percent(70),
+  taxMonths: 3,
+  relation: fixed(-20),
+  success: { id: 'plundered', effects: [{ kind: 'gold', amount: fixed(5) }] },
+  failure: { id: 'caught', effects: [] },
+  claimBelow: fixed(30),
+}
+
+test('raiders succeed at 70% with no protection, a third less for each, never with all three', () => {
+  // South sends them; north's only shore is e, on north_sea.
+  const bare = setStock(normal(newGame(rules, 1, 'north')), 'north', 'gold', fixed(100_000))
+  const rate = (s: GameState) => {
+    let won = 0
+    for (let seed = 1; seed <= 2000; seed++) {
+      const { outcome } = apply({ ...s, dice: seedDice(seed) }, [raidersEffect], none, 'south')
+      if (outcome === 'plundered') won++
+    }
+    return won / 2000
+  }
+  expect(Math.abs(rate(bare) - 0.7)).toBeLessThan(0.03)
+  const walled = withBuildings(bare, 'e', ['fortress'])
+  expect(Math.abs(rate(walled) - 0.7 * (2 / 3))).toBeLessThan(0.03)
+  const guarded = addArmy(walled, rules, 'army-1', 'north', 'e', ['levy'])
+  expect(Math.abs(rate(guarded) - 0.7 / 3)).toBeLessThan(0.03)
+  const watched = addFleet(guarded, rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  expect(rate(watched)).toBe(0)
+})
+
+test("raiders' success takes 3 months of the shore's tax; failure costs 20 relation and, below 30, a claim", () => {
+  const bare = setStock(normal(newGame(rules, 1, 'north')), 'north', 'gold', fixed(100_000))
+  const outcomeOf = (s: GameState) => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const result = apply({ ...s, dice: seedDice(seed) }, [raidersEffect], none, 'south')
+      if (result.outcome === wanted) return result
+    }
+    throw new Error(`no seed gives ${wanted}`)
+  }
+  let wanted = 'plundered'
+  const won = outcomeOf(bare)
+  const gold = provinceOutput(bare, rules, 'e').tax * monthsToDays(rules, 1) * 3
+  // The plunder, then the success's own effects (5 gold).
+  expect(won.state.countries.south!.stock.gold).toBe(
+    bare.countries.south!.stock.gold + gold + fixed(5),
+  )
+  expect(won.state.countries.north!.stock.gold).toBe(bare.countries.north!.stock.gold - gold)
+  expect(won.targets.province).toBe('e')
+  wanted = 'caught'
+  const lost = outcomeOf(withRelation(bare, 'north', 'south', 50))
+  expect(relationOf(lost.state, 'north', 'south')).toBe(fixed(30))
+  expect(hasClaim(lost.state, rules, 'north', 'south')).toBe(false)
+  const angry = outcomeOf(withRelation(bare, 'north', 'south', 40))
+  expect(relationOf(angry.state, 'north', 'south')).toBe(fixed(20))
+  expect(hasClaim(angry.state, rules, 'north', 'south')).toBe(true)
 })

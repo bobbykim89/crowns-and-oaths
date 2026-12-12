@@ -135,6 +135,8 @@ export interface Operation {
   route: string | null
   /** In the order they joined. */
   fleets: readonly string[]
+  /** A raid's victims this month, each once, in the order it first took from them; cleared on the 1st. */
+  took: readonly string[]
 }
 
 /** Where a fleet on an operation is in its job. */

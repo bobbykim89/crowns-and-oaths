@@ -22,7 +22,7 @@ import { navyDay } from './navy-day'
 import { researchDay } from './research-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
-import { metersMonth } from './meters'
+import { closeRaids, metersMonth } from './meters'
 import { seedDice, type DiceState } from './dice'
 import { withDynasties } from './dynasty'
 import { dynastyDay } from './dynasty-day'
@@ -255,7 +255,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
-  next = metersMonth(coresDay(expireModifiers(next, rules), rules), rules)
+  next = closeRaids(metersMonth(coresDay(expireModifiers(next, rules), rules), rules), rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })

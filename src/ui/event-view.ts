@@ -177,7 +177,7 @@ const WAR_REFUSAL = 'ui.war.refusal.'
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
 const EXPLAINED: Record<
-  PlainEffect['kind'] | 'gamble' | 'declareWar' | 'forcedPeace',
+  PlainEffect['kind'] | 'gamble' | 'declareWar' | 'forcedPeace' | 'raiders',
   { key: string; article: string }
 > = {
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
@@ -202,6 +202,7 @@ const EXPLAINED: Record<
   embargo: { key: UI_TEXT.explainEmbargo, article: 'treaties' },
   declareWar: { key: UI_TEXT.explainDeclareWar, article: 'war' },
   forcedPeace: { key: UI_TEXT.explainForcedPeace, article: 'peace' },
+  raiders: { key: UI_TEXT.explainRaiders, article: 'pirates' },
 }
 
 /**
@@ -386,6 +387,33 @@ export function effectLines(
     }
     if (e.kind === 'forcedPeace') {
       lines.push(explain(e.kind, t(UI_TEXT.effectForcedPeace)))
+      continue
+    }
+    if (e.kind === 'raiders') {
+      const note = t(UI_TEXT.explainRaiders, {
+        months: e.taxMonths,
+        relation: signedWhole(text, toNumber(e.relation)),
+        below: Math.round(toNumber(e.claimBelow)),
+      })
+      const targetsText = e.targets
+        .map((id) => countryOrFactionName(rules, id, text))
+        .join(t(UI_TEXT.listSeparator))
+      lines.push({
+        text: t(UI_TEXT.effectRaiders, {
+          targets: targetsText,
+          percent: Math.round(toNumber(e.chance) * 100),
+        }),
+        note,
+        article: EXPLAINED.raiders.article,
+      })
+      const parts = e.success.effects.map(plain).filter((l): l is string => l !== null)
+      if (parts.length > 0) {
+        lines.push({
+          text: t(UI_TEXT.effectRaidersSuccess, { effect: parts.join(t(UI_TEXT.listSeparator)) }),
+          note,
+          article: EXPLAINED.raiders.article,
+        })
+      }
       continue
     }
     if (e.kind !== 'gamble') {
@@ -869,7 +897,13 @@ export function eventPopupView(
   const outcome = event.options
     .find((o) => o.id === first.option)
     ?.effects.flatMap((e): readonly { id: string; effects: readonly PlainEffect[] }[] =>
-      e.kind === 'gamble' ? e.outcomes : e.kind === 'repel' ? [e.repelled, e.raided] : [],
+      e.kind === 'gamble'
+        ? e.outcomes
+        : e.kind === 'repel'
+          ? [e.repelled, e.raided]
+          : e.kind === 'raiders'
+            ? [e.success, e.failure]
+            : [],
     )
     .find((o) => o.id === first.outcome)
   // A revolt with no province to rise did nothing; the outcome's own text would say otherwise.

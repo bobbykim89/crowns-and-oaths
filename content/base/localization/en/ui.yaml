@@ -281,6 +281,8 @@ ui:
       embargo: 'Embargo on {country}'
       declareWar: 'Declares war on {country}'
       forcedPeace: Ends the war
+      raiders: 'Raiders hit a shore of {targets}: {percent}% to succeed, less for each defense'
+      raidersSuccess: 'If they succeed: {effect}'
       modifier:
         stabilityTarget:
           one: 'Stability target {amount} for {count} month'
@@ -323,6 +325,7 @@ ui:
       embargo: 'Starts at once, at no diplomatic power.'
       declareWar: 'War at once, with the claim this grants and no diplomatic power paid. A treaty in the way is broken, and every country thinks less of us for it. Nothing happens while a war is on.'
       forcedPeace: 'The current war ends at once, with no provinces and no terms. Nothing happens if there is no war.'
+      raiders: "A random shore province of theirs. Each defense takes a third of the chance: a fortress there, an army of its owner's there, a fleet of its owner's on a sea zone it touches; with all three they fail. Success takes {months} months of the province's tax from its owner. Failure costs {relation} relations with them, and below {below} they gain a claim on us."
   decision:
     cost: 'Cost {gold} gold'
     take: Take

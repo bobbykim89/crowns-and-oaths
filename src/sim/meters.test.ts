@@ -3,7 +3,18 @@ import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import type { GreatRevoltRules, MeterRules } from './faction-rules'
 import { greatRevoltDay } from './great-revolts'
-import { bandOf, factionBonus, factionLines, meterCauses, meterValue, metersMonth } from './meters'
+import {
+  bandOf,
+  closeRaids,
+  factionBonus,
+  factionLines,
+  meterCauses,
+  meterValue,
+  metersMonth,
+} from './meters'
+import type { Operation } from './navy'
+import { relationOf } from './diplomacy'
+import type { GameEvent } from './event-rules'
 import { monthsToDays } from './modifiers'
 import { endRevolt } from './rebels'
 import { EMPTY_MONTH, type Route } from './trade'
@@ -243,4 +254,121 @@ test('warLean leans toward the Emperor only at war, only after Restore the Empir
   expect(causes(withWar(restored, ['north'], ['south']))).toEqual([
     { cause: 'warLean', amount: fixed(0.5) },
   ])
+})
+
+/** Mercia's Council with only the raids input, and its peace raids costing 2 relation each. */
+function raiders(): GameRules {
+  const meter: MeterRules = {
+    ...COUNCIL_METER,
+    drift: 0,
+    inputs: [{ kind: 'raids', amount: fixed(1) }],
+  }
+  const rules = withFaction(testRules(), 'north', 'mercia', [meter])
+  return {
+    ...rules,
+    factions: { ...rules.factions, raidsAtPeace: ['mercia'], peaceRaidRelation: fixed(-2) },
+  }
+}
+
+/** `s` with north's raids, each having taken from `took` this month. */
+function withRaids(s: GameState, took: readonly (readonly string[])[]): GameState {
+  const operations: Record<string, Operation> = {}
+  took.forEach((t, i) => {
+    const id = `operation-${i + 1}`
+    operations[id] = {
+      id,
+      country: 'north',
+      kind: 'raid',
+      zones: ['south_sea'],
+      route: null,
+      fleets: [],
+      took: t,
+    }
+  })
+  return { ...s, navy: { ...s.navy, operations } }
+}
+
+test('on the 1st each peace victim loses 2 relation per raid that took from it, and the Council gains 1 per raid that took anything; the records clear', () => {
+  const rules = raiders()
+  const s = withRaids(start(rules), [['south'], ['south'], []])
+  expect(meterCauses(s, rules, 'north', 'councilPower')).toEqual([
+    { cause: 'raids', amount: fixed(2) },
+  ])
+  const closed = closeRaids(s, rules)
+  expect(relationOf(closed, 'north', 'south')).toBe(relationOf(s, 'north', 'south') - fixed(4))
+  expect(Object.values(closed.navy.operations).map((o) => o.took)).toEqual([[], [], []])
+  // At war, a raid costs no relation.
+  const war = withWar(s, ['north'], ['south'])
+  expect(relationOf(closeRaids(war, rules), 'north', 'south')).toBe(relationOf(s, 'north', 'south'))
+  // The 1st moves the Council by the month's raids, then clears them.
+  const first = onNextFirst(s, rules)
+  const after = advanceDay({ ...first, day: first.day - 1 }, rules)
+  expect(meterValue(after, rules, 'north', 'councilPower')).toBe(fixed(57))
+  expect(Object.values(after.navy.operations).every((o) => o.took.length === 0)).toBe(true)
+})
+
+const ORDER_PEACE: GameEvent = {
+  id: 'order_peace',
+  scope: 'country',
+  who: null,
+  conditions: [],
+  weight: 0,
+  cooldownMonths: 0,
+  options: [{ id: 'obey', effects: [] }],
+  defaultOption: 'obey',
+}
+
+/** Mercia's Council ordering an end to the war at `chance` a month, at war and 70+. */
+function ordering(chance: number): GameRules {
+  const meter: MeterRules = {
+    ...COUNCIL_METER,
+    drift: 0,
+    inputs: [],
+    triggers: [
+      {
+        kind: 'event',
+        event: 'order_peace',
+        chance: percent(chance),
+        conditions: [
+          { kind: 'meter', meter: 'councilPower', atLeast: fixed(70) },
+          { kind: 'atWar', is: true },
+        ],
+      },
+    ],
+  }
+  const rules = withFaction(testRules(), 'north', 'mercia', [meter])
+  return { ...rules, events: { ...rules.events, events: [...rules.events.events, ORDER_PEACE] } }
+}
+
+test("the Council's order to end the war fires on its monthly chance only at war at 70+", () => {
+  const ordered = (rules: GameRules, value: number, war: boolean) => {
+    let s = start(rules)
+    if (war) s = withWar(s, ['north'], ['south'])
+    const first = onNextFirst(s, rules)
+    const eve = withMeter({ ...first, day: first.day - 1 }, 'north', 'councilPower', fixed(value))
+    return advanceDay(eve, rules).countries.north!.pending.some(
+      (p) => p.kind === 'event' && p.event === 'order_peace',
+    )
+  }
+  expect(ordered(ordering(100), 70, true)).toBe(true)
+  expect(ordered(ordering(100), 69, true)).toBe(false)
+  expect(ordered(ordering(100), 80, false)).toBe(false)
+  expect(ordered(ordering(0), 80, true)).toBe(false)
+  // 1 in 6: over 120 firsts at war at 80, about 20 orders (seeded dice).
+  const rules = ordering(100 / 6)
+  let s = withWar(start(rules), ['north'], ['south'])
+  let orders = 0
+  for (let i = 0; i < 120; i++) {
+    const first = onNextFirst(s, rules)
+    s = advanceDay(
+      withMeter({ ...first, day: first.day - 1 }, 'north', 'councilPower', fixed(80)),
+      rules,
+    )
+    orders += s.countries.north!.pending.filter(
+      (p) => p.kind === 'event' && p.event === 'order_peace',
+    ).length
+    s = { ...s, countries: { ...s.countries, north: { ...s.countries.north!, pending: [] } } }
+  }
+  expect(orders).toBeGreaterThan(10)
+  expect(orders).toBeLessThan(32)
 })

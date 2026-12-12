@@ -77,6 +77,11 @@ export function NavyPanel({ view, onCommand, onSelectFleet, onClose }: NavyPanel
                 testId={`navy-operation-end-${op.id}`}
                 onPress={() => onCommand({ type: 'endOperation', operation: op.id })}
               />
+              {op.note !== null && (
+                <p className="muted" data-testid={`navy-operation-note-${op.id}`}>
+                  {op.note}
+                </p>
+              )}
             </li>
           ))}
         </ul>

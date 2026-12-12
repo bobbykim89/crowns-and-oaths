@@ -80,7 +80,9 @@ const everyEffect = (event: GameEvent): Effect[] =>
         ? e.outcomes.flatMap((out) => out.effects)
         : e.kind === 'repel'
           ? [...e.repelled.effects, ...e.raided.effects]
-          : [e],
+          : e.kind === 'raiders'
+            ? [...e.success.effects, ...e.failure.effects]
+            : [e],
     ),
   )
 

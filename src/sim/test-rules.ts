@@ -923,7 +923,7 @@ export const TEST_DIPLOMACY_RULES: DiplomacyRules = {
   customsUnionBreaksBelow: 50,
   royalMarriageBaseline: fixed(15),
   embargo: { cost: fixed(10), below: 30 },
-  breaking: { partner: fixed(-30), others: fixed(-5) },
+  breaking: { partner: fixed(-30), others: fixed(-5), byCountry: {} },
   acceptance: {
     attitude: { friendly: 10, neutral: 0, hostile: -20 },
     proposerEmbassy: 5,

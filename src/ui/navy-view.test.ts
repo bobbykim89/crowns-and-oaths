@@ -7,6 +7,7 @@ import {
   declareWar,
   dockWarship,
   fixed,
+  mayRaid,
   newGame,
   percent,
   routeNeed,
@@ -179,4 +180,40 @@ test("the Navy panel's costs count Gunpowder", () => {
   expect(view.costs).toBe('Warships -2.4 gold, -0.9 food · Cargo ships -0.4 gold a month')
   expect(view.research).toEqual(['Gunpowder Weapons: Warship upkeep +25%'])
   expect(navyPanelView(start(), rules, text, player).research).toEqual([])
+})
+
+test('a raid on a shore at peace says what it costs in relations', () => {
+  const g = newGame(rules, 1, 'mercia')
+  // The first sea zone with a shore Mercia raids at peace, and whose.
+  const zone = rules.seas.find((z) =>
+    z.touches.some((p) => {
+      const owner = g.provinces[p]?.owner ?? null
+      return owner !== null && owner !== 'mercia' && mayRaid(g, rules, 'mercia', owner)
+    }),
+  )!
+  const victims = [
+    ...new Set(
+      zone.touches
+        .map((p) => g.provinces[p]?.owner ?? null)
+        .filter((o): o is string => o !== null && o !== 'mercia' && mayRaid(g, rules, 'mercia', o)),
+    ),
+  ]
+  const op = {
+    id: 'operation-1',
+    country: 'mercia',
+    kind: 'raid' as const,
+    zones: [zone.key],
+    route: null,
+    fleets: [],
+    took: [],
+  }
+  const raiding = { ...g, navy: { ...g.navy, operations: { [op.id]: op } } }
+  const names = victims.map((c) => text.t(`country.${c}.name`)).join(', ')
+  expect(navyPanelView(raiding, rules, text, 'mercia').operations[0]!.note).toBe(
+    `Raiding at peace: -2 relations a month with ${names}`,
+  )
+  // Seirone raids only at war: no note.
+  const theirs = { ...op, country: 'seirone' }
+  const seirone = { ...g, player: 'seirone', navy: { ...g.navy, operations: { [op.id]: theirs } } }
+  expect(navyPanelView(seirone, rules, text, 'seirone').operations[0]!.note).toBe(null)
 })

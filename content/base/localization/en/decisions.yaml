@@ -5,3 +5,9 @@ decision:
   restore_the_empire:
     name: Restore the Empire
     text: 'Declare that the lost lands are ours by right. The army takes heart, but Aidmir, Leon and Mercia will take it as a threat, and a long war will make the Emperor strong.'
+  royal_prerogative:
+    name: The Royal Prerogative
+    text: 'The crown overrules the Council by old right. It costs gold and goodwill, and the Council will remember.'
+  crowns_ambition:
+    name: "The Crown's Ambition"
+    text: "While the Council is weak, the crown claims Leon's and the Free Tribes' lands for itself. The merchants will organize against the crown for years to come."

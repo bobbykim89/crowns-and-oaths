@@ -8,7 +8,18 @@ import { operationOf } from './operations'
 import { raidDay } from './operations-day'
 import { provinceOutput } from './province-output'
 import { addPirateFleet } from './pirates'
-import { addFleet, setStock, withBuildings, withSeaLane, withWar } from './test-rules'
+import {
+  addFleet,
+  COUNCIL_METER,
+  setStock,
+  treaty,
+  withBuildings,
+  withFaction,
+  withSeaLane,
+  withTreaty,
+  withWar,
+} from './test-rules'
+import type { GameRules } from './game'
 
 // No pirates of their own: the tests place the ones they need. South's c farms (plains), for the raids.
 const rules = withSeaLane((r) => {
@@ -388,4 +399,59 @@ test('a peace ends the raid', () => {
   const s = raiding()
   const peace = day({ ...s, war: { ...s.war, current: null } })
   expect(peace.navy.operations).toEqual({})
+})
+
+// Raids at peace: a faction that raids at peace (Mercia's) raids any country it has no treaty with but an embassy.
+
+const merciaRules: GameRules = (() => {
+  const r = withFaction(rules, 'north', 'mercia', [COUNCIL_METER])
+  return { ...r, factions: { ...r.factions, raidsAtPeace: ['mercia'] } }
+})()
+
+/** North of Mercia's faction, fleet-5 raiding south_sea at peace and standing there. */
+function raidingAtPeace(extra: (s: GameState) => GameState = (s) => s): GameState {
+  let s = setStock(newGame(merciaRules, 1, 'north'), 'north', 'gold', fixed(1000))
+  s = setStock(setStock(s, 'south', 'gold', fixed(500)), 'south', 'food', fixed(500))
+  s = extra(addFleet(s, merciaRules, 'fleet-5', 'north', 'south_sea', ['caravel']))
+  const result = applyCommand(s, merciaRules, 'north', {
+    type: 'startRaid',
+    fleet: 'fleet-5',
+    zone: 'south_sea',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+test('Mercia raids at peace a country it has no treaty with', () => {
+  const s = raidingAtPeace()
+  const after = raidDay(s, merciaRules)
+  expect(raids(after, 'north').gold).toBeGreaterThan(0)
+  expect(raids(after, 'south').gold).toBeLessThan(0)
+  expect(operationOf(after, 'fleet-5')!.took).toEqual(['south'])
+})
+
+test("Mercia won't raid a country it has a defensive pact with; an embassy doesn't stop it", () => {
+  const pact = (s: GameState) => withTreaty(s, treaty('defensivePact', 'north', 'south', s.day))
+  const embassy = (s: GameState) => withTreaty(s, treaty('embassy', 'north', 'south', s.day))
+  expect(() => raidingAtPeace(pact)).toThrow('ui.navy.refusal.noEnemyShore')
+  expect(raids(raidDay(raidingAtPeace(embassy), merciaRules), 'north').gold).toBeGreaterThan(0)
+})
+
+test('others still raid only at war', () => {
+  let s = addFleet(start(), rules, 'fleet-5', 'north', 'south_sea', ['caravel'])
+  expect(
+    commandRefusal(s, rules, 'north', { type: 'startRaid', fleet: 'fleet-5', zone: 'south_sea' }),
+  ).toEqual({ reason: 'ui.navy.refusal.notAtWar', params: {} })
+  s = withWar(s, ['north'], ['south'])
+  expect(
+    commandRefusal(s, rules, 'north', { type: 'startRaid', fleet: 'fleet-5', zone: 'south_sea' }),
+  ).toBe(null)
+})
+
+test('a raid stops taking from a country the day a treaty is signed, and ends with no raidable shore left', () => {
+  const s = raidingAtPeace()
+  const signed = withTreaty(s, treaty('nonAggression', 'north', 'south', s.day))
+  expect(raids(raidDay(signed, merciaRules), 'north')).toEqual({ gold: 0, food: 0 })
+  const next = { ...navyDay(signed, merciaRules), day: signed.day + 1 }
+  expect(next.navy.operations).toEqual({})
 })

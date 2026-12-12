@@ -166,3 +166,64 @@ event:
     option:
       appease: Make peace with the temples
       defy: Defy the Patriarch
+  mercia:
+    councilCantBeRefused: "The Council can't be refused"
+  mercia_raiders:
+    title: Raiders in merchant colors
+    text: "A captain of the Council's fleet offers a quiet service: ships dressed as honest merchants that come home from a neighbor's shore heavy with plunder, and nobody the wiser, if all goes well."
+    option:
+      send: Send the raiders
+      refrain: Refuse the offer
+    outcome:
+      plundered: 'The "merchants" came home from {province} heavy with plunder, and the Council is pleased.'
+      caught: 'The raiders were caught off {province}, and their masters there know who sent them.'
+  mercia_order_war_leon:
+    title: The Council demands war on Leon
+    text: "The Merchant Council has voted: Leon's fleets crowd our markets, and the crown is to make war on Leon. The Council pays its friends."
+    option:
+      obey: Declare war on Leon
+      refuse: Refuse the Council
+    outcome:
+      atWar: 'We are already at war, and the order comes to nothing.'
+  mercia_order_war_muberk:
+    title: The Council demands war on Muberk
+    text: "The Merchant Council has voted: Muberk's tolls strangle our caravans, and the crown is to make war on Muberk. The Council pays its friends."
+    option:
+      obey: Declare war on Muberk
+      refuse: Refuse the Council
+    outcome:
+      atWar: 'We are already at war, and the order comes to nothing.'
+  mercia_order_war_aidmir:
+    title: The Council demands war on Aidmir
+    text: "The Merchant Council has voted: Aidmir's ports should be ours, and the crown is to make war on Aidmir. The Council pays its friends."
+    option:
+      obey: Declare war on Aidmir
+      refuse: Refuse the Council
+    outcome:
+      atWar: 'We are already at war, and the order comes to nothing.'
+  mercia_order_peace:
+    title: The Council demands peace
+    text: "The crown's land war is bad for trade. The Merchant Council has voted that it end now, whatever the generals say. The Council pays its friends."
+    option:
+      obey: Make peace
+      refuse: Refuse the Council
+    outcome:
+      noWar: 'The war is already over, and the order comes to nothing.'
+  mercia_order_embargo_leon:
+    title: The Council demands an embargo on Leon
+    text: 'The Merchant Council wants Leonese goods kept out of our ports. The Council pays its friends.'
+    option:
+      obey: Embargo Leon
+      refuse: Refuse the Council
+  mercia_order_embargo_muberk:
+    title: The Council demands an embargo on Muberk
+    text: "The Merchant Council wants Muberk's goods kept out of our ports. The Council pays its friends."
+    option:
+      obey: Embargo Muberk
+      refuse: Refuse the Council
+  mercia_letters_of_marque:
+    title: Letters of marque
+    text: 'The captains of the Council ask the crown for letters of marque, so their raids are lawful. They offer a share of the prizes.'
+    option:
+      grant: Grant the letters
+      refuse: Refuse them

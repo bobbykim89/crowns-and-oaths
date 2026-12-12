@@ -3,6 +3,9 @@ import type { GameRules, GameState } from './game'
 import { inNavalBattle, offDuty, withFleets, type Duty, type Fleet, type Operation } from './navy'
 import { findSeaPath, seaRouteZones } from './sea-paths'
 import { isActive } from './trade'
+import { hasTreaty } from './diplomacy'
+import { factionOf } from './faction-rules'
+import { TREATY_KINDS } from './diplomacy-rules'
 import { atWar, sideOf } from './war'
 
 // Operations: jobs given to fleets by command (patrol sea zones, convoy a sea route, raid an enemy shore).
@@ -70,7 +73,26 @@ function reachProblem(
   return null
 }
 
-/** Whether `zone` touches land of a country at war with `country`. */
+/**
+ * Whether `raider` may raid `owner`'s shores: at war with it, or at peace when the raider's faction raids at
+ * peace (Mercia's) and no treaty but an embassy joins them.
+ */
+export function mayRaid(
+  state: GameState,
+  rules: GameRules,
+  raider: string,
+  owner: string,
+): boolean {
+  if (raider === owner) return false
+  if (atWar(state, raider, owner)) return true
+  const faction = factionOf(rules, raider)
+  if (faction === null || !rules.factions.raidsAtPeace.includes(faction)) return false
+  return !TREATY_KINDS.some(
+    (kind) => kind !== 'embassy' && hasTreaty(state, rules, kind, raider, owner),
+  )
+}
+
+/** Whether `zone` touches land of a country `country` may raid. */
 export function enemyShore(
   state: GameState,
   rules: GameRules,
@@ -80,7 +102,7 @@ export function enemyShore(
   const touches = rules.seas.find((z) => z.key === zone)?.touches ?? []
   return touches.some((p) => {
     const owner = state.provinces[p]?.owner ?? null
-    return owner !== null && atWar(state, country, owner)
+    return owner !== null && mayRaid(state, rules, country, owner)
   })
 }
 
@@ -113,10 +135,13 @@ export function operationProblem(
       if (!isActive(state, rules, route)) return refuse('routeInactive')
       return reachProblem(state, rules, fleet, sea.zones)
     }
-    case 'startRaid':
-      if (sideOf(state, country) === null) return refuse('notAtWar')
+    case 'startRaid': {
+      const faction = factionOf(rules, country)
+      const atPeace = faction !== null && rules.factions.raidsAtPeace.includes(faction)
+      if (sideOf(state, country) === null && !atPeace) return refuse('notAtWar')
       if (!enemyShore(state, rules, country, command.zone)) return refuse('noEnemyShore')
       return reachProblem(state, rules, fleet, [command.zone])
+    }
     case 'startSupport':
       if ((rules.seas.find((z) => z.key === command.zone)?.touches.length ?? 0) === 0) {
         return refuse('noShore')
@@ -185,7 +210,7 @@ export function applyOperationCommand(
   }
   const id = `operation-${state.navy.nextId}`
   const s = { ...state, navy: { ...state.navy, nextId: state.navy.nextId + 1 } }
-  const base = { id, country, fleets: [] as string[] }
+  const base = { id, country, fleets: [] as string[], took: [] as string[] }
   const op: Operation =
     command.type === 'startPatrol'
       ? { ...base, kind: 'patrol', zones: [...new Set(command.zones)], route: null }

@@ -169,6 +169,27 @@ const repelSchema = z
     message: 'repelled and raided need different ids',
   })
 
+/**
+ * Raiders disguised as merchants on a random shore of the targets (countries or factions): `chancePercent`
+ * to succeed, a third less for each defense; success takes `taxMonths` of the shore's tax, failure moves the
+ * relationship by `relation` and gives a claim on us below `claimBelow`.
+ */
+const raidersSchema = z
+  .strictObject({
+    kind: z.literal('raiders'),
+    targets: z.array(textId).min(1),
+    chancePercent: chance,
+    taxMonths: whole.min(0),
+    relation: pointChange,
+    success: repelOutcome,
+    failure: repelOutcome,
+    claimBelow: points,
+  })
+  .refine((r) => r.success.id !== r.failure.id, {
+    path: ['failure', 'id'],
+    message: 'success and failure need different ids',
+  })
+
 /** A plot's effects: anything but another plot. */
 export const plotEffectSchema = z.union([plainEffectSchema, gambleSchema])
 
@@ -176,6 +197,7 @@ const effectSchema = z.union([
   plainEffectSchema,
   gambleSchema,
   repelSchema,
+  raidersSchema,
   z.strictObject({ kind: z.literal('plot'), plot: textId }),
   /** War at once on a country, with the claim the effect grants; never during a war. */
   z.strictObject({ kind: z.literal('declareWar'), on: textId }),

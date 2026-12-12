@@ -484,7 +484,9 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
   // Files in path order: events/dynasty.json, then events/kingdom.json (Muberk's follow).
-  const general = events.events.filter((e) => !e.id.startsWith('muberk_'))
+  const general = events.events.filter(
+    (e) => !e.id.startsWith('muberk_') && !e.id.startsWith('mercia_'),
+  )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
@@ -602,6 +604,113 @@ test("Muberk's events and Restore the Empire load and are the player's", () => {
       reset: { meter: 'balanceOfPower', value: fixed(50) },
     },
   ])
+})
+
+test("Mercia's events and decisions load and are the player's", () => {
+  const { events, decisions, factions, diplomacy } = content().rules
+  const mercia = events.events.filter((e) => e.id.startsWith('mercia_'))
+  expect(mercia.map((e) => e.id)).toEqual([
+    'mercia_raiders',
+    'mercia_order_war_leon',
+    'mercia_order_war_muberk',
+    'mercia_order_war_aidmir',
+    'mercia_order_peace',
+    'mercia_order_embargo_leon',
+    'mercia_order_embargo_muberk',
+    'mercia_letters_of_marque',
+  ])
+  for (const e of mercia) {
+    expect(e.who).toEqual(['mercia'])
+    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+  }
+  const byId = (id: string) => mercia.find((e) => e.id === id)!
+  const council = (amount: number) => ({
+    kind: 'meter',
+    meter: 'councilPower',
+    amount: fixed(amount),
+  })
+  const refuse = {
+    id: 'refuse',
+    effects: [{ kind: 'stability', points: fixed(-10) }, council(-5)],
+    conditions: [{ kind: 'meter', meter: 'councilPower', below: fixed(70) }],
+    blocked: 'event.mercia.councilCantBeRefused',
+  }
+  const orders: [string, unknown, boolean][] = [
+    ['mercia_order_war_leon', { kind: 'declareWar', on: 'leon' }, false],
+    ['mercia_order_war_muberk', { kind: 'declareWar', on: 'muberk' }, false],
+    ['mercia_order_war_aidmir', { kind: 'declareWar', on: 'aidmir' }, false],
+    ['mercia_order_peace', { kind: 'forcedPeace' }, true],
+    ['mercia_order_embargo_leon', { kind: 'embargo', on: 'leon' }, false],
+    ['mercia_order_embargo_muberk', { kind: 'embargo', on: 'muberk' }, false],
+  ]
+  for (const [id, order, war] of orders) {
+    const e = byId(id)
+    expect(e.conditions).toContainEqual({
+      kind: 'meter',
+      meter: 'councilPower',
+      atLeast: fixed(50),
+    })
+    if (id.includes('_war_') || war) expect(e.conditions).toContainEqual({ kind: 'atWar', is: war })
+    expect(e.options).toEqual([
+      { id: 'obey', effects: [order, { kind: 'gold', months: fixed(2) }] },
+      refuse,
+    ])
+  }
+  expect(byId('mercia_letters_of_marque').options).toEqual([
+    { id: 'grant', effects: [council(5), { kind: 'gold', months: fixed(1) }] },
+    { id: 'refuse', effects: [council(-5), { kind: 'stability', points: fixed(-3) }] },
+  ])
+  expect(byId('mercia_raiders').options[0]!.effects).toEqual([
+    {
+      kind: 'raiders',
+      targets: ['aidmir', 'leon', 'muberk'],
+      chance: percent(70),
+      taxMonths: 3,
+      relation: fixed(-20),
+      success: { id: 'plundered', effects: [council(3)] },
+      failure: { id: 'caught', effects: [] },
+      claimBelow: fixed(30),
+    },
+  ])
+  const prerogative = decisions.find((d) => d.id === 'royal_prerogative')!
+  expect(prerogative.who).toEqual(['mercia'])
+  expect(prerogative.cooldownMonths).toBe(36)
+  expect(prerogative.effects).toEqual([
+    { kind: 'gold', amount: fixed(-100) },
+    { kind: 'stability', points: fixed(-10) },
+    council(-15),
+  ])
+  const ambition = decisions.find((d) => d.id === 'crowns_ambition')!
+  expect(ambition.once).toBe(true)
+  expect(ambition.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'meter', meter: 'councilPower', below: fixed(50) },
+  ])
+  expect(ambition.effects).toEqual([
+    { kind: 'gold', amount: fixed(-200) },
+    { kind: 'claim', on: 'leon' },
+    { kind: 'claim', on: 'eccitia' },
+    { ...council(0), lean: { perMonth: fixed(0.2), months: 60 } },
+  ])
+  const councilPower = factions.meters.mercia!.find((m) => m.id === 'councilPower')!
+  expect(councilPower.inputs).toEqual([
+    { kind: 'perActiveTradeRoute', amount: fixed(0.05) },
+    { kind: 'raids', amount: fixed(1) },
+  ])
+  expect(councilPower.triggers).toEqual([
+    {
+      kind: 'event',
+      event: 'mercia_order_peace',
+      chance: percent(16.67),
+      conditions: [
+        { kind: 'meter', meter: 'councilPower', atLeast: fixed(70) },
+        { kind: 'atWar', is: true },
+      ],
+    },
+  ])
+  expect(factions.raidsAtPeace).toEqual(['mercia'])
+  expect(factions.peaceRaidRelation).toBe(fixed(-2))
+  expect(diplomacy.breaking.byCountry).toEqual({ mercia: { partner: fixed(-15) } })
 })
 
 test('a year of the base game runs in well under a second', () => {
@@ -828,7 +937,11 @@ test('diplomacy has the spec values', () => {
   expect(diplomacy.customsUnionBreaksBelow).toBe(50)
   expect(diplomacy.royalMarriageBaseline).toBe(fixed(15))
   expect(diplomacy.embargo).toEqual({ cost: fixed(10), below: 30 })
-  expect(diplomacy.breaking).toEqual({ partner: fixed(-30), others: fixed(-5) })
+  expect(diplomacy.breaking).toEqual({
+    partner: fixed(-30),
+    others: fixed(-5),
+    byCountry: { mercia: { partner: fixed(-15) } },
+  })
   expect(diplomacy.acceptance).toEqual({
     attitude: { friendly: 10, neutral: 0, hostile: -20 },
     proposerEmbassy: 5,
