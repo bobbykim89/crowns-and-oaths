@@ -1,5 +1,5 @@
 import { z } from '../zod'
-import { textId, uniqueIds } from './schemas'
+import { meterId, textId, uniqueIds } from './schemas'
 
 // Events and decisions: conditions and effects from a fixed set of kinds, in data units (points, percents,
 // days, months). event-content.ts turns them into the rules' millionths and checks the names they use.
@@ -42,7 +42,7 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     /** The country's meter in [atLeast, below), in the meter's points. */
     z.strictObject({
       kind: z.literal('meter'),
-      meter: textId,
+      meter: meterId,
       atLeast: z.number().optional(),
       below: z.number().optional(),
     }),
@@ -106,7 +106,7 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
   /** Moves the country's meter by points; a lean adds `perMonth` a month for `months`. */
   z.strictObject({
     kind: z.literal('meter'),
-    meter: textId,
+    meter: meterId,
     amount: pointChange,
     lean: z.strictObject({ perMonth: pointChange, months: whole.min(1) }).optional(),
   }),

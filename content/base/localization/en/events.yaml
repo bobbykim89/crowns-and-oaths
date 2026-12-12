@@ -100,3 +100,69 @@ event:
       accept: Accept the heir
       monastery: Send to a monastery
       accident: Arrange an accident
+  muberk_court_quarrel:
+    title: A quarrel at court
+    text: "The Emperor's generals and the Patriarch's priests came to blows in the palace hall. Both sides demand that the throne take their part, and whichever side wins today will grow bolder for years."
+    option:
+      back_emperor: Back the Emperor's generals
+      back_patriarch: Back the Patriarch's priests
+  muberk_patriarch_sermon:
+    title: The Patriarch preaches
+    text: 'From the great temple the Patriarch preaches that the empire was lost to pride, and that only the faith can hold together what is left. The crowds are large.'
+    option:
+      support: Stand beside him
+      silence: Have him silenced
+  muberk_generals_pay:
+    title: The generals want their pay
+    text: 'The garrison commanders write that their soldiers have gone unpaid since the war. They are loyal to the Emperor, they say, for now.'
+    option:
+      pay: Pay the arrears
+      refuse: Refuse them
+  muberk_temple_tithes:
+    title: The temples ask for tithes
+    text: "The priests ask the treasury for a share of the year's taxes to rebuild the temples burned in the war."
+    option:
+      grant: Grant the tithes
+      refuse: Refuse them
+  muberk_famine_relief:
+    title: Hunger in the villages
+    text: 'The harvest failed in the hill villages. The temples offer to feed them, and so does the army, and each knows the people will remember who did.'
+    option:
+      church: Let the temples feed them
+      army: Let the army feed them
+  muberk_border_garrisons:
+    title: The Aidmirii border
+    text: 'Aidmir has moved soldiers up to the old border. Our garrisons there are thin, and the officers ask for more men.'
+    option:
+      reinforce: Reinforce the garrisons
+      withdraw: Pull the garrisons back
+  muberk_kush_embassy:
+    title: An embassy from the Kush
+    text: 'Envoys from the Kush kingdoms ask for favored treatment for their merchants, and gifts to show the friendship is real.'
+    option:
+      grant: Grant their requests
+      refuse: Send them home
+  muberk_leonese_ships:
+    title: Leonese ships in our waters
+    text: 'Leonese warships have been seen off our coast, sounding our harbors. The admirals want a protest sent; the court would rather not notice.'
+    option:
+      protest: Protest to Leon
+      ignore: Ignore them
+  muberk_caravans:
+    title: Rival caravans
+    text: 'The Kush caravans and the northern merchants both want the best places in our markets, and there is not room for both.'
+    option:
+      favor_kush: Favor the Kush caravans
+      favor_north: Favor the northern merchants
+  muberk_trade_tolls:
+    title: The river tolls
+    text: 'The lords along the trade roads have raised their tolls. Paying them off would keep the goods moving.'
+    option:
+      pay: Pay the lords
+      refuse: Refuse them
+  muberk_war_sermon:
+    title: The Patriarch preaches against the war
+    text: "The Patriarch tells the faithful that this war is the Emperor's vanity, and that their sons die for a throne, not for the faith."
+    option:
+      appease: Make peace with the temples
+      defy: Defy the Patriarch

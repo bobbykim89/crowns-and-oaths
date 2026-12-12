@@ -1,7 +1,11 @@
 import { expect, test } from 'vitest'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import type { GreatRevoltRules, MeterRules } from './faction-rules'
+import { greatRevoltDay } from './great-revolts'
 import { bandOf, factionBonus, factionLines, meterCauses, meterValue, metersMonth } from './meters'
+import { monthsToDays } from './modifiers'
+import { endRevolt } from './rebels'
 import { EMPTY_MONTH, type Route } from './trade'
 import {
   BALANCE_METER,
@@ -157,4 +161,86 @@ test("stability's close reads the meter just moved", () => {
   expect(meterValue(closed, rules, 'north', 'balanceOfPower')).toBe(fixed(40.4))
   // At 40.4 the band from 40 gives +5; at 39.9 the sliding band would have given a little more.
   expect(closed.countries.north!.lastStability!.causes.faction).toBe(fixed(5))
+})
+
+/** Muberk's civil war on the test map: the Balance's triggers and its two causes. */
+function civilWar(): GameRules {
+  const meter: MeterRules = {
+    ...BALANCE_METER,
+    inputs: [{ kind: 'warLean', decision: 'restore_the_empire', perMonth: fixed(0.5) }],
+    triggers: [
+      { kind: 'civilWar', above: fixed(85), cause: 'patriarch_rising' },
+      { kind: 'civilWar', below: fixed(15), cause: 'emperor_rising' },
+    ],
+  }
+  const cause = (id: string, to: string): GreatRevoltRules => ({
+    id,
+    to,
+    waitMonths: 6,
+    defectOneIn: 3,
+    reset: { meter: 'balanceOfPower', value: fixed(50) },
+  })
+  const rules = withFaction(testRules(), 'north', 'muberk', [meter], {}, [
+    'patriarchs',
+    'loyalists',
+  ])
+  return {
+    ...rules,
+    factions: {
+      ...rules.factions,
+      causes: [cause('patriarch_rising', 'patriarchs'), cause('emperor_rising', 'loyalists')],
+    },
+  }
+}
+
+/** The 1st after `s`, with north's Balance at `value` the day before. */
+function firstAt(s: GameState, rules: GameRules, value: number): GameState {
+  const first = onNextFirst(s, rules)
+  const eve = withMeter({ ...first, day: first.day - 1 }, 'north', 'balanceOfPower', fixed(value))
+  return advanceDay(eve, rules)
+}
+
+test("Balance above 85 raises the Patriarch's faction, below 15 the Emperor's, once", () => {
+  const rules = civilWar()
+  const s = start(rules)
+  expect(firstAt(s, rules, 85).greatRevolts).toEqual([])
+  const patriarch = firstAt(s, rules, 90)
+  expect(patriarch.greatRevolts.map((r) => [r.cause, r.provinces])).toEqual([
+    ['patriarch_rising', ['e']],
+  ])
+  // A second 1st at the clamp starts no second revolt while one stands.
+  const again = firstAt(patriarch, rules, 100)
+  expect(again.greatRevolts).toHaveLength(1)
+  expect(firstAt(s, rules, 10).greatRevolts.map((r) => r.cause)).toEqual(['emperor_rising'])
+  expect(firstAt(s, rules, 15).greatRevolts).toEqual([])
+})
+
+test('after the civil war the Balance is 50, beaten or broken away', () => {
+  const rules = civilWar()
+  const risen = firstAt(start(rules), rules, 90)
+  const beaten = greatRevoltDay(endRevolt(risen, rules, 'e'), rules)
+  expect(meterValue(beaten, rules, 'north', 'balanceOfPower')).toBe(fixed(50))
+  const late = { ...risen, day: risen.greatRevolts[0]!.since + monthsToDays(rules, 6) }
+  const broken = greatRevoltDay(late, rules)
+  expect(broken.provinces.e!.owner).toBe('patriarchs')
+  expect(meterValue(broken, rules, 'north', 'balanceOfPower')).toBe(fixed(50))
+})
+
+test('warLean leans toward the Emperor only at war, only after Restore the Empire', () => {
+  const rules = civilWar()
+  const s = start(rules)
+  const restored = {
+    ...s,
+    countries: {
+      ...s.countries,
+      north: { ...s.countries.north!, decisions: { restore_the_empire: s.day } },
+    },
+  }
+  const causes = (g: GameState) => meterCauses(g, rules, 'north', 'balanceOfPower')
+  expect(causes(s)).toEqual([])
+  expect(causes(restored)).toEqual([])
+  expect(causes(withWar(s, ['north'], ['south']))).toEqual([])
+  expect(causes(withWar(restored, ['north'], ['south']))).toEqual([
+    { cause: 'warLean', amount: fixed(0.5) },
+  ])
 })

@@ -18,3 +18,9 @@ meter:
     name: 'Merchant Council'
   balanceOfPower:
     name: 'Balance of Power'
+# Placeholders until the developer names them (Phase 12 spec, Names still open).
+greatRevolt:
+  muberk_patriarchs_rising:
+    name: "The Patriarch's civil war"
+  muberk_emperor_rising:
+    name: "The Emperor's civil war"

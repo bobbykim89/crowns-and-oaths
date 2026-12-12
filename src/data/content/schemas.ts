@@ -7,6 +7,11 @@ export const textId = z
   .string()
   .regex(/^[a-z][a-z0-9_]*$/, 'must be lower-case letters, digits and _, starting with a letter')
 
+/** A meter's ID, as factions.json names it: camelCase, like `balanceOfPower`. */
+export const meterId = z
+  .string()
+  .regex(/^[a-z][a-zA-Z0-9_]*$/, 'must be letters, digits and _, starting with a lower-case letter')
+
 const whole = z.number().int()
 const positiveWhole = whole.min(1)
 /** A non-negative amount; decimals are fine, the loader turns them into millionths. */

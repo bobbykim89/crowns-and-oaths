@@ -8,6 +8,7 @@ import { REBELS } from './military'
 import { monthsToDays } from './modifiers'
 import { cedeProvince } from './ownership'
 import { breakawayDay, endRevolt } from './rebels'
+import { rollRevolts } from './stability'
 import {
   addArmy,
   addBattle,
@@ -221,4 +222,14 @@ test('wake hands provinces to a country and sets its relation with the old owner
   expect(s.provinces.e!.owner).toBe('rebelland')
   expect(s.countries.rebelland!.capital).toBe('e')
   expect(relationOf(s, 'north', 'rebelland')).toBe(fixed(20))
+})
+
+test("a great revolt's provinces stay risen on the 1st, whatever their stability", () => {
+  const rules = revoltRules()
+  const s = startGreatRevolt(start(rules), rules, 'north', 'uprising', ['b'])
+  const calm = {
+    ...s,
+    provinces: { ...s.provinces, b: { ...s.provinces.b!, stability: fixed(90) } },
+  }
+  expect(rollRevolts(calm, rules).provinces.b!.revolt).toBe(true)
 })

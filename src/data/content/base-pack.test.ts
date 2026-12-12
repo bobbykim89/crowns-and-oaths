@@ -483,8 +483,9 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json.
-  expect(events.events.map((e) => e.id)).toEqual([
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Muberk's follow).
+  const general = events.events.filter((e) => !e.id.startsWith('muberk_'))
+  expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
     'famine',
@@ -501,16 +502,16 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
     'advisor_retires',
     'pirate_invasion',
   ])
-  expect(events.events.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
+  expect(general.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
     ['freemen', ['aidmir']],
   ])
-  expect(events.events.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
+  expect(general.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
   ])
   expect(events.oneInDays).toBe(150)
   expect(events.minMonthOfTax).toBe(fixed(10))
-  expect(decisions).toEqual([
+  expect(decisions.filter((d) => d.who === null)).toEqual([
     expect.objectContaining({
       id: 'royal_festival',
       cooldownMonths: 60,
@@ -525,6 +526,81 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
         },
       ],
     }),
+  ])
+})
+
+test("Muberk's events and Restore the Empire load and are the player's", () => {
+  const { events, decisions, factions } = content().rules
+  const muberk = events.events.filter((e) => e.id.startsWith('muberk_'))
+  expect(muberk.map((e) => e.id)).toEqual([
+    'muberk_court_quarrel',
+    'muberk_patriarch_sermon',
+    'muberk_generals_pay',
+    'muberk_temple_tithes',
+    'muberk_famine_relief',
+    'muberk_border_garrisons',
+    'muberk_kush_embassy',
+    'muberk_leonese_ships',
+    'muberk_caravans',
+    'muberk_trade_tolls',
+    'muberk_war_sermon',
+  ])
+  for (const e of muberk) {
+    expect(e.who).toEqual(['muberk'])
+    expect(e.scope).toBe('country')
+    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+  }
+  // Every option that moves the Balance leans it 0.5 a month for 24 months the same way.
+  for (const e of muberk) {
+    for (const o of e.options) {
+      for (const effect of o.effects) {
+        if (effect.kind !== 'meter') continue
+        const toward = Math.sign(effect.amount)
+        expect(effect.lean).toEqual({ perMonth: fixed(0.5 * toward), months: 24 })
+      }
+    }
+  }
+  const restore = decisions.find((d) => d.id === 'restore_the_empire')!
+  expect(restore.once).toBe(true)
+  expect(restore.who).toEqual(['muberk'])
+  expect(restore.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'meter', meter: 'balanceOfPower', atLeast: fixed(40), below: fixed(60) },
+    { kind: 'stabilityAtLeast', points: fixed(50) },
+    { kind: 'atWar', is: false },
+  ])
+  expect(restore.effects).toEqual([
+    { kind: 'gold', amount: fixed(-300) },
+    { kind: 'claim', on: 'aidmir' },
+    { kind: 'claim', on: 'leon' },
+    { kind: 'bonus', stat: 'army.attack', amount: percent(10) },
+    { kind: 'relation', with: 'aidmir', amount: fixed(-15) },
+    { kind: 'relation', with: 'leon', amount: fixed(-15) },
+    { kind: 'relation', with: 'mercia', amount: fixed(-15) },
+  ])
+  const balance = factions.meters.muberk!.find((m) => m.id === 'balanceOfPower')!
+  expect(balance.inputs).toEqual([
+    { kind: 'warLean', decision: 'restore_the_empire', perMonth: fixed(0.5) },
+  ])
+  expect(balance.triggers).toEqual([
+    { kind: 'civilWar', above: fixed(85), cause: 'muberk_patriarchs_rising' },
+    { kind: 'civilWar', below: fixed(15), cause: 'muberk_emperor_rising' },
+  ])
+  expect(factions.causes).toEqual([
+    {
+      id: 'muberk_patriarchs_rising',
+      to: 'muberk_patriarchs',
+      waitMonths: 6,
+      defectOneIn: 3,
+      reset: { meter: 'balanceOfPower', value: fixed(50) },
+    },
+    {
+      id: 'muberk_emperor_rising',
+      to: 'muberk_loyalists',
+      waitMonths: 6,
+      defectOneIn: 3,
+      reset: { meter: 'balanceOfPower', value: fixed(50) },
+    },
   ])
 })
 

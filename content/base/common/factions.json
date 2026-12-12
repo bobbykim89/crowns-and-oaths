@@ -35,7 +35,11 @@
           "min": 0,
           "max": 100,
           "start": 50,
-          "inputs": [],
+          "inputs": [{ "kind": "warLean", "decision": "restore_the_empire", "perMonth": 0.5 }],
+          "triggers": [
+            { "kind": "civilWar", "above": 85, "cause": "muberk_patriarchs_rising" },
+            { "kind": "civilWar", "below": 15, "cause": "muberk_emperor_rising" }
+          ],
           "bands": [
             { "from": 0, "effects": [] },
             {
@@ -79,5 +83,20 @@
   ],
   "raidsAtPeace": ["mercia"],
   "peaceRaidRelation": 2,
-  "causes": []
+  "causes": [
+    {
+      "id": "muberk_patriarchs_rising",
+      "to": "muberk_patriarchs",
+      "waitMonths": 6,
+      "defectOneIn": 3,
+      "reset": { "meter": "balanceOfPower", "value": 50 }
+    },
+    {
+      "id": "muberk_emperor_rising",
+      "to": "muberk_loyalists",
+      "waitMonths": 6,
+      "defectOneIn": 3,
+      "reset": { "meter": "balanceOfPower", "value": 50 }
+    }
+  ]
 }

@@ -14,6 +14,27 @@
           "on": "country"
         }
       ]
+    },
+    {
+      "id": "restore_the_empire",
+      "who": ["muberk"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "meter", "meter": "balanceOfPower", "atLeast": 40, "below": 60 },
+        { "kind": "stabilityAtLeast", "points": 50 },
+        { "kind": "atWar", "is": false }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        { "kind": "gold", "amount": -300 },
+        { "kind": "claim", "on": "aidmir" },
+        { "kind": "claim", "on": "leon" },
+        { "kind": "bonus", "stat": "army.attack", "percent": 10 },
+        { "kind": "relation", "with": "aidmir", "amount": -15 },
+        { "kind": "relation", "with": "leon", "amount": -15 },
+        { "kind": "relation", "with": "mercia", "amount": -15 }
+      ]
     }
   ]
 }

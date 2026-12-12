@@ -1,3 +1,4 @@
+import { inGreatRevolt } from './great-revolts'
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
 import { advisorEffects } from './advisors'
 import { rulerEffects } from './dynasty'
@@ -207,7 +208,7 @@ export function revoltRisk(rules: GameRules, local: Fixed): Fixed {
 
 /**
  * The 1st's revolts, after stability closes, owned provinces in map order: one in revolt recovers when its
- * local stability is at or above the threshold and no event's revolt still holds it; one not in revolt below
+ * local stability is at or above the threshold and neither an event's revolt nor a great revolt still holds it; one not in revolt below
  * it rolls the game's dice against its risk. Provinces at or above the threshold draw no dice.
  */
 export function rollRevolts(state: GameState, rules: GameRules): GameState {
@@ -219,9 +220,9 @@ export function rollRevolts(state: GameState, rules: GameRules): GameState {
     if (here.owner === null) continue
     let revolt = here.revolt
     if (revolt) {
-      const held = state.countries[here.owner]!.modifiers.some(
-        (m) => m.holdsRevolt && m.province === p.key,
-      )
+      const held =
+        inGreatRevolt(state, p.key) ||
+        state.countries[here.owner]!.modifiers.some((m) => m.holdsRevolt && m.province === p.key)
       revolt = held || here.stability < threshold
     } else if (here.stability < threshold) {
       const [roll, next] = nextFloat(dice)

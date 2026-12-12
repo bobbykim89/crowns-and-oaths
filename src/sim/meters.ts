@@ -1,6 +1,8 @@
 import { mulWide, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { metersOf, type MeterInput, type MeterRules } from './faction-rules'
+import { civilWarProvinces } from './civil-war'
+import { metersOf, type MeterInput, type MeterRules, type MeterTrigger } from './faction-rules'
+import { startGreatRevolt } from './great-revolts'
 import { isActive } from './trade'
 import { sideOf } from './war'
 
@@ -20,6 +22,37 @@ export const METER_INPUTS: Partial<{
   perActiveTradeRoute: (state, rules, country, input) =>
     input.amount *
     state.trade.routes.filter((r) => r.owner === country && isActive(state, rules, r)).length,
+  // While at war, once the decision is taken.
+  warLean: (state, _rules, country, input) =>
+    sideOf(state, country) !== null &&
+    Object.hasOwn(state.countries[country]?.decisions ?? {}, input.decision)
+      ? input.perMonth
+      : 0,
+}
+
+/** What each trigger does on the 1st with its meter's new value. Task-by-task: a trigger not here does nothing yet. */
+export const METER_TRIGGERS: Partial<{
+  [K in MeterTrigger['kind']]: (
+    state: GameState,
+    rules: GameRules,
+    country: string,
+    trigger: Extract<MeterTrigger, { kind: K }>,
+    value: Fixed,
+  ) => GameState
+}> = {
+  // Past its edge, its cause rises in the provinces furthest from the capital; a cause already risen waits.
+  civilWar: (state, rules, country, trigger, value) => {
+    const above = trigger.above !== undefined && value > trigger.above
+    const below = trigger.below !== undefined && value < trigger.below
+    if (!above && !below) return state
+    return startGreatRevolt(
+      state,
+      rules,
+      country,
+      trigger.cause,
+      civilWarProvinces(state, rules, country),
+    )
+  },
 }
 
 function meterRules(rules: GameRules, country: string, meter: string): MeterRules | undefined {
@@ -131,7 +164,10 @@ export function meterCauses(
   return causes
 }
 
-/** On the 1st: the player's meters move by their causes, held to their range; a lean past its day ends. */
+/**
+ * On the 1st: the player's meters move by their causes, held to their range; a lean past its day ends. Then
+ * each meter's triggers act on its new value.
+ */
 export function metersMonth(state: GameState, rules: GameRules): GameState {
   const country = state.player
   if (country === null) return state
@@ -147,5 +183,16 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
     const lean = current.lean && state.day < current.lean.until ? current.lean : null
     meters[m.id] = { value, lean }
   }
-  return { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
+  let s: GameState = { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
+  for (const m of list) {
+    const value = meters[m.id]?.value
+    if (value === undefined) continue
+    for (const trigger of m.triggers) {
+      const act = METER_TRIGGERS[trigger.kind] as
+        | ((s: GameState, r: GameRules, c: string, t: MeterTrigger, v: Fixed) => GameState)
+        | undefined
+      if (act) s = act(s, rules, country, trigger, value)
+    }
+  }
+  return s
 }
