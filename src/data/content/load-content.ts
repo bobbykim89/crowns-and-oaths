@@ -344,7 +344,9 @@ export function loadContent(
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
   }
   if (countries && factionsFile && scenario) {
-    checkFactions(factionsFile, countries, scenario.meters, report)
+    // An event file that failed to load would hide its events: the triggers' events wait for it.
+    const eventIds = eventFiles.every((f) => f.file) ? new Set(events.map((e) => e.id)) : null
+    checkFactions(factionsFile, countries, scenario.meters, eventIds, report)
   }
   if (countries && buildingRules && unitsFile && researchFile && researchStart) {
     checkResearch(

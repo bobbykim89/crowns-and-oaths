@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import { fixed, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
-import { TEST_COUNTRIES, TEST_FACTIONS, testPack, testPackWith } from './test-pack'
+import { TEST_COUNTRIES, TEST_FACTIONS, TEST_SCENARIO, testPack, testPackWith } from './test-pack'
 
 const FACTIONS = 'common/factions.json'
 const COUNTRIES = 'common/countries.json'
@@ -109,6 +109,30 @@ test("factions.json's mistakes are reported", () => {
       }),
     ),
   ).toContain('start 500 is outside 0-100')
+})
+
+test("a meter trigger's event must exist, and a scenario's meter start must be in its range", () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.factions[0]!.meters[0]!.triggers.push({
+          kind: 'event',
+          event: 'no_such_event',
+          chancePercent: 10,
+          conditions: [],
+        })
+      }),
+    ),
+  ).toContain('unknown event "no_such_event"')
+  const starting = (value: number) =>
+    loadContent(
+      testPackWith('scenarios/149/scenario.json', TEST_SCENARIO, (s) => {
+        Object.assign(s, { meters: { north: { mood: value } } })
+      }),
+    )
+  expect(problems(starting(1000))).toContain('north: mood starts at 1000, outside 0-100')
+  expect(problems(starting(-1))).toContain('north: mood starts at -1, outside 0-100')
+  expect(problems(starting(100))).toBe('')
 })
 
 test("a great revolt's name must exist in English", () => {

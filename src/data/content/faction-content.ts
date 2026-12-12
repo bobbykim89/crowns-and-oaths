@@ -180,6 +180,8 @@ export function checkFactions(
   file: FactionsFile,
   countries: readonly FactionCountry[],
   starts: Readonly<Record<string, Readonly<Record<string, number>>>>,
+  /** Every event's ID, or null while an event file is broken (it would hide its events). */
+  events: ReadonlySet<string> | null,
   report: Report,
 ): void {
   const factions = new Set(file.factions.map((f) => f.id))
@@ -224,6 +226,9 @@ export function checkFactions(
         if (t.kind === 'civilWar' && !causes.has(t.cause)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown cause "${t.cause}"`)
         }
+        if (t.kind === 'event' && events !== null && !events.has(t.event)) {
+          report(FACTION_FILE, `${at}.triggers`, `unknown event "${t.event}"`)
+        }
       }
     })
   })
@@ -235,14 +240,23 @@ export function checkFactions(
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
   }
-  const byFaction = new Map(file.factions.map((f) => [f.id, new Set(f.meters.map((m) => m.id))]))
+  const byFaction = new Map(
+    file.factions.map((f) => [f.id, new Map(f.meters.map((m) => [m.id, m]))]),
+  )
   const factionOf = new Map(countries.map((c) => [c.id, c.faction]))
   for (const [country, meters] of Object.entries(starts)) {
     const faction = factionOf.get(country)
     const known = faction === undefined ? undefined : byFaction.get(faction)
-    for (const meter of Object.keys(meters)) {
-      if (!known?.has(meter)) {
+    for (const [meter, value] of Object.entries(meters)) {
+      const m = known?.get(meter)
+      if (!m) {
         report('scenarios/149/scenario.json', 'meters', `${country} has no meter "${meter}"`)
+      } else if (value < m.min || value > m.max) {
+        report(
+          'scenarios/149/scenario.json',
+          'meters',
+          `${country}: ${meter} starts at ${value}, outside ${m.min}-${m.max}`,
+        )
       }
     }
   }
