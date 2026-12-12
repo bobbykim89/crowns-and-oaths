@@ -32,12 +32,11 @@ export const METER_INPUTS: {
     Object.hasOwn(state.countries[country]?.decisions ?? {}, input.decision)
       ? input.perMonth
       : 0,
-  // Each of the country's raids that took anything this month.
+  // Each of the country's raids that took anything this month, ended or not.
   raids: (state, _rules, country, input) =>
     input.amount *
-    Object.values(state.navy.operations).filter(
-      (op) => op.country === country && op.kind === 'raid' && op.took.length > 0,
-    ).length,
+    Object.values(state.navy.raided).filter((r) => r.country === country && r.took.length > 0)
+      .length,
 }
 
 /** What each trigger does on the 1st with its meter's new value. */
@@ -233,18 +232,15 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
  * peace-raid relation with the raider, once per raid; then every raid's records clear.
  */
 export function closeRaids(state: GameState, rules: GameRules): GameState {
+  const records = Object.values(state.navy.raided)
+  if (records.length === 0) return state
   let s = state
-  const operations = { ...state.navy.operations }
-  let changed = false
-  for (const op of Object.values(state.navy.operations)) {
-    if (op.took.length === 0) continue
-    for (const victim of op.took) {
-      if (!atWar(s, op.country, victim)) {
-        s = withRelationChange(s, op.country, victim, rules.factions.peaceRaidRelation)
+  for (const raid of records) {
+    for (const victim of raid.took) {
+      if (!atWar(s, raid.country, victim)) {
+        s = withRelationChange(s, raid.country, victim, rules.factions.peaceRaidRelation)
       }
     }
-    operations[op.id] = { ...op, took: [] }
-    changed = true
   }
-  return changed ? { ...s, navy: { ...s.navy, operations } } : s
+  return { ...s, navy: { ...s.navy, raided: {} } }
 }

@@ -239,10 +239,13 @@ export function raidDay(state: GameState, rules: GameRules): GameState {
       const food = Math.min(Math.max(0, enemy.stock.food), mul(out.farming, share))
       s = charge(charge(s, owner, 'gold', 'raids', gold), op.country, 'gold', 'raids', -gold)
       s = charge(charge(s, owner, 'food', 'raids', food), op.country, 'food', 'raids', -food)
-      const now = s.navy.operations[op.id]!
-      if ((gold > 0 || food > 0) && !now.took.includes(owner)) {
-        const operations = { ...s.navy.operations, [op.id]: { ...now, took: [...now.took, owner] } }
-        s = { ...s, navy: { ...s.navy, operations } }
+      const took = s.navy.raided[op.id]?.took ?? []
+      if ((gold > 0 || food > 0) && !took.includes(owner)) {
+        const raided = {
+          ...s.navy.raided,
+          [op.id]: { country: op.country, took: [...took, owner] },
+        }
+        s = { ...s, navy: { ...s.navy, raided } }
       }
     }
   }

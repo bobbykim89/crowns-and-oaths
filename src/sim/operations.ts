@@ -210,7 +210,7 @@ export function applyOperationCommand(
   }
   const id = `operation-${state.navy.nextId}`
   const s = { ...state, navy: { ...state.navy, nextId: state.navy.nextId + 1 } }
-  const base = { id, country, fleets: [] as string[], took: [] as string[] }
+  const base = { id, country, fleets: [] as string[] }
   const op: Operation =
     command.type === 'startPatrol'
       ? { ...base, kind: 'patrol', zones: [...new Set(command.zones)], route: null }

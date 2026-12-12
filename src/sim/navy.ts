@@ -135,7 +135,11 @@ export interface Operation {
   route: string | null
   /** In the order they joined. */
   fleets: readonly string[]
-  /** A raid's victims this month, each once, in the order it first took from them; cleared on the 1st. */
+}
+
+/** A raid's month: its country and its victims, each once, in the order it first took from them. */
+export interface RaidRecord {
+  country: string
   took: readonly string[]
 }
 
@@ -174,6 +178,11 @@ export interface NavyState {
   /** Each pirate fleet: the day it leaves. */
   pirates: Readonly<Record<string, { leaves: number }>>
   operations: Readonly<Record<string, Operation>>
+  /**
+   * Each raid that took anything this month, by operation ID; it outlives the operation, so ending a raid
+   * before the 1st still settles its relation and its Council power. Cleared on the 1st.
+   */
+  raided: Readonly<Record<string, RaidRecord>>
   /** Each fleet on an operation, by fleet ID. */
   duties: Readonly<Record<string, Duty>>
   /** Transports sailing home from a landing: they rejoin `country`'s merchant fleet on `day`. */
@@ -197,6 +206,7 @@ export function emptyNavy(): NavyState {
     dominance: {},
     pirates: {},
     operations: {},
+    raided: {},
     duties: {},
     returning: [],
     nextId: 1,

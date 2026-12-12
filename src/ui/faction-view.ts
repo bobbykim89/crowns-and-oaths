@@ -32,8 +32,11 @@ export interface MeterView {
   band: string
   /** What the band gives now: "Attack +10%". */
   effects: string[]
-  /** Each band by its lower edge, in points. */
-  scale: { from: number; name: string }[]
+  /**
+   * Each band by its lower edge, in points; `share` is its part of the whole range (min to max), the range
+   * `position` is on, so the mark falls inside the lit band; `current` is the band the value is in.
+   */
+  scale: { from: number; name: string; share: number; current: boolean }[]
   /** Where the value stands in the range, 0..1. */
   position: number
 }
@@ -100,7 +103,17 @@ function meterView(game: GameState, rules: GameRules, country: string, m: MeterR
     })),
     band: t(`meter.${m.id}.band.${band.index}`),
     effects,
-    scale: m.bands.map((b, i) => ({ from: toNumber(b.from), name: t(`meter.${m.id}.band.${i}`) })),
+    scale: m.bands.map((b, i) => {
+      // The first band starts at min, whatever its edge says; the last ends at max.
+      const from = i === 0 ? m.min : b.from
+      const to = m.bands[i + 1]?.from ?? m.max
+      return {
+        from: toNumber(b.from),
+        name: t(`meter.${m.id}.band.${i}`),
+        share: m.max > m.min ? Math.max(0, to - from) / (m.max - m.min) : 0,
+        current: i === band.index,
+      }
+    }),
     position: m.max > m.min ? (value - m.min) / (m.max - m.min) : 0,
     direction: total > 0 ? ('up' as const) : total < 0 ? ('down' as const) : ('none' as const),
   }

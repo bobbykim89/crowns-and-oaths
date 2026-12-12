@@ -551,10 +551,8 @@ export function applyEffects(
         break
       }
       case 'declareWar': {
-        if (s.war.current !== null) {
-          outcome = 'atWar'
-          break
-        }
+        // An order that can't be carried out does nothing more: none of its option's later effects.
+        if (s.war.current !== null) return { state: s, outcome: 'atWar', targets: named }
         if (effect.on === country || !s.countries[effect.on]) break
         for (const kind of BLOCKING_TREATIES) {
           if (hasTreaty(s, rules, kind, country, effect.on)) {
@@ -576,10 +574,7 @@ export function applyEffects(
         break
       }
       case 'forcedPeace':
-        if (s.war.current === null) {
-          outcome = 'noWar'
-          break
-        }
+        if (s.war.current === null) return { state: s, outcome: 'noWar', targets: named }
         s = makePeace(s, rules, { provinces: [], terms: [] })
         break
       case 'raiders': {

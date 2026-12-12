@@ -12,8 +12,8 @@ Only your own country's meters move; every other country's stay where they start
 ## The top bar and the Faction panel
 
 Your main meter sits in the top bar with its value and how much it moves this month. Hover over it to see
-what moves it and what its band gives you. Press {key:panel.faction} to open the **Faction panel**, which shows
-each of your meters with:
+what moves it and what its band gives you. Click it, or press {key:panel.faction}, to open the
+**Faction panel**, which shows each of your meters with:
 
 - its value, and a scale of its **bands** with the current one lit and your value marked;
 - what the band gives you now;

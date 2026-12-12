@@ -599,6 +599,11 @@ kbd {
   color: #7d838e;
 }
 
+/* A top-bar stat that opens its panel. */
+.stat.clickable {
+  cursor: pointer;
+}
+
 /* The Faction panel's meter: its bands side by side, the current one lit, the value marked. */
 .meter-scale {
   position: relative;
@@ -609,13 +614,18 @@ kbd {
 }
 
 .meter-band {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  /* As wide as its share, never its words: the mark is placed on the same range. */
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 4px 2px;
   text-align: center;
   color: #7d838e;
   border-right: 1px solid #4a5060;
 }
 
-.meter-band:last-of-type {
+.meter-band:nth-last-child(1 of .meter-band) {
   border-right: none;
 }
 

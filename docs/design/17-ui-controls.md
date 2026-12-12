@@ -184,7 +184,7 @@ Non-playable countries are greyed out and can't be clicked to play.
   regency's years left, the spouse, the heir with why ("(eldest son)"), and the other children; a trait
   shows "?" until 13. The ruler has Abdicate and Illness; each child Name heir (with its stability cost),
   Monastery and Accident. Each button's tooltip lists the effects and odds, then why it's greyed.
-- **Faction panel (B):** built in Phase 12a: each of the faction's meters with its value, its band and what
+- **Faction panel (B, or click the top-bar meter):** built in Phase 12a: each of the faction's meters with its value, its band and what
   the band gives now, a scale of its bands with the current one lit and the value marked, the month's change
   with its causes, and the faction's own decisions with what each needs, as in the Decisions panel. A country
   without meters shows nothing there. The Government panel (G) lists great revolts with their provinces, rebels and months left (see

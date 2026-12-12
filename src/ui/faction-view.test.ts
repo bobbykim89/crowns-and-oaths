@@ -35,12 +35,13 @@ test("the Faction view shows Muberk's Balance: value, band, effects and what mov
     factionStatText(text, rules, 'army.defense', percent(10)),
   ])
   expect(balance!.causes).toEqual(['A quarrel at court (lean) +0.5'])
+  // Each band's share of the whole range, the same range the mark is placed on.
   expect(balance!.scale).toEqual([
-    { from: 0, name: 'Patriarch supreme' },
-    { from: 15, name: 'Patriarch strong' },
-    { from: 40, name: 'Balanced' },
-    { from: 60, name: 'Emperor strong' },
-    { from: 85, name: 'Emperor supreme' },
+    { from: 0, name: 'Patriarch supreme', share: 0.15, current: false },
+    { from: 15, name: 'Patriarch strong', share: 0.25, current: false },
+    { from: 40, name: 'Balanced', share: 0.2, current: false },
+    { from: 60, name: 'Emperor strong', share: 0.25, current: true },
+    { from: 85, name: 'Emperor supreme', share: 0.15, current: false },
   ])
   expect(balance!.position).toBeCloseTo(0.725)
   expect(v.decisions.map((d) => d.id)).toEqual(['restore_the_empire'])
@@ -56,6 +57,19 @@ test("Mercia's decisions are listed with what stops them", () => {
   expect(v.decisions.map((d) => d.id)).toEqual(['royal_prerogative', 'crowns_ambition'])
   // The Council is at 55: the Crown's Ambition needs it below 50.
   expect(v.decisions.find((d) => d.id === 'crowns_ambition')!.disabled).not.toBe(null)
+  // 1 to 100: the mark at 75 sits inside the lit band, which starts at (70 - 1) / 99 of the way.
+  const council = factionView(
+    withMeter(g, 'mercia', 'councilPower', fixed(75)),
+    rules,
+    'mercia',
+    text,
+  )!.meters[0]!
+  const lit = council.scale.findIndex((b) => b.current)
+  const start = council.scale.slice(0, lit).reduce((sum, b) => sum + b.share, 0)
+  expect(council.scale[lit]!.name).toBe('Council dominant')
+  expect(council.position).toBeGreaterThan(start)
+  expect(council.position).toBeLessThan(start + council.scale[lit]!.share)
+  expect(council.scale.reduce((sum, b) => sum + b.share, 0)).toBeCloseTo(1)
 })
 
 test('a country whose faction has no meters has no Faction view and no top-bar meter', () => {

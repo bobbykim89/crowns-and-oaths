@@ -12,7 +12,7 @@ import {
   meterValue,
   metersMonth,
 } from './meters'
-import type { Operation } from './navy'
+import type { RaidRecord } from './navy'
 import { relationOf } from './diplomacy'
 import type { GameEvent } from './event-rules'
 import { monthsToDays } from './modifiers'
@@ -270,22 +270,13 @@ function raiders(): GameRules {
   }
 }
 
-/** `s` with north's raids, each having taken from `took` this month. */
+/** `s` with north's raids this month, each having taken from `took`. */
 function withRaids(s: GameState, took: readonly (readonly string[])[]): GameState {
-  const operations: Record<string, Operation> = {}
+  const raided: Record<string, RaidRecord> = {}
   took.forEach((t, i) => {
-    const id = `operation-${i + 1}`
-    operations[id] = {
-      id,
-      country: 'north',
-      kind: 'raid',
-      zones: ['south_sea'],
-      route: null,
-      fleets: [],
-      took: t,
-    }
+    raided[`operation-${i + 1}`] = { country: 'north', took: t }
   })
-  return { ...s, navy: { ...s.navy, operations } }
+  return { ...s, navy: { ...s.navy, raided } }
 }
 
 test('on the 1st each peace victim loses 2 relation per raid that took from it, and the Council gains 1 per raid that took anything; the records clear', () => {
@@ -296,7 +287,7 @@ test('on the 1st each peace victim loses 2 relation per raid that took from it, 
   ])
   const closed = closeRaids(s, rules)
   expect(relationOf(closed, 'north', 'south')).toBe(relationOf(s, 'north', 'south') - fixed(4))
-  expect(Object.values(closed.navy.operations).map((o) => o.took)).toEqual([[], [], []])
+  expect(closed.navy.raided).toEqual({})
   // At war, a raid costs no relation.
   const war = withWar(s, ['north'], ['south'])
   expect(relationOf(closeRaids(war, rules), 'north', 'south')).toBe(relationOf(s, 'north', 'south'))
@@ -304,7 +295,7 @@ test('on the 1st each peace victim loses 2 relation per raid that took from it, 
   const first = onNextFirst(s, rules)
   const after = advanceDay({ ...first, day: first.day - 1 }, rules)
   expect(meterValue(after, rules, 'north', 'councilPower')).toBe(fixed(57))
-  expect(Object.values(after.navy.operations).every((o) => o.took.length === 0)).toBe(true)
+  expect(after.navy.raided).toEqual({})
 })
 
 const ORDER_PEACE: GameEvent = {

@@ -66,7 +66,7 @@ export function TopBar({
         </Tooltip>
         {faction ? (
           <Tooltip content={<BreakdownView breakdown={faction.breakdown!} />}>
-            <Stat stat={faction} testId="stat-faction" />
+            <Stat stat={faction} testId="stat-faction" onClick={() => onAction('panel.faction')} />
           </Tooltip>
         ) : (
           /* A country whose faction has no meter yet keeps the placeholder. */
@@ -104,19 +104,23 @@ export function TopBar({
 function Stat({
   stat,
   testId,
+  onClick,
 }: {
   stat: Pick<StatView, 'text' | 'change' | 'direction' | 'warning'> & { greyed?: boolean }
   testId: string
+  /** Clicking it opens what it summarizes (the faction meter, its panel); its hotkey does too. */
+  onClick?: () => void
 }) {
   const classes = [
     'stat',
+    onClick ? 'clickable' : '',
     stat.direction === 'none' ? '' : stat.direction,
     stat.greyed ? 'greyed' : '',
     stat.warning ? 'warning' : '',
   ]
   const at = stat.change === null ? -1 : stat.text.lastIndexOf(stat.change)
   return (
-    <span className={classes.filter(Boolean).join(' ')} data-testid={testId}>
+    <span className={classes.filter(Boolean).join(' ')} data-testid={testId} onClick={onClick}>
       {at < 0 ? (
         stat.text
       ) : (

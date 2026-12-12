@@ -338,3 +338,27 @@ test("Muberk's top bar shows the Balance of Power, its change and a tooltip of c
   expect(tooltip).toContain('Balance of Power 60: Emperor strong')
   expect(tooltip).toContain('A quarrel at court (lean)')
 })
+
+test('clicking the faction meter opens the Faction panel', () => {
+  const faction = topBarMeter(
+    newGame(content.rules, 1, 'muberk'),
+    content.rules,
+    'muberk',
+    content.text,
+  )
+  const seen: ActionId[] = []
+  render(
+    <TopBar
+      stability={stability}
+      diplomacy={diplomacy}
+      research={research}
+      faction={faction}
+      state={initialUiState}
+      date="1 January 149"
+      stats={stats}
+      onAction={(a) => seen.push(a)}
+    />,
+  )
+  fireEvent.click(screen.getByTestId('stat-faction'))
+  expect(seen).toEqual(['panel.faction'])
+})

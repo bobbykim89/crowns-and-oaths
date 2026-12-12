@@ -6,6 +6,8 @@ import { dockWarship } from './navy'
 import { navyDay } from './navy-day'
 import { operationOf } from './operations'
 import { raidDay } from './operations-day'
+import { relationOf } from './diplomacy'
+import { closeRaids, meterCauses } from './meters'
 import { provinceOutput } from './province-output'
 import { addPirateFleet } from './pirates'
 import {
@@ -427,7 +429,10 @@ test('Mercia raids at peace a country it has no treaty with', () => {
   const after = raidDay(s, merciaRules)
   expect(raids(after, 'north').gold).toBeGreaterThan(0)
   expect(raids(after, 'south').gold).toBeLessThan(0)
-  expect(operationOf(after, 'fleet-5')!.took).toEqual(['south'])
+  expect(after.navy.raided[operationOf(after, 'fleet-5')!.id]).toEqual({
+    country: 'north',
+    took: ['south'],
+  })
 })
 
 test("Mercia won't raid a country it has a defensive pact with; an embassy doesn't stop it", () => {
@@ -454,4 +459,26 @@ test('a raid stops taking from a country the day a treaty is signed, and ends wi
   expect(raids(raidDay(signed, merciaRules), 'north')).toEqual({ gold: 0, food: 0 })
   const next = { ...navyDay(signed, merciaRules), day: signed.day + 1 }
   expect(next.navy.operations).toEqual({})
+})
+
+test('a peace raid ended before the 1st still costs its relation and still counts for the Council', () => {
+  const council = { ...COUNCIL_METER, inputs: [{ kind: 'raids' as const, amount: fixed(1) }] }
+  const base = withFaction(rules, 'north', 'mercia', [council])
+  const r: GameRules = {
+    ...base,
+    factions: { ...base.factions, raidsAtPeace: ['mercia'], peaceRaidRelation: fixed(-2) },
+  }
+  const s = raidDay(raidingAtPeace(), r)
+  const id = operationOf(s, 'fleet-5')!.id
+  const ended = applyCommand(s, r, 'north', { type: 'endOperation', operation: id })
+  if (!ended.ok) throw new Error(ended.refusal.reason)
+  expect(ended.state.navy.operations).toEqual({})
+  expect(meterCauses(ended.state, r, 'north', 'councilPower')).toContainEqual({
+    cause: 'raids',
+    amount: fixed(1),
+  })
+  const closed = closeRaids(ended.state, r)
+  expect(relationOf(closed, 'north', 'south')).toBe(relationOf(s, 'north', 'south') - fixed(2))
+  // Settled once: the 1st clears the month's record.
+  expect(closeRaids(closed, r)).toEqual(closed)
 })

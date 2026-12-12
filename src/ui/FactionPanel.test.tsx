@@ -34,11 +34,11 @@ const balance: FactionView = {
       band: 'Emperor strong',
       effects: ['Stability target -2.5', 'Attack +10%'],
       scale: [
-        { from: 0, name: 'Patriarch supreme' },
-        { from: 15, name: 'Patriarch strong' },
-        { from: 40, name: 'Balanced' },
-        { from: 60, name: 'Emperor strong' },
-        { from: 85, name: 'Emperor supreme' },
+        { from: 0, name: 'Patriarch supreme', share: 0.15, current: false },
+        { from: 15, name: 'Patriarch strong', share: 0.25, current: false },
+        { from: 40, name: 'Balanced', share: 0.2, current: false },
+        { from: 60, name: 'Emperor strong', share: 0.25, current: true },
+        { from: 85, name: 'Emperor supreme', share: 0.15, current: false },
       ],
       position: 0.725,
     },
@@ -81,6 +81,14 @@ test('the Faction panel shows the scale with the value marked, the band, its eff
     'Emperor supreme',
   ])
   expect(segments[3]!.className).toContain('current')
+  // Each band is as wide as its share of the range the mark is placed on.
+  expect([...segments].map((s) => (s as HTMLElement).style.flexBasis)).toEqual([
+    '15%',
+    '25%',
+    '20%',
+    '25%',
+    '15%',
+  ])
   const mark = screen.getByTestId('meter-mark-balanceOfPower') as HTMLElement
   expect(mark.style.left).toBe('72.5%')
 })

@@ -34,9 +34,6 @@ export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
       ) : (
         <>
           {view.meters.map((m) => {
-            const edges = [...m.scale.map((b) => b.from)]
-            const low = edges[0] ?? 0
-            const high = Math.max(low, ...edges)
             return (
               <section key={m.id} className="province-section meter" data-testid={`meter-${m.id}`}>
                 <h3>
@@ -45,20 +42,16 @@ export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
                     : t(UI_TEXT.factionTopBar, { name: m.name, value: m.value, change: m.change })}
                 </h3>
                 <div className="meter-scale">
-                  {m.scale.map((b, i) => {
-                    const next = m.scale[i + 1]?.from
-                    const share = next === undefined ? null : (next - b.from) / (high - low || 1)
-                    return (
-                      <span
-                        key={b.from}
-                        data-testid="meter-band"
-                        className={`meter-band${b.name === m.band ? ' current' : ''}`}
-                        style={share === null ? { flex: 1 } : { flexBasis: `${share * 100}%` }}
-                      >
-                        {b.name}
-                      </span>
-                    )
-                  })}
+                  {m.scale.map((b) => (
+                    <span
+                      key={b.from}
+                      data-testid="meter-band"
+                      className={`meter-band${b.current ? ' current' : ''}`}
+                      style={{ flexBasis: `${Math.round(b.share * 10000) / 100}%` }}
+                    >
+                      {b.name}
+                    </span>
+                  ))}
                   <span
                     className="meter-mark"
                     data-testid={`meter-mark-${m.id}`}

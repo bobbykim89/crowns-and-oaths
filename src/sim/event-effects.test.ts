@@ -806,6 +806,18 @@ test('forcedPeace ends the current war with no provinces or terms; without a war
   expect(quiet.state.war).toEqual(asPlayer().war)
 })
 
+test("an order that can't be carried out applies none of the option's later effects: no pay for nothing", () => {
+  const pay = { kind: 'gold', amount: fixed(50) } as const
+  const peace = apply(asPlayer(), [{ kind: 'forcedPeace' }, pay])
+  expect(peace.outcome).toBe('noWar')
+  expect(peace.state.countries.north!.stock.gold).toBe(asPlayer().countries.north!.stock.gold)
+  const r = withEast()
+  const s = withWar(normal(newGame(r, 1, 'north')), ['north'], ['east'])
+  const war = applyEffects(s, r, 'north', none, [{ kind: 'declareWar', on: 'south' }, pay], source)
+  expect(war.outcome).toBe('atWar')
+  expect(war.state.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold)
+})
+
 test('embargo starts an embargo on the named country, at no power', () => {
   const s = asPlayer()
   const after = apply(s, [{ kind: 'embargo', on: 'south' }]).state
