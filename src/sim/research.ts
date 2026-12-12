@@ -121,8 +121,8 @@ export function effectsIn(
 }
 
 /**
- * The fortress in `province` (its best, by defense) with its controller's efficiency: the occupier's when
- * occupied, else the owner's. Null without one.
+ * The fortress in `province` (its best, by defense, through its terrain's overlay) with its controller's
+ * efficiency: the occupier's when occupied, else the owner's. Null without one.
  */
 export function fortressIn(
   state: GameState,
@@ -131,11 +131,14 @@ export function fortressIn(
 ): { defense: Fixed; efficiency: Fixed } | null {
   let best: { defense: Fixed; efficiency: Fixed } | null = null
   const controller = controllerOf(state, province)
+  const terrain = rules.provinces.find((p) => p.key === province)?.terrain
   for (const id of state.provinces[province]?.buildings ?? []) {
     const building = rules.buildings.find((b) => b.id === id)
-    if (!building?.effects.fortress) continue
+    if (!building) continue
+    const effects = { ...building.effects, ...(terrain ? building.inTerrain[terrain] : undefined) }
+    if (!effects.fortress) continue
     const efficiency = researchBonus(state, rules, controller, efficiencyStat(building.id))
-    const defense = withEfficiency(building.effects, efficiency).fortress!.defense
+    const defense = withEfficiency(effects, efficiency).fortress!.defense
     if (best === null || defense > best.defense) best = { defense, efficiency }
   }
   return best

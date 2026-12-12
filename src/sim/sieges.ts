@@ -15,11 +15,9 @@ import { sideOf } from './war'
 /** An army ID's number, for ordering armies by ID. */
 const idNumber = (army: Army) => Number(army.id.replace(/\D/g, '')) || 0
 
-/** Whether a working fortress stands in `province`. */
+/** Whether a fortress stands in `province`, its terrain's included. */
 export function hasFortress(state: GameState, rules: GameRules, province: string): boolean {
-  return (state.provinces[province]?.buildings ?? []).some(
-    (id) => rules.buildings.find((b) => b.id === id)?.effects.fortress != null,
-  )
+  return fortressIn(state, rules, province) !== null
 }
 
 /**

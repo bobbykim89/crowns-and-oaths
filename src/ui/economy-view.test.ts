@@ -10,6 +10,7 @@ import {
   percent,
   toNumber,
   withManpower,
+  type GameRules,
   type GameState,
 } from '../sim'
 import {
@@ -812,4 +813,27 @@ test("a fortress siege's line names the research that sets its days", () => {
   expect(view(walls).siege).toBe('Siege 3/69')
   expect(view(walls).siegeResearch).toEqual(['Fortification I: Fortress efficiency +15%'])
   expect(view(start).siegeResearch).toEqual([])
+})
+
+test('a fortress only its terrain gives still names its research on the siege line', () => {
+  // The base fortress, modded to stand only on Koskenmaa's terrain.
+  const terrain = base.provinces.find((p) => p.key === 'koskenmaa')!.terrain
+  const modded: GameRules = {
+    ...base,
+    buildings: base.buildings.map((b) =>
+      b.id === 'fortress'
+        ? {
+            ...b,
+            effects: { ...b.effects, fortress: null },
+            inTerrain: { [terrain]: { fortress: b.effects.fortress } },
+          }
+        : b,
+    ),
+  }
+  const start = withBuildings(newGame(modded, 1, 'seirone'), 'koskenmaa', ['fortress'])
+  const besieged = withProvince(start, 'koskenmaa', { siege: { country: 'aidmir', days: 3 } })
+  const walls = withFinishedResearch(besieged, modded, 'seirone', ['fortification_1'])
+  const view = provinceEconomyView(walls, modded, 'koskenmaa', text, 'seirone')!
+  expect(view.siege).toBe('Siege 3/69')
+  expect(view.siegeResearch).toEqual(['Fortification I: Fortress efficiency +15%'])
 })

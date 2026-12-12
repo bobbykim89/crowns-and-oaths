@@ -196,7 +196,7 @@ export function siegeResearchNotes(
   const siege = game.provinces[province]?.siege
   if (!siege || !hasFortress(game, rules, province)) return []
   const fortresses = rules.buildings
-    .filter((b) => b.effects.fortress)
+    .filter((b) => [b.effects, ...Object.values(b.inTerrain)].some((e) => e.fortress))
     .map((b) => efficiencyStat(b.id))
   const controller = controllerOf(game, province)
   const notes = controller ? researchNotes(game, rules, controller, fortresses, text) : []

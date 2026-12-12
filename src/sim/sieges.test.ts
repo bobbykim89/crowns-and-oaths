@@ -4,7 +4,7 @@ import { newGame, type GameState } from './game'
 import { REBELS } from './military'
 import { controllerOf } from './ownership'
 import { fortressIn } from './research'
-import { siegeDay, siegeDays } from './sieges'
+import { hasFortress, siegeDay, siegeDays } from './sieges'
 import {
   addArmy,
   onlyArmies,
@@ -15,6 +15,7 @@ import {
   withProvince,
   withRelation,
   withResearchBonuses,
+  withRules,
 } from './test-rules'
 import { declareWar } from './war-sides'
 
@@ -165,6 +166,25 @@ test('Fortification lengthens a fortress siege', () => {
       'north',
     ),
   ).toBe(60)
+})
+
+test('a fortress only its terrain gives holds out, and takes Fortification', () => {
+  // A modded fortress that stands only in desert (c is desert, d plains).
+  const desertFort = withRules((r) => {
+    const fort = r.buildings.find((b) => b.id === 'fortress')!
+    fort.inTerrain = { desert: { fortress: fort.effects.fortress } }
+    fort.effects = { ...fort.effects, fortress: null }
+  })
+  const s = addArmy(fortified(atWar()), rules, 'army-1', 'north', 'c', ['levy'])
+  expect(hasFortress(s, desertFort, 'c')).toBe(true)
+  expect(fortressIn(s, desertFort, 'c')?.defense).toBe(percent(20))
+  expect(siegeDays(s, desertFort, 'c', 'north')).toBe(60)
+  const walls = withResearchBonuses(s, 'south', { 'building.fortress.efficiency': percent(15) })
+  expect(siegeDays(walls, desertFort, 'c', 'north')).toBe(69)
+  // On d's plains the same building is no fortress.
+  const plains = withBuildings(s, 'd', ['fortress'])
+  expect(hasFortress(plains, desertFort, 'd')).toBe(false)
+  expect(fortressIn(plains, desertFort, 'd')).toBeNull()
 })
 
 test('the Siege Rig makes a unit cut sieges', () => {

@@ -28,6 +28,7 @@ import {
   withBuildings,
   withHarvest,
   withProvince,
+  withRules,
 } from './test-rules'
 
 // North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
@@ -458,6 +459,15 @@ test('each protection adds 30% to repel the pirates', () => {
   expect(protections(foreign, rules, 'north', 'e', fixed(50))).toBe(1)
   const away = addArmy(walled, rules, 'army-8', 'north', 'b', ['levy'])
   expect(protections(away, rules, 'north', 'e', fixed(50))).toBe(1)
+  // A fortress only another terrain gives is no protection; one e's plains give is.
+  const onTerrain = (terrain: string) =>
+    withRules((r) => {
+      const fort = r.buildings.find((b) => b.id === 'fortress')!
+      fort.inTerrain = { [terrain]: { fortress: fort.effects.fortress } }
+      fort.effects = { ...fort.effects, fortress: null }
+    })
+  expect(protections(walled, onTerrain('plains'), 'north', 'e', fixed(50))).toBe(1)
+  expect(protections(walled, onTerrain('desert'), 'north', 'e', fixed(50))).toBe(0)
   const guarded = addArmy(walled, rules, 'army-1', 'north', 'e', ['levy'])
   expect(protections(guarded, rules, 'north', 'e', fixed(50))).toBe(2)
   expect(protections(withDominance(guarded, 'north_sea', 49), rules, 'north', 'e', fixed(50))).toBe(
