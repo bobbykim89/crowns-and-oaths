@@ -117,6 +117,11 @@ export function GovernmentPanel({
       </section>
       <section className="province-section">
         <h3>{t(UI_TEXT.governmentInRevolt, { count: view.revolts.length })}</h3>
+        {view.greatRevolts.map((line) => (
+          <p key={line} className="great-revolt" data-testid="great-revolt">
+            {line}
+          </p>
+        ))}
         <ul className="revolt-list">
           {view.revolts.map((r) => (
             <li key={r.key}>

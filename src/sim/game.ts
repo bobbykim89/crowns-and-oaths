@@ -12,6 +12,7 @@ import type { MilitaryRules } from './military-rules'
 import type { NavyRules, SeaZoneRules, ShipType } from './navy-rules'
 import type { ResearchRules } from './research-rules'
 import { startingFactions, type FactionRules, type FactionState } from './faction-rules'
+import type { GreatRevolt } from './great-revolts'
 import { startingResearch, type ResearchState } from './research'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
 import { militaryDay } from './military-day'
@@ -138,6 +139,8 @@ export interface GameState {
   research: ResearchState
   /** Every country's meters; only the player's move. */
   factions: Readonly<Record<string, FactionState>>
+  /** The great revolts risen, in the order they rose. */
+  greatRevolts: readonly GreatRevolt[]
 }
 
 /** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
@@ -157,6 +160,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     war: emptyWar(),
     research: startingResearch(rules),
     factions: startingFactions(rules),
+    greatRevolts: [],
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.

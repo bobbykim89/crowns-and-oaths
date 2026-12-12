@@ -19,7 +19,7 @@ import { shipOf, type NavyRules, type ShipType } from './navy-rules'
 import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
-import { emptyFactionRules, type MeterRules } from './faction-rules'
+import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
@@ -1591,6 +1591,7 @@ export function withFaction(
     if (copy.countries.includes(id)) continue
     copy.countries.push(id)
     copy.dynasty.realms[id] = { government: 'kingdom', culture: 'test' }
+    copy.military.countryRoster[id] ??= 'test'
   }
   copy.factions.of[country] = faction
   copy.factions.meters[faction] = JSON.parse(JSON.stringify(meters))
@@ -1683,4 +1684,31 @@ export function withMeter(
       [country]: { ...here, meters: { ...here.meters, [meter]: { value, lean } } },
     },
   }
+}
+
+/** The testers' one meter, `mood`: 0-100, start 50, still. */
+export const MOOD_METER: MeterRules = {
+  id: 'mood',
+  min: 0,
+  max: fixed(100),
+  start: fixed(50),
+  drift: 0,
+  inputs: [],
+  bands: [{ from: 0, effects: [] }],
+  triggers: [],
+}
+
+/** The testers' great revolt: into the dormant rebelland after 6 months, a third of each army defecting. */
+export const UPRISING: GreatRevoltRules = {
+  id: 'uprising',
+  to: 'rebelland',
+  waitMonths: 6,
+  defectOneIn: 3,
+  reset: { meter: 'mood', value: fixed(50) },
+}
+
+/** North of the testers, with one meter and one great revolt into the dormant rebelland. */
+export function revoltRules(): GameRules {
+  const rules = withFaction(testRules(), 'north', 'testers', [MOOD_METER], {}, ['rebelland'])
+  return { ...rules, factions: { ...rules.factions, causes: [UPRISING] } }
 }

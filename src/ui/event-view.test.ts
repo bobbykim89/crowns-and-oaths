@@ -473,6 +473,55 @@ test('a commander killed in battle says so', () => {
   expect(taken.body).toBe(`Our commander ${name}, 60, was taken captive.`)
 })
 
+/** The notice's pop-up, with the test cause `uprising` named. */
+const causeNoticeView = (g: GameState) => {
+  const named = {
+    ...text,
+    t: (key: string, vars?: Record<string, string | number>) =>
+      key === 'greatRevolt.uprising.name' ? 'The Uprising' : text.t(key, vars),
+  }
+  return eventPopupView(g, rules, player, named, name)!
+}
+
+test('the great revolt notices name the cause, its provinces and its rebels', () => {
+  const g = start()
+  const both = `Koskenmaa, ${name(home)}`
+  const rose = causeNoticeView(
+    notify(g, {
+      notice: 'greatRevoltRose',
+      country: player,
+      cause: 'uprising',
+      provinces: ['koskenmaa', home],
+      regiments: 12,
+      months: 6,
+    }),
+  )
+  expect(rose.title).toBe('The Uprising')
+  expect(rose.body).toBe(
+    `12 regiments of rebels rise together in ${both}. Beat every one of them within 6 months, or these provinces break away.`,
+  )
+  const beaten = causeNoticeView(
+    notify(g, { notice: 'greatRevoltBeaten', country: player, cause: 'uprising' }),
+  )
+  expect(beaten.title).toBe('The Uprising is beaten')
+  expect(beaten.body).toBe('The last of its rebels are beaten, and its provinces are ours again.')
+  const broke = (to: string | null) =>
+    causeNoticeView(
+      notify(g, {
+        notice: 'greatRevoltBrokeAway',
+        country: player,
+        cause: 'uprising',
+        provinces: ['koskenmaa', home],
+        to,
+      }),
+    )
+  expect(broke('muberk_loyalists').title).toBe('The Uprising: provinces break away')
+  expect(broke('muberk_loyalists').body).toBe(
+    `${both} break away together as ${text.t('country.muberk_loyalists.name')}.`,
+  )
+  expect(broke(null).body).toBe(`${both} break away together. They are unowned land now.`)
+})
+
 test('a rebels notice names the province and its regiments', () => {
   const g = start()
   const risen = (regiments: number) =>

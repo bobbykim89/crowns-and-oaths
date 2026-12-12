@@ -110,3 +110,13 @@ test("factions.json's mistakes are reported", () => {
     ),
   ).toContain('start 500 is outside 0-100')
 })
+
+test("a great revolt's name must exist in English", () => {
+  expect(loaded(loadContent(testPack())).text.t('greatRevolt.uprising.name')).toBe('The Uprising')
+  const found = problems(
+    factionsWith((f) => {
+      f.causes.push({ id: 'riot', to: null, waitMonths: 1, defectOneIn: 0, reset: null })
+    }),
+  )
+  expect(found).toContain('localization/en: greatRevolt.riot.name: missing')
+})

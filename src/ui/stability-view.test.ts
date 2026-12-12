@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { crown, fixed, monthsToDays, newGame } from '../sim'
+import { crown, fixed, monthsToDays, newGame, startGreatRevolt } from '../sim'
 import {
   normal,
+  onlyArmies,
+  revoltRules,
   runDays,
   setRevolt,
   setStability,
@@ -87,6 +89,26 @@ test('the Government view presses the current tax level and lists revolts', () =
   expect(v.revolts).toEqual([{ key: 'b', name: 'B' }])
   expect(v.stability.text).toBe('Stability 50')
   expect(governmentView(g(), testRules(), 'north', text, name).revolts).toEqual([])
+})
+
+test('the Government view lists a great revolt with its provinces, rebels and months left', () => {
+  const rules = revoltRules()
+  let s = onlyArmies(normal(newGame(rules, 1, 'north')), [])
+  s = startGreatRevolt(s, rules, 'north', 'uprising', ['b', 'e'])
+  s = { ...s, day: s.day + monthsToDays(rules, 2) }
+  const named = {
+    ...text,
+    t: (key: string, vars?: Record<string, string | number>) =>
+      key === 'greatRevolt.uprising.name' ? 'The Uprising' : text.t(key, vars),
+  }
+  expect(governmentView(s, rules, 'north', named, name).greatRevolts).toEqual([
+    'The Uprising in B, E: rebels ×20; breaks away in 4 months unless beaten',
+  ])
+  s = { ...s, day: s.day + monthsToDays(rules, 3) + 1 }
+  expect(governmentView(s, rules, 'north', named, name).greatRevolts).toEqual([
+    'The Uprising in B, E: rebels ×20; breaks away in 1 month unless beaten',
+  ])
+  expect(governmentView(g(), testRules(), 'north', text, name).greatRevolts).toEqual([])
 })
 
 test('shades follow local stability and revolts, by map province ID', () => {

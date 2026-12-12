@@ -794,6 +794,8 @@ const ENGLISH = [
   '  testers: { name: Testers }',
   'meter:',
   '  mood: { name: Mood }',
+  'greatRevolt:',
+  '  uprising: { name: The Uprising }',
   'research:',
   '  category: { production: Production, military: Military, government: Government, commerce: Commerce }',
   '  crop_rotation: { name: Crop Rotation }',

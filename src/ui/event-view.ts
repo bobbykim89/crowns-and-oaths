@@ -26,6 +26,8 @@ import {
 import {
   MODIFIER_LEFT,
   modifierEffectKey,
+  NOTICE_GREAT_REVOLT_ROSE,
+  NOTICE_GREAT_REVOLT_WAIT,
   NOTICE_REBELS_ROSE,
   peaceTermKey,
   PLOT_COOLDOWN,
@@ -696,6 +698,44 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticePeaceTitle, { country: t(`country.${notice.with}.name`) }),
         body: lines.length > 0 ? lines.join(' ') : t(UI_TEXT.noticePeaceWhite),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'greatRevoltRose': {
+      const provinces = notice.provinces.map(textProvinceName(text)).join(t(UI_TEXT.listSeparator))
+      return {
+        ...common,
+        title: t(`greatRevolt.${notice.cause}.name`),
+        body: [
+          text.plural(NOTICE_GREAT_REVOLT_ROSE, notice.regiments, { provinces }),
+          text.plural(NOTICE_GREAT_REVOLT_WAIT, notice.months),
+        ].join(' '),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'greatRevoltBeaten':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeGreatRevoltBeatenTitle, {
+          cause: t(`greatRevolt.${notice.cause}.name`),
+        }),
+        body: t(UI_TEXT.noticeGreatRevoltBeatenText),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'greatRevoltBrokeAway': {
+      const provinces = notice.provinces.map(textProvinceName(text)).join(t(UI_TEXT.listSeparator))
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeGreatRevoltBrokeAwayTitle, {
+          cause: t(`greatRevolt.${notice.cause}.name`),
+        }),
+        body:
+          notice.to === null
+            ? t(UI_TEXT.noticeGreatRevoltBrokeAwayUnowned, { provinces })
+            : t(UI_TEXT.noticeGreatRevoltBrokeAwayTo, {
+                provinces,
+                country: t(`country.${notice.to}.name`),
+              }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

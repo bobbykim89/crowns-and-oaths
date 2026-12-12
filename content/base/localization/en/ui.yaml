@@ -196,6 +196,9 @@ ui:
   government:
     taxLevel: Tax level
     inRevolt: 'In revolt · {count}'
+    greatRevolt:
+      one: '{cause} in {provinces}: rebels ×{regiments}; breaks away in {count} month unless beaten'
+      other: '{cause} in {provinces}: rebels ×{regiments}; breaks away in {count} months unless beaten'
     selectProvince: 'Select {name}'
     advisors: Advisors
   stability:
@@ -470,6 +473,20 @@ ui:
       joinsUs: 'Joining us: {countries}.'
       against: 'Against us: {countries}.'
       refused: 'Refused and broke their alliance: {countries}.'
+    greatRevolt:
+      rose:
+        one: '{count} regiment of rebels rises together in {provinces}.'
+        other: '{count} regiments of rebels rise together in {provinces}.'
+      wait:
+        one: 'Beat every one of them within {count} month, or these provinces break away.'
+        other: 'Beat every one of them within {count} months, or these provinces break away.'
+      beaten:
+        title: '{cause} is beaten'
+        text: 'The last of its rebels are beaten, and its provinces are ours again.'
+      brokeAway:
+        title: '{cause}: provinces break away'
+        to: '{provinces} break away together as {country}.'
+        unowned: '{provinces} break away together. They are unowned land now.'
     brokeAway:
       title: '{province} breaks away'
       unowned: 'Rebels left unbeaten for {months} months took {province}. It is unowned land now.'

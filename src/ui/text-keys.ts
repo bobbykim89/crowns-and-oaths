@@ -502,6 +502,11 @@ export const UI_TEXT = {
   noticeBrokeAwayTitle: 'ui.notice.brokeAway.title',
   noticeBrokeAwayUnowned: 'ui.notice.brokeAway.unowned',
   noticeBrokeAwayReturns: 'ui.notice.brokeAway.returns',
+  noticeGreatRevoltBeatenTitle: 'ui.notice.greatRevolt.beaten.title',
+  noticeGreatRevoltBeatenText: 'ui.notice.greatRevolt.beaten.text',
+  noticeGreatRevoltBrokeAwayTitle: 'ui.notice.greatRevolt.brokeAway.title',
+  noticeGreatRevoltBrokeAwayTo: 'ui.notice.greatRevolt.brokeAway.to',
+  noticeGreatRevoltBrokeAwayUnowned: 'ui.notice.greatRevolt.brokeAway.unowned',
   noticePeaceTitle: 'ui.notice.peace.title',
   noticePeaceProvinces: 'ui.notice.peace.provinces',
   noticePeaceTerms: 'ui.notice.peace.terms',
@@ -916,6 +921,12 @@ export const CORE_MONTHS = 'ui.province.coreMonths'
 export const CLAIM_JUSTIFYING = 'ui.diplomacy.claim.justifying'
 /** Plural by regiments: "3 regiments of rebels rise in Koskenmaa. …" */
 export const NOTICE_REBELS_ROSE = 'ui.notice.rebelsRose.text'
+/** Plural by regiments: "12 regiments of rebels rise together in Koskenmaa, Ilmala." */
+export const NOTICE_GREAT_REVOLT_ROSE = 'ui.notice.greatRevolt.rose'
+/** Plural by months: "Beat every one of them within 6 months, or these provinces break away." */
+export const NOTICE_GREAT_REVOLT_WAIT = 'ui.notice.greatRevolt.wait'
+/** Plural by months: "The Uprising in B, E: rebels ×20; breaks away in 4 months unless beaten". */
+export const GOVERNMENT_GREAT_REVOLT = 'ui.government.greatRevolt'
 /** Plural by days: "At sea near Whale Road · landing at Quinara in 9 days". */
 export const MILITARY_AT_SEA = 'ui.military.army.atSea'
 /** Plural by days: the Military panel's "Landing at Quinara, 9 days". */
@@ -1092,6 +1103,9 @@ export function allCodeKeys(): string[] {
       MILITARY_TRAINS_IN,
       MILITARY_CONTRACT_LEFT,
       NOTICE_REBELS_ROSE,
+      NOTICE_GREAT_REVOLT_ROSE,
+      NOTICE_GREAT_REVOLT_WAIT,
+      GOVERNMENT_GREAT_REVOLT,
       RESEARCH_DAYS,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
