@@ -1598,3 +1598,89 @@ export function withFaction(
   copy.factions.dormant = [...copy.factions.dormant, ...dormant]
   return copy as GameRules
 }
+
+/** Muberk's Balance of Power as the spec gives it: 0-100, start 50, moved only by events' leans. */
+export const BALANCE_METER: MeterRules = {
+  id: 'balanceOfPower',
+  min: 0,
+  max: fixed(100),
+  start: fixed(50),
+  drift: 0,
+  inputs: [],
+  bands: [
+    { from: 0, effects: [] },
+    {
+      from: fixed(15),
+      effects: [
+        { stat: 'stability.target', amount: fixed(15), to: fixed(5) },
+        { stat: 'army.attack', amount: percent(-10), to: percent(5) },
+        { stat: 'army.defense', amount: percent(-10), to: percent(5) },
+      ],
+    },
+    {
+      from: fixed(40),
+      effects: [
+        { stat: 'stability.target', amount: fixed(5) },
+        { stat: 'army.attack', amount: percent(5) },
+        { stat: 'army.defense', amount: percent(5) },
+      ],
+    },
+    {
+      from: fixed(60),
+      effects: [
+        { stat: 'stability.target', amount: fixed(5), to: fixed(-10) },
+        { stat: 'army.attack', amount: percent(5), to: percent(15) },
+        { stat: 'army.defense', amount: percent(5), to: percent(15) },
+      ],
+    },
+    {
+      from: fixed(85),
+      effects: [
+        { stat: 'stability.target', amount: fixed(-10) },
+        { stat: 'army.attack', amount: percent(15) },
+        { stat: 'army.defense', amount: percent(15) },
+      ],
+    },
+  ],
+  triggers: [],
+}
+
+/** Mercia's Merchant Council as the spec gives it: 1-100, start 55, drifting up with its routes. */
+export const COUNCIL_METER: MeterRules = {
+  id: 'councilPower',
+  min: fixed(1),
+  max: fixed(100),
+  start: fixed(55),
+  drift: fixed(0.2),
+  inputs: [{ kind: 'perActiveTradeRoute', amount: fixed(0.05) }],
+  bands: [
+    { from: fixed(1), effects: [{ stat: 'trade.income', amount: percent(-20) }] },
+    { from: fixed(30), effects: [] },
+    {
+      from: fixed(70),
+      effects: [
+        { stat: 'trade.income', amount: percent(20) },
+        { stat: 'trade.income', amount: percent(-10), atWar: true },
+      ],
+    },
+  ],
+  triggers: [],
+}
+
+/** `country`'s `meter` set to `value`, with `lean` (none by default). */
+export function withMeter(
+  state: GameState,
+  country: string,
+  meter: string,
+  value: Fixed,
+  lean: { perMonth: Fixed; until: number } | null = null,
+): GameState {
+  const here = state.factions[country]!
+  return {
+    ...state,
+    factions: {
+      ...state.factions,
+      [country]: { ...here, meters: { ...here.meters, [meter]: { value, lean } } },
+    },
+  }
+}

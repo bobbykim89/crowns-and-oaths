@@ -12,7 +12,7 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { setStock, withFinishedResearch } from '../sim/test-rules'
+import { setStock, withFinishedResearch, withMeter } from '../sim/test-rules'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { stabilityView } from './stability-view'
 import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
@@ -268,4 +268,13 @@ test('the Trade panel names its research', () => {
   ])
   // The route's capacity counts Trade Contracts: 3 gold × 1.3.
   expect(view(g).routes[0]!.relationship).toBe('Trade relationship 20 → 4 gold a month')
+})
+
+test("the Trade panel names the Merchant Council's hold on its income", () => {
+  expect(view(start()).faction).toEqual([])
+  const mercia = newGame(rules, 1, 'mercia')
+  const weak = withMeter(mercia, 'mercia', 'councilPower', fixed(25))
+  expect(tradeView(weak, rules, 'mercia', text, buyLuxuries).faction).toEqual([
+    'Merchant Council -20%',
+  ])
 })

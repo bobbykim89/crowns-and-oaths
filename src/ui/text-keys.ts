@@ -721,6 +721,8 @@ export const UI_TEXT = {
   battleCauseArchers: 'ui.battle.cause.archers',
   battleCauseTrait: 'ui.battle.cause.trait',
   battleCauseResearch: 'ui.battle.cause.research',
+  /** A faction's line in a tooltip: "Balance of Power +5%". */
+  factionLine: 'ui.faction.line',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
   battleCauseCommander: 'ui.battle.cause.commander',

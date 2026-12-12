@@ -37,9 +37,8 @@ export interface MeterBand {
   effects: readonly BandEffect[]
 }
 
-/** A meter's named monthly inputs, each a formula in the meters' registry. */
+/** A meter's named monthly inputs, each a formula in the meters' registry. An event's lean is meter state, not an input. */
 export type MeterInput =
-  | { kind: 'eventLean' }
   | { kind: 'warLean'; decision: string; perMonth: Fixed }
   | { kind: 'perActiveTradeRoute'; amount: Fixed }
   | { kind: 'raids'; amount: Fixed }

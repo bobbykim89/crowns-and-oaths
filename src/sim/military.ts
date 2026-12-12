@@ -86,11 +86,13 @@ export interface PowerBreakdown {
   morale: Fixed
   /**
    * Ratios weighted by each army's share: archers (attack only), the ruler's trait, its country's attack or
-   * defense research, food shortage (≤ 0).
+   * defense research, its faction's attack or defense (the player's meters and held bonuses), food
+   * shortage (≤ 0).
    */
   archers: Fixed
   trait: Fixed
   research: Fixed
+  faction: Fixed
   food: Fixed
   /** A fortress's defense: its controller's side defending there; 0 otherwise. */
   fortress: Fixed

@@ -40,7 +40,6 @@ const effectSchema = z.union([
 type EffectFile = z.infer<typeof effectSchema>
 
 const inputSchema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('eventLean') }),
   z.strictObject({ kind: z.literal('warLean'), decision: id, perMonth: points }),
   z.strictObject({ kind: z.literal('perActiveTradeRoute'), amount: points }),
   z.strictObject({ kind: z.literal('raids'), amount: points }),
@@ -103,8 +102,6 @@ function toEffect(e: EffectFile): BandEffect {
 
 function toInput(i: z.infer<typeof inputSchema>): MeterInput {
   switch (i.kind) {
-    case 'eventLean':
-      return i
     case 'warLean':
       return { kind: 'warLean', decision: i.decision, perMonth: fixed(i.perMonth) }
     case 'perActiveTradeRoute':

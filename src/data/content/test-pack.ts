@@ -1072,7 +1072,7 @@ export const TEST_FACTIONS: FactionsFile = {
           max: 100,
           start: 50,
           drift: -1,
-          inputs: [{ kind: 'eventLean' }],
+          inputs: [],
           bands: [
             { from: 0, effects: [{ stat: 'stability.target', add: -5 }] },
             { from: 50, effects: [{ stat: 'army.attack', percent: 0, to: 10 }] },

@@ -21,6 +21,7 @@ import { navyDay } from './navy-day'
 import { researchDay } from './research-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
+import { metersMonth } from './meters'
 import { seedDice, type DiceState } from './dice'
 import { withDynasties } from './dynasty'
 import { dynastyDay } from './dynasty-day'
@@ -227,13 +228,12 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
 
 /**
  * The game one day later: the day's economy runs, then trade (after production and eating, with the
- * day's luxuries), then construction (at that day's workshop share), then the military, the navy and the player's
- * research, then the date moves. On a 1st the
- * month closes and trade's month with it, then on 1 January the harvests and advisor candidates roll,
- * then timed modifiers end, then stability closes, then revolts roll, then manpower follows and its pool
- * refills, then on 1 January the player's commander candidates roll. Then, every
- * day, the royal families are born and die, then diplomacy runs, and last, events roll.
- * Never changes `state`.
+ * day's luxuries), then construction (at that day's workshop share), then the military, the navy and the
+ * player's research, then the date moves. On a 1st the month closes and trade's month with it, then on
+ * 1 January the harvests and advisor candidates roll, then timed modifiers end and cores form, then the
+ * player's meters move, then stability closes, then revolts roll, then manpower follows and its pool
+ * refills, then on 1 January the player's commander candidates roll. Then, every day, the royal families
+ * are born and die, then diplomacy runs, and last, events roll. Never changes `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
   const worked = researchDay(
@@ -251,7 +251,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
-  next = coresDay(expireModifiers(next, rules), rules)
+  next = metersMonth(coresDay(expireModifiers(next, rules), rules), rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })

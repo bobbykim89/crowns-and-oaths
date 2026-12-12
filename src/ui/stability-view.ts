@@ -16,6 +16,7 @@ import type { StabilityShade } from '../render/map-modes'
 import type { Breakdown, TooltipRow } from './economy-view'
 import { modifierNotes, textProvinceName } from './event-view'
 import { roundToTotal } from './round-to-total'
+import { factionNotes } from './faction-text'
 import { LUXURY_VARIETY, UI_TEXT } from './text-keys'
 import { provinceResearchNotes } from './research-view'
 
@@ -92,6 +93,7 @@ export function stabilityView(
         : t(UI_TEXT.stabilityRuler, { trait: t(`trait.${dynasty.ruler.trait}.name`), change }),
     )
   }
+  notes.push(...factionNotes(game, rules, country, 'stability.target', text))
   // Only those that will still count at the next close, as "Heading to" counts them.
   notes.push(
     ...modifierNotes(

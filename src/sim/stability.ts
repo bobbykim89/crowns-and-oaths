@@ -7,6 +7,7 @@ import { nextFloat } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
+import { factionBonus } from './meters'
 import { modifierTotal, nextFirst } from './modifiers'
 import { buildingWorks, isCore } from './ownership'
 import { effectsIn } from './research'
@@ -74,6 +75,7 @@ export function stabilityTarget(
       .filter((m) => m.kind === 'stabilityTarget' && m.province === null && m.until > closeDay)
       .reduce((sum, m) => sum + m.amount, 0),
     ruler: rulerEffects(state, rules, country).stability,
+    faction: factionBonus(state, rules, country, 'stability.target'),
   }
   return {
     target: clamp(
@@ -84,7 +86,8 @@ export function stabilityTarget(
         causes.treasury +
         causes.advisor +
         causes.modifiers +
-        causes.ruler,
+        causes.ruler +
+        causes.faction,
     ),
     causes,
   }

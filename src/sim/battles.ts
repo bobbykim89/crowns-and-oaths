@@ -13,6 +13,7 @@ import {
   type Regiment,
 } from './military'
 import { controllerOf } from './ownership'
+import { factionBonus } from './meters'
 import { fortressIn, researchBonus } from './research'
 import { atWar, sideOf } from './war'
 
@@ -149,6 +150,7 @@ export function sidePower(
   let archersSum = 0
   let traitSum = 0
   let researchSum = 0
+  let factionSum = 0
   let foodSum = 0
   let armyTotal = 0
   for (const army of armies) {
@@ -177,6 +179,7 @@ export function sidePower(
     const rebel = army.country === REBELS
     const trait = rebel ? 0 : rulerEffects(state, rules, army.country)[stat]
     const research = rebel ? 0 : researchBonus(state, rules, army.country, `army.${stat}`)
+    const faction = rebel ? 0 : factionBonus(state, rules, army.country, `army.${stat}`)
     const steps = rebel ? 0 : Math.round(foodShort(state, army.country) / (ONE / 10))
     const food = -Math.min(ONE, steps * rules.military.shortage.perTenPercent)
     inner += armyInner
@@ -184,9 +187,10 @@ export function sidePower(
     archersSum += mulWide(armyInner, archerBonus)
     traitSum += mulWide(armyInner, trait)
     researchSum += mulWide(armyInner, research)
+    factionSum += mulWide(armyInner, faction)
     foodSum += mulWide(armyInner, food)
     armyTotal += mulWide(
-      mulWide(armyInner, Math.max(0, ONE + archerBonus + trait + research + fortress)),
+      mulWide(armyInner, Math.max(0, ONE + archerBonus + trait + research + faction + fortress)),
       ONE + food,
     )
   }
@@ -203,6 +207,7 @@ export function sidePower(
     archers: weighted(archersSum, inner),
     trait: weighted(traitSum, inner),
     research: weighted(researchSum, inner),
+    faction: weighted(factionSum, inner),
     food: weighted(foodSum, inner),
     fortress,
     commander,

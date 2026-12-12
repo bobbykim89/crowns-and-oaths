@@ -12,6 +12,7 @@ import { emptyLedger } from './economy-state'
 import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { REBELS, type Battle } from './military'
+import { withMeter, BALANCE_METER, withFaction } from './test-rules'
 import {
   withBuildings,
   addArmy,
@@ -439,4 +440,23 @@ test("a defended fortress gives its controller's Fortification", () => {
   s = addBattle(s, ['army-2'], ['army-1'], { day: 1 })
   s = withResearchBonuses(s, 'north', { 'building.fortress.efficiency': percent(15) })
   expect(sidePower(s, rules, battle(s), 'defender', 3).fortress).toBe(percent(23))
+})
+
+test("the faction's attack joins research in the battle bracket", () => {
+  const muberk = withFaction(rules, 'north', 'muberk', [BALANCE_METER])
+  const plain = fight(['levy', 'levy'], ['rebels'])
+  const before = sidePower(plain, rules, battle(plain), 'attacker', 3)
+  const at50 = fight(['levy', 'levy'], ['rebels'], muberk)
+  const power = sidePower(at50, muberk, battle(at50), 'attacker', 3)
+  expect(before.faction).toBe(0)
+  expect(power.faction).toBe(50_000)
+  expect(power.research).toBe(before.research)
+  expect(power.total).toBe(mul(before.total, ONE + percent(5)))
+  const at72 = withMeter(at50, 'north', 'balanceOfPower', fixed(72.5))
+  expect(sidePower(at72, muberk, battle(at72), 'attacker', 3).faction).toBe(100_000)
+  // Beside Drill's 10%, the bracket adds them.
+  const drilled = withResearchBonuses(at50, 'north', { 'army.attack': percent(10) })
+  expect(sidePower(drilled, muberk, battle(drilled), 'attacker', 3).total).toBe(
+    mul(before.total, ONE + percent(15)),
+  )
 })

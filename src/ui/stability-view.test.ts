@@ -250,3 +250,10 @@ test('the local stability tooltip names Policing', () => {
     'Policing I: Patrol office efficiency +10%',
   )
 })
+
+test("the Balance of Power's band is a line of Heading to", () => {
+  const notes = stabilityView(newGame(base, 1, 'muberk'), base, 'muberk', text).breakdown.notes
+  expect(notes).toContain('Balance of Power +5')
+  const leon = stabilityView(newGame(base, 1, 'leon'), base, 'leon', text).breakdown.notes
+  expect(leon.join()).not.toContain('Balance of Power')
+})
