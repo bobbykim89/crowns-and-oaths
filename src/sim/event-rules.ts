@@ -24,6 +24,14 @@ export type Condition =
   /** The event's province has the shore feature. */
   | { kind: 'shore' }
   | { kind: 'anyOf'; conditions: readonly Condition[] }
+  /** The country's meter in [atLeast, below): either end may be left open. */
+  | { kind: 'meter'; meter: string; atLeast?: Fixed; below?: Fixed }
+  /** Whether the country fights in the war. */
+  | { kind: 'atWar'; is: boolean }
+  /** The decision was taken at least once. */
+  | { kind: 'hasDecision'; decision: string }
+  /** A running route to the partner: a country, every country of a faction, or null for any. */
+  | { kind: 'hasRoute'; partner: string | null }
 
 export const MODIFIER_KINDS = [
   'stabilityTarget',
@@ -40,6 +48,8 @@ export type PlainEffect =
   | { kind: 'gold'; months: Fixed }
   /** A share of the event's building's gold price (negative takes). */
   | { kind: 'gold'; buildingShare: Fixed }
+  /** Gold itself (negative takes). */
+  | { kind: 'gold'; amount: Fixed }
   | { kind: 'food'; days: number; of: 'province' | 'country' }
   | { kind: 'stability'; points: Fixed }
   | { kind: 'population'; share: Fixed }
@@ -63,6 +73,23 @@ export type PlainEffect =
   | { kind: 'dies' }
   /** Weds the ruler named in the targets' person to the targets' match at this index. */
   | { kind: 'marry'; match: number }
+  /** Moves the country's meter, held to its range; a lean replaces any running one. */
+  | {
+      kind: 'meter'
+      meter: string
+      amount: Fixed
+      lean?: { perMonth: Fixed; months: number }
+    }
+  /** Relation with a country, or with every country of a faction. */
+  | { kind: 'relation'; with: string; amount: Fixed }
+  /** A war claim on a country, lasting as a justified one does. */
+  | { kind: 'claim'; on: string }
+  /** A permanent faction bonus to a stat, read by `factionBonus`. */
+  | { kind: 'bonus'; stat: string; amount: Fixed }
+  /** The country's routes with a partner (a country, a faction, or null for any), held to 0-100. */
+  | { kind: 'routeRelationship'; partner: string | null; amount: Fixed }
+  /** An embargo on a country, at no power. */
+  | { kind: 'embargo'; on: string }
 
 export type Effect =
   | PlainEffect
@@ -81,6 +108,13 @@ export type Effect =
       repelled: RepelOutcome
       raided: RepelOutcome
     }
+  /**
+   * War on a country at once, with a claim the effect grants and no power or relation needed; a treaty in
+   * the way is broken at the breaker's cost. During a war it does nothing: the outcome `atWar`.
+   */
+  | { kind: 'declareWar'; on: string }
+  /** The current war ends as a white peace. With no war it does nothing: the outcome `noWar`. */
+  | { kind: 'forcedPeace' }
 
 export interface RepelOutcome {
   id: string
@@ -96,6 +130,9 @@ export interface GambleOutcome {
 export interface EventOption {
   id: string
   effects: readonly Effect[]
+  /** While any fails the option is greyed, with `blocked` (a text key) as its reason. */
+  conditions?: readonly Condition[]
+  blocked?: string
 }
 
 export interface GameEvent {
@@ -118,6 +155,8 @@ export interface Decision {
   conditions: readonly Condition[]
   effects: readonly Effect[]
   cooldownMonths: number
+  /** A committing decision: taken once, never again. */
+  once?: true
 }
 
 export interface EventRules {

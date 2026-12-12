@@ -45,6 +45,9 @@ export function decisionProblems(
   if (!whoMatches(rules, decision.who, country)) {
     return [{ reason: 'ui.decision.notYours', params: {} }]
   }
+  if (decision.once && Object.hasOwn(here.decisions, decision.id)) {
+    return [{ reason: 'ui.decision.taken', params: {} }]
+  }
   const problems: Refusal[] = []
   const until = here.decisions[decision.id] ?? 0
   if (until > state.day) {

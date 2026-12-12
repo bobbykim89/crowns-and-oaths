@@ -455,3 +455,24 @@ test('a plot by command runs on its person', () => {
     .north!
   expect(north.dynasty!.children.map((c) => c.given)).toEqual(['carl', 'dora'])
 })
+
+test('an option whose conditions fail is refused with its reason', () => {
+  const rules = withRules((r) => {
+    const event = r.events.events[0]!
+    ;(event as { options: unknown }).options = event.options.map((o) =>
+      o.id === 'free'
+        ? {
+            ...o,
+            conditions: [{ kind: 'stabilityAtLeast', points: fixed(90) }],
+            blocked: 'ui.event.councilCantRefuse',
+          }
+        : o,
+    )
+  })
+  const s = fireEvent(normal(newGame(rules, 1, 'north')), rules, 'north', 'test_country', null)
+  const instance = s.countries.north!.pending[0]!.instance
+  expect(commandRefusal(s, rules, 'north', answer(instance, 'free'))?.reason).toBe(
+    'ui.event.councilCantRefuse',
+  )
+  expect(commandRefusal(s, rules, 'north', answer(instance, 'pay'))).toBeNull()
+})

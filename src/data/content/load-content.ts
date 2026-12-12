@@ -334,6 +334,9 @@ export function loadContent(
       buildings: new Set(buildingsFile.buildings.map((b) => b.id)),
       plots: new Set(dynastyFile.plots.map((p) => p.id)),
       matches: dynastyFile.marriage.matches,
+      factions: new Set(factionsFile?.factions.map((f) => f.id) ?? []),
+      meters: new Set(factionsFile?.factions.flatMap((f) => f.meters.map((m) => m.id)) ?? []),
+      decisions: new Set(decisionsFile?.decisions.map((d) => d.id) ?? []),
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)

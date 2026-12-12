@@ -3,8 +3,8 @@ import type { Refusal } from './commands'
 import { heirOf } from './dynasty'
 import type { Plot } from './dynasty-rules'
 import type { EventTargets } from './economy-state'
-import { applyEffects, canMarry, paymentProblem } from './event-effects'
-import type { Effect } from './event-rules'
+import { applyEffects, canMarry, conditionHolds, paymentProblem } from './event-effects'
+import type { Effect, EventOption } from './event-rules'
 import type { GameRules, GameState } from './game'
 import { notify, snapshot } from './succession'
 
@@ -64,6 +64,21 @@ export function optionProblem(
     if (problem !== null) return problem
   }
   return null
+}
+
+/** An event option's conditions first (greyed with its `blocked` reason), then `optionProblem`. */
+export function eventOptionProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: EventTargets,
+  option: EventOption,
+): Refusal | null {
+  const held = (option.conditions ?? []).every((c) =>
+    conditionHolds(state, rules, country, targets.province, c),
+  )
+  if (!held) return refuse(option.blocked ?? 'ui.event.blocked')
+  return optionProblem(state, rules, country, targets, option.effects)
 }
 
 /**

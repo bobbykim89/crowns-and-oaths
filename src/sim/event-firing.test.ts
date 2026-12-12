@@ -377,3 +377,30 @@ test("the pirate invasion fires only for the player's shore provinces", () => {
   expect(conditionHolds(unplayed, rules, 'north', 'e', { kind: 'isPlayer' })).toBe(false)
   expect(conditionHolds(s, rules, 'north', 'a', { kind: 'shore' })).toBe(false)
 })
+
+test('the default never takes an option whose conditions fail', () => {
+  // "free" is the default, but only while stability is 90 or more.
+  const event: GameEvent = {
+    ...countryEvent,
+    options: countryEvent.options.map((o) =>
+      o.id === 'free'
+        ? {
+            ...o,
+            conditions: [{ kind: 'stabilityAtLeast', points: fixed(90) }],
+            blocked: 'ui.event.blocked',
+          }
+        : o,
+    ),
+  }
+  const rules = rulesWith([event], 1)
+  const none = {
+    province: null,
+    building: null,
+    advisorType: null,
+    advisor: null,
+    person: null,
+    subject: null,
+    matches: [],
+  }
+  expect(defaultChoice(game(rules), rules, 'north', event, none).id).toBe('pay')
+})

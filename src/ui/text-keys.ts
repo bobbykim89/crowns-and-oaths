@@ -244,6 +244,15 @@ export const UI_TEXT = {
   effectDies: 'ui.event.effect.dies',
   effectMarry: 'ui.event.effect.marry',
   effectNothing: 'ui.event.effect.nothing',
+  effectMeter: 'ui.event.effect.meter',
+  effectRelation: 'ui.event.effect.relation',
+  effectClaim: 'ui.event.effect.claim',
+  effectBonus: 'ui.event.effect.bonus',
+  effectRouteRelationship: 'ui.event.effect.routeRelationship',
+  effectRouteRelationshipAll: 'ui.event.effect.routeRelationshipAll',
+  effectEmbargo: 'ui.event.effect.embargo',
+  effectDeclareWar: 'ui.event.effect.declareWar',
+  effectForcedPeace: 'ui.event.effect.forcedPeace',
   explainGold: 'ui.event.explain.gold',
   explainFood: 'ui.event.explain.food',
   explainStability: 'ui.event.explain.stability',
@@ -260,6 +269,16 @@ export const UI_TEXT = {
   explainDies: 'ui.event.explain.dies',
   explainMarry: 'ui.event.explain.marry',
   explainNothing: 'ui.event.explain.nothing',
+  explainMeter: 'ui.event.explain.meter',
+  explainRelation: 'ui.event.explain.relation',
+  explainClaim: 'ui.event.explain.claim',
+  explainBonus: 'ui.event.explain.bonus',
+  explainRouteRelationship: 'ui.event.explain.routeRelationship',
+  explainEmbargo: 'ui.event.explain.embargo',
+  explainDeclareWar: 'ui.event.explain.declareWar',
+  explainForcedPeace: 'ui.event.explain.forcedPeace',
+  eventBlocked: 'ui.event.blocked',
+  decisionTaken: 'ui.decision.taken',
   decisionCost: 'ui.decision.cost',
   decisionTake: 'ui.decision.take',
   decisionUnknown: 'ui.decision.unknown',
@@ -723,6 +742,8 @@ export const UI_TEXT = {
   battleCauseResearch: 'ui.battle.cause.research',
   /** A faction's line in a tooltip: "Balance of Power +5%". */
   factionLine: 'ui.faction.line',
+  factionStatStability: 'ui.faction.stat.stabilityTarget',
+  factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
   battleCauseCommander: 'ui.battle.cause.commander',
@@ -870,6 +891,10 @@ export const NAVY_REASON_KEYS = [
 ]
 /** Plural by countries: the variety stability cause, e.g. "Foreign luxuries from 2 countries: +2". */
 export const LUXURY_VARIETY = 'ui.stability.variety'
+/** Plural by months: a meter effect with a lean, "Balance of Power +5, then +0.5 a month for 24 months". */
+export const EFFECT_METER_LEAN = 'ui.event.effect.meterLean'
+/** Plural by months: a lean alone, "Balance of Power +0.5 a month for 24 months". */
+export const EFFECT_LEAN = 'ui.event.effect.lean'
 /** A route's goods and direction, e.g. "Buy luxuries". */
 export const routeWhatKey = (direction: 'buy' | 'sell', good: TradeGood) =>
   `ui.trade.what.${direction}.${good}`
@@ -1051,6 +1076,8 @@ export function allCodeKeys(): string[] {
       NAVY_BUILDING,
       NAVY_REFITTING,
       LUXURY_VARIETY,
+      EFFECT_METER_LEAN,
+      EFFECT_LEAN,
       MILITARY_MARCHING,
       MILITARY_DAYS,
       CLAIM_JUSTIFYING,

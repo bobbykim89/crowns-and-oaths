@@ -1069,12 +1069,112 @@ test('events may only name countries, tax levels, harvests and buildings that ex
   )
   expect(found).toEqual(
     expect.arrayContaining([
-      `${EVENTS}: events.0.who: unknown country "atlantis"`,
+      `${EVENTS}: events.0.who: unknown country or faction "atlantis"`,
       `${EVENTS}: events.0.conditions: unknown tax level "crushing"`,
       `${EVENTS}: events.0.conditions: unknown harvest "golden"`,
       `${EVENTS}: events.0.conditions: unknown building "castle"`,
     ]),
   )
+})
+
+test('the faction tools name meters, stats, decisions, countries and factions that exist', () => {
+  const found = problems(
+    eventsWith((e) => {
+      const event = e.events[0] as unknown as Record<string, unknown>
+      event.who = ['testers']
+      event.conditions = [
+        { kind: 'meter', meter: 'gloom', atLeast: 10 },
+        { kind: 'hasDecision', decision: 'conquer' },
+        { kind: 'hasRoute', partner: 'atlantis' },
+        { kind: 'atWar', is: false },
+      ]
+      ;(event.options as { effects: unknown[] }[])[0]!.effects = [
+        { kind: 'meter', meter: 'gloom', amount: 5, lean: { perMonth: 0.5, months: 24 } },
+        { kind: 'relation', with: 'atlantis', amount: -15 },
+        { kind: 'claim', on: 'atlantis' },
+        { kind: 'bonus', stat: 'army.speed', percent: 10 },
+        { kind: 'routeRelationship', partner: 'atlantis', amount: 5 },
+        { kind: 'declareWar', on: 'atlantis' },
+        { kind: 'embargo', on: 'atlantis' },
+      ]
+    }),
+  )
+  const at = `${EVENTS}: events.0`
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${at}.conditions: unknown meter "gloom"`,
+      `${at}.conditions: unknown decision "conquer"`,
+      `${at}.conditions: unknown country or faction "atlantis"`,
+      `${at}.options.0.effects: unknown meter "gloom"`,
+      `${at}.options.0.effects: unknown country or faction "atlantis"`,
+      `${at}.options.0.effects: unknown country "atlantis"`,
+      `${at}.options.0.effects: "army.speed" is not a stat a faction can change`,
+    ]),
+  )
+  // A faction may be who an event is for.
+  expect(found.some((p) => p.includes('"testers"'))).toBe(false)
+  // Named rightly, they load.
+  loaded(
+    eventsWith((e) => {
+      const event = e.events[0] as unknown as Record<string, unknown>
+      event.who = ['testers']
+      event.conditions = [
+        { kind: 'meter', meter: 'mood', below: 60 },
+        { kind: 'hasDecision', decision: 'royal_festival' },
+        { kind: 'hasRoute', partner: 'testers' },
+        { kind: 'hasRoute' },
+      ]
+      ;(event.options as { effects: unknown[] }[])[0]!.effects = [
+        { kind: 'meter', meter: 'mood', amount: -5 },
+        { kind: 'relation', with: 'testers', amount: -15 },
+        { kind: 'claim', on: 'south' },
+        { kind: 'bonus', stat: 'stability.target', add: 5 },
+        { kind: 'routeRelationship', amount: 5 },
+        { kind: 'embargo', on: 'south' },
+        { kind: 'gold', amount: 100 },
+      ]
+    }),
+  )
+})
+
+test('an option that declares war or forces peace needs the text for when it cannot', () => {
+  const found = problems(
+    eventsWith((e) => {
+      ;(e.events[0]!.options[0] as { effects: unknown[] }).effects = [
+        { kind: 'declareWar', on: 'south' },
+      ]
+      ;(e.events[1]!.options[0] as { effects: unknown[] }).effects = [{ kind: 'forcedPeace' }]
+    }),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      'localization/en: event.test_country.outcome.atWar: missing',
+      'localization/en: event.test_province.outcome.noWar: missing',
+    ]),
+  )
+})
+
+test("a blocked option's reason is English text", () => {
+  const found = problems(
+    eventsWith((e) => {
+      Object.assign(e.events[0]!.options[0]!, {
+        conditions: [{ kind: 'stabilityAtLeast', points: 90 }],
+        blocked: 'event.test_country.cantRefuse',
+      })
+    }),
+  )
+  expect(found).toContain('localization/en: event.test_country.cantRefuse: missing')
+})
+
+test('a decision may be once only', () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/decisions.json', TEST_DECISIONS, (d) => {
+        Object.assign(d.decisions[0]!, { once: true })
+      }),
+    ),
+  )
+  expect(rules.decisions[0]!.once).toBe(true)
 })
 
 test('every event option and outcome needs its English text', () => {

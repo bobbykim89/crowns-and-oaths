@@ -7,7 +7,7 @@ import {
   fromDayNumber,
   monthsUntil,
   ONE,
-  optionProblem,
+  eventOptionProblem,
   PIRATES,
   protections,
   REBELS,
@@ -38,9 +38,12 @@ import {
   UI_TEXT,
   shipLowerKey,
   shipNameKey,
+  EFFECT_LEAN,
+  EFFECT_METER_LEAN,
 } from './text-keys'
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
 import { projectEffectsText, researchProjectName } from './research-view'
+import { countryOrFactionName, factionStatText, signedPoints } from './faction-text'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -171,7 +174,10 @@ export function refusalText(text: Text, refusal: Refusal): string {
 const WAR_REFUSAL = 'ui.war.refusal.'
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
-const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: string }> = {
+const EXPLAINED: Record<
+  PlainEffect['kind'] | 'gamble' | 'declareWar' | 'forcedPeace',
+  { key: string; article: string }
+> = {
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
   food: { key: UI_TEXT.explainFood, article: 'food' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
@@ -186,6 +192,14 @@ const EXPLAINED: Record<PlainEffect['kind'] | 'gamble', { key: string; article: 
   dies: { key: UI_TEXT.explainDies, article: 'plots' },
   marry: { key: UI_TEXT.explainMarry, article: 'rulers-and-traits' },
   gamble: { key: UI_TEXT.explainGamble, article: 'events' },
+  meter: { key: UI_TEXT.explainMeter, article: 'events' },
+  relation: { key: UI_TEXT.explainRelation, article: 'relationships' },
+  claim: { key: UI_TEXT.explainClaim, article: 'claims' },
+  bonus: { key: UI_TEXT.explainBonus, article: 'events' },
+  routeRelationship: { key: UI_TEXT.explainRouteRelationship, article: 'trade-routes' },
+  embargo: { key: UI_TEXT.explainEmbargo, article: 'treaties' },
+  declareWar: { key: UI_TEXT.explainDeclareWar, article: 'war' },
+  forcedPeace: { key: UI_TEXT.explainForcedPeace, article: 'peace' },
 }
 
 /**
@@ -289,6 +303,35 @@ export function effectLines(
           age: ageOf(rules, match, game.day),
         })
       }
+      case 'meter': {
+        const name = t(`meter.${e.meter}.name`)
+        const amount = signedPoints(text, e.amount)
+        if (!e.lean) return t(UI_TEXT.effectMeter, { name, amount })
+        const perMonth = signedPoints(text, e.lean.perMonth)
+        return e.amount === 0
+          ? text.plural(EFFECT_LEAN, e.lean.months, { name, perMonth })
+          : text.plural(EFFECT_METER_LEAN, e.lean.months, { name, amount, perMonth })
+      }
+      case 'relation':
+        return t(UI_TEXT.effectRelation, {
+          name: countryOrFactionName(rules, e.with, text),
+          amount: signedWhole(text, toNumber(e.amount)),
+        })
+      case 'claim':
+        return t(UI_TEXT.effectClaim, { country: t(`country.${e.on}.name`) })
+      case 'bonus':
+        return t(UI_TEXT.effectBonus, { effect: factionStatText(text, rules, e.stat, e.amount) })
+      case 'routeRelationship': {
+        const amount = signedWhole(text, toNumber(e.amount))
+        return e.partner === null
+          ? t(UI_TEXT.effectRouteRelationshipAll, { amount })
+          : t(UI_TEXT.effectRouteRelationship, {
+              name: countryOrFactionName(rules, e.partner, text),
+              amount,
+            })
+      }
+      case 'embargo':
+        return t(UI_TEXT.effectEmbargo, { country: t(`country.${e.on}.name`) })
     }
   }
 
@@ -331,6 +374,16 @@ export function effectLines(
           article: 'pirates',
         })
       }
+      continue
+    }
+    if (e.kind === 'declareWar') {
+      lines.push(
+        explain(e.kind, t(UI_TEXT.effectDeclareWar, { country: t(`country.${e.on}.name`) })),
+      )
+      continue
+    }
+    if (e.kind === 'forcedPeace') {
+      lines.push(explain(e.kind, t(UI_TEXT.effectForcedPeace)))
       continue
     }
     if (e.kind !== 'gamble') {
@@ -753,7 +806,7 @@ export function eventPopupView(
           text,
           provinceName,
         )
-        const problem = optionProblem(game, rules, country, first.targets, o.effects)
+        const problem = eventOptionProblem(game, rules, country, first.targets, o)
         return {
           id: o.id,
           label: t(`event.${event.id}.option.${o.id}`),

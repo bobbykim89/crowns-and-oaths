@@ -14,6 +14,14 @@ import type { Condition, Effect, PlainEffect } from './event-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
+import { hasTreaty, withRelationChange } from './diplomacy'
+import { factionOf, metersOf } from './faction-rules'
+import { meterValue } from './meters'
+import { makePeace } from './peace'
+import { breakTreaty } from './treaties'
+import { isActive } from './trade'
+import { sideOf } from './war'
+import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
 import { fortressIn } from './research'
@@ -23,6 +31,9 @@ import { leaveFamily } from './succession'
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
 // for a small country as a large one.
+
+/** A trade relationship's top: 100 points. */
+const HUNDRED = 100 * ONE
 
 /**
  * A month of `country`'s tax, at least the floor: last month's tax before corruption, or before the first
@@ -95,7 +106,32 @@ export function conditionHolds(
       )
     case 'anyOf':
       return condition.conditions.some((c) => conditionHolds(state, rules, country, province, c))
+    case 'meter': {
+      const value = meterValue(state, rules, country, condition.meter)
+      if (value === null) return false
+      return (
+        (condition.atLeast === undefined || value >= condition.atLeast) &&
+        (condition.below === undefined || value < condition.below)
+      )
+    }
+    case 'atWar':
+      return (sideOf(state, country) !== null) === condition.is
+    case 'hasDecision':
+      return Object.hasOwn(here.decisions, condition.decision)
+    case 'hasRoute':
+      return state.trade.routes.some(
+        (r) =>
+          r.owner === country &&
+          r.kind === 'international' &&
+          (condition.partner === null || names(rules, condition.partner, r.partner)) &&
+          isActive(state, rules, r),
+      )
   }
+}
+
+/** Whether `id` names `country`: the country itself, or its faction. */
+function names(rules: GameRules, id: string, country: string): boolean {
+  return id === country || factionOf(rules, country) === id
 }
 
 /** The gold a gold effect gives (positive) or takes (negative). */
@@ -107,6 +143,7 @@ export function effectGold(
   effect: Extract<PlainEffect, { kind: 'gold' }>,
 ): Fixed {
   if ('months' in effect) return mul(monthOfTax(state, rules, country), effect.months)
+  if ('amount' in effect) return effect.amount
   const building = rules.buildings.find((b) => b.id === targets.building)
   return building ? mul(building.cost.gold, effect.buildingShare) : 0
 }
@@ -418,6 +455,107 @@ export function applyEffects(
         outcome = chosen.id
         break
       }
+      case 'meter': {
+        const here = s.factions[country]
+        const m = metersOf(rules, country).find((x) => x.id === effect.meter)
+        const current = here?.meters[effect.meter]
+        if (!here || !m || !current) break
+        const value = Math.min(m.max, Math.max(m.min, current.value + effect.amount))
+        const lean = effect.lean
+          ? {
+              perMonth: effect.lean.perMonth,
+              until: s.day + monthsToDays(rules, effect.lean.months),
+            }
+          : current.lean
+        s = {
+          ...s,
+          factions: {
+            ...s.factions,
+            [country]: { ...here, meters: { ...here.meters, [effect.meter]: { value, lean } } },
+          },
+        }
+        break
+      }
+      case 'relation':
+        for (const other of rules.countries) {
+          if (other === country || !s.countries[other] || !names(rules, effect.with, other))
+            continue
+          s = withRelationChange(s, country, other, effect.amount)
+        }
+        break
+      case 'claim': {
+        const until = s.day + monthsToDays(rules, rules.military.war.claims.years * 12)
+        const claims = s.war.claims.filter((c) => !(c.country === country && c.on === effect.on))
+        s = { ...s, war: { ...s.war, claims: [...claims, { country, on: effect.on, until }] } }
+        break
+      }
+      case 'bonus': {
+        const here = s.factions[country]
+        if (!here) break
+        const bonuses = {
+          ...here.bonuses,
+          [effect.stat]: (here.bonuses[effect.stat] ?? 0) + effect.amount,
+        }
+        s = { ...s, factions: { ...s.factions, [country]: { ...here, bonuses } } }
+        break
+      }
+      case 'routeRelationship': {
+        const routes = s.trade.routes.map((r) =>
+          r.owner === country &&
+          r.kind === 'international' &&
+          (effect.partner === null || names(rules, effect.partner, r.partner))
+            ? { ...r, relationship: Math.min(HUNDRED, Math.max(0, r.relationship + effect.amount)) }
+            : r,
+        )
+        s = { ...s, trade: { ...s.trade, routes } }
+        break
+      }
+      case 'embargo': {
+        if (effect.on === country || !s.countries[effect.on]) break
+        if (hasTreaty(s, rules, 'embargo', country, effect.on)) break
+        const embargo = {
+          kind: 'embargo' as const,
+          from: country,
+          to: effect.on,
+          since: s.day,
+          until: null,
+          rulers: null,
+        }
+        s = { ...s, diplomacy: { ...s.diplomacy, treaties: [...s.diplomacy.treaties, embargo] } }
+        break
+      }
+      case 'declareWar': {
+        if (s.war.current !== null) {
+          outcome = 'atWar'
+          break
+        }
+        if (effect.on === country || !s.countries[effect.on]) break
+        for (const kind of BLOCKING_TREATIES) {
+          if (hasTreaty(s, rules, kind, country, effect.on)) {
+            s = breakTreaty(s, rules, country, effect.on, kind)
+          }
+        }
+        // The effect's own claim: no claimless-war stability; and no power is paid.
+        s = applyEffects(
+          s,
+          rules,
+          country,
+          targets,
+          [{ kind: 'claim', on: effect.on }],
+          source,
+        ).state
+        const power = s.countries[country]!.diplomaticPower
+        s = declareWar(s, rules, country, effect.on)
+        editCountry((c) => ({ ...c, diplomaticPower: power }))
+        break
+      }
+      case 'forcedPeace':
+        if (s.war.current === null) {
+          outcome = 'noWar'
+          break
+        }
+        s = makePeace(s, rules, { provinces: [], terms: [] })
+        break
       case 'repel': {
         const [roll, next] = nextFloat(s.dice)
         s = { ...s, dice: next }

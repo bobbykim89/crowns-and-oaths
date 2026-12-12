@@ -24,7 +24,7 @@ import {
 import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
 import { isCapital } from './ownership'
-import { optionProblem, plotProblem, runPlot } from './plots'
+import { eventOptionProblem, optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import type { Fixed } from './fixed'
@@ -126,7 +126,7 @@ export function commandRefusal(
     const event = rules.events.events.find((e) => e.id === waiting.event)
     const option = event?.options.find((o) => o.id === command.option)
     if (!option) return refuse('ui.event.unknownOption')
-    return optionProblem(state, rules, country, waiting.targets, option.effects)
+    return eventOptionProblem(state, rules, country, waiting.targets, option)
   }
   if (isDiplomacyCommand(command)) {
     return diplomacyRefusal(state, rules, country, command)

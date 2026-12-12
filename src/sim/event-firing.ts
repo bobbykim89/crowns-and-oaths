@@ -7,13 +7,16 @@ import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { rollNewcomer, snapshot } from './succession'
 import type { Person } from './dynasty'
-import { optionProblem } from './plots'
+import { eventOptionProblem } from './plots'
 import { whoMatches } from './faction-rules'
 
 // Events happening: each day every country may get one, drawn by weight from those that can happen. The
 // player's wait for an answer; every other country takes the event's default at once.
 
-/** The option another country takes: the default, or the first it can take when it can't take the default. */
+/**
+ * The option another country takes: the default, or the first it can take when it can't take the default
+ * (unaffordable, or its conditions unmet).
+ */
 export function defaultChoice(
   state: GameState,
   rules: GameRules,
@@ -22,7 +25,7 @@ export function defaultChoice(
   targets: EventTargets,
 ): EventOption {
   const affordable = (o: EventOption) =>
-    optionProblem(state, rules, country, targets, o.effects) === null
+    eventOptionProblem(state, rules, country, targets, o) === null
   const chosen = event.options.find((o) => o.id === event.defaultOption)!
   if (affordable(chosen)) return chosen
   return event.options.find(affordable) ?? chosen

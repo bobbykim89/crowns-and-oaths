@@ -244,6 +244,8 @@ ui:
     waiting: An event is waiting
     more: '{count} more waiting'
     noProvince: The unrest came to nothing.
+    # An option whose conditions aren't met, when its event names no reason of its own.
+    blocked: Not possible now
     # One line per effect, under an option, with its real amounts.
     effect:
       gold: 'Gold {amount}'
@@ -261,6 +263,21 @@ ui:
       marry: 'Marry {person}, {age}'
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
+      meter: '{name} {amount}'
+      meterLean:
+        one: '{name} {amount}, then {perMonth} a month for {count} month'
+        other: '{name} {amount}, then {perMonth} a month for {count} months'
+      lean:
+        one: '{name} {perMonth} a month for {count} month'
+        other: '{name} {perMonth} a month for {count} months'
+      relation: 'Relations with {name} {amount}'
+      claim: 'A claim on {country}'
+      bonus: '{effect} for good'
+      routeRelationship: 'Trade relationship with {name} {amount}'
+      routeRelationshipAll: 'Trade relationship of every route {amount}'
+      embargo: 'Embargo on {country}'
+      declareWar: 'Declares war on {country}'
+      forcedPeace: Ends the war
       modifier:
         stabilityTarget:
           one: 'Stability target {amount} for {count} month'
@@ -295,9 +312,18 @@ ui:
       gamble: 'A gamble: one of its outcomes happens, by these odds. You see which once you choose.'
       repel: 'Each protection gives {percent}% to drive the pirates off: a fortress here, an army of ours here, and our naval dominance of {dominance}% or more on a sea zone this province touches.'
       nothing: This choice changes nothing.
+      meter: "Moves your faction's meter at once; its bands change your numbers. A lean keeps moving it each month until it ends or a newer one replaces it."
+      relation: 'Changes at once, within 0 to 100.'
+      claim: 'A war claim: a war on them costs no stability. It lasts as a justified claim does.'
+      bonus: 'Counts for the rest of the game, beside your research.'
+      routeRelationship: "Your routes' trade relationship moves at once, within 0 to 100."
+      embargo: 'Starts at once, at no diplomatic power.'
+      declareWar: 'War at once, with the claim this grants and no diplomatic power paid. A treaty in the way is broken, and every country thinks less of us for it. Nothing happens while a war is on.'
+      forcedPeace: 'The current war ends at once, with no provinces and no terms. Nothing happens if there is no war.'
   decision:
     cost: 'Cost {gold} gold'
     take: Take
+    taken: Already taken
     cooldown:
       one: 'Cooldown: {count} month left'
       other: 'Cooldown: {count} months left'
@@ -887,6 +913,10 @@ ui:
   faction:
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
+    # The stats a faction changes that research doesn't.
+    stat:
+      stabilityTarget: 'Stability target {amount}'
+      tradeIncome: 'Trade income {amount}'
   research:
     level: '{name} {level}'
     numeral: { '1': I, '2': II, '3': III, '4': IV, '5': V, '6': VI, '7': VII, '8': VIII, '9': IX }

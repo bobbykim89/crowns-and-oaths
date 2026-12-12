@@ -825,3 +825,86 @@ test('the boost switching off says why', () => {
   expect(v.title).toBe('Research boost stopped')
   expect(v.body).toBe("The treasury can't pay for today's boost, so it has switched off.")
 })
+
+test('each of the faction tools has its line, with what it means', () => {
+  const g = newGame(rules, 1, 'muberk')
+  const lines = (effects: Effect[]) =>
+    effectLines(g, rules, 'muberk', NO_TARGETS, effects, text, name)
+  const one = (effect: Effect) => lines([effect]).map((l) => l.text)
+  expect(one({ kind: 'meter', meter: 'balanceOfPower', amount: fixed(10) })).toEqual([
+    'Balance of Power +10',
+  ])
+  expect(
+    one({
+      kind: 'meter',
+      meter: 'balanceOfPower',
+      amount: fixed(5),
+      lean: { perMonth: fixed(0.5), months: 24 },
+    }),
+  ).toEqual(['Balance of Power +5, then +0.5 a month for 24 months'])
+  expect(one({ kind: 'relation', with: 'leon', amount: fixed(-15) })).toEqual([
+    'Relations with Leon -15',
+  ])
+  expect(one({ kind: 'relation', with: 'kush', amount: fixed(10) })).toEqual([
+    'Relations with The Kush kingdoms +10',
+  ])
+  expect(one({ kind: 'claim', on: 'aidmir' })).toEqual(['A claim on Aidmir'])
+  expect(one({ kind: 'declareWar', on: 'leon' })).toEqual(['Declares war on Leon'])
+  expect(one({ kind: 'forcedPeace' })).toEqual(['Ends the war'])
+  expect(one({ kind: 'embargo', on: 'aidmir' })).toEqual(['Embargo on Aidmir'])
+  expect(one({ kind: 'gold', amount: fixed(-300) })).toEqual(['Gold -300'])
+  expect(one({ kind: 'bonus', stat: 'army.attack', amount: percent(10) })).toEqual([
+    'Army attack +10% for good',
+  ])
+  expect(one({ kind: 'routeRelationship', partner: 'leon', amount: fixed(10) })).toEqual([
+    'Trade relationship with Leon +10',
+  ])
+  expect(one({ kind: 'routeRelationship', partner: null, amount: fixed(-5) })).toEqual([
+    'Trade relationship of every route -5',
+  ])
+  // Each says what it means and where to read more.
+  const all = lines([
+    { kind: 'meter', meter: 'balanceOfPower', amount: fixed(10) },
+    { kind: 'relation', with: 'leon', amount: fixed(-15) },
+    { kind: 'claim', on: 'aidmir' },
+    { kind: 'declareWar', on: 'leon' },
+    { kind: 'forcedPeace' },
+    { kind: 'embargo', on: 'aidmir' },
+    { kind: 'bonus', stat: 'army.attack', amount: percent(10) },
+    { kind: 'routeRelationship', partner: 'leon', amount: fixed(10) },
+  ])
+  for (const line of all) {
+    expect(line.note, line.text).not.toBe('')
+    expect(line.article, line.text).not.toBe('')
+  }
+})
+
+test('a blocked option shows greyed with its reason', () => {
+  const event = rules.events.events.find((e) => e.id === 'plague')!
+  const blocked = {
+    ...rules,
+    events: {
+      ...rules.events,
+      events: rules.events.events.map((e) =>
+        e.id === 'plague'
+          ? {
+              ...event,
+              options: event.options.map((o, i) =>
+                i === 0
+                  ? {
+                      ...o,
+                      conditions: [{ kind: 'stabilityAtLeast' as const, points: fixed(101) }],
+                      blocked: 'ui.event.blocked',
+                    }
+                  : o,
+              ),
+            }
+          : e,
+      ),
+    },
+  }
+  const g = fireEvent(start(), blocked, player, 'plague', home)
+  const v = eventPopupView(g, blocked, player, text, name)!
+  expect(v.options[0]!.disabled).toBe('Not possible now')
+  expect(v.options[1]!.disabled).toBeNull()
+})

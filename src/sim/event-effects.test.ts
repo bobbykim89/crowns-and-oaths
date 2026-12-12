@@ -29,7 +29,18 @@ import {
   withHarvest,
   withProvince,
   withRules,
+  BALANCE_METER,
+  treaty,
+  withEast,
+  withFaction,
+  withMeter,
+  withRelation,
+  withTreaty,
+  withWar,
 } from './test-rules'
+import { hasTreaty, relationOf } from './diplomacy'
+import { factionBonus, meterValue } from './meters'
+import { EMPTY_MONTH, type Route } from './trade'
 
 // North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
 const rules = testRules()
@@ -521,4 +532,297 @@ test('repelled pirates take nothing; otherwise gold, people and food are lost', 
   expect(Math.abs(repelled / 2000 - 0.6)).toBeLessThan(0.04)
   // Nothing is taken up front: the raid is a chance, like a gamble's.
   expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0 })
+})
+
+// Phase 12's tools: meters, wars, peace, relations, claims, embargoes and routes.
+const muberk = withFaction(rules, 'north', 'muberk', [BALANCE_METER])
+const asPlayer = (r = rules) => newGame(r, 1, 'north')
+const balanceOf = (s: GameState) => meterValue(s, muberk, 'north', 'balanceOfPower')
+
+/** A route of `owner`'s: international with `partner`, or domestic in province a with null. */
+const routeOf = (owner: string, partner: string | null, relationship = fixed(50)): Route => {
+  const base = {
+    id: `route-${owner}-${partner}`,
+    owner,
+    merchants: 1,
+    relationship,
+    stopped: false,
+    since: 0,
+    month: EMPTY_MONTH,
+    lastMonth: null,
+    limit: null,
+  }
+  return partner === null
+    ? { ...base, kind: 'domestic', province: 'a' }
+    : { ...base, kind: 'international', partner, good: 'food', direction: 'sell' }
+}
+const withRoutes = (s: GameState, routes: Route[]): GameState => ({
+  ...s,
+  trade: { ...s.trade, routes },
+})
+
+test("a meter condition reads the country's meter, half-open", () => {
+  const between: Condition = {
+    kind: 'meter',
+    meter: 'balanceOfPower',
+    atLeast: fixed(40),
+    below: fixed(60),
+  }
+  const holds = (value: number) =>
+    conditionHolds(
+      withMeter(asPlayer(muberk), 'north', 'balanceOfPower', fixed(value)),
+      muberk,
+      'north',
+      null,
+      between,
+    )
+  expect(holds(40)).toBe(true)
+  expect(holds(59.9)).toBe(true)
+  expect(holds(39.9)).toBe(false)
+  expect(holds(60)).toBe(false)
+  // A country without the meter never meets it.
+  expect(conditionHolds(asPlayer(muberk), muberk, 'south', null, between)).toBe(false)
+})
+
+test('a meter effect moves the meter, held to its range, and may start a lean', () => {
+  const s = asPlayer(muberk)
+  const up = (amount: number, from = s) =>
+    applyEffects(
+      from,
+      muberk,
+      'north',
+      none,
+      [{ kind: 'meter', meter: 'balanceOfPower', amount: fixed(amount) }],
+      source,
+    ).state
+  expect(balanceOf(up(10))).toBe(fixed(60))
+  expect(balanceOf(up(80))).toBe(fixed(100))
+  expect(balanceOf(up(-80))).toBe(0)
+  const leaning = applyEffects(
+    s,
+    muberk,
+    'north',
+    none,
+    [
+      {
+        kind: 'meter',
+        meter: 'balanceOfPower',
+        amount: fixed(5),
+        lean: { perMonth: fixed(0.5), months: 24 },
+      },
+    ],
+    source,
+  ).state
+  expect(leaning.factions.north!.meters.balanceOfPower).toEqual({
+    value: fixed(55),
+    lean: { perMonth: fixed(0.5), until: s.day + monthsToDays(muberk, 24) },
+  })
+  // A move without a lean keeps the one running.
+  expect(up(1, leaning).factions.north!.meters.balanceOfPower!.lean).toEqual(
+    leaning.factions.north!.meters.balanceOfPower!.lean,
+  )
+})
+
+test('a newer lean replaces the older', () => {
+  const s = asPlayer(muberk)
+  const lean = (perMonth: number, months: number): Effect => ({
+    kind: 'meter',
+    meter: 'balanceOfPower',
+    amount: 0,
+    lean: { perMonth: fixed(perMonth), months },
+  })
+  const after = applyEffects(
+    s,
+    muberk,
+    'north',
+    none,
+    [lean(0.5, 24), lean(-0.5, 12)],
+    source,
+  ).state
+  expect(after.factions.north!.meters.balanceOfPower!.lean).toEqual({
+    perMonth: fixed(-0.5),
+    until: s.day + monthsToDays(muberk, 12),
+  })
+})
+
+test('atWar holds while the country fights in the war', () => {
+  const peace = g()
+  const war = withWar(peace, ['north'], ['south'])
+  const atWar = (s: GameState, is: boolean, country = 'north') =>
+    conditionHolds(s, rules, country, null, { kind: 'atWar', is })
+  expect(atWar(peace, true)).toBe(false)
+  expect(atWar(peace, false)).toBe(true)
+  expect(atWar(war, true)).toBe(true)
+  expect(atWar(war, true, 'south')).toBe(true)
+  expect(atWar(war, false)).toBe(false)
+})
+
+test('hasDecision holds once the decision was taken', () => {
+  const s = g()
+  const taken: Condition = { kind: 'hasDecision', decision: 'hold_festival' }
+  expect(conditionHolds(s, rules, 'north', null, taken)).toBe(false)
+  const north = s.countries.north!
+  const after = {
+    ...s,
+    countries: { ...s.countries, north: { ...north, decisions: { hold_festival: s.day - 1000 } } },
+  }
+  // Long after its cooldown, it was still taken.
+  expect(conditionHolds(after, rules, 'north', null, taken)).toBe(true)
+})
+
+test('hasRoute holds with a running route to that partner or faction', () => {
+  const r = withFaction(rules, 'south', 'kush', [])
+  const s = withRoutes(g(), [routeOf('north', 'south')])
+  const has = (state: GameState, partner: string | null) =>
+    conditionHolds(state, r, 'north', null, { kind: 'hasRoute', partner })
+  expect(has(s, 'south')).toBe(true)
+  expect(has(s, 'kush')).toBe(true)
+  expect(has(s, null)).toBe(true)
+  expect(has(s, 'east')).toBe(false)
+  expect(has(g(), null)).toBe(false)
+  // A stopped route doesn't count; a domestic one isn't with a partner.
+  expect(has(withRoutes(g(), [{ ...routeOf('north', 'south'), stopped: true }]), 'south')).toBe(
+    false,
+  )
+  expect(has(withRoutes(g(), [routeOf('north', null)]), 'south')).toBe(false)
+})
+
+test('relation with a faction changes every country of it', () => {
+  const r = withFaction(withFaction(withEast(), 'south', 'kush', []), 'east', 'kush', [])
+  const s = normal(newGame(r, 1, 'north'))
+  const after = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'relation', with: 'kush', amount: fixed(-15) }],
+    source,
+  ).state
+  expect(relationOf(after, 'north', 'south')).toBe(relationOf(s, 'north', 'south') - fixed(15))
+  expect(relationOf(after, 'north', 'east')).toBe(relationOf(s, 'north', 'east') - fixed(15))
+  const one = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'relation', with: 'east', amount: fixed(10) }],
+    source,
+  ).state
+  expect(relationOf(one, 'north', 'east')).toBe(relationOf(s, 'north', 'east') + fixed(10))
+  expect(relationOf(one, 'north', 'south')).toBe(relationOf(s, 'north', 'south'))
+})
+
+test('a claim effect gives a claim that lasts as a justified one, refreshing one held', () => {
+  const s = g()
+  const years = rules.military.war.claims.years
+  const until = s.day + monthsToDays(rules, years * 12)
+  const after = apply(s, [{ kind: 'claim', on: 'south' }]).state
+  expect(after.war.claims).toEqual([{ country: 'north', on: 'south', until }])
+  const old = {
+    ...s,
+    war: { ...s.war, claims: [{ country: 'north', on: 'south', until: s.day + 5 }] },
+  }
+  expect(apply(old, [{ kind: 'claim', on: 'south' }]).state.war.claims).toEqual([
+    { country: 'north', on: 'south', until },
+  ])
+})
+
+test('a bonus effect is permanent and read by factionBonus', () => {
+  const s = asPlayer(muberk)
+  const bonus: Effect = { kind: 'bonus', stat: 'army.attack', amount: percent(10) }
+  const once = applyEffects(s, muberk, 'north', none, [bonus], source).state
+  expect(once.factions.north!.bonuses).toEqual({ 'army.attack': percent(10) })
+  // Beside the Balance's 5% at 50.
+  expect(factionBonus(once, muberk, 'north', 'army.attack')).toBe(percent(15))
+  const twice = applyEffects(once, muberk, 'north', none, [bonus], source).state
+  expect(twice.factions.north!.bonuses['army.attack']).toBe(percent(20))
+})
+
+test("routeRelationship moves only the player's routes with that partner, within 0-100", () => {
+  const routes = [routeOf('north', 'south'), routeOf('north', null), routeOf('south', 'north')]
+  const s = withRoutes(g(), routes)
+  const move = (amount: number, partner: string | null = 'south') =>
+    apply(s, [
+      { kind: 'routeRelationship', partner, amount: fixed(amount) },
+    ]).state.trade.routes.map((r) => r.relationship)
+  expect(move(10)).toEqual([fixed(60), fixed(50), fixed(50)])
+  expect(move(70)).toEqual([fixed(100), fixed(50), fixed(50)])
+  expect(move(-70)).toEqual([0, fixed(50), fixed(50)])
+  expect(move(10, null)).toEqual([fixed(60), fixed(50), fixed(50)])
+})
+
+test("declareWar declares at once with a claim, breaking a treaty in the way at the breaker's cost", () => {
+  const r = withEast()
+  let s = normal(newGame(r, 1, 'north'))
+  s = withTreaty(s, treaty('alliance', 'north', 'south', s.day))
+  s = withRelation(s, 'north', 'south', 80)
+  const power = s.countries.north!.diplomaticPower
+  const { state: after, outcome } = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'declareWar', on: 'south' }],
+    source,
+  )
+  expect(outcome).toBeNull()
+  expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south', claimed: true })
+  expect(hasTreaty(after, r, 'alliance', 'north', 'south')).toBe(false)
+  // Everyone else thinks less of the breaker; the war costs no power and no claimless-war stability.
+  expect(relationOf(after, 'north', 'east')).toBe(relationOf(s, 'north', 'east') - fixed(5))
+  expect(after.countries.north!.diplomaticPower).toBe(power)
+  expect(after.countries.north!.modifiers.some((m) => m.source === 'warNoClaim')).toBe(false)
+})
+
+test('declareWar does nothing while a war is on, and says so', () => {
+  const r = withEast()
+  const s = withWar(normal(newGame(r, 1, 'north')), ['north'], ['east'])
+  const { state: after, outcome } = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'declareWar', on: 'south' }],
+    source,
+  )
+  expect(outcome).toBe('atWar')
+  expect(after.war.current).toEqual(s.war.current)
+  expect(after.war.claims).toEqual(s.war.claims)
+})
+
+test('forcedPeace ends the current war with no provinces or terms; without a war it does nothing', () => {
+  const s = withWar(asPlayer(), ['north'], ['south'])
+  const { state: after, outcome } = apply(s, [{ kind: 'forcedPeace' }])
+  expect(outcome).toBeNull()
+  expect(after.war.current).toBeNull()
+  expect(after.war.terms).toEqual([])
+  for (const [key, p] of Object.entries(after.provinces))
+    expect(p.owner, key).toBe(s.provinces[key]!.owner)
+  const quiet = apply(asPlayer(), [{ kind: 'forcedPeace' }])
+  expect(quiet.outcome).toBe('noWar')
+  expect(quiet.state.war).toEqual(asPlayer().war)
+})
+
+test('embargo starts an embargo on the named country, at no power', () => {
+  const s = asPlayer()
+  const after = apply(s, [{ kind: 'embargo', on: 'south' }]).state
+  expect(hasTreaty(after, rules, 'embargo', 'north', 'south')).toBe(true)
+  expect(after.countries.north!.diplomaticPower).toBe(s.countries.north!.diplomaticPower)
+  // One standing already: nothing more.
+  expect(apply(after, [{ kind: 'embargo', on: 'south' }]).state.diplomacy.treaties).toHaveLength(
+    after.diplomacy.treaties.length,
+  )
+})
+
+test('gold amount takes or gives that much and counts in the upfront cost', () => {
+  const take: Effect = { kind: 'gold', amount: fixed(-300) }
+  const s = setStock(g(), 'north', 'gold', fixed(200))
+  expect(upfrontCost(s, rules, 'north', none, [take]).gold).toBe(fixed(300))
+  expect(paymentProblem(s, rules, 'north', none, [take])).toBe('ui.event.needGold')
+  const rich = setStock(g(), 'north', 'gold', fixed(500))
+  expect(paymentProblem(rich, rules, 'north', none, [take])).toBeNull()
+  expect(apply(rich, [take]).state.countries.north!.stock.gold).toBe(fixed(200))
+  expect(
+    apply(rich, [{ kind: 'gold', amount: fixed(100) }]).state.countries.north!.stock.gold,
+  ).toBe(fixed(600))
 })
