@@ -2342,13 +2342,13 @@ test("every faction's starting gold holds", () => {
   for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
     const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
     const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
-    // Aidmir's and the Kush kingdoms' slaves pay their masters' share of the tax: within a tenth of the
-    // same game with no slaves at the start. A Kush kingdom's caste rigidity (40 to 80 at the start) adds
-    // 12% to 4% to its tax on top, and moves its stability target by -2 to +6.
+    // Aidmir's and the Kush kingdoms' tax stays within a tenth of the game before Phase 12: their slaves
+    // pay their masters' share, and a Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4%
+    // and moves its stability target by -2 to +6. The rule is on tax: net gold moves further, since costs
+    // stay (the developer's ruling of 2026-12-13).
     const faction = rules.factions.of[country]
     if (faction === 'kush' || faction === 'aidmir') {
-      const free = firstMonth(withNoSlaves(rules), country).countries[country]!.lastMonth!.gold
-      expect(Math.abs(now.tax - free.tax), country).toBeLessThanOrEqual(free.tax / 10)
+      expect(Math.abs(now.tax - before.tax), country).toBeLessThanOrEqual(before.tax / 10)
       if (faction !== 'kush') continue
       const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
       expect(now.tax, country).toBeGreaterThan(noMeters.tax)

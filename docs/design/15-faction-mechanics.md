@@ -338,7 +338,7 @@ Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in 
   (a part of it). Starting shares by region: Aidmir's homeland 15%, Aravell 45%, the Midland 35%, Aidmirian
   Eccitia 30%, the Great Desert 25%; the Kush regions 8-14%, capped by each kingdom's rigidity (below).
 - Slaves eat; give no manpower and want no luxuries; their masters pay **80%** of a free person's tax (the
-  developer's choice, so Aidmir's gold stays within ±10%); **slave labor** adds +1% production per 2% slaves.
+  developer's choice, so Aidmir's tax stays within ±10%); **slave labor** adds +1% production per 2% slaves.
   Growth and movement keep the share.
 - **Slave Infantry:** 5 gold and 1,000 slaves from the province instead of manpower; "Not enough slaves here"
   without them. At home it refills from the slaves of the province it stands in (one per whole soldier), not
