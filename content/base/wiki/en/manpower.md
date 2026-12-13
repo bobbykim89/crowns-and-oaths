@@ -10,7 +10,8 @@ how it is made.
 
 ## How much
 
-Manpower is a share of the [population](wiki:population) of your provinces. At stability 50 the share is 5%.
+Manpower is a share of the free [population](wiki:population) of your provinces: [slaves](wiki:slaves)
+give none. At stability 50 the share is 5%.
 Each 10 points of [stability](wiki:stability) above 50 adds 1%, and each 10 below takes 1% away, but the
 share never falls below 1% or rises above 10%.
 

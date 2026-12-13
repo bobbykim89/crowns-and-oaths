@@ -151,8 +151,8 @@ maximum if it falls below. The top bar shows "Manpower 18,400 / 21,450"; the too
 refill, recruited, refilled, disbanded and cut. Soldiers eat 0.15 food a day per 5,000 as the food line
 Armies (see [Units](10-units.md#as-built-in-phase-9a)).
 
-> **Proposed (tuning values):** Slaves don't count toward manpower; they feed slave infantry instead
-> (Aidmir, Kush; Phase 12).
+Built in Phase 12b: slaves give no manpower; Slave Infantry costs 1,000 slaves instead, and the masters of
+each slave pay 80% of a free person's tax (see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b)).
 
 ## Faction-specific resources
 

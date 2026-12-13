@@ -46,6 +46,9 @@ Visible only to one faction, and often specific to that faction.
 
 ### Aidmir
 
+Built in Phase 12b, as twelve player-only events in `events/aidmir.json`: see
+[Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b).
+
 | Event | Trigger | Options and effects |
 |---|---|---|
 | **Pardon slaves** | Random, repeats, on a random province | Pardon some slaves: small gain in legitimacy, stability and taxable population in that province, at the cost of slave population. |

@@ -2,12 +2,15 @@
 title: Population
 topic: economy
 order: 1
-keywords: population, people, growth, grow, move, migration, death, starvation, famine, surplus
+keywords: population, people, slaves, free, growth, grow, move, migration, death, starvation, famine, surplus
 ---
 
 Every land province has people. They pay [tax](wiki:gold-and-tax), eat [food](wiki:food) and want
 [luxuries](wiki:luxuries). The province panel shows how many live there; hover the number to see how it
 changed last month.
+
+In Aidmir and the Kush kingdoms part of a province's people are [slaves](wiki:slaves), shown beside the
+total; they grow and move with the free in proportion.
 
 ## How many people
 

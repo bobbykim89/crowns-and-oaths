@@ -981,6 +981,17 @@ test('the slave and regional tools have their lines', () => {
   ).toEqual(['Legitimacy in Aravell +5'])
   expect(one({ kind: 'slaves', share: percent(-10) })).toEqual(['Frees 10% of the slaves'])
   expect(one({ kind: 'slaves', share: percent(10) })).toEqual(['10% more slaves'])
+  // Its tooltip links the Slaves article.
+  const [freed] = effectLines(
+    g,
+    legit,
+    'aidmir',
+    NO_TARGETS,
+    [{ kind: 'slaves', share: percent(-10) }],
+    text,
+    name,
+  )
+  expect(freed!.article).toBe('slaves')
   expect(one({ kind: 'claim', on: 'kush' })).toEqual([
     'The Kush kingdoms: a claim on each that borders us',
   ])

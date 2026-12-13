@@ -245,7 +245,8 @@ flowchart TD
 Built 2026-12-11 (spec: `docs/superpowers/specs/2026-12-11-phase-12-faction-mechanics-design.md`). The
 shared machinery, Muberk and Mercia. Tuning values are in `common/factions.json`, the decisions in
 `common/decisions.json`, the events in `common/events/muberk.json` and `common/events/mercia.json`. Seirone,
-Aidmir, Leon and Kush stay as proposed above until 12b-12d.
+Aidmir, Leon and Kush stay as proposed above until 12b-12d (Aidmir and Kush caste: see
+[As built in Phase 12b](#as-built-in-phase-12b)).
 
 ### The shared machinery
 
@@ -321,3 +322,59 @@ Aidmir, Leon and Kush stay as proposed above until 12b-12d.
   Eccitia, and the Council gains another 0.2 a month for 60 months (a lean).
 - **Cheap treaty breaking:** the partner's relation falls by 15, not 30 (see
   [Diplomacy](08-diplomacy.md#as-built-in-phase-12a)).
+
+## As built in Phase 12b
+
+Built 2026-12-12 (spec: `docs/superpowers/specs/2026-12-11-phase-12-faction-mechanics-design.md`). Slaves,
+Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in `common/factions.json`
+(`slaves`, the `aidmir` and `kush` meters, the rebellion causes), the starting shares and rigidity in
+`scenarios/149/scenario.json`, the units in `common/units.json`, the events in `common/events/aidmir.json` and
+`common/events/kush.json`. It replaces the proposed values above where they differ.
+
+### Slaves
+
+- A province of a country whose faction keeps slaves (`aidmir`, `kush`) has `slaves` beside its population
+  (a part of it). Starting shares by region: Aidmir's homeland 15%, Aravell 45%, the Midland 35%, Aidmirian
+  Eccitia 30%, the Great Desert 25%; the Kush regions 8-14%, capped by each kingdom's rigidity (below).
+- Slaves eat; give no manpower and want no luxuries; their masters pay **80%** of a free person's tax (the
+  developer's choice, so Aidmir's gold stays within ±10%); **slave labor** adds +1% production per 2% slaves.
+  Growth and movement keep the share.
+- **Slave Infantry:** 5 gold and 1,000 slaves from the province instead of manpower; "Not enough slaves here"
+  without them. Disbanding or losing it returns nothing.
+- **Conquest:** Aidmir enslaves 30% of a conquered province's free people, a Kush kingdom rigidity × 0.2%. A
+  province passing to any other country frees its slaves.
+- **Stability:** Aidmir's national target -1 per whole 5% of slaves above 30% ("Slaves -4"). Kush pays none.
+
+### Aidmir: Legitimacy
+
+- **Regional:** a value per region where Aidmir owns land, except its homeland `aidmir`. Starts 60, Aidmirian
+  Eccitia 55; a region taken later starts at 30. The top bar shows the lowest region ("Legitimacy: Aidmirian
+  Eccitia 55 (-0.5)"); the Faction panel lists each region; the province panel shows "Legitimacy 58".
+- Drift -0.5 a month; another -0.5 in a region over 40% slaves; Slave Infantry -2 in its region.
+- **Suppression:** each month an idle army ashore in the region with no Slave Infantry gives +2, and costs 1%
+  of each of its regiments and 1% of the region's slaves.
+- Bands: **0-19 Rebellious** (each province's revolt risk +10% at 0 to +0% at 20, even when stable), **20-49
+  Restless**, **50-100 Loyal**.
+- **Slave rebellion** (at 0): a great revolt of the region's provinces. It breaks away after 1 month, or 6
+  while an army of Aidmir's stands in the region; Aravell to the dormant **Free Aravell**, the Midland to the
+  dormant **Free Midland**, Aidmirian Eccitia to **Eccitia**, the Great Desert to unowned land. Beaten or
+  broken away, the region's legitimacy resets to 30.
+- **Eccitian Legionaries** can be hired only while Aidmirian Eccitia is at 50 or more ("Eccitia's loyalty is
+  too low").
+- **The Legitimacy map mode (F7)** colors the player's provinces by their region's legitimacy on the
+  stability scale; the homeland and other countries are grey.
+- **Events** (12, player only): Freemen (moved from `kingdom.json`), Pardon slaves (frees 10%, legitimacy +5,
+  stability +2), Slave traders, Eccitian unrest, Cruel overseers, Rumors of rebellion, Neighbors probe the
+  border, Muberk's patrols, Seirone's agents (Aravell -5 unless you pay), The senate wants land (a claim on
+  Seirone or Muberk), The masters want more, The freedmen petition. Mercian raiders stay the general pirate
+  invasion.
+
+### Kush: Caste rigidity
+
+- A country meter, 0-100, no drift; starts per kingdom from 40 (Devakshi) to 80 (Madhyavar).
+- One band across the whole range: production +0% to +20%, tax +20% to +0%, stability target +10 to -10.
+- **Slave cap:** no province holds more slaves than rigidity × 0.2% of its people, applied at the start and
+  whenever rigidity moves; the rest go free.
+- **Events** (8, player only): talent, the merchant castes, too many slaves (each lowers rigidity by 10, with a
+  cost to refuse), temple purity (raises it), spice caravans, Muberk's merchants, a border dispute and an old
+  royal claim on another Kush kingdom.

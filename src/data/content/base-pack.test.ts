@@ -41,11 +41,12 @@ import {
   toNumber,
   TREATY_KINDS,
   meterValue,
+  recruitCost,
   type GameRules,
   type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
-import { onlyArmies, withFinishedResearch, withWar } from '../../sim/test-rules'
+import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
 import { researchPanelView } from '../../ui/research-view'
 import { buildLibrary, validateWiki } from '../../wiki/library'
@@ -102,7 +103,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
     ['known-world'],
-    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
+    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings', 'slaves'],
     [
       'stability',
       'tax-level',
@@ -118,6 +119,8 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'balance-of-power',
       'merchant-council',
       'great-revolts',
+      'legitimacy',
+      'caste-rigidity',
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
@@ -2316,6 +2319,16 @@ function withoutMeters(rules: GameRules): GameRules {
   return { ...rules, factions: { ...rules.factions, meters: {} } }
 }
 
+/** The same rules with no slaves at the start. */
+function withNoSlaves(rules: GameRules): GameRules {
+  return { ...rules, start: { ...rules.start, slaves: {} } }
+}
+
+/** The same rules with no faction meters and no slaves at the start: the game before Phase 12. */
+function withoutSlaves(rules: GameRules): GameRules {
+  return withNoSlaves(withoutMeters(rules))
+}
+
 /** One month played as `player`, from the start. */
 function firstMonth(rules: GameRules, player: string): GameState {
   let s = newGame(rules, 1, player)
@@ -2323,14 +2336,21 @@ function firstMonth(rules: GameRules, player: string): GameState {
   return s
 }
 
-test("every faction's starting gold is unchanged", () => {
+test("every faction's starting gold holds", () => {
   const { rules, map } = content()
   for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
     const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
-    const before = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
-    // A Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4% to its tax.
-    if (rules.factions.of[country] === 'kush') {
-      expect(now.tax, country).toBeGreaterThan(before.tax)
+    const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
+    // Aidmir's and the Kush kingdoms' slaves pay their masters' share of the tax: within a tenth of the
+    // same game with no slaves at the start. A Kush kingdom's caste rigidity (40 to 80 at the start) adds
+    // 12% to 4% to its tax on top.
+    const faction = rules.factions.of[country]
+    if (faction === 'kush' || faction === 'aidmir') {
+      const free = firstMonth(withNoSlaves(rules), country).countries[country]!.lastMonth!.gold
+      expect(Math.abs(now.tax - free.tax), country).toBeLessThanOrEqual(free.tax / 10)
+      if (faction !== 'kush') continue
+      const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
+      expect(now.tax, country).toBeGreaterThan(noMeters.tax)
       continue
     }
     if (country !== 'muberk') {
@@ -2355,9 +2375,10 @@ function factionYears(
   seed: number,
   pick: (s: GameState, rules: GameRules, event: string) => string | null,
   check: (before: GameState, after: GameState, month: string) => void,
+  setup: (s: GameState, rules: GameRules) => GameState = (s) => s,
 ): GameState {
   const { rules } = content()
-  let s = newGame(rules, seed, player)
+  let s = setup(newGame(rules, seed, player), rules)
   const answer = () => {
     for (const waiting of s.countries[player]!.pending) {
       if (waiting.kind !== 'event') {
@@ -2404,7 +2425,7 @@ const defaults = () => null
 // The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
 const LONG_RUN = 20_000
 
-test.each(['muberk', 'mercia'])(
+test.each(['muberk', 'mercia', 'aidmir', 'ambaral'])(
   'a two-year run as %s adds up and is the same twice from one seed',
   (player) => {
     const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
@@ -2460,6 +2481,90 @@ test(
   },
   LONG_RUN,
 )
+
+test(
+  'five years as Aidmir with a reasonable player starts no great revolt',
+  () => {
+    // A reasonable player answers each event with the option that raises legitimacy most, else the default.
+    const asked: string[] = []
+    const raises = (_: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const event = rules.events.events.find((e) => e.id === id)!
+      const gain = (o: (typeof event.options)[number]) =>
+        o.effects.reduce(
+          (sum, e) => (e.kind === 'meter' && e.meter === 'legitimacy' ? sum + e.amount : sum),
+          0,
+        )
+      const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
+      return best?.id ?? null
+    }
+    // On the first day it buys the equipment for and raises two Auxiliary Archers in Villeas (Aravell)
+    // and two in Midland.
+    const garrison = (s: GameState, rules: GameRules) => {
+      const { equipment } = recruitCost(rules, 'auxiliary_archers')
+      s = setStock(s, 'aidmir', 'equipment', s.countries.aidmir!.stock.equipment + 4 * equipment)
+      const midland = rules.provinces.find(
+        (p) => p.region === 'midland' && s.provinces[p.key]?.owner === 'aidmir',
+      )!.key
+      for (const province of ['villeas', 'villeas', midland, midland]) {
+        const r = applyCommand(s, rules, 'aidmir', {
+          type: 'recruit',
+          province,
+          unit: 'auxiliary_archers',
+        })
+        if (!r.ok) throw new Error(`${province}: ${r.refusal.reason}`)
+        s = r.state
+      }
+      return s
+    }
+    const s = factionYears(
+      'aidmir',
+      5,
+      3,
+      raises,
+      (_, after, month) => {
+        const regions = after.factions.aidmir!.meters.legitimacy!.regions!
+        for (const [region, value] of Object.entries(regions)) {
+          expect(value, `${region} ${month}`).toBeGreaterThan(0)
+        }
+      },
+      garrison,
+    )
+    expect(s.greatRevolts).toEqual([])
+    expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
+  },
+  LONG_RUN,
+)
+
+test(
+  'five years as Ambaral answering with the defaults starts no great revolt',
+  () => {
+    const asked: string[] = []
+    const s = factionYears(
+      'ambaral',
+      5,
+      3,
+      (_, __, id) => {
+        asked.push(id)
+        return null
+      },
+      () => {},
+    )
+    expect(s.greatRevolts).toEqual([])
+    expect(asked.some((id) => id.startsWith('kush_'))).toBe(true)
+  },
+  LONG_RUN,
+)
+
+test('a year of the base game as Aidmir runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1, 'aidmir')
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game as Aidmir: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2)
+})
 
 test('a year of the base game as Muberk runs in well under a second', () => {
   const { rules } = content()

@@ -63,7 +63,7 @@ Non-playable countries are greyed out and can't be clicked to play.
 |                                                                                        |
 +---------+------------------------------------------------------------------------------+
 | Panels: | [E]conomy [G]overnment [F]oreign/Diplomacy [T]rade [M]ilitary [N]avy         |
-|         | [R]esearch [C]decisions   [H] Wiki                 Map modes: F1-F6           |
+|         | [R]esearch [C]decisions   [H] Wiki                 Map modes: F1-F7           |
 +---------+------------------------------------------------------------------------------+
 ```
 
@@ -81,9 +81,11 @@ Non-playable countries are greyed out and can't be clicked to play.
   damage costs. Built in Phase 12a, the faction meter
   shows the player's main meter with its value and the month's change ("Balance of Power 50 (+0.5)"); its tooltip
   lists the change's causes and the current band's effects. A country whose faction has no meter yet keeps the
-  grey placeholder (Seirone, Aidmir, Leon and Kush until 12b-12d).
+  grey placeholder (Seirone and Leon until 12c-12d). Built in Phase 12b, a regional meter shows its lowest
+  region ("Legitimacy: Aidmirian Eccitia 55 (-0.5)").
   Numbers use the language's number format, through the localization layer.
-- **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels. Built
+- **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels,
+  legitimacy. Built
   in Phase 6a, the Stability mode (F6) colors owned land by local stability from red (0) through yellow
   (50) to green (100), provinces in revolt dark red, unowned land grey; it recolors only when stability
   changes. Built in Phase 8a, the Relationship mode (F5) colors each country on the same scale by its
@@ -93,7 +95,9 @@ Non-playable countries are greyed out and can't be clicked to play.
   colors provinces with a domestic route gold. Since Phase 10b a sea route is drawn port to port through the
   sea zones it sails. Built in Phase 10b, the Naval dominance mode (F4) shades each sea zone from pale sea
   (none) to the player's color (100) by its dominance and dims land; hovering a zone shows "Dominance 35" and
-  the fleets there (the player's, others', then pirates); its button's tooltip gives the legend.
+  the fleets there (the player's, others', then pirates); its button's tooltip gives the legend. Built in
+  Phase 12b, the Legitimacy mode (F7) colors the player's provinces on the stability scale by their region's
+  legitimacy (Aidmir); the homeland, other countries and a player without legitimacy are grey.
 - **Diplomacy panel (F):** built in Phase 8a: diplomatic power and its daily change, then every other
   country sorted by relationship (an arrow while improving or damaging) with its treaties. Selecting one
   shows the relationship, its baseline and drift, and its actions: improve, damage or stop; propose or break
@@ -278,7 +282,7 @@ opens slides just clear of it, and closing a panel slides the map back to fill t
 | H | In-game wiki |
 | Arrows, W A S D | Move the map |
 | + / -, Page Up / Page Down | Zoom in / out |
-| F1-F6 | Map modes |
+| F1-F7 | Map modes |
 | Esc | Close panel / open the game menu |
 | Ctrl+S | Quick save |
 | Home | Jump to capital |

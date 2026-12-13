@@ -6,7 +6,8 @@ keywords: great revolt, great revolts, civil war, breakaway, break away, defect,
 ---
 
 A **great revolt** is many [revolts](wiki:revolts) rising together for one cause, such as Muberk's civil
-war (see [Balance of Power](wiki:balance-of-power)). Only your own provinces have them.
+war (see [Balance of Power](wiki:balance-of-power)) or a slave rebellion in Aidmir (see
+[Legitimacy](wiki:legitimacy)). Only your own provinces have them.
 
 ## The rising
 
@@ -22,7 +23,8 @@ back to you as after any revolt, and its cause ends (a civil war returns the Bal
 
 ## Breaking away
 
-Left unbeaten for its cause's wait (6 months for a civil war), its provinces still in revolt **break
+Left unbeaten for its cause's wait (6 months for a civil war; 1 for a slave rebellion, or 6 while one of
+your armies stands in its region), its provinces still in revolt **break
 away** together, unless its rebels are fighting a battle. They go to a country that had no land until now,
 which **wakes**: it holds them, its rebels become its armies, it crowns a ruler, starts at 20 relations
 with you, and you gain a [claim](wiki:claims) on it. From then on it is a country like any other. The cause

@@ -186,7 +186,7 @@ const EXPLAINED: Record<
   food: { key: UI_TEXT.explainFood, article: 'food' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
   population: { key: UI_TEXT.explainPopulation, article: 'population' },
-  slaves: { key: UI_TEXT.explainSlaves, article: 'population' },
+  slaves: { key: UI_TEXT.explainSlaves, article: 'slaves' },
   modifier: { key: UI_TEXT.explainModifier, article: 'events' },
   taxLevel: { key: UI_TEXT.explainTaxLevel, article: 'tax-level' },
   revolt: { key: UI_TEXT.explainRevolt, article: 'revolts' },
