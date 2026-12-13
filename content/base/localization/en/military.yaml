@@ -16,12 +16,17 @@ unit:
   halberdiers: { name: Halberdiers }
   scouts: { name: Scouts }
   pistolier: { name: Pistoliers }
-  dagorian_nomads: { name: Dagorian Nomads }
+  dagorian_nomads:
+    name: Dagorian Nomads
+    # Refused while Seirone's Federation Dominance is below the gate, or after Seirone left the federation.
+    gated: "The federation won't send its riders"
   horsemen: { name: Horsemen }
   knights_of_the_realm: { name: Knights of the Realm }
   imperial_knights: { name: Imperial Knights }
   questing_knights: { name: Questing Knights }
-  knights_of_the_white_mountain: { name: Knights of the White Mountain }
+  knights_of_the_white_mountain:
+    name: Knights of the White Mountain
+    gated: "The federation won't send its riders"
   cataphracts: { name: Cataphracts }
   eccitian_legionary:
     name: Eccitian Legionaries

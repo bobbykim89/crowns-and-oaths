@@ -39,6 +39,8 @@ export type Condition =
   | { kind: 'hasDecision'; decision: string }
   /** A running route to the partner: a country, every country of a faction, or null for any. */
   | { kind: 'hasRoute'; partner: string | null }
+  /** Whether `country` (null: the event's own) is a member of the federation now. */
+  | { kind: 'federation'; country: string | null; is: boolean }
 
 export const MODIFIER_KINDS = [
   'stabilityTarget',

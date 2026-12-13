@@ -67,6 +67,66 @@
           "lean": { "perMonth": 0.2, "months": 60 }
         }
       ]
+    },
+    {
+      "id": "bribe_dagoria",
+      "who": ["seirone"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "federation", "country": "dagoria" },
+        { "kind": "federation" }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        { "kind": "gold", "amount": -50 },
+        { "kind": "meter", "meter": "federationDominance", "amount": 5 },
+        { "kind": "relation", "with": "dagoria", "amount": 10 }
+      ]
+    },
+    {
+      "id": "bribe_white_mountain",
+      "who": ["seirone"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "federation", "country": "white_mountain" },
+        { "kind": "federation" }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        { "kind": "gold", "amount": -50 },
+        { "kind": "meter", "meter": "federationDominance", "amount": 5 },
+        { "kind": "relation", "with": "white_mountain", "amount": 10 }
+      ]
+    },
+    {
+      "id": "bribe_ipiron",
+      "who": ["seirone"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "federation", "country": "ipiron" },
+        { "kind": "federation" }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        { "kind": "gold", "amount": -50 },
+        { "kind": "meter", "meter": "federationDominance", "amount": 5 },
+        { "kind": "relation", "with": "ipiron", "amount": 10 }
+      ]
+    },
+    {
+      "id": "bribe_sarga",
+      "who": ["seirone"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "federation", "country": "sarga" },
+        { "kind": "federation" }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        { "kind": "gold", "amount": -50 },
+        { "kind": "meter", "meter": "federationDominance", "amount": 5 },
+        { "kind": "relation", "with": "sarga", "amount": 10 }
+      ]
     }
   ]
 }

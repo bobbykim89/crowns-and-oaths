@@ -57,6 +57,8 @@ export function toCondition(c: ConditionFile): Condition {
       }
     case 'hasRoute':
       return { kind: c.kind, partner: c.partner ?? null }
+    case 'federation':
+      return { kind: c.kind, country: c.country ?? null, is: c.is ?? true }
     default:
       return c
   }
@@ -245,6 +247,9 @@ function checkConditions(
     }
     if (c.kind === 'hasRoute' && c.partner !== undefined) {
       checkCountryOrFaction(c.partner, known, file, path, report)
+    }
+    if (c.kind === 'federation' && c.country !== undefined && !known.countries.has(c.country)) {
+      report(file, path, `unknown country "${c.country}"`)
     }
   }
 }

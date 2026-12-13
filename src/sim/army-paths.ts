@@ -25,7 +25,7 @@ export function mayEnter(
   const owner = here.owner
   if (owner === null || owner === country) return true
   return (
-    isFederation(rules, country, owner) ||
+    isFederation(state, country, owner) ||
     hasTreaty(state, rules, 'alliance', country, owner) ||
     atWar(state, country, owner)
   )
@@ -45,7 +45,7 @@ export function isFriendlyLand(
   if (holder === null) return false
   if (holder === country) return true
   return (
-    isFederation(rules, country, holder) || hasTreaty(state, rules, 'alliance', country, holder)
+    isFederation(state, country, holder) || hasTreaty(state, rules, 'alliance', country, holder)
   )
 }
 

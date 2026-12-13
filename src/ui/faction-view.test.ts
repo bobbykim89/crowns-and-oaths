@@ -89,9 +89,9 @@ test("Mercia's decisions are listed with what stops them", () => {
 })
 
 test('a country whose faction has no meters has no Faction view and no top-bar meter', () => {
-  const g = newGame(rules, 1, 'seirone')
-  expect(factionView(g, rules, 'seirone', text)).toBe(null)
-  expect(topBarMeter(g, rules, 'seirone', text)).toBe(null)
+  const g = newGame(rules, 1, 'leon')
+  expect(factionView(g, rules, 'leon', text)).toBe(null)
+  expect(topBarMeter(g, rules, 'leon', text)).toBe(null)
 })
 
 test("the top bar shows the first meter, its month's change, and a tooltip of causes and effects", () => {
@@ -184,4 +184,24 @@ test("a region row says why an idle army there doesn't suppress it", () => {
   // A free army beside it suppresses: no note.
   const both = addArmy(mixed, rules, 'army-2', 'aidmir', 'villeas', ['auxiliary_archers'])
   expect(row(both).note).toBeNull()
+})
+
+test("Seirone's Federation Dominance names what each band does", () => {
+  const at = (value: number) =>
+    factionView(
+      withMeter(newGame(rules, 1, 'seirone'), 'seirone', 'federationDominance', fixed(value)),
+      rules,
+      'seirone',
+      text,
+    )!.meters[0]!
+  const start = at(50)
+  expect(start.name).toBe('Federation Dominance')
+  expect(start.band).toBe('Contested')
+  expect(start.causes).toEqual(['Drift -1'])
+  expect(start.effects).toEqual(['Below 40, an allied member refuses your call to war (−5 each).'])
+  expect(at(10).effects).toEqual([
+    "The federation won't send its riders. Each month a member may leave (2%). An allied member refuses your call to war (−5 each).",
+  ])
+  expect(at(70).band).toBe('Leading')
+  expect(at(95).band).toBe('Total')
 })

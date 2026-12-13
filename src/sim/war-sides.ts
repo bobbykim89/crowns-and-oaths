@@ -1,6 +1,9 @@
-import { hasTreaty, relationOf, wholePoints, withRelationChange } from './diplomacy'
+import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } from './diplomacy'
 import { pairKey } from './diplomacy-rules'
+import { metersOf, type MeterTrigger } from './faction-rules'
+import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { moveMeter } from './meters'
 import { addModifier } from './modifiers'
 import { notify } from './succession'
 import { withoutTreaty } from './treaties'
@@ -24,6 +27,34 @@ const UNTIL_PEACE = Number.MAX_SAFE_INTEGER
 /** Allied or pacted (a defensive pact, Federation included). */
 const tied = (state: GameState, rules: GameRules, a: string, b: string) =>
   hasTreaty(state, rules, 'alliance', a, b) || hasTreaty(state, rules, 'defensivePact', a, b)
+
+/**
+ * The player's rule for its federation's members called to war, with the meter that carries it and its value
+ * now; null for any other country, or one that holds no such meter.
+ */
+function memberRefusal(
+  state: GameState,
+  rules: GameRules,
+  caller: string,
+): { meter: string; value: Fixed; rule: Extract<MeterTrigger, { kind: 'membersRefuse' }> } | null {
+  if (state.player !== caller) return null
+  for (const m of metersOf(rules, caller)) {
+    const rule = m.triggers.find((t) => t.kind === 'membersRefuse')
+    const value = state.factions[caller]?.meters[m.id]?.value
+    if (rule?.kind === 'membersRefuse' && value !== undefined) return { meter: m.id, value, rule }
+  }
+  return null
+}
+
+/** Whether `member`, an ally of `caller` in its federation, refuses its call by the caller's meter. */
+function memberRefuses(state: GameState, rules: GameRules, caller: string, member: string) {
+  const refusal = memberRefusal(state, rules, caller)
+  if (refusal === null || !isFederation(state, caller, member)) return false
+  return (
+    relationOf(state, member, caller) < refusal.rule.belowRelation ||
+    refusal.value < refusal.rule.below
+  )
+}
 
 /** The treaties that stand between two countries and a war. */
 export const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
@@ -52,10 +83,18 @@ export function warSides(
   const attackers = [attacker]
   const refused: { country: string; caller: string }[] = []
   const { joining } = rules.military.war
-  /** The allies of `caller` not yet placed answer: those at 0 or more join `side`, the rest refuse. */
+  /**
+   * The allies of `caller` not yet placed answer: a member of the caller's federation may refuse first by
+   * the caller's meter; then those at 0 or more join `side`, the rest refuse.
+   */
   const call = (caller: string, side: string[], otherSide: readonly string[]) => {
     for (const c of others) {
       if (placed.has(c) || !hasTreaty(state, rules, 'alliance', c, caller)) continue
+      if (memberRefuses(state, rules, caller, c)) {
+        refused.push({ country: c, caller })
+        placed.add(c)
+        continue
+      }
       const total =
         wholePoints(relationOf(state, c, caller)) +
         joining.relationshipOffset +
@@ -80,7 +119,7 @@ function withoutTreatiesBetween(state: GameState, a: string, b: string): GameSta
 }
 
 /**
- * The war declared: the sides as `warSides` says, refusals broken (−30 with the caller), relationships
+ * The war declared: the sides as `warSides` says, refusals broken (−30 with the caller; a federation member's also costing the player's meter), relationships
  * across the sides to 0, embassies and treaties across them gone, routes across them closed, actions across
  * them stopped, 20 power paid, `warNoClaim` added without a claim, and the `warDeclared` notice.
  */
@@ -94,6 +133,11 @@ export function declareWar(
   const { declare, joining } = rules.military.war
   let s = state
   for (const { country, caller } of sides.refused) {
+    // A member refusing the player costs its meter, whichever rule made it refuse.
+    const refusal = memberRefusal(s, rules, caller)
+    if (refusal !== null && isFederation(s, caller, country)) {
+      s = moveMeter(s, rules, caller, refusal.meter, refusal.rule.change, null)
+    }
     s = withoutTreaty(s, 'alliance', country, caller)
     s = withRelationChange(s, country, caller, joining.refusedRelationship)
   }

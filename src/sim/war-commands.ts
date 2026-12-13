@@ -66,7 +66,7 @@ function declareProblem(
   if (problem !== null) return problem
   if (state.war.current !== null) return refuse('ui.war.refusal.alreadyAtWar')
   if (ownedBy(state, rules, target).length === 0) return refuse('ui.war.refusal.noLand')
-  if (isFederation(rules, country, target)) return refuse('ui.war.refusal.federation')
+  if (isFederation(state, country, target)) return refuse('ui.war.refusal.federation')
   for (const treaty of BLOCKING_TREATIES) {
     if (hasTreaty(state, rules, treaty, country, target)) {
       return refuse('ui.war.refusal.treaty', { treaty })

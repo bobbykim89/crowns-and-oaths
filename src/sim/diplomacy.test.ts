@@ -113,7 +113,7 @@ test('Federation members start with embassies both ways and count as pact and un
     x.start.relations.federation = ['north', 'south']
   })
   const g = game(r)
-  expect(isFederation(r, 'north', 'south')).toBe(true)
+  expect(isFederation(g, 'north', 'south')).toBe(true)
   expect(hasTreaty(g, r, 'embassy', 'north', 'south')).toBe(true)
   expect(hasTreaty(g, r, 'embassy', 'south', 'north')).toBe(true)
   for (const kind of ['defensivePact', 'customsUnion'] as const) {
@@ -121,7 +121,7 @@ test('Federation members start with embassies both ways and count as pact and un
     expect(hasTreaty(g, r, kind, 'south', 'north')).toBe(true)
   }
   expect(hasTreaty(g, r, 'alliance', 'north', 'south')).toBe(false)
-  expect(isFederation(rules, 'north', 'south')).toBe(false)
+  expect(isFederation(game(), 'north', 'south')).toBe(false)
   expect(hasTreaty(game(), rules, 'embassy', 'north', 'south')).toBe(false)
 })
 

@@ -11,3 +11,15 @@ decision:
   crowns_ambition:
     name: "The Crown's Ambition"
     text: "While the Council is weak, the crown claims Leon's and the Free Tribes' lands for itself. The merchants will organize against the crown for years to come."
+  bribe_dagoria:
+    name: 'Bribe Dagoria'
+    text: "Gifts to Dagoria's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  bribe_white_mountain:
+    name: 'Bribe The White Mountain'
+    text: "Gifts to the White Mountain's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  bribe_ipiron:
+    name: 'Bribe Ipiron'
+    text: "Gifts to Ipiron's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  bribe_sarga:
+    name: 'Bribe Sarga'
+    text: "Gifts to Sarga's court keep it close to Seirone: +10 relation, and the federation's lead grows."

@@ -1,6 +1,27 @@
 {
   "factions": [
-    { "id": "seirone", "meters": [] },
+    {
+      "id": "seirone",
+      "meters": [
+        {
+          "id": "federationDominance",
+          "min": 0,
+          "max": 100,
+          "start": 50,
+          "drift": -1,
+          "triggers": [
+            { "kind": "memberLeaves", "below": 30, "chancePercent": 2 },
+            { "kind": "membersRefuse", "belowRelation": 50, "below": 40, "change": -5 }
+          ],
+          "bands": [
+            { "from": 0, "effects": [], "note": true },
+            { "from": 30, "effects": [], "note": true },
+            { "from": 60, "effects": [] },
+            { "from": 90, "effects": [] }
+          ]
+        }
+      ]
+    },
     {
       "id": "aidmir",
       "meters": [

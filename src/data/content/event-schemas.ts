@@ -30,6 +30,7 @@ export type ConditionFile =
   | { kind: 'atWar'; is: boolean }
   | { kind: 'hasDecision'; decision: string }
   | { kind: 'hasRoute'; partner?: string | undefined }
+  | { kind: 'federation'; country?: string | undefined; is?: boolean | undefined }
 
 export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
   z.discriminatedUnion('kind', [
@@ -67,6 +68,12 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     z.strictObject({ kind: z.literal('hasDecision'), decision: textId }),
     /** A running route to a country or faction; with none, to anyone. */
     z.strictObject({ kind: z.literal('hasRoute'), partner: textId.optional() }),
+    /** Whether a country (none: the event's own) is a member of the federation; `is` false for not. */
+    z.strictObject({
+      kind: z.literal('federation'),
+      country: textId.optional(),
+      is: z.boolean().optional(),
+    }),
   ]),
 )
 

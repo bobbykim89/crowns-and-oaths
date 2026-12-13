@@ -131,8 +131,9 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'great-revolts',
       'legitimacy',
       'caste-rigidity',
+      'federation-dominance',
     ],
-    ['diplomacy', 'relationships', 'treaties'],
+    ['diplomacy', 'relationships', 'treaties', 'federation'],
     ['trade', 'trade-routes', 'merchants'],
     [
       'armies',
@@ -2731,4 +2732,46 @@ test("Aidmir's events load and are the player's", async () => {
     amount: fixed(-5),
     region: 'aravell',
   })
+})
+
+test("Seirone's Federation Dominance and the bribes load", () => {
+  const { rules } = content()
+  const meter = rules.factions.meters.seirone!.find((m) => m.id === 'federationDominance')!
+  expect(meter).toMatchObject({ min: 0, max: fixed(100), start: fixed(50), drift: fixed(-1) })
+  expect(meter.bands.map((b) => b.from)).toEqual([0, fixed(30), fixed(60), fixed(90)])
+  expect(meter.triggers).toEqual([
+    { kind: 'memberLeaves', below: fixed(30), chance: percent(2) },
+    { kind: 'membersRefuse', belowRelation: fixed(50), below: fixed(40), change: fixed(-5) },
+  ])
+  for (const unit of ['dagorian_nomads', 'knights_of_the_white_mountain']) {
+    expect(rules.military.units.find((u) => u.id === unit)!.gate, unit).toEqual({
+      meter: 'federationDominance',
+      region: null,
+      atLeast: fixed(30),
+    })
+  }
+  for (const member of ['dagoria', 'white_mountain', 'ipiron', 'sarga']) {
+    expect(rules.decisions.find((d) => d.id === `bribe_${member}`)).toEqual({
+      id: `bribe_${member}`,
+      who: ['seirone'],
+      conditions: [
+        { kind: 'isPlayer' },
+        { kind: 'federation', country: member, is: true },
+        { kind: 'federation', country: null, is: true },
+      ],
+      cooldownMonths: 12,
+      effects: [
+        { kind: 'gold', amount: -fixed(50) },
+        { kind: 'meter', meter: 'federationDominance', amount: fixed(5) },
+        { kind: 'relation', with: member, amount: fixed(10) },
+      ],
+    })
+  }
+  expect(newGame(rules, 1, 'seirone').diplomacy.federation).toEqual([
+    'seirone',
+    'dagoria',
+    'white_mountain',
+    'ipiron',
+    'sarga',
+  ])
 })

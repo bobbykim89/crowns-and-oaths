@@ -709,6 +709,15 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'memberLeft': {
+      const country = t(`country.${notice.member}.name`)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeMemberLeftTitle, { country }),
+        body: t(UI_TEXT.noticeMemberLeftText, { country }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'brokeAway': {
       const province = textProvinceName(text)(notice.province)
       const months = String(rules.military.war.breakawayMonths)

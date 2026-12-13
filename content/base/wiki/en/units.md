@@ -18,6 +18,9 @@ unit belongs to a class:
 | Heavy cavalry  | 10     | 7       | 5        | 3      | 60   | 15        | 1.5            | 8 months |
 
 Many units differ from their class: a country's special units hit and hold 15% harder and cost 20% more.
+Some answer only to a faction meter: Seirone's Knights of the White Mountain and Dagorian Nomads need
+[Federation Dominance](wiki:federation-dominance) of 30, and Aidmir's Eccitian Legionaries Eccitia's
+[legitimacy](wiki:legitimacy) of 50.
 The Recruit buttons in a province show each unit's cost, and their tooltips its stats, training time and what
 it is **strong** or **weak against**: in [battle](wiki:battles) a regiment gains 25% for the share of the enemy
 it is strong against and loses 25% for the share it is weak against. Terrain changes how hard some units hit

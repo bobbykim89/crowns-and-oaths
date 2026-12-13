@@ -483,6 +483,20 @@ const causeNoticeView = (g: GameState) => {
   return eventPopupView(g, rules, player, named, name)!
 }
 
+test('a member leaving the federation is told', () => {
+  const view = eventPopupView(
+    notify(start(), { notice: 'memberLeft', country: player, member: 'sarga' }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(view.title).toBe('Sarga has left the federation')
+  expect(view.body).toBe(
+    'Sarga no longer counts our federation its own: no pact, customs union, access or docking with it any more.',
+  )
+})
+
 test('the great revolt notices name the cause, its provinces and its rebels', () => {
   const g = start()
   const both = `Koskenmaa, ${name(home)}`

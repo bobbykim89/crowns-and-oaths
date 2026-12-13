@@ -87,8 +87,8 @@ const ARTICLE = 'diplomacy'
 const LISTED: readonly TreatyKind[] = TREATY_KINDS.filter((k) => k !== 'embassy')
 
 /** Defensive pacts and customs unions between Federation members: neither proposed nor broken. */
-const comesWithFederation = (rules: GameRules, a: string, b: string, kind: TreatyKind) =>
-  (kind === 'defensivePact' || kind === 'customsUnion') && isFederation(rules, a, b)
+const comesWithFederation = (game: GameState, a: string, b: string, kind: TreatyKind) =>
+  (kind === 'defensivePact' || kind === 'customsUnion') && isFederation(game, a, b)
 
 /** A power amount without needless decimals: "30", "37.5". */
 const amount = (text: Text, value: Fixed) => {
@@ -194,9 +194,9 @@ export function diplomacyView(
   const treatyNames = (c: string): string => {
     const names: string[] = []
     if (hasTreaty(game, rules, 'embassy', player, c)) names.push(t('treaty.embassy.name'))
-    if (isFederation(rules, player, c)) names.push(t(UI_TEXT.diplomacyInFederation))
+    if (isFederation(game, player, c)) names.push(t(UI_TEXT.diplomacyInFederation))
     for (const kind of LISTED) {
-      if (comesWithFederation(rules, player, c, kind)) continue
+      if (comesWithFederation(game, player, c, kind)) continue
       if (hasTreaty(game, rules, kind, player, c)) names.push(t(`treaty.${kind}.name`))
     }
     if (hasTreaty(game, rules, 'embargo', player, c)) names.push(t('treaty.embargo.name'))
@@ -311,7 +311,7 @@ function detail(
   }
 
   for (const kind of TREATY_KINDS) {
-    if (comesWithFederation(rules, player, country, kind)) continue
+    if (comesWithFederation(game, player, country, kind)) continue
     if (hasTreaty(game, rules, kind, player, country)) {
       const { partner, others } = rules.diplomacy.breaking
       actions.push(

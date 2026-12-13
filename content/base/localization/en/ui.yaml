@@ -515,6 +515,9 @@ ui:
         title: '{cause}: provinces break away'
         to: '{provinces} break away together as {country}.'
         unowned: '{provinces} break away together. They are unowned land now.'
+    memberLeft:
+      title: '{country} has left the federation'
+      text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'
     brokeAway:
       title: '{province} breaks away'
       unowned: 'Rebels left unbeaten for {months} months took {province}. It is unowned land now.'

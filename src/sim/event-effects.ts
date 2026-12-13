@@ -145,6 +145,8 @@ export function conditionHolds(
       return (sideOf(state, country) !== null) === condition.is
     case 'hasDecision':
       return Object.hasOwn(here.decisions, condition.decision)
+    case 'federation':
+      return state.diplomacy.federation.includes(condition.country ?? country) === condition.is
     case 'hasRoute':
       return state.trade.routes.some(
         (r) =>

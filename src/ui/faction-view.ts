@@ -129,6 +129,8 @@ function meterView(
       : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
     return amount !== 0 ? [factionStatText(text, rules, stat, amount)] : []
   })
+  // What the band does beyond its stats, in its own words.
+  if (m.bands[band.index]?.note) effects.push(t(`meter.${m.id}.note.${band.index}`))
   return {
     region: at,
     id: m.id,

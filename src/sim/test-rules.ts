@@ -1879,3 +1879,47 @@ export const seironeRules = (base: GameRules = testRules()): GameRules => {
     },
   }
 }
+
+/**
+ * Seirone's Federation Dominance as the spec gives it: 0-100, start 50, drift −1; below 30 a member may leave
+ * (2% a month); an allied member refuses a call below relation 50 or dominance 40, at −5.
+ */
+export const FEDERATION_METER: MeterRules = {
+  id: 'federationDominance',
+  min: 0,
+  max: fixed(100),
+  start: fixed(50),
+  drift: fixed(-1),
+  inputs: [],
+  bands: [
+    { from: 0, effects: [] },
+    { from: fixed(30), effects: [] },
+    { from: fixed(60), effects: [] },
+    { from: fixed(90), effects: [] },
+  ],
+  triggers: [
+    { kind: 'memberLeaves', below: fixed(30), chance: percent(2) },
+    { kind: 'membersRefuse', belowRelation: fixed(50), below: fixed(40), change: fixed(-5) },
+  ],
+}
+
+/**
+ * A federation of north (Seirone, with Federation Dominance), south and east, a third country holding d
+ * (capital d) of the federation faction; north–east starts at 40. `meter` replaces the dominance meter; `base`
+ * the rules it starts from.
+ */
+export function federationRules(
+  meter: MeterRules = FEDERATION_METER,
+  base: GameRules = testRules(),
+): GameRules {
+  const r = withFaction(withFaction(base, 'east', 'federation', []), 'north', 'seirone', [
+    meter,
+  ]) as Mutable<GameRules>
+  r.factions.of.south = 'federation'
+  r.start.owners.d = 'east'
+  r.start.capitals.east = 'd'
+  r.start.dynasties.east = JSON.parse(JSON.stringify(r.start.dynasties.north))
+  r.start.relations.federation = ['north', 'south', 'east']
+  r.start.relations.value[pairKey('north', 'east')] = fixed(40)
+  return r as GameRules
+}

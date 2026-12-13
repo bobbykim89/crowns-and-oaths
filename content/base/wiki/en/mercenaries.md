@@ -12,7 +12,9 @@ your capital at once, ready to march. Its upkeep is half again as much as well, 
 extension show as the gold line Mercenaries.
 
 The Eccitian Legionaries answer only while Aidmirian Eccitia's [legitimacy](wiki:legitimacy) is 50 or more:
-below that their button says "Eccitia's loyalty is too low".
+below that their button says "Eccitia's loyalty is too low". The Dagorian Nomads ride only while Seirone's
+[Federation Dominance](wiki:federation-dominance) is 30 or more, and never once Seirone has left the
+federation: "The federation won't send its riders".
 
 ## Contracts
 

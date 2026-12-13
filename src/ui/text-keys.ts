@@ -510,6 +510,8 @@ export const UI_TEXT = {
   researchMarkKept: 'ui.research.mark.kept',
   econResearch: 'ui.econ.research',
   noticeWarTitle: 'ui.notice.warDeclared.title',
+  noticeMemberLeftTitle: 'ui.notice.memberLeft.title',
+  noticeMemberLeftText: 'ui.notice.memberLeft.text',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
   noticeWarRefused: 'ui.notice.warDeclared.refused',

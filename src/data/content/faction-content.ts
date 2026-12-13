@@ -73,6 +73,19 @@ const triggerSchema = z.discriminatedUnion('kind', [
   }),
   /** Each of the country's provinces holds at most value × `percentPerPoint` slaves; the rest go free. */
   z.strictObject({ kind: z.literal('slaveCap'), percentPerPoint: z.number().min(0).max(100) }),
+  /** Below `below`, on a monthly chance, the member lowest in relation with the country leaves the federation. */
+  z.strictObject({
+    kind: z.literal('memberLeaves'),
+    below: points,
+    chancePercent: z.number().min(0).max(100),
+  }),
+  /** An allied member refuses the country's call below `belowRelation`, or while the meter is below `below`. */
+  z.strictObject({
+    kind: z.literal('membersRefuse'),
+    belowRelation: points,
+    below: points,
+    change: points,
+  }),
   /** A regional meter's: a region at or below `atMost` rises as the cause named for it. */
   z.strictObject({
     kind: z.literal('slaveRebellion'),
@@ -88,7 +101,16 @@ const meterSchema = z.strictObject({
   start: points,
   drift: points.default(0),
   inputs: z.array(inputSchema).default([]),
-  bands: z.array(z.strictObject({ from: points, effects: z.array(effectSchema) })).min(1),
+  bands: z
+    .array(
+      z.strictObject({
+        from: points,
+        effects: z.array(effectSchema),
+        /** A text, `meter.<id>.note.<place>`, names what the band does beyond its stats. */
+        note: z.literal(true).optional(),
+      }),
+    )
+    .min(1),
   triggers: z.array(triggerSchema).default([]),
   /** One value for each region its country holds land in, but `except`; a region gained later starts at `regained`. */
   regional: z
@@ -193,6 +215,17 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
   if (t.kind === 'slaveCap') return { kind: t.kind, perPoint: percent(t.percentPerPoint) }
+  if (t.kind === 'memberLeaves') {
+    return { kind: t.kind, below: fixed(t.below), chance: percent(t.chancePercent) }
+  }
+  if (t.kind === 'membersRefuse') {
+    return {
+      kind: t.kind,
+      belowRelation: fixed(t.belowRelation),
+      below: fixed(t.below),
+      change: fixed(t.change),
+    }
+  }
   if (t.kind === 'slaveRebellion') {
     return { kind: t.kind, atMost: fixed(t.atMost), causes: t.causes }
   }
@@ -220,7 +253,11 @@ function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
     start: fixed(m.start),
     drift: fixed(m.drift),
     inputs: m.inputs.map(toInput),
-    bands: m.bands.map((b) => ({ from: fixed(b.from), effects: b.effects.map(toEffect) })),
+    bands: m.bands.map((b) => ({
+      from: fixed(b.from),
+      effects: b.effects.map(toEffect),
+      ...(b.note ? { note: true as const } : {}),
+    })),
     triggers: m.triggers.map(toTrigger),
     ...(m.regional
       ? {
@@ -470,6 +507,7 @@ export function factionTextKeys(file: FactionsFile | undefined): string[] {
       ...f.meters.flatMap((m) => [
         `meter.${m.id}.name`,
         ...m.bands.map((_, i) => `meter.${m.id}.band.${i}`),
+        ...m.bands.flatMap((b, i) => (b.note ? [`meter.${m.id}.note.${i}`] : [])),
       ]),
     ]),
     ...file.causes.map((c) => `greatRevolt.${c.id}.name`),

@@ -14,6 +14,18 @@ faction:
   federation:
     name: 'The Northern Federation'
 meter:
+  # Placeholders until the developer names them (Phase 12 spec, Names still open).
+  federationDominance:
+    name: 'Federation Dominance'
+    band:
+      '0': 'Fractured'
+      '1': 'Contested'
+      '2': 'Leading'
+      '3': 'Total'
+    # What a band does beyond its stats, by its place.
+    note:
+      '0': "The federation won't send its riders. Each month a member may leave (2%). An allied member refuses your call to war (−5 each)."
+      '1': 'Below 40, an allied member refuses your call to war (−5 each).'
   casteRigidity:
     name: 'Caste rigidity'
     band:

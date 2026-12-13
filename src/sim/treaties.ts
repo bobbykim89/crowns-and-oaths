@@ -78,7 +78,7 @@ export function acceptance(
       factor: 'targetEmbassy',
       value: hasTreaty(state, rules, 'embassy', to, from) ? weights.targetEmbassy : 0,
     },
-    { factor: 'federation', value: isFederation(rules, from, to) ? weights.federation : 0 },
+    { factor: 'federation', value: isFederation(state, from, to) ? weights.federation : 0 },
     {
       factor: 'empireAlliance',
       value:
@@ -111,8 +111,8 @@ export function oneTimeCost(
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
 /** Defensive pacts and customs unions inside the Federation come with membership. */
-const federationTreaty = (rules: GameRules, a: string, b: string, treaty: ProposedTreaty) =>
-  (treaty === 'defensivePact' || treaty === 'customsUnion') && isFederation(rules, a, b)
+const federationTreaty = (state: GameState, a: string, b: string, treaty: ProposedTreaty) =>
+  (treaty === 'defensivePact' || treaty === 'customsUnion') && isFederation(state, a, b)
 
 /** Why `from` can't propose `treaty` to `to`, payment included; null when they'd sign. */
 export function proposalProblem(
@@ -125,7 +125,7 @@ export function proposalProblem(
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
   if (atWar(state, from, to)) return refuse('ui.diplomacy.atWar')
-  if (federationTreaty(rules, from, to, treaty)) return refuse('ui.diplomacy.federation')
+  if (federationTreaty(state, from, to, treaty)) return refuse('ui.diplomacy.federation')
   if (hasTreaty(state, rules, treaty, from, to)) return refuse('ui.diplomacy.already')
   const terms = rules.diplomacy.treaties[treaty]
   if (terms.needsEmbassy && !hasTreaty(state, rules, 'embassy', from, to)) {
@@ -208,7 +208,7 @@ export function breakProblem(
 ): Refusal | null {
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
-  if (federationTreaty(rules, from, to, treaty)) return refuse('ui.diplomacy.federation')
+  if (federationTreaty(state, from, to, treaty)) return refuse('ui.diplomacy.federation')
   if (!hasTreaty(state, rules, treaty, from, to)) return refuse('ui.diplomacy.noTreaty')
   return null
 }

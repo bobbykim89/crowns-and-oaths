@@ -44,6 +44,8 @@ export interface MeterBand {
   /** Its lower edge; it runs to the next band's. */
   from: Fixed
   effects: readonly BandEffect[]
+  /** Whether a text names what the band does beyond its stats (`meter.<id>.note.<place>`). */
+  note?: true
 }
 
 /** A meter's named monthly inputs, each a formula in the meters' registry. An event's lean is meter state, not an input. */
@@ -67,6 +69,13 @@ export type MeterTrigger =
   | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
   /** Each of the country's provinces holds at most value × `perPoint` of its people as slaves; the rest go free. */
   | { kind: 'slaveCap'; perPoint: Fixed }
+  /** Below `below`, on its monthly `chance`, the member lowest in relation with the country leaves the federation. */
+  | { kind: 'memberLeaves'; below: Fixed; chance: Fixed }
+  /**
+   * Read when the country calls its allies to war: an allied member below `belowRelation` with it, or any
+   * while the meter is below `below`, refuses, the meter moving by `change` for each.
+   */
+  | { kind: 'membersRefuse'; belowRelation: Fixed; below: Fixed; change: Fixed }
 
 export interface MeterRules {
   id: string

@@ -29,6 +29,8 @@ export interface DiplomacyState {
   relations: Readonly<Record<PairKey, Fixed>>
   treaties: readonly Treaty[]
   actions: readonly RelationAction[]
+  /** The federation's members, in their starting order; a member that leaves is gone for good. */
+  federation: readonly string[]
 }
 
 const HUNDRED = 100_000_000
@@ -41,7 +43,12 @@ export function startingDiplomacy(rules: GameRules, day: number): DiplomacyState
       .filter((to) => to !== from)
       .map((to): Treaty => ({ kind: 'embassy', from, to, since: day, until: null, rulers: null })),
   )
-  return { relations: { ...rules.start.relations.value }, treaties, actions: [] }
+  return {
+    relations: { ...rules.start.relations.value },
+    treaties,
+    actions: [],
+    federation: [...members],
+  }
 }
 
 export function relationOf(state: GameState, a: string, b: string): Fixed {
@@ -60,8 +67,14 @@ export function baselineOf(state: GameState, rules: GameRules, a: string, b: str
   return Math.min(HUNDRED, start + (married ? rules.diplomacy.royalMarriageBaseline : 0))
 }
 
-export function isFederation(rules: GameRules, a: string, b: string): boolean {
-  const members = rules.start.relations.federation
+/** The federation's members today. */
+export function federationMembers(state: GameState): readonly string[] {
+  return state.diplomacy.federation
+}
+
+/** Whether a and b are two members of the federation today. */
+export function isFederation(state: GameState, a: string, b: string): boolean {
+  const members = state.diplomacy.federation
   return a !== b && members.includes(a) && members.includes(b)
 }
 
@@ -76,7 +89,7 @@ export function hasTreaty(
   a: string,
   b: string,
 ): boolean {
-  if ((kind === 'defensivePact' || kind === 'customsUnion') && isFederation(rules, a, b)) {
+  if ((kind === 'defensivePact' || kind === 'customsUnion') && isFederation(state, a, b)) {
     return true
   }
   const oneWay = kind === 'embassy' || kind === 'embargo'
