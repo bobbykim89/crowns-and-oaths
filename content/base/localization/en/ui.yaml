@@ -29,6 +29,9 @@ ui:
     spoiled: Spoiled
     mined: Mined
     burned: Burned by the army
+    # Coal's top-bar tooltip, for a country whose armies burn it.
+    coalMet: 'Met {percent}% last month'
+    coalShort: 'Coal shortage: production {percent}%, Battle Engines at half attack'
     workshops: Workshops
     made: Made
     luxuriesMade: Made
@@ -132,6 +135,9 @@ ui:
     farmSlaves: Slave labor
     # A note on a province's minerals, goods, equipment or luxuries: "Slave labor +5%".
     slaveLabor: 'Slave labor {percent}%'
+    # A note on a burner's outputs: "Coal +10%", or "Coal shortage -10%" below half met.
+    coal: 'Coal {percent}%'
+    coalShort: 'Coal shortage {percent}%'
     populationSlaves: '{people} (Slaves {slaves} · {share}%)'
     mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew
@@ -948,6 +954,7 @@ ui:
       research: 'Research {percent}'
       fortress: 'Fortress {percent}'
       food: 'Food shortage {percent}'
+      coalShort: 'Coal shortage: Battle Engines at half attack'
       commander: 'Commander ×{factor}'
       dice: 'Dice ×{factor}'
       total: '= {value}'

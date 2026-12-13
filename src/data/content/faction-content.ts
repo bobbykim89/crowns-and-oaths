@@ -125,6 +125,24 @@ const slavesSchema = z.strictObject({
   ),
 })
 
+const coalSchema = z.strictObject({
+  /** The factions whose player burns coal. */
+  burners: z.array(id),
+  /** Coal a regiment burns a day. */
+  perRegiment: z.number().min(0),
+  /** A unit's own burn a regiment a day. */
+  perUnit: z.record(id, z.number().min(0)),
+  /** Production and mobility gained at a fully met month, in percent. */
+  productionPercent: z.number(),
+  mobilityPercent: z.number(),
+  /** A share met below this, in percent, is a shortage. */
+  shortBelowPercent: share,
+  /** Production in a shortage, in percent. */
+  shortProductionPercent: z.number().max(0),
+  /** The units that fight at half attack in a shortage. */
+  weakUnits: z.array(id),
+})
+
 export const factionsSchema = z.strictObject({
   factions: z.array(z.strictObject({ id, meters: z.array(meterSchema) })),
   raidsAtPeace: z.array(id).default([]),
@@ -143,6 +161,7 @@ export const factionsSchema = z.strictObject({
     }),
   ),
   slaves: slavesSchema,
+  coal: coalSchema,
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -273,6 +292,18 @@ export function toFactionRules(
         points: fixed(r.points),
       })),
     },
+    coal: {
+      burners: file.coal.burners,
+      perRegiment: fixed(file.coal.perRegiment),
+      perUnit: Object.fromEntries(
+        Object.entries(file.coal.perUnit).map(([unit, burn]) => [unit, fixed(burn)]),
+      ),
+      production: percent(file.coal.productionPercent),
+      mobility: percent(file.coal.mobilityPercent),
+      shortBelow: percent(file.coal.shortBelowPercent),
+      shortProduction: percent(file.coal.shortProductionPercent),
+      weakUnits: file.coal.weakUnits,
+    },
   }
 }
 
@@ -379,6 +410,9 @@ export function checkFactions(
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
   }
+  for (const f of file.coal.burners) {
+    if (!factions.has(f)) report(FACTION_FILE, 'coal.burners', `unknown faction "${f}"`)
+  }
   const slaveFactions = [
     ...file.slaves.factions,
     ...file.slaves.conquest.map((c) => c.faction),
@@ -413,6 +447,17 @@ export function checkFactions(
         )
       }
     }
+  }
+}
+
+/** Coal's units, its own burns' and its weak ones, must exist. */
+export function checkCoalUnits(
+  file: FactionsFile,
+  units: ReadonlySet<string>,
+  report: Report,
+): void {
+  for (const unit of [...Object.keys(file.coal.perUnit), ...file.coal.weakUnits]) {
+    if (!units.has(unit)) report(FACTION_FILE, 'coal', `unknown unit "${unit}"`)
   }
 }
 

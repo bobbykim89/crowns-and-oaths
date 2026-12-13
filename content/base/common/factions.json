@@ -212,5 +212,15 @@
       { "faction": "kush", "meter": "casteRigidity", "percentPerPoint": 0.2 }
     ],
     "stability": [{ "faction": "aidmir", "abovePercent": 30, "stepPercent": 5, "points": -1 }]
+  },
+  "coal": {
+    "burners": ["seirone"],
+    "perRegiment": 0.05,
+    "perUnit": { "battle_engines": 0.5 },
+    "productionPercent": 10,
+    "mobilityPercent": 10,
+    "shortBelowPercent": 50,
+    "shortProductionPercent": -10,
+    "weakUnits": ["battle_engines"]
   }
 }

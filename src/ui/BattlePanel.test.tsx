@@ -43,6 +43,7 @@ const day: BattleDay = {
     faction: 0,
     fortress: 0,
     food: 0,
+    coalShort: false,
     commander: ONE,
     dice: fixed(1.15),
     total: fixed(68.4),

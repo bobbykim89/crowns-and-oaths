@@ -1,4 +1,5 @@
 import { advisorEffects } from './advisors'
+import { coalProduction } from './coal'
 import { rulerEffects } from './dynasty'
 import type { BuildingEffects } from './economy-rules'
 import { eatenBy } from './economy-state'
@@ -58,6 +59,8 @@ export interface ProvinceOutput {
     slaves: Fixed
     /** The owner's faction meters' production (Kush caste rigidity). */
     faction: Fixed
+    /** Coal burned, or short (Seirone). */
+    coal: Fixed
     stability: Fixed
   }
 }
@@ -84,9 +87,10 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   // The player's faction meters: production beside the ruler's, tax beside the buildings'.
   const factionProduction = factionBonus(state, rules, ownerId, 'production')
   const factionTax = factionBonus(state, rules, ownerId, 'tax')
-  /** Production x (1 + stability's modifier + the ruler's bonus + slave labor + the faction's), the last step. */
+  const coal = coalProduction(state, rules, ownerId)
+  /** Production x (1 + stability's modifier + the ruler's bonus + slave labor + the faction's + coal), the last step. */
   const worked = (amount: Fixed) =>
-    mul(amount, ONE + mod + ruler.production + labor + factionProduction)
+    mul(amount, ONE + mod + ruler.production + labor + factionProduction + coal)
 
   // Building effects, each overlaid with its terrain's replacements, summed by kind.
   let taxBonus = 0
@@ -183,6 +187,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const rulerFarming = mul(afterEvents + foodPerDay, ruler.production)
   const slaveFarming = mul(afterEvents + foodPerDay, labor)
   const factionFarming = mul(afterEvents + foodPerDay, factionProduction)
+  const coalFarming = mul(afterEvents + foodPerDay, coal)
 
   const minerals = province.features.includes('minerals')
     ? worked(mul(economy.minerals.perInfrastructure * level, ONE + mineralsBonus) + mineralsPerDay)
@@ -222,7 +227,15 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       ruler: rulerFarming,
       slaves: slaveFarming,
       faction: factionFarming,
-      stability: farming - afterEvents - foodPerDay - rulerFarming - slaveFarming - factionFarming,
+      coal: coalFarming,
+      stability:
+        farming -
+        afterEvents -
+        foodPerDay -
+        rulerFarming -
+        slaveFarming -
+        factionFarming -
+        coalFarming,
     },
   }
 }

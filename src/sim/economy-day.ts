@@ -1,4 +1,5 @@
 import { dailySalaries } from './advisors'
+import { coalWanted } from './coal'
 import type { StockId } from './economy-rules'
 import {
   foodDemand,
@@ -79,6 +80,15 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.minerals.workshops -= used
     month.goods.workshops += goods
     month.equipment.workshops += equipment
+
+    // Coal: a burner's armies burn what the stock holds, up to the day's want; the want is booked either way.
+    const coalWant = coalWanted(state, rules, id)
+    if (coalWant > 0) {
+      const burned = Math.min(Math.max(0, stock.coal), coalWant)
+      stock.coal -= burned
+      month.coal.burned -= burned
+      month.coalWanted += coalWant
+    }
 
     // Food: the harvest in, the people's, the soldiers' and the sailors' meals out, then the store's cap.
     // What the store can't feed is shared by the three in proportion to what each wanted.

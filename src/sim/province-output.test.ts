@@ -18,6 +18,7 @@ import {
   withResearchBonuses,
   casteRules,
   withMeter,
+  seironeRules,
 } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
@@ -392,4 +393,47 @@ test("the faction's production and tax join the province's formulas", () => {
     'b',
   )
   expect(o.tax).toBe(taxed.tax)
+})
+
+test('the coal term joins production', () => {
+  // Seirone's player, its coal fully met last month: +10% on every output, the farming parts still adding up.
+  const rules = seironeRules()
+  const plain = provinceOutput(normal(newGame(rules, 1, null)), rules, 'b')
+  const g = normal(newGame(rules, 1, 'north'))
+  const met = {
+    ...g,
+    countries: {
+      ...g.countries,
+      north: { ...g.countries.north!, lastMonth: { ...emptyLedger(), coalWanted: fixed(1) } },
+    },
+  }
+  const burned = (s: GameState): GameState => {
+    const north = s.countries.north!
+    const month = north.lastMonth!
+    return {
+      ...s,
+      countries: {
+        ...s.countries,
+        north: { ...north, lastMonth: { ...month, coal: { ...month.coal, burned: -fixed(1) } } },
+      },
+    }
+  }
+  const o = provinceOutput(burned(met), rules, 'b')
+  expect(o.goods).toBe(mul(plain.goods, ONE + percent(10)))
+  expect(o.farming).toBe(mul(plain.farming, ONE + percent(10)))
+  const p = o.farmingParts
+  expect(p.coal).toBe(mul(plain.farming, percent(10)))
+  expect(
+    p.base +
+      p.terrain +
+      p.buildings +
+      p.harvest +
+      p.events +
+      p.flat +
+      p.ruler +
+      p.slaves +
+      p.faction +
+      p.coal +
+      p.stability,
+  ).toBe(o.farming)
 })

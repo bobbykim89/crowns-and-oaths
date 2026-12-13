@@ -123,6 +123,26 @@ export interface SlaveRules {
   stability: readonly { faction: string; above: Fixed; step: Fixed; points: Fixed }[]
 }
 
+/** Coal, burned by the player's armies when its faction is a burner (Seirone). */
+export interface CoalRules {
+  /** The factions whose player burns coal. */
+  burners: readonly string[]
+  /** Coal a regiment burns a day. */
+  perRegiment: Fixed
+  /** A unit's own burn a regiment a day, instead of `perRegiment`. */
+  perUnit: Readonly<Record<string, Fixed>>
+  /** Production gained at a fully met month, scaled by the share met. */
+  production: Fixed
+  /** Mobility gained at a fully met month, scaled by the share met. */
+  mobility: Fixed
+  /** A share met below this is a shortage. */
+  shortBelow: Fixed
+  /** Production in a shortage, instead of the scaled gain (≤ 0). */
+  shortProduction: Fixed
+  /** The units that fight at half attack in a shortage. */
+  weakUnits: readonly string[]
+}
+
 export interface FactionRules {
   /** Each country's faction; a country absent has none. */
   of: Readonly<Record<string, string>>
@@ -138,6 +158,7 @@ export interface FactionRules {
   /** The countries that start with no provinces, to wake in a great revolt. */
   dormant: readonly string[]
   slaves: SlaveRules
+  coal: CoalRules
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -150,6 +171,16 @@ export function emptyFactionRules(): FactionRules {
     causes: [],
     dormant: [],
     slaves: { factions: [], mastersTax: 0, labor: 0, conquest: [], stability: [] },
+    coal: {
+      burners: [],
+      perRegiment: 0,
+      perUnit: {},
+      production: 0,
+      mobility: 0,
+      shortBelow: 0,
+      shortProduction: 0,
+      weakUnits: [],
+    },
   }
 }
 

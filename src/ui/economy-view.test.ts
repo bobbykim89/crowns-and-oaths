@@ -29,6 +29,7 @@ import {
   withFinishedResearch,
   casteRules,
   withRegionValue,
+  seironeRules,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -753,8 +754,9 @@ test('the gold tooltip shows Raids and Pirates', () => {
 })
 
 // The base game as Seirone, its buildings and research set by hand.
+/** Seirone with no player, so its coal adds no notes: research alone changes its outputs. */
 const seirone = (key: string, buildings: string[], finished: string[] = []) => {
-  const start = newGame(base, 1, 'seirone')
+  const start = newGame(base, 1)
   const here = start.provinces[key]!
   const built = withProvince(start, key, { buildings: [...here.buildings, ...buildings] })
   return withFinishedResearch(built, base, 'seirone', finished)
@@ -893,4 +895,55 @@ test("the province panel shows the player's legitimacy in the province's region"
   expect(provinceEconomyView(g, base, key, text, 'aidmir')!.meters).toEqual(['Legitimacy 58'])
   // Another country's panel shows none.
   expect(provinceEconomyView(g, base, key, text, 'seirone')!.meters).toEqual([])
+})
+
+/** North as Seirone, the player, having burned `burned` of 1 coal last month. */
+const burning = (burned: number): { g: GameState; rules: GameRules } => {
+  const rules = seironeRules()
+  const g = normal(newGame(rules, 1, 'north'))
+  const ledger = emptyLedger()
+  const lastMonth = {
+    ...ledger,
+    coal: { ...ledger.coal, burned: -fixed(burned) },
+    coalWanted: fixed(1),
+  }
+  return {
+    g: { ...g, countries: { ...g.countries, north: { ...g.countries.north!, lastMonth } } },
+    rules,
+  }
+}
+
+test('outputs and the coal tooltip name coal', () => {
+  const notesOf = (burned: number) => {
+    const { g, rules } = burning(burned)
+    const v = provinceEconomyView(g, rules, 'b', text, 'north')!
+    const coal = topBarView(g, rules, 'north', text).find((s) => s.id === 'coal')!
+    return { goods: v.produces.find((p) => p.id === 'goods')!.breakdown!.notes, coal }
+  }
+  const met = notesOf(1)
+  expect(met.goods).toContain('Coal +10%')
+  expect(met.coal.breakdown!.notes).toContain('Met 100% last month')
+  const short = notesOf(0.4)
+  expect(short.goods).toContain('Coal shortage -10%')
+  expect(short.coal.breakdown!.notes).toContain('Met 40% last month')
+  expect(short.coal.breakdown!.notes).toContain(
+    'Coal shortage: production -10%, Battle Engines at half attack',
+  )
+  // The farming steps gain a Coal line.
+  const { g, rules } = burning(1)
+  const food = provinceEconomyView(g, rules, 'b', text, 'north')!.produces.find(
+    (p) => p.id === 'food',
+  )!
+  expect(food.breakdown!.rows.map((r) => r.label)).toContain('Coal')
+})
+
+test('the top bar shows coal for a country that burns it', () => {
+  const ids = (country: string) =>
+    topBarView(newGame(base, 1, country), base, country, text).map((s) => s.id)
+  expect(ids('seirone')).toContain('coal')
+  expect(ids('aidmir')).not.toContain('coal')
+  // Seirone the computer plays: the view of it shows no coal either.
+  expect(
+    topBarView(newGame(base, 1, 'aidmir'), base, 'seirone', text).map((s) => s.id),
+  ).not.toContain('coal')
 })

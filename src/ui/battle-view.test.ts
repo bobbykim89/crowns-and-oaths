@@ -31,6 +31,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   faction: 0,
   fortress: 0,
   food: 0,
+  coalShort: false,
   commander: ONE,
   dice: ONE,
   total: fixed(4),
@@ -131,7 +132,7 @@ test("the power tooltip lists each cause that isn't zero, ending in the total", 
         dice: fixed(1.15),
         total: fixed(84.2),
       }),
-      defender: day({ food: percent(-20), trait: percent(5) }),
+      defender: day({ food: percent(-20), trait: percent(5), coalShort: true }),
     },
   })
   const view = battleView(g, rules, 'battle-1', text)!
@@ -147,6 +148,7 @@ test("the power tooltip lists each cause that isn't zero, ending in the total", 
     'Units 4',
     "Ruler's traits +5%",
     'Food shortage -20%',
+    'Coal shortage: Battle Engines at half attack',
     '= 4',
   ])
 })

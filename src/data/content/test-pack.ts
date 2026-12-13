@@ -1103,6 +1103,16 @@ export const TEST_FACTIONS: FactionsFile = {
     conquest: [],
     stability: [],
   },
+  coal: {
+    burners: [],
+    perRegiment: 0,
+    perUnit: {},
+    productionPercent: 0,
+    mobilityPercent: 0,
+    shortBelowPercent: 0,
+    shortProductionPercent: 0,
+    weakUnits: [],
+  },
 }
 
 export const TEST_RESEARCH_START: ResearchStartFile = { finished: { north: [] } }

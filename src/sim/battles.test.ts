@@ -12,7 +12,7 @@ import { emptyLedger } from './economy-state'
 import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { REBELS, type Battle } from './military'
-import { withMeter, BALANCE_METER, withFaction } from './test-rules'
+import { withMeter, BALANCE_METER, withFaction, seironeRules } from './test-rules'
 import {
   withBuildings,
   addArmy,
@@ -459,4 +459,32 @@ test("the faction's attack joins research in the battle bracket", () => {
   expect(sidePower(drilled, muberk, battle(drilled), 'attacker', 3).total).toBe(
     mul(before.total, ONE + percent(15)),
   )
+})
+
+test('Battle Engines fight at half attack in a coal shortage', () => {
+  const seirone = seironeRules()
+  /** North's last month: `burned` of 1 coal. */
+  const coal =
+    (burned: number) =>
+    (s: GameState): GameState => {
+      const north = s.countries.north!
+      const ledger = emptyLedger()
+      const lastMonth = {
+        ...ledger,
+        coal: { ...ledger.coal, burned: -fixed(burned) },
+        coalWanted: fixed(1),
+      }
+      return { ...s, countries: { ...s.countries, north: { ...north, lastMonth } } }
+    }
+  const met = fight(['levy', 'engineer'], ['rebels'], seirone, coal(1))
+  const short = fight(['levy', 'engineer'], ['rebels'], seirone, coal(0.4))
+  const full = sidePower(met, seirone, battle(met), 'attacker', 3)
+  const half = sidePower(short, seirone, battle(short), 'attacker', 3)
+  expect(full.coalShort).toBe(false)
+  expect(half.coalShort).toBe(true)
+  // The engineer's 2 attack halves to 1; the levy's 2 stands.
+  expect(half.units).toBe(full.units - fixed(1))
+  // Defending, the engines' defense stands.
+  const defending = sidePower(short, seirone, battle(short), 'defender', 3)
+  expect(defending.coalShort).toBe(false)
 })

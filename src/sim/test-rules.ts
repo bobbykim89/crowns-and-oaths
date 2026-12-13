@@ -1854,3 +1854,28 @@ export const CASTE_METER: MeterRules = {
 /** North as a Kush kingdom of the castes. */
 export const casteRules = (): GameRules =>
   withFaction(testRules(), 'north', 'castes', [CASTE_METER])
+
+/**
+ * North as Seirone, which burns coal: 0.05 a regiment a day and 0.5 an engineer regiment (standing in for
+ * the Battle Engines, which fight at half attack in a shortage); +10% production and mobility when met,
+ * −10% production below half.
+ */
+export const seironeRules = (base: GameRules = testRules()): GameRules => {
+  const r = withFaction(base, 'north', 'seirone', [])
+  return {
+    ...r,
+    factions: {
+      ...r.factions,
+      coal: {
+        burners: ['seirone'],
+        perRegiment: fixed(0.05),
+        perUnit: { engineer: fixed(0.5) },
+        production: percent(10),
+        mobility: percent(10),
+        shortBelow: percent(50),
+        shortProduction: percent(-10),
+        weakUnits: ['engineer'],
+      },
+    },
+  }
+}

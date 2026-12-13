@@ -99,6 +99,8 @@ export interface PowerBreakdown {
   fortress: Fixed
   /** The landing penalty, weighted like terrain (≤ 0); 0 when no army of the side landed into the battle. */
   landing: Fixed
+  /** Whether a coal shortage halved a Battle Engine's attack on this side. */
+  coalShort: boolean
   /** Multipliers. */
   commander: Fixed
   dice: Fixed

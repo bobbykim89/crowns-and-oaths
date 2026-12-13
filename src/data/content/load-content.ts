@@ -81,6 +81,7 @@ import {
   toStartResearch,
 } from './research-content'
 import {
+  checkCoalUnits,
   checkFactions,
   checkSlaveShares,
   toSlaveShares,
@@ -362,6 +363,9 @@ export function loadContent(
       regions ? new Set(regions.regions.map((r) => r.id)) : null,
       report,
     )
+  }
+  if (factionsFile && unitsFile) {
+    checkCoalUnits(factionsFile, new Set(unitsFile.units.map((u) => u.id)), report)
   }
   if (scenario && regions) {
     checkSlaveShares(scenario.slaves, new Set(regions.regions.map((r) => r.id)), report)

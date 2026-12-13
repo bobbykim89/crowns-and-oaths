@@ -99,6 +99,7 @@ function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] 
   for (const [value, line] of percents) {
     if (value !== 0) lines.push(line(signedPercent(text, value)))
   }
+  if (p.coalShort) lines.push(t(UI_TEXT.battleCoalShort))
   if (p.commander !== ONE) {
     lines.push(t(UI_TEXT.battleCauseCommander, { factor: trimmed(text, p.commander, 2) }))
   }
