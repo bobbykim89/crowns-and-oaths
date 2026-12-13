@@ -2,7 +2,7 @@ import { nextFloat } from './dice'
 import { withRelationChange } from './diplomacy'
 import { conditionHolds } from './event-effects'
 import { fireEvent } from './event-firing'
-import { mulWide, ONE, ratio, type Fixed } from './fixed'
+import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { civilWarProvinces } from './civil-war'
 import {
@@ -125,6 +125,21 @@ export const METER_TRIGGERS: {
       .filter((p) => p.region === region && state.provinces[p.key]?.owner === country)
       .map((p) => p.key)
     return startGreatRevolt(state, rules, country, cause, provinces)
+  },
+  // Each of the country's provinces above its cap frees the rest; a rising value enslaves nobody.
+  slaveCap: (state, rules, country, trigger, value) => {
+    const cap = Math.min(ONE, mul(value, trigger.perPoint))
+    let s = state
+    for (const p of rules.provinces) {
+      const here = s.provinces[p.key]
+      if (here?.owner !== country || here.slaves === 0) continue
+      const most = roundDiv(here.population * cap, ONE)
+      // Freed, they stay as free people: the population is unchanged.
+      if (here.slaves > most) {
+        s = { ...s, provinces: { ...s.provinces, [p.key]: { ...here, slaves: most } } }
+      }
+    }
+    return s
   },
   // While its conditions hold, its event on its monthly chance; never while that event already waits.
   event: (state, rules, country, trigger) => {
@@ -433,13 +448,20 @@ export function moveMeter(
   } else {
     next = { ...current, value: clamp(current.value) }
   }
-  return {
+  let s: GameState = {
     ...state,
     factions: {
       ...state.factions,
       [country]: { ...here, meters: { ...here.meters, [meter]: next } },
     },
   }
+  // A cap on slaves holds at once, not on the next 1st.
+  for (const trigger of m.triggers) {
+    if (trigger.kind === 'slaveCap') {
+      s = METER_TRIGGERS.slaveCap(s, rules, country, trigger, next.value, region)
+    }
+  }
+  return s
 }
 
 /**

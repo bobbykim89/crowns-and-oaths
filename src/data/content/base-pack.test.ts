@@ -490,9 +490,7 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
   // Files in path order: events/dynasty.json, then events/kingdom.json (Muberk's follow).
-  const general = events.events.filter(
-    (e) => !e.id.startsWith('muberk_') && !e.id.startsWith('mercia_'),
-  )
+  const general = events.events.filter((e) => !/^(muberk|mercia|kush)_/.test(e.id))
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
@@ -2331,6 +2329,11 @@ test("every faction's starting gold is unchanged", () => {
   for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
     const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
     const before = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
+    // A Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4% to its tax.
+    if (rules.factions.of[country] === 'kush') {
+      expect(now.tax, country).toBeGreaterThan(before.tax)
+      continue
+    }
     if (country !== 'muberk') {
       expect(now, country).toEqual(before)
       continue
@@ -2469,4 +2472,66 @@ test('a year of the base game as Muberk runs in well under a second', () => {
   // Muberk's meter was there to run; with no event answered, nothing leaned it off 50.
   expect(g.factions.muberk!.meters.balanceOfPower!.value).toBe(fixed(50))
   expect(seconds).toBeLessThan(2)
+})
+
+test("the Kush kingdoms' rigidity and events load and are the player's", () => {
+  const { rules } = content()
+  const rigidity = rules.factions.meters.kush!.find((m) => m.id === 'casteRigidity')!
+  expect(rigidity).toMatchObject({ min: 0, max: fixed(100), start: fixed(60), drift: 0 })
+  expect(rigidity.bands).toEqual([
+    {
+      from: 0,
+      effects: [
+        { stat: 'production', amount: 0, to: percent(20) },
+        { stat: 'tax', amount: percent(20), to: 0 },
+        { stat: 'stability.target', amount: fixed(10), to: fixed(-10) },
+      ],
+    },
+  ])
+  expect(rigidity.triggers).toEqual([{ kind: 'slaveCap', perPoint: percent(0.2) }])
+  expect(rules.factions.slaves.conquest).toContainEqual({
+    faction: 'kush',
+    meter: 'casteRigidity',
+    perPoint: percent(0.2),
+  })
+  const starts: Record<string, number> = {
+    ambaral: 70,
+    dakshavan: 50,
+    devakshi: 40,
+    gorvana: 55,
+    himesh: 65,
+    kanthira: 45,
+    madhyavar: 80,
+    paschimar: 60,
+    rajavanti: 50,
+    shvetapur: 75,
+    taluvar: 45,
+    tavrakand: 60,
+  }
+  const game = newGame(rules, 1)
+  for (const [kingdom, value] of Object.entries(starts)) {
+    expect(game.factions[kingdom]!.meters.casteRigidity!.value, kingdom).toBe(fixed(value))
+  }
+  // No Kush province starts above its owner's cap: rigidity × 0.2%.
+  for (const [key, p] of Object.entries(game.provinces)) {
+    const value = p.owner === null ? undefined : starts[p.owner]
+    if (value === undefined) continue
+    expect(p.slaves, key).toBeLessThanOrEqual(Math.round(p.population * value * 0.002))
+  }
+  const kush = rules.events.events.filter((e) => e.id.startsWith('kush_'))
+  expect(kush.map((e) => e.id)).toEqual([
+    'kush_talent',
+    'kush_tax_reform',
+    'kush_too_many_slaves',
+    'kush_temple_purity',
+    'kush_spice_caravans',
+    'kush_muberk_merchants',
+    'kush_border_dispute',
+    'kush_royal_claim',
+  ])
+  for (const e of kush) {
+    expect(e.who).toEqual(['kush'])
+    expect(e.scope).toBe('country')
+    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+  }
 })

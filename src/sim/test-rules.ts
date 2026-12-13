@@ -1816,3 +1816,32 @@ export function rebellionRules(r2To: string | null = null): GameRules {
   }
   return { ...rules, factions: { ...rules.factions, causes: [R1_RISING, r2] } }
 }
+
+/**
+ * Kush's caste rigidity as the spec gives it: 0-100, start 60, still; one band sliding over the whole range
+ * (production +0% → +20%, tax +20% → +0%, stability +10 → −10), and each province holding at most 0.2% slaves
+ * a point.
+ */
+export const CASTE_METER: MeterRules = {
+  id: 'casteRigidity',
+  min: 0,
+  max: fixed(100),
+  start: fixed(60),
+  drift: 0,
+  inputs: [],
+  bands: [
+    {
+      from: 0,
+      effects: [
+        { stat: 'production', amount: 0, to: percent(20) },
+        { stat: 'tax', amount: percent(20), to: 0 },
+        { stat: 'stability.target', amount: fixed(10), to: fixed(-10) },
+      ],
+    },
+  ],
+  triggers: [{ kind: 'slaveCap', perPoint: percent(0.2) }],
+}
+
+/** North as a Kush kingdom of the castes. */
+export const casteRules = (): GameRules =>
+  withFaction(testRules(), 'north', 'castes', [CASTE_METER])

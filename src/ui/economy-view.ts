@@ -31,7 +31,9 @@ import {
   outsideEconomy,
   siegeDays,
   slaveShare,
+  factionLines,
 } from '../sim'
+import { factionNotes } from './faction-text'
 import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
@@ -557,12 +559,17 @@ export function provinceEconomyView(
               ]
             : []),
           ...modifiers(['tax', 'corruption']),
+          ...factionNotes(game, rules, ownerId, 'tax', text),
           ...research(['taxBonus', 'corruptionCut']),
         ],
         article: ARTICLES.gold,
       },
     })
     const parts = o.farmingParts
+    // The faction meters raising production, named: "Caste rigidity".
+    const factionFarm = factionLines(game, rules, ownerId, 'production')
+      .map((l) => t(`meter.${l.meter}.name`))
+      .join(t(UI_TEXT.listSeparator))
     produces.push({
       id: 'food',
       text: `${signed(monthly(o.farming))} ${t(UI_TEXT.provinceEats, {
@@ -579,6 +586,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmStability), parts.stability],
           [t(UI_TEXT.provinceFarmRuler), parts.ruler],
           [t(UI_TEXT.provinceFarmSlaves), parts.slaves],
+          [factionFarm, parts.faction],
           [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
         notes: [...modifiers(['farming']), ...research(['foodBonus', 'foodPerDay'])],

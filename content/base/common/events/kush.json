@@ -1,0 +1,323 @@
+{
+  "events": [
+    {
+      "id": "kush_talent",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "keep_castes",
+      "options": [
+        {
+          "id": "open_ranks",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "casteRigidity",
+              "amount": -10
+            }
+          ]
+        },
+        {
+          "id": "keep_castes",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_tax_reform",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "let_trade",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "casteRigidity",
+              "amount": -10
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "modifier",
+              "modifier": "tax",
+              "amount": -10,
+              "months": 12,
+              "on": "country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_too_many_slaves",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "slaveShare",
+          "atLeastPercent": 10
+        }
+      ],
+      "default": "hold",
+      "options": [
+        {
+          "id": "free_lowest",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "casteRigidity",
+              "amount": -10
+            }
+          ]
+        },
+        {
+          "id": "hold",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_temple_purity",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "back_priests",
+      "options": [
+        {
+          "id": "back_priests",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "casteRigidity",
+              "amount": 10
+            },
+            {
+              "kind": "stability",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "id": "resist",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_spice_caravans",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "hasRoute"
+        }
+      ],
+      "default": "tax",
+      "options": [
+        {
+          "id": "invest",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "routeRelationship",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "id": "tax",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": 1
+            },
+            {
+              "kind": "routeRelationship",
+              "amount": -10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_muberk_merchants",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "hasRoute",
+          "partner": "muberk"
+        }
+      ],
+      "default": "welcome",
+      "options": [
+        {
+          "id": "welcome",
+          "effects": [
+            {
+              "kind": "routeRelationship",
+              "partner": "muberk",
+              "amount": 15
+            },
+            {
+              "kind": "relation",
+              "with": "muberk",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "tolls",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": 1
+            },
+            {
+              "kind": "routeRelationship",
+              "partner": "muberk",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_border_dispute",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "let_go",
+      "options": [
+        {
+          "id": "press",
+          "effects": [
+            {
+              "kind": "claim",
+              "on": "kush"
+            },
+            {
+              "kind": "relation",
+              "with": "kush",
+              "amount": -5
+            }
+          ]
+        },
+        {
+          "id": "let_go",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kush_royal_claim",
+      "scope": "country",
+      "who": ["kush"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "renounce",
+      "options": [
+        {
+          "id": "assert",
+          "effects": [
+            {
+              "kind": "claim",
+              "on": "kush"
+            },
+            {
+              "kind": "stability",
+              "points": 2
+            },
+            {
+              "kind": "relation",
+              "with": "kush",
+              "amount": -10
+            }
+          ]
+        },
+        {
+          "id": "renounce",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

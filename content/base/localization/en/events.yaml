@@ -227,3 +227,52 @@ event:
     option:
       grant: Grant the letters
       refuse: Refuse them
+  # The Kush kingdoms: the castes, the caravans and the old royal claims.
+  kush_talent:
+    title: A gifted outcaste
+    text: 'A craftsman of the lowest caste has outdone every master in the city. The guilds would take him in, if the castes allowed it.'
+    option:
+      open_ranks: Open the ranks to talent
+      keep_castes: Keep the castes as they are
+  kush_tax_reform:
+    title: The merchant castes
+    text: 'The lower castes ask to trade in the markets that only the merchant caste may enter. More trade would mean more tax, and less order.'
+    option:
+      let_trade: Let the low castes trade
+      refuse: Refuse them
+  kush_too_many_slaves:
+    title: Too many slaves
+    text: 'The overseers report that the slaves now outnumber the lowest caste in many villages. The priests say the order of things is upset.'
+    option:
+      free_lowest: Free the lowest of them
+      hold: Hold them in their place
+  kush_temple_purity:
+    title: The purity of the temples
+    text: 'The high priests demand that the old rules of caste be kept strictly in the temples and the markets alike.'
+    option:
+      back_priests: Back the priests
+      resist: Resist them
+  kush_spice_caravans:
+    title: The spice caravans
+    text: 'The spice caravans ask the crown to repair the roads and wells along their routes. The treasury could pay, or tax them instead.'
+    option:
+      invest: Invest in the roads
+      tax: Tax the caravans
+  kush_muberk_merchants:
+    title: Muberk's merchants
+    text: 'Merchants from Muberk have come in numbers to our markets. Some at court would welcome them; others would make them pay at the gates.'
+    option:
+      welcome: Welcome them
+      tolls: Raise tolls on them
+  kush_border_dispute:
+    title: A border dispute
+    text: 'Our border villages quarrel with those of a neighboring Kush kingdom over wells and grazing land.'
+    option:
+      press: Press our claim
+      let_go: Let it go
+  kush_royal_claim:
+    title: An old royal claim
+    text: 'Scholars have found that our royal house once held the throne of a neighboring kingdom. The court asks whether we should say so.'
+    option:
+      assert: Assert the claim
+      renounce: Renounce it

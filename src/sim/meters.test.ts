@@ -25,6 +25,7 @@ import {
   BALANCE_METER,
   COUNCIL_METER,
   onNextFirst,
+  casteRules,
   REGIONAL_METER,
   regionalRules,
   testRules,
@@ -465,4 +466,36 @@ test("a regional band reaches only its region's provinces", () => {
   expect(factionBonus(at(12), rules, 'north', 'revolt.risk')).toBe(0)
   const other = withRegionValue(newGame(rules, 1, 'south'), 'north', 'grip', 'r1', fixed(12))
   expect(provinceFactionBonus(other, rules, 'b', 'revolt.risk')).toBe(0)
+})
+
+// Caste rigidity: one band over the whole range, and a slave cap of 0.2% a point.
+
+test("rigidity's band slides across the whole range", () => {
+  const rules = casteRules()
+  const at = (value: number) => withMeter(start(rules), 'north', 'casteRigidity', fixed(value))
+  const stats = (value: number) =>
+    ['production', 'tax', 'stability.target'].map((stat) =>
+      factionBonus(at(value), rules, 'north', stat),
+    )
+  expect(stats(0)).toEqual([0, percent(20), fixed(10)])
+  expect(stats(50)).toEqual([percent(10), percent(10), 0])
+  expect(stats(100)).toEqual([percent(20), 0, fixed(-10)])
+})
+
+test('loosening frees slaves down to the cap', () => {
+  const rules = casteRules()
+  // b at 12%: rigidity 60's cap.
+  const s = withProvince(start(rules), 'b', { population: 100_000, slaves: 12_000 })
+  const looser = moveMeter(s, rules, 'north', 'casteRigidity', fixed(-10), null)
+  expect(looser.provinces.b).toMatchObject({ population: 100_000, slaves: 10_000 })
+  // The same on the 1st, for a value set some other way.
+  const set = withMeter(s, 'north', 'casteRigidity', fixed(50))
+  expect(metersMonth(onNextFirst(set, rules), rules).provinces.b!.slaves).toBe(10_000)
+})
+
+test('rising enslaves nobody', () => {
+  const rules = casteRules()
+  const s = withProvince(start(rules), 'b', { population: 100_000, slaves: 12_000 })
+  const tighter = moveMeter(s, rules, 'north', 'casteRigidity', fixed(10), null)
+  expect(tighter.provinces.b).toMatchObject({ population: 100_000, slaves: 12_000 })
 })

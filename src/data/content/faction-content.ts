@@ -71,6 +71,8 @@ const triggerSchema = z.discriminatedUnion('kind', [
     chancePercent: z.number().min(0).max(100),
     conditions: z.array(conditionSchema).default([]),
   }),
+  /** Each of the country's provinces holds at most value × `percentPerPoint` slaves; the rest go free. */
+  z.strictObject({ kind: z.literal('slaveCap'), percentPerPoint: z.number().min(0).max(100) }),
   /** A regional meter's: a region at or below `atMost` rises as the cause named for it. */
   z.strictObject({
     kind: z.literal('slaveRebellion'),
@@ -171,6 +173,7 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
 }
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
+  if (t.kind === 'slaveCap') return { kind: t.kind, perPoint: percent(t.percentPerPoint) }
   if (t.kind === 'slaveRebellion') {
     return { kind: t.kind, atMost: fixed(t.atMost), causes: t.causes }
   }

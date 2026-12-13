@@ -129,7 +129,28 @@
         }
       ]
     },
-    { "id": "kush", "meters": [] },
+    {
+      "id": "kush",
+      "meters": [
+        {
+          "id": "casteRigidity",
+          "min": 0,
+          "max": 100,
+          "start": 60,
+          "bands": [
+            {
+              "from": 0,
+              "effects": [
+                { "stat": "production", "percent": 0, "to": 20 },
+                { "stat": "tax", "percent": 20, "to": 0 },
+                { "stat": "stability.target", "add": 10, "to": -10 }
+              ]
+            }
+          ],
+          "triggers": [{ "kind": "slaveCap", "percentPerPoint": 0.2 }]
+        }
+      ]
+    },
     { "id": "federation", "meters": [] }
   ],
   "raidsAtPeace": ["mercia"],
@@ -186,7 +207,10 @@
     "factions": ["aidmir", "kush"],
     "mastersTaxPercent": 80,
     "laborPercent": 50,
-    "conquest": [{ "faction": "aidmir", "percent": 30 }],
+    "conquest": [
+      { "faction": "aidmir", "percent": 30 },
+      { "faction": "kush", "meter": "casteRigidity", "percentPerPoint": 0.2 }
+    ],
     "stability": [{ "faction": "aidmir", "abovePercent": 30, "stepPercent": 5, "points": -1 }]
   }
 }

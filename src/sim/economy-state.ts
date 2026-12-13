@@ -3,7 +3,8 @@ import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
 import type { Notice, PersonSnapshot } from './succession'
 import type { ModifierKind } from './event-rules'
-import { ONE, ratio, roundDiv, type Fixed } from './fixed'
+import { metersOf } from './faction-rules'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
 import { keepsSlaves } from './slaves'
@@ -420,9 +421,18 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
 function startingSlaves(rules: GameRules, key: string, region: string): number {
   const owner = rules.start.owners[key] ?? null
   const share = rules.start.slaves[region] ?? 0
-  if (share === 0 || !keepsSlaves(rules, owner)) return 0
+  if (share === 0 || owner === null || !keepsSlaves(rules, owner)) return 0
   const people = rules.start.population[key] ?? 0
-  return Math.min(Math.max(0, people - 1), roundDiv(people * share, ONE))
+  // A meter capping slaves (Kush caste rigidity) caps them from the start, at its starting value.
+  let capped = share
+  for (const m of metersOf(rules, owner)) {
+    for (const t of m.triggers) {
+      if (t.kind !== 'slaveCap') continue
+      const value = rules.factions.starts[owner]?.[m.id] ?? m.start
+      capped = Math.min(capped, mul(value, t.perPoint))
+    }
+  }
+  return Math.min(Math.max(0, people - 1), roundDiv(people * capped, ONE))
 }
 
 /** Every country's starting stocks, with `foodDays` of its demand in store. The harvest is rolled later. */

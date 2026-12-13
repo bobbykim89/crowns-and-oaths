@@ -653,5 +653,6 @@
     "heiligenfels": ["trading_port", "shipyard", "military_port"],
     "durnovac": ["trading_port", "shipyard", "military_port"]
   },
+  "meters": {"ambaral": {"casteRigidity": 70}, "dakshavan": {"casteRigidity": 50}, "devakshi": {"casteRigidity": 40}, "gorvana": {"casteRigidity": 55}, "himesh": {"casteRigidity": 65}, "kanthira": {"casteRigidity": 45}, "madhyavar": {"casteRigidity": 80}, "paschimar": {"casteRigidity": 60}, "rajavanti": {"casteRigidity": 50}, "shvetapur": {"casteRigidity": 75}, "taluvar": {"casteRigidity": 45}, "tavrakand": {"casteRigidity": 60}},
   "slaves": {"aidmir": 15, "aravell": 45, "midland": 35, "aidmirian_eccitia": 30, "great_desert": 25, "north_kush": 12, "white_kush": 14, "central_kush": 8, "west_kush": 12, "southern_kush": 8}
 }

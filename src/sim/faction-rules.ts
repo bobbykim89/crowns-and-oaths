@@ -20,6 +20,10 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   'stability.target': 'add',
   /** The country's tariffs: a term in its trade bonus. */
   'trade.income': 'percent',
+  /** Every province's production, beside stability's modifier, the ruler and slave labor. */
+  production: 'percent',
+  /** Every province's tax, beside its buildings' bonuses. */
+  tax: 'percent',
   /** A province's revolt chance a month: a regional meter's, reaching its region's provinces. */
   'revolt.risk': 'percent',
 }
@@ -61,6 +65,8 @@ export type MeterTrigger =
   | { kind: 'event'; event: string; chance: Fixed; conditions: readonly Condition[] }
   /** A regional meter's: a region at or below `atMost` rises as its cause, every province the country holds there. */
   | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
+  /** Each of the country's provinces holds at most value × `perPoint` of its people as slaves; the rest go free. */
+  | { kind: 'slaveCap'; perPoint: Fixed }
 
 export interface MeterRules {
   id: string

@@ -14,6 +14,10 @@ faction:
   federation:
     name: 'The Northern Federation'
 meter:
+  casteRigidity:
+    name: 'Caste rigidity'
+    band:
+      '0': 'Caste order'
   legitimacy:
     name: 'Legitimacy'
     # Each band by its place, lowest first.

@@ -27,6 +27,7 @@ import {
   withRules,
   withRulerTrait,
   withFinishedResearch,
+  casteRules,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -850,4 +851,14 @@ test('a province with slaves shows them, their masters paying tax and their labo
 test('a province with no slaves shows its population alone', () => {
   const v = province(normal(newGame(testRules(), 1)), 'b')!
   expect(v.population.text).toBe('100,000')
+})
+
+test("a Kush province's tooltips show caste rigidity's tax and production", () => {
+  // North's rigidity at its start, 60: tax +8%, production +12%.
+  const rules = casteRules()
+  const v = provinceEconomyView(normal(newGame(rules, 1, 'north')), rules, 'b', text, 'north')!
+  const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
+  expect(gold.notes).toContain('Caste rigidity +8%')
+  const food = v.produces.find((p) => p.id === 'food')!.breakdown!
+  expect(food.rows.map((r) => r.label)).toContain('Caste rigidity')
 })
