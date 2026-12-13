@@ -316,6 +316,10 @@ ui:
       routeRelationshipAll: 'Trade relationship of every route {amount}'
       embargo: 'Embargo on {country}'
       task: 'Starts a task: {task} ({months} months)'
+      taskDominance: 'To do: naval dominance {percent}% in a sea zone off {country}'
+      taskArmy: "To do: an army in {country}'s land"
+      taskMet: 'If met: {effects}'
+      taskFailed: 'If failed: {effects}'
       declareWar: 'Declares war on {country}'
       forcedPeace: Ends the war
       raiders: 'Raiders hit a shore of {targets}: {percent}% to succeed, less for each defense'

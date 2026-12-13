@@ -454,6 +454,43 @@ export function effectLines(
       }
       continue
     }
+    if (e.kind === 'task') {
+      const task = rules.events.tasks.find((x) => x.id === e.task)
+      const started = plain(e)
+      if (!task || started === null) continue
+      lines.push(explain(e.kind, started))
+      const c = task.condition
+      if (c.kind === 'dominance') {
+        lines.push(
+          explain(
+            e.kind,
+            t(UI_TEXT.effectTaskDominance, {
+              percent: Math.round(toNumber(c.atLeast)),
+              country: countryName(game, text, c.touching),
+            }),
+          ),
+        )
+      } else if (c.kind === 'armyIn') {
+        lines.push(
+          explain(
+            e.kind,
+            t(UI_TEXT.effectTaskArmy, { country: countryName(game, text, c.country) }),
+          ),
+        )
+      }
+      for (const [key, outcome] of [
+        [UI_TEXT.effectTaskMet, task.success],
+        [UI_TEXT.effectTaskFailed, task.failure],
+      ] as const) {
+        const parts = effectLines(game, rules, country, targets, outcome, text, provinceName).map(
+          (l) => l.text,
+        )
+        if (parts.length > 0) {
+          lines.push(explain(e.kind, t(key, { effects: parts.join(t(UI_TEXT.listSeparator)) })))
+        }
+      }
+      continue
+    }
     if (e.kind === 'declareWar') {
       lines.push(
         explain(e.kind, t(UI_TEXT.effectDeclareWar, { country: countryName(game, text, e.on) })),

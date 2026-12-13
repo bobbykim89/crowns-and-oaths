@@ -947,3 +947,16 @@ test('the top bar shows coal for a country that burns it', () => {
     topBarView(newGame(base, 1, 'aidmir'), base, 'seirone', text).map((s) => s.id),
   ).not.toContain('coal')
 })
+
+test("manpower's tooltip names a decision's bonus: Claim the Kush Throne's +10%", () => {
+  const g = newGame(base, 1, 'madhyavar')
+  const bonused: GameState = {
+    ...g,
+    factions: {
+      ...g.factions,
+      madhyavar: { ...g.factions.madhyavar!, bonuses: { manpower: percent(10) } },
+    },
+  }
+  const manpower = topBarView(bonused, base, 'madhyavar', text).find((s) => s.id === 'manpower')!
+  expect(manpower.breakdown!.notes).toContain('The Kush kingdoms +10%')
+})

@@ -7,6 +7,7 @@ import {
   fixed,
   newGame,
   openingCost,
+  percent,
   routeNeed,
   toNumber,
   type Command,
@@ -284,4 +285,18 @@ test("the Trade panel names the Merchant Council's hold on its income", () => {
   expect(tradeView(weak, rules, 'mercia', text, buyLuxuries).faction).toEqual([
     'Merchant Council -20%',
   ])
+})
+
+test("the Trade panel names a decision's bonus to trade income: Form the Kush Empire's +10%", () => {
+  const g = newGame(rules, 1, 'madhyavar')
+  const bonused: GameState = {
+    ...g,
+    factions: {
+      ...g.factions,
+      madhyavar: { ...g.factions.madhyavar!, bonuses: { 'trade.income': percent(10) } },
+    },
+  }
+  expect(tradeView(bonused, rules, 'madhyavar', text, buyLuxuries).faction).toContain(
+    'The Kush kingdoms +10%',
+  )
 })

@@ -23,6 +23,8 @@ interface TopBarProps {
   research: StatView
   /** The player's main faction meter, from `topBarMeter`; none shows the grey placeholder. */
   faction?: StatView | null
+  /** With no `faction`: whether to show the grey placeholder (a faction with no meters yet) or nothing. */
+  placeholder?: boolean
   /** An event waits for an answer: the clock shows paused, and Pause can't start it. */
   held?: boolean
   onAction: (action: ActionId) => void
@@ -37,6 +39,7 @@ export function TopBar({
   diplomacy,
   research,
   faction = null,
+  placeholder = true,
   held = false,
   onAction,
 }: TopBarProps) {
@@ -68,10 +71,10 @@ export function TopBar({
           <Tooltip content={<BreakdownView breakdown={faction.breakdown!} />}>
             <Stat stat={faction} testId="stat-faction" onClick={() => onAction('panel.faction')} />
           </Tooltip>
-        ) : (
+        ) : placeholder ? (
           /* A country whose faction has no meter yet keeps the placeholder. */
           <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
-        )}
+        ) : null}
       </div>
       <div className="top-bar-time">
         <span data-testid="date">{date}</span>

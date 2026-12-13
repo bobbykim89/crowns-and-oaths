@@ -24,6 +24,8 @@ interface ProvincePanelProps {
   /** Its owner in the game state (the map data keeps the scenario's); null for unowned land. */
   owner: string | null
   countries: readonly Country[]
+  /** The owner's name as the game shows it (a style's, such as the Kush Empire); else the map's. */
+  ownerName?: string | null
   /** Its population, output and buildings; null for sea zones and wasteland. */
   economy: ProvinceEconomyView | null
   /** Another country's land: its owner's relationship with the player, and a link to the Diplomacy panel. */
@@ -49,6 +51,7 @@ export function ProvincePanel({
   province,
   owner,
   countries,
+  ownerName = null,
   economy,
   foreign = null,
   recruit = null,
@@ -73,8 +76,8 @@ export function ProvincePanel({
     if (province.region !== null) {
       lines.push(t(UI_TEXT.provinceRegion, { region: t(regionNameKey(province.region)) }))
     }
-    const ownerName = countries.find((c) => c.id === owner)?.name ?? t(UI_TEXT.unowned)
-    lines.push(t(UI_TEXT.provinceOwner, { owner: ownerName }))
+    const shown = ownerName ?? countries.find((c) => c.id === owner)?.name ?? t(UI_TEXT.unowned)
+    lines.push(t(UI_TEXT.provinceOwner, { owner: shown }))
   }
   return (
     <aside className="panel province-panel" data-testid="province-panel" data-map-cover="left">

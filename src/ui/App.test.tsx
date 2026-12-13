@@ -607,6 +607,37 @@ test('F opens the Diplomacy panel; improving Leon moves its arrow', () => {
   expect(screen.getByTestId('diplomacy-stop')).toBeTruthy()
 })
 
+test('the province panel names its owner by its style: the Kush Empire, not the map name', () => {
+  const leonMap: GameMap = {
+    ...map,
+    countries: [{ id: 'leon', name: 'Leon', color: '#e0b830', playable: true, capital: null }],
+    provinces: map.provinces.map((p) => (p.id === 16 ? { ...p, key: 'leon', owner: 'leon' } : p)),
+  }
+  const g = newGame(content.rules, 2, 'seirone')
+  const styled = {
+    ...g,
+    countries: {
+      ...g.countries,
+      leon: { ...g.countries.leon!, style: { name: 'kush_empire', titles: 'kushEmpire' } },
+    },
+  }
+  renderApp({ content: { ...content, map: leonMap }, startGame: styled })
+  clickProvince(16)
+  expect(screen.getByTestId('province-panel').textContent).toContain('Owner: Kush Empire')
+})
+
+test('after Seirone leaves the federation, the top bar shows no meter, not the placeholder', () => {
+  const g = newGame(content.rules, 2, 'seirone')
+  // Leave the federation removes Federation Dominance: Seirone's faction has meters, but it holds none.
+  const left = {
+    ...g,
+    factions: { ...g.factions, seirone: { ...g.factions.seirone!, meters: {} } },
+  }
+  renderApp({ startGame: left })
+  expect(screen.queryByTestId('stat-faction')).toBeNull()
+  expect(screen.queryByText(/Faction meter: placeholder/)).toBeNull()
+})
+
 test("the province panel's Diplomacy link opens the panel on the owner", () => {
   const leonMap: GameMap = {
     ...map,

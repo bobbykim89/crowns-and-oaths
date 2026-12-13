@@ -399,7 +399,8 @@ the events in `common/events/federation.json`, the tasks in `common/tasks.json`,
 ### Seirone: Coal
 
 - **Coal** is a resource: mined by a mine in a coal province (11 provinces, most in the north; Seirone
-  starts with one mine, in Kaskimaa), traded on routes like minerals (value 0.2), raided by pirates.
+  starts with a mine in Kaskimaa; Dagoria (Kozlak, Velgara) and Sarga (Hallmar) start with one each, so
+  coal can be bought), traded on routes like minerals (value 0.2), raided by pirates.
 - Only Seirone, played, burns it: 0.05 a day per regiment, 0.5 per Battle Engines regiment, from its store
   after the workshops. The **met share** is last month's burned ÷ wanted (1 before a month closes, or with
   no regiments).

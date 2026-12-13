@@ -380,6 +380,7 @@ export function topBarView(
           }),
           t(UI_TEXT.manpowerRevolt),
           ...(nonCore ? [t(UI_TEXT.manpowerNotCore)] : []),
+          ...factionNotes(game, rules, country, 'manpower', text),
         ],
         article: 'manpower',
       },

@@ -222,6 +222,14 @@ export function factionView(
 }
 
 /** The top bar's faction meter: the player's first meter, its month's change and a tooltip; null for none. */
+/**
+ * Whether the top bar keeps the grey placeholder for `player`'s faction meter: only for a faction with no
+ * meters at all. A faction whose meters are gone (Seirone after leaving the federation) shows nothing.
+ */
+export function meterPlaceholder(rules: GameRules, player: string): boolean {
+  return metersOf(rules, player).length === 0
+}
+
 export function topBarMeter(
   game: GameState,
   rules: GameRules,

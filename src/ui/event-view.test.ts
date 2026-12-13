@@ -1160,3 +1160,25 @@ test('the coalition notice names the faction', () => {
   const popup = eventPopupView(g, rules, player, text, name)!
   expect(popup.title).toBe('The Kush kingdoms unite against you')
 })
+
+test('an option that starts a task says what it asks and what it pays or costs', () => {
+  const g = newGame(rules, 1, 'seirone')
+  const help = (event: string) =>
+    rules.events.events.find((e) => e.id === event)!.options.find((o) => o.id === 'help')!.effects
+  const lines = (event: string) =>
+    effectLines(g, rules, 'seirone', NO_TARGETS, help(event), text, (k) => k).map((l) => l.text)
+  expect(lines('federation_pirate_problems')).toEqual([
+    "Starts a task: Patrol Sarga's shores (12 months)",
+    'To do: naval dominance 75% in a sea zone off Sarga',
+    'If met: Federation Dominance +5, Relations with Sarga +15',
+    'If failed: Federation Dominance -5, Relations with Sarga -15',
+  ])
+  // An army in another's land; a task of waiting asks nothing and costs nothing if failed.
+  expect(lines('federation_serf_rebellion')[1]).toBe(
+    "To do: an army in Order of the White Mountain's land",
+  )
+  const winter = lines('federation_harsh_winter')
+  const start = winter.findIndex((l) => l.startsWith('Starts a task'))
+  expect(winter[start + 1]).toMatch(/^If met: /)
+  expect(winter.slice(start + 1).some((l) => l.startsWith('If failed'))).toBe(false)
+})

@@ -379,9 +379,15 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade, 
     'shipyard',
     'trading_port',
   ])
-  // The one mine: Seirone's in Kaskimaa, so its regiments' coal is met from the start.
+  // Seirone's mine in Kaskimaa, so its regiments' coal is met from the start; Dagoria's and Sarga's in
+  // coal-only provinces, so Seirone has coal to buy on a route.
   const mines = Object.entries(rules.start.buildings).filter(([, list]) => list.includes('mine'))
-  expect(mines).toEqual([['kaskimaa', ['mine']]])
+  expect(mines).toEqual([
+    ['kaskimaa', ['mine']],
+    ['kozlak', ['mine']],
+    ['velgara', ['mine']],
+    ['hallmar', ['mine']],
+  ])
 })
 
 test('coal lies in 11 provinces, most of them in the north', () => {
@@ -3005,4 +3011,21 @@ test('the Kush throne and the Empire load', () => {
     { kind: 'notice', id: 'kushEmpire' },
   ])
   expect(factions.coalition).toEqual({ faction: 'kush', growth: fixed(1.5), relation: -fixed(20) })
+})
+
+test('Seirone can buy coal from Dagoria: a federation neighbour mines coal to sell', () => {
+  const { rules } = content()
+  const opened = applyCommand(newGame(rules, 1, 'seirone'), rules, 'seirone', {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'coal',
+    direction: 'buy',
+  })
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  let s = opened.state
+  for (let d = 0; d < 60; d++) s = advanceDay(s, rules)
+  // Bought coal reaches Seirone's stock on the trade line, this month or last.
+  const bought =
+    s.countries.seirone!.month.coal.trade + (s.countries.seirone!.lastMonth?.coal.trade ?? 0)
+  expect(bought).toBeGreaterThan(0)
 })

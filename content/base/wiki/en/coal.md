@@ -11,7 +11,8 @@ like every product, by the province's [stability](wiki:stability). In a province
 minerals, a mine digs only coal.
 
 Coal lies mostly in the north: in Seirone, Dagoria, the White Mountain and Sarga, with a few seams elsewhere.
-Seirone starts with a mine in Kaskimaa.
+Seirone starts with a mine in Kaskimaa, and Dagoria and Sarga with mines in their coal provinces, so their coal
+can be bought on a [trade route](wiki:trade).
 
 Coal is a [trade](wiki:trade) good, worth 0.2 gold: a country with coal to spare can sell it on a route, and
 one that needs it can buy it.
