@@ -418,18 +418,27 @@ test('slaveShare drains a region above its share only', () => {
   expect(causes(0.41)).toEqual(['drift', 'slaveShare'])
 })
 
-test('a region no longer held is dropped and a new one starts at 30 on the 1st', () => {
+test('a region no longer held is dropped at once and a new one starts at 30 on the 1st', () => {
   const rules = regional()
   // Mid-month north loses e (r2) and takes d (east).
   const s = cedeProvince(cedeProvince(start(rules), rules, 'e', 'south'), rules, 'd', 'north')
   expect(meterValue(s, rules, 'north', 'grip', 'east')).toBe(null)
-  expect(meterRegions(s, rules, 'north', 'grip')).toEqual(['r1', 'r2'])
+  expect(meterRegions(s, rules, 'north', 'grip')).toEqual(['r1'])
   const first = metersMonth(onNextFirst(s, rules), rules)
   expect(first.factions.north!.meters.grip!.regions).toEqual({ r1: fixed(59.5), east: fixed(30) })
   expect(meterValue(first, rules, 'north', 'grip')).toBe(fixed(30))
   expect(meterRegions(first, rules, 'north', 'grip')).toEqual(['r1', 'east'])
   const second = metersMonth(onNextFirst(first, rules), rules)
   expect(meterValue(second, rules, 'north', 'grip', 'east')).toBe(fixed(29.5))
+})
+
+test('a region lost and retaken before the 1st starts again at 30', () => {
+  const rules = regional()
+  const lost = cedeProvince(start(rules), rules, 'e', 'south')
+  expect(meterRegions(lost, rules, 'north', 'grip')).toEqual(['r1'])
+  const retaken = cedeProvince(lost, rules, 'e', 'north')
+  const first = metersMonth(onNextFirst(retaken, rules), rules)
+  expect(first.factions.north!.meters.grip!.regions).toEqual({ r1: fixed(59.5), r2: fixed(30) })
 })
 
 test("only the player's regions move", () => {

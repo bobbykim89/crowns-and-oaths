@@ -350,7 +350,8 @@ Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in 
 ### Aidmir: Legitimacy
 
 - **Regional:** a value per region where Aidmir owns land, except its homeland `aidmir`. Starts 60, Aidmirian
-  Eccitia 55; a region taken later starts at 30. The top bar shows the lowest region ("Legitimacy: Aidmirian
+  Eccitia 55; a region taken later starts at 30 on the next 1st, and one lost (its last province) is dropped at
+  once, so retaking it starts it at 30 again. The top bar shows the lowest region ("Legitimacy: Aidmirian
   Eccitia 55 (-0.5)"); the Faction panel lists each region; the province panel shows "Legitimacy 58".
 - Drift -0.5 a month; another -0.5 in a region over 40% slaves; Slave Infantry -2 in its region.
 - **Suppression:** each month an idle army ashore in the region with no Slave Infantry gives +2, and costs 1%

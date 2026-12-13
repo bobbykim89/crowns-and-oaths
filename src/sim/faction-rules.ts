@@ -214,6 +214,36 @@ export function coveredRegions(
   return regions
 }
 
+/**
+ * `country` with no province left in `region` drops that region from its regional meters at once, so a region
+ * retaken before the 1st starts again at the meter's `regained` value there.
+ */
+export function withoutLostRegion(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  region: string,
+): GameState {
+  const here = state.factions[country]
+  if (!here) return state
+  const holds = rules.provinces.some(
+    (p) => p.region === region && state.provinces[p.key]?.owner === country,
+  )
+  if (holds) return state
+  let meters = here.meters
+  for (const m of metersOf(rules, country)) {
+    const current = meters[m.id]
+    if (!m.regional || current?.regions?.[region] === undefined) continue
+    const regions = Object.fromEntries(
+      Object.entries(current.regions).filter(([r]) => r !== region),
+    )
+    meters = { ...meters, [m.id]: regionalState(m, regions, current.lean) }
+  }
+  return meters === here.meters
+    ? state
+    : { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
+}
+
 /** A regional meter's state from its regions' values: its value the lowest, or its max with none. */
 export function regionalState(
   m: MeterRules,

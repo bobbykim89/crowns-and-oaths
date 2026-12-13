@@ -1,4 +1,5 @@
 import type { BuildingRules, ProvinceRules } from './economy-rules'
+import { withoutLostRegion } from './faction-rules'
 import { keepsSlaves } from './slaves'
 import type { ProvinceState } from './economy-state'
 import type { GameRules, GameState } from './game'
@@ -195,6 +196,7 @@ export function cedeProvince(
     s = { ...s, countries: { ...s.countries, [from]: { ...old, modifiers, capital } } }
   }
   const region = rules.provinces.find((p) => p.key === province)?.region
+  if (from !== null && region) s = withoutLostRegion(s, rules, from, region)
   return region && rules.military.war.cores.wholeRegions.includes(region)
     ? coreWholeRegions(s, rules, [region])
     : s

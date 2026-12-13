@@ -8,7 +8,8 @@ keywords: legitimacy, aidmir, region, regions, suppression, suppress, garrison, 
 Aidmir rules its conquests by force, and they know it. **Legitimacy** is Aidmir's
 [faction meter](wiki:faction-meters), kept **per region**: one value, 0 to 100, for each region where you own
 provinces, except your homeland, where the freemen rule. Every region starts at 60, Aidmirian Eccitia at 55.
-A region you take later starts at 30.
+A region you take later starts at 30 on the next 1st. Lose the last province of a region and its legitimacy is
+gone; retake it and it starts again at 30.
 
 The top bar shows your lowest region, and the Faction panel ({key:panel.faction}) every region with its
 value, its band and what moves it. The Legitimacy map mode ({key:mapMode.legitimacy}) colors each of your
