@@ -949,6 +949,7 @@ ui:
     # Between items in a list, such as a province's features.
     separator: ', '
   faction:
+    notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
     # What moves a meter each month.

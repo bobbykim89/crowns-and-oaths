@@ -28,7 +28,8 @@ On the 1st of each month each region:
 
 - loses **0.5** (drift), and 0.5 more while more than 40% of its people are [slaves](wiki:slaves);
 - gains **2** while one of your armies stands in it, idle and ashore, with no Slave Infantry: the army is
-  **suppressing** it, and that month 1% of its soldiers and 1% of the region's slaves die.
+  **suppressing** it, and that month 1% of its soldiers and 1% of the region's slaves die. An army with even
+  one Slave Infantry regiment doesn't suppress; the Faction panel's region row says so.
 
 Raising Slave Infantry in a region costs 2 there. Aidmir's [events](wiki:events) move it too: pardons raise
 it, and your neighbors' agents and patrols wear it down.

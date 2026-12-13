@@ -10,7 +10,14 @@ import {
   type GameState,
   type MeterRules,
 } from '../sim'
-import { REGIONAL_METER, withFaction, withMeter, withRegionValue } from '../sim/test-rules'
+import {
+  addArmy,
+  onlyArmies,
+  REGIONAL_METER,
+  withFaction,
+  withMeter,
+  withRegionValue,
+} from '../sim/test-rules'
 import { factionStatText } from './faction-text'
 import { factionView, legitimacyShades, topBarMeter } from './faction-view'
 
@@ -160,4 +167,21 @@ test("the Legitimacy map shades the player's provinces in covered regions by the
   expect(shades.has(ids.get(seirone.key)!)).toBe(false)
   // A player with no regional meter gets an empty map.
   expect(legitimacyShades(newGame(rules, 1, 'mercia'), rules, 'mercia', ids).size).toBe(0)
+})
+
+test("a region row says why an idle army there doesn't suppress it", () => {
+  const start = onlyArmies(newGame(rules, 1, 'aidmir'), [])
+  const row = (g: GameState) =>
+    factionView(g, rules, 'aidmir', text)!.meters[0]!.regions!.find((r) => r.region === 'aravell')!
+  expect(row(start).note).toBeNull()
+  // Slave Infantry in the army: no suppression, and the row says so.
+  const mixed = addArmy(start, rules, 'army-1', 'aidmir', 'villeas', [
+    'slave_infantry',
+    'auxiliary_archers',
+  ])
+  expect(row(mixed).note).toBe('Not suppressing: an army here has Slave Infantry')
+  expect(row(mixed).causes.some((c) => c.startsWith('Suppression'))).toBe(false)
+  // A free army beside it suppresses: no note.
+  const both = addArmy(mixed, rules, 'army-2', 'aidmir', 'villeas', ['auxiliary_archers'])
+  expect(row(both).note).toBeNull()
 })

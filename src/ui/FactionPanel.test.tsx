@@ -122,6 +122,7 @@ test('a regional meter lists each region with its value, change, band and causes
             change: '-1',
             causes: ['Drift -0.5', 'Slave share -0.5'],
             band: 'Loyal',
+            note: 'Not suppressing: an army here has Slave Infantry',
           },
           {
             region: 'midland',
@@ -130,6 +131,7 @@ test('a regional meter lists each region with its value, change, band and causes
             change: null,
             causes: [],
             band: 'Loyal',
+            note: null,
           },
         ],
       },
@@ -141,4 +143,8 @@ test('a regional meter lists each region with its value, change, band and causes
   expect(aravell.textContent).toContain('Loyal')
   expect(aravell.textContent).toContain('Slave share -0.5')
   expect(screen.getByTestId('meter-region-midland').textContent).toContain('Midland 60')
+  expect(screen.getByTestId('meter-region-note-aravell').textContent).toBe(
+    'Not suppressing: an army here has Slave Infantry',
+  )
+  expect(screen.queryByTestId('meter-region-note-midland')).toBeNull()
 })

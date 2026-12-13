@@ -543,6 +543,7 @@ export const UI_TEXT = {
   mapModeRelationshipLegend: 'ui.mapMode.relationshipLegend',
   mapModeLegitimacyLegend: 'ui.mapMode.legitimacyLegend',
   provinceMeter: 'ui.province.meter',
+  factionNotSuppressing: 'ui.faction.notSuppressing',
   mapModeTradeRoutesLegend: 'ui.mapMode.tradeRoutesLegend',
   mapModeNavalDominanceLegend: 'ui.mapMode.navalDominanceLegend',
   provinceRelation: 'ui.province.relation',

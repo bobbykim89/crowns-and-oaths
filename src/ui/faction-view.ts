@@ -3,6 +3,8 @@ import {
   bandOf,
   factionLines,
   meterBandAmount,
+  hasSlaveRegiments,
+  idleArmiesIn,
   meterCauses,
   metersOf,
   meterValue,
@@ -53,6 +55,8 @@ export interface RegionRowView {
   change: string | null
   causes: string[]
   band: string
+  /** "Not suppressing: an army here has Slave Infantry", when that is all that stands there; else null. */
+  note: string | null
 }
 
 export interface FactionView {
@@ -183,6 +187,7 @@ export function factionView(
               change: r.change,
               causes: r.causes,
               band: r.band,
+              note: suppressionNote(game, rules, player, m, region, text),
             }
           })
         : null
@@ -287,4 +292,22 @@ export function provinceMeters(
           }),
         ]
   })
+}
+
+/**
+ * Why no army suppresses `region` when one stands there idle: each has Slave Infantry. Null when the meter has
+ * no suppression, when an army suppresses, or when none stands there.
+ */
+function suppressionNote(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  m: MeterRules,
+  region: string,
+  text: Text,
+): string | null {
+  if (!m.inputs.some((i) => i.kind === 'suppression')) return null
+  const armies = idleArmiesIn(game, rules, player, region)
+  if (armies.length === 0 || armies.some((a) => !hasSlaveRegiments(rules, a))) return null
+  return text.t(UI_TEXT.factionNotSuppressing)
 }

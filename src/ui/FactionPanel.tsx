@@ -91,6 +91,11 @@ export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
                             <li key={line}>{line}</li>
                           ))}
                         </ul>
+                        {r.note && (
+                          <p className="muted" data-testid={`meter-region-note-${r.region}`}>
+                            {r.note}
+                          </p>
+                        )}
                       </li>
                     ))}
                   </ul>
