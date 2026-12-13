@@ -19,6 +19,7 @@ import {
 } from '../sim'
 import { refusalText } from './event-view'
 import { peaceTermKey, UI_TEXT } from './text-keys'
+import { countryName } from './country-name'
 
 // The Military panel's war section and the peace dialog, worked out from the game state as plain strings.
 
@@ -76,7 +77,7 @@ export function warSectionView(
   if (!war || sideOf(game, player) === null) return null
   const { t } = text
   const names = (list: readonly string[]) =>
-    list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))
+    list.map((c) => countryName(game, text, c)).join(t(UI_TEXT.listSeparator))
   const points = warPoints(game, rules)
   return {
     sidesText: t(UI_TEXT.warSides, {

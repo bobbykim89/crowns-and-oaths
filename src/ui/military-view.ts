@@ -49,6 +49,7 @@ import {
   UI_TEXT,
   unitTagNameKey,
 } from './text-keys'
+import { countryName } from './country-name'
 
 // The military as the map, the army panel, the Military panel and the province's Recruit list show it:
 // plain strings worked out from the game state.
@@ -195,13 +196,13 @@ export function armyOrder(
 }
 
 /** "Army 1 of Leon", or "Rebels in Koskenmaa". */
-export function armyTitle(text: Text, army: Army): string {
+export function armyTitle(game: GameState, text: Text, army: Army): string {
   const { t } = text
   return army.country === REBELS
     ? t(UI_TEXT.militaryRebelsTitle, { province: textProvinceName(text)(army.province) })
     : t(UI_TEXT.militaryArmyTitle, {
         number: army.number,
-        country: t(`country.${army.country}.name`),
+        country: countryName(game, text, army.country),
       })
 }
 
@@ -252,7 +253,7 @@ export function armyView(
   const rebels = army.country === REBELS
   return {
     id,
-    title: armyTitle(text, army),
+    title: armyTitle(game, text, army),
     province: army.province,
     battle: battleOf(game, id)?.id ?? null,
     whereText: whereText(game, rules, army, text),

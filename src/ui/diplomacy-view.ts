@@ -37,6 +37,7 @@ import {
   proposeKey,
   UI_TEXT,
 } from './text-keys'
+import { countryName as styledName } from './country-name'
 
 // The Diplomacy panel and the top bar's diplomatic power, worked out from the game state as plain strings.
 
@@ -186,7 +187,7 @@ export function diplomacyView(
   const here = game.countries[player]
   if (!here) throw new Error(`no country "${player}"`)
   const { t } = text
-  const countryName = (c: string) => t(`country.${c}.name`)
+  const countryName = (c: string) => styledName(game, text, c)
   const others = rules.countries.filter(
     (c) => c !== player && game.countries[c] && !isDormant(game, rules, c),
   )
@@ -381,7 +382,7 @@ function detail(
 
   return {
     country,
-    name: t(`country.${country}.name`),
+    name: styledName(game, text, country),
     claim: claimText(game, rules, player, text, country),
     relation: t(UI_TEXT.diplomacyRelation, {
       value: wholePoints(relation),
@@ -496,7 +497,7 @@ function declareLines(
   const lines = [t(UI_TEXT.diplomacyCost, { cost: amount(text, power) })]
   if (game.war.current !== null) return lines
   const names = (list: readonly string[]) =>
-    list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))
+    list.map((c) => styledName(game, text, c)).join(t(UI_TEXT.listSeparator))
   const sides = warSides(game, rules, player, country)
   const us = sides.attackers.filter((c) => c !== player)
   const them = sides.defenders.filter((c) => c !== country)

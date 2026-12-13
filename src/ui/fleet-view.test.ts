@@ -170,7 +170,7 @@ test("a side's morale reads on its ships' scale, however many fleets it has", ()
 test('a pirate fleet is titled Pirates', () => {
   const g = addPirateFleet(start(), rules, 'grey_reach', 2)
   const pirates = Object.values(g.navy.fleets).find((f) => f.country === PIRATES)!
-  expect(fleetTitle(text, pirates)).toBe('Pirates')
+  expect(fleetTitle(newGame(rules, 1, 'seirone'), text, pirates)).toBe('Pirates')
   expect(fleetTooltip(g, rules, text, pirates.id)[0]).toBe('Pirates')
   const counter = fleetCounterViews(g, rules, text, { fleet: null, navalBattle: null }).find(
     (c) => c.id === pirates.id,

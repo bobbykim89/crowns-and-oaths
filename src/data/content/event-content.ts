@@ -475,7 +475,12 @@ function noticeKeys(effects: readonly EffectFile[]): string[] {
     e.kind === 'notice'
       ? [`notice.${e.id}.title`, `notice.${e.id}.text`]
       : e.kind === 'style'
-        ? [`country.${e.name}.name`]
+        ? [
+            `country.${e.name}.name`,
+            ...['ruler', 'spouse', 'child'].flatMap((role) =>
+              ['male', 'female'].map((sex) => `ui.title.${e.titles}.${role}.${sex}`),
+            ),
+          ]
         : e.kind === 'gamble'
           ? e.outcomes.flatMap((o) => noticeKeys(o.effects))
           : e.kind === 'repel'

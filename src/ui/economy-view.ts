@@ -54,6 +54,7 @@ import {
   type ResourceId,
 } from './text-keys'
 import { provinceResearchNotes, siegeResearchNotes } from './research-view'
+import { countryName } from './country-name'
 
 // What the top bar shows, worked out from the game state: plain strings, so the component only draws them.
 // Every number comes from the country's monthly record, so a tooltip's lines add up to its title.
@@ -775,7 +776,7 @@ export function provinceEconomyView(
     occupied:
       here.occupier === null
         ? null
-        : t(UI_TEXT.provinceOccupied, { country: t(`country.${here.occupier}.name`) }),
+        : t(UI_TEXT.provinceOccupied, { country: countryName(game, text, here.occupier) }),
     siege:
       siege === null
         ? null

@@ -30,6 +30,7 @@ import { researchNotes } from './research-view'
 import { factionNotes } from './faction-text'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
 import type { TradeDraft } from './ui-state'
+import { countryName as styledName } from './country-name'
 
 // The Trade panel and the map's trade lines, worked out from the game state as plain strings.
 
@@ -85,12 +86,12 @@ export interface TradeView {
 }
 
 /** A refusal as text, its country ID (if any) turned into the country's name. */
-export function tradeRefusalText(text: Text, refusal: Refusal): string {
+export function tradeRefusalText(game: GameState, text: Text, refusal: Refusal): string {
   const { country } = refusal.params
   if (country === undefined) return refusalText(text, refusal)
   return refusalText(text, {
     ...refusal,
-    params: { ...refusal.params, country: text.t(`country.${country}.name`) },
+    params: { ...refusal.params, country: styledName(game, text, country) },
   })
 }
 
@@ -106,7 +107,7 @@ export function tradeView(
   const { t } = text
   const whole = (n: number) => text.number(n, { decimals: 0 })
   const signed = (f: Fixed) => text.number(toNumber(f), { decimals: 1, signed: true })
-  const countryName = (c: string) => t(`country.${c}.name`)
+  const countryName = (c: string) => styledName(game, text, c)
   const provinceName = (p: string) => t(`province.${p}.name`)
 
   const action = (
@@ -116,7 +117,7 @@ export function tradeView(
     lines: readonly string[],
   ): TradeAction => {
     const refusal = commandRefusal(game, rules, player, command)
-    const disabled = refusal === null ? null : tradeRefusalText(text, refusal)
+    const disabled = refusal === null ? null : tradeRefusalText(game, text, refusal)
     const tooltip = disabled === null ? lines : [...lines, disabled]
     return { label, command, disabled, tooltip: tooltip.join('\n'), testId }
   }
@@ -125,7 +126,8 @@ export function tradeView(
     if (route.stopped) return t(UI_TEXT.tradeStopped)
     if (route.kind === 'domestic') return null
     const block = routeBlock(game, rules, player, route.partner)
-    if (block !== null) return tradeRefusalText(text, blockRefusal(rules, block, route.partner))
+    if (block !== null)
+      return tradeRefusalText(game, text, blockRefusal(rules, block, route.partner))
     const country = countryName(route.partner)
     const sells = route.direction === 'sell'
     switch (route.limit) {

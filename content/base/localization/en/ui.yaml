@@ -404,6 +404,12 @@ ui:
       child: { male: 'Prince {name}', female: 'Princess {name}' }
     order:
       ruler: { male: 'Grand Master {name}', female: 'Grand Master {name}' }
+    # A style's titles (Form the Kush Empire).
+    kushEmpire:
+      ruler:
+        { male: 'Emperor {name} of the Kush Lands', female: 'Empress {name} of the Kush Lands' }
+      spouse: { male: 'Prince {name}', female: 'Empress {name}' }
+      child: { male: 'Prince {name}', female: 'Princess {name}' }
   trait:
     # A trait's tooltip: its effects, and those whose systems come later.
     effect:

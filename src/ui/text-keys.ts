@@ -1046,9 +1046,9 @@ const TITLED: readonly [GovernmentKind, readonly ('ruler' | 'spouse' | 'child')[
   ['chiefdom', ['ruler', 'spouse', 'child']],
   ['order', ['ruler']],
 ]
-/** A title template for a government, role and sex, e.g. "Queen {name}". */
-export const titleKey = (government: GovernmentKind, role: string, sex: Sex) =>
-  `ui.title.${government}.${role}.${sex}`
+/** A title template for a government or a style's titles, a role and a sex, e.g. "Queen {name}". */
+export const titleKey = (titles: string, role: string, sex: Sex) =>
+  `ui.title.${titles}.${role}.${sex}`
 /** Every title template the code can ask for. */
 export const TITLE_KEYS: readonly string[] = TITLED.flatMap(([government, roles]) =>
   roles.flatMap((role) =>
