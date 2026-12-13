@@ -447,6 +447,56 @@
           ]
         }
       ]
+    },
+    {
+      "id": "seirone_aravell_exiles",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "holdsIn",
+          "country": "aidmir",
+          "region": "aravell"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -100
+            },
+            {
+              "kind": "claim",
+              "on": "aidmir"
+            },
+            {
+              "kind": "regionModifier",
+              "country": "aidmir",
+              "region": "aravell",
+              "modifier": "localStability",
+              "amount": -15,
+              "months": 60
+            },
+            {
+              "kind": "coreTime",
+              "region": "aravell",
+              "years": 5
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": []
+        }
+      ]
     }
   ]
 }

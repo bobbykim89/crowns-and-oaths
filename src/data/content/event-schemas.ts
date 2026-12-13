@@ -33,6 +33,8 @@ export type ConditionFile =
   | { kind: 'hasRoute'; partner?: string | undefined }
   | { kind: 'federation'; country?: string | undefined; is?: boolean | undefined }
   | { kind: 'flag'; id: string; is?: boolean | undefined }
+  | { kind: 'ownsRegions'; regions: string[]; every: boolean }
+  | { kind: 'holdsIn'; country: string; region: string }
 
 export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
   z.discriminatedUnion('kind', [
@@ -78,6 +80,14 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     }),
     /** Whether the country has the flag set; `is` false for not. */
     z.strictObject({ kind: z.literal('flag'), id: textId, is: z.boolean().optional() }),
+    /** Every province of every listed region (`every`), or every province of at least one of them. */
+    z.strictObject({
+      kind: z.literal('ownsRegions'),
+      regions: z.array(textId).min(1),
+      every: z.boolean(),
+    }),
+    /** `country` owns at least one province of `region`. */
+    z.strictObject({ kind: z.literal('holdsIn'), country: textId, region: textId }),
   ]),
 )
 
@@ -185,6 +195,29 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('flag'), id: textId, set: z.boolean().default(true) }),
   /** Starts a task of tasks.json for the player. */
   z.strictObject({ kind: z.literal('task'), task: textId }),
+  /** A modifier on each province `country` owns in `region`. */
+  z.strictObject({
+    kind: z.literal('regionModifier'),
+    country: textId,
+    region: textId,
+    modifier: modifierKind,
+    amount: z.number().min(-100).max(1000),
+    months: whole.min(1),
+  }),
+  /** The country's conquests in `region` become cores in `years` from now on. */
+  z.strictObject({ kind: z.literal('coreTime'), region: textId, years: whole.min(0).max(100) }),
+  /** The country's provinces in `region` become cores at once. */
+  z.strictObject({ kind: z.literal('cores'), region: textId }),
+  /** A notice to the player, its text under `notice.<id>`. */
+  z.strictObject({ kind: z.literal('notice'), id: meterId }),
+  /** The country's meter drifts at `percent` of its rule from now on. */
+  z.strictObject({
+    kind: z.literal('meterDrift'),
+    meter: meterId,
+    percent: z.number().min(0).max(1000),
+  }),
+  /** The country leaves the federation, and its federation meters go. */
+  z.strictObject({ kind: z.literal('leaveFederation') }),
 ])
 
 const gambleSchema = z.strictObject({

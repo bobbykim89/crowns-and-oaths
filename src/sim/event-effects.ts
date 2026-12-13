@@ -27,7 +27,8 @@ import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
 import { fortressIn } from './research'
 import { localStability } from './stability'
-import { leaveFamily } from './succession'
+import { leaveFamily, notify } from './succession'
+import { leaveFederation } from './federation'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
@@ -149,6 +150,17 @@ export function conditionHolds(
       return state.diplomacy.federation.includes(condition.country ?? country) === condition.is
     case 'flag':
       return here.flags.includes(condition.id) === condition.is
+    case 'ownsRegions': {
+      const owns = (region: string) =>
+        rules.provinces.every(
+          (p) => p.region !== region || state.provinces[p.key]?.owner === country,
+        ) && rules.provinces.some((p) => p.region === region)
+      return condition.every ? condition.regions.every(owns) : condition.regions.some(owns)
+    }
+    case 'holdsIn':
+      return rules.provinces.some(
+        (p) => p.region === condition.region && state.provinces[p.key]?.owner === condition.country,
+      )
     case 'hasRoute':
       return state.trade.routes.some(
         (r) =>
@@ -664,6 +676,69 @@ export function applyEffects(
         if (s.countries[country]!.tasks.some((t) => t.task === task.id)) break
         const until = s.day + monthsToDays(rules, task.months)
         editCountry((c) => ({ ...c, tasks: [...c.tasks, { task: task.id, until }] }))
+        break
+      }
+      case 'regionModifier': {
+        const target = s.countries[effect.country]
+        if (!target) break
+        let edited = target
+        for (const p of rules.provinces) {
+          if (p.region !== effect.region || s.provinces[p.key]?.owner !== effect.country) continue
+          edited = addModifier(edited, {
+            from: source.from,
+            source: source.id,
+            kind: effect.modifier,
+            amount: effect.amount,
+            province: p.key,
+            until: s.day + monthsToDays(rules, effect.months),
+          })
+        }
+        s = { ...s, countries: { ...s.countries, [effect.country]: edited } }
+        break
+      }
+      case 'coreTime':
+        editCountry((c) => ({ ...c, coreTimes: { ...c.coreTimes, [effect.region]: effect.years } }))
+        break
+      case 'cores': {
+        const provinces = { ...s.provinces }
+        for (const p of rules.provinces) {
+          const here = provinces[p.key]
+          if (p.region !== effect.region || here?.owner !== country || !here.conquest) continue
+          provinces[p.key] = { ...here, conquest: null }
+        }
+        s = { ...s, provinces }
+        break
+      }
+      case 'notice':
+        if (country === s.player) s = notify(s, { notice: 'message', country, id: effect.id })
+        break
+      case 'meterDrift': {
+        const here = s.factions[country]
+        const current = here?.meters[effect.meter]
+        if (!here || !current) break
+        const meters = {
+          ...here.meters,
+          [effect.meter]: { ...current, driftPercent: effect.percent },
+        }
+        s = { ...s, factions: { ...s.factions, [country]: { ...here, meters } } }
+        break
+      }
+      case 'leaveFederation': {
+        s = leaveFederation(s, rules, country)
+        // The meters that measured its hold on the federation go with it.
+        const here = s.factions[country]
+        if (!here) break
+        const gone = new Set(
+          metersOf(rules, country)
+            .filter((m) =>
+              m.triggers.some((t) => t.kind === 'memberLeaves' || t.kind === 'membersRefuse'),
+            )
+            .map((m) => m.id),
+        )
+        const meters = Object.fromEntries(
+          Object.entries(here.meters).filter(([id]) => !gone.has(id)),
+        )
+        s = { ...s, factions: { ...s.factions, [country]: { ...here, meters } } }
         break
       }
       case 'declareWar': {

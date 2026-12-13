@@ -2263,3 +2263,68 @@ test('tasks load, and the task tools name tasks and countries that exist', () =>
   ])
   expect(rules.events.events[0]!.yearly).toBe(true)
 })
+
+test("Reclaim Aravell's tools load, and name regions, countries and notices that exist", () => {
+  const withTools = (conditions: unknown[], effects: unknown[], english = '') => {
+    const events = structuredClone(TEST_EVENTS)
+    const event = events.events[0] as Record<string, unknown>
+    event.conditions = conditions
+    ;(event.options as { effects: unknown[] }[])[0]!.effects = effects
+    return loadContent(
+      testPack({
+        [EVENTS]: JSON.stringify(events),
+        ...(english === '' ? {} : { 'localization/en/notices.yaml': english }),
+      }),
+    )
+  }
+  const good = withTools(
+    [
+      { kind: 'ownsRegions', regions: ['west'], every: true },
+      { kind: 'holdsIn', country: 'south', region: 'east' },
+    ],
+    [
+      {
+        kind: 'regionModifier',
+        country: 'south',
+        region: 'east',
+        modifier: 'localStability',
+        amount: -15,
+        months: 60,
+      },
+      { kind: 'coreTime', region: 'east', years: 5 },
+      { kind: 'cores', region: 'west' },
+      { kind: 'notice', id: 'homecoming' },
+      { kind: 'meterDrift', meter: 'mood', percent: 50 },
+      { kind: 'leaveFederation' },
+    ],
+    'notice:\n  homecoming:\n    title: Home\n    text: We are home.\n',
+  )
+  expect(loaded(good).rules.events.events[0]!.options[0]!.effects).toContainEqual({
+    kind: 'meterDrift',
+    meter: 'mood',
+    percent: percent(50),
+  })
+  const bad = problems(
+    withTools(
+      [
+        { kind: 'ownsRegions', regions: ['atlantis'], every: false },
+        { kind: 'holdsIn', country: 'lemuria', region: 'east' },
+      ],
+      [
+        { kind: 'cores', region: 'mu' },
+        { kind: 'meterDrift', meter: 'nothing', percent: 50 },
+        { kind: 'notice', id: 'silence' },
+      ],
+    ),
+  )
+  const at = `${EVENTS}: events.0`
+  expect(bad).toEqual(
+    expect.arrayContaining([
+      `${at}.conditions: unknown region "atlantis"`,
+      `${at}.conditions: unknown country "lemuria"`,
+      `${at}.options.0.effects: unknown region "mu"`,
+      `${at}.options.0.effects: unknown meter "nothing"`,
+      expect.stringContaining('notice.silence.title'),
+    ]),
+  )
+})

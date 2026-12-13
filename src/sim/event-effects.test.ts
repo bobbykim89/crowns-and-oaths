@@ -43,7 +43,7 @@ import {
   withRegionValue,
 } from './test-rules'
 import { cedeProvince } from './ownership'
-import { hasTreaty, relationOf } from './diplomacy'
+import { hasTreaty, isFederation, relationOf } from './diplomacy'
 import { factionBonus, meterValue } from './meters'
 import { hasClaim } from './war'
 import { EMPTY_MONTH, type Route } from './trade'
@@ -1086,4 +1086,111 @@ test('goods are taken up front, refused when short, and go to the Events ledger 
   // A gift adds.
   const gift = apply(s, [{ kind: 'goods', amount: fixed(10) }]).state
   expect(gift.countries.north!.stock.goods).toBe(fixed(35))
+})
+
+// Phase 12c: Reclaim Aravell's tools. ownsRegions' every: false asks for a whole one of the regions. The test map: a, b, e in region west (north's); c, d in east (c south's).
+test('ownsRegions every and any', () => {
+  const s = g()
+  const holds = (c: Condition, country = 'north') => conditionHolds(s, rules, country, null, c)
+  expect(holds({ kind: 'ownsRegions', regions: ['west'], every: true })).toBe(true)
+  expect(holds({ kind: 'ownsRegions', regions: ['west', 'east'], every: true })).toBe(false)
+  expect(holds({ kind: 'ownsRegions', regions: ['west', 'east'], every: false })).toBe(true)
+  // Any: a whole one of them. South holds c but not d, so not the whole east.
+  expect(holds({ kind: 'ownsRegions', regions: ['east'], every: false }, 'south')).toBe(false)
+  const both = withProvince(s, 'd', { owner: 'south' })
+  expect(
+    conditionHolds(both, rules, 'south', null, {
+      kind: 'ownsRegions',
+      regions: ['west', 'east'],
+      every: false,
+    }),
+  ).toBe(true)
+})
+
+test('holdsIn', () => {
+  const s = g()
+  const holds = (c: Condition) => conditionHolds(s, rules, 'north', null, c)
+  expect(holds({ kind: 'holdsIn', country: 'south', region: 'east' })).toBe(true)
+  expect(holds({ kind: 'holdsIn', country: 'south', region: 'west' })).toBe(false)
+})
+
+test("regionModifier lands on the other country's provinces there", () => {
+  const s = g()
+  const { state } = apply(s, [
+    {
+      kind: 'regionModifier',
+      country: 'south',
+      region: 'east',
+      modifier: 'localStability',
+      amount: -fixed(15),
+      months: 60,
+    },
+  ])
+  expect(state.countries.south!.modifiers).toEqual([
+    {
+      from: 'event',
+      source: 'test_country',
+      kind: 'localStability',
+      amount: -fixed(15),
+      province: 'c',
+      until: s.day + monthsToDays(rules, 60),
+    },
+  ])
+  expect(state.countries.north!.modifiers).toEqual(s.countries.north!.modifiers)
+})
+
+test("cores makes the region's provinces cores at once", () => {
+  const s = withProvince(
+    withProvince(g(), 'b', { conquest: { from: 'south', coresOn: 99999 } }),
+    'c',
+    {
+      conquest: { from: 'north', coresOn: 99999 },
+    },
+  )
+  const { state } = apply(s, [{ kind: 'cores', region: 'west' }])
+  expect(state.provinces.b!.conquest).toBeNull()
+  // Not another region, nor another country's.
+  expect(state.provinces.c!.conquest).toEqual({ from: 'north', coresOn: 99999 })
+  const south = apply(s, [{ kind: 'cores', region: 'west' }], none, 'south').state
+  expect(south.provinces.b!.conquest).toEqual({ from: 'south', coresOn: 99999 })
+})
+
+test('coreTime sets how fast the country cores its conquests in a region', () => {
+  const { state } = apply(g(), [{ kind: 'coreTime', region: 'east', years: 5 }])
+  expect(state.countries.north!.coreTimes).toEqual({ east: 5 })
+})
+
+test('notice reaches the player', () => {
+  const s = newGame(rules, 1, 'north')
+  const { state } = apply(s, [{ kind: 'notice', id: 'reclaimedAravell' }])
+  expect(state.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'notice',
+    notice: 'message',
+    country: 'north',
+    id: 'reclaimedAravell',
+  })
+})
+
+test("meterDrift scales the meter's drift from now on", () => {
+  const r = federationRules()
+  const s = newGame(r, 1, 'north')
+  const after = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'meterDrift', meter: 'federationDominance', percent: percent(50) }],
+    source,
+  ).state
+  expect(after.factions.north!.meters.federationDominance!.driftPercent).toBe(percent(50))
+})
+
+test('leaveFederation removes the country and its dominance meter', () => {
+  const r = federationRules()
+  const s = newGame(r, 1, 'north')
+  const after = applyEffects(s, r, 'north', none, [{ kind: 'leaveFederation' }], source).state
+  expect(after.diplomacy.federation).toEqual(['south', 'east'])
+  expect(after.factions.north!.meters.federationDominance).toBeUndefined()
+  expect(isFederation(after, 'south', 'east')).toBe(true)
+  expect(isFederation(after, 'north', 'south')).toBe(false)
 })

@@ -13,8 +13,8 @@ on its own: the members drift apart unless you hold them.
 | --------- | --------- | ---------------------------------------------------------------------------------- |
 | 0-29      | Fractured | No federation cavalry; each month a member may leave (2%); allies refuse your wars |
 | 30-59     | Contested | Below 40, allied members refuse your call to war                                   |
-| 60-89     | Leading   |                                                                                    |
-| 90-100    | Total     |                                                                                    |
+| 60-89     | Leading   | The Council can sign a customs union among the members                             |
+| 90-100    | Total     | The Council can vote to Reclaim Aravell                                            |
 
 ## The federation's cavalry
 

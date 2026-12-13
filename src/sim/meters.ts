@@ -351,7 +351,9 @@ export function meterCauses(
   const m = meterRules(rules, country, meter)
   if (!m) return []
   const causes: { cause: string; amount: Fixed }[] = []
-  if (m.drift !== 0) causes.push({ cause: 'drift', amount: m.drift })
+  const scale = state.factions[country]?.meters[meter]?.driftPercent ?? ONE
+  const drift = mul(m.drift, scale)
+  if (drift !== 0) causes.push({ cause: 'drift', amount: drift })
   for (const input of m.inputs) {
     const formula = METER_INPUTS[input.kind] as (
       s: GameState,
@@ -395,7 +397,7 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
     if (!current) continue
     const lean = current.lean && state.day < current.lean.until ? current.lean : null
     if (!m.regional) {
-      meters[m.id] = { value: step(m, current.value, null), lean }
+      meters[m.id] = { ...current, value: step(m, current.value, null), lean }
       continue
     }
     const held = coveredRegions(rules, m, (p) => state.provinces[p]?.owner === country)
@@ -404,7 +406,9 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
       const before = current.regions?.[region]
       regions[region] = before === undefined ? m.regional.regained : step(m, before, region)
     }
-    meters[m.id] = regionalState(m, regions, lean)
+    const moved = regionalState(m, regions, lean)
+    meters[m.id] =
+      current.driftPercent === undefined ? moved : { ...moved, driftPercent: current.driftPercent }
   }
   let s: GameState = { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
   for (const m of list) {

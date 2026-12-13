@@ -175,8 +175,11 @@ export function factionView(
   player: string,
   text: Text,
 ): FactionView | null {
-  const meters = metersOf(rules, player)
-  if (meters.length === 0) return null
+  if (metersOf(rules, player).length === 0) return null
+  // A meter its state no longer holds (Federation Dominance after leaving) is gone from the panel.
+  const meters = metersOf(rules, player).filter(
+    (m) => game.factions[player]?.meters[m.id] !== undefined,
+  )
   const { t } = text
   const own = new Set(rules.decisions.filter((d) => d.who !== null).map((d) => d.id))
   return {
@@ -225,7 +228,7 @@ export function topBarMeter(
   player: string,
   text: Text,
 ): StatView | null {
-  const m = metersOf(rules, player)[0]
+  const m = metersOf(rules, player).find((x) => game.factions[player]?.meters[x.id] !== undefined)
   if (!m) return null
   const { t } = text
   const v = meterView(game, rules, player, m, text)

@@ -1094,3 +1094,42 @@ test('a goods effect reads as its amount; too few goods refuse the option', () =
   expect(lines[0]!.article).toBe('minerals-and-goods')
   expect(text.t('ui.event.needGoods')).toBe('Not enough goods')
 })
+
+test("Reclaim Aravell's lines: a region's modifier, core times, cores, drift and leaving", () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [
+      {
+        kind: 'regionModifier',
+        country: 'aidmir',
+        region: 'aravell',
+        modifier: 'localStability',
+        amount: -fixed(15),
+        months: 60,
+      },
+      { kind: 'coreTime', region: 'aravell', years: 5 },
+      { kind: 'cores', region: 'aravell' },
+      { kind: 'notice', id: 'reclaimedAravell' },
+      { kind: 'meterDrift', meter: 'federationDominance', percent: percent(50) },
+      { kind: 'leaveFederation' },
+    ],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual([
+    "Aidmir's provinces in Aravell: Local stability -15 for 60 months",
+    'Our conquests in Aravell become cores in 5 years',
+    'Our provinces in Aravell become cores at once',
+    'Federation Dominance drifts at 50% from now on',
+    'Leaves the federation',
+  ])
+})
+
+test("an event's own notice shows its text", () => {
+  const g = notify(start(), { notice: 'message', country: player, id: 'reclaimedAravell' })
+  const popup = eventPopupView(g, rules, player, text, name)!
+  expect(popup.title).toBe('Seirone has reclaimed its homeland')
+})

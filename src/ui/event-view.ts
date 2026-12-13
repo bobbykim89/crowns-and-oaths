@@ -201,6 +201,12 @@ const EXPLAINED: Record<
   meter: { key: UI_TEXT.explainMeter, article: 'events' },
   relation: { key: UI_TEXT.explainRelation, article: 'relationships' },
   treaty: { key: UI_TEXT.explainTreaty, article: 'federation' },
+  regionModifier: { key: UI_TEXT.explainModifier, article: 'events' },
+  coreTime: { key: UI_TEXT.explainCoreTime, article: 'cores' },
+  cores: { key: UI_TEXT.explainCores, article: 'cores' },
+  notice: { key: UI_TEXT.explainTask, article: 'events' },
+  meterDrift: { key: UI_TEXT.explainMeterDrift, article: 'faction-meters' },
+  leaveFederation: { key: UI_TEXT.explainLeaveFederation, article: 'federation' },
   claim: { key: UI_TEXT.explainClaim, article: 'claims' },
   bonus: { key: UI_TEXT.explainBonus, article: 'events' },
   routeRelationship: { key: UI_TEXT.explainRouteRelationship, article: 'trade-routes' },
@@ -276,6 +282,27 @@ export function effectLines(
           ? null
           : t(UI_TEXT.effectHere, { province: params.province!, effect: line })
       }
+      case 'regionModifier':
+        return t(UI_TEXT.effectRegionModifier, {
+          country: t(`country.${e.country}.name`),
+          region: t(regionNameKey(e.region)),
+          effect: text.plural(modifierEffectKey(e.modifier), e.months, {
+            amount: modifierAmount(text, e.modifier, e.amount),
+          }),
+        })
+      case 'coreTime':
+        return t(UI_TEXT.effectCoreTime, { region: t(regionNameKey(e.region)), years: e.years })
+      case 'cores':
+        return t(UI_TEXT.effectCores, { region: t(regionNameKey(e.region)) })
+      case 'notice':
+        return null
+      case 'meterDrift':
+        return t(UI_TEXT.effectMeterDrift, {
+          name: t(`meter.${e.meter}.name`),
+          percent: Math.round(toNumber(e.percent) * 100),
+        })
+      case 'leaveFederation':
+        return t(UI_TEXT.effectLeaveFederation)
       case 'taxLevel': {
         const levels = rules.government.taxLevels
         const here = game.countries[country]!
@@ -739,6 +766,13 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'message':
+      return {
+        ...common,
+        title: t(`notice.${notice.id}.title`),
+        body: t(`notice.${notice.id}.text`),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
     case 'memberLeft': {
       const country = t(`country.${notice.member}.name`)
       return {

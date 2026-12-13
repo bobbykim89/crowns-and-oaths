@@ -559,3 +559,30 @@ test('below 30 a member may leave each month', () => {
   expect(months).toBeGreaterThan(1)
   expect(months).toBeLessThan(600)
 })
+
+test('a drift percent scales the drift', () => {
+  const rules = federationRules()
+  const s = start(rules)
+  const halved: GameState = {
+    ...s,
+    factions: {
+      ...s.factions,
+      north: {
+        ...s.factions.north!,
+        meters: {
+          federationDominance: {
+            ...s.factions.north!.meters.federationDominance!,
+            driftPercent: percent(50),
+          },
+        },
+      },
+    },
+  }
+  expect(meterCauses(halved, rules, 'north', 'federationDominance')).toEqual([
+    { cause: 'drift', amount: -fixed(0.5) },
+  ])
+  const after = metersMonth(halved, rules)
+  expect(meterValue(after, rules, 'north', 'federationDominance')).toBe(fixed(49.5))
+  // The scale stays for the months after.
+  expect(after.factions.north!.meters.federationDominance!.driftPercent).toBe(percent(50))
+})

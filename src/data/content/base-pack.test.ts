@@ -132,6 +132,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'legitimacy',
       'caste-rigidity',
       'federation-dominance',
+      'reclaim-aravell',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation'],
     ['trade', 'trade-routes', 'merchants'],
@@ -537,7 +538,7 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
   const { events, decisions } = content().rules
   // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Mercia's and Muberk's are their own).
   const general = events.events.filter(
-    (e) => !/^(muberk|mercia|kush|aidmir|federation)_/.test(e.id) && e.id !== 'freemen',
+    (e) => !/^(muberk|mercia|kush|aidmir|federation|seirone)_/.test(e.id) && e.id !== 'freemen',
   )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
@@ -2845,5 +2846,57 @@ test("the federation events load and are the player's", () => {
     'dagoria_repays',
     'serf_rebellion',
     'overseas_raid',
+  ])
+})
+
+test('Reclaim Aravell and the choice load', () => {
+  const { decisions, events } = content().rules
+  const reclaim = decisions.find((d) => d.id === 'reclaim_aravell')!
+  expect(reclaim.once).toBe(true)
+  expect(reclaim.who).toEqual(['seirone'])
+  expect(reclaim.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'ownsRegions', regions: ['aravell'], every: true },
+  ])
+  expect(reclaim.effects).toEqual([
+    { kind: 'cores', region: 'aravell' },
+    { kind: 'stability', points: fixed(20) },
+    { kind: 'notice', id: 'reclaimedAravell' },
+  ])
+  const choice = [
+    { kind: 'isPlayer' },
+    { kind: 'hasDecision', decision: 'reclaim_aravell' },
+    { kind: 'flag', id: 'federation_choice', is: false },
+  ]
+  const leave = decisions.find((d) => d.id === 'leave_federation')!
+  const stay = decisions.find((d) => d.id === 'stay_in_federation')!
+  for (const d of [leave, stay]) {
+    expect(d.once, d.id).toBe(true)
+    expect(d.who, d.id).toEqual(['seirone'])
+    expect(d.conditions, d.id).toEqual(choice)
+    expect(d.effects[0], d.id).toEqual({ kind: 'flag', id: 'federation_choice', set: true })
+  }
+  expect(leave.effects.slice(1)).toEqual([{ kind: 'leaveFederation' }])
+  expect(stay.effects.slice(1)).toEqual([
+    { kind: 'meterDrift', meter: 'federationDominance', percent: percent(50) },
+  ])
+  const exiles = events.events.find((e) => e.id === 'seirone_aravell_exiles')!
+  expect(exiles.who).toEqual(['seirone'])
+  expect(exiles.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'holdsIn', country: 'aidmir', region: 'aravell' },
+  ])
+  expect(exiles.options.find((o) => o.id === 'pay')!.effects).toEqual([
+    { kind: 'gold', amount: -fixed(100) },
+    { kind: 'claim', on: 'aidmir' },
+    {
+      kind: 'regionModifier',
+      country: 'aidmir',
+      region: 'aravell',
+      modifier: 'localStability',
+      amount: -fixed(15),
+      months: 60,
+    },
+    { kind: 'coreTime', region: 'aravell', years: 5 },
   ])
 })

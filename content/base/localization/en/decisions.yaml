@@ -23,3 +23,12 @@ decision:
   bribe_sarga:
     name: 'Bribe Sarga'
     text: "Gifts to Sarga's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  reclaim_aravell:
+    name: Reclaim Aravell
+    text: 'Every province of Aravell is ours again. Proclaim the homeland reclaimed: its land becomes our core at once.'
+  leave_federation:
+    name: Leave the federation
+    text: 'Aravell is ours, and Seirone needs the federation no more. We leave it for good: no more Federation Dominance, no federation cavalry, and the others carry on without us.'
+  stay_in_federation:
+    name: Stay in the federation
+    text: 'Aravell is ours, and we keep faith with the federation. The friendship holds, and our lead over the Council fades more slowly.'

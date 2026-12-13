@@ -300,6 +300,11 @@ ui:
       relation: 'Relations with {name} {amount}'
       relationAmong: 'Relations among the federation {amount}'
       treatyAmong: '{treaty} among the federation'
+      regionModifier: "{country}'s provinces in {region}: {effect}"
+      coreTime: 'Our conquests in {region} become cores in {years} years'
+      cores: 'Our provinces in {region} become cores at once'
+      meterDrift: '{name} drifts at {percent}% from now on'
+      leaveFederation: Leaves the federation
       claim: 'A claim on {country}'
       # A claim on a faction: "The Kush kingdoms: a claim on each that borders us".
       claimFaction: '{faction}: a claim on each that borders us'
@@ -350,6 +355,10 @@ ui:
       nothing: This choice changes nothing.
       meter: "Moves your faction's meter at once; its bands change your numbers. A lean keeps moving it each month until it ends or a newer one replaces it."
       relation: 'Changes at once, within 0 to 100.'
+      coreTime: 'For good: a province we take there stops being a new conquest sooner.'
+      cores: 'A core pays its full tax, gives all its manpower, lets you recruit and loses the non-core −10 local stability.'
+      meterDrift: 'For good: its monthly drift is scaled, and nothing else about it changes.'
+      leaveFederation: 'For good: no pact, customs union, access or docking with the members, no Federation Dominance, and no federation cavalry. The others stay a federation.'
       treaty: 'Signed at once between every pair of members that lacks it, at no diplomatic power. It outlasts a member leaving.'
       claim: 'A war claim: a war on them costs no stability. It lasts as a justified claim does.'
       bonus: 'Counts for the rest of the game, beside your research.'

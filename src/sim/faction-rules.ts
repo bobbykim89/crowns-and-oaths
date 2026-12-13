@@ -239,6 +239,8 @@ export interface MeterState {
   } | null
   /** A regional meter's value in each region it covers, in map order; `value` is the lowest. */
   regions?: Readonly<Record<string, Fixed>>
+  /** Its drift scaled to this share from now on (ONE when absent). */
+  driftPercent?: Fixed
 }
 
 /** A country's meters and the stat bonuses its decisions gave for good. */

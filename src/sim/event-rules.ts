@@ -44,6 +44,10 @@ export type Condition =
   | { kind: 'federation'; country: string | null; is: boolean }
   /** Whether the country has the flag set. */
   | { kind: 'flag'; id: string; is: boolean }
+  /** The country owns every province of every listed region (`every`), or of at least one of them. */
+  | { kind: 'ownsRegions'; regions: readonly string[]; every: boolean }
+  /** `country` owns at least one province of `region`. */
+  | { kind: 'holdsIn'; country: string; region: string }
 
 export const MODIFIER_KINDS = [
   'stabilityTarget',
@@ -121,6 +125,25 @@ export type PlainEffect =
   | { kind: 'flag'; id: string; set: boolean }
   /** Starts a task for the player, due in its months; one already open runs on unchanged. */
   | { kind: 'task'; task: string }
+  /** A modifier on each province `country` owns in `region`, for `months`. */
+  | {
+      kind: 'regionModifier'
+      country: string
+      region: string
+      modifier: ModifierKind
+      amount: Fixed
+      months: number
+    }
+  /** From now on the country's conquests in `region` become cores in `years`. */
+  | { kind: 'coreTime'; region: string; years: number }
+  /** The country's provinces in `region` become cores at once. */
+  | { kind: 'cores'; region: string }
+  /** A notice to the player: `notice.<id>.title` and `.text`. */
+  | { kind: 'notice'; id: string }
+  /** The country's `meter` drifts at `percent` of its rule from now on. */
+  | { kind: 'meterDrift'; meter: string; percent: Fixed }
+  /** The country leaves the federation, and the meters that measured its hold there go. */
+  | { kind: 'leaveFederation' }
 
 export type Effect =
   | PlainEffect

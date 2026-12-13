@@ -392,6 +392,12 @@ event:
       non_aggression: Non-aggression among the members
       customs_union: A customs union among the members
       reclaim_aravell: Reclaim Aravell
+  seirone_aravell_exiles:
+    title: The exiles of Aravell
+    text: "Exiles from Aravell, our lost homeland under Aidmir's rule, ask for money to stir up their people against Aidmir."
+    option:
+      pay: Fund the exiles
+      refuse: Send them away
 task:
   sarga_pirates:
     name: "Patrol Sarga's shores"
@@ -401,3 +407,7 @@ task:
     name: Put down the serf rebellion
   overseas_raid:
     name: The raid on Aidmir
+notice:
+  reclaimedAravell:
+    title: Seirone has reclaimed its homeland
+    text: 'Every province of Aravell flies our banner again, and its people are ours at once.'

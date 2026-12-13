@@ -392,6 +392,8 @@ export interface CountryState {
   tasks: readonly OpenTask[]
   /** The player's yearly events → the day each fires this year. */
   yearly: Readonly<Record<string, number>>
+  /** Region → the years its conquests take to become cores, where an effect shortened them. */
+  coreTimes: Readonly<Record<string, number>>
   /** The royal family; null for a country with no ruler. */
   dynasty: Dynasty | null
   /** Diplomatic power, 0 to the cap. */
@@ -501,6 +503,7 @@ export function startingCountries(
         flags: [],
         tasks: [],
         yearly: {},
+        coreTimes: {},
         decisions: {},
         // Set by `newGame`, after the advisor candidates.
         dynasty: null,

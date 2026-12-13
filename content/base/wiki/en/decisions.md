@@ -29,5 +29,5 @@ After you take a decision you must wait before taking it again. The panel counts
 
 Some decisions belong to one faction and show in the Faction panel ({key:panel.faction}) as well, such as
 Muberk's [Restore the Empire](wiki:balance-of-power), Mercia's [Royal Prerogative and Crown's
-Ambition](wiki:merchant-council) and Seirone's [bribes](wiki:federation-dominance) to its fellow members. A **great decision** can be taken only once, and what it gives lasts for
+Ambition](wiki:merchant-council) and Seirone's [bribes](wiki:federation-dominance) to its fellow members and [Reclaim Aravell](wiki:reclaim-aravell). A **great decision** can be taken only once, and what it gives lasts for
 the rest of the game.

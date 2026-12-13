@@ -2,7 +2,11 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyEffects,
+  decisionProblems,
   fixed,
+  isFederation,
+  unitGateProblem,
+  yearlyDay,
   monthsToDays,
   newGame,
   NO_TARGETS,
@@ -240,4 +244,35 @@ test('the Faction panel lists open tasks with months left', () => {
     'Pirate problems: 7 months left',
   ])
   expect(factionView(g, withTask, 'seirone', named)!.tasks).toEqual([])
+})
+
+test('after Leave: no cavalry, no bribes, no Council, no dominance shown, and the four stay a federation', () => {
+  const g = newGame(rules, 1, 'seirone')
+  const left = applyEffects(g, rules, 'seirone', NO_TARGETS, [{ kind: 'leaveFederation' }], {
+    from: 'decision',
+    id: 'leave_federation',
+  }).state
+  expect(unitGateProblem(left, rules, 'seirone', 'dagorian_nomads')).toMatchObject({
+    reason: 'unit.dagorian_nomads.gated',
+  })
+  const bribe = rules.decisions.find((d) => d.id === 'bribe_sarga')!
+  expect(decisionProblems(left, rules, 'seirone', bribe).length).toBeGreaterThan(0)
+  // The Council's day comes and nothing fires.
+  const due: GameState = {
+    ...left,
+    countries: {
+      ...left.countries,
+      seirone: { ...left.countries.seirone!, yearly: { federation_council: left.day } },
+    },
+  }
+  expect(yearlyDay(due, rules).countries.seirone!.pending).toEqual(due.countries.seirone!.pending)
+  expect(factionView(left, rules, 'seirone', text)!.meters).toEqual([])
+  expect(topBarMeter(left, rules, 'seirone', text)).toBeNull()
+  for (const [a, b] of [
+    ['dagoria', 'white_mountain'],
+    ['ipiron', 'sarga'],
+  ] as const) {
+    expect(isFederation(left, a, b)).toBe(true)
+  }
+  expect(isFederation(left, 'seirone', 'sarga')).toBe(false)
 })

@@ -64,6 +64,8 @@ export function toCondition(c: ConditionFile): Condition {
       return { kind: c.kind, country: c.country ?? null, is: c.is ?? true }
     case 'flag':
       return { kind: c.kind, id: c.id, is: c.is ?? true }
+    case 'ownsRegions':
+      return { kind: c.kind, regions: c.regions, every: c.every }
     default:
       return c
   }
@@ -94,6 +96,17 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
       return { kind: e.kind, treaty: e.treaty, among: e.among }
     case 'goods':
       return { kind: e.kind, amount: fixed(e.amount) }
+    case 'regionModifier':
+      return {
+        kind: e.kind,
+        country: e.country,
+        region: e.region,
+        modifier: e.modifier,
+        amount: POINTS_MODIFIERS.has(e.modifier) ? fixed(e.amount) : percent(e.amount),
+        months: e.months,
+      }
+    case 'meterDrift':
+      return { kind: e.kind, meter: e.meter, percent: percent(e.percent) }
     case 'bonus':
       return {
         kind: e.kind,
@@ -269,7 +282,19 @@ function checkConditions(
     if (c.kind === 'meter' && !known.meters.has(c.meter)) {
       report(file, path, `unknown meter "${c.meter}"`)
     }
-    const regions = c.kind === 'inRegion' ? c.in : c.kind === 'meter' && c.region ? [c.region] : []
+    if (c.kind === 'holdsIn' && !known.countries.has(c.country)) {
+      report(file, path, `unknown country "${c.country}"`)
+    }
+    const regions =
+      c.kind === 'inRegion'
+        ? c.in
+        : c.kind === 'meter' && c.region
+          ? [c.region]
+          : c.kind === 'ownsRegions'
+            ? c.regions
+            : c.kind === 'holdsIn'
+              ? [c.region]
+              : []
     for (const region of regions) {
       if (!known.regions.has(region)) report(file, path, `unknown region "${region}"`)
     }
@@ -353,6 +378,18 @@ function checkEffects(
       checkCountryOrFaction(e.partner, known, file, path, report)
     }
     if (e.kind === 'claim') checkCountryOrFaction(e.on, known, file, path, report)
+    if (e.kind === 'regionModifier' && !known.countries.has(e.country)) {
+      report(file, path, `unknown country "${e.country}"`)
+    }
+    if (
+      (e.kind === 'regionModifier' || e.kind === 'coreTime' || e.kind === 'cores') &&
+      !known.regions.has(e.region)
+    ) {
+      report(file, path, `unknown region "${e.region}"`)
+    }
+    if (e.kind === 'meterDrift' && !known.meters.has(e.meter)) {
+      report(file, path, `unknown meter "${e.meter}"`)
+    }
     if (e.kind === 'task' && !known.tasks.has(e.task)) {
       report(file, path, `unknown task "${e.task}"`)
     }
@@ -432,6 +469,21 @@ export function checkTasks(file: TasksFile, known: KnownIds, report: Report): vo
 }
 
 /** The English keys events and decisions need. */
+/** The notices `effects` send, nested ones included: each needs its title and text. */
+function noticeKeys(effects: readonly EffectFile[]): string[] {
+  return effects.flatMap((e) =>
+    e.kind === 'notice'
+      ? [`notice.${e.id}.title`, `notice.${e.id}.text`]
+      : e.kind === 'gamble'
+        ? e.outcomes.flatMap((o) => noticeKeys(o.effects))
+        : e.kind === 'repel'
+          ? [...noticeKeys(e.repelled.effects), ...noticeKeys(e.raided.effects)]
+          : e.kind === 'raiders'
+            ? [...noticeKeys(e.success.effects), ...noticeKeys(e.failure.effects)]
+            : [],
+  )
+}
+
 export function eventTextKeys(
   events: readonly EventFile[],
   decisions: DecisionsFile | undefined,
@@ -460,9 +512,17 @@ export function eventTextKeys(
       ),
       // A blocked option's reason.
       ...e.options.flatMap((o) => (o.blocked === undefined ? [] : [o.blocked])),
+      ...e.options.flatMap((o) => noticeKeys(o.effects)),
     ]),
-    ...(decisions?.decisions.flatMap((d) => [`decision.${d.id}.name`, `decision.${d.id}.text`]) ??
-      []),
-    ...(tasks?.tasks.map((t) => `task.${t.id}.name`) ?? []),
+    ...(decisions?.decisions.flatMap((d) => [
+      `decision.${d.id}.name`,
+      `decision.${d.id}.text`,
+      ...noticeKeys(d.effects),
+    ]) ?? []),
+    ...(tasks?.tasks.flatMap((t) => [
+      `task.${t.id}.name`,
+      ...noticeKeys(t.success),
+      ...noticeKeys(t.failure),
+    ]) ?? []),
   ]
 }
