@@ -1,5 +1,6 @@
 import type { Text } from '../data/localization'
 import {
+  whoMatches,
   decisionProblems,
   effectGold,
   NO_TARGETS,
@@ -33,7 +34,7 @@ export function decisionsView(
 ): DecisionRowView[] {
   const { t } = text
   return rules.decisions
-    .filter((d) => d.who === null || d.who.includes(country))
+    .filter((d) => whoMatches(rules, d.who, country))
     .map((d) => {
       const cost = upfrontCost(game, rules, country, NO_TARGETS, d.effects)
       // The gold it takes is its cost, shown once, first.

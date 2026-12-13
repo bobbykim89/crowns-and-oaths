@@ -1,6 +1,7 @@
 import { encode } from 'fast-png'
 import type { PackFiles } from './pack-files'
 import type { ResearchFile, ResearchStartFile } from './research-content'
+import type { FactionsFile } from './faction-content'
 
 // A tiny, valid content pack for tests: two countries, three land provinces in a row above one sea zone with
 // a lake in the third, two regions, a full calendar, one wiki topic with one article. Only tests import it.
@@ -766,6 +767,7 @@ const ENGLISH = [
   'country:',
   '  north: { name: Northmark }',
   '  south: { name: Southvale }',
+  '  rebelland: { name: Rebelland }',
   'province:',
   '  a: { name: Alder }',
   '  b: { name: Brook }',
@@ -788,6 +790,12 @@ const ENGLISH = [
   '  cold: { name: Cold }',
   '  tropical: { name: Tropical }',
   '  minerals: { name: Minerals }',
+  'faction:',
+  '  testers: { name: Testers }',
+  'meter:',
+  "  mood: { name: Mood, band: { '0': Gloomy, '1': Cheerful } }",
+  'greatRevolt:',
+  '  uprising: { name: The Uprising }',
   'research:',
   '  category: { production: Production, military: Military, government: Government, commerce: Commerce }',
   '  crop_rotation: { name: Crop Rotation }',
@@ -1019,6 +1027,76 @@ export const TEST_RESEARCH: ResearchFile = {
   ],
 }
 
+/** North of faction `testers`; `rebelland` dormant. */
+export const TEST_COUNTRIES: {
+  countries: {
+    id: string
+    color: string
+    playable: boolean
+    government: string
+    culture?: string
+    roster: string
+    faction?: string
+    dormant?: boolean
+  }[]
+} = {
+  countries: [
+    {
+      id: 'north',
+      color: '#112233',
+      playable: true,
+      government: 'kingdom',
+      culture: 'test',
+      roster: 'test',
+      faction: 'testers',
+    },
+    { id: 'south', color: '#445566', playable: false, government: 'none', roster: 'test' },
+    {
+      id: 'rebelland',
+      color: '#778899',
+      playable: false,
+      government: 'none',
+      roster: 'test',
+      dormant: true,
+    },
+  ],
+}
+
+/** The testers' one meter, `mood`, and one great revolt into rebelland. */
+export const TEST_FACTIONS: FactionsFile = {
+  factions: [
+    {
+      id: 'testers',
+      meters: [
+        {
+          id: 'mood',
+          min: 0,
+          max: 100,
+          start: 50,
+          drift: -1,
+          inputs: [],
+          bands: [
+            { from: 0, effects: [{ stat: 'stability.target', add: -5 }] },
+            { from: 50, effects: [{ stat: 'army.attack', percent: 0, to: 10 }] },
+          ],
+          triggers: [{ kind: 'civilWar', below: 10, cause: 'uprising' }],
+        },
+      ],
+    },
+  ],
+  raidsAtPeace: [],
+  peaceRaidRelation: 2,
+  causes: [
+    {
+      id: 'uprising',
+      to: 'rebelland',
+      waitMonths: 6,
+      defectOneIn: 3,
+      reset: { meter: 'mood', value: 50 },
+    },
+  ],
+}
+
 export const TEST_RESEARCH_START: ResearchStartFile = { finished: { north: [] } }
 
 /** The base game's navy values. */
@@ -1089,19 +1167,8 @@ export function testPack(
     'pack.json': json({ id: 'base', name: 'Test', version: '1' }),
     'common/calendar.json': json(TEST_CALENDAR),
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
-    'common/countries.json': json({
-      countries: [
-        {
-          id: 'north',
-          color: '#112233',
-          playable: true,
-          government: 'kingdom',
-          culture: 'test',
-          roster: 'test',
-        },
-        { id: 'south', color: '#445566', playable: false, government: 'none', roster: 'test' },
-      ],
-    }),
+    'common/countries.json': json(TEST_COUNTRIES),
+    'common/factions.json': json(TEST_FACTIONS),
     'map/provinces.json': json(TEST_PROVINCES),
     'map/provinces.png': testImage(),
     'map/regions.json': json(TEST_REGIONS),

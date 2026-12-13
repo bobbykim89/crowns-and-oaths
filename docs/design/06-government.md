@@ -218,7 +218,7 @@ flowchart TD
 | Slave rebellion (Aidmir) | Region legitimacy reaches 0 | Breaks away **right away** unless troops arrive. The rebel army stays on guard in the region. |
 | Eccitian Free Tribes | Aidmir dominance over Eccitia falls too low | Eccitian provinces return to Eccitia |
 | Colonial separatists (Leon) | Bond with Colonies near 0 | Colonies declare independence together |
-| Civil war (Muberk) | Balance of Power too far to one side | The losing side rises with part of the provinces and army |
+| Civil war (Muberk) | Balance of Power too far to one side | The losing side rises with part of the provinces and army (built in Phase 12a, see [Great revolts](#great-revolts)) |
 
 - Rebel army size: 1 regiment per 10,000 population in the province (tuning value).
 - Revolt risk per month = (threshold - local stability) x 0.5%, for example 5% at stability 10 (tuning value).
@@ -226,3 +226,26 @@ flowchart TD
 **As built in Phase 9c:** rebels unbeaten and not in battle for 6 months take their province: back to the
 country it was taken from, as its core, or else unowned land. They disband and the player hears it. A
 country's last province never breaks away.
+
+### Great revolts
+
+Built in Phase 12a (2026-12-11), settling the faction rows of the table above for Muberk's civil war; the
+slave rebellion, the Free Tribes and the colonies follow in 12b and 12d. Tuning values in
+`common/factions.json` (`causes`); see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12a).
+
+- **Rising:** a faction meter's trigger raises several of the player's provinces together under one **cause**.
+  Each gets rebels as above (1 regiment per 10,000 people) and goes into revolt outside the economy. In a civil
+  war a third of each army's regiments (rounded down, never mercenaries) **defects**, joining the rebels of the
+  risen province nearest to it; an army in a battle or at sea defects when it is free. A notice tells the
+  player.
+- **Beaten:** when every rebel army of the great revolt has been beaten, it ends: its provinces return to the
+  economy with +5 local stability for 12 months, and its cause's reset applies (a civil war puts the Balance of
+  Power back to 50).
+- **Breakaway:** left unbeaten for the cause's wait (6 months for a civil war), its provinces still in revolt
+  break away together, unless its rebels are fighting a battle. They go to the cause's **dormant country**
+  (see [Factions](02-factions.md#dormant-countries)), which **wakes**: it owns them, its rebels become its
+  armies, it gets a generated ruler, starts at relations 20 with its former owner, and the old owner gets a
+  war claim on it. From then on it is an ordinary country. The cause's meter resets, and the cause can rise
+  again later, to the same country.
+- **The Government panel** lists each great revolt with its provinces, its rebels and the months left.
+- Only the player's provinces have great revolts.

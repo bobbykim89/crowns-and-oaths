@@ -25,6 +25,9 @@ const UNTIL_PEACE = Number.MAX_SAFE_INTEGER
 const tied = (state: GameState, rules: GameRules, a: string, b: string) =>
   hasTreaty(state, rules, 'alliance', a, b) || hasTreaty(state, rules, 'defensivePact', a, b)
 
+/** The treaties that stand between two countries and a war. */
+export const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
+
 /** Who would fight if `attacker` declared war on `target` now, in the decided order (see the plan's decisions). */
 export function warSides(
   state: GameState,

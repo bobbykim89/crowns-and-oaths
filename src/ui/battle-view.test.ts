@@ -28,6 +28,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   archers: 0,
   trait: 0,
   research: 0,
+  faction: 0,
   fortress: 0,
   food: 0,
   commander: ONE,
@@ -230,6 +231,23 @@ test('the power tooltip has a Research line', () => {
     'Units 4',
     "Ruler's traits +5%",
     'Research +10%',
+    '= 4',
+  ])
+})
+
+test("the power tooltip names the faction's meter beside research", () => {
+  let g = newGame(rules, 1, 'muberk')
+  const mine = armiesOf(g, 'muberk')[0]!
+  g = addArmy(g, rules, 'army-90', REBELS, mine.province, ['rebels', 'rebels'])
+  g = onlyArmies(g, [mine.id, 'army-90'])
+  g = addBattle(g, [mine.id], ['army-90'], {
+    day: 1,
+    last: { attacker: day({ research: percent(10), faction: percent(10) }), defender: day() },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+    'Units 4',
+    'Research +10%',
+    'Balance of Power +10%',
     '= 4',
   ])
 })

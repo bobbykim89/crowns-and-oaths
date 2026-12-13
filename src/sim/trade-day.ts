@@ -8,6 +8,7 @@ import type { GameRules, GameState } from './game'
 import { fromDayNumber } from './calendar'
 import { buildingWorks, ownedBy } from './ownership'
 import { cargoShare } from './navy'
+import { factionBonus } from './meters'
 import { researchBonus } from './research'
 import {
   EMPTY_MONTH,
@@ -44,14 +45,14 @@ function buildingsTotal(
 
 /**
  * The trade bonus of a country and its causes, as ratios: guild, Chief of Commerce, ruler, research (Customs
- * Houses, and Harbor Expansion on a route that sails today: `sea`).
+ * Houses, and Harbor Expansion on a route that sails today: `sea`), and its faction's trade income.
  */
 export function tradeBonus(
   state: GameState,
   rules: GameRules,
   country: string,
   sea = false,
-): { guild: Fixed; advisor: Fixed; ruler: Fixed; research: Fixed; total: Fixed } {
+): { guild: Fixed; advisor: Fixed; ruler: Fixed; research: Fixed; faction: Fixed; total: Fixed } {
   const here = state.countries[country]
   const guild = buildingsTotal(state, rules, country, 'tariffBonus')
   const advisor = here ? advisorEffects(rules, here).trade : 0
@@ -59,7 +60,15 @@ export function tradeBonus(
   const research =
     researchBonus(state, rules, country, 'trade.tariffs') +
     (sea ? researchBonus(state, rules, country, 'seaTrade.tariffs') : 0)
-  return { guild, advisor, ruler, research, total: guild + advisor + ruler + research }
+  const faction = factionBonus(state, rules, country, 'trade.income')
+  return {
+    guild,
+    advisor,
+    ruler,
+    research,
+    faction,
+    total: guild + advisor + ruler + research + faction,
+  }
 }
 
 /** A route's gold's worth a day: merchantGoldPerMonth × merchants × relationship ÷ 100 ÷ the month's days. */

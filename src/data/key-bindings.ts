@@ -24,6 +24,7 @@ export type ActionId =
   | 'panel.navy'
   | 'panel.research'
   | 'panel.decisions'
+  | 'panel.faction'
   | 'panel.wiki'
   | 'mapMode.political'
   | 'mapMode.terrain'
@@ -69,6 +70,7 @@ export const defaultKeyBindings: KeyBindings = {
   'panel.navy': [{ key: 'n' }],
   'panel.research': [{ key: 'r' }],
   'panel.decisions': [{ key: 'c' }],
+  'panel.faction': [{ key: 'b' }],
   'panel.wiki': [{ key: 'h' }],
   'mapMode.political': [{ code: 'F1' }],
   'mapMode.terrain': [{ code: 'F2' }],

@@ -2,8 +2,8 @@
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
-import { applyCommand, newGame, type Command, type GameState } from '../sim'
-import { withFinishedResearch } from '../sim/test-rules'
+import { applyCommand, fixed, newGame, type Command, type GameState } from '../sim'
+import { withFinishedResearch, withMeter } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { TradePanel } from './TradePanel'
@@ -141,4 +141,20 @@ test("the merchants line is followed by the research in the panel's numbers", ()
   expect(screen.getByTestId('trade-research').textContent).toBe(
     'Merchant Charters I: Merchant guild merchants +1',
   )
+})
+
+test("Mercia's panel shows the Merchant Council's hold on its income", () => {
+  renderPanel(start, buyFood)
+  expect(screen.queryByTestId('trade-faction')).toBeNull()
+  cleanup()
+  const mercia = withMeter(newGame(content.rules, 1, 'mercia'), 'mercia', 'councilPower', fixed(25))
+  render(
+    <TradePanel
+      view={tradeView(mercia, content.rules, 'mercia', content.text, buyFood)}
+      onDraft={() => {}}
+      onCommand={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('trade-faction').textContent).toBe('Merchant Council -20%')
 })

@@ -2,6 +2,7 @@ import type { CountryState, Modifier } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { freeArmyNumber, inBattle, maxMorale, REBELS, type Army } from './military'
 import { addModifier, monthsToDays } from './modifiers'
+import { inGreatRevolt } from './great-revolts'
 import { cedeProvince, ownedBy } from './ownership'
 import { localStability } from './stability'
 import { notify } from './succession'
@@ -25,45 +26,72 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
   let s: GameState = armies ? { ...state, military: { ...state.military, armies } } : state
   const player = s.player
   if (player === null) return s
-  const { rebels, regimentSize } = rules.military
-  const unit = rules.military.rosters[rebels.roster]?.[0]
-  if (unit === undefined) return s
   for (const p of rules.provinces) {
     const here = s.provinces[p.key]
     if (here?.owner !== player || !here.revolt) continue
-    const risen = Object.values(s.military.armies).some(
-      (a) => a.country === REBELS && a.province === p.key,
-    )
-    if (risen) continue
-    const count = Math.max(1, Math.floor(s.provinces[p.key]!.population / rebels.peoplePerRegiment))
-    let nextId = s.military.nextId
-    const regiments = Array.from({ length: count }, () => ({
-      id: `regiment-${nextId++}`,
-      unit,
-      soldiers: regimentSize,
-      mercenary: null,
-    }))
-    const base: Army = {
-      id: `army-${nextId++}`,
-      country: REBELS,
-      number: freeArmyNumber(s, REBELS),
-      province: p.key,
-      regiments,
-      commander: null,
-      morale: 0,
-      path: [],
-      progress: 0,
-      retreating: false,
-      rose: s.day,
+    const [risen, count] = raiseRebels(s, rules, p.key)
+    if (count > 0) {
+      s = notify(risen, {
+        notice: 'rebelsRose',
+        country: player,
+        province: p.key,
+        regiments: count,
+      })
     }
-    const army = { ...base, morale: maxMorale(rules, base) }
-    s = {
-      ...s,
-      military: { ...s.military, armies: { ...s.military.armies, [army.id]: army }, nextId },
-    }
-    s = notify(s, { notice: 'rebelsRose', country: player, province: p.key, regiments: count })
   }
   return s
+}
+
+/**
+ * Rebels risen in `province` unless some stand there already: max(1, ⌊people ÷ peoplePerRegiment⌋) full
+ * regiments of the rebels roster's unit, at full morale. Also the regiments raised (0 for none).
+ */
+export function raiseRebels(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+): [GameState, number] {
+  const { rebels, regimentSize } = rules.military
+  const unit = rules.military.rosters[rebels.roster]?.[0]
+  const here = state.provinces[province]
+  if (unit === undefined || !here) return [state, 0]
+  const risen = Object.values(state.military.armies).some(
+    (a) => a.country === REBELS && a.province === province,
+  )
+  if (risen) return [state, 0]
+  const count = Math.max(1, Math.floor(here.population / rebels.peoplePerRegiment))
+  let nextId = state.military.nextId
+  const regiments = Array.from({ length: count }, () => ({
+    id: `regiment-${nextId++}`,
+    unit,
+    soldiers: regimentSize,
+    mercenary: null,
+  }))
+  const base: Army = {
+    id: `army-${nextId++}`,
+    country: REBELS,
+    number: freeArmyNumber(state, REBELS),
+    province,
+    regiments,
+    commander: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    retreating: false,
+    rose: state.day,
+  }
+  const army = { ...base, morale: maxMorale(rules, base) }
+  return [
+    {
+      ...state,
+      military: {
+        ...state.military,
+        armies: { ...state.military.armies, [army.id]: army },
+        nextId,
+      },
+    },
+    count,
+  ]
 }
 
 /**
@@ -111,14 +139,15 @@ export function endRevolt(state: GameState, rules: GameRules, province: string):
 /**
  * Rebels not in battle who rose at least `breakawayMonths` ago take their province: a conquered one goes
  * back to the country it was taken from, as its core; any other becomes unowned land. The rebels disband
- * and the player hears it. A country's last province never breaks away: its rebels stay.
+ * and the player hears it. A country's last province never breaks away: its rebels stay. A great revolt's
+ * provinces wait for the great revolt instead.
  */
 export function breakawayDay(state: GameState, rules: GameRules): GameState {
   const wait = monthsToDays(rules, rules.military.war.breakawayMonths)
   let s = state
   for (const army of Object.values(state.military.armies)) {
     if (army.country !== REBELS || army.rose === undefined || army.rose + wait > s.day) continue
-    if (inBattle(s, army.id)) continue
+    if (inBattle(s, army.id) || inGreatRevolt(s, army.province)) continue
     const here = s.provinces[army.province]
     if (!here || here.owner === null || ownedBy(s, rules, here.owner).length <= 1) continue
     const owner = here.owner

@@ -1,0 +1,534 @@
+{
+  "events": [
+    {
+      "id": "muberk_court_quarrel",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "back_emperor",
+      "options": [
+        {
+          "id": "back_emperor",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 10,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            }
+          ]
+        },
+        {
+          "id": "back_patriarch",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": -10,
+              "lean": {
+                "perMonth": -0.5,
+                "months": 24
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_patriarch_sermon",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "support",
+      "options": [
+        {
+          "id": "support",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": -5,
+              "lean": {
+                "perMonth": -0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "id": "silence",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 5,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_generals_pay",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "pay",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 5,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": -5,
+              "lean": {
+                "perMonth": -0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_temple_tithes",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "grant",
+      "options": [
+        {
+          "id": "grant",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": -5,
+              "lean": {
+                "perMonth": -0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 5,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_famine_relief",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "church",
+      "options": [
+        {
+          "id": "church",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": -5,
+              "lean": {
+                "perMonth": -0.5,
+                "months": 24
+              }
+            }
+          ]
+        },
+        {
+          "id": "army",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 5,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "food",
+              "days": -10,
+              "of": "country"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_border_garrisons",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "reinforce",
+      "options": [
+        {
+          "id": "reinforce",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "relation",
+              "with": "aidmir",
+              "amount": -5
+            }
+          ]
+        },
+        {
+          "id": "withdraw",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -5
+            },
+            {
+              "kind": "relation",
+              "with": "aidmir",
+              "amount": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_kush_embassy",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "grant",
+      "options": [
+        {
+          "id": "grant",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "relation",
+              "with": "kush",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "relation",
+              "with": "kush",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_leonese_ships",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "ignore",
+      "options": [
+        {
+          "id": "protest",
+          "effects": [
+            {
+              "kind": "relation",
+              "with": "leon",
+              "amount": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 3,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_caravans",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "anyOf",
+          "conditions": [
+            {
+              "kind": "hasRoute",
+              "partner": "kush"
+            },
+            {
+              "kind": "hasRoute",
+              "partner": "seirone"
+            }
+          ]
+        }
+      ],
+      "default": "favor_kush",
+      "options": [
+        {
+          "id": "favor_kush",
+          "effects": [
+            {
+              "kind": "routeRelationship",
+              "amount": 20,
+              "partner": "kush"
+            },
+            {
+              "kind": "routeRelationship",
+              "amount": -20,
+              "partner": "seirone"
+            }
+          ]
+        },
+        {
+          "id": "favor_north",
+          "effects": [
+            {
+              "kind": "routeRelationship",
+              "amount": 20,
+              "partner": "seirone"
+            },
+            {
+              "kind": "routeRelationship",
+              "amount": -20,
+              "partner": "kush"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_trade_tolls",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "hasRoute"
+        }
+      ],
+      "default": "pay",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "routeRelationship",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "routeRelationship",
+              "amount": -10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "muberk_war_sermon",
+      "scope": "country",
+      "who": ["muberk"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "hasDecision",
+          "decision": "restore_the_empire"
+        },
+        {
+          "kind": "atWar",
+          "is": true
+        }
+      ],
+      "default": "appease",
+      "options": [
+        {
+          "id": "appease",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": -5,
+              "lean": {
+                "perMonth": -0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "id": "defy",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "balanceOfPower",
+              "amount": 5,
+              "lean": {
+                "perMonth": 0.5,
+                "months": 24
+              }
+            },
+            {
+              "kind": "stability",
+              "points": -5
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

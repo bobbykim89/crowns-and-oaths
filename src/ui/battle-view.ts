@@ -15,6 +15,7 @@ import {
   type GameState,
   type PowerBreakdown,
 } from '../sim'
+import { factionLineName } from './faction-text'
 import { textProvinceName } from './event-view'
 import { armyTitle, commanderText } from './military-view'
 import { UI_TEXT } from './text-keys'
@@ -79,22 +80,24 @@ function sideName(text: Text, country: string | undefined): string {
   return country === REBELS ? text.t(UI_TEXT.militaryRebels) : text.t(`country.${country}.name`)
 }
 
-function powerTooltip(text: Text, p: PowerBreakdown): string[] {
+/** A side's power, cause by cause; `faction` names the player's faction line when the side has one. */
+function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] {
   const { t } = text
   const lines = [t(UI_TEXT.battleCauseUnits, { value: trimmed(text, p.units, 1) })]
-  const percents: [Fixed, string][] = [
-    [p.terrain, UI_TEXT.battleCauseTerrain],
-    [p.matchups, UI_TEXT.battleCauseMatchups],
-    [p.landing, UI_TEXT.battleCauseLanding],
-    [p.morale, UI_TEXT.battleCauseMorale],
-    [p.archers, UI_TEXT.battleCauseArchers],
-    [p.trait, UI_TEXT.battleCauseTrait],
-    [p.research, UI_TEXT.battleCauseResearch],
-    [p.fortress, UI_TEXT.battleCauseFortress],
-    [p.food, UI_TEXT.battleCauseFood],
+  const percents: [Fixed, (percent: string) => string][] = [
+    [p.terrain, (percent) => t(UI_TEXT.battleCauseTerrain, { percent })],
+    [p.matchups, (percent) => t(UI_TEXT.battleCauseMatchups, { percent })],
+    [p.landing, (percent) => t(UI_TEXT.battleCauseLanding, { percent })],
+    [p.morale, (percent) => t(UI_TEXT.battleCauseMorale, { percent })],
+    [p.archers, (percent) => t(UI_TEXT.battleCauseArchers, { percent })],
+    [p.trait, (percent) => t(UI_TEXT.battleCauseTrait, { percent })],
+    [p.research, (percent) => t(UI_TEXT.battleCauseResearch, { percent })],
+    [p.faction, (change) => t(UI_TEXT.factionLine, { name: faction, change })],
+    [p.fortress, (percent) => t(UI_TEXT.battleCauseFortress, { percent })],
+    [p.food, (percent) => t(UI_TEXT.battleCauseFood, { percent })],
   ]
-  for (const [value, key] of percents) {
-    if (value !== 0) lines.push(t(key, { percent: signedPercent(text, value) }))
+  for (const [value, line] of percents) {
+    if (value !== 0) lines.push(line(signedPercent(text, value)))
   }
   if (p.commander !== ONE) {
     lines.push(t(UI_TEXT.battleCauseCommander, { factor: trimmed(text, p.commander, 2) }))
@@ -177,7 +180,22 @@ function sideView(
       today === null
         ? null
         : t(UI_TEXT.battlePower, { power: trimmed(text, today.power.total, 1) }),
-    powerTooltip: today === null ? [] : powerTooltip(text, today.power),
+    powerTooltip:
+      today === null
+        ? []
+        : powerTooltip(
+            text,
+            today.power,
+            // Only the player's armies have a faction term.
+            game.player === null
+              ? ''
+              : factionLineName(
+                  rules,
+                  game.player,
+                  side === 'attacker' ? 'army.attack' : 'army.defense',
+                  text,
+                ),
+          ),
     landing: today !== null && today.power.landing !== 0,
     commanderText: commander
       ? commanderText(text, rules, game, commander)

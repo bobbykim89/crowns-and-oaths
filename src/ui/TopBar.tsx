@@ -21,6 +21,8 @@ interface TopBarProps {
   diplomacy: StatView
   /** The player's research a day, from `researchStat`. */
   research: StatView
+  /** The player's main faction meter, from `topBarMeter`; none shows the grey placeholder. */
+  faction?: StatView | null
   /** An event waits for an answer: the clock shows paused, and Pause can't start it. */
   held?: boolean
   onAction: (action: ActionId) => void
@@ -34,6 +36,7 @@ export function TopBar({
   stability,
   diplomacy,
   research,
+  faction = null,
   held = false,
   onAction,
 }: TopBarProps) {
@@ -61,8 +64,14 @@ export function TopBar({
         <Tooltip content={<BreakdownView breakdown={research.breakdown!} />}>
           <Stat stat={research} testId="stat-research" />
         </Tooltip>
-        {/* A placeholder until Phase 12. */}
-        <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
+        {faction ? (
+          <Tooltip content={<BreakdownView breakdown={faction.breakdown!} />}>
+            <Stat stat={faction} testId="stat-faction" onClick={() => onAction('panel.faction')} />
+          </Tooltip>
+        ) : (
+          /* A country whose faction has no meter yet keeps the placeholder. */
+          <span className="stat greyed">{t(UI_TEXT.factionMeter, { value: 50 })}</span>
+        )}
       </div>
       <div className="top-bar-time">
         <span data-testid="date">{date}</span>
@@ -95,19 +104,23 @@ export function TopBar({
 function Stat({
   stat,
   testId,
+  onClick,
 }: {
   stat: Pick<StatView, 'text' | 'change' | 'direction' | 'warning'> & { greyed?: boolean }
   testId: string
+  /** Clicking it opens what it summarizes (the faction meter, its panel); its hotkey does too. */
+  onClick?: () => void
 }) {
   const classes = [
     'stat',
+    onClick ? 'clickable' : '',
     stat.direction === 'none' ? '' : stat.direction,
     stat.greyed ? 'greyed' : '',
     stat.warning ? 'warning' : '',
   ]
   const at = stat.change === null ? -1 : stat.text.lastIndexOf(stat.change)
   return (
-    <span className={classes.filter(Boolean).join(' ')} data-testid={testId}>
+    <span className={classes.filter(Boolean).join(' ')} data-testid={testId} onClick={onClick}>
       {at < 0 ? (
         stat.text
       ) : (

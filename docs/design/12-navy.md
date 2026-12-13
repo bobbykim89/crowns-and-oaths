@@ -145,7 +145,8 @@ Pirates are a non-country force. Pirate fleets spawn in sea areas with low naval
 the "Pirate invasion" event lands them on unprotected shores (see [Events](14-events-decisions.md#random-events)).
 Built in Phase 10b; see [As built in Phase 10b](#as-built-in-phase-10b).
 
-> **Proposed:** Mercia's raider fleets are pirates in disguise (with Mercia's faction events).
+> **Proposed:** Mercia's raider fleets are pirates in disguise (with Mercia's faction events; the Raiders event is
+> built in Phase 12a, see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12a)).
 
 ## As built in Phase 10a
 
@@ -265,3 +266,17 @@ Built 2026-12-10. Tuning values in `common/navy.json` (`landings`); Pirate Merce
 - **Landing support:** an operation from the fleet panel's Operation menu: one sea zone touching land, picked with
   one click ("Landing support: pick a sea zone"); the fleet sails there and holds it ("Supporting landings in
   Whale Road"), like a raid, but in war or peace.
+
+## As built in Phase 12a
+
+Built 2026-12-11. Tuning values in `common/factions.json` (`raidsAtPeace`, `peaceRaidRelation`).
+
+- **Peacetime raids:** a raid operation needs an enemy at war, except for a country of a faction listed in
+  `raidsAtPeace` (Mercia). Its raid may target the shore of any country it has no treaty with, other than an embassy, at war
+  or at peace. It takes gold and food as in a war's raid.
+- **The cost:** each month a fleet raids at peace, relations with each victim fall by 2 (`peaceRaidRelation`).
+  The operation's note in the Navy panel says so.
+- **Council power:** each raid that took something in a month gives Mercia's Merchant Council +1 (see
+  [Faction Mechanics](15-faction-mechanics.md#mercia-merchant-council-power)).
+- Other countries' raids are unchanged: they still need a war.
+

@@ -40,6 +40,7 @@ const day: BattleDay = {
     archers: 0,
     trait: 0,
     research: 0,
+    faction: 0,
     fortress: 0,
     food: 0,
     commander: ONE,

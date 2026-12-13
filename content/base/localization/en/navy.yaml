@@ -105,6 +105,7 @@ ui:
       patrol: 'Patrol: {zones}'
       convoy: 'Convoy to {partner}'
       raid: 'Raid: {zone}'
+      raidAtPeace: 'Raiding at peace: {amount} relations a month with {countries}'
       support: 'Landing support: {zone}'
       join: 'Join {operation}'
       pickPatrol: Patrol…

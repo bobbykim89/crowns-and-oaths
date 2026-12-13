@@ -1,4 +1,5 @@
 import {
+  FACTION_STATS,
   fixed,
   percent,
   type Condition,
@@ -27,7 +28,7 @@ export const EVENT_FILES = {
   decisions: 'common/decisions.json',
 } as const
 
-function toCondition(c: ConditionFile): Condition {
+export function toCondition(c: ConditionFile): Condition {
   switch (c.kind) {
     case 'stabilityBelow':
     case 'stabilityAtLeast':
@@ -39,6 +40,15 @@ function toCondition(c: ConditionFile): Condition {
       return { kind: c.kind, in: c.in ?? null }
     case 'anyOf':
       return { kind: c.kind, conditions: c.conditions.map(toCondition) }
+    case 'meter':
+      return {
+        kind: c.kind,
+        meter: c.meter,
+        ...(c.atLeast === undefined ? {} : { atLeast: fixed(c.atLeast) }),
+        ...(c.below === undefined ? {} : { below: fixed(c.below) }),
+      }
+    case 'hasRoute':
+      return { kind: c.kind, partner: c.partner ?? null }
     default:
       return c
   }
@@ -50,9 +60,26 @@ const POINTS_MODIFIERS = new Set(['stabilityTarget', 'localStability'])
 function toPlainEffect(e: PlainEffectFile): PlainEffect {
   switch (e.kind) {
     case 'gold':
-      return e.months !== undefined
-        ? { kind: 'gold', months: fixed(e.months) }
-        : { kind: 'gold', buildingShare: percent(e.buildingPercent!) }
+      if (e.months !== undefined) return { kind: 'gold', months: fixed(e.months) }
+      if (e.amount !== undefined) return { kind: 'gold', amount: fixed(e.amount) }
+      return { kind: 'gold', buildingShare: percent(e.buildingPercent!) }
+    case 'meter':
+      return {
+        kind: e.kind,
+        meter: e.meter,
+        amount: fixed(e.amount),
+        ...(e.lean ? { lean: { perMonth: fixed(e.lean.perMonth), months: e.lean.months } } : {}),
+      }
+    case 'relation':
+      return { kind: e.kind, with: e.with, amount: fixed(e.amount) }
+    case 'bonus':
+      return {
+        kind: e.kind,
+        stat: e.stat,
+        amount: e.percent !== undefined ? percent(e.percent) : fixed(e.add!),
+      }
+    case 'routeRelationship':
+      return { kind: e.kind, partner: e.partner ?? null, amount: fixed(e.amount) }
     case 'stability':
       return { kind: e.kind, points: fixed(e.points) }
     case 'population':
@@ -76,7 +103,7 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
 }
 
 export function toEffect(e: EffectFile): Effect {
-  if (e.kind === 'plot') return e
+  if (e.kind === 'plot' || e.kind === 'declareWar' || e.kind === 'forcedPeace') return e
   if (e.kind === 'repel') {
     const outcome = (o: typeof e.repelled) => ({ id: o.id, effects: o.effects.map(toPlainEffect) })
     return {
@@ -85,6 +112,19 @@ export function toEffect(e: EffectFile): Effect {
       dominance: fixed(e.dominanceAtLeast),
       repelled: outcome(e.repelled),
       raided: outcome(e.raided),
+    }
+  }
+  if (e.kind === 'raiders') {
+    const outcome = (o: typeof e.success) => ({ id: o.id, effects: o.effects.map(toPlainEffect) })
+    return {
+      kind: 'raiders',
+      targets: e.targets,
+      chance: percent(e.chancePercent),
+      taxMonths: e.taxMonths,
+      relation: fixed(e.relation),
+      success: outcome(e.success),
+      failure: outcome(e.failure),
+      claimBelow: fixed(e.claimBelow),
     }
   }
   if (e.kind === 'gamble') {
@@ -108,7 +148,11 @@ function toEvent(e: EventFile): GameEvent {
     conditions: e.conditions.map(toCondition),
     weight: e.weight,
     cooldownMonths: e.cooldownMonths,
-    options: e.options.map((o) => ({ id: o.id, effects: o.effects.map(toEffect) })),
+    options: e.options.map((o) => ({
+      id: o.id,
+      effects: o.effects.map(toEffect),
+      ...(o.conditions ? { conditions: o.conditions.map(toCondition), blocked: o.blocked! } : {}),
+    })),
     defaultOption: e.default,
   }
 }
@@ -133,12 +177,17 @@ export function toDecisions(file: DecisionsFile): Decision[] {
     conditions: d.conditions.map(toCondition),
     effects: d.effects.map(toEffect),
     cooldownMonths: d.cooldownMonths,
+    ...(d.once ? { once: true as const } : {}),
   }))
 }
 
 /** The IDs events and decisions may name. */
 export interface KnownIds {
   countries: ReadonlySet<string>
+  factions: ReadonlySet<string>
+  /** Every faction's meters. */
+  meters: ReadonlySet<string>
+  decisions: ReadonlySet<string>
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
   buildings: ReadonlySet<string>
@@ -171,6 +220,27 @@ function checkConditions(
         if (!known.buildings.has(id)) report(file, path, `unknown building "${id}"`)
       }
     }
+    if (c.kind === 'meter' && !known.meters.has(c.meter)) {
+      report(file, path, `unknown meter "${c.meter}"`)
+    }
+    if (c.kind === 'hasDecision' && !known.decisions.has(c.decision)) {
+      report(file, path, `unknown decision "${c.decision}"`)
+    }
+    if (c.kind === 'hasRoute' && c.partner !== undefined) {
+      checkCountryOrFaction(c.partner, known, file, path, report)
+    }
+  }
+}
+
+function checkCountryOrFaction(
+  id: string,
+  known: KnownIds,
+  file: string,
+  path: string,
+  report: Report,
+): void {
+  if (!known.countries.has(id) && !known.factions.has(id)) {
+    report(file, path, `unknown country or faction "${id}"`)
   }
 }
 
@@ -188,6 +258,14 @@ function checkEffects(
     if (e.kind === 'repel') {
       for (const o of [e.repelled, e.raided]) checkEffects(o.effects, known, file, path, report)
     }
+    if (e.kind === 'raiders') {
+      for (const o of [e.success, e.failure]) checkEffects(o.effects, known, file, path, report)
+      e.targets.forEach((id, i) => {
+        if (!known.countries.has(id) && !known.factions.has(id)) {
+          report(file, `${path}.targets.${i}`, `unknown country or faction "${id}"`)
+        }
+      })
+    }
     if (e.kind === 'spread' && e.halvedBy !== undefined && !known.buildings.has(e.halvedBy)) {
       report(file, path, `unknown building "${e.halvedBy}"`)
     }
@@ -196,6 +274,27 @@ function checkEffects(
     }
     if (e.kind === 'marry' && e.match >= known.matches) {
       report(file, path, `match ${e.match} is not one of the ${known.matches} matches`)
+    }
+    if (e.kind === 'meter' && !known.meters.has(e.meter)) {
+      report(file, path, `unknown meter "${e.meter}"`)
+    }
+    if (e.kind === 'relation') checkCountryOrFaction(e.with, known, file, path, report)
+    if (e.kind === 'routeRelationship' && e.partner !== undefined) {
+      checkCountryOrFaction(e.partner, known, file, path, report)
+    }
+    if (
+      (e.kind === 'claim' || e.kind === 'declareWar' || e.kind === 'embargo') &&
+      !known.countries.has(e.on)
+    ) {
+      report(file, path, `unknown country "${e.on}"`)
+    }
+    if (e.kind === 'bonus') {
+      const kind = FACTION_STATS[e.stat]
+      if (kind === undefined) {
+        report(file, path, `"${e.stat}" is not a stat a faction can change`)
+      } else if ((e.percent !== undefined) !== (kind === 'percent')) {
+        report(file, path, `"${e.stat}" takes ${kind === 'percent' ? 'percent' : 'add'}`)
+      }
     }
   }
 }
@@ -207,8 +306,7 @@ function checkWho(
   path: string,
   report: Report,
 ) {
-  for (const id of who ?? [])
-    if (!known.countries.has(id)) report(file, path, `unknown country "${id}"`)
+  for (const id of who ?? []) checkCountryOrFaction(id, known, file, path, report)
 }
 
 /** Every name an event uses must exist in the other files. */
@@ -221,9 +319,16 @@ export function checkEvents(
   events.forEach((e, i) => {
     checkWho(e.who, known, file, `events.${i}.who`, report)
     checkConditions(e.conditions, known, file, `events.${i}.conditions`, report)
-    e.options.forEach((o, j) =>
-      checkEffects(o.effects, known, file, `events.${i}.options.${j}.effects`, report),
-    )
+    e.options.forEach((o, j) => {
+      checkEffects(o.effects, known, file, `events.${i}.options.${j}.effects`, report)
+      checkConditions(
+        o.conditions ?? [],
+        known,
+        file,
+        `events.${i}.options.${j}.conditions`,
+        report,
+      )
+    })
   })
 }
 
@@ -251,10 +356,18 @@ export function eventTextKeys(
             ? eff.outcomes
             : eff.kind === 'repel'
               ? [eff.repelled, eff.raided]
-              : []
+              : eff.kind === 'raiders'
+                ? [eff.success, eff.failure]
+                : eff.kind === 'declareWar'
+                  ? [{ id: 'atWar' }]
+                  : eff.kind === 'forcedPeace'
+                    ? [{ id: 'noWar' }]
+                    : []
           ).map((out) => `event.${e.id}.outcome.${out.id}`),
         ),
       ),
+      // A blocked option's reason.
+      ...e.options.flatMap((o) => (o.blocked === undefined ? [] : [o.blocked])),
     ]),
     ...(decisions?.decisions.flatMap((d) => [`decision.${d.id}.name`, `decision.${d.id}.text`]) ??
       []),

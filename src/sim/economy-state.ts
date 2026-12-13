@@ -228,6 +228,8 @@ export interface StabilityRecord {
     modifiers: Fixed
     /** The ruler's trait, or the regency's penalty. */
     ruler: Fixed
+    /** The faction's meters' bands and held bonuses. */
+    faction: Fixed
   }
   moved: Fixed
   food: Fixed

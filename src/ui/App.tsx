@@ -54,6 +54,8 @@ import { BottomBar } from './BottomBar'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
+import { FactionPanel } from './FactionPanel'
+import { factionView, topBarMeter } from './faction-view'
 import { ResearchPanel } from './ResearchPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
@@ -210,6 +212,10 @@ export function App({
   )
   const research = useMemo(
     () => researchStat(game, content.rules, player, content.text),
+    [game, content, player],
+  )
+  const faction = useMemo(
+    () => topBarMeter(game, content.rules, player, content.text),
     [game, content, player],
   )
   // The relationship shades change only when a whole point does: keyed on that.
@@ -613,6 +619,7 @@ export function App({
               stability={stability}
               diplomacy={diplomacy}
               research={research}
+              faction={faction}
               held={held}
               onAction={handleAction}
             />
@@ -788,6 +795,12 @@ export function App({
                   view={researchPanelView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.research')}
+                />
+              ) : state.openPanel === 'faction' ? (
+                <FactionPanel
+                  view={factionView(game, content.rules, player, content.text)}
+                  onCommand={(command) => apply(player, command)}
+                  onClose={() => handleAction('panel.faction')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

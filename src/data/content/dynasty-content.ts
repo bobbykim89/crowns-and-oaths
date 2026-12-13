@@ -28,6 +28,8 @@ export interface CountryRealm {
   id: string
   government: GovernmentKind
   culture?: string | undefined
+  /** A dormant country's family is founded when it wakes, so it starts with none. */
+  dormant?: boolean | undefined
 }
 
 export function toTraits(file: TraitsFile): Trait[] {
@@ -138,7 +140,7 @@ export function checkDynasties(
   const file = DYNASTY_FILES.dynasties
   const traitIds = new Set(traits.traits.map((t) => t.id))
   for (const c of countries) {
-    if (c.government !== 'none' && !Object.hasOwn(dynasties.dynasties, c.id)) {
+    if (c.government !== 'none' && !c.dormant && !Object.hasOwn(dynasties.dynasties, c.id)) {
       report(file, `dynasties.${c.id}`, 'missing')
     }
   }

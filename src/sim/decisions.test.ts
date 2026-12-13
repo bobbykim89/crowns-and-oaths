@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { applyCommand } from './commands'
 import { decisionProblems, monthsUntil } from './decisions'
 import { fixed } from './fixed'
 import { newGame } from './game'
@@ -32,4 +33,22 @@ test('months left reads back the months that were set, and rounds part of a mont
   expect(monthsUntil(rules, 100, 100 + monthsToDays(rules, 6) + 1)).toBe(7)
   expect(monthsUntil(rules, 100, 101)).toBe(1)
   expect(monthsUntil(rules, 100, 100)).toBe(0)
+})
+
+test("a once-only decision can't be taken twice, however long ago", () => {
+  const once = { ...festival, once: true as const, cooldownMonths: 0 }
+  expect(decisionProblems(g(), testRules(), 'north', once)).toEqual([])
+  const taken = applyCommand(
+    g(),
+    withRules((r) => {
+      r.decisions[0] = once as never
+    }),
+    'north',
+    { type: 'takeDecision', decision: festival.id },
+  )
+  if (!taken.ok) throw new Error(taken.refusal.reason)
+  const later = { ...taken.state, day: taken.state.day + 10_000 }
+  expect(decisionProblems(later, testRules(), 'north', once).map((p) => p.reason)).toEqual([
+    'ui.decision.taken',
+  ])
 })

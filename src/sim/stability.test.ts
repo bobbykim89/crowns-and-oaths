@@ -33,6 +33,9 @@ import {
   withRules,
   withRulerTrait,
   withResearchBonuses,
+  BALANCE_METER,
+  withFaction,
+  withMeter,
 } from './test-rules'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
@@ -353,4 +356,16 @@ test("Policing raises a patrol office's local stability", () => {
     'building.patrol_office.efficiency': percent(10),
   })
   expect(localCauses(s, rules, 'a').buildings).toBe(fixed(22))
+})
+
+test("the faction's stability joins the target as its own cause", () => {
+  const rules = withFaction(testRules(), 'north', 'muberk', [BALANCE_METER])
+  const s = withMeter(newGame(rules, 1, 'north'), 'north', 'balanceOfPower', fixed(27.5))
+  const { target, causes } = stabilityTarget(s, rules, 'north', null)
+  expect(causes.faction).toBe(fixed(10))
+  expect(target).toBe(
+    stabilityTarget(newGame(testRules(), 1, 'north'), testRules(), 'north', null).target +
+      fixed(10),
+  )
+  expect(stabilityTarget(g(), testRules(), 'north', null).causes.faction).toBe(0)
 })

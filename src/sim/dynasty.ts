@@ -98,7 +98,8 @@ export function withDynasties(state: GameState, rules: GameRules): GameState {
   const countries: Record<string, CountryState> = { ...state.countries }
   for (const id of rules.countries) {
     const realm = rules.dynasty.realms[id]
-    if (!realm || realm.government === 'none') continue
+    // A dormant country's family is founded when it wakes.
+    if (!realm || realm.government === 'none' || rules.factions.dormant.includes(id)) continue
     const start = rules.start.dynasties[id]
     if (!start) throw new Error(`no starting dynasty for "${id}"`)
     let n = 0

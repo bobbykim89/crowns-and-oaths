@@ -182,6 +182,28 @@ test('every odd proposal is refused with its reason', () => {
   )
 })
 
+test("a country with its own breaking cost (Mercia's) costs its partner 15, everyone else 5", () => {
+  const cheap: GameRules = {
+    ...east,
+    diplomacy: {
+      ...east.diplomacy,
+      breaking: { ...east.diplomacy.breaking, byCountry: { north: { partner: fixed(-15) } } },
+    },
+  }
+  const g = withTreaty(game(cheap), treaty('alliance', 'south', 'north', game(cheap).day))
+  const broken = act(g, { type: 'breakTreaty', target: 'south', treaty: 'alliance' }, cheap)
+  expect(relationOf(broken, 'north', 'south')).toBe(relationOf(g, 'north', 'south') - fixed(15))
+  expect(relationOf(broken, 'north', 'east')).toBe(relationOf(g, 'north', 'east') - fixed(5))
+  // South breaking it pays the usual 30.
+  const theirs = act(
+    g,
+    { type: 'breakTreaty', target: 'north', treaty: 'alliance' },
+    cheap,
+    'south',
+  )
+  expect(relationOf(theirs, 'north', 'south')).toBe(relationOf(g, 'north', 'south') - fixed(30))
+})
+
 test('breaking a treaty costs 30 with the partner and 5 with everyone, clamped at 0', () => {
   const g = withRelationChange(
     withTreaty(game(east), treaty('alliance', 'south', 'north', game(east).day)),

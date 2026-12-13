@@ -180,7 +180,7 @@ test('the Military panel lists armies, training, commanders, candidates and cost
     text: `${name}, ${ageOf(rules, candidate, g.day)} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
   })
   expect(panel.candidates.map((c) => c.id)).toEqual(g.military.candidates.map((c) => c.id))
-  expect(panel.candidates[0]!.salaryText).toMatch(/^\d+ gold a month$/)
+  expect(panel.candidates[0]!.salaryText).toMatch(/^\d+(\.\d+)? gold a month$/)
   // Leon's roster has no mercenaries; Seirone's has the Dagorian Nomads.
   expect(panel.mercenaries).toBeNull()
   expect(panel.contracts).toEqual([])

@@ -1,11 +1,14 @@
 import type { Text } from '../data/localization'
 import {
+  breakawayDayOf,
+  daysInYear,
   isRegency,
   localCauses,
   localStability,
   luxuryVariety,
   nextFirst,
   projectedTarget,
+  REBELS,
   revoltRisk,
   toNumber,
   type Fixed,
@@ -16,7 +19,8 @@ import type { StabilityShade } from '../render/map-modes'
 import type { Breakdown, TooltipRow } from './economy-view'
 import { modifierNotes, textProvinceName } from './event-view'
 import { roundToTotal } from './round-to-total'
-import { LUXURY_VARIETY, UI_TEXT } from './text-keys'
+import { factionNotes } from './faction-text'
+import { GOVERNMENT_GREAT_REVOLT, LUXURY_VARIETY, UI_TEXT } from './text-keys'
 import { provinceResearchNotes } from './research-view'
 
 // Stability as the top bar, the Government panel and the province panel show it. Every number comes from
@@ -92,6 +96,7 @@ export function stabilityView(
         : t(UI_TEXT.stabilityRuler, { trait: t(`trait.${dynasty.ruler.trait}.name`), change }),
     )
   }
+  notes.push(...factionNotes(game, rules, country, 'stability.target', text))
   // Only those that will still count at the next close, as "Heading to" counts them.
   notes.push(
     ...modifierNotes(
@@ -182,6 +187,8 @@ export interface GovernmentView {
   taxNote: string
   /** The country's provinces in revolt, in map order. */
   revolts: { key: string; name: string }[]
+  /** Each great revolt of the country's: "The Uprising in B, E: rebels ×20; breaks away in 4 months unless beaten". */
+  greatRevolts: string[]
 }
 
 /** The Government panel for `country`. `provinceName` names a province by its key. */
@@ -216,6 +223,23 @@ export function governmentView(
     revolts: rules.provinces
       .filter((p) => game.provinces[p.key]?.owner === country && game.provinces[p.key]?.revolt)
       .map((p) => ({ key: p.key, name: provinceName(p.key) })),
+    greatRevolts: game.greatRevolts
+      .filter((r) => r.country === country)
+      .map((r) => {
+        const left = breakawayDayOf(rules, r) - game.day
+        // To the nearest month: the calendar's months are uneven.
+        const months = Math.max(1, Math.round((left * 12) / daysInYear(rules.calendar)))
+        let regiments = 0
+        for (const a of Object.values(game.military.armies)) {
+          if (a.country === REBELS && r.provinces.includes(a.province))
+            regiments += a.regiments.length
+        }
+        return text.plural(GOVERNMENT_GREAT_REVOLT, months, {
+          cause: t(`greatRevolt.${r.cause}.name`),
+          provinces: r.provinces.map(provinceName).join(t(UI_TEXT.listSeparator)),
+          regiments: String(regiments),
+        })
+      }),
   }
 }
 

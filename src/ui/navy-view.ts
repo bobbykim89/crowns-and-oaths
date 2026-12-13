@@ -1,6 +1,7 @@
 import type { Text } from '../data/localization'
 import {
   admiralSalary,
+  atWar,
   cargoAway,
   cargoNeed,
   cargoOf,
@@ -8,6 +9,7 @@ import {
   commandRefusal,
   fleetsOf,
   hasBuilding,
+  mayRaid,
   portCapacity,
   portWarships,
   refitCost,
@@ -19,6 +21,7 @@ import {
   type Fixed,
   type GameRules,
   type GameState,
+  type Operation,
   type ShipType,
   shipDays,
 } from '../sim'
@@ -54,8 +57,11 @@ export interface NavyPanelView {
     transports: string | null
   }
   fleets: readonly { id: string; name: string; summary: string; doing: string }[]
-  /** Each operation: "Patrol: Grey Reach", and its fleets, "Fleet 1, Fleet 3". */
-  operations: readonly { id: string; label: string; fleets: string }[]
+  /**
+   * Each operation: "Patrol: Grey Reach", its fleets, "Fleet 1, Fleet 3", and for a raid on shores at peace
+   * "Raiding at peace: -2 relations a month with Leon" (null otherwise).
+   */
+  operations: readonly { id: string; label: string; fleets: string; note: string | null }[]
   /** "Torvik: Caravel, 42 days", "Torvik: Galley (queued)", "Torvik: refitting a caravel, 20 days" */
   building: readonly string[]
   admirals: {
@@ -138,6 +144,27 @@ function buildingLines(
 }
 
 /** The player's Navy panel. */
+/** A raid's at-peace cost: "Raiding at peace: -2 relations a month with Leon"; null for none. */
+function peaceRaidNote(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  op: Operation,
+): string | null {
+  if (op.kind !== 'raid') return null
+  const victims: string[] = []
+  for (const key of rules.seas.find((z) => z.key === op.zones[0])?.touches ?? []) {
+    const owner = game.provinces[key]?.owner ?? null
+    if (owner === null || victims.includes(owner) || atWar(game, op.country, owner)) continue
+    if (mayRaid(game, rules, op.country, owner)) victims.push(owner)
+  }
+  if (victims.length === 0) return null
+  return text.t(UI_TEXT.navyRaidAtPeace, {
+    amount: text.number(toNumber(rules.factions.peaceRaidRelation), { decimals: 0, signed: true }),
+    countries: victims.map((c) => text.t(`country.${c}.name`)).join(text.t(UI_TEXT.listSeparator)),
+  })
+}
+
 export function navyPanelView(
   game: GameState,
   rules: GameRules,
@@ -205,6 +232,7 @@ export function navyPanelView(
             return fleet ? [t(UI_TEXT.navyFleetName, { number: fleet.number })] : []
           })
           .join(t(UI_TEXT.listSeparator)),
+        note: peaceRaidNote(game, rules, text, op),
       })),
     building: buildingLines(game, text, player, null).map((line) => line.text),
     admirals: {

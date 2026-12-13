@@ -14,6 +14,59 @@
           "on": "country"
         }
       ]
+    },
+    {
+      "id": "restore_the_empire",
+      "who": ["muberk"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "meter", "meter": "balanceOfPower", "atLeast": 40, "below": 60 },
+        { "kind": "stabilityAtLeast", "points": 50 },
+        { "kind": "atWar", "is": false }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        { "kind": "gold", "amount": -300 },
+        { "kind": "claim", "on": "aidmir" },
+        { "kind": "claim", "on": "leon" },
+        { "kind": "bonus", "stat": "army.attack", "percent": 10 },
+        { "kind": "relation", "with": "aidmir", "amount": -15 },
+        { "kind": "relation", "with": "leon", "amount": -15 },
+        { "kind": "relation", "with": "mercia", "amount": -15 }
+      ]
+    },
+    {
+      "id": "royal_prerogative",
+      "who": ["mercia"],
+      "conditions": [{ "kind": "isPlayer" }],
+      "cooldownMonths": 36,
+      "effects": [
+        { "kind": "gold", "amount": -100 },
+        { "kind": "stability", "points": -10 },
+        { "kind": "meter", "meter": "councilPower", "amount": -15 }
+      ]
+    },
+    {
+      "id": "crowns_ambition",
+      "who": ["mercia"],
+      "conditions": [
+        { "kind": "isPlayer" },
+        { "kind": "meter", "meter": "councilPower", "below": 50 }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        { "kind": "gold", "amount": -200 },
+        { "kind": "claim", "on": "leon" },
+        { "kind": "claim", "on": "eccitia" },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "amount": 0,
+          "lean": { "perMonth": 0.2, "months": 60 }
+        }
+      ]
     }
   ]
 }

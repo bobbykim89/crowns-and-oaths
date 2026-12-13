@@ -1,5 +1,5 @@
 import { z } from '../zod'
-import { textId, uniqueIds } from './schemas'
+import { meterId, textId, uniqueIds } from './schemas'
 
 // Events and decisions: conditions and effects from a fixed set of kinds, in data units (points, percents,
 // days, months). event-content.ts turns them into the rules' millionths and checks the names they use.
@@ -18,8 +18,12 @@ export type ConditionFile =
   | { kind: 'months'; in: number[] }
   | { kind: 'hasBuilding'; in?: string[] | undefined }
   | { kind: 'anyOf'; conditions: ConditionFile[] }
+  | { kind: 'meter'; meter: string; atLeast?: number | undefined; below?: number | undefined }
+  | { kind: 'atWar'; is: boolean }
+  | { kind: 'hasDecision'; decision: string }
+  | { kind: 'hasRoute'; partner?: string | undefined }
 
-const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
+export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
   z.discriminatedUnion('kind', [
     z.strictObject({ kind: z.literal('stabilityBelow'), points }),
     z.strictObject({ kind: z.literal('stabilityAtLeast'), points }),
@@ -35,6 +39,17 @@ const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     z.strictObject({ kind: z.literal('months'), in: z.array(whole.min(1).max(12)).min(1) }),
     z.strictObject({ kind: z.literal('hasBuilding'), in: z.array(textId).min(1).optional() }),
     z.strictObject({ kind: z.literal('anyOf'), conditions: z.array(conditionSchema).min(2) }),
+    /** The country's meter in [atLeast, below), in the meter's points. */
+    z.strictObject({
+      kind: z.literal('meter'),
+      meter: meterId,
+      atLeast: z.number().optional(),
+      below: z.number().optional(),
+    }),
+    z.strictObject({ kind: z.literal('atWar'), is: z.boolean() }),
+    z.strictObject({ kind: z.literal('hasDecision'), decision: textId }),
+    /** A running route to a country or faction; with none, to anyone. */
+    z.strictObject({ kind: z.literal('hasRoute'), partner: textId.optional() }),
   ]),
 )
 
@@ -48,10 +63,13 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
       months: z.number().min(-120).max(120).optional(),
       /** A share of the event's building's gold price, in percent; negative takes. */
       buildingPercent: z.number().min(-1000).max(1000).optional(),
+      /** Gold itself; negative takes. */
+      amount: z.number().min(-100_000).max(100_000).optional(),
     })
-    .refine((e) => (e.months === undefined) !== (e.buildingPercent === undefined), {
-      message: 'gold needs months or buildingPercent, not both',
-    }),
+    .refine(
+      (e) => [e.months, e.buildingPercent, e.amount].filter((n) => n !== undefined).length === 1,
+      { message: 'gold needs one of months, buildingPercent or amount' },
+    ),
   z.strictObject({
     kind: z.literal('food'),
     days: whole.min(-3650).max(3650),
@@ -85,6 +103,34 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('dies') }),
   /** Weds the ruler to the marriage offer's match at this index. */
   z.strictObject({ kind: z.literal('marry'), match: whole.min(0) }),
+  /** Moves the country's meter by points; a lean adds `perMonth` a month for `months`. */
+  z.strictObject({
+    kind: z.literal('meter'),
+    meter: meterId,
+    amount: pointChange,
+    lean: z.strictObject({ perMonth: pointChange, months: whole.min(1) }).optional(),
+  }),
+  /** Relation with a country, or every country of a faction. */
+  z.strictObject({ kind: z.literal('relation'), with: textId, amount: pointChange }),
+  z.strictObject({ kind: z.literal('claim'), on: textId }),
+  /** A permanent faction bonus: percent for a percent stat, add for an add one. */
+  z
+    .strictObject({
+      kind: z.literal('bonus'),
+      stat: z.string(),
+      percent: z.number().optional(),
+      add: z.number().optional(),
+    })
+    .refine((e) => (e.percent === undefined) !== (e.add === undefined), {
+      message: 'a bonus needs percent or add, not both',
+    }),
+  /** The country's routes with a country or faction (with none, every route), in points. */
+  z.strictObject({
+    kind: z.literal('routeRelationship'),
+    partner: textId.optional(),
+    amount: pointChange,
+  }),
+  z.strictObject({ kind: z.literal('embargo'), on: textId }),
 ])
 
 const gambleSchema = z.strictObject({
@@ -123,6 +169,27 @@ const repelSchema = z
     message: 'repelled and raided need different ids',
   })
 
+/**
+ * Raiders disguised as merchants on a random shore of the targets (countries or factions): `chancePercent`
+ * to succeed, a third less for each defense; success takes `taxMonths` of the shore's tax, failure moves the
+ * relationship by `relation` and gives a claim on us below `claimBelow`.
+ */
+const raidersSchema = z
+  .strictObject({
+    kind: z.literal('raiders'),
+    targets: z.array(textId).min(1),
+    chancePercent: chance,
+    taxMonths: whole.min(0),
+    relation: pointChange,
+    success: repelOutcome,
+    failure: repelOutcome,
+    claimBelow: points,
+  })
+  .refine((r) => r.success.id !== r.failure.id, {
+    path: ['failure', 'id'],
+    message: 'success and failure need different ids',
+  })
+
 /** A plot's effects: anything but another plot. */
 export const plotEffectSchema = z.union([plainEffectSchema, gambleSchema])
 
@@ -130,7 +197,12 @@ const effectSchema = z.union([
   plainEffectSchema,
   gambleSchema,
   repelSchema,
+  raidersSchema,
   z.strictObject({ kind: z.literal('plot'), plot: textId }),
+  /** War at once on a country, with the claim the effect grants; never during a war. */
+  z.strictObject({ kind: z.literal('declareWar'), on: textId }),
+  /** The current war ends as a white peace. */
+  z.strictObject({ kind: z.literal('forcedPeace') }),
 ])
 
 export type EffectFile = z.infer<typeof effectSchema>
@@ -138,7 +210,8 @@ export type PlainEffectFile = z.infer<typeof plainEffectSchema>
 
 /** Whether an effect takes gold or food up front (not inside a gamble or a repel). */
 export function takesUpFront(effect: EffectFile): boolean {
-  if (effect.kind === 'gold') return (effect.months ?? effect.buildingPercent ?? 0) < 0
+  if (effect.kind === 'gold')
+    return (effect.months ?? effect.buildingPercent ?? effect.amount ?? 0) < 0
   if (effect.kind === 'food') return effect.days < 0
   return false
 }
@@ -154,7 +227,19 @@ const eventSchema = z
     cooldownMonths: whole.min(0),
     default: textId,
     options: z
-      .array(z.strictObject({ id: textId, effects: z.array(effectSchema) }))
+      .array(
+        z
+          .strictObject({
+            id: textId,
+            effects: z.array(effectSchema),
+            /** While any fails the option is greyed with `blocked`, a text key, as its reason. */
+            conditions: z.array(conditionSchema).optional(),
+            blocked: z.string().optional(),
+          })
+          .refine((o) => (o.conditions === undefined) === (o.blocked === undefined), {
+            message: 'an option with conditions needs its blocked reason, and only then',
+          }),
+      )
       .min(1)
       .max(3),
   })
@@ -197,6 +282,8 @@ export const decisionsSchema = z
         conditions: z.array(conditionSchema),
         effects: z.array(effectSchema),
         cooldownMonths: whole.min(0),
+        /** A committing decision: taken once, never again. */
+        once: z.literal(true).optional(),
       }),
     ),
   })

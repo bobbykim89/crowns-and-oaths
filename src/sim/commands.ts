@@ -24,7 +24,7 @@ import {
 import { applyEffects } from './event-effects'
 import { monthsToDays } from './modifiers'
 import { isCapital } from './ownership'
-import { optionProblem, plotProblem, runPlot } from './plots'
+import { eventOptionProblem, optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import type { Fixed } from './fixed'
@@ -126,7 +126,7 @@ export function commandRefusal(
     const event = rules.events.events.find((e) => e.id === waiting.event)
     const option = event?.options.find((o) => o.id === command.option)
     if (!option) return refuse('ui.event.unknownOption')
-    return optionProblem(state, rules, country, waiting.targets, option.effects)
+    return eventOptionProblem(state, rules, country, waiting.targets, option)
   }
   if (isDiplomacyCommand(command)) {
     return diplomacyRefusal(state, rules, country, command)
@@ -287,14 +287,14 @@ function applyChecked(
         [country]: { ...here, pending: here.pending.filter((_, i) => i !== at) },
       },
     }
-    const { state: after, outcome } = applyEffects(
-      removed,
-      rules,
-      country,
-      waiting.targets,
-      option.effects,
-      { from: 'event', id: event.id },
-    )
+    const {
+      state: after,
+      outcome,
+      targets: named,
+    } = applyEffects(removed, rules, country, waiting.targets, option.effects, {
+      from: 'event',
+      id: event.id,
+    })
     if (outcome === null) return { ok: true, state: after }
     // The result shows where the event was, before anything else waiting.
     const now = after.countries[country]!
@@ -306,7 +306,7 @@ function applyChecked(
       option: option.id,
       outcome,
       day: after.day,
-      targets: waiting.targets,
+      targets: named,
     })
     return {
       ok: true,

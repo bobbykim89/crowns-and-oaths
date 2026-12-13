@@ -244,6 +244,17 @@ export const UI_TEXT = {
   effectDies: 'ui.event.effect.dies',
   effectMarry: 'ui.event.effect.marry',
   effectNothing: 'ui.event.effect.nothing',
+  effectMeter: 'ui.event.effect.meter',
+  effectRelation: 'ui.event.effect.relation',
+  effectClaim: 'ui.event.effect.claim',
+  effectBonus: 'ui.event.effect.bonus',
+  effectRouteRelationship: 'ui.event.effect.routeRelationship',
+  effectRouteRelationshipAll: 'ui.event.effect.routeRelationshipAll',
+  effectEmbargo: 'ui.event.effect.embargo',
+  effectDeclareWar: 'ui.event.effect.declareWar',
+  effectForcedPeace: 'ui.event.effect.forcedPeace',
+  effectRaiders: 'ui.event.effect.raiders',
+  effectRaidersSuccess: 'ui.event.effect.raidersSuccess',
   explainGold: 'ui.event.explain.gold',
   explainFood: 'ui.event.explain.food',
   explainStability: 'ui.event.explain.stability',
@@ -260,6 +271,17 @@ export const UI_TEXT = {
   explainDies: 'ui.event.explain.dies',
   explainMarry: 'ui.event.explain.marry',
   explainNothing: 'ui.event.explain.nothing',
+  explainMeter: 'ui.event.explain.meter',
+  explainRelation: 'ui.event.explain.relation',
+  explainClaim: 'ui.event.explain.claim',
+  explainBonus: 'ui.event.explain.bonus',
+  explainRouteRelationship: 'ui.event.explain.routeRelationship',
+  explainEmbargo: 'ui.event.explain.embargo',
+  explainDeclareWar: 'ui.event.explain.declareWar',
+  explainForcedPeace: 'ui.event.explain.forcedPeace',
+  explainRaiders: 'ui.event.explain.raiders',
+  eventBlocked: 'ui.event.blocked',
+  decisionTaken: 'ui.decision.taken',
   decisionCost: 'ui.decision.cost',
   decisionTake: 'ui.decision.take',
   decisionUnknown: 'ui.decision.unknown',
@@ -337,6 +359,7 @@ export const UI_TEXT = {
   navyOperationPatrol: 'ui.navy.operation.patrol',
   navyOperationConvoy: 'ui.navy.operation.convoy',
   navyOperationRaid: 'ui.navy.operation.raid',
+  navyRaidAtPeace: 'ui.navy.operation.raidAtPeace',
   navyOperationSupport: 'ui.navy.operation.support',
   navyOperationJoin: 'ui.navy.operation.join',
   navyOperationPickPatrol: 'ui.navy.operation.pickPatrol',
@@ -483,6 +506,11 @@ export const UI_TEXT = {
   noticeBrokeAwayTitle: 'ui.notice.brokeAway.title',
   noticeBrokeAwayUnowned: 'ui.notice.brokeAway.unowned',
   noticeBrokeAwayReturns: 'ui.notice.brokeAway.returns',
+  noticeGreatRevoltBeatenTitle: 'ui.notice.greatRevolt.beaten.title',
+  noticeGreatRevoltBeatenText: 'ui.notice.greatRevolt.beaten.text',
+  noticeGreatRevoltBrokeAwayTitle: 'ui.notice.greatRevolt.brokeAway.title',
+  noticeGreatRevoltBrokeAwayTo: 'ui.notice.greatRevolt.brokeAway.to',
+  noticeGreatRevoltBrokeAwayUnowned: 'ui.notice.greatRevolt.brokeAway.unowned',
   noticePeaceTitle: 'ui.notice.peace.title',
   noticePeaceProvinces: 'ui.notice.peace.provinces',
   noticePeaceTerms: 'ui.notice.peace.terms',
@@ -721,6 +749,24 @@ export const UI_TEXT = {
   battleCauseArchers: 'ui.battle.cause.archers',
   battleCauseTrait: 'ui.battle.cause.trait',
   battleCauseResearch: 'ui.battle.cause.research',
+  /** A faction's line in a tooltip: "Balance of Power +5%". */
+  factionLine: 'ui.faction.line',
+  factionCauseDrift: 'ui.faction.cause.drift',
+  factionCauseRoutes: 'ui.faction.cause.perActiveTradeRoute',
+  factionCauseRaids: 'ui.faction.cause.raids',
+  factionCauseWar: 'ui.faction.cause.warLean',
+  factionCauseLean: 'ui.faction.cause.lean',
+  factionCauseLeanFrom: 'ui.faction.cause.leanFrom',
+  factionTopBar: 'ui.faction.topBar',
+  factionTopBarStill: 'ui.faction.topBarStill',
+  factionTopBarTitle: 'ui.faction.topBarTitle',
+  factionNone: 'ui.faction.none',
+  factionBand: 'ui.faction.band',
+  factionMoves: 'ui.faction.moves',
+  factionStill: 'ui.faction.still',
+  factionDecisions: 'ui.faction.decisions',
+  factionStatStability: 'ui.faction.stat.stabilityTarget',
+  factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
   battleCauseCommander: 'ui.battle.cause.commander',
@@ -868,6 +914,10 @@ export const NAVY_REASON_KEYS = [
 ]
 /** Plural by countries: the variety stability cause, e.g. "Foreign luxuries from 2 countries: +2". */
 export const LUXURY_VARIETY = 'ui.stability.variety'
+/** Plural by months: a meter effect with a lean, "Balance of Power +5, then +0.5 a month for 24 months". */
+export const EFFECT_METER_LEAN = 'ui.event.effect.meterLean'
+/** Plural by months: a lean alone, "Balance of Power +0.5 a month for 24 months". */
+export const EFFECT_LEAN = 'ui.event.effect.lean'
 /** A route's goods and direction, e.g. "Buy luxuries". */
 export const routeWhatKey = (direction: 'buy' | 'sell', good: TradeGood) =>
   `ui.trade.what.${direction}.${good}`
@@ -889,6 +939,12 @@ export const CORE_MONTHS = 'ui.province.coreMonths'
 export const CLAIM_JUSTIFYING = 'ui.diplomacy.claim.justifying'
 /** Plural by regiments: "3 regiments of rebels rise in Koskenmaa. …" */
 export const NOTICE_REBELS_ROSE = 'ui.notice.rebelsRose.text'
+/** Plural by regiments: "12 regiments of rebels rise together in Koskenmaa, Ilmala." */
+export const NOTICE_GREAT_REVOLT_ROSE = 'ui.notice.greatRevolt.rose'
+/** Plural by months: "Beat every one of them within 6 months, or these provinces break away." */
+export const NOTICE_GREAT_REVOLT_WAIT = 'ui.notice.greatRevolt.wait'
+/** Plural by months: "The Uprising in B, E: rebels ×20; breaks away in 4 months unless beaten". */
+export const GOVERNMENT_GREAT_REVOLT = 'ui.government.greatRevolt'
 /** Plural by days: "At sea near Whale Road · landing at Quinara in 9 days". */
 export const MILITARY_AT_SEA = 'ui.military.army.atSea'
 /** Plural by days: the Military panel's "Landing at Quinara, 9 days". */
@@ -1049,6 +1105,8 @@ export function allCodeKeys(): string[] {
       NAVY_BUILDING,
       NAVY_REFITTING,
       LUXURY_VARIETY,
+      EFFECT_METER_LEAN,
+      EFFECT_LEAN,
       MILITARY_MARCHING,
       MILITARY_DAYS,
       CLAIM_JUSTIFYING,
@@ -1063,6 +1121,9 @@ export function allCodeKeys(): string[] {
       MILITARY_TRAINS_IN,
       MILITARY_CONTRACT_LEFT,
       NOTICE_REBELS_ROSE,
+      NOTICE_GREAT_REVOLT_ROSE,
+      NOTICE_GREAT_REVOLT_WAIT,
+      GOVERNMENT_GREAT_REVOLT,
       RESEARCH_DAYS,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),

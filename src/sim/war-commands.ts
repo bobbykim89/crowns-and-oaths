@@ -5,7 +5,7 @@ import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
 import { makePeace, offerCost, peaceAnswer, ransomOf, takeable, type PeaceOffer } from './peace'
 import { isStalemate, warPoints } from './war-points'
-import { declareWar } from './war-sides'
+import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { targetProblem } from './treaties'
 import { atWar, claimCost, hasClaim, type PeaceTermId } from './war'
 
@@ -128,7 +128,6 @@ function peaceProblem(
 }
 
 /** The treaties that must be broken before war. */
-const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
 
 /** `command` applied; `warCommandRefusal` has already passed it. */
 export function applyWarCommand(
