@@ -87,7 +87,13 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
         ...(e.region === undefined ? {} : { region: e.region }),
       }
     case 'relation':
-      return { kind: e.kind, with: e.with, amount: fixed(e.amount) }
+      return e.with === undefined
+        ? { kind: e.kind, among: 'federation', amount: fixed(e.amount) }
+        : { kind: e.kind, with: e.with, amount: fixed(e.amount) }
+    case 'treaty':
+      return { kind: e.kind, treaty: e.treaty, among: e.among }
+    case 'goods':
+      return { kind: e.kind, amount: fixed(e.amount) }
     case 'bonus':
       return {
         kind: e.kind,
@@ -340,7 +346,9 @@ function checkEffects(
     ) {
       report(file, path, `${e.meter} is regional: a country event must name its region`)
     }
-    if (e.kind === 'relation') checkCountryOrFaction(e.with, known, file, path, report)
+    if (e.kind === 'relation' && e.with !== undefined) {
+      checkCountryOrFaction(e.with, known, file, path, report)
+    }
     if (e.kind === 'routeRelationship' && e.partner !== undefined) {
       checkCountryOrFaction(e.partner, known, file, path, report)
     }

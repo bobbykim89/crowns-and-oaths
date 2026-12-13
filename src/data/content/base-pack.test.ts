@@ -535,9 +535,9 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, Kush's, Mercia's and Muberk's are their own).
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Mercia's and Muberk's are their own).
   const general = events.events.filter(
-    (e) => !/^(muberk|mercia|kush|aidmir)_/.test(e.id) && e.id !== 'freemen',
+    (e) => !/^(muberk|mercia|kush|aidmir|federation)_/.test(e.id) && e.id !== 'freemen',
   )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
@@ -2741,7 +2741,13 @@ test("Seirone's Federation Dominance and the bribes load", () => {
   expect(meter.bands.map((b) => b.from)).toEqual([0, fixed(30), fixed(60), fixed(90)])
   expect(meter.triggers).toEqual([
     { kind: 'memberLeaves', below: fixed(30), chance: percent(2) },
-    { kind: 'membersRefuse', belowRelation: fixed(50), below: fixed(40), change: fixed(-5) },
+    {
+      kind: 'membersRefuse',
+      belowRelation: fixed(50),
+      below: fixed(40),
+      change: fixed(-5),
+      pledge: { flag: 'federation_pledge', against: 'aidmir' },
+    },
   ])
   for (const unit of ['dagorian_nomads', 'knights_of_the_white_mountain']) {
     expect(rules.military.units.find((u) => u.id === unit)!.gate, unit).toEqual({
@@ -2773,5 +2779,71 @@ test("Seirone's Federation Dominance and the bribes load", () => {
     'white_mountain',
     'ipiron',
     'sarga',
+  ])
+})
+
+test("the federation events load and are the player's", () => {
+  const { events } = content().rules
+  const federation = events.events.filter((e) => e.id.startsWith('federation_'))
+  expect(federation.map((e) => e.id)).toEqual([
+    'federation_financial_problem',
+    'federation_pirate_problems',
+    'federation_stop_slave_trade',
+    'federation_harsh_winter',
+    'federation_serf_rebellion',
+    'federation_overseas_slave_trade',
+    'federation_council',
+  ])
+  for (const e of federation) {
+    expect(e.who, e.id).toEqual(['seirone'])
+    expect(e.conditions, e.id).toContainEqual({ kind: 'isPlayer' })
+    expect(e.conditions, e.id).toContainEqual({ kind: 'federation', country: null, is: true })
+  }
+  const byId = (id: string) => federation.find((e) => e.id === id)!
+  const council = byId('federation_council')
+  expect(council.yearly).toBe(true)
+  expect(council.weight).toBe(0)
+  expect(council.options.map((o) => o.conditions)).toEqual(
+    [0, 40, 60, 90].map((atLeast) => [
+      { kind: 'meter', meter: 'federationDominance', atLeast: fixed(atLeast) },
+    ]),
+  )
+  for (const o of council.options) expect(o.blocked, o.id).toBeTruthy()
+  expect(council.options.map((o) => o.effects[0])).toEqual([
+    { kind: 'relation', among: 'federation', amount: fixed(10) },
+    { kind: 'treaty', treaty: 'nonAggression', among: 'federation' },
+    { kind: 'treaty', treaty: 'customsUnion', among: 'federation' },
+    { kind: 'treaty', treaty: 'alliance', among: 'federation' },
+  ])
+  expect(council.options[3]!.effects).toEqual([
+    { kind: 'treaty', treaty: 'alliance', among: 'federation' },
+    { kind: 'claim', on: 'aidmir' },
+    { kind: 'flag', id: 'federation_pledge', set: true },
+  ])
+  expect(byId('federation_overseas_slave_trade').conditions).toContainEqual({
+    kind: 'flag',
+    id: 'slave_trade_banned',
+    is: true,
+  })
+  expect(byId('federation_harsh_winter').conditions).toContainEqual({
+    kind: 'months',
+    in: [12, 1, 2],
+  })
+  for (const e of federation.filter((x) => x !== council)) {
+    expect(e.weight, e.id).toBe(4)
+    expect(e.cooldownMonths, e.id).toBe(36)
+  }
+  // The pledge rides on Seirone's refusal rule.
+  const meter = content().rules.factions.meters.seirone!.find(
+    (m) => m.id === 'federationDominance',
+  )!
+  expect(meter.triggers.find((t) => t.kind === 'membersRefuse')).toMatchObject({
+    pledge: { flag: 'federation_pledge', against: 'aidmir' },
+  })
+  expect(content().rules.events.tasks.map((t) => t.id)).toEqual([
+    'sarga_pirates',
+    'dagoria_repays',
+    'serf_rebellion',
+    'overseas_raid',
   ])
 })

@@ -199,12 +199,18 @@ test("Seirone's Federation Dominance names what each band does", () => {
   expect(start.name).toBe('Federation Dominance')
   expect(start.band).toBe('Contested')
   expect(start.causes).toEqual(['Drift -1'])
-  expect(start.effects).toEqual(['Below 40, an allied member refuses your call to war (−5 each).'])
+  expect(start.effects).toEqual([
+    'Below 40, an allied member refuses your call to war (−5 each). From 40 the yearly Council can sign non-aggression pacts among the members.',
+  ])
   expect(at(10).effects).toEqual([
     "The federation won't send its riders. Each month a member may leave (2%). An allied member refuses your call to war (−5 each).",
   ])
   expect(at(70).band).toBe('Leading')
+  expect(at(70).effects).toEqual([
+    'The yearly Council can also sign a customs union among the members.',
+  ])
   expect(at(95).band).toBe('Total')
+  expect(at(95).effects[0]).toMatch(/^The yearly Council can also vote to Reclaim Aravell/)
 })
 
 test('the Faction panel lists open tasks with months left', () => {

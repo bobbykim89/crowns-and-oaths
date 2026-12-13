@@ -1,3 +1,4 @@
+import type { FreeTreaty } from './diplomacy-rules'
 import type { Fixed } from './fixed'
 
 // Events and decisions as data: what must hold for one to happen, and what each choice does. The kinds are a
@@ -62,6 +63,8 @@ export type PlainEffect =
   /** Gold itself (negative takes). */
   | { kind: 'gold'; amount: Fixed }
   | { kind: 'food'; days: number; of: 'province' | 'country' }
+  /** Goods given, or taken (negative) up front. */
+  | { kind: 'goods'; amount: Fixed }
   | { kind: 'stability'; points: Fixed }
   | { kind: 'population'; share: Fixed }
   /**
@@ -102,6 +105,10 @@ export type PlainEffect =
     }
   /** Relation with a country, or with every country of a faction. */
   | { kind: 'relation'; with: string; amount: Fixed }
+  /** Relation between every pair of the federation's members. */
+  | { kind: 'relation'; among: 'federation'; amount: Fixed }
+  /** A treaty signed at no cost between every pair of the federation's members that lacks one. */
+  | { kind: 'treaty'; treaty: FreeTreaty; among: 'federation' }
   /** A war claim on a country, or on each country of a faction bordering ours, lasting as a justified one does. */
   | { kind: 'claim'; on: string }
   /** A permanent faction bonus to a stat, read by `factionBonus`. */

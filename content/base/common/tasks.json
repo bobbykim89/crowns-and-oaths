@@ -1,1 +1,124 @@
-{ "tasks": [] }
+{
+  "tasks": [
+    {
+      "id": "sarga_pirates",
+      "months": 12,
+      "condition": {
+        "kind": "dominance",
+        "touching": "sarga",
+        "atLeast": 75
+      },
+      "success": [
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "sarga",
+          "amount": 15
+        }
+      ],
+      "failure": [
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": -5
+        },
+        {
+          "kind": "relation",
+          "with": "sarga",
+          "amount": -15
+        }
+      ]
+    },
+    {
+      "id": "dagoria_repays",
+      "months": 3,
+      "condition": {
+        "kind": "wait"
+      },
+      "success": [
+        {
+          "kind": "gold",
+          "months": 2
+        }
+      ],
+      "failure": []
+    },
+    {
+      "id": "serf_rebellion",
+      "months": 6,
+      "condition": {
+        "kind": "armyIn",
+        "country": "white_mountain"
+      },
+      "success": [
+        {
+          "kind": "gold",
+          "months": 2
+        },
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "white_mountain",
+          "amount": 15
+        }
+      ],
+      "failure": [
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": -5
+        },
+        {
+          "kind": "relation",
+          "with": "white_mountain",
+          "amount": -15
+        }
+      ]
+    },
+    {
+      "id": "overseas_raid",
+      "months": 12,
+      "condition": {
+        "kind": "dominance",
+        "touching": "aidmir",
+        "atLeast": 75
+      },
+      "success": [
+        {
+          "kind": "gold",
+          "months": 3
+        },
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "white_mountain",
+          "amount": 15
+        }
+      ],
+      "failure": [
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": -5
+        },
+        {
+          "kind": "relation",
+          "with": "white_mountain",
+          "amount": -15
+        }
+      ]
+    }
+  ]
+}

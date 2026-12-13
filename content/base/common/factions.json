@@ -11,13 +11,19 @@
           "drift": -1,
           "triggers": [
             { "kind": "memberLeaves", "below": 30, "chancePercent": 2 },
-            { "kind": "membersRefuse", "belowRelation": 50, "below": 40, "change": -5 }
+            {
+              "kind": "membersRefuse",
+              "belowRelation": 50,
+              "below": 40,
+              "change": -5,
+              "pledge": { "flag": "federation_pledge", "against": "aidmir" }
+            }
           ],
           "bands": [
             { "from": 0, "effects": [], "note": true },
             { "from": 30, "effects": [], "note": true },
-            { "from": 60, "effects": [] },
-            { "from": 90, "effects": [] }
+            { "from": 60, "effects": [], "note": true },
+            { "from": 90, "effects": [], "note": true }
           ]
         }
       ]

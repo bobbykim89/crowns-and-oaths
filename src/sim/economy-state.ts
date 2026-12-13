@@ -91,6 +91,8 @@ export interface Ledger {
     trade: Fixed
     shipbuilding: Fixed
     pirates: Fixed
+    /** What events and decisions gave or took. */
+    events: Fixed
   }
   /** Shipbuilding is what galleys and replacements paid at their order; refits what refits paid (both ≤ 0). */
   equipment: {
@@ -173,7 +175,15 @@ export function emptyLedger(): Ledger {
     minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
     coal: { mined: 0, trade: 0, pirates: 0, burned: 0 },
     coalWanted: 0,
-    goods: { made: 0, workshops: 0, construction: 0, trade: 0, shipbuilding: 0, pirates: 0 },
+    goods: {
+      made: 0,
+      workshops: 0,
+      construction: 0,
+      trade: 0,
+      shipbuilding: 0,
+      pirates: 0,
+      events: 0,
+    },
     equipment: {
       workshops: 0,
       trade: 0,

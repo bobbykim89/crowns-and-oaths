@@ -259,6 +259,7 @@ ui:
     # Why an option or decision can't be taken.
     needGold: Not enough gold
     needFood: Not enough food
+    needGoods: Not enough goods
     gone: This event has already been answered
     unknownOption: No such option
     soBeIt: So be it
@@ -271,6 +272,7 @@ ui:
     effect:
       gold: 'Gold {amount}'
       food: 'Food {amount}'
+      goods: 'Goods {amount}'
       stability: 'Stability {amount} on the 1st'
       population: '{province}: population {amount}'
       here: '{province}: {effect}'
@@ -296,6 +298,8 @@ ui:
         one: '{name} {perMonth} a month for {count} month'
         other: '{name} {perMonth} a month for {count} months'
       relation: 'Relations with {name} {amount}'
+      relationAmong: 'Relations among the federation {amount}'
+      treatyAmong: '{treaty} among the federation'
       claim: 'A claim on {country}'
       # A claim on a faction: "The Kush kingdoms: a claim on each that borders us".
       claimFaction: '{faction}: a claim on each that borders us'
@@ -328,6 +332,7 @@ ui:
     explain:
       gold: "Paid or received at once. A month of tax is last month's tax before corruption, at least 10 gold."
       food: Taken from or added to your store at once.
+      goods: Taken from or added to your store at once.
       stability: "On the next 1st, with the month's other sudden changes."
       population: "The province's people, at once."
       slaves: "Freed slaves stay as free people; new slaves add to the province's people. In this province, or in each of ours."
@@ -345,6 +350,7 @@ ui:
       nothing: This choice changes nothing.
       meter: "Moves your faction's meter at once; its bands change your numbers. A lean keeps moving it each month until it ends or a newer one replaces it."
       relation: 'Changes at once, within 0 to 100.'
+      treaty: 'Signed at once between every pair of members that lacks it, at no diplomatic power. It outlasts a member leaving.'
       claim: 'A war claim: a war on them costs no stability. It lasts as a justified claim does.'
       bonus: 'Counts for the rest of the game, beside your research.'
       routeRelationship: "Your routes' trade relationship moves at once, within 0 to 100."

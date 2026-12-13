@@ -2,7 +2,7 @@
 title: The Northern Federation
 topic: diplomacy
 order: 4
-keywords: federation, northern federation, member, members, leave, leaving, refuse, seirone, dagoria, white mountain, ipiron, sarga
+keywords: federation, northern federation, member, members, leave, leaving, refuse, seirone, dagoria, white mountain, ipiron, sarga, council, pledge, reclaim aravell, slave trade
 ---
 
 Seirone, Dagoria, the White Mountain, Ipiron and Sarga start the game as the **Northern Federation**. While
@@ -29,3 +29,39 @@ among themselves.
 When you play Seirone and call your allies to war, an allied member refuses if its relation with you is
 **below 50**, or if your Federation Dominance is **below 40**. The alliance breaks as any refusal's does,
 and Federation Dominance falls by **5** for each member who refuses.
+
+## The federation's events
+
+When you play Seirone, the members come to you for help. Helping wins **+5** Federation Dominance and
+**+15** relation with the member who asked; refusing costs the same. Some help is a [task](wiki:events): it
+pays only once it is done in time, and a task that runs out costs what refusing would have.
+
+- **Financial problem:** Ipiron needs money for its works. Paying costs two months of tax and also adds
+  **+5** to your trade routes with Ipiron.
+- **Pirate problems:** Sarga asks your navy to patrol its shores. The task: hold **75%** naval dominance in
+  a sea zone touching Sarga's land within 12 months.
+- **Stop slave trade:** banning the Knights' slave raids wins Sarga and Ipiron (+15 each) and dominance,
+  but the White Mountain loses 15. Refusing does the reverse.
+- **Harsh winter** (December to February): sending 30 days of food and 20 goods to Dagoria wins its
+  favor at once, and Dagoria repays two months of tax in gold three months later.
+- **Knights and serf rebellion:** the task: have an army in the White Mountain's land within 6 months.
+  The Knights pay two months of tax.
+- **Overseas slave trade** (after the ban): the task: hold 75% naval dominance in a sea zone touching
+  Aidmir's land within 12 months, for three months of tax.
+
+## The Council meeting
+
+Once a year, on a day of its own, the Federation Council meets and you choose its subject. The higher your
+Federation Dominance, the more it will agree to:
+
+| Subject         | Needs  | Does                                                                                    |
+| --------------- | ------ | --------------------------------------------------------------------------------------- |
+| Friendship      | always | +10 relation between every two members                                                  |
+| Non-aggression  | 40     | a non-aggression pact between every two members                                         |
+| Customs union   | 60     | a customs union between every two members                                               |
+| Reclaim Aravell | 90     | an alliance between every two members, a [claim](wiki:claims) on Aidmir, and the pledge |
+
+Treaties the Council signs cost no diplomatic power and are real treaties: they stay when a member leaves.
+
+**The pledge:** every member allied with you joins your next war on Aidmir, whatever its relation or your
+dominance. The pledge is spent when that war is declared.

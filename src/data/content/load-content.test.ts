@@ -968,20 +968,20 @@ test('modifier amounts are points or ratios by kind, and conditions convert', ()
   ])
 })
 
-test('an event needs 1 to 3 options', () => {
+test('an event needs 1 to 4 options', () => {
   const none = problems(
     eventsWith((e) => {
       e.events[0].options = []
     }),
   )
   expect(none.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
-  const four = problems(
+  const five = problems(
     eventsWith((e) => {
       const free = e.events[0].options[0]
-      e.events[0].options = [free, ...['a', 'b', 'c'].map((id) => ({ ...free, id }))]
+      e.events[0].options = [free, ...['a', 'b', 'c', 'd'].map((id) => ({ ...free, id }))]
     }),
   )
-  expect(four.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
+  expect(five.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
   // One option, when nothing can be chosen, loads.
   const one = eventsWith((e) => {
     e.events[0].options = [e.events[0].options[0]]
@@ -1033,7 +1033,9 @@ test('an event needs an option that takes nothing up front', () => {
       e.events[0].options[0].effects = [{ kind: 'gold', months: -1 }]
     }),
   )
-  expect(found).toContain(`${EVENTS}: events.0.options: every option takes gold or food up front`)
+  expect(found).toContain(
+    `${EVENTS}: events.0.options: every option takes gold, food or goods up front`,
+  )
 })
 
 test("a gamble's chances add up to 100", () => {

@@ -15,11 +15,11 @@ import type { Condition, Effect, PlainEffect } from './event-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
-import { hasTreaty, relationOf, withRelationChange } from './diplomacy'
+import { federationMembers, hasTreaty, relationOf, withRelationChange } from './diplomacy'
 import { factionOf, metersOf } from './faction-rules'
 import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
-import { breakTreaty } from './treaties'
+import { breakTreaty, withTreaty } from './treaties'
 import { isActive } from './trade'
 import { sideOf } from './war'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
@@ -261,10 +261,12 @@ export function upfrontCost(
   country: string,
   targets: EventTargets,
   effects: readonly Effect[],
-): { gold: Fixed; food: Fixed } {
+): { gold: Fixed; food: Fixed; goods: Fixed } {
   let gold = 0
   let food = 0
+  let goods = 0
   for (const e of effects) {
+    if (e.kind === 'goods') goods += Math.max(0, -e.amount)
     if (e.kind === 'gold') gold += Math.max(0, -effectGold(state, rules, country, targets, e))
     if (e.kind === 'food') food += Math.max(0, -effectFood(state, rules, country, targets, e))
     if (e.kind === 'plot') {
@@ -273,12 +275,13 @@ export function upfrontCost(
       const inner = upfrontCost(state, rules, country, targets, plot.effects)
       gold += inner.gold
       food += inner.food
+      goods += inner.goods
     }
   }
-  return { gold, food }
+  return { gold, food, goods }
 }
 
-/** 'ui.event.needGold' | 'ui.event.needFood' | null. */
+/** 'ui.event.needGold' | 'ui.event.needFood' | 'ui.event.needGoods' | null. */
 export function paymentProblem(
   state: GameState,
   rules: GameRules,
@@ -291,6 +294,7 @@ export function paymentProblem(
   // Only what is taken up front must be there: a free option works even when gold is below zero.
   if (cost.gold > 0 && cost.gold > stock.gold) return 'ui.event.needGold'
   if (cost.food > 0 && cost.food > stock.food) return 'ui.event.needFood'
+  if (cost.goods > 0 && cost.goods > stock.goods) return 'ui.event.needGoods'
   return null
 }
 
@@ -309,6 +313,14 @@ export function mostRestless(state: GameState, rules: GameRules, country: string
     if (best === null || here.stability < state.provinces[best]!.stability) best = p.key
   }
   return best
+}
+
+/** Calls `each` once for every pair of the federation's members that still exist. */
+function eachMemberPair(state: GameState, each: (a: string, b: string) => void): void {
+  const members = federationMembers(state).filter((c) => state.countries[c] !== undefined)
+  for (let i = 0; i < members.length; i++) {
+    for (let j = i + 1; j < members.length; j++) each(members[i]!, members[j]!)
+  }
 }
 
 /**
@@ -360,6 +372,16 @@ export function applyEffects(
           editMonth({ ...c, stock: { ...c.stock, food: c.stock.food + amount } }, (m) => ({
             ...m,
             food: { ...m.food, events: m.food.events + amount },
+          })),
+        )
+        break
+      }
+      case 'goods': {
+        const amount = Math.max(effect.amount, -s.countries[country]!.stock.goods)
+        editCountry((c) =>
+          editMonth({ ...c, stock: { ...c.stock, goods: c.stock.goods + amount } }, (m) => ({
+            ...m,
+            goods: { ...m.goods, events: m.goods.events + amount },
           })),
         )
         break
@@ -556,11 +578,22 @@ export function applyEffects(
         break
       }
       case 'relation':
+        if ('among' in effect) {
+          eachMemberPair(s, (a, b) => {
+            s = withRelationChange(s, a, b, effect.amount)
+          })
+          break
+        }
         for (const other of rules.countries) {
           if (other === country || !s.countries[other] || !names(rules, effect.with, other))
             continue
           s = withRelationChange(s, country, other, effect.amount)
         }
+        break
+      case 'treaty':
+        eachMemberPair(s, (a, b) => {
+          s = withTreaty(s, rules, effect.treaty, a, b)
+        })
         break
       case 'claim': {
         const until = s.day + monthsToDays(rules, rules.military.war.claims.years * 12)

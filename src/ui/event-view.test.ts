@@ -1059,3 +1059,38 @@ test('a task effect names the task and its months; a flag says nothing', () => {
   )!
   expect(failed.title).toBe('Task failed: Pirate problems')
 })
+
+test("the Council's lines: relations and a treaty among the federation", () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [
+      { kind: 'relation', among: 'federation', amount: fixed(10) },
+      { kind: 'treaty', treaty: 'customsUnion', among: 'federation' },
+    ],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual([
+    'Relations among the federation +10',
+    'Customs union among the federation',
+  ])
+  expect(lines[1]!.article).toBe('federation')
+})
+
+test('a goods effect reads as its amount; too few goods refuse the option', () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [{ kind: 'goods', amount: -fixed(20) }],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual(['Goods -20'])
+  expect(lines[0]!.article).toBe('minerals-and-goods')
+  expect(text.t('ui.event.needGoods')).toBe('Not enough goods')
+})

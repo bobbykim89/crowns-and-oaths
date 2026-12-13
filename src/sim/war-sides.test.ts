@@ -140,3 +140,46 @@ test('an allied member refuses below relation 50 or dominance 40', () => {
   const s = withRelation(tie(start(plain), 'alliance', 'north', 'east'), 'north', 'east', 49)
   expect(warSides(s, plain, 'north', 'south').attackers).toEqual(['north', 'east'])
 })
+
+test('the Reclaim pledge brings every allied member into the war on Aidmir', () => {
+  // North is Seirone, allied with east (its "Sarga"); the pledge names south as its "Aidmir".
+  const meter = {
+    ...FEDERATION_METER,
+    triggers: FEDERATION_METER.triggers.map((t) =>
+      t.kind === 'membersRefuse'
+        ? { ...t, pledge: { flag: 'federation_pledge', against: 'south' } }
+        : t,
+    ),
+  }
+  const r = withFaction(
+    fourRules((x) => {
+      x.start.relations.federation = ['north', 'east']
+    }),
+    'north',
+    'seirone',
+    [meter],
+  )
+  const base = withRelation(tie(start(r), 'alliance', 'north', 'east'), 'north', 'east', 10)
+  const pledged: GameState = {
+    ...base,
+    countries: {
+      ...base.countries,
+      north: { ...base.countries.north!, flags: ['federation_pledge'] },
+    },
+  }
+  // Without the pledge east refuses at 10; with it, east joins the war on south.
+  expect(warSides(base, r, 'north', 'south').refused).toEqual([
+    { country: 'east', caller: 'north' },
+  ])
+  expect(warSides(pledged, r, 'north', 'south').attackers).toEqual(['north', 'east'])
+  // A war on anyone else doesn't use it.
+  expect(warSides(pledged, r, 'north', 'west').refused).toEqual([
+    { country: 'east', caller: 'north' },
+  ])
+  // The pledge is spent once the war on south is declared; no dominance is lost.
+  const after = declareWar(pledged, r, 'north', 'south')
+  expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south' })
+  expect(after.countries.north!.flags).toEqual([])
+  expect(after.factions.north!.meters.federationDominance!.value).toBe(fixed(50))
+  expect(hasTreaty(after, r, 'alliance', 'north', 'east')).toBe(true)
+})

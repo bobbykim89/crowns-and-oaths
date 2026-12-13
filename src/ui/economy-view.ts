@@ -190,6 +190,7 @@ export function topBarView(
           [t(UI_TEXT.econConstruction), l.goods.construction],
           [t(UI_TEXT.econTrade), l.goods.trade],
           [t(UI_TEXT.econShipbuilding), l.goods.shipbuilding],
+          [t(UI_TEXT.econEvents), l.goods.events],
           [t(UI_TEXT.econPirates), l.goods.pirates],
         ]
       case 'coal':

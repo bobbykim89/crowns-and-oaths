@@ -56,6 +56,16 @@ function memberRefuses(state: GameState, rules: GameRules, caller: string, membe
   )
 }
 
+/** Whether the caller's pledge holds for its war on `enemy`: its members then join whatever they'd answer. */
+function pledged(state: GameState, rules: GameRules, caller: string, enemy: string): boolean {
+  const pledge = memberRefusal(state, rules, caller)?.rule.pledge
+  return (
+    pledge !== undefined &&
+    pledge.against === enemy &&
+    (state.countries[caller]?.flags.includes(pledge.flag) ?? false)
+  )
+}
+
 /** The treaties that stand between two countries and a war. */
 export const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
 
@@ -84,12 +94,19 @@ export function warSides(
   const refused: { country: string; caller: string }[] = []
   const { joining } = rules.military.war
   /**
-   * The allies of `caller` not yet placed answer: a member of the caller's federation may refuse first by
-   * the caller's meter; then those at 0 or more join `side`, the rest refuse.
+   * The allies of `caller` not yet placed answer: a member of the caller's federation joins at once under
+   * the caller's pledge against `enemy`, or may refuse first by the caller's meter; then those at 0 or more
+   * join `side`, the rest refuse.
    */
-  const call = (caller: string, side: string[], otherSide: readonly string[]) => {
+  const call = (caller: string, enemy: string, side: string[], otherSide: readonly string[]) => {
+    const pledge = pledged(state, rules, caller, enemy)
     for (const c of others) {
       if (placed.has(c) || !hasTreaty(state, rules, 'alliance', c, caller)) continue
+      if (pledge && isFederation(state, caller, c)) {
+        side.push(c)
+        placed.add(c)
+        continue
+      }
       if (memberRefuses(state, rules, caller, c)) {
         refused.push({ country: c, caller })
         placed.add(c)
@@ -105,8 +122,8 @@ export function warSides(
       placed.add(c)
     }
   }
-  call(attacker, attackers, defenders)
-  call(target, defenders, attackers)
+  call(attacker, target, attackers, defenders)
+  call(target, attacker, defenders, attackers)
   return { attackers, defenders, refused, neutral }
 }
 
@@ -132,6 +149,18 @@ export function declareWar(
   const sides = warSides(state, rules, attacker, target)
   const { declare, joining } = rules.military.war
   let s = state
+  // The pledge is spent on the war it was made for.
+  const pledge = memberRefusal(s, rules, attacker)?.rule.pledge
+  if (pledge !== undefined && pledged(s, rules, attacker, target)) {
+    const here = s.countries[attacker]!
+    s = {
+      ...s,
+      countries: {
+        ...s.countries,
+        [attacker]: { ...here, flags: here.flags.filter((f) => f !== pledge.flag) },
+      },
+    }
+  }
   for (const { country, caller } of sides.refused) {
     // A member refusing the player costs its meter, whichever rule made it refuse.
     const refusal = memberRefusal(s, rules, caller)

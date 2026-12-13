@@ -12,7 +12,7 @@ import {
   upfrontCost,
 } from './event-effects'
 import { fixed, mul, ONE, percent } from './fixed'
-import { newGame, type GameState } from './game'
+import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { provinceOutput } from './province-output'
 import {
@@ -31,6 +31,7 @@ import {
   withProvince,
   withRules,
   BALANCE_METER,
+  federationRules,
   treaty,
   withEast,
   withFaction,
@@ -160,6 +161,7 @@ test('gold months and building shares are priced from the country', () => {
   expect(upfrontCost(s, rules, 'north', none, [{ kind: 'gold', months: -fixed(1.5) }])).toEqual({
     gold: fixed(60),
     food: 0,
+    goods: 0,
   })
   const farm = rules.buildings.find((b) => b.id === 'farm')!
   expect(
@@ -536,7 +538,7 @@ test('repelled pirates take nothing; otherwise gold, people and food are lost', 
   expect(raided).toBeGreaterThan(0)
   expect(Math.abs(repelled / 2000 - 0.6)).toBeLessThan(0.04)
   // Nothing is taken up front: the raid is a chance, like a gamble's.
-  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0 })
+  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0, goods: 0 })
 })
 
 // Phase 12's tools: meters, wars, peace, relations, claims, embargoes and routes.
@@ -1023,4 +1025,65 @@ test('a claim on a faction claims each bordering country of it', () => {
     applyEffects(apart, r, 'north', none, [{ kind: 'claim', on: 'southerners' }], source).state.war
       .claims,
   ).toEqual([])
+})
+
+// Phase 12c: the federation's Council.
+/** North (Seirone), south, east and two landless members, west and far: five in all. */
+const fiveRules = (): GameRules => {
+  const r = JSON.parse(JSON.stringify(federationRules())) as {
+    -readonly [K in keyof GameRules]: GameRules[K]
+  } & { countries: string[] }
+  for (const id of ['west', 'far']) {
+    r.countries.push(id)
+    ;(r.military.countryRoster as Record<string, string>)[id] = 'test'
+    ;(r.factions.of as Record<string, string>)[id] = 'federation'
+  }
+  ;(r.start.relations as unknown as { federation: string[] }).federation = [
+    'north',
+    'south',
+    'east',
+    'west',
+    'far',
+  ]
+  return r
+}
+
+test('a treaty among the federation binds every pair', () => {
+  const r = fiveRules()
+  const among: Effect = { kind: 'treaty', treaty: 'alliance', among: 'federation' }
+  const alliances = (s: GameState) => s.diplomacy.treaties.filter((t) => t.kind === 'alliance')
+  const once = applyEffects(newGame(r, 1, 'north'), r, 'north', none, [among], source).state
+  expect(alliances(once)).toHaveLength(10)
+  expect(hasTreaty(once, r, 'alliance', 'west', 'far')).toBe(true)
+  const twice = applyEffects(once, r, 'north', none, [among], source).state
+  expect(alliances(twice)).toHaveLength(10)
+})
+
+test('a relation among the federation moves every pair', () => {
+  const r = fiveRules()
+  const s = newGame(r, 1, 'north')
+  const among: Effect = { kind: 'relation', among: 'federation', amount: fixed(10) }
+  const after = applyEffects(s, r, 'north', none, [among], source).state
+  expect(relationOf(after, 'west', 'far')).toBe(relationOf(s, 'west', 'far') + fixed(10))
+  expect(relationOf(after, 'north', 'east')).toBe(fixed(50))
+})
+
+test('goods are taken up front, refused when short, and go to the Events ledger line', () => {
+  const take: Effect[] = [{ kind: 'goods', amount: -fixed(20) }]
+  const s = setStock(g(), 'north', 'goods', fixed(25))
+  expect(upfrontCost(s, rules, 'north', none, take).goods).toBe(fixed(20))
+  expect(paymentProblem(s, rules, 'north', none, take)).toBeNull()
+  expect(
+    paymentProblem(setStock(g(), 'north', 'goods', fixed(19)), rules, 'north', none, take),
+  ).toBe('ui.event.needGoods')
+  const { state } = apply(s, take)
+  expect(state.countries.north!.stock.goods).toBe(fixed(5))
+  expect(state.countries.north!.month.goods.events).toBe(-fixed(20))
+  expect(
+    ledgerChange(state.countries.north!.month, 'goods') -
+      ledgerChange(s.countries.north!.month, 'goods'),
+  ).toBe(-fixed(20))
+  // A gift adds.
+  const gift = apply(s, [{ kind: 'goods', amount: fixed(10) }]).state
+  expect(gift.countries.north!.stock.goods).toBe(fixed(35))
 })

@@ -184,6 +184,7 @@ const EXPLAINED: Record<
 > = {
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
   food: { key: UI_TEXT.explainFood, article: 'food' },
+  goods: { key: UI_TEXT.explainGoods, article: 'minerals-and-goods' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
   population: { key: UI_TEXT.explainPopulation, article: 'population' },
   slaves: { key: UI_TEXT.explainSlaves, article: 'slaves' },
@@ -199,6 +200,7 @@ const EXPLAINED: Record<
   gamble: { key: UI_TEXT.explainGamble, article: 'events' },
   meter: { key: UI_TEXT.explainMeter, article: 'events' },
   relation: { key: UI_TEXT.explainRelation, article: 'relationships' },
+  treaty: { key: UI_TEXT.explainTreaty, article: 'federation' },
   claim: { key: UI_TEXT.explainClaim, article: 'claims' },
   bonus: { key: UI_TEXT.explainBonus, article: 'events' },
   routeRelationship: { key: UI_TEXT.explainRouteRelationship, article: 'trade-routes' },
@@ -250,6 +252,8 @@ export function effectLines(
           ? null
           : t(UI_TEXT.effectFood, { amount: signedWhole(text, toNumber(amount)) })
       }
+      case 'goods':
+        return t(UI_TEXT.effectGoods, { amount: signedWhole(text, toNumber(e.amount)) })
       case 'stability':
         return t(UI_TEXT.effectStability, { amount: signedWhole(text, toNumber(e.points)) })
       case 'population':
@@ -332,10 +336,15 @@ export function effectLines(
           : text.plural(EFFECT_METER_LEAN, e.lean.months, { name, amount, perMonth })
       }
       case 'relation':
+        if ('among' in e) {
+          return t(UI_TEXT.effectRelationAmong, { amount: signedWhole(text, toNumber(e.amount)) })
+        }
         return t(UI_TEXT.effectRelation, {
           name: countryOrFactionName(rules, e.with, text),
           amount: signedWhole(text, toNumber(e.amount)),
         })
+      case 'treaty':
+        return t(UI_TEXT.effectTreatyAmong, { treaty: t(`treaty.${e.treaty}.name`) })
       case 'claim':
         return rules.countries.includes(e.on)
           ? t(UI_TEXT.effectClaim, { country: t(`country.${e.on}.name`) })

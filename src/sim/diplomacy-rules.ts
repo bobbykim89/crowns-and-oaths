@@ -13,6 +13,10 @@ export const TREATY_KINDS = [
 ] as const
 export type TreatyKind = (typeof TREATY_KINDS)[number]
 
+/** The two-way treaties an effect can sign for free. */
+export const FREE_TREATIES = ['nonAggression', 'defensivePact', 'customsUnion', 'alliance'] as const
+export type FreeTreaty = (typeof FREE_TREATIES)[number]
+
 export type Attitude = 'friendly' | 'neutral' | 'hostile'
 
 export interface TreatyRules {

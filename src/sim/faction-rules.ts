@@ -73,9 +73,17 @@ export type MeterTrigger =
   | { kind: 'memberLeaves'; below: Fixed; chance: Fixed }
   /**
    * Read when the country calls its allies to war: an allied member below `belowRelation` with it, or any
-   * while the meter is below `below`, refuses, the meter moving by `change` for each.
+   * while the meter is below `below`, refuses, the meter moving by `change` for each. While the country holds
+   * `pledge.flag`, every allied member joins its war on `pledge.against` whatever it would have answered, and
+   * the flag clears when that war is declared.
    */
-  | { kind: 'membersRefuse'; belowRelation: Fixed; below: Fixed; change: Fixed }
+  | {
+      kind: 'membersRefuse'
+      belowRelation: Fixed
+      below: Fixed
+      change: Fixed
+      pledge?: { flag: string; against: string }
+    }
 
 export interface MeterRules {
   id: string

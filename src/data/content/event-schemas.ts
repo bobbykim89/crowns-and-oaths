@@ -1,3 +1,4 @@
+import { FREE_TREATIES } from '../../sim'
 import { z } from '../zod'
 import { meterId, textId, uniqueIds } from './schemas'
 
@@ -102,6 +103,8 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     days: whole.min(-3650).max(3650),
     of: z.enum(['province', 'country']),
   }),
+  /** Goods given, or taken (negative) up front. */
+  z.strictObject({ kind: z.literal('goods'), amount: z.number().min(-100_000).max(100_000) }),
   z.strictObject({ kind: z.literal('stability'), points: pointChange }),
   z.strictObject({ kind: z.literal('population'), percent: pointChange }),
   /** A share of the slaves in percent: negative frees them, positive brings that many more. */
@@ -141,8 +144,23 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     /** A regional meter's region; a province event's defaults to its province's. */
     region: textId.optional(),
   }),
-  /** Relation with a country, or every country of a faction. */
-  z.strictObject({ kind: z.literal('relation'), with: textId, amount: pointChange }),
+  /** Relation with a country or every country of a faction, or between every pair of the federation. */
+  z
+    .strictObject({
+      kind: z.literal('relation'),
+      with: textId.optional(),
+      among: z.literal('federation').optional(),
+      amount: pointChange,
+    })
+    .refine((e) => (e.with === undefined) !== (e.among === undefined), {
+      message: 'a relation needs with or among, not both',
+    }),
+  /** A treaty signed at no cost between every pair of the federation's members. */
+  z.strictObject({
+    kind: z.literal('treaty'),
+    treaty: z.enum(FREE_TREATIES),
+    among: z.literal('federation'),
+  }),
   /** A claim on a country, or on each country of a faction bordering ours. */
   z.strictObject({ kind: z.literal('claim'), on: textId }),
   /** A permanent faction bonus: percent for a percent stat, add for an add one. */
@@ -244,11 +262,12 @@ const effectSchema = z.union([
 export type EffectFile = z.infer<typeof effectSchema>
 export type PlainEffectFile = z.infer<typeof plainEffectSchema>
 
-/** Whether an effect takes gold or food up front (not inside a gamble or a repel). */
+/** Whether an effect takes gold, food or goods up front (not inside a gamble or a repel). */
 export function takesUpFront(effect: EffectFile): boolean {
   if (effect.kind === 'gold')
     return (effect.months ?? effect.buildingPercent ?? effect.amount ?? 0) < 0
   if (effect.kind === 'food') return effect.days < 0
+  if (effect.kind === 'goods') return effect.amount < 0
   return false
 }
 
@@ -279,7 +298,7 @@ const eventSchema = z
           }),
       )
       .min(1)
-      .max(3),
+      .max(4),
   })
   .superRefine((event, ctx) => {
     uniqueIds(event.options, 'options', 'option', ctx)
@@ -294,7 +313,7 @@ const eventSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['options'],
-        message: 'every option takes gold or food up front',
+        message: 'every option takes gold, food or goods up front',
       })
     }
   })

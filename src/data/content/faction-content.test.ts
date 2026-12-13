@@ -324,3 +324,19 @@ test("Aidmir's legitimacy loads", async () => {
     amount: fixed(-2),
   })
 })
+
+test("a pledge's country must exist", () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.factions[0]!.meters[0]!.triggers.push({
+          kind: 'membersRefuse',
+          belowRelation: 50,
+          below: 40,
+          change: -5,
+          pledge: { flag: 'pledge', against: 'atlantis' },
+        })
+      }),
+    ),
+  ).toContain('unknown country "atlantis"')
+})

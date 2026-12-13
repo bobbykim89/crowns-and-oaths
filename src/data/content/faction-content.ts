@@ -85,6 +85,8 @@ const triggerSchema = z.discriminatedUnion('kind', [
     belowRelation: points,
     below: points,
     change: points,
+    /** While the country holds `flag`, its allied members join its war on `against` whatever they'd say. */
+    pledge: z.strictObject({ flag: id, against: id }).optional(),
   }),
   /** A regional meter's: a region at or below `atMost` rises as the cause named for it. */
   z.strictObject({
@@ -224,6 +226,7 @@ function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
       belowRelation: fixed(t.belowRelation),
       below: fixed(t.below),
       change: fixed(t.change),
+      ...(t.pledge === undefined ? {} : { pledge: t.pledge }),
     }
   }
   if (t.kind === 'slaveRebellion') {
@@ -380,6 +383,7 @@ export function checkFactions(
     }
   }
   const causes = new Set(file.causes.map((c) => c.id))
+  const known = new Set(countries.map((c) => c.id))
   file.factions.forEach((f, fi) => {
     f.meters.forEach((m, mi) => {
       const at = `factions.${fi}.meters.${mi}`
@@ -422,6 +426,9 @@ export function checkFactions(
         if (t.kind === 'civilWar' && !causes.has(t.cause)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown cause "${t.cause}"`)
         }
+        if (t.kind === 'membersRefuse' && t.pledge && !known.has(t.pledge.against)) {
+          report(FACTION_FILE, `${at}.triggers`, `unknown country "${t.pledge.against}"`)
+        }
         if (t.kind === 'event' && events !== null && !events.has(t.event)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown event "${t.event}"`)
         }
@@ -438,7 +445,6 @@ export function checkFactions(
     })
   })
   // A cause wakes a dormant country, or hands its provinces to one that exists (Eccitia's Free Tribes).
-  const known = new Set(countries.map((c) => c.id))
   file.causes.forEach((c, i) => {
     if (c.to !== null && !known.has(c.to)) {
       report(FACTION_FILE, `causes.${i}`, `unknown country "${c.to}"`)

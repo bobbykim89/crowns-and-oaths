@@ -1,7 +1,7 @@
 import { daysInYear } from './calendar'
 import type { Refusal } from './commands'
 import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } from './diplomacy'
-import { pairKey, type TreatyKind } from './diplomacy-rules'
+import { pairKey, type FreeTreaty, type TreatyKind } from './diplomacy-rules'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { atWar } from './war'
@@ -195,6 +195,36 @@ export function signTreaty(
   return {
     ...paid,
     diplomacy: { ...paid.diplomacy, treaties: [...paid.diplomacy.treaties, signed] },
+  }
+}
+
+/**
+ * `kind` signed between a and b at no cost and with no acceptance, lasting its usual years; nothing when a
+ * signed one already stands between them (one the federation only implies doesn't count).
+ */
+export function withTreaty(
+  state: GameState,
+  rules: GameRules,
+  kind: FreeTreaty,
+  a: string,
+  b: string,
+): GameState {
+  const held = state.diplomacy.treaties.some(
+    (t) => t.kind === kind && ((t.from === a && t.to === b) || (t.from === b && t.to === a)),
+  )
+  if (held || a === b) return state
+  const years = rules.diplomacy.treaties[kind].years
+  const signed = {
+    kind,
+    from: a,
+    to: b,
+    since: state.day,
+    until: years === null ? null : state.day + years * daysInYear(rules.calendar),
+    rulers: null,
+  }
+  return {
+    ...state,
+    diplomacy: { ...state.diplomacy, treaties: [...state.diplomacy.treaties, signed] },
   }
 }
 
