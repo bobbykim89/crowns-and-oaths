@@ -5,6 +5,7 @@ import {
   meterBandAmount,
   meterCauses,
   metersOf,
+  meterValue,
   toNumber,
   type Fixed,
   type GameRules,
@@ -240,4 +241,50 @@ export function topBarMeter(
       article: 'faction-meters',
     },
   }
+}
+
+/**
+ * The legitimacy map mode's shades: the player's provinces, by province ID, each colored by its region's
+ * value of the player's first regional meter (0-100). Provinces in a region the meter doesn't cover, such
+ * as the homeland, and every other country's are left out. Empty when the player has no regional meter.
+ */
+export function legitimacyShades(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  ids: ReadonlyMap<string, number>,
+): Map<number, number> {
+  const shades = new Map<number, number>()
+  const m = metersOf(rules, player).find((x) => x.regional)
+  if (!m) return shades
+  for (const p of rules.provinces) {
+    const id = ids.get(p.key)
+    if (id === undefined || p.region === null || game.provinces[p.key]?.owner !== player) continue
+    const value = meterValue(game, rules, player, m.id, p.region)
+    if (value !== null) shades.set(id, toNumber(value))
+  }
+  return shades
+}
+
+/** "Legitimacy 58": each of the player's regional meters in the region of `key`, a province of the player's. */
+export function provinceMeters(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+  player: string,
+  text: Text,
+): string[] {
+  const region = rules.provinces.find((p) => p.key === key)?.region ?? null
+  if (region === null || game.provinces[key]?.owner !== player) return []
+  return metersOf(rules, player).flatMap((m) => {
+    const value = m.regional ? meterValue(game, rules, player, m.id, region) : null
+    return value === null
+      ? []
+      : [
+          text.t(UI_TEXT.provinceMeter, {
+            meter: text.t(`meter.${m.id}.name`),
+            value: points(text, value),
+          }),
+        ]
+  })
 }

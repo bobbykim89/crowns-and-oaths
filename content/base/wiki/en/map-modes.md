@@ -2,7 +2,7 @@
 title: Map modes
 topic: controls
 order: 5
-keywords: map mode, political, terrain, trade routes, naval dominance, colors, view, wasteland, desert, jungle, marsh, hills
+keywords: map mode, political, terrain, trade routes, naval dominance, legitimacy, colors, view, wasteland, desert, jungle, marsh, hills
 ---
 
 Map modes color the map to show one kind of information at a time. Switch them with the buttons on the right of the bottom bar or with their keys.
@@ -15,6 +15,7 @@ Map modes color the map to show one kind of information at a time. Switch them w
 | Naval dominance | {key:mapMode.navalDominance} | How firmly you hold each sea zone              |
 | Relationship    | {key:mapMode.relationship}   | How each country feels about you               |
 | Stability       | {key:mapMode.stability}      | Each of your provinces' stability, and revolts |
+| Legitimacy      | {key:mapMode.legitimacy}     | Aidmir's legitimacy in each conquered region   |
 
 In the political, trade routes and relationship modes, a province occupied in a war shows stripes in its
 occupier's color (see [Sieges](wiki:sieges)).
@@ -27,6 +28,10 @@ In the terrain mode each kind of land has its own color:
 
 In the stability mode land runs from red (0) through yellow (50) to green (100) by its local
 [stability](wiki:stability); a province in revolt is dark red, and unowned land grey.
+
+In the legitimacy mode, played as Aidmir, each of your provinces outside your homeland runs from red (0)
+through yellow (50) to green (100) by your legitimacy in its region (see [Faction meters](wiki:faction-meters));
+the homeland, other countries' land and every country without legitimacy are grey.
 
 In the relationship mode each country runs from red (0) through yellow (50) to green (100) by its
 [relationship](wiki:relationships) with you; your own land keeps your color.

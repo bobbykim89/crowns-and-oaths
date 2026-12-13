@@ -32,6 +32,7 @@ export type ActionId =
   | 'mapMode.navalDominance'
   | 'mapMode.relationship'
   | 'mapMode.stability'
+  | 'mapMode.legitimacy'
   | 'menu.escape'
   | 'game.quickSave'
   | 'camera.home'
@@ -78,6 +79,7 @@ export const defaultKeyBindings: KeyBindings = {
   'mapMode.navalDominance': [{ code: 'F4' }],
   'mapMode.relationship': [{ code: 'F5' }],
   'mapMode.stability': [{ code: 'F6' }],
+  'mapMode.legitimacy': [{ code: 'F7' }],
   'menu.escape': [{ code: 'Escape' }],
   'game.quickSave': [{ key: 's', ctrl: true }],
   'camera.home': [{ code: 'Home' }],

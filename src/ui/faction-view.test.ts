@@ -12,7 +12,7 @@ import {
 } from '../sim'
 import { REGIONAL_METER, withFaction, withMeter, withRegionValue } from '../sim/test-rules'
 import { factionStatText } from './faction-text'
-import { factionView, topBarMeter } from './faction-view'
+import { factionView, legitimacyShades, topBarMeter } from './faction-view'
 
 const { rules, text } = await loadBaseContent()
 
@@ -140,4 +140,24 @@ test('the top bar names the lowest region, and its tooltip what its band gives',
   expect(stat.text).toBe('Legitimacy: Aravell 12 (-1)')
   expect(stat.breakdown!.title).toBe('Legitimacy: Aravell 12: Rebellious')
   expect(stat.breakdown!.notes).toEqual(['Revolt risk +4%'])
+})
+
+test("the Legitimacy map shades the player's provinces in covered regions by their region's value", () => {
+  const ids = new Map(rules.provinces.map((p, i) => [p.key, i + 1]))
+  let g = newGame(rules, 1, 'aidmir')
+  g = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(58))
+  const shades = legitimacyShades(g, rules, 'aidmir', ids)
+  const owned = (region: string) =>
+    rules.provinces.filter((p) => p.region === region && g.provinces[p.key]?.owner === 'aidmir')
+  const aravell = owned('aravell')
+  expect(aravell.length).toBeGreaterThan(0)
+  for (const p of aravell) expect(shades.get(ids.get(p.key)!), p.key).toBe(58)
+  // The home region has no legitimacy, and other countries' land is not shaded.
+  const homes = rules.factions.meters.aidmir!.find((m) => m.id === 'legitimacy')!.regional!.except
+  expect(homes.flatMap(owned).length).toBeGreaterThan(0)
+  for (const p of homes.flatMap(owned)) expect(shades.has(ids.get(p.key)!), p.key).toBe(false)
+  const seirone = rules.provinces.find((p) => g.provinces[p.key]?.owner === 'seirone')!
+  expect(shades.has(ids.get(seirone.key)!)).toBe(false)
+  // A player with no regional meter gets an empty map.
+  expect(legitimacyShades(newGame(rules, 1, 'mercia'), rules, 'mercia', ids).size).toBe(0)
 })

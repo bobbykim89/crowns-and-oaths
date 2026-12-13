@@ -139,6 +139,7 @@ const MAP_MODES: Partial<Record<ActionId, MapModeId>> = {
   'mapMode.navalDominance': 'navalDominance',
   'mapMode.relationship': 'relationship',
   'mapMode.stability': 'stability',
+  'mapMode.legitimacy': 'legitimacy',
 }
 
 /** The next UI state. Returns the same object when nothing changes. */

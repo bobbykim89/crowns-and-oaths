@@ -261,6 +261,11 @@ function EconomySections({
             {economy.revolt}
           </p>
         )}
+        {economy.meters.map((line) => (
+          <p key={line} data-testid="province-meter">
+            {line}
+          </p>
+        ))}
         {economy.core && (
           <p data-testid="province-core">
             {economy.core} <WikiLink article="cores" />

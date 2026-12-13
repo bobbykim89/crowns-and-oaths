@@ -28,6 +28,7 @@ import {
   withRulerTrait,
   withFinishedResearch,
   casteRules,
+  withRegionValue,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -861,4 +862,15 @@ test("a Kush province's tooltips show caste rigidity's tax and production", () =
   expect(gold.notes).toContain('Caste rigidity +8%')
   const food = v.produces.find((p) => p.id === 'food')!.breakdown!
   expect(food.rows.map((r) => r.label)).toContain('Caste rigidity')
+})
+
+test("the province panel shows the player's legitimacy in the province's region", () => {
+  let g = newGame(base, 1, 'aidmir')
+  g = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(58))
+  const key = base.provinces.find(
+    (p) => p.region === 'aravell' && g.provinces[p.key]?.owner === 'aidmir',
+  )!.key
+  expect(provinceEconomyView(g, base, key, text, 'aidmir')!.meters).toEqual(['Legitimacy 58'])
+  // Another country's panel shows none.
+  expect(provinceEconomyView(g, base, key, text, 'seirone')!.meters).toEqual([])
 })

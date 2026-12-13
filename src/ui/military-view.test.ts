@@ -23,6 +23,7 @@ import {
   withPower,
   withProvince,
   withFinishedResearch,
+  withRegionValue,
   withRelation,
 } from '../sim/test-rules'
 import {
@@ -517,4 +518,16 @@ test('Slave Infantry costs slaves, shown on its recruit row', () => {
   const options = recruitOptions(g, rules, 'villeas', 'aidmir', text)!
   const slaves = options.find((o) => o.unit === 'slave_infantry')!
   expect(slaves.costText).toBe('5 gold · 1,000 slaves')
+})
+
+test("the Legionaries' hire row shows why Eccitia won't send them", () => {
+  const g = rich(newGame(rules, 1, 'aidmir'), 'aidmir')
+  const row = (state: GameState) =>
+    militaryPanelView(state, rules, 'aidmir', text).mercenaries!.find(
+      (m) => m.unit === 'eccitian_legionary',
+    )!
+  const low = withRegionValue(g, 'aidmir', 'legitimacy', 'aidmirian_eccitia', fixed(49))
+  expect(row(low).refusal).toBe("Eccitia's loyalty is too low")
+  const high = withRegionValue(g, 'aidmir', 'legitimacy', 'aidmirian_eccitia', fixed(60))
+  expect(row(high).refusal).toBeNull()
 })

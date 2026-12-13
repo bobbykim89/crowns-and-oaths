@@ -99,3 +99,14 @@ test('pressing a button with the mouse does not focus it', () => {
   render(<BottomBar state={initialUiState} onAction={() => {}} />)
   expect(fireEvent.mouseDown(screen.getByTitle('Economy (E)'))).toBe(false) // default prevented
 })
+
+test('F7 switches to the legitimacy mode, its tooltip giving the legend', () => {
+  const seen: ActionId[] = []
+  render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
+  fireEvent.click(
+    screen.getByTitle(
+      'Legitimacy (F7) — Our legitimacy in each region we conquered: red at 0, yellow at 50, green at 100. Our homeland and other countries are grey.',
+    ),
+  )
+  expect(seen).toEqual(['mapMode.legitimacy'])
+})

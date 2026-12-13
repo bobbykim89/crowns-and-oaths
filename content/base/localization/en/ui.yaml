@@ -74,6 +74,8 @@ ui:
     tradeRoutesLegend: 'Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.'
     navalDominanceLegend: 'Our naval dominance in each sea zone: pale where we hold none, our color where we hold it all. Hover a zone for its fleets.'
     stability: Stability
+    legitimacy: Legitimacy
+    legitimacyLegend: 'Our legitimacy in each region we conquered: red at 0, yellow at 50, green at 100. Our homeland and other countries are grey.'
   menu:
     title: Game menu
     resume: Resume
@@ -86,6 +88,7 @@ ui:
     comingInPhase: 'Coming in Phase {phase}'
   province:
     id: 'ID {id}'
+    meter: '{meter} {value}'
     notCore: 'Not a core: {left} left'
     coreYears:
       one: '{count} year'
@@ -1144,6 +1147,7 @@ action:
     navalDominance: { name: Naval dominance map mode }
     relationship: { name: Relationship map mode }
     stability: { name: Stability map mode }
+    legitimacy: { name: Legitimacy map mode }
   menu:
     escape: { name: Close a panel or open the game menu }
   game:

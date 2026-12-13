@@ -37,6 +37,8 @@ export interface MapRenderer {
   setRelations(values: ReadonlyMap<string, number>, player: string): void
   /** The player's naval dominance (0-100) by sea province ID, for the naval dominance mode. */
   setDominance(values: ReadonlyMap<number, number>, player: string): void
+  /** The player's legitimacy (0-100) by province ID, for the legitimacy mode; recolors only while it shows. */
+  setLegitimacy(values: ReadonlyMap<number, number>): void
   /**
    * The trade routes mode's lines, each through its points (solid while active, dashed while not), and the
    * provinces with a domestic route, by ID; drawn only while that mode shows.
@@ -188,6 +190,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   let shades: ReadonlyMap<number, StabilityShade> = new Map()
   let relations: RelationShades = { values: new Map(), player: '' }
   let dominance: DominanceShades = { values: new Map(), player: '' }
+  let legitimacy: ReadonlyMap<number, number> = new Map()
   let hovered: number | null = null
   let selected: number | null = null
   let zoom = 1
@@ -218,6 +221,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       relations,
       domestic,
       dominance,
+      legitimacy,
     )
     g.tint = id === hovered ? brighten(color, HOVER_BRIGHTEN) : color
   }
@@ -473,6 +477,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (values === dominance.values && player === dominance.player) return
       dominance = { values, player }
       if (mode === 'navalDominance') for (const id of fills.keys()) tint(id)
+    },
+    setLegitimacy(next) {
+      if (next === legitimacy) return
+      legitimacy = next
+      if (mode === 'legitimacy') for (const id of fills.keys()) tint(id)
     },
     setHover(id) {
       if (id === hovered) return

@@ -55,7 +55,7 @@ import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
 import { FactionPanel } from './FactionPanel'
-import { factionView, topBarMeter } from './faction-view'
+import { factionView, legitimacyShades, topBarMeter } from './faction-view'
 import { ResearchPanel } from './ResearchPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
@@ -247,6 +247,13 @@ export function App({
       new Map(map.provinces.map((p) => [p.id, gameRef.current.provinces[p.key]?.owner ?? null])),
     // The signature stands for the game here.
     [ownersKey, map],
+  )
+  // The legitimacy shades change only when the player's meters or the owners do.
+  const playerFaction = game.factions[player]
+  const legitimacy = useMemo(
+    () => legitimacyShades(gameRef.current, content.rules, player, provinceIds),
+    // The faction and the owners' signature stand for the game here.
+    [playerFaction, ownersKey, content, player, provinceIds],
   )
   const occupied = useMemo(
     () =>
@@ -630,6 +637,7 @@ export function App({
                 stability={shades}
                 relations={relations}
                 dominance={dominance}
+                legitimacy={legitimacy}
                 picked={picked}
                 owners={owners}
                 occupied={occupied}

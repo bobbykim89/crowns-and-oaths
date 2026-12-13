@@ -34,6 +34,7 @@ import {
   factionLines,
 } from '../sim'
 import { factionNotes } from './faction-text'
+import { provinceMeters } from './faction-view'
 import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
@@ -372,6 +373,8 @@ export interface ProvinceEconomyView {
   stability: ProvinceStabilityView | null
   /** "In revolt: …" while it is in revolt, else null. */
   revolt: string | null
+  /** "Legitimacy 58": the player's regional meters in its region, for the player's own province. */
+  meters: string[]
   /** "Not a core: 1 year, 2 months left" while it isn't its owner's core, else null. */
   core: string | null
   /** "Occupied by Aidmir", else null. */
@@ -709,6 +712,7 @@ export function provinceEconomyView(
     population,
     stability: provinceStabilityView(game, rules, key, text),
     revolt: revoltText(game, rules, key, text),
+    meters: provinceMeters(game, rules, key, player, text),
     core,
     occupied:
       here.occupier === null

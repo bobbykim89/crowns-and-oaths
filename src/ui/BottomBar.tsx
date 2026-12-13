@@ -7,12 +7,12 @@ import { buttonTooltip } from './hotkey-label'
 import { mapModeNameKey, panelTitleKey, UI_TEXT } from './text-keys'
 import { PANELS, type UiState } from './ui-state'
 
-/** The six map modes. */
 /** A working mode's legend, given in its button's tooltip. */
 const LEGENDS: Partial<Record<ActionId, string>> = {
   'mapMode.tradeRoutes': UI_TEXT.mapModeTradeRoutesLegend,
   'mapMode.navalDominance': UI_TEXT.mapModeNavalDominanceLegend,
   'mapMode.relationship': UI_TEXT.mapModeRelationshipLegend,
+  'mapMode.legitimacy': UI_TEXT.mapModeLegitimacyLegend,
 }
 
 const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
@@ -22,6 +22,7 @@ const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
   { action: 'mapMode.navalDominance', mode: 'navalDominance' },
   { action: 'mapMode.relationship', mode: 'relationship' },
   { action: 'mapMode.stability', mode: 'stability' },
+  { action: 'mapMode.legitimacy', mode: 'legitimacy' },
 ]
 
 interface BottomBarProps {

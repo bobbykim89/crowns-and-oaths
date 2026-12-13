@@ -30,6 +30,7 @@ test.each([
   ['F1', 'F1', 'mapMode.political'],
   ['F2', 'F2', 'mapMode.terrain'],
   ['F6', 'F6', 'mapMode.stability'],
+  ['F7', 'F7', 'mapMode.legitimacy'],
   ['F11', 'F11', 'window.fullscreen'],
 ])('code %s (key %s) resolves to %s', (code, key, action) => {
   expect(resolve({ code, key })).toBe(action)
