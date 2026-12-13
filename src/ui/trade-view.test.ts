@@ -161,7 +161,14 @@ test('the partner list offers every other country awake, then each of our provin
   expect(partners.at(-mine.length)!.label).toBe(
     `Domestic: ${text.t(`province.${mine[0]!.key}.name`)}`,
   )
-  expect(goods.map((g) => g.value)).toEqual(['food', 'goods', 'minerals', 'equipment', 'luxuries'])
+  expect(goods.map((g) => g.value)).toEqual([
+    'food',
+    'goods',
+    'minerals',
+    'equipment',
+    'luxuries',
+    'coal',
+  ])
   expect(goods[1]!.label).toBe('Consumer goods')
   expect(draft).toEqual({ ...buyLuxuries, partner: countries[0] })
 })

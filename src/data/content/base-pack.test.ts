@@ -104,7 +104,16 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
     ['known-world'],
-    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings', 'slaves'],
+    [
+      'population',
+      'gold-and-tax',
+      'food',
+      'minerals-and-goods',
+      'luxuries',
+      'buildings',
+      'slaves',
+      'coal',
+    ],
     [
       'stability',
       'tax-level',
@@ -361,9 +370,35 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade, 
     'artisan_guild',
     'fortress',
     'military_port',
+    'mine',
     'shipyard',
     'trading_port',
   ])
+  // The one mine: Seirone's in Kaskimaa, so its regiments' coal is met from the start.
+  const mines = Object.entries(rules.start.buildings).filter(([, list]) => list.includes('mine'))
+  expect(mines).toEqual([['kaskimaa', ['mine']]])
+})
+
+test('coal lies in 11 provinces, most of them in the north', () => {
+  const coal = content()
+    .map.provinces.filter((p) => p.features.includes('coal'))
+    .map((p) => p.key)
+    .sort()
+  expect(coal).toEqual(
+    [
+      'koskenmaa',
+      'drewnowo',
+      'kaskimaa',
+      'kozlak',
+      'velgara',
+      'heiligenfels',
+      'weissfels',
+      'hallmar',
+      'ferahkent',
+      'montaraz',
+      'uhlenhorst',
+    ].sort(),
+  )
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -425,7 +460,13 @@ test('goods come in at about the pace of gold, and building is no slower for it'
 
 test('the patrol office can be built anywhere and adds 20 local stability', () => {
   const patrol = content().rules.buildings.find((x) => x.id === 'patrol_office')!
-  expect(patrol.where).toEqual({ capital: false, features: [], notTerrains: [], notFeatures: [] })
+  expect(patrol.where).toEqual({
+    capital: false,
+    features: [],
+    anyFeatures: [],
+    notTerrains: [],
+    notFeatures: [],
+  })
   expect(patrol.stackable).toBe(false)
   expect(patrol.effects.localStability).toBe(fixed(20))
   expect(patrol.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 180 })
@@ -1066,6 +1107,7 @@ test('trade has the spec values', () => {
     equipment: fixed(0.2),
     luxuries: fixed(0.1),
     goods: fixed(1),
+    coal: fixed(0.2),
   })
   expect(trade.merchantGoldPerMonth).toBe(fixed(15))
   expect(trade.tariff).toBe(percent(10))

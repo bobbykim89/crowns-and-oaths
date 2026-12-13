@@ -1,5 +1,12 @@
 {
-  "values": { "food": 0.05, "goods": 1, "minerals": 0.1, "equipment": 0.2, "luxuries": 0.1 },
+  "values": {
+    "food": 0.05,
+    "goods": 1,
+    "minerals": 0.1,
+    "equipment": 0.2,
+    "luxuries": 0.1,
+    "coal": 0.2
+  },
   "merchantGoldPerMonth": 15,
   "tariffPercent": 10,
   "open": { "monthsOfTax": 1, "minGold": 10, "domesticPercent": 50 },

@@ -400,7 +400,7 @@ export const TEST_CLAIMS: { historical: Record<string, unknown>[] } = {
 
 /** The base game's trade values. */
 export const TEST_TRADE = {
-  values: { food: 0.05, goods: 1, minerals: 0.1, equipment: 0.2, luxuries: 0.1 },
+  values: { food: 0.05, goods: 1, minerals: 0.1, equipment: 0.2, luxuries: 0.1, coal: 0.2 },
   merchantGoldPerMonth: 15,
   tariffPercent: 10,
   open: { monthsOfTax: 1, minGold: 10, domesticPercent: 50 },
@@ -866,6 +866,7 @@ const ENGLISH = [
   '    minerals: { name: Minerals }',
   '    equipment: { name: Equipment }',
   '    luxuries: { name: Luxuries }',
+  '    coal: { name: Coal }',
   'unit:',
   '    levy: { name: Levies }',
   '    spear: { name: Spearmen }',

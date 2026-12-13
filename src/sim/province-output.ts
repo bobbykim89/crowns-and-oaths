@@ -25,6 +25,8 @@ export interface ProvinceOutput {
   /** What its own people eat (≥ 0). */
   eaten: Fixed
   minerals: Fixed
+  /** Coal its mines dig, in a province with coal. */
+  coal: Fixed
   /** Goods from infrastructure; workshops are counted nationally. */
   goods: Fixed
   /** Workshop buildings here. */
@@ -92,6 +94,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   let foodPerDay = 0
   let mineralsBonus = 0
   let mineralsPerDay = 0
+  let coalPerDay = 0
   let luxuries = 0
   let workshops = 0
   let upkeepPerMonth = 0
@@ -108,6 +111,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     foodPerDay += e.foodPerDay
     mineralsBonus += e.mineralsBonus
     mineralsPerDay += e.mineralsPerDay
+    coalPerDay += e.coalPerDay
     luxuries += e.luxuriesPerDay
     if (e.workshop) {
       workshops++
@@ -191,6 +195,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     farming,
     eaten: eatenBy(here.population, rules),
     minerals,
+    coal: province.features.includes('coal') ? worked(coalPerDay) : 0,
     goods: worked(economy.goods.perInfrastructure * level),
     workshops,
     workshop: {

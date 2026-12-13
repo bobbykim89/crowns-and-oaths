@@ -38,11 +38,13 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       const o = provinceOutput(state, rules, p.key)
       stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals
+      stock.coal += o.coal
       stock.goods += o.goods
       month.gold.tax += o.tax
       month.gold.corruption += o.corruption
       month.gold.upkeep -= o.upkeep
       month.minerals.mined += o.minerals
+      month.coal.mined += o.coal
       month.goods.made += o.goods
       month.luxuriesMade += o.luxuries
       month.luxuriesWanted += o.luxuriesWanted
@@ -130,6 +132,8 @@ function structuredLedger(l: Ledger): Ledger {
     gold: { ...l.gold },
     food: { ...l.food },
     minerals: { ...l.minerals },
+    coal: { ...l.coal },
+    coalWanted: l.coalWanted,
     goods: { ...l.goods },
     equipment: { ...l.equipment },
     manpower: { ...l.manpower },

@@ -80,6 +80,10 @@ export interface Ledger {
   }
   /** Pirates: lost with cargo ships pirates sank (≤ 0), in each stock a route sells. */
   minerals: { mined: Fixed; workshops: Fixed; trade: Fixed; pirates: Fixed }
+  /** Burned is what the country's regiments burned (≤ 0). */
+  coal: { mined: Fixed; trade: Fixed; pirates: Fixed; burned: Fixed }
+  /** The coal the country's regiments wanted this month (≥ 0): with burned, its met share. Not a stock. */
+  coalWanted: Fixed
   goods: {
     made: Fixed
     workshops: Fixed
@@ -167,6 +171,8 @@ export function emptyLedger(): Ledger {
       pirates: 0,
     },
     minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
+    coal: { mined: 0, trade: 0, pirates: 0, burned: 0 },
+    coalWanted: 0,
     goods: { made: 0, workshops: 0, construction: 0, trade: 0, shipbuilding: 0, pirates: 0 },
     equipment: {
       workshops: 0,
@@ -452,6 +458,7 @@ export function startingCountries(
           minerals: start.minerals,
           equipment: start.equipment,
           goods: start.goods,
+          coal: 0,
         },
         harvest: rules.economy.harvests[0]!.id,
         month: emptyLedger(),

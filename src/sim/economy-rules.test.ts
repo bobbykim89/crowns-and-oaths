@@ -13,6 +13,7 @@ const effects = {
   foodPerDay: 0,
   mineralsBonus: 0,
   mineralsPerDay: 0,
+  coalPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
   researchPerDay: 0,
@@ -29,7 +30,14 @@ const effects = {
 
 const building = (id: string, where: Partial<BuildingRules['where']>): BuildingRules => ({
   id,
-  where: { capital: false, features: [], notTerrains: [], notFeatures: [], ...where },
+  where: {
+    capital: false,
+    features: [],
+    anyFeatures: [],
+    notTerrains: [],
+    notFeatures: [],
+    ...where,
+  },
   stackable: false,
   effects,
   inTerrain: {},
@@ -50,7 +58,7 @@ const province = (p: Partial<ProvinceRules>): ProvinceRules => ({
 
 const farm = building('farm', { notTerrains: ['desert'], notFeatures: ['shore'] })
 const palace = building('royal_palace', { capital: true })
-const mine = building('mine', { features: ['minerals'] })
+const mine = building('mine', { anyFeatures: ['minerals', 'coal'] })
 
 test('a farm stands on plains', () => {
   expect(placementProblem(farm, province({}), false)).toBeNull()
@@ -74,8 +82,9 @@ test('a palace only stands in a capital', () => {
   expect(placementProblem(palace, province({}), true)).toBeNull()
 })
 
-test('a mine needs minerals', () => {
+test('a mine needs minerals or coal', () => {
   expect(placementProblem(mine, province({}), false)).toBe('ui.build.needsFeature')
   expect(placementParams(mine, province({}), false)).toEqual({ feature: 'minerals' })
   expect(placementProblem(mine, province({ features: ['minerals'] }), false)).toBeNull()
+  expect(placementProblem(mine, province({ features: ['coal'] }), false)).toBeNull()
 })

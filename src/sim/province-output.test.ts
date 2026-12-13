@@ -85,6 +85,23 @@ test('a mine in mountains gives +70%', () => {
   expect(provinceOutput(g, rules, 'b').minerals).toBe(fixed(1.7) + fixed(5))
 })
 
+/** The test rules with a coal: a, plains, has coal; b keeps its minerals. */
+const coalRules = withRules((r) => {
+  r.provinces[0]!.features = ['coal']
+})
+
+test('a mine in a coal province makes a coal a day, Deep Mining applying', () => {
+  const g = withBuildings(normal(newGame(coalRules, 1)), 'a', ['mine'])
+  expect(provinceOutput(g, coalRules, 'a').coal).toBe(fixed(1))
+  // A coal-only province makes no minerals.
+  expect(provinceOutput(g, coalRules, 'a').minerals).toBe(0)
+  const deep = withResearchBonuses(g, 'north', { 'building.mine.efficiency': percent(10) })
+  expect(provinceOutput(deep, coalRules, 'a').coal).toBe(fixed(1.1))
+  // No coal feature, no coal: b's mine makes minerals only.
+  const b = withBuildings(normal(newGame(coalRules, 1)), 'b', ['mine'])
+  expect(provinceOutput(b, coalRules, 'b').coal).toBe(0)
+})
+
 test('no minerals feature, no minerals', () => {
   expect(provinceOutput(start(), testRules(), 'a').minerals).toBe(0)
   expect(provinceOutput(start(), testRules(), 'b').minerals).toBe(fixed(1))

@@ -533,6 +533,7 @@ test('the economy loads into the rules as millionths', () => {
   expect(farm.where).toEqual({
     capital: false,
     features: [],
+    anyFeatures: [],
     notTerrains: ['desert'],
     notFeatures: ['shore'],
   })

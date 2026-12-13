@@ -3,7 +3,7 @@ import type { Fixed } from './fixed'
 // Trade's rules as plain data, from common/trade.json. Values are gold per unit; growth and capacity are
 // Fixed points and gold; bonuses are ratios (10% is 100_000).
 
-export const TRADE_GOODS = ['food', 'goods', 'minerals', 'equipment', 'luxuries'] as const
+export const TRADE_GOODS = ['food', 'goods', 'minerals', 'equipment', 'luxuries', 'coal'] as const
 export type TradeGood = (typeof TRADE_GOODS)[number]
 
 export interface TradeRules {

@@ -28,6 +28,7 @@ ui:
     eaten: 'Eaten ({people} people)'
     spoiled: Spoiled
     mined: Mined
+    burned: Burned by the army
     workshops: Workshops
     made: Made
     luxuriesMade: Made
@@ -674,12 +675,14 @@ ui:
         minerals: Buy minerals
         equipment: Buy equipment
         luxuries: Buy luxuries
+        coal: Buy coal
       sell:
         food: Sell food
         goods: Sell consumer goods
         minerals: Sell minerals
         equipment: Sell equipment
         luxuries: Sell luxuries
+        coal: Sell coal
     # Why a route moved less than it could.
     note:
       noSpare: '{country} has none to spare'
@@ -694,6 +697,7 @@ ui:
         minerals: '{country} has all the minerals it needs'
         equipment: '{country} has all the equipment it needs'
         luxuries: '{country} has all the luxuries it needs'
+        coal: '{country} has all the coal it needs'
     stop: Stop
     resume: Resume
     close: Close
@@ -1110,6 +1114,7 @@ resource:
   minerals: { name: Minerals }
   equipment: { name: Equipment }
   goods: { name: Goods }
+  coal: { name: Coal }
   luxuries: { name: Luxuries }
   manpower: { name: Manpower }
 

@@ -3,9 +3,16 @@ import type { Fixed } from './fixed'
 // The economy's rules as plain data. The content loader builds them from common/economy.json,
 // common/buildings.json, common/terrain.json and the scenario; tests hand in small ones.
 
-export type StockId = 'gold' | 'food' | 'minerals' | 'equipment' | 'goods'
+export type StockId = 'gold' | 'food' | 'minerals' | 'equipment' | 'goods' | 'coal'
 
-export const STOCK_IDS: readonly StockId[] = ['gold', 'food', 'minerals', 'equipment', 'goods']
+export const STOCK_IDS: readonly StockId[] = [
+  'gold',
+  'food',
+  'minerals',
+  'equipment',
+  'goods',
+  'coal',
+]
 
 export interface Harvest {
   id: string
@@ -39,6 +46,8 @@ export interface BuildingEffects {
   foodPerDay: Fixed
   mineralsBonus: Fixed
   mineralsPerDay: Fixed
+  /** Coal a day, in a province with coal. */
+  coalPerDay: Fixed
   luxuriesPerDay: Fixed
   /** Points added to the province's local stability. */
   localStability: Fixed
@@ -68,6 +77,8 @@ export interface BuildingRules {
     capital: boolean
     /** Features the province must have, every one. */
     features: readonly string[]
+    /** Features of which the province must have at least one (none listed: no such need). */
+    anyFeatures: readonly string[]
     notTerrains: readonly string[]
     notFeatures: readonly string[]
   }
@@ -144,6 +155,12 @@ function placementCheck(
   if (where.capital && !capital) return { key: 'ui.build.needsCapital', params: {} }
   const missing = where.features.find((f) => !province.features.includes(f))
   if (missing !== undefined) return { key: 'ui.build.needsFeature', params: { feature: missing } }
+  if (
+    where.anyFeatures.length > 0 &&
+    !where.anyFeatures.some((f) => province.features.includes(f))
+  ) {
+    return { key: 'ui.build.needsFeature', params: { feature: where.anyFeatures[0]! } }
+  }
   if (where.notTerrains.includes(province.terrain)) {
     return { key: 'ui.build.notTerrain', params: { terrain: province.terrain } }
   }

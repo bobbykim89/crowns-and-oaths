@@ -11,3 +11,5 @@ trade:
       name: Equipment
     luxuries:
       name: Luxuries
+    coal:
+      name: Coal

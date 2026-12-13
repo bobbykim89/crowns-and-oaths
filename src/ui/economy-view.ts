@@ -88,6 +88,7 @@ const ARTICLES: Record<StockId | 'luxuries', string> = {
   minerals: 'minerals-and-goods',
   equipment: 'minerals-and-goods',
   goods: 'minerals-and-goods',
+  coal: 'coal',
   luxuries: 'luxuries',
 }
 
@@ -186,6 +187,13 @@ export function topBarView(
           [t(UI_TEXT.econTrade), l.goods.trade],
           [t(UI_TEXT.econShipbuilding), l.goods.shipbuilding],
           [t(UI_TEXT.econPirates), l.goods.pirates],
+        ]
+      case 'coal':
+        return [
+          [t(UI_TEXT.econMined), l.coal.mined],
+          [t(UI_TEXT.econTrade), l.coal.trade],
+          [t(UI_TEXT.econBurned), l.coal.burned],
+          [t(UI_TEXT.econPirates), l.coal.pirates],
         ]
       case 'equipment':
         return [
@@ -358,7 +366,8 @@ export function topBarView(
     }
   }
 
-  return RESOURCE_IDS.map((id): StatView => {
+  // Coal shows only to a country that burns it (Phase 12c's next step): none yet.
+  return RESOURCE_IDS.filter((id) => id !== 'coal').map((id): StatView => {
     if (id === 'luxuries') return luxuries()
     if (id === 'manpower') return manpower()
     return stock(id)
@@ -611,6 +620,13 @@ export function provinceEconomyView(
         id: 'minerals',
         text: signed(monthly(o.minerals)),
         breakdown: outputNotes('minerals', o.minerals, ['mineralsBonus', 'mineralsPerDay']),
+      })
+    }
+    if (province.features.includes('coal')) {
+      produces.push({
+        id: 'coal',
+        text: signed(monthly(o.coal)),
+        breakdown: outputNotes('coal', o.coal, ['coalPerDay']),
       })
     }
     // Workshops run at the country's share of the minerals they need, each by its own recipe.

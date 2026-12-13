@@ -311,6 +311,17 @@ test('minerals show only where the province has them', () => {
   expect(province(g, 'a')!.produces.map((p) => p.id)).not.toContain('minerals')
 })
 
+test('coal shows only where the province has it', () => {
+  const rules = withRules((r) => {
+    r.provinces[0]!.features = ['coal']
+  })
+  const g = withBuildings(normal(newGame(rules, 1)), 'a', ['mine'])
+  const ids = (key: string) =>
+    provinceEconomyView(g, rules, key, text, 'north')!.produces.map((p) => p.id)
+  expect(ids('a')).toContain('coal')
+  expect(ids('b')).not.toContain('coal')
+})
+
 test('luxuries and equipment show only when the province makes them', () => {
   const g = normal(newGame(testRules(), 1))
   expect(province(g, 'a')!.produces.map((p) => p.id)).toEqual(['gold', 'food', 'goods'])

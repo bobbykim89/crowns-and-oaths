@@ -36,6 +36,7 @@ const NONE: BuildingEffects = {
   foodPerDay: 0,
   mineralsBonus: 0,
   mineralsPerDay: 0,
+  coalPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
   researchPerDay: 0,
@@ -63,7 +64,14 @@ function building(
 ): BuildingRules {
   return {
     id,
-    where: { capital: false, features: [], notTerrains: [], notFeatures: [], ...options.where },
+    where: {
+      capital: false,
+      features: [],
+      anyFeatures: [],
+      notTerrains: [],
+      notFeatures: [],
+      ...options.where,
+    },
     stackable: options.stackable ?? false,
     effects: { ...NONE, ...options.effects },
     inTerrain: options.inTerrain ?? {},
@@ -102,9 +110,9 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [60, 40, 120],
   }),
   building('mine', {
-    where: { features: ['minerals'] },
+    where: { anyFeatures: ['minerals', 'coal'] },
     stackable: true,
-    effects: { mineralsPerDay: fixed(5), mineralsBonus: percent(50) },
+    effects: { mineralsPerDay: fixed(5), mineralsBonus: percent(50), coalPerDay: fixed(1) },
     inTerrain: { mountains: { mineralsBonus: percent(70) } },
     cost: [60, 40, 150],
   }),
@@ -901,6 +909,7 @@ export const TEST_TRADE_RULES: TradeRules = {
     minerals: fixed(0.1),
     equipment: fixed(0.2),
     luxuries: fixed(0.1),
+    coal: fixed(0.2),
   },
   merchantGoldPerMonth: fixed(15),
   tariff: percent(10),

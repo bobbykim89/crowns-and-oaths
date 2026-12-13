@@ -90,6 +90,7 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.foodPerDay !== undefined) out.foodPerDay = fixed(file.foodPerDay)
   if (file.mineralsPercent !== undefined) out.mineralsBonus = percent(file.mineralsPercent)
   if (file.mineralsPerDay !== undefined) out.mineralsPerDay = fixed(file.mineralsPerDay)
+  if (file.coalPerDay !== undefined) out.coalPerDay = fixed(file.coalPerDay)
   if (file.luxuriesPerDay !== undefined) out.luxuriesPerDay = fixed(file.luxuriesPerDay)
   if (file.localStability !== undefined) out.localStability = fixed(file.localStability)
   if (file.researchPerDay !== undefined) out.researchPerDay = fixed(file.researchPerDay)
@@ -123,6 +124,7 @@ const NO_EFFECTS: BuildingEffects = {
   foodPerDay: 0,
   mineralsBonus: 0,
   mineralsPerDay: 0,
+  coalPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
   researchPerDay: 0,
@@ -157,6 +159,7 @@ export function toBuildingRules(file: BuildingsFile): {
       where: {
         capital: b.where?.capital ?? false,
         features: b.where?.features ?? [],
+        anyFeatures: b.where?.anyFeatures ?? [],
         notTerrains: b.where?.notTerrains ?? [],
         notFeatures: b.where?.notFeatures ?? [],
       },
@@ -255,7 +258,7 @@ export function checkBuildingsFile(
   const features = new Set(terrain.features.map((f) => f.id))
   file.buildings.forEach((b, i) => {
     const at = `buildings.${i}`
-    for (const f of [...(b.where?.features ?? [])]) {
+    for (const f of [...(b.where?.features ?? []), ...(b.where?.anyFeatures ?? [])]) {
       if (!features.has(f))
         report(ECONOMY_FILES.buildings, `${at}.where.features`, `unknown feature "${f}"`)
     }

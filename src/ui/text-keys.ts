@@ -196,6 +196,7 @@ export const UI_TEXT = {
   econEaten: 'ui.econ.eaten',
   econSpoiled: 'ui.econ.spoiled',
   econMined: 'ui.econ.mined',
+  econBurned: 'ui.econ.burned',
   econWorkshops: 'ui.econ.workshops',
   econMade: 'ui.econ.made',
   econLuxuriesMade: 'ui.econ.luxuriesMade',
@@ -1075,6 +1076,7 @@ export const RESOURCE_IDS = [
   'minerals',
   'equipment',
   'goods',
+  'coal',
   'luxuries',
   'manpower',
 ] as const
