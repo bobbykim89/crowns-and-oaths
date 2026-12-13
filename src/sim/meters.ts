@@ -15,6 +15,7 @@ import {
   type MeterTrigger,
 } from './faction-rules'
 import { startGreatRevolt } from './great-revolts'
+import { suppressionCost, suppressors } from './legitimacy'
 import { isActive } from './trade'
 import { atWar, sideOf } from './war'
 
@@ -70,6 +71,26 @@ export const METER_INPUTS: {
     region !== null && regionSlaveShare(state, rules, country, region) > input.above
       ? input.amount
       : 0,
+  // Once, however many armies hold the region down.
+  suppression: (state, rules, country, input, region) =>
+    region !== null && suppressors(state, rules, country, region).length > 0 ? input.amount : 0,
+}
+
+/**
+ * What an input costs after the month's step, in the region it moved (a country meter's with null): run on
+ * the state before the step's armies or people change, once for each region.
+ */
+export const METER_INPUT_COSTS: {
+  [K in MeterInput['kind']]?: (
+    state: GameState,
+    rules: GameRules,
+    country: string,
+    input: Extract<MeterInput, { kind: K }>,
+    region: string | null,
+  ) => GameState
+} = {
+  suppression: (state, rules, country, input, region) =>
+    region === null ? state : suppressionCost(state, rules, country, region, input.losses),
 }
 
 /** What each trigger does on the 1st with its meter's new value: a regional meter's, once for each region. */
@@ -95,6 +116,15 @@ export const METER_TRIGGERS: {
       trigger.cause,
       civilWarProvinces(state, rules, country),
     )
+  },
+  // At or below its edge, the region's cause rises in every province the country holds there.
+  slaveRebellion: (state, rules, country, trigger, value, region) => {
+    const cause = region === null ? undefined : trigger.causes[region]
+    if (cause === undefined || value > trigger.atMost) return state
+    const provinces = rules.provinces
+      .filter((p) => p.region === region && state.provinces[p.key]?.owner === country)
+      .map((p) => p.key)
+    return startGreatRevolt(state, rules, country, cause, provinces)
   },
   // While its conditions hold, its event on its monthly chance; never while that event already waits.
   event: (state, rules, country, trigger) => {
@@ -345,6 +375,23 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
     const values: [Fixed, string | null][] = m.regional
       ? Object.entries(current.regions ?? {}).map(([r, v]) => [v, r])
       : [[current.value, null]]
+    // Each input's cost where it moved the meter this month: a region new today moved nothing.
+    for (const input of m.inputs) {
+      const cost = METER_INPUT_COSTS[input.kind] as
+        | ((
+            s: GameState,
+            r: GameRules,
+            c: string,
+            i: MeterInput,
+            region: string | null,
+          ) => GameState)
+        | undefined
+      if (!cost) continue
+      for (const [, region] of values) {
+        if (region !== null && here.meters[m.id]?.regions?.[region] === undefined) continue
+        s = cost(s, rules, country, input, region)
+      }
+    }
     for (const trigger of m.triggers) {
       const act = METER_TRIGGERS[trigger.kind] as (
         s: GameState,

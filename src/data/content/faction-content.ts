@@ -50,6 +50,12 @@ const inputSchema = z.discriminatedUnion('kind', [
     abovePercent: z.number().min(0).max(100),
     amount: points,
   }),
+  /** A regional meter's: `amount` while an idle, slave-free army holds the region; `lossesPercent` its cost. */
+  z.strictObject({
+    kind: z.literal('suppression'),
+    amount: points,
+    lossesPercent: z.number().min(0).max(100),
+  }),
 ])
 
 const triggerSchema = z.discriminatedUnion('kind', [
@@ -64,6 +70,12 @@ const triggerSchema = z.discriminatedUnion('kind', [
     event: id,
     chancePercent: z.number().min(0).max(100),
     conditions: z.array(conditionSchema).default([]),
+  }),
+  /** A regional meter's: a region at or below `atMost` rises as the cause named for it. */
+  z.strictObject({
+    kind: z.literal('slaveRebellion'),
+    atMost: points,
+    causes: z.record(id, id),
   }),
 ])
 
@@ -121,8 +133,11 @@ export const factionsSchema = z.strictObject({
       id,
       to: id.nullable(),
       waitMonths: z.number().int().min(0),
+      /** The wait instead when an army of the country stands in its regions as `waitMonths` ends. */
+      garrisonWaitMonths: z.number().int().min(0).optional(),
       defectOneIn: z.number().int().min(0),
-      reset: z.strictObject({ meter: id, value: points }).nullable(),
+      /** A regional meter's reset names its region. */
+      reset: z.strictObject({ meter: id, value: points, region: id.optional() }).nullable(),
     }),
   ),
   slaves: slavesSchema,
@@ -150,10 +165,15 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
       return { kind: i.kind, amount: fixed(i.amount) }
     case 'slaveShare':
       return { kind: i.kind, above: percent(i.abovePercent), amount: fixed(i.amount) }
+    case 'suppression':
+      return { kind: i.kind, amount: fixed(i.amount), losses: percent(i.lossesPercent) }
   }
 }
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
+  if (t.kind === 'slaveRebellion') {
+    return { kind: t.kind, atMost: fixed(t.atMost), causes: t.causes }
+  }
   if (t.kind === 'event') {
     return {
       kind: 'event',
@@ -222,8 +242,16 @@ export function toFactionRules(
       id: c.id,
       to: c.to,
       waitMonths: c.waitMonths,
+      garrisonWaitMonths: c.garrisonWaitMonths ?? null,
       defectOneIn: c.defectOneIn,
-      reset: c.reset === null ? null : { meter: c.reset.meter, value: fixed(c.reset.value) },
+      reset:
+        c.reset === null
+          ? null
+          : {
+              meter: c.reset.meter,
+              value: fixed(c.reset.value),
+              ...(c.reset.region === undefined ? {} : { region: c.reset.region }),
+            },
     })),
     dormant: countries.filter((c) => c.dormant).map((c) => c.id),
     slaves: {
@@ -275,7 +303,6 @@ export function checkFactions(
   report: Report,
 ): void {
   const factions = new Set(file.factions.map((f) => f.id))
-  const dormant = new Set(countries.filter((c) => c.dormant).map((c) => c.id))
   for (const c of countries) {
     if (c.faction !== undefined && !factions.has(c.faction)) {
       report('common/countries.json', 'countries', `${c.id}: unknown faction "${c.faction}"`)
@@ -327,12 +354,23 @@ export function checkFactions(
         if (t.kind === 'event' && events !== null && !events.has(t.event)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown event "${t.event}"`)
         }
+        if (t.kind === 'slaveRebellion') {
+          for (const [region, cause] of Object.entries(t.causes)) {
+            if (!causes.has(cause))
+              report(FACTION_FILE, `${at}.triggers`, `unknown cause "${cause}"`)
+            if (regions !== null && !regions.has(region)) {
+              report(FACTION_FILE, `${at}.triggers`, `unknown region "${region}"`)
+            }
+          }
+        }
       }
     })
   })
+  // A cause wakes a dormant country, or hands its provinces to one that exists (Eccitia's Free Tribes).
+  const known = new Set(countries.map((c) => c.id))
   file.causes.forEach((c, i) => {
-    if (c.to !== null && !dormant.has(c.to)) {
-      report(FACTION_FILE, `causes.${i}`, `"${c.to}" is not a dormant country`)
+    if (c.to !== null && !known.has(c.to)) {
+      report(FACTION_FILE, `causes.${i}`, `unknown country "${c.to}"`)
     }
   })
   for (const r of file.raidsAtPeace) {

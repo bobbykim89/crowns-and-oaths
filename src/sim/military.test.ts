@@ -35,6 +35,8 @@ import {
   withBuildings,
   withHarbour,
   withResearchBonuses,
+  regionalRules,
+  withRegionValue,
 } from './test-rules'
 
 const rules = testRules()
@@ -839,4 +841,34 @@ test('a disbanded Slave Infantry regiment returns no one to the pool', () => {
   // Only the levy's 1,000 came from the pool.
   expect(north(after).manpowerPool).toBe(fixed(1000))
   expect(after.provinces.a!.slaves).toBe(5000)
+})
+
+/** Sellswords hired only while north's grip in r1 is 50 or more, as Eccitian Legionaries are in Eccitia. */
+const gated = (): GameRules => {
+  const rules = regionalRules()
+  return {
+    ...rules,
+    military: {
+      ...rules.military,
+      units: rules.military.units.map((u) =>
+        u.id === 'sellsword'
+          ? { ...u, gate: { meter: 'grip', region: 'r1', atLeast: fixed(50) } }
+          : u,
+      ),
+    },
+  }
+}
+const hire: Command = { type: 'hireMercenary', unit: 'sellsword' }
+
+test("Eccitian Legionaries can't be hired below 50 in Eccitia", () => {
+  const rules = gated()
+  const at = (value: number) =>
+    withRegionValue(rich(game(rules)), 'north', 'grip', 'r1', fixed(value))
+  expect(refusal(at(49.9), hire, rules)?.reason).toBe('unit.sellsword.gated')
+  expect(refusal(at(50), hire, rules)).toBeNull()
+})
+
+test("a country without the meter isn't gated", () => {
+  const rules = gated()
+  expect(refusal(rich(game(rules), 'south'), hire, rules, 'south')).toBeNull()
 })

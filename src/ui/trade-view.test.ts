@@ -152,7 +152,7 @@ test('the partner list offers every other country awake, then each of our provin
   const countries = rules.countries.filter(
     (c) => c !== player && !rules.factions.dormant.includes(c),
   )
-  expect(countries.length).toBe(rules.countries.length - 3)
+  expect(countries.length).toBe(rules.countries.length - 1 - rules.factions.dormant.length)
   const mine = rules.provinces.filter((p) => rules.start.owners[p.key] === player)
   expect(partners.map((p) => p.value)).toEqual([
     ...countries,

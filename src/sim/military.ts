@@ -4,6 +4,7 @@ import { foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Landing } from './landings'
+import { metersOf } from './faction-rules'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
 import { researchBonus } from './research'
@@ -256,6 +257,25 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
 })
 
 /** Why `country` can't recruit a regiment of `unit` in `province` now, or null when it can. */
+/**
+ * Why `country` can't take `unit` for its gate: its meter (in the gate's region, for a regional one) below
+ * the gate, or the region not held at all. A country without the meter passes.
+ */
+export function unitGateProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  unit: string,
+): Refusal | null {
+  const gate = rules.military.units.find((u) => u.id === unit)?.gate
+  if (!gate) return null
+  const m = metersOf(rules, country).find((x) => x.id === gate.meter)
+  const current = state.factions[country]?.meters[gate.meter]
+  if (!m || !current) return null
+  const value = m.regional && gate.region !== null ? current.regions?.[gate.region] : current.value
+  return value === undefined || value < gate.atLeast ? refuse(`unit.${unit}.gated`) : null
+}
+
 export function recruitProblem(
   state: GameState,
   rules: GameRules,
@@ -273,6 +293,8 @@ export function recruitProblem(
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
   if (type.mercenary) return refuse('ui.military.refusal.mercenary')
+  const gated = unitGateProblem(state, rules, country, unit)
+  if (gated) return gated
   const needs = type.needsRouteWithRoster
   if (needs !== null && !hasRouteWithRoster(state, rules, country, needs)) {
     return refuse('ui.military.refusal.needsRoute', { roster: needs })

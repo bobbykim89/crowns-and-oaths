@@ -18,10 +18,12 @@ import {
   recruitCost,
   recruitProblem,
   trainingDays,
+  unitGateProblem,
   type Army,
 } from './military'
 import { capitalOf } from './ownership'
 import { addSlaves } from './slaves'
+import { moveMeter } from './meters'
 
 // The player's military as commands: recruit a regiment or cancel its training; move, stop, merge, split
 // or disband an army. Checked, then applied at once, even while paused.
@@ -120,6 +122,8 @@ export function mercenaryProblem(
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
   if (!type.mercenary) return refuse('ui.military.refusal.notMercenary')
+  const gated = unitGateProblem(state, rules, country, unit)
+  if (gated) return gated
   if (state.provinces[capital]!.revolt) return refuse('ui.military.refusal.inRevolt')
   if (outsideEconomy(state.provinces[capital]!)) return refuse('ui.military.refusal.occupied')
   if (treasury.stock.gold < mercenaryCost(rules, unit)) return refuse('ui.military.refusal.gold')
@@ -341,7 +345,13 @@ export function applyMilitaryCommand(
     case 'recruit': {
       const id = `training-${state.military.nextId}`
       const cost = recruitCost(rules, command.unit)
-      const s = addSlaves(state, command.province, -cost.slaves)
+      // Raising it moves a meter at once: Slave Infantry costs its region's legitimacy.
+      const moves = unitOf(rules, command.unit).onRecruit
+      const region = rules.provinces.find((p) => p.key === command.province)?.region ?? null
+      const moved = moves
+        ? moveMeter(state, rules, country, moves.meter, moves.amount, region)
+        : state
+      const s = addSlaves(moved, command.province, -cost.slaves)
       return {
         ...s,
         countries: {

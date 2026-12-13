@@ -70,6 +70,7 @@
     {
       "id": "slave_infantry",
       "fromSlaves": true,
+      "onRecruit": { "meter": "legitimacy", "amount": -2 },
       "class": "base",
       "tags": ["infantry", "base"],
       "stats": {
@@ -234,6 +235,7 @@
     },
     {
       "id": "eccitian_legionary",
+      "gate": { "meter": "legitimacy", "region": "aidmirian_eccitia", "atLeast": 50 },
       "class": "heavyInfantry",
       "tags": ["infantry", "heavy_infantry", "armored"],
       "special": true,

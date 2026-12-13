@@ -175,8 +175,8 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
-/** The two Muberk factions that wake in a civil war. */
-const DORMANT = ['muberk_patriarchs', 'muberk_loyalists']
+/** The two Muberk factions that wake in a civil war, and the two lands Aidmir's slaves may free. */
+const DORMANT = ['muberk_patriarchs', 'muberk_loyalists', 'free_aravell', 'free_midland']
 
 const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
   north_kush: ['tavrakand', 'himesh'],
@@ -201,7 +201,7 @@ test('about 300 land provinces and 40-60 sea zones; regions only on land', () =>
   expect(map.provinces.filter((p) => p.kind !== 'land' && p.region !== null)).toEqual([])
 })
 
-test('every country owns land and a capital it holds, but the two dormant Muberk factions', () => {
+test('every country owns land and a capital it holds, but the dormant ones', () => {
   const { map, rules } = content()
   expect(rules.factions.dormant).toEqual(DORMANT)
   for (const c of map.countries) {
@@ -594,11 +594,12 @@ test("Muberk's events and Restore the Empire load and are the player's", () => {
     { kind: 'civilWar', above: fixed(85), cause: 'muberk_patriarchs_rising' },
     { kind: 'civilWar', below: fixed(15), cause: 'muberk_emperor_rising' },
   ])
-  expect(factions.causes).toEqual([
+  expect(factions.causes.filter((c) => c.id.startsWith('muberk_'))).toEqual([
     {
       id: 'muberk_patriarchs_rising',
       to: 'muberk_patriarchs',
       waitMonths: 6,
+      garrisonWaitMonths: null,
       defectOneIn: 3,
       reset: { meter: 'balanceOfPower', value: fixed(50) },
     },
@@ -606,6 +607,7 @@ test("Muberk's events and Restore the Empire load and are the player's", () => {
       id: 'muberk_emperor_rising',
       to: 'muberk_loyalists',
       waitMonths: 6,
+      garrisonWaitMonths: null,
       defectOneIn: 3,
       reset: { meter: 'balanceOfPower', value: fixed(50) },
     },
@@ -762,6 +764,8 @@ test('every country has its government and culture', () => {
     archipelago_natives: ['none', null],
     muberk_patriarchs: ['order', 'muberk'],
     muberk_loyalists: ['empire', 'muberk'],
+    free_aravell: ['kingdom', 'northern'],
+    free_midland: ['kingdom', 'muberk'],
     ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
   }
   expect(
@@ -907,8 +911,8 @@ test('starting relations follow the faction table', () => {
   expect(attitude[pairKey('seirone', 'dagoria')]).toBe('friendly')
   expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
   expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
-  // The dormant Muberk factions start neutral with everyone.
-  expect(Object.keys(value)).toHaveLength((27 * 26) / 2)
+  // The dormant countries start neutral with everyone.
+  expect(Object.keys(value)).toHaveLength((29 * 28) / 2)
   expect(attitude[pairKey('muberk_patriarchs', 'muberk')]).toBe('neutral')
 })
 

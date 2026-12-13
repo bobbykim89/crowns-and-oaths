@@ -715,6 +715,8 @@ function testUnit(
     needsRouteWithRoster: null,
     landsFreely: false,
     fromSlaves: false,
+    gate: null,
+    onRecruit: null,
     ...extra,
   }
 }
@@ -1714,6 +1716,7 @@ export const UPRISING: GreatRevoltRules = {
   id: 'uprising',
   to: 'rebelland',
   waitMonths: 6,
+  garrisonWaitMonths: null,
   defectOneIn: 3,
   reset: { meter: 'mood', value: fixed(50) },
 }
@@ -1779,4 +1782,37 @@ export function withRegionValue(
       },
     },
   }
+}
+
+/**
+ * The regional meter with Aidmir's levers: suppression (+2 a month, 1% losses) and a slave rebellion at 0,
+ * r1 rising to the dormant freeland and r2 to `r2To` (unowned land by default), each waiting a month, or six
+ * with an army of north's in the region, and resetting its region to 30.
+ */
+export const REBELLION_METER: MeterRules = {
+  ...REGIONAL_METER,
+  inputs: [...REGIONAL_METER.inputs, { kind: 'suppression', amount: fixed(2), losses: percent(1) }],
+  triggers: [{ kind: 'slaveRebellion', atMost: 0, causes: { r1: 'r1_rising', r2: 'r2_rising' } }],
+}
+
+export const R1_RISING: GreatRevoltRules = {
+  id: 'r1_rising',
+  to: 'freeland',
+  waitMonths: 1,
+  garrisonWaitMonths: 6,
+  defectOneIn: 0,
+  reset: { meter: 'grip', value: fixed(30), region: 'r1' },
+}
+
+export function rebellionRules(r2To: string | null = null): GameRules {
+  const rules = withFaction(regionalRules(), 'north', 'masters', [REBELLION_METER], {}, [
+    'freeland',
+  ])
+  const r2: GreatRevoltRules = {
+    ...R1_RISING,
+    id: 'r2_rising',
+    to: r2To,
+    reset: { meter: 'grip', value: fixed(30), region: 'r2' },
+  }
+  return { ...rules, factions: { ...rules.factions, causes: [R1_RISING, r2] } }
 }

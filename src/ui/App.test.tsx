@@ -372,7 +372,11 @@ test("the top bar shows the default country's real gold, and it changes after a 
   expect(start).toMatch(/^Gold 100 /)
   press('speed.pause')
   press('speed.set5')
-  while (date() !== '1 February 149') f.advance(0.1) // one day a frame at x5
+  // One day a frame at x5; an event that fires on the way is answered, or the clock would hold for it.
+  while (date() !== '1 February 149') {
+    answerAll()
+    f.advance(0.1)
+  }
   expect(gold()).not.toBe(start)
   expect(gold()).toMatch(/^Gold [\d,]+ \+\d/)
 })

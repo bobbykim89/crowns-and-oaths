@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
-import { fixed, newGame, percent } from '../../sim'
+import { fixed, meterCauses, newGame, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import { TEST_COUNTRIES, TEST_FACTIONS, TEST_SCENARIO, testPack, testPackWith } from './test-pack'
 
@@ -53,7 +53,12 @@ test("the base pack's factions load", async () => {
   expect(council.drift).toBe(fixed(0.2))
   expect(council.min).toBe(fixed(1))
   expect(factions.raidsAtPeace).toEqual(['mercia'])
-  expect(factions.dormant).toEqual(['muberk_patriarchs', 'muberk_loyalists'])
+  expect(factions.dormant).toEqual([
+    'muberk_patriarchs',
+    'muberk_loyalists',
+    'free_aravell',
+    'free_midland',
+  ])
 })
 
 test("the test pack's factions load", () => {
@@ -98,10 +103,10 @@ test("factions.json's mistakes are reported", () => {
   expect(
     problems(
       factionsWith((f) => {
-        f.causes[0]!.to = 'south'
+        f.causes[0]!.to = 'atlantis'
       }),
     ),
-  ).toContain('"south" is not a dormant country')
+  ).toContain('unknown country "atlantis"')
   expect(
     problems(
       factionsWith((f) => {
@@ -228,4 +233,71 @@ test("a regional meter's regions must exist, and revolt risk is a regional meter
       f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'revolt.risk', percent: 5 })
     }),
   )
+})
+
+test("Aidmir's legitimacy loads", async () => {
+  const { rules } = await loadBaseContent()
+  const legitimacy = rules.factions.meters.aidmir!.find((m) => m.id === 'legitimacy')!
+  expect(legitimacy).toMatchObject({
+    min: 0,
+    max: fixed(100),
+    start: fixed(60),
+    drift: fixed(-0.5),
+    regional: { except: ['aidmir'], starts: { aidmirian_eccitia: fixed(55) }, regained: fixed(30) },
+  })
+  expect(legitimacy.inputs).toEqual([
+    { kind: 'slaveShare', above: percent(40), amount: fixed(-0.5) },
+    { kind: 'suppression', amount: fixed(2), losses: percent(1) },
+  ])
+  expect(legitimacy.bands).toEqual([
+    { from: 0, effects: [{ stat: 'revolt.risk', amount: percent(10), to: 0 }] },
+    { from: fixed(20), effects: [] },
+    { from: fixed(50), effects: [] },
+  ])
+  const causes = {
+    aravell: 'aidmir_aravell_rising',
+    midland: 'aidmir_midland_rising',
+    great_desert: 'aidmir_desert_rising',
+    aidmirian_eccitia: 'aidmir_eccitia_rising',
+  }
+  expect(legitimacy.triggers).toEqual([{ kind: 'slaveRebellion', atMost: 0, causes }])
+  const to = {
+    aravell: 'free_aravell',
+    midland: 'free_midland',
+    great_desert: null,
+    aidmirian_eccitia: 'eccitia',
+  }
+  for (const [region, id] of Object.entries(causes)) {
+    expect(rules.factions.causes.find((c) => c.id === id)).toEqual({
+      id,
+      to: to[region as keyof typeof to],
+      waitMonths: 1,
+      garrisonWaitMonths: 6,
+      defectOneIn: 0,
+      reset: { meter: 'legitimacy', value: fixed(30), region },
+    })
+  }
+  expect(rules.factions.dormant).toEqual(expect.arrayContaining(['free_aravell', 'free_midland']))
+  const game = newGame(rules, 1, 'aidmir')
+  expect(game.factions.aidmir!.meters.legitimacy!.regions).toEqual({
+    midland: fixed(60),
+    aravell: fixed(60),
+    aidmirian_eccitia: fixed(55),
+    great_desert: fixed(60),
+  })
+  // Aravell, at 45% slaves, falls 1 a month with no lever.
+  expect(meterCauses(game, rules, 'aidmir', 'legitimacy', 'aravell')).toEqual([
+    { cause: 'drift', amount: fixed(-0.5) },
+    { cause: 'slaveShare', amount: fixed(-0.5) },
+  ])
+  // Eccitian Legionaries need Eccitia at 50.
+  expect(rules.military.units.find((u) => u.id === 'eccitian_legionary')!.gate).toEqual({
+    meter: 'legitimacy',
+    region: 'aidmirian_eccitia',
+    atLeast: fixed(50),
+  })
+  expect(rules.military.units.find((u) => u.id === 'slave_infantry')!.onRecruit).toEqual({
+    meter: 'legitimacy',
+    amount: fixed(-2),
+  })
 })

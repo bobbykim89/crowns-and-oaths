@@ -121,7 +121,7 @@ test('a regional meter has one row per region: its name, value, change, causes a
     ['great_desert', 'Great Desert', '60', '-0.5', 'Loyal'],
   ])
   // Aravell's slaves stand above 40%.
-  expect(m!.regions![1]!.causes).toEqual(['Drift -0.5', 'Too many slaves -0.5'])
+  expect(m!.regions![1]!.causes).toEqual(['Drift -0.5', 'Slave share -0.5'])
   // The meter itself shows its lowest region.
   expect([m!.value, m!.band]).toEqual(['55', 'Loyal'])
   // A country meter has no rows.
@@ -138,6 +138,6 @@ test('the top bar names the lowest region, and its tooltip what its band gives',
   const low = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(12))
   const stat = topBarMeter(low, legit, 'aidmir', text)!
   expect(stat.text).toBe('Legitimacy: Aravell 12 (-1)')
-  expect(stat.breakdown!.title).toBe('Legitimacy: Aravell 12: Defiant')
+  expect(stat.breakdown!.title).toBe('Legitimacy: Aravell 12: Rebellious')
   expect(stat.breakdown!.notes).toEqual(['Revolt risk +4%'])
 })

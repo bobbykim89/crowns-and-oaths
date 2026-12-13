@@ -196,6 +196,7 @@ function civilWar(): GameRules {
     id,
     to,
     waitMonths: 6,
+    garrisonWaitMonths: null,
     defectOneIn: 3,
     reset: { meter: 'balanceOfPower', value: fixed(50) },
   })

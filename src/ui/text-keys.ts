@@ -766,6 +766,7 @@ export const UI_TEXT = {
   factionCauseRoutes: 'ui.faction.cause.perActiveTradeRoute',
   factionCauseRaids: 'ui.faction.cause.raids',
   factionCauseSlaveShare: 'ui.faction.cause.slaveShare',
+  factionCauseSuppression: 'ui.faction.cause.suppression',
   factionCauseWar: 'ui.faction.cause.warLean',
   factionCauseLean: 'ui.faction.cause.lean',
   factionCauseLeanFrom: 'ui.faction.cause.leanFrom',

@@ -1,5 +1,5 @@
 import { relationOf, withRelationChange } from './diplomacy'
-import type { GreatRevoltRules } from './faction-rules'
+import { metersOf, regionalState, type GreatRevoltRules, type MeterState } from './faction-rules'
 import { fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armiesAtSea } from './landings'
@@ -22,6 +22,8 @@ export interface GreatRevolt {
   since: number
   /** The rising country's armies that were in a battle or at sea: a share of each defects once ashore and free. */
   waiting: readonly string[]
+  /** An army of the country stood in its regions as its wait ended: it waits its cause's garrison wait. */
+  garrisoned?: true
 }
 
 function causeOf(rules: GameRules, cause: string): GreatRevoltRules | undefined {
@@ -34,7 +36,26 @@ export function inGreatRevolt(state: GameState, province: string): boolean {
 
 /** The day a great revolt breaks away if it is still unbeaten. */
 export function breakawayDayOf(rules: GameRules, revolt: GreatRevolt): number {
-  return revolt.since + monthsToDays(rules, causeOf(rules, revolt.cause)?.waitMonths ?? 0)
+  const cause = causeOf(rules, revolt.cause)
+  const months = revolt.garrisoned
+    ? (cause?.garrisonWaitMonths ?? cause?.waitMonths ?? 0)
+    : (cause?.waitMonths ?? 0)
+  return revolt.since + monthsToDays(rules, months)
+}
+
+/** Whether an army of `country` stands ashore in a province of one of `provinces`' regions, fighting or not. */
+function garrisoned(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  provinces: readonly string[],
+): boolean {
+  const regionOf = new Map(rules.provinces.map((p) => [p.key, p.region]))
+  const regions = new Set(provinces.map((p) => regionOf.get(p)))
+  const atSea = armiesAtSea(state)
+  return Object.values(state.military.armies).some(
+    (a) => a.country === country && !atSea.has(a.id) && regions.has(regionOf.get(a.province)),
+  )
 }
 
 /** Of `targets`, the nearest to `from` by steps between neighboring provinces; ties to the lower ID. */
@@ -153,19 +174,31 @@ export function startGreatRevolt(
   })
 }
 
-/** The cause's meter set to its reset value, its lean gone. */
-function resetMeter(state: GameState, country: string, cause: GreatRevoltRules): GameState {
+/**
+ * The cause's meter set to its reset value, its lean gone; a regional meter's only in its region (where it
+ * still has one), its value following the lowest and its lean kept.
+ */
+function resetMeter(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  cause: GreatRevoltRules,
+): GameState {
   const reset = cause.reset
   const here = state.factions[country]
-  if (!reset || !here?.meters[reset.meter]) return state
+  const current = reset ? here?.meters[reset.meter] : undefined
+  if (!reset || !here || !current) return state
+  let next: MeterState = { value: reset.value, lean: null }
+  if (reset.region !== undefined) {
+    const m = metersOf(rules, country).find((x) => x.id === reset.meter)
+    if (!m || current.regions?.[reset.region] === undefined) return state
+    next = regionalState(m, { ...current.regions, [reset.region]: reset.value }, current.lean)
+  }
   return {
     ...state,
     factions: {
       ...state.factions,
-      [country]: {
-        ...here,
-        meters: { ...here.meters, [reset.meter]: { value: reset.value, lean: null } },
-      },
+      [country]: { ...here, meters: { ...here.meters, [reset.meter]: next } },
     },
   }
 }
@@ -187,7 +220,7 @@ export function greatRevoltDay(state: GameState, rules: GameRules): GameState {
       return here?.revolt === true && here.owner === before.country
     })
     if (!cause || provinces.length === 0) {
-      if (cause) s = resetMeter(s, before.country, cause)
+      if (cause) s = resetMeter(s, rules, before.country, cause)
       s = notify(s, { notice: 'greatRevoltBeaten', country: before.country, cause: before.cause })
       continue
     }
@@ -200,6 +233,15 @@ export function greatRevoltDay(state: GameState, rules: GameRules): GameState {
       else s = defect(s, rules, revolt, id)
     }
     revolt = { ...revolt, waiting }
+    // Its wait over with an army of the country standing in its regions: it waits the garrison wait.
+    if (
+      !revolt.garrisoned &&
+      cause.garrisonWaitMonths !== null &&
+      s.day >= breakawayDayOf(rules, revolt) &&
+      garrisoned(s, rules, revolt.country, provinces)
+    ) {
+      revolt = { ...revolt, garrisoned: true }
+    }
     const fighting = Object.values(s.military.armies).some(
       (a) => a.country === REBELS && provinces.includes(a.province) && inBattle(s, a.id),
     )
@@ -231,7 +273,7 @@ function breakAway(
   } else {
     s = wake(s, rules, cause.to, revolt.provinces, revolt.country)
   }
-  s = resetMeter(s, revolt.country, cause)
+  s = resetMeter(s, rules, revolt.country, cause)
   return notify(s, {
     notice: 'greatRevoltBrokeAway',
     country: revolt.country,

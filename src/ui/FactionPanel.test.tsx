@@ -120,7 +120,7 @@ test('a regional meter lists each region with its value, change, band and causes
             name: 'Aravell',
             value: '58',
             change: '-1',
-            causes: ['Drift -0.5', 'Too many slaves -0.5'],
+            causes: ['Drift -0.5', 'Slave share -0.5'],
             band: 'Loyal',
           },
           {
@@ -139,6 +139,6 @@ test('a regional meter lists each region with its value, change, band and causes
   const aravell = screen.getByTestId('meter-region-aravell')
   expect(aravell.textContent).toContain('Aravell 58 (-1)')
   expect(aravell.textContent).toContain('Loyal')
-  expect(aravell.textContent).toContain('Too many slaves -0.5')
+  expect(aravell.textContent).toContain('Slave share -0.5')
   expect(screen.getByTestId('meter-region-midland').textContent).toContain('Midland 60')
 })

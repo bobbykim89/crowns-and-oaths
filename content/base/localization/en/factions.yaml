@@ -18,7 +18,7 @@ meter:
     name: 'Legitimacy'
     # Each band by its place, lowest first.
     band:
-      '0': 'Defiant'
+      '0': 'Rebellious'
       '1': 'Restless'
       '2': 'Loyal'
   councilPower:
@@ -42,3 +42,11 @@ greatRevolt:
     name: "The Patriarch's civil war"
   muberk_emperor_rising:
     name: "The Emperor's civil war"
+  aidmir_aravell_rising:
+    name: 'The Aravell slave rebellion'
+  aidmir_midland_rising:
+    name: 'The Midland slave rebellion'
+  aidmir_desert_rising:
+    name: 'The Great Desert slave rebellion'
+  aidmir_eccitia_rising:
+    name: 'The Eccitian slave rebellion'

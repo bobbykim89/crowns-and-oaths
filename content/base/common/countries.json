@@ -26,6 +26,8 @@
     {"id":"steppe","color":"#b0b070","playable":false,"government":"none","roster":"minor"},
     {"id":"archipelago_natives","color":"#6b4f8a","playable":false,"government":"none","roster":"minor"},
     {"id":"muberk_patriarchs","color":"#7fc8bc","playable":false,"government":"order","culture":"muberk","roster":"muberk","dormant":true},
-    {"id":"muberk_loyalists","color":"#17594f","playable":false,"government":"empire","culture":"muberk","roster":"muberk","dormant":true}
+    {"id":"muberk_loyalists","color":"#17594f","playable":false,"government":"empire","culture":"muberk","roster":"muberk","dormant":true},
+    {"id":"free_aravell","color":"#d9a441","playable":false,"government":"kingdom","culture":"northern","roster":"minor","dormant":true},
+    {"id":"free_midland","color":"#9c6644","playable":false,"government":"kingdom","culture":"muberk","roster":"minor","dormant":true}
   ]
 }

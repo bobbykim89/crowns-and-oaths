@@ -49,11 +49,18 @@ export type MeterInput =
   | { kind: 'raids'; amount: Fixed }
   /** A regional meter's: `amount` while the region's slave share is above `above`. */
   | { kind: 'slaveShare'; above: Fixed; amount: Fixed }
+  /**
+   * A regional meter's: `amount` while an idle army of the country with no Slave Infantry stands ashore in the
+   * region; each such army then loses `losses` of its soldiers, and the region's slaves `losses` once.
+   */
+  | { kind: 'suppression'; amount: Fixed; losses: Fixed }
 
 /** What a meter sets off: a great revolt past a value, or an event on a monthly chance. */
 export type MeterTrigger =
   | { kind: 'civilWar'; above?: Fixed; below?: Fixed; cause: string }
   | { kind: 'event'; event: string; chance: Fixed; conditions: readonly Condition[] }
+  /** A regional meter's: a region at or below `atMost` rises as its cause, every province the country holds there. */
+  | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
 
 export interface MeterRules {
   id: string
@@ -85,10 +92,12 @@ export interface GreatRevoltRules {
   /** The dormant country its provinces wake; null: they become unowned land. */
   to: string | null
   waitMonths: number
+  /** The wait instead, from its rising, when an army of the country stands in its regions as `waitMonths` ends. */
+  garrisonWaitMonths: number | null
   /** One of each this many of an army's regiments defects to it, rounded down; 0 for none. */
   defectOneIn: number
-  /** The meter set to a value when it ends, beaten or broken away. */
-  reset: { meter: string; value: Fixed } | null
+  /** The meter set to a value when it ends, beaten or broken away; a regional meter's in `region`. */
+  reset: { meter: string; value: Fixed; region?: string } | null
 }
 
 /** How a faction that keeps slaves enslaves a conquered province's free people: a share, or a meter's points × a share. */
