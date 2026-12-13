@@ -11,7 +11,9 @@ Gold pays for [buildings](wiki:buildings) and, later, for armies and diplomacy. 
 ## Tax
 
 Each province you own pays tax every day. Over a month, every 5,000 people pay 0.1 gold, so a province of
-100,000 people pays 2 gold a month. Tax comes from [population](wiki:population): more people, more gold.
+100,000 people pays 2 gold a month. Tax comes from [population](wiki:population): more people, more gold. In Aidmir and the Kush kingdoms the
+masters of each [slave](wiki:slaves) pay 80% of a free person's tax, and a Kush kingdom's
+[caste rigidity](wiki:caste-rigidity) adds up to 20%.
 
 Buildings raise a province's tax: the royal palace by 20% in your capital, and a tax office by 20%.
 Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more, and their variety a little

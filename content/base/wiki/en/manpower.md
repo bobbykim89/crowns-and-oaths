@@ -10,7 +10,8 @@ how it is made.
 
 ## How much
 
-Manpower is a share of the [population](wiki:population) of your provinces. At stability 50 the share is 5%.
+Manpower is a share of the free [population](wiki:population) of your provinces: [slaves](wiki:slaves)
+give none. At stability 50 the share is 5%.
 Each 10 points of [stability](wiki:stability) above 50 adds 1%, and each 10 below takes 1% away, but the
 share never falls below 1% or rises above 10%.
 
@@ -25,7 +26,7 @@ What the formula gives is your manpower's **maximum**. What you can draft now is
 bar shows beside it, as in "Manpower 18,400 / 21,450". The pool starts full.
 
 - [Recruiting](wiki:recruiting) a regiment takes 1,000 from it, and refilling a regiment's losses takes the
-  soldiers it regains.
+  soldiers it regains. [Slave Infantry](wiki:slaves) takes slaves instead, for both.
 - Disbanding an army gives its soldiers back.
 - On the 1st of each month, after the maximum is worked out, the pool refills by a 120th of the maximum, so an
   empty pool fills again in 10 years. It never rises above the maximum; if the maximum falls below it, the

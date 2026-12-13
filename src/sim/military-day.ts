@@ -10,6 +10,7 @@ import { armiesAtSea } from './landings'
 import { voyageDay } from './landings-day'
 import { greatRevoltDay } from './great-revolts'
 import { breakawayDay, rebelsDay } from './rebels'
+import { addSlaves } from './slaves'
 import { notify } from './succession'
 import {
   armyUpkeep,
@@ -194,6 +195,8 @@ function refillDay(state: GameState, rules: GameRules): GameState {
   const countries: Record<string, CountryState> = { ...state.countries }
   const armies: Record<string, Army> = { ...state.military.armies }
   let changed = false
+  // The provinces, as Slave Infantry's refills take their slaves.
+  let slavesState = state
   for (const army of Object.values(state.military.armies).sort((a, b) =>
     a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
   )) {
@@ -203,8 +206,15 @@ function refillDay(state: GameState, rules: GameRules): GameState {
     let here = countries[army.country]!
     const regiments: Regiment[] = army.regiments.map((r) => {
       if (r.mercenary || r.soldiers >= regimentSize) return r
-      const equipmentCost = unitOf(rules, r.unit).equipment
-      let gained = Math.min(step, regimentSize - r.soldiers, here.manpowerPool)
+      const type = unitOf(rules, r.unit)
+      const equipmentCost = type.equipment
+      // Slave Infantry refills from the slaves of the province it stands in: one for each whole soldier.
+      const slaves = type.fromSlaves ? slavesState.provinces[army.province]!.slaves : 0
+      let gained = Math.min(
+        step,
+        regimentSize - r.soldiers,
+        type.fromSlaves ? Math.max(0, slaves * ONE - (r.soldiers % ONE)) : here.manpowerPool,
+      )
       if (
         equipmentCost > 0 &&
         roundDiv(equipmentCost * gained, regimentSize) > here.stock.equipment
@@ -213,13 +223,21 @@ function refillDay(state: GameState, rules: GameRules): GameState {
       }
       if (gained <= 0) return r
       const equipment = equipmentCost > 0 ? roundDiv(equipmentCost * gained, regimentSize) : 0
+      const manpower = type.fromSlaves ? 0 : gained
+      if (type.fromSlaves) {
+        const taken = Math.floor((r.soldiers + gained) / ONE) - Math.floor(r.soldiers / ONE)
+        slavesState = addSlaves(slavesState, army.province, -taken)
+      }
       here = {
         ...here,
-        manpowerPool: here.manpowerPool - gained,
+        manpowerPool: here.manpowerPool - manpower,
         stock: { ...here.stock, equipment: here.stock.equipment - equipment },
         month: {
           ...here.month,
-          manpower: { ...here.month.manpower, refilling: here.month.manpower.refilling - gained },
+          manpower: {
+            ...here.month.manpower,
+            refilling: here.month.manpower.refilling - manpower,
+          },
           equipment: {
             ...here.month.equipment,
             refilling: here.month.equipment.refilling - equipment,
@@ -232,7 +250,14 @@ function refillDay(state: GameState, rules: GameRules): GameState {
     countries[army.country] = here
     armies[army.id] = { ...army, regiments }
   }
-  return changed ? { ...state, countries, military: { ...state.military, armies } } : state
+  return changed
+    ? {
+        ...state,
+        provinces: slavesState.provinces,
+        countries,
+        military: { ...state.military, armies },
+      }
+    : state
 }
 
 /**

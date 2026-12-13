@@ -18,9 +18,12 @@ import {
   recruitCost,
   recruitProblem,
   trainingDays,
+  unitGateProblem,
   type Army,
 } from './military'
 import { capitalOf } from './ownership'
+import { addSlaves } from './slaves'
+import { moveMeter } from './meters'
 
 // The player's military as commands: recruit a regiment or cancel its training; move, stop, merge, split
 // or disband an army. Checked, then applied at once, even while paused.
@@ -119,6 +122,8 @@ export function mercenaryProblem(
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
   if (!type.mercenary) return refuse('ui.military.refusal.notMercenary')
+  const gated = unitGateProblem(state, rules, country, unit)
+  if (gated) return gated
   if (state.provinces[capital]!.revolt) return refuse('ui.military.refusal.inRevolt')
   if (outsideEconomy(state.provinces[capital]!)) return refuse('ui.military.refusal.occupied')
   if (treasury.stock.gold < mercenaryCost(rules, unit)) return refuse('ui.military.refusal.gold')
@@ -339,16 +344,24 @@ export function applyMilitaryCommand(
   switch (command.type) {
     case 'recruit': {
       const id = `training-${state.military.nextId}`
+      const cost = recruitCost(rules, command.unit)
+      // Raising it moves a meter at once: Slave Infantry costs its region's legitimacy.
+      const moves = unitOf(rules, command.unit).onRecruit
+      const region = rules.provinces.find((p) => p.key === command.province)?.region ?? null
+      const moved = moves
+        ? moveMeter(state, rules, country, moves.meter, moves.amount, region)
+        : state
+      const s = addSlaves(moved, command.province, -cost.slaves)
       return {
-        ...state,
+        ...s,
         countries: {
-          ...state.countries,
-          [country]: payRecruit(here, recruitCost(rules, command.unit), 1),
+          ...s.countries,
+          [country]: payRecruit(here, cost, 1),
         },
         military: {
-          ...state.military,
+          ...s.military,
           training: [
-            ...state.military.training,
+            ...s.military.training,
             {
               id,
               country,
@@ -357,21 +370,25 @@ export function applyMilitaryCommand(
               daysLeft: trainingDays(state, rules, command.province, command.unit),
             },
           ],
-          nextId: state.military.nextId + 1,
+          nextId: s.military.nextId + 1,
         },
       }
     }
     case 'cancelTraining': {
       const training = state.military.training.find((t) => t.id === command.training)!
+      // Its slaves go back to its province only while the country still holds it.
+      const slaves = recruitCost(rules, training.unit).slaves
+      const held = state.provinces[training.province]?.owner === country
+      const s = held ? addSlaves(state, training.province, slaves) : state
       return {
-        ...state,
+        ...s,
         countries: {
-          ...state.countries,
+          ...s.countries,
           [country]: payRecruit(here, refundCost(here, recruitCost(rules, training.unit)), -1),
         },
         military: {
-          ...state.military,
-          training: state.military.training.filter((t) => t.id !== command.training),
+          ...s.military,
+          training: s.military.training.filter((t) => t.id !== command.training),
         },
       }
     }
@@ -449,10 +466,10 @@ export function applyMilitaryCommand(
       return { ...next, military: { ...next.military, nextId: next.military.nextId + 1 } }
     }
     case 'disbandArmy': {
-      // Mercenaries' soldiers never came from the pool and don't go back to it.
+      // Mercenaries' and slaves' soldiers never came from the pool and don't go back to it.
       const army = state.military.armies[command.army]!
       const recruited = army.regiments
-        .filter((r) => !r.mercenary)
+        .filter((r) => !r.mercenary && !unitOf(rules, r.unit).fromSlaves)
         .reduce((sum, r) => sum + r.soldiers, 0)
       return returnToPool(withArmies(state, { [army.id]: null }), country, recruited)
     }

@@ -29,6 +29,10 @@ All minors have **their own AI and provinces**. They can go to war, be attacked,
 
 ## Kush kingdoms
 
+Aidmir's slaves and legitimacy and the Kush kingdoms' caste rigidity were built in Phase 12b (see
+[Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b)); Free Aravell and Free Midland are dormant
+countries that wake when Aidmir's slaves break away.
+
 - There are **about 12 Kush kingdoms of different sizes**, and the player can pick **any** of them.
 - The Kush lands are divided into **4–5 regions**. Conquering every province in a region gives the conqueror
   cores on that region. Controlling every region unlocks the decision to form the **Kush Empire** (see

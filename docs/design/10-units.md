@@ -24,7 +24,7 @@ faction's version has slightly different modifiers.
 
 | Unit | Factions | Notes |
 |---|---|---|
-| **Slave Infantry** | Aidmir, Kush | Cheapest and weakest. Limited by the slave pool. Suffers heavily from morale damage. |
+| **Slave Infantry** | Aidmir, Kush | Cheapest and weakest. Limited by the slave pool. Suffers heavily from morale damage. Built in 12b: 1,000 slaves from the province instead of manpower; in Aidmir, -2 legitimacy in its region. |
 | **Conscripts** | Muberk | Weak but usable. Good value for the price. |
 | **Levy Farmers** | Leon, Mercia | Weak but usable. More expensive than the two above. |
 | **Militia** | Seirone | Strongest base unit, but the most expensive. |

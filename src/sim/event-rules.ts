@@ -24,8 +24,15 @@ export type Condition =
   /** The event's province has the shore feature. */
   | { kind: 'shore' }
   | { kind: 'anyOf'; conditions: readonly Condition[] }
-  /** The country's meter in [atLeast, below): either end may be left open. */
-  | { kind: 'meter'; meter: string; atLeast?: Fixed; below?: Fixed }
+  /**
+   * The country's meter in [atLeast, below): either end may be left open. A regional meter's in `region`, or
+   * else the province event's region, or else its lowest; false where it has no value.
+   */
+  | { kind: 'meter'; meter: string; atLeast?: Fixed; below?: Fixed; region?: string }
+  /** The slave share in [atLeast, below): the province event's province's, or else the country's. */
+  | { kind: 'slaveShare'; atLeast?: Fixed; below?: Fixed }
+  /** The event's province lies in one of the regions. */
+  | { kind: 'inRegion'; in: readonly string[] }
   /** Whether the country fights in the war. */
   | { kind: 'atWar'; is: boolean }
   /** The decision was taken at least once. */
@@ -53,6 +60,11 @@ export type PlainEffect =
   | { kind: 'food'; days: number; of: 'province' | 'country' }
   | { kind: 'stability'; points: Fixed }
   | { kind: 'population'; share: Fixed }
+  /**
+   * A share of the slaves: negative frees them (population unchanged), positive brings that many more
+   * (population grows with them). The province event's province, or else each of the country's provinces.
+   */
+  | { kind: 'slaves'; share: Fixed }
   /** Amount in points for stabilityTarget, localStability and corruption; a ratio for tax and farming. */
   | {
       kind: 'modifier'
@@ -73,16 +85,20 @@ export type PlainEffect =
   | { kind: 'dies' }
   /** Weds the ruler named in the targets' person to the targets' match at this index. */
   | { kind: 'marry'; match: number }
-  /** Moves the country's meter, held to its range; a lean replaces any running one. */
+  /**
+   * Moves the country's meter, held to its range; a lean replaces any running one. A regional meter moves in
+   * `region`, or else the province event's region (nothing where it has no value).
+   */
   | {
       kind: 'meter'
       meter: string
       amount: Fixed
       lean?: { perMonth: Fixed; months: number }
+      region?: string
     }
   /** Relation with a country, or with every country of a faction. */
   | { kind: 'relation'; with: string; amount: Fixed }
-  /** A war claim on a country, lasting as a justified one does. */
+  /** A war claim on a country, or on each country of a faction bordering ours, lasting as a justified one does. */
   | { kind: 'claim'; on: string }
   /** A permanent faction bonus to a stat, read by `factionBonus`. */
   | { kind: 'bonus'; stat: string; amount: Fixed }

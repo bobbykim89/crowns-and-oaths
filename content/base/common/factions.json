@@ -1,7 +1,44 @@
 {
   "factions": [
     { "id": "seirone", "meters": [] },
-    { "id": "aidmir", "meters": [] },
+    {
+      "id": "aidmir",
+      "meters": [
+        {
+          "id": "legitimacy",
+          "min": 0,
+          "max": 100,
+          "start": 60,
+          "drift": -0.5,
+          "regional": {
+            "except": ["aidmir"],
+            "starts": { "aidmirian_eccitia": 55 },
+            "regained": 30
+          },
+          "inputs": [
+            { "kind": "slaveShare", "abovePercent": 40, "amount": -0.5 },
+            { "kind": "suppression", "amount": 2, "lossesPercent": 1 }
+          ],
+          "bands": [
+            { "from": 0, "effects": [{ "stat": "revolt.risk", "percent": 10, "to": 0 }] },
+            { "from": 20, "effects": [] },
+            { "from": 50, "effects": [] }
+          ],
+          "triggers": [
+            {
+              "kind": "slaveRebellion",
+              "atMost": 0,
+              "causes": {
+                "aravell": "aidmir_aravell_rising",
+                "midland": "aidmir_midland_rising",
+                "great_desert": "aidmir_desert_rising",
+                "aidmirian_eccitia": "aidmir_eccitia_rising"
+              }
+            }
+          ]
+        }
+      ]
+    },
     { "id": "leon", "meters": [] },
     {
       "id": "mercia",
@@ -92,12 +129,65 @@
         }
       ]
     },
-    { "id": "kush", "meters": [] },
+    {
+      "id": "kush",
+      "meters": [
+        {
+          "id": "casteRigidity",
+          "min": 0,
+          "max": 100,
+          "start": 60,
+          "bands": [
+            {
+              "from": 0,
+              "effects": [
+                { "stat": "production", "percent": 0, "to": 20 },
+                { "stat": "tax", "percent": 20, "to": 0 },
+                { "stat": "stability.target", "add": -10, "to": 10 }
+              ]
+            }
+          ],
+          "triggers": [{ "kind": "slaveCap", "percentPerPoint": 0.2 }]
+        }
+      ]
+    },
     { "id": "federation", "meters": [] }
   ],
   "raidsAtPeace": ["mercia"],
   "peaceRaidRelation": 2,
   "causes": [
+    {
+      "id": "aidmir_aravell_rising",
+      "to": "free_aravell",
+      "waitMonths": 1,
+      "garrisonWaitMonths": 6,
+      "defectOneIn": 0,
+      "reset": { "meter": "legitimacy", "value": 30, "region": "aravell" }
+    },
+    {
+      "id": "aidmir_midland_rising",
+      "to": "free_midland",
+      "waitMonths": 1,
+      "garrisonWaitMonths": 6,
+      "defectOneIn": 0,
+      "reset": { "meter": "legitimacy", "value": 30, "region": "midland" }
+    },
+    {
+      "id": "aidmir_desert_rising",
+      "to": null,
+      "waitMonths": 1,
+      "garrisonWaitMonths": 6,
+      "defectOneIn": 0,
+      "reset": { "meter": "legitimacy", "value": 30, "region": "great_desert" }
+    },
+    {
+      "id": "aidmir_eccitia_rising",
+      "to": "eccitia",
+      "waitMonths": 1,
+      "garrisonWaitMonths": 6,
+      "defectOneIn": 0,
+      "reset": { "meter": "legitimacy", "value": 30, "region": "aidmirian_eccitia" }
+    },
     {
       "id": "muberk_patriarchs_rising",
       "to": "muberk_patriarchs",
@@ -112,5 +202,15 @@
       "defectOneIn": 3,
       "reset": { "meter": "balanceOfPower", "value": 50 }
     }
-  ]
+  ],
+  "slaves": {
+    "factions": ["aidmir", "kush"],
+    "mastersTaxPercent": 80,
+    "laborPercent": 50,
+    "conquest": [
+      { "faction": "aidmir", "percent": 30 },
+      { "faction": "kush", "meter": "casteRigidity", "percentPerPoint": 0.2 }
+    ],
+    "stability": [{ "faction": "aidmir", "abovePercent": 30, "stepPercent": 5, "points": -1 }]
+  }
 }

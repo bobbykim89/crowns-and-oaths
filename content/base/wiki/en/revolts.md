@@ -11,7 +11,8 @@ A province whose local [stability](wiki:stability) falls below 30 may rise in re
 
 On the 1st of each month, each of your provinces below 30 rolls for a revolt. The chance is 0.5% for each
 point below 30: 5% a month at 20, 15% at 0. The province panel shows each province's risk, and the
-Stability map mode ({key:mapMode.stability}) shows where it is low.
+Stability map mode ({key:mapMode.stability}) shows where it is low. In Aidmir a region's low
+[legitimacy](wiki:legitimacy) adds to the risk of each of its provinces, whatever their stability.
 
 ## In revolt
 

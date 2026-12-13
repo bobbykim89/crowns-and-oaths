@@ -63,3 +63,9 @@ test('a non-core province gives half its manpower', () => {
   )
   expect(manpowerOf(taken, rules, 'north')).toBeLessThan(manpowerOf(s, rules, 'north'))
 })
+
+test('slaves give no manpower', () => {
+  // b's 100,000 with 40,000 slaves drafts from 60,000: 5% of 40,000 fewer people.
+  const s = withProvince(g(), 'b', { slaves: 40_000 })
+  expect(manpowerOf(s, rules, 'north')).toBe(17_750 - 2_000)
+})

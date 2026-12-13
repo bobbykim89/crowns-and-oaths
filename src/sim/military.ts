@@ -4,6 +4,7 @@ import { foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Landing } from './landings'
+import { metersOf } from './faction-rules'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
 import { researchBonus } from './research'
@@ -215,14 +216,23 @@ export function trainingDays(
   return Math.ceil((type.trainDays * kept) / ONE)
 }
 
-/** What one regiment of `unit` costs to recruit: its gold, its equipment and a regiment of manpower. */
+/**
+ * What one regiment of `unit` costs to recruit: its gold, its equipment and a regiment of manpower, or for a
+ * unit drawn from slaves a regiment of the province's slaves (in people) instead.
+ */
 export function recruitCost(
   rules: GameRules,
   unit: string,
-): { gold: Fixed; equipment: Fixed; manpower: Fixed } {
+): { gold: Fixed; equipment: Fixed; manpower: Fixed; slaves: number } {
   const type = unitOf(rules, unit)
-  return { gold: type.gold, equipment: type.equipment, manpower: rules.military.regimentSize }
+  const regiment = rules.military.regimentSize
+  return type.fromSlaves
+    ? { gold: type.gold, equipment: type.equipment, manpower: 0, slaves: toPeople(regiment) }
+    : { gold: type.gold, equipment: type.equipment, manpower: regiment, slaves: 0 }
 }
+
+/** Soldiers (Fixed) as whole people. */
+const toPeople = (soldiers: Fixed): number => Math.round(soldiers / ONE)
 
 /** True when `country` and a country of `roster` share an active international route, either's. */
 export function hasRouteWithRoster(
@@ -247,6 +257,25 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
 })
 
 /** Why `country` can't recruit a regiment of `unit` in `province` now, or null when it can. */
+/**
+ * Why `country` can't take `unit` for its gate: its meter (in the gate's region, for a regional one) below
+ * the gate, or the region not held at all. A country without the meter passes.
+ */
+export function unitGateProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  unit: string,
+): Refusal | null {
+  const gate = rules.military.units.find((u) => u.id === unit)?.gate
+  if (!gate) return null
+  const m = metersOf(rules, country).find((x) => x.id === gate.meter)
+  const current = state.factions[country]?.meters[gate.meter]
+  if (!m || !current) return null
+  const value = m.regional && gate.region !== null ? current.regions?.[gate.region] : current.value
+  return value === undefined || value < gate.atLeast ? refuse(`unit.${unit}.gated`) : null
+}
+
 export function recruitProblem(
   state: GameState,
   rules: GameRules,
@@ -264,6 +293,8 @@ export function recruitProblem(
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
   if (type.mercenary) return refuse('ui.military.refusal.mercenary')
+  const gated = unitGateProblem(state, rules, country, unit)
+  if (gated) return gated
   const needs = type.needsRouteWithRoster
   if (needs !== null && !hasRouteWithRoster(state, rules, country, needs)) {
     return refuse('ui.military.refusal.needsRoute', { roster: needs })
@@ -272,6 +303,7 @@ export function recruitProblem(
   if (treasury.stock.gold < cost.gold) return refuse('ui.military.refusal.gold')
   if (treasury.stock.equipment < cost.equipment) return refuse('ui.military.refusal.equipment')
   if (treasury.manpowerPool < cost.manpower) return refuse('ui.military.refusal.manpower')
+  if (here.slaves < cost.slaves) return refuse('ui.military.refusal.slaves')
   return null
 }
 

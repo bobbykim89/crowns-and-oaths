@@ -11,6 +11,9 @@ Select one of your provinces that isn't in [revolt](wiki:revolts): its panel lis
 says why: not enough gold, equipment or manpower, a province in revolt, or a unit that needs a trade route
 with a certain country first.
 
+Aidmir and the Kush kingdoms also raise **Slave Infantry**, which costs 1,000 [slaves](wiki:slaves) from the
+province instead of manpower.
+
 Any number of regiments can train at once; gold, manpower and equipment are the only limits. The Military
 panel ({key:panel.military}) lists them, and **Cancel** gives the whole cost back.
 

@@ -38,7 +38,10 @@ import {
   withRelation,
   withTreaty,
   withWar,
+  regionalRules,
+  withRegionValue,
 } from './test-rules'
+import { cedeProvince } from './ownership'
 import { hasTreaty, relationOf } from './diplomacy'
 import { factionBonus, meterValue } from './meters'
 import { hasClaim } from './war'
@@ -918,4 +921,106 @@ test('a lean remembers the event or decision that started it', () => {
     until: s.day + monthsToDays(rules, 24),
     source: { from: 'event', id: 'quarrel' },
   })
+})
+
+test('a population effect keeps the slave share', () => {
+  const s = withProvince(g(), 'b', { slaves: 30_000 })
+  const { state } = apply(s, [{ kind: 'population', share: percent(-10) }], at('b'))
+  expect(state.provinces.b).toMatchObject({ population: 90_000, slaves: 27_000 })
+})
+
+// Regional meters in events: north holds b in r1 and e in r2; a is in home, which grip does not cover.
+
+const masters = regionalRules()
+const mastersGame = () => newGame(masters, 1, 'north')
+const gripIn = (s: GameState, region: string) => meterValue(s, masters, 'north', 'grip', region)
+const holdsIn = (s: GameState, province: string | null, c: Condition) =>
+  conditionHolds(s, masters, 'north', province, c)
+const applyAs = (s: GameState, effects: Effect[], targets = none) =>
+  applyEffects(s, masters, 'north', targets, effects, source).state
+
+test("a meter condition and effect take the province event's region", () => {
+  const s = withRegionValue(mastersGame(), 'north', 'grip', 'r1', fixed(40))
+  const below50: Condition = { kind: 'meter', meter: 'grip', below: fixed(50) }
+  expect(holdsIn(s, 'b', below50)).toBe(true)
+  expect(holdsIn(s, 'e', below50)).toBe(false)
+  const after = applyAs(s, [{ kind: 'meter', meter: 'grip', amount: fixed(-5) }], at('e'))
+  expect(gripIn(after, 'r2')).toBe(fixed(50))
+  expect(gripIn(after, 'r1')).toBe(fixed(40))
+})
+
+test("a country event's regional effect names its region", () => {
+  const s = mastersGame()
+  const after = applyAs(s, [{ kind: 'meter', meter: 'grip', amount: fixed(5), region: 'r1' }])
+  expect(gripIn(after, 'r1')).toBe(fixed(65))
+  expect(gripIn(after, 'r2')).toBe(fixed(55))
+  // A condition naming a region reads it; without one, a country event reads the lowest.
+  expect(holdsIn(s, null, { kind: 'meter', meter: 'grip', atLeast: fixed(60), region: 'r1' })).toBe(
+    true,
+  )
+  expect(holdsIn(s, null, { kind: 'meter', meter: 'grip', atLeast: fixed(60) })).toBe(false)
+})
+
+test('a region not held: the condition fails and the effect does nothing', () => {
+  // d (east) taken mid-month: grip has no value there until the 1st.
+  const s = cedeProvince(mastersGame(), masters, 'd', 'north')
+  expect(holdsIn(s, 'd', { kind: 'meter', meter: 'grip', atLeast: 0 })).toBe(false)
+  expect(holdsIn(s, null, { kind: 'meter', meter: 'grip', atLeast: 0, region: 'east' })).toBe(false)
+  const after = applyAs(s, [{ kind: 'meter', meter: 'grip', amount: fixed(5) }], at('d'))
+  expect(after.factions).toEqual(s.factions)
+  // Home is not covered at all.
+  expect(holdsIn(s, 'a', { kind: 'meter', meter: 'grip', atLeast: 0 })).toBe(false)
+})
+
+test('slaveShare reads the province or the country', () => {
+  const s = withProvince(mastersGame(), 'b', { population: 100_000, slaves: 30_000 })
+  const atLeast30: Condition = { kind: 'slaveShare', atLeast: percent(30) }
+  expect(holdsIn(s, 'b', atLeast30)).toBe(true)
+  expect(holdsIn(s, 'b', { kind: 'slaveShare', below: percent(30) })).toBe(false)
+  expect(holdsIn(s, 'e', atLeast30)).toBe(false)
+  // The country's share counts every province: b's 30,000 among all of north's people.
+  expect(holdsIn(s, null, atLeast30)).toBe(false)
+  expect(holdsIn(s, null, { kind: 'slaveShare', atLeast: percent(1) })).toBe(true)
+})
+
+test('inRegion', () => {
+  const s = mastersGame()
+  const inR1: Condition = { kind: 'inRegion', in: ['r1', 'east'] }
+  expect(holdsIn(s, 'b', inR1)).toBe(true)
+  expect(holdsIn(s, 'e', inR1)).toBe(false)
+  expect(holdsIn(s, null, inR1)).toBe(false)
+})
+
+test('slaves frees or adds a share', () => {
+  const s = withProvince(mastersGame(), 'b', { population: 100_000, slaves: 30_000 })
+  const freed = applyAs(s, [{ kind: 'slaves', share: percent(-10) }], at('b')).provinces.b!
+  expect(freed).toMatchObject({ population: 100_000, slaves: 27_000 })
+  const more = applyAs(s, [{ kind: 'slaves', share: percent(10) }], at('b')).provinces.b!
+  expect(more).toMatchObject({ population: 103_000, slaves: 33_000 })
+  // A country event: each of its provinces.
+  const both = withProvince(s, 'e', { population: 50_000, slaves: 10_000 })
+  const all = applyAs(both, [{ kind: 'slaves', share: percent(-10) }])
+  expect(all.provinces.b!.slaves).toBe(27_000)
+  expect(all.provinces.e!.slaves).toBe(9_000)
+  expect(all.provinces.c).toEqual(both.provinces.c)
+})
+
+test('a claim on a faction claims each bordering country of it', () => {
+  // South and east are southerners; north borders south once it holds d, and never east (no land).
+  const r = withFaction(
+    withFaction(withEast(), 'south', 'southerners', []),
+    'east',
+    'southerners',
+    [],
+  )
+  const s = cedeProvince(normal(newGame(r, 1, 'north')), r, 'd', 'north')
+  const claims = applyEffects(s, r, 'north', none, [{ kind: 'claim', on: 'southerners' }], source)
+    .state.war.claims
+  expect(claims.map((c) => c.on)).toEqual(['south'])
+  // Without d, north borders no southerner.
+  const apart = normal(newGame(r, 1, 'north'))
+  expect(
+    applyEffects(apart, r, 'north', none, [{ kind: 'claim', on: 'southerners' }], source).state.war
+      .claims,
+  ).toEqual([])
 })

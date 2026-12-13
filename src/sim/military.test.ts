@@ -6,6 +6,7 @@ import {
   armiesOf,
   foodShort,
   maxMorale,
+  recruitCost,
   soldierFood,
   soldiersOf,
   supplyLimit,
@@ -34,6 +35,8 @@ import {
   withBuildings,
   withHarbour,
   withResearchBonuses,
+  regionalRules,
+  withRegionValue,
 } from './test-rules'
 
 const rules = testRules()
@@ -778,4 +781,117 @@ test('Logistics raises the supply limit', () => {
   expect(supplyLimit(g, rules, 'south', 'd')).toBe(
     supplyLimit(withInfrastructure(game(), 'd', 5), rules, 'south', 'd'),
   )
+})
+
+/** The test rules with `thrall`, a levy recruited from slaves, in the `test` roster. */
+const thrallRules = withRules((r) => {
+  r.military.units.push({ ...r.military.units[0]!, id: 'thrall', fromSlaves: true })
+  r.military.rosters.test = [...r.military.rosters.test!, 'thrall']
+})
+/** North rich, with `slaves` of a's 150,000 people slaves. */
+const enslaved = (slaves: number) => withProvince(rich(game(thrallRules)), 'a', { slaves })
+
+test('Slave Infantry costs a regiment of slaves, not manpower', () => {
+  expect(recruitCost(thrallRules, 'thrall')).toEqual({
+    gold: fixed(10),
+    equipment: 0,
+    manpower: 0,
+    slaves: 1000,
+  })
+  expect(recruitCost(thrallRules, 'knight').slaves).toBe(0)
+})
+
+test("Slave Infantry can't be recruited without 1,000 slaves there", () => {
+  expect(refusal(enslaved(999), recruit('thrall'), thrallRules)?.reason).toBe(
+    'ui.military.refusal.slaves',
+  )
+  expect(refusal(enslaved(1000), recruit('thrall'), thrallRules)).toBeNull()
+})
+
+test('recruiting Slave Infantry takes the slaves from the province, not the pool', () => {
+  const before = enslaved(5000)
+  const after = ok(before, recruit('thrall'), thrallRules)
+  expect(after.provinces.a).toMatchObject({ population: 149_000, slaves: 4000 })
+  expect(north(after).manpowerPool).toBe(north(before).manpowerPool)
+  expect(north(after).month.manpower.recruiting).toBe(0)
+})
+
+test('cancelling Slave Infantry returns its slaves to the province while its owner holds it', () => {
+  const ordered = ok(enslaved(5000), recruit('thrall'), thrallRules)
+  const training = ordered.military.training[0]!.id
+  const cancel: Command = { type: 'cancelTraining', training }
+  expect(ok(ordered, cancel, thrallRules).provinces.a).toMatchObject({
+    population: 150_000,
+    slaves: 5000,
+  })
+  // Lost meanwhile: gold comes back, the slaves don't, and nothing throws.
+  const lost = withProvince(ordered, 'a', { owner: 'south' })
+  const after = ok(lost, cancel, thrallRules)
+  expect(after.provinces.a).toMatchObject({ population: 149_000, slaves: 4000 })
+  expect(north(after).stock.gold).toBe(north(ordered).stock.gold + fixed(10))
+})
+
+test('a disbanded Slave Infantry regiment returns no one to the pool', () => {
+  const s = addArmy(withPool(enslaved(5000), 'north', 0), thrallRules, 'army-90', 'north', 'a', [
+    'thrall',
+    'thrall',
+    'levy',
+  ])
+  const after = ok(s, { type: 'disbandArmy', army: 'army-90' }, thrallRules)
+  // Only the levy's 1,000 came from the pool.
+  expect(north(after).manpowerPool).toBe(fixed(1000))
+  expect(after.provinces.a!.slaves).toBe(5000)
+})
+
+test('Slave Infantry refills from the slaves where it stands, not the pool', () => {
+  const halfThrall = (slaves: number) =>
+    addArmy(enslaved(slaves), thrallRules, 'army-90', 'north', 'a', ['thrall'], {
+      regiments: [{ id: 'army-90-r0', unit: 'thrall', soldiers: fixed(500), mercenary: null }],
+    })
+  const before = halfThrall(5000)
+  const after = runDays(before, 1, thrallRules)
+  // 3.33 soldiers: three whole ones crossed, three slaves taken.
+  expect(armyIn(after, 'army-90').regiments[0]!.soldiers).toBe(fixed(500) + 3_333_333)
+  expect(after.provinces.a).toMatchObject({ population: 149_997, slaves: 4997 })
+  expect(north(after).manpowerPool).toBe(north(before).manpowerPool)
+  expect(north(after).month.manpower.refilling).toBe(0)
+  // A month takes a slave for each whole soldier gained.
+  const month = runDays(before, 30, thrallRules)
+  const gained = armyIn(month, 'army-90').regiments[0]!.soldiers - fixed(500)
+  expect(month.provinces.a!.slaves).toBe(5000 - Math.floor(gained / ONE))
+  // No slaves there: no refill, and the pool stays.
+  const none = halfThrall(0)
+  const idle = runDays(none, 1, thrallRules)
+  expect(armyIn(idle, 'army-90').regiments[0]!.soldiers).toBe(fixed(500))
+  expect(north(idle).manpowerPool).toBe(north(none).manpowerPool)
+})
+
+/** Sellswords hired only while north's grip in r1 is 50 or more, as Eccitian Legionaries are in Eccitia. */
+const gated = (): GameRules => {
+  const rules = regionalRules()
+  return {
+    ...rules,
+    military: {
+      ...rules.military,
+      units: rules.military.units.map((u) =>
+        u.id === 'sellsword'
+          ? { ...u, gate: { meter: 'grip', region: 'r1', atLeast: fixed(50) } }
+          : u,
+      ),
+    },
+  }
+}
+const hire: Command = { type: 'hireMercenary', unit: 'sellsword' }
+
+test("Eccitian Legionaries can't be hired below 50 in Eccitia", () => {
+  const rules = gated()
+  const at = (value: number) =>
+    withRegionValue(rich(game(rules)), 'north', 'grip', 'r1', fixed(value))
+  expect(refusal(at(49.9), hire, rules)?.reason).toBe('unit.sellsword.gated')
+  expect(refusal(at(50), hire, rules)).toBeNull()
+})
+
+test("a country without the meter isn't gated", () => {
+  const rules = gated()
+  expect(refusal(rich(game(rules), 'south'), hire, rules, 'south')).toBeNull()
 })

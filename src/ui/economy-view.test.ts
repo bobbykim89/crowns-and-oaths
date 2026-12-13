@@ -27,6 +27,8 @@ import {
   withRules,
   withRulerTrait,
   withFinishedResearch,
+  casteRules,
+  withRegionValue,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -836,4 +838,48 @@ test('a fortress only its terrain gives still names its research on the siege li
   const view = provinceEconomyView(walls, modded, 'koskenmaa', text, 'seirone')!
   expect(view.siege).toBe('Siege 3/69')
   expect(view.siegeResearch).toEqual(['Fortification I: Fortress efficiency +15%'])
+})
+
+test('a province with slaves shows them, their masters paying tax and their labor', () => {
+  const v = province(withProvince(normal(newGame(testRules(), 1)), 'b', { slaves: 30_000 }), 'b')!
+  expect(v.population.text).toBe('100,000 (Slaves 30,000 · 30%)')
+  const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
+  expect(gold.notes).toContain('Slaves pay tax through their masters: 80% each.')
+  const food = v.produces.find((p) => p.id === 'food')!.breakdown!
+  expect(food.rows.map((r) => r.label)).toContain('Slave labor')
+})
+
+test('a province with no slaves shows its population alone', () => {
+  const v = province(normal(newGame(testRules(), 1)), 'b')!
+  expect(v.population.text).toBe('100,000')
+})
+
+test("a Kush province's tooltips show caste rigidity's tax and production", () => {
+  // North's rigidity at its start, 60: tax +8%, production +12%.
+  const rules = casteRules()
+  const v = provinceEconomyView(normal(newGame(rules, 1, 'north')), rules, 'b', text, 'north')!
+  const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
+  expect(gold.notes).toContain('Caste rigidity +8%')
+  const food = v.produces.find((p) => p.id === 'food')!.breakdown!
+  expect(food.rows.map((r) => r.label)).toContain('Caste rigidity')
+})
+
+test('goods, minerals, equipment and luxuries name caste rigidity and slave labor', () => {
+  // Rigidity 60: production +12%. A tenth of b's people slaves: labor +5%.
+  const rules = casteRules()
+  const g = withProvince(normal(newGame(rules, 1, 'north')), 'b', { slaves: 10_000 })
+  const v = provinceEconomyView(g, rules, 'b', text, 'north')!
+  const goods = v.produces.find((p) => p.id === 'goods')!
+  expect(goods.breakdown?.notes).toEqual(['Slave labor +5%', 'Caste rigidity +12%'])
+})
+
+test("the province panel shows the player's legitimacy in the province's region", () => {
+  let g = newGame(base, 1, 'aidmir')
+  g = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(58))
+  const key = base.provinces.find(
+    (p) => p.region === 'aravell' && g.provinces[p.key]?.owner === 'aidmir',
+  )!.key
+  expect(provinceEconomyView(g, base, key, text, 'aidmir')!.meters).toEqual(['Legitimacy 58'])
+  // Another country's panel shows none.
+  expect(provinceEconomyView(g, base, key, text, 'seirone')!.meters).toEqual([])
 })

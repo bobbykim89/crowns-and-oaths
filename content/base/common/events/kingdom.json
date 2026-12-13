@@ -174,19 +174,6 @@
       ]
     },
     {
-      "id": "freemen",
-      "scope": "country",
-      "who": ["aidmir"],
-      "weight": 10,
-      "cooldownMonths": 12,
-      "conditions": [{ "kind": "stabilityBelow", "points": 30 }],
-      "default": "ignore",
-      "options": [
-        { "id": "ignore", "effects": [{ "kind": "population", "percent": -2 }] },
-        { "id": "listen", "effects": [{ "kind": "taxLevel", "steps": -1 }] }
-      ]
-    },
-    {
       "id": "nobles_refuse_tax",
       "scope": "country",
       "weight": 10,

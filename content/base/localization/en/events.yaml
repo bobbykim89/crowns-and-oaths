@@ -227,3 +227,119 @@ event:
     option:
       grant: Grant the letters
       refuse: Refuse them
+  # The Kush kingdoms: the castes, the caravans and the old royal claims.
+  kush_talent:
+    title: A gifted outcaste
+    text: 'A craftsman of the lowest caste has outdone every master in the city. The guilds would take him in, if the castes allowed it.'
+    option:
+      open_ranks: Open the ranks to talent
+      keep_castes: Keep the castes as they are
+  kush_tax_reform:
+    title: The merchant castes
+    text: 'The lower castes ask to trade in the markets that only the merchant caste may enter. More trade would mean more tax, and less order.'
+    option:
+      let_trade: Let the low castes trade
+      refuse: Refuse them
+  kush_too_many_slaves:
+    title: Too many slaves
+    text: 'The overseers report that the slaves now outnumber the lowest caste in many villages. The priests say the order of things is upset.'
+    option:
+      free_lowest: Free the lowest of them
+      hold: Hold them in their place
+  kush_temple_purity:
+    title: The purity of the temples
+    text: 'The high priests demand that the old rules of caste be kept strictly in the temples and the markets alike.'
+    option:
+      back_priests: Back the priests
+      resist: Resist them
+  kush_spice_caravans:
+    title: The spice caravans
+    text: 'The spice caravans ask the crown to repair the roads and wells along their routes. The treasury could pay, or tax them instead.'
+    option:
+      invest: Invest in the roads
+      tax: Tax the caravans
+  kush_muberk_merchants:
+    title: Muberk's merchants
+    text: 'Merchants from Muberk have come in numbers to our markets. Some at court would welcome them; others would make them pay at the gates.'
+    option:
+      welcome: Welcome them
+      tolls: Raise tolls on them
+  kush_border_dispute:
+    title: A border dispute
+    text: 'Our border villages quarrel with those of a neighboring Kush kingdom over wells and grazing land.'
+    option:
+      press: Press our claim
+      let_go: Let it go
+  kush_royal_claim:
+    title: An old royal claim
+    text: 'Scholars have found that our royal house once held the throne of a neighboring kingdom. The court asks whether we should say so.'
+    option:
+      assert: Assert the claim
+      renounce: Renounce it
+  aidmir_pardon:
+    title: A plea for pardon
+    text: 'Slaves in {province} beg the crown for their freedom. A pardon would win the province, and cost its masters their workers.'
+    option:
+      pardon: Pardon them
+      refuse: Refuse
+  aidmir_slave_traders:
+    title: Slave traders arrive
+    text: 'Traders have brought a long line of captives to the market of {province}. The masters there would gladly buy, if the crown pays its share.'
+    option:
+      buy: Buy the slaves
+      send_away: Send them away
+  aidmir_eccitian_unrest:
+    title: Eccitian unrest
+    text: 'The Eccitians of {province} remember their old republic. Their leaders ask the crown for a voice in how they are ruled.'
+    option:
+      concede: Concede to them
+      crack_down: Crack down
+  aidmir_overseers:
+    title: Cruel overseers
+    text: 'The overseers of {province} have worked their slaves to death, and the survivors whisper of revolt.'
+    option:
+      punish: Punish the overseers
+      ignore: Ignore it
+  aidmir_rebellion_rumors:
+    title: Rumors of rebellion
+    text: 'Word comes from {province} that the slaves are hiding weapons and meeting at night.'
+    option:
+      garrison: Send a garrison
+      ignore: Ignore the rumors
+  aidmir_probing_neighbors:
+    title: Neighbors probe the border
+    text: 'Foreign riders cross into {province} by night to see how firmly we hold it. Its people wonder who will rule them next year.'
+    option:
+      reinforce: Reinforce the border
+      let_it_be: Let it be
+  aidmir_muberk_patrols:
+    title: Muberk's patrols
+    text: "Muberk's patrols ride along our border, and its merchants say Aidmir's slaves would sell well in their markets."
+    option:
+      pay: Pay to calm it
+      ignore: Ignore them
+  aidmir_seirone_agents:
+    title: "Seirone's agents"
+    text: "Seirone's agents are stirring up the slaves of Aravell. Informers offer to name them, for a price."
+    option:
+      pay: Pay the informers
+      refuse: Refuse
+  aidmir_senate_expansion:
+    title: The senate wants land
+    text: 'The great families of the senate want new land and new slaves, and they are not patient.'
+    option:
+      march_north: March north, on Seirone
+      march_east: March east, on Muberk
+      refuse: Refuse
+  aidmir_masters_demand:
+    title: The masters want more
+    text: 'The slave masters ask the crown to open new markets and send them more slaves.'
+    option:
+      grant: Grant it
+      refuse: Refuse
+  aidmir_freedmen_petition:
+    title: The freedmen petition
+    text: 'Freed slaves ask the crown to buy their kin out of bondage.'
+    option:
+      grant: Grant it
+      refuse: Refuse

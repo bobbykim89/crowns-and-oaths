@@ -1,4 +1,6 @@
 import type { BuildingRules, ProvinceRules } from './economy-rules'
+import { withoutLostRegion } from './faction-rules'
+import { keepsSlaves } from './slaves'
 import type { ProvinceState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
@@ -171,6 +173,8 @@ export function cedeProvince(
       [province]: {
         ...here,
         owner: to,
+        // A country whose faction keeps no slaves frees them all; unowned land keeps none.
+        slaves: keepsSlaves(rules, to) ? here.slaves : 0,
         conquest,
         construction: null,
         revolt: false,
@@ -192,6 +196,7 @@ export function cedeProvince(
     s = { ...s, countries: { ...s.countries, [from]: { ...old, modifiers, capital } } }
   }
   const region = rules.provinces.find((p) => p.key === province)?.region
+  if (from !== null && region) s = withoutLostRegion(s, rules, from, region)
   return region && rules.military.war.cores.wholeRegions.includes(region)
     ? coreWholeRegions(s, rules, [region])
     : s

@@ -6,6 +6,7 @@ import {
   dashes,
   DOMESTIC_ROUTE,
   dominanceColor,
+  legitimacyColor,
   mapColors,
   provinceColor,
   relationshipColor,
@@ -189,4 +190,26 @@ test("F4 shades a sea zone from pale to the player's color by dominance and dims
   expect(shade(land({ kind: 'wasteland' }))).toBe(
     colorOf(land({ kind: 'wasteland' }), 'political', realms),
   )
+})
+
+test('legitimacy colors run on the stability scale; land with no value is grey', () => {
+  expect(legitimacyColor(0)).toBe(0xc0392b)
+  expect(legitimacyColor(50)).toBe(0xe6c229)
+  expect(legitimacyColor(100)).toBe(0x3c9a4a)
+  const legitimacy = new Map([[1, 25]])
+  const color = (p: Province) =>
+    provinceColor(
+      p,
+      p.owner,
+      'legitimacy',
+      realms,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      legitimacy,
+    )
+  expect(color(land({}))).toBe(0xd37e2a)
+  expect(color(land({ id: 2 }))).toBe(0x7f7f7f)
+  expect(color(land({ id: 3, kind: 'sea', terrain: 'sea', owner: null }))).toBe(0x2f5f8f)
 })

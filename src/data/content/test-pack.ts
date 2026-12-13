@@ -1095,6 +1095,13 @@ export const TEST_FACTIONS: FactionsFile = {
       reset: { meter: 'mood', value: 50 },
     },
   ],
+  slaves: {
+    factions: ['testers'],
+    mastersTaxPercent: 80,
+    laborPercent: 50,
+    conquest: [],
+    stability: [],
+  },
 }
 
 export const TEST_RESEARCH_START: ResearchStartFile = { finished: { north: [] } }

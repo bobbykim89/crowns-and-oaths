@@ -640,11 +640,21 @@ export function testRules(): GameRules {
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
-    factions: emptyFactionRules(),
+    factions: {
+      ...emptyFactionRules(),
+      slaves: {
+        factions: [],
+        mastersTax: percent(80),
+        labor: percent(50),
+        conquest: [],
+        stability: [],
+      },
+    },
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
+      slaves: {},
       infrastructure: { a: 5, c: 5 },
       buildings: { a: ['royal_palace'], c: ['royal_palace'] },
       dynasties: {
@@ -704,6 +714,9 @@ function testUnit(
     mercenary: null,
     needsRouteWithRoster: null,
     landsFreely: false,
+    fromSlaves: false,
+    gate: null,
+    onRecruit: null,
     ...extra,
   }
 }
@@ -1703,6 +1716,7 @@ export const UPRISING: GreatRevoltRules = {
   id: 'uprising',
   to: 'rebelland',
   waitMonths: 6,
+  garrisonWaitMonths: null,
   defectOneIn: 3,
   reset: { meter: 'mood', value: fixed(50) },
 }
@@ -1712,3 +1726,122 @@ export function revoltRules(): GameRules {
   const rules = withFaction(testRules(), 'north', 'testers', [MOOD_METER], {}, ['rebelland'])
   return { ...rules, factions: { ...rules.factions, causes: [UPRISING] } }
 }
+
+/**
+ * A regional meter, `grip`, 0-100: one value for each region north holds but `home`, starting at 60 (`r2` at
+ * 55) and at 30 in a region gained later; it drifts −0.5 a month and −0.5 more where the region's slaves are
+ * above 40%. Below 20 it adds revolt risk to its region's provinces, 10% at 0 sliding to none at 20.
+ */
+export const REGIONAL_METER: MeterRules = {
+  id: 'grip',
+  min: 0,
+  max: fixed(100),
+  start: fixed(60),
+  drift: fixed(-0.5),
+  inputs: [{ kind: 'slaveShare', above: percent(40), amount: fixed(-0.5) }],
+  bands: [
+    { from: 0, effects: [{ stat: 'revolt.risk', amount: percent(10), to: 0 }] },
+    { from: fixed(20), effects: [] },
+    { from: fixed(50), effects: [] },
+  ],
+  triggers: [],
+  regional: { except: ['home'], starts: { r2: fixed(55) }, regained: fixed(30) },
+}
+
+/**
+ * North as the masters with the regional meter, its provinces in three regions: a in `home` (not covered),
+ * b in `r1` and e in `r2`; c and d keep `east`.
+ */
+export function regionalRules(): GameRules {
+  const placed = withRules((r) => {
+    const region = { a: 'home', b: 'r1', e: 'r2' } as Record<string, string>
+    r.provinces = r.provinces.map((p) => (region[p.key] ? { ...p, region: region[p.key]! } : p))
+  })
+  return withFaction(placed, 'north', 'masters', [REGIONAL_METER])
+}
+
+/** `country`'s regional `meter` in `region` set to `value`, its value kept the lowest. */
+export function withRegionValue(
+  state: GameState,
+  country: string,
+  meter: string,
+  region: string,
+  value: Fixed,
+): GameState {
+  const here = state.factions[country]!
+  const current = here.meters[meter]!
+  const regions = { ...current.regions, [region]: value }
+  const lowest = Math.min(...Object.values(regions))
+  return {
+    ...state,
+    factions: {
+      ...state.factions,
+      [country]: {
+        ...here,
+        meters: { ...here.meters, [meter]: { ...current, value: lowest, regions } },
+      },
+    },
+  }
+}
+
+/**
+ * The regional meter with Aidmir's levers: suppression (+2 a month, 1% losses) and a slave rebellion at 0,
+ * r1 rising to the dormant freeland and r2 to `r2To` (unowned land by default), each waiting a month, or six
+ * with an army of north's in the region, and resetting its region to 30.
+ */
+export const REBELLION_METER: MeterRules = {
+  ...REGIONAL_METER,
+  inputs: [...REGIONAL_METER.inputs, { kind: 'suppression', amount: fixed(2), losses: percent(1) }],
+  triggers: [{ kind: 'slaveRebellion', atMost: 0, causes: { r1: 'r1_rising', r2: 'r2_rising' } }],
+}
+
+export const R1_RISING: GreatRevoltRules = {
+  id: 'r1_rising',
+  to: 'freeland',
+  waitMonths: 1,
+  garrisonWaitMonths: 6,
+  defectOneIn: 0,
+  reset: { meter: 'grip', value: fixed(30), region: 'r1' },
+}
+
+export function rebellionRules(r2To: string | null = null): GameRules {
+  const rules = withFaction(regionalRules(), 'north', 'masters', [REBELLION_METER], {}, [
+    'freeland',
+  ])
+  const r2: GreatRevoltRules = {
+    ...R1_RISING,
+    id: 'r2_rising',
+    to: r2To,
+    reset: { meter: 'grip', value: fixed(30), region: 'r2' },
+  }
+  return { ...rules, factions: { ...rules.factions, causes: [R1_RISING, r2] } }
+}
+
+/**
+ * Kush's caste rigidity as the spec gives it: 0-100, start 60, still; one band sliding over the whole range
+ * (production +0% → +20%, tax +20% → +0%, stability +10 → −10), and each province holding at most 0.2% slaves
+ * a point.
+ */
+export const CASTE_METER: MeterRules = {
+  id: 'casteRigidity',
+  min: 0,
+  max: fixed(100),
+  start: fixed(60),
+  drift: 0,
+  inputs: [],
+  bands: [
+    {
+      from: 0,
+      effects: [
+        { stat: 'production', amount: 0, to: percent(20) },
+        { stat: 'tax', amount: percent(20), to: 0 },
+        { stat: 'stability.target', amount: fixed(10), to: fixed(-10) },
+      ],
+    },
+  ],
+  triggers: [{ kind: 'slaveCap', perPoint: percent(0.2) }],
+}
+
+/** North as a Kush kingdom of the castes. */
+export const casteRules = (): GameRules =>
+  withFaction(testRules(), 'north', 'castes', [CASTE_METER])

@@ -23,7 +23,11 @@ unit:
   questing_knights: { name: Questing Knights }
   knights_of_the_white_mountain: { name: Knights of the White Mountain }
   cataphracts: { name: Cataphracts }
-  eccitian_legionary: { name: Eccitian Legionaries }
+  eccitian_legionary:
+    name: Eccitian Legionaries
+    # Refused while Aidmirian Eccitia's legitimacy is below the gate.
+    gated: "Eccitia's loyalty is too low"
+
   battle_engines: { name: Battle Engines }
   rangers: { name: Rangers }
   hussar: { name: Hussars }

@@ -41,6 +41,7 @@ const balance: FactionView = {
         { from: 85, name: 'Emperor supreme', share: 0.15, current: false },
       ],
       position: 0.725,
+      regions: null,
     },
   ],
   decisions: [
@@ -103,4 +104,47 @@ test("the Faction panel lists the faction's decisions, and Take sends takeDecisi
 test('a country with no meter sees that its faction has none yet', () => {
   panel(null)
   expect(screen.getByTestId('faction-panel').textContent).toContain('No faction meter')
+})
+
+test('a regional meter lists each region with its value, change, band and causes', () => {
+  const [meter] = balance.meters
+  panel({
+    meters: [
+      {
+        ...meter!,
+        id: 'legitimacy',
+        name: 'Legitimacy',
+        regions: [
+          {
+            region: 'aravell',
+            name: 'Aravell',
+            value: '58',
+            change: '-1',
+            causes: ['Drift -0.5', 'Slave share -0.5'],
+            band: 'Loyal',
+            note: 'Not suppressing: an army here has Slave Infantry',
+          },
+          {
+            region: 'midland',
+            name: 'Midland',
+            value: '60',
+            change: null,
+            causes: [],
+            band: 'Loyal',
+            note: null,
+          },
+        ],
+      },
+    ],
+    decisions: [],
+  })
+  const aravell = screen.getByTestId('meter-region-aravell')
+  expect(aravell.textContent).toContain('Aravell 58 (-1)')
+  expect(aravell.textContent).toContain('Loyal')
+  expect(aravell.textContent).toContain('Slave share -0.5')
+  expect(screen.getByTestId('meter-region-midland').textContent).toContain('Midland 60')
+  expect(screen.getByTestId('meter-region-note-aravell').textContent).toBe(
+    'Not suppressing: an army here has Slave Infantry',
+  )
+  expect(screen.queryByTestId('meter-region-note-midland')).toBeNull()
 })

@@ -25,6 +25,7 @@ export function factionAmount(text: Text, stat: string, amount: Fixed): string {
 const FACTION_STAT_TEXT: Readonly<Record<string, string>> = {
   'stability.target': UI_TEXT.factionStatStability,
   'trade.income': UI_TEXT.factionStatTradeIncome,
+  'revolt.risk': UI_TEXT.factionStatRevoltRisk,
 }
 
 /** A faction stat's change as "Army attack +10%" or "Stability target +5". */

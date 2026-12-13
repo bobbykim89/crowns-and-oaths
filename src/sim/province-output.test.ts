@@ -16,6 +16,8 @@ import {
   withRules,
   withRulerTrait,
   withResearchBonuses,
+  casteRules,
+  withMeter,
 } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
@@ -300,4 +302,77 @@ test("a province takes its owner's research", () => {
   expect(provinceOutput(researched, rules, 'b').farmingParts.buildings).toBe(
     plain.farmingParts.buildings,
   )
+})
+
+test("slaves pay tax only through their masters' cut", () => {
+  const rules = testRules()
+  const enslaved = provinceOutput(withProvince(start(), 'b', { slaves: 30_000 }), rules, 'b')
+  // 70,000 free and 0.8 of each of 30,000 slaves: taxed as 94,000 free people.
+  const asFree = provinceOutput(withProvince(start(), 'b', { population: 94_000 }), rules, 'b')
+  expect(enslaved.tax).toBe(asFree.tax)
+  expect(enslaved.tax).toBeLessThan(provinceOutput(start(), rules, 'b').tax)
+})
+
+test('slave labor adds half the slave share to production', () => {
+  const rules = testRules()
+  const free = provinceOutput(start(), rules, 'b')
+  const o = provinceOutput(withProvince(start(), 'b', { slaves: 30_000 }), rules, 'b')
+  expect(o.labor).toBe(percent(15))
+  expect(free.labor).toBe(0)
+  // At stability 50 with no ruler bonus, production is × (1 + labor).
+  expect(o.farming).toBe(mul(free.farming, ONE + percent(15)))
+  expect(o.goods).toBe(mul(free.goods, ONE + percent(15)))
+  const p = o.farmingParts
+  const before = p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat
+  expect(p.slaves).toBe(mul(before, percent(15)))
+  expect(before + p.ruler + p.slaves + p.stability).toBe(o.farming)
+})
+
+test('slave labor works the mines too', () => {
+  const rules = testRules()
+  const key = rules.provinces.find((p) => p.features.includes('minerals'))!.key
+  const free = provinceOutput(start(), rules, key)
+  const half = start().provinces[key]!.population / 2
+  const o = provinceOutput(withProvince(start(), key, { slaves: half }), rules, key)
+  expect(o.minerals).toBe(mul(free.minerals, ONE + percent(25)))
+})
+
+test('food counts everyone, luxuries only the free', () => {
+  const rules = testRules()
+  const o = provinceOutput(withProvince(start(), 'b', { slaves: 30_000 }), rules, 'b')
+  expect(o.eaten).toBe(provinceOutput(start(), rules, 'b').eaten)
+  const asFree = provinceOutput(withProvince(start(), 'b', { population: 70_000 }), rules, 'b')
+  expect(o.luxuriesWanted).toBe(asFree.luxuriesWanted)
+})
+
+test("the faction's production and tax join the province's formulas", () => {
+  // North's caste rigidity at 50: production +10%, tax +10%.
+  const rules = casteRules()
+  // Both at national stability 50, so stability's modifier is 0 in each.
+  const at50 = (g: GameState) => setStability(normal(g), 'north', fixed(50))
+  const played = at50(withMeter(newGame(rules, 1, 'north'), 'north', 'casteRigidity', fixed(50)))
+  const unplayed = at50(newGame(rules, 1))
+  const o = provinceOutput(played, rules, 'b')
+  const plain = provinceOutput(unplayed, rules, 'b')
+  expect(o.farming).toBe(mul(plain.farming, ONE + percent(10)))
+  expect(o.goods).toBe(mul(plain.goods, ONE + percent(10)))
+  const p = o.farmingParts
+  const before = p.base + p.terrain + p.buildings + p.harvest + p.events + p.flat
+  expect(p.faction).toBe(mul(before, percent(10)))
+  expect(before + p.ruler + p.slaves + p.faction + p.stability).toBe(o.farming)
+  expect(plain.farmingParts.faction).toBe(0)
+  // Tax: beside the buildings' bonuses, as a +10% tax modifier would be.
+  const taxed = provinceOutput(
+    withModifier(unplayed, 'north', {
+      from: 'event',
+      source: 'test',
+      kind: 'tax',
+      amount: percent(10),
+      province: null,
+      until: unplayed.day + 100,
+    }),
+    rules,
+    'b',
+  )
+  expect(o.tax).toBe(taxed.tax)
 })

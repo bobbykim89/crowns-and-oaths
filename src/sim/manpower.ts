@@ -3,6 +3,7 @@ import { outsideEconomy } from './economy-state'
 import { fixed, mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { isCore, ownedBy } from './ownership'
+import { freePeople } from './slaves'
 
 // Manpower: the people a country could draft, a share of the free population in its provinces not in
 // revolt, set by national stability: the pool's maximum. Recruiting and refilling regiments spend the pool;
@@ -81,7 +82,8 @@ export function draftablePeople(state: GameState, rules: GameRules, country: str
   for (const p of ownedBy(state, rules, country)) {
     const here = state.provinces[p.key]!
     if (outsideEconomy(here)) continue
-    people += isCore(state, p.key) ? here.population : Math.floor((here.population * nonCore) / ONE)
+    const free = freePeople(here)
+    people += isCore(state, p.key) ? free : Math.floor((free * nonCore) / ONE)
   }
   return people
 }

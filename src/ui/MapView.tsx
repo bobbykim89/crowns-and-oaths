@@ -44,6 +44,8 @@ export interface MapViewProps {
   relations: RelationShades
   /** The player's naval dominance in each sea zone, by province ID, for the naval dominance mode. */
   dominance: DominanceShades
+  /** The player's legitimacy (0-100) in each of its provinces it covers, by province ID, for its mode. */
+  legitimacy: ReadonlyMap<number, number>
   /** Each land province's owner now, by province ID: conquests recolor the map. */
   owners: ReadonlyMap<number, string | null>
   /** The occupied provinces, by province ID, and who holds each: striped in the occupier's color. */
@@ -92,6 +94,7 @@ export interface MapViewProps {
 export function MapView(props: MapViewProps) {
   const { mapMode, stability, relations, dominance, trade, selectedProvinceId, inputBlocked } =
     props
+  const { legitimacy } = props
   const { cover, picked } = props
   const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
@@ -249,6 +252,7 @@ export function MapView(props: MapViewProps) {
       renderer.setStability(latest.current.stability)
       renderer.setRelations(latest.current.relations.values, latest.current.relations.player)
       renderer.setDominance(latest.current.dominance.values, latest.current.dominance.player)
+      renderer.setLegitimacy(latest.current.legitimacy)
       renderer.setTradeRoutes(latest.current.trade.lines, latest.current.trade.domestic)
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
@@ -291,6 +295,7 @@ export function MapView(props: MapViewProps) {
 
   useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
   useEffect(() => live.current?.renderer.setStability(stability), [stability])
+  useEffect(() => live.current?.renderer.setLegitimacy(legitimacy), [legitimacy])
   useEffect(() => live.current?.renderer.setOwners(owners), [owners])
   useEffect(() => live.current?.renderer.setOccupied(occupied), [occupied])
   useEffect(

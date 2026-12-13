@@ -1,9 +1,25 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { applyEffects, fixed, newGame, NO_TARGETS, percent, type GameState } from '../sim'
-import { withMeter } from '../sim/test-rules'
+import {
+  applyEffects,
+  fixed,
+  newGame,
+  NO_TARGETS,
+  percent,
+  type GameRules,
+  type GameState,
+  type MeterRules,
+} from '../sim'
+import {
+  addArmy,
+  onlyArmies,
+  REGIONAL_METER,
+  withFaction,
+  withMeter,
+  withRegionValue,
+} from '../sim/test-rules'
 import { factionStatText } from './faction-text'
-import { factionView, topBarMeter } from './faction-view'
+import { factionView, legitimacyShades, topBarMeter } from './faction-view'
 
 const { rules, text } = await loadBaseContent()
 
@@ -92,4 +108,80 @@ test("the top bar shows the first meter, its month's change, and a tooltip of ca
     factionStatText(text, rules, 'army.defense', percent(5)),
   ])
   expect(stat.breakdown!.article).toBe('faction-meters')
+})
+
+/** Aidmir with a regional Legitimacy shaped like the test meter: every region but aidmir, Eccitia at 55. */
+const LEGITIMACY: MeterRules = {
+  ...REGIONAL_METER,
+  id: 'legitimacy',
+  regional: { except: ['aidmir'], starts: { aidmirian_eccitia: fixed(55) }, regained: fixed(30) },
+}
+const legit: GameRules = withFaction(rules, 'aidmir', 'aidmir', [LEGITIMACY])
+
+test('a regional meter has one row per region: its name, value, change, causes and band', () => {
+  const g = newGame(legit, 1, 'aidmir')
+  const [m] = factionView(g, legit, 'aidmir', text)!.meters
+  expect(m!.regions!.map((r) => [r.region, r.name, r.value, r.change, r.band])).toEqual([
+    ['midland', 'Midland', '60', '-0.5', 'Loyal'],
+    ['aravell', 'Aravell', '60', '-1', 'Loyal'],
+    ['aidmirian_eccitia', 'Aidmirian Eccitia', '55', '-0.5', 'Loyal'],
+    ['great_desert', 'Great Desert', '60', '-0.5', 'Loyal'],
+  ])
+  // Aravell's slaves stand above 40%.
+  expect(m!.regions![1]!.causes).toEqual(['Drift -0.5', 'Slave share -0.5'])
+  // The meter itself shows its lowest region.
+  expect([m!.value, m!.band]).toEqual(['55', 'Loyal'])
+  // A country meter has no rows.
+  expect(factionView(newGame(rules, 1, 'mercia'), rules, 'mercia', text)!.meters[0]!.regions).toBe(
+    null,
+  )
+})
+
+test('the top bar names the lowest region, and its tooltip what its band gives', () => {
+  const g = newGame(legit, 1, 'aidmir')
+  expect(topBarMeter(g, legit, 'aidmir', text)!.text).toBe(
+    'Legitimacy: Aidmirian Eccitia 55 (-0.5)',
+  )
+  const low = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(12))
+  const stat = topBarMeter(low, legit, 'aidmir', text)!
+  expect(stat.text).toBe('Legitimacy: Aravell 12 (-1)')
+  expect(stat.breakdown!.title).toBe('Legitimacy: Aravell 12: Rebellious')
+  expect(stat.breakdown!.notes).toEqual(['Revolt risk +4%'])
+})
+
+test("the Legitimacy map shades the player's provinces in covered regions by their region's value", () => {
+  const ids = new Map(rules.provinces.map((p, i) => [p.key, i + 1]))
+  let g = newGame(rules, 1, 'aidmir')
+  g = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(58))
+  const shades = legitimacyShades(g, rules, 'aidmir', ids)
+  const owned = (region: string) =>
+    rules.provinces.filter((p) => p.region === region && g.provinces[p.key]?.owner === 'aidmir')
+  const aravell = owned('aravell')
+  expect(aravell.length).toBeGreaterThan(0)
+  for (const p of aravell) expect(shades.get(ids.get(p.key)!), p.key).toBe(58)
+  // The home region has no legitimacy, and other countries' land is not shaded.
+  const homes = rules.factions.meters.aidmir!.find((m) => m.id === 'legitimacy')!.regional!.except
+  expect(homes.flatMap(owned).length).toBeGreaterThan(0)
+  for (const p of homes.flatMap(owned)) expect(shades.has(ids.get(p.key)!), p.key).toBe(false)
+  const seirone = rules.provinces.find((p) => g.provinces[p.key]?.owner === 'seirone')!
+  expect(shades.has(ids.get(seirone.key)!)).toBe(false)
+  // A player with no regional meter gets an empty map.
+  expect(legitimacyShades(newGame(rules, 1, 'mercia'), rules, 'mercia', ids).size).toBe(0)
+})
+
+test("a region row says why an idle army there doesn't suppress it", () => {
+  const start = onlyArmies(newGame(rules, 1, 'aidmir'), [])
+  const row = (g: GameState) =>
+    factionView(g, rules, 'aidmir', text)!.meters[0]!.regions!.find((r) => r.region === 'aravell')!
+  expect(row(start).note).toBeNull()
+  // Slave Infantry in the army: no suppression, and the row says so.
+  const mixed = addArmy(start, rules, 'army-1', 'aidmir', 'villeas', [
+    'slave_infantry',
+    'auxiliary_archers',
+  ])
+  expect(row(mixed).note).toBe('Not suppressing: an army here has Slave Infantry')
+  expect(row(mixed).causes.some((c) => c.startsWith('Suppression'))).toBe(false)
+  // A free army beside it suppresses: no note.
+  const both = addArmy(mixed, rules, 'army-2', 'aidmir', 'villeas', ['auxiliary_archers'])
+  expect(row(both).note).toBeNull()
 })

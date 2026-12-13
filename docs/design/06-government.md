@@ -106,7 +106,8 @@ Built in Phase 6a (tuning values in `common/government.json`):
   province's local stability for 6 months, and the province can't recover from it before that ends.
 
 > **Proposed:** Garrisons, war and non-core status join local stability in Phase 9. Slavery's stability
-> effect arrives with slaves in Phase 12.
+> effect arrives with slaves in Phase 12 (built in 12b: Aidmir's target -1 per 5% of slaves above 30%; see
+> [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b)).
 
 ## Advisors
 
@@ -168,7 +169,8 @@ food" is what its own farms made against what its own people ate:
 > **Proposed:** The rest of this section fills a gap in the notes.
 >
 > - Each province has a **free population** and, in Aidmir and Kush, a separate **slave population**
->   (moved to Phase 12 with the faction mechanics, developer, 2026-12-04).
+>   (moved to Phase 12 with the faction mechanics, developer, 2026-12-04; built in 12b, see
+>   [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b)).
 > - More modifiers to growth: war in the province -1%, famine event -5% at once, low local stability (below
 >   30) -0.5% (Phases 6, 7 and 9).
 > - Population drives: tax (free only), food demand (everyone), manpower (free only), luxury demand (free

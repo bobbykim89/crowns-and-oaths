@@ -74,6 +74,8 @@ ui:
     tradeRoutesLegend: 'Our trade routes: solid while they run, dashed while stopped or blocked. Gold: provinces with domestic trade.'
     navalDominanceLegend: 'Our naval dominance in each sea zone: pale where we hold none, our color where we hold it all. Hover a zone for its fleets.'
     stability: Stability
+    legitimacy: Legitimacy
+    legitimacyLegend: 'Our legitimacy in each region we conquered: red at 0, yellow at 50, green at 100. Our homeland and other countries are grey.'
   menu:
     title: Game menu
     resume: Resume
@@ -86,6 +88,7 @@ ui:
     comingInPhase: 'Coming in Phase {phase}'
   province:
     id: 'ID {id}'
+    meter: '{meter} {value}'
     notCore: 'Not a core: {left} left'
     coreYears:
       one: '{count} year'
@@ -125,6 +128,11 @@ ui:
     farmStability: Stability
     farmEvents: Events
     farmRuler: Ruler
+    farmSlaves: Slave labor
+    # A note on a province's minerals, goods, equipment or luxuries: "Slave labor +5%".
+    slaveLabor: 'Slave labor {percent}%'
+    populationSlaves: '{people} (Slaves {slaves} · {share}%)'
+    mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -210,6 +218,7 @@ ui:
     luxuries: 'Luxuries ({share}% met) {change}'
     treasury: 'Negative treasury {change}'
     advisor: 'Chief of interior {change}'
+    slaves: 'Slaves {change}'
     ruler: 'Ruler: {trait} {change}'
     regency: 'Regency {change}'
     variety:
@@ -225,6 +234,8 @@ ui:
     capped: Kept within 0-100
     riskNone: 'Revolt risk: none'
     risk: 'Revolt risk: {chance}% a month'
+    # A regional meter adding to a province's revolt risk: "Legitimacy 12: revolt risk +4%".
+    meterRisk: '{name} {value}: revolt risk {amount}'
     inRevolt: 'In revolt: pays and makes nothing until stability reaches {threshold}'
     # The month's pushes from events, applied at the next close.
     events: Events
@@ -267,6 +278,10 @@ ui:
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
       meter: '{name} {amount}'
+      # A regional meter's move: "Legitimacy in Aravell -5".
+      meterIn: '{name} in {region} {amount}'
+      slavesFreed: 'Frees {percent}% of the slaves'
+      slavesMore: '{percent}% more slaves'
       meterLean:
         one: '{name} {amount}, then {perMonth} a month for {count} month'
         other: '{name} {amount}, then {perMonth} a month for {count} months'
@@ -275,6 +290,8 @@ ui:
         other: '{name} {perMonth} a month for {count} months'
       relation: 'Relations with {name} {amount}'
       claim: 'A claim on {country}'
+      # A claim on a faction: "The Kush kingdoms: a claim on each that borders us".
+      claimFaction: '{faction}: a claim on each that borders us'
       bonus: '{effect} for good'
       routeRelationship: 'Trade relationship with {name} {amount}'
       routeRelationshipAll: 'Trade relationship of every route {amount}'
@@ -305,6 +322,7 @@ ui:
       food: Taken from or added to your store at once.
       stability: "On the next 1st, with the month's other sudden changes."
       population: "The province's people, at once."
+      slaves: "Freed slaves stay as free people; new slaves add to the province's people. In this province, or in each of ours."
       modifier: Lasts the months shown, then ends on the next 1st. A second one from the same event replaces it.
       taxLevel: Your tax level changes at once.
       revolt: 'It rises at once, and its local stability takes {points} for {months} months, however settled it is.'
@@ -722,6 +740,7 @@ ui:
       gold: Not enough gold
       equipment: Not enough equipment
       manpower: Not enough manpower
+      slaves: Not enough slaves here
       needsRoute: 'Needs an active trade route with a country of {roster}'
       noTraining: That regiment is no longer training
       notYourArmy: Not your army
@@ -803,6 +822,7 @@ ui:
     recruit:
       cost: '{gold} gold · {equipment} eq.'
       costGold: '{gold} gold'
+      costSlaves: '{gold} gold · {slaves} slaves'
       stats: 'Attack {attack} · Defense {defense} · Mobility {mobility} · Morale {morale}'
       trainsIn:
         one: 'Trains in {count} day here'
@@ -931,12 +951,15 @@ ui:
     # Between items in a list, such as a province's features.
     separator: ', '
   faction:
+    notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
     # What moves a meter each month.
     cause:
       drift: Drift
       perActiveTradeRoute: Active trade routes
+      slaveShare: Slave share
+      suppression: Suppression
       raids: Raids that took plunder
       warLean: The war
       lean: Lean
@@ -945,6 +968,13 @@ ui:
     topBar: '{name} {value} ({change})'
     topBarStill: '{name} {value}'
     topBarTitle: '{name} {value}: {band}'
+    # A regional meter in the top bar names its lowest region: "Legitimacy: Aravell 34 (-1)".
+    topBarRegion: '{name}: {region} {value} ({change})'
+    topBarRegionStill: '{name}: {region} {value}'
+    topBarRegionTitle: '{name}: {region} {value}: {band}'
+    # A regional meter's row for each region in the Faction panel.
+    region: '{region} {value} ({change})'
+    regionStill: '{region} {value}'
     # The Faction panel.
     none: 'No faction meter yet: this country has none.'
     band: 'Now: {band}'
@@ -955,6 +985,7 @@ ui:
     stat:
       stabilityTarget: 'Stability target {amount}'
       tradeIncome: 'Trade income {amount}'
+      revoltRisk: 'Revolt risk {amount}'
   research:
     level: '{name} {level}'
     numeral: { '1': I, '2': II, '3': III, '4': IV, '5': V, '6': VI, '7': VII, '8': VIII, '9': IX }
@@ -1119,6 +1150,7 @@ action:
     navalDominance: { name: Naval dominance map mode }
     relationship: { name: Relationship map mode }
     stability: { name: Stability map mode }
+    legitimacy: { name: Legitimacy map mode }
   menu:
     escape: { name: Close a panel or open the game menu }
   game:

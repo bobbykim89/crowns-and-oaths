@@ -82,6 +82,8 @@ import {
 } from './research-content'
 import {
   checkFactions,
+  checkSlaveShares,
+  toSlaveShares,
   FACTION_FILE,
   factionsSchema,
   factionTextKeys,
@@ -336,6 +338,12 @@ export function loadContent(
       matches: dynastyFile.marriage.matches,
       factions: new Set(factionsFile?.factions.map((f) => f.id) ?? []),
       meters: new Set(factionsFile?.factions.flatMap((f) => f.meters.map((m) => m.id)) ?? []),
+      regionalMeters: new Set(
+        factionsFile?.factions.flatMap((f) =>
+          f.meters.filter((m) => m.regional !== undefined).map((m) => m.id),
+        ) ?? [],
+      ),
+      regions: new Set(regions?.regions.map((r) => r.id) ?? []),
       decisions: new Set(decisionsFile?.decisions.map((d) => d.id) ?? []),
     }
     for (const { path, file } of eventFiles) {
@@ -346,7 +354,17 @@ export function loadContent(
   if (countries && factionsFile && scenario) {
     // An event file that failed to load would hide its events: the triggers' events wait for it.
     const eventIds = eventFiles.every((f) => f.file) ? new Set(events.map((e) => e.id)) : null
-    checkFactions(factionsFile, countries, scenario.meters, eventIds, report)
+    checkFactions(
+      factionsFile,
+      countries,
+      scenario.meters,
+      eventIds,
+      regions ? new Set(regions.regions.map((r) => r.id)) : null,
+      report,
+    )
+  }
+  if (scenario && regions) {
+    checkSlaveShares(scenario.slaves, new Set(regions.regions.map((r) => r.id)), report)
   }
   if (countries && buildingRules && unitsFile && researchFile && researchStart) {
     checkResearch(
@@ -603,6 +621,7 @@ export function loadContent(
           owners: scenario.owners,
           capitals: scenario.capitals,
           population: scenario.population,
+          slaves: toSlaveShares(scenario.slaves),
           infrastructure: scenario.infrastructure,
           buildings: scenario.buildings,
           dynasties: toStartDynasties(dynastiesFile),

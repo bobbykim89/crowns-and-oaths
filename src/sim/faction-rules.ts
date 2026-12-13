@@ -20,7 +20,16 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   'stability.target': 'add',
   /** The country's tariffs: a term in its trade bonus. */
   'trade.income': 'percent',
+  /** Every province's production, beside stability's modifier, the ruler and slave labor. */
+  production: 'percent',
+  /** Every province's tax, beside its buildings' bonuses. */
+  tax: 'percent',
+  /** A province's revolt chance a month: a regional meter's, reaching its region's provinces. */
+  'revolt.risk': 'percent',
 }
+
+/** The stats only a regional meter's bands may change: they reach provinces, not the country. */
+export const REGIONAL_STATS: ReadonlySet<string> = new Set(['revolt.risk'])
 
 /** One effect of a band. With `to`, the amount slides from `amount` at the band's edge to `to` at the next. */
 export interface BandEffect {
@@ -42,11 +51,22 @@ export type MeterInput =
   | { kind: 'warLean'; decision: string; perMonth: Fixed }
   | { kind: 'perActiveTradeRoute'; amount: Fixed }
   | { kind: 'raids'; amount: Fixed }
+  /** A regional meter's: `amount` while the region's slave share is above `above`. */
+  | { kind: 'slaveShare'; above: Fixed; amount: Fixed }
+  /**
+   * A regional meter's: `amount` while an idle army of the country with no Slave Infantry stands ashore in the
+   * region; each such army then loses `losses` of its soldiers, and the region's slaves `losses` once.
+   */
+  | { kind: 'suppression'; amount: Fixed; losses: Fixed }
 
 /** What a meter sets off: a great revolt past a value, or an event on a monthly chance. */
 export type MeterTrigger =
   | { kind: 'civilWar'; above?: Fixed; below?: Fixed; cause: string }
   | { kind: 'event'; event: string; chance: Fixed; conditions: readonly Condition[] }
+  /** A regional meter's: a region at or below `atMost` rises as its cause, every province the country holds there. */
+  | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
+  /** Each of the country's provinces holds at most value × `perPoint` of its people as slaves; the rest go free. */
+  | { kind: 'slaveCap'; perPoint: Fixed }
 
 export interface MeterRules {
   id: string
@@ -59,6 +79,17 @@ export interface MeterRules {
   /** Rising by `from`; the first starts at `min`. */
   bands: readonly MeterBand[]
   triggers: readonly MeterTrigger[]
+  /** A regional meter: one value for each region the country holds land in, but those it names. */
+  regional?: RegionalMeter
+}
+
+export interface RegionalMeter {
+  /** The regions it never covers. */
+  except: readonly string[]
+  /** Regions starting elsewhere than the meter's start. */
+  starts: Readonly<Record<string, Fixed>>
+  /** Where a region gained after the start begins, on the next 1st. */
+  regained: Fixed
 }
 
 /** A kind of great revolt: who its provinces go to, how long it waits, who defects, what it resets. */
@@ -67,10 +98,29 @@ export interface GreatRevoltRules {
   /** The dormant country its provinces wake; null: they become unowned land. */
   to: string | null
   waitMonths: number
+  /** The wait instead, from its rising, when an army of the country stands in its regions as `waitMonths` ends. */
+  garrisonWaitMonths: number | null
   /** One of each this many of an army's regiments defects to it, rounded down; 0 for none. */
   defectOneIn: number
-  /** The meter set to a value when it ends, beaten or broken away. */
-  reset: { meter: string; value: Fixed } | null
+  /** The meter set to a value when it ends, beaten or broken away; a regional meter's in `region`. */
+  reset: { meter: string; value: Fixed; region?: string } | null
+}
+
+/** How a faction that keeps slaves enslaves a conquered province's free people: a share, or a meter's points × a share. */
+export type SlaveConquest =
+  { faction: string; share: Fixed } | { faction: string; meter: string; perPoint: Fixed }
+
+/** Slaves: a province fact in the provinces of the factions that keep them, read by every country's formulas. */
+export interface SlaveRules {
+  /** The factions whose provinces keep slaves; a province passing to any other country frees them. */
+  factions: readonly string[]
+  /** The share of a free person's tax each slave's masters pay. */
+  mastersTax: Fixed
+  /** Production gained per share of slaves (0.5: +1% per 2%). */
+  labor: Fixed
+  conquest: readonly SlaveConquest[]
+  /** −points × each whole `step` a faction's national slave share stands above `above`. */
+  stability: readonly { faction: string; above: Fixed; step: Fixed; points: Fixed }[]
 }
 
 export interface FactionRules {
@@ -87,6 +137,7 @@ export interface FactionRules {
   causes: readonly GreatRevoltRules[]
   /** The countries that start with no provinces, to wake in a great revolt. */
   dormant: readonly string[]
+  slaves: SlaveRules
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -98,6 +149,7 @@ export function emptyFactionRules(): FactionRules {
     peaceRaidRelation: 0,
     causes: [],
     dormant: [],
+    slaves: { factions: [], mastersTax: 0, labor: 0, conquest: [], stability: [] },
   }
 }
 
@@ -137,6 +189,8 @@ export interface MeterState {
     until: number
     source?: { from: 'event' | 'decision' | 'dynasty' | 'military'; id: string }
   } | null
+  /** A regional meter's value in each region it covers, in map order; `value` is the lowest. */
+  regions?: Readonly<Record<string, Fixed>>
 }
 
 /** A country's meters and the stat bonuses its decisions gave for good. */
@@ -145,17 +199,86 @@ export interface FactionState {
   bonuses: Readonly<Record<string, Fixed>>
 }
 
-/** Every country's meters at their start: its own start where the scenario gives one. */
+/** The regions `holds` has land in that `m` covers, in map order. */
+export function coveredRegions(
+  rules: GameRules,
+  m: MeterRules,
+  holds: (province: string) => boolean,
+): string[] {
+  const regions: string[] = []
+  if (!m.regional) return regions
+  for (const p of rules.provinces) {
+    if (regions.includes(p.region) || m.regional.except.includes(p.region)) continue
+    if (holds(p.key)) regions.push(p.region)
+  }
+  return regions
+}
+
+/**
+ * `country` with no province left in `region` drops that region from its regional meters at once, so a region
+ * retaken before the 1st starts again at the meter's `regained` value there.
+ */
+export function withoutLostRegion(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  region: string,
+): GameState {
+  const here = state.factions[country]
+  if (!here) return state
+  const holds = rules.provinces.some(
+    (p) => p.region === region && state.provinces[p.key]?.owner === country,
+  )
+  if (holds) return state
+  let meters = here.meters
+  for (const m of metersOf(rules, country)) {
+    const current = meters[m.id]
+    if (!m.regional || current?.regions?.[region] === undefined) continue
+    const regions = Object.fromEntries(
+      Object.entries(current.regions).filter(([r]) => r !== region),
+    )
+    meters = { ...meters, [m.id]: regionalState(m, regions, current.lean) }
+  }
+  return meters === here.meters
+    ? state
+    : { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
+}
+
+/** A regional meter's state from its regions' values: its value the lowest, or its max with none. */
+export function regionalState(
+  m: MeterRules,
+  regions: Readonly<Record<string, Fixed>>,
+  lean: MeterState['lean'],
+): MeterState {
+  const values = Object.values(regions)
+  return { value: values.length === 0 ? m.max : Math.min(...values), lean, regions }
+}
+
+/**
+ * Every country's meters at their start: its own start where the scenario gives one, and a regional meter's
+ * each region it starts holding land in.
+ */
 export function startingFactions(rules: GameRules): Record<string, FactionState> {
+  const owners = rules.start.owners
   return Object.fromEntries(
     rules.countries.map((country) => [
       country,
       {
         meters: Object.fromEntries(
-          metersOf(rules, country).map((m) => [
-            m.id,
-            { value: rules.factions.starts[country]?.[m.id] ?? m.start, lean: null },
-          ]),
+          metersOf(rules, country).map((m) => {
+            const start = rules.factions.starts[country]?.[m.id] ?? m.start
+            if (!m.regional) return [m.id, { value: start, lean: null }]
+            const regions = coveredRegions(rules, m, (p) => owners[p] === country)
+            const starts = m.regional.starts
+            return [
+              m.id,
+              regionalState(
+                m,
+                Object.fromEntries(regions.map((r) => [r, starts[r] ?? start])),
+                null,
+              ),
+            ]
+          }),
         ),
         bonuses: {},
       },

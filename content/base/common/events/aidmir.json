@@ -1,0 +1,518 @@
+{
+  "events": [
+    {
+      "id": "freemen",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 10,
+      "cooldownMonths": 12,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "stabilityBelow",
+          "points": 30
+        }
+      ],
+      "default": "ignore",
+      "options": [
+        {
+          "id": "ignore",
+          "effects": [
+            {
+              "kind": "population",
+              "percent": -2
+            }
+          ]
+        },
+        {
+          "id": "listen",
+          "effects": [
+            {
+              "kind": "taxLevel",
+              "steps": -1
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_pardon",
+      "scope": "province",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "legitimacy",
+          "below": 40
+        },
+        {
+          "kind": "slaveShare",
+          "atLeastPercent": 5
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "pardon",
+          "effects": [
+            {
+              "kind": "slaves",
+              "percent": -10
+            },
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": 5
+            },
+            {
+              "kind": "stability",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": -2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_slave_traders",
+      "scope": "province",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "slaveShare",
+          "atLeastPercent": 5
+        }
+      ],
+      "default": "send_away",
+      "options": [
+        {
+          "id": "buy",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "slaves",
+              "percent": 10
+            }
+          ]
+        },
+        {
+          "id": "send_away",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "aidmir_eccitian_unrest",
+      "scope": "province",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "inRegion",
+          "in": ["aidmirian_eccitia"]
+        }
+      ],
+      "default": "crack_down",
+      "options": [
+        {
+          "id": "concede",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "crack_down",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": -5
+            },
+            {
+              "kind": "stability",
+              "points": -2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_overseers",
+      "scope": "province",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "slaveShare",
+          "atLeastPercent": 40
+        }
+      ],
+      "default": "ignore",
+      "options": [
+        {
+          "id": "punish",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -0.5
+            },
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": 3
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_rebellion_rumors",
+      "scope": "province",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "legitimacy",
+          "below": 25
+        }
+      ],
+      "default": "ignore",
+      "options": [
+        {
+          "id": "garrison",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_probing_neighbors",
+      "scope": "province",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "legitimacy",
+          "below": 40
+        }
+      ],
+      "default": "let_it_be",
+      "options": [
+        {
+          "id": "reinforce",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -0.5
+            }
+          ]
+        },
+        {
+          "id": "let_it_be",
+          "effects": [
+            {
+              "kind": "modifier",
+              "modifier": "localStability",
+              "amount": -10,
+              "months": 6,
+              "on": "province"
+            },
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_muberk_patrols",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "ignore",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "relation",
+              "with": "muberk",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "effects": [
+            {
+              "kind": "relation",
+              "with": "muberk",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_seirone_agents",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "legitimacy",
+          "atLeast": 0,
+          "region": "aravell"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "legitimacy",
+              "amount": -5,
+              "region": "aravell"
+            },
+            {
+              "kind": "relation",
+              "with": "seirone",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_senate_expansion",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "atWar",
+          "is": false
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "march_north",
+          "effects": [
+            {
+              "kind": "claim",
+              "on": "seirone"
+            }
+          ]
+        },
+        {
+          "id": "march_east",
+          "effects": [
+            {
+              "kind": "claim",
+              "on": "muberk"
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_masters_demand",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "grant",
+          "effects": [
+            {
+              "kind": "slaves",
+              "percent": 5
+            },
+            {
+              "kind": "stability",
+              "points": 2
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "aidmir_freedmen_petition",
+      "scope": "country",
+      "who": ["aidmir"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "slaveShare",
+          "atLeastPercent": 25
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "grant",
+          "effects": [
+            {
+              "kind": "slaves",
+              "percent": -5
+            },
+            {
+              "kind": "stability",
+              "points": 3
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

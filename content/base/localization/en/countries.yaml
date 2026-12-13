@@ -54,3 +54,7 @@ country:
     name: "The Patriarch's Faction"
   muberk_loyalists:
     name: "The Emperor's Faction"
+  free_aravell:
+    name: 'Free Aravell'
+  free_midland:
+    name: 'Free Midland'

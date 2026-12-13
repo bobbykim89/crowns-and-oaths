@@ -650,12 +650,17 @@ export function recruitOptions(
         unit: u.id,
         name: unitName(text, u.id),
         costText:
-          cost.equipment > 0
-            ? t(UI_TEXT.militaryRecruitCost, {
+          cost.slaves > 0
+            ? t(UI_TEXT.militaryRecruitCostSlaves, {
                 gold,
-                equipment: short(text, toNumber(cost.equipment)),
+                slaves: text.number(cost.slaves, { decimals: 0 }),
               })
-            : t(UI_TEXT.militaryRecruitCostGold, { gold }),
+            : cost.equipment > 0
+              ? t(UI_TEXT.militaryRecruitCost, {
+                  gold,
+                  equipment: short(text, toNumber(cost.equipment)),
+                })
+              : t(UI_TEXT.militaryRecruitCostGold, { gold }),
         tooltip: lines.join('\n'),
         refusal: problem === null ? null : militaryRefusalText(text, problem),
       }

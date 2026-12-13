@@ -1,9 +1,15 @@
 import type { Country, GameMap, Province } from '../data/content/game-map'
 import type { Point } from '../input/camera'
 
-/** The six map modes. */
+/** The seven map modes. */
 export type MapModeId =
-  'political' | 'terrain' | 'tradeRoutes' | 'navalDominance' | 'relationship' | 'stability'
+  | 'political'
+  | 'terrain'
+  | 'tradeRoutes'
+  | 'navalDominance'
+  | 'relationship'
+  | 'stability'
+  | 'legitimacy'
 
 /** Every other country's relationship with the player, in whole points, for the relationship mode. */
 export interface RelationShades {
@@ -92,11 +98,17 @@ export function relationshipColor(points: number): number {
   return stabilityColor({ local: points, revolt: false })
 }
 
+/** A region's legitimacy on the stability scale: red at 0, yellow at 50, green at 100. */
+export function legitimacyColor(points: number): number {
+  return stabilityColor({ local: points, revolt: false })
+}
+
 /**
  * A province's fill color in a map mode, for `owner` (its owner now, not the map data's). The stability mode reads `shades`, by province ID: owned land
  * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
  * the player's own land keeps its country color. The trade routes mode is political, with the provinces in
- * `domestic` (by ID) in gold. The naval dominance mode shades each sea zone by `dominance` and dims land.
+ * `domestic` (by ID) in gold. The naval dominance mode shades each sea zone by `dominance` and dims land. The legitimacy mode reads
+ * `legitimacy` (0-100), by province ID: the player's land in a region with a value; the rest is grey.
  */
 export function provinceColor(
   province: Province,
@@ -107,6 +119,7 @@ export function provinceColor(
   relations?: RelationShades,
   domestic?: ReadonlySet<number>,
   dominance?: DominanceShades,
+  legitimacy?: ReadonlyMap<number, number>,
 ): number {
   if (province.kind === 'wasteland') return WASTELAND
   if (mode === 'terrain') return colors.terrains.get(province.terrain) ?? UNOWNED
@@ -122,6 +135,10 @@ export function provinceColor(
   if (mode === 'stability') {
     const shade = shades?.get(province.id)
     return shade ? stabilityColor(shade) : UNOWNED
+  }
+  if (mode === 'legitimacy') {
+    const points = legitimacy?.get(province.id)
+    return points === undefined ? UNOWNED : legitimacyColor(points)
   }
   if (mode === 'relationship' && owner !== null && owner !== relations?.player) {
     const points = relations?.values.get(owner)

@@ -11,6 +11,9 @@ Legionaries** and Mercia the **Pirate Mercenaries**. They are hired in the Milit
 your capital at once, ready to march. Its upkeep is half again as much as well, and the hire and every
 extension show as the gold line Mercenaries.
 
+The Eccitian Legionaries answer only while Aidmirian Eccitia's [legitimacy](wiki:legitimacy) is 50 or more:
+below that their button says "Eccitia's loyalty is too low".
+
 ## Contracts
 
 A contract lasts **a year**. **Extend** adds another year for the same gold, up to three years in all. Pirate

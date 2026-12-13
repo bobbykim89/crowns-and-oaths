@@ -13,11 +13,16 @@ import {
   addArmy,
   addBattle,
   onlyArmies,
+  onNextFirst,
+  rebellionRules,
   revoltRules,
   runDays,
   UPRISING,
   withMeter,
+  withProvince,
+  withRegionValue,
 } from './test-rules'
+import { meterValue, metersMonth } from './meters'
 import { hasClaim } from './war'
 
 /** North played, with no armies standing. */
@@ -232,4 +237,86 @@ test("a great revolt's provinces stay risen on the 1st, whatever their stability
     provinces: { ...s.provinces, b: { ...s.provinces.b!, stability: fixed(90) } },
   }
   expect(rollRevolts(calm, rules).provinces.b!.revolt).toBe(true)
+})
+
+// The slave rebellion: north's grip in r1 (b) or r2 (e) reaching 0 on a 1st.
+
+/** North's grip in `region` at 0.5, then the next 1st's meters: it reaches 0 and rises. */
+function risen(rules: GameRules, region = 'r1', from: GameState = start(rules)): GameState {
+  const s = withRegionValue(from, 'north', 'grip', region, fixed(0.5))
+  return metersMonth(onNextFirst(s, rules), rules)
+}
+const monthOn = (rules: GameRules, s: GameState, months: number): GameState =>
+  greatRevoltDay({ ...s, day: s.greatRevolts[0]!.since + monthsToDays(rules, months) }, rules)
+
+test('a region at 0 rises as a slave rebellion, once', () => {
+  const rules = rebellionRules()
+  const s = risen(rules)
+  expect(s.greatRevolts.map((r) => [r.cause, r.provinces])).toEqual([['r1_rising', ['b']]])
+  expect(s.provinces.b!.revolt).toBe(true)
+  expect(s.provinces.e!.revolt).toBe(false)
+  // Still at 0 the next 1st: no second rebellion.
+  const again = metersMonth(onNextFirst(s, rules), rules)
+  expect(again.greatRevolts).toHaveLength(1)
+})
+
+test('unanswered for a month, it breaks away to its country, which wakes', () => {
+  const rules = rebellionRules()
+  const s = risen(rules)
+  // The day before it is due it waits; that day it goes.
+  const eve = greatRevoltDay(
+    { ...s, day: s.greatRevolts[0]!.since + monthsToDays(rules, 1) - 1 },
+    rules,
+  )
+  expect(eve.provinces.b!.owner).toBe('north')
+  const due = monthOn(rules, s, 1)
+  expect(due.provinces.b!.owner).toBe('freeland')
+  expect(isDormant(due, rules, 'freeland')).toBe(false)
+  expect(due.greatRevolts).toEqual([])
+})
+
+test('with an army in the region when the month is up it waits 6 months', () => {
+  const rules = rebellionRules()
+  let s = risen(rules)
+  // North's army fights the rebels in b as the month runs out.
+  const rebels = rebelsIn(s, 'b')[0]!.id
+  s = addBattle(addArmy(s, rules, 'army-1', 'north', 'b', ['spear', 'spear']), ['army-1'], [rebels])
+  s = monthOn(rules, s, 1)
+  expect(s.greatRevolts[0]!.garrisoned).toBe(true)
+  expect(s.provinces.b!.owner).toBe('north')
+  // The battle over and the army gone, it still waits its six months.
+  s = onlyArmies({ ...s, military: { ...s.military, battles: {} } }, [rebels])
+  expect(monthOn(rules, s, 3).provinces.b!.owner).toBe('north')
+  expect(monthOn(rules, s, 6).provinces.b!.owner).toBe('freeland')
+})
+
+test("beaten, the region is at 30 and doesn't rise again the next 1st", () => {
+  const rules = rebellionRules()
+  const s = greatRevoltDay(endRevolt(risen(rules), rules, 'b'), rules)
+  expect(s.greatRevolts).toEqual([])
+  expect(meterValue(s, rules, 'north', 'grip', 'r1')).toBe(fixed(30))
+  // Only its own region resets.
+  expect(meterValue(s, rules, 'north', 'grip', 'r2')).toBe(fixed(54.5))
+  const next = metersMonth(onNextFirst(s, rules), rules)
+  expect(next.greatRevolts).toEqual([])
+  expect(meterValue(next, rules, 'north', 'grip', 'r1')).toBe(fixed(29.5))
+})
+
+test('a rebellion may go to a country that already exists', () => {
+  // As Aidmirian Eccitia's goes to the Free Tribes.
+  const rules = rebellionRules('south')
+  const s = monthOn(rules, risen(rules, 'r2'), 1)
+  expect(s.provinces.e!.owner).toBe('south')
+  expect(
+    Object.values(s.military.armies).some((a) => a.country === 'south' && a.province === 'e'),
+  ).toBe(true)
+})
+
+test('a rebellion to no country leaves unowned land, its slaves freed', () => {
+  // As the Great Desert's does.
+  const rules = rebellionRules()
+  const from = withProvince(start(rules), 'e', { slaves: 5000 })
+  const s = monthOn(rules, risen(rules, 'r2', from), 1)
+  expect(s.provinces.e!.owner).toBe(null)
+  expect(s.provinces.e!.slaves).toBe(0)
 })

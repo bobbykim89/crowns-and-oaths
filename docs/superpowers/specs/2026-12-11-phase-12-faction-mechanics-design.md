@@ -302,7 +302,8 @@ A meter is data:
 
 - Provinces of countries whose faction is `aidmir` or `kush` have a **slave population** beside the free
   one. The 149 scenario gives each such region a starting slave share; the shares are tuned so that
-  Aidmir's and each Kush kingdom's starting monthly gold stays within ±10% of today's.
+  Aidmir's and each Kush kingdom's starting monthly tax stays within ±10% of today's. The rule is on tax, not
+  net gold: net moves further, since costs stay (the developer's ruling of 2026-12-13).
 - **Slaves:** eat food; pay no tax; give no manpower; want no luxuries; add **slave labor**: the province's
   production (farms, mines, workshops) +1% per 2% of its people who are slaves. Growth and movement apply to
   both parts in proportion.
@@ -338,7 +339,8 @@ A meter is data:
 ### Kush caste rigidity
 
 - **Country**, 0-100, start per kingdom in the scenario (40-80). Effects slide across the whole range:
-  production +0% (0) to +20% (100); tax +20% (0) to +0% (100); stability target +10 (0) to -10 (100).
+  production +0% (0) to +20% (100); tax +20% (0) to +0% (100); stability target -10 (0) to +10 (100), so
+  loose castes pay in stability for their tax (the developer's change of 2026-12-13; it was +10 to -10).
 - **Loosening frees slaves:** when rigidity falls, each province's slave share falls to at most rigidity ×
   0.2% of its people, the freed joining the free population.
 - **Events** (`events/kush.json`): loosening proposals (talent, taxation, too many slaves) with matching
@@ -465,7 +467,7 @@ A meter is data:
   are things the player does, its failure has teeth.
 - **An unreadable number.** Every value a meter changes shows that meter's line in its tooltip; every
   monthly change lists its causes.
-- **Breaking the base game.** With the slave split, every faction's starting monthly gold stays within ±10%
+- **Breaking the base game.** With the slave split, every faction's starting monthly tax stays within ±10%
   of today's; a two-year run of each faction stays deterministic and inside today's speed budget.
 - **A still world that punishes for nothing.** Without the AI, no faction's meter falls into a great revolt
   in the first five years if the player plays reasonably (uses the levers the faction has).
@@ -477,7 +479,7 @@ A meter is data:
   stat's formula with a faction bonus beside research; each new condition and effect; great revolts (rise,
   defectors, beaten, broken away, the dormant country waking); per PR, its faction rules.
 - **Base pack:** factions and meters load; each faction's two-year ledger adds up; Aidmir's and the Kush
-  kingdoms' starting gold within ±10% (12b); the five-year anti-goal run per faction with a scripted
+  kingdoms' starting tax within ±10% (12b); the five-year anti-goal run per faction with a scripted
   "reasonable player" (pays the bribe, suppresses, takes the obvious event options); determinism from one
   seed; the speed budget.
 - **e2e:** per PR one flow: 12a Muberk's Balance moved by an event into the Emperor band, the attack line
@@ -508,4 +510,4 @@ The developer names these later; each ships as a placeholder in `localization/en
 - Exact event texts and the events' weights and cooldowns, within the counts above.
 - The Faction panel's layout within the existing panel style; the hotkey letter.
 - Which provinces get the `coal` feature (a handful in the north, a few elsewhere), the colonial sea-lane
-  zones, and the starting slave shares, within the ±10% gold rule.
+  zones, and the starting slave shares, within the ±10% tax rule.

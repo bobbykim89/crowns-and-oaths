@@ -85,6 +85,14 @@ export const unitsSchema = z
         needsRouteWithRoster: textId.optional(),
         /** Takes no landing penalty. */
         landsFreely: z.boolean().optional(),
+        /** Recruited from the province's slaves instead of the manpower pool (Slave Infantry). */
+        fromSlaves: z.boolean().optional(),
+        /** Taken only while the country's meter (a regional one's in `region`) is at least `atLeast`. */
+        gate: z
+          .strictObject({ meter: textId, region: textId.optional(), atLeast: z.number() })
+          .optional(),
+        /** The country's meter moves by `amount` points at the order, in the province's region. */
+        onRecruit: z.strictObject({ meter: textId, amount: z.number() }).optional(),
       }),
     ),
     /**
@@ -442,6 +450,8 @@ export function militaryTextKeys(
 ): string[] {
   return [
     ...(units?.units.map((u) => `unit.${u.id}.name`) ?? []),
+    // A gated unit's refusal: "Eccitia's loyalty is too low".
+    ...(units?.units.filter((u) => u.gate).map((u) => `unit.${u.id}.gated`) ?? []),
     ...(rosters?.rosters.map((r) => `roster.${r.id}.name`) ?? []),
     ...new Set(
       units?.units.flatMap((u) =>
@@ -511,6 +521,17 @@ function toUnitRules(file: UnitsFile, unit: UnitsFile['units'][number]): UnitRul
       : null,
     needsRouteWithRoster: unit.needsRouteWithRoster ?? null,
     landsFreely: unit.landsFreely ?? false,
+    fromSlaves: unit.fromSlaves ?? false,
+    gate: unit.gate
+      ? {
+          meter: unit.gate.meter,
+          region: unit.gate.region ?? null,
+          atLeast: fixed(unit.gate.atLeast),
+        }
+      : null,
+    onRecruit: unit.onRecruit
+      ? { meter: unit.onRecruit.meter, amount: fixed(unit.onRecruit.amount) }
+      : null,
   }
 }
 

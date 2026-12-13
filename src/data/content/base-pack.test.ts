@@ -41,11 +41,13 @@ import {
   toNumber,
   TREATY_KINDS,
   meterValue,
+  recruitCost,
+  stabilityTarget,
   type GameRules,
   type GameState,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
-import { onlyArmies, withFinishedResearch, withWar } from '../../sim/test-rules'
+import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
 import { researchPanelView } from '../../ui/research-view'
 import { buildLibrary, validateWiki } from '../../wiki/library'
@@ -102,7 +104,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
     ['known-world'],
-    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings'],
+    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings', 'slaves'],
     [
       'stability',
       'tax-level',
@@ -118,6 +120,8 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'balance-of-power',
       'merchant-council',
       'great-revolts',
+      'legitimacy',
+      'caste-rigidity',
     ],
     ['diplomacy', 'relationships', 'treaties'],
     ['trade', 'trade-routes', 'merchants'],
@@ -175,8 +179,8 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
-/** The two Muberk factions that wake in a civil war. */
-const DORMANT = ['muberk_patriarchs', 'muberk_loyalists']
+/** The two Muberk factions that wake in a civil war, and the two lands Aidmir's slaves may free. */
+const DORMANT = ['muberk_patriarchs', 'muberk_loyalists', 'free_aravell', 'free_midland']
 
 const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
   north_kush: ['tavrakand', 'himesh'],
@@ -201,7 +205,7 @@ test('about 300 land provinces and 40-60 sea zones; regions only on land', () =>
   expect(map.provinces.filter((p) => p.kind !== 'land' && p.region !== null)).toEqual([])
 })
 
-test('every country owns land and a capital it holds, but the two dormant Muberk factions', () => {
+test('every country owns land and a capital it holds, but the dormant ones', () => {
   const { map, rules } = content()
   expect(rules.factions.dormant).toEqual(DORMANT)
   for (const c of map.countries) {
@@ -489,9 +493,9 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json (Muberk's follow).
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, Kush's, Mercia's and Muberk's are their own).
   const general = events.events.filter(
-    (e) => !e.id.startsWith('muberk_') && !e.id.startsWith('mercia_'),
+    (e) => !/^(muberk|mercia|kush|aidmir)_/.test(e.id) && e.id !== 'freemen',
   )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
@@ -503,16 +507,13 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
     'generous_patron',
     'bountiful_harvest',
     'earthquake',
-    'freemen',
     'nobles_refuse_tax',
     'corrupt_official',
     'bandits',
     'advisor_retires',
     'pirate_invasion',
   ])
-  expect(general.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
-    ['freemen', ['aidmir']],
-  ])
+  expect(general.filter((e) => e.who !== null)).toEqual([])
   expect(general.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
@@ -594,11 +595,12 @@ test("Muberk's events and Restore the Empire load and are the player's", () => {
     { kind: 'civilWar', above: fixed(85), cause: 'muberk_patriarchs_rising' },
     { kind: 'civilWar', below: fixed(15), cause: 'muberk_emperor_rising' },
   ])
-  expect(factions.causes).toEqual([
+  expect(factions.causes.filter((c) => c.id.startsWith('muberk_'))).toEqual([
     {
       id: 'muberk_patriarchs_rising',
       to: 'muberk_patriarchs',
       waitMonths: 6,
+      garrisonWaitMonths: null,
       defectOneIn: 3,
       reset: { meter: 'balanceOfPower', value: fixed(50) },
     },
@@ -606,6 +608,7 @@ test("Muberk's events and Restore the Empire load and are the player's", () => {
       id: 'muberk_emperor_rising',
       to: 'muberk_loyalists',
       waitMonths: 6,
+      garrisonWaitMonths: null,
       defectOneIn: 3,
       reset: { meter: 'balanceOfPower', value: fixed(50) },
     },
@@ -762,6 +765,8 @@ test('every country has its government and culture', () => {
     archipelago_natives: ['none', null],
     muberk_patriarchs: ['order', 'muberk'],
     muberk_loyalists: ['empire', 'muberk'],
+    free_aravell: ['kingdom', 'northern'],
+    free_midland: ['kingdom', 'muberk'],
     ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
   }
   expect(
@@ -907,8 +912,8 @@ test('starting relations follow the faction table', () => {
   expect(attitude[pairKey('seirone', 'dagoria')]).toBe('friendly')
   expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
   expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
-  // The dormant Muberk factions start neutral with everyone.
-  expect(Object.keys(value)).toHaveLength((27 * 26) / 2)
+  // The dormant countries start neutral with everyone.
+  expect(Object.keys(value)).toHaveLength((29 * 28) / 2)
   expect(attitude[pairKey('muberk_patriarchs', 'muberk')]).toBe('neutral')
 })
 
@@ -1290,7 +1295,8 @@ const SHRUNK_FOR_UPKEEP: string[] = []
 
 test('every country starts with about one regiment per 10,000 manpower, at least 2', () => {
   const { rules } = content()
-  const g = newGame(rules, 1)
+  // Armies stand for the whole people: Slave Infantry is drawn from the slaves, so they count as if free.
+  const g = newGame({ ...rules, start: { ...rules.start, slaves: {} } }, 1)
   const shrunk = new Set(SHRUNK_FOR_UPKEEP)
   for (const country of rules.countries) {
     if (!rules.provinces.some((p) => rules.start.owners[p.key] === country)) continue
@@ -2314,6 +2320,16 @@ function withoutMeters(rules: GameRules): GameRules {
   return { ...rules, factions: { ...rules.factions, meters: {} } }
 }
 
+/** The same rules with no slaves at the start. */
+function withNoSlaves(rules: GameRules): GameRules {
+  return { ...rules, start: { ...rules.start, slaves: {} } }
+}
+
+/** The same rules with no faction meters and no slaves at the start: the game before Phase 12. */
+function withoutSlaves(rules: GameRules): GameRules {
+  return withNoSlaves(withoutMeters(rules))
+}
+
 /** One month played as `player`, from the start. */
 function firstMonth(rules: GameRules, player: string): GameState {
   let s = newGame(rules, 1, player)
@@ -2321,11 +2337,23 @@ function firstMonth(rules: GameRules, player: string): GameState {
   return s
 }
 
-test("every faction's starting gold is unchanged", () => {
+test("every faction's starting gold holds", () => {
   const { rules, map } = content()
   for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
     const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
-    const before = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
+    const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
+    // Aidmir's and the Kush kingdoms' tax stays within a tenth of the game before Phase 12: their slaves
+    // pay their masters' share, and a Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4%
+    // and moves its stability target by -2 to +6. The rule is on tax: net gold moves further, since costs
+    // stay (the developer's ruling of 2026-12-13).
+    const faction = rules.factions.of[country]
+    if (faction === 'kush' || faction === 'aidmir') {
+      expect(Math.abs(now.tax - before.tax), country).toBeLessThanOrEqual(before.tax / 10)
+      if (faction !== 'kush') continue
+      const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
+      expect(now.tax, country).toBeGreaterThan(noMeters.tax)
+      continue
+    }
     if (country !== 'muberk') {
       expect(now, country).toEqual(before)
       continue
@@ -2348,9 +2376,10 @@ function factionYears(
   seed: number,
   pick: (s: GameState, rules: GameRules, event: string) => string | null,
   check: (before: GameState, after: GameState, month: string) => void,
+  setup: (s: GameState, rules: GameRules) => GameState = (s) => s,
 ): GameState {
   const { rules } = content()
-  let s = newGame(rules, seed, player)
+  let s = setup(newGame(rules, seed, player), rules)
   const answer = () => {
     for (const waiting of s.countries[player]!.pending) {
       if (waiting.kind !== 'event') {
@@ -2397,7 +2426,7 @@ const defaults = () => null
 // The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
 const LONG_RUN = 20_000
 
-test.each(['muberk', 'mercia'])(
+test.each(['muberk', 'mercia', 'aidmir', 'ambaral'])(
   'a two-year run as %s adds up and is the same twice from one seed',
   (player) => {
     const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
@@ -2454,6 +2483,90 @@ test(
   LONG_RUN,
 )
 
+test(
+  'five years as Aidmir with a reasonable player starts no great revolt',
+  () => {
+    // A reasonable player answers each event with the option that raises legitimacy most, else the default.
+    const asked: string[] = []
+    const raises = (_: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const event = rules.events.events.find((e) => e.id === id)!
+      const gain = (o: (typeof event.options)[number]) =>
+        o.effects.reduce(
+          (sum, e) => (e.kind === 'meter' && e.meter === 'legitimacy' ? sum + e.amount : sum),
+          0,
+        )
+      const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
+      return best?.id ?? null
+    }
+    // On the first day it buys the equipment for and raises two Auxiliary Archers in Villeas (Aravell)
+    // and two in Midland.
+    const garrison = (s: GameState, rules: GameRules) => {
+      const { equipment } = recruitCost(rules, 'auxiliary_archers')
+      s = setStock(s, 'aidmir', 'equipment', s.countries.aidmir!.stock.equipment + 4 * equipment)
+      const midland = rules.provinces.find(
+        (p) => p.region === 'midland' && s.provinces[p.key]?.owner === 'aidmir',
+      )!.key
+      for (const province of ['villeas', 'villeas', midland, midland]) {
+        const r = applyCommand(s, rules, 'aidmir', {
+          type: 'recruit',
+          province,
+          unit: 'auxiliary_archers',
+        })
+        if (!r.ok) throw new Error(`${province}: ${r.refusal.reason}`)
+        s = r.state
+      }
+      return s
+    }
+    const s = factionYears(
+      'aidmir',
+      5,
+      3,
+      raises,
+      (_, after, month) => {
+        const regions = after.factions.aidmir!.meters.legitimacy!.regions!
+        for (const [region, value] of Object.entries(regions)) {
+          expect(value, `${region} ${month}`).toBeGreaterThan(0)
+        }
+      },
+      garrison,
+    )
+    expect(s.greatRevolts).toEqual([])
+    expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
+  },
+  LONG_RUN,
+)
+
+test(
+  'five years as Ambaral answering with the defaults starts no great revolt',
+  () => {
+    const asked: string[] = []
+    const s = factionYears(
+      'ambaral',
+      5,
+      3,
+      (_, __, id) => {
+        asked.push(id)
+        return null
+      },
+      () => {},
+    )
+    expect(s.greatRevolts).toEqual([])
+    expect(asked.some((id) => id.startsWith('kush_'))).toBe(true)
+  },
+  LONG_RUN,
+)
+
+test('a year of the base game as Aidmir runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1, 'aidmir')
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game as Aidmir: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2)
+})
+
 test('a year of the base game as Muberk runs in well under a second', () => {
   const { rules } = content()
   let g = newGame(rules, 1, 'muberk')
@@ -2464,4 +2577,116 @@ test('a year of the base game as Muberk runs in well under a second', () => {
   // Muberk's meter was there to run; with no event answered, nothing leaned it off 50.
   expect(g.factions.muberk!.meters.balanceOfPower!.value).toBe(fixed(50))
   expect(seconds).toBeLessThan(2)
+})
+
+test("the Kush kingdoms' rigidity and events load and are the player's", () => {
+  const { rules } = content()
+  const rigidity = rules.factions.meters.kush!.find((m) => m.id === 'casteRigidity')!
+  expect(rigidity).toMatchObject({ min: 0, max: fixed(100), start: fixed(60), drift: 0 })
+  expect(rigidity.bands).toEqual([
+    {
+      from: 0,
+      effects: [
+        { stat: 'production', amount: 0, to: percent(20) },
+        { stat: 'tax', amount: percent(20), to: 0 },
+        { stat: 'stability.target', amount: fixed(-10), to: fixed(10) },
+      ],
+    },
+  ])
+  // Loose castes pay in stability for their tax: the high castes resent losing their place.
+  const casteStability = (kingdom: string) =>
+    stabilityTarget(newGame(rules, 1, kingdom), rules, kingdom, null).causes.faction
+  expect(casteStability('devakshi')).toBe(fixed(-2)) // rigidity 40
+  expect(casteStability('madhyavar')).toBe(fixed(6)) // rigidity 80
+  expect(rigidity.triggers).toEqual([{ kind: 'slaveCap', perPoint: percent(0.2) }])
+  expect(rules.factions.slaves.conquest).toContainEqual({
+    faction: 'kush',
+    meter: 'casteRigidity',
+    perPoint: percent(0.2),
+  })
+  const starts: Record<string, number> = {
+    ambaral: 70,
+    dakshavan: 50,
+    devakshi: 40,
+    gorvana: 55,
+    himesh: 65,
+    kanthira: 45,
+    madhyavar: 80,
+    paschimar: 60,
+    rajavanti: 50,
+    shvetapur: 75,
+    taluvar: 45,
+    tavrakand: 60,
+  }
+  const game = newGame(rules, 1)
+  for (const [kingdom, value] of Object.entries(starts)) {
+    expect(game.factions[kingdom]!.meters.casteRigidity!.value, kingdom).toBe(fixed(value))
+  }
+  // No Kush province starts above its owner's cap: rigidity × 0.2%.
+  for (const [key, p] of Object.entries(game.provinces)) {
+    const value = p.owner === null ? undefined : starts[p.owner]
+    if (value === undefined) continue
+    expect(p.slaves, key).toBeLessThanOrEqual(Math.round(p.population * value * 0.002))
+  }
+  const kush = rules.events.events.filter((e) => e.id.startsWith('kush_'))
+  expect(kush.map((e) => e.id)).toEqual([
+    'kush_talent',
+    'kush_tax_reform',
+    'kush_too_many_slaves',
+    'kush_temple_purity',
+    'kush_spice_caravans',
+    'kush_muberk_merchants',
+    'kush_border_dispute',
+    'kush_royal_claim',
+  ])
+  for (const e of kush) {
+    expect(e.who).toEqual(['kush'])
+    expect(e.scope).toBe('country')
+    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+  }
+})
+
+test("Aidmir's events load and are the player's", async () => {
+  const { rules } = content()
+  const files = await readPackFiles('content/base')
+  const read = (path: string): { events: { id: string }[] } =>
+    JSON.parse((files[path] as string | undefined) ?? '{"events":[]}') as {
+      events: { id: string }[]
+    }
+  const aidmir = read('common/events/aidmir.json').events.map((e) => e.id)
+  expect(aidmir).toEqual([
+    'freemen',
+    'aidmir_pardon',
+    'aidmir_slave_traders',
+    'aidmir_eccitian_unrest',
+    'aidmir_overseers',
+    'aidmir_rebellion_rumors',
+    'aidmir_probing_neighbors',
+    'aidmir_muberk_patrols',
+    'aidmir_seirone_agents',
+    'aidmir_senate_expansion',
+    'aidmir_masters_demand',
+    'aidmir_freedmen_petition',
+  ])
+  expect(read('common/events/kingdom.json').events.map((e) => e.id)).not.toContain('freemen')
+  const events = rules.events.events.filter((e) => aidmir.includes(e.id))
+  expect(events).toHaveLength(12)
+  for (const e of events) {
+    expect(e.who, e.id).toEqual(['aidmir'])
+    expect(e.conditions, e.id).toContainEqual({ kind: 'isPlayer' })
+  }
+  const event = (id: string) => events.find((e) => e.id === id)!
+  const option = (id: string, o: string) => event(id).options.find((x) => x.id === o)!.effects
+  expect(event('aidmir_pardon').scope).toBe('province')
+  expect(option('aidmir_pardon', 'pardon')).toEqual([
+    { kind: 'slaves', share: percent(-10) },
+    { kind: 'meter', meter: 'legitimacy', amount: fixed(5) },
+    { kind: 'stability', points: fixed(2) },
+  ])
+  expect(option('aidmir_seirone_agents', 'refuse')).toContainEqual({
+    kind: 'meter',
+    meter: 'legitimacy',
+    amount: fixed(-5),
+    region: 'aravell',
+  })
 })

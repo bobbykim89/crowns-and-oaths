@@ -22,7 +22,7 @@ import {
 } from '../sim'
 import { endRevolt } from '../sim/rebels'
 import type { PeaceTermId } from '../sim/war'
-import { editDynasty, setStock, withModifier } from '../sim/test-rules'
+import { editDynasty, REGIONAL_METER, setStock, withFaction, withModifier } from '../sim/test-rules'
 import {
   effectLines,
   eventPopupView,
@@ -956,4 +956,43 @@ test('a blocked option shows greyed with its reason', () => {
   const v = eventPopupView(g, blocked, player, text, name)!
   expect(v.options[0]!.disabled).toBe('Not possible now')
   expect(v.options[1]!.disabled).toBeNull()
+})
+
+test('the slave and regional tools have their lines', () => {
+  const legit = withFaction(rules, 'aidmir', 'aidmir', [
+    {
+      ...REGIONAL_METER,
+      id: 'legitimacy',
+      regional: { except: ['aidmir'], starts: {}, regained: fixed(30) },
+    },
+  ])
+  const g = newGame(legit, 1, 'aidmir')
+  const one = (effect: Effect, targets = NO_TARGETS) =>
+    effectLines(g, legit, 'aidmir', targets, [effect], text, name).map((l) => l.text)
+  expect(one({ kind: 'meter', meter: 'legitimacy', amount: fixed(-5), region: 'aravell' })).toEqual(
+    ['Legitimacy in Aravell -5'],
+  )
+  // A province event's move falls on its province's region.
+  expect(
+    one(
+      { kind: 'meter', meter: 'legitimacy', amount: fixed(5) },
+      { ...NO_TARGETS, province: 'villeas' },
+    ),
+  ).toEqual(['Legitimacy in Aravell +5'])
+  expect(one({ kind: 'slaves', share: percent(-10) })).toEqual(['Frees 10% of the slaves'])
+  expect(one({ kind: 'slaves', share: percent(10) })).toEqual(['10% more slaves'])
+  // Its tooltip links the Slaves article.
+  const [freed] = effectLines(
+    g,
+    legit,
+    'aidmir',
+    NO_TARGETS,
+    [{ kind: 'slaves', share: percent(-10) }],
+    text,
+    name,
+  )
+  expect(freed!.article).toBe('slaves')
+  expect(one({ kind: 'claim', on: 'kush' })).toEqual([
+    'The Kush kingdoms: a claim on each that borders us',
+  ])
 })

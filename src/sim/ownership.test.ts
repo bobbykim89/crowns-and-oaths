@@ -33,6 +33,7 @@ import {
   setStability,
   testRules,
   withBuildings,
+  withFaction,
   withProvince,
 } from './test-rules'
 
@@ -229,4 +230,24 @@ test("a royal palace works only in its owner's capital", () => {
   expect(provinceOutput(lost, rules, 'b').tax).toBeGreaterThan(
     provinceOutput(withBuildings(lost, 'b', []), rules, 'b').tax,
   )
+})
+
+test('a province ceded to a country that keeps no slaves frees them', () => {
+  const keeping = withFaction(rules, 'south', 'masters', [])
+  const r = {
+    ...keeping,
+    factions: {
+      ...keeping.factions,
+      slaves: { ...keeping.factions.slaves, factions: ['masters'] },
+    },
+  }
+  const s = withProvince(start(), 'b', { slaves: 30_000 })
+  // South keeps slaves: they stay slaves.
+  expect(cedeProvince(s, r, 'b', 'south').provinces.b!.slaves).toBe(30_000)
+  // Nobody keeps slaves on unowned land or in north.
+  expect(cedeProvince(s, rules, 'b', 'south').provinces.b).toMatchObject({
+    population: 100_000,
+    slaves: 0,
+  })
+  expect(cedeProvince(s, r, 'b', null).provinces.b!.slaves).toBe(0)
 })

@@ -4,7 +4,7 @@ import { hasTreaty } from './diplomacy'
 import { fixed, mul, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
-import { isCore } from './ownership'
+import { cedeProvince, isCore } from './ownership'
 import { makePeace, offerCost, payReparations, peaceAnswer, takeable } from './peace'
 import { routeBlock } from './trade'
 import {
@@ -16,6 +16,8 @@ import {
   setStock,
   testRules,
   withClaim,
+  withFaction,
+  MOOD_METER,
   withPower,
   withProvince,
   withRelation,
@@ -299,4 +301,45 @@ test('a second peace with the same terms renews them rather than adding them up'
   ])
   const humiliated = twice.countries.south!.modifiers.filter((m) => m.source === 'humiliated')
   expect(humiliated).toEqual([expect.objectContaining({ until })])
+})
+
+/** North keeps slaves as `faction`, with `conquest` for its faction and a rigidity meter at 60. */
+const slaveKeeping = (conquest: GameRules['factions']['slaves']['conquest']) => {
+  const r = withFaction(rules, 'north', 'masters', [
+    { ...MOOD_METER, id: 'rigidity', start: fixed(60) },
+  ])
+  return {
+    ...r,
+    factions: {
+      ...r.factions,
+      slaves: { ...r.factions.slaves, factions: ['masters'], conquest },
+    },
+  }
+}
+
+test("a conquering faction enslaves its share of a conquered province's free people", () => {
+  const r = slaveKeeping([{ faction: 'masters', share: percent(30) }])
+  const after = makePeace(occupy(atWar(r), 'd'), r, offer(['d']))
+  expect(after.provinces.d).toMatchObject({ owner: 'north', population: 150_000, slaves: 45_000 })
+})
+
+test("a caste faction enslaves its rigidity's share", () => {
+  const r = slaveKeeping([{ faction: 'masters', meter: 'rigidity', perPoint: percent(0.2) }])
+  const after = makePeace(occupy(atWar(r), 'd'), r, offer(['d']))
+  expect(after.provinces.d!.slaves).toBe(18_000)
+})
+
+test('a country whose faction keeps no slaves enslaves nobody', () => {
+  const after = makePeace(occupy(atWar(), 'd'), rules, offer(['d']))
+  expect(after.provinces.d!.slaves).toBe(0)
+})
+
+test('a province freed on its way out is enslaved again on its way back', () => {
+  const r = slaveKeeping([{ faction: 'masters', share: percent(30) }])
+  // North's d with 40,000 slaves, ceded to south: all freed.
+  let s = withProvince(atWar(r), 'd', { owner: 'north', slaves: 40_000 })
+  s = cedeProvince(s, r, 'd', 'south')
+  expect(s.provinces.d).toMatchObject({ population: 150_000, slaves: 0 })
+  const back = makePeace(occupy(s, 'd'), r, offer(['d']))
+  expect(back.provinces.d!.slaves).toBe(45_000)
 })

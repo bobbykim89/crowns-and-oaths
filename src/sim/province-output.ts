@@ -6,9 +6,11 @@ import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
+import { factionBonus } from './meters'
 import { luxuryTaxBonus, stabilityModifier } from './stability'
 import { buildingWorks, isCore } from './ownership'
 import { effectsIn } from './research'
+import { freePeople, slaveShare, taxPeople } from './slaves'
 import { isActive } from './trade'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
@@ -37,6 +39,8 @@ export interface ProvinceOutput {
   taxNonCore: Fixed
   /** What its buildings cost to keep in a day (≥ 0): their monthly upkeep, summed, over 30 days. */
   upkeep: Fixed
+  /** Its slaves' labor: the ratio added to its production (half its slave share). */
+  labor: Fixed
   /** Farming, step by step: each later part is the change that step made, so they add up to `farming`. */
   farmingParts: {
     base: Fixed
@@ -48,6 +52,10 @@ export interface ProvinceOutput {
     flat: Fixed
     /** The ruler's production bonus, beside stability's modifier. */
     ruler: Fixed
+    /** Its slaves' labor. */
+    slaves: Fixed
+    /** The owner's faction meters' production (Kush caste rigidity). */
+    faction: Fixed
     stability: Fixed
   }
 }
@@ -70,8 +78,13 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const mod = stabilityModifier(rules, owner?.stability ?? government.stability.base)
   const ruler =
     ownerId === null ? { corruption: 0, production: 0 } : rulerEffects(state, rules, ownerId)
-  /** Production x (1 + stability's modifier + the ruler's bonus), the last step of each. */
-  const worked = (amount: Fixed) => mul(amount, ONE + mod + ruler.production)
+  const labor = mul(rules.factions.slaves.labor, slaveShare(here))
+  // The player's faction meters: production beside the ruler's, tax beside the buildings'.
+  const factionProduction = factionBonus(state, rules, ownerId, 'production')
+  const factionTax = factionBonus(state, rules, ownerId, 'tax')
+  /** Production x (1 + stability's modifier + the ruler's bonus + slave labor + the faction's), the last step. */
+  const worked = (amount: Fixed) =>
+    mul(amount, ONE + mod + ruler.production + labor + factionProduction)
 
   // Building effects, each overlaid with its terrain's replacements, summed by kind.
   let taxBonus = 0
@@ -105,7 +118,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     if (e.corruptionCut !== 0) cuts.push(e.corruptionCut)
   }
 
-  const monthlyTax = roundDiv(here.population * economy.tax.gold, economy.tax.perPopulation)
+  const monthlyTax = roundDiv(taxPeople(rules, here) * economy.tax.gold, economy.tax.perPopulation)
   const luxuriesBonus = owner ? luxuryTaxBonus(rules, owner.lastMonth) : 0
   const domesticTax = state.trade.routes.some(
     (r) =>
@@ -126,7 +139,13 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       mul(
         mul(
           roundDiv(monthlyTax, 30),
-          ONE + taxBonus + luxuriesBonus + domesticTax + advisors.tax + modifier('tax'),
+          ONE +
+            taxBonus +
+            luxuriesBonus +
+            domesticTax +
+            advisors.tax +
+            modifier('tax') +
+            factionTax,
         ),
         ONE + taxLevel.tax,
       ),
@@ -158,6 +177,8 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const afterEvents = mul(afterHarvest, ONE + modifier('farming'))
   const farming = worked(afterEvents + foodPerDay)
   const rulerFarming = mul(afterEvents + foodPerDay, ruler.production)
+  const slaveFarming = mul(afterEvents + foodPerDay, labor)
+  const factionFarming = mul(afterEvents + foodPerDay, factionProduction)
 
   const minerals = province.features.includes('minerals')
     ? worked(mul(economy.minerals.perInfrastructure * level, ONE + mineralsBonus) + mineralsPerDay)
@@ -179,12 +200,13 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     },
     luxuries: worked(luxuries),
     luxuriesWanted: roundDiv(
-      here.population * economy.luxuries.wanted,
+      freePeople(here) * economy.luxuries.wanted,
       economy.luxuries.perPopulation,
     ),
     domesticTax,
     taxNonCore,
     upkeep: roundDiv(upkeepPerMonth, 30),
+    labor,
     farmingParts: {
       base,
       terrain: afterTerrain - base,
@@ -193,7 +215,9 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       events: afterEvents - afterHarvest,
       flat: foodPerDay,
       ruler: rulerFarming,
-      stability: farming - afterEvents - foodPerDay - rulerFarming,
+      slaves: slaveFarming,
+      faction: factionFarming,
+      stability: farming - afterEvents - foodPerDay - rulerFarming - slaveFarming - factionFarming,
     },
   }
 }

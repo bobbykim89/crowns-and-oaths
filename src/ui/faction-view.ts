@@ -2,8 +2,12 @@ import type { Text } from '../data/localization'
 import {
   bandOf,
   factionLines,
+  meterBandAmount,
+  hasSlaveRegiments,
+  idleArmiesIn,
   meterCauses,
   metersOf,
+  meterValue,
   toNumber,
   type Fixed,
   type GameRules,
@@ -14,7 +18,7 @@ import {
 import { decisionsView, type DecisionRowView } from './decisions-view'
 import type { StatView } from './economy-view'
 import { factionStatText, signedPoints } from './faction-text'
-import { UI_TEXT } from './text-keys'
+import { regionNameKey, UI_TEXT } from './text-keys'
 
 // The Faction panel and the top bar's meter: each of the player's meters with its value, its band and what
 // the band gives, what moves it each month, and the faction's own decisions.
@@ -39,6 +43,20 @@ export interface MeterView {
   scale: { from: number; name: string; share: number; current: boolean }[]
   /** Where the value stands in the range, 0..1. */
   position: number
+  /** A regional meter's row for each region it covers, in map order; null for a country meter. */
+  regions: RegionRowView[] | null
+}
+
+/** One region of a regional meter: "Aravell 58 (-1)", what moves it and its band. */
+export interface RegionRowView {
+  region: string
+  name: string
+  value: string
+  change: string | null
+  causes: string[]
+  band: string
+  /** "Not suppressing: an army here has Slave Infantry", when that is all that stands there; else null. */
+  note: string | null
 }
 
 export interface FactionView {
@@ -53,6 +71,8 @@ const CAUSE_TEXT: Record<MeterInput['kind'] | 'drift', string> = {
   perActiveTradeRoute: UI_TEXT.factionCauseRoutes,
   raids: UI_TEXT.factionCauseRaids,
   warLean: UI_TEXT.factionCauseWar,
+  slaveShare: UI_TEXT.factionCauseSlaveShare,
+  suppression: UI_TEXT.factionCauseSuppression,
 }
 
 /** Points as the meter shows them: whole, or to a tenth. */
@@ -74,19 +94,43 @@ function causeName(game: GameState, text: Text, country: string, meter: string, 
   return t(UI_TEXT.factionCauseLeanFrom, { name })
 }
 
-function meterView(game: GameState, rules: GameRules, country: string, m: MeterRules, text: Text) {
+/** A regional meter's lowest region, the first in map order among equals; null with none. */
+function lowestRegion(game: GameState, country: string, m: MeterRules): string | null {
+  let lowest: [string, Fixed] | null = null
+  for (const [region, value] of Object.entries(
+    game.factions[country]?.meters[m.id]?.regions ?? {},
+  )) {
+    if (lowest === null || value < lowest[1]) lowest = [region, value]
+  }
+  return lowest?.[0] ?? null
+}
+
+/** A meter as it stands: a country meter's value, or a regional one's in `region` (its lowest by default). */
+function meterView(
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  m: MeterRules,
+  text: Text,
+  at: string | null = m.regional ? lowestRegion(game, country, m) : null,
+) {
   const { t } = text
-  const value = game.factions[country]?.meters[m.id]?.value ?? m.start
+  const current = game.factions[country]?.meters[m.id]
+  const value = (at === null ? current?.value : current?.regions?.[at]) ?? m.start
   const band = bandOf(rules, country, m.id, value)
-  const causes = meterCauses(game, rules, country, m.id)
+  // A regional meter with no region has nothing moving it.
+  const causes = m.regional && at === null ? [] : meterCauses(game, rules, country, m.id, at)
   const total = causes.reduce((sum, c) => sum + c.amount, 0)
   // The stats the current band names, in its order, each with what it gives now.
   const stats = [...new Set(m.bands[band.index]?.effects.map((e) => e.stat) ?? [])]
   const effects = stats.flatMap((stat) => {
-    const line = factionLines(game, rules, country, stat).find((l) => l.meter === m.id)
-    return line ? [factionStatText(text, rules, stat, line.amount)] : []
+    const amount = m.regional
+      ? meterBandAmount(game, rules, country, m.id, value, stat)
+      : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
+    return amount !== 0 ? [factionStatText(text, rules, stat, amount)] : []
   })
   return {
+    region: at,
     id: m.id,
     name: t(`meter.${m.id}.name`),
     value: points(text, value),
@@ -128,10 +172,25 @@ export function factionView(
 ): FactionView | null {
   const meters = metersOf(rules, player)
   if (meters.length === 0) return null
+  const { t } = text
   const own = new Set(rules.decisions.filter((d) => d.who !== null).map((d) => d.id))
   return {
     meters: meters.map((m) => {
       const v = meterView(game, rules, player, m, text)
+      const regions = m.regional
+        ? Object.keys(game.factions[player]?.meters[m.id]?.regions ?? {}).map((region) => {
+            const r = meterView(game, rules, player, m, text, region)
+            return {
+              region,
+              name: t(regionNameKey(region)),
+              value: r.value,
+              change: r.change,
+              causes: r.causes,
+              band: r.band,
+              note: suppressionNote(game, rules, player, m, region, text),
+            }
+          })
+        : null
       return {
         id: v.id,
         name: v.name,
@@ -142,6 +201,7 @@ export function factionView(
         effects: v.effects,
         scale: v.scale,
         position: v.position,
+        regions,
       }
     }),
     decisions: decisionsView(game, rules, player, text).filter((row) => own.has(row.id)),
@@ -159,20 +219,95 @@ export function topBarMeter(
   if (!m) return null
   const { t } = text
   const v = meterView(game, rules, player, m, text)
+  // A regional meter names its lowest region.
+  const region = v.region === null ? null : t(regionNameKey(v.region))
+  const params = { name: v.name, value: v.value, change: v.change ?? '', band: v.band }
+  const shown =
+    region === null
+      ? v.change === null
+        ? t(UI_TEXT.factionTopBarStill, params)
+        : t(UI_TEXT.factionTopBar, params)
+      : v.change === null
+        ? t(UI_TEXT.factionTopBarRegionStill, { ...params, region })
+        : t(UI_TEXT.factionTopBarRegion, { ...params, region })
   return {
     id: 'faction',
-    text:
-      v.change === null
-        ? t(UI_TEXT.factionTopBarStill, { name: v.name, value: v.value })
-        : t(UI_TEXT.factionTopBar, { name: v.name, value: v.value, change: v.change }),
+    text: shown,
     change: v.change,
     direction: v.direction,
     greyed: false,
     breakdown: {
-      title: t(UI_TEXT.factionTopBarTitle, { name: v.name, value: v.value, band: v.band }),
+      title:
+        region === null
+          ? t(UI_TEXT.factionTopBarTitle, params)
+          : t(UI_TEXT.factionTopBarRegionTitle, { ...params, region }),
       rows: v.causeRows,
       notes: v.effects,
       article: 'faction-meters',
     },
   }
+}
+
+/**
+ * The legitimacy map mode's shades: the player's provinces, by province ID, each colored by its region's
+ * value of the player's first regional meter (0-100). Provinces in a region the meter doesn't cover, such
+ * as the homeland, and every other country's are left out. Empty when the player has no regional meter.
+ */
+export function legitimacyShades(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  ids: ReadonlyMap<string, number>,
+): Map<number, number> {
+  const shades = new Map<number, number>()
+  const m = metersOf(rules, player).find((x) => x.regional)
+  if (!m) return shades
+  for (const p of rules.provinces) {
+    const id = ids.get(p.key)
+    if (id === undefined || p.region === null || game.provinces[p.key]?.owner !== player) continue
+    const value = meterValue(game, rules, player, m.id, p.region)
+    if (value !== null) shades.set(id, toNumber(value))
+  }
+  return shades
+}
+
+/** "Legitimacy 58": each of the player's regional meters in the region of `key`, a province of the player's. */
+export function provinceMeters(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+  player: string,
+  text: Text,
+): string[] {
+  const region = rules.provinces.find((p) => p.key === key)?.region ?? null
+  if (region === null || game.provinces[key]?.owner !== player) return []
+  return metersOf(rules, player).flatMap((m) => {
+    const value = m.regional ? meterValue(game, rules, player, m.id, region) : null
+    return value === null
+      ? []
+      : [
+          text.t(UI_TEXT.provinceMeter, {
+            meter: text.t(`meter.${m.id}.name`),
+            value: points(text, value),
+          }),
+        ]
+  })
+}
+
+/**
+ * Why no army suppresses `region` when one stands there idle: each has Slave Infantry. Null when the meter has
+ * no suppression, when an army suppresses, or when none stands there.
+ */
+function suppressionNote(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  m: MeterRules,
+  region: string,
+  text: Text,
+): string | null {
+  if (!m.inputs.some((i) => i.kind === 'suppression')) return null
+  const armies = idleArmiesIn(game, rules, player, region)
+  if (armies.length === 0 || armies.some((a) => !hasSlaveRegiments(rules, a))) return null
+  return text.t(UI_TEXT.factionNotSuppressing)
 }

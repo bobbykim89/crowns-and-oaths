@@ -2,6 +2,7 @@ import {
   FACTION_STATS,
   fixed,
   percent,
+  REGIONAL_STATS,
   type BandEffect,
   type FactionRules,
   type MeterInput,
@@ -43,6 +44,18 @@ const inputSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('warLean'), decision: id, perMonth: points }),
   z.strictObject({ kind: z.literal('perActiveTradeRoute'), amount: points }),
   z.strictObject({ kind: z.literal('raids'), amount: points }),
+  /** A regional meter's: `amount` a month while the region's slave share is above `abovePercent`. */
+  z.strictObject({
+    kind: z.literal('slaveShare'),
+    abovePercent: z.number().min(0).max(100),
+    amount: points,
+  }),
+  /** A regional meter's: `amount` while an idle, slave-free army holds the region; `lossesPercent` its cost. */
+  z.strictObject({
+    kind: z.literal('suppression'),
+    amount: points,
+    lossesPercent: z.number().min(0).max(100),
+  }),
 ])
 
 const triggerSchema = z.discriminatedUnion('kind', [
@@ -58,6 +71,14 @@ const triggerSchema = z.discriminatedUnion('kind', [
     chancePercent: z.number().min(0).max(100),
     conditions: z.array(conditionSchema).default([]),
   }),
+  /** Each of the country's provinces holds at most value × `percentPerPoint` slaves; the rest go free. */
+  z.strictObject({ kind: z.literal('slaveCap'), percentPerPoint: z.number().min(0).max(100) }),
+  /** A regional meter's: a region at or below `atMost` rises as the cause named for it. */
+  z.strictObject({
+    kind: z.literal('slaveRebellion'),
+    atMost: points,
+    causes: z.record(id, id),
+  }),
 ])
 
 const meterSchema = z.strictObject({
@@ -69,6 +90,39 @@ const meterSchema = z.strictObject({
   inputs: z.array(inputSchema).default([]),
   bands: z.array(z.strictObject({ from: points, effects: z.array(effectSchema) })).min(1),
   triggers: z.array(triggerSchema).default([]),
+  /** One value for each region its country holds land in, but `except`; a region gained later starts at `regained`. */
+  regional: z
+    .strictObject({
+      except: z.array(id).default([]),
+      starts: z.record(id, points).default({}),
+      regained: points,
+    })
+    .optional(),
+})
+
+const share = z.number().min(0).max(100)
+
+const slavesSchema = z.strictObject({
+  /** The factions whose provinces keep slaves. */
+  factions: z.array(id),
+  /** The share of a free person's tax each slave's masters pay. */
+  mastersTaxPercent: share,
+  /** Production gained per share of slaves, in percent (50: +1% per 2%). */
+  laborPercent: z.number().min(0),
+  conquest: z.array(
+    z.union([
+      z.strictObject({ faction: id, percent: share }),
+      z.strictObject({ faction: id, meter: id, percentPerPoint: z.number().min(0) }),
+    ]),
+  ),
+  stability: z.array(
+    z.strictObject({
+      faction: id,
+      abovePercent: share,
+      stepPercent: z.number().gt(0),
+      points: z.number(),
+    }),
+  ),
 })
 
 export const factionsSchema = z.strictObject({
@@ -81,10 +135,14 @@ export const factionsSchema = z.strictObject({
       id,
       to: id.nullable(),
       waitMonths: z.number().int().min(0),
+      /** The wait instead when an army of the country stands in its regions as `waitMonths` ends. */
+      garrisonWaitMonths: z.number().int().min(0).optional(),
       defectOneIn: z.number().int().min(0),
-      reset: z.strictObject({ meter: id, value: points }).nullable(),
+      /** A regional meter's reset names its region. */
+      reset: z.strictObject({ meter: id, value: points, region: id.optional() }).nullable(),
     }),
   ),
+  slaves: slavesSchema,
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -107,10 +165,18 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
     case 'perActiveTradeRoute':
     case 'raids':
       return { kind: i.kind, amount: fixed(i.amount) }
+    case 'slaveShare':
+      return { kind: i.kind, above: percent(i.abovePercent), amount: fixed(i.amount) }
+    case 'suppression':
+      return { kind: i.kind, amount: fixed(i.amount), losses: percent(i.lossesPercent) }
   }
 }
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
+  if (t.kind === 'slaveCap') return { kind: t.kind, perPoint: percent(t.percentPerPoint) }
+  if (t.kind === 'slaveRebellion') {
+    return { kind: t.kind, atMost: fixed(t.atMost), causes: t.causes }
+  }
   if (t.kind === 'event') {
     return {
       kind: 'event',
@@ -137,6 +203,17 @@ function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
     inputs: m.inputs.map(toInput),
     bands: m.bands.map((b) => ({ from: fixed(b.from), effects: b.effects.map(toEffect) })),
     triggers: m.triggers.map(toTrigger),
+    ...(m.regional
+      ? {
+          regional: {
+            except: m.regional.except,
+            starts: Object.fromEntries(
+              Object.entries(m.regional.starts).map(([r, v]) => [r, fixed(v)]),
+            ),
+            regained: fixed(m.regional.regained),
+          },
+        }
+      : {}),
   }
 }
 
@@ -168,10 +245,52 @@ export function toFactionRules(
       id: c.id,
       to: c.to,
       waitMonths: c.waitMonths,
+      garrisonWaitMonths: c.garrisonWaitMonths ?? null,
       defectOneIn: c.defectOneIn,
-      reset: c.reset === null ? null : { meter: c.reset.meter, value: fixed(c.reset.value) },
+      reset:
+        c.reset === null
+          ? null
+          : {
+              meter: c.reset.meter,
+              value: fixed(c.reset.value),
+              ...(c.reset.region === undefined ? {} : { region: c.reset.region }),
+            },
     })),
     dormant: countries.filter((c) => c.dormant).map((c) => c.id),
+    slaves: {
+      factions: file.slaves.factions,
+      mastersTax: percent(file.slaves.mastersTaxPercent),
+      labor: percent(file.slaves.laborPercent),
+      conquest: file.slaves.conquest.map((c) =>
+        'percent' in c
+          ? { faction: c.faction, share: percent(c.percent) }
+          : { faction: c.faction, meter: c.meter, perPoint: percent(c.percentPerPoint) },
+      ),
+      stability: file.slaves.stability.map((r) => ({
+        faction: r.faction,
+        above: percent(r.abovePercent),
+        step: percent(r.stepPercent),
+        points: fixed(r.points),
+      })),
+    },
+  }
+}
+
+/** Each region's starting slave share, as a ratio. */
+export function toSlaveShares(shares: Readonly<Record<string, number>>): Record<string, number> {
+  return Object.fromEntries(Object.entries(shares).map(([region, p]) => [region, percent(p)]))
+}
+
+/** A scenario's slave shares must name known regions. */
+export function checkSlaveShares(
+  shares: Readonly<Record<string, number>>,
+  regions: ReadonlySet<string>,
+  report: Report,
+): void {
+  for (const region of Object.keys(shares)) {
+    if (!regions.has(region)) {
+      report('scenarios/149/scenario.json', 'slaves', `unknown region "${region}"`)
+    }
   }
 }
 
@@ -182,10 +301,11 @@ export function checkFactions(
   starts: Readonly<Record<string, Readonly<Record<string, number>>>>,
   /** Every event's ID, or null while an event file is broken (it would hide its events). */
   events: ReadonlySet<string> | null,
+  /** Every region's ID, or null while the regions file is broken. */
+  regions: ReadonlySet<string> | null,
   report: Report,
 ): void {
   const factions = new Set(file.factions.map((f) => f.id))
-  const dormant = new Set(countries.filter((c) => c.dormant).map((c) => c.id))
   for (const c of countries) {
     if (c.faction !== undefined && !factions.has(c.faction)) {
       report('common/countries.json', 'countries', `${c.id}: unknown faction "${c.faction}"`)
@@ -208,8 +328,16 @@ export function checkFactions(
           break
         }
       }
+      if (m.regional && regions !== null) {
+        for (const r of [...m.regional.except, ...Object.keys(m.regional.starts)]) {
+          if (!regions.has(r)) report(FACTION_FILE, `${at}.regional`, `unknown region "${r}"`)
+        }
+      }
       for (const band of m.bands) {
         for (const e of band.effects) {
+          if (REGIONAL_STATS.has(e.stat) && !m.regional) {
+            report(FACTION_FILE, `${at}.bands`, `${m.id}: "${e.stat}" is only for a regional meter`)
+          }
           const kind = FACTION_STATS[e.stat]
           if (kind === undefined) {
             report(FACTION_FILE, `${at}.bands`, `"${e.stat}" is not a stat a faction can change`)
@@ -229,16 +357,42 @@ export function checkFactions(
         if (t.kind === 'event' && events !== null && !events.has(t.event)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown event "${t.event}"`)
         }
+        if (t.kind === 'slaveRebellion') {
+          for (const [region, cause] of Object.entries(t.causes)) {
+            if (!causes.has(cause))
+              report(FACTION_FILE, `${at}.triggers`, `unknown cause "${cause}"`)
+            if (regions !== null && !regions.has(region)) {
+              report(FACTION_FILE, `${at}.triggers`, `unknown region "${region}"`)
+            }
+          }
+        }
       }
     })
   })
+  // A cause wakes a dormant country, or hands its provinces to one that exists (Eccitia's Free Tribes).
+  const known = new Set(countries.map((c) => c.id))
   file.causes.forEach((c, i) => {
-    if (c.to !== null && !dormant.has(c.to)) {
-      report(FACTION_FILE, `causes.${i}`, `"${c.to}" is not a dormant country`)
+    if (c.to !== null && !known.has(c.to)) {
+      report(FACTION_FILE, `causes.${i}`, `unknown country "${c.to}"`)
     }
   })
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  const slaveFactions = [
+    ...file.slaves.factions,
+    ...file.slaves.conquest.map((c) => c.faction),
+    ...file.slaves.stability.map((r) => r.faction),
+  ]
+  for (const f of new Set(slaveFactions)) {
+    if (!factions.has(f)) report(FACTION_FILE, 'slaves', `unknown faction "${f}"`)
+  }
+  for (const c of file.slaves.conquest) {
+    if (!('meter' in c)) continue
+    const meters = file.factions.find((f) => f.id === c.faction)?.meters ?? []
+    if (factions.has(c.faction) && !meters.some((m) => m.id === c.meter)) {
+      report(FACTION_FILE, 'slaves.conquest', `${c.faction} has no meter "${c.meter}"`)
+    }
   }
   const byFaction = new Map(
     file.factions.map((f) => [f.id, new Map(f.meters.map((m) => [m.id, m]))]),

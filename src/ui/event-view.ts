@@ -5,6 +5,7 @@ import {
   ageOf,
   canMarry,
   fromDayNumber,
+  isRegional,
   monthsUntil,
   ONE,
   eventOptionProblem,
@@ -41,6 +42,7 @@ import {
   shipLowerKey,
   shipNameKey,
   EFFECT_LEAN,
+  regionNameKey,
   EFFECT_METER_LEAN,
 } from './text-keys'
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
@@ -184,6 +186,7 @@ const EXPLAINED: Record<
   food: { key: UI_TEXT.explainFood, article: 'food' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
   population: { key: UI_TEXT.explainPopulation, article: 'population' },
+  slaves: { key: UI_TEXT.explainSlaves, article: 'slaves' },
   modifier: { key: UI_TEXT.explainModifier, article: 'events' },
   taxLevel: { key: UI_TEXT.explainTaxLevel, article: 'tax-level' },
   revolt: { key: UI_TEXT.explainRevolt, article: 'revolts' },
@@ -254,6 +257,10 @@ export function effectLines(
               province: params.province!,
               amount: signedPercent(text, e.share),
             })
+      case 'slaves': {
+        const percent = text.number(Math.abs(toNumber(e.share)) * 100, { decimals: 0 })
+        return t(e.share < 0 ? UI_TEXT.effectSlavesFreed : UI_TEXT.effectSlavesMore, { percent })
+      }
       case 'modifier': {
         const line = text.plural(modifierEffectKey(e.modifier), e.months, {
           amount: modifierAmount(text, e.modifier, e.amount),
@@ -309,6 +316,13 @@ export function effectLines(
       case 'meter': {
         const name = t(`meter.${e.meter}.name`)
         const amount = signedPoints(text, e.amount)
+        // A regional meter moves in its region: the one named, or the province's.
+        const region =
+          e.region ??
+          (province === null ? null : rules.provinces.find((p) => p.key === province)?.region)
+        if (isRegional(rules, country, e.meter) && region) {
+          return t(UI_TEXT.effectMeterIn, { name, region: t(regionNameKey(region)), amount })
+        }
         if (!e.lean) return t(UI_TEXT.effectMeter, { name, amount })
         const perMonth = signedPoints(text, e.lean.perMonth)
         return e.amount === 0
@@ -321,7 +335,9 @@ export function effectLines(
           amount: signedWhole(text, toNumber(e.amount)),
         })
       case 'claim':
-        return t(UI_TEXT.effectClaim, { country: t(`country.${e.on}.name`) })
+        return rules.countries.includes(e.on)
+          ? t(UI_TEXT.effectClaim, { country: t(`country.${e.on}.name`) })
+          : t(UI_TEXT.effectClaimFaction, { faction: t(`faction.${e.on}.name`) })
       case 'bonus':
         return t(UI_TEXT.effectBonus, { effect: factionStatText(text, rules, e.stat, e.amount) })
       case 'routeRelationship': {
