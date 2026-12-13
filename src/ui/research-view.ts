@@ -29,6 +29,7 @@ import {
   type ResearchUnlock,
 } from '../sim'
 import type { Breakdown, StatView } from './economy-view'
+import { factionLineName } from './faction-text'
 import {
   provinceNameKey,
   RESEARCH_DAYS,
@@ -274,6 +275,12 @@ function perDayBreakdown(game: GameState, rules: GameRules, player: string, text
     rows.push({
       label: t(UI_TEXT.researchBoostRow),
       value: short(text, toNumber(points.boost), true),
+    })
+  }
+  if (points.faction !== 0) {
+    rows.push({
+      label: factionLineName(rules, player, 'research', text),
+      value: short(text, toNumber(points.faction), true),
     })
   }
   const stats = rules.buildings

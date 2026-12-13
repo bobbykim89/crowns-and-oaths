@@ -113,8 +113,11 @@ export type PlainEffect =
   | { kind: 'relation'; among: 'federation'; amount: Fixed }
   /** A treaty signed at no cost between every pair of the federation's members that lacks one. */
   | { kind: 'treaty'; treaty: FreeTreaty; among: 'federation' }
-  /** A war claim on a country, or on each country of a faction bordering ours, lasting as a justified one does. */
-  | { kind: 'claim'; on: string }
+  /**
+   * A war claim on a country, or on each country of a faction bordering ours (with `every`, on each one of
+   * it, bordering or not), lasting as a justified one does.
+   */
+  | { kind: 'claim'; on: string; every?: true }
   /** A permanent faction bonus to a stat, read by `factionBonus`. */
   | { kind: 'bonus'; stat: string; amount: Fixed }
   /** The country's routes with a partner (a country, a faction, or null for any), held to 0-100. */
@@ -144,6 +147,10 @@ export type PlainEffect =
   | { kind: 'meterDrift'; meter: string; percent: Fixed }
   /** The country leaves the federation, and the meters that measured its hold there go. */
   | { kind: 'leaveFederation' }
+  /** The coalition forms against the country now, if it hasn't already. */
+  | { kind: 'coalition' }
+  /** The country takes a new name and ruler's titles, for good. */
+  | { kind: 'style'; name: string; titles: string }
 
 export type Effect =
   | PlainEffect

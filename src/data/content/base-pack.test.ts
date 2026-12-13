@@ -133,6 +133,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'caste-rigidity',
       'federation-dominance',
       'reclaim-aravell',
+      'kush-unification',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation'],
     ['trade', 'trade-routes', 'merchants'],
@@ -2899,4 +2900,39 @@ test('Reclaim Aravell and the choice load', () => {
     },
     { kind: 'coreTime', region: 'aravell', years: 5 },
   ])
+})
+
+test('the Kush throne and the Empire load', () => {
+  const { decisions, factions } = content().rules
+  const regions = ['north_kush', 'white_kush', 'central_kush', 'west_kush', 'southern_kush']
+  const claim = decisions.find((d) => d.id === 'claim_kush_throne')!
+  expect(claim.once).toBe(true)
+  expect(claim.who).toEqual(['kush'])
+  expect(claim.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'ownsRegions', regions, every: false },
+    { kind: 'stabilityAtLeast', points: fixed(40) },
+  ])
+  expect(claim.effects).toEqual([
+    { kind: 'gold', amount: -fixed(200) },
+    { kind: 'claim', on: 'kush', every: true },
+    { kind: 'bonus', stat: 'manpower', amount: percent(10) },
+    { kind: 'coalition' },
+  ])
+  const empire = decisions.find((d) => d.id === 'form_kush_empire')!
+  expect(empire.once).toBe(true)
+  expect(empire.who).toEqual(['kush'])
+  expect(empire.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'ownsRegions', regions, every: true },
+  ])
+  expect(empire.effects).toEqual([
+    { kind: 'style', name: 'kush_empire', titles: 'kushEmpire' },
+    { kind: 'bonus', stat: 'manpower', amount: percent(10) },
+    { kind: 'bonus', stat: 'trade.income', amount: percent(10) },
+    { kind: 'bonus', stat: 'research', amount: percent(10) },
+    { kind: 'relation', with: 'muberk', amount: -fixed(10) },
+    { kind: 'notice', id: 'kushEmpire' },
+  ])
+  expect(factions.coalition).toEqual({ faction: 'kush', growth: fixed(1.5), relation: -fixed(20) })
 })

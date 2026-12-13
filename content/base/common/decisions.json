@@ -362,6 +362,92 @@
           "percent": 50
         }
       ]
+    },
+    {
+      "id": "claim_kush_throne",
+      "who": ["kush"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "ownsRegions",
+          "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"],
+          "every": false
+        },
+        {
+          "kind": "stabilityAtLeast",
+          "points": 40
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -200
+        },
+        {
+          "kind": "claim",
+          "on": "kush",
+          "every": true
+        },
+        {
+          "kind": "bonus",
+          "stat": "manpower",
+          "percent": 10
+        },
+        {
+          "kind": "coalition"
+        }
+      ]
+    },
+    {
+      "id": "form_kush_empire",
+      "who": ["kush"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "ownsRegions",
+          "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"],
+          "every": true
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "style",
+          "name": "kush_empire",
+          "titles": "kushEmpire"
+        },
+        {
+          "kind": "bonus",
+          "stat": "manpower",
+          "percent": 10
+        },
+        {
+          "kind": "bonus",
+          "stat": "trade.income",
+          "percent": 10
+        },
+        {
+          "kind": "bonus",
+          "stat": "research",
+          "percent": 10
+        },
+        {
+          "kind": "relation",
+          "with": "muberk",
+          "amount": -10
+        },
+        {
+          "kind": "notice",
+          "id": "kushEmpire"
+        }
+      ]
     }
   ]
 }

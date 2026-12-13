@@ -26,6 +26,10 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   tax: 'percent',
   /** A province's revolt chance a month: a regional meter's, reaching its region's provinces. */
   'revolt.risk': 'percent',
+  /** The country's manpower maximum. */
+  manpower: 'percent',
+  /** The country's research a day. */
+  research: 'percent',
 }
 
 /** The stats only a regional meter's bands may change: they reach provinces, not the country. */
@@ -176,6 +180,12 @@ export interface FactionRules {
   dormant: readonly string[]
   slaves: SlaveRules
   coal: CoalRules
+  /**
+   * The coalition against a rising kingdom of `faction`: once, when the player of it holds more than
+   * `growth` × its starting provinces (or by an effect), every other country of it moves its relation by
+   * `relation` and the bordering ones sign defensive pacts among themselves. Null: none.
+   */
+  coalition: { faction: string; growth: Fixed; relation: Fixed } | null
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -198,6 +208,7 @@ export function emptyFactionRules(): FactionRules {
       shortProduction: 0,
       weakUnits: [],
     },
+    coalition: null,
   }
 }
 
@@ -247,6 +258,8 @@ export interface MeterState {
 export interface FactionState {
   meters: Readonly<Record<string, MeterState>>
   bonuses: Readonly<Record<string, Fixed>>
+  /** Whether the coalition has formed against this country (it forms once). */
+  coalition: boolean
 }
 
 /** The regions `holds` has land in that `m` covers, in map order. */
@@ -331,6 +344,7 @@ export function startingFactions(rules: GameRules): Record<string, FactionState>
           }),
         ),
         bonuses: {},
+        coalition: false,
       },
     ]),
   )

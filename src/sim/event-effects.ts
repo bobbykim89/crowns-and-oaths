@@ -29,6 +29,7 @@ import { fortressIn } from './research'
 import { localStability } from './stability'
 import { leaveFamily, notify } from './succession'
 import { leaveFederation } from './federation'
+import { formCoalition } from './kush-coalition'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
@@ -64,7 +65,12 @@ function regionOf(rules: GameRules, province: string | null): string | null {
 }
 
 /** Whether a province of `country` touches one of `other`'s overland. */
-function borders(state: GameState, rules: GameRules, country: string, other: string): boolean {
+export function borders(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  other: string,
+): boolean {
   return rules.provinces.some(
     (p) =>
       state.provinces[p.key]?.owner === country &&
@@ -609,14 +615,15 @@ export function applyEffects(
         break
       case 'claim': {
         const until = s.day + monthsToDays(rules, rules.military.war.claims.years * 12)
-        // A faction: each country of it that borders ours.
+        // A faction: each country of it that borders ours, or with `every` each one of it that exists.
         const on = rules.countries.includes(effect.on)
           ? [effect.on]
           : rules.countries.filter(
               (other) =>
                 other !== country &&
                 factionOf(rules, other) === effect.on &&
-                borders(s, rules, country, other),
+                s.countries[other] !== undefined &&
+                (effect.every === true || borders(s, rules, country, other)),
             )
         for (const target of on) {
           const claims = s.war.claims.filter((c) => !(c.country === country && c.on === target))
@@ -741,6 +748,12 @@ export function applyEffects(
         s = { ...s, factions: { ...s.factions, [country]: { ...here, meters } } }
         break
       }
+      case 'coalition':
+        s = formCoalition(s, rules, country)
+        break
+      case 'style':
+        editCountry((c) => ({ ...c, style: { name: effect.name, titles: effect.titles } }))
+        break
       case 'declareWar': {
         // An order that can't be carried out does nothing more: none of its option's later effects.
         if (s.war.current !== null) return { state: s, outcome: 'atWar', targets: named }

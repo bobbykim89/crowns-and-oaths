@@ -305,6 +305,9 @@ ui:
       cores: 'Our provinces in {region} become cores at once'
       meterDrift: '{name} drifts at {percent}% from now on'
       leaveFederation: Leaves the federation
+      claimFactionEvery: '{faction}: a claim on each of them'
+      coalition: '{faction} unite against us'
+      style: 'We become the {name}'
       claim: 'A claim on {country}'
       # A claim on a faction: "The Kush kingdoms: a claim on each that borders us".
       claimFaction: '{faction}: a claim on each that borders us'
@@ -358,6 +361,8 @@ ui:
       coreTime: 'For good: a province we take there stops being a new conquest sooner.'
       cores: 'A core pays its full tax, gives all its manpower, lets you recruit and loses the non-core −10 local stability.'
       meterDrift: 'For good: its monthly drift is scaled, and nothing else about it changes.'
+      coalition: 'Once only: each of them thinks less of us, and those that border each other sign defensive pacts, so a war on one brings in its neighbors.'
+      style: "For good: our name and our ruler's titles change, even if we later lose land."
       leaveFederation: 'For good: no pact, customs union, access or docking with the members, no Federation Dominance, and no federation cavalry. The others stay a federation.'
       treaty: 'Signed at once between every pair of members that lacks it, at no diplomatic power. It outlasts a member leaving.'
       claim: 'A war claim: a war on them costs no stability. It lasts as a justified claim does.'
@@ -539,6 +544,9 @@ ui:
       failed:
         title: 'Task failed: {task}'
         text: 'The time ran out before we met it.'
+    coalition:
+      title: '{faction} unite against you'
+      text: '{faction} fear our rise. Each of them thinks less of us, and the neighbors among them have signed defensive pacts: a war on one brings in the others.'
     memberLeft:
       title: '{country} has left the federation'
       text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'

@@ -249,5 +249,6 @@
     "shortBelowPercent": 50,
     "shortProductionPercent": -10,
     "weakUnits": ["battle_engines"]
-  }
+  },
+  "coalition": { "faction": "kush", "growth": 1.5, "relation": -20 }
 }

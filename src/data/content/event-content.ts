@@ -469,18 +469,20 @@ export function checkTasks(file: TasksFile, known: KnownIds, report: Report): vo
 }
 
 /** The English keys events and decisions need. */
-/** The notices `effects` send, nested ones included: each needs its title and text. */
+/** The texts `effects` name, nested ones included: each notice's title and text, each style's name. */
 function noticeKeys(effects: readonly EffectFile[]): string[] {
   return effects.flatMap((e) =>
     e.kind === 'notice'
       ? [`notice.${e.id}.title`, `notice.${e.id}.text`]
-      : e.kind === 'gamble'
-        ? e.outcomes.flatMap((o) => noticeKeys(o.effects))
-        : e.kind === 'repel'
-          ? [...noticeKeys(e.repelled.effects), ...noticeKeys(e.raided.effects)]
-          : e.kind === 'raiders'
-            ? [...noticeKeys(e.success.effects), ...noticeKeys(e.failure.effects)]
-            : [],
+      : e.kind === 'style'
+        ? [`country.${e.name}.name`]
+        : e.kind === 'gamble'
+          ? e.outcomes.flatMap((o) => noticeKeys(o.effects))
+          : e.kind === 'repel'
+            ? [...noticeKeys(e.repelled.effects), ...noticeKeys(e.raided.effects)]
+            : e.kind === 'raiders'
+              ? [...noticeKeys(e.success.effects), ...noticeKeys(e.failure.effects)]
+              : [],
   )
 }
 

@@ -171,8 +171,8 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     treaty: z.enum(FREE_TREATIES),
     among: z.literal('federation'),
   }),
-  /** A claim on a country, or on each country of a faction bordering ours. */
-  z.strictObject({ kind: z.literal('claim'), on: textId }),
+  /** A claim on a country, or on each country of a faction bordering ours (with `every`, on each one). */
+  z.strictObject({ kind: z.literal('claim'), on: textId, every: z.literal(true).optional() }),
   /** A permanent faction bonus: percent for a percent stat, add for an add one. */
   z
     .strictObject({
@@ -218,6 +218,10 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
   }),
   /** The country leaves the federation, and its federation meters go. */
   z.strictObject({ kind: z.literal('leaveFederation') }),
+  /** The coalition forms against the country now, once. */
+  z.strictObject({ kind: z.literal('coalition') }),
+  /** A new name (`country.<name>.name`) and ruler's titles (`ui.title.<titles>`), for good. */
+  z.strictObject({ kind: z.literal('style'), name: textId, titles: meterId }),
 ])
 
 const gambleSchema = z.strictObject({

@@ -1924,3 +1924,29 @@ export function federationRules(
   r.start.relations.value[pairKey('north', 'east')] = fixed(40)
   return r as GameRules
 }
+
+/**
+ * Three Kush kingdoms: north (2 starting provinces, a and b; e and d unowned), south (c) and east (f, a new
+ * east-region province bordering c). The coalition forms past 1.5× a player's starting provinces.
+ */
+export function kushRules(): GameRules {
+  const r = withEast((x) => {
+    x.provinces.push({
+      key: 'f',
+      terrain: 'plains',
+      features: [],
+      region: 'east',
+      neighbors: ['c'],
+      waters: [],
+      seaZones: [],
+    })
+    x.provinces.find((p) => p.key === 'c')!.neighbors.push('f')
+    x.start.owners.f = 'east'
+    x.start.capitals.east = 'f'
+    x.start.population.f = 10_000
+    delete x.start.owners.e
+    for (const c of ['north', 'south', 'east']) x.factions.of[c] = 'kush'
+    x.factions.coalition = { faction: 'kush', growth: fixed(1.5), relation: -fixed(20) }
+  }) as Mutable<GameRules>
+  return r as GameRules
+}

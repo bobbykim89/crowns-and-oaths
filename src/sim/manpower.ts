@@ -2,6 +2,7 @@ import type { CountryState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import { fixed, mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { factionBonus } from './meters'
 import { isCore, ownedBy } from './ownership'
 import { freePeople } from './slaves'
 
@@ -30,7 +31,10 @@ export function draftableShare(rules: GameRules, stability: Fixed): Fixed {
 export function manpowerOf(state: GameState, rules: GameRules, country: string): number {
   const people = draftablePeople(state, rules, country)
   const share = draftableShare(rules, state.countries[country]!.stability)
-  return Math.floor((people * share) / ONE)
+  const base = Math.floor((people * share) / ONE)
+  // The faction's bonus on the whole people, kept small enough to stay exact.
+  const bonus = factionBonus(state, rules, country, 'manpower')
+  return bonus === 0 ? base : Math.floor((base * (ONE + bonus)) / ONE)
 }
 
 /**

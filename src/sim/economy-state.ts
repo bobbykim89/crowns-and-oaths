@@ -394,6 +394,8 @@ export interface CountryState {
   yearly: Readonly<Record<string, number>>
   /** Region → the years its conquests take to become cores, where an effect shortened them. */
   coreTimes: Readonly<Record<string, number>>
+  /** A new name and ruler's titles a decision gave it (the Kush Empire); null for its own. */
+  style: { name: string; titles: string } | null
   /** The royal family; null for a country with no ruler. */
   dynasty: Dynasty | null
   /** Diplomatic power, 0 to the cap. */
@@ -504,6 +506,7 @@ export function startingCountries(
         tasks: [],
         yearly: {},
         coreTimes: {},
+        style: null,
         decisions: {},
         // Set by `newGame`, after the advisor candidates.
         dynasty: null,

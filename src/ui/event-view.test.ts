@@ -1133,3 +1133,30 @@ test("an event's own notice shows its text", () => {
   const popup = eventPopupView(g, rules, player, text, name)!
   expect(popup.title).toBe('Seirone has reclaimed its homeland')
 })
+
+test("the Kush lines: a claim on every kingdom, the coalition and the Empire's style", () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [
+      { kind: 'claim', on: 'kush', every: true },
+      { kind: 'coalition' },
+      { kind: 'style', name: 'kush_empire', titles: 'kushEmpire' },
+    ],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual([
+    'The Kush kingdoms: a claim on each of them',
+    'The Kush kingdoms unite against us',
+    'We become the Kush Empire',
+  ])
+})
+
+test('the coalition notice names the faction', () => {
+  const g = notify(start(), { notice: 'coalition', country: player, faction: 'kush' })
+  const popup = eventPopupView(g, rules, player, text, name)!
+  expect(popup.title).toBe('The Kush kingdoms unite against you')
+})

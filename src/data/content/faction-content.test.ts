@@ -340,3 +340,13 @@ test("a pledge's country must exist", () => {
     ),
   ).toContain('unknown country "atlantis"')
 })
+
+test("the coalition's faction must exist", () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        Object.assign(f, { coalition: { faction: 'atlantis', growth: 1.5, relation: -20 } })
+      }),
+    ),
+  ).toContain('unknown faction "atlantis"')
+})

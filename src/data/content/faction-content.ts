@@ -186,6 +186,17 @@ export const factionsSchema = z.strictObject({
   ),
   slaves: slavesSchema,
   coal: coalSchema,
+  /**
+   * The coalition against a rising kingdom of `faction`: past `growth` × its starting provinces, every other
+   * country of it moves its relation by `relation` points and the bordering ones pact. None when absent.
+   */
+  coalition: z
+    .strictObject({
+      faction: id,
+      growth: z.number().min(1).max(100),
+      relation: z.number().min(-100).max(0),
+    })
+    .optional(),
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -344,6 +355,14 @@ export function toFactionRules(
       shortProduction: percent(file.coal.shortProductionPercent),
       weakUnits: file.coal.weakUnits,
     },
+    coalition:
+      file.coalition === undefined
+        ? null
+        : {
+            faction: file.coalition.faction,
+            growth: fixed(file.coalition.growth),
+            relation: fixed(file.coalition.relation),
+          },
   }
 }
 
@@ -452,6 +471,9 @@ export function checkFactions(
   })
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  if (file.coalition && !factions.has(file.coalition.faction)) {
+    report(FACTION_FILE, 'coalition', `unknown faction "${file.coalition.faction}"`)
   }
   for (const f of file.coal.burners) {
     if (!factions.has(f)) report(FACTION_FILE, 'coal.burners', `unknown faction "${f}"`)

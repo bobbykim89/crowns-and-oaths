@@ -32,3 +32,9 @@ decision:
   stay_in_federation:
     name: Stay in the federation
     text: 'Aravell is ours, and we keep faith with the federation. The friendship holds, and our lead over the Council fades more slowly.'
+  claim_kush_throne:
+    name: Claim the Kush Throne
+    text: 'With a whole Kush region in hand, we claim the throne of all the Kush lands. Every Kush kingdom becomes our rightful prize, and every one of them will turn against us.'
+  form_kush_empire:
+    name: Form the Kush Empire
+    text: 'All five Kush regions are ours. Proclaim the Kush Empire, its ruler Emperor of the Kush Lands.'

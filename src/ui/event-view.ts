@@ -207,6 +207,8 @@ const EXPLAINED: Record<
   notice: { key: UI_TEXT.explainTask, article: 'events' },
   meterDrift: { key: UI_TEXT.explainMeterDrift, article: 'faction-meters' },
   leaveFederation: { key: UI_TEXT.explainLeaveFederation, article: 'federation' },
+  coalition: { key: UI_TEXT.explainCoalition, article: 'kush-unification' },
+  style: { key: UI_TEXT.explainStyle, article: 'kush-unification' },
   claim: { key: UI_TEXT.explainClaim, article: 'claims' },
   bonus: { key: UI_TEXT.explainBonus, article: 'events' },
   routeRelationship: { key: UI_TEXT.explainRouteRelationship, article: 'trade-routes' },
@@ -375,7 +377,17 @@ export function effectLines(
       case 'claim':
         return rules.countries.includes(e.on)
           ? t(UI_TEXT.effectClaim, { country: t(`country.${e.on}.name`) })
-          : t(UI_TEXT.effectClaimFaction, { faction: t(`faction.${e.on}.name`) })
+          : t(e.every ? UI_TEXT.effectClaimFactionEvery : UI_TEXT.effectClaimFaction, {
+              faction: t(`faction.${e.on}.name`),
+            })
+      case 'coalition': {
+        const faction = rules.factions.coalition?.faction
+        return faction === undefined
+          ? null
+          : t(UI_TEXT.effectCoalition, { faction: t(`faction.${faction}.name`) })
+      }
+      case 'style':
+        return t(UI_TEXT.effectStyle, { name: t(`country.${e.name}.name`) })
       case 'bonus':
         return t(UI_TEXT.effectBonus, { effect: factionStatText(text, rules, e.stat, e.amount) })
       case 'routeRelationship': {
@@ -763,6 +775,15 @@ function noticePopup(
         ...common,
         title: t(done ? UI_TEXT.noticeTaskDoneTitle : UI_TEXT.noticeTaskFailedTitle, { task }),
         body: t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'coalition': {
+      const faction = t(`faction.${notice.faction}.name`)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeCoalitionTitle, { faction }),
+        body: t(UI_TEXT.noticeCoalitionText, { faction }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

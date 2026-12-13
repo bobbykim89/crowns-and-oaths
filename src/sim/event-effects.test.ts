@@ -1194,3 +1194,29 @@ test('leaveFederation removes the country and its dominance meter', () => {
   expect(isFederation(after, 'south', 'east')).toBe(true)
   expect(isFederation(after, 'north', 'south')).toBe(false)
 })
+
+test('a claim on every country of a faction, bordering or not', () => {
+  // South and east are southerners; north borders neither at the start.
+  const r = withFaction(
+    withFaction(withEast(), 'south', 'southerners', []),
+    'east',
+    'southerners',
+    [],
+  )
+  const s = normal(newGame(r, 1, 'north'))
+  const claims = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'claim', on: 'southerners', every: true }],
+    source,
+  ).state.war.claims
+  expect(claims.map((c) => c.on)).toEqual(['south', 'east'])
+})
+
+test('style sets the name and titles', () => {
+  const { state } = apply(g(), [{ kind: 'style', name: 'kush_empire', titles: 'kushEmpire' }])
+  expect(state.countries.north!.style).toEqual({ name: 'kush_empire', titles: 'kushEmpire' })
+  expect(g().countries.north!.style).toBeNull()
+})
