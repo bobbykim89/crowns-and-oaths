@@ -2200,3 +2200,64 @@ test("a country event moving a regional meter must name its region, and inRegion
   )
   expect(found.filter((p) => p.includes('regional'))).toHaveLength(1)
 })
+
+const TASKS = 'common/tasks.json'
+
+test('tasks load, and the task tools name tasks and countries that exist', () => {
+  const task = (condition: Record<string, unknown>) => ({
+    id: 'pirate_problems',
+    months: 12,
+    condition,
+    success: [{ kind: 'gold', amount: 100 }],
+    failure: [{ kind: 'meter', meter: 'gloom', amount: -5 }],
+  })
+  const withTasks = (tasks: unknown[], effects: unknown[] = []) => {
+    const events = structuredClone(TEST_EVENTS)
+    const event = events.events[0] as Record<string, unknown>
+    event.yearly = true
+    ;(event.options as { effects: unknown[] }[])[0]!.effects = effects
+    return loadContent(
+      testPack({
+        [EVENTS]: JSON.stringify(events),
+        [TASKS]: JSON.stringify({ tasks }),
+        'localization/en/tasks.yaml': 'task:\n  pirate_problems:\n    name: Pirate problems\n',
+      }),
+    )
+  }
+  const found = problems(
+    withTasks(
+      [
+        task({ kind: 'dominance', touching: 'atlantis', atLeast: 75 }),
+        { ...task({ kind: 'armyIn', country: 'atlantis' }), id: 'serfs' },
+      ],
+      [{ kind: 'task', task: 'nowhere' }],
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${EVENTS}: events.0.options.0.effects: unknown task "nowhere"`,
+      `${TASKS}: tasks.0.condition: unknown country "atlantis"`,
+      `${TASKS}: tasks.1.condition: unknown country "atlantis"`,
+      `${TASKS}: tasks.0.failure: unknown meter "gloom"`,
+    ]),
+  )
+  const { rules } = loaded(
+    withTasks(
+      [{ ...task({ kind: 'wait' }), failure: [] }],
+      [
+        { kind: 'task', task: 'pirate_problems' },
+        { kind: 'flag', id: 'pledge', set: true },
+      ],
+    ),
+  )
+  expect(rules.events.tasks).toEqual([
+    {
+      id: 'pirate_problems',
+      months: 12,
+      condition: { kind: 'wait' },
+      success: [{ kind: 'gold', amount: fixed(100) }],
+      failure: [],
+    },
+  ])
+  expect(rules.events.events[0]!.yearly).toBe(true)
+})

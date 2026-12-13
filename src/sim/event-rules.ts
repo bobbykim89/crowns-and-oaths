@@ -41,6 +41,8 @@ export type Condition =
   | { kind: 'hasRoute'; partner: string | null }
   /** Whether `country` (null: the event's own) is a member of the federation now. */
   | { kind: 'federation'; country: string | null; is: boolean }
+  /** Whether the country has the flag set. */
+  | { kind: 'flag'; id: string; is: boolean }
 
 export const MODIFIER_KINDS = [
   'stabilityTarget',
@@ -108,6 +110,10 @@ export type PlainEffect =
   | { kind: 'routeRelationship'; partner: string | null; amount: Fixed }
   /** An embargo on a country, at no power. */
   | { kind: 'embargo'; on: string }
+  /** The country's flag set or cleared: a mark other conditions read, shown nowhere. */
+  | { kind: 'flag'; id: string; set: boolean }
+  /** Starts a task for the player, due in its months; one already open runs on unchanged. */
+  | { kind: 'task'; task: string }
 
 export type Effect =
   | PlainEffect
@@ -182,6 +188,26 @@ export interface GameEvent {
   options: readonly EventOption[]
   /** The option other countries take. */
   defaultOption: string
+  /** Fired once a year on a day rolled for the player, when its conditions hold that day (weight 0). */
+  yearly?: true
+}
+
+/**
+ * What a task asks before its deadline: the player's naval dominance at `atLeast` in a sea zone touching
+ * `touching`'s land; an army of the player's in `country`'s land; or only to wait out the months.
+ */
+export type TaskCondition =
+  | { kind: 'dominance'; touching: string; atLeast: Fixed }
+  | { kind: 'armyIn'; country: string }
+  | { kind: 'wait' }
+
+/** A task an event or decision sets the player: met in time, `success`; at the deadline unmet, `failure`. */
+export interface TaskRules {
+  id: string
+  months: number
+  condition: TaskCondition
+  success: readonly Effect[]
+  failure: readonly Effect[]
 }
 
 export interface Decision {
@@ -204,4 +230,5 @@ export interface EventRules {
   revolt: { localStability: Fixed; months: number }
   spreadDelayDays: number
   events: readonly GameEvent[]
+  tasks: readonly TaskRules[]
 }

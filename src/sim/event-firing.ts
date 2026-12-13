@@ -1,3 +1,4 @@
+import { daysInYear, fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
 import type { CountryState, EventTargets } from './economy-state'
 import { outsideEconomy } from './economy-state'
@@ -260,6 +261,42 @@ export function rollEvents(state: GameState, rules: GameRules): GameState {
     let province: string | null = null
     if (chosen.scope === 'province') [province, s] = pick(s, provincesFor(s, rules, id, chosen))
     s = fireEvent(s, rules, id, chosen.id, province)
+  }
+  return s
+}
+
+/**
+ * For the player, each yearly event its `who` names scheduled on a day rolled from `from` to the end of
+ * `from`'s year. Called at the start (from tomorrow) and each 1 January (from that day).
+ */
+export function scheduleYearly(state: GameState, rules: GameRules, from: number): GameState {
+  const player = state.player
+  if (player === null) return state
+  const here = state.countries[player]
+  if (!here) return state
+  const events = rules.events.events.filter((e) => e.yearly && whoMatches(rules, e.who, player))
+  if (events.length === 0) return state
+  const yearLength = daysInYear(rules.calendar)
+  const end = fromDayNumber(rules.calendar, from).year * yearLength - 1
+  let s = state
+  const yearly: Record<string, number> = {}
+  for (const e of events) {
+    const [roll, dice] = nextFloat(s.dice)
+    s = { ...s, dice }
+    yearly[e.id] = from + Math.floor(roll * (end - from + 1))
+  }
+  return { ...s, countries: { ...s.countries, [player]: { ...here, yearly } } }
+}
+
+/** The player's yearly events due today, each fired when it could happen now. */
+export function yearlyDay(state: GameState, rules: GameRules): GameState {
+  const player = state.player
+  if (player === null) return state
+  let s = state
+  for (const [id, day] of Object.entries(state.countries[player]?.yearly ?? {})) {
+    if (day !== s.day) continue
+    const event = rules.events.events.find((e) => e.id === id)
+    if (event && canFire(s, rules, player, event, null)) s = fireEvent(s, rules, player, id, null)
   }
   return s
 }

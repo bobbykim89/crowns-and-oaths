@@ -17,6 +17,7 @@ import {
   mostRestless,
   newGame,
   toNumber,
+  type GameRules,
   type GameState,
   type PendingEvent,
 } from '../sim'
@@ -1009,4 +1010,52 @@ test('the slave and regional tools have their lines', () => {
   expect(one({ kind: 'claim', on: 'kush' })).toEqual([
     'The Kush kingdoms: a claim on each that borders us',
   ])
+})
+
+test('a task effect names the task and its months; a flag says nothing', () => {
+  const task = {
+    id: 'pirate_problems',
+    months: 12,
+    condition: { kind: 'wait' as const },
+    success: [],
+    failure: [],
+  }
+  const withTask: GameRules = { ...rules, events: { ...rules.events, tasks: [task] } }
+  const named = {
+    ...text,
+    t: (key: string, vars?: Record<string, string | number>) =>
+      key === 'task.pirate_problems.name' ? 'Pirate problems' : text.t(key, vars),
+  }
+  const g = newGame(withTask, 1, player)
+  const lines = effectLines(
+    g,
+    withTask,
+    player,
+    NO_TARGETS,
+    [
+      { kind: 'task', task: 'pirate_problems' },
+      { kind: 'flag', id: 'pledge', set: true },
+    ],
+    named,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual(['Starts a task: Pirate problems (12 months)'])
+  expect(lines[0]!.article).toBe('events')
+  // Its notices name it.
+  const done = eventPopupView(
+    notify(g, { notice: 'taskDone', country: player, task: 'pirate_problems' }),
+    withTask,
+    player,
+    named,
+    name,
+  )!
+  expect(done.title).toBe('Task done: Pirate problems')
+  const failed = eventPopupView(
+    notify(g, { notice: 'taskFailed', country: player, task: 'pirate_problems' }),
+    withTask,
+    player,
+    named,
+    name,
+  )!
+  expect(failed.title).toBe('Task failed: Pirate problems')
 })

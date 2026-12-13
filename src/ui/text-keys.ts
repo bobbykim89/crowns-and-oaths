@@ -260,6 +260,7 @@ export const UI_TEXT = {
   effectRouteRelationship: 'ui.event.effect.routeRelationship',
   effectRouteRelationshipAll: 'ui.event.effect.routeRelationshipAll',
   effectEmbargo: 'ui.event.effect.embargo',
+  effectTask: 'ui.event.effect.task',
   effectDeclareWar: 'ui.event.effect.declareWar',
   effectForcedPeace: 'ui.event.effect.forcedPeace',
   effectRaiders: 'ui.event.effect.raiders',
@@ -287,6 +288,7 @@ export const UI_TEXT = {
   explainBonus: 'ui.event.explain.bonus',
   explainRouteRelationship: 'ui.event.explain.routeRelationship',
   explainEmbargo: 'ui.event.explain.embargo',
+  explainTask: 'ui.event.explain.task',
   explainDeclareWar: 'ui.event.explain.declareWar',
   explainForcedPeace: 'ui.event.explain.forcedPeace',
   explainRaiders: 'ui.event.explain.raiders',
@@ -511,6 +513,10 @@ export const UI_TEXT = {
   econResearch: 'ui.econ.research',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeMemberLeftTitle: 'ui.notice.memberLeft.title',
+  noticeTaskDoneTitle: 'ui.notice.task.done.title',
+  noticeTaskDoneText: 'ui.notice.task.done.text',
+  noticeTaskFailedTitle: 'ui.notice.task.failed.title',
+  noticeTaskFailedText: 'ui.notice.task.failed.text',
   noticeMemberLeftText: 'ui.notice.memberLeft.text',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
@@ -794,6 +800,7 @@ export const UI_TEXT = {
   factionMoves: 'ui.faction.moves',
   factionStill: 'ui.faction.still',
   factionDecisions: 'ui.faction.decisions',
+  factionTasks: 'ui.faction.tasks',
   factionStatStability: 'ui.faction.stat.stabilityTarget',
   factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   factionStatRevoltRisk: 'ui.faction.stat.revoltRisk',
@@ -1003,6 +1010,8 @@ export const TRANSPORTS_SUNK = 'ui.notice.transportsSunk.text'
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
 export const DECISION_COOLDOWN = 'ui.decision.cooldown'
+/** Plural: an open task in the Faction panel, e.g. "Pirate problems: 7 months left". */
+export const FACTION_TASK_LEFT = 'ui.faction.task'
 /** Plural by years: a plot's person was targeted too recently. */
 export const PLOT_COOLDOWN = 'ui.family.plotCooldown'
 /** Plural by years: how long a regency has left, e.g. "Regency until 16: 6 years left". */
@@ -1126,6 +1135,7 @@ export function allCodeKeys(): string[] {
     ...[
       MODIFIER_LEFT,
       DECISION_COOLDOWN,
+      FACTION_TASK_LEFT,
       PLOT_COOLDOWN,
       REGENCY_LEFT,
       MERCHANT_COUNT,

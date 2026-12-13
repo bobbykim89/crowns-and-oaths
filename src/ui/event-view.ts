@@ -203,6 +203,8 @@ const EXPLAINED: Record<
   bonus: { key: UI_TEXT.explainBonus, article: 'events' },
   routeRelationship: { key: UI_TEXT.explainRouteRelationship, article: 'trade-routes' },
   embargo: { key: UI_TEXT.explainEmbargo, article: 'treaties' },
+  flag: { key: UI_TEXT.explainTask, article: 'events' },
+  task: { key: UI_TEXT.explainTask, article: 'events' },
   declareWar: { key: UI_TEXT.explainDeclareWar, article: 'war' },
   forcedPeace: { key: UI_TEXT.explainForcedPeace, article: 'peace' },
   raiders: { key: UI_TEXT.explainRaiders, article: 'pirates' },
@@ -351,6 +353,14 @@ export function effectLines(
       }
       case 'embargo':
         return t(UI_TEXT.effectEmbargo, { country: t(`country.${e.on}.name`) })
+      case 'flag':
+        // Flags are marks other conditions read: silent.
+        return null
+      case 'task': {
+        const task = rules.events.tasks.find((x) => x.id === e.task)
+        if (!task) return null
+        return t(UI_TEXT.effectTask, { task: t(`task.${task.id}.name`), months: task.months })
+      }
     }
   }
 
@@ -706,6 +716,17 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticeWarTitle, { country: names(notice.defenders.slice(0, 1)) }),
         body: lines.join(' '),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'taskDone':
+    case 'taskFailed': {
+      const task = t(`task.${notice.task}.name`)
+      const done = notice.notice === 'taskDone'
+      return {
+        ...common,
+        title: t(done ? UI_TEXT.noticeTaskDoneTitle : UI_TEXT.noticeTaskFailedTitle, { task }),
+        body: t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

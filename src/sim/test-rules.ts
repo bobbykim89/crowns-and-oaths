@@ -532,6 +532,7 @@ export function testRules(): GameRules {
       minMonthOfTax: fixed(10),
       revolt: { localStability: fixed(-20), months: 6 },
       spreadDelayDays: 30,
+      tasks: [],
       events: [
         {
           id: 'test_country',

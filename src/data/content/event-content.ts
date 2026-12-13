@@ -9,6 +9,7 @@ import {
   type EventRules,
   type GameEvent,
   type PlainEffect,
+  type TaskRules,
 } from '../../sim'
 import type {
   ConditionFile,
@@ -17,6 +18,7 @@ import type {
   EventFile,
   EventsConfigFile,
   PlainEffectFile,
+  TasksFile,
 } from './event-schemas'
 
 // Events and decisions, turned into the rules' millionths, and the checks that span them and other files.
@@ -27,6 +29,7 @@ export const EVENT_FILES = {
   config: 'common/events.json',
   folder: 'common/events/',
   decisions: 'common/decisions.json',
+  tasks: 'common/tasks.json',
 } as const
 
 export function toCondition(c: ConditionFile): Condition {
@@ -59,6 +62,8 @@ export function toCondition(c: ConditionFile): Condition {
       return { kind: c.kind, partner: c.partner ?? null }
     case 'federation':
       return { kind: c.kind, country: c.country ?? null, is: c.is ?? true }
+    case 'flag':
+      return { kind: c.kind, id: c.id, is: c.is ?? true }
     default:
       return c
   }
@@ -166,10 +171,28 @@ function toEvent(e: EventFile): GameEvent {
       ...(o.conditions ? { conditions: o.conditions.map(toCondition), blocked: o.blocked! } : {}),
     })),
     defaultOption: e.default,
+    ...(e.yearly ? { yearly: true as const } : {}),
   }
 }
 
-export function toEventRules(config: EventsConfigFile, events: readonly EventFile[]): EventRules {
+export function toTasks(file: TasksFile): TaskRules[] {
+  return file.tasks.map((t) => ({
+    id: t.id,
+    months: t.months,
+    condition:
+      t.condition.kind === 'dominance'
+        ? { ...t.condition, atLeast: fixed(t.condition.atLeast) }
+        : t.condition,
+    success: t.success.map(toEffect),
+    failure: t.failure.map(toEffect),
+  }))
+}
+
+export function toEventRules(
+  config: EventsConfigFile,
+  events: readonly EventFile[],
+  tasks: readonly TaskRules[] = [],
+): EventRules {
   return {
     oneInDays: config.oneInDays,
     minMonthOfTax: fixed(config.minMonthOfTaxGold),
@@ -179,6 +202,7 @@ export function toEventRules(config: EventsConfigFile, events: readonly EventFil
     },
     spreadDelayDays: config.spreadDelayDays,
     events: events.map(toEvent),
+    tasks,
   }
 }
 
@@ -203,6 +227,7 @@ export interface KnownIds {
   regionalMeters: ReadonlySet<string>
   regions: ReadonlySet<string>
   decisions: ReadonlySet<string>
+  tasks: ReadonlySet<string>
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
   buildings: ReadonlySet<string>
@@ -320,6 +345,9 @@ function checkEffects(
       checkCountryOrFaction(e.partner, known, file, path, report)
     }
     if (e.kind === 'claim') checkCountryOrFaction(e.on, known, file, path, report)
+    if (e.kind === 'task' && !known.tasks.has(e.task)) {
+      report(file, path, `unknown task "${e.task}"`)
+    }
     if ((e.kind === 'declareWar' || e.kind === 'embargo') && !known.countries.has(e.on)) {
       report(file, path, `unknown country "${e.on}"`)
     }
@@ -382,10 +410,24 @@ export function checkDecisions(file: DecisionsFile, known: KnownIds, report: Rep
   })
 }
 
+/** Every name a task uses must exist in the other files. */
+export function checkTasks(file: TasksFile, known: KnownIds, report: Report): void {
+  file.tasks.forEach((t, i) => {
+    const c = t.condition
+    const country = c.kind === 'dominance' ? c.touching : c.kind === 'armyIn' ? c.country : null
+    if (country !== null && !known.countries.has(country)) {
+      report(EVENT_FILES.tasks, `tasks.${i}.condition`, `unknown country "${country}"`)
+    }
+    checkEffects(t.success, known, EVENT_FILES.tasks, `tasks.${i}.success`, report, 'country')
+    checkEffects(t.failure, known, EVENT_FILES.tasks, `tasks.${i}.failure`, report, 'country')
+  })
+}
+
 /** The English keys events and decisions need. */
 export function eventTextKeys(
   events: readonly EventFile[],
   decisions: DecisionsFile | undefined,
+  tasks?: TasksFile | undefined,
 ): string[] {
   return [
     ...events.flatMap((e) => [
@@ -413,5 +455,6 @@ export function eventTextKeys(
     ]),
     ...(decisions?.decisions.flatMap((d) => [`decision.${d.id}.name`, `decision.${d.id}.text`]) ??
       []),
+    ...(tasks?.tasks.map((t) => `task.${t.id}.name`) ?? []),
   ]
 }

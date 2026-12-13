@@ -3,6 +3,7 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyEffects,
   fixed,
+  monthsToDays,
   newGame,
   NO_TARGETS,
   percent,
@@ -204,4 +205,33 @@ test("Seirone's Federation Dominance names what each band does", () => {
   ])
   expect(at(70).band).toBe('Leading')
   expect(at(95).band).toBe('Total')
+})
+
+test('the Faction panel lists open tasks with months left', () => {
+  const task = {
+    id: 'pirate_problems',
+    months: 12,
+    condition: { kind: 'wait' as const },
+    success: [],
+    failure: [],
+  }
+  const withTask: GameRules = { ...rules, events: { ...rules.events, tasks: [task] } }
+  const g = newGame(withTask, 1, 'seirone')
+  const until = g.day + monthsToDays(withTask, 7)
+  const open = {
+    ...g,
+    countries: {
+      ...g.countries,
+      seirone: { ...g.countries.seirone!, tasks: [{ task: 'pirate_problems', until }] },
+    },
+  }
+  const named = {
+    ...text,
+    t: (key: string, vars?: Record<string, string | number>) =>
+      key === 'task.pirate_problems.name' ? 'Pirate problems' : text.t(key, vars),
+  }
+  expect(factionView(open, withTask, 'seirone', named)!.tasks).toEqual([
+    'Pirate problems: 7 months left',
+  ])
+  expect(factionView(g, withTask, 'seirone', named)!.tasks).toEqual([])
 })

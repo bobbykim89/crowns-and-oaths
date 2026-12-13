@@ -335,6 +335,12 @@ export function outsideEconomy(province: ProvinceState): boolean {
   return province.revolt || province.occupier !== null
 }
 
+/** A task the player is working at, due on day `until`. */
+export interface OpenTask {
+  task: string
+  until: number
+}
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -370,6 +376,12 @@ export interface CountryState {
   spreads: readonly { event: string; province: string; day: number }[]
   /** Decision → the first day it may be taken again. */
   decisions: Readonly<Record<string, number>>
+  /** Marks events and decisions set and read (`flag`), in the order set. */
+  flags: readonly string[]
+  /** The player's open tasks, in the order started. */
+  tasks: readonly OpenTask[]
+  /** The player's yearly events → the day each fires this year. */
+  yearly: Readonly<Record<string, number>>
   /** The royal family; null for a country with no ruler. */
   dynasty: Dynasty | null
   /** Diplomatic power, 0 to the cap. */
@@ -476,6 +488,9 @@ export function startingCountries(
         modifiers: [],
         cooldowns: {},
         spreads: [],
+        flags: [],
+        tasks: [],
+        yearly: {},
         decisions: {},
         // Set by `newGame`, after the advisor candidates.
         dynasty: null,

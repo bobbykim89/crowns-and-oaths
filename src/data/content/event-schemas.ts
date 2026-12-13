@@ -31,6 +31,7 @@ export type ConditionFile =
   | { kind: 'hasDecision'; decision: string }
   | { kind: 'hasRoute'; partner?: string | undefined }
   | { kind: 'federation'; country?: string | undefined; is?: boolean | undefined }
+  | { kind: 'flag'; id: string; is?: boolean | undefined }
 
 export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
   z.discriminatedUnion('kind', [
@@ -74,6 +75,8 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
       country: textId.optional(),
       is: z.boolean().optional(),
     }),
+    /** Whether the country has the flag set; `is` false for not. */
+    z.strictObject({ kind: z.literal('flag'), id: textId, is: z.boolean().optional() }),
   ]),
 )
 
@@ -160,6 +163,10 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     amount: pointChange,
   }),
   z.strictObject({ kind: z.literal('embargo'), on: textId }),
+  /** The country's flag set, or cleared with `set` false: a mark conditions read. */
+  z.strictObject({ kind: z.literal('flag'), id: textId, set: z.boolean().default(true) }),
+  /** Starts a task of tasks.json for the player. */
+  z.strictObject({ kind: z.literal('task'), task: textId }),
 ])
 
 const gambleSchema = z.strictObject({
@@ -254,6 +261,8 @@ const eventSchema = z
     /** 0: never drawn at random; only the rules that own it fire it. */
     weight: whole.min(0),
     cooldownMonths: whole.min(0),
+    /** Fired once a year for the player, on a rolled day (with weight 0). */
+    yearly: z.literal(true).optional(),
     default: textId,
     options: z
       .array(
@@ -319,4 +328,30 @@ export const decisionsSchema = z
   .superRefine((file, ctx) => uniqueIds(file.decisions, 'decisions', 'decision', ctx))
 
 export type DecisionsFile = z.infer<typeof decisionsSchema>
+
+/** What a task asks before its deadline. */
+const taskConditionSchema = z.discriminatedUnion('kind', [
+  /** The player's naval dominance at `atLeast` in a sea zone touching `touching`'s land. */
+  z.strictObject({ kind: z.literal('dominance'), touching: textId, atLeast: points }),
+  /** An army of the player's in `country`'s land. */
+  z.strictObject({ kind: z.literal('armyIn'), country: textId }),
+  /** Only the months to pass: met at the deadline. */
+  z.strictObject({ kind: z.literal('wait') }),
+])
+
+export const tasksSchema = z
+  .strictObject({
+    tasks: z.array(
+      z.strictObject({
+        id: textId,
+        months: whole.min(1),
+        condition: taskConditionSchema,
+        success: z.array(effectSchema),
+        failure: z.array(effectSchema),
+      }),
+    ),
+  })
+  .superRefine((file, ctx) => uniqueIds(file.tasks, 'tasks', 'task', ctx))
+
+export type TasksFile = z.infer<typeof tasksSchema>
 export type EventsConfigFile = z.infer<typeof eventsConfigSchema>

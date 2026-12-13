@@ -147,6 +147,8 @@ export function conditionHolds(
       return Object.hasOwn(here.decisions, condition.decision)
     case 'federation':
       return state.diplomacy.federation.includes(condition.country ?? country) === condition.is
+    case 'flag':
+      return here.flags.includes(condition.id) === condition.is
     case 'hasRoute':
       return state.trade.routes.some(
         (r) =>
@@ -610,6 +612,25 @@ export function applyEffects(
           rulers: null,
         }
         s = { ...s, diplomacy: { ...s.diplomacy, treaties: [...s.diplomacy.treaties, embargo] } }
+        break
+      }
+      case 'flag':
+        editCountry((c) => ({
+          ...c,
+          flags: effect.set
+            ? c.flags.includes(effect.id)
+              ? c.flags
+              : [...c.flags, effect.id]
+            : c.flags.filter((f) => f !== effect.id),
+        }))
+        break
+      case 'task': {
+        // The player's alone; a task already open runs on to its own deadline.
+        const task = rules.events.tasks.find((t) => t.id === effect.task)
+        if (!task || country !== s.player) break
+        if (s.countries[country]!.tasks.some((t) => t.task === task.id)) break
+        const until = s.day + monthsToDays(rules, task.months)
+        editCountry((c) => ({ ...c, tasks: [...c.tasks, { task: task.id, until }] }))
         break
       }
       case 'declareWar': {

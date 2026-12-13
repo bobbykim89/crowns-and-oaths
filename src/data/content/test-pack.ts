@@ -1198,6 +1198,7 @@ export function testPack(
     'common/events.json': json(TEST_EVENTS_CONFIG),
     'common/events/test.json': json(TEST_EVENTS),
     'common/decisions.json': json(TEST_DECISIONS),
+    'common/tasks.json': json({ tasks: [] }),
     'common/traits.json': json(TEST_TRAITS),
     'common/dynasty.json': json(TEST_DYNASTY),
     'scenarios/149/dynasties.json': json(TEST_DYNASTIES),

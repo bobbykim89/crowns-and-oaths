@@ -142,6 +142,8 @@ export type Notice =
   | { notice: 'researchFinished'; country: string; project: string; next: string | null }
   /** The treasury was empty, so the research boost switched off. */
   | { notice: 'researchBoostOff'; country: string }
+  /** A task of the player's met in time, or failed at its deadline. */
+  | { notice: 'taskDone' | 'taskFailed'; country: string; task: string }
   /** A member left the player's federation. */
   | { notice: 'memberLeft'; country: string; member: string }
   /** The player declared war: who joined each side and who refused, every list without the player. */

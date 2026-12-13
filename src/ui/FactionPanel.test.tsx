@@ -54,6 +54,7 @@ const balance: FactionView = {
       reasons: [],
     },
   ],
+  tasks: [],
 }
 
 const panel = (view: FactionView | null) => {
@@ -137,6 +138,7 @@ test('a regional meter lists each region with its value, change, band and causes
       },
     ],
     decisions: [],
+    tasks: [],
   })
   const aravell = screen.getByTestId('meter-region-aravell')
   expect(aravell.textContent).toContain('Aravell 58 (-1)')
@@ -147,4 +149,15 @@ test('a regional meter lists each region with its value, change, band and causes
     'Not suppressing: an army here has Slave Infantry',
   )
   expect(screen.queryByTestId('meter-region-note-midland')).toBeNull()
+})
+
+test('the Faction panel lists the open tasks', () => {
+  panel({ ...balance, tasks: ['Pirate problems: 7 months left'] })
+  expect(screen.getByTestId('faction-tasks').textContent).toContain('Tasks')
+  expect(screen.getByTestId('faction-tasks').textContent).toContain(
+    'Pirate problems: 7 months left',
+  )
+  // None open: no list.
+  panel(balance)
+  expect(screen.getAllByTestId('faction-tasks')).toHaveLength(1)
 })
