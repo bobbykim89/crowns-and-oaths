@@ -42,6 +42,7 @@ import {
   TREATY_KINDS,
   meterValue,
   recruitCost,
+  stabilityTarget,
   type GameRules,
   type GameState,
 } from '../../sim'
@@ -2343,7 +2344,7 @@ test("every faction's starting gold holds", () => {
     const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
     // Aidmir's and the Kush kingdoms' slaves pay their masters' share of the tax: within a tenth of the
     // same game with no slaves at the start. A Kush kingdom's caste rigidity (40 to 80 at the start) adds
-    // 12% to 4% to its tax on top.
+    // 12% to 4% to its tax on top, and moves its stability target by -2 to +6.
     const faction = rules.factions.of[country]
     if (faction === 'kush' || faction === 'aidmir') {
       const free = firstMonth(withNoSlaves(rules), country).countries[country]!.lastMonth!.gold
@@ -2588,10 +2589,15 @@ test("the Kush kingdoms' rigidity and events load and are the player's", () => {
       effects: [
         { stat: 'production', amount: 0, to: percent(20) },
         { stat: 'tax', amount: percent(20), to: 0 },
-        { stat: 'stability.target', amount: fixed(10), to: fixed(-10) },
+        { stat: 'stability.target', amount: fixed(-10), to: fixed(10) },
       ],
     },
   ])
+  // Loose castes pay in stability for their tax: the high castes resent losing their place.
+  const casteStability = (kingdom: string) =>
+    stabilityTarget(newGame(rules, 1, kingdom), rules, kingdom, null).causes.faction
+  expect(casteStability('devakshi')).toBe(fixed(-2)) // rigidity 40
+  expect(casteStability('madhyavar')).toBe(fixed(6)) // rigidity 80
   expect(rigidity.triggers).toEqual([{ kind: 'slaveCap', perPoint: percent(0.2) }])
   expect(rules.factions.slaves.conquest).toContainEqual({
     faction: 'kush',

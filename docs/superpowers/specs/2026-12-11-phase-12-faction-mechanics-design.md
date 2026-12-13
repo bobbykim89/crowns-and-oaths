@@ -338,7 +338,8 @@ A meter is data:
 ### Kush caste rigidity
 
 - **Country**, 0-100, start per kingdom in the scenario (40-80). Effects slide across the whole range:
-  production +0% (0) to +20% (100); tax +20% (0) to +0% (100); stability target +10 (0) to -10 (100).
+  production +0% (0) to +20% (100); tax +20% (0) to +0% (100); stability target -10 (0) to +10 (100), so
+  loose castes pay in stability for their tax (the developer's change of 2026-12-13; it was +10 to -10).
 - **Loosening frees slaves:** when rigidity falls, each province's slave share falls to at most rigidity ×
   0.2% of its people, the freed joining the free population.
 - **Events** (`events/kush.json`): loosening proposals (talent, taxation, too many slaves) with matching

@@ -202,9 +202,10 @@ Built in Phase 12a: the numbers are in [As built in Phase 12a](#as-built-in-phas
 
 - Scale **0-100**. The Kush kingdoms have a strict caste system.
 - **Rigid:** lower castes can't take upper-caste jobs and can be used as slave workers. More **production
-  bonus** and a bigger **slave pool** for Slave Infantry.
-- **Loose:** lower castes can pay to free themselves and then pay tax to the monarch. **Stability bonus** and
-  **tax income bonus**, but lower production and a smaller slave pool.
+  bonus**, a **stability bonus** and a bigger **slave pool** for Slave Infantry.
+- **Loose:** lower castes can pay to free themselves and then pay tax to the monarch. **Tax income bonus**,
+  but a **stability penalty** (the high castes resent losing their place), lower production and a smaller
+  slave pool.
 - Events push rigidity down for reasons such as talent recruitment, taxation, or having too many slaves (see
   [Events](14-events-decisions.md#kush-kingdoms)).
 
@@ -212,7 +213,7 @@ Built in Phase 12a: the numbers are in [As built in Phase 12a](#as-built-in-phas
 > - Production +0% to +20%.
 > - Slave pool 0% to 15% of population.
 > - Tax +20% (fully loose, rigidity 0) down to +0% (fully rigid, rigidity 100).
-> - Stability +10 to -10.
+> - Stability -10 to +10.
 >
 > Starting rigidity differs by kingdom (40-80).
 
@@ -372,7 +373,8 @@ Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in 
 ### Kush: Caste rigidity
 
 - A country meter, 0-100, no drift; starts per kingdom from 40 (Devakshi) to 80 (Madhyavar).
-- One band across the whole range: production +0% to +20%, tax +20% to +0%, stability target +10 to -10.
+- One band across the whole range: production +0% to +20%, tax +20% to +0%, stability target -10 to +10
+  (loose castes pay in stability for their tax).
 - **Slave cap:** no province holds more slaves than rigidity × 0.2% of its people, applied at the start and
   whenever rigidity moves; the rest go free.
 - **Events** (8, player only): talent, the merchant castes, too many slaves (each lowers rigidity by 10, with a

@@ -15,12 +15,12 @@ Its one band, the Caste order, slides across the whole range:
 
 | Caste rigidity | Production | Tax  | Stability target |
 | -------------- | ---------- | ---- | ---------------- |
-| 0              | +0%        | +20% | +10              |
+| 0              | +0%        | +20% | −10              |
 | 50             | +10%       | +10% | 0                |
-| 100            | +20%       | +0%  | −10              |
+| 100            | +20%       | +0%  | +10              |
 
-Rigid castes work hard but trade little and resent their place; loose ones pay more tax and live in more
-peace.
+Rigid castes work hard and keep their place, but pay the crown little; loose ones pay more tax, while the
+high castes resent losing their place.
 
 ## Slaves
 

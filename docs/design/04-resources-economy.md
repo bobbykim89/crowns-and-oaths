@@ -165,6 +165,6 @@ each slave pay 80% of a free person's tax (see [Faction Mechanics](15-faction-me
 | Leon | **Bond with Colonies** (0-100) | How strongly the colonies stay tied to the crown. |
 | Muberk | **Balance of Power** | Emperor versus Patriarch. |
 | Mercia | **Merchant Council power** (1-100) | How much the merchants override the Duke. |
-| Kush | **Caste rigidity** (0-100) | Strict castes mean production and slaves. Loose castes mean tax and stability. |
+| Kush | **Caste rigidity** (0-100) | Strict castes mean production, slaves and stability. Loose castes mean tax, at a cost in stability. |
 
 All of these are explained in [Faction Mechanics](15-faction-mechanics.md).
