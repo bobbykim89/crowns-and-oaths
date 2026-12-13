@@ -843,6 +843,29 @@ test('a disbanded Slave Infantry regiment returns no one to the pool', () => {
   expect(after.provinces.a!.slaves).toBe(5000)
 })
 
+test('Slave Infantry refills from the slaves where it stands, not the pool', () => {
+  const halfThrall = (slaves: number) =>
+    addArmy(enslaved(slaves), thrallRules, 'army-90', 'north', 'a', ['thrall'], {
+      regiments: [{ id: 'army-90-r0', unit: 'thrall', soldiers: fixed(500), mercenary: null }],
+    })
+  const before = halfThrall(5000)
+  const after = runDays(before, 1, thrallRules)
+  // 3.33 soldiers: three whole ones crossed, three slaves taken.
+  expect(armyIn(after, 'army-90').regiments[0]!.soldiers).toBe(fixed(500) + 3_333_333)
+  expect(after.provinces.a).toMatchObject({ population: 149_997, slaves: 4997 })
+  expect(north(after).manpowerPool).toBe(north(before).manpowerPool)
+  expect(north(after).month.manpower.refilling).toBe(0)
+  // A month takes a slave for each whole soldier gained.
+  const month = runDays(before, 30, thrallRules)
+  const gained = armyIn(month, 'army-90').regiments[0]!.soldiers - fixed(500)
+  expect(month.provinces.a!.slaves).toBe(5000 - Math.floor(gained / ONE))
+  // No slaves there: no refill, and the pool stays.
+  const none = halfThrall(0)
+  const idle = runDays(none, 1, thrallRules)
+  expect(armyIn(idle, 'army-90').regiments[0]!.soldiers).toBe(fixed(500))
+  expect(north(idle).manpowerPool).toBe(north(none).manpowerPool)
+})
+
 /** Sellswords hired only while north's grip in r1 is 50 or more, as Eccitian Legionaries are in Eccitia. */
 const gated = (): GameRules => {
   const rules = regionalRules()

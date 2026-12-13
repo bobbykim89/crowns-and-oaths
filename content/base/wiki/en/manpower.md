@@ -26,7 +26,7 @@ What the formula gives is your manpower's **maximum**. What you can draft now is
 bar shows beside it, as in "Manpower 18,400 / 21,450". The pool starts full.
 
 - [Recruiting](wiki:recruiting) a regiment takes 1,000 from it, and refilling a regiment's losses takes the
-  soldiers it regains.
+  soldiers it regains. [Slave Infantry](wiki:slaves) takes slaves instead, for both.
 - Disbanding an army gives its soldiers back.
 - On the 1st of each month, after the maximum is worked out, the pool refills by a 120th of the maximum, so an
   empty pool fills again in 10 years. It never rises above the maximum; if the maximum falls below it, the

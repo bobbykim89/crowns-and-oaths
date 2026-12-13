@@ -341,7 +341,8 @@ Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in 
   developer's choice, so Aidmir's gold stays within ±10%); **slave labor** adds +1% production per 2% slaves.
   Growth and movement keep the share.
 - **Slave Infantry:** 5 gold and 1,000 slaves from the province instead of manpower; "Not enough slaves here"
-  without them. Disbanding or losing it returns nothing.
+  without them. At home it refills from the slaves of the province it stands in (one per whole soldier), not
+  manpower. Disbanding or losing it returns nothing.
 - **Conquest:** Aidmir enslaves 30% of a conquered province's free people, a Kush kingdom rigidity × 0.2%. A
   province passing to any other country frees its slaves.
 - **Stability:** Aidmir's national target -1 per whole 5% of slaves above 30% ("Slaves -4"). Kush pays none.

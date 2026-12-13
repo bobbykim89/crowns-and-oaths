@@ -20,8 +20,9 @@ provinces hold free people only; a province that passes to one of them frees its
 ## Slave Infantry
 
 Aidmir and the Kush kingdoms can [recruit](wiki:recruiting) **Slave Infantry**: 5 gold and **1,000 slaves**
-from the province, instead of manpower. Without 1,000 slaves there the button is greyed. A lost regiment's
-slaves never come back. In Aidmir each regiment raised costs 2 [legitimacy](wiki:legitimacy) in its region.
+from the province, instead of manpower. Without 1,000 slaves there the button is greyed. At home it refills
+its losses from the slaves of the province it stands in, not from manpower. A lost regiment's slaves never
+come back. In Aidmir each regiment raised costs 2 [legitimacy](wiki:legitimacy) in its region.
 
 ## Gaining and freeing slaves
 
