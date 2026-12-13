@@ -112,5 +112,12 @@
       "defectOneIn": 3,
       "reset": { "meter": "balanceOfPower", "value": 50 }
     }
-  ]
+  ],
+  "slaves": {
+    "factions": ["aidmir", "kush"],
+    "mastersTaxPercent": 80,
+    "laborPercent": 50,
+    "conquest": [],
+    "stability": []
+  }
 }

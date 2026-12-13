@@ -125,6 +125,9 @@ ui:
     farmStability: Stability
     farmEvents: Events
     farmRuler: Ruler
+    farmSlaves: Slave labor
+    populationSlaves: '{people} (Slaves {slaves} · {share}%)'
+    mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in

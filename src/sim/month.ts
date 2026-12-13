@@ -3,6 +3,7 @@ import { isDormant } from './faction-rules'
 import { emptyLedger, foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { withPopulation } from './slaves'
 
 // What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
 
@@ -110,8 +111,8 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
       const movedAway = anywhere ? c.movedAway : 0
       const movedIn = arriving[i]!
       provinces[c.key] = {
-        ...p,
-        population: Math.max(1, p.population + c.grew - movedAway + movedIn - c.died),
+        // Slaves and the free change together, each by its share.
+        ...withPopulation(p, Math.max(1, p.population + c.grew - movedAway + movedIn - c.died)),
         foodMade: 0,
         foodEaten: 0,
         // Its own farming's shortfall as a share of what it ate: a local cause of stability.

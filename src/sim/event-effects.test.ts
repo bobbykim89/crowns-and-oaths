@@ -919,3 +919,9 @@ test('a lean remembers the event or decision that started it', () => {
     source: { from: 'event', id: 'quarrel' },
   })
 })
+
+test('a population effect keeps the slave share', () => {
+  const s = withProvince(g(), 'b', { slaves: 30_000 })
+  const { state } = apply(s, [{ kind: 'population', share: percent(-10) }], at('b'))
+  expect(state.provinces.b).toMatchObject({ population: 90_000, slaves: 27_000 })
+})

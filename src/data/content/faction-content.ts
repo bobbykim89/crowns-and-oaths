@@ -71,6 +71,31 @@ const meterSchema = z.strictObject({
   triggers: z.array(triggerSchema).default([]),
 })
 
+const share = z.number().min(0).max(100)
+
+const slavesSchema = z.strictObject({
+  /** The factions whose provinces keep slaves. */
+  factions: z.array(id),
+  /** The share of a free person's tax each slave's masters pay. */
+  mastersTaxPercent: share,
+  /** Production gained per share of slaves, in percent (50: +1% per 2%). */
+  laborPercent: z.number().min(0),
+  conquest: z.array(
+    z.union([
+      z.strictObject({ faction: id, percent: share }),
+      z.strictObject({ faction: id, meter: id, percentPerPoint: z.number().min(0) }),
+    ]),
+  ),
+  stability: z.array(
+    z.strictObject({
+      faction: id,
+      abovePercent: share,
+      stepPercent: z.number().gt(0),
+      points: z.number(),
+    }),
+  ),
+})
+
 export const factionsSchema = z.strictObject({
   factions: z.array(z.strictObject({ id, meters: z.array(meterSchema) })),
   raidsAtPeace: z.array(id).default([]),
@@ -85,6 +110,7 @@ export const factionsSchema = z.strictObject({
       reset: z.strictObject({ meter: id, value: points }).nullable(),
     }),
   ),
+  slaves: slavesSchema,
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -172,6 +198,40 @@ export function toFactionRules(
       reset: c.reset === null ? null : { meter: c.reset.meter, value: fixed(c.reset.value) },
     })),
     dormant: countries.filter((c) => c.dormant).map((c) => c.id),
+    slaves: {
+      factions: file.slaves.factions,
+      mastersTax: percent(file.slaves.mastersTaxPercent),
+      labor: percent(file.slaves.laborPercent),
+      conquest: file.slaves.conquest.map((c) =>
+        'percent' in c
+          ? { faction: c.faction, share: percent(c.percent) }
+          : { faction: c.faction, meter: c.meter, perPoint: percent(c.percentPerPoint) },
+      ),
+      stability: file.slaves.stability.map((r) => ({
+        faction: r.faction,
+        above: percent(r.abovePercent),
+        step: percent(r.stepPercent),
+        points: fixed(r.points),
+      })),
+    },
+  }
+}
+
+/** Each region's starting slave share, as a ratio. */
+export function toSlaveShares(shares: Readonly<Record<string, number>>): Record<string, number> {
+  return Object.fromEntries(Object.entries(shares).map(([region, p]) => [region, percent(p)]))
+}
+
+/** A scenario's slave shares must name known regions. */
+export function checkSlaveShares(
+  shares: Readonly<Record<string, number>>,
+  regions: ReadonlySet<string>,
+  report: Report,
+): void {
+  for (const region of Object.keys(shares)) {
+    if (!regions.has(region)) {
+      report('scenarios/149/scenario.json', 'slaves', `unknown region "${region}"`)
+    }
   }
 }
 
@@ -239,6 +299,21 @@ export function checkFactions(
   })
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  const slaveFactions = [
+    ...file.slaves.factions,
+    ...file.slaves.conquest.map((c) => c.faction),
+    ...file.slaves.stability.map((r) => r.faction),
+  ]
+  for (const f of new Set(slaveFactions)) {
+    if (!factions.has(f)) report(FACTION_FILE, 'slaves', `unknown faction "${f}"`)
+  }
+  for (const c of file.slaves.conquest) {
+    if (!('meter' in c)) continue
+    const meters = file.factions.find((f) => f.id === c.faction)?.meters ?? []
+    if (factions.has(c.faction) && !meters.some((m) => m.id === c.meter)) {
+      report(FACTION_FILE, 'slaves.conquest', `${c.faction} has no meter "${c.meter}"`)
+    }
   }
   const byFaction = new Map(
     file.factions.map((f) => [f.id, new Map(f.meters.map((m) => [m.id, m]))]),

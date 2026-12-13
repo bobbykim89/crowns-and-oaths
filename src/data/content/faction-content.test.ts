@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
-import { fixed, percent } from '../../sim'
+import { fixed, newGame, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import { TEST_COUNTRIES, TEST_FACTIONS, TEST_SCENARIO, testPack, testPackWith } from './test-pack'
 
@@ -143,4 +143,42 @@ test("a great revolt's name must exist in English", () => {
     }),
   )
   expect(found).toContain('localization/en: greatRevolt.riot.name: missing')
+})
+
+test("the base pack's slaves load", async () => {
+  const { rules } = await loadBaseContent()
+  expect(rules.factions.slaves).toMatchObject({
+    factions: ['aidmir', 'kush'],
+    mastersTax: percent(80),
+    labor: percent(50),
+  })
+  const game = newGame(rules, 1)
+  const share = (key: string) => {
+    const p = game.provinces[key]!
+    return Math.round((p.slaves / p.population) * 100)
+  }
+  expect(share('villeas')).toBe(45)
+  expect(share('aidmir')).toBe(15)
+  expect(game.provinces.seirone!.slaves).toBe(0)
+})
+
+test("slaves' mistakes are reported", () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.slaves.factions.push('nobody')
+      }),
+    ),
+  ).toContain('unknown faction "nobody"')
+  const shares = (slaves: Record<string, number>) =>
+    problems(
+      loadContent(
+        testPackWith('scenarios/149/scenario.json', TEST_SCENARIO, (s) => {
+          Object.assign(s, { slaves })
+        }),
+      ),
+    )
+  expect(shares({ nowhere: 10 })).toContain('unknown region "nowhere"')
+  expect(shares({ west: 120 })).toContain('scenarios/149/scenario.json')
+  expect(shares({ west: 40 })).toBe('')
 })

@@ -1290,7 +1290,8 @@ const SHRUNK_FOR_UPKEEP: string[] = []
 
 test('every country starts with about one regiment per 10,000 manpower, at least 2', () => {
   const { rules } = content()
-  const g = newGame(rules, 1)
+  // Armies stand for the whole people: Slave Infantry is drawn from the slaves, so they count as if free.
+  const g = newGame({ ...rules, start: { ...rules.start, slaves: {} } }, 1)
   const shrunk = new Set(SHRUNK_FOR_UPKEEP)
   for (const country of rules.countries) {
     if (!rules.provinces.some((p) => rules.start.owners[p.key] === country)) continue

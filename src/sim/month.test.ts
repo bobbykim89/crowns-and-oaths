@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { fixed, ONE, percent, roundDiv } from './fixed'
 import { advanceDay, currentDate, newGame } from './game'
-import { normal, runDays, setStock, testRules, withRules } from './test-rules'
+import { normal, runDays, setStock, testRules, withProvince, withRules } from './test-rules'
 
 // From 1 January, 31 days reach 1 February: January's month closes.
 const afterJanuary = () => runDays(normal(newGame(testRules(), 1)), 31)
@@ -108,4 +108,15 @@ test('a huge province short of food closes its month without overflowing', () =>
   expect(g.countries.north!.lastMonth!.foodUnmet).toBeGreaterThan(fixed(4_600))
   expect(g.provinces.e!.lastChange!.died).toBeGreaterThan(0)
   expect(g.provinces.e!.lastChange!.movedAway).toBeGreaterThan(0)
+})
+
+test("growth and movement keep each province's slave share", () => {
+  let s = withProvince(normal(newGame(testRules(), 1)), 'b', { slaves: 30_000 })
+  s = withProvince(s, 'e', { slaves: 21_000 })
+  s = runDays(s, 31)
+  const { b, e } = s.provinces
+  expect(b!.population).not.toBe(100_000)
+  expect(e!.population).not.toBe(105_000)
+  expect(b!.slaves).toBe(Math.round((30_000 * b!.population) / 100_000))
+  expect(e!.slaves).toBe(Math.round((21_000 * e!.population) / 105_000))
 })

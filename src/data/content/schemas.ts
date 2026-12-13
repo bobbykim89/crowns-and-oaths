@@ -160,6 +160,8 @@ export const scenarioSchema = z.strictObject({
   buildings: z.record(textId, z.array(textId)).default({}),
   /** Country ID → its meter starts where they differ from common/factions.json's. */
   meters: z.record(textId, z.record(z.string(), z.number())).default({}),
+  /** Region ID → the percent of its people who start as slaves, where the owner keeps slaves. */
+  slaves: z.record(textId, z.number().min(0).max(100)).default({}),
 })
 
 export const economySchema = z.strictObject({

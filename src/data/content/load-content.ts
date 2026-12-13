@@ -82,6 +82,8 @@ import {
 } from './research-content'
 import {
   checkFactions,
+  checkSlaveShares,
+  toSlaveShares,
   FACTION_FILE,
   factionsSchema,
   factionTextKeys,
@@ -348,6 +350,9 @@ export function loadContent(
     const eventIds = eventFiles.every((f) => f.file) ? new Set(events.map((e) => e.id)) : null
     checkFactions(factionsFile, countries, scenario.meters, eventIds, report)
   }
+  if (scenario && regions) {
+    checkSlaveShares(scenario.slaves, new Set(regions.regions.map((r) => r.id)), report)
+  }
   if (countries && buildingRules && unitsFile && researchFile && researchStart) {
     checkResearch(
       researchFile,
@@ -603,6 +608,7 @@ export function loadContent(
           owners: scenario.owners,
           capitals: scenario.capitals,
           population: scenario.population,
+          slaves: toSlaveShares(scenario.slaves),
           infrastructure: scenario.infrastructure,
           buildings: scenario.buildings,
           dynasties: toStartDynasties(dynastiesFile),

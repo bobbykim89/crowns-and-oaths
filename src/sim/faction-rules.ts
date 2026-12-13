@@ -73,6 +73,23 @@ export interface GreatRevoltRules {
   reset: { meter: string; value: Fixed } | null
 }
 
+/** How a faction that keeps slaves enslaves a conquered province's free people: a share, or a meter's points × a share. */
+export type SlaveConquest =
+  { faction: string; share: Fixed } | { faction: string; meter: string; perPoint: Fixed }
+
+/** Slaves: a province fact in the provinces of the factions that keep them, read by every country's formulas. */
+export interface SlaveRules {
+  /** The factions whose provinces keep slaves; a province passing to any other country frees them. */
+  factions: readonly string[]
+  /** The share of a free person's tax each slave's masters pay. */
+  mastersTax: Fixed
+  /** Production gained per share of slaves (0.5: +1% per 2%). */
+  labor: Fixed
+  conquest: readonly SlaveConquest[]
+  /** −points × each whole `step` a faction's national slave share stands above `above`. */
+  stability: readonly { faction: string; above: Fixed; step: Fixed; points: Fixed }[]
+}
+
 export interface FactionRules {
   /** Each country's faction; a country absent has none. */
   of: Readonly<Record<string, string>>
@@ -87,6 +104,7 @@ export interface FactionRules {
   causes: readonly GreatRevoltRules[]
   /** The countries that start with no provinces, to wake in a great revolt. */
   dormant: readonly string[]
+  slaves: SlaveRules
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -98,6 +116,7 @@ export function emptyFactionRules(): FactionRules {
     peaceRaidRelation: 0,
     causes: [],
     dormant: [],
+    slaves: { factions: [], mastersTax: 0, labor: 0, conquest: [], stability: [] },
   }
 }
 

@@ -87,6 +87,8 @@ export interface GameRules {
     /** Each country's capital province. */
     capitals: Readonly<Record<string, string>>
     population: Readonly<Record<string, number>>
+    /** Each region's share of slaves among the people of its provinces whose owners keep slaves. */
+    slaves: Readonly<Record<string, Fixed>>
     infrastructure: Readonly<Record<string, number>>
     buildings: Readonly<Record<string, readonly string[]>>
     /** Each ruled country's starting family. */

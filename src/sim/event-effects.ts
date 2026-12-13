@@ -1,4 +1,5 @@
 import { fromDayNumber } from './calendar'
+import { withPopulation } from './slaves'
 import { nextFloat } from './dice'
 import {
   eatenBy,
@@ -340,10 +341,9 @@ export function applyEffects(
         break
       case 'population':
         if (province === null) break
-        editProvince(province, (p) => ({
-          ...p,
-          population: Math.max(1, p.population + roundDiv(p.population * effect.share, ONE)),
-        }))
+        editProvince(province, (p) =>
+          withPopulation(p, Math.max(1, p.population + roundDiv(p.population * effect.share, ONE))),
+        )
         break
       case 'modifier': {
         const on = effect.on === 'country' ? null : province

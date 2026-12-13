@@ -640,11 +640,21 @@ export function testRules(): GameRules {
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
-    factions: emptyFactionRules(),
+    factions: {
+      ...emptyFactionRules(),
+      slaves: {
+        factions: [],
+        mastersTax: percent(80),
+        labor: percent(50),
+        conquest: [],
+        stability: [],
+      },
+    },
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
       population: { a: 150_000, b: 100_000, e: 105_000, c: 20_000, d: 150_000 },
+      slaves: {},
       infrastructure: { a: 5, c: 5 },
       buildings: { a: ['royal_palace'], c: ['royal_palace'] },
       dynasties: {

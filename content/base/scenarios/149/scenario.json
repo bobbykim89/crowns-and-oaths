@@ -652,5 +652,6 @@
     "lakshmikhet": ["trading_port", "shipyard", "military_port"],
     "heiligenfels": ["trading_port", "shipyard", "military_port"],
     "durnovac": ["trading_port", "shipyard", "military_port"]
-  }
+  },
+  "slaves": {"aidmir": 15, "aravell": 45, "midland": 35, "aidmirian_eccitia": 30, "great_desert": 25, "north_kush": 12, "white_kush": 14, "central_kush": 8, "west_kush": 12, "southern_kush": 8}
 }

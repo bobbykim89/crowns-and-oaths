@@ -6,6 +6,7 @@ import type { ModifierKind } from './event-rules'
 import { ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
+import { keepsSlaves } from './slaves'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
 // stocks, harvest and monthly record. All plain data.
@@ -290,7 +291,10 @@ export type Construction =
 export interface ProvinceState {
   /** Its owner's country ID; null for unowned land. */
   owner: string | null
+  /** Everyone who lives there, slaves included. */
   population: number
+  /** How many of its people are slaves (Aidmir and the Kush kingdoms); always fewer than its people. */
+  slaves: number
   infrastructure: number
   buildings: readonly string[]
   /** This month so far: what its own farming made and what its people ate. */
@@ -382,7 +386,10 @@ export function foodDemand(state: GameState, rules: GameRules, country: string):
   return total
 }
 
-/** Every land province as the scenario starts it. */
+/**
+ * Every land province as the scenario starts it. An owned province of a country that keeps slaves starts with
+ * its region's share of its people as slaves.
+ */
 export function startingProvinces(rules: GameRules): Record<string, ProvinceState> {
   return Object.fromEntries(
     rules.provinces.map((p) => [
@@ -390,6 +397,7 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
       {
         owner: rules.start.owners[p.key] ?? null,
         population: rules.start.population[p.key] ?? 0,
+        slaves: startingSlaves(rules, p.key, p.region),
         infrastructure: rules.start.infrastructure[p.key] ?? 1,
         buildings: rules.start.buildings[p.key] ?? [],
         foodMade: 0,
@@ -405,6 +413,14 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
       },
     ]),
   )
+}
+
+function startingSlaves(rules: GameRules, key: string, region: string): number {
+  const owner = rules.start.owners[key] ?? null
+  const share = rules.start.slaves[region] ?? 0
+  if (share === 0 || !keepsSlaves(rules, owner)) return 0
+  const people = rules.start.population[key] ?? 0
+  return Math.min(Math.max(0, people - 1), roundDiv(people * share, ONE))
 }
 
 /** Every country's starting stocks, with `foodDays` of its demand in store. The harvest is rolled later. */

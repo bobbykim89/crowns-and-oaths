@@ -30,6 +30,7 @@ import {
   monthsUntil,
   outsideEconomy,
   siegeDays,
+  slaveShare,
 } from '../sim'
 import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
@@ -445,7 +446,14 @@ export function provinceEconomyView(
   // Population: last month's change, line by line.
   const change = here.lastChange
   const population: ProvinceEconomyView['population'] = {
-    text: whole(here.population),
+    text:
+      here.slaves === 0
+        ? whole(here.population)
+        : t(UI_TEXT.provincePopulationSlaves, {
+            people: whole(here.population),
+            slaves: whole(here.slaves),
+            share: whole(toNumber(slaveShare(here)) * 100),
+          }),
     breakdown:
       change === null
         ? {
@@ -534,6 +542,13 @@ export function provinceEconomyView(
             ? [t(UI_TEXT.provinceDomesticTrade, { value: whole(toNumber(o.domesticTax) * 100) })]
             : []),
           ...rulerCorruption(ownerId),
+          ...(here.slaves > 0
+            ? [
+                t(UI_TEXT.provinceMastersTax, {
+                  percent: whole(toNumber(rules.factions.slaves.mastersTax) * 100),
+                }),
+              ]
+            : []),
           ...(o.taxNonCore !== 0
             ? [
                 t(UI_TEXT.provinceNotCoreTax, {
@@ -563,6 +578,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmFlat), parts.flat],
           [t(UI_TEXT.provinceFarmStability), parts.stability],
           [t(UI_TEXT.provinceFarmRuler), parts.ruler],
+          [t(UI_TEXT.provinceFarmSlaves), parts.slaves],
           [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
         notes: [...modifiers(['farming']), ...research(['foodBonus', 'foodPerDay'])],
