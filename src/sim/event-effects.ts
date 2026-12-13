@@ -1,5 +1,5 @@
 import { fromDayNumber } from './calendar'
-import { withPopulation } from './slaves'
+import { addSlaves, countrySlaveShare, freeSlaves, slaveShare, withPopulation } from './slaves'
 import { nextFloat } from './dice'
 import {
   eatenBy,
@@ -17,7 +17,7 @@ import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { hasTreaty, relationOf, withRelationChange } from './diplomacy'
 import { factionOf, metersOf } from './faction-rules'
-import { meterValue } from './meters'
+import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
 import { breakTreaty } from './treaties'
 import { isActive } from './trade'
@@ -54,6 +54,29 @@ export function monthOfTax(state: GameState, rules: GameRules, country: string):
     tax *= monthsToDays(rules, 1)
   }
   return Math.max(tax, rules.events.minMonthOfTax)
+}
+
+/** The region `province` lies in; null for none or no province. */
+function regionOf(rules: GameRules, province: string | null): string | null {
+  if (province === null) return null
+  return rules.provinces.find((p) => p.key === province)?.region ?? null
+}
+
+/** Whether a province of `country` touches one of `other`'s overland. */
+function borders(state: GameState, rules: GameRules, country: string, other: string): boolean {
+  return rules.provinces.some(
+    (p) =>
+      state.provinces[p.key]?.owner === country &&
+      p.neighbors.some((n) => state.provinces[n]?.owner === other),
+  )
+}
+
+/** Whether `value` lies in [atLeast, below), either end open. */
+function within(value: Fixed, range: { atLeast?: Fixed; below?: Fixed }): boolean {
+  return (
+    (range.atLeast === undefined || value >= range.atLeast) &&
+    (range.below === undefined || value < range.below)
+  )
 }
 
 function taxLevelIndex(rules: GameRules, id: string): number {
@@ -108,12 +131,15 @@ export function conditionHolds(
     case 'anyOf':
       return condition.conditions.some((c) => conditionHolds(state, rules, country, province, c))
     case 'meter': {
-      const value = meterValue(state, rules, country, condition.meter)
-      if (value === null) return false
-      return (
-        (condition.atLeast === undefined || value >= condition.atLeast) &&
-        (condition.below === undefined || value < condition.below)
-      )
+      const region = condition.region ?? regionOf(rules, province)
+      const value = meterValue(state, rules, country, condition.meter, region)
+      return value !== null && within(value, condition)
+    }
+    case 'slaveShare':
+      return within(place ? slaveShare(place) : countrySlaveShare(state, rules, country), condition)
+    case 'inRegion': {
+      const region = regionOf(rules, province)
+      return region !== null && condition.in.includes(region)
     }
     case 'atWar':
       return (sideOf(state, country) !== null) === condition.is
@@ -345,6 +371,19 @@ export function applyEffects(
           withPopulation(p, Math.max(1, p.population + roundDiv(p.population * effect.share, ONE))),
         )
         break
+      case 'slaves': {
+        const places =
+          province !== null
+            ? [province]
+            : rules.provinces.filter((p) => s.provinces[p.key]?.owner === country).map((p) => p.key)
+        for (const key of places) {
+          s =
+            effect.share < 0
+              ? freeSlaves(s, key, -effect.share)
+              : addSlaves(s, key, roundDiv(s.provinces[key]!.slaves * effect.share, ONE))
+        }
+        break
+      }
       case 'modifier': {
         const on = effect.on === 'country' ? null : province
         if (effect.on === 'province' && on === null) break
@@ -481,23 +520,33 @@ export function applyEffects(
         break
       }
       case 'meter': {
-        const here = s.factions[country]
+        // Only the player's meters move; a regional one only where it has a value.
         const m = metersOf(rules, country).find((x) => x.id === effect.meter)
-        const current = here?.meters[effect.meter]
-        if (!here || !m || !current) break
-        const value = Math.min(m.max, Math.max(m.min, current.value + effect.amount))
-        const lean = effect.lean
-          ? {
-              perMonth: effect.lean.perMonth,
-              until: s.day + monthsToDays(rules, effect.lean.months),
-              source: { from: source.from, id: source.id },
-            }
-          : current.lean
+        const region = effect.region ?? regionOf(rules, province)
+        if (!m || country !== s.player || !s.factions[country]?.meters[effect.meter]) break
+        if (
+          m.regional &&
+          (region === null || meterValue(s, rules, country, m.id, region) === null)
+        ) {
+          break
+        }
+        s = moveMeter(s, rules, country, effect.meter, effect.amount, m.regional ? region : null)
+        if (!effect.lean) break
+        const here = s.factions[country]!
+        const lean = {
+          perMonth: effect.lean.perMonth,
+          until: s.day + monthsToDays(rules, effect.lean.months),
+          source: { from: source.from, id: source.id },
+        }
+        const current = here.meters[effect.meter]!
         s = {
           ...s,
           factions: {
             ...s.factions,
-            [country]: { ...here, meters: { ...here.meters, [effect.meter]: { value, lean } } },
+            [country]: {
+              ...here,
+              meters: { ...here.meters, [effect.meter]: { ...current, lean } },
+            },
           },
         }
         break
@@ -511,8 +560,19 @@ export function applyEffects(
         break
       case 'claim': {
         const until = s.day + monthsToDays(rules, rules.military.war.claims.years * 12)
-        const claims = s.war.claims.filter((c) => !(c.country === country && c.on === effect.on))
-        s = { ...s, war: { ...s.war, claims: [...claims, { country, on: effect.on, until }] } }
+        // A faction: each country of it that borders ours.
+        const on = rules.countries.includes(effect.on)
+          ? [effect.on]
+          : rules.countries.filter(
+              (other) =>
+                other !== country &&
+                factionOf(rules, other) === effect.on &&
+                borders(s, rules, country, other),
+            )
+        for (const target of on) {
+          const claims = s.war.claims.filter((c) => !(c.country === country && c.on === target))
+          s = { ...s, war: { ...s.war, claims: [...claims, { country, on: target, until }] } }
+        }
         break
       }
       case 'bonus': {

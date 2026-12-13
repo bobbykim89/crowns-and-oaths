@@ -72,6 +72,29 @@ export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
+                {m.regions !== null && (
+                  <ul className="meter-regions">
+                    {m.regions.map((r) => (
+                      <li key={r.region} data-testid={`meter-region-${r.region}`}>
+                        <strong>
+                          {r.change === null
+                            ? t(UI_TEXT.factionRegionStill, { region: r.name, value: r.value })
+                            : t(UI_TEXT.factionRegion, {
+                                region: r.name,
+                                value: r.value,
+                                change: r.change,
+                              })}
+                        </strong>{' '}
+                        <span className="muted">{r.band}</span>
+                        <ul className="meter-causes">
+                          {r.causes.map((line) => (
+                            <li key={line}>{line}</li>
+                          ))}
+                        </ul>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )
           })}

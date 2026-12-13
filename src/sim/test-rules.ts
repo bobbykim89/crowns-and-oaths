@@ -1723,3 +1723,60 @@ export function revoltRules(): GameRules {
   const rules = withFaction(testRules(), 'north', 'testers', [MOOD_METER], {}, ['rebelland'])
   return { ...rules, factions: { ...rules.factions, causes: [UPRISING] } }
 }
+
+/**
+ * A regional meter, `grip`, 0-100: one value for each region north holds but `home`, starting at 60 (`r2` at
+ * 55) and at 30 in a region gained later; it drifts −0.5 a month and −0.5 more where the region's slaves are
+ * above 40%. Below 20 it adds revolt risk to its region's provinces, 10% at 0 sliding to none at 20.
+ */
+export const REGIONAL_METER: MeterRules = {
+  id: 'grip',
+  min: 0,
+  max: fixed(100),
+  start: fixed(60),
+  drift: fixed(-0.5),
+  inputs: [{ kind: 'slaveShare', above: percent(40), amount: fixed(-0.5) }],
+  bands: [
+    { from: 0, effects: [{ stat: 'revolt.risk', amount: percent(10), to: 0 }] },
+    { from: fixed(20), effects: [] },
+    { from: fixed(50), effects: [] },
+  ],
+  triggers: [],
+  regional: { except: ['home'], starts: { r2: fixed(55) }, regained: fixed(30) },
+}
+
+/**
+ * North as the masters with the regional meter, its provinces in three regions: a in `home` (not covered),
+ * b in `r1` and e in `r2`; c and d keep `east`.
+ */
+export function regionalRules(): GameRules {
+  const placed = withRules((r) => {
+    const region = { a: 'home', b: 'r1', e: 'r2' } as Record<string, string>
+    r.provinces = r.provinces.map((p) => (region[p.key] ? { ...p, region: region[p.key]! } : p))
+  })
+  return withFaction(placed, 'north', 'masters', [REGIONAL_METER])
+}
+
+/** `country`'s regional `meter` in `region` set to `value`, its value kept the lowest. */
+export function withRegionValue(
+  state: GameState,
+  country: string,
+  meter: string,
+  region: string,
+  value: Fixed,
+): GameState {
+  const here = state.factions[country]!
+  const current = here.meters[meter]!
+  const regions = { ...current.regions, [region]: value }
+  const lowest = Math.min(...Object.values(regions))
+  return {
+    ...state,
+    factions: {
+      ...state.factions,
+      [country]: {
+        ...here,
+        meters: { ...here.meters, [meter]: { ...current, value: lowest, regions } },
+      },
+    },
+  }
+}

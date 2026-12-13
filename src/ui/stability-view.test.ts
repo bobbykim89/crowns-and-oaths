@@ -18,6 +18,8 @@ import {
   withFinishedResearch,
   withProvince,
   withFaction,
+  REGIONAL_METER,
+  withRegionValue,
 } from '../sim/test-rules'
 import {
   governmentView,
@@ -301,4 +303,27 @@ test("Aidmir's slave share shows as its own cause", () => {
     s = withProvince(s, key, { slaves: s.provinces[key]!.population / 2 })
   }
   expect(stabilityView(s, rules, 'north', text).breakdown!.notes).toContain('Slaves -4')
+})
+
+test("a province's stability tooltip names the legitimacy that adds to its revolt risk", () => {
+  const legit = withFaction(base, 'aidmir', 'aidmir', [
+    {
+      ...REGIONAL_METER,
+      id: 'legitimacy',
+      regional: { except: ['aidmir'], starts: {}, regained: fixed(30) },
+    },
+  ])
+  const g = newGame(legit, 1, 'aidmir')
+  const at = (value: number) =>
+    provinceStabilityView(
+      withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(value)),
+      legit,
+      'villeas',
+      text,
+    )!
+  expect(at(12).breakdown.notes).toContain('Legitimacy 12: revolt risk +4%')
+  expect(at(60).breakdown.notes.some((n) => n.startsWith('Legitimacy'))).toBe(false)
+  // The risk line counts it: 4 points more a month.
+  const chance = (risk: string | null) => Number(/([\d.]+)%/.exec(risk ?? '')?.[1] ?? 0)
+  expect(chance(at(12).risk) - chance(at(60).risk)).toBeCloseTo(4)
 })

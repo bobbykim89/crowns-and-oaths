@@ -36,6 +36,8 @@ import {
   BALANCE_METER,
   withFaction,
   withMeter,
+  regionalRules,
+  withRegionValue,
 } from './test-rules'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
@@ -403,4 +405,41 @@ test("Aidmir's slave share above 30% weighs on its target", () => {
 
 test('Kush pays nothing for its slaves', () => {
   expect(slaveShareOf('castes', 50)).toBe(0)
+})
+
+// A regional meter's band adds revolt risk to its region's provinces: north's grip below 20 in r1 (b).
+
+test("legitimacy below 20 adds to a province's revolt risk", () => {
+  const rules = regionalRules()
+  let revolts = 0
+  for (let seed = 1; seed <= 1000; seed++) {
+    // b settled (local 30: no risk of its own); grip in r1 at 0: 10% a month.
+    const s = withProvince(
+      withRegionValue(newGame(rules, seed, 'north'), 'north', 'grip', 'r1', 0),
+      'b',
+      { stability: fixed(30) },
+    )
+    if (rollRevolts(s, rules).provinces.b!.revolt) revolts++
+  }
+  expect(revolts).toBeGreaterThan(70)
+  expect(revolts).toBeLessThan(130)
+  // At 20 it adds nothing, and a settled province draws no dice.
+  const calm = withProvince(
+    withRegionValue(newGame(rules, 1, 'north'), 'north', 'grip', 'r1', fixed(20)),
+    'b',
+    { stability: fixed(30) },
+  )
+  expect(rollRevolts(calm, rules).dice).toEqual(calm.dice)
+})
+
+test('a province risen by it stays risen while its region is below 20, and recovers once it is not', () => {
+  const rules = regionalRules()
+  const risen = withProvince(newGame(rules, 1, 'north'), 'b', {
+    stability: fixed(30),
+    revolt: true,
+  })
+  const low = withRegionValue(risen, 'north', 'grip', 'r1', fixed(19))
+  expect(rollRevolts(low, rules).provinces.b!.revolt).toBe(true)
+  const back = withRegionValue(risen, 'north', 'grip', 'r1', fixed(20))
+  expect(rollRevolts(back, rules).provinces.b!.revolt).toBe(false)
 })

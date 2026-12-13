@@ -20,7 +20,12 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   'stability.target': 'add',
   /** The country's tariffs: a term in its trade bonus. */
   'trade.income': 'percent',
+  /** A province's revolt chance a month: a regional meter's, reaching its region's provinces. */
+  'revolt.risk': 'percent',
 }
+
+/** The stats only a regional meter's bands may change: they reach provinces, not the country. */
+export const REGIONAL_STATS: ReadonlySet<string> = new Set(['revolt.risk'])
 
 /** One effect of a band. With `to`, the amount slides from `amount` at the band's edge to `to` at the next. */
 export interface BandEffect {
@@ -42,6 +47,8 @@ export type MeterInput =
   | { kind: 'warLean'; decision: string; perMonth: Fixed }
   | { kind: 'perActiveTradeRoute'; amount: Fixed }
   | { kind: 'raids'; amount: Fixed }
+  /** A regional meter's: `amount` while the region's slave share is above `above`. */
+  | { kind: 'slaveShare'; above: Fixed; amount: Fixed }
 
 /** What a meter sets off: a great revolt past a value, or an event on a monthly chance. */
 export type MeterTrigger =
@@ -59,6 +66,17 @@ export interface MeterRules {
   /** Rising by `from`; the first starts at `min`. */
   bands: readonly MeterBand[]
   triggers: readonly MeterTrigger[]
+  /** A regional meter: one value for each region the country holds land in, but those it names. */
+  regional?: RegionalMeter
+}
+
+export interface RegionalMeter {
+  /** The regions it never covers. */
+  except: readonly string[]
+  /** Regions starting elsewhere than the meter's start. */
+  starts: Readonly<Record<string, Fixed>>
+  /** Where a region gained after the start begins, on the next 1st. */
+  regained: Fixed
 }
 
 /** A kind of great revolt: who its provinces go to, how long it waits, who defects, what it resets. */
@@ -156,6 +174,8 @@ export interface MeterState {
     until: number
     source?: { from: 'event' | 'decision' | 'dynasty' | 'military'; id: string }
   } | null
+  /** A regional meter's value in each region it covers, in map order; `value` is the lowest. */
+  regions?: Readonly<Record<string, Fixed>>
 }
 
 /** A country's meters and the stat bonuses its decisions gave for good. */
@@ -164,17 +184,56 @@ export interface FactionState {
   bonuses: Readonly<Record<string, Fixed>>
 }
 
-/** Every country's meters at their start: its own start where the scenario gives one. */
+/** The regions `holds` has land in that `m` covers, in map order. */
+export function coveredRegions(
+  rules: GameRules,
+  m: MeterRules,
+  holds: (province: string) => boolean,
+): string[] {
+  const regions: string[] = []
+  if (!m.regional) return regions
+  for (const p of rules.provinces) {
+    if (regions.includes(p.region) || m.regional.except.includes(p.region)) continue
+    if (holds(p.key)) regions.push(p.region)
+  }
+  return regions
+}
+
+/** A regional meter's state from its regions' values: its value the lowest, or its max with none. */
+export function regionalState(
+  m: MeterRules,
+  regions: Readonly<Record<string, Fixed>>,
+  lean: MeterState['lean'],
+): MeterState {
+  const values = Object.values(regions)
+  return { value: values.length === 0 ? m.max : Math.min(...values), lean, regions }
+}
+
+/**
+ * Every country's meters at their start: its own start where the scenario gives one, and a regional meter's
+ * each region it starts holding land in.
+ */
 export function startingFactions(rules: GameRules): Record<string, FactionState> {
+  const owners = rules.start.owners
   return Object.fromEntries(
     rules.countries.map((country) => [
       country,
       {
         meters: Object.fromEntries(
-          metersOf(rules, country).map((m) => [
-            m.id,
-            { value: rules.factions.starts[country]?.[m.id] ?? m.start, lean: null },
-          ]),
+          metersOf(rules, country).map((m) => {
+            const start = rules.factions.starts[country]?.[m.id] ?? m.start
+            if (!m.regional) return [m.id, { value: start, lean: null }]
+            const regions = coveredRegions(rules, m, (p) => owners[p] === country)
+            const starts = m.regional.starts
+            return [
+              m.id,
+              regionalState(
+                m,
+                Object.fromEntries(regions.map((r) => [r, starts[r] ?? start])),
+                null,
+              ),
+            ]
+          }),
         ),
         bonuses: {},
       },

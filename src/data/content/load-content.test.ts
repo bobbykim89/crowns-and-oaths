@@ -29,6 +29,7 @@ import {
   testPack,
   testPackWith,
   TEST_COUNTRIES,
+  TEST_FACTIONS,
   TEST_SHIPS,
 } from './test-pack'
 
@@ -2165,4 +2166,36 @@ test('the test pack loads its ships and navy values', () => {
   const { rules } = loaded(loadContent(testPack()))
   expect(rules.navy.ships.map((s) => s.id)).toEqual(['caravel', 'carrack', 'galley'])
   expect(rules.navy.portCapacity).toBe(25)
+})
+
+test("a country event moving a regional meter must name its region, and inRegion's regions must exist", () => {
+  const regional = structuredClone(TEST_FACTIONS)
+  ;(regional.factions[0]!.meters[0]! as Record<string, unknown>).regional = {
+    except: [],
+    starts: {},
+    regained: 30,
+  }
+  const events = structuredClone(TEST_EVENTS)
+  const country = events.events[0] as Record<string, unknown>
+  country.conditions = [{ kind: 'inRegion', in: ['atlantis'] }]
+  ;(country.options as { effects: unknown[] }[])[0]!.effects = [
+    { kind: 'meter', meter: 'mood', amount: -5 },
+    { kind: 'meter', meter: 'mood', amount: -5, region: 'west' },
+  ]
+  const found = problems(
+    loadContent(
+      testPack({
+        'common/factions.json': JSON.stringify(regional),
+        [EVENTS]: JSON.stringify(events),
+      }),
+    ),
+  )
+  const at = `${EVENTS}: events.0`
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${at}.options.0.effects: mood is regional: a country event must name its region`,
+      `${at}.conditions: unknown region "atlantis"`,
+    ]),
+  )
+  expect(found.filter((p) => p.includes('regional'))).toHaveLength(1)
 })

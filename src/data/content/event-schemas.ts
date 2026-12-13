@@ -18,7 +18,15 @@ export type ConditionFile =
   | { kind: 'months'; in: number[] }
   | { kind: 'hasBuilding'; in?: string[] | undefined }
   | { kind: 'anyOf'; conditions: ConditionFile[] }
-  | { kind: 'meter'; meter: string; atLeast?: number | undefined; below?: number | undefined }
+  | {
+      kind: 'meter'
+      meter: string
+      atLeast?: number | undefined
+      below?: number | undefined
+      region?: string | undefined
+    }
+  | { kind: 'slaveShare'; atLeastPercent?: number | undefined; belowPercent?: number | undefined }
+  | { kind: 'inRegion'; in: string[] }
   | { kind: 'atWar'; is: boolean }
   | { kind: 'hasDecision'; decision: string }
   | { kind: 'hasRoute'; partner?: string | undefined }
@@ -39,13 +47,22 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     z.strictObject({ kind: z.literal('months'), in: z.array(whole.min(1).max(12)).min(1) }),
     z.strictObject({ kind: z.literal('hasBuilding'), in: z.array(textId).min(1).optional() }),
     z.strictObject({ kind: z.literal('anyOf'), conditions: z.array(conditionSchema).min(2) }),
-    /** The country's meter in [atLeast, below), in the meter's points. */
+    /** The country's meter in [atLeast, below), in the meter's points; a regional meter's in `region`. */
     z.strictObject({
       kind: z.literal('meter'),
       meter: meterId,
       atLeast: z.number().optional(),
       below: z.number().optional(),
+      region: textId.optional(),
     }),
+    /** The province's slave share (a country event: the country's) in [atLeast, below), in percent. */
+    z.strictObject({
+      kind: z.literal('slaveShare'),
+      atLeastPercent: z.number().min(0).max(100).optional(),
+      belowPercent: z.number().min(0).max(100).optional(),
+    }),
+    /** The event's province lies in one of the regions. */
+    z.strictObject({ kind: z.literal('inRegion'), in: z.array(textId).min(1) }),
     z.strictObject({ kind: z.literal('atWar'), is: z.boolean() }),
     z.strictObject({ kind: z.literal('hasDecision'), decision: textId }),
     /** A running route to a country or faction; with none, to anyone. */
@@ -77,6 +94,8 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
   }),
   z.strictObject({ kind: z.literal('stability'), points: pointChange }),
   z.strictObject({ kind: z.literal('population'), percent: pointChange }),
+  /** A share of the slaves in percent: negative frees them, positive brings that many more. */
+  z.strictObject({ kind: z.literal('slaves'), percent: pointChange }),
   z.strictObject({
     kind: z.literal('modifier'),
     modifier: modifierKind,
@@ -109,9 +128,12 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     meter: meterId,
     amount: pointChange,
     lean: z.strictObject({ perMonth: pointChange, months: whole.min(1) }).optional(),
+    /** A regional meter's region; a province event's defaults to its province's. */
+    region: textId.optional(),
   }),
   /** Relation with a country, or every country of a faction. */
   z.strictObject({ kind: z.literal('relation'), with: textId, amount: pointChange }),
+  /** A claim on a country, or on each country of a faction bordering ours. */
   z.strictObject({ kind: z.literal('claim'), on: textId }),
   /** A permanent faction bonus: percent for a percent stat, add for an add one. */
   z

@@ -182,3 +182,50 @@ test("slaves' mistakes are reported", () => {
   expect(shares({ west: 120 })).toContain('scenarios/149/scenario.json')
   expect(shares({ west: 40 })).toBe('')
 })
+
+/** The testers' mood made regional: every region but west, east starting at 55, a region gained at 30. */
+const regionalMood = (f: typeof TEST_FACTIONS) => {
+  const mood = f.factions[0]!.meters[0]! as Record<string, unknown>
+  mood.regional = { except: ['west'], starts: { east: 55 }, regained: 30 }
+}
+
+test('a regional meter loads', () => {
+  const { factions } = loaded(factionsWith(regionalMood)).rules
+  expect(factions.meters.testers![0]!.regional).toEqual({
+    except: ['west'],
+    starts: { east: fixed(55) },
+    regained: fixed(30),
+  })
+  // A country meter has none.
+  expect(loaded(loadContent(testPack())).rules.factions.meters.testers![0]!.regional).toBe(
+    undefined,
+  )
+})
+
+test("a regional meter's regions must exist, and revolt risk is a regional meter's", () => {
+  const unknown = problems(
+    factionsWith((f) => {
+      regionalMood(f)
+      const mood = f.factions[0]!.meters[0]! as unknown as {
+        regional: { except: string[]; starts: object }
+      }
+      mood.regional.except = ['nowhere']
+      mood.regional.starts = { atlantis: 50 }
+    }),
+  )
+  expect(unknown).toContain('unknown region "nowhere"')
+  expect(unknown).toContain('unknown region "atlantis"')
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'revolt.risk', percent: 5 })
+      }),
+    ),
+  ).toContain('mood: "revolt.risk" is only for a regional meter')
+  loaded(
+    factionsWith((f) => {
+      regionalMood(f)
+      f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'revolt.risk', percent: 5 })
+    }),
+  )
+})

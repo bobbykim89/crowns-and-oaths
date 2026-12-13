@@ -14,6 +14,13 @@ faction:
   federation:
     name: 'The Northern Federation'
 meter:
+  legitimacy:
+    name: 'Legitimacy'
+    # Each band by its place, lowest first.
+    band:
+      '0': 'Defiant'
+      '1': 'Restless'
+      '2': 'Loyal'
   councilPower:
     name: 'Merchant Council'
     # Each band by its place, lowest first.

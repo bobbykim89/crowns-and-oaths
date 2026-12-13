@@ -2,6 +2,7 @@ import {
   FACTION_STATS,
   fixed,
   percent,
+  REGIONAL_STATS,
   type BandEffect,
   type FactionRules,
   type MeterInput,
@@ -43,6 +44,12 @@ const inputSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('warLean'), decision: id, perMonth: points }),
   z.strictObject({ kind: z.literal('perActiveTradeRoute'), amount: points }),
   z.strictObject({ kind: z.literal('raids'), amount: points }),
+  /** A regional meter's: `amount` a month while the region's slave share is above `abovePercent`. */
+  z.strictObject({
+    kind: z.literal('slaveShare'),
+    abovePercent: z.number().min(0).max(100),
+    amount: points,
+  }),
 ])
 
 const triggerSchema = z.discriminatedUnion('kind', [
@@ -69,6 +76,14 @@ const meterSchema = z.strictObject({
   inputs: z.array(inputSchema).default([]),
   bands: z.array(z.strictObject({ from: points, effects: z.array(effectSchema) })).min(1),
   triggers: z.array(triggerSchema).default([]),
+  /** One value for each region its country holds land in, but `except`; a region gained later starts at `regained`. */
+  regional: z
+    .strictObject({
+      except: z.array(id).default([]),
+      starts: z.record(id, points).default({}),
+      regained: points,
+    })
+    .optional(),
 })
 
 const share = z.number().min(0).max(100)
@@ -133,6 +148,8 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
     case 'perActiveTradeRoute':
     case 'raids':
       return { kind: i.kind, amount: fixed(i.amount) }
+    case 'slaveShare':
+      return { kind: i.kind, above: percent(i.abovePercent), amount: fixed(i.amount) }
   }
 }
 
@@ -163,6 +180,17 @@ function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
     inputs: m.inputs.map(toInput),
     bands: m.bands.map((b) => ({ from: fixed(b.from), effects: b.effects.map(toEffect) })),
     triggers: m.triggers.map(toTrigger),
+    ...(m.regional
+      ? {
+          regional: {
+            except: m.regional.except,
+            starts: Object.fromEntries(
+              Object.entries(m.regional.starts).map(([r, v]) => [r, fixed(v)]),
+            ),
+            regained: fixed(m.regional.regained),
+          },
+        }
+      : {}),
   }
 }
 
@@ -242,6 +270,8 @@ export function checkFactions(
   starts: Readonly<Record<string, Readonly<Record<string, number>>>>,
   /** Every event's ID, or null while an event file is broken (it would hide its events). */
   events: ReadonlySet<string> | null,
+  /** Every region's ID, or null while the regions file is broken. */
+  regions: ReadonlySet<string> | null,
   report: Report,
 ): void {
   const factions = new Set(file.factions.map((f) => f.id))
@@ -268,8 +298,16 @@ export function checkFactions(
           break
         }
       }
+      if (m.regional && regions !== null) {
+        for (const r of [...m.regional.except, ...Object.keys(m.regional.starts)]) {
+          if (!regions.has(r)) report(FACTION_FILE, `${at}.regional`, `unknown region "${r}"`)
+        }
+      }
       for (const band of m.bands) {
         for (const e of band.effects) {
+          if (REGIONAL_STATS.has(e.stat) && !m.regional) {
+            report(FACTION_FILE, `${at}.bands`, `${m.id}: "${e.stat}" is only for a regional meter`)
+          }
           const kind = FACTION_STATS[e.stat]
           if (kind === undefined) {
             report(FACTION_FILE, `${at}.bands`, `"${e.stat}" is not a stat a faction can change`)

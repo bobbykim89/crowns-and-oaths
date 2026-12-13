@@ -6,7 +6,9 @@ import {
   localCauses,
   localStability,
   luxuryVariety,
+  meterValue,
   nextFirst,
+  provinceFactionLines,
   projectedTarget,
   REBELS,
   revoltRisk,
@@ -19,7 +21,7 @@ import type { StabilityShade } from '../render/map-modes'
 import type { Breakdown, TooltipRow } from './economy-view'
 import { modifierNotes, textProvinceName } from './event-view'
 import { roundToTotal } from './round-to-total'
-import { factionNotes } from './faction-text'
+import { factionAmount, factionNotes } from './faction-text'
 import { GOVERNMENT_GREAT_REVOLT, LUXURY_VARIETY, UI_TEXT } from './text-keys'
 import { provinceResearchNotes } from './research-view'
 
@@ -276,7 +278,17 @@ export function provinceStabilityView(
   const capped =
     local - (national + causes.buildings + causes.shortfall + causes.events + causes.nonCore)
   const value = whole(points(local))
-  const chance = revoltRisk(rules, local)
+  // The player's regional meters add to its risk: "Legitimacy 12: revolt risk +4%".
+  const region = rules.provinces.find((p) => p.key === key)?.region
+  const meterLines = provinceFactionLines(game, rules, key, 'revolt.risk')
+  const chance = revoltRisk(rules, local) + meterLines.reduce((sum, l) => sum + l.amount, 0)
+  const meterNotes = meterLines.map((l) =>
+    t(UI_TEXT.revoltMeterRisk, {
+      name: t(`meter.${l.meter}.name`),
+      value: whole(points(meterValue(game, rules, owner, l.meter, region ?? null) ?? 0)),
+      amount: factionAmount(text, 'revolt.risk', l.amount),
+    }),
+  )
   return {
     text: value,
     breakdown: {
@@ -300,6 +312,7 @@ export function provinceStabilityView(
           textProvinceName(text),
         ),
         ...provinceResearchNotes(game, rules, key, ['localStability'], text),
+        ...meterNotes,
       ],
       article: ARTICLE,
     },

@@ -9,8 +9,11 @@ import {
   factionBonus,
   factionLines,
   meterCauses,
+  meterRegions,
   meterValue,
   metersMonth,
+  moveMeter,
+  provinceFactionBonus,
 } from './meters'
 import type { RaidRecord } from './navy'
 import { relationOf } from './diplomacy'
@@ -22,11 +25,16 @@ import {
   BALANCE_METER,
   COUNCIL_METER,
   onNextFirst,
+  REGIONAL_METER,
+  regionalRules,
   testRules,
   withFaction,
   withMeter,
+  withProvince,
+  withRegionValue,
   withWar,
 } from './test-rules'
+import { cedeProvince } from './ownership'
 
 const balance = (): GameRules => withFaction(testRules(), 'north', 'muberk', [BALANCE_METER])
 const council = (): GameRules => withFaction(testRules(), 'north', 'mercia', [COUNCIL_METER])
@@ -362,4 +370,98 @@ test("the Council's order to end the war fires on its monthly chance only at war
   }
   expect(orders).toBeGreaterThan(10)
   expect(orders).toBeLessThan(32)
+})
+
+// Regional meters: north holds b in r1 and e in r2 (a, in home, is not covered).
+
+const regional = (): GameRules => regionalRules()
+/** North's b with `share` of its people slaves. */
+const enslavedB = (state: GameState, share: number): GameState =>
+  withProvince(state, 'b', { slaves: Math.round(state.provinces.b!.population * share) })
+
+test('a regional meter holds one value per covered region, its value the lowest', () => {
+  const rules = regional()
+  const s = start(rules)
+  expect(s.factions.north!.meters.grip).toEqual({
+    value: fixed(55),
+    lean: null,
+    regions: { r1: fixed(60), r2: fixed(55) },
+  })
+  expect(meterValue(s, rules, 'north', 'grip')).toBe(fixed(55))
+  expect(meterValue(s, rules, 'north', 'grip', 'r1')).toBe(fixed(60))
+  expect(meterValue(s, rules, 'north', 'grip', 'home')).toBe(null)
+  expect(meterRegions(s, rules, 'north', 'grip')).toEqual(['r1', 'r2'])
+})
+
+test('each region moves by its own causes on the 1st', () => {
+  const rules = regional()
+  const s = enslavedB(start(rules), 0.5)
+  expect(meterCauses(s, rules, 'north', 'grip', 'r1')).toEqual([
+    { cause: 'drift', amount: fixed(-0.5) },
+    { cause: 'slaveShare', amount: fixed(-0.5) },
+  ])
+  expect(meterCauses(s, rules, 'north', 'grip', 'r2')).toEqual([
+    { cause: 'drift', amount: fixed(-0.5) },
+  ])
+  const after = metersMonth(onNextFirst(s, rules), rules).factions.north!.meters.grip!
+  expect(after.regions).toEqual({ r1: fixed(59), r2: fixed(54.5) })
+  expect(after.value).toBe(fixed(54.5))
+})
+
+test('slaveShare drains a region above its share only', () => {
+  const rules = regional()
+  const causes = (share: number) =>
+    meterCauses(enslavedB(start(rules), share), rules, 'north', 'grip', 'r1').map((c) => c.cause)
+  expect(causes(0.4)).toEqual(['drift'])
+  expect(causes(0.41)).toEqual(['drift', 'slaveShare'])
+})
+
+test('a region no longer held is dropped and a new one starts at 30 on the 1st', () => {
+  const rules = regional()
+  // Mid-month north loses e (r2) and takes d (east).
+  const s = cedeProvince(cedeProvince(start(rules), rules, 'e', 'south'), rules, 'd', 'north')
+  expect(meterValue(s, rules, 'north', 'grip', 'east')).toBe(null)
+  expect(meterRegions(s, rules, 'north', 'grip')).toEqual(['r1', 'r2'])
+  const first = metersMonth(onNextFirst(s, rules), rules)
+  expect(first.factions.north!.meters.grip!.regions).toEqual({ r1: fixed(59.5), east: fixed(30) })
+  expect(meterValue(first, rules, 'north', 'grip')).toBe(fixed(30))
+  expect(meterRegions(first, rules, 'north', 'grip')).toEqual(['r1', 'east'])
+  const second = metersMonth(onNextFirst(first, rules), rules)
+  expect(meterValue(second, rules, 'north', 'grip', 'east')).toBe(fixed(29.5))
+})
+
+test("only the player's regions move", () => {
+  const rules = withFaction(regional(), 'south', 'masters', [REGIONAL_METER])
+  const s = metersMonth(onNextFirst(start(rules), rules), rules)
+  expect(s.factions.south!.meters.grip!.regions).toEqual({ east: fixed(60) })
+  expect(meterValue(s, rules, 'north', 'grip', 'r1')).toBe(fixed(59.5))
+})
+
+test('moveMeter moves one region, held to the range, and the value follows the lowest', () => {
+  const rules = regional()
+  const s = start(rules)
+  const down = moveMeter(s, rules, 'north', 'grip', fixed(-10), 'r1')
+  expect(meterValue(down, rules, 'north', 'grip', 'r1')).toBe(fixed(50))
+  expect(meterValue(down, rules, 'north', 'grip')).toBe(fixed(50))
+  expect(
+    meterValue(moveMeter(s, rules, 'north', 'grip', fixed(80), 'r2'), rules, 'north', 'grip', 'r2'),
+  ).toBe(fixed(100))
+  // A region not held, and a country not the player's, do nothing.
+  expect(moveMeter(s, rules, 'north', 'grip', fixed(-10), 'east')).toBe(s)
+  const south = withFaction(rules, 'south', 'masters', [REGIONAL_METER])
+  const s2 = start(south)
+  expect(moveMeter(s2, south, 'south', 'grip', fixed(-10), 'east')).toBe(s2)
+})
+
+test("a regional band reaches only its region's provinces", () => {
+  const rules = regional()
+  const at = (value: number) => withRegionValue(start(rules), 'north', 'grip', 'r1', fixed(value))
+  expect(provinceFactionBonus(at(12), rules, 'b', 'revolt.risk')).toBe(percent(4))
+  expect(provinceFactionBonus(at(20), rules, 'b', 'revolt.risk')).toBe(0)
+  expect(provinceFactionBonus(at(12), rules, 'e', 'revolt.risk')).toBe(0)
+  expect(provinceFactionBonus(at(12), rules, 'a', 'revolt.risk')).toBe(0)
+  // Not a country stat: the country-wide lines leave regional meters out.
+  expect(factionBonus(at(12), rules, 'north', 'revolt.risk')).toBe(0)
+  const other = withRegionValue(newGame(rules, 1, 'south'), 'north', 'grip', 'r1', fixed(12))
+  expect(provinceFactionBonus(other, rules, 'b', 'revolt.risk')).toBe(0)
 })

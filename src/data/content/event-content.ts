@@ -1,5 +1,6 @@
 import {
   FACTION_STATS,
+  REGIONAL_STATS,
   fixed,
   percent,
   type Condition,
@@ -46,6 +47,13 @@ export function toCondition(c: ConditionFile): Condition {
         meter: c.meter,
         ...(c.atLeast === undefined ? {} : { atLeast: fixed(c.atLeast) }),
         ...(c.below === undefined ? {} : { below: fixed(c.below) }),
+        ...(c.region === undefined ? {} : { region: c.region }),
+      }
+    case 'slaveShare':
+      return {
+        kind: c.kind,
+        ...(c.atLeastPercent === undefined ? {} : { atLeast: percent(c.atLeastPercent) }),
+        ...(c.belowPercent === undefined ? {} : { below: percent(c.belowPercent) }),
       }
     case 'hasRoute':
       return { kind: c.kind, partner: c.partner ?? null }
@@ -69,6 +77,7 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
         meter: e.meter,
         amount: fixed(e.amount),
         ...(e.lean ? { lean: { perMonth: fixed(e.lean.perMonth), months: e.lean.months } } : {}),
+        ...(e.region === undefined ? {} : { region: e.region }),
       }
     case 'relation':
       return { kind: e.kind, with: e.with, amount: fixed(e.amount) }
@@ -83,6 +92,7 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
     case 'stability':
       return { kind: e.kind, points: fixed(e.points) }
     case 'population':
+    case 'slaves':
       return { kind: e.kind, share: percent(e.percent) }
     case 'modifier':
       return {
@@ -187,6 +197,9 @@ export interface KnownIds {
   factions: ReadonlySet<string>
   /** Every faction's meters. */
   meters: ReadonlySet<string>
+  /** The meters that are regional. */
+  regionalMeters: ReadonlySet<string>
+  regions: ReadonlySet<string>
   decisions: ReadonlySet<string>
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
@@ -223,6 +236,10 @@ function checkConditions(
     if (c.kind === 'meter' && !known.meters.has(c.meter)) {
       report(file, path, `unknown meter "${c.meter}"`)
     }
+    const regions = c.kind === 'inRegion' ? c.in : c.kind === 'meter' && c.region ? [c.region] : []
+    for (const region of regions) {
+      if (!known.regions.has(region)) report(file, path, `unknown region "${region}"`)
+    }
     if (c.kind === 'hasDecision' && !known.decisions.has(c.decision)) {
       report(file, path, `unknown decision "${c.decision}"`)
     }
@@ -250,16 +267,20 @@ function checkEffects(
   file: string,
   path: string,
   report: Report,
+  /** A country event or decision has no province to take a region from. */
+  scope: 'country' | 'province',
 ): void {
   for (const e of effects) {
     if (e.kind === 'gamble') {
-      for (const o of e.outcomes) checkEffects(o.effects, known, file, path, report)
+      for (const o of e.outcomes) checkEffects(o.effects, known, file, path, report, scope)
     }
     if (e.kind === 'repel') {
-      for (const o of [e.repelled, e.raided]) checkEffects(o.effects, known, file, path, report)
+      for (const o of [e.repelled, e.raided])
+        checkEffects(o.effects, known, file, path, report, scope)
     }
     if (e.kind === 'raiders') {
-      for (const o of [e.success, e.failure]) checkEffects(o.effects, known, file, path, report)
+      for (const o of [e.success, e.failure])
+        checkEffects(o.effects, known, file, path, report, scope)
       e.targets.forEach((id, i) => {
         if (!known.countries.has(id) && !known.factions.has(id)) {
           report(file, `${path}.targets.${i}`, `unknown country or faction "${id}"`)
@@ -278,19 +299,28 @@ function checkEffects(
     if (e.kind === 'meter' && !known.meters.has(e.meter)) {
       report(file, path, `unknown meter "${e.meter}"`)
     }
+    if (e.kind === 'meter' && e.region !== undefined && !known.regions.has(e.region)) {
+      report(file, path, `unknown region "${e.region}"`)
+    }
+    if (
+      e.kind === 'meter' &&
+      e.region === undefined &&
+      scope === 'country' &&
+      known.regionalMeters.has(e.meter)
+    ) {
+      report(file, path, `${e.meter} is regional: a country event must name its region`)
+    }
     if (e.kind === 'relation') checkCountryOrFaction(e.with, known, file, path, report)
     if (e.kind === 'routeRelationship' && e.partner !== undefined) {
       checkCountryOrFaction(e.partner, known, file, path, report)
     }
-    if (
-      (e.kind === 'claim' || e.kind === 'declareWar' || e.kind === 'embargo') &&
-      !known.countries.has(e.on)
-    ) {
+    if (e.kind === 'claim') checkCountryOrFaction(e.on, known, file, path, report)
+    if ((e.kind === 'declareWar' || e.kind === 'embargo') && !known.countries.has(e.on)) {
       report(file, path, `unknown country "${e.on}"`)
     }
     if (e.kind === 'bonus') {
       const kind = FACTION_STATS[e.stat]
-      if (kind === undefined) {
+      if (kind === undefined || REGIONAL_STATS.has(e.stat)) {
         report(file, path, `"${e.stat}" is not a stat a faction can change`)
       } else if ((e.percent !== undefined) !== (kind === 'percent')) {
         report(file, path, `"${e.stat}" takes ${kind === 'percent' ? 'percent' : 'add'}`)
@@ -320,7 +350,7 @@ export function checkEvents(
     checkWho(e.who, known, file, `events.${i}.who`, report)
     checkConditions(e.conditions, known, file, `events.${i}.conditions`, report)
     e.options.forEach((o, j) => {
-      checkEffects(o.effects, known, file, `events.${i}.options.${j}.effects`, report)
+      checkEffects(o.effects, known, file, `events.${i}.options.${j}.effects`, report, e.scope)
       checkConditions(
         o.conditions ?? [],
         known,
@@ -336,7 +366,14 @@ export function checkDecisions(file: DecisionsFile, known: KnownIds, report: Rep
   file.decisions.forEach((d, i) => {
     checkWho(d.who, known, EVENT_FILES.decisions, `decisions.${i}.who`, report)
     checkConditions(d.conditions, known, EVENT_FILES.decisions, `decisions.${i}.conditions`, report)
-    checkEffects(d.effects, known, EVENT_FILES.decisions, `decisions.${i}.effects`, report)
+    checkEffects(
+      d.effects,
+      known,
+      EVENT_FILES.decisions,
+      `decisions.${i}.effects`,
+      report,
+      'country',
+    )
   })
 }
 

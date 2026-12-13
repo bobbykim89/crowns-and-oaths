@@ -229,6 +229,8 @@ ui:
     capped: Kept within 0-100
     riskNone: 'Revolt risk: none'
     risk: 'Revolt risk: {chance}% a month'
+    # A regional meter adding to a province's revolt risk: "Legitimacy 12: revolt risk +4%".
+    meterRisk: '{name} {value}: revolt risk {amount}'
     inRevolt: 'In revolt: pays and makes nothing until stability reaches {threshold}'
     # The month's pushes from events, applied at the next close.
     events: Events
@@ -271,6 +273,10 @@ ui:
       chance: '{n} in {d}: {effect}'
       nothing: Nothing happens
       meter: '{name} {amount}'
+      # A regional meter's move: "Legitimacy in Aravell -5".
+      meterIn: '{name} in {region} {amount}'
+      slavesFreed: 'Frees {percent}% of the slaves'
+      slavesMore: '{percent}% more slaves'
       meterLean:
         one: '{name} {amount}, then {perMonth} a month for {count} month'
         other: '{name} {amount}, then {perMonth} a month for {count} months'
@@ -279,6 +285,8 @@ ui:
         other: '{name} {perMonth} a month for {count} months'
       relation: 'Relations with {name} {amount}'
       claim: 'A claim on {country}'
+      # A claim on a faction: "The Kush kingdoms: a claim on each that borders us".
+      claimFaction: '{faction}: a claim on each that borders us'
       bonus: '{effect} for good'
       routeRelationship: 'Trade relationship with {name} {amount}'
       routeRelationshipAll: 'Trade relationship of every route {amount}'
@@ -309,6 +317,7 @@ ui:
       food: Taken from or added to your store at once.
       stability: "On the next 1st, with the month's other sudden changes."
       population: "The province's people, at once."
+      slaves: "Freed slaves stay as free people; new slaves add to the province's people. In this province, or in each of ours."
       modifier: Lasts the months shown, then ends on the next 1st. A second one from the same event replaces it.
       taxLevel: Your tax level changes at once.
       revolt: 'It rises at once, and its local stability takes {points} for {months} months, however settled it is.'
@@ -943,6 +952,7 @@ ui:
     cause:
       drift: Drift
       perActiveTradeRoute: Active trade routes
+      slaveShare: Too many slaves
       raids: Raids that took plunder
       warLean: The war
       lean: Lean
@@ -951,6 +961,13 @@ ui:
     topBar: '{name} {value} ({change})'
     topBarStill: '{name} {value}'
     topBarTitle: '{name} {value}: {band}'
+    # A regional meter in the top bar names its lowest region: "Legitimacy: Aravell 34 (-1)".
+    topBarRegion: '{name}: {region} {value} ({change})'
+    topBarRegionStill: '{name}: {region} {value}'
+    topBarRegionTitle: '{name}: {region} {value}: {band}'
+    # A regional meter's row for each region in the Faction panel.
+    region: '{region} {value} ({change})'
+    regionStill: '{region} {value}'
     # The Faction panel.
     none: 'No faction meter yet: this country has none.'
     band: 'Now: {band}'
@@ -961,6 +978,7 @@ ui:
     stat:
       stabilityTarget: 'Stability target {amount}'
       tradeIncome: 'Trade income {amount}'
+      revoltRisk: 'Revolt risk {amount}'
   research:
     level: '{name} {level}'
     numeral: { '1': I, '2': II, '3': III, '4': IV, '5': V, '6': VI, '7': VII, '8': VIII, '9': IX }

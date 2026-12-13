@@ -5,22 +5,50 @@ import { fireEvent } from './event-firing'
 import { mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { civilWarProvinces } from './civil-war'
-import { metersOf, type MeterInput, type MeterRules, type MeterTrigger } from './faction-rules'
+import {
+  coveredRegions,
+  metersOf,
+  regionalState,
+  type MeterInput,
+  type MeterRules,
+  type MeterState,
+  type MeterTrigger,
+} from './faction-rules'
 import { startGreatRevolt } from './great-revolts'
 import { isActive } from './trade'
 import { atWar, sideOf } from './war'
 
 // The meters' month and what their bands give. Only the player's country runs its meters: on each 1st they
 // move by their drift, their inputs and any lean, held to their range. Every other country's stay at their
-// start, and their bands give nothing.
+// start, and their bands give nothing. A regional meter holds one value for each region it covers: each
+// moves by its own causes, its bands reach that region's provinces, and its value is the lowest.
 
-/** Each input's change this month for `country`. */
+/** The share of slaves among the people of `country`'s provinces in `region`; 0 with none. */
+function regionSlaveShare(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  region: string,
+): Fixed {
+  let people = 0
+  let slaves = 0
+  for (const p of rules.provinces) {
+    const here = state.provinces[p.key]
+    if (p.region !== region || here?.owner !== country) continue
+    people += here.population
+    slaves += here.slaves
+  }
+  return people === 0 ? 0 : ratio(slaves, people)
+}
+
+/** Each input's change this month for `country`; a regional meter's in `region`, a country meter's with null. */
 export const METER_INPUTS: {
   [K in MeterInput['kind']]: (
     state: GameState,
     rules: GameRules,
     country: string,
     input: Extract<MeterInput, { kind: K }>,
+    region: string | null,
   ) => Fixed
 } = {
   perActiveTradeRoute: (state, rules, country, input) =>
@@ -37,9 +65,14 @@ export const METER_INPUTS: {
     input.amount *
     Object.values(state.navy.raided).filter((r) => r.country === country && r.took.length > 0)
       .length,
+  // While the region's slaves stand above the share.
+  slaveShare: (state, rules, country, input, region) =>
+    region !== null && regionSlaveShare(state, rules, country, region) > input.above
+      ? input.amount
+      : 0,
 }
 
-/** What each trigger does on the 1st with its meter's new value. */
+/** What each trigger does on the 1st with its meter's new value: a regional meter's, once for each region. */
 export const METER_TRIGGERS: {
   [K in MeterTrigger['kind']]: (
     state: GameState,
@@ -47,6 +80,7 @@ export const METER_TRIGGERS: {
     country: string,
     trigger: Extract<MeterTrigger, { kind: K }>,
     value: Fixed,
+    region: string | null,
   ) => GameState
 } = {
   // Past its edge, its cause rises in the provinces furthest from the capital; a cause already risen waits.
@@ -90,15 +124,39 @@ function bandIndex(m: MeterRules | undefined, value: Fixed): number {
   return index
 }
 
-/** `country`'s value of `meter`, or null when it has no such meter. */
+/**
+ * `country`'s value of `meter`, or null when it has no such meter. A regional meter's in `region`, null where
+ * it has no value there (yet); without a region, its lowest. A country meter ignores the region.
+ */
 export function meterValue(
   state: GameState,
   rules: GameRules,
   country: string,
   meter: string,
+  region: string | null = null,
 ): Fixed | null {
-  if (!meterRules(rules, country, meter)) return null
-  return state.factions[country]?.meters[meter]?.value ?? null
+  const m = meterRules(rules, country, meter)
+  if (!m) return null
+  const current = state.factions[country]?.meters[meter]
+  if (!current) return null
+  if (!m.regional || region === null) return current.value
+  return current.regions?.[region] ?? null
+}
+
+/** The regions a regional meter has a value in, in map order; none for a country meter. */
+export function meterRegions(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  meter: string,
+): string[] {
+  if (!meterRules(rules, country, meter)?.regional) return []
+  return Object.keys(state.factions[country]?.meters[meter]?.regions ?? {})
+}
+
+/** Whether `meter` of `country` is a regional one. */
+export function isRegional(rules: GameRules, country: string, meter: string): boolean {
+  return meterRules(rules, country, meter)?.regional !== undefined
 }
 
 /** The band `value` falls in, by its lower edge and its place in the meter's bands. */
@@ -128,6 +186,19 @@ function bandAmount(m: MeterRules, value: Fixed, stat: string, war: boolean): Fi
   return total
 }
 
+/** What `meter`'s band at `value` gives `stat` for `country`, as at today's war or peace. */
+export function meterBandAmount(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  meter: string,
+  value: Fixed,
+  stat: string,
+): Fixed {
+  const m = meterRules(rules, country, meter)
+  return m ? bandAmount(m, value, stat, sideOf(state, country) !== null) : 0
+}
+
 /** The player's meters' lines for `stat`, each with what its band gives now; none for anyone else. */
 export function factionLines(
   state: GameState,
@@ -139,6 +210,7 @@ export function factionLines(
   const war = sideOf(state, country) !== null
   const lines: { meter: string; amount: Fixed }[] = []
   for (const m of metersOf(rules, country)) {
+    if (m.regional) continue
     const value = state.factions[country]?.meters[m.id]?.value
     if (value === undefined) continue
     const amount = bandAmount(m, value, stat, war)
@@ -162,12 +234,51 @@ export function factionBonus(
   return bands + (state.factions[country]?.bonuses[stat] ?? 0)
 }
 
-/** What moves `meter` this month: its drift, each input, and its lean while it runs; zeros left out. */
+/**
+ * The player's regional meters' lines for `stat` at `province`: what each one's band in the province's region
+ * gives now; none for a province of anyone else's, or in a region a meter has no value in.
+ */
+export function provinceFactionLines(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  stat: string,
+): { meter: string; amount: Fixed }[] {
+  const owner = state.provinces[province]?.owner
+  const region = rules.provinces.find((p) => p.key === province)?.region
+  if (!owner || owner !== state.player || region === undefined) return []
+  const war = sideOf(state, owner) !== null
+  const lines: { meter: string; amount: Fixed }[] = []
+  for (const m of metersOf(rules, owner)) {
+    if (!m.regional) continue
+    const value = state.factions[owner]?.meters[m.id]?.regions?.[region]
+    if (value === undefined) continue
+    const amount = bandAmount(m, value, stat, war)
+    if (amount !== 0) lines.push({ meter: m.id, amount })
+  }
+  return lines
+}
+
+/** What the player's regional meters add to `stat` at `province`; 0 for anyone else's. */
+export function provinceFactionBonus(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  stat: string,
+): Fixed {
+  return provinceFactionLines(state, rules, province, stat).reduce((sum, l) => sum + l.amount, 0)
+}
+
+/**
+ * What moves `meter` this month: its drift, each input, and its lean while it runs; zeros left out. A
+ * regional meter's in `region`.
+ */
 export function meterCauses(
   state: GameState,
   rules: GameRules,
   country: string,
   meter: string,
+  region: string | null = null,
 ): { cause: string; amount: Fixed }[] {
   const m = meterRules(rules, country, meter)
   if (!m) return []
@@ -179,8 +290,9 @@ export function meterCauses(
       r: GameRules,
       c: string,
       i: MeterInput,
+      region: string | null,
     ) => Fixed
-    const amount = formula(state, rules, country, input)
+    const amount = formula(state, rules, country, input, region)
     if (amount !== 0) causes.push({ cause: input.kind, amount })
   }
   const lean = state.factions[country]?.meters[meter]?.lean
@@ -191,8 +303,10 @@ export function meterCauses(
 }
 
 /**
- * On the 1st: the player's meters move by their causes, held to their range; a lean past its day ends. Then
- * each meter's triggers act on its new value.
+ * On the 1st: the player's meters move by their causes, held to their range; a lean past its day ends. A
+ * regional meter first follows the land: a region no longer held is dropped, and one newly held starts at its
+ * regained value, moving from the next 1st; then each region moves by its own causes. Then each meter's
+ * triggers act on its new value, a regional meter's once for each region.
  */
 export function metersMonth(state: GameState, rules: GameRules): GameState {
   const country = state.player
@@ -201,18 +315,36 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
   const list = metersOf(rules, country)
   if (!here || list.length === 0) return state
   const meters = { ...here.meters }
+  const step = (m: MeterRules, from: Fixed, region: string | null): Fixed => {
+    const change = meterCauses(state, rules, country, m.id, region).reduce(
+      (sum, c) => sum + c.amount,
+      0,
+    )
+    return Math.min(m.max, Math.max(m.min, from + change))
+  }
   for (const m of list) {
     const current = meters[m.id]
     if (!current) continue
-    const change = meterCauses(state, rules, country, m.id).reduce((sum, c) => sum + c.amount, 0)
-    const value = Math.min(m.max, Math.max(m.min, current.value + change))
     const lean = current.lean && state.day < current.lean.until ? current.lean : null
-    meters[m.id] = { value, lean }
+    if (!m.regional) {
+      meters[m.id] = { value: step(m, current.value, null), lean }
+      continue
+    }
+    const held = coveredRegions(rules, m, (p) => state.provinces[p]?.owner === country)
+    const regions: Record<string, Fixed> = {}
+    for (const region of held) {
+      const before = current.regions?.[region]
+      regions[region] = before === undefined ? m.regional.regained : step(m, before, region)
+    }
+    meters[m.id] = regionalState(m, regions, lean)
   }
   let s: GameState = { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
   for (const m of list) {
-    const value = meters[m.id]?.value
-    if (value === undefined) continue
+    const current = meters[m.id]
+    if (!current) continue
+    const values: [Fixed, string | null][] = m.regional
+      ? Object.entries(current.regions ?? {}).map(([r, v]) => [v, r])
+      : [[current.value, null]]
     for (const trigger of m.triggers) {
       const act = METER_TRIGGERS[trigger.kind] as (
         s: GameState,
@@ -220,11 +352,47 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
         c: string,
         t: MeterTrigger,
         v: Fixed,
+        region: string | null,
       ) => GameState
-      s = act(s, rules, country, trigger, value)
+      for (const [value, region] of values) s = act(s, rules, country, trigger, value, region)
     }
   }
   return s
+}
+
+/**
+ * The game with the player's `meter` moved by `amount`, held to its range; a regional meter's in `region`
+ * only, its value following the lowest. Nothing for another country, or a region the meter has no value in.
+ */
+export function moveMeter(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  meter: string,
+  amount: Fixed,
+  region: string | null,
+): GameState {
+  if (country !== state.player) return state
+  const m = meterRules(rules, country, meter)
+  const here = state.factions[country]
+  const current = here?.meters[meter]
+  if (!m || !here || !current) return state
+  const clamp = (v: Fixed) => Math.min(m.max, Math.max(m.min, v + amount))
+  let next: MeterState
+  if (m.regional) {
+    const before = region === null ? undefined : current.regions?.[region]
+    if (before === undefined || region === null) return state
+    next = regionalState(m, { ...current.regions, [region]: clamp(before) }, current.lean)
+  } else {
+    next = { ...current, value: clamp(current.value) }
+  }
+  return {
+    ...state,
+    factions: {
+      ...state.factions,
+      [country]: { ...here, meters: { ...here.meters, [meter]: next } },
+    },
+  }
 }
 
 /**
