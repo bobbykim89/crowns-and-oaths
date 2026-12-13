@@ -213,6 +213,7 @@ ui:
     luxuries: 'Luxuries ({share}% met) {change}'
     treasury: 'Negative treasury {change}'
     advisor: 'Chief of interior {change}'
+    slaves: 'Slaves {change}'
     ruler: 'Ruler: {trait} {change}'
     regency: 'Regency {change}'
     variety:
@@ -725,6 +726,7 @@ ui:
       gold: Not enough gold
       equipment: Not enough equipment
       manpower: Not enough manpower
+      slaves: Not enough slaves here
       needsRoute: 'Needs an active trade route with a country of {roster}'
       noTraining: That regiment is no longer training
       notYourArmy: Not your army
@@ -806,6 +808,7 @@ ui:
     recruit:
       cost: '{gold} gold · {equipment} eq.'
       costGold: '{gold} gold'
+      costSlaves: '{gold} gold · {slaves} slaves'
       stats: 'Attack {attack} · Defense {defense} · Mobility {mobility} · Morale {morale}'
       trainsIn:
         one: 'Trains in {count} day here'

@@ -714,6 +714,7 @@ function testUnit(
     mercenary: null,
     needsRouteWithRoster: null,
     landsFreely: false,
+    fromSlaves: false,
     ...extra,
   }
 }

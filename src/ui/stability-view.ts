@@ -87,6 +87,9 @@ export function stabilityView(
   if (causes.advisor !== 0) {
     notes.push(t(UI_TEXT.stabilityAdvisor, { change: signedWhole(points(causes.advisor)) }))
   }
+  if (causes.slaves !== 0) {
+    notes.push(t(UI_TEXT.stabilitySlaves, { change: signedWhole(points(causes.slaves)) }))
+  }
   if (causes.ruler !== 0) {
     const dynasty = state.dynasty!
     const change = signedWhole(points(causes.ruler))

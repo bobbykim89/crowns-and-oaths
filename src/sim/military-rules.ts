@@ -48,6 +48,8 @@ export interface UnitRules {
   needsRouteWithRoster: string | null
   /** Takes no landing penalty (Pirate Mercenaries). */
   landsFreely: boolean
+  /** Recruited from a regiment of the province's slaves, not the manpower pool (Slave Infantry). */
+  fromSlaves: boolean
 }
 
 /** How battles are fought: the dice, power, losses and morale. */

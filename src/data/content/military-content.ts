@@ -85,6 +85,8 @@ export const unitsSchema = z
         needsRouteWithRoster: textId.optional(),
         /** Takes no landing penalty. */
         landsFreely: z.boolean().optional(),
+        /** Recruited from the province's slaves instead of the manpower pool (Slave Infantry). */
+        fromSlaves: z.boolean().optional(),
       }),
     ),
     /**
@@ -511,6 +513,7 @@ function toUnitRules(file: UnitsFile, unit: UnitsFile['units'][number]): UnitRul
       : null,
     needsRouteWithRoster: unit.needsRouteWithRoster ?? null,
     landsFreely: unit.landsFreely ?? false,
+    fromSlaves: unit.fromSlaves ?? false,
   }
 }
 

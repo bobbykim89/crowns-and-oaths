@@ -6,6 +6,7 @@ import {
   armiesOf,
   foodShort,
   maxMorale,
+  recruitCost,
   soldierFood,
   soldiersOf,
   supplyLimit,
@@ -778,4 +779,64 @@ test('Logistics raises the supply limit', () => {
   expect(supplyLimit(g, rules, 'south', 'd')).toBe(
     supplyLimit(withInfrastructure(game(), 'd', 5), rules, 'south', 'd'),
   )
+})
+
+/** The test rules with `thrall`, a levy recruited from slaves, in the `test` roster. */
+const thrallRules = withRules((r) => {
+  r.military.units.push({ ...r.military.units[0]!, id: 'thrall', fromSlaves: true })
+  r.military.rosters.test = [...r.military.rosters.test!, 'thrall']
+})
+/** North rich, with `slaves` of a's 150,000 people slaves. */
+const enslaved = (slaves: number) => withProvince(rich(game(thrallRules)), 'a', { slaves })
+
+test('Slave Infantry costs a regiment of slaves, not manpower', () => {
+  expect(recruitCost(thrallRules, 'thrall')).toEqual({
+    gold: fixed(10),
+    equipment: 0,
+    manpower: 0,
+    slaves: 1000,
+  })
+  expect(recruitCost(thrallRules, 'knight').slaves).toBe(0)
+})
+
+test("Slave Infantry can't be recruited without 1,000 slaves there", () => {
+  expect(refusal(enslaved(999), recruit('thrall'), thrallRules)?.reason).toBe(
+    'ui.military.refusal.slaves',
+  )
+  expect(refusal(enslaved(1000), recruit('thrall'), thrallRules)).toBeNull()
+})
+
+test('recruiting Slave Infantry takes the slaves from the province, not the pool', () => {
+  const before = enslaved(5000)
+  const after = ok(before, recruit('thrall'), thrallRules)
+  expect(after.provinces.a).toMatchObject({ population: 149_000, slaves: 4000 })
+  expect(north(after).manpowerPool).toBe(north(before).manpowerPool)
+  expect(north(after).month.manpower.recruiting).toBe(0)
+})
+
+test('cancelling Slave Infantry returns its slaves to the province while its owner holds it', () => {
+  const ordered = ok(enslaved(5000), recruit('thrall'), thrallRules)
+  const training = ordered.military.training[0]!.id
+  const cancel: Command = { type: 'cancelTraining', training }
+  expect(ok(ordered, cancel, thrallRules).provinces.a).toMatchObject({
+    population: 150_000,
+    slaves: 5000,
+  })
+  // Lost meanwhile: gold comes back, the slaves don't, and nothing throws.
+  const lost = withProvince(ordered, 'a', { owner: 'south' })
+  const after = ok(lost, cancel, thrallRules)
+  expect(after.provinces.a).toMatchObject({ population: 149_000, slaves: 4000 })
+  expect(north(after).stock.gold).toBe(north(ordered).stock.gold + fixed(10))
+})
+
+test('a disbanded Slave Infantry regiment returns no one to the pool', () => {
+  const s = addArmy(withPool(enslaved(5000), 'north', 0), thrallRules, 'army-90', 'north', 'a', [
+    'thrall',
+    'thrall',
+    'levy',
+  ])
+  const after = ok(s, { type: 'disbandArmy', army: 'army-90' }, thrallRules)
+  // Only the levy's 1,000 came from the pool.
+  expect(north(after).manpowerPool).toBe(fixed(1000))
+  expect(after.provinces.a!.slaves).toBe(5000)
 })

@@ -1,4 +1,5 @@
 import { hostile } from './battles'
+import { conquestShare, enslave } from './slaves'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type Commander } from './military'
@@ -123,7 +124,9 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
   const player = war.attacker
   const enemies = war.sides.defenders
   let s = state
-  for (const p of offer.provinces) s = cedeProvince(s, rules, p, player)
+  // A faction that keeps slaves enslaves its share of each conquered province's free people.
+  const enslaved = conquestShare(state, rules, player)
+  for (const p of offer.provinces) s = enslave(cedeProvince(s, rules, p, player), p, enslaved)
   // Every other occupation and every siege ends.
   const provinces = { ...s.provinces }
   for (const [key, here] of Object.entries(provinces)) {

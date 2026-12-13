@@ -1,4 +1,5 @@
 import type { BuildingRules, ProvinceRules } from './economy-rules'
+import { keepsSlaves } from './slaves'
 import type { ProvinceState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
@@ -171,6 +172,8 @@ export function cedeProvince(
       [province]: {
         ...here,
         owner: to,
+        // A country whose faction keeps no slaves frees them all; unowned land keeps none.
+        slaves: keepsSlaves(rules, to) ? here.slaves : 0,
         conquest,
         construction: null,
         revolt: false,

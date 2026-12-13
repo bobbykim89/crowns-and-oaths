@@ -69,6 +69,7 @@
   "units": [
     {
       "id": "slave_infantry",
+      "fromSlaves": true,
       "class": "base",
       "tags": ["infantry", "base"],
       "stats": {

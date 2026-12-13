@@ -1,4 +1,5 @@
 import { inGreatRevolt } from './great-revolts'
+import { slaveStability } from './slaves'
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
 import { advisorEffects } from './advisors'
 import { rulerEffects } from './dynasty'
@@ -77,6 +78,7 @@ export function stabilityTarget(
       .reduce((sum, m) => sum + m.amount, 0),
     ruler: rulerEffects(state, rules, country).stability,
     faction: factionBonus(state, rules, country, 'stability.target'),
+    slaves: slaveStability(state, rules, country),
   }
   return {
     target: clamp(
@@ -88,7 +90,8 @@ export function stabilityTarget(
         causes.advisor +
         causes.modifiers +
         causes.ruler +
-        causes.faction,
+        causes.faction +
+        causes.slaves,
     ),
     causes,
   }

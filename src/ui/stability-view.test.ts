@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { crown, fixed, monthsToDays, newGame, startGreatRevolt } from '../sim'
+import { crown, fixed, monthsToDays, newGame, percent, startGreatRevolt } from '../sim'
 import {
   normal,
   onlyArmies,
@@ -17,6 +17,7 @@ import {
   editDynasty,
   withFinishedResearch,
   withProvince,
+  withFaction,
 } from '../sim/test-rules'
 import {
   governmentView,
@@ -278,4 +279,26 @@ test("the Balance of Power's band is a line of Heading to", () => {
   expect(notes).toContain('Balance of Power +5')
   const leon = stabilityView(newGame(base, 1, 'leon'), base, 'leon', text).breakdown.notes
   expect(leon.join()).not.toContain('Balance of Power')
+})
+
+test("Aidmir's slave share shows as its own cause", () => {
+  const r = withFaction(testRules(), 'north', 'masters', [])
+  const rules = {
+    ...r,
+    factions: {
+      ...r.factions,
+      slaves: {
+        ...r.factions.slaves,
+        factions: ['masters'],
+        stability: [
+          { faction: 'masters', above: percent(30), step: percent(5), points: fixed(-1) },
+        ],
+      },
+    },
+  }
+  let s = g()
+  for (const key of ['a', 'b', 'e']) {
+    s = withProvince(s, key, { slaves: s.provinces[key]!.population / 2 })
+  }
+  expect(stabilityView(s, rules, 'north', text).breakdown!.notes).toContain('Slaves -4')
 })

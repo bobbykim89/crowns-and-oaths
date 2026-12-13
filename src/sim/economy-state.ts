@@ -231,6 +231,8 @@ export interface StabilityRecord {
     ruler: Fixed
     /** The faction's meters' bands and held bonuses. */
     faction: Fixed
+    /** The country's slave share, past its faction's line (Aidmir). */
+    slaves: Fixed
   }
   moved: Fixed
   food: Fixed

@@ -511,3 +511,10 @@ test("the siege line's notes name Fortification and the Siege Rig", () => {
   // An army not besieging has none.
   expect(armyView(start(), rules, first(start()).id, text, player)!.siegeNotes).toEqual([])
 })
+
+test('Slave Infantry costs slaves, shown on its recruit row', () => {
+  const g = newGame(rules, 1, 'aidmir')
+  const options = recruitOptions(g, rules, 'villeas', 'aidmir', text)!
+  const slaves = options.find((o) => o.unit === 'slave_infantry')!
+  expect(slaves.costText).toBe('5 gold · 1,000 slaves')
+})

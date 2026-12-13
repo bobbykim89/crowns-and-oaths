@@ -215,14 +215,23 @@ export function trainingDays(
   return Math.ceil((type.trainDays * kept) / ONE)
 }
 
-/** What one regiment of `unit` costs to recruit: its gold, its equipment and a regiment of manpower. */
+/**
+ * What one regiment of `unit` costs to recruit: its gold, its equipment and a regiment of manpower, or for a
+ * unit drawn from slaves a regiment of the province's slaves (in people) instead.
+ */
 export function recruitCost(
   rules: GameRules,
   unit: string,
-): { gold: Fixed; equipment: Fixed; manpower: Fixed } {
+): { gold: Fixed; equipment: Fixed; manpower: Fixed; slaves: number } {
   const type = unitOf(rules, unit)
-  return { gold: type.gold, equipment: type.equipment, manpower: rules.military.regimentSize }
+  const regiment = rules.military.regimentSize
+  return type.fromSlaves
+    ? { gold: type.gold, equipment: type.equipment, manpower: 0, slaves: toPeople(regiment) }
+    : { gold: type.gold, equipment: type.equipment, manpower: regiment, slaves: 0 }
 }
+
+/** Soldiers (Fixed) as whole people. */
+const toPeople = (soldiers: Fixed): number => Math.round(soldiers / ONE)
 
 /** True when `country` and a country of `roster` share an active international route, either's. */
 export function hasRouteWithRoster(
@@ -272,6 +281,7 @@ export function recruitProblem(
   if (treasury.stock.gold < cost.gold) return refuse('ui.military.refusal.gold')
   if (treasury.stock.equipment < cost.equipment) return refuse('ui.military.refusal.equipment')
   if (treasury.manpowerPool < cost.manpower) return refuse('ui.military.refusal.manpower')
+  if (here.slaves < cost.slaves) return refuse('ui.military.refusal.slaves')
   return null
 }
 

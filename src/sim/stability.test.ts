@@ -369,3 +369,38 @@ test("the faction's stability joins the target as its own cause", () => {
   )
   expect(stabilityTarget(g(), testRules(), 'north', null).causes.faction).toBe(0)
 })
+
+/** North as `faction`, its provinces a, b and e each `share` slaves; masters feel above 30%, −1 per 5%. */
+function slaveShareOf(faction: string, share: number) {
+  const r = withFaction(testRules(), 'north', faction, [])
+  const rules = {
+    ...r,
+    factions: {
+      ...r.factions,
+      slaves: {
+        ...r.factions.slaves,
+        factions: ['masters', 'castes'],
+        stability: [
+          { faction: 'masters', above: percent(30), step: percent(5), points: fixed(-1) },
+        ],
+      },
+    },
+  }
+  let s = normal(newGame(rules, 1))
+  for (const key of ['a', 'b', 'e']) {
+    const people = s.provinces[key]!.population
+    s = withProvince(s, key, { slaves: roundDiv(people * percent(share), ONE) })
+  }
+  return stabilityTarget(s, rules, 'north', null).causes.slaves
+}
+
+test("Aidmir's slave share above 30% weighs on its target", () => {
+  expect(slaveShareOf('masters', 30)).toBe(0)
+  expect(slaveShareOf('masters', 34.9)).toBe(0)
+  expect(slaveShareOf('masters', 35)).toBe(fixed(-1))
+  expect(slaveShareOf('masters', 50)).toBe(fixed(-4))
+})
+
+test('Kush pays nothing for its slaves', () => {
+  expect(slaveShareOf('castes', 50)).toBe(0)
+})
