@@ -34,6 +34,7 @@ import {
   factionLines,
   burnsCoal,
   coalMetShare,
+  coalMobility,
   coalProduction,
   coalShort,
 } from '../sim'
@@ -241,7 +242,16 @@ export function topBarView(
             }),
           ]
         : []
-      return [t(UI_TEXT.econCoalMet, { percent: met }), ...short]
+      const mobility = coalMobility(game, rules, country)
+      const moves =
+        mobility === 0
+          ? []
+          : [
+              t(UI_TEXT.econCoalMobility, {
+                percent: text.number(toNumber(mobility) * 100, { decimals: 0, signed: true }),
+              }),
+            ]
+      return [t(UI_TEXT.econCoalMet, { percent: met }), ...moves, ...short]
     }
     if (id !== 'food') return []
     const max = foodDemand(game, rules, country) * rules.economy.food.storeDays

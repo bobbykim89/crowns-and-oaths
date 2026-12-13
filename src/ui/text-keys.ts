@@ -199,6 +199,7 @@ export const UI_TEXT = {
   econBurned: 'ui.econ.burned',
   econCoalMet: 'ui.econ.coalMet',
   econCoalShort: 'ui.econ.coalShort',
+  econCoalMobility: 'ui.econ.coalMobility',
   econWorkshops: 'ui.econ.workshops',
   econMade: 'ui.econ.made',
   econLuxuriesMade: 'ui.econ.luxuriesMade',

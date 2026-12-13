@@ -937,6 +937,15 @@ test('outputs and the coal tooltip name coal', () => {
   expect(food.breakdown!.rows.map((r) => r.label)).toContain('Coal')
 })
 
+test("the coal tooltip names coal's army mobility bonus, scaled by the met share", () => {
+  const notesOf = (burned: number) => {
+    const { g, rules } = burning(burned)
+    return topBarView(g, rules, 'north', text).find((s) => s.id === 'coal')!.breakdown!.notes
+  }
+  expect(notesOf(1)).toContain('Army mobility +10%')
+  expect(notesOf(0.4)).toContain('Army mobility +4%')
+})
+
 test('the top bar shows coal for a country that burns it', () => {
   const ids = (country: string) =>
     topBarView(newGame(base, 1, country), base, country, text).map((s) => s.id)

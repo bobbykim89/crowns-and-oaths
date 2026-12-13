@@ -406,7 +406,8 @@ the events in `common/events/federation.json`, the tasks in `common/tasks.json`,
   no regiments).
 - Met in full: **+10% production** and **+10% army mobility**, both scaled by the share. Below **50%** met:
   **-10% production** instead, and Battle Engines attack at **half** strength. The top bar shows coal only
-  for Seirone; its tooltip gives the met share.
+  for Seirone; its tooltip gives the met share and
+  the mobility bonus ("Army mobility +10%").
 - The coal supply depot is not built.
 
 ### Seirone: the federation

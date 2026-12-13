@@ -21,7 +21,8 @@ one that needs it can buy it.
 
 Seirone's armies burn coal, when you play Seirone. Each regiment burns **0.05 coal a day**, and a
 [Battle Engines](wiki:units) regiment **0.5**. Each day the army takes what it wants from the stock, as much as
-there is; the top bar shows coal, and its tooltip shows how much of last month's want was met.
+there is; the top bar shows coal, and its tooltip shows how much of last month's want was met and the
+army mobility it gives.
 
 What last month met sets this month:
 

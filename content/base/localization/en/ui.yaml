@@ -31,6 +31,7 @@ ui:
     burned: Burned by the army
     # Coal's top-bar tooltip, for a country whose armies burn it.
     coalMet: 'Met {percent}% last month'
+    coalMobility: 'Army mobility {percent}%'
     coalShort: 'Coal shortage: production {percent}%, Battle Engines at half attack'
     workshops: Workshops
     made: Made
