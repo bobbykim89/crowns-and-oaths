@@ -489,8 +489,10 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json (Muberk's follow).
-  const general = events.events.filter((e) => !/^(muberk|mercia|kush)_/.test(e.id))
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, Kush's, Mercia's and Muberk's are their own).
+  const general = events.events.filter(
+    (e) => !/^(muberk|mercia|kush|aidmir)_/.test(e.id) && e.id !== 'freemen',
+  )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
@@ -501,16 +503,13 @@ test('the thirteen kingdom events, the two dynasty events and the royal festival
     'generous_patron',
     'bountiful_harvest',
     'earthquake',
-    'freemen',
     'nobles_refuse_tax',
     'corrupt_official',
     'bandits',
     'advisor_retires',
     'pirate_invasion',
   ])
-  expect(general.filter((e) => e.who !== null).map((e) => [e.id, e.who])).toEqual([
-    ['freemen', ['aidmir']],
-  ])
+  expect(general.filter((e) => e.who !== null)).toEqual([])
   expect(general.filter((e) => e.weight === 0).map((e) => e.id)).toEqual([
     'marriage_offer',
     'nature_shows',
@@ -2534,4 +2533,49 @@ test("the Kush kingdoms' rigidity and events load and are the player's", () => {
     expect(e.scope).toBe('country')
     expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
   }
+})
+
+test("Aidmir's events load and are the player's", async () => {
+  const { rules } = content()
+  const files = await readPackFiles('content/base')
+  const read = (path: string): { events: { id: string }[] } =>
+    JSON.parse((files[path] as string | undefined) ?? '{"events":[]}') as {
+      events: { id: string }[]
+    }
+  const aidmir = read('common/events/aidmir.json').events.map((e) => e.id)
+  expect(aidmir).toEqual([
+    'freemen',
+    'aidmir_pardon',
+    'aidmir_slave_traders',
+    'aidmir_eccitian_unrest',
+    'aidmir_overseers',
+    'aidmir_rebellion_rumors',
+    'aidmir_probing_neighbors',
+    'aidmir_muberk_patrols',
+    'aidmir_seirone_agents',
+    'aidmir_senate_expansion',
+    'aidmir_masters_demand',
+    'aidmir_freedmen_petition',
+  ])
+  expect(read('common/events/kingdom.json').events.map((e) => e.id)).not.toContain('freemen')
+  const events = rules.events.events.filter((e) => aidmir.includes(e.id))
+  expect(events).toHaveLength(12)
+  for (const e of events) {
+    expect(e.who, e.id).toEqual(['aidmir'])
+    expect(e.conditions, e.id).toContainEqual({ kind: 'isPlayer' })
+  }
+  const event = (id: string) => events.find((e) => e.id === id)!
+  const option = (id: string, o: string) => event(id).options.find((x) => x.id === o)!.effects
+  expect(event('aidmir_pardon').scope).toBe('province')
+  expect(option('aidmir_pardon', 'pardon')).toEqual([
+    { kind: 'slaves', share: percent(-10) },
+    { kind: 'meter', meter: 'legitimacy', amount: fixed(5) },
+    { kind: 'stability', points: fixed(2) },
+  ])
+  expect(option('aidmir_seirone_agents', 'refuse')).toContainEqual({
+    kind: 'meter',
+    meter: 'legitimacy',
+    amount: fixed(-5),
+    region: 'aravell',
+  })
 })

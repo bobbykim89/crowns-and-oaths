@@ -276,3 +276,70 @@ event:
     option:
       assert: Assert the claim
       renounce: Renounce it
+  aidmir_pardon:
+    title: A plea for pardon
+    text: 'Slaves in {province} beg the crown for their freedom. A pardon would win the province, and cost its masters their workers.'
+    option:
+      pardon: Pardon them
+      refuse: Refuse
+  aidmir_slave_traders:
+    title: Slave traders arrive
+    text: 'Traders have brought a long line of captives to the market of {province}. The masters there would gladly buy, if the crown pays its share.'
+    option:
+      buy: Buy the slaves
+      send_away: Send them away
+  aidmir_eccitian_unrest:
+    title: Eccitian unrest
+    text: 'The Eccitians of {province} remember their old republic. Their leaders ask the crown for a voice in how they are ruled.'
+    option:
+      concede: Concede to them
+      crack_down: Crack down
+  aidmir_overseers:
+    title: Cruel overseers
+    text: 'The overseers of {province} have worked their slaves to death, and the survivors whisper of revolt.'
+    option:
+      punish: Punish the overseers
+      ignore: Ignore it
+  aidmir_rebellion_rumors:
+    title: Rumors of rebellion
+    text: 'Word comes from {province} that the slaves are hiding weapons and meeting at night.'
+    option:
+      garrison: Send a garrison
+      ignore: Ignore the rumors
+  aidmir_probing_neighbors:
+    title: Neighbors probe the border
+    text: 'Foreign riders cross into {province} by night to see how firmly we hold it. Its people wonder who will rule them next year.'
+    option:
+      reinforce: Reinforce the border
+      let_it_be: Let it be
+  aidmir_muberk_patrols:
+    title: Muberk's patrols
+    text: "Muberk's patrols ride along our border, and its merchants say Aidmir's slaves would sell well in their markets."
+    option:
+      pay: Pay to calm it
+      ignore: Ignore them
+  aidmir_seirone_agents:
+    title: "Seirone's agents"
+    text: "Seirone's agents are stirring up the slaves of Aravell. Informers offer to name them, for a price."
+    option:
+      pay: Pay the informers
+      refuse: Refuse
+  aidmir_senate_expansion:
+    title: The senate wants land
+    text: 'The great families of the senate want new land and new slaves, and they are not patient.'
+    option:
+      march_north: March north, on Seirone
+      march_east: March east, on Muberk
+      refuse: Refuse
+  aidmir_masters_demand:
+    title: The masters want more
+    text: 'The slave masters ask the crown to open new markets and send them more slaves.'
+    option:
+      grant: Grant it
+      refuse: Refuse
+  aidmir_freedmen_petition:
+    title: The freedmen petition
+    text: 'Freed slaves ask the crown to buy their kin out of bondage.'
+    option:
+      grant: Grant it
+      refuse: Refuse
