@@ -22,6 +22,8 @@ import {
   newGame,
   pairKey,
   percent,
+  coalMetShare,
+  conditionHolds,
   PIRATES,
   fromDayNumber,
   routePath,
@@ -2410,6 +2412,11 @@ test("every faction's starting gold holds", () => {
   }
 })
 
+test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
+  const { rules } = content()
+  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(26_160_280)
+})
+
 /**
  * `years` played as `player` from `seed`. Each day the player answers every event waiting: `pick` names
  * the option, or null for the event's default; when that is refused (no food for the granaries), the
@@ -2422,6 +2429,8 @@ function factionYears(
   pick: (s: GameState, rules: GameRules, event: string) => string | null,
   check: (before: GameState, after: GameState, month: string) => void,
   setup: (s: GameState, rules: GameRules) => GameState = (s) => s,
+  /** What the player does each day before the day passes, beside answering events. */
+  daily: (s: GameState, rules: GameRules) => GameState = (s) => s,
 ): GameState {
   const { rules } = content()
   let s = setup(newGame(rules, seed, player), rules)
@@ -2458,6 +2467,7 @@ function factionYears(
       const before = s
       for (let d = 0; d < month.days; d++) {
         answer()
+        s = daily(s, rules)
         s = advanceDay(s, rules)
       }
       check(before, s, month.id)
@@ -2471,7 +2481,7 @@ const defaults = () => null
 // The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
 const LONG_RUN = 20_000
 
-test.each(['muberk', 'mercia', 'aidmir', 'ambaral'])(
+test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar'])(
   'a two-year run as %s adds up and is the same twice from one seed',
   (player) => {
     const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
@@ -2578,6 +2588,66 @@ test(
     )
     expect(s.greatRevolts).toEqual([])
     expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
+  },
+  LONG_RUN,
+)
+
+test(
+  'five years as Seirone with a reasonable player keeps the federation and its coal',
+  () => {
+    // A reasonable player helps every member that asks (the Council: the highest subject it may pick),
+    // bribes each member once a year, and builds a second mine, in Koskenmaa, on the first day.
+    const asked: string[] = []
+    const helps = (s: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const event = rules.events.events.find((e) => e.id === id)!
+      if (id === 'federation_council') {
+        const open = event.options.filter((o) =>
+          (o.conditions ?? []).every((c) => conditionHolds(s, rules, 'seirone', null, c)),
+        )
+        return open.at(-1)?.id ?? null
+      }
+      return event.options.find((o) => o.id === 'help' || o.id === 'ban')?.id ?? null
+    }
+    const mine = (s: GameState, rules: GameRules) => {
+      const r = applyCommand(s, rules, 'seirone', {
+        type: 'build',
+        province: 'koskenmaa',
+        building: 'mine',
+      })
+      if (!r.ok) throw new Error(r.refusal.reason)
+      return r.state
+    }
+    const bribe = (s: GameState, rules: GameRules) => {
+      for (const member of ['dagoria', 'white_mountain', 'ipiron', 'sarga']) {
+        const r = applyCommand(s, rules, 'seirone', {
+          type: 'takeDecision',
+          decision: `bribe_${member}`,
+        })
+        if (r.ok) s = r.state
+      }
+      return s
+    }
+    const { rules } = content()
+    let lowest = 100
+    const s = factionYears(
+      'seirone',
+      5,
+      3,
+      helps,
+      (_, after, month) => {
+        const dominance = toNumber(meterValue(after, rules, 'seirone', 'federationDominance')!)
+        lowest = Math.min(lowest, dominance)
+        expect(dominance, month).toBeGreaterThanOrEqual(30)
+        expect(after.diplomacy.federation, month).toHaveLength(5)
+        expect(coalMetShare(after, rules, 'seirone'), month).toBeGreaterThanOrEqual(percent(50))
+      },
+      mine,
+      bribe,
+    )
+    expect(s.provinces.koskenmaa!.buildings).toContain('mine')
+    expect(asked.some((id) => id.startsWith('federation_'))).toBe(true)
+    console.log(`Seirone: lowest Federation Dominance in five years ${lowest}`)
   },
   LONG_RUN,
 )

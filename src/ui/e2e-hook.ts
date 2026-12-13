@@ -28,16 +28,24 @@ export interface E2EHook {
 }
 
 /**
- * The rules an e2e build plays by: no event rolls of its own (a 1 in 10^15 daily chance), and no deaths or
- * births in the royal families, so a test that runs the clock is never held by a pop-up it didn't fire. Other
- * builds get `rules` unchanged.
+ * The rules an e2e build plays by: no event rolls of its own (a 1 in 10^15 daily chance), no yearly events
+ * scheduled (a test can still fire one through the hook), and no deaths or births in the royal families, so a
+ * test that runs the clock is never held by a pop-up it didn't fire. Other builds get `rules` unchanged.
  */
 export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE): GameRules {
   if (mode !== 'e2e') return rules
   const { dynasty } = rules
   return {
     ...rules,
-    events: { ...rules.events, oneInDays: 1e15 },
+    events: {
+      ...rules.events,
+      oneInDays: 1e15,
+      events: rules.events.events.map((event) => {
+        const unscheduled = { ...event }
+        delete unscheduled.yearly
+        return unscheduled
+      }),
+    },
     // No pirates but the ones a test places.
     navy: { ...rules.navy, pirates: { ...rules.navy.pirates, spawnChance: 0 } },
     // No deaths or births, so a test that runs the clock is never held by a family pop-up.

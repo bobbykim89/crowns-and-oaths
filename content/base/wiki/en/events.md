@@ -39,6 +39,12 @@ Food is counted in days of eating, for the province or the whole country.
   at least until those months are over, however settled the province is (see [Revolts](wiki:revolts)). A country-wide event names the province most likely to rise before you choose.
 - **A plague** may spread to another of your provinces in the same region a month later. Each level of
   infrastructure above 1 lowers the chance, and a patrol office halves it.
+- **Goods** are paid or received at once, like gold; an option that asks for more than you have is greyed.
+- **Relations** may change with one country, or between every pair of [federation](wiki:federation) members.
+  A council may sign a **treaty** between every pair of members that doesn't already hold one, at no cost.
+- **A region's provinces** may take a timed change to their local stability, even another country's; your
+  conquests in a region may core sooner, or your provinces there core at once (see [Cores](wiki:cores)).
+- **A meter** may move, or drift faster or slower from then on (see [Faction meters](wiki:faction-meters)).
 - **The tax level** may step down (see [Tax level](wiki:tax-level)), and **an advisor** may leave (see
   [Advisors](wiki:advisors)).
 

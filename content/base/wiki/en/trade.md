@@ -2,7 +2,7 @@
 title: Trade
 topic: trade
 order: 1
-keywords: trade, buy, sell, tariff, tariffs, value, gold, goods, food, minerals, equipment, luxuries, variety, embargo, customs union, mercantilist, commerce
+keywords: trade, buy, sell, tariff, tariffs, value, gold, goods, food, minerals, equipment, luxuries, coal, variety, embargo, customs union, mercantilist, commerce
 ---
 
 Trade moves goods between you and another country, paid for in gold, along a trade route. Open the Trade
@@ -12,7 +12,7 @@ panel ({key:panel.trade}) to see your routes and open new ones. Every route need
 ## Buying and selling
 
 A route carries one good one way: you buy it from your partner, or sell it to them. Food, consumer goods,
-minerals, equipment and luxuries can be traded, each unit paid for at its value:
+minerals, equipment, luxuries and [coal](wiki:coal) can be traded, each unit paid for at its value:
 
 | Good           | Value in gold |
 | -------------- | ------------- |
@@ -21,13 +21,14 @@ minerals, equipment and luxuries can be traded, each unit paid for at its value:
 | Minerals       | 0.1           |
 | Equipment      | 0.2           |
 | Luxuries       | 0.1           |
+| Coal           | 0.2           |
 
 Each day a route moves what its capacity allows, or less when:
 
 - **the seller has none to spare:** food above 60 days of what its people eat; all its consumer goods,
-  minerals or equipment; the luxuries it made that day and hasn't sold yet;
+  minerals, equipment or coal; the luxuries it made that day and hasn't sold yet;
 - **the buyer needs no more:** a country buying from you takes food up to 90 days of what its people eat, and
-  luxuries up to its people's unmet want. Consumer goods, minerals and equipment it takes as long as it can
+  luxuries up to its people's unmet want. Consumer goods, minerals, equipment and coal it takes as long as it can
   pay;
 - **the buyer can't pay:** you pay from any gold above 0; another country keeps a month of its tax in
   reserve.

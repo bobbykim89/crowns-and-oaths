@@ -191,7 +191,9 @@ Non-playable countries are greyed out and can't be clicked to play.
 - **Faction panel (B, or click the top-bar meter):** built in Phase 12a: each of the faction's meters with its value, its band and what
   the band gives now, a scale of its bands with the current one lit and the value marked, the month's change
   with its causes, and the faction's own decisions with what each needs, as in the Decisions panel. A country
-  without meters shows nothing there. The Government panel (G) lists great revolts with their provinces, rebels and months left (see
+  without meters shows nothing there. Built in Phase 12c, it also lists the player's open tasks with the
+  months left ("Pirate problems: 7 months left"), and shows only the meters the country still holds (after
+  Seirone leaves the federation, none). The Government panel (G) lists great revolts with their provinces, rebels and months left (see
   [Government](06-government.md#great-revolts)).
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
   local causes), its monthly revolt risk, and "In revolt" with what it means. Built in Phase 8a, another

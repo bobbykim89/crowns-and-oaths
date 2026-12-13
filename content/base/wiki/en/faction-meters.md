@@ -21,7 +21,9 @@ what moves it and what its band gives you. Click it, or press {key:panel.faction
 - what moves it each month;
 - the decisions only your faction can take, with what each needs.
 
-A country whose faction has no meter keeps a grey placeholder in the top bar.
+A country whose faction has no meter keeps a grey placeholder in the top bar. A meter can also go away:
+Seirone's [Federation Dominance](wiki:federation-dominance) ends if it leaves the federation, and then the
+panel shows none.
 
 A **regional** meter, such as Aidmir's legitimacy, has a value for each region instead of one for the
 country: the top bar names your lowest region, and the panel lists every region with its own value, band

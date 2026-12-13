@@ -124,3 +124,7 @@ was not adopted. An event's `declareWar` that finds a treaty in the way breaks i
   [Faction Mechanics](15-faction-mechanics.md#mercia)).
 - **The Northern Federation** acts as a defensive pact plus trade union among its members, and its yearly
   council can create federation-wide pacts (see [Events and Decisions](14-events-decisions.md#seirone)).
+  Built in Phase 12c: membership is game state, so a member can leave (Seirone's Leave the federation), and
+  the Council's non-aggression pacts, customs union and alliance are signed between every pair of members at
+  no cost, skipping pairs that already hold one (see
+  [Events and Decisions](14-events-decisions.md#as-built-in-phase-12c)).
