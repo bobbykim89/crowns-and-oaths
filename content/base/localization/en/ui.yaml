@@ -129,6 +129,8 @@ ui:
     farmEvents: Events
     farmRuler: Ruler
     farmSlaves: Slave labor
+    # A note on a province's minerals, goods, equipment or luxuries: "Slave labor +5%".
+    slaveLabor: 'Slave labor {percent}%'
     populationSlaves: '{people} (Slaves {slaves} · {share}%)'
     mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew

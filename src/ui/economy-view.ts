@@ -503,13 +503,23 @@ export function provinceEconomyView(
     /** The owner's research notes for this province's buildings that make any of `kinds`. */
     const research = (kinds: Parameters<typeof provinceResearchNotes>[3]) =>
       provinceResearchNotes(game, rules, key, kinds, text)
-    /** A tooltip of research notes alone, or none when research doesn't change this output. */
-    const researchOnly = (
+    /**
+     * A tooltip of what raises this output beyond its buildings (slave labor, the faction meters, research),
+     * or none when nothing does. Labor and the meters show only while the output is made.
+     */
+    const outputNotes = (
       id: ResourceId,
       perDay: Fixed,
       kinds: Parameters<typeof provinceResearchNotes>[3],
     ): Breakdown | null => {
-      const notes = research(kinds)
+      const made = perDay > 0
+      const notes = [
+        ...(made && o.labor > 0
+          ? [t(UI_TEXT.provinceSlaveLabor, { percent: signedWhole(toNumber(o.labor) * 100) })]
+          : []),
+        ...(made ? factionNotes(game, rules, ownerId, 'production', text) : []),
+        ...research(kinds),
+      ]
       if (notes.length === 0) return null
       return {
         title: perMonth(id, monthly(perDay)),
@@ -600,7 +610,7 @@ export function provinceEconomyView(
       produces.push({
         id: 'minerals',
         text: signed(monthly(o.minerals)),
-        breakdown: researchOnly('minerals', o.minerals, ['mineralsBonus', 'mineralsPerDay']),
+        breakdown: outputNotes('minerals', o.minerals, ['mineralsBonus', 'mineralsPerDay']),
       })
     }
     // Workshops run at the country's share of the minerals they need, each by its own recipe.
@@ -609,20 +619,20 @@ export function provinceEconomyView(
       produces.push({
         id: 'equipment',
         text: signed(monthly(atShare(o.workshop.equipment))),
-        breakdown: researchOnly('equipment', atShare(o.workshop.equipment), ['workshop']),
+        breakdown: outputNotes('equipment', atShare(o.workshop.equipment), ['workshop']),
       })
     }
     const goods = o.goods + atShare(o.workshop.goods)
     produces.push({
       id: 'goods',
       text: signed(monthly(goods)),
-      breakdown: researchOnly('goods', goods, ['workshop']),
+      breakdown: outputNotes('goods', goods, ['workshop']),
     })
     if (o.luxuries > 0) {
       produces.push({
         id: 'luxuries',
         text: signed(monthly(o.luxuries)),
-        breakdown: researchOnly('luxuries', o.luxuries, ['luxuriesPerDay']),
+        breakdown: outputNotes('luxuries', o.luxuries, ['luxuriesPerDay']),
       })
     }
   }

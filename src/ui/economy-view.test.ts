@@ -864,6 +864,15 @@ test("a Kush province's tooltips show caste rigidity's tax and production", () =
   expect(food.rows.map((r) => r.label)).toContain('Caste rigidity')
 })
 
+test('goods, minerals, equipment and luxuries name caste rigidity and slave labor', () => {
+  // Rigidity 60: production +12%. A tenth of b's people slaves: labor +5%.
+  const rules = casteRules()
+  const g = withProvince(normal(newGame(rules, 1, 'north')), 'b', { slaves: 10_000 })
+  const v = provinceEconomyView(g, rules, 'b', text, 'north')!
+  const goods = v.produces.find((p) => p.id === 'goods')!
+  expect(goods.breakdown?.notes).toEqual(['Slave labor +5%', 'Caste rigidity +12%'])
+})
+
 test("the province panel shows the player's legitimacy in the province's region", () => {
   let g = newGame(base, 1, 'aidmir')
   g = withRegionValue(g, 'aidmir', 'legitimacy', 'aravell', fixed(58))

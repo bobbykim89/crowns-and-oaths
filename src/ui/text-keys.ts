@@ -530,6 +530,7 @@ export const UI_TEXT = {
   stabilityRegency: 'ui.stability.regency',
   provinceFarmRuler: 'ui.province.farmRuler',
   provinceFarmSlaves: 'ui.province.farmSlaves',
+  provinceSlaveLabor: 'ui.province.slaveLabor',
   provincePopulationSlaves: 'ui.province.populationSlaves',
   provinceMastersTax: 'ui.province.mastersTax',
   provinceRulerCorruption: 'ui.province.rulerCorruption',
