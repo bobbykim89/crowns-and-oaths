@@ -3,6 +3,7 @@ import { loadBaseContent } from '../../../tests/support/base-content'
 import {
   applyCommand,
   conditionHolds,
+  fireEvent,
   fixed,
   monthsToDays,
   newGame,
@@ -136,4 +137,34 @@ test('the expedition returns after 12 months with one of its three outcomes', ()
     seen.set(outcome, back)
   }
   expect([...seen.keys()].sort()).toEqual(['best', 'normal', 'worst'])
+})
+
+test("the waiting Expedition event can't send a second expedition once the decision sent one", () => {
+  let g = start()
+  g = {
+    ...g,
+    countries: {
+      ...g.countries,
+      leon: {
+        ...g.countries.leon!,
+        stock: { ...g.countries.leon!.stock, gold: fixed(500), equipment: fixed(50) },
+      },
+    },
+  }
+  g = fireEvent(g, rules, 'leon', 'leon_expedition', null)
+  const waiting = g.countries.leon!.pending.find((p) => p.kind === 'event')!
+  const out = take(g, 'leon_expedition')
+  const send = applyCommand(out, rules, 'leon', {
+    type: 'answerEvent',
+    instance: waiting.instance,
+    option: 'send',
+  })
+  expect(send.ok ? null : send.refusal.reason).toBe('event.leon_expedition.blocked')
+  // Staying home still answers it.
+  const stay = applyCommand(out, rules, 'leon', {
+    type: 'answerEvent',
+    instance: waiting.instance,
+    option: 'stay',
+  })
+  expect(stay.ok).toBe(true)
 })

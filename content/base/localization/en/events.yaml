@@ -410,6 +410,7 @@ event:
     option:
       send: Fund the expedition
       stay: Keep our gold at home
+    blocked: An expedition is already out
   leon_grievances:
     title: The colonies' grievances
     text: 'A petition crosses the sea, signed by every colonial town: the mainland taxes them and gives nothing back. Their tone is no longer humble.'

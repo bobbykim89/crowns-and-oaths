@@ -70,6 +70,14 @@
       "options": [
         {
           "id": "send",
+          "conditions": [
+            {
+              "kind": "flag",
+              "id": "expedition_out",
+              "is": false
+            }
+          ],
+          "blocked": "event.leon_expedition.blocked",
           "effects": [
             {
               "kind": "gold",
