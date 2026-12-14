@@ -263,6 +263,7 @@ ui:
     # Why an option or decision can't be taken.
     needGold: Not enough gold
     needFood: Not enough food
+    needEquipment: Not enough equipment
     needGoods: Not enough goods
     gone: This event has already been answered
     unknownOption: No such option
@@ -277,6 +278,7 @@ ui:
       gold: 'Gold {amount}'
       food: 'Food {amount}'
       goods: 'Goods {amount}'
+      equipment: 'Equipment {amount}'
       stability: 'Stability {amount} on the 1st'
       population: '{province}: population {amount}'
       here: '{province}: {effect}'
@@ -349,6 +351,7 @@ ui:
       gold: "Paid or received at once. A month of tax is last month's tax before corruption, at least 10 gold."
       food: Taken from or added to your store at once.
       goods: Taken from or added to your store at once.
+      equipment: Taken from or added to your store at once.
       stability: "On the next 1st, with the month's other sudden changes."
       population: "The province's people, at once."
       slaves: "Freed slaves stay as free people; new slaves add to the province's people. In this province, or in each of ours."

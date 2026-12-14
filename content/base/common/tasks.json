@@ -119,6 +119,113 @@
           "amount": -15
         }
       ]
+    },
+    {
+      "id": "colony_request",
+      "months": 12,
+      "condition": {
+        "kind": "infrastructure"
+      },
+      "success": [
+        {
+          "kind": "meter",
+          "meter": "bond",
+          "amount": 5
+        },
+        {
+          "kind": "flag",
+          "id": "colony_request",
+          "set": false
+        }
+      ],
+      "failure": [
+        {
+          "kind": "meter",
+          "meter": "bond",
+          "amount": -5
+        },
+        {
+          "kind": "flag",
+          "id": "colony_request",
+          "set": false
+        }
+      ]
+    },
+    {
+      "id": "expedition",
+      "months": 12,
+      "condition": {
+        "kind": "wait"
+      },
+      "success": [
+        {
+          "kind": "flag",
+          "id": "expedition_out",
+          "set": false
+        },
+        {
+          "kind": "gamble",
+          "outcomes": [
+            {
+              "id": "best",
+              "chance": 25,
+              "effects": [
+                {
+                  "kind": "gold",
+                  "amount": 200
+                },
+                {
+                  "kind": "food",
+                  "days": 60,
+                  "of": "country"
+                },
+                {
+                  "kind": "meter",
+                  "meter": "bond",
+                  "amount": 8
+                }
+              ]
+            },
+            {
+              "id": "normal",
+              "chance": 50,
+              "effects": [
+                {
+                  "kind": "gold",
+                  "amount": 80
+                },
+                {
+                  "kind": "meter",
+                  "meter": "bond",
+                  "amount": 2
+                }
+              ]
+            },
+            {
+              "id": "worst",
+              "chance": 25,
+              "effects": [
+                {
+                  "kind": "meter",
+                  "meter": "bond",
+                  "amount": -5
+                },
+                {
+                  "kind": "stability",
+                  "points": -5
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "failure": [
+        {
+          "kind": "flag",
+          "id": "expedition_out",
+          "set": false
+        }
+      ]
     }
   ]
 }

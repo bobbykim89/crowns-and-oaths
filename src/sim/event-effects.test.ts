@@ -41,6 +41,7 @@ import {
   withWar,
   regionalRules,
   withRegionValue,
+  withColonies,
 } from './test-rules'
 import { cedeProvince } from './ownership'
 import { hasTreaty, isFederation, relationOf } from './diplomacy'
@@ -162,6 +163,7 @@ test('gold months and building shares are priced from the country', () => {
     gold: fixed(60),
     food: 0,
     goods: 0,
+    equipment: 0,
   })
   const farm = rules.buildings.find((b) => b.id === 'farm')!
   expect(
@@ -538,7 +540,12 @@ test('repelled pirates take nothing; otherwise gold, people and food are lost', 
   expect(raided).toBeGreaterThan(0)
   expect(Math.abs(repelled / 2000 - 0.6)).toBeLessThan(0.04)
   // Nothing is taken up front: the raid is a chance, like a gamble's.
-  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0, goods: 0 })
+  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({
+    gold: 0,
+    food: 0,
+    goods: 0,
+    equipment: 0,
+  })
 })
 
 // Phase 12's tools: meters, wars, peace, relations, claims, embargoes and routes.
@@ -1219,4 +1226,36 @@ test('style sets the name and titles', () => {
   const { state } = apply(g(), [{ kind: 'style', name: 'kush_empire', titles: 'kushEmpire' }])
   expect(state.countries.north!.style).toEqual({ name: 'kush_empire', titles: 'kushEmpire' })
   expect(g().countries.north!.style).toBeNull()
+})
+
+test('the colony condition holds for a colony province, and infrastructureBelowMax below the max level', () => {
+  const r = withColonies()
+  const s = newGame(r, 1, 'north')
+  const holds = (state: GameState, province: string, condition: Condition) =>
+    conditionHolds(state, r, 'north', province, condition)
+  expect(holds(s, 'd', { kind: 'colony' })).toBe(true)
+  expect(holds(s, 'a', { kind: 'colony' })).toBe(false)
+  expect(conditionHolds(s, r, 'north', null, { kind: 'colony' })).toBe(false)
+  const below: Condition = { kind: 'infrastructureBelowMax' }
+  const max = r.infrastructure.maxLevel
+  expect(holds(withProvince(s, 'a', { infrastructure: max - 1 }), 'a', below)).toBe(true)
+  expect(holds(withProvince(s, 'a', { infrastructure: max }), 'a', below)).toBe(false)
+  expect(conditionHolds(s, r, 'north', null, below)).toBe(false)
+})
+
+test('equipment is taken up front: not enough refuses the option', () => {
+  const take: Effect[] = [{ kind: 'equipment', amount: -fixed(10) }]
+  const s = setStock(g(), 'north', 'equipment', fixed(12))
+  expect(upfrontCost(s, rules, 'north', none, take).equipment).toBe(fixed(10))
+  expect(paymentProblem(s, rules, 'north', none, take)).toBeNull()
+  expect(
+    paymentProblem(setStock(g(), 'north', 'equipment', fixed(5)), rules, 'north', none, take),
+  ).toBe('ui.event.needEquipment')
+  const { state } = apply(s, take)
+  expect(state.countries.north!.stock.equipment).toBe(fixed(2))
+  expect(state.countries.north!.month.equipment.events).toBe(-fixed(10))
+  expect(
+    ledgerChange(state.countries.north!.month, 'equipment') -
+      ledgerChange(s.countries.north!.month, 'equipment'),
+  ).toBe(-fixed(10))
 })

@@ -107,6 +107,8 @@ export interface Ledger {
     shipbuilding: Fixed
     refits: Fixed
     pirates: Fixed
+    /** What events and decisions gave or took. */
+    events: Fixed
   }
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
@@ -200,6 +202,7 @@ export function emptyLedger(): Ledger {
       shipbuilding: 0,
       refits: 0,
       pirates: 0,
+      events: 0,
     },
     manpower: {
       refill: 0,
@@ -367,6 +370,9 @@ export function outsideEconomy(province: ProvinceState): boolean {
 export interface OpenTask {
   task: string
   until: number
+  /** The province of the event that set it, and its infrastructure level then. */
+  province?: string
+  level?: number
 }
 
 export interface CountryState {

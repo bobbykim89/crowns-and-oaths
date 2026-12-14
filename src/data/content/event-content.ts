@@ -95,6 +95,7 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
     case 'treaty':
       return { kind: e.kind, treaty: e.treaty, among: e.among }
     case 'goods':
+    case 'equipment':
       return { kind: e.kind, amount: fixed(e.amount) }
     case 'regionModifier':
       return {
@@ -528,6 +529,10 @@ export function eventTextKeys(
     ]) ?? []),
     ...(tasks?.tasks.flatMap((t) => [
       `task.${t.id}.name`,
+      // A gamble's outcomes, told in the task's notice.
+      ...[...t.success, ...t.failure].flatMap((eff) =>
+        eff.kind === 'gamble' ? eff.outcomes.map((out) => `task.${t.id}.outcome.${out.id}`) : [],
+      ),
       ...noticeKeys(t.success),
       ...noticeKeys(t.failure),
     ]) ?? []),

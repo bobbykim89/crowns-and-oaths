@@ -15,7 +15,10 @@ export type ConditionFile =
   | { kind: 'taxLevelAtLeast' | 'taxLevelAtMost'; level: string }
   | { kind: 'harvest'; in: string[] }
   | { kind: 'corruptionAtLeast'; percent: number }
-  | { kind: 'hasAdvisor' | 'foodShortfall' | 'isPlayer' | 'shore' }
+  | {
+      kind:
+        'hasAdvisor' | 'foodShortfall' | 'isPlayer' | 'shore' | 'colony' | 'infrastructureBelowMax'
+    }
   | { kind: 'months'; in: number[] }
   | { kind: 'hasBuilding'; in?: string[] | undefined }
   | { kind: 'anyOf'; conditions: ConditionFile[] }
@@ -49,6 +52,10 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     z.strictObject({ kind: z.literal('foodShortfall') }),
     z.strictObject({ kind: z.literal('isPlayer') }),
     z.strictObject({ kind: z.literal('shore') }),
+    /** The event's province is a colony of its owner. */
+    z.strictObject({ kind: z.literal('colony') }),
+    /** The event's province's infrastructure is below the highest level. */
+    z.strictObject({ kind: z.literal('infrastructureBelowMax') }),
     z.strictObject({ kind: z.literal('months'), in: z.array(whole.min(1).max(12)).min(1) }),
     z.strictObject({ kind: z.literal('hasBuilding'), in: z.array(textId).min(1).optional() }),
     z.strictObject({ kind: z.literal('anyOf'), conditions: z.array(conditionSchema).min(2) }),
@@ -115,6 +122,8 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
   }),
   /** Goods given, or taken (negative) up front. */
   z.strictObject({ kind: z.literal('goods'), amount: z.number().min(-100_000).max(100_000) }),
+  /** Equipment given, or taken (negative) up front. */
+  z.strictObject({ kind: z.literal('equipment'), amount: z.number().min(-100_000).max(100_000) }),
   z.strictObject({ kind: z.literal('stability'), points: pointChange }),
   z.strictObject({ kind: z.literal('population'), percent: pointChange }),
   /** A share of the slaves in percent: negative frees them, positive brings that many more. */
@@ -299,12 +308,12 @@ const effectSchema = z.union([
 export type EffectFile = z.infer<typeof effectSchema>
 export type PlainEffectFile = z.infer<typeof plainEffectSchema>
 
-/** Whether an effect takes gold, food or goods up front (not inside a gamble or a repel). */
+/** Whether an effect takes gold, food, goods or equipment up front (not inside a gamble or a repel). */
 export function takesUpFront(effect: EffectFile): boolean {
   if (effect.kind === 'gold')
     return (effect.months ?? effect.buildingPercent ?? effect.amount ?? 0) < 0
   if (effect.kind === 'food') return effect.days < 0
-  if (effect.kind === 'goods') return effect.amount < 0
+  if (effect.kind === 'goods' || effect.kind === 'equipment') return effect.amount < 0
   return false
 }
 
@@ -393,6 +402,8 @@ const taskConditionSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('armyIn'), country: textId }),
   /** Only the months to pass: met at the deadline. */
   z.strictObject({ kind: z.literal('wait') }),
+  /** A level of infrastructure built in the province of the event that set it. */
+  z.strictObject({ kind: z.literal('infrastructure') }),
 ])
 
 export const tasksSchema = z

@@ -1025,3 +1025,15 @@ test('the gold, food and manpower tooltips show what colonies took', () => {
   expect(labels('food')).toEqual(['Farming (3 provinces)', 'Colonies'])
   expect(stat(s, 'manpower').breakdown!.rows).toContainEqual({ label: 'Settlers', value: '-1,000' })
 })
+
+test('the equipment tooltip shows what events took', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = { ...l, equipment: { ...l.equipment, workshops: fixed(8), events: fixed(-10) } }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  expect(stat(s, 'equipment').breakdown!.rows.map((r) => r.label)).toEqual(['Workshops', 'Events'])
+})

@@ -448,6 +448,45 @@
           "id": "kushEmpire"
         }
       ]
+    },
+    {
+      "id": "leon_expedition",
+      "who": ["leon"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "flag",
+          "id": "expedition_out",
+          "is": false
+        }
+      ],
+      "cooldownMonths": 60,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -50
+        },
+        {
+          "kind": "equipment",
+          "amount": -10
+        },
+        {
+          "kind": "food",
+          "days": -30,
+          "of": "country"
+        },
+        {
+          "kind": "flag",
+          "id": "expedition_out",
+          "set": true
+        },
+        {
+          "kind": "task",
+          "task": "expedition"
+        }
+      ]
     }
   ]
 }

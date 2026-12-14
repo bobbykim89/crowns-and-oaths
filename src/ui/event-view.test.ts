@@ -1217,3 +1217,47 @@ test('colonization notices name the province and the natives’ answer', () => {
     'Our colony at Ombrasi is lost: the land was taken, or none of our colonies borders it now.',
   )
 })
+
+test('an equipment effect shows its amount, and a shortfall says so', () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [{ kind: 'equipment', amount: -fixed(10) }],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual(['Equipment -10'])
+  expect(lines[0]!.article).toBe('minerals-and-goods')
+  expect(text.t('ui.event.needEquipment')).toBe('Not enough equipment')
+})
+
+test("each option of Leon's events shows its effects in its tooltip", () => {
+  const g = newGame(rules, 1, 'leon')
+  const events = rules.events.events.filter((e) => e.who?.includes('leon'))
+  expect(events).toHaveLength(8)
+  const quiet = new Set(['leon_expedition.stay', 'leon_colonial_fair.decline'])
+  for (const e of events) {
+    const targets = { ...NO_TARGETS, province: e.scope === 'province' ? 'costa_serena' : null }
+    for (const o of e.options) {
+      const lines = effectLines(g, rules, 'leon', targets, o.effects, text, name)
+      if (quiet.has(`${e.id}.${o.id}`)) expect(lines).toEqual([])
+      else expect(lines.length, `${e.id}.${o.id}`).toBeGreaterThan(0)
+    }
+  }
+})
+
+test("a task's gamble tells its outcome in the task's notice", () => {
+  const g = notify(newGame(rules, 1, 'leon'), {
+    notice: 'taskDone',
+    country: 'leon',
+    task: 'expedition',
+    outcome: 'worst',
+  })
+  const view = eventPopupView(g, rules, 'leon', text, name)!
+  expect(view.title).toBe(text.t('ui.notice.task.done.title', { task: 'The expedition returns' }))
+  expect(view.body).toBe(
+    'The expedition is lost with every hand. The colonies blame the crown that sent it.',
+  )
+})

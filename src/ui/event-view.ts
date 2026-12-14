@@ -186,6 +186,7 @@ const EXPLAINED: Record<
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
   food: { key: UI_TEXT.explainFood, article: 'food' },
   goods: { key: UI_TEXT.explainGoods, article: 'minerals-and-goods' },
+  equipment: { key: UI_TEXT.explainEquipment, article: 'minerals-and-goods' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
   population: { key: UI_TEXT.explainPopulation, article: 'population' },
   slaves: { key: UI_TEXT.explainSlaves, article: 'slaves' },
@@ -263,6 +264,8 @@ export function effectLines(
       }
       case 'goods':
         return t(UI_TEXT.effectGoods, { amount: signedWhole(text, toNumber(e.amount)) })
+      case 'equipment':
+        return t(UI_TEXT.effectEquipment, { amount: signedWhole(text, toNumber(e.amount)) })
       case 'stability':
         return t(UI_TEXT.effectStability, { amount: signedWhole(text, toNumber(e.points)) })
       case 'population':
@@ -813,7 +816,10 @@ function noticePopup(
       return {
         ...common,
         title: t(done ? UI_TEXT.noticeTaskDoneTitle : UI_TEXT.noticeTaskFailedTitle, { task }),
-        body: t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText),
+        body:
+          notice.outcome === undefined
+            ? t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText)
+            : t(`task.${notice.task}.outcome.${notice.outcome}`),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

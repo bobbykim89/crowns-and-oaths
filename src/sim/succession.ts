@@ -144,7 +144,8 @@ export type Notice =
   /** The treasury was empty, so the research boost switched off. */
   | { notice: 'researchBoostOff'; country: string }
   /** A task of the player's met in time, or failed at its deadline. */
-  | { notice: 'taskDone' | 'taskFailed'; country: string; task: string }
+  /** A task met or failed; `outcome` is its gamble's, when its effects had one. */
+  | { notice: 'taskDone' | 'taskFailed'; country: string; task: string; outcome?: string }
   /** A member left the player's federation. */
   | { notice: 'memberLeft'; country: string; member: string }
   /** This year's emigrants from the mainland to the colonies. */
