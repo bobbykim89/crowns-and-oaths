@@ -59,7 +59,7 @@ test('native land next to a colony offers Explore with its cost, greyed with its
 test("exploring shows the months left; explored shows the natives' answer and Settle", () => {
   const g = explore(start(), 'tolomai')
   const until = g.colonization.tolomai!.until!
-  expect(view({ ...g, day: until - 61 }, 'tolomai')).toEqual({
+  expect(view({ ...g, day: until - 62 }, 'tolomai')).toEqual({
     line: null,
     status: 'Exploring: 3 months left',
     action: null,
@@ -104,4 +104,12 @@ test('no colony view for another faction, or land no colony borders', () => {
   const other = newGame(rules, 1, 'dagoria')
   expect(view(other, 'tolomai', 'dagoria')).toBe(null)
   expect(view(other, 'costa_serena', 'dagoria')).toBe(null)
+})
+
+test('a stage just ordered shows its own months left, whatever the calendar rounds', () => {
+  // Ombrasi (jungle): 6 months to explore, 183 days on a 365-day calendar.
+  const g = explore(start(), 'ombrasi')
+  expect(g.colonization.ombrasi!.until! - g.day).toBe(monthsToDays(rules, 6))
+  expect(view(g, 'ombrasi')!.status).toBe('Exploring: 6 months left')
+  expect(view({ ...g, day: g.day + 1 }, 'ombrasi')!.status).toBe('Exploring: 6 months left')
 })

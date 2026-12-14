@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { colonizationDay, colonizable, siteCost } from './colonization'
+import { answerSite, colonizationDay, colonizable, siteCost } from './colonization'
 import { applyCommand } from './commands'
 import { isColony } from './faction-rules'
 import { fixed, percent } from './fixed'
@@ -253,4 +253,15 @@ test('the sites run on their own: exploring finishes by the days, with no comman
   expect(s.colonization.g!.stage).toBe('exploring')
   s = advanceDay(s, rules)
   expect(s.colonization.g!.stage).toBe('explored')
+})
+
+test("answerSite gives an exploration the natives' answer at once, without the dice", () => {
+  const exploring = run(start(), { type: 'explore', province: 'g' })
+  const trade = answerSite(exploring, rules, 'g', 'trade')
+  expect(trade.dice).toEqual(exploring.dice)
+  expect(trade.colonization.g).toMatchObject({ stage: 'explored', until: null, response: 'trade' })
+  expect(trade.countries.north!.stock.gold).toBe(fixed(470 + 25))
+  expect(natives(answerSite(exploring, rules, 'g', 'resist'))).toHaveLength(1)
+  // Nothing to answer: unchanged.
+  expect(answerSite(start(), rules, 'g', 'welcome')).toEqual(start())
 })

@@ -202,7 +202,11 @@ Non-playable countries are greyed out and can't be clicked to play.
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
   local causes), its monthly revolt risk, and "In revolt" with what it means. Built in Phase 8a, another
   country's land shows the player's relationship with its owner and a Diplomacy button that opens the panel
-  on them.
+  on them. Built in Phase 12d, when the player is Leon, a colony shows "Colony · Bond with Colonies 60", and
+  native land next to a colony a **Colonization** section (wiki link): Explore or Settle with its cost ("Explore
+  45 gold · 15 food · 6 months"), greyed with the reason first in its tooltip, then the site's months left or
+  the natives' answer. The gold and food tooltips gain a Colonies line, manpower's a Settlers line, and
+  equipment's an Events line.
 - **Tooltips everywhere** show how a number is made up. "Readable systems" is a design pillar (see
   [Overview](00-overview.md#pillars)). Built in Phase 5a for the top bar's resources and the province
   panel's numbers: a tooltip shows after 300 ms, stays open while the mouse is on the number or on the

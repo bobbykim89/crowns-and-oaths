@@ -186,7 +186,7 @@ Decisions panel (see [UI](17-ui-controls.md)).
 | **Form the Kush Empire** | Any Kush kingdom | Controls every Kush region | Becomes the **Kush Empire**. The ruler becomes **Emperor of the Kush Lands** (*(Proposed)* Empress for a woman). Global event. *(Proposed: new name and flag, permanent +10% manpower, +10% trade income, +10% research, new event chain, Muberk relationship -10.)* |
 | **Reclaim Aravell** | Seirone | *(Proposed)* Owns every province of the Aravell region | Global "Seirone reclaims homeland" event. Ends Seirone's food dependency. Leads to the federation choice below. *(Proposed: cores on the whole region at once, +20 stability, food shortage penalties removed.)* |
 | **Leave or stay in the federation** | Seirone, after reclaiming | Aravell reclaimed | **Leave**: dominance meter removed, federation cavalry lost, the federation continues without Seirone (Sarga or Ipiron leads). **Stay**: keep friendship, dominance continues and decays more slowly. *(Proposed details)* |
-| **Expedition** *(Proposed)* | Leon | No expedition currently out | Same as the Expedition event, started by the player. 5-year cooldown. |
+| **Expedition** | Leon | No expedition currently out | Same as the Expedition event, started by the player. 5-year cooldown. Built in Phase 12d. |
 | **Royal Prerogative** | Mercia | 3-year cooldown | Spend 100 gold and -10 stability to cut Merchant Council power by 15 (see [Faction Mechanics](15-faction-mechanics.md#mercia)). |
 | **Hold a royal festival** | Anyone | Enough gold to pay | Built in Phase 7a: costs 3 months of tax; stability target +10 for 12 months; 60-month cooldown. |
 
@@ -342,3 +342,22 @@ Built 2026-12-13. Tuning values are in `common/events/federation.json`, `common/
   **Form the Kush Empire** (once: all five Kush regions; the Kush Empire style, Emperor or Empress of the Kush
   Lands, +10% manpower, trade income and research, Muberk -10, a notice).
 - Not built: "Ends Seirone's food dependency" (no food mechanic yet), the Kingdom of Aravell restyle.
+
+## As built in Phase 12d
+
+Built 2026-12-14. Tuning values are in `common/events/leon.json`, `common/tasks.json` and
+`common/decisions.json`; the bond and colonization are in [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12d).
+
+- **Leon's events** (weight 4, cooldown 36, player only): the colonies' request, the Expedition, grievances,
+  a new governor, Mercian raiders, Muberk's demand, Aidmir's envoys and the colonial fair, each moving the
+  bond (see Faction Mechanics). The golden city has no mechanic: the Expedition's outcomes are gold, food,
+  the bond and stability.
+- **New conditions:** `colony` (the event's province is a colony of its owner), `infrastructureBelowMax`.
+- **New effect:** `equipment` (given or taken up front, "Not enough equipment"; the Events line of the
+  equipment tooltip).
+- **Tasks:** the condition `infrastructure` (the province of the event that set it, still the player's, rose
+  a level; lost, the task fails at once). A task started by a province event remembers its province and that
+  province's level. A task's success or failure may hold a gamble; its notice tells the outcome
+  (`task.<id>.outcome.<outcome>`).
+- **Decision:** Send an expedition (`leon_expedition`), the same as the event's Send, while none is out.
+

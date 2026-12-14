@@ -16,7 +16,8 @@ Each 10 points of [stability](wiki:stability) above 50 adds 1%, and each 10 belo
 share never falls below 1% or rises above 10%.
 
 Provinces in [revolt](wiki:revolts) or occupied in a [siege](wiki:sieges) don't count: their people won't
-answer your call. A province that isn't yet a [core](wiki:cores) counts half its people.
+answer your call. A province that isn't yet a [core](wiki:cores) counts half its people. Leon's colonies
+give only the [Bond with Colonies](wiki:bond-with-colonies)' share of theirs.
 
 Manpower is worked out on the 1st of each month, after stability and revolts.
 

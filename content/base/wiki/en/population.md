@@ -31,7 +31,9 @@ food" means what its own farms made, against what its own people ate.
 - **Shortage.** If your country's store ran dry during the month, nobody grows anywhere, and every province
   loses people: up to 2% a year when no one could eat at all.
 
-Unowned land never changes.
+Unowned land never changes. Leon's mainland also loses people to its colonies each 1 January (see
+[Bond with Colonies](wiki:bond-with-colonies)), and settlers join the land Leon
+[settles](wiki:colonization).
 
 ## Coming later
 

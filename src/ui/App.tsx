@@ -77,6 +77,7 @@ import {
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withSiteDue,
   withPirates,
   withStock,
 } from './e2e-hook'
@@ -188,6 +189,8 @@ export function App({
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
         war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
+        finishSite: (province, response) =>
+          transform((s) => withSiteDue(s, content.rules, player, province, response)),
       }),
     [transform, content, player],
   )

@@ -3,9 +3,9 @@ import {
   colonyCommandCost,
   colonyCommandRefusal,
   coveringMeter,
-  daysInYear,
   exploreProblem,
   isColony,
+  monthsToDays,
   toNumber,
   type ColonyCommand,
   type GameRules,
@@ -80,9 +80,11 @@ export function colonyView(
     }[site.response!]
     return { line: null, status: t(answer), action: action({ type: 'settle', province }) }
   }
-  // Months of the calendar's average length, rounded up: never "0 months" while a day is left.
+  // The fewest whole months whose days (as an order counts them) cover the days left: an order of 6 months
+  // shows 6, never "0 months" while a day is left.
   const days = Math.max(0, (site.until ?? game.day) - game.day)
-  const months = Math.max(1, Math.ceil((days * 12) / daysInYear(rules.calendar)))
+  let months = 1
+  while (monthsToDays(rules, months) < days) months++
   const key = site.stage === 'exploring' ? COLONY_EXPLORING : COLONY_SETTLING
   return { line: null, status: text.plural(key, months), action: null }
 }

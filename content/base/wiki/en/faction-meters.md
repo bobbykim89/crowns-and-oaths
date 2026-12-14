@@ -7,7 +7,8 @@ keywords: faction, factions, meter, meters, band, bands, lean, drift, faction pa
 
 Some countries carry a **faction meter**: a number that tracks the struggle that shapes them, such as
 Muberk's [Balance of Power](wiki:balance-of-power), Mercia's [Merchant Council](wiki:merchant-council),
-Aidmir's [Legitimacy](wiki:legitimacy) or the Kush kingdoms' [caste rigidity](wiki:caste-rigidity).
+Aidmir's [Legitimacy](wiki:legitimacy), Leon's [Bond with Colonies](wiki:bond-with-colonies) (and its
+[colonization](wiki:colonization)) or the Kush kingdoms' [caste rigidity](wiki:caste-rigidity).
 Only your own country's meters move; every other country's stay where they started and do nothing.
 
 ## The top bar and the Faction panel
@@ -24,6 +25,8 @@ what moves it and what its band gives you. Click it, or press {key:panel.faction
 A country whose faction has no meter keeps a grey placeholder in the top bar. A meter can also go away:
 Seirone's [Federation Dominance](wiki:federation-dominance) ends if it leaves the federation, and then the
 panel shows none.
+
+A **covering** meter, Leon's bond, reaches only your colonies: its bands work there and nowhere else.
 
 A **regional** meter, such as Aidmir's legitimacy, has a value for each region instead of one for the
 country: the top bar names your lowest region, and the panel lists every region with its own value, band

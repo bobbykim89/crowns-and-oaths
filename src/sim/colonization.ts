@@ -149,7 +149,7 @@ function withoutSite(state: GameState, province: string): GameState {
   return { ...state, colonization }
 }
 
-/** The natives answer: welcome, trade (gold to the country) or resist (rebels rise). */
+/** The natives answer by the dice, each response by its chance in the rules' order. */
 function explored(
   state: GameState,
   rules: GameRules,
@@ -162,39 +162,66 @@ function explored(
   let sum = 0
   const answer =
     rule.responses.find((r) => (sum += r.chance) > at) ?? rule.responses[rule.responses.length - 1]!
+  return answered({ ...state, dice }, rules, province, site, answer.id)
+}
+
+/**
+ * An exploration of `province` answered `response` at once, without the dice (the e2e build's hook); unchanged
+ * when nothing is being explored there.
+ */
+export function answerSite(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  response: ColonyResponse,
+): GameState {
+  const site = state.colonization[province]
+  if (!rules.factions.colonization || site?.stage !== 'exploring') return state
+  return answered(state, rules, province, site, response)
+}
+
+/** The natives' answer: welcome, trade (gold to the country) or resist (rebels rise), with a notice. */
+function answered(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  site: ColonySite,
+  response: ColonyResponse,
+): GameState {
+  const rule = rules.factions.colonization!
+  const gold = rule.responses.find((r) => r.id === response)?.gold
   let s: GameState = {
     ...state,
-    dice,
     colonization: {
       ...state.colonization,
-      [province]: { ...site, stage: 'explored', until: null, response: answer.id },
+      [province]: { ...site, stage: 'explored', until: null, response },
     },
   }
   const owner = s.countries[site.country]
-  if (answer.gold !== undefined && owner) {
+  if (gold !== undefined && owner) {
     s = {
       ...s,
       countries: {
         ...s.countries,
         [site.country]: {
           ...owner,
-          stock: { ...owner.stock, gold: owner.stock.gold + answer.gold },
+          stock: { ...owner.stock, gold: owner.stock.gold + gold },
           month: {
             ...owner.month,
-            gold: { ...owner.month.gold, colonies: owner.month.gold.colonies + answer.gold },
+            gold: { ...owner.month.gold, colonies: owner.month.gold.colonies + gold },
           },
         },
       },
     }
   }
-  if (answer.id === 'resist') {
+  if (response === 'resist') {
     s = raiseRebels(s, rules, province, rule.natives.peoplePerRegiment)[0]
   }
   return notify(s, {
     notice: 'explored',
     country: site.country,
     province,
-    response: answer.id,
+    response,
   })
 }
 

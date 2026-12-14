@@ -1,4 +1,5 @@
 import {
+  answerSite,
   bonusesOf,
   addPirateFleet,
   applyEffects,
@@ -10,6 +11,7 @@ import {
   seaRouteZones,
   withRelationChange,
   type GameRules,
+  type ColonyResponse,
   type GameState,
   type StockId,
 } from '../sim'
@@ -84,6 +86,29 @@ export interface E2EGameHook {
   finishResearch(project: string): void
   /** A finished `building` added to `province`. */
   building(province: string, building: string): void
+  /**
+   * The player's site in `province` moved on: an exploration answered `response` at once; with null, a
+   * running stage (exploring or settling) finishes tomorrow.
+   */
+  finishSite(province: string, response: ColonyResponse | null): void
+}
+
+/** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */
+export function withSiteDue(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  province: string,
+  response: ColonyResponse | null,
+): GameState {
+  const site = state.colonization[province]
+  if (site?.country !== player) return state
+  if (response !== null) return answerSite(state, rules, province, response)
+  if (site.until === null) return state
+  return {
+    ...state,
+    colonization: { ...state.colonization, [province]: { ...site, until: state.day + 1 } },
+  }
 }
 
 /** `state` with a pirate fleet of `ships` in `zone`; unchanged for an unknown zone. */
