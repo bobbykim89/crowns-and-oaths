@@ -88,3 +88,27 @@ test('at 1280 x 720 every bar button is on screen', async () => {
     expect(box.y + box.height).toBeLessThanOrEqual(view.height)
   }
 })
+
+test('the top bar holds still while the clock runs: the date and speed buttons never move', async () => {
+  test.slow()
+  // The date's and each speed button's place, left and top in pixels, and the bar's height. The stats may
+  // reflow as their figures grow, but only within their own column.
+  const places = () =>
+    page.evaluate(() => [
+      ...[...document.querySelectorAll('.top-bar [data-testid="date"], .top-bar button')].map(
+        (e) => {
+          const box = e.getBoundingClientRect()
+          return `${e.getAttribute('data-testid') ?? e.getAttribute('title')} ${Math.round(box.left)},${Math.round(box.top)}`
+        },
+      ),
+      `bar height ${Math.round(document.querySelector('.top-bar')!.getBoundingClientRect().height)}`,
+    ])
+  const before = await places()
+  await page.keyboard.press('5')
+  await page.getByRole('button', { name: 'Play' }).click()
+  // At x5, 6 seconds are about 2 months: the stats' figures and the date change length many times.
+  for (let i = 0; i < 12; i++) {
+    await page.waitForTimeout(500)
+    expect(await places()).toEqual(before)
+  }
+})

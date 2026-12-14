@@ -1,5 +1,9 @@
+import { Sized } from './Sized'
+
 interface GameButtonProps {
   label: string
+  /** The longest label it can show: it keeps that width, so what follows it holds still as the label changes. */
+  widestLabel?: string
   tooltip: string
   onPress: () => void
   /** Shown dimmed and ignores clicks. Uses aria-disabled so the tooltip still appears. */
@@ -15,6 +19,7 @@ interface GameButtonProps {
  */
 export function GameButton({
   label,
+  widestLabel,
   tooltip,
   onPress,
   disabled,
@@ -34,7 +39,7 @@ export function GameButton({
         if (!disabled) onPress()
       }}
     >
-      {label}
+      {widestLabel === undefined ? label : <Sized widest={widestLabel}>{label}</Sized>}
     </button>
   )
 }

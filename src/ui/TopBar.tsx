@@ -6,6 +6,7 @@ import { BreakdownView } from './Breakdown'
 import type { StatView } from './economy-view'
 import type { StabilityView } from './stability-view'
 import { UI_TEXT } from './text-keys'
+import { Sized, longest } from './Sized'
 import { Tooltip } from './Tooltip'
 import type { UiState } from './ui-state'
 
@@ -13,6 +14,8 @@ interface TopBarProps {
   state: UiState
   /** Today's date, from the game clock. */
   date: string
+  /** The year's longest date, from `widestGameDate`: the room the date keeps so the speed buttons hold still. */
+  widestDate?: string
   /** The player's resources, from `topBarView`. */
   stats: readonly StatView[]
   /** The player's national stability, from `stabilityView`. */
@@ -34,6 +37,7 @@ interface TopBarProps {
 export function TopBar({
   state,
   date,
+  widestDate,
   stats,
   stability,
   diplomacy,
@@ -46,6 +50,10 @@ export function TopBar({
   const text = useText()
   const { t } = text
   const paused = state.paused || held
+  const speedTexts = [
+    t(UI_TEXT.pausedSpeed, { speed: state.speed }),
+    t(UI_TEXT.speed, { speed: state.speed }),
+  ]
   return (
     <header className="top-bar">
       <div className="top-bar-stats">
@@ -77,17 +85,26 @@ export function TopBar({
         ) : null}
       </div>
       <div className="top-bar-time">
-        <span data-testid="date">{date}</span>
+        {widestDate === undefined ? (
+          <span data-testid="date">{date}</span>
+        ) : (
+          <Sized widest={widestDate}>
+            <span data-testid="date">{date}</span>
+          </Sized>
+        )}
         <GameButton
           label={t(paused ? UI_TEXT.play : UI_TEXT.pause)}
+          widestLabel={longest([t(UI_TEXT.play), t(UI_TEXT.pause)])}
           tooltip={
             held ? t(UI_TEXT.eventWaiting) : buttonTooltip(text, t(UI_TEXT.pause), 'speed.pause')
           }
           onPress={() => onAction('speed.pause')}
         />
-        <span className="speed-display" data-testid="speed-display">
-          {t(paused ? UI_TEXT.pausedSpeed : UI_TEXT.speed, { speed: state.speed })}
-        </span>
+        <Sized widest={longest(speedTexts)}>
+          <span className="speed-display" data-testid="speed-display">
+            {paused ? speedTexts[0] : speedTexts[1]}
+          </span>
+        </Sized>
         <GameButton
           label="<"
           tooltip={buttonTooltip(text, t(UI_TEXT.slowDown), 'speed.down')}

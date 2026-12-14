@@ -11,6 +11,7 @@ import type { GameWindowApi } from '../app/window-api'
 import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { widestGameDate } from '../data/localization'
 import {
   daysToArrive,
   daysToSail,
@@ -623,6 +624,11 @@ export function App({
             <TopBar
               state={state}
               date={date}
+              widestDate={widestGameDate(
+                content.text,
+                content.rules.calendar,
+                content.rules.startDate.year,
+              )}
               stats={stats}
               stability={stability}
               diplomacy={diplomacy}

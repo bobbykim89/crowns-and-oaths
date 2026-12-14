@@ -78,6 +78,27 @@ body {
 
 .top-bar {
   border-bottom: 1px solid #3a3e46;
+  /* Stats on the left, wrapping within their own column; the date and speed controls in a column of their
+     own on the right, so a stat that grows or wraps never moves them. Digits all one width, so a figure
+     changing doesn't nudge its neighbors. */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A text over a hidden copy of its widest form (the date, the speed): the box keeps that width. */
+.sized {
+  display: inline-grid;
+  vertical-align: top;
+}
+
+.sized > * {
+  grid-area: 1 / 1;
+}
+
+.sizer {
+  visibility: hidden;
 }
 
 .bottom-bar {
