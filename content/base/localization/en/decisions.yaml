@@ -41,3 +41,6 @@ decision:
   leon_expedition:
     name: Send an expedition
     text: 'Fund an expedition beyond our colonies: 50 gold, 10 equipment and a month of food. It returns in a year, rich or not at all. Only one can be out at a time.'
+  leon_invest_in_colonies:
+    name: Invest in the colonies
+    text: 'Spend two months of tax on roads, wharves and schools across the colonies, to keep them close to the crown. Once a year, while we hold a colony.'

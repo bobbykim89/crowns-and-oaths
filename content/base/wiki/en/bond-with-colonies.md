@@ -31,6 +31,8 @@ all of it at 100.
   Sapphire Sea and the Colonial Strait, is below 50%: pirates cut the link.
 - Leon's [events](wiki:events): the colonies' requests, their grievances, a new governor, raiders, a fair
   and the Expedition.
+- **+5** from the decision **Invest in the colonies**: two months of tax, once every 12 months, while you
+  hold a colony. Paid each year, it about holds the bond where it is.
 
 ## Emigration
 

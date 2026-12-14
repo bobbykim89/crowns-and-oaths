@@ -10,6 +10,8 @@ import {
   tasksDay,
   type GameState,
 } from '../../sim'
+import { monthOfTax } from '../../sim/event-effects'
+import { coloniesOf } from '../../sim/faction-rules'
 
 // Leon's events, the Expedition and the colonies' request, on the base game played as Leon.
 
@@ -167,4 +169,38 @@ test("the waiting Expedition event can't send a second expedition once the decis
     option: 'stay',
   })
   expect(stay.ok).toBe(true)
+})
+
+test('Invest in the colonies: two months of tax for +5 bond, every 12 months, while Leon holds a colony', () => {
+  const decision = rules.decisions.find((d) => d.id === 'leon_invest_in_colonies')!
+  expect(decision.who).toEqual(['leon'])
+  expect(decision.cooldownMonths).toBe(12)
+  expect(decision.conditions).toEqual([{ kind: 'isPlayer' }, { kind: 'colony' }])
+  let g = start()
+  g = {
+    ...g,
+    countries: {
+      ...g.countries,
+      leon: { ...g.countries.leon!, stock: { ...g.countries.leon!.stock, gold: fixed(500) } },
+    },
+  }
+  const tax = monthOfTax(g, rules, 'leon')
+  const taken = take(g, 'leon_invest_in_colonies')
+  expect(taken.countries.leon!.stock.gold).toBe(fixed(500) - 2 * tax)
+  expect(bond(taken)).toBe(bond(g) + fixed(5))
+  // Taken again within the 12 months: refused.
+  const again = applyCommand(taken, rules, 'leon', {
+    type: 'takeDecision',
+    decision: 'leon_invest_in_colonies',
+  })
+  expect(again.ok ? null : again.refusal.reason).toBe('ui.decision.cooldown')
+  // No colonies left: refused.
+  const lost = { ...g, provinces: { ...g.provinces } }
+  for (const p of coloniesOf(g, rules, 'leon'))
+    lost.provinces[p] = { ...lost.provinces[p]!, owner: 'aidmir' }
+  const none = applyCommand(lost, rules, 'leon', {
+    type: 'takeDecision',
+    decision: 'leon_invest_in_colonies',
+  })
+  expect(none.ok ? null : none.refusal.reason).toBe('ui.decision.conditions')
 })

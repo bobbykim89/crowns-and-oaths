@@ -17,7 +17,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { federationMembers, hasTreaty, relationOf, withRelationChange } from './diplomacy'
-import { factionOf, isColony, metersOf } from './faction-rules'
+import { coloniesOf, factionOf, isColony, metersOf } from './faction-rules'
 import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
 import { breakTreaty, withTreaty } from './treaties'
@@ -165,7 +165,9 @@ export function conditionHolds(
       return condition.every ? condition.regions.every(owns) : condition.regions.some(owns)
     }
     case 'colony':
-      return province !== null && isColony(state, rules, province)
+      return province === null
+        ? coloniesOf(state, rules, country).length > 0
+        : isColony(state, rules, province)
     case 'infrastructureBelowMax':
       return place !== undefined && place.infrastructure < rules.infrastructure.maxLevel
     case 'holdsIn':

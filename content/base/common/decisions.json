@@ -487,6 +487,30 @@
           "task": "expedition"
         }
       ]
+    },
+    {
+      "id": "leon_invest_in_colonies",
+      "who": ["leon"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "colony"
+        }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        {
+          "kind": "gold",
+          "months": -2
+        },
+        {
+          "kind": "meter",
+          "meter": "bond",
+          "amount": 5
+        }
+      ]
     }
   ]
 }
