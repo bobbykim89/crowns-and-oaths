@@ -1064,6 +1064,8 @@ ui:
       other: '{task}: {count} months left'
     # An open task set in one province, named with it: "Build up the colony in Costa Serena".
     taskIn: '{task} in {province}'
+    # The same for a task met by raising the province's infrastructure: the level to reach.
+    taskInLevel: '{task} in {province} to infrastructure {level}'
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
     luxuriesLine: '{name}: luxuries {change}'

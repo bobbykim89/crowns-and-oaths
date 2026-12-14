@@ -225,9 +225,11 @@ export function factionView(
         task:
           task.province === undefined
             ? t(`task.${task.task}.name`)
-            : t(UI_TEXT.factionTaskIn, {
+            : t(task.level === undefined ? UI_TEXT.factionTaskIn : UI_TEXT.factionTaskInLevel, {
                 task: t(`task.${task.task}.name`),
                 province: textProvinceName(text)(task.province),
+                // Met above the level it started at, so the next level up is the goal.
+                level: text.number((task.level ?? 0) + 1, { decimals: 0 }),
               }),
       }),
     ),
