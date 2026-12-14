@@ -833,6 +833,16 @@ function noticePopup(
         body: t(`notice.${notice.id}.text`),
         options: ok(t(UI_TEXT.noticeOk)),
       }
+    case 'emigrated': {
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeEmigratedTitle),
+        body: t(UI_TEXT.noticeEmigratedText, {
+          people: text.number(notice.people, { decimals: 0 }),
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'memberLeft': {
       const country = countryName(game, text, notice.member)
       return {

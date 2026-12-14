@@ -209,6 +209,18 @@ export const factionsSchema = z.strictObject({
       relation: z.number().min(-100).max(0),
     })
     .optional(),
+  /**
+   * Each 1 January the player of `faction` loses `percent` of its mainland's people to its colonies, `times`
+   * as many while its stability is below `belowStability`. None when absent.
+   */
+  emigration: z
+    .strictObject({
+      faction: id,
+      percent: z.number().min(0).max(100),
+      belowStability: points,
+      times: z.number().int().min(1),
+    })
+    .optional(),
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -381,6 +393,15 @@ export function toFactionRules(
             growth: fixed(file.coalition.growth),
             relation: fixed(file.coalition.relation),
           },
+    emigration:
+      file.emigration === undefined
+        ? null
+        : {
+            faction: file.emigration.faction,
+            share: percent(file.emigration.percent),
+            belowStability: fixed(file.emigration.belowStability),
+            times: file.emigration.times,
+          },
   }
 }
 
@@ -498,6 +519,9 @@ export function checkFactions(
   })
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  if (file.emigration && !factions.has(file.emigration.faction)) {
+    report(FACTION_FILE, 'emigration', `unknown faction "${file.emigration.faction}"`)
   }
   if (file.coalition && !factions.has(file.coalition.faction)) {
     report(FACTION_FILE, 'coalition', `unknown faction "${file.coalition.faction}"`)

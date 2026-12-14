@@ -1182,3 +1182,15 @@ test('an option that starts a task says what it asks and what it pays or costs',
   expect(winter[start + 1]).toMatch(/^If met: /)
   expect(winter.slice(start + 1).some((l) => l.startsWith('If failed'))).toBe(false)
 })
+
+test("the year's emigrants are told", () => {
+  const view = eventPopupView(
+    notify(start(), { notice: 'emigrated', country: player, people: 12_340 }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(view.title).toBe('Settlers leave for the colonies')
+  expect(view.body).toBe('12,340 people left the mainland for the colonies this year.')
+})

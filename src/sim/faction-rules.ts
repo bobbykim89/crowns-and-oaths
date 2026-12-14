@@ -201,6 +201,11 @@ export interface FactionRules {
    * `relation` and the bordering ones sign defensive pacts among themselves. Null: none.
    */
   coalition: { faction: string; growth: Fixed; relation: Fixed } | null
+  /**
+   * Each 1 January the player of `faction` loses `share` of its mainland's people to its colonies, `times` as
+   * many while its stability is below `belowStability`. Null: nobody emigrates.
+   */
+  emigration: { faction: string; share: Fixed; belowStability: Fixed; times: number } | null
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -224,6 +229,7 @@ export function emptyFactionRules(): FactionRules {
       weakUnits: [],
     },
     coalition: null,
+    emigration: null,
   }
 }
 

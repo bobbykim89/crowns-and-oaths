@@ -539,6 +539,8 @@ export const UI_TEXT = {
   econResearch: 'ui.econ.research',
   noticeWarTitle: 'ui.notice.warDeclared.title',
   noticeMemberLeftTitle: 'ui.notice.memberLeft.title',
+  noticeEmigratedTitle: 'ui.notice.emigrated.title',
+  noticeEmigratedText: 'ui.notice.emigrated.text',
   noticeCoalitionTitle: 'ui.notice.coalition.title',
   noticeCoalitionText: 'ui.notice.coalition.text',
   noticeTaskDoneTitle: 'ui.notice.task.done.title',

@@ -559,6 +559,9 @@ ui:
     coalition:
       title: '{faction} unite against you'
       text: '{faction} fear our rise. Each of them thinks less of us, and the neighbors among them have signed defensive pacts: a war on one brings in the others.'
+    emigrated:
+      title: 'Settlers leave for the colonies'
+      text: '{people} people left the mainland for the colonies this year.'
     memberLeft:
       title: '{country} has left the federation'
       text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'

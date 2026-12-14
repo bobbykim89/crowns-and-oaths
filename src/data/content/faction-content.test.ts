@@ -442,3 +442,23 @@ test("the colonies' rising names a cause, and the base game's wakes the Free Col
   })
   expect(rules.factions.dormant).toContain('leon_free_colonies')
 })
+
+test("Leon's emigration loads, and names a faction that exists", async () => {
+  const { rules } = await loadBaseContent()
+  expect(rules.factions.emigration).toEqual({
+    faction: 'leon',
+    share: percent(0.2),
+    belowStability: fixed(40),
+    times: 2,
+  })
+  expect(loaded(loadContent(testPack())).rules.factions.emigration).toBe(null)
+  expect(
+    problems(
+      factionsWith((f) => {
+        Object.assign(f, {
+          emigration: { faction: 'nobody', percent: 0.2, belowStability: 40, times: 2 },
+        })
+      }),
+    ),
+  ).toContain('unknown faction "nobody"')
+})

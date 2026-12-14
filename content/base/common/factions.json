@@ -286,5 +286,6 @@
     "shortProductionPercent": -10,
     "weakUnits": ["battle_engines"]
   },
-  "coalition": { "faction": "kush", "growth": 1.5, "relation": -20 }
+  "coalition": { "faction": "kush", "growth": 1.5, "relation": -20 },
+  "emigration": { "faction": "leon", "percent": 0.2, "belowStability": 40, "times": 2 }
 }

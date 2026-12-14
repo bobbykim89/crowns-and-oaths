@@ -1,3 +1,4 @@
+import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
 import type { Decision, EventRules } from './event-rules'
@@ -273,7 +274,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   }
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
-  if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
+  if (newYear) next = emigrationYear(rollCandidates(rollHarvests(next, rules), rules), rules)
   next = closeRaids(metersMonth(coresDay(expireModifiers(next, rules), rules), rules), rules)
   next = coalitionDay(next, rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {

@@ -146,6 +146,8 @@ export type Notice =
   | { notice: 'taskDone' | 'taskFailed'; country: string; task: string }
   /** A member left the player's federation. */
   | { notice: 'memberLeft'; country: string; member: string }
+  /** This year's emigrants from the mainland to the colonies. */
+  | { notice: 'emigrated'; country: string; people: number }
   /** An event's or decision's own notice: its text under `notice.<id>`. */
   | { notice: 'message'; country: string; id: string }
   /** The coalition formed against the player: the faction's other countries turned on it. */
