@@ -1194,3 +1194,26 @@ test("the year's emigrants are told", () => {
   expect(view.title).toBe('Settlers leave for the colonies')
   expect(view.body).toBe('12,340 people left the mainland for the colonies this year.')
 })
+
+test('colonization notices name the province and the natives’ answer', () => {
+  const g = start()
+  const told = (response: 'welcome' | 'trade' | 'resist') =>
+    noticeView(notify(g, { notice: 'explored', country: player, province: 'ombrasi', response }))
+  expect(told('welcome').title).toBe('Ombrasi explored')
+  expect(told('welcome').body).toBe(
+    'The natives of Ombrasi welcome us. Settlers will take half the time there.',
+  )
+  expect(told('trade').body).toBe('The natives of Ombrasi trade with us: we gained 25 gold.')
+  expect(told('resist').body).toBe(
+    'The natives of Ombrasi resist. Beat their warriors before we can settle there.',
+  )
+  expect(told('resist').province).toBe('ombrasi')
+  const settled = noticeView(notify(g, { notice: 'settled', country: player, province: 'ombrasi' }))
+  expect(settled.title).toBe('Ombrasi settled')
+  expect(settled.body).toBe('Ombrasi is our newest colony.')
+  const lost = noticeView(notify(g, { notice: 'siteLost', country: player, province: 'ombrasi' }))
+  expect(lost.title).toBe('Ombrasi lost')
+  expect(lost.body).toBe(
+    'Our colony at Ombrasi is lost: the land was taken, or none of our colonies borders it now.',
+  )
+})

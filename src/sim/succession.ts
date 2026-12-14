@@ -13,6 +13,7 @@ import {
   type Ruler,
 } from './dynasty'
 import type { Sex } from './dynasty-rules'
+import type { ColonyResponse } from './faction-rules'
 import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
@@ -148,6 +149,12 @@ export type Notice =
   | { notice: 'memberLeft'; country: string; member: string }
   /** This year's emigrants from the mainland to the colonies. */
   | { notice: 'emigrated'; country: string; people: number }
+  /** The natives of an explored province answered. */
+  | { notice: 'explored'; country: string; province: string; response: ColonyResponse }
+  /** A province settled as a new colony. */
+  | { notice: 'settled'; country: string; province: string }
+  /** A site lost: its land was taken, or no colony borders it any more. */
+  | { notice: 'siteLost'; country: string; province: string }
   /** An event's or decision's own notice: its text under `notice.<id>`. */
   | { notice: 'message'; country: string; id: string }
   /** The coalition formed against the player: the faction's other countries turned on it. */

@@ -926,6 +926,38 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'explored': {
+      const province = textProvinceName(text)(notice.province)
+      const gold = rules.factions.colonization?.responses.find((r) => r.id === 'trade')?.gold ?? 0
+      const body = {
+        welcome: () => t(UI_TEXT.noticeExploredWelcome, { province }),
+        trade: () =>
+          t(UI_TEXT.noticeExploredTrade, {
+            province,
+            gold: text.number(toNumber(gold), { decimals: 0 }),
+          }),
+        resist: () => t(UI_TEXT.noticeExploredResist, { province }),
+      }[notice.response]()
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeExploredTitle, { province }),
+        body,
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'settled':
+    case 'siteLost': {
+      const province = textProvinceName(text)(notice.province)
+      const settled = notice.notice === 'settled'
+      return {
+        ...common,
+        province: notice.province,
+        title: t(settled ? UI_TEXT.noticeSettledTitle : UI_TEXT.noticeSiteLostTitle, { province }),
+        body: t(settled ? UI_TEXT.noticeSettledText : UI_TEXT.noticeSiteLostText, { province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'rebelsRose': {
       const province = textProvinceName(text)(notice.province)
       return {

@@ -168,6 +168,7 @@ export function topBarView(
           [t(UI_TEXT.econRepairs), l.gold.repairs],
           [t(UI_TEXT.econRaids), l.gold.raids],
           [t(UI_TEXT.econPirates), l.gold.pirates],
+          [t(UI_TEXT.econColonies), l.gold.colonies],
         ]
       case 'food':
         return [
@@ -180,6 +181,7 @@ export function topBarView(
           [t(UI_TEXT.econNavy), l.food.navy],
           [t(UI_TEXT.econRaids), l.food.raids],
           [t(UI_TEXT.econPirates), l.food.pirates],
+          [t(UI_TEXT.econColonies), l.food.colonies],
         ]
       case 'minerals':
         return [
@@ -379,6 +381,7 @@ export function topBarView(
         [UI_TEXT.manpowerRecruited, m.recruiting],
         [UI_TEXT.manpowerRefilled, m.refilling],
         [UI_TEXT.manpowerCrews, m.crews],
+        [UI_TEXT.manpowerSettlers, m.colonies],
         [UI_TEXT.manpowerDisbanded, m.disbanded],
         [UI_TEXT.manpowerCut, m.cut],
       ] as const

@@ -4,6 +4,7 @@ import {
   percent,
   PROVINCE_STATS,
   type BandEffect,
+  type ColonizationRules,
   type FactionRules,
   type MeterInput,
   type MeterRules,
@@ -221,6 +222,49 @@ export const factionsSchema = z.strictObject({
       times: z.number().int().min(1),
     })
     .optional(),
+  /**
+   * Exploring and settling native land of `regions` next to a colony, for the player of one of `factions`:
+   * gold and food at each stage's order, manpower (soldiers, who become settlers) to settle, months each.
+   * Land of a `harder` terrain costs and takes `percent` more. The natives' `responses` roll by their
+   * percents (adding up to 100): welcome scales the settling time by `settleTimePercent`, trade pays `gold`,
+   * resist raises a regiment of natives per `natives.peoplePerRegiment` people. None when absent.
+   */
+  colonization: z
+    .strictObject({
+      factions: z.array(id).min(1),
+      regions: z.array(id).min(1),
+      explore: z.strictObject({
+        gold: z.number().min(0),
+        food: z.number().min(0),
+        months: z.number().int().min(1),
+      }),
+      settle: z.strictObject({
+        gold: z.number().min(0),
+        food: z.number().min(0),
+        months: z.number().int().min(1),
+        manpower: z.number().int().min(0),
+      }),
+      harder: z.strictObject({ terrains: z.array(id), percent: z.number().min(0) }),
+      responses: z
+        .array(
+          z.discriminatedUnion('id', [
+            z.strictObject({
+              id: z.literal('welcome'),
+              percent: z.number().min(0).max(100),
+              settleTimePercent: z.number().min(0).max(100).optional(),
+            }),
+            z.strictObject({
+              id: z.literal('trade'),
+              percent: z.number().min(0).max(100),
+              gold: z.number().min(0).optional(),
+            }),
+            z.strictObject({ id: z.literal('resist'), percent: z.number().min(0).max(100) }),
+          ]),
+        )
+        .min(1),
+      natives: z.strictObject({ peoplePerRegiment: z.number().int().min(1) }),
+    })
+    .optional(),
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -402,6 +446,31 @@ export function toFactionRules(
             belowStability: fixed(file.emigration.belowStability),
             times: file.emigration.times,
           },
+    colonization: file.colonization ? toColonization(file.colonization) : null,
+  }
+}
+
+function toColonization(c: NonNullable<FactionsFile['colonization']>): ColonizationRules {
+  return {
+    factions: c.factions,
+    regions: c.regions,
+    explore: { gold: fixed(c.explore.gold), food: fixed(c.explore.food), months: c.explore.months },
+    settle: {
+      gold: fixed(c.settle.gold),
+      food: fixed(c.settle.food),
+      months: c.settle.months,
+      manpower: c.settle.manpower,
+    },
+    harder: { terrains: c.harder.terrains, percent: percent(c.harder.percent) },
+    responses: c.responses.map((r) => ({
+      id: r.id,
+      chance: percent(r.percent),
+      ...('settleTimePercent' in r && r.settleTimePercent !== undefined
+        ? { settleTime: percent(r.settleTimePercent) }
+        : {}),
+      ...('gold' in r && r.gold !== undefined ? { gold: fixed(r.gold) } : {}),
+    })),
+    natives: { peoplePerRegiment: c.natives.peoplePerRegiment },
   }
 }
 
@@ -522,6 +591,24 @@ export function checkFactions(
   }
   if (file.emigration && !factions.has(file.emigration.faction)) {
     report(FACTION_FILE, 'emigration', `unknown faction "${file.emigration.faction}"`)
+  }
+  if (file.colonization) {
+    for (const f of file.colonization.factions) {
+      if (!factions.has(f)) report(FACTION_FILE, 'colonization', `unknown faction "${f}"`)
+    }
+    for (const r of file.colonization.regions) {
+      if (regions !== null && !regions.has(r)) {
+        report(FACTION_FILE, 'colonization', `unknown region "${r}"`)
+      }
+    }
+    const chances = file.colonization.responses.reduce((sum, r) => sum + r.percent, 0)
+    if (chances !== 100) {
+      report(
+        FACTION_FILE,
+        'colonization.responses',
+        `the responses' chances must add up to 100, not ${chances}`,
+      )
+    }
   }
   if (file.coalition && !factions.has(file.coalition.faction)) {
     report(FACTION_FILE, 'coalition', `unknown faction "${file.coalition.faction}"`)

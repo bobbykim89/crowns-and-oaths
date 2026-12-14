@@ -59,6 +59,7 @@ ui:
     navy: Navy
     raids: Raids
     pirates: Pirates
+    colonies: Colonies
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -209,6 +210,7 @@ ui:
     refilled: Refilled regiments
     disbanded: Disbanded
     crews: Ship crews
+    settlers: Settlers
     cut: Over the maximum
   government:
     taxLevel: Tax level
@@ -562,6 +564,17 @@ ui:
     emigrated:
       title: 'Settlers leave for the colonies'
       text: '{people} people left the mainland for the colonies this year.'
+    explored:
+      title: '{province} explored'
+      welcome: 'The natives of {province} welcome us. Settlers will take half the time there.'
+      trade: 'The natives of {province} trade with us: we gained {gold} gold.'
+      resist: 'The natives of {province} resist. Beat their warriors before we can settle there.'
+    settled:
+      title: '{province} settled'
+      text: '{province} is our newest colony.'
+    siteLost:
+      title: '{province} lost'
+      text: 'Our colony at {province} is lost: the land was taken, or none of our colonies borders it now.'
     memberLeft:
       title: '{country} has left the federation'
       text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'
@@ -1011,6 +1024,15 @@ ui:
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
+  colony:
+    notLeon: Only Leon settles colonies
+    notNative: Not native land Leon can settle
+    owned: The land already has an owner
+    site: Already explored or being settled
+    notNext: None of our colonies borders this land
+    notExplored: Explore the land first
+    natives: The natives there still resist
+    needManpower: Not enough manpower
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     tasks: Tasks

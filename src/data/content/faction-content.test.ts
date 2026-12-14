@@ -462,3 +462,41 @@ test("Leon's emigration loads, and names a faction that exists", async () => {
     ),
   ).toContain('unknown faction "nobody"')
 })
+
+test("Leon's colonization loads, and names factions and regions that exist", async () => {
+  const { rules } = await loadBaseContent()
+  expect(rules.factions.colonization).toEqual({
+    factions: ['leon'],
+    regions: ['jungle', 'unknown_land'],
+    explore: { gold: fixed(30), food: fixed(10), months: 4 },
+    settle: { gold: fixed(50), food: fixed(20), months: 12, manpower: 1000 },
+    harder: { terrains: ['jungle', 'mountains'], percent: percent(50) },
+    responses: [
+      { id: 'welcome', chance: percent(40), settleTime: percent(50) },
+      { id: 'trade', chance: percent(40), gold: fixed(25) },
+      { id: 'resist', chance: percent(20) },
+    ],
+    natives: { peoplePerRegiment: 20000 },
+  })
+  expect(loaded(loadContent(testPack())).rules.factions.colonization).toBe(null)
+  const broken = factionsWith((f) => {
+    Object.assign(f, {
+      colonization: {
+        factions: ['nobody'],
+        regions: ['nowhere'],
+        explore: { gold: 30, food: 10, months: 4 },
+        settle: { gold: 50, food: 20, months: 12, manpower: 1000 },
+        harder: { terrains: [], percent: 50 },
+        responses: [
+          { id: 'welcome', percent: 40 },
+          { id: 'resist', percent: 50 },
+        ],
+        natives: { peoplePerRegiment: 20000 },
+      },
+    })
+  })
+  const found = problems(broken)
+  expect(found).toContain('colonization: unknown faction "nobody"')
+  expect(found).toContain('colonization: unknown region "nowhere"')
+  expect(found).toContain("the responses' chances must add up to 100, not 90")
+})

@@ -1005,3 +1005,23 @@ test("the manpower tooltip names the bond's share of the colonies' manpower", ()
   const plain = topBarView(newGame(testRules(), 1), testRules(), 'north', text)
   expect(plain.find((s) => s.id === 'manpower')!.breakdown!.notes.join()).not.toContain('colonies')
 })
+
+test('the gold, food and manpower tooltips show what colonies took', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = {
+    ...l,
+    gold: { ...l.gold, tax: fixed(40), colonies: fixed(-30) },
+    food: { ...l.food, farming: fixed(90), colonies: fixed(-10) },
+    manpower: { ...l.manpower, refill: fixed(150), colonies: fixed(-1000) },
+  }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  const labels = (id: StatView['id']) => stat(s, id).breakdown!.rows.map((r) => r.label)
+  expect(labels('gold')).toEqual(['Tax (3 provinces)', 'Colonies'])
+  expect(labels('food')).toEqual(['Farming (3 provinces)', 'Colonies'])
+  expect(stat(s, 'manpower').breakdown!.rows).toContainEqual({ label: 'Settlers', value: '-1,000' })
+})

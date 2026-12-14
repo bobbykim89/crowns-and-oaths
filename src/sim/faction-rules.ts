@@ -206,6 +206,29 @@ export interface FactionRules {
    * many while its stability is below `belowStability`. Null: nobody emigrates.
    */
   emigration: { faction: string; share: Fixed; belowStability: Fixed; times: number } | null
+  /** Exploring and settling native land next to a colony. Null: nobody colonizes. */
+  colonization: ColonizationRules | null
+}
+
+/** How the natives answer an exploration. */
+export type ColonyResponse = 'welcome' | 'trade' | 'resist'
+
+/**
+ * Colonization: the player of one of `factions` explores unowned land of `regions` that borders one of its
+ * colonies, then settles it. Land of a `harder` terrain costs `percent` more of everything and takes
+ * `percent` longer, rounded up. The natives answer an exploration by the dice, each response with its
+ * `chance`: a welcome scales the settling time by `settleTime`, trade pays `gold`, and resisting natives
+ * rise as rebels, a regiment for each `natives.peoplePerRegiment` people (at least one).
+ */
+export interface ColonizationRules {
+  factions: readonly string[]
+  regions: readonly string[]
+  explore: { gold: Fixed; food: Fixed; months: number }
+  /** Manpower is soldiers taken from the pool, who join the colony's people when it is settled. */
+  settle: { gold: Fixed; food: Fixed; months: number; manpower: number }
+  harder: { terrains: readonly string[]; percent: Fixed }
+  responses: readonly { id: ColonyResponse; chance: Fixed; settleTime?: Fixed; gold?: Fixed }[]
+  natives: { peoplePerRegiment: number }
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -230,6 +253,7 @@ export function emptyFactionRules(): FactionRules {
     },
     coalition: null,
     emigration: null,
+    colonization: null,
   }
 }
 
