@@ -551,9 +551,10 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Mercia's and Muberk's are their own).
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Leon's, Mercia's and Muberk's are their own).
   const general = events.events.filter(
-    (e) => !/^(muberk|mercia|kush|aidmir|federation|seirone)_/.test(e.id) && e.id !== 'freemen',
+    (e) =>
+      !/^(muberk|mercia|kush|aidmir|federation|seirone|leon)_/.test(e.id) && e.id !== 'freemen',
   )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
@@ -2930,6 +2931,8 @@ test("the federation events load and are the player's", () => {
     'dagoria_repays',
     'serf_rebellion',
     'overseas_raid',
+    'colony_request',
+    'expedition',
   ])
 })
 
