@@ -19,6 +19,7 @@ import {
   casteRules,
   withMeter,
   seironeRules,
+  withColonies,
 } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
@@ -436,4 +437,22 @@ test('the coal term joins production', () => {
       p.coal +
       p.stability,
   ).toBe(o.farming)
+})
+
+test("a colony's production and luxuries carry the bond's band, its mainland's none", () => {
+  const rules = withColonies()
+  const at = (bond: number) =>
+    withBuildings(
+      withMeter(normal(newGame(rules, 1, 'north')), 'north', 'bond', fixed(bond)),
+      'd',
+      ['artisan_guild'],
+    )
+  const low = provinceOutput(at(40), rules, 'd')
+  const high = provinceOutput(at(100), rules, 'd')
+  // Production's +25% on every output, then luxuries' own +25% on top.
+  expect(high.farming).toBe(mul(low.farming, percent(125)))
+  expect(high.luxuries).toBe(mul(mul(low.luxuries, percent(125)), percent(125)))
+  expect(provinceOutput(at(100), rules, 'a').farming).toBe(
+    provinceOutput(at(40), rules, 'a').farming,
+  )
 })

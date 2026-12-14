@@ -45,6 +45,8 @@ import {
   meterValue,
   recruitCost,
   stabilityTarget,
+  coloniesOf,
+  exploreProblem,
   type GameRules,
   type GameState,
 } from '../../sim'
@@ -136,6 +138,8 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'federation-dominance',
       'reclaim-aravell',
       'kush-unification',
+      'bond-with-colonies',
+      'colonization',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation'],
     ['trade', 'trade-routes', 'merchants'],
@@ -193,8 +197,14 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
-/** The two Muberk factions that wake in a civil war, and the two lands Aidmir's slaves may free. */
-const DORMANT = ['muberk_patriarchs', 'muberk_loyalists', 'free_aravell', 'free_midland']
+/** The two Muberk factions that wake in a civil war, the two lands Aidmir's slaves may free, and Leon's colonies. */
+const DORMANT = [
+  'muberk_patriarchs',
+  'muberk_loyalists',
+  'free_aravell',
+  'free_midland',
+  'leon_free_colonies',
+]
 
 const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
   north_kush: ['tavrakand', 'himesh'],
@@ -545,9 +555,10 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Mercia's and Muberk's are their own).
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Leon's, Mercia's and Muberk's are their own).
   const general = events.events.filter(
-    (e) => !/^(muberk|mercia|kush|aidmir|federation|seirone)_/.test(e.id) && e.id !== 'freemen',
+    (e) =>
+      !/^(muberk|mercia|kush|aidmir|federation|seirone|leon)_/.test(e.id) && e.id !== 'freemen',
   )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
@@ -819,6 +830,7 @@ test('every country has its government and culture', () => {
     muberk_loyalists: ['empire', 'muberk'],
     free_aravell: ['kingdom', 'northern'],
     free_midland: ['kingdom', 'muberk'],
+    leon_free_colonies: ['kingdom', 'leon'],
     ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
   }
   expect(
@@ -965,7 +977,7 @@ test('starting relations follow the faction table', () => {
   expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
   expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
   // The dormant countries start neutral with everyone.
-  expect(Object.keys(value)).toHaveLength((29 * 28) / 2)
+  expect(Object.keys(value)).toHaveLength((30 * 29) / 2)
   expect(attitude[pairKey('muberk_patriarchs', 'muberk')]).toBe('neutral')
 })
 
@@ -2487,7 +2499,7 @@ const defaults = () => null
 // The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
 const LONG_RUN = 20_000
 
-test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar'])(
+test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar', 'leon'])(
   'a two-year run as %s adds up and is the same twice from one seed',
   (player) => {
     const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
@@ -2685,6 +2697,89 @@ test('a year of the base game as Aidmir runs in well under a second', () => {
   for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
   const seconds = (performance.now() - started) / 1000
   console.log(`base game as Aidmir: a year took ${seconds.toFixed(3)} s`)
+  expect(seconds).toBeLessThan(2)
+})
+
+test("Leon's bond loads: 60, covering its 16 colonies", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'leon')
+  expect(meterValue(g, rules, 'leon', 'bond')).toBe(fixed(60))
+  const colonies = coloniesOf(g, rules, 'leon')
+  expect(colonies).toHaveLength(16)
+  const regions = new Set(colonies.map((k) => rules.provinces.find((p) => p.key === k)!.region))
+  expect([...regions].sort()).toEqual(['eastern_isles', 'leon_colonies'])
+})
+
+test('the colonial lanes are Sapphire Sea and the Colonial Strait', () => {
+  expect(content().rules.start.colonialLanes).toEqual(['sapphire_sea', 'colonial_strait'])
+})
+
+test('Leon can explore Ombrasi on the first day, and not Tolavu', () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'leon')
+  expect(exploreProblem(g, rules, 'leon', 'ombrasi')).toBe(null)
+  expect(rules.provinces.find((p) => p.key === 'tolavu')).toBeDefined()
+  expect(exploreProblem(g, rules, 'leon', 'tolavu')).not.toBe(null)
+})
+
+test(
+  'five years as Leon with a reasonable player keeps its colonies',
+  () => {
+    // A reasonable player sends its fleet to the Sapphire Sea on the first day, and answers each event with
+    // the option that raises the bond most, else the default.
+    const asked: string[] = []
+    const raises = (_: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const event = rules.events.events.find((e) => e.id === id)!
+      const gain = (o: (typeof event.options)[number]) =>
+        o.effects.reduce(
+          (sum, e) => (e.kind === 'meter' && e.meter === 'bond' ? sum + e.amount : sum),
+          0,
+        )
+      const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
+      return best?.id ?? null
+    }
+    const sail = (s: GameState, rules: GameRules) => {
+      for (const fleet of fleetsOf(s, 'leon')) {
+        const r = applyCommand(s, rules, 'leon', {
+          type: 'moveFleet',
+          fleet: fleet.id,
+          to: 'sapphire_sea',
+        })
+        if (!r.ok) throw new Error(r.refusal.reason)
+        s = r.state
+      }
+      return s
+    }
+    const { rules } = content()
+    let lowest = 100
+    const s = factionYears(
+      'leon',
+      5,
+      3,
+      raises,
+      (_, after, month) => {
+        const bond = toNumber(meterValue(after, rules, 'leon', 'bond')!)
+        lowest = Math.min(lowest, bond)
+        expect(bond, month).toBeGreaterThan(0)
+      },
+      sail,
+    )
+    expect(s.greatRevolts).toEqual([])
+    expect(coloniesOf(s, rules, 'leon').length).toBeGreaterThanOrEqual(16)
+    expect(asked.some((id) => id.startsWith('leon_'))).toBe(true)
+    console.log(`Leon: lowest bond in five years ${lowest}`)
+  },
+  LONG_RUN,
+)
+
+test('a year of the base game as Leon runs in well under a second', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1, 'leon')
+  const started = performance.now()
+  for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+  const seconds = (performance.now() - started) / 1000
+  console.log(`base game as Leon: a year took ${seconds.toFixed(3)} s`)
   expect(seconds).toBeLessThan(2)
 })
 
@@ -2923,6 +3018,8 @@ test("the federation events load and are the player's", () => {
     'dagoria_repays',
     'serf_rebellion',
     'overseas_raid',
+    'colony_request',
+    'expedition',
   ])
 })
 

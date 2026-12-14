@@ -2,6 +2,8 @@ import type { Construction, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { isColony } from './faction-rules'
+import { countColonyWork } from './meters'
 import { provinceOutput } from './province-output'
 import { domesticGoods } from './trade-day'
 
@@ -52,6 +54,8 @@ export function baseDaysOf(rules: GameRules, construction: Construction): number
 /** Every owned province's construction moves one day; one that reaches ONE finishes. */
 export function advanceConstruction(state: GameState, rules: GameRules): GameState {
   let provinces: Record<string, ProvinceState> | null = null
+  /** The provinces where something finished today: a colony's counts toward its owner's bond. */
+  const finished: { owner: string; province: string }[] = []
   for (const p of rules.provinces) {
     const here = state.provinces[p.key]
     const construction = here?.construction
@@ -62,7 +66,10 @@ export function advanceConstruction(state: GameState, rules: GameRules): GameSta
     provinces ??= { ...state.provinces }
     if (progress < ONE) {
       provinces[p.key] = { ...here, construction: { ...construction, progress } }
-    } else if (construction.kind === 'building') {
+      continue
+    }
+    finished.push({ owner: here.owner, province: p.key })
+    if (construction.kind === 'building') {
       provinces[p.key] = {
         ...here,
         buildings: [...here.buildings, construction.building],
@@ -72,5 +79,9 @@ export function advanceConstruction(state: GameState, rules: GameRules): GameSta
       provinces[p.key] = { ...here, infrastructure: here.infrastructure + 1, construction: null }
     }
   }
-  return provinces === null ? state : { ...state, provinces }
+  let s = provinces === null ? state : { ...state, provinces }
+  for (const { owner, province } of finished) {
+    if (isColony(s, rules, province)) s = countColonyWork(s, rules, owner, 'built')
+  }
+  return s
 }

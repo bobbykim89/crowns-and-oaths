@@ -37,6 +37,7 @@ import {
   navyRefusalText,
 } from './fleet-view'
 import { militaryPortView, navyPanelView, shipyardView } from './navy-view'
+import { colonyView } from './colony-view'
 import { BattlePanel } from './BattlePanel'
 import { battleTooltip, battleView } from './battle-view'
 import { MilitaryPanel } from './MilitaryPanel'
@@ -76,6 +77,7 @@ import {
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withSiteDue,
   withPirates,
   withStock,
 } from './e2e-hook'
@@ -187,6 +189,8 @@ export function App({
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
         war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
+        finishSite: (province, response) =>
+          transform((s) => withSiteDue(s, content.rules, player, province, response)),
       }),
     [transform, content, player],
   )
@@ -746,6 +750,7 @@ export function App({
                   recruit={recruitOptions(game, content.rules, selected.key, player, content.text)}
                   shipyard={shipyardView(game, content.rules, content.text, player, selected.key)}
                   port={militaryPortView(game, content.rules, content.text, player, selected.key)}
+                  colony={colonyView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                 />

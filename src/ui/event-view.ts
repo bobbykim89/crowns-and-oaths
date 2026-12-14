@@ -186,6 +186,7 @@ const EXPLAINED: Record<
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
   food: { key: UI_TEXT.explainFood, article: 'food' },
   goods: { key: UI_TEXT.explainGoods, article: 'minerals-and-goods' },
+  equipment: { key: UI_TEXT.explainEquipment, article: 'minerals-and-goods' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
   population: { key: UI_TEXT.explainPopulation, article: 'population' },
   slaves: { key: UI_TEXT.explainSlaves, article: 'slaves' },
@@ -263,6 +264,8 @@ export function effectLines(
       }
       case 'goods':
         return t(UI_TEXT.effectGoods, { amount: signedWhole(text, toNumber(e.amount)) })
+      case 'equipment':
+        return t(UI_TEXT.effectEquipment, { amount: signedWhole(text, toNumber(e.amount)) })
       case 'stability':
         return t(UI_TEXT.effectStability, { amount: signedWhole(text, toNumber(e.points)) })
       case 'population':
@@ -813,7 +816,10 @@ function noticePopup(
       return {
         ...common,
         title: t(done ? UI_TEXT.noticeTaskDoneTitle : UI_TEXT.noticeTaskFailedTitle, { task }),
-        body: t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText),
+        body:
+          notice.outcome === undefined
+            ? t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText)
+            : t(`task.${notice.task}.outcome.${notice.outcome}`),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
@@ -833,6 +839,16 @@ function noticePopup(
         body: t(`notice.${notice.id}.text`),
         options: ok(t(UI_TEXT.noticeOk)),
       }
+    case 'emigrated': {
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeEmigratedTitle),
+        body: t(UI_TEXT.noticeEmigratedText, {
+          people: text.number(notice.people, { decimals: 0 }),
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'memberLeft': {
       const country = countryName(game, text, notice.member)
       return {
@@ -913,6 +929,38 @@ function noticePopup(
                 provinces,
                 country: countryName(game, text, notice.to),
               }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'explored': {
+      const province = textProvinceName(text)(notice.province)
+      const gold = rules.factions.colonization?.responses.find((r) => r.id === 'trade')?.gold ?? 0
+      const body = {
+        welcome: () => t(UI_TEXT.noticeExploredWelcome, { province }),
+        trade: () =>
+          t(UI_TEXT.noticeExploredTrade, {
+            province,
+            gold: text.number(toNumber(gold), { decimals: 0 }),
+          }),
+        resist: () => t(UI_TEXT.noticeExploredResist, { province }),
+      }[notice.response]()
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeExploredTitle, { province }),
+        body,
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'settled':
+    case 'siteLost': {
+      const province = textProvinceName(text)(notice.province)
+      const settled = notice.notice === 'settled'
+      return {
+        ...common,
+        province: notice.province,
+        title: t(settled ? UI_TEXT.noticeSettledTitle : UI_TEXT.noticeSiteLostTitle, { province }),
+        body: t(settled ? UI_TEXT.noticeSettledText : UI_TEXT.noticeSiteLostText, { province }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

@@ -94,9 +94,10 @@ test("Mercia's decisions are listed with what stops them", () => {
 })
 
 test('a country whose faction has no meters has no Faction view and no top-bar meter', () => {
-  const g = newGame(rules, 1, 'leon')
-  expect(factionView(g, rules, 'leon', text)).toBe(null)
-  expect(topBarMeter(g, rules, 'leon', text)).toBe(null)
+  // A federation minor: its faction has no meters.
+  const g = newGame(rules, 1, 'dagoria')
+  expect(factionView(g, rules, 'dagoria', text)).toBe(null)
+  expect(topBarMeter(g, rules, 'dagoria', text)).toBe(null)
 })
 
 test("the top bar shows the first meter, its month's change, and a tooltip of causes and effects", () => {
@@ -275,4 +276,59 @@ test('after Leave: no cavalry, no bribes, no Council, no dominance shown, and th
     expect(isFederation(left, a, b)).toBe(true)
   }
   expect(isFederation(left, 'seirone', 'sarga')).toBe(false)
+})
+
+test("the Faction panel names the bond's causes", () => {
+  let g = newGame(rules, 1, 'leon')
+  g = {
+    ...g,
+    factions: { ...g.factions, leon: { ...g.factions.leon!, tally: { built: 2, settled: 1 } } },
+  }
+  const bond = factionView(g, rules, 'leon', text)!.meters[0]!
+  expect(bond.causes).toEqual([
+    'Drift -0.5',
+    'Buildings finished in colonies +4',
+    'Colonies settled +3',
+    'Colonial lanes (dominance below 50%) -1',
+  ])
+})
+
+test("the Faction panel names what the bond's band gives the colonies", () => {
+  const at = (value: number) => {
+    const g = newGame(rules, 1, 'leon')
+    const leon = g.factions.leon!
+    const bond = { ...leon.meters.bond!, value: fixed(value) }
+    return factionView(
+      { ...g, factions: { ...g.factions, leon: { ...leon, meters: { ...leon.meters, bond } } } },
+      rules,
+      'leon',
+      text,
+    )!.meters[0]!
+  }
+  // At 60, Loyal: +10% at 50 rising to +25% at 100.
+  expect(at(60).band).toBe('Loyal')
+  expect(at(60).effects).toEqual(['Production +13%', 'Luxuries +13%'])
+  // At 10, Separatist: revolt risk +10% at 0 falling to nothing at 20.
+  expect(at(10).band).toBe('Separatist')
+  expect(at(10).effects).toEqual(['Revolt risk +5%'])
+})
+
+test("an open task set in a province names the province, so the colonies' request says which colony and what level", () => {
+  const g = newGame(rules, 1, 'leon')
+  const until = g.day + monthsToDays(rules, 11)
+  const leon = {
+    ...g.countries.leon!,
+    tasks: [
+      { task: 'colony_request', until, province: 'costa_serena', level: 1 },
+      { task: 'colony_request', until, province: 'costa_serena' },
+      { task: 'expedition', until },
+    ],
+  }
+  const view = factionView({ ...g, countries: { ...g.countries, leon } }, rules, 'leon', text)!
+  // The request is met above the level it started at, so the line names the level to reach.
+  expect(view.tasks).toEqual([
+    'Build up the colony in Costa Serena to infrastructure 2: 11 months left',
+    'Build up the colony in Costa Serena: 11 months left',
+    'The expedition returns: 11 months left',
+  ])
 })

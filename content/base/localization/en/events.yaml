@@ -398,6 +398,55 @@ event:
     option:
       pay: Fund the exiles
       refuse: Send them away
+  leon_colony_request:
+    title: The colonists ask for roads
+    text: 'The settlers of {province} write that the jungle swallows their tracks each rainy season. They ask the crown to build them roads and wharves, and say they will remember who answered.'
+    option:
+      accept: Promise them a level of infrastructure
+      ignore: The crown has other cares
+  leon_expedition:
+    title: An expedition into the unknown
+    text: 'A captain of good family offers to lead an expedition beyond our colonies, into lands no map shows. He asks for gold, arms and a season of provisions.'
+    option:
+      send: Fund the expedition
+      stay: Keep our gold at home
+    blocked: An expedition is already out
+  leon_grievances:
+    title: The colonies' grievances
+    text: 'A petition crosses the sea, signed by every colonial town: the mainland taxes them and gives nothing back. Their tone is no longer humble.'
+    option:
+      concede: Send money to the colonies
+      refuse: Remind them who rules
+  leon_governor:
+    title: A new governor for the colonies
+    text: 'The colonial governor has died. The colonists want one of their own; the court wants a noble from home.'
+    option:
+      colonial_born: Name a colonist
+      mainland_noble: Send a noble from home
+  leon_mercian_raiders:
+    title: Mercian raiders off {province}
+    text: 'Mercian ships prowl the coast of {province}, and its people ask for an escort for their merchantmen.'
+    option:
+      escort: Pay for an escort
+      let_be: Let them fend for themselves
+  leon_muberk_demands:
+    title: Muberk demands a tribute
+    text: 'Envoys of Muberk remind us that its fleets could close the sea lanes to our colonies, unless we show our friendship in gold.'
+    option:
+      pay: Pay the tribute
+      refuse: Refuse, and let the colonies see us stand firm
+  leon_aidmir_envoys:
+    title: Envoys from Aidmir
+    text: 'Aidmir sends envoys with an offer of friendship, and asks for a share in the colonial trade.'
+    option:
+      welcome: Welcome them, and share the trade
+      send_away: Send them away
+  leon_colonial_fair:
+    title: The colonial fair
+    text: 'The colonies hold a great fair to show their goods. They would be honoured if the crown attended.'
+    option:
+      attend: Attend, and spend freely
+      decline: Decline
 task:
   sarga_pirates:
     name: "Patrol Sarga's shores"
@@ -407,6 +456,14 @@ task:
     name: Put down the serf rebellion
   overseas_raid:
     name: The raid on Aidmir
+  colony_request:
+    name: Build up the colony
+  expedition:
+    name: The expedition returns
+    outcome:
+      best: 'The expedition returns laden with gold and stores, and tales of rich lands. The colonies cheer its captain.'
+      normal: 'The expedition returns with some gold and modest maps. The colonies are pleased.'
+      worst: 'The expedition is lost with every hand. The colonies blame the crown that sent it.'
 notice:
   reclaimedAravell:
     title: Seirone has reclaimed its homeland

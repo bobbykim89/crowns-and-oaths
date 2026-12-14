@@ -59,6 +59,7 @@ ui:
     navy: Navy
     raids: Raids
     pirates: Pirates
+    colonies: Colonies
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -202,12 +203,14 @@ ui:
     stability: 'Stability {change}%'
     revolt: Provinces in revolt or occupied don't count.
     notCore: Provinces not a core count half their people.
+    covered: '{meter} {value}: colonies give {percent}% of their manpower'
     pool: 'Pool: {pool} of {max} can be drafted now'
     refill: Refill
     recruited: Recruited
     refilled: Refilled regiments
     disbanded: Disbanded
     crews: Ship crews
+    settlers: Settlers
     cut: Over the maximum
   government:
     taxLevel: Tax level
@@ -260,6 +263,7 @@ ui:
     # Why an option or decision can't be taken.
     needGold: Not enough gold
     needFood: Not enough food
+    needEquipment: Not enough equipment
     needGoods: Not enough goods
     gone: This event has already been answered
     unknownOption: No such option
@@ -274,6 +278,7 @@ ui:
       gold: 'Gold {amount}'
       food: 'Food {amount}'
       goods: 'Goods {amount}'
+      equipment: 'Equipment {amount}'
       stability: 'Stability {amount} on the 1st'
       population: '{province}: population {amount}'
       here: '{province}: {effect}'
@@ -346,6 +351,7 @@ ui:
       gold: "Paid or received at once. A month of tax is last month's tax before corruption, at least 10 gold."
       food: Taken from or added to your store at once.
       goods: Taken from or added to your store at once.
+      equipment: Taken from or added to your store at once.
       stability: "On the next 1st, with the month's other sudden changes."
       population: "The province's people, at once."
       slaves: "Freed slaves stay as free people; new slaves add to the province's people. In this province, or in each of ours."
@@ -558,6 +564,20 @@ ui:
     coalition:
       title: '{faction} unite against you'
       text: '{faction} fear our rise. Each of them thinks less of us, and the neighbors among them have signed defensive pacts: a war on one brings in the others.'
+    emigrated:
+      title: 'Settlers leave for the colonies'
+      text: '{people} people left the mainland for the colonies this year.'
+    explored:
+      title: '{province} explored'
+      welcome: 'The natives of {province} welcome us. Settlers will take half the time there.'
+      trade: 'The natives of {province} trade with us: we gained {gold} gold.'
+      resist: 'The natives of {province} resist. Beat their warriors before we can settle there.'
+    settled:
+      title: '{province} settled'
+      text: '{province} is our newest colony.'
+    siteLost:
+      title: '{province} lost'
+      text: 'Our colony at {province} is lost: the land was taken, or none of our colonies borders it now.'
     memberLeft:
       title: '{country} has left the federation'
       text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'
@@ -1007,6 +1027,34 @@ ui:
   list:
     # Between items in a list, such as a province's features.
     separator: ', '
+  colony:
+    heading: Colonization
+    line: 'Colony · {meter} {value}'
+    explore: Explore
+    settle: Settle
+    button: '{action} {cost}'
+    cost: '{gold} gold · {food} food · {months}'
+    costManpower: '{gold} gold · {food} food · {manpower} manpower · {months}'
+    months:
+      one: '{count} month'
+      other: '{count} months'
+    exploring:
+      one: 'Exploring: {count} month left'
+      other: 'Exploring: {count} months left'
+    settling:
+      one: 'Settling: {count} month left'
+      other: 'Settling: {count} months left'
+    welcome: The natives welcome us
+    trade: The natives trade with us
+    resist: The natives resist
+    notLeon: Only Leon settles colonies
+    notNative: Not native land Leon can settle
+    owned: The land already has an owner
+    site: Already explored or being settled
+    notNext: None of our colonies borders this land
+    notExplored: Explore the land first
+    natives: 'The natives resist: beat their army first'
+    needManpower: Not enough manpower
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     tasks: Tasks
@@ -1014,14 +1062,22 @@ ui:
     task:
       one: '{task}: {count} month left'
       other: '{task}: {count} months left'
+    # An open task set in one province, named with it: "Build up the colony in Costa Serena".
+    taskIn: '{task} in {province}'
+    # The same for a task met by raising the province's infrastructure: the level to reach.
+    taskInLevel: '{task} in {province} to infrastructure {level}'
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
+    luxuriesLine: '{name}: luxuries {change}'
     # What moves a meter each month.
     cause:
       drift: Drift
       perActiveTradeRoute: Active trade routes
       slaveShare: Slave share
       suppression: Suppression
+      colonyBuildings: Buildings finished in colonies
+      coloniesSettled: Colonies settled
+      colonialLink: Colonial lanes (dominance below 50%)
       raids: Raids that took plunder
       warLean: The war
       lean: Lean
@@ -1048,6 +1104,8 @@ ui:
       stabilityTarget: 'Stability target {amount}'
       tradeIncome: 'Trade income {amount}'
       revoltRisk: 'Revolt risk {amount}'
+      luxuries: 'Luxuries {amount}'
+      production: 'Production {amount}'
   research:
     level: '{name} {level}'
     numeral: { '1': I, '2': II, '3': III, '4': IV, '5': V, '6': VI, '7': VII, '8': VIII, '9': IX }

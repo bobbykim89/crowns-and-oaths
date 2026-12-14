@@ -62,6 +62,8 @@ export interface Ledger {
     pirates: Fixed
     /** Paid for the research boost (≤ 0). */
     research: Fixed
+    /** Paid to explore and settle colonies (≤ 0), and natives' trade (≥ 0). */
+    colonies: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -77,6 +79,8 @@ export interface Ledger {
     raids: Fixed
     /** Lost with cargo ships pirates sank (≤ 0). */
     pirates: Fixed
+    /** Paid to explore and settle colonies (≤ 0). */
+    colonies: Fixed
   }
   /** Pirates: lost with cargo ships pirates sank (≤ 0), in each stock a route sells. */
   minerals: { mined: Fixed; workshops: Fixed; trade: Fixed; pirates: Fixed }
@@ -103,11 +107,13 @@ export interface Ledger {
     shipbuilding: Fixed
     refits: Fixed
     pirates: Fixed
+    /** What events and decisions gave or took. */
+    events: Fixed
   }
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
    * refilling regiments took (≤ 0), what disbanded regiments gave back (≥ 0) and what a lower maximum
-   * cut from it (≤ 0), and ships' crews taken (≤ 0) or given back (≥ 0). Not a stock.
+   * cut from it (≤ 0), ships' crews taken (≤ 0) or given back (≥ 0), and settlers (≤ 0). Not a stock.
    */
   manpower: {
     refill: Fixed
@@ -116,6 +122,8 @@ export interface Ledger {
     disbanded: Fixed
     cut: Fixed
     crews: Fixed
+    /** Settlers sent to new colonies (≤ 0). */
+    colonies: Fixed
   }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
@@ -160,6 +168,7 @@ export function emptyLedger(): Ledger {
       raids: 0,
       pirates: 0,
       research: 0,
+      colonies: 0,
     },
     food: {
       farming: 0,
@@ -171,6 +180,7 @@ export function emptyLedger(): Ledger {
       navy: 0,
       raids: 0,
       pirates: 0,
+      colonies: 0,
     },
     minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
     coal: { mined: 0, trade: 0, pirates: 0, burned: 0 },
@@ -192,8 +202,17 @@ export function emptyLedger(): Ledger {
       shipbuilding: 0,
       refits: 0,
       pirates: 0,
+      events: 0,
     },
-    manpower: { refill: 0, recruiting: 0, refilling: 0, disbanded: 0, cut: 0, crews: 0 },
+    manpower: {
+      refill: 0,
+      recruiting: 0,
+      refilling: 0,
+      disbanded: 0,
+      cut: 0,
+      crews: 0,
+      colonies: 0,
+    },
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,
@@ -338,6 +357,8 @@ export interface ProvinceState {
   occupier: string | null
   /** A siege running: the besieging side's first army's country and the days counted so far. */
   siege: { country: string; days: number } | null
+  /** Settled by its owner as a colony; cleared when it changes owner. */
+  colony?: true
 }
 
 /** In revolt or occupied: no tax, production, food, upkeep, growth or construction for its owner. */
@@ -349,6 +370,9 @@ export function outsideEconomy(province: ProvinceState): boolean {
 export interface OpenTask {
   task: string
   until: number
+  /** The province of the event that set it, and its infrastructure level then. */
+  province?: string
+  level?: number
 }
 
 export interface CountryState {

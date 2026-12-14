@@ -171,12 +171,15 @@ export function cedeProvince(
       : to === coreOf
         ? null
         : { from: coreOf, coresOn }
+  // A settled colony is a colony of its settler only: anyone else's is ordinary land.
+  const rest: ProvinceState = { ...here }
+  delete rest.colony
   let s: GameState = {
     ...state,
     provinces: {
       ...state.provinces,
       [province]: {
-        ...here,
+        ...rest,
         owner: to,
         // A country whose faction keeps no slaves frees them all; unowned land keeps none.
         slaves: keepsSlaves(rules, to) ? here.slaves : 0,

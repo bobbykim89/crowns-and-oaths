@@ -2,8 +2,9 @@ import {
   FACTION_STATS,
   fixed,
   percent,
-  REGIONAL_STATS,
+  PROVINCE_STATS,
   type BandEffect,
+  type ColonizationRules,
   type FactionRules,
   type MeterInput,
   type MeterRules,
@@ -56,6 +57,12 @@ const inputSchema = z.discriminatedUnion('kind', [
     amount: points,
     lossesPercent: z.number().min(0).max(100),
   }),
+  /** A covering meter's: `amount` for each building finished in a colony this month. */
+  z.strictObject({ kind: z.literal('colonyBuildings'), amount: points }),
+  /** A covering meter's: `amount` for each colony settled this month. */
+  z.strictObject({ kind: z.literal('coloniesSettled'), amount: points }),
+  /** `amount` a month while the player's dominance over the colonial lanes averages below `below` points. */
+  z.strictObject({ kind: z.literal('colonialLink'), below: points, amount: points }),
 ])
 
 const triggerSchema = z.discriminatedUnion('kind', [
@@ -71,6 +78,8 @@ const triggerSchema = z.discriminatedUnion('kind', [
     chancePercent: z.number().min(0).max(100),
     conditions: z.array(conditionSchema).default([]),
   }),
+  /** At or below `atMost`, `cause` rises in every colony the country holds. */
+  z.strictObject({ kind: z.literal('coloniesRise'), atMost: points, cause: id }),
   /** Each of the country's provinces holds at most value × `percentPerPoint` slaves; the rest go free. */
   z.strictObject({ kind: z.literal('slaveCap'), percentPerPoint: z.number().min(0).max(100) }),
   /** Below `below`, on a monthly chance, the member lowest in relation with the country leaves the federation. */
@@ -121,6 +130,10 @@ const meterSchema = z.strictObject({
       starts: z.record(id, points).default({}),
       regained: points,
     })
+    .optional(),
+  /** Its bands reach only the country's colonies: its provinces in `regions`, or settled; `manpower` scales theirs. */
+  covers: z
+    .strictObject({ regions: z.array(id).min(1), manpower: z.boolean().default(false) })
     .optional(),
 })
 
@@ -197,6 +210,61 @@ export const factionsSchema = z.strictObject({
       relation: z.number().min(-100).max(0),
     })
     .optional(),
+  /**
+   * Each 1 January the player of `faction` loses `percent` of its mainland's people to its colonies, `times`
+   * as many while its stability is below `belowStability`. None when absent.
+   */
+  emigration: z
+    .strictObject({
+      faction: id,
+      percent: z.number().min(0).max(100),
+      belowStability: points,
+      times: z.number().int().min(1),
+    })
+    .optional(),
+  /**
+   * Exploring and settling native land of `regions` next to a colony, for the player of one of `factions`:
+   * gold and food at each stage's order, manpower (soldiers, who become settlers) to settle, months each.
+   * Land of a `harder` terrain costs and takes `percent` more. The natives' `responses` roll by their
+   * percents (adding up to 100): welcome scales the settling time by `settleTimePercent`, trade pays `gold`,
+   * resist raises a regiment of natives per `natives.peoplePerRegiment` people. None when absent.
+   */
+  colonization: z
+    .strictObject({
+      factions: z.array(id).min(1),
+      regions: z.array(id).min(1),
+      explore: z.strictObject({
+        gold: z.number().min(0),
+        food: z.number().min(0),
+        months: z.number().int().min(1),
+      }),
+      settle: z.strictObject({
+        gold: z.number().min(0),
+        food: z.number().min(0),
+        months: z.number().int().min(1),
+        manpower: z.number().int().min(0),
+      }),
+      harder: z.strictObject({ terrains: z.array(id), percent: z.number().min(0) }),
+      responses: z
+        .array(
+          z.discriminatedUnion('id', [
+            z.strictObject({
+              id: z.literal('welcome'),
+              percent: z.number().min(0).max(100),
+              settleTimePercent: z.number().min(0).max(100).optional(),
+            }),
+            z.strictObject({
+              id: z.literal('trade'),
+              percent: z.number().min(0).max(100),
+              gold: z.number().min(0).optional(),
+            }),
+            z.strictObject({ id: z.literal('resist'), percent: z.number().min(0).max(100) }),
+          ]),
+        )
+        .min(1),
+      natives: z.strictObject({ peoplePerRegiment: z.number().int().min(1) }),
+    })
+    .optional(),
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -218,7 +286,11 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
       return { kind: 'warLean', decision: i.decision, perMonth: fixed(i.perMonth) }
     case 'perActiveTradeRoute':
     case 'raids':
+    case 'colonyBuildings':
+    case 'coloniesSettled':
       return { kind: i.kind, amount: fixed(i.amount) }
+    case 'colonialLink':
+      return { kind: i.kind, below: fixed(i.below), amount: fixed(i.amount) }
     case 'slaveShare':
       return { kind: i.kind, above: percent(i.abovePercent), amount: fixed(i.amount) }
     case 'suppression':
@@ -227,6 +299,7 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
 }
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
+  if (t.kind === 'coloniesRise') return { kind: t.kind, atMost: fixed(t.atMost), cause: t.cause }
   if (t.kind === 'slaveCap') return { kind: t.kind, perPoint: percent(t.percentPerPoint) }
   if (t.kind === 'memberLeaves') {
     return { kind: t.kind, below: fixed(t.below), chance: percent(t.chancePercent) }
@@ -284,6 +357,7 @@ function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
           },
         }
       : {}),
+    ...(m.covers ? { covers: { regions: m.covers.regions, manpower: m.covers.manpower } } : {}),
   }
 }
 
@@ -363,6 +437,40 @@ export function toFactionRules(
             growth: fixed(file.coalition.growth),
             relation: fixed(file.coalition.relation),
           },
+    emigration:
+      file.emigration === undefined
+        ? null
+        : {
+            faction: file.emigration.faction,
+            share: percent(file.emigration.percent),
+            belowStability: fixed(file.emigration.belowStability),
+            times: file.emigration.times,
+          },
+    colonization: file.colonization ? toColonization(file.colonization) : null,
+  }
+}
+
+function toColonization(c: NonNullable<FactionsFile['colonization']>): ColonizationRules {
+  return {
+    factions: c.factions,
+    regions: c.regions,
+    explore: { gold: fixed(c.explore.gold), food: fixed(c.explore.food), months: c.explore.months },
+    settle: {
+      gold: fixed(c.settle.gold),
+      food: fixed(c.settle.food),
+      months: c.settle.months,
+      manpower: c.settle.manpower,
+    },
+    harder: { terrains: c.harder.terrains, percent: percent(c.harder.percent) },
+    responses: c.responses.map((r) => ({
+      id: r.id,
+      chance: percent(r.percent),
+      ...('settleTimePercent' in r && r.settleTimePercent !== undefined
+        ? { settleTime: percent(r.settleTimePercent) }
+        : {}),
+      ...('gold' in r && r.gold !== undefined ? { gold: fixed(r.gold) } : {}),
+    })),
+    natives: { peoplePerRegiment: c.natives.peoplePerRegiment },
   }
 }
 
@@ -419,6 +527,11 @@ export function checkFactions(
           break
         }
       }
+      if (m.covers && regions !== null) {
+        for (const r of m.covers.regions) {
+          if (!regions.has(r)) report(FACTION_FILE, `${at}.covers`, `unknown region "${r}"`)
+        }
+      }
       if (m.regional && regions !== null) {
         for (const r of [...m.regional.except, ...Object.keys(m.regional.starts)]) {
           if (!regions.has(r)) report(FACTION_FILE, `${at}.regional`, `unknown region "${r}"`)
@@ -426,8 +539,12 @@ export function checkFactions(
       }
       for (const band of m.bands) {
         for (const e of band.effects) {
-          if (REGIONAL_STATS.has(e.stat) && !m.regional) {
-            report(FACTION_FILE, `${at}.bands`, `${m.id}: "${e.stat}" is only for a regional meter`)
+          if (PROVINCE_STATS.has(e.stat) && !m.regional && !m.covers) {
+            report(
+              FACTION_FILE,
+              `${at}.bands`,
+              `${m.id}: "${e.stat}" is only for a regional or covering meter`,
+            )
           }
           const kind = FACTION_STATS[e.stat]
           if (kind === undefined) {
@@ -442,7 +559,7 @@ export function checkFactions(
         }
       }
       for (const t of m.triggers) {
-        if (t.kind === 'civilWar' && !causes.has(t.cause)) {
+        if ((t.kind === 'civilWar' || t.kind === 'coloniesRise') && !causes.has(t.cause)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown cause "${t.cause}"`)
         }
         if (t.kind === 'membersRefuse' && t.pledge && !known.has(t.pledge.against)) {
@@ -471,6 +588,27 @@ export function checkFactions(
   })
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  if (file.emigration && !factions.has(file.emigration.faction)) {
+    report(FACTION_FILE, 'emigration', `unknown faction "${file.emigration.faction}"`)
+  }
+  if (file.colonization) {
+    for (const f of file.colonization.factions) {
+      if (!factions.has(f)) report(FACTION_FILE, 'colonization', `unknown faction "${f}"`)
+    }
+    for (const r of file.colonization.regions) {
+      if (regions !== null && !regions.has(r)) {
+        report(FACTION_FILE, 'colonization', `unknown region "${r}"`)
+      }
+    }
+    const chances = file.colonization.responses.reduce((sum, r) => sum + r.percent, 0)
+    if (chances !== 100) {
+      report(
+        FACTION_FILE,
+        'colonization.responses',
+        `the responses' chances must add up to 100, not ${chances}`,
+      )
+    }
   }
   if (file.coalition && !factions.has(file.coalition.faction)) {
     report(FACTION_FILE, 'coalition', `unknown faction "${file.coalition.faction}"`)

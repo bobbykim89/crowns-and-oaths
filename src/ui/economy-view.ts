@@ -32,13 +32,16 @@ import {
   siegeDays,
   slaveShare,
   factionLines,
+  provinceFactionLines,
   burnsCoal,
   coalMetShare,
   coalMobility,
+  colonyManpowerShare,
+  coveringMeter,
   coalProduction,
   coalShort,
 } from '../sim'
-import { factionNotes } from './faction-text'
+import { factionNotes, provinceFactionNotes } from './faction-text'
 import { provinceMeters } from './faction-view'
 import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
@@ -165,6 +168,7 @@ export function topBarView(
           [t(UI_TEXT.econRepairs), l.gold.repairs],
           [t(UI_TEXT.econRaids), l.gold.raids],
           [t(UI_TEXT.econPirates), l.gold.pirates],
+          [t(UI_TEXT.econColonies), l.gold.colonies],
         ]
       case 'food':
         return [
@@ -177,6 +181,7 @@ export function topBarView(
           [t(UI_TEXT.econNavy), l.food.navy],
           [t(UI_TEXT.econRaids), l.food.raids],
           [t(UI_TEXT.econPirates), l.food.pirates],
+          [t(UI_TEXT.econColonies), l.food.colonies],
         ]
       case 'minerals':
         return [
@@ -211,6 +216,7 @@ export function topBarView(
           [t(UI_TEXT.econShipbuilding), l.equipment.shipbuilding],
           [t(UI_TEXT.econRefits), l.equipment.refits],
           [t(UI_TEXT.econPirates), l.equipment.pirates],
+          [t(UI_TEXT.econEvents), l.equipment.events],
         ]
     }
   }
@@ -340,6 +346,22 @@ export function topBarView(
     }
   }
 
+  /** "Bond with Colonies 62: colonies give 62% of their manpower", while a meter scales the colonies'. */
+  const coveredManpower = (): string[] => {
+    const share = colonyManpowerShare(game, rules, country)
+    const m = coveringMeter(rules, country)
+    const value = m ? game.factions[country]?.meters[m.id]?.value : undefined
+    if (share === null || !m || value === undefined) return []
+    const points = toNumber(value)
+    return [
+      t(UI_TEXT.manpowerCovered, {
+        meter: t(`meter.${m.id}.name`),
+        value: text.number(points, { decimals: Number.isInteger(points) ? 0 : 1 }),
+        percent: text.number(Math.round(toNumber(share) * 100), { decimals: 0 }),
+      }),
+    ]
+  }
+
   const manpower = (): StatView => {
     const share = draftableShare(rules, state.stability)
     const base = rules.government.manpower.base
@@ -360,6 +382,7 @@ export function topBarView(
         [UI_TEXT.manpowerRecruited, m.recruiting],
         [UI_TEXT.manpowerRefilled, m.refilling],
         [UI_TEXT.manpowerCrews, m.crews],
+        [UI_TEXT.manpowerSettlers, m.colonies],
         [UI_TEXT.manpowerDisbanded, m.disbanded],
         [UI_TEXT.manpowerCut, m.cut],
       ] as const
@@ -390,6 +413,7 @@ export function topBarView(
           }),
           t(UI_TEXT.manpowerRevolt),
           ...(nonCore ? [t(UI_TEXT.manpowerNotCore)] : []),
+          ...coveredManpower(),
           ...factionNotes(game, rules, country, 'manpower', text),
         ],
         article: 'manpower',
@@ -569,6 +593,10 @@ export function provinceEconomyView(
           ? [t(UI_TEXT.provinceSlaveLabor, { percent: signedWhole(toNumber(o.labor) * 100) })]
           : []),
         ...(made ? factionNotes(game, rules, ownerId, 'production', text) : []),
+        ...(made ? provinceFactionNotes(game, rules, key, 'production', text) : []),
+        ...(made && id === 'luxuries'
+          ? provinceFactionNotes(game, rules, key, 'luxuries', text)
+          : []),
         ...(made ? coalNote : []),
         ...research(kinds),
       ]
@@ -632,7 +660,10 @@ export function provinceEconomyView(
     })
     const parts = o.farmingParts
     // The faction meters raising production, named: "Caste rigidity".
-    const factionFarm = factionLines(game, rules, ownerId, 'production')
+    const factionFarm = [
+      ...factionLines(game, rules, ownerId, 'production'),
+      ...provinceFactionLines(game, rules, key, 'production'),
+    ]
       .map((l) => t(`meter.${l.meter}.name`))
       .join(t(UI_TEXT.listSeparator))
     produces.push({

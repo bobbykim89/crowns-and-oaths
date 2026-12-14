@@ -6,7 +6,8 @@ import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { tasksDay } from './tasks'
-import { addArmy, onlyArmies, testRules, withRules } from './test-rules'
+import { cedeProvince } from './ownership'
+import { addArmy, onlyArmies, testRules, withProvince, withRules } from './test-rules'
 
 const gold = (amount: number): Effect => ({ kind: 'gold', amount: fixed(amount) })
 /** Pirate problems: dominance 75 in a sea zone by south's land within 12 months, for 100 gold or −50. */
@@ -127,4 +128,49 @@ test('flags set and test', () => {
     source,
   ).state
   expect(flag(unset, false)).toBe(true)
+})
+
+/** Build a level in a province: met when the province, still the player's, rose above its level then. */
+const BUILD: TaskRules = {
+  id: 'build_up',
+  months: 12,
+  condition: { kind: 'infrastructure' },
+  success: [gold(100)],
+  failure: [gold(-50)],
+}
+
+test("a province event's task remembers its province and level, and is met when a level is built there", () => {
+  const r = withTasks(BUILD)
+  let g = onlyArmies(newGame(r, 1, 'north'), [])
+  g = withProvince(g, 'a', { infrastructure: 2 })
+  const targets = { ...NO_TARGETS, province: 'a' }
+  g = applyEffects(g, r, 'north', targets, [{ kind: 'task', task: 'build_up' }], source).state
+  const until = g.day + monthsToDays(r, 12)
+  expect(g.countries.north!.tasks).toEqual([{ task: 'build_up', until, province: 'a', level: 2 }])
+  expect(tasksDay(g, r)).toEqual(g)
+  const built = tasksDay(withProvince(g, 'a', { infrastructure: 3 }), r)
+  expect(built.countries.north!.tasks).toEqual([])
+  expect(goldOf(built) - goldOf(g)).toBe(fixed(100))
+  expect(notices(built)).toEqual(['taskDone'])
+})
+
+test('the infrastructure task fails when the province is lost before a level is built', () => {
+  const r = withTasks(BUILD)
+  let g = onlyArmies(newGame(r, 1, 'north'), [])
+  const targets = { ...NO_TARGETS, province: 'a' }
+  g = applyEffects(g, r, 'north', targets, [{ kind: 'task', task: 'build_up' }], source).state
+  const lost = tasksDay(cedeProvince(g, r, 'a', 'south'), r)
+  expect(lost.countries.north!.tasks).toEqual([])
+  expect(goldOf(lost) - goldOf(g)).toBe(-fixed(50))
+  expect(notices(lost)).toEqual(['taskFailed'])
+  // Started with no province, it is never met before its deadline.
+  const bare = applyEffects(
+    onlyArmies(newGame(r, 1, 'north'), []),
+    r,
+    'north',
+    NO_TARGETS,
+    [{ kind: 'task', task: 'build_up' }],
+    source,
+  ).state
+  expect(tasksDay(bare, r)).toEqual(bare)
 })

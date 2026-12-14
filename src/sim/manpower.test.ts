@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
-import { draftableShare, manpowerOf } from './manpower'
+import { colonyManpowerShare, draftablePeople, draftableShare, manpowerOf } from './manpower'
 import {
   normal,
   runDays,
@@ -9,6 +9,8 @@ import {
   setStability,
   setTaxLevel,
   testRules,
+  withColonies,
+  withMeter,
   withProvince,
 } from './test-rules'
 
@@ -85,4 +87,21 @@ test("a manpower bonus raises the maximum, the player's only", () => {
   // Another country's bonus counts for nothing.
   const unplayed = g()
   expect(manpowerOf(withBonus(unplayed, 'manpower', percent(10)), rules, 'north')).toBe(17_750)
+})
+
+test("a colony's people count toward manpower by the bond, the player's only", () => {
+  // North as Leon: mainland a 150,000, b 100,000, e 105,000; its colony d 150,000.
+  const colonies = withColonies()
+  const at = (bond: number, player = 'north') =>
+    withMeter(newGame(colonies, 1, player), 'north', 'bond', fixed(bond))
+  const mainland = 150_000 + 100_000 + 105_000
+  expect(draftablePeople(at(60), colonies, 'north')).toBe(mainland + 90_000)
+  expect(draftablePeople(at(100), colonies, 'north')).toBe(mainland + 150_000)
+  expect(draftablePeople(at(0), colonies, 'north')).toBe(mainland)
+  expect(draftablePeople(at(62.5), colonies, 'north')).toBe(mainland + 93_750)
+  expect(colonyManpowerShare(at(62.5), colonies, 'north')).toBe(percent(62.5))
+  // An AI's colonies count in full; a country with no covering meter has no share.
+  expect(draftablePeople(at(0, 'south'), colonies, 'north')).toBe(mainland + 150_000)
+  expect(colonyManpowerShare(at(60, 'south'), colonies, 'north')).toBe(null)
+  expect(colonyManpowerShare(g(), rules, 'north')).toBe(null)
 })

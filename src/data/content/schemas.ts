@@ -162,6 +162,8 @@ export const scenarioSchema = z.strictObject({
   meters: z.record(textId, z.record(z.string(), z.number())).default({}),
   /** Region ID → the percent of its people who start as slaves, where the owner keeps slaves. */
   slaves: z.record(textId, z.number().min(0).max(100)).default({}),
+  /** The sea zones linking Leon to its colonies (the bond's colonial link). */
+  colonialLanes: z.array(textId).default([]),
 })
 
 export const economySchema = z.strictObject({

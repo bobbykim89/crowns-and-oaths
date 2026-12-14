@@ -6,8 +6,9 @@ keywords: great revolt, great revolts, civil war, breakaway, break away, defect,
 ---
 
 A **great revolt** is many [revolts](wiki:revolts) rising together for one cause, such as Muberk's civil
-war (see [Balance of Power](wiki:balance-of-power)) or a slave rebellion in Aidmir (see
-[Legitimacy](wiki:legitimacy)). Only your own provinces have them.
+war (see [Balance of Power](wiki:balance-of-power)), a slave rebellion in Aidmir (see
+[Legitimacy](wiki:legitimacy)) or Leon's colonies rising for independence (see
+[Bond with Colonies](wiki:bond-with-colonies)). Only your own provinces have them.
 
 ## The rising
 

@@ -2,6 +2,7 @@ import type { Country, Province } from '../data/content/game-map'
 import type { Command } from '../sim'
 import { BreakdownView } from './Breakdown'
 import { CloseButton } from './CloseButton'
+import type { ColonyView } from './colony-view'
 import { useText } from './content-context'
 import type { ProvinceEconomyView } from './economy-view'
 import { GameButton } from './GameButton'
@@ -36,6 +37,8 @@ interface ProvincePanelProps {
   shipyard?: ShipyardView | null
   /** The military port here; null unless it is the player's own province with a military port. */
   port?: MilitaryPortView | null
+  /** A colony's line, or native land's Explore or Settle; null unless the player colonizes. */
+  colony?: ColonyView | null
   /** Clears the selection, which closes the panel. */
   onClose: () => void
   /** Gives the player's command: build, raise infrastructure or recruit, here. */
@@ -57,6 +60,7 @@ export function ProvincePanel({
   recruit = null,
   shipyard = null,
   port = null,
+  colony = null,
   onClose,
   onCommand,
 }: ProvincePanelProps) {
@@ -101,6 +105,31 @@ export function ProvincePanel({
       )}
       {economy && (
         <EconomySections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+      )}
+      {colony && (
+        <section className="province-section" data-testid="colony-section">
+          <h3>
+            {t(UI_TEXT.colonyHeading)} <WikiLink article="colonization" />
+          </h3>
+          {colony.line !== null && <p>{colony.line}</p>}
+          {colony.status !== null && <p>{colony.status}</p>}
+          {colony.action && (
+            <GameButton
+              label={t(UI_TEXT.colonyButton, {
+                action: colony.action.label,
+                cost: colony.action.cost,
+              })}
+              tooltip={
+                colony.action.refusal === null
+                  ? colony.action.cost
+                  : `${colony.action.refusal}\n${colony.action.cost}`
+              }
+              disabled={colony.action.refusal !== null}
+              testId="colony-action"
+              onPress={() => colony.action && onCommand(colony.action.command)}
+            />
+          )}
+        </section>
       )}
       {shipyard && (
         <section className="province-section">

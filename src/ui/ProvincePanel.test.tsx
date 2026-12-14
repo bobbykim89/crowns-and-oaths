@@ -19,6 +19,7 @@ import { ProvincePanel } from './ProvincePanel'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { provinceEconomyView } from './economy-view'
+import { colonyView } from './colony-view'
 import { recruitOptions } from './military-view'
 import { militaryPortView, shipyardView } from './navy-view'
 import { WikiLinksProvider } from './wiki-link'
@@ -557,4 +558,59 @@ test("a fortress siege's research shows under the siege line", () => {
   expect(screen.getByTestId('province-siege-research').textContent).toBe(
     'Fortification I: Fortress efficiency +15%',
   )
+})
+
+test('the province panel shows the colony line and its action button, and the button gives the command', () => {
+  const game = newGame(content.rules, 1, 'leon')
+  const commands: Command[] = []
+  const { unmount } = render(
+    <ProvincePanel
+      province={{ ...land, key: 'tolomai' }}
+      owner={null}
+      countries={countries}
+      economy={null}
+      colony={colonyView(game, content.rules, content.text, 'leon', 'tolomai')}
+      onClose={() => {}}
+      onCommand={(c) => commands.push(c)}
+    />,
+  )
+  const heading = screen.getByRole('heading', { name: /^Colonization/ })
+  expect(heading.querySelector('.wiki-link')!.textContent).toBe('See colonization')
+  const explore = screen.getByTestId('colony-action')
+  expect(explore.textContent).toBe('Explore 30 gold · 10 food · 4 months')
+  fireEvent.click(explore)
+  expect(commands).toEqual([{ type: 'explore', province: 'tolomai' }])
+  unmount()
+  // Too poor: greyed, and says why first.
+  const poor = setStock(game, 'leon', 'gold', 0)
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'tolomai' }}
+      owner={null}
+      countries={countries}
+      economy={null}
+      colony={colonyView(poor, content.rules, content.text, 'leon', 'tolomai')}
+      onClose={() => {}}
+      onCommand={(c) => commands.push(c)}
+    />,
+  )
+  const greyed = screen.getByTestId('colony-action')
+  expect(greyed.getAttribute('aria-disabled')).toBe('true')
+  expect(greyed.getAttribute('title')!.startsWith('Not enough gold')).toBe(true)
+  fireEvent.click(greyed)
+  expect(commands).toHaveLength(1)
+  cleanup()
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'costa_serena' }}
+      owner="leon"
+      countries={countries}
+      economy={null}
+      colony={colonyView(game, content.rules, content.text, 'leon', 'costa_serena')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByText('Colony · Bond with Colonies 60')).toBeTruthy()
+  expect(screen.queryByTestId('colony-action')).toBe(null)
 })

@@ -2,7 +2,14 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import { fixed, meterCauses, newGame, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
-import { TEST_COUNTRIES, TEST_FACTIONS, TEST_SCENARIO, testPack, testPackWith } from './test-pack'
+import {
+  TEST_COUNTRIES,
+  TEST_FACTIONS,
+  TEST_REGIONS,
+  TEST_SCENARIO,
+  testPack,
+  testPackWith,
+} from './test-pack'
 
 const FACTIONS = 'common/factions.json'
 const COUNTRIES = 'common/countries.json'
@@ -58,6 +65,7 @@ test("the base pack's factions load", async () => {
     'muberk_loyalists',
     'free_aravell',
     'free_midland',
+    'leon_free_colonies',
   ])
 })
 
@@ -249,7 +257,7 @@ test("a regional meter's regions must exist, and revolt risk is a regional meter
         f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'revolt.risk', percent: 5 })
       }),
     ),
-  ).toContain('mood: "revolt.risk" is only for a regional meter')
+  ).toContain('mood: "revolt.risk" is only for a regional or covering meter')
   loaded(
     factionsWith((f) => {
       regionalMood(f)
@@ -349,4 +357,146 @@ test("the coalition's faction must exist", () => {
       }),
     ),
   ).toContain('unknown faction "atlantis"')
+})
+
+test("a covering meter's regions must exist, and luxuries are a regional or covering meter's", () => {
+  const cover = (f: typeof TEST_FACTIONS, regions: string[]) => {
+    const mood = f.factions[0]!.meters[0]! as unknown as { covers: object }
+    mood.covers = { regions, manpower: true }
+  }
+  expect(problems(factionsWith((f) => cover(f, ['nowhere'])))).toContain('unknown region "nowhere"')
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'luxuries', percent: 5 })
+      }),
+    ),
+  ).toContain('mood: "luxuries" is only for a regional or covering meter')
+  const covered = loaded(
+    factionsWith((f) => {
+      cover(f, [TEST_REGIONS.regions[0]!.id])
+      f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'luxuries', percent: 5 })
+    }),
+  )
+  expect(covered.rules.factions.meters.testers![0]!.covers).toEqual({
+    regions: [TEST_REGIONS.regions[0]!.id],
+    manpower: true,
+  })
+})
+
+test("Leon's bond loads", async () => {
+  const { rules } = await loadBaseContent()
+  const bond = rules.factions.meters.leon!.find((m) => m.id === 'bond')!
+  expect(bond).toMatchObject({ start: fixed(60), drift: fixed(-0.5), min: 0, max: fixed(100) })
+  expect(bond.covers).toEqual({ regions: ['leon_colonies', 'eastern_isles'], manpower: true })
+  expect(bond.bands.map((b) => b.from)).toEqual([0, 20, 50].map(fixed))
+  expect(bond.bands[2]!.effects).toContainEqual({
+    stat: 'luxuries',
+    amount: percent(10),
+    to: percent(25),
+  })
+})
+
+test("the scenario's colonial lanes are sea zones", async () => {
+  const lanes = (zones: string[]) =>
+    loadContent(
+      testPackWith('scenarios/149/scenario.json', TEST_SCENARIO, (s) => {
+        Object.assign(s, { colonialLanes: zones })
+      }),
+    )
+  expect(problems(lanes(['nowhere']))).toContain('unknown sea zone "nowhere"')
+  expect(problems(lanes(['a']))).toContain('unknown sea zone "a"')
+  expect(loaded(lanes(['s', 'l'])).rules.start.colonialLanes).toEqual(['s', 'l'])
+  expect(loaded(loadContent(testPack())).rules.start.colonialLanes).toEqual([])
+  const { rules } = await loadBaseContent()
+  expect(rules.start.colonialLanes).toEqual(['sapphire_sea', 'colonial_strait'])
+  const bond = rules.factions.meters.leon!.find((m) => m.id === 'bond')!
+  expect(bond.inputs).toEqual([
+    { kind: 'colonyBuildings', amount: fixed(2) },
+    { kind: 'coloniesSettled', amount: fixed(3) },
+    { kind: 'colonialLink', below: fixed(50), amount: fixed(-1) },
+  ])
+})
+
+test("the colonies' rising names a cause, and the base game's wakes the Free Colonies", async () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        const mood = f.factions[0]!.meters[0]! as unknown as { triggers: object[] }
+        mood.triggers.push({ kind: 'coloniesRise', atMost: 0, cause: 'no_such_cause' })
+      }),
+    ),
+  ).toContain('unknown cause "no_such_cause"')
+  const { rules } = await loadBaseContent()
+  const bond = rules.factions.meters.leon!.find((m) => m.id === 'bond')!
+  expect(bond.triggers).toEqual([
+    { kind: 'coloniesRise', atMost: 0, cause: 'leon_colonies_rising' },
+  ])
+  expect(rules.factions.causes.find((c) => c.id === 'leon_colonies_rising')).toEqual({
+    id: 'leon_colonies_rising',
+    to: 'leon_free_colonies',
+    waitMonths: 6,
+    garrisonWaitMonths: null,
+    defectOneIn: 0,
+    reset: { meter: 'bond', value: fixed(30) },
+  })
+  expect(rules.factions.dormant).toContain('leon_free_colonies')
+})
+
+test("Leon's emigration loads, and names a faction that exists", async () => {
+  const { rules } = await loadBaseContent()
+  expect(rules.factions.emigration).toEqual({
+    faction: 'leon',
+    share: percent(0.2),
+    belowStability: fixed(40),
+    times: 2,
+  })
+  expect(loaded(loadContent(testPack())).rules.factions.emigration).toBe(null)
+  expect(
+    problems(
+      factionsWith((f) => {
+        Object.assign(f, {
+          emigration: { faction: 'nobody', percent: 0.2, belowStability: 40, times: 2 },
+        })
+      }),
+    ),
+  ).toContain('unknown faction "nobody"')
+})
+
+test("Leon's colonization loads, and names factions and regions that exist", async () => {
+  const { rules } = await loadBaseContent()
+  expect(rules.factions.colonization).toEqual({
+    factions: ['leon'],
+    regions: ['jungle', 'unknown_land'],
+    explore: { gold: fixed(30), food: fixed(10), months: 4 },
+    settle: { gold: fixed(50), food: fixed(20), months: 12, manpower: 1000 },
+    harder: { terrains: ['jungle', 'mountains'], percent: percent(50) },
+    responses: [
+      { id: 'welcome', chance: percent(40), settleTime: percent(50) },
+      { id: 'trade', chance: percent(40), gold: fixed(25) },
+      { id: 'resist', chance: percent(20) },
+    ],
+    natives: { peoplePerRegiment: 20000 },
+  })
+  expect(loaded(loadContent(testPack())).rules.factions.colonization).toBe(null)
+  const broken = factionsWith((f) => {
+    Object.assign(f, {
+      colonization: {
+        factions: ['nobody'],
+        regions: ['nowhere'],
+        explore: { gold: 30, food: 10, months: 4 },
+        settle: { gold: 50, food: 20, months: 12, manpower: 1000 },
+        harder: { terrains: [], percent: 50 },
+        responses: [
+          { id: 'welcome', percent: 40 },
+          { id: 'resist', percent: 50 },
+        ],
+        natives: { peoplePerRegiment: 20000 },
+      },
+    })
+  })
+  const found = problems(broken)
+  expect(found).toContain('colonization: unknown faction "nobody"')
+  expect(found).toContain('colonization: unknown region "nowhere"')
+  expect(found).toContain("the responses' chances must add up to 100, not 90")
 })

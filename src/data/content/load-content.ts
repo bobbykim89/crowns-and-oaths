@@ -376,6 +376,13 @@ export function loadContent(
   if (scenario && regions) {
     checkSlaveShares(scenario.slaves, new Set(regions.regions.map((r) => r.id)), report)
   }
+  if (scenario && provinces) {
+    const seas = new Set(provinces.provinces.filter((p) => p.kind === 'sea').map((p) => p.id))
+    scenario.colonialLanes.forEach((zone, i) => {
+      if (!seas.has(zone))
+        report(FILES.scenario, `colonialLanes.${i}`, `unknown sea zone "${zone}"`)
+    })
+  }
   if (countries && buildingRules && unitsFile && researchFile && researchStart) {
     checkResearch(
       researchFile,
@@ -643,6 +650,7 @@ export function loadContent(
           fleets: toStartFleets(fleetsFile),
           claims: claimsFile.historical,
           research: toStartResearch(researchStart),
+          colonialLanes: scenario.colonialLanes,
         },
       },
       speeds: speeds.daysPerSecond,

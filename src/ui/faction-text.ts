@@ -1,5 +1,6 @@
 import {
   factionLines,
+  provinceFactionLines,
   factionOf,
   FACTION_STATS,
   metersOf,
@@ -27,6 +28,8 @@ const FACTION_STAT_TEXT: Readonly<Record<string, string>> = {
   'stability.target': UI_TEXT.factionStatStability,
   'trade.income': UI_TEXT.factionStatTradeIncome,
   'revolt.risk': UI_TEXT.factionStatRevoltRisk,
+  luxuries: UI_TEXT.factionStatLuxuries,
+  production: UI_TEXT.factionStatProduction,
 }
 
 /** A faction stat's change as "Army attack +10%" or "Stability target +5". */
@@ -98,4 +101,24 @@ export function factionNotes(
     )
   }
   return lines
+}
+
+/**
+ * The lines of the player's meters that reach `province` alone for `stat` (the bond on a colony): "Bond with
+ * Colonies +25%"; luxuries as "Bond with Colonies: luxuries +25%".
+ */
+export function provinceFactionNotes(
+  game: GameState,
+  rules: GameRules,
+  province: string,
+  stat: string,
+  text: Text,
+): string[] {
+  const key = stat === 'luxuries' ? UI_TEXT.factionLuxuriesLine : UI_TEXT.factionLine
+  return provinceFactionLines(game, rules, province, stat).map((l) =>
+    text.t(key, {
+      name: text.t(`meter.${l.meter}.name`),
+      change: factionAmount(text, stat, l.amount),
+    }),
+  )
 }

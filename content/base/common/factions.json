@@ -66,7 +66,36 @@
         }
       ]
     },
-    { "id": "leon", "meters": [] },
+    {
+      "id": "leon",
+      "meters": [
+        {
+          "id": "bond",
+          "min": 0,
+          "max": 100,
+          "start": 60,
+          "drift": -0.5,
+          "covers": { "regions": ["leon_colonies", "eastern_isles"], "manpower": true },
+          "triggers": [{ "kind": "coloniesRise", "atMost": 0, "cause": "leon_colonies_rising" }],
+          "inputs": [
+            { "kind": "colonyBuildings", "amount": 2 },
+            { "kind": "coloniesSettled", "amount": 3 },
+            { "kind": "colonialLink", "below": 50, "amount": -1 }
+          ],
+          "bands": [
+            { "from": 0, "effects": [{ "stat": "revolt.risk", "percent": 10, "to": 0 }] },
+            { "from": 20, "effects": [] },
+            {
+              "from": 50,
+              "effects": [
+                { "stat": "production", "percent": 10, "to": 25 },
+                { "stat": "luxuries", "percent": 10, "to": 25 }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     {
       "id": "mercia",
       "meters": [
@@ -184,6 +213,13 @@
   "peaceRaidRelation": 2,
   "causes": [
     {
+      "id": "leon_colonies_rising",
+      "to": "leon_free_colonies",
+      "waitMonths": 6,
+      "defectOneIn": 0,
+      "reset": { "meter": "bond", "value": 30 }
+    },
+    {
       "id": "aidmir_aravell_rising",
       "to": "free_aravell",
       "waitMonths": 1,
@@ -250,5 +286,19 @@
     "shortProductionPercent": -10,
     "weakUnits": ["battle_engines"]
   },
-  "coalition": { "faction": "kush", "growth": 1.5, "relation": -20 }
+  "coalition": { "faction": "kush", "growth": 1.5, "relation": -20 },
+  "emigration": { "faction": "leon", "percent": 0.2, "belowStability": 40, "times": 2 },
+  "colonization": {
+    "factions": ["leon"],
+    "regions": ["jungle", "unknown_land"],
+    "explore": { "gold": 30, "food": 10, "months": 4 },
+    "settle": { "gold": 50, "food": 20, "months": 12, "manpower": 1000 },
+    "harder": { "terrains": ["jungle", "mountains"], "percent": 50 },
+    "responses": [
+      { "id": "welcome", "percent": 40, "settleTimePercent": 50 },
+      { "id": "trade", "percent": 40, "gold": 25 },
+      { "id": "resist", "percent": 20 }
+    ],
+    "natives": { "peoplePerRegiment": 20000 }
+  }
 }

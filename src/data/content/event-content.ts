@@ -1,6 +1,6 @@
 import {
   FACTION_STATS,
-  REGIONAL_STATS,
+  PROVINCE_STATS,
   fixed,
   percent,
   type Condition,
@@ -95,6 +95,7 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
     case 'treaty':
       return { kind: e.kind, treaty: e.treaty, among: e.among }
     case 'goods':
+    case 'equipment':
       return { kind: e.kind, amount: fixed(e.amount) }
     case 'regionModifier':
       return {
@@ -398,7 +399,7 @@ function checkEffects(
     }
     if (e.kind === 'bonus') {
       const kind = FACTION_STATS[e.stat]
-      if (kind === undefined || REGIONAL_STATS.has(e.stat)) {
+      if (kind === undefined || PROVINCE_STATS.has(e.stat)) {
         report(file, path, `"${e.stat}" is not a stat a faction can change`)
       } else if ((e.percent !== undefined) !== (kind === 'percent')) {
         report(file, path, `"${e.stat}" takes ${kind === 'percent' ? 'percent' : 'add'}`)
@@ -528,6 +529,10 @@ export function eventTextKeys(
     ]) ?? []),
     ...(tasks?.tasks.flatMap((t) => [
       `task.${t.id}.name`,
+      // A gamble's outcomes, told in the task's notice.
+      ...[...t.success, ...t.failure].flatMap((eff) =>
+        eff.kind === 'gamble' ? eff.outcomes.map((out) => `task.${t.id}.outcome.${out.id}`) : [],
+      ),
       ...noticeKeys(t.success),
       ...noticeKeys(t.failure),
     ]) ?? []),

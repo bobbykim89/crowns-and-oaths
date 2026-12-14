@@ -61,3 +61,5 @@ country:
     name: 'Free Aravell'
   free_midland:
     name: 'Free Midland'
+  leon_free_colonies:
+    name: 'The Free Colonies'

@@ -9,6 +9,7 @@ import {
   type EventTargets,
   type Ledger,
   type Modifier,
+  type OpenTask,
   type ProvinceState,
 } from './economy-state'
 import type { Condition, Effect, PlainEffect } from './event-rules'
@@ -16,7 +17,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { federationMembers, hasTreaty, relationOf, withRelationChange } from './diplomacy'
-import { factionOf, metersOf } from './faction-rules'
+import { factionOf, isColony, metersOf } from './faction-rules'
 import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
 import { breakTreaty, withTreaty } from './treaties'
@@ -163,6 +164,10 @@ export function conditionHolds(
         ) && rules.provinces.some((p) => p.region === region)
       return condition.every ? condition.regions.every(owns) : condition.regions.some(owns)
     }
+    case 'colony':
+      return province !== null && isColony(state, rules, province)
+    case 'infrastructureBelowMax':
+      return place !== undefined && place.infrastructure < rules.infrastructure.maxLevel
     case 'holdsIn':
       return rules.provinces.some(
         (p) => p.region === condition.region && state.provinces[p.key]?.owner === condition.country,
@@ -279,12 +284,14 @@ export function upfrontCost(
   country: string,
   targets: EventTargets,
   effects: readonly Effect[],
-): { gold: Fixed; food: Fixed; goods: Fixed } {
+): { gold: Fixed; food: Fixed; goods: Fixed; equipment: Fixed } {
   let gold = 0
   let food = 0
   let goods = 0
+  let equipment = 0
   for (const e of effects) {
     if (e.kind === 'goods') goods += Math.max(0, -e.amount)
+    if (e.kind === 'equipment') equipment += Math.max(0, -e.amount)
     if (e.kind === 'gold') gold += Math.max(0, -effectGold(state, rules, country, targets, e))
     if (e.kind === 'food') food += Math.max(0, -effectFood(state, rules, country, targets, e))
     if (e.kind === 'plot') {
@@ -294,12 +301,13 @@ export function upfrontCost(
       gold += inner.gold
       food += inner.food
       goods += inner.goods
+      equipment += inner.equipment
     }
   }
-  return { gold, food, goods }
+  return { gold, food, goods, equipment }
 }
 
-/** 'ui.event.needGold' | 'ui.event.needFood' | 'ui.event.needGoods' | null. */
+/** 'ui.event.needGold' | 'ui.event.needFood' | 'ui.event.needGoods' | 'ui.event.needEquipment' | null. */
 export function paymentProblem(
   state: GameState,
   rules: GameRules,
@@ -313,6 +321,7 @@ export function paymentProblem(
   if (cost.gold > 0 && cost.gold > stock.gold) return 'ui.event.needGold'
   if (cost.food > 0 && cost.food > stock.food) return 'ui.event.needFood'
   if (cost.goods > 0 && cost.goods > stock.goods) return 'ui.event.needGoods'
+  if (cost.equipment > 0 && cost.equipment > stock.equipment) return 'ui.event.needEquipment'
   return null
 }
 
@@ -401,6 +410,19 @@ export function applyEffects(
             ...m,
             goods: { ...m.goods, events: m.goods.events + amount },
           })),
+        )
+        break
+      }
+      case 'equipment': {
+        const amount = Math.max(effect.amount, -s.countries[country]!.stock.equipment)
+        editCountry((c) =>
+          editMonth(
+            { ...c, stock: { ...c.stock, equipment: c.stock.equipment + amount } },
+            (m) => ({
+              ...m,
+              equipment: { ...m.equipment, events: m.equipment.events + amount },
+            }),
+          ),
         )
         break
       }
@@ -682,7 +704,13 @@ export function applyEffects(
         if (!task || country !== s.player) break
         if (s.countries[country]!.tasks.some((t) => t.task === task.id)) break
         const until = s.day + monthsToDays(rules, task.months)
-        editCountry((c) => ({ ...c, tasks: [...c.tasks, { task: task.id, until }] }))
+        // A province event's task remembers its province and that province's level now.
+        const place = targets.province === null ? undefined : s.provinces[targets.province]
+        const open: OpenTask =
+          targets.province !== null && place
+            ? { task: task.id, until, province: targets.province, level: place.infrastructure }
+            : { task: task.id, until }
+        editCountry((c) => ({ ...c, tasks: [...c.tasks, open] }))
         break
       }
       case 'regionModifier': {

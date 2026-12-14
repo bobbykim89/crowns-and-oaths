@@ -1,3 +1,4 @@
+import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
 import type { Decision, EventRules } from './event-rules'
@@ -54,6 +55,7 @@ import { payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
+import { colonizationDay, type ColonySite } from './colonization'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
 export interface GameRules {
@@ -113,6 +115,8 @@ export interface GameRules {
     claims: readonly { country: string; on: string; region: string }[]
     /** Each country's finished research projects; a country absent has none. */
     research: Readonly<Record<string, readonly string[]>>
+    /** The sea zones linking Leon to its colonies: its dominance over them feeds the bond. */
+    colonialLanes: readonly string[]
   }
 }
 
@@ -145,6 +149,8 @@ export interface GameState {
   factions: Readonly<Record<string, FactionState>>
   /** The great revolts risen, in the order they rose. */
   greatRevolts: readonly GreatRevolt[]
+  /** The colonies in the making, by province. */
+  colonization: Readonly<Record<string, ColonySite>>
 }
 
 /**
@@ -168,6 +174,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     research: startingResearch(rules),
     factions: startingFactions(rules),
     greatRevolts: [],
+    colonization: {},
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -263,7 +270,8 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
     ),
     rules,
   )
-  let next: GameState = { ...worked, day: state.day + 1 }
+  // Sites finish on their day, like the day's construction.
+  let next: GameState = colonizationDay({ ...worked, day: state.day + 1 }, rules)
   const date = fromDayNumber(rules.calendar, next.day)
   const events = (s: GameState) => rollEvents(yearlyDay(s, rules), rules)
   if (date.day !== 1) {
@@ -271,7 +279,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   }
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
-  if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
+  if (newYear) next = emigrationYear(rollCandidates(rollHarvests(next, rules), rules), rules)
   next = closeRaids(metersMonth(coresDay(expireModifiers(next, rules), rules), rules), rules)
   next = coalitionDay(next, rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {

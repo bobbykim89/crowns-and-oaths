@@ -232,7 +232,9 @@ country's last province never breaks away.
 ### Great revolts
 
 Built in Phase 12a (2026-12-11), settling the faction rows of the table above for Muberk's civil war; the
-slave rebellion, the Free Tribes and the colonies follow in 12b and 12d. Tuning values in
+slave rebellion and the Free Tribes followed in 12b, and the colonies in 12d (at Bond with Colonies 0 every
+colony rises together; unbeaten for 6 months they break away to the Free Colonies, see
+[Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12d)). Tuning values in
 `common/factions.json` (`causes`); see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12a).
 
 - **Rising:** a faction meter's trigger raises several of the player's provinces together under one **cause**.

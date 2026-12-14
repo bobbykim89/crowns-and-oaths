@@ -38,3 +38,6 @@ decision:
   form_kush_empire:
     name: Form the Kush Empire
     text: 'All five Kush regions are ours. Proclaim the Kush Empire, its ruler Emperor of the Kush Lands.'
+  leon_expedition:
+    name: Send an expedition
+    text: 'Fund an expedition beyond our colonies: 50 gold, 10 equipment and a month of food. It returns in a year, rich or not at all. Only one can be out at a time.'

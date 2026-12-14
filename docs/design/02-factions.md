@@ -121,7 +121,9 @@ Built in Phase 12a. A country in `countries.json` with `dormant: true` has no pr
 own color, roster, government and name. It exists for a [great revolt](06-government.md#great-revolts) to
 break away to, and **wakes** when it does: it owns the provinces and gets a ruler, and from then on is an
 ordinary country. Muberk has two, `muberk_patriarchs` (the Patriarch's faction) and `muberk_loyalists` (the
-Emperor's). Aidmir's and Leon's follow in 12b and 12d; Eccitia's Free Tribes are the existing `eccitia`.
+Emperor's). Aidmir's followed in 12b. Leon's, built in 12d, is `leon_free_colonies` (the Free Colonies, a
+kingdom of Leon's culture and roster), where the colonies break away. Eccitia's Free Tribes are the existing
+`eccitia`.
 
 ## Faction goals
 

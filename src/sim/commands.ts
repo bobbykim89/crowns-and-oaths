@@ -38,6 +38,12 @@ import {
 import { hasUnlock } from './research'
 import { applyWarCommand, isWarCommand, warCommandRefusal, type WarCommand } from './war-commands'
 import {
+  applyColonyCommand,
+  colonyCommandRefusal,
+  isColonyCommand,
+  type ColonyCommand,
+} from './colony-commands'
+import {
   applyResearchCommand,
   isResearchCommand,
   researchCommandRefusal,
@@ -74,6 +80,7 @@ export type Command =
   | NavyCommand
   | WarCommand
   | ResearchCommand
+  | ColonyCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -136,6 +143,7 @@ export function commandRefusal(
   if (isNavyCommand(command)) return navyCommandRefusal(state, rules, country, command)
   if (isWarCommand(command)) return warCommandRefusal(state, rules, country, command)
   if (isResearchCommand(command)) return researchCommandRefusal(state, rules, country, command)
+  if (isColonyCommand(command)) return colonyCommandRefusal(state, rules, country, command)
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
     const dynasty = state.countries[country].dynasty
@@ -263,6 +271,9 @@ function applyChecked(
   }
   if (isResearchCommand(command)) {
     return { ok: true, state: applyResearchCommand(state, rules, country, command) }
+  }
+  if (isColonyCommand(command)) {
+    return { ok: true, state: applyColonyCommand(state, rules, country, command) }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!

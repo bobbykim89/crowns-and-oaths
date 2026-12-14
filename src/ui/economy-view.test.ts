@@ -28,6 +28,8 @@ import {
   withRulerTrait,
   withFinishedResearch,
   casteRules,
+  withColonies,
+  withMeter,
   withRegionValue,
   seironeRules,
 } from '../sim/test-rules'
@@ -968,4 +970,70 @@ test("manpower's tooltip names a decision's bonus: Claim the Kush Throne's +10%"
   }
   const manpower = topBarView(bonused, base, 'madhyavar', text).find((s) => s.id === 'manpower')!
   expect(manpower.breakdown!.notes).toContain('The Kush kingdoms +10%')
+})
+
+test("a colony's tooltips name the bond's production and luxuries; the mainland's don't", () => {
+  // North as Leon, the bond at 100: its colony d gets +25% production and +25% luxuries.
+  const rules = withColonies()
+  const g = withBuildings(
+    withMeter(normal(newGame(rules, 1, 'north')), 'north', 'bond', fixed(100)),
+    'd',
+    ['artisan_guild'],
+  )
+  const v = provinceEconomyView(g, rules, 'd', text, 'north')!
+  const goods = v.produces.find((p) => p.id === 'goods')!
+  expect(goods.breakdown?.notes).toEqual(['Bond with Colonies +25%'])
+  const luxuries = v.produces.find((p) => p.id === 'luxuries')!
+  expect(luxuries.breakdown?.notes).toEqual([
+    'Bond with Colonies +25%',
+    'Bond with Colonies: luxuries +25%',
+  ])
+  const food = v.produces.find((p) => p.id === 'food')!.breakdown!
+  expect(food.rows.map((r) => r.label)).toContain('Bond with Colonies')
+  const mainland = provinceEconomyView(g, rules, 'a', text, 'north')!
+  const plain = mainland.produces.find((p) => p.id === 'goods')!
+  expect(plain.breakdown?.notes ?? []).not.toContain('Bond with Colonies +25%')
+})
+
+test("the manpower tooltip names the bond's share of the colonies' manpower", () => {
+  const rules = withColonies()
+  const g = withMeter(newGame(rules, 1, 'north'), 'north', 'bond', fixed(62))
+  const manpower = topBarView(g, rules, 'north', text).find((s) => s.id === 'manpower')!
+  expect(manpower.breakdown!.notes).toContain(
+    'Bond with Colonies 62: colonies give 62% of their manpower',
+  )
+  const plain = topBarView(newGame(testRules(), 1), testRules(), 'north', text)
+  expect(plain.find((s) => s.id === 'manpower')!.breakdown!.notes.join()).not.toContain('colonies')
+})
+
+test('the gold, food and manpower tooltips show what colonies took', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = {
+    ...l,
+    gold: { ...l.gold, tax: fixed(40), colonies: fixed(-30) },
+    food: { ...l.food, farming: fixed(90), colonies: fixed(-10) },
+    manpower: { ...l.manpower, refill: fixed(150), colonies: fixed(-1000) },
+  }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  const labels = (id: StatView['id']) => stat(s, id).breakdown!.rows.map((r) => r.label)
+  expect(labels('gold')).toEqual(['Tax (3 provinces)', 'Colonies'])
+  expect(labels('food')).toEqual(['Farming (3 provinces)', 'Colonies'])
+  expect(stat(s, 'manpower').breakdown!.rows).toContainEqual({ label: 'Settlers', value: '-1,000' })
+})
+
+test('the equipment tooltip shows what events took', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = { ...l, equipment: { ...l.equipment, workshops: fixed(8), events: fixed(-10) } }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  expect(stat(s, 'equipment').breakdown!.rows.map((r) => r.label)).toEqual(['Workshops', 'Events'])
 })

@@ -10,8 +10,15 @@ import {
   relationOf,
   wholePoints,
 } from '../sim'
-import { runDays, setStock, testRules, withSeaLane, withShipyard } from '../sim/test-rules'
-import { applyCommand } from '../sim'
+import {
+  runDays,
+  setStock,
+  testRules,
+  withColonies,
+  withSeaLane,
+  withShipyard,
+} from '../sim/test-rules'
+import { advanceDay, applyCommand } from '../sim'
 import {
   e2eRules,
   inRevolt,
@@ -23,6 +30,7 @@ import {
   withClaimOn,
   withRelationTo,
   withShipsDue,
+  withSiteDue,
   withStock,
   withResearchPool,
   withProjectFinished,
@@ -78,6 +86,7 @@ test('the game hook is installed in e2e builds only', () => {
     researchPool: () => {},
     finishResearch: () => {},
     building: () => {},
+    finishSite: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -239,4 +248,33 @@ test('withProjectFinished adds the project and its bonuses', () => {
   expect(withProjectFinished(done, rules, 'north', 'crop_rotation_1')).toBe(done)
   expect(withProjectFinished(state, rules, 'north', 'no_such_project')).toBe(state)
   expect(withProjectFinished(state, rules, 'nobody', 'crop_rotation_1')).toBe(state)
+})
+
+test("withSiteDue answers an exploration at once, and brings a settling's day to tomorrow", () => {
+  const rules = withColonies((r) => {
+    r.factions.colonization = {
+      factions: ['leon'],
+      regions: ['wilds'],
+      explore: { gold: fixed(30), food: fixed(10), months: 4 },
+      settle: { gold: fixed(50), food: fixed(20), months: 12, manpower: 1_000 },
+      harder: { terrains: [], percent: 0 },
+      responses: [
+        { id: 'welcome', chance: percent(50), settleTime: percent(50) },
+        { id: 'resist', chance: percent(50) },
+      ],
+      natives: { peoplePerRegiment: 20_000 },
+    }
+  })
+  const start = newGame(rules, 1, 'north')
+  const explore = applyCommand(start, rules, 'north', { type: 'explore', province: 'g' })
+  if (!explore.ok) throw new Error(explore.refusal.reason)
+  const answered = withSiteDue(explore.state, rules, 'north', 'g', 'welcome')
+  expect(answered.colonization.g).toMatchObject({ stage: 'explored', response: 'welcome' })
+  const settle = applyCommand(answered, rules, 'north', { type: 'settle', province: 'g' })
+  if (!settle.ok) throw new Error(settle.refusal.reason)
+  const due = withSiteDue(settle.state, rules, 'north', 'g', null)
+  expect(due.colonization.g!.until).toBe(settle.state.day + 1)
+  expect(advanceDay(due, rules).provinces.g!.owner).toBe('north')
+  // Another country's site, or none: unchanged.
+  expect(withSiteDue(start, rules, 'north', 'g', 'trade')).toEqual(start)
 })

@@ -114,6 +114,8 @@ flowchart LR
 
 ## Leon
 
+Built in Phase 12d: the numbers are in [As built in Phase 12d](#as-built-in-phase-12d).
+
 ### Bond with Colonies
 
 - Scale **0-100**. How strongly the colonies are tied to the crown.
@@ -252,7 +254,7 @@ shared machinery, Muberk and Mercia. Tuning values are in `common/factions.json`
 `common/decisions.json`, the events in `common/events/muberk.json` and `common/events/mercia.json`. Seirone,
 Aidmir, Leon and Kush stay as proposed above until 12b-12d (Aidmir and Kush caste: see
 [As built in Phase 12b](#as-built-in-phase-12b); Seirone and Kush unification:
-[As built in Phase 12c](#as-built-in-phase-12c)).
+[As built in Phase 12c](#as-built-in-phase-12c); Leon: [As built in Phase 12d](#as-built-in-phase-12d)).
 
 ### The shared machinery
 
@@ -468,3 +470,70 @@ the events in `common/events/federation.json`, the tasks in `common/tasks.json`,
   Empire** (a placeholder name) with its ruler Emperor or Empress of the Kush Lands, kept if land is lost;
   +10% manpower, +10% trade income, +10% research; Muberk -10; a notice. Caste rigidity stays.
 - Every name the UI shows goes through the style (`countryName`), every title through `rulerTitles`.
+
+## As built in Phase 12d
+
+Built 2026-12-14 (spec: `docs/superpowers/specs/2026-12-11-phase-12-faction-mechanics-design.md`, plan:
+`docs/superpowers/plans/2026-12-14-phase-12d-colonies.md`). Leon's Bond with Colonies, emigration,
+colonization, its events and the colonies' war of independence. Tuning values are in `common/factions.json`
+(the `leon` meter, `emigration`, `colonization`, the cause `leon_colonies_rising`), the colonial lanes in
+`scenarios/149/scenario.json` (`colonialLanes`), the events in `common/events/leon.json`, the tasks in
+`common/tasks.json` and the decision in `common/decisions.json`. It replaces the proposed values above where
+they differ.
+
+### Leon: Bond with Colonies
+
+- **A covering meter:** the bond is a country meter (0-100, start 60, drift -0.5 a month) whose bands reach
+  only Leon's **colonies**: its provinces in the regions it covers (`leon_colonies`, 14 provinces, and
+  `eastern_isles`, 2) and every province it settles. A colony taken by anyone else is ordinary land; if Leon
+  takes it back in a region it covers, it is a colony again.
+- **Bands:** **0-19 Separatist** (in each colony, revolt risk +10% at 0 falling to 0 at 20), **20-49
+  Distant** (nothing), **50-100 Loyal** (in each colony, production and luxuries +10% at 50 rising to +25%
+  at 100). The province panel's output tooltips name the band.
+- **Manpower:** a colony gives bond ÷ 100 of its manpower (60%, at the start), not the proposed +10%-25%.
+  The manpower tooltip says so ("Bond with Colonies 60: colonies give 60% of their manpower").
+- **Inputs:** +2 for each project (a building or an infrastructure level) finished in a colony, +3 for each
+  colony settled, and -1 a month while Leon's average naval dominance over the **colonial lanes** (the
+  Sapphire Sea and the Colonial Strait) is below 50%. The Faction panel names each.
+- **Breakaway:** at 0, every colony rises together, a great revolt (`leon_colonies_rising`): its rebels as
+  any great revolt's, and after 6 months unbeaten the colonies break away to the dormant **Free Colonies**
+  (`leon_free_colonies`). The bond resets to 30. No colonial separatism is rolled below 20 beyond the band's
+  revolt risk.
+- **Emigration:** each 1 January, each mainland province (Leon's, not a colony, not outside the economy)
+  loses 0.2% of its people (0.4% while Leon's stability is below 40), shared over the colonies by
+  population. A notice says how many left. Only the player's Leon emigrates.
+
+### Leon: Colonization
+
+- **Native land:** unowned provinces of the regions `jungle` (10) and `unknown_land` (12) next to one of
+  Leon's colonies. Leon starts able to explore 7 of them (Ombrasi among them); the frozen south is no such
+  region. Only Leon, played, colonizes.
+- **Explore:** 30 gold and 10 food, 4 months. **Settle** (once explored): 50 gold, 20 food and 1,000
+  manpower, 12 months. Jungle and mountains cost and take 50% more, rounded up. Each stage is paid at its order
+  (the Colonies line in the gold and food tooltips, Settlers in manpower's).
+- **The natives answer** an exploration by the dice: **welcome** 40% (settling takes half the time),
+  **trade** 40% (25 gold at once), **resist** 20% (natives rise as rebels, one regiment for each 20,000
+  people, at least one; they don't march or disband, and settling waits until they are beaten). A notice
+  tells the answer.
+- **Settled,** the province becomes a core colony of Leon at once, its people joined by the 1,000 settlers,
+  with its infrastructure as it was. Bond +3.
+- **A site is lost** (no refund, a notice) if its land gains an owner or no colony of Leon's borders it any
+  more. Several sites can run at once, one per province.
+- **The province panel** of native land next to a colony shows a **Colonization** section: Explore or Settle
+  with the cost, greyed with the reason, and the months left or the natives' answer. A colony shows
+  "Colony · Bond with Colonies 60".
+
+### Leon: events, the Expedition and the colonies' request
+
+- **Events** (weight 4, cooldown 36, the player only): the colonies' request (a colony below the highest
+  infrastructure: accept starts a 12-month task to raise its infrastructure a level, +5 bond met or -5
+  failed; ignore -3), the Expedition (below), grievances (bond below 50: a month of tax for +5, or -5),
+  a new governor (a colonist: +8 bond, -3 stability; a noble from home: -4, +3), Mercian raiders (a shore
+  colony: half a month of tax for +2, or -10 local stability for 6 months and -3), Muberk's demand (a month of
+  tax for +10 relation with Muberk, or -15 and +2 bond), Aidmir's envoys (+15 relation with Aidmir and -2 bond,
+  or -10) and the colonial fair (bond 50+: 20 gold for +4).
+- **The Expedition** (an event, and the decision `leon_expedition` with a 60-month cooldown): 50 gold, 10
+  equipment and 30 days of food; one at a time. A year later it returns: **best** 25% (200 gold, 60 days of
+  food, bond +8), **normal** 50% (80 gold, bond +2), **worst** 25% (bond -5, stability -5). The task's notice
+  tells which.
+

@@ -28,6 +28,13 @@ meter:
       '1': 'Below 40, an allied member refuses your call to war (−5 each). From 40 the yearly Council can sign non-aggression pacts among the members.'
       '2': 'The yearly Council can also sign a customs union among the members.'
       '3': 'The yearly Council can also vote to Reclaim Aravell: alliances among the members, a claim on Aidmir, and every allied member joins your next war on Aidmir.'
+  bond:
+    name: 'Bond with Colonies'
+    # Each band by its place, lowest first.
+    band:
+      '0': 'Separatist'
+      '1': 'Distant'
+      '2': 'Loyal'
   casteRigidity:
     name: 'Caste rigidity'
     band:
@@ -68,3 +75,5 @@ greatRevolt:
     name: 'The Great Desert slave rebellion'
   aidmir_eccitia_rising:
     name: 'The Eccitian slave rebellion'
+  leon_colonies_rising:
+    name: "The colonies' war of independence"

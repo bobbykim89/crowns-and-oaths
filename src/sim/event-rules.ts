@@ -48,6 +48,10 @@ export type Condition =
   | { kind: 'ownsRegions'; regions: readonly string[]; every: boolean }
   /** `country` owns at least one province of `region`. */
   | { kind: 'holdsIn'; country: string; region: string }
+  /** The event's province is a colony of its owner. */
+  | { kind: 'colony' }
+  /** The event's province's infrastructure is below the highest level. */
+  | { kind: 'infrastructureBelowMax' }
 
 export const MODIFIER_KINDS = [
   'stabilityTarget',
@@ -69,6 +73,8 @@ export type PlainEffect =
   | { kind: 'food'; days: number; of: 'province' | 'country' }
   /** Goods given, or taken (negative) up front. */
   | { kind: 'goods'; amount: Fixed }
+  /** Equipment given, or taken (negative) up front. */
+  | { kind: 'equipment'; amount: Fixed }
   | { kind: 'stability'; points: Fixed }
   | { kind: 'population'; share: Fixed }
   /**
@@ -231,12 +237,15 @@ export interface GameEvent {
 
 /**
  * What a task asks before its deadline: the player's naval dominance at `atLeast` in a sea zone touching
- * `touching`'s land; an army of the player's in `country`'s land; or only to wait out the months.
+ * `touching`'s land; an army of the player's in `country`'s land; a level of infrastructure built in the
+ * province of the event that set it; or only to wait out the months.
  */
 export type TaskCondition =
   | { kind: 'dominance'; touching: string; atLeast: Fixed }
   | { kind: 'armyIn'; country: string }
   | { kind: 'wait' }
+  /** A level of infrastructure built in the task's province, still the player's (lost: failed at once). */
+  | { kind: 'infrastructure' }
 
 /** A task an event or decision sets the player: met in time, `success`; at the deadline unmet, `failure`. */
 export interface TaskRules {

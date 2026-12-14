@@ -1,3 +1,4 @@
+import { resisting } from './colonization'
 import type { CountryState, Modifier } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { freeArmyNumber, inBattle, maxMorale, REBELS, type Army } from './military'
@@ -9,7 +10,8 @@ import { notify } from './succession'
 
 // Rebels: an army that rises in each of the player's provinces in revolt, never moves, ends the revolt
 // when beaten, and takes the province when left unbeaten for 6 months. Other countries' revolts raise none
-// until the AI can fight them.
+// until the AI can fight them. Natives resisting a colony are rebels too, on unowned land, raised by
+// colonization.
 
 /**
  * Rebels where no revolt is left disband; then rebels rise in each of the player's provinces in revolt that
@@ -20,6 +22,8 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
   let armies: Record<string, Army> | null = null
   for (const army of Object.values(state.military.armies)) {
     if (army.country !== REBELS || state.provinces[army.province]?.revolt) continue
+    // Natives resisting a colony stay until beaten.
+    if (resisting(state, army.province)) continue
     armies ??= { ...state.military.armies }
     delete armies[army.id]
   }
@@ -45,11 +49,13 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
 /**
  * Rebels risen in `province` unless some stand there already: max(1, ⌊people ÷ peoplePerRegiment⌋) full
  * regiments of the rebels roster's unit, at full morale. Also the regiments raised (0 for none).
+ * `peoplePerRegiment` defaults to the rebels'; natives resisting a colony give their own.
  */
 export function raiseRebels(
   state: GameState,
   rules: GameRules,
   province: string,
+  peoplePerRegiment: number = rules.military.rebels.peoplePerRegiment,
 ): [GameState, number] {
   const { rebels, regimentSize } = rules.military
   const unit = rules.military.rosters[rebels.roster]?.[0]
@@ -59,7 +65,7 @@ export function raiseRebels(
     (a) => a.country === REBELS && a.province === province,
   )
   if (risen) return [state, 0]
-  const count = Math.max(1, Math.floor(here.population / rebels.peoplePerRegiment))
+  const count = Math.max(1, Math.floor(here.population / peoplePerRegiment))
   let nextId = state.military.nextId
   const regiments = Array.from({ length: count }, () => ({
     id: `regiment-${nextId++}`,

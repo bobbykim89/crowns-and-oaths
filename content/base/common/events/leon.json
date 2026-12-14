@@ -1,0 +1,374 @@
+{
+  "events": [
+    {
+      "id": "leon_colony_request",
+      "scope": "province",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "colony"
+        },
+        {
+          "kind": "infrastructureBelowMax"
+        },
+        {
+          "kind": "flag",
+          "id": "colony_request",
+          "is": false
+        }
+      ],
+      "default": "ignore",
+      "options": [
+        {
+          "id": "accept",
+          "effects": [
+            {
+              "kind": "flag",
+              "id": "colony_request",
+              "set": true
+            },
+            {
+              "kind": "task",
+              "task": "colony_request"
+            }
+          ]
+        },
+        {
+          "id": "ignore",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leon_expedition",
+      "scope": "country",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "flag",
+          "id": "expedition_out",
+          "is": false
+        }
+      ],
+      "default": "stay",
+      "options": [
+        {
+          "id": "send",
+          "conditions": [
+            {
+              "kind": "flag",
+              "id": "expedition_out",
+              "is": false
+            }
+          ],
+          "blocked": "event.leon_expedition.blocked",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -50
+            },
+            {
+              "kind": "equipment",
+              "amount": -10
+            },
+            {
+              "kind": "food",
+              "days": -30,
+              "of": "country"
+            },
+            {
+              "kind": "flag",
+              "id": "expedition_out",
+              "set": true
+            },
+            {
+              "kind": "task",
+              "task": "expedition"
+            }
+          ]
+        },
+        {
+          "id": "stay",
+          "effects": []
+        }
+      ]
+    },
+    {
+      "id": "leon_grievances",
+      "scope": "country",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "bond",
+          "below": 50
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "concede",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": -5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leon_governor",
+      "scope": "country",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "mainland_noble",
+      "options": [
+        {
+          "id": "colonial_born",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": 8
+            },
+            {
+              "kind": "stability",
+              "points": -3
+            }
+          ]
+        },
+        {
+          "id": "mainland_noble",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": -4
+            },
+            {
+              "kind": "stability",
+              "points": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leon_mercian_raiders",
+      "scope": "province",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "colony"
+        },
+        {
+          "kind": "shore"
+        }
+      ],
+      "default": "let_be",
+      "options": [
+        {
+          "id": "escort",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -0.5
+            },
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": 2
+            }
+          ]
+        },
+        {
+          "id": "let_be",
+          "effects": [
+            {
+              "kind": "modifier",
+              "modifier": "localStability",
+              "amount": -10,
+              "months": 6,
+              "on": "province"
+            },
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": -3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leon_muberk_demands",
+      "scope": "country",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -1
+            },
+            {
+              "kind": "relation",
+              "with": "muberk",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "relation",
+              "with": "muberk",
+              "amount": -15
+            },
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": 2
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leon_aidmir_envoys",
+      "scope": "country",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
+      "default": "send_away",
+      "options": [
+        {
+          "id": "welcome",
+          "effects": [
+            {
+              "kind": "relation",
+              "with": "aidmir",
+              "amount": 15
+            },
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": -2
+            }
+          ]
+        },
+        {
+          "id": "send_away",
+          "effects": [
+            {
+              "kind": "relation",
+              "with": "aidmir",
+              "amount": -10
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leon_colonial_fair",
+      "scope": "country",
+      "who": ["leon"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "bond",
+          "atLeast": 50
+        }
+      ],
+      "default": "decline",
+      "options": [
+        {
+          "id": "attend",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -20
+            },
+            {
+              "kind": "meter",
+              "meter": "bond",
+              "amount": 4
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

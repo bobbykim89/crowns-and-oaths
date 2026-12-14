@@ -16,6 +16,7 @@ import {
   type MeterInput,
   type MeterRules,
 } from '../sim'
+import { textProvinceName } from './event-view'
 import { decisionsView, type DecisionRowView } from './decisions-view'
 import type { StatView } from './economy-view'
 import { factionStatText, signedPoints } from './faction-text'
@@ -76,6 +77,9 @@ const CAUSE_TEXT: Record<MeterInput['kind'] | 'drift', string> = {
   warLean: UI_TEXT.factionCauseWar,
   slaveShare: UI_TEXT.factionCauseSlaveShare,
   suppression: UI_TEXT.factionCauseSuppression,
+  colonyBuildings: UI_TEXT.factionCauseColonyBuildings,
+  coloniesSettled: UI_TEXT.factionCauseColoniesSettled,
+  colonialLink: UI_TEXT.factionCauseColonialLink,
 }
 
 /** Points as the meter shows them: whole, or to a tenth. */
@@ -127,9 +131,12 @@ function meterView(
   // The stats the current band names, in its order, each with what it gives now.
   const stats = [...new Set(m.bands[band.index]?.effects.map((e) => e.stat) ?? [])]
   const effects = stats.flatMap((stat) => {
-    const amount = m.regional
-      ? meterBandAmount(game, rules, country, m.id, value, stat)
-      : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
+    // A regional or covering meter's band works on provinces, never the country: its amount comes straight
+    // from the band.
+    const amount =
+      m.regional || m.covers
+        ? meterBandAmount(game, rules, country, m.id, value, stat)
+        : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
     return amount !== 0 ? [factionStatText(text, rules, stat, amount)] : []
   })
   // What the band does beyond its stats, in its own words.
@@ -215,7 +222,15 @@ export function factionView(
     decisions: decisionsView(game, rules, player, text).filter((row) => own.has(row.id)),
     tasks: (game.countries[player]?.tasks ?? []).map((task) =>
       text.plural(FACTION_TASK_LEFT, monthsUntil(rules, game.day, task.until), {
-        task: t(`task.${task.task}.name`),
+        task:
+          task.province === undefined
+            ? t(`task.${task.task}.name`)
+            : t(task.level === undefined ? UI_TEXT.factionTaskIn : UI_TEXT.factionTaskInLevel, {
+                task: t(`task.${task.task}.name`),
+                province: textProvinceName(text)(task.province),
+                // Met above the level it started at, so the next level up is the goal.
+                level: text.number((task.level ?? 0) + 1, { decimals: 0 }),
+              }),
       }),
     ),
   }

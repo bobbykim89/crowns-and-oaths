@@ -30,10 +30,12 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   manpower: 'percent',
   /** The country's research a day. */
   research: 'percent',
+  /** A province's luxuries: a regional or covering meter's, reaching the provinces it covers. */
+  luxuries: 'percent',
 }
 
-/** The stats only a regional meter's bands may change: they reach provinces, not the country. */
-export const REGIONAL_STATS: ReadonlySet<string> = new Set(['revolt.risk'])
+/** The stats only a regional or covering meter's bands may change: they reach provinces, not the country. */
+export const PROVINCE_STATS: ReadonlySet<string> = new Set(['revolt.risk', 'luxuries'])
 
 /** One effect of a band. With `to`, the amount slides from `amount` at the band's edge to `to` at the next. */
 export interface BandEffect {
@@ -64,6 +66,12 @@ export type MeterInput =
    * region; each such army then loses `losses` of its soldiers, and the region's slaves `losses` once.
    */
   | { kind: 'suppression'; amount: Fixed; losses: Fixed }
+  /** `amount` for each building or infrastructure level finished in a colony this month. */
+  | { kind: 'colonyBuildings'; amount: Fixed }
+  /** `amount` for each colony settled this month. */
+  | { kind: 'coloniesSettled'; amount: Fixed }
+  /** `amount` a month while the player's dominance over the scenario's colonial lanes averages below `below`. */
+  | { kind: 'colonialLink'; below: Fixed; amount: Fixed }
 
 /** What a meter sets off: a great revolt past a value, or an event on a monthly chance. */
 export type MeterTrigger =
@@ -71,6 +79,8 @@ export type MeterTrigger =
   | { kind: 'event'; event: string; chance: Fixed; conditions: readonly Condition[] }
   /** A regional meter's: a region at or below `atMost` rises as its cause, every province the country holds there. */
   | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
+  /** At or below `atMost`, `cause` rises in every colony the country holds (Leon's colonies breaking away). */
+  | { kind: 'coloniesRise'; atMost: Fixed; cause: string }
   /** Each of the country's provinces holds at most value × `perPoint` of its people as slaves; the rest go free. */
   | { kind: 'slaveCap'; perPoint: Fixed }
   /** Below `below`, on its monthly `chance`, the member lowest in relation with the country leaves the federation. */
@@ -102,6 +112,11 @@ export interface MeterRules {
   triggers: readonly MeterTrigger[]
   /** A regional meter: one value for each region the country holds land in, but those it names. */
   regional?: RegionalMeter
+  /**
+   * A covering meter (Leon's bond): its bands reach only the country's colonies, the provinces it holds in
+   * `regions` or settled; with `manpower`, a colony's people count toward manpower by value ÷ max.
+   */
+  covers?: { regions: readonly string[]; manpower: boolean }
 }
 
 export interface RegionalMeter {
@@ -186,6 +201,34 @@ export interface FactionRules {
    * `relation` and the bordering ones sign defensive pacts among themselves. Null: none.
    */
   coalition: { faction: string; growth: Fixed; relation: Fixed } | null
+  /**
+   * Each 1 January the player of `faction` loses `share` of its mainland's people to its colonies, `times` as
+   * many while its stability is below `belowStability`. Null: nobody emigrates.
+   */
+  emigration: { faction: string; share: Fixed; belowStability: Fixed; times: number } | null
+  /** Exploring and settling native land next to a colony. Null: nobody colonizes. */
+  colonization: ColonizationRules | null
+}
+
+/** How the natives answer an exploration. */
+export type ColonyResponse = 'welcome' | 'trade' | 'resist'
+
+/**
+ * Colonization: the player of one of `factions` explores unowned land of `regions` that borders one of its
+ * colonies, then settles it. Land of a `harder` terrain costs `percent` more of everything and takes
+ * `percent` longer, rounded up. The natives answer an exploration by the dice, each response with its
+ * `chance`: a welcome scales the settling time by `settleTime`, trade pays `gold`, and resisting natives
+ * rise as rebels, a regiment for each `natives.peoplePerRegiment` people (at least one).
+ */
+export interface ColonizationRules {
+  factions: readonly string[]
+  regions: readonly string[]
+  explore: { gold: Fixed; food: Fixed; months: number }
+  /** Manpower is soldiers taken from the pool, who join the colony's people when it is settled. */
+  settle: { gold: Fixed; food: Fixed; months: number; manpower: number }
+  harder: { terrains: readonly string[]; percent: Fixed }
+  responses: readonly { id: ColonyResponse; chance: Fixed; settleTime?: Fixed; gold?: Fixed }[]
+  natives: { peoplePerRegiment: number }
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -209,6 +252,8 @@ export function emptyFactionRules(): FactionRules {
       weakUnits: [],
     },
     coalition: null,
+    emigration: null,
+    colonization: null,
   }
 }
 
@@ -219,6 +264,33 @@ export function factionOf(rules: GameRules, country: string): string | null {
 export function metersOf(rules: GameRules, country: string): readonly MeterRules[] {
   const faction = factionOf(rules, country)
   return faction === null ? [] : (rules.factions.meters[faction] ?? [])
+}
+
+/** `country`'s covering meter (Leon's bond), if its faction has one. */
+export function coveringMeter(rules: GameRules, country: string): MeterRules | undefined {
+  return metersOf(rules, country).find((m) => m.covers !== undefined)
+}
+
+/**
+ * Whether `province` is a colony of its owner: the owner has a covering meter, and the province lies in one of
+ * its regions or was settled by it.
+ */
+export function isColony(state: GameState, rules: GameRules, province: string): boolean {
+  const here = state.provinces[province]
+  if (!here || here.owner === null) return false
+  const covers = coveringMeter(rules, here.owner)?.covers
+  if (!covers) return false
+  if (here.colony) return true
+  const region = rules.provinces.find((p) => p.key === province)?.region
+  return region !== undefined && covers.regions.includes(region)
+}
+
+/** `country`'s colonies, in map order. */
+export function coloniesOf(state: GameState, rules: GameRules, country: string): string[] {
+  if (!coveringMeter(rules, country)) return []
+  return rules.provinces
+    .filter((p) => state.provinces[p.key]?.owner === country && isColony(state, rules, p.key))
+    .map((p) => p.key)
 }
 
 /** Whether an event's or decision's `who` names `country` or its faction; null names everyone. */
@@ -260,6 +332,8 @@ export interface FactionState {
   bonuses: Readonly<Record<string, Fixed>>
   /** Whether the coalition has formed against this country (it forms once). */
   coalition: boolean
+  /** This month's colony work, moved into its covering meter on the 1st: buildings finished, colonies settled. */
+  tally?: { built: number; settled: number }
 }
 
 /** The regions `holds` has land in that `m` covers, in map order. */
