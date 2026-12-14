@@ -37,6 +37,7 @@ import {
   navyRefusalText,
 } from './fleet-view'
 import { militaryPortView, navyPanelView, shipyardView } from './navy-view'
+import { colonyView } from './colony-view'
 import { BattlePanel } from './BattlePanel'
 import { battleTooltip, battleView } from './battle-view'
 import { MilitaryPanel } from './MilitaryPanel'
@@ -746,6 +747,7 @@ export function App({
                   recruit={recruitOptions(game, content.rules, selected.key, player, content.text)}
                   shipyard={shipyardView(game, content.rules, content.text, player, selected.key)}
                   port={militaryPortView(game, content.rules, content.text, player, selected.key)}
+                  colony={colonyView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(content.defaultCountry, command)}
                 />

@@ -1025,13 +1025,32 @@ ui:
     # Between items in a list, such as a province's features.
     separator: ', '
   colony:
+    heading: Colonization
+    line: 'Colony · {meter} {value}'
+    explore: Explore
+    settle: Settle
+    button: '{action} {cost}'
+    cost: '{gold} gold · {food} food · {months}'
+    costManpower: '{gold} gold · {food} food · {manpower} manpower · {months}'
+    months:
+      one: '{count} month'
+      other: '{count} months'
+    exploring:
+      one: 'Exploring: {count} month left'
+      other: 'Exploring: {count} months left'
+    settling:
+      one: 'Settling: {count} month left'
+      other: 'Settling: {count} months left'
+    welcome: The natives welcome us
+    trade: The natives trade with us
+    resist: The natives resist
     notLeon: Only Leon settles colonies
     notNative: Not native land Leon can settle
     owned: The land already has an owner
     site: Already explored or being settled
     notNext: None of our colonies borders this land
     notExplored: Explore the land first
-    natives: The natives there still resist
+    natives: 'The natives resist: beat their army first'
     needManpower: Not enough manpower
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'

@@ -551,6 +551,16 @@ export const UI_TEXT = {
   noticeSettledText: 'ui.notice.settled.text',
   noticeSiteLostTitle: 'ui.notice.siteLost.title',
   noticeSiteLostText: 'ui.notice.siteLost.text',
+  colonyLine: 'ui.colony.line',
+  colonyExplore: 'ui.colony.explore',
+  colonySettle: 'ui.colony.settle',
+  colonyButton: 'ui.colony.button',
+  colonyCost: 'ui.colony.cost',
+  colonyCostManpower: 'ui.colony.costManpower',
+  colonyWelcome: 'ui.colony.welcome',
+  colonyTrade: 'ui.colony.trade',
+  colonyResist: 'ui.colony.resist',
+  colonyHeading: 'ui.colony.heading',
   colonyNotLeon: 'ui.colony.notLeon',
   colonyNotNative: 'ui.colony.notNative',
   colonyOwned: 'ui.colony.owned',
@@ -1031,6 +1041,12 @@ export const CORE_MONTHS = 'ui.province.coreMonths'
 export const CLAIM_JUSTIFYING = 'ui.diplomacy.claim.justifying'
 /** Plural by regiments: "3 regiments of rebels rise in Koskenmaa. …" */
 export const NOTICE_REBELS_ROSE = 'ui.notice.rebelsRose.text'
+/** "4 months", in a colony's cost. */
+export const COLONY_MONTHS = 'ui.colony.months'
+/** "Exploring: 3 months left". */
+export const COLONY_EXPLORING = 'ui.colony.exploring'
+/** "Settling: 12 months left". */
+export const COLONY_SETTLING = 'ui.colony.settling'
 /** Plural by regiments: "12 regiments of rebels rise together in Koskenmaa, Ilmala." */
 export const NOTICE_GREAT_REVOLT_ROSE = 'ui.notice.greatRevolt.rose'
 /** Plural by months: "Beat every one of them within 6 months, or these provinces break away." */
@@ -1221,6 +1237,9 @@ export function allCodeKeys(): string[] {
       NOTICE_GREAT_REVOLT_WAIT,
       GOVERNMENT_GREAT_REVOLT,
       RESEARCH_DAYS,
+      COLONY_MONTHS,
+      COLONY_EXPLORING,
+      COLONY_SETTLING,
       ...MODIFIER_KINDS.map(modifierEffectKey),
     ].flatMap((key) => [`${key}.one`, `${key}.other`]),
     ...actions.map(actionNameKey),
