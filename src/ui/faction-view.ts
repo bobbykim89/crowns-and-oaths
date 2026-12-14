@@ -130,9 +130,12 @@ function meterView(
   // The stats the current band names, in its order, each with what it gives now.
   const stats = [...new Set(m.bands[band.index]?.effects.map((e) => e.stat) ?? [])]
   const effects = stats.flatMap((stat) => {
-    const amount = m.regional
-      ? meterBandAmount(game, rules, country, m.id, value, stat)
-      : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
+    // A regional or covering meter's band works on provinces, never the country: its amount comes straight
+    // from the band.
+    const amount =
+      m.regional || m.covers
+        ? meterBandAmount(game, rules, country, m.id, value, stat)
+        : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
     return amount !== 0 ? [factionStatText(text, rules, stat, amount)] : []
   })
   // What the band does beyond its stats, in its own words.

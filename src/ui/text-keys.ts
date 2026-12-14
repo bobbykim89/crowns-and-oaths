@@ -870,6 +870,7 @@ export const UI_TEXT = {
   factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   factionStatRevoltRisk: 'ui.faction.stat.revoltRisk',
   factionStatLuxuries: 'ui.faction.stat.luxuries',
+  factionStatProduction: 'ui.faction.stat.production',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
   battleCoalShort: 'ui.battle.cause.coalShort',

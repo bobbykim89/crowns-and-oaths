@@ -29,6 +29,7 @@ const FACTION_STAT_TEXT: Readonly<Record<string, string>> = {
   'trade.income': UI_TEXT.factionStatTradeIncome,
   'revolt.risk': UI_TEXT.factionStatRevoltRisk,
   luxuries: UI_TEXT.factionStatLuxuries,
+  production: UI_TEXT.factionStatProduction,
 }
 
 /** A faction stat's change as "Army attack +10%" or "Stability target +5". */

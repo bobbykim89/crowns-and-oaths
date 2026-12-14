@@ -292,3 +292,23 @@ test("the Faction panel names the bond's causes", () => {
     'Colonial lanes (dominance below 50%) -1',
   ])
 })
+
+test("the Faction panel names what the bond's band gives the colonies", () => {
+  const at = (value: number) => {
+    const g = newGame(rules, 1, 'leon')
+    const leon = g.factions.leon!
+    const bond = { ...leon.meters.bond!, value: fixed(value) }
+    return factionView(
+      { ...g, factions: { ...g.factions, leon: { ...leon, meters: { ...leon.meters, bond } } } },
+      rules,
+      'leon',
+      text,
+    )!.meters[0]!
+  }
+  // At 60, Loyal: +10% at 50 rising to +25% at 100.
+  expect(at(60).band).toBe('Loyal')
+  expect(at(60).effects).toEqual(['Production +13%', 'Luxuries +13%'])
+  // At 10, Separatist: revolt risk +10% at 0 falling to nothing at 20.
+  expect(at(10).band).toBe('Separatist')
+  expect(at(10).effects).toEqual(['Revolt risk +5%'])
+})
