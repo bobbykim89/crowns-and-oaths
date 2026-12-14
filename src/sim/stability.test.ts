@@ -5,6 +5,7 @@ import { emptyLedger, foodDemand, ledgerChange } from './economy-state'
 import { fixed, mul, ONE, percent, roundDiv } from './fixed'
 import { advanceDay, currentDate, newGame } from './game'
 import { nextFirst } from './modifiers'
+import { provinceFactionBonus } from './meters'
 import { provinceOutput } from './province-output'
 import {
   closeStability,
@@ -38,6 +39,7 @@ import {
   withMeter,
   regionalRules,
   withRegionValue,
+  withColonies,
 } from './test-rules'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
@@ -442,4 +444,13 @@ test('a province risen by it stays risen while its region is below 20, and recov
   expect(rollRevolts(low, rules).provinces.b!.revolt).toBe(true)
   const back = withRegionValue(risen, 'north', 'grip', 'r1', fixed(20))
   expect(rollRevolts(back, rules).provinces.b!.revolt).toBe(false)
+})
+
+test('a colony below bond 20 adds (20 − bond) × 0.5% to its revolt risk; the mainland nothing', () => {
+  const rules = withColonies()
+  const at = (bond: number) => withMeter(newGame(rules, 1, 'north'), 'north', 'bond', fixed(bond))
+  expect(provinceFactionBonus(at(10), rules, 'd', 'revolt.risk')).toBe(percent(5))
+  expect(provinceFactionBonus(at(0), rules, 'd', 'revolt.risk')).toBe(percent(10))
+  expect(provinceFactionBonus(at(20), rules, 'd', 'revolt.risk')).toBe(0)
+  expect(provinceFactionBonus(at(0), rules, 'a', 'revolt.risk')).toBe(0)
 })

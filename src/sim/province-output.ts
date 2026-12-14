@@ -7,7 +7,7 @@ import { mul, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
-import { factionBonus } from './meters'
+import { factionBonus, provinceFactionBonus } from './meters'
 import { luxuryTaxBonus, stabilityModifier } from './stability'
 import { buildingWorks, isCore } from './ownership'
 import { effectsIn } from './research'
@@ -85,7 +85,11 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     ownerId === null ? { corruption: 0, production: 0 } : rulerEffects(state, rules, ownerId)
   const labor = mul(rules.factions.slaves.labor, slaveShare(here))
   // The player's faction meters: production beside the ruler's, tax beside the buildings'.
-  const factionProduction = factionBonus(state, rules, ownerId, 'production')
+  // The country's meters, and those reaching this province alone (the bond on a colony).
+  const factionProduction =
+    factionBonus(state, rules, ownerId, 'production') +
+    provinceFactionBonus(state, rules, key, 'production')
+  const factionLuxuries = provinceFactionBonus(state, rules, key, 'luxuries')
   const factionTax = factionBonus(state, rules, ownerId, 'tax')
   const coal = coalProduction(state, rules, ownerId)
   /** Production x (1 + stability's modifier + the ruler's bonus + slave labor + the faction's + coal), the last step. */
@@ -208,7 +212,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       goods: worked(workshop.goods),
       equipment: worked(workshop.equipment),
     },
-    luxuries: worked(luxuries),
+    luxuries: mul(worked(luxuries), ONE + factionLuxuries),
     luxuriesWanted: roundDiv(
       freePeople(here) * economy.luxuries.wanted,
       economy.luxuries.perPopulation,

@@ -1950,3 +1950,55 @@ export function kushRules(): GameRules {
   }) as Mutable<GameRules>
   return r as GameRules
 }
+
+/**
+ * Leon's Bond with Colonies as the spec gives it: 0-100, start 60, drift −0.5, covering its colonies (here the
+ * east region) and scaling their manpower; below 20 each colony's revolt risk slides from +10% at 0; from 50
+ * the colonies' production and luxuries slide from +10% to +25% at 100.
+ */
+export const BOND_METER: MeterRules = {
+  id: 'bond',
+  min: 0,
+  max: fixed(100),
+  start: fixed(60),
+  drift: fixed(-0.5),
+  covers: { regions: ['east'], manpower: true },
+  inputs: [],
+  bands: [
+    { from: 0, effects: [{ stat: 'revolt.risk', amount: percent(10), to: 0 }] },
+    { from: fixed(20), effects: [] },
+    {
+      from: fixed(50),
+      effects: [
+        { stat: 'production', amount: percent(10), to: percent(25) },
+        { stat: 'luxuries', amount: percent(10), to: percent(25) },
+      ],
+    },
+  ],
+  triggers: [],
+}
+
+/**
+ * North as Leon with the bond: its mainland a, b and e (west), its colony d (east, 150 000 people), and g, an
+ * unowned plains province of 40 000 in the native region `wilds`, bordering only d. South keeps c. `edit`
+ * changes the rules after.
+ */
+export function withColonies(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  const base = withRules((r) => {
+    r.provinces.push({
+      key: 'g',
+      terrain: 'plains',
+      features: [],
+      region: 'wilds',
+      neighbors: ['d'],
+      waters: [],
+      seaZones: [],
+    })
+    r.provinces.find((p) => p.key === 'd')!.neighbors.push('g')
+    r.start.owners.d = 'north'
+    r.start.population.g = 40_000
+  })
+  const r = withFaction(base, 'north', 'leon', [BOND_METER]) as Mutable<GameRules>
+  edit(r)
+  return r as GameRules
+}

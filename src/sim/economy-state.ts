@@ -338,6 +338,8 @@ export interface ProvinceState {
   occupier: string | null
   /** A siege running: the besieging side's first army's country and the days counted so far. */
   siege: { country: string; days: number } | null
+  /** Settled by its owner as a colony; cleared when it changes owner. */
+  colony?: true
 }
 
 /** In revolt or occupied: no tax, production, food, upkeep, growth or construction for its owner. */

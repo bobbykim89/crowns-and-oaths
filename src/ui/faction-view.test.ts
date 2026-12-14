@@ -94,9 +94,10 @@ test("Mercia's decisions are listed with what stops them", () => {
 })
 
 test('a country whose faction has no meters has no Faction view and no top-bar meter', () => {
-  const g = newGame(rules, 1, 'leon')
-  expect(factionView(g, rules, 'leon', text)).toBe(null)
-  expect(topBarMeter(g, rules, 'leon', text)).toBe(null)
+  // A federation minor: its faction has no meters.
+  const g = newGame(rules, 1, 'dagoria')
+  expect(factionView(g, rules, 'dagoria', text)).toBe(null)
+  expect(topBarMeter(g, rules, 'dagoria', text)).toBe(null)
 })
 
 test("the top bar shows the first meter, its month's change, and a tooltip of causes and effects", () => {

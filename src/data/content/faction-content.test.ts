@@ -2,7 +2,14 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import { fixed, meterCauses, newGame, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
-import { TEST_COUNTRIES, TEST_FACTIONS, TEST_SCENARIO, testPack, testPackWith } from './test-pack'
+import {
+  TEST_COUNTRIES,
+  TEST_FACTIONS,
+  TEST_REGIONS,
+  TEST_SCENARIO,
+  testPack,
+  testPackWith,
+} from './test-pack'
 
 const FACTIONS = 'common/factions.json'
 const COUNTRIES = 'common/countries.json'
@@ -249,7 +256,7 @@ test("a regional meter's regions must exist, and revolt risk is a regional meter
         f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'revolt.risk', percent: 5 })
       }),
     ),
-  ).toContain('mood: "revolt.risk" is only for a regional meter')
+  ).toContain('mood: "revolt.risk" is only for a regional or covering meter')
   loaded(
     factionsWith((f) => {
       regionalMood(f)
@@ -349,4 +356,42 @@ test("the coalition's faction must exist", () => {
       }),
     ),
   ).toContain('unknown faction "atlantis"')
+})
+
+test("a covering meter's regions must exist, and luxuries are a regional or covering meter's", () => {
+  const cover = (f: typeof TEST_FACTIONS, regions: string[]) => {
+    const mood = f.factions[0]!.meters[0]! as unknown as { covers: object }
+    mood.covers = { regions, manpower: true }
+  }
+  expect(problems(factionsWith((f) => cover(f, ['nowhere'])))).toContain('unknown region "nowhere"')
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'luxuries', percent: 5 })
+      }),
+    ),
+  ).toContain('mood: "luxuries" is only for a regional or covering meter')
+  const covered = loaded(
+    factionsWith((f) => {
+      cover(f, [TEST_REGIONS.regions[0]!.id])
+      f.factions[0]!.meters[0]!.bands[0]!.effects.push({ stat: 'luxuries', percent: 5 })
+    }),
+  )
+  expect(covered.rules.factions.meters.testers![0]!.covers).toEqual({
+    regions: [TEST_REGIONS.regions[0]!.id],
+    manpower: true,
+  })
+})
+
+test("Leon's bond loads", async () => {
+  const { rules } = await loadBaseContent()
+  const bond = rules.factions.meters.leon!.find((m) => m.id === 'bond')!
+  expect(bond).toMatchObject({ start: fixed(60), drift: fixed(-0.5), min: 0, max: fixed(100) })
+  expect(bond.covers).toEqual({ regions: ['leon_colonies', 'eastern_isles'], manpower: true })
+  expect(bond.bands.map((b) => b.from)).toEqual([0, 20, 50].map(fixed))
+  expect(bond.bands[2]!.effects).toContainEqual({
+    stat: 'luxuries',
+    amount: percent(10),
+    to: percent(25),
+  })
 })

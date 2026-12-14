@@ -7,6 +7,7 @@ import type { GameRules, GameState } from './game'
 import { civilWarProvinces } from './civil-war'
 import {
   coveredRegions,
+  isColony,
   metersOf,
   regionalState,
   type MeterInput,
@@ -278,7 +279,8 @@ export function factionLines(
   const war = sideOf(state, country) !== null
   const lines: { meter: string; amount: Fixed }[] = []
   for (const m of metersOf(rules, country)) {
-    if (m.regional) continue
+    // A regional or covering meter's bands reach provinces, never the country.
+    if (m.regional || m.covers) continue
     const value = state.factions[country]?.meters[m.id]?.value
     if (value === undefined) continue
     const amount = bandAmount(m, value, stat, war)
@@ -303,8 +305,9 @@ export function factionBonus(
 }
 
 /**
- * The player's regional meters' lines for `stat` at `province`: what each one's band in the province's region
- * gives now; none for a province of anyone else's, or in a region a meter has no value in.
+ * The player's regional and covering meters' lines for `stat` at `province`: what each regional one's band in
+ * the province's region gives now, and each covering one's band where the province is a colony; none for a
+ * province of anyone else's, or in a region a meter has no value in.
  */
 export function provinceFactionLines(
   state: GameState,
@@ -313,13 +316,18 @@ export function provinceFactionLines(
   stat: string,
 ): { meter: string; amount: Fixed }[] {
   const owner = state.provinces[province]?.owner
+  if (!owner || owner !== state.player) return []
+  // Most factions have no meter reaching provinces: answer before looking the province up.
+  const reaching = metersOf(rules, owner).filter((m) => m.regional || m.covers)
+  if (reaching.length === 0) return []
   const region = rules.provinces.find((p) => p.key === province)?.region
-  if (!owner || owner !== state.player || region === undefined) return []
+  if (region === undefined) return []
   const war = sideOf(state, owner) !== null
   const lines: { meter: string; amount: Fixed }[] = []
-  for (const m of metersOf(rules, owner)) {
-    if (!m.regional) continue
-    const value = state.factions[owner]?.meters[m.id]?.regions?.[region]
+  for (const m of reaching) {
+    if (m.covers && !isColony(state, rules, province)) continue
+    const current = state.factions[owner]?.meters[m.id]
+    const value = m.regional ? current?.regions?.[region] : current?.value
     if (value === undefined) continue
     const amount = bandAmount(m, value, stat, war)
     if (amount !== 0) lines.push({ meter: m.id, amount })
@@ -327,7 +335,7 @@ export function provinceFactionLines(
   return lines
 }
 
-/** What the player's regional meters add to `stat` at `province`; 0 for anyone else's. */
+/** What the player's regional and covering meters add to `stat` at `province`; 0 for anyone else's. */
 export function provinceFactionBonus(
   state: GameState,
   rules: GameRules,

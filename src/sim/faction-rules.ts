@@ -30,10 +30,12 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   manpower: 'percent',
   /** The country's research a day. */
   research: 'percent',
+  /** A province's luxuries: a regional or covering meter's, reaching the provinces it covers. */
+  luxuries: 'percent',
 }
 
-/** The stats only a regional meter's bands may change: they reach provinces, not the country. */
-export const REGIONAL_STATS: ReadonlySet<string> = new Set(['revolt.risk'])
+/** The stats only a regional or covering meter's bands may change: they reach provinces, not the country. */
+export const PROVINCE_STATS: ReadonlySet<string> = new Set(['revolt.risk', 'luxuries'])
 
 /** One effect of a band. With `to`, the amount slides from `amount` at the band's edge to `to` at the next. */
 export interface BandEffect {
@@ -102,6 +104,11 @@ export interface MeterRules {
   triggers: readonly MeterTrigger[]
   /** A regional meter: one value for each region the country holds land in, but those it names. */
   regional?: RegionalMeter
+  /**
+   * A covering meter (Leon's bond): its bands reach only the country's colonies, the provinces it holds in
+   * `regions` or settled; with `manpower`, a colony's people count toward manpower by value ÷ max.
+   */
+  covers?: { regions: readonly string[]; manpower: boolean }
 }
 
 export interface RegionalMeter {
@@ -219,6 +226,33 @@ export function factionOf(rules: GameRules, country: string): string | null {
 export function metersOf(rules: GameRules, country: string): readonly MeterRules[] {
   const faction = factionOf(rules, country)
   return faction === null ? [] : (rules.factions.meters[faction] ?? [])
+}
+
+/** `country`'s covering meter (Leon's bond), if its faction has one. */
+export function coveringMeter(rules: GameRules, country: string): MeterRules | undefined {
+  return metersOf(rules, country).find((m) => m.covers !== undefined)
+}
+
+/**
+ * Whether `province` is a colony of its owner: the owner has a covering meter, and the province lies in one of
+ * its regions or was settled by it.
+ */
+export function isColony(state: GameState, rules: GameRules, province: string): boolean {
+  const here = state.provinces[province]
+  if (!here || here.owner === null) return false
+  const covers = coveringMeter(rules, here.owner)?.covers
+  if (!covers) return false
+  if (here.colony) return true
+  const region = rules.provinces.find((p) => p.key === province)?.region
+  return region !== undefined && covers.regions.includes(region)
+}
+
+/** `country`'s colonies, in map order. */
+export function coloniesOf(state: GameState, rules: GameRules, country: string): string[] {
+  if (!coveringMeter(rules, country)) return []
+  return rules.provinces
+    .filter((p) => state.provinces[p.key]?.owner === country && isColony(state, rules, p.key))
+    .map((p) => p.key)
 }
 
 /** Whether an event's or decision's `who` names `country` or its faction; null names everyone. */

@@ -2,7 +2,7 @@ import {
   FACTION_STATS,
   fixed,
   percent,
-  REGIONAL_STATS,
+  PROVINCE_STATS,
   type BandEffect,
   type FactionRules,
   type MeterInput,
@@ -121,6 +121,10 @@ const meterSchema = z.strictObject({
       starts: z.record(id, points).default({}),
       regained: points,
     })
+    .optional(),
+  /** Its bands reach only the country's colonies: its provinces in `regions`, or settled; `manpower` scales theirs. */
+  covers: z
+    .strictObject({ regions: z.array(id).min(1), manpower: z.boolean().default(false) })
     .optional(),
 })
 
@@ -284,6 +288,7 @@ function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
           },
         }
       : {}),
+    ...(m.covers ? { covers: { regions: m.covers.regions, manpower: m.covers.manpower } } : {}),
   }
 }
 
@@ -419,6 +424,11 @@ export function checkFactions(
           break
         }
       }
+      if (m.covers && regions !== null) {
+        for (const r of m.covers.regions) {
+          if (!regions.has(r)) report(FACTION_FILE, `${at}.covers`, `unknown region "${r}"`)
+        }
+      }
       if (m.regional && regions !== null) {
         for (const r of [...m.regional.except, ...Object.keys(m.regional.starts)]) {
           if (!regions.has(r)) report(FACTION_FILE, `${at}.regional`, `unknown region "${r}"`)
@@ -426,8 +436,12 @@ export function checkFactions(
       }
       for (const band of m.bands) {
         for (const e of band.effects) {
-          if (REGIONAL_STATS.has(e.stat) && !m.regional) {
-            report(FACTION_FILE, `${at}.bands`, `${m.id}: "${e.stat}" is only for a regional meter`)
+          if (PROVINCE_STATS.has(e.stat) && !m.regional && !m.covers) {
+            report(
+              FACTION_FILE,
+              `${at}.bands`,
+              `${m.id}: "${e.stat}" is only for a regional or covering meter`,
+            )
           }
           const kind = FACTION_STATS[e.stat]
           if (kind === undefined) {

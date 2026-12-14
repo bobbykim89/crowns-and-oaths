@@ -806,6 +806,7 @@ export const UI_TEXT = {
   battleCauseResearch: 'ui.battle.cause.research',
   /** A faction's line in a tooltip: "Balance of Power +5%". */
   factionLine: 'ui.faction.line',
+  factionLuxuriesLine: 'ui.faction.luxuriesLine',
   factionCauseDrift: 'ui.faction.cause.drift',
   factionCauseRoutes: 'ui.faction.cause.perActiveTradeRoute',
   factionCauseRaids: 'ui.faction.cause.raids',
@@ -831,6 +832,7 @@ export const UI_TEXT = {
   factionStatStability: 'ui.faction.stat.stabilityTarget',
   factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   factionStatRevoltRisk: 'ui.faction.stat.revoltRisk',
+  factionStatLuxuries: 'ui.faction.stat.luxuries',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
   battleCoalShort: 'ui.battle.cause.coalShort',

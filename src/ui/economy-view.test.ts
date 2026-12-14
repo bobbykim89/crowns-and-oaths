@@ -28,6 +28,8 @@ import {
   withRulerTrait,
   withFinishedResearch,
   casteRules,
+  withColonies,
+  withMeter,
   withRegionValue,
   seironeRules,
 } from '../sim/test-rules'
@@ -968,4 +970,27 @@ test("manpower's tooltip names a decision's bonus: Claim the Kush Throne's +10%"
   }
   const manpower = topBarView(bonused, base, 'madhyavar', text).find((s) => s.id === 'manpower')!
   expect(manpower.breakdown!.notes).toContain('The Kush kingdoms +10%')
+})
+
+test("a colony's tooltips name the bond's production and luxuries; the mainland's don't", () => {
+  // North as Leon, the bond at 100: its colony d gets +25% production and +25% luxuries.
+  const rules = withColonies()
+  const g = withBuildings(
+    withMeter(normal(newGame(rules, 1, 'north')), 'north', 'bond', fixed(100)),
+    'd',
+    ['artisan_guild'],
+  )
+  const v = provinceEconomyView(g, rules, 'd', text, 'north')!
+  const goods = v.produces.find((p) => p.id === 'goods')!
+  expect(goods.breakdown?.notes).toEqual(['Bond with Colonies +25%'])
+  const luxuries = v.produces.find((p) => p.id === 'luxuries')!
+  expect(luxuries.breakdown?.notes).toEqual([
+    'Bond with Colonies +25%',
+    'Bond with Colonies: luxuries +25%',
+  ])
+  const food = v.produces.find((p) => p.id === 'food')!.breakdown!
+  expect(food.rows.map((r) => r.label)).toContain('Bond with Colonies')
+  const mainland = provinceEconomyView(g, rules, 'a', text, 'north')!
+  const plain = mainland.produces.find((p) => p.id === 'goods')!
+  expect(plain.breakdown?.notes ?? []).not.toContain('Bond with Colonies +25%')
 })

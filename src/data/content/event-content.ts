@@ -1,6 +1,6 @@
 import {
   FACTION_STATS,
-  REGIONAL_STATS,
+  PROVINCE_STATS,
   fixed,
   percent,
   type Condition,
@@ -398,7 +398,7 @@ function checkEffects(
     }
     if (e.kind === 'bonus') {
       const kind = FACTION_STATS[e.stat]
-      if (kind === undefined || REGIONAL_STATS.has(e.stat)) {
+      if (kind === undefined || PROVINCE_STATS.has(e.stat)) {
         report(file, path, `"${e.stat}" is not a stat a faction can change`)
       } else if ((e.percent !== undefined) !== (kind === 'percent')) {
         report(file, path, `"${e.stat}" takes ${kind === 'percent' ? 'percent' : 'add'}`)

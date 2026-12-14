@@ -32,13 +32,14 @@ import {
   siegeDays,
   slaveShare,
   factionLines,
+  provinceFactionLines,
   burnsCoal,
   coalMetShare,
   coalMobility,
   coalProduction,
   coalShort,
 } from '../sim'
-import { factionNotes } from './faction-text'
+import { factionNotes, provinceFactionNotes } from './faction-text'
 import { provinceMeters } from './faction-view'
 import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
@@ -569,6 +570,10 @@ export function provinceEconomyView(
           ? [t(UI_TEXT.provinceSlaveLabor, { percent: signedWhole(toNumber(o.labor) * 100) })]
           : []),
         ...(made ? factionNotes(game, rules, ownerId, 'production', text) : []),
+        ...(made ? provinceFactionNotes(game, rules, key, 'production', text) : []),
+        ...(made && id === 'luxuries'
+          ? provinceFactionNotes(game, rules, key, 'luxuries', text)
+          : []),
         ...(made ? coalNote : []),
         ...research(kinds),
       ]
@@ -632,7 +637,10 @@ export function provinceEconomyView(
     })
     const parts = o.farmingParts
     // The faction meters raising production, named: "Caste rigidity".
-    const factionFarm = factionLines(game, rules, ownerId, 'production')
+    const factionFarm = [
+      ...factionLines(game, rules, ownerId, 'production'),
+      ...provinceFactionLines(game, rules, key, 'production'),
+    ]
       .map((l) => t(`meter.${l.meter}.name`))
       .join(t(UI_TEXT.listSeparator))
     produces.push({
