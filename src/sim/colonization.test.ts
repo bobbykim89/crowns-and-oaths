@@ -8,6 +8,7 @@ import { REBELS } from './military'
 import { monthsToDays } from './modifiers'
 import { cedeProvince } from './ownership'
 import { rebelsDay } from './rebels'
+import { localStability } from './stability'
 import { addArmy, setStock, withColonies } from './test-rules'
 
 // Colonization: Leon explores unowned land next to a colony, the natives answer, and Leon settles it.
@@ -264,4 +265,17 @@ test("answerSite gives an exploration the natives' answer at once, without the d
   expect(natives(answerSite(exploring, rules, 'g', 'resist'))).toHaveLength(1)
   // Nothing to answer: unchanged.
   expect(answerSite(start(), rules, 'g', 'welcome')).toEqual(start())
+})
+
+test('a colony settled mid-month has its local stability at once, not the 0 of unowned land', () => {
+  const settled = due(run(answer(seedFor('trade')), { type: 'settle', province: 'g' }))
+  expect(localStability(settled, rules, 'g')).toBeGreaterThan(0)
+  expect(settled.provinces.g!.stability).toBe(localStability(settled, rules, 'g'))
+})
+
+test('settling is refused once no colony borders the land, before anything is paid', () => {
+  const trade = answer(seedFor('trade'))
+  expect(refusal(cedeProvince(trade, rules, 'd', 'south'), { type: 'settle', province: 'g' })).toBe(
+    'ui.colony.notNext',
+  )
 })

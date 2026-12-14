@@ -1,4 +1,4 @@
-import { exploreProblem, nativesIn, siteCost, type SiteCost } from './colonization'
+import { bordersColony, exploreProblem, nativesIn, siteCost, type SiteCost } from './colonization'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
 import { fixed } from './fixed'
@@ -48,6 +48,8 @@ export function colonyCommandRefusal(
     if (!site || site.country !== country || site.stage !== 'explored') {
       return refuse('ui.colony.notExplored')
     }
+    // A site no colony borders is lost tomorrow: nothing is paid for it.
+    if (!bordersColony(state, rules, country, command.province)) return refuse('ui.colony.notNext')
     if (nativesIn(state, command.province)) return refuse('ui.colony.natives')
   }
   const cost = colonyCommandCost(state, rules, command)

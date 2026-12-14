@@ -7,6 +7,7 @@ import { REBELS } from './military'
 import { cedeProvince } from './ownership'
 import { raiseRebels } from './rebels'
 import { withPopulation } from './slaves'
+import { localStability } from './stability'
 import { notify } from './succession'
 
 // Colonization: Leon explores unowned native land next to one of its colonies, the natives answer by the
@@ -244,6 +245,15 @@ function settled(
         colony: true,
         conquest: null,
       },
+    },
+  }
+  // Unowned land held stability 0: the new colony's own counts at once, not only from the next 1st.
+  const colony = s.provinces[province]!
+  s = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      [province]: { ...colony, stability: localStability(s, rules, province) },
     },
   }
   s = countColonyWork(s, rules, site.country, 'settled')
