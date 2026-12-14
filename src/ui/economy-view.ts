@@ -36,6 +36,8 @@ import {
   burnsCoal,
   coalMetShare,
   coalMobility,
+  colonyManpowerShare,
+  coveringMeter,
   coalProduction,
   coalShort,
 } from '../sim'
@@ -341,6 +343,22 @@ export function topBarView(
     }
   }
 
+  /** "Bond with Colonies 62: colonies give 62% of their manpower", while a meter scales the colonies'. */
+  const coveredManpower = (): string[] => {
+    const share = colonyManpowerShare(game, rules, country)
+    const m = coveringMeter(rules, country)
+    const value = m ? game.factions[country]?.meters[m.id]?.value : undefined
+    if (share === null || !m || value === undefined) return []
+    const points = toNumber(value)
+    return [
+      t(UI_TEXT.manpowerCovered, {
+        meter: t(`meter.${m.id}.name`),
+        value: text.number(points, { decimals: Number.isInteger(points) ? 0 : 1 }),
+        percent: text.number(Math.round(toNumber(share) * 100), { decimals: 0 }),
+      }),
+    ]
+  }
+
   const manpower = (): StatView => {
     const share = draftableShare(rules, state.stability)
     const base = rules.government.manpower.base
@@ -391,6 +409,7 @@ export function topBarView(
           }),
           t(UI_TEXT.manpowerRevolt),
           ...(nonCore ? [t(UI_TEXT.manpowerNotCore)] : []),
+          ...coveredManpower(),
           ...factionNotes(game, rules, country, 'manpower', text),
         ],
         article: 'manpower',

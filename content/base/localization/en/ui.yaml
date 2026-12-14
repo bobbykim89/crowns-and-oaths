@@ -202,6 +202,7 @@ ui:
     stability: 'Stability {change}%'
     revolt: Provinces in revolt or occupied don't count.
     notCore: Provinces not a core count half their people.
+    covered: '{meter} {value}: colonies give {percent}% of their manpower'
     pool: 'Pool: {pool} of {max} can be drafted now'
     refill: Refill
     recruited: Recruited

@@ -162,6 +162,7 @@ export const UI_TEXT = {
   manpowerStability: 'ui.manpower.stability',
   manpowerRevolt: 'ui.manpower.revolt',
   manpowerNotCore: 'ui.manpower.notCore',
+  manpowerCovered: 'ui.manpower.covered',
   manpowerPool: 'ui.manpower.pool',
   manpowerRefill: 'ui.manpower.refill',
   manpowerRecruited: 'ui.manpower.recruited',

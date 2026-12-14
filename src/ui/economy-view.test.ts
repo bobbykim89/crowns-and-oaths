@@ -994,3 +994,14 @@ test("a colony's tooltips name the bond's production and luxuries; the mainland'
   const plain = mainland.produces.find((p) => p.id === 'goods')!
   expect(plain.breakdown?.notes ?? []).not.toContain('Bond with Colonies +25%')
 })
+
+test("the manpower tooltip names the bond's share of the colonies' manpower", () => {
+  const rules = withColonies()
+  const g = withMeter(newGame(rules, 1, 'north'), 'north', 'bond', fixed(62))
+  const manpower = topBarView(g, rules, 'north', text).find((s) => s.id === 'manpower')!
+  expect(manpower.breakdown!.notes).toContain(
+    'Bond with Colonies 62: colonies give 62% of their manpower',
+  )
+  const plain = topBarView(newGame(testRules(), 1), testRules(), 'north', text)
+  expect(plain.find((s) => s.id === 'manpower')!.breakdown!.notes.join()).not.toContain('colonies')
+})
