@@ -77,6 +77,8 @@ const triggerSchema = z.discriminatedUnion('kind', [
     chancePercent: z.number().min(0).max(100),
     conditions: z.array(conditionSchema).default([]),
   }),
+  /** At or below `atMost`, `cause` rises in every colony the country holds. */
+  z.strictObject({ kind: z.literal('coloniesRise'), atMost: points, cause: id }),
   /** Each of the country's provinces holds at most value × `percentPerPoint` slaves; the rest go free. */
   z.strictObject({ kind: z.literal('slaveCap'), percentPerPoint: z.number().min(0).max(100) }),
   /** Below `below`, on a monthly chance, the member lowest in relation with the country leaves the federation. */
@@ -241,6 +243,7 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
 }
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
+  if (t.kind === 'coloniesRise') return { kind: t.kind, atMost: fixed(t.atMost), cause: t.cause }
   if (t.kind === 'slaveCap') return { kind: t.kind, perPoint: percent(t.percentPerPoint) }
   if (t.kind === 'memberLeaves') {
     return { kind: t.kind, below: fixed(t.below), chance: percent(t.chancePercent) }
@@ -466,7 +469,7 @@ export function checkFactions(
         }
       }
       for (const t of m.triggers) {
-        if (t.kind === 'civilWar' && !causes.has(t.cause)) {
+        if ((t.kind === 'civilWar' || t.kind === 'coloniesRise') && !causes.has(t.cause)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown cause "${t.cause}"`)
         }
         if (t.kind === 'membersRefuse' && t.pledge && !known.has(t.pledge.against)) {

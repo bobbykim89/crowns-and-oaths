@@ -1976,7 +1976,17 @@ export const BOND_METER: MeterRules = {
       ],
     },
   ],
-  triggers: [],
+  triggers: [{ kind: 'coloniesRise', atMost: 0, cause: 'colonies_rising' }],
+}
+
+/** The colonies' great revolt: into the dormant free_colonies after 6 months, nobody defecting, the bond to 30. */
+export const COLONIES_RISING: GreatRevoltRules = {
+  id: 'colonies_rising',
+  to: 'free_colonies',
+  waitMonths: 6,
+  garrisonWaitMonths: null,
+  defectOneIn: 0,
+  reset: { meter: 'bond', value: fixed(30) },
 }
 
 /**
@@ -1999,7 +2009,10 @@ export function withColonies(edit: (rules: Mutable<GameRules>) => void = () => {
     r.start.owners.d = 'north'
     r.start.population.g = 40_000
   })
-  const r = withFaction(base, 'north', 'leon', [BOND_METER]) as Mutable<GameRules>
+  const r = withFaction(base, 'north', 'leon', [BOND_METER], {}, [
+    'free_colonies',
+  ]) as Mutable<GameRules>
+  r.factions.causes = [COLONIES_RISING]
   edit(r)
   return r as GameRules
 }

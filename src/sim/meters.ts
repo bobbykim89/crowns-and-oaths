@@ -7,6 +7,7 @@ import type { GameRules, GameState } from './game'
 import { civilWarProvinces } from './civil-war'
 import { dominanceOf } from './dominance'
 import {
+  coloniesOf,
   coveredRegions,
   coveringMeter,
   isColony,
@@ -168,6 +169,13 @@ export const METER_TRIGGERS: {
       .filter((p) => p.region === region && state.provinces[p.key]?.owner === country)
       .map((p) => p.key)
     return startGreatRevolt(state, rules, country, cause, provinces)
+  },
+  // At or below its edge, every colony the country holds rises together; with none, nothing does.
+  coloniesRise: (state, rules, country, trigger, value) => {
+    if (value > trigger.atMost) return state
+    const colonies = coloniesOf(state, rules, country)
+    if (colonies.length === 0) return state
+    return startGreatRevolt(state, rules, country, trigger.cause, colonies)
   },
   // Each of the country's provinces above its cap frees the rest; a rising value enslaves nobody.
   slaveCap: (state, rules, country, trigger, value) => {

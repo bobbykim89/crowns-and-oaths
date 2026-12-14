@@ -193,8 +193,14 @@ test('the scenario starts on 1 January 149', () => {
   expect(content().text.t('date.format')).toBe('{day} {month} {year}')
 })
 
-/** The two Muberk factions that wake in a civil war, and the two lands Aidmir's slaves may free. */
-const DORMANT = ['muberk_patriarchs', 'muberk_loyalists', 'free_aravell', 'free_midland']
+/** The two Muberk factions that wake in a civil war, the two lands Aidmir's slaves may free, and Leon's colonies. */
+const DORMANT = [
+  'muberk_patriarchs',
+  'muberk_loyalists',
+  'free_aravell',
+  'free_midland',
+  'leon_free_colonies',
+]
 
 const KUSH_KINGDOMS: Readonly<Record<string, readonly string[]>> = {
   north_kush: ['tavrakand', 'himesh'],
@@ -819,6 +825,7 @@ test('every country has its government and culture', () => {
     muberk_loyalists: ['empire', 'muberk'],
     free_aravell: ['kingdom', 'northern'],
     free_midland: ['kingdom', 'muberk'],
+    leon_free_colonies: ['kingdom', 'leon'],
     ...Object.fromEntries(KUSH.map((k) => [k, ['kingdom', 'kush'] as [string, string]])),
   }
   expect(
@@ -965,7 +972,7 @@ test('starting relations follow the faction table', () => {
   expect(attitude[pairKey('aidmir', 'seirone')]).toBe('hostile')
   expect(federation).toEqual(['seirone', 'dagoria', 'white_mountain', 'ipiron', 'sarga'])
   // The dormant countries start neutral with everyone.
-  expect(Object.keys(value)).toHaveLength((29 * 28) / 2)
+  expect(Object.keys(value)).toHaveLength((30 * 29) / 2)
   expect(attitude[pairKey('muberk_patriarchs', 'muberk')]).toBe('neutral')
 })
 

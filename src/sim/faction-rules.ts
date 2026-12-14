@@ -79,6 +79,8 @@ export type MeterTrigger =
   | { kind: 'event'; event: string; chance: Fixed; conditions: readonly Condition[] }
   /** A regional meter's: a region at or below `atMost` rises as its cause, every province the country holds there. */
   | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
+  /** At or below `atMost`, `cause` rises in every colony the country holds (Leon's colonies breaking away). */
+  | { kind: 'coloniesRise'; atMost: Fixed; cause: string }
   /** Each of the country's provinces holds at most value × `perPoint` of its people as slaves; the rest go free. */
   | { kind: 'slaveCap'; perPoint: Fixed }
   /** Below `below`, on its monthly `chance`, the member lowest in relation with the country leaves the federation. */

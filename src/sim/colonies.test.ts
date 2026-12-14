@@ -7,6 +7,10 @@ import { advanceConstruction } from './construction'
 import { factionBonus, meterCauses, meterValue, metersMonth, provinceFactionLines } from './meters'
 import { cedeProvince } from './ownership'
 import { setConstruction, withColonies, withMeter } from './test-rules'
+import { greatRevoltDay } from './great-revolts'
+import { monthsToDays } from './modifiers'
+import { endRevolt } from './rebels'
+import { isDormant } from './faction-rules'
 
 const rules = withColonies()
 
@@ -155,4 +159,44 @@ test('the link costs 1 a month while the lanes average below 50%', () => {
   expect(meterCauses(at(0, 0), none, 'north', 'bond')).toEqual([
     { cause: 'drift', amount: fixed(-0.5) },
   ])
+})
+
+// At bond 0 the colonies rise together and, unbeaten, break away to the dormant free_colonies.
+
+/** North (Leon, the player) with its bond at 0 on a 1st: the colonies rise. */
+function risen(from: GameState = leon(0)): GameState {
+  return metersMonth(withMeter(from, 'north', 'bond', 0), rules)
+}
+
+test('at bond 0 the colonies rise together and break away after 6 months', () => {
+  const s = risen(settled(leon(0)))
+  expect(s.greatRevolts.map((r) => [r.cause, r.provinces])).toEqual([
+    ['colonies_rising', ['d', 'g']],
+  ])
+  expect(s.provinces.a!.revolt).toBe(false)
+  const gone = greatRevoltDay(
+    { ...s, day: s.greatRevolts[0]!.since + monthsToDays(rules, 6) },
+    rules,
+  )
+  expect(gone.provinces.d!.owner).toBe('free_colonies')
+  expect(gone.provinces.g!.owner).toBe('free_colonies')
+  expect(isDormant(gone, rules, 'free_colonies')).toBe(false)
+  expect(meterValue(gone, rules, 'north', 'bond')).toBe(fixed(30))
+})
+
+test('a second 1st at 0 raises nothing more', () => {
+  const again = risen(risen())
+  expect(again.greatRevolts).toHaveLength(1)
+})
+
+test('with no colonies the bond at 0 raises nothing', () => {
+  const none = cedeProvince(leon(0), rules, 'd', 'south')
+  expect(risen(none).greatRevolts).toEqual([])
+})
+
+test('beaten, the revolt ends and the bond is 30', () => {
+  const s = greatRevoltDay(endRevolt(risen(), rules, 'd'), rules)
+  expect(s.greatRevolts).toEqual([])
+  expect(s.provinces.d!.owner).toBe('north')
+  expect(meterValue(s, rules, 'north', 'bond')).toBe(fixed(30))
 })

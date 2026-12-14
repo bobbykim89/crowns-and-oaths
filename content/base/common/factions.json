@@ -76,6 +76,7 @@
           "start": 60,
           "drift": -0.5,
           "covers": { "regions": ["leon_colonies", "eastern_isles"], "manpower": true },
+          "triggers": [{ "kind": "coloniesRise", "atMost": 0, "cause": "leon_colonies_rising" }],
           "inputs": [
             { "kind": "colonyBuildings", "amount": 2 },
             { "kind": "coloniesSettled", "amount": 3 },
@@ -211,6 +212,13 @@
   "raidsAtPeace": ["mercia"],
   "peaceRaidRelation": 2,
   "causes": [
+    {
+      "id": "leon_colonies_rising",
+      "to": "leon_free_colonies",
+      "waitMonths": 6,
+      "defectOneIn": 0,
+      "reset": { "meter": "bond", "value": 30 }
+    },
     {
       "id": "aidmir_aravell_rising",
       "to": "free_aravell",

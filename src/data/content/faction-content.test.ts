@@ -65,6 +65,7 @@ test("the base pack's factions load", async () => {
     'muberk_loyalists',
     'free_aravell',
     'free_midland',
+    'leon_free_colonies',
   ])
 })
 
@@ -415,4 +416,29 @@ test("the scenario's colonial lanes are sea zones", async () => {
     { kind: 'coloniesSettled', amount: fixed(3) },
     { kind: 'colonialLink', below: fixed(50), amount: fixed(-1) },
   ])
+})
+
+test("the colonies' rising names a cause, and the base game's wakes the Free Colonies", async () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        const mood = f.factions[0]!.meters[0]! as unknown as { triggers: object[] }
+        mood.triggers.push({ kind: 'coloniesRise', atMost: 0, cause: 'no_such_cause' })
+      }),
+    ),
+  ).toContain('unknown cause "no_such_cause"')
+  const { rules } = await loadBaseContent()
+  const bond = rules.factions.meters.leon!.find((m) => m.id === 'bond')!
+  expect(bond.triggers).toEqual([
+    { kind: 'coloniesRise', atMost: 0, cause: 'leon_colonies_rising' },
+  ])
+  expect(rules.factions.causes.find((c) => c.id === 'leon_colonies_rising')).toEqual({
+    id: 'leon_colonies_rising',
+    to: 'leon_free_colonies',
+    waitMonths: 6,
+    garrisonWaitMonths: null,
+    defectOneIn: 0,
+    reset: { meter: 'bond', value: fixed(30) },
+  })
+  expect(rules.factions.dormant).toContain('leon_free_colonies')
 })
