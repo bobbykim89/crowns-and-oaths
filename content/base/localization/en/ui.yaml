@@ -1062,6 +1062,8 @@ ui:
     task:
       one: '{task}: {count} month left'
       other: '{task}: {count} months left'
+    # An open task set in one province, named with it: "Build up the colony in Costa Serena".
+    taskIn: '{task} in {province}'
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
     luxuriesLine: '{name}: luxuries {change}'

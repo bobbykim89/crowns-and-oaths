@@ -312,3 +312,20 @@ test("the Faction panel names what the bond's band gives the colonies", () => {
   expect(at(10).band).toBe('Separatist')
   expect(at(10).effects).toEqual(['Revolt risk +5%'])
 })
+
+test("an open task set in a province names the province, so the colonies' request says which colony", () => {
+  const g = newGame(rules, 1, 'leon')
+  const until = g.day + monthsToDays(rules, 11)
+  const leon = {
+    ...g.countries.leon!,
+    tasks: [
+      { task: 'colony_request', until, province: 'costa_serena', level: 1 },
+      { task: 'expedition', until },
+    ],
+  }
+  const view = factionView({ ...g, countries: { ...g.countries, leon } }, rules, 'leon', text)!
+  expect(view.tasks).toEqual([
+    'Build up the colony in Costa Serena: 11 months left',
+    'The expedition returns: 11 months left',
+  ])
+})

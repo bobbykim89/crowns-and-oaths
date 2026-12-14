@@ -866,6 +866,7 @@ export const UI_TEXT = {
   factionStill: 'ui.faction.still',
   factionDecisions: 'ui.faction.decisions',
   factionTasks: 'ui.faction.tasks',
+  factionTaskIn: 'ui.faction.taskIn',
   factionStatStability: 'ui.faction.stat.stabilityTarget',
   factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   factionStatRevoltRisk: 'ui.faction.stat.revoltRisk',

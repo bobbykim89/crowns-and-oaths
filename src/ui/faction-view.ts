@@ -16,6 +16,7 @@ import {
   type MeterInput,
   type MeterRules,
 } from '../sim'
+import { textProvinceName } from './event-view'
 import { decisionsView, type DecisionRowView } from './decisions-view'
 import type { StatView } from './economy-view'
 import { factionStatText, signedPoints } from './faction-text'
@@ -221,7 +222,13 @@ export function factionView(
     decisions: decisionsView(game, rules, player, text).filter((row) => own.has(row.id)),
     tasks: (game.countries[player]?.tasks ?? []).map((task) =>
       text.plural(FACTION_TASK_LEFT, monthsUntil(rules, game.day, task.until), {
-        task: t(`task.${task.task}.name`),
+        task:
+          task.province === undefined
+            ? t(`task.${task.task}.name`)
+            : t(UI_TEXT.factionTaskIn, {
+                task: t(`task.${task.task}.name`),
+                province: textProvinceName(text)(task.province),
+              }),
       }),
     ),
   }
