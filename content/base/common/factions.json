@@ -76,6 +76,11 @@
           "start": 60,
           "drift": -0.5,
           "covers": { "regions": ["leon_colonies", "eastern_isles"], "manpower": true },
+          "inputs": [
+            { "kind": "colonyBuildings", "amount": 2 },
+            { "kind": "coloniesSettled", "amount": 3 },
+            { "kind": "colonialLink", "below": 50, "amount": -1 }
+          ],
           "bands": [
             { "from": 0, "effects": [{ "stat": "revolt.risk", "percent": 10, "to": 0 }] },
             { "from": 20, "effects": [] },

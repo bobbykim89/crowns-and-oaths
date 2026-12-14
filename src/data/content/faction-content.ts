@@ -56,6 +56,12 @@ const inputSchema = z.discriminatedUnion('kind', [
     amount: points,
     lossesPercent: z.number().min(0).max(100),
   }),
+  /** A covering meter's: `amount` for each building finished in a colony this month. */
+  z.strictObject({ kind: z.literal('colonyBuildings'), amount: points }),
+  /** A covering meter's: `amount` for each colony settled this month. */
+  z.strictObject({ kind: z.literal('coloniesSettled'), amount: points }),
+  /** `amount` a month while the player's dominance over the colonial lanes averages below `below` points. */
+  z.strictObject({ kind: z.literal('colonialLink'), below: points, amount: points }),
 ])
 
 const triggerSchema = z.discriminatedUnion('kind', [
@@ -222,7 +228,11 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
       return { kind: 'warLean', decision: i.decision, perMonth: fixed(i.perMonth) }
     case 'perActiveTradeRoute':
     case 'raids':
+    case 'colonyBuildings':
+    case 'coloniesSettled':
       return { kind: i.kind, amount: fixed(i.amount) }
+    case 'colonialLink':
+      return { kind: i.kind, below: fixed(i.below), amount: fixed(i.amount) }
     case 'slaveShare':
       return { kind: i.kind, above: percent(i.abovePercent), amount: fixed(i.amount) }
     case 'suppression':

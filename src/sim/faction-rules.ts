@@ -66,6 +66,12 @@ export type MeterInput =
    * region; each such army then loses `losses` of its soldiers, and the region's slaves `losses` once.
    */
   | { kind: 'suppression'; amount: Fixed; losses: Fixed }
+  /** `amount` for each building or infrastructure level finished in a colony this month. */
+  | { kind: 'colonyBuildings'; amount: Fixed }
+  /** `amount` for each colony settled this month. */
+  | { kind: 'coloniesSettled'; amount: Fixed }
+  /** `amount` a month while the player's dominance over the scenario's colonial lanes averages below `below`. */
+  | { kind: 'colonialLink'; below: Fixed; amount: Fixed }
 
 /** What a meter sets off: a great revolt past a value, or an event on a monthly chance. */
 export type MeterTrigger =
@@ -294,6 +300,8 @@ export interface FactionState {
   bonuses: Readonly<Record<string, Fixed>>
   /** Whether the coalition has formed against this country (it forms once). */
   coalition: boolean
+  /** This month's colony work, moved into its covering meter on the 1st: buildings finished, colonies settled. */
+  tally?: { built: number; settled: number }
 }
 
 /** The regions `holds` has land in that `m` covers, in map order. */

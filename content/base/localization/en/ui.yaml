@@ -1024,6 +1024,9 @@ ui:
       perActiveTradeRoute: Active trade routes
       slaveShare: Slave share
       suppression: Suppression
+      colonyBuildings: Buildings finished in colonies
+      coloniesSettled: Colonies settled
+      colonialLink: Colonial lanes (dominance below 50%)
       raids: Raids that took plunder
       warLean: The war
       lean: Lean

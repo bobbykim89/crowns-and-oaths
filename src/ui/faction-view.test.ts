@@ -277,3 +277,18 @@ test('after Leave: no cavalry, no bribes, no Council, no dominance shown, and th
   }
   expect(isFederation(left, 'seirone', 'sarga')).toBe(false)
 })
+
+test("the Faction panel names the bond's causes", () => {
+  let g = newGame(rules, 1, 'leon')
+  g = {
+    ...g,
+    factions: { ...g.factions, leon: { ...g.factions.leon!, tally: { built: 2, settled: 1 } } },
+  }
+  const bond = factionView(g, rules, 'leon', text)!.meters[0]!
+  expect(bond.causes).toEqual([
+    'Drift -0.5',
+    'Buildings finished in colonies +4',
+    'Colonies settled +3',
+    'Colonial lanes (dominance below 50%) -1',
+  ])
+})

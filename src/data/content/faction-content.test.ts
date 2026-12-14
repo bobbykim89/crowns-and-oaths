@@ -395,3 +395,24 @@ test("Leon's bond loads", async () => {
     to: percent(25),
   })
 })
+
+test("the scenario's colonial lanes are sea zones", async () => {
+  const lanes = (zones: string[]) =>
+    loadContent(
+      testPackWith('scenarios/149/scenario.json', TEST_SCENARIO, (s) => {
+        Object.assign(s, { colonialLanes: zones })
+      }),
+    )
+  expect(problems(lanes(['nowhere']))).toContain('unknown sea zone "nowhere"')
+  expect(problems(lanes(['a']))).toContain('unknown sea zone "a"')
+  expect(loaded(lanes(['s', 'l'])).rules.start.colonialLanes).toEqual(['s', 'l'])
+  expect(loaded(loadContent(testPack())).rules.start.colonialLanes).toEqual([])
+  const { rules } = await loadBaseContent()
+  expect(rules.start.colonialLanes).toEqual(['sapphire_sea', 'colonial_strait'])
+  const bond = rules.factions.meters.leon!.find((m) => m.id === 'bond')!
+  expect(bond.inputs).toEqual([
+    { kind: 'colonyBuildings', amount: fixed(2) },
+    { kind: 'coloniesSettled', amount: fixed(3) },
+    { kind: 'colonialLink', below: fixed(50), amount: fixed(-1) },
+  ])
+})

@@ -76,6 +76,9 @@ const CAUSE_TEXT: Record<MeterInput['kind'] | 'drift', string> = {
   warLean: UI_TEXT.factionCauseWar,
   slaveShare: UI_TEXT.factionCauseSlaveShare,
   suppression: UI_TEXT.factionCauseSuppression,
+  colonyBuildings: UI_TEXT.factionCauseColonyBuildings,
+  coloniesSettled: UI_TEXT.factionCauseColoniesSettled,
+  colonialLink: UI_TEXT.factionCauseColonialLink,
 }
 
 /** Points as the meter shows them: whole, or to a tenth. */

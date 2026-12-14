@@ -113,6 +113,8 @@ export interface GameRules {
     claims: readonly { country: string; on: string; region: string }[]
     /** Each country's finished research projects; a country absent has none. */
     research: Readonly<Record<string, readonly string[]>>
+    /** The sea zones linking Leon to its colonies: its dominance over them feeds the bond. */
+    colonialLanes: readonly string[]
   }
 }
 

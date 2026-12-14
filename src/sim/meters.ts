@@ -5,8 +5,10 @@ import { fireEvent } from './event-firing'
 import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { civilWarProvinces } from './civil-war'
+import { dominanceOf } from './dominance'
 import {
   coveredRegions,
+  coveringMeter,
   isColony,
   metersOf,
   regionalState,
@@ -77,6 +79,44 @@ export const METER_INPUTS: {
   // Once, however many armies hold the region down.
   suppression: (state, rules, country, input, region) =>
     region !== null && suppressors(state, rules, country, region).length > 0 ? input.amount : 0,
+  // Each building or level finished in a colony so far this month.
+  colonyBuildings: (state, _rules, country, input) =>
+    input.amount * (state.factions[country]?.tally?.built ?? 0),
+  // Each colony settled so far this month.
+  coloniesSettled: (state, _rules, country, input) =>
+    input.amount * (state.factions[country]?.tally?.settled ?? 0),
+  // While the lanes the scenario names are held below the edge; nothing with none named.
+  colonialLink: (state, rules, _country, input) =>
+    rules.start.colonialLanes.length > 0 && laneDominance(state, rules) < input.below
+      ? input.amount
+      : 0,
+}
+
+/** The player's dominance over the colonial lanes, averaged, in points; 0 with none named. */
+export function laneDominance(state: GameState, rules: GameRules): Fixed {
+  const lanes = rules.start.colonialLanes
+  if (lanes.length === 0) return 0
+  const total = lanes.reduce((sum, z) => sum + dominanceOf(state, z), 0)
+  return roundDiv(total, lanes.length)
+}
+
+/** The player's tally of colony work this month, one more `kind`: a building finished, or a colony settled. */
+export function countColonyWork(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  kind: 'built' | 'settled',
+): GameState {
+  const here = state.factions[country]
+  if (country !== state.player || !here || !coveringMeter(rules, country)) return state
+  const tally = here.tally ?? { built: 0, settled: 0 }
+  return {
+    ...state,
+    factions: {
+      ...state.factions,
+      [country]: { ...here, tally: { ...tally, [kind]: tally[kind] + 1 } },
+    },
+  }
 }
 
 /**
@@ -452,6 +492,14 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
         region: string | null,
       ) => GameState
       for (const [value, region] of values) s = act(s, rules, country, trigger, value, region)
+    }
+  }
+  // This month's colony work is spent: the tally starts again.
+  const after = s.factions[country]
+  if (after?.tally) {
+    s = {
+      ...s,
+      factions: { ...s.factions, [country]: { ...after, tally: { built: 0, settled: 0 } } },
     }
   }
   return s

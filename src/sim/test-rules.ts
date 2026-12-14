@@ -687,6 +687,7 @@ export function testRules(): GameRules {
       fleets: [],
       claims: [],
       research: {},
+      colonialLanes: [],
     },
   }
 }
