@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { createText, formatGameDate, parseLocalization } from './localization'
+import { createText, formatGameDate, parseLocalization, widestGameDate } from './localization'
 
 const file = (text: string, path = 'localization/en/ui.yaml') => ({ path, text })
 
@@ -96,6 +96,18 @@ describe('formatGameDate', () => {
     expect(formatGameDate(createText(names('{month} {day}, {year}')), { months }, date)).toBe(
       'March 14, 149',
     )
+  })
+
+  test("widestGameDate is the year's longest date: a two-digit day and the longest month name", () => {
+    const text = createText(
+      new Map([
+        ['date.format', '{day} {month} {year}'],
+        ...months.map(
+          ({ id }) => [`calendar.month.${id}`, id[0]!.toUpperCase() + id.slice(1)] as const,
+        ),
+      ]),
+    )
+    expect(widestGameDate(text, { months }, 149)).toBe('28 September 149')
   })
 })
 

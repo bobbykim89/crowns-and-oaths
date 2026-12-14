@@ -73,6 +73,21 @@ const triggerSchema = z.discriminatedUnion('kind', [
   }),
   /** Each of the country's provinces holds at most value × `percentPerPoint` slaves; the rest go free. */
   z.strictObject({ kind: z.literal('slaveCap'), percentPerPoint: z.number().min(0).max(100) }),
+  /** Below `below`, on a monthly chance, the member lowest in relation with the country leaves the federation. */
+  z.strictObject({
+    kind: z.literal('memberLeaves'),
+    below: points,
+    chancePercent: z.number().min(0).max(100),
+  }),
+  /** An allied member refuses the country's call below `belowRelation`, or while the meter is below `below`. */
+  z.strictObject({
+    kind: z.literal('membersRefuse'),
+    belowRelation: points,
+    below: points,
+    change: points,
+    /** While the country holds `flag`, its allied members join its war on `against` whatever they'd say. */
+    pledge: z.strictObject({ flag: id, against: id }).optional(),
+  }),
   /** A regional meter's: a region at or below `atMost` rises as the cause named for it. */
   z.strictObject({
     kind: z.literal('slaveRebellion'),
@@ -88,7 +103,16 @@ const meterSchema = z.strictObject({
   start: points,
   drift: points.default(0),
   inputs: z.array(inputSchema).default([]),
-  bands: z.array(z.strictObject({ from: points, effects: z.array(effectSchema) })).min(1),
+  bands: z
+    .array(
+      z.strictObject({
+        from: points,
+        effects: z.array(effectSchema),
+        /** A text, `meter.<id>.note.<place>`, names what the band does beyond its stats. */
+        note: z.literal(true).optional(),
+      }),
+    )
+    .min(1),
   triggers: z.array(triggerSchema).default([]),
   /** One value for each region its country holds land in, but `except`; a region gained later starts at `regained`. */
   regional: z
@@ -125,6 +149,24 @@ const slavesSchema = z.strictObject({
   ),
 })
 
+const coalSchema = z.strictObject({
+  /** The factions whose player burns coal. */
+  burners: z.array(id),
+  /** Coal a regiment burns a day. */
+  perRegiment: z.number().min(0),
+  /** A unit's own burn a regiment a day. */
+  perUnit: z.record(id, z.number().min(0)),
+  /** Production and mobility gained at a fully met month, in percent. */
+  productionPercent: z.number(),
+  mobilityPercent: z.number(),
+  /** A share met below this, in percent, is a shortage. */
+  shortBelowPercent: share,
+  /** Production in a shortage, in percent. */
+  shortProductionPercent: z.number().max(0),
+  /** The units that fight at half attack in a shortage. */
+  weakUnits: z.array(id),
+})
+
 export const factionsSchema = z.strictObject({
   factions: z.array(z.strictObject({ id, meters: z.array(meterSchema) })),
   raidsAtPeace: z.array(id).default([]),
@@ -143,6 +185,18 @@ export const factionsSchema = z.strictObject({
     }),
   ),
   slaves: slavesSchema,
+  coal: coalSchema,
+  /**
+   * The coalition against a rising kingdom of `faction`: past `growth` × its starting provinces, every other
+   * country of it moves its relation by `relation` points and the bordering ones pact. None when absent.
+   */
+  coalition: z
+    .strictObject({
+      faction: id,
+      growth: z.number().min(1).max(100),
+      relation: z.number().min(-100).max(0),
+    })
+    .optional(),
 })
 export type FactionsFile = z.infer<typeof factionsSchema>
 
@@ -174,6 +228,18 @@ function toInput(i: z.infer<typeof inputSchema>): MeterInput {
 
 function toTrigger(t: z.infer<typeof triggerSchema>): MeterTrigger {
   if (t.kind === 'slaveCap') return { kind: t.kind, perPoint: percent(t.percentPerPoint) }
+  if (t.kind === 'memberLeaves') {
+    return { kind: t.kind, below: fixed(t.below), chance: percent(t.chancePercent) }
+  }
+  if (t.kind === 'membersRefuse') {
+    return {
+      kind: t.kind,
+      belowRelation: fixed(t.belowRelation),
+      below: fixed(t.below),
+      change: fixed(t.change),
+      ...(t.pledge === undefined ? {} : { pledge: t.pledge }),
+    }
+  }
   if (t.kind === 'slaveRebellion') {
     return { kind: t.kind, atMost: fixed(t.atMost), causes: t.causes }
   }
@@ -201,7 +267,11 @@ function toMeter(m: z.infer<typeof meterSchema>): MeterRules {
     start: fixed(m.start),
     drift: fixed(m.drift),
     inputs: m.inputs.map(toInput),
-    bands: m.bands.map((b) => ({ from: fixed(b.from), effects: b.effects.map(toEffect) })),
+    bands: m.bands.map((b) => ({
+      from: fixed(b.from),
+      effects: b.effects.map(toEffect),
+      ...(b.note ? { note: true as const } : {}),
+    })),
     triggers: m.triggers.map(toTrigger),
     ...(m.regional
       ? {
@@ -273,6 +343,26 @@ export function toFactionRules(
         points: fixed(r.points),
       })),
     },
+    coal: {
+      burners: file.coal.burners,
+      perRegiment: fixed(file.coal.perRegiment),
+      perUnit: Object.fromEntries(
+        Object.entries(file.coal.perUnit).map(([unit, burn]) => [unit, fixed(burn)]),
+      ),
+      production: percent(file.coal.productionPercent),
+      mobility: percent(file.coal.mobilityPercent),
+      shortBelow: percent(file.coal.shortBelowPercent),
+      shortProduction: percent(file.coal.shortProductionPercent),
+      weakUnits: file.coal.weakUnits,
+    },
+    coalition:
+      file.coalition === undefined
+        ? null
+        : {
+            faction: file.coalition.faction,
+            growth: fixed(file.coalition.growth),
+            relation: fixed(file.coalition.relation),
+          },
   }
 }
 
@@ -312,6 +402,7 @@ export function checkFactions(
     }
   }
   const causes = new Set(file.causes.map((c) => c.id))
+  const known = new Set(countries.map((c) => c.id))
   file.factions.forEach((f, fi) => {
     f.meters.forEach((m, mi) => {
       const at = `factions.${fi}.meters.${mi}`
@@ -354,6 +445,9 @@ export function checkFactions(
         if (t.kind === 'civilWar' && !causes.has(t.cause)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown cause "${t.cause}"`)
         }
+        if (t.kind === 'membersRefuse' && t.pledge && !known.has(t.pledge.against)) {
+          report(FACTION_FILE, `${at}.triggers`, `unknown country "${t.pledge.against}"`)
+        }
         if (t.kind === 'event' && events !== null && !events.has(t.event)) {
           report(FACTION_FILE, `${at}.triggers`, `unknown event "${t.event}"`)
         }
@@ -370,7 +464,6 @@ export function checkFactions(
     })
   })
   // A cause wakes a dormant country, or hands its provinces to one that exists (Eccitia's Free Tribes).
-  const known = new Set(countries.map((c) => c.id))
   file.causes.forEach((c, i) => {
     if (c.to !== null && !known.has(c.to)) {
       report(FACTION_FILE, `causes.${i}`, `unknown country "${c.to}"`)
@@ -378,6 +471,12 @@ export function checkFactions(
   })
   for (const r of file.raidsAtPeace) {
     if (!factions.has(r)) report(FACTION_FILE, 'raidsAtPeace', `unknown faction "${r}"`)
+  }
+  if (file.coalition && !factions.has(file.coalition.faction)) {
+    report(FACTION_FILE, 'coalition', `unknown faction "${file.coalition.faction}"`)
+  }
+  for (const f of file.coal.burners) {
+    if (!factions.has(f)) report(FACTION_FILE, 'coal.burners', `unknown faction "${f}"`)
   }
   const slaveFactions = [
     ...file.slaves.factions,
@@ -416,6 +515,17 @@ export function checkFactions(
   }
 }
 
+/** Coal's units, its own burns' and its weak ones, must exist. */
+export function checkCoalUnits(
+  file: FactionsFile,
+  units: ReadonlySet<string>,
+  report: Report,
+): void {
+  for (const unit of [...Object.keys(file.coal.perUnit), ...file.coal.weakUnits]) {
+    if (!units.has(unit)) report(FACTION_FILE, 'coal', `unknown unit "${unit}"`)
+  }
+}
+
 /** The text keys factions name: each faction's, meter's, band's (by place) and great revolt's name. */
 export function factionTextKeys(file: FactionsFile | undefined): string[] {
   if (!file) return []
@@ -425,6 +535,7 @@ export function factionTextKeys(file: FactionsFile | undefined): string[] {
       ...f.meters.flatMap((m) => [
         `meter.${m.id}.name`,
         ...m.bands.map((_, i) => `meter.${m.id}.band.${i}`),
+        ...m.bands.flatMap((b, i) => (b.note ? [`meter.${m.id}.note.${i}`] : [])),
       ]),
     ]),
     ...file.causes.map((c) => `greatRevolt.${c.id}.name`),

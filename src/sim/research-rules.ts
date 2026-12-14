@@ -56,6 +56,7 @@ export const EFFICIENCY_EFFECTS = [
   'foodPerDay',
   'mineralsBonus',
   'mineralsPerDay',
+  'coalPerDay',
   'luxuriesPerDay',
   'localStability',
   'researchPerDay',

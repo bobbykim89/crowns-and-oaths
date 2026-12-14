@@ -19,6 +19,7 @@ import { factionLineName } from './faction-text'
 import { textProvinceName } from './event-view'
 import { armyTitle, commanderText } from './military-view'
 import { UI_TEXT } from './text-keys'
+import { countryName } from './country-name'
 
 // A battle as the left panel and the map marker's tooltip show it.
 
@@ -75,9 +76,9 @@ const signedPercent = (text: Text, f: Fixed) =>
   `${text.number(Math.round(toNumber(f) * 100), { decimals: 0, signed: true })}%`
 
 /** The side's name: its first army's country, or the rebels. */
-function sideName(text: Text, country: string | undefined): string {
+function sideName(game: GameState, text: Text, country: string | undefined): string {
   if (country === undefined) return ''
-  return country === REBELS ? text.t(UI_TEXT.militaryRebels) : text.t(`country.${country}.name`)
+  return country === REBELS ? text.t(UI_TEXT.militaryRebels) : countryName(game, text, country)
 }
 
 /** A side's power, cause by cause; `faction` names the player's faction line when the side has one. */
@@ -99,6 +100,7 @@ function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] 
   for (const [value, line] of percents) {
     if (value !== 0) lines.push(line(signedPercent(text, value)))
   }
+  if (p.coalShort) lines.push(t(UI_TEXT.battleCoalShort))
   if (p.commander !== ONE) {
     lines.push(t(UI_TEXT.battleCauseCommander, { factor: trimmed(text, p.commander, 2) }))
   }
@@ -149,9 +151,9 @@ function sideView(
   const today = battle.last?.[side] ?? null
   const commander = bestCommander(game, battle, side)
   return {
-    name: sideName(text, armies[0]?.country),
+    name: sideName(game, text, armies[0]?.country),
     roleText: t(side === 'attacker' ? UI_TEXT.battleAttacking : UI_TEXT.battleDefending),
-    armies: armies.map((a) => ({ id: a.id, title: armyTitle(text, a) })),
+    armies: armies.map((a) => ({ id: a.id, title: armyTitle(game, text, a) })),
     soldiersText: whole(
       text,
       armies.reduce((sum, a) => sum + armySoldiers(a), 0),

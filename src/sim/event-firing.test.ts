@@ -404,3 +404,40 @@ test('the default never takes an option whose conditions fail', () => {
   }
   expect(defaultChoice(game(rules), rules, 'north', event, none).id).toBe('pay')
 })
+
+test('a yearly event fires once a year on its rolled day', () => {
+  const council = {
+    ...countryEvent,
+    id: 'council',
+    weight: 0,
+    cooldownMonths: 0,
+    yearly: true as const,
+  }
+  const rules = rulesWith([council], 1_000_000_000)
+  let s = game(rules, 1, 'north')
+  const fired: number[] = []
+  const scheduled: number[] = []
+  const end = s.day + monthsToDays(rules, 36)
+  while (s.day < end) {
+    const day = s.countries.north!.yearly.council
+    if (day !== undefined && !scheduled.includes(day)) scheduled.push(day)
+    s = advanceDay(s, rules)
+    const pending = s.countries.north!.pending
+    fired.push(...pending.filter((p) => p.kind === 'event').map((p) => p.day))
+    s = { ...s, countries: { ...s.countries, north: { ...s.countries.north!, pending: [] } } }
+  }
+  // The start's year and two more: three firings, each on the day rolled for it, each in its own year.
+  expect(fired).toHaveLength(3)
+  expect(fired).toEqual(scheduled.slice(0, 3))
+  const years = fired.map((d) => fromDayNumber(rules.calendar, d).year)
+  expect(new Set(years).size).toBe(3)
+  // Its conditions failing on the day, it is skipped that year.
+  const never = rulesWith(
+    [{ ...council, conditions: [{ kind: 'flag', id: 'never', is: true }] }],
+    1_000_000_000,
+  )
+  const quiet = runDays(game(never, 1, 'north'), monthsToDays(never, 36), never)
+  expect(quiet.countries.north!.pending).toEqual([])
+  // No player: nothing is scheduled.
+  expect(game(rules).countries.north!.yearly).toEqual({})
+})

@@ -40,6 +40,7 @@ import {
   shipNameKey,
   UI_TEXT,
 } from './text-keys'
+import { countryName } from './country-name'
 
 // Fleets as the map, the left panel and the counters' tooltips show them, and naval battles as their panel
 // and marker show them: plain strings worked out from the game state.
@@ -162,11 +163,15 @@ export function navyRefusalText(text: Text, refusal: Refusal): string {
 }
 
 /** "Fleet 1 of Seirone". */
-export function fleetTitle(text: Text, fleet: Pick<Fleet, 'country' | 'number'>): string {
+export function fleetTitle(
+  game: GameState,
+  text: Text,
+  fleet: Pick<Fleet, 'country' | 'number'>,
+): string {
   if (fleet.country === PIRATES) return text.t(UI_TEXT.navyPiratesTitle)
   return text.t(UI_TEXT.navyFleetTitle, {
     number: fleet.number,
-    country: text.t(`country.${fleet.country}.name`),
+    country: countryName(game, text, fleet.country),
   })
 }
 
@@ -261,7 +266,7 @@ export function operationText(game: GameState, text: Text, op: Operation): strin
   const route = game.trade.routes.find((r) => r.id === op.route)
   const partner = route?.kind === 'international' ? route.partner : null
   return text.t(UI_TEXT.navyOperationConvoy, {
-    partner: partner === null ? '' : text.t(`country.${partner}.name`),
+    partner: partner === null ? '' : countryName(game, text, partner),
   })
 }
 
@@ -294,7 +299,7 @@ export function fleetDoingText(
     const route = game.trade.routes.find((r) => r.id === op.route)
     if (route?.kind === 'international') {
       return text.t(UI_TEXT.navyDoingConvoying, {
-        partner: text.t(`country.${route.partner}.name`),
+        partner: countryName(game, text, route.partner),
       })
     }
   }
@@ -347,7 +352,7 @@ function operationMenu(
       const command: Command = { type: 'startConvoy', fleet: fleet.id, route: r.id }
       return {
         id: `convoy:${r.id}`,
-        label: t(UI_TEXT.navyOperationConvoy, { partner: t(`country.${r.partner}.name`) }),
+        label: t(UI_TEXT.navyOperationConvoy, { partner: countryName(game, text, r.partner) }),
         refusal: refusal(command),
       }
     }),
@@ -426,7 +431,7 @@ export function fleetView(
   const op = operationOf(game, id)
   return {
     id,
-    title: fleetTitle(text, fleet),
+    title: fleetTitle(game, text, fleet),
     where: whereText(game, rules, fleet, text),
     place: fleet.place,
     battle: navalBattleOf(game, id)?.id ?? null,
@@ -513,7 +518,7 @@ export function zoneTooltip(game: GameState, rules: GameRules, text: Text, zone:
   void rules
   return [
     text.t(UI_TEXT.navyZoneDominance, { points: text.number(points, { decimals: 0 }) }),
-    ...here.map((f) => fleetTitle(text, f)),
+    ...here.map((f) => fleetTitle(game, text, f)),
   ]
 }
 
@@ -622,9 +627,9 @@ function sideView(
         ? ''
         : country === PIRATES
           ? t(UI_TEXT.navyPiratesTitle)
-          : t(`country.${country}.name`),
+          : countryName(game, text, country),
     roleText: t(side === 'attacker' ? UI_TEXT.battleAttacking : UI_TEXT.battleDefending),
-    fleets: fleets.map((f) => ({ id: f.id, title: fleetTitle(text, f) })),
+    fleets: fleets.map((f) => ({ id: f.id, title: fleetTitle(game, text, f) })),
     hullText: t(UI_TEXT.navyBattleHull, {
       hull: whole(
         text,

@@ -28,6 +28,11 @@ ui:
     eaten: 'Eaten ({people} people)'
     spoiled: Spoiled
     mined: Mined
+    burned: Burned by the army
+    # Coal's top-bar tooltip, for a country whose armies burn it.
+    coalMet: 'Met {percent}% last month'
+    coalMobility: 'Army mobility {percent}%'
+    coalShort: 'Coal shortage: production {percent}%, Battle Engines at half attack'
     workshops: Workshops
     made: Made
     luxuriesMade: Made
@@ -131,6 +136,9 @@ ui:
     farmSlaves: Slave labor
     # A note on a province's minerals, goods, equipment or luxuries: "Slave labor +5%".
     slaveLabor: 'Slave labor {percent}%'
+    # A note on a burner's outputs: "Coal +10%", or "Coal shortage -10%" below half met.
+    coal: 'Coal {percent}%'
+    coalShort: 'Coal shortage {percent}%'
     populationSlaves: '{people} (Slaves {slaves} · {share}%)'
     mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew
@@ -252,6 +260,7 @@ ui:
     # Why an option or decision can't be taken.
     needGold: Not enough gold
     needFood: Not enough food
+    needGoods: Not enough goods
     gone: This event has already been answered
     unknownOption: No such option
     soBeIt: So be it
@@ -264,6 +273,7 @@ ui:
     effect:
       gold: 'Gold {amount}'
       food: 'Food {amount}'
+      goods: 'Goods {amount}'
       stability: 'Stability {amount} on the 1st'
       population: '{province}: population {amount}'
       here: '{province}: {effect}'
@@ -289,6 +299,16 @@ ui:
         one: '{name} {perMonth} a month for {count} month'
         other: '{name} {perMonth} a month for {count} months'
       relation: 'Relations with {name} {amount}'
+      relationAmong: 'Relations among the federation {amount}'
+      treatyAmong: '{treaty} among the federation'
+      regionModifier: "{country}'s provinces in {region}: {effect}"
+      coreTime: 'Our conquests in {region} become cores in {years} years'
+      cores: 'Our provinces in {region} become cores at once'
+      meterDrift: '{name} drifts at {percent}% from now on'
+      leaveFederation: Leaves the federation
+      claimFactionEvery: '{faction}: a claim on each of them'
+      coalition: '{faction} unite against us'
+      style: 'We become the {name}'
       claim: 'A claim on {country}'
       # A claim on a faction: "The Kush kingdoms: a claim on each that borders us".
       claimFaction: '{faction}: a claim on each that borders us'
@@ -296,6 +316,11 @@ ui:
       routeRelationship: 'Trade relationship with {name} {amount}'
       routeRelationshipAll: 'Trade relationship of every route {amount}'
       embargo: 'Embargo on {country}'
+      task: 'Starts a task: {task} ({months} months)'
+      taskDominance: 'To do: naval dominance {percent}% in a sea zone off {country}'
+      taskArmy: "To do: an army in {country}'s land"
+      taskMet: 'If met: {effects}'
+      taskFailed: 'If failed: {effects}'
       declareWar: 'Declares war on {country}'
       forcedPeace: Ends the war
       raiders: 'Raiders hit a shore of {targets}: {percent}% to succeed, less for each defense'
@@ -320,6 +345,7 @@ ui:
     explain:
       gold: "Paid or received at once. A month of tax is last month's tax before corruption, at least 10 gold."
       food: Taken from or added to your store at once.
+      goods: Taken from or added to your store at once.
       stability: "On the next 1st, with the month's other sudden changes."
       population: "The province's people, at once."
       slaves: "Freed slaves stay as free people; new slaves add to the province's people. In this province, or in each of ours."
@@ -337,10 +363,18 @@ ui:
       nothing: This choice changes nothing.
       meter: "Moves your faction's meter at once; its bands change your numbers. A lean keeps moving it each month until it ends or a newer one replaces it."
       relation: 'Changes at once, within 0 to 100.'
+      coreTime: 'For good: a province we take there stops being a new conquest sooner.'
+      cores: 'A core pays its full tax, gives all its manpower, lets you recruit and loses the non-core −10 local stability.'
+      meterDrift: 'For good: its monthly drift is scaled, and nothing else about it changes.'
+      coalition: 'Once only: each of them thinks less of us, and those that border each other sign defensive pacts, so a war on one brings in its neighbors.'
+      style: "For good: our name and our ruler's titles change, even if we later lose land."
+      leaveFederation: 'For good: no pact, customs union, access or docking with the members, no Federation Dominance, and no federation cavalry. The others stay a federation.'
+      treaty: 'Signed at once between every pair of members that lacks it, at no diplomatic power. It outlasts a member leaving.'
       claim: 'A war claim: a war on them costs no stability. It lasts as a justified claim does.'
       bonus: 'Counts for the rest of the game, beside your research.'
       routeRelationship: "Your routes' trade relationship moves at once, within 0 to 100."
       embargo: 'Starts at once, at no diplomatic power.'
+      task: 'Meet it before the months run out for its reward; at the deadline unmet, its failure. The Faction panel lists it.'
       declareWar: 'War at once, with the claim this grants and no diplomatic power paid. A treaty in the way is broken, and every country thinks less of us for it. Nothing happens while a war is on.'
       forcedPeace: 'The current war ends at once, with no provinces and no terms. Nothing happens if there is no war.'
       raiders: "A random shore province of theirs. Each defense takes a third of the chance: a fortress there, an army of its owner's there, a fleet of its owner's on a sea zone it touches; with all three they fail. Success takes {months} months of the province's tax from its owner. Failure costs {relation} relations with them, and below {below} they gain a claim on us."
@@ -375,6 +409,12 @@ ui:
       child: { male: 'Prince {name}', female: 'Princess {name}' }
     order:
       ruler: { male: 'Grand Master {name}', female: 'Grand Master {name}' }
+    # A style's titles (Form the Kush Empire).
+    kushEmpire:
+      ruler:
+        { male: 'Emperor {name} of the Kush Lands', female: 'Empress {name} of the Kush Lands' }
+      spouse: { male: 'Prince {name}', female: 'Empress {name}' }
+      child: { male: 'Prince {name}', female: 'Princess {name}' }
   trait:
     # A trait's tooltip: its effects, and those whose systems come later.
     effect:
@@ -508,6 +548,19 @@ ui:
         title: '{cause}: provinces break away'
         to: '{provinces} break away together as {country}.'
         unowned: '{provinces} break away together. They are unowned land now.'
+    task:
+      done:
+        title: 'Task done: {task}'
+        text: 'We met it in time.'
+      failed:
+        title: 'Task failed: {task}'
+        text: 'The time ran out before we met it.'
+    coalition:
+      title: '{faction} unite against you'
+      text: '{faction} fear our rise. Each of them thinks less of us, and the neighbors among them have signed defensive pacts: a war on one brings in the others.'
+    memberLeft:
+      title: '{country} has left the federation'
+      text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'
     brokeAway:
       title: '{province} breaks away'
       unowned: 'Rebels left unbeaten for {months} months took {province}. It is unowned land now.'
@@ -674,12 +727,14 @@ ui:
         minerals: Buy minerals
         equipment: Buy equipment
         luxuries: Buy luxuries
+        coal: Buy coal
       sell:
         food: Sell food
         goods: Sell consumer goods
         minerals: Sell minerals
         equipment: Sell equipment
         luxuries: Sell luxuries
+        coal: Sell coal
     # Why a route moved less than it could.
     note:
       noSpare: '{country} has none to spare'
@@ -694,6 +749,7 @@ ui:
         minerals: '{country} has all the minerals it needs'
         equipment: '{country} has all the equipment it needs'
         luxuries: '{country} has all the luxuries it needs'
+        coal: '{country} has all the coal it needs'
     stop: Stop
     resume: Resume
     close: Close
@@ -944,6 +1000,7 @@ ui:
       research: 'Research {percent}'
       fortress: 'Fortress {percent}'
       food: 'Food shortage {percent}'
+      coalShort: 'Coal shortage: Battle Engines at half attack'
       commander: 'Commander ×{factor}'
       dice: 'Dice ×{factor}'
       total: '= {value}'
@@ -952,6 +1009,11 @@ ui:
     separator: ', '
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'
+    tasks: Tasks
+    # An open task, in the Faction panel.
+    task:
+      one: '{task}: {count} month left'
+      other: '{task}: {count} months left'
     # A meter's line in a tooltip: "Balance of Power +5%".
     line: '{name} {change}'
     # What moves a meter each month.
@@ -1110,6 +1172,7 @@ resource:
   minerals: { name: Minerals }
   equipment: { name: Equipment }
   goods: { name: Goods }
+  coal: { name: Coal }
   luxuries: { name: Luxuries }
   manpower: { name: Manpower }
 

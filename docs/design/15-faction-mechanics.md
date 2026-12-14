@@ -13,6 +13,8 @@ Each faction's **flaw becomes its signature mechanic**:
 
 ## Seirone
 
+Built in Phase 12c: the numbers are in [As built in Phase 12c](#as-built-in-phase-12c).
+
 ### Coal
 
 - Gives a **production bonus** and a **mobility bonus** for military units.
@@ -219,6 +221,8 @@ Built in Phase 12a: the numbers are in [As built in Phase 12a](#as-built-in-phas
 
 ### Unification
 
+Built in Phase 12c, see [As built in Phase 12c](#as-built-in-phase-12c).
+
 - The Kush lands are split into **4-5 regions**.
 - Conquering every province in a region gives **cores on that region**.
 - Controlling **every** region unlocks the decision to form the **Kush Empire**. The ruler takes the title
@@ -247,7 +251,8 @@ Built 2026-12-11 (spec: `docs/superpowers/specs/2026-12-11-phase-12-faction-mech
 shared machinery, Muberk and Mercia. Tuning values are in `common/factions.json`, the decisions in
 `common/decisions.json`, the events in `common/events/muberk.json` and `common/events/mercia.json`. Seirone,
 Aidmir, Leon and Kush stay as proposed above until 12b-12d (Aidmir and Kush caste: see
-[As built in Phase 12b](#as-built-in-phase-12b)).
+[As built in Phase 12b](#as-built-in-phase-12b); Seirone and Kush unification:
+[As built in Phase 12c](#as-built-in-phase-12c)).
 
 ### The shared machinery
 
@@ -382,3 +387,84 @@ Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in 
 - **Events** (8, player only): talent, the merchant castes, too many slaves (each lowers rigidity by 10, with a
   cost to refuse), temple purity (raises it), spice caravans, Muberk's merchants, a border dispute and an old
   royal claim on another Kush kingdom.
+
+## As built in Phase 12c
+
+Built 2026-12-13 (spec: `docs/superpowers/specs/2026-12-11-phase-12-faction-mechanics-design.md`, plan:
+`docs/superpowers/plans/2026-12-13-phase-12c-federation.md`). Seirone's coal and federation, Reclaim Aravell
+and Kush unification. Tuning values are in `common/factions.json` (`coal`, the `seirone` meter, `coalition`),
+the events in `common/events/federation.json`, the tasks in `common/tasks.json`, the decisions in
+`common/decisions.json`. It replaces the proposed values above where they differ.
+
+### Seirone: Coal
+
+- **Coal** is a resource: mined by a mine in a coal province (11 provinces, most in the north; Seirone
+  starts with a mine in Kaskimaa; Dagoria (Kozlak, Velgara) and Sarga (Hallmar) start with one each, so
+  coal can be bought), traded on routes like minerals (value 0.2), raided by pirates.
+- Only Seirone, played, burns it: 0.05 a day per regiment, 0.5 per Battle Engines regiment, from its store
+  after the workshops. The **met share** is last month's burned ÷ wanted (1 before a month closes, or with
+  no regiments).
+- Met in full: **+10% production** and **+10% army mobility**, both scaled by the share. Below **50%** met:
+  **-10% production** instead, and Battle Engines attack at **half** strength. The top bar shows coal only
+  for Seirone; its tooltip gives the met share and
+  the mobility bonus ("Army mobility +10%").
+- The coal supply depot is not built.
+
+### Seirone: the federation
+
+- **Membership is state** (`DiplomacyState.federation`): Seirone, Dagoria, the White Mountain, Ipiron and
+  Sarga at the start. Members have an implied defensive pact and customs union, access and docking, +20 on
+  proposals, and can't fight each other. A member who leaves loses all of it with every member; embassies stay.
+- **Federation Dominance**, a country meter 0-100, start 50, drift -1 a month. Bands **0-29 Fractured**,
+  **30-59 Contested**, **60-89 Leading**, **90-100 Total**, each with a note of what it allows.
+- **Bribes:** four decisions (`bribe_dagoria`, `bribe_white_mountain`, `bribe_ipiron`, `bribe_sarga`): 50
+  gold, +5 dominance, +10 relation, a 12-month cooldown, while that member and Seirone are members.
+- **The federation cavalry** (Dagorian Nomads, Knights of the White Mountain) is gated at dominance 30 ("The
+  federation won't send its riders"); after Seirone leaves it stays refused.
+- **Leaving:** below 30, a 2% chance each month that the member with the lowest relation with Seirone leaves
+  (a notice).
+- **Refusing:** an allied member called to Seirone's war refuses below relation 50 or dominance 40; the
+  alliance breaks as any refusal's, and dominance -5 for each.
+- Attacking a fellow member stays impossible; the proposed -30 is not built.
+
+### Seirone: the federation's events, tasks and the Council
+
+- **Events** (weight 4, cooldown 36, player only, Seirone a member; each help +5 dominance and +15 relation
+  with the member, each refusal -5 and -15): Financial problem (Ipiron, 2 months of tax, routes with Ipiron
+  +5), Pirate problems (Sarga, a task), Stop slave trade (ban: +15 Sarga and Ipiron, -15 the White Mountain;
+  refuse the reverse), Harsh winter (Dagoria, December to February: 30 days of food and 20 goods, repaid 2
+  months of tax 3 months later), Knights and serf rebellion (a task), Overseas slave trade (after the ban, a
+  task).
+- **Tasks** (`common/tasks.json`): a condition and a deadline, checked every day for the player; met, its
+  success effects and a notice; at the deadline unmet, its failure effects and a notice. Conditions:
+  `dominance` (75% naval dominance in a sea zone touching the named country's land), `armyIn` (an army in
+  the named country's land), `wait`. The four: `sarga_pirates` (12 months), `dagoria_repays` (3), `serf_rebellion`
+  (6), `overseas_raid` (12). The Faction panel lists open tasks with months left.
+- **The Council meeting**, a yearly event on a day rolled each 1 January: friendship (+10 relation between
+  every two members), non-aggression (40+), customs union (60+) and **Reclaim Aravell** (90+: alliances
+  among all members, a claim on Aidmir, and the **pledge**: every allied member joins Seirone's next war on
+  Aidmir whatever it would answer; spent when that war is declared). Treaties the Council signs cost nothing
+  and outlast a member leaving.
+
+### Seirone: Reclaim Aravell
+
+- **The exiles** (an event while Aidmir holds land in Aravell): 100 gold for a claim on Aidmir, -15 local
+  stability on Aidmir's Aravell provinces for 60 months, and Seirone's Aravell conquests core in 5 years.
+- **Reclaim Aravell** (a great decision, every province of Aravell): cores on the region at once, +20
+  stability, a notice.
+- Then **Leave the federation** (Seirone leaves; Federation Dominance is removed; the cavalry is lost; the
+  four stay a federation) or **Stay** (dominance drifts at half). Each is taken once and closes the other.
+- The flowchart's "food problem solved" has no mechanic yet.
+
+### Kush: unification
+
+- **The coalition** (`coalition`: faction kush, growth 1.5, relation -20): once a game, when the Kush player
+  holds more than 1.5× its starting provinces (checked on the 1st) or claims the throne, every other Kush
+  kingdom with land loses 20 relation with it, and those that border each other sign defensive pacts; a
+  notice ("The Kush kingdoms unite against you").
+- **Claim the Kush Throne** (great decision): a whole Kush region, stability 40+, 200 gold; a claim on every
+  Kush kingdom, +10% manpower, the coalition at once.
+- **Form the Kush Empire** (great decision): every province of the five Kush regions; the style **Kush
+  Empire** (a placeholder name) with its ruler Emperor or Empress of the Kush Lands, kept if land is lost;
+  +10% manpower, +10% trade income, +10% research; Muberk -10; a notice. Caste rigidity stays.
+- Every name the UI shows goes through the style (`countryName`), every title through `rulerTitles`.

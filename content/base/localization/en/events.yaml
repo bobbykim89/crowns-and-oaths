@@ -343,3 +343,74 @@ event:
     option:
       grant: Grant it
       refuse: Refuse
+  federation:
+    needDominance0: 'Needs Federation Dominance 0'
+    needDominance40: 'Needs Federation Dominance 40'
+    needDominance60: 'Needs Federation Dominance 60'
+    needDominance90: 'Needs Federation Dominance 90'
+  federation_financial_problem:
+    title: Ipiron asks for money
+    text: "The Duchy of Ipiron can't pay for its walls, its fortress and its palace, and asks the federation's leader for help."
+    option:
+      help: Pay for the works
+      refuse: Refuse Ipiron
+  federation_pirate_problems:
+    title: Pirates on Sarga's shores
+    text: "Pirates raid Sarga's shores, and the King of Sarga asks us to send our navy to patrol them."
+    option:
+      help: Send the navy
+      refuse: Refuse Sarga
+  federation_stop_slave_trade:
+    title: The slave raids of the White Mountain
+    text: "It's a well-known secret that the Knights of the White Mountain raid their neighbors' villages at night for slaves. Sarga and Ipiron ask the federation to ban slavery."
+    option:
+      ban: Sign the ban
+      refuse: Refuse the ban
+  federation_harsh_winter:
+    title: A harsh winter on the steppe
+    text: 'An extra-cold winter hits the Dagorian nomads, who ask for food and supplies. They promise to repay us in gold when the winter ends.'
+    option:
+      help: Send food and goods
+      refuse: Refuse Dagoria
+  federation_serf_rebellion:
+    title: The serfs rise against the Knights
+    text: 'The Order of the White Mountain faces a serf rebellion. They will win in the end, but they are badly outnumbered, and they ask us to send troops into their lands.'
+    option:
+      help: Send troops
+      refuse: Refuse the Knights
+  federation_overseas_slave_trade:
+    title: The Knights look overseas
+    text: "The Knights can't raid their neighbors any more, so they plan to raid their own client, Aidmir, and sell the slaves there. They ask our navy to hold the sea off Aidmir's shore."
+    option:
+      help: Join the raid
+      refuse: Refuse the Knights
+  federation_council:
+    title: The Federation Council meets
+    text: 'The Northern Federation Council meets for its yearly session, and Seirone sets the subject.'
+    option:
+      friendship: Friendship among the members
+      non_aggression: Non-aggression among the members
+      customs_union: A customs union among the members
+      reclaim_aravell: Reclaim Aravell
+  seirone_aravell_exiles:
+    title: The exiles of Aravell
+    text: "Exiles from Aravell, our lost homeland under Aidmir's rule, ask for money to stir up their people against Aidmir."
+    option:
+      pay: Fund the exiles
+      refuse: Send them away
+task:
+  sarga_pirates:
+    name: "Patrol Sarga's shores"
+  dagoria_repays:
+    name: Dagoria repays the winter's help
+  serf_rebellion:
+    name: Put down the serf rebellion
+  overseas_raid:
+    name: The raid on Aidmir
+notice:
+  reclaimedAravell:
+    title: Seirone has reclaimed its homeland
+    text: 'Every province of Aravell flies our banner again, and its people are ours at once.'
+  kushEmpire:
+    title: The Kush Empire is proclaimed
+    text: 'The five Kush lands answer to one throne at last. Muberk watches the new empire with alarm.'

@@ -60,6 +60,16 @@ test('food over 180 days of demand spoils', () => {
   expect(n.month.food.eaten).toBe(-fixed(7.1))
 })
 
+test("mined coal joins the stock and the month's ledger", () => {
+  const rules = withRules((r) => {
+    r.provinces[0]!.features = ['coal']
+  })
+  const g = withBuildings(normal(newGame(rules, 1)), 'a', ['mine'])
+  const n = runEconomyDay(g, rules).countries.north!
+  expect(n.month.coal.mined).toBe(fixed(1))
+  expect(n.stock.coal).toBe(fixed(1))
+})
+
 test('minerals, goods and luxuries are made and recorded', () => {
   const g0 = withBuildings(start(), 'a', ['royal_palace', 'artisan_guild'])
   const n = runEconomyDay(g0, testRules()).countries.north!

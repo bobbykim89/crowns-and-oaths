@@ -102,9 +102,11 @@ Unique to one faction.
 | Muberk | Conscripts | Auxiliaries | Legionary, Halberdiers, Arquebusiers | — | Cataphracts | Siege Artillery |
 | Kush | Slave Infantry | Footman, Auxiliaries | — | Scouts | Cataphracts | War Elephants, Battlemages |
 
-> **Proposed:** Seirone can recruit Dagorian Nomads and Knights of the White Mountain only while it is in the
-> Northern Federation and its Federation Dominance is at least 30. If it leaves the federation, it loses
-> them (see [Faction Mechanics](15-faction-mechanics.md#seirone)).
+Seirone can recruit Dagorian Nomads and Knights of the White Mountain only while it is in the Northern
+Federation and its Federation Dominance is at least 30. If it leaves the federation, it loses them (see
+[Faction Mechanics](15-faction-mechanics.md#seirone)). Built in Phase 12c with 12b's unit gate
+(`gate: { meter: 'federationDominance', atLeast: 30 }` in `units.json`): below 30, or with the meter gone
+after leaving, hiring and recruiting are refused with the reason.
 
 ## Starting stats
 

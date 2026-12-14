@@ -12,7 +12,7 @@ import {
   upfrontCost,
 } from './event-effects'
 import { fixed, mul, ONE, percent } from './fixed'
-import { newGame, type GameState } from './game'
+import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { provinceOutput } from './province-output'
 import {
@@ -31,6 +31,7 @@ import {
   withProvince,
   withRules,
   BALANCE_METER,
+  federationRules,
   treaty,
   withEast,
   withFaction,
@@ -42,7 +43,7 @@ import {
   withRegionValue,
 } from './test-rules'
 import { cedeProvince } from './ownership'
-import { hasTreaty, relationOf } from './diplomacy'
+import { hasTreaty, isFederation, relationOf } from './diplomacy'
 import { factionBonus, meterValue } from './meters'
 import { hasClaim } from './war'
 import { EMPTY_MONTH, type Route } from './trade'
@@ -160,6 +161,7 @@ test('gold months and building shares are priced from the country', () => {
   expect(upfrontCost(s, rules, 'north', none, [{ kind: 'gold', months: -fixed(1.5) }])).toEqual({
     gold: fixed(60),
     food: 0,
+    goods: 0,
   })
   const farm = rules.buildings.find((b) => b.id === 'farm')!
   expect(
@@ -536,7 +538,7 @@ test('repelled pirates take nothing; otherwise gold, people and food are lost', 
   expect(raided).toBeGreaterThan(0)
   expect(Math.abs(repelled / 2000 - 0.6)).toBeLessThan(0.04)
   // Nothing is taken up front: the raid is a chance, like a gamble's.
-  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0 })
+  expect(upfrontCost(s, rules, 'north', at('e'), [repel])).toEqual({ gold: 0, food: 0, goods: 0 })
 })
 
 // Phase 12's tools: meters, wars, peace, relations, claims, embargoes and routes.
@@ -1023,4 +1025,198 @@ test('a claim on a faction claims each bordering country of it', () => {
     applyEffects(apart, r, 'north', none, [{ kind: 'claim', on: 'southerners' }], source).state.war
       .claims,
   ).toEqual([])
+})
+
+// Phase 12c: the federation's Council.
+/** North (Seirone), south, east and two landless members, west and far: five in all. */
+const fiveRules = (): GameRules => {
+  const r = JSON.parse(JSON.stringify(federationRules())) as {
+    -readonly [K in keyof GameRules]: GameRules[K]
+  } & { countries: string[] }
+  for (const id of ['west', 'far']) {
+    r.countries.push(id)
+    ;(r.military.countryRoster as Record<string, string>)[id] = 'test'
+    ;(r.factions.of as Record<string, string>)[id] = 'federation'
+  }
+  ;(r.start.relations as unknown as { federation: string[] }).federation = [
+    'north',
+    'south',
+    'east',
+    'west',
+    'far',
+  ]
+  return r
+}
+
+test('a treaty among the federation binds every pair', () => {
+  const r = fiveRules()
+  const among: Effect = { kind: 'treaty', treaty: 'alliance', among: 'federation' }
+  const alliances = (s: GameState) => s.diplomacy.treaties.filter((t) => t.kind === 'alliance')
+  const once = applyEffects(newGame(r, 1, 'north'), r, 'north', none, [among], source).state
+  expect(alliances(once)).toHaveLength(10)
+  expect(hasTreaty(once, r, 'alliance', 'west', 'far')).toBe(true)
+  const twice = applyEffects(once, r, 'north', none, [among], source).state
+  expect(alliances(twice)).toHaveLength(10)
+})
+
+test('a relation among the federation moves every pair', () => {
+  const r = fiveRules()
+  const s = newGame(r, 1, 'north')
+  const among: Effect = { kind: 'relation', among: 'federation', amount: fixed(10) }
+  const after = applyEffects(s, r, 'north', none, [among], source).state
+  expect(relationOf(after, 'west', 'far')).toBe(relationOf(s, 'west', 'far') + fixed(10))
+  expect(relationOf(after, 'north', 'east')).toBe(fixed(50))
+})
+
+test('goods are taken up front, refused when short, and go to the Events ledger line', () => {
+  const take: Effect[] = [{ kind: 'goods', amount: -fixed(20) }]
+  const s = setStock(g(), 'north', 'goods', fixed(25))
+  expect(upfrontCost(s, rules, 'north', none, take).goods).toBe(fixed(20))
+  expect(paymentProblem(s, rules, 'north', none, take)).toBeNull()
+  expect(
+    paymentProblem(setStock(g(), 'north', 'goods', fixed(19)), rules, 'north', none, take),
+  ).toBe('ui.event.needGoods')
+  const { state } = apply(s, take)
+  expect(state.countries.north!.stock.goods).toBe(fixed(5))
+  expect(state.countries.north!.month.goods.events).toBe(-fixed(20))
+  expect(
+    ledgerChange(state.countries.north!.month, 'goods') -
+      ledgerChange(s.countries.north!.month, 'goods'),
+  ).toBe(-fixed(20))
+  // A gift adds.
+  const gift = apply(s, [{ kind: 'goods', amount: fixed(10) }]).state
+  expect(gift.countries.north!.stock.goods).toBe(fixed(35))
+})
+
+// Phase 12c: Reclaim Aravell's tools. ownsRegions' every: false asks for a whole one of the regions. The test map: a, b, e in region west (north's); c, d in east (c south's).
+test('ownsRegions every and any', () => {
+  const s = g()
+  const holds = (c: Condition, country = 'north') => conditionHolds(s, rules, country, null, c)
+  expect(holds({ kind: 'ownsRegions', regions: ['west'], every: true })).toBe(true)
+  expect(holds({ kind: 'ownsRegions', regions: ['west', 'east'], every: true })).toBe(false)
+  expect(holds({ kind: 'ownsRegions', regions: ['west', 'east'], every: false })).toBe(true)
+  // Any: a whole one of them. South holds c but not d, so not the whole east.
+  expect(holds({ kind: 'ownsRegions', regions: ['east'], every: false }, 'south')).toBe(false)
+  const both = withProvince(s, 'd', { owner: 'south' })
+  expect(
+    conditionHolds(both, rules, 'south', null, {
+      kind: 'ownsRegions',
+      regions: ['west', 'east'],
+      every: false,
+    }),
+  ).toBe(true)
+})
+
+test('holdsIn', () => {
+  const s = g()
+  const holds = (c: Condition) => conditionHolds(s, rules, 'north', null, c)
+  expect(holds({ kind: 'holdsIn', country: 'south', region: 'east' })).toBe(true)
+  expect(holds({ kind: 'holdsIn', country: 'south', region: 'west' })).toBe(false)
+})
+
+test("regionModifier lands on the other country's provinces there", () => {
+  const s = g()
+  const { state } = apply(s, [
+    {
+      kind: 'regionModifier',
+      country: 'south',
+      region: 'east',
+      modifier: 'localStability',
+      amount: -fixed(15),
+      months: 60,
+    },
+  ])
+  expect(state.countries.south!.modifiers).toEqual([
+    {
+      from: 'event',
+      source: 'test_country',
+      kind: 'localStability',
+      amount: -fixed(15),
+      province: 'c',
+      until: s.day + monthsToDays(rules, 60),
+    },
+  ])
+  expect(state.countries.north!.modifiers).toEqual(s.countries.north!.modifiers)
+})
+
+test("cores makes the region's provinces cores at once", () => {
+  const s = withProvince(
+    withProvince(g(), 'b', { conquest: { from: 'south', coresOn: 99999 } }),
+    'c',
+    {
+      conquest: { from: 'north', coresOn: 99999 },
+    },
+  )
+  const { state } = apply(s, [{ kind: 'cores', region: 'west' }])
+  expect(state.provinces.b!.conquest).toBeNull()
+  // Not another region, nor another country's.
+  expect(state.provinces.c!.conquest).toEqual({ from: 'north', coresOn: 99999 })
+  const south = apply(s, [{ kind: 'cores', region: 'west' }], none, 'south').state
+  expect(south.provinces.b!.conquest).toEqual({ from: 'south', coresOn: 99999 })
+})
+
+test('coreTime sets how fast the country cores its conquests in a region', () => {
+  const { state } = apply(g(), [{ kind: 'coreTime', region: 'east', years: 5 }])
+  expect(state.countries.north!.coreTimes).toEqual({ east: 5 })
+})
+
+test('notice reaches the player', () => {
+  const s = newGame(rules, 1, 'north')
+  const { state } = apply(s, [{ kind: 'notice', id: 'reclaimedAravell' }])
+  expect(state.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'notice',
+    notice: 'message',
+    country: 'north',
+    id: 'reclaimedAravell',
+  })
+})
+
+test("meterDrift scales the meter's drift from now on", () => {
+  const r = federationRules()
+  const s = newGame(r, 1, 'north')
+  const after = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'meterDrift', meter: 'federationDominance', percent: percent(50) }],
+    source,
+  ).state
+  expect(after.factions.north!.meters.federationDominance!.driftPercent).toBe(percent(50))
+})
+
+test('leaveFederation removes the country and its dominance meter', () => {
+  const r = federationRules()
+  const s = newGame(r, 1, 'north')
+  const after = applyEffects(s, r, 'north', none, [{ kind: 'leaveFederation' }], source).state
+  expect(after.diplomacy.federation).toEqual(['south', 'east'])
+  expect(after.factions.north!.meters.federationDominance).toBeUndefined()
+  expect(isFederation(after, 'south', 'east')).toBe(true)
+  expect(isFederation(after, 'north', 'south')).toBe(false)
+})
+
+test('a claim on every country of a faction, bordering or not', () => {
+  // South and east are southerners; north borders neither at the start.
+  const r = withFaction(
+    withFaction(withEast(), 'south', 'southerners', []),
+    'east',
+    'southerners',
+    [],
+  )
+  const s = normal(newGame(r, 1, 'north'))
+  const claims = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'claim', on: 'southerners', every: true }],
+    source,
+  ).state.war.claims
+  expect(claims.map((c) => c.on)).toEqual(['south', 'east'])
+})
+
+test('style sets the name and titles', () => {
+  const { state } = apply(g(), [{ kind: 'style', name: 'kush_empire', titles: 'kushEmpire' }])
+  expect(state.countries.north!.style).toEqual({ name: 'kush_empire', titles: 'kushEmpire' })
+  expect(g().countries.north!.style).toBeNull()
 })

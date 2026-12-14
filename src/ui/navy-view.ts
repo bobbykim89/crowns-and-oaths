@@ -43,6 +43,7 @@ import {
   UI_TEXT,
 } from './text-keys'
 import { researchNotes } from './research-view'
+import { countryName } from './country-name'
 
 // The Navy panel (N) and the province panel's shipyard and military port sections: plain strings worked
 // out from the game state.
@@ -161,7 +162,7 @@ function peaceRaidNote(
   if (victims.length === 0) return null
   return text.t(UI_TEXT.navyRaidAtPeace, {
     amount: text.number(toNumber(rules.factions.peaceRaidRelation), { decimals: 0, signed: true }),
-    countries: victims.map((c) => text.t(`country.${c}.name`)).join(text.t(UI_TEXT.listSeparator)),
+    countries: victims.map((c) => countryName(game, text, c)).join(text.t(UI_TEXT.listSeparator)),
   })
 }
 

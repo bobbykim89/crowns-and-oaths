@@ -80,6 +80,10 @@ export interface Ledger {
   }
   /** Pirates: lost with cargo ships pirates sank (≤ 0), in each stock a route sells. */
   minerals: { mined: Fixed; workshops: Fixed; trade: Fixed; pirates: Fixed }
+  /** Burned is what the country's regiments burned (≤ 0). */
+  coal: { mined: Fixed; trade: Fixed; pirates: Fixed; burned: Fixed }
+  /** The coal the country's regiments wanted this month (≥ 0): with burned, its met share. Not a stock. */
+  coalWanted: Fixed
   goods: {
     made: Fixed
     workshops: Fixed
@@ -87,6 +91,8 @@ export interface Ledger {
     trade: Fixed
     shipbuilding: Fixed
     pirates: Fixed
+    /** What events and decisions gave or took. */
+    events: Fixed
   }
   /** Shipbuilding is what galleys and replacements paid at their order; refits what refits paid (both ≤ 0). */
   equipment: {
@@ -167,7 +173,17 @@ export function emptyLedger(): Ledger {
       pirates: 0,
     },
     minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
-    goods: { made: 0, workshops: 0, construction: 0, trade: 0, shipbuilding: 0, pirates: 0 },
+    coal: { mined: 0, trade: 0, pirates: 0, burned: 0 },
+    coalWanted: 0,
+    goods: {
+      made: 0,
+      workshops: 0,
+      construction: 0,
+      trade: 0,
+      shipbuilding: 0,
+      pirates: 0,
+      events: 0,
+    },
     equipment: {
       workshops: 0,
       trade: 0,
@@ -329,6 +345,12 @@ export function outsideEconomy(province: ProvinceState): boolean {
   return province.revolt || province.occupier !== null
 }
 
+/** A task the player is working at, due on day `until`. */
+export interface OpenTask {
+  task: string
+  until: number
+}
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -364,6 +386,16 @@ export interface CountryState {
   spreads: readonly { event: string; province: string; day: number }[]
   /** Decision → the first day it may be taken again. */
   decisions: Readonly<Record<string, number>>
+  /** Marks events and decisions set and read (`flag`), in the order set. */
+  flags: readonly string[]
+  /** The player's open tasks, in the order started. */
+  tasks: readonly OpenTask[]
+  /** The player's yearly events → the day each fires this year. */
+  yearly: Readonly<Record<string, number>>
+  /** Region → the years its conquests take to become cores, where an effect shortened them. */
+  coreTimes: Readonly<Record<string, number>>
+  /** A new name and ruler's titles a decision gave it (the Kush Empire); null for its own. */
+  style: { name: string; titles: string } | null
   /** The royal family; null for a country with no ruler. */
   dynasty: Dynasty | null
   /** Diplomatic power, 0 to the cap. */
@@ -452,6 +484,7 @@ export function startingCountries(
           minerals: start.minerals,
           equipment: start.equipment,
           goods: start.goods,
+          coal: 0,
         },
         harvest: rules.economy.harvests[0]!.id,
         month: emptyLedger(),
@@ -469,6 +502,11 @@ export function startingCountries(
         modifiers: [],
         cooldowns: {},
         spreads: [],
+        flags: [],
+        tasks: [],
+        yearly: {},
+        coreTimes: {},
+        style: null,
         decisions: {},
         // Set by `newGame`, after the advisor candidates.
         dynasty: null,

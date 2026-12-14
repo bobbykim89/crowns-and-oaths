@@ -22,9 +22,12 @@ import {
   eventTextKeys,
   toDecisions,
   toEventRules,
+  toTasks,
+  checkTasks,
 } from './event-content'
 import {
   decisionsSchema,
+  tasksSchema,
   eventsConfigSchema,
   eventsFileSchema,
   type EventFile,
@@ -81,6 +84,7 @@ import {
   toStartResearch,
 } from './research-content'
 import {
+  checkCoalUnits,
   checkFactions,
   checkSlaveShares,
   toSlaveShares,
@@ -195,6 +199,7 @@ export function loadContent(
   const advisorsFile = read(ECONOMY_FILES.advisors, advisorsSchema)
   const eventsConfig = read(EVENT_FILES.config, eventsConfigSchema)
   const decisionsFile = read(EVENT_FILES.decisions, decisionsSchema)
+  const tasksFile = read(EVENT_FILES.tasks, tasksSchema)
   const traitsFile = read(DYNASTY_FILES.traits, traitsSchema)
   const dynastyFile = read(DYNASTY_FILES.dynasty, dynastySchema)
   const dynastiesFile = read(DYNASTY_FILES.dynasties, dynastiesSchema)
@@ -345,11 +350,13 @@ export function loadContent(
       ),
       regions: new Set(regions?.regions.map((r) => r.id) ?? []),
       decisions: new Set(decisionsFile?.decisions.map((d) => d.id) ?? []),
+      tasks: new Set(tasksFile?.tasks.map((t) => t.id) ?? []),
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)
     }
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
+    if (tasksFile) checkTasks(tasksFile, known, report)
   }
   if (countries && factionsFile && scenario) {
     // An event file that failed to load would hide its events: the triggers' events wait for it.
@@ -362,6 +369,9 @@ export function loadContent(
       regions ? new Set(regions.regions.map((r) => r.id)) : null,
       report,
     )
+  }
+  if (factionsFile && unitsFile) {
+    checkCoalUnits(factionsFile, new Set(unitsFile.units.map((u) => u.id)), report)
   }
   if (scenario && regions) {
     checkSlaveShares(scenario.slaves, new Set(regions.regions.map((r) => r.id)), report)
@@ -519,7 +529,7 @@ export function loadContent(
       ) ?? []),
       ...(advisorsFile?.names.given.map((id) => `advisorName.given.${id}`) ?? []),
       ...(advisorsFile?.names.family.map((id) => `advisorName.family.${id}`) ?? []),
-      ...eventTextKeys(events, decisionsFile),
+      ...eventTextKeys(events, decisionsFile, tasksFile),
       ...dynastyTextKeys(traitsFile, dynastyFile, dynastiesFile),
       ...diplomacyTextKeys(),
       ...tradeTextKeys(),
@@ -541,7 +551,7 @@ export function loadContent(
   if (!economyFile || !buildingRules || !governmentFile || !advisorsFile || !landRules) {
     return { ok: false, problems }
   }
-  if (!eventsConfig || !decisionsFile) return { ok: false, problems }
+  if (!eventsConfig || !decisionsFile || !tasksFile) return { ok: false, problems }
   if (!traitsFile || !dynastyFile || !dynastiesFile) return { ok: false, problems }
   if (!diplomacyFile || !relationsFile || !tradeFile) return { ok: false, problems }
   if (!unitsFile || !rostersFile || !militaryFile || !armiesFile || !claimsFile) {
@@ -602,7 +612,7 @@ export function loadContent(
         construction: buildingRules.construction,
         government: toGovernmentRules(governmentFile),
         advisors: toAdvisorRules(advisorsFile),
-        events: toEventRules(eventsConfig, events),
+        events: toEventRules(eventsConfig, events, toTasks(tasksFile)),
         decisions: toDecisions(decisionsFile),
         dynasty: toDynastyRules(dynastyFile, traitsFile, countries),
         diplomacy: toDiplomacyRules(diplomacyFile),

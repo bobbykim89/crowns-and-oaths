@@ -533,6 +533,7 @@ test('the economy loads into the rules as millionths', () => {
   expect(farm.where).toEqual({
     capital: false,
     features: [],
+    anyFeatures: [],
     notTerrains: ['desert'],
     notFeatures: ['shore'],
   })
@@ -967,20 +968,20 @@ test('modifier amounts are points or ratios by kind, and conditions convert', ()
   ])
 })
 
-test('an event needs 1 to 3 options', () => {
+test('an event needs 1 to 4 options', () => {
   const none = problems(
     eventsWith((e) => {
       e.events[0].options = []
     }),
   )
   expect(none.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
-  const four = problems(
+  const five = problems(
     eventsWith((e) => {
       const free = e.events[0].options[0]
-      e.events[0].options = [free, ...['a', 'b', 'c'].map((id) => ({ ...free, id }))]
+      e.events[0].options = [free, ...['a', 'b', 'c', 'd'].map((id) => ({ ...free, id }))]
     }),
   )
-  expect(four.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
+  expect(five.some((p) => p.startsWith(`${EVENTS}: events.0.options:`))).toBe(true)
   // One option, when nothing can be chosen, loads.
   const one = eventsWith((e) => {
     e.events[0].options = [e.events[0].options[0]]
@@ -1032,7 +1033,9 @@ test('an event needs an option that takes nothing up front', () => {
       e.events[0].options[0].effects = [{ kind: 'gold', months: -1 }]
     }),
   )
-  expect(found).toContain(`${EVENTS}: events.0.options: every option takes gold or food up front`)
+  expect(found).toContain(
+    `${EVENTS}: events.0.options: every option takes gold, food or goods up front`,
+  )
 })
 
 test("a gamble's chances add up to 100", () => {
@@ -2198,4 +2201,130 @@ test("a country event moving a regional meter must name its region, and inRegion
     ]),
   )
   expect(found.filter((p) => p.includes('regional'))).toHaveLength(1)
+})
+
+const TASKS = 'common/tasks.json'
+
+test('tasks load, and the task tools name tasks and countries that exist', () => {
+  const task = (condition: Record<string, unknown>) => ({
+    id: 'pirate_problems',
+    months: 12,
+    condition,
+    success: [{ kind: 'gold', amount: 100 }],
+    failure: [{ kind: 'meter', meter: 'gloom', amount: -5 }],
+  })
+  const withTasks = (tasks: unknown[], effects: unknown[] = []) => {
+    const events = structuredClone(TEST_EVENTS)
+    const event = events.events[0] as Record<string, unknown>
+    event.yearly = true
+    ;(event.options as { effects: unknown[] }[])[0]!.effects = effects
+    return loadContent(
+      testPack({
+        [EVENTS]: JSON.stringify(events),
+        [TASKS]: JSON.stringify({ tasks }),
+        'localization/en/tasks.yaml': 'task:\n  pirate_problems:\n    name: Pirate problems\n',
+      }),
+    )
+  }
+  const found = problems(
+    withTasks(
+      [
+        task({ kind: 'dominance', touching: 'atlantis', atLeast: 75 }),
+        { ...task({ kind: 'armyIn', country: 'atlantis' }), id: 'serfs' },
+      ],
+      [{ kind: 'task', task: 'nowhere' }],
+    ),
+  )
+  expect(found).toEqual(
+    expect.arrayContaining([
+      `${EVENTS}: events.0.options.0.effects: unknown task "nowhere"`,
+      `${TASKS}: tasks.0.condition: unknown country "atlantis"`,
+      `${TASKS}: tasks.1.condition: unknown country "atlantis"`,
+      `${TASKS}: tasks.0.failure: unknown meter "gloom"`,
+    ]),
+  )
+  const { rules } = loaded(
+    withTasks(
+      [{ ...task({ kind: 'wait' }), failure: [] }],
+      [
+        { kind: 'task', task: 'pirate_problems' },
+        { kind: 'flag', id: 'pledge', set: true },
+      ],
+    ),
+  )
+  expect(rules.events.tasks).toEqual([
+    {
+      id: 'pirate_problems',
+      months: 12,
+      condition: { kind: 'wait' },
+      success: [{ kind: 'gold', amount: fixed(100) }],
+      failure: [],
+    },
+  ])
+  expect(rules.events.events[0]!.yearly).toBe(true)
+})
+
+test("Reclaim Aravell's tools load, and name regions, countries and notices that exist", () => {
+  const withTools = (conditions: unknown[], effects: unknown[], english = '') => {
+    const events = structuredClone(TEST_EVENTS)
+    const event = events.events[0] as Record<string, unknown>
+    event.conditions = conditions
+    ;(event.options as { effects: unknown[] }[])[0]!.effects = effects
+    return loadContent(
+      testPack({
+        [EVENTS]: JSON.stringify(events),
+        ...(english === '' ? {} : { 'localization/en/notices.yaml': english }),
+      }),
+    )
+  }
+  const good = withTools(
+    [
+      { kind: 'ownsRegions', regions: ['west'], every: true },
+      { kind: 'holdsIn', country: 'south', region: 'east' },
+    ],
+    [
+      {
+        kind: 'regionModifier',
+        country: 'south',
+        region: 'east',
+        modifier: 'localStability',
+        amount: -15,
+        months: 60,
+      },
+      { kind: 'coreTime', region: 'east', years: 5 },
+      { kind: 'cores', region: 'west' },
+      { kind: 'notice', id: 'homecoming' },
+      { kind: 'meterDrift', meter: 'mood', percent: 50 },
+      { kind: 'leaveFederation' },
+    ],
+    'notice:\n  homecoming:\n    title: Home\n    text: We are home.\n',
+  )
+  expect(loaded(good).rules.events.events[0]!.options[0]!.effects).toContainEqual({
+    kind: 'meterDrift',
+    meter: 'mood',
+    percent: percent(50),
+  })
+  const bad = problems(
+    withTools(
+      [
+        { kind: 'ownsRegions', regions: ['atlantis'], every: false },
+        { kind: 'holdsIn', country: 'lemuria', region: 'east' },
+      ],
+      [
+        { kind: 'cores', region: 'mu' },
+        { kind: 'meterDrift', meter: 'nothing', percent: 50 },
+        { kind: 'notice', id: 'silence' },
+      ],
+    ),
+  )
+  const at = `${EVENTS}: events.0`
+  expect(bad).toEqual(
+    expect.arrayContaining([
+      `${at}.conditions: unknown region "atlantis"`,
+      `${at}.conditions: unknown country "lemuria"`,
+      `${at}.options.0.effects: unknown region "mu"`,
+      `${at}.options.0.effects: unknown meter "nothing"`,
+      expect.stringContaining('notice.silence.title'),
+    ]),
+  )
 })

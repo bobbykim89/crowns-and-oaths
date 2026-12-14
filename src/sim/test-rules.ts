@@ -36,6 +36,7 @@ const NONE: BuildingEffects = {
   foodPerDay: 0,
   mineralsBonus: 0,
   mineralsPerDay: 0,
+  coalPerDay: 0,
   luxuriesPerDay: 0,
   localStability: 0,
   researchPerDay: 0,
@@ -63,7 +64,14 @@ function building(
 ): BuildingRules {
   return {
     id,
-    where: { capital: false, features: [], notTerrains: [], notFeatures: [], ...options.where },
+    where: {
+      capital: false,
+      features: [],
+      anyFeatures: [],
+      notTerrains: [],
+      notFeatures: [],
+      ...options.where,
+    },
     stackable: options.stackable ?? false,
     effects: { ...NONE, ...options.effects },
     inTerrain: options.inTerrain ?? {},
@@ -102,9 +110,9 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     cost: [60, 40, 120],
   }),
   building('mine', {
-    where: { features: ['minerals'] },
+    where: { anyFeatures: ['minerals', 'coal'] },
     stackable: true,
-    effects: { mineralsPerDay: fixed(5), mineralsBonus: percent(50) },
+    effects: { mineralsPerDay: fixed(5), mineralsBonus: percent(50), coalPerDay: fixed(1) },
     inTerrain: { mountains: { mineralsBonus: percent(70) } },
     cost: [60, 40, 150],
   }),
@@ -524,6 +532,7 @@ export function testRules(): GameRules {
       minMonthOfTax: fixed(10),
       revolt: { localStability: fixed(-20), months: 6 },
       spreadDelayDays: 30,
+      tasks: [],
       events: [
         {
           id: 'test_country',
@@ -901,6 +910,7 @@ export const TEST_TRADE_RULES: TradeRules = {
     minerals: fixed(0.1),
     equipment: fixed(0.2),
     luxuries: fixed(0.1),
+    coal: fixed(0.2),
   },
   merchantGoldPerMonth: fixed(15),
   tariff: percent(10),
@@ -1845,3 +1855,98 @@ export const CASTE_METER: MeterRules = {
 /** North as a Kush kingdom of the castes. */
 export const casteRules = (): GameRules =>
   withFaction(testRules(), 'north', 'castes', [CASTE_METER])
+
+/**
+ * North as Seirone, which burns coal: 0.05 a regiment a day and 0.5 an engineer regiment (standing in for
+ * the Battle Engines, which fight at half attack in a shortage); +10% production and mobility when met,
+ * −10% production below half.
+ */
+export const seironeRules = (base: GameRules = testRules()): GameRules => {
+  const r = withFaction(base, 'north', 'seirone', [])
+  return {
+    ...r,
+    factions: {
+      ...r.factions,
+      coal: {
+        burners: ['seirone'],
+        perRegiment: fixed(0.05),
+        perUnit: { engineer: fixed(0.5) },
+        production: percent(10),
+        mobility: percent(10),
+        shortBelow: percent(50),
+        shortProduction: percent(-10),
+        weakUnits: ['engineer'],
+      },
+    },
+  }
+}
+
+/**
+ * Seirone's Federation Dominance as the spec gives it: 0-100, start 50, drift −1; below 30 a member may leave
+ * (2% a month); an allied member refuses a call below relation 50 or dominance 40, at −5.
+ */
+export const FEDERATION_METER: MeterRules = {
+  id: 'federationDominance',
+  min: 0,
+  max: fixed(100),
+  start: fixed(50),
+  drift: fixed(-1),
+  inputs: [],
+  bands: [
+    { from: 0, effects: [] },
+    { from: fixed(30), effects: [] },
+    { from: fixed(60), effects: [] },
+    { from: fixed(90), effects: [] },
+  ],
+  triggers: [
+    { kind: 'memberLeaves', below: fixed(30), chance: percent(2) },
+    { kind: 'membersRefuse', belowRelation: fixed(50), below: fixed(40), change: fixed(-5) },
+  ],
+}
+
+/**
+ * A federation of north (Seirone, with Federation Dominance), south and east, a third country holding d
+ * (capital d) of the federation faction; north–east starts at 40. `meter` replaces the dominance meter; `base`
+ * the rules it starts from.
+ */
+export function federationRules(
+  meter: MeterRules = FEDERATION_METER,
+  base: GameRules = testRules(),
+): GameRules {
+  const r = withFaction(withFaction(base, 'east', 'federation', []), 'north', 'seirone', [
+    meter,
+  ]) as Mutable<GameRules>
+  r.factions.of.south = 'federation'
+  r.start.owners.d = 'east'
+  r.start.capitals.east = 'd'
+  r.start.dynasties.east = JSON.parse(JSON.stringify(r.start.dynasties.north))
+  r.start.relations.federation = ['north', 'south', 'east']
+  r.start.relations.value[pairKey('north', 'east')] = fixed(40)
+  return r as GameRules
+}
+
+/**
+ * Three Kush kingdoms: north (2 starting provinces, a and b; e and d unowned), south (c) and east (f, a new
+ * east-region province bordering c). The coalition forms past 1.5× a player's starting provinces.
+ */
+export function kushRules(): GameRules {
+  const r = withEast((x) => {
+    x.provinces.push({
+      key: 'f',
+      terrain: 'plains',
+      features: [],
+      region: 'east',
+      neighbors: ['c'],
+      waters: [],
+      seaZones: [],
+    })
+    x.provinces.find((p) => p.key === 'c')!.neighbors.push('f')
+    x.start.owners.f = 'east'
+    x.start.capitals.east = 'f'
+    x.start.population.f = 10_000
+    delete x.start.owners.e
+    for (const c of ['north', 'south', 'east']) x.factions.of[c] = 'kush'
+    x.factions.coalition = { faction: 'kush', growth: fixed(1.5), relation: -fixed(20) }
+  }) as Mutable<GameRules>
+  return r as GameRules
+}

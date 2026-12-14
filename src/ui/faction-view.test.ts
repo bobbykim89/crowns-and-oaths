@@ -2,7 +2,12 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyEffects,
+  decisionProblems,
   fixed,
+  isFederation,
+  unitGateProblem,
+  yearlyDay,
+  monthsToDays,
   newGame,
   NO_TARGETS,
   percent,
@@ -89,9 +94,9 @@ test("Mercia's decisions are listed with what stops them", () => {
 })
 
 test('a country whose faction has no meters has no Faction view and no top-bar meter', () => {
-  const g = newGame(rules, 1, 'seirone')
-  expect(factionView(g, rules, 'seirone', text)).toBe(null)
-  expect(topBarMeter(g, rules, 'seirone', text)).toBe(null)
+  const g = newGame(rules, 1, 'leon')
+  expect(factionView(g, rules, 'leon', text)).toBe(null)
+  expect(topBarMeter(g, rules, 'leon', text)).toBe(null)
 })
 
 test("the top bar shows the first meter, its month's change, and a tooltip of causes and effects", () => {
@@ -184,4 +189,90 @@ test("a region row says why an idle army there doesn't suppress it", () => {
   // A free army beside it suppresses: no note.
   const both = addArmy(mixed, rules, 'army-2', 'aidmir', 'villeas', ['auxiliary_archers'])
   expect(row(both).note).toBeNull()
+})
+
+test("Seirone's Federation Dominance names what each band does", () => {
+  const at = (value: number) =>
+    factionView(
+      withMeter(newGame(rules, 1, 'seirone'), 'seirone', 'federationDominance', fixed(value)),
+      rules,
+      'seirone',
+      text,
+    )!.meters[0]!
+  const start = at(50)
+  expect(start.name).toBe('Federation Dominance')
+  expect(start.band).toBe('Contested')
+  expect(start.causes).toEqual(['Drift -1'])
+  expect(start.effects).toEqual([
+    'Below 40, an allied member refuses your call to war (−5 each). From 40 the yearly Council can sign non-aggression pacts among the members.',
+  ])
+  expect(at(10).effects).toEqual([
+    "The federation won't send its riders. Each month a member may leave (2%). An allied member refuses your call to war (−5 each).",
+  ])
+  expect(at(70).band).toBe('Leading')
+  expect(at(70).effects).toEqual([
+    'The yearly Council can also sign a customs union among the members.',
+  ])
+  expect(at(95).band).toBe('Total')
+  expect(at(95).effects[0]).toMatch(/^The yearly Council can also vote to Reclaim Aravell/)
+})
+
+test('the Faction panel lists open tasks with months left', () => {
+  const task = {
+    id: 'pirate_problems',
+    months: 12,
+    condition: { kind: 'wait' as const },
+    success: [],
+    failure: [],
+  }
+  const withTask: GameRules = { ...rules, events: { ...rules.events, tasks: [task] } }
+  const g = newGame(withTask, 1, 'seirone')
+  const until = g.day + monthsToDays(withTask, 7)
+  const open = {
+    ...g,
+    countries: {
+      ...g.countries,
+      seirone: { ...g.countries.seirone!, tasks: [{ task: 'pirate_problems', until }] },
+    },
+  }
+  const named = {
+    ...text,
+    t: (key: string, vars?: Record<string, string | number>) =>
+      key === 'task.pirate_problems.name' ? 'Pirate problems' : text.t(key, vars),
+  }
+  expect(factionView(open, withTask, 'seirone', named)!.tasks).toEqual([
+    'Pirate problems: 7 months left',
+  ])
+  expect(factionView(g, withTask, 'seirone', named)!.tasks).toEqual([])
+})
+
+test('after Leave: no cavalry, no bribes, no Council, no dominance shown, and the four stay a federation', () => {
+  const g = newGame(rules, 1, 'seirone')
+  const left = applyEffects(g, rules, 'seirone', NO_TARGETS, [{ kind: 'leaveFederation' }], {
+    from: 'decision',
+    id: 'leave_federation',
+  }).state
+  expect(unitGateProblem(left, rules, 'seirone', 'dagorian_nomads')).toMatchObject({
+    reason: 'unit.dagorian_nomads.gated',
+  })
+  const bribe = rules.decisions.find((d) => d.id === 'bribe_sarga')!
+  expect(decisionProblems(left, rules, 'seirone', bribe).length).toBeGreaterThan(0)
+  // The Council's day comes and nothing fires.
+  const due: GameState = {
+    ...left,
+    countries: {
+      ...left.countries,
+      seirone: { ...left.countries.seirone!, yearly: { federation_council: left.day } },
+    },
+  }
+  expect(yearlyDay(due, rules).countries.seirone!.pending).toEqual(due.countries.seirone!.pending)
+  expect(factionView(left, rules, 'seirone', text)!.meters).toEqual([])
+  expect(topBarMeter(left, rules, 'seirone', text)).toBeNull()
+  for (const [a, b] of [
+    ['dagoria', 'white_mountain'],
+    ['ipiron', 'sarga'],
+  ] as const) {
+    expect(isFederation(left, a, b)).toBe(true)
+  }
+  expect(isFederation(left, 'seirone', 'sarga')).toBe(false)
 })

@@ -62,9 +62,10 @@ your proposals. Lifting it is free.
 
 ## The Northern Federation
 
-Seirone, the Dagorians, the White Mountain, Ipiron and Sarga form the Northern Federation. Its members always
-have a defensive pact and a customs union with each other: the panel shows them as "Federation", and they
-can't be proposed or broken. Their embassies with each other are open from the start.
+Seirone, the Dagorians, the White Mountain, Ipiron and Sarga form the [Northern Federation](wiki:federation).
+While they are members they have a defensive pact and a customs union with each other: the panel shows them
+as "Federation", and they can't be proposed or broken. Their embassies with each other are open from the
+start.
 
 ## In war
 

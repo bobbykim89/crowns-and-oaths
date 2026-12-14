@@ -14,6 +14,20 @@ faction:
   federation:
     name: 'The Northern Federation'
 meter:
+  # Placeholders until the developer names them (Phase 12 spec, Names still open).
+  federationDominance:
+    name: 'Federation Dominance'
+    band:
+      '0': 'Fractured'
+      '1': 'Contested'
+      '2': 'Leading'
+      '3': 'Total'
+    # What a band does beyond its stats, by its place.
+    note:
+      '0': "The federation won't send its riders. Each month a member may leave (2%). An allied member refuses your call to war (−5 each)."
+      '1': 'Below 40, an allied member refuses your call to war (−5 each). From 40 the yearly Council can sign non-aggression pacts among the members.'
+      '2': 'The yearly Council can also sign a customs union among the members.'
+      '3': 'The yearly Council can also vote to Reclaim Aravell: alliances among the members, a claim on Aidmir, and every allied member joins your next war on Aidmir.'
   casteRigidity:
     name: 'Caste rigidity'
     band:

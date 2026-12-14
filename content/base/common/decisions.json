@@ -5,7 +5,10 @@
       "conditions": [],
       "cooldownMonths": 60,
       "effects": [
-        { "kind": "gold", "months": -3 },
+        {
+          "kind": "gold",
+          "months": -3
+        },
         {
           "kind": "modifier",
           "modifier": "stabilityTarget",
@@ -19,52 +22,430 @@
       "id": "restore_the_empire",
       "who": ["muberk"],
       "conditions": [
-        { "kind": "isPlayer" },
-        { "kind": "meter", "meter": "balanceOfPower", "atLeast": 40, "below": 60 },
-        { "kind": "stabilityAtLeast", "points": 50 },
-        { "kind": "atWar", "is": false }
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "balanceOfPower",
+          "atLeast": 40,
+          "below": 60
+        },
+        {
+          "kind": "stabilityAtLeast",
+          "points": 50
+        },
+        {
+          "kind": "atWar",
+          "is": false
+        }
       ],
       "cooldownMonths": 0,
       "once": true,
       "effects": [
-        { "kind": "gold", "amount": -300 },
-        { "kind": "claim", "on": "aidmir" },
-        { "kind": "claim", "on": "leon" },
-        { "kind": "bonus", "stat": "army.attack", "percent": 10 },
-        { "kind": "relation", "with": "aidmir", "amount": -15 },
-        { "kind": "relation", "with": "leon", "amount": -15 },
-        { "kind": "relation", "with": "mercia", "amount": -15 }
+        {
+          "kind": "gold",
+          "amount": -300
+        },
+        {
+          "kind": "claim",
+          "on": "aidmir"
+        },
+        {
+          "kind": "claim",
+          "on": "leon"
+        },
+        {
+          "kind": "bonus",
+          "stat": "army.attack",
+          "percent": 10
+        },
+        {
+          "kind": "relation",
+          "with": "aidmir",
+          "amount": -15
+        },
+        {
+          "kind": "relation",
+          "with": "leon",
+          "amount": -15
+        },
+        {
+          "kind": "relation",
+          "with": "mercia",
+          "amount": -15
+        }
       ]
     },
     {
       "id": "royal_prerogative",
       "who": ["mercia"],
-      "conditions": [{ "kind": "isPlayer" }],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        }
+      ],
       "cooldownMonths": 36,
       "effects": [
-        { "kind": "gold", "amount": -100 },
-        { "kind": "stability", "points": -10 },
-        { "kind": "meter", "meter": "councilPower", "amount": -15 }
+        {
+          "kind": "gold",
+          "amount": -100
+        },
+        {
+          "kind": "stability",
+          "points": -10
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "amount": -15
+        }
       ]
     },
     {
       "id": "crowns_ambition",
       "who": ["mercia"],
       "conditions": [
-        { "kind": "isPlayer" },
-        { "kind": "meter", "meter": "councilPower", "below": 50 }
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "meter",
+          "meter": "councilPower",
+          "below": 50
+        }
       ],
       "cooldownMonths": 0,
       "once": true,
       "effects": [
-        { "kind": "gold", "amount": -200 },
-        { "kind": "claim", "on": "leon" },
-        { "kind": "claim", "on": "eccitia" },
+        {
+          "kind": "gold",
+          "amount": -200
+        },
+        {
+          "kind": "claim",
+          "on": "leon"
+        },
+        {
+          "kind": "claim",
+          "on": "eccitia"
+        },
         {
           "kind": "meter",
           "meter": "councilPower",
           "amount": 0,
-          "lean": { "perMonth": 0.2, "months": 60 }
+          "lean": {
+            "perMonth": 0.2,
+            "months": 60
+          }
+        }
+      ]
+    },
+    {
+      "id": "bribe_dagoria",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation",
+          "country": "dagoria"
+        },
+        {
+          "kind": "federation"
+        }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -50
+        },
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "dagoria",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "bribe_white_mountain",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation",
+          "country": "white_mountain"
+        },
+        {
+          "kind": "federation"
+        }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -50
+        },
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "white_mountain",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "bribe_ipiron",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation",
+          "country": "ipiron"
+        },
+        {
+          "kind": "federation"
+        }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -50
+        },
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "ipiron",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "bribe_sarga",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation",
+          "country": "sarga"
+        },
+        {
+          "kind": "federation"
+        }
+      ],
+      "cooldownMonths": 12,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -50
+        },
+        {
+          "kind": "meter",
+          "meter": "federationDominance",
+          "amount": 5
+        },
+        {
+          "kind": "relation",
+          "with": "sarga",
+          "amount": 10
+        }
+      ]
+    },
+    {
+      "id": "reclaim_aravell",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "ownsRegions",
+          "regions": ["aravell"],
+          "every": true
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "cores",
+          "region": "aravell"
+        },
+        {
+          "kind": "stability",
+          "points": 20
+        },
+        {
+          "kind": "notice",
+          "id": "reclaimedAravell"
+        }
+      ]
+    },
+    {
+      "id": "leave_federation",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "hasDecision",
+          "decision": "reclaim_aravell"
+        },
+        {
+          "kind": "flag",
+          "id": "federation_choice",
+          "is": false
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "flag",
+          "id": "federation_choice"
+        },
+        {
+          "kind": "leaveFederation"
+        }
+      ]
+    },
+    {
+      "id": "stay_in_federation",
+      "who": ["seirone"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "hasDecision",
+          "decision": "reclaim_aravell"
+        },
+        {
+          "kind": "flag",
+          "id": "federation_choice",
+          "is": false
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "flag",
+          "id": "federation_choice"
+        },
+        {
+          "kind": "meterDrift",
+          "meter": "federationDominance",
+          "percent": 50
+        }
+      ]
+    },
+    {
+      "id": "claim_kush_throne",
+      "who": ["kush"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "ownsRegions",
+          "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"],
+          "every": false
+        },
+        {
+          "kind": "stabilityAtLeast",
+          "points": 40
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "gold",
+          "amount": -200
+        },
+        {
+          "kind": "claim",
+          "on": "kush",
+          "every": true
+        },
+        {
+          "kind": "bonus",
+          "stat": "manpower",
+          "percent": 10
+        },
+        {
+          "kind": "coalition"
+        }
+      ]
+    },
+    {
+      "id": "form_kush_empire",
+      "who": ["kush"],
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "ownsRegions",
+          "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"],
+          "every": true
+        }
+      ],
+      "cooldownMonths": 0,
+      "once": true,
+      "effects": [
+        {
+          "kind": "style",
+          "name": "kush_empire",
+          "titles": "kushEmpire"
+        },
+        {
+          "kind": "bonus",
+          "stat": "manpower",
+          "percent": 10
+        },
+        {
+          "kind": "bonus",
+          "stat": "trade.income",
+          "percent": 10
+        },
+        {
+          "kind": "bonus",
+          "stat": "research",
+          "percent": 10
+        },
+        {
+          "kind": "relation",
+          "with": "muberk",
+          "amount": -10
+        },
+        {
+          "kind": "notice",
+          "id": "kushEmpire"
         }
       ]
     }

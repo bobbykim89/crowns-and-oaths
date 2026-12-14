@@ -1,7 +1,7 @@
 import { daysInYear } from './calendar'
 import type { Refusal } from './commands'
 import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } from './diplomacy'
-import { pairKey, type TreatyKind } from './diplomacy-rules'
+import { pairKey, type FreeTreaty, type TreatyKind } from './diplomacy-rules'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { atWar } from './war'
@@ -78,7 +78,7 @@ export function acceptance(
       factor: 'targetEmbassy',
       value: hasTreaty(state, rules, 'embassy', to, from) ? weights.targetEmbassy : 0,
     },
-    { factor: 'federation', value: isFederation(rules, from, to) ? weights.federation : 0 },
+    { factor: 'federation', value: isFederation(state, from, to) ? weights.federation : 0 },
     {
       factor: 'empireAlliance',
       value:
@@ -111,8 +111,8 @@ export function oneTimeCost(
 const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`)
 
 /** Defensive pacts and customs unions inside the Federation come with membership. */
-const federationTreaty = (rules: GameRules, a: string, b: string, treaty: ProposedTreaty) =>
-  (treaty === 'defensivePact' || treaty === 'customsUnion') && isFederation(rules, a, b)
+const federationTreaty = (state: GameState, a: string, b: string, treaty: ProposedTreaty) =>
+  (treaty === 'defensivePact' || treaty === 'customsUnion') && isFederation(state, a, b)
 
 /** Why `from` can't propose `treaty` to `to`, payment included; null when they'd sign. */
 export function proposalProblem(
@@ -125,7 +125,7 @@ export function proposalProblem(
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
   if (atWar(state, from, to)) return refuse('ui.diplomacy.atWar')
-  if (federationTreaty(rules, from, to, treaty)) return refuse('ui.diplomacy.federation')
+  if (federationTreaty(state, from, to, treaty)) return refuse('ui.diplomacy.federation')
   if (hasTreaty(state, rules, treaty, from, to)) return refuse('ui.diplomacy.already')
   const terms = rules.diplomacy.treaties[treaty]
   if (terms.needsEmbassy && !hasTreaty(state, rules, 'embassy', from, to)) {
@@ -198,6 +198,36 @@ export function signTreaty(
   }
 }
 
+/**
+ * `kind` signed between a and b at no cost and with no acceptance, lasting its usual years; nothing when a
+ * signed one already stands between them (one the federation only implies doesn't count).
+ */
+export function withTreaty(
+  state: GameState,
+  rules: GameRules,
+  kind: FreeTreaty,
+  a: string,
+  b: string,
+): GameState {
+  const held = state.diplomacy.treaties.some(
+    (t) => t.kind === kind && ((t.from === a && t.to === b) || (t.from === b && t.to === a)),
+  )
+  if (held || a === b) return state
+  const years = rules.diplomacy.treaties[kind].years
+  const signed = {
+    kind,
+    from: a,
+    to: b,
+    since: state.day,
+    until: years === null ? null : state.day + years * daysInYear(rules.calendar),
+    rulers: null,
+  }
+  return {
+    ...state,
+    diplomacy: { ...state.diplomacy, treaties: [...state.diplomacy.treaties, signed] },
+  }
+}
+
 /** Why `from` can't break `treaty` with `to`; null when it can. */
 export function breakProblem(
   state: GameState,
@@ -208,7 +238,7 @@ export function breakProblem(
 ): Refusal | null {
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
-  if (federationTreaty(rules, from, to, treaty)) return refuse('ui.diplomacy.federation')
+  if (federationTreaty(state, from, to, treaty)) return refuse('ui.diplomacy.federation')
   if (!hasTreaty(state, rules, treaty, from, to)) return refuse('ui.diplomacy.noTreaty')
   return null
 }

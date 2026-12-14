@@ -33,6 +33,9 @@ country:
     name: 'Dakshavan'
   taluvar:
     name: 'Taluvar'
+  # A style a decision gives (Form the Kush Empire), not a country of its own. A placeholder: names are still open.
+  kush_empire:
+    name: 'Kush Empire'
   dagoria:
     name: 'Dagoria'
   white_mountain:

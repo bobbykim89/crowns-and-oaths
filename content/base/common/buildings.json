@@ -42,9 +42,9 @@
     },
     {
       "id": "mine",
-      "where": { "features": ["minerals"] },
+      "where": { "anyFeatures": ["minerals", "coal"] },
       "stackable": true,
-      "effects": { "mineralsPerDay": 5, "mineralsPercent": 50 },
+      "effects": { "mineralsPerDay": 5, "mineralsPercent": 50, "coalPerDay": 1 },
       "inTerrain": { "mountains": { "mineralsPercent": 70 } },
       "cost": { "gold": 60, "goods": 40, "days": 150 }
     },

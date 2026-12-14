@@ -11,6 +11,7 @@ import type { GameWindowApi } from '../app/window-api'
 import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { widestGameDate } from '../data/localization'
 import {
   daysToArrive,
   daysToSail,
@@ -55,7 +56,8 @@ import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
 import { FactionPanel } from './FactionPanel'
-import { factionView, legitimacyShades, topBarMeter } from './faction-view'
+import { countryName } from './country-name'
+import { factionView, legitimacyShades, meterPlaceholder, topBarMeter } from './faction-view'
 import { ResearchPanel } from './ResearchPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
@@ -622,11 +624,17 @@ export function App({
             <TopBar
               state={state}
               date={date}
+              widestDate={widestGameDate(
+                content.text,
+                content.rules.calendar,
+                content.rules.startDate.year,
+              )}
               stats={stats}
               stability={stability}
               diplomacy={diplomacy}
               research={research}
               faction={faction}
+              placeholder={meterPlaceholder(content.rules, player)}
               held={held}
               onAction={handleAction}
             />
@@ -719,6 +727,9 @@ export function App({
                   province={selected}
                   owner={selectedOwner}
                   countries={map.countries}
+                  ownerName={
+                    selectedOwner === null ? null : countryName(game, content.text, selectedOwner)
+                  }
                   economy={selectedEconomy}
                   foreign={
                     selectedOwner !== null &&

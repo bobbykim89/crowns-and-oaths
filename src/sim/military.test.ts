@@ -37,6 +37,8 @@ import {
   withResearchBonuses,
   regionalRules,
   withRegionValue,
+  federationRules,
+  withMeter,
 } from './test-rules'
 
 const rules = testRules()
@@ -894,4 +896,38 @@ test("Eccitian Legionaries can't be hired below 50 in Eccitia", () => {
 test("a country without the meter isn't gated", () => {
   const rules = gated()
   expect(refusal(rich(game(rules), 'south'), hire, rules, 'south')).toBeNull()
+})
+
+/** Knights recruited and sellswords hired only at Federation Dominance 30, as the federation's cavalry. */
+const cavalry = (): GameRules => {
+  const r = federationRules()
+  const gate = { meter: 'federationDominance', region: null, atLeast: fixed(30) }
+  return {
+    ...r,
+    military: {
+      ...r.military,
+      units: r.military.units.map((u) =>
+        u.id === 'knight' || u.id === 'sellsword' ? { ...u, gate } : u,
+      ),
+    },
+  }
+}
+
+test('the federation cavalry needs dominance 30', () => {
+  const r = cavalry()
+  const at = (value: number) =>
+    withMeter(rich(game(r)), 'north', 'federationDominance', fixed(value))
+  expect(refusal(at(29.9), recruit('knight'), r)?.reason).toBe('unit.knight.gated')
+  expect(refusal(at(29.9), hire, r)?.reason).toBe('unit.sellsword.gated')
+  expect(refusal(at(30), recruit('knight'), r)).toBeNull()
+  expect(refusal(at(30), hire, r)).toBeNull()
+  // Seirone, having left, holds the meter no more: refused all the same.
+  const s = at(50)
+  const north = s.factions.north!
+  const meters = Object.fromEntries(
+    Object.entries(north.meters).filter(([id]) => id !== 'federationDominance'),
+  )
+  const left = { ...s, factions: { ...s.factions, north: { ...north, meters } } }
+  expect(refusal(left, recruit('knight'), r)?.reason).toBe('unit.knight.gated')
+  expect(refusal(left, hire, r)?.reason).toBe('unit.sellsword.gated')
 })

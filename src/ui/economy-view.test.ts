@@ -29,6 +29,7 @@ import {
   withFinishedResearch,
   casteRules,
   withRegionValue,
+  seironeRules,
 } from '../sim/test-rules'
 import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
 
@@ -197,7 +198,7 @@ test('the tooltips gain the navy lines', () => {
       repairs: fixed(-4),
     },
     food: { ...l.food, farming: fixed(90), navy: fixed(-2) },
-    goods: { ...l.goods, made: fixed(10), shipbuilding: fixed(-10) },
+    goods: { ...l.goods, made: fixed(10), shipbuilding: fixed(-10), events: fixed(-20) },
     equipment: { ...l.equipment, workshops: fixed(8), shipbuilding: fixed(-5), refits: fixed(-3) },
     manpower: { ...l.manpower, refill: fixed(150), crews: fixed(-100) },
   }
@@ -215,7 +216,7 @@ test('the tooltips gain the navy lines', () => {
     'Repairs',
   ])
   expect(labels('food')).toEqual(['Farming (3 provinces)', 'Navy'])
-  expect(labels('goods')).toEqual(['Made', 'Shipbuilding'])
+  expect(labels('goods')).toEqual(['Made', 'Shipbuilding', 'Events'])
   expect(labels('equipment')).toEqual(['Workshops', 'Shipbuilding', 'Refits'])
   expect(stat(s, 'manpower').breakdown!.rows).toContainEqual({ label: 'Ship crews', value: '-100' })
 })
@@ -309,6 +310,17 @@ test('minerals show only where the province has them', () => {
   const g = normal(newGame(testRules(), 1))
   expect(province(g, 'b')!.produces.map((p) => p.id)).toContain('minerals')
   expect(province(g, 'a')!.produces.map((p) => p.id)).not.toContain('minerals')
+})
+
+test('coal shows only where the province has it', () => {
+  const rules = withRules((r) => {
+    r.provinces[0]!.features = ['coal']
+  })
+  const g = withBuildings(normal(newGame(rules, 1)), 'a', ['mine'])
+  const ids = (key: string) =>
+    provinceEconomyView(g, rules, key, text, 'north')!.produces.map((p) => p.id)
+  expect(ids('a')).toContain('coal')
+  expect(ids('b')).not.toContain('coal')
 })
 
 test('luxuries and equipment show only when the province makes them', () => {
@@ -742,8 +754,9 @@ test('the gold tooltip shows Raids and Pirates', () => {
 })
 
 // The base game as Seirone, its buildings and research set by hand.
+/** Seirone with no player, so its coal adds no notes: research alone changes its outputs. */
 const seirone = (key: string, buildings: string[], finished: string[] = []) => {
-  const start = newGame(base, 1, 'seirone')
+  const start = newGame(base, 1)
   const here = start.provinces[key]!
   const built = withProvince(start, key, { buildings: [...here.buildings, ...buildings] })
   return withFinishedResearch(built, base, 'seirone', finished)
@@ -882,4 +895,77 @@ test("the province panel shows the player's legitimacy in the province's region"
   expect(provinceEconomyView(g, base, key, text, 'aidmir')!.meters).toEqual(['Legitimacy 58'])
   // Another country's panel shows none.
   expect(provinceEconomyView(g, base, key, text, 'seirone')!.meters).toEqual([])
+})
+
+/** North as Seirone, the player, having burned `burned` of 1 coal last month. */
+const burning = (burned: number): { g: GameState; rules: GameRules } => {
+  const rules = seironeRules()
+  const g = normal(newGame(rules, 1, 'north'))
+  const ledger = emptyLedger()
+  const lastMonth = {
+    ...ledger,
+    coal: { ...ledger.coal, burned: -fixed(burned) },
+    coalWanted: fixed(1),
+  }
+  return {
+    g: { ...g, countries: { ...g.countries, north: { ...g.countries.north!, lastMonth } } },
+    rules,
+  }
+}
+
+test('outputs and the coal tooltip name coal', () => {
+  const notesOf = (burned: number) => {
+    const { g, rules } = burning(burned)
+    const v = provinceEconomyView(g, rules, 'b', text, 'north')!
+    const coal = topBarView(g, rules, 'north', text).find((s) => s.id === 'coal')!
+    return { goods: v.produces.find((p) => p.id === 'goods')!.breakdown!.notes, coal }
+  }
+  const met = notesOf(1)
+  expect(met.goods).toContain('Coal +10%')
+  expect(met.coal.breakdown!.notes).toContain('Met 100% last month')
+  const short = notesOf(0.4)
+  expect(short.goods).toContain('Coal shortage -10%')
+  expect(short.coal.breakdown!.notes).toContain('Met 40% last month')
+  expect(short.coal.breakdown!.notes).toContain(
+    'Coal shortage: production -10%, Battle Engines at half attack',
+  )
+  // The farming steps gain a Coal line.
+  const { g, rules } = burning(1)
+  const food = provinceEconomyView(g, rules, 'b', text, 'north')!.produces.find(
+    (p) => p.id === 'food',
+  )!
+  expect(food.breakdown!.rows.map((r) => r.label)).toContain('Coal')
+})
+
+test("the coal tooltip names coal's army mobility bonus, scaled by the met share", () => {
+  const notesOf = (burned: number) => {
+    const { g, rules } = burning(burned)
+    return topBarView(g, rules, 'north', text).find((s) => s.id === 'coal')!.breakdown!.notes
+  }
+  expect(notesOf(1)).toContain('Army mobility +10%')
+  expect(notesOf(0.4)).toContain('Army mobility +4%')
+})
+
+test('the top bar shows coal for a country that burns it', () => {
+  const ids = (country: string) =>
+    topBarView(newGame(base, 1, country), base, country, text).map((s) => s.id)
+  expect(ids('seirone')).toContain('coal')
+  expect(ids('aidmir')).not.toContain('coal')
+  // Seirone the computer plays: the view of it shows no coal either.
+  expect(
+    topBarView(newGame(base, 1, 'aidmir'), base, 'seirone', text).map((s) => s.id),
+  ).not.toContain('coal')
+})
+
+test("manpower's tooltip names a decision's bonus: Claim the Kush Throne's +10%", () => {
+  const g = newGame(base, 1, 'madhyavar')
+  const bonused: GameState = {
+    ...g,
+    factions: {
+      ...g.factions,
+      madhyavar: { ...g.factions.madhyavar!, bonuses: { manpower: percent(10) } },
+    },
+  }
+  const manpower = topBarView(bonused, base, 'madhyavar', text).find((s) => s.id === 'manpower')!
+  expect(manpower.breakdown!.notes).toContain('The Kush kingdoms +10%')
 })

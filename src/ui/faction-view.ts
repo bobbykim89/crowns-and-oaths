@@ -8,6 +8,7 @@ import {
   meterCauses,
   metersOf,
   meterValue,
+  monthsUntil,
   toNumber,
   type Fixed,
   type GameRules,
@@ -18,7 +19,7 @@ import {
 import { decisionsView, type DecisionRowView } from './decisions-view'
 import type { StatView } from './economy-view'
 import { factionStatText, signedPoints } from './faction-text'
-import { regionNameKey, UI_TEXT } from './text-keys'
+import { FACTION_TASK_LEFT, regionNameKey, UI_TEXT } from './text-keys'
 
 // The Faction panel and the top bar's meter: each of the player's meters with its value, its band and what
 // the band gives, what moves it each month, and the faction's own decisions.
@@ -63,6 +64,8 @@ export interface FactionView {
   meters: MeterView[]
   /** The decisions only the faction has (Restore the Empire, the Royal Prerogative …). */
   decisions: DecisionRowView[]
+  /** The player's open tasks, with the months left: "Pirate problems: 7 months left". */
+  tasks: string[]
 }
 
 /** The name of each thing that moves a meter, but a lean (named by its source). */
@@ -129,6 +132,8 @@ function meterView(
       : (factionLines(game, rules, country, stat).find((l) => l.meter === m.id)?.amount ?? 0)
     return amount !== 0 ? [factionStatText(text, rules, stat, amount)] : []
   })
+  // What the band does beyond its stats, in its own words.
+  if (m.bands[band.index]?.note) effects.push(t(`meter.${m.id}.note.${band.index}`))
   return {
     region: at,
     id: m.id,
@@ -170,8 +175,11 @@ export function factionView(
   player: string,
   text: Text,
 ): FactionView | null {
-  const meters = metersOf(rules, player)
-  if (meters.length === 0) return null
+  if (metersOf(rules, player).length === 0) return null
+  // A meter its state no longer holds (Federation Dominance after leaving) is gone from the panel.
+  const meters = metersOf(rules, player).filter(
+    (m) => game.factions[player]?.meters[m.id] !== undefined,
+  )
   const { t } = text
   const own = new Set(rules.decisions.filter((d) => d.who !== null).map((d) => d.id))
   return {
@@ -205,17 +213,30 @@ export function factionView(
       }
     }),
     decisions: decisionsView(game, rules, player, text).filter((row) => own.has(row.id)),
+    tasks: (game.countries[player]?.tasks ?? []).map((task) =>
+      text.plural(FACTION_TASK_LEFT, monthsUntil(rules, game.day, task.until), {
+        task: t(`task.${task.task}.name`),
+      }),
+    ),
   }
 }
 
 /** The top bar's faction meter: the player's first meter, its month's change and a tooltip; null for none. */
+/**
+ * Whether the top bar keeps the grey placeholder for `player`'s faction meter: only for a faction with no
+ * meters at all. A faction whose meters are gone (Seirone after leaving the federation) shows nothing.
+ */
+export function meterPlaceholder(rules: GameRules, player: string): boolean {
+  return metersOf(rules, player).length === 0
+}
+
 export function topBarMeter(
   game: GameState,
   rules: GameRules,
   player: string,
   text: Text,
 ): StatView | null {
-  const m = metersOf(rules, player)[0]
+  const m = metersOf(rules, player).find((x) => game.factions[player]?.meters[x.id] !== undefined)
   if (!m) return null
   const { t } = text
   const v = meterView(game, rules, player, m, text)

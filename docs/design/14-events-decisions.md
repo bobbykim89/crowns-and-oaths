@@ -73,6 +73,9 @@ Built in Phase 12b, as twelve player-only events in `events/aidmir.json`: see
 | **Knights and serf rebellion** | Random | The Order of the White Mountain faces a serf rebellion. They'll win eventually, but they are badly outnumbered. Send troops into their territory to fight the serfs: the Knights **pay gold**, + relationship, stronger dominance. | Relationship penalty, weaker dominance. |
 | **Overseas slave trade** | Only after the slave-trade ban passes | The Knights can't raid neighbors any more, so they plan to raid their own client, Aidmir, and sell the slaves there. Mission: hold **75%+ naval dominance** on one shore of an Aidmir province. Success: a share of the profit, + relationship, stronger dominance. | Failing or refusing: relationship penalty, weaker dominance. |
 
+The Northern Federation events, the Council meeting and their tasks are built in Phase 12c, see
+[As built in Phase 12c](#as-built-in-phase-12c).
+
 **Northern Federation Council meeting.** Happens **once a year** at a random time. Seirone chooses the
 subject:
 
@@ -188,7 +191,9 @@ Decisions panel (see [UI](17-ui-controls.md)).
 | **Hold a royal festival** | Anyone | Enough gold to pay | Built in Phase 7a: costs 3 months of tax; stability target +10 for 12 months; 60-month cooldown. |
 
 Built in Phase 12a: **Restore the Empire** (Muberk), the **Royal Prerogative** and the **Crown's Ambition**
-(Mercia), see [As built in Phase 12a](#as-built-in-phase-12a).
+(Mercia), see [As built in Phase 12a](#as-built-in-phase-12a). Built in Phase 12c: **Reclaim Aravell**,
+**Leave** or **Stay in the federation**, the four **bribes** (Seirone), **Claim the Kush Throne** and **Form
+the Kush Empire**, see [As built in Phase 12c](#as-built-in-phase-12c).
 
 > **Proposed:** After reclaiming, Seirone may choose to restyle itself the **Kingdom of Aravell**, uniting the
 > exiles' new home with their old one.
@@ -302,3 +307,38 @@ Built 2026-12-11. Tuning values are in `common/events/muberk.json`, `common/even
   lean toward the Emperor. **Royal Prerogative** (Mercia, 36-month cooldown): 100 gold, stability -10,
   Council -15. **The Crown's Ambition** (Mercia, once): Council below 50, 200 gold; claims on Leon and
   Eccitia, and a 0.2-a-month Council lean for 60 months.
+
+## As built in Phase 12c
+
+Built 2026-12-13. Tuning values are in `common/events/federation.json`, `common/tasks.json` and
+`common/decisions.json`; the meter and the coalition are in [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12c).
+
+- **Events** may have up to 4 options (the Council has four subjects).
+- **Yearly events:** an event with `yearly` (weight 0) gets a day rolled for the player at the start and each
+  1 January; on that day it fires if its conditions hold. The Council meeting is the first.
+- **Tasks:** an option's `task` effect starts a task of `common/tasks.json` for the player (one already open
+  runs on). The Faction panel lists open tasks with months left; met or failed, a notice.
+- **New conditions:** `federation` (a country, by default the event's own, is or isn't a member), `flag`
+  (the country's flag is or isn't set), `ownsRegions` (every province of every listed region, or of at least
+  one), `holdsIn` (a country owns land in a region).
+- **New effects:** `flag`, `task`, `goods` (given or taken up front, "Not enough goods"), `treaty` among the
+  federation and `relation` among the federation (every pair of members; treaties at no cost, skipping pairs
+  that hold one), `regionModifier` (a modifier on another country's provinces in a region), `coreTime` (the
+  years the country's conquests in a region take to core), `cores` (its provinces in a region core at once),
+  `notice` (a notice with its own text), `meterDrift` (a meter's drift scaled from now on), `leaveFederation`,
+  `coalition`, `style` (a new name and ruler's titles, for good); `claim` gains `every` (every country of a
+  faction, bordering or not); `bonus` gains the stats `manpower` and `research`.
+- **Seirone's events** (weight 4 each): Financial problem, Pirate problems, Stop slave trade, Harsh winter
+  (30 days of food and 20 goods), Knights and serf rebellion and Overseas slave trade. Helping gives +5
+  dominance and +15 with the member, or starts a task that does; refusing costs -5 dominance and -15 with the
+  member. The Council meeting: friendship (+10 relations among members) always, non-aggression pacts at 40+,
+  a customs union at 60+, Reclaim Aravell at 90+ (an alliance among members, a claim on Aidmir and the
+  pledge). The Aravell exiles: 100 gold for a claim on Aidmir, -15 local stability in Aidmir's Aravell
+  provinces for 60 months, and Aravell conquests core in 5 years.
+- **Decisions:** the bribes (50 gold, +5 dominance, +10 relation, yearly); **Reclaim Aravell** (once, every
+  Aravell province: cores at once, +20 stability, a notice); **Leave** (leaves the federation, the meter
+  removed) or **Stay** (dominance drifts at half), once, after Reclaim Aravell; **Claim the Kush Throne** (once:
+  a whole Kush region, stability 40+, 200 gold; claims on every Kush kingdom, +10% manpower, the coalition);
+  **Form the Kush Empire** (once: all five Kush regions; the Kush Empire style, Emperor or Empress of the Kush
+  Lands, +10% manpower, trade income and research, Muberk -10, a notice).
+- Not built: "Ends Seirone's food dependency" (no food mechanic yet), the Kingdom of Aravell restyle.

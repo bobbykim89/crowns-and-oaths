@@ -1,3 +1,4 @@
+import { FREE_TREATIES } from '../../sim'
 import { z } from '../zod'
 import { meterId, textId, uniqueIds } from './schemas'
 
@@ -30,6 +31,10 @@ export type ConditionFile =
   | { kind: 'atWar'; is: boolean }
   | { kind: 'hasDecision'; decision: string }
   | { kind: 'hasRoute'; partner?: string | undefined }
+  | { kind: 'federation'; country?: string | undefined; is?: boolean | undefined }
+  | { kind: 'flag'; id: string; is?: boolean | undefined }
+  | { kind: 'ownsRegions'; regions: string[]; every: boolean }
+  | { kind: 'holdsIn'; country: string; region: string }
 
 export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
   z.discriminatedUnion('kind', [
@@ -67,6 +72,22 @@ export const conditionSchema: z.ZodType<ConditionFile> = z.lazy(() =>
     z.strictObject({ kind: z.literal('hasDecision'), decision: textId }),
     /** A running route to a country or faction; with none, to anyone. */
     z.strictObject({ kind: z.literal('hasRoute'), partner: textId.optional() }),
+    /** Whether a country (none: the event's own) is a member of the federation; `is` false for not. */
+    z.strictObject({
+      kind: z.literal('federation'),
+      country: textId.optional(),
+      is: z.boolean().optional(),
+    }),
+    /** Whether the country has the flag set; `is` false for not. */
+    z.strictObject({ kind: z.literal('flag'), id: textId, is: z.boolean().optional() }),
+    /** Every province of every listed region (`every`), or every province of at least one of them. */
+    z.strictObject({
+      kind: z.literal('ownsRegions'),
+      regions: z.array(textId).min(1),
+      every: z.boolean(),
+    }),
+    /** `country` owns at least one province of `region`. */
+    z.strictObject({ kind: z.literal('holdsIn'), country: textId, region: textId }),
   ]),
 )
 
@@ -92,6 +113,8 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     days: whole.min(-3650).max(3650),
     of: z.enum(['province', 'country']),
   }),
+  /** Goods given, or taken (negative) up front. */
+  z.strictObject({ kind: z.literal('goods'), amount: z.number().min(-100_000).max(100_000) }),
   z.strictObject({ kind: z.literal('stability'), points: pointChange }),
   z.strictObject({ kind: z.literal('population'), percent: pointChange }),
   /** A share of the slaves in percent: negative frees them, positive brings that many more. */
@@ -131,10 +154,25 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     /** A regional meter's region; a province event's defaults to its province's. */
     region: textId.optional(),
   }),
-  /** Relation with a country, or every country of a faction. */
-  z.strictObject({ kind: z.literal('relation'), with: textId, amount: pointChange }),
-  /** A claim on a country, or on each country of a faction bordering ours. */
-  z.strictObject({ kind: z.literal('claim'), on: textId }),
+  /** Relation with a country or every country of a faction, or between every pair of the federation. */
+  z
+    .strictObject({
+      kind: z.literal('relation'),
+      with: textId.optional(),
+      among: z.literal('federation').optional(),
+      amount: pointChange,
+    })
+    .refine((e) => (e.with === undefined) !== (e.among === undefined), {
+      message: 'a relation needs with or among, not both',
+    }),
+  /** A treaty signed at no cost between every pair of the federation's members. */
+  z.strictObject({
+    kind: z.literal('treaty'),
+    treaty: z.enum(FREE_TREATIES),
+    among: z.literal('federation'),
+  }),
+  /** A claim on a country, or on each country of a faction bordering ours (with `every`, on each one). */
+  z.strictObject({ kind: z.literal('claim'), on: textId, every: z.literal(true).optional() }),
   /** A permanent faction bonus: percent for a percent stat, add for an add one. */
   z
     .strictObject({
@@ -153,6 +191,37 @@ const plainEffectSchema = z.discriminatedUnion('kind', [
     amount: pointChange,
   }),
   z.strictObject({ kind: z.literal('embargo'), on: textId }),
+  /** The country's flag set, or cleared with `set` false: a mark conditions read. */
+  z.strictObject({ kind: z.literal('flag'), id: textId, set: z.boolean().default(true) }),
+  /** Starts a task of tasks.json for the player. */
+  z.strictObject({ kind: z.literal('task'), task: textId }),
+  /** A modifier on each province `country` owns in `region`. */
+  z.strictObject({
+    kind: z.literal('regionModifier'),
+    country: textId,
+    region: textId,
+    modifier: modifierKind,
+    amount: z.number().min(-100).max(1000),
+    months: whole.min(1),
+  }),
+  /** The country's conquests in `region` become cores in `years` from now on. */
+  z.strictObject({ kind: z.literal('coreTime'), region: textId, years: whole.min(0).max(100) }),
+  /** The country's provinces in `region` become cores at once. */
+  z.strictObject({ kind: z.literal('cores'), region: textId }),
+  /** A notice to the player, its text under `notice.<id>`. */
+  z.strictObject({ kind: z.literal('notice'), id: meterId }),
+  /** The country's meter drifts at `percent` of its rule from now on. */
+  z.strictObject({
+    kind: z.literal('meterDrift'),
+    meter: meterId,
+    percent: z.number().min(0).max(1000),
+  }),
+  /** The country leaves the federation, and its federation meters go. */
+  z.strictObject({ kind: z.literal('leaveFederation') }),
+  /** The coalition forms against the country now, once. */
+  z.strictObject({ kind: z.literal('coalition') }),
+  /** A new name (`country.<name>.name`) and ruler's titles (`ui.title.<titles>`), for good. */
+  z.strictObject({ kind: z.literal('style'), name: textId, titles: meterId }),
 ])
 
 const gambleSchema = z.strictObject({
@@ -230,11 +299,12 @@ const effectSchema = z.union([
 export type EffectFile = z.infer<typeof effectSchema>
 export type PlainEffectFile = z.infer<typeof plainEffectSchema>
 
-/** Whether an effect takes gold or food up front (not inside a gamble or a repel). */
+/** Whether an effect takes gold, food or goods up front (not inside a gamble or a repel). */
 export function takesUpFront(effect: EffectFile): boolean {
   if (effect.kind === 'gold')
     return (effect.months ?? effect.buildingPercent ?? effect.amount ?? 0) < 0
   if (effect.kind === 'food') return effect.days < 0
+  if (effect.kind === 'goods') return effect.amount < 0
   return false
 }
 
@@ -247,6 +317,8 @@ const eventSchema = z
     /** 0: never drawn at random; only the rules that own it fire it. */
     weight: whole.min(0),
     cooldownMonths: whole.min(0),
+    /** Fired once a year for the player, on a rolled day (with weight 0). */
+    yearly: z.literal(true).optional(),
     default: textId,
     options: z
       .array(
@@ -263,7 +335,7 @@ const eventSchema = z
           }),
       )
       .min(1)
-      .max(3),
+      .max(4),
   })
   .superRefine((event, ctx) => {
     uniqueIds(event.options, 'options', 'option', ctx)
@@ -278,7 +350,7 @@ const eventSchema = z
       ctx.addIssue({
         code: 'custom',
         path: ['options'],
-        message: 'every option takes gold or food up front',
+        message: 'every option takes gold, food or goods up front',
       })
     }
   })
@@ -312,4 +384,30 @@ export const decisionsSchema = z
   .superRefine((file, ctx) => uniqueIds(file.decisions, 'decisions', 'decision', ctx))
 
 export type DecisionsFile = z.infer<typeof decisionsSchema>
+
+/** What a task asks before its deadline. */
+const taskConditionSchema = z.discriminatedUnion('kind', [
+  /** The player's naval dominance at `atLeast` in a sea zone touching `touching`'s land. */
+  z.strictObject({ kind: z.literal('dominance'), touching: textId, atLeast: points }),
+  /** An army of the player's in `country`'s land. */
+  z.strictObject({ kind: z.literal('armyIn'), country: textId }),
+  /** Only the months to pass: met at the deadline. */
+  z.strictObject({ kind: z.literal('wait') }),
+])
+
+export const tasksSchema = z
+  .strictObject({
+    tasks: z.array(
+      z.strictObject({
+        id: textId,
+        months: whole.min(1),
+        condition: taskConditionSchema,
+        success: z.array(effectSchema),
+        failure: z.array(effectSchema),
+      }),
+    ),
+  })
+  .superRefine((file, ctx) => uniqueIds(file.tasks, 'tasks', 'task', ctx))
+
+export type TasksFile = z.infer<typeof tasksSchema>
 export type EventsConfigFile = z.infer<typeof eventsConfigSchema>

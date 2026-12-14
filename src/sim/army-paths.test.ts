@@ -4,7 +4,15 @@ import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import type { Army, Regiment } from './military'
-import { testRules, treaty, withProvince, withRules, withTreaty, withWar } from './test-rules'
+import {
+  seironeRules,
+  testRules,
+  treaty,
+  withProvince,
+  withRules,
+  withTreaty,
+  withWar,
+} from './test-rules'
 
 const rules = testRules()
 /** A new game with every province at infrastructure 1, so only the tests' own roads count. */
@@ -91,6 +99,30 @@ test('a food shortage slows an army: 5% for each 10% short', () => {
   expect(armyMobility(short(game(), 25), rules, army(['spear']), 'a')).toBe(fixed(4.5))
   expect(stepDays(short(game(), 25), rules, army(['spear']), 'a')).toBe(12)
   expect(armyMobility(short(game(), 100), rules, army(['spear']), 'a')).toBe(fixed(2.5))
+})
+
+test("coal speeds a burner's armies", () => {
+  const seirone = seironeRules()
+  const g = game(seirone)
+  const north = g.countries.north!
+  const met = {
+    ...g,
+    countries: {
+      ...g.countries,
+      north: {
+        ...north,
+        lastMonth: {
+          ...emptyLedger(),
+          coal: { ...emptyLedger().coal, burned: -fixed(1) },
+          coalWanted: fixed(1),
+        },
+      },
+    },
+  }
+  expect(armyMobility(met, seirone, army(['spear']), 'a')).toBe(fixed(5.5))
+  // Not yet a month: met, so the same.
+  expect(armyMobility(g, seirone, army(['spear']), 'a')).toBe(fixed(5.5))
+  expect(armyMobility(g, rules, army(['spear']), 'a')).toBe(fixed(5))
 })
 
 test('the fastest path goes around slow ground', () => {

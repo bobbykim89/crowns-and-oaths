@@ -274,3 +274,19 @@ test("an enemy's relationship shows held by the war, not drifting", () => {
   const war = declareWar(withPower(start(), player, 100), rules, player, 'aidmir')
   expect(view(war, 'aidmir').selected!.drift).toBe('Held by the war')
 })
+
+test('the diplomacy panel names a styled country by its style', () => {
+  const g = start()
+  const empire: GameState = {
+    ...g,
+    countries: {
+      ...g.countries,
+      madhyavar: {
+        ...g.countries.madhyavar!,
+        style: { name: 'kush_empire', titles: 'kushEmpire' },
+      },
+    },
+  }
+  expect(view(empire).rows.find((r) => r.country === 'madhyavar')!.name).toBe('Kush Empire')
+  expect(view(empire, 'madhyavar').selected!.name).toBe('Kush Empire')
+})

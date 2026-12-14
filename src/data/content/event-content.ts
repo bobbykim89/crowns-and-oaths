@@ -9,6 +9,7 @@ import {
   type EventRules,
   type GameEvent,
   type PlainEffect,
+  type TaskRules,
 } from '../../sim'
 import type {
   ConditionFile,
@@ -17,6 +18,7 @@ import type {
   EventFile,
   EventsConfigFile,
   PlainEffectFile,
+  TasksFile,
 } from './event-schemas'
 
 // Events and decisions, turned into the rules' millionths, and the checks that span them and other files.
@@ -27,6 +29,7 @@ export const EVENT_FILES = {
   config: 'common/events.json',
   folder: 'common/events/',
   decisions: 'common/decisions.json',
+  tasks: 'common/tasks.json',
 } as const
 
 export function toCondition(c: ConditionFile): Condition {
@@ -57,6 +60,12 @@ export function toCondition(c: ConditionFile): Condition {
       }
     case 'hasRoute':
       return { kind: c.kind, partner: c.partner ?? null }
+    case 'federation':
+      return { kind: c.kind, country: c.country ?? null, is: c.is ?? true }
+    case 'flag':
+      return { kind: c.kind, id: c.id, is: c.is ?? true }
+    case 'ownsRegions':
+      return { kind: c.kind, regions: c.regions, every: c.every }
     default:
       return c
   }
@@ -80,7 +89,24 @@ function toPlainEffect(e: PlainEffectFile): PlainEffect {
         ...(e.region === undefined ? {} : { region: e.region }),
       }
     case 'relation':
-      return { kind: e.kind, with: e.with, amount: fixed(e.amount) }
+      return e.with === undefined
+        ? { kind: e.kind, among: 'federation', amount: fixed(e.amount) }
+        : { kind: e.kind, with: e.with, amount: fixed(e.amount) }
+    case 'treaty':
+      return { kind: e.kind, treaty: e.treaty, among: e.among }
+    case 'goods':
+      return { kind: e.kind, amount: fixed(e.amount) }
+    case 'regionModifier':
+      return {
+        kind: e.kind,
+        country: e.country,
+        region: e.region,
+        modifier: e.modifier,
+        amount: POINTS_MODIFIERS.has(e.modifier) ? fixed(e.amount) : percent(e.amount),
+        months: e.months,
+      }
+    case 'meterDrift':
+      return { kind: e.kind, meter: e.meter, percent: percent(e.percent) }
     case 'bonus':
       return {
         kind: e.kind,
@@ -164,10 +190,28 @@ function toEvent(e: EventFile): GameEvent {
       ...(o.conditions ? { conditions: o.conditions.map(toCondition), blocked: o.blocked! } : {}),
     })),
     defaultOption: e.default,
+    ...(e.yearly ? { yearly: true as const } : {}),
   }
 }
 
-export function toEventRules(config: EventsConfigFile, events: readonly EventFile[]): EventRules {
+export function toTasks(file: TasksFile): TaskRules[] {
+  return file.tasks.map((t) => ({
+    id: t.id,
+    months: t.months,
+    condition:
+      t.condition.kind === 'dominance'
+        ? { ...t.condition, atLeast: fixed(t.condition.atLeast) }
+        : t.condition,
+    success: t.success.map(toEffect),
+    failure: t.failure.map(toEffect),
+  }))
+}
+
+export function toEventRules(
+  config: EventsConfigFile,
+  events: readonly EventFile[],
+  tasks: readonly TaskRules[] = [],
+): EventRules {
   return {
     oneInDays: config.oneInDays,
     minMonthOfTax: fixed(config.minMonthOfTaxGold),
@@ -177,6 +221,7 @@ export function toEventRules(config: EventsConfigFile, events: readonly EventFil
     },
     spreadDelayDays: config.spreadDelayDays,
     events: events.map(toEvent),
+    tasks,
   }
 }
 
@@ -201,6 +246,7 @@ export interface KnownIds {
   regionalMeters: ReadonlySet<string>
   regions: ReadonlySet<string>
   decisions: ReadonlySet<string>
+  tasks: ReadonlySet<string>
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
   buildings: ReadonlySet<string>
@@ -236,7 +282,19 @@ function checkConditions(
     if (c.kind === 'meter' && !known.meters.has(c.meter)) {
       report(file, path, `unknown meter "${c.meter}"`)
     }
-    const regions = c.kind === 'inRegion' ? c.in : c.kind === 'meter' && c.region ? [c.region] : []
+    if (c.kind === 'holdsIn' && !known.countries.has(c.country)) {
+      report(file, path, `unknown country "${c.country}"`)
+    }
+    const regions =
+      c.kind === 'inRegion'
+        ? c.in
+        : c.kind === 'meter' && c.region
+          ? [c.region]
+          : c.kind === 'ownsRegions'
+            ? c.regions
+            : c.kind === 'holdsIn'
+              ? [c.region]
+              : []
     for (const region of regions) {
       if (!known.regions.has(region)) report(file, path, `unknown region "${region}"`)
     }
@@ -245,6 +303,9 @@ function checkConditions(
     }
     if (c.kind === 'hasRoute' && c.partner !== undefined) {
       checkCountryOrFaction(c.partner, known, file, path, report)
+    }
+    if (c.kind === 'federation' && c.country !== undefined && !known.countries.has(c.country)) {
+      report(file, path, `unknown country "${c.country}"`)
     }
   }
 }
@@ -310,11 +371,28 @@ function checkEffects(
     ) {
       report(file, path, `${e.meter} is regional: a country event must name its region`)
     }
-    if (e.kind === 'relation') checkCountryOrFaction(e.with, known, file, path, report)
+    if (e.kind === 'relation' && e.with !== undefined) {
+      checkCountryOrFaction(e.with, known, file, path, report)
+    }
     if (e.kind === 'routeRelationship' && e.partner !== undefined) {
       checkCountryOrFaction(e.partner, known, file, path, report)
     }
     if (e.kind === 'claim') checkCountryOrFaction(e.on, known, file, path, report)
+    if (e.kind === 'regionModifier' && !known.countries.has(e.country)) {
+      report(file, path, `unknown country "${e.country}"`)
+    }
+    if (
+      (e.kind === 'regionModifier' || e.kind === 'coreTime' || e.kind === 'cores') &&
+      !known.regions.has(e.region)
+    ) {
+      report(file, path, `unknown region "${e.region}"`)
+    }
+    if (e.kind === 'meterDrift' && !known.meters.has(e.meter)) {
+      report(file, path, `unknown meter "${e.meter}"`)
+    }
+    if (e.kind === 'task' && !known.tasks.has(e.task)) {
+      report(file, path, `unknown task "${e.task}"`)
+    }
     if ((e.kind === 'declareWar' || e.kind === 'embargo') && !known.countries.has(e.on)) {
       report(file, path, `unknown country "${e.on}"`)
     }
@@ -377,10 +455,46 @@ export function checkDecisions(file: DecisionsFile, known: KnownIds, report: Rep
   })
 }
 
+/** Every name a task uses must exist in the other files. */
+export function checkTasks(file: TasksFile, known: KnownIds, report: Report): void {
+  file.tasks.forEach((t, i) => {
+    const c = t.condition
+    const country = c.kind === 'dominance' ? c.touching : c.kind === 'armyIn' ? c.country : null
+    if (country !== null && !known.countries.has(country)) {
+      report(EVENT_FILES.tasks, `tasks.${i}.condition`, `unknown country "${country}"`)
+    }
+    checkEffects(t.success, known, EVENT_FILES.tasks, `tasks.${i}.success`, report, 'country')
+    checkEffects(t.failure, known, EVENT_FILES.tasks, `tasks.${i}.failure`, report, 'country')
+  })
+}
+
 /** The English keys events and decisions need. */
+/** The texts `effects` name, nested ones included: each notice's title and text, each style's name. */
+function noticeKeys(effects: readonly EffectFile[]): string[] {
+  return effects.flatMap((e) =>
+    e.kind === 'notice'
+      ? [`notice.${e.id}.title`, `notice.${e.id}.text`]
+      : e.kind === 'style'
+        ? [
+            `country.${e.name}.name`,
+            ...['ruler', 'spouse', 'child'].flatMap((role) =>
+              ['male', 'female'].map((sex) => `ui.title.${e.titles}.${role}.${sex}`),
+            ),
+          ]
+        : e.kind === 'gamble'
+          ? e.outcomes.flatMap((o) => noticeKeys(o.effects))
+          : e.kind === 'repel'
+            ? [...noticeKeys(e.repelled.effects), ...noticeKeys(e.raided.effects)]
+            : e.kind === 'raiders'
+              ? [...noticeKeys(e.success.effects), ...noticeKeys(e.failure.effects)]
+              : [],
+  )
+}
+
 export function eventTextKeys(
   events: readonly EventFile[],
   decisions: DecisionsFile | undefined,
+  tasks?: TasksFile | undefined,
 ): string[] {
   return [
     ...events.flatMap((e) => [
@@ -405,8 +519,17 @@ export function eventTextKeys(
       ),
       // A blocked option's reason.
       ...e.options.flatMap((o) => (o.blocked === undefined ? [] : [o.blocked])),
+      ...e.options.flatMap((o) => noticeKeys(o.effects)),
     ]),
-    ...(decisions?.decisions.flatMap((d) => [`decision.${d.id}.name`, `decision.${d.id}.text`]) ??
-      []),
+    ...(decisions?.decisions.flatMap((d) => [
+      `decision.${d.id}.name`,
+      `decision.${d.id}.text`,
+      ...noticeKeys(d.effects),
+    ]) ?? []),
+    ...(tasks?.tasks.flatMap((t) => [
+      `task.${t.id}.name`,
+      ...noticeKeys(t.success),
+      ...noticeKeys(t.failure),
+    ]) ?? []),
   ]
 }

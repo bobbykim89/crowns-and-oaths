@@ -1,4 +1,5 @@
 import { hostile } from './battles'
+import { coalMobility } from './coal'
 import { hasTreaty, isFederation } from './diplomacy'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -24,7 +25,7 @@ export function mayEnter(
   const owner = here.owner
   if (owner === null || owner === country) return true
   return (
-    isFederation(rules, country, owner) ||
+    isFederation(state, country, owner) ||
     hasTreaty(state, rules, 'alliance', country, owner) ||
     atWar(state, country, owner)
   )
@@ -44,7 +45,7 @@ export function isFriendlyLand(
   if (holder === null) return false
   if (holder === country) return true
   return (
-    isFederation(rules, country, holder) || hasTreaty(state, rules, 'alliance', country, holder)
+    isFederation(state, country, holder) || hasTreaty(state, rules, 'alliance', country, holder)
   )
 }
 
@@ -58,7 +59,7 @@ function engineersBonus(rules: GameRules, army: Army): Fixed {
 /**
  * The army's mobility entering `province` today (Fixed): its slowest regiment's after the province's
  * terrain and features, × (1 + engineers + 5% per infrastructure level above 1), less 5% for each 10% of
- * last month's food short, never under a tenth.
+ * last month's food short, × (1 + coal's mobility for a burner), never under a tenth.
  */
 export function armyMobility(
   state: GameState,
@@ -81,7 +82,8 @@ export function armyMobility(
     engineersBonus(rules, army) + infrastructure * rules.military.movement.infrastructurePerLevel
   const steps = Math.round(foodShort(state, army.country) / (ONE / 10))
   const shortage = Math.min(ONE, steps * rules.military.shortage.perTenPercent)
-  return Math.max(SLOWEST, mul(mul(slowest, ONE + bonus), ONE - shortage))
+  const coal = coalMobility(state, rules, army.country)
+  return Math.max(SLOWEST, mul(mul(mul(slowest, ONE + bonus), ONE - shortage), ONE + coal))
 }
 
 /** Whole days to enter `province`: ceil(daysBase × terrain cost ÷ mobility). */

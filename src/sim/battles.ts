@@ -1,4 +1,5 @@
 import { rulerEffects } from './dynasty'
+import { coalShort } from './coal'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -121,7 +122,7 @@ function fortressDefense(
 
 /**
  * A side's power today with `roll`, and why: each regiment's stat × soldiers ÷ regiment size × (1 +
- * terrain + matchups + morale penalty + a landing penalty, never below 0); each army's sum × (1 + archers on attack + its
+ * terrain + matchups + morale penalty + a landing penalty, never below 0), a Battle Engine's attack halved in a coal shortage; each army's sum × (1 + archers on attack + its
  * ruler's trait + its country's research + a defended fortress) × (1 − food shortage); the side's sum × the commander bonus × the die.
  */
 export function sidePower(
@@ -153,15 +154,21 @@ export function sidePower(
   let factionSum = 0
   let foodSum = 0
   let armyTotal = 0
+  let coalHalved = false
   for (const army of armies) {
     let armyInner = 0
     let archers = 0
     const landed = battle.landing?.[army.id] ?? 0
+    // A burner short of coal: its weak units (Battle Engines) attack at half.
+    const coalOut = attacking && army.country !== REBELS && coalShort(state, rules, army.country)
     for (const r of army.regiments) {
       const unit = unitOf(rules, r.unit)
       archers += unit.auxiliary.attack
       if (r.soldiers <= 0) continue
-      const strength = mul(unit[stat], ratio(r.soldiers, regimentSize))
+      const halved = coalOut && rules.factions.coal.weakUnits.includes(unit.id)
+      if (halved) coalHalved = true
+      const full = mul(unit[stat], ratio(r.soldiers, regimentSize))
+      const strength = halved ? Math.floor(full / 2) : full
       let terrain = 0
       for (const place of places) terrain += unit.terrain[place]?.[stat] ?? 0
       const matchups =
@@ -210,6 +217,7 @@ export function sidePower(
     faction: weighted(factionSum, inner),
     food: weighted(foodSum, inner),
     fortress,
+    coalShort: coalHalved,
     commander,
     dice,
     total: mulWide(mulWide(armyTotal, commander), dice),

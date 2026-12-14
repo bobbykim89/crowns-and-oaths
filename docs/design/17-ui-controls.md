@@ -83,7 +83,11 @@ Non-playable countries are greyed out and can't be clicked to play.
   lists the change's causes and the current band's effects. A country whose faction has no meter yet keeps the
   grey placeholder (Seirone and Leon until 12c-12d). Built in Phase 12b, a regional meter shows its lowest
   region ("Legitimacy: Aidmirian Eccitia 55 (-0.5)").
-  Numbers use the language's number format, through the localization layer.
+  Numbers use the language's number format, through the localization layer. Since Phase 12c the stats wrap
+  within a column of their own on the left, and the date and speed controls sit in a column on the right.
+  The date, the speed and the Play/Pause label each keep room for their longest text ("28 September 149",
+  "Paused · x5"), and digits are all one width. So the speed controls never move while the clock runs, and a
+  growing stat can't push them aside or slide its tooltip over them.
 - **Map modes:** political, terrain, trade routes, naval dominance, relationship, stability/rebels,
   legitimacy. Built
   in Phase 6a, the Stability mode (F6) colors owned land by local stability from red (0) through yellow
@@ -191,7 +195,9 @@ Non-playable countries are greyed out and can't be clicked to play.
 - **Faction panel (B, or click the top-bar meter):** built in Phase 12a: each of the faction's meters with its value, its band and what
   the band gives now, a scale of its bands with the current one lit and the value marked, the month's change
   with its causes, and the faction's own decisions with what each needs, as in the Decisions panel. A country
-  without meters shows nothing there. The Government panel (G) lists great revolts with their provinces, rebels and months left (see
+  without meters shows nothing there. Built in Phase 12c, it also lists the player's open tasks with the
+  months left ("Pirate problems: 7 months left"), and shows only the meters the country still holds (after
+  Seirone leaves the federation, none). The Government panel (G) lists great revolts with their provinces, rebels and months left (see
   [Government](06-government.md#great-revolts)).
 - **Province panel:** built in Phase 6a, an owned province shows its local stability (tooltip: national and
   local causes), its monthly revolt risk, and "In revolt" with what it means. Built in Phase 8a, another

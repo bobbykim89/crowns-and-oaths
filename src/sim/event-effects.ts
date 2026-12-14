@@ -15,11 +15,11 @@ import type { Condition, Effect, PlainEffect } from './event-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
-import { hasTreaty, relationOf, withRelationChange } from './diplomacy'
+import { federationMembers, hasTreaty, relationOf, withRelationChange } from './diplomacy'
 import { factionOf, metersOf } from './faction-rules'
 import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
-import { breakTreaty } from './treaties'
+import { breakTreaty, withTreaty } from './treaties'
 import { isActive } from './trade'
 import { sideOf } from './war'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
@@ -27,7 +27,9 @@ import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
 import { fortressIn } from './research'
 import { localStability } from './stability'
-import { leaveFamily } from './succession'
+import { leaveFamily, notify } from './succession'
+import { leaveFederation } from './federation'
+import { formCoalition } from './kush-coalition'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
@@ -63,7 +65,12 @@ function regionOf(rules: GameRules, province: string | null): string | null {
 }
 
 /** Whether a province of `country` touches one of `other`'s overland. */
-function borders(state: GameState, rules: GameRules, country: string, other: string): boolean {
+export function borders(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  other: string,
+): boolean {
   return rules.provinces.some(
     (p) =>
       state.provinces[p.key]?.owner === country &&
@@ -145,6 +152,21 @@ export function conditionHolds(
       return (sideOf(state, country) !== null) === condition.is
     case 'hasDecision':
       return Object.hasOwn(here.decisions, condition.decision)
+    case 'federation':
+      return state.diplomacy.federation.includes(condition.country ?? country) === condition.is
+    case 'flag':
+      return here.flags.includes(condition.id) === condition.is
+    case 'ownsRegions': {
+      const owns = (region: string) =>
+        rules.provinces.every(
+          (p) => p.region !== region || state.provinces[p.key]?.owner === country,
+        ) && rules.provinces.some((p) => p.region === region)
+      return condition.every ? condition.regions.every(owns) : condition.regions.some(owns)
+    }
+    case 'holdsIn':
+      return rules.provinces.some(
+        (p) => p.region === condition.region && state.provinces[p.key]?.owner === condition.country,
+      )
     case 'hasRoute':
       return state.trade.routes.some(
         (r) =>
@@ -257,10 +279,12 @@ export function upfrontCost(
   country: string,
   targets: EventTargets,
   effects: readonly Effect[],
-): { gold: Fixed; food: Fixed } {
+): { gold: Fixed; food: Fixed; goods: Fixed } {
   let gold = 0
   let food = 0
+  let goods = 0
   for (const e of effects) {
+    if (e.kind === 'goods') goods += Math.max(0, -e.amount)
     if (e.kind === 'gold') gold += Math.max(0, -effectGold(state, rules, country, targets, e))
     if (e.kind === 'food') food += Math.max(0, -effectFood(state, rules, country, targets, e))
     if (e.kind === 'plot') {
@@ -269,12 +293,13 @@ export function upfrontCost(
       const inner = upfrontCost(state, rules, country, targets, plot.effects)
       gold += inner.gold
       food += inner.food
+      goods += inner.goods
     }
   }
-  return { gold, food }
+  return { gold, food, goods }
 }
 
-/** 'ui.event.needGold' | 'ui.event.needFood' | null. */
+/** 'ui.event.needGold' | 'ui.event.needFood' | 'ui.event.needGoods' | null. */
 export function paymentProblem(
   state: GameState,
   rules: GameRules,
@@ -287,6 +312,7 @@ export function paymentProblem(
   // Only what is taken up front must be there: a free option works even when gold is below zero.
   if (cost.gold > 0 && cost.gold > stock.gold) return 'ui.event.needGold'
   if (cost.food > 0 && cost.food > stock.food) return 'ui.event.needFood'
+  if (cost.goods > 0 && cost.goods > stock.goods) return 'ui.event.needGoods'
   return null
 }
 
@@ -305,6 +331,14 @@ export function mostRestless(state: GameState, rules: GameRules, country: string
     if (best === null || here.stability < state.provinces[best]!.stability) best = p.key
   }
   return best
+}
+
+/** Calls `each` once for every pair of the federation's members that still exist. */
+function eachMemberPair(state: GameState, each: (a: string, b: string) => void): void {
+  const members = federationMembers(state).filter((c) => state.countries[c] !== undefined)
+  for (let i = 0; i < members.length; i++) {
+    for (let j = i + 1; j < members.length; j++) each(members[i]!, members[j]!)
+  }
 }
 
 /**
@@ -356,6 +390,16 @@ export function applyEffects(
           editMonth({ ...c, stock: { ...c.stock, food: c.stock.food + amount } }, (m) => ({
             ...m,
             food: { ...m.food, events: m.food.events + amount },
+          })),
+        )
+        break
+      }
+      case 'goods': {
+        const amount = Math.max(effect.amount, -s.countries[country]!.stock.goods)
+        editCountry((c) =>
+          editMonth({ ...c, stock: { ...c.stock, goods: c.stock.goods + amount } }, (m) => ({
+            ...m,
+            goods: { ...m.goods, events: m.goods.events + amount },
           })),
         )
         break
@@ -552,22 +596,34 @@ export function applyEffects(
         break
       }
       case 'relation':
+        if ('among' in effect) {
+          eachMemberPair(s, (a, b) => {
+            s = withRelationChange(s, a, b, effect.amount)
+          })
+          break
+        }
         for (const other of rules.countries) {
           if (other === country || !s.countries[other] || !names(rules, effect.with, other))
             continue
           s = withRelationChange(s, country, other, effect.amount)
         }
         break
+      case 'treaty':
+        eachMemberPair(s, (a, b) => {
+          s = withTreaty(s, rules, effect.treaty, a, b)
+        })
+        break
       case 'claim': {
         const until = s.day + monthsToDays(rules, rules.military.war.claims.years * 12)
-        // A faction: each country of it that borders ours.
+        // A faction: each country of it that borders ours, or with `every` each one of it that exists.
         const on = rules.countries.includes(effect.on)
           ? [effect.on]
           : rules.countries.filter(
               (other) =>
                 other !== country &&
                 factionOf(rules, other) === effect.on &&
-                borders(s, rules, country, other),
+                s.countries[other] !== undefined &&
+                (effect.every === true || borders(s, rules, country, other)),
             )
         for (const target of on) {
           const claims = s.war.claims.filter((c) => !(c.country === country && c.on === target))
@@ -610,6 +666,94 @@ export function applyEffects(
         s = { ...s, diplomacy: { ...s.diplomacy, treaties: [...s.diplomacy.treaties, embargo] } }
         break
       }
+      case 'flag':
+        editCountry((c) => ({
+          ...c,
+          flags: effect.set
+            ? c.flags.includes(effect.id)
+              ? c.flags
+              : [...c.flags, effect.id]
+            : c.flags.filter((f) => f !== effect.id),
+        }))
+        break
+      case 'task': {
+        // The player's alone; a task already open runs on to its own deadline.
+        const task = rules.events.tasks.find((t) => t.id === effect.task)
+        if (!task || country !== s.player) break
+        if (s.countries[country]!.tasks.some((t) => t.task === task.id)) break
+        const until = s.day + monthsToDays(rules, task.months)
+        editCountry((c) => ({ ...c, tasks: [...c.tasks, { task: task.id, until }] }))
+        break
+      }
+      case 'regionModifier': {
+        const target = s.countries[effect.country]
+        if (!target) break
+        let edited = target
+        for (const p of rules.provinces) {
+          if (p.region !== effect.region || s.provinces[p.key]?.owner !== effect.country) continue
+          edited = addModifier(edited, {
+            from: source.from,
+            source: source.id,
+            kind: effect.modifier,
+            amount: effect.amount,
+            province: p.key,
+            until: s.day + monthsToDays(rules, effect.months),
+          })
+        }
+        s = { ...s, countries: { ...s.countries, [effect.country]: edited } }
+        break
+      }
+      case 'coreTime':
+        editCountry((c) => ({ ...c, coreTimes: { ...c.coreTimes, [effect.region]: effect.years } }))
+        break
+      case 'cores': {
+        const provinces = { ...s.provinces }
+        for (const p of rules.provinces) {
+          const here = provinces[p.key]
+          if (p.region !== effect.region || here?.owner !== country || !here.conquest) continue
+          provinces[p.key] = { ...here, conquest: null }
+        }
+        s = { ...s, provinces }
+        break
+      }
+      case 'notice':
+        if (country === s.player) s = notify(s, { notice: 'message', country, id: effect.id })
+        break
+      case 'meterDrift': {
+        const here = s.factions[country]
+        const current = here?.meters[effect.meter]
+        if (!here || !current) break
+        const meters = {
+          ...here.meters,
+          [effect.meter]: { ...current, driftPercent: effect.percent },
+        }
+        s = { ...s, factions: { ...s.factions, [country]: { ...here, meters } } }
+        break
+      }
+      case 'leaveFederation': {
+        s = leaveFederation(s, rules, country)
+        // The meters that measured its hold on the federation go with it.
+        const here = s.factions[country]
+        if (!here) break
+        const gone = new Set(
+          metersOf(rules, country)
+            .filter((m) =>
+              m.triggers.some((t) => t.kind === 'memberLeaves' || t.kind === 'membersRefuse'),
+            )
+            .map((m) => m.id),
+        )
+        const meters = Object.fromEntries(
+          Object.entries(here.meters).filter(([id]) => !gone.has(id)),
+        )
+        s = { ...s, factions: { ...s.factions, [country]: { ...here, meters } } }
+        break
+      }
+      case 'coalition':
+        s = formCoalition(s, rules, country)
+        break
+      case 'style':
+        editCountry((c) => ({ ...c, style: { name: effect.name, titles: effect.titles } }))
+        break
       case 'declareWar': {
         // An order that can't be carried out does nothing more: none of its option's later effects.
         if (s.war.current !== null) return { state: s, outcome: 'atWar', targets: named }

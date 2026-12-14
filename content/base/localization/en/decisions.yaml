@@ -11,3 +11,30 @@ decision:
   crowns_ambition:
     name: "The Crown's Ambition"
     text: "While the Council is weak, the crown claims Leon's and the Free Tribes' lands for itself. The merchants will organize against the crown for years to come."
+  bribe_dagoria:
+    name: 'Bribe Dagoria'
+    text: "Gifts to Dagoria's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  bribe_white_mountain:
+    name: 'Bribe The White Mountain'
+    text: "Gifts to the White Mountain's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  bribe_ipiron:
+    name: 'Bribe Ipiron'
+    text: "Gifts to Ipiron's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  bribe_sarga:
+    name: 'Bribe Sarga'
+    text: "Gifts to Sarga's court keep it close to Seirone: +10 relation, and the federation's lead grows."
+  reclaim_aravell:
+    name: Reclaim Aravell
+    text: 'Every province of Aravell is ours again. Proclaim the homeland reclaimed: its land becomes our core at once.'
+  leave_federation:
+    name: Leave the federation
+    text: 'Aravell is ours, and Seirone needs the federation no more. We leave it for good: no more Federation Dominance, no federation cavalry, and the others carry on without us.'
+  stay_in_federation:
+    name: Stay in the federation
+    text: 'Aravell is ours, and we keep faith with the federation. The friendship holds, and our lead over the Council fades more slowly.'
+  claim_kush_throne:
+    name: Claim the Kush Throne
+    text: 'With a whole Kush region in hand, we claim the throne of all the Kush lands. Every Kush kingdom becomes our rightful prize, and every one of them will turn against us.'
+  form_kush_empire:
+    name: Form the Kush Empire
+    text: 'All five Kush regions are ours. Proclaim the Kush Empire, its ruler Emperor of the Kush Lands.'

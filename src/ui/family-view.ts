@@ -20,6 +20,7 @@ import {
 import type { Breakdown } from './economy-view'
 import { effectLines, refusalText, textProvinceName } from './event-view'
 import { REGENCY_LEFT, titleKey, traitEffectKey, UI_TEXT } from './text-keys'
+import { countryName, rulerTitles } from './country-name'
 
 // The royal family as the Government panel shows it, with titled names, ages, traits (hidden until they
 // show), the buttons for naming an heir and the dark options, and the chronicle of coronations elsewhere.
@@ -63,6 +64,7 @@ export function romanNumeral(n: number): string {
 
 /** "Queen Aldona II", "Prince Mindas", "Ilona": the title template for the government, role and sex. */
 export function personName(
+  game: GameState,
   text: Text,
   rules: GameRules,
   country: string,
@@ -73,11 +75,12 @@ export function personName(
     who.role === 'ruler' && who.regnal >= 2
       ? text.t(UI_TEXT.titleRegnal, { given, numeral: romanNumeral(who.regnal) })
       : given
-  const government = rules.dynasty.realms[country]?.government ?? 'none'
-  if (government === 'none') return name
+  // The style's titles (the Kush Empire's) or the government's.
+  const titles = rulerTitles(game, rules, country)
+  if (titles === 'none') return name
   // An order has only its Grand Master.
-  if (government === 'order' && who.role !== 'ruler') return name
-  return text.t(titleKey(government, who.role, who.sex), { name })
+  if (titles === 'order' && who.role !== 'ruler') return name
+  return text.t(titleKey(titles, who.role, who.sex), { name })
 }
 
 /** Where `person` stands in `dynasty`: their role, and the ruler's regnal number. */
@@ -97,7 +100,7 @@ export function memberName(
   const dynasty = game.countries[country]?.dynasty
   const found = findMember(game, country, person)
   if (!dynasty || !found) return null
-  return personName(text, rules, country, { ...found, ...standing(dynasty, found) })
+  return personName(game, text, rules, country, { ...found, ...standing(dynasty, found) })
 }
 
 /** The ruler, spouse or child of `country` with this ID, or undefined. */
@@ -268,7 +271,7 @@ export function familyView(
 
   const personView = (person: Person): PersonView => {
     const age = ageOf(rules, person, game.day)
-    const name = personName(text, rules, country, { ...person, ...standing(dynasty, person) })
+    const name = personName(game, text, rules, country, { ...person, ...standing(dynasty, person) })
     const trait = visibleTrait(rules, person.trait, age, text)
     const ageText = text.number(age, { decimals: 0 })
     return {
@@ -319,8 +322,8 @@ export function chronicleView(game: GameState, rules: GameRules, text: Text): st
   return game.chronicle.map((entry) =>
     text.t(entry.kind === 'elected' ? UI_TEXT.chronicleElected : UI_TEXT.chronicleCrowned, {
       date: formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, entry.day)),
-      ruler: personName(text, rules, entry.country, entry.ruler),
-      country: text.t(`country.${entry.country}.name`),
+      ruler: personName(game, text, rules, entry.country, entry.ruler),
+      country: countryName(game, text, entry.country),
     }),
   )
 }

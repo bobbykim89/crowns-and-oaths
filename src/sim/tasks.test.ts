@@ -1,0 +1,130 @@
+import { expect, test } from 'vitest'
+import { NO_TARGETS } from './decisions'
+import { applyEffects, conditionHolds } from './event-effects'
+import type { Effect, TaskRules } from './event-rules'
+import { fixed } from './fixed'
+import { newGame, type GameRules, type GameState } from './game'
+import { monthsToDays } from './modifiers'
+import { tasksDay } from './tasks'
+import { addArmy, onlyArmies, testRules, withRules } from './test-rules'
+
+const gold = (amount: number): Effect => ({ kind: 'gold', amount: fixed(amount) })
+/** Pirate problems: dominance 75 in a sea zone by south's land within 12 months, for 100 gold or −50. */
+const PIRATES: TaskRules = {
+  id: 'pirate_problems',
+  months: 12,
+  condition: { kind: 'dominance', touching: 'south', atLeast: fixed(75) },
+  success: [gold(100)],
+  failure: [gold(-50)],
+}
+const withTasks = (...tasks: TaskRules[]): GameRules =>
+  withRules((r) => {
+    r.events.tasks = tasks as never
+  })
+const rules = withTasks(
+  PIRATES,
+  { ...PIRATES, id: 'serfs', condition: { kind: 'armyIn', country: 'south' } },
+  { ...PIRATES, id: 'patience', condition: { kind: 'wait' } },
+)
+const source = { from: 'event' as const, id: 'test' }
+/** North, the player, with no armies, having started `task`. */
+const started = (task: string, r: GameRules = rules): GameState => {
+  const g = onlyArmies(newGame(r, 1, 'north'), [])
+  return applyEffects(g, r, 'north', NO_TARGETS, [{ kind: 'task', task }], source).state
+}
+const goldOf = (s: GameState) => s.countries.north!.stock.gold
+const notices = (s: GameState) =>
+  s.countries.north!.pending.filter((p) => p.kind === 'notice').map((p) => p.notice)
+
+test('a task starts with its deadline and succeeds when met', () => {
+  const g = started('pirate_problems')
+  const until = g.day + monthsToDays(rules, 12)
+  expect(g.countries.north!.tasks).toEqual([{ task: 'pirate_problems', until }])
+  // Not met: nothing.
+  expect(tasksDay(g, rules)).toEqual(g)
+  // Dominance 75 in south_sea, which c (south's) touches.
+  const held = { ...g, navy: { ...g.navy, dominance: { south_sea: fixed(75) } } }
+  const done = tasksDay(held, rules)
+  expect(done.countries.north!.tasks).toEqual([])
+  expect(goldOf(done) - goldOf(held)).toBe(fixed(100))
+  expect(notices(done)).toEqual(['taskDone'])
+  expect(done.countries.north!.pending.at(-1)).toMatchObject({ task: 'pirate_problems' })
+})
+
+test('a task fails at its deadline', () => {
+  const g = started('pirate_problems')
+  const until = g.countries.north!.tasks[0]!.until
+  expect(tasksDay({ ...g, day: until - 1 }, rules)).toEqual({ ...g, day: until - 1 })
+  const failed = tasksDay({ ...g, day: until }, rules)
+  expect(failed.countries.north!.tasks).toEqual([])
+  expect(goldOf(failed) - goldOf(g)).toBe(-fixed(50))
+  expect(notices(failed)).toEqual(['taskFailed'])
+})
+
+test("an army in the named country's land meets armyIn", () => {
+  const g = started('serfs')
+  expect(
+    tasksDay(addArmy(g, rules, 'army-1', 'north', 'b', ['spear']), rules).countries.north!.tasks,
+  ).toHaveLength(1)
+  const there = tasksDay(addArmy(g, rules, 'army-1', 'north', 'c', ['spear']), rules)
+  expect(there.countries.north!.tasks).toEqual([])
+  expect(notices(there)).toEqual(['taskDone'])
+})
+
+test('wait succeeds at the deadline, not before', () => {
+  const g = started('patience')
+  const until = g.countries.north!.tasks[0]!.until
+  expect(tasksDay({ ...g, day: until - 1 }, rules).countries.north!.tasks).toHaveLength(1)
+  const done = tasksDay({ ...g, day: until }, rules)
+  expect(goldOf(done) - goldOf(g)).toBe(fixed(100))
+  expect(notices(done)).toEqual(['taskDone'])
+})
+
+test('a task whose country has no land fails at its deadline', () => {
+  const g = started('serfs')
+  const gone = { ...g, provinces: { ...g.provinces, c: { ...g.provinces.c!, owner: 'north' } } }
+  const until = gone.countries.north!.tasks[0]!.until
+  const failed = tasksDay(
+    addArmy({ ...gone, day: until }, rules, 'army-1', 'north', 'c', []),
+    rules,
+  )
+  expect(failed.countries.north!.tasks).toEqual([])
+  expect(notices(failed)).toEqual(['taskFailed'])
+})
+
+test('flags set and test', () => {
+  const r = testRules()
+  const g = newGame(r, 1, 'north')
+  const flag = (s: GameState, is: boolean) =>
+    conditionHolds(s, r, 'north', null, { kind: 'flag', id: 'pledge', is })
+  expect(flag(g, false)).toBe(true)
+  const set = applyEffects(
+    g,
+    r,
+    'north',
+    NO_TARGETS,
+    [{ kind: 'flag', id: 'pledge', set: true }],
+    source,
+  ).state
+  expect(set.countries.north!.flags).toEqual(['pledge'])
+  expect(flag(set, true)).toBe(true)
+  // Set twice, it is there once; unset, it is gone.
+  const twice = applyEffects(
+    set,
+    r,
+    'north',
+    NO_TARGETS,
+    [{ kind: 'flag', id: 'pledge', set: true }],
+    source,
+  ).state
+  expect(twice.countries.north!.flags).toEqual(['pledge'])
+  const unset = applyEffects(
+    set,
+    r,
+    'north',
+    NO_TARGETS,
+    [{ kind: 'flag', id: 'pledge', set: false }],
+    source,
+  ).state
+  expect(flag(unset, false)).toBe(true)
+})

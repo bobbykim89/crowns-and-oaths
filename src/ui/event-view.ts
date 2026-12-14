@@ -48,6 +48,7 @@ import {
 import { memberName, memberTrait, personName, visibleTrait } from './family-view'
 import { projectEffectsText, researchProjectName } from './research-view'
 import { countryOrFactionName, factionStatText, signedPoints } from './faction-text'
+import { countryName } from './country-name'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -132,7 +133,7 @@ function eventParams(
         : t(`advisor.${type}.name`),
     // The person as they were when the event fired: they may have left the family since.
     person: subject
-      ? personName(text, rules, country, subject)
+      ? personName(game, text, rules, country, subject)
       : (memberName(game, rules, country, targets.person, text) ?? ''),
     trait: subject
       ? visibleTrait(rules, subject.trait, subject.age, text)
@@ -140,7 +141,7 @@ function eventParams(
     // An event about the ruler names the ruler it was made for, even after the crown has passed.
     ruler:
       subject?.role === 'ruler'
-        ? personName(text, rules, country, subject)
+        ? personName(game, text, rules, country, subject)
         : (memberName(game, rules, country, ruler?.id ?? null, text) ?? ''),
   }
 }
@@ -184,6 +185,7 @@ const EXPLAINED: Record<
 > = {
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
   food: { key: UI_TEXT.explainFood, article: 'food' },
+  goods: { key: UI_TEXT.explainGoods, article: 'minerals-and-goods' },
   stability: { key: UI_TEXT.explainStability, article: 'stability' },
   population: { key: UI_TEXT.explainPopulation, article: 'population' },
   slaves: { key: UI_TEXT.explainSlaves, article: 'slaves' },
@@ -199,10 +201,21 @@ const EXPLAINED: Record<
   gamble: { key: UI_TEXT.explainGamble, article: 'events' },
   meter: { key: UI_TEXT.explainMeter, article: 'events' },
   relation: { key: UI_TEXT.explainRelation, article: 'relationships' },
+  treaty: { key: UI_TEXT.explainTreaty, article: 'federation' },
+  regionModifier: { key: UI_TEXT.explainModifier, article: 'events' },
+  coreTime: { key: UI_TEXT.explainCoreTime, article: 'cores' },
+  cores: { key: UI_TEXT.explainCores, article: 'cores' },
+  notice: { key: UI_TEXT.explainTask, article: 'events' },
+  meterDrift: { key: UI_TEXT.explainMeterDrift, article: 'faction-meters' },
+  leaveFederation: { key: UI_TEXT.explainLeaveFederation, article: 'federation' },
+  coalition: { key: UI_TEXT.explainCoalition, article: 'kush-unification' },
+  style: { key: UI_TEXT.explainStyle, article: 'kush-unification' },
   claim: { key: UI_TEXT.explainClaim, article: 'claims' },
   bonus: { key: UI_TEXT.explainBonus, article: 'events' },
   routeRelationship: { key: UI_TEXT.explainRouteRelationship, article: 'trade-routes' },
   embargo: { key: UI_TEXT.explainEmbargo, article: 'treaties' },
+  flag: { key: UI_TEXT.explainTask, article: 'events' },
+  task: { key: UI_TEXT.explainTask, article: 'events' },
   declareWar: { key: UI_TEXT.explainDeclareWar, article: 'war' },
   forcedPeace: { key: UI_TEXT.explainForcedPeace, article: 'peace' },
   raiders: { key: UI_TEXT.explainRaiders, article: 'pirates' },
@@ -248,6 +261,8 @@ export function effectLines(
           ? null
           : t(UI_TEXT.effectFood, { amount: signedWhole(text, toNumber(amount)) })
       }
+      case 'goods':
+        return t(UI_TEXT.effectGoods, { amount: signedWhole(text, toNumber(e.amount)) })
       case 'stability':
         return t(UI_TEXT.effectStability, { amount: signedWhole(text, toNumber(e.points)) })
       case 'population':
@@ -270,6 +285,27 @@ export function effectLines(
           ? null
           : t(UI_TEXT.effectHere, { province: params.province!, effect: line })
       }
+      case 'regionModifier':
+        return t(UI_TEXT.effectRegionModifier, {
+          country: countryName(game, text, e.country),
+          region: t(regionNameKey(e.region)),
+          effect: text.plural(modifierEffectKey(e.modifier), e.months, {
+            amount: modifierAmount(text, e.modifier, e.amount),
+          }),
+        })
+      case 'coreTime':
+        return t(UI_TEXT.effectCoreTime, { region: t(regionNameKey(e.region)), years: e.years })
+      case 'cores':
+        return t(UI_TEXT.effectCores, { region: t(regionNameKey(e.region)) })
+      case 'notice':
+        return null
+      case 'meterDrift':
+        return t(UI_TEXT.effectMeterDrift, {
+          name: t(`meter.${e.meter}.name`),
+          percent: Math.round(toNumber(e.percent) * 100),
+        })
+      case 'leaveFederation':
+        return t(UI_TEXT.effectLeaveFederation)
       case 'taxLevel': {
         const levels = rules.government.taxLevels
         const here = game.countries[country]!
@@ -330,14 +366,29 @@ export function effectLines(
           : text.plural(EFFECT_METER_LEAN, e.lean.months, { name, amount, perMonth })
       }
       case 'relation':
+        if ('among' in e) {
+          return t(UI_TEXT.effectRelationAmong, { amount: signedWhole(text, toNumber(e.amount)) })
+        }
         return t(UI_TEXT.effectRelation, {
-          name: countryOrFactionName(rules, e.with, text),
+          name: countryOrFactionName(game, rules, e.with, text),
           amount: signedWhole(text, toNumber(e.amount)),
         })
+      case 'treaty':
+        return t(UI_TEXT.effectTreatyAmong, { treaty: t(`treaty.${e.treaty}.name`) })
       case 'claim':
         return rules.countries.includes(e.on)
-          ? t(UI_TEXT.effectClaim, { country: t(`country.${e.on}.name`) })
-          : t(UI_TEXT.effectClaimFaction, { faction: t(`faction.${e.on}.name`) })
+          ? t(UI_TEXT.effectClaim, { country: countryName(game, text, e.on) })
+          : t(e.every ? UI_TEXT.effectClaimFactionEvery : UI_TEXT.effectClaimFaction, {
+              faction: t(`faction.${e.on}.name`),
+            })
+      case 'coalition': {
+        const faction = rules.factions.coalition?.faction
+        return faction === undefined
+          ? null
+          : t(UI_TEXT.effectCoalition, { faction: t(`faction.${faction}.name`) })
+      }
+      case 'style':
+        return t(UI_TEXT.effectStyle, { name: countryName(game, text, e.name) })
       case 'bonus':
         return t(UI_TEXT.effectBonus, { effect: factionStatText(text, rules, e.stat, e.amount) })
       case 'routeRelationship': {
@@ -345,12 +396,20 @@ export function effectLines(
         return e.partner === null
           ? t(UI_TEXT.effectRouteRelationshipAll, { amount })
           : t(UI_TEXT.effectRouteRelationship, {
-              name: countryOrFactionName(rules, e.partner, text),
+              name: countryOrFactionName(game, rules, e.partner, text),
               amount,
             })
       }
       case 'embargo':
-        return t(UI_TEXT.effectEmbargo, { country: t(`country.${e.on}.name`) })
+        return t(UI_TEXT.effectEmbargo, { country: countryName(game, text, e.on) })
+      case 'flag':
+        // Flags are marks other conditions read: silent.
+        return null
+      case 'task': {
+        const task = rules.events.tasks.find((x) => x.id === e.task)
+        if (!task) return null
+        return t(UI_TEXT.effectTask, { task: t(`task.${task.id}.name`), months: task.months })
+      }
     }
   }
 
@@ -395,9 +454,46 @@ export function effectLines(
       }
       continue
     }
+    if (e.kind === 'task') {
+      const task = rules.events.tasks.find((x) => x.id === e.task)
+      const started = plain(e)
+      if (!task || started === null) continue
+      lines.push(explain(e.kind, started))
+      const c = task.condition
+      if (c.kind === 'dominance') {
+        lines.push(
+          explain(
+            e.kind,
+            t(UI_TEXT.effectTaskDominance, {
+              percent: Math.round(toNumber(c.atLeast)),
+              country: countryName(game, text, c.touching),
+            }),
+          ),
+        )
+      } else if (c.kind === 'armyIn') {
+        lines.push(
+          explain(
+            e.kind,
+            t(UI_TEXT.effectTaskArmy, { country: countryName(game, text, c.country) }),
+          ),
+        )
+      }
+      for (const [key, outcome] of [
+        [UI_TEXT.effectTaskMet, task.success],
+        [UI_TEXT.effectTaskFailed, task.failure],
+      ] as const) {
+        const parts = effectLines(game, rules, country, targets, outcome, text, provinceName).map(
+          (l) => l.text,
+        )
+        if (parts.length > 0) {
+          lines.push(explain(e.kind, t(key, { effects: parts.join(t(UI_TEXT.listSeparator)) })))
+        }
+      }
+      continue
+    }
     if (e.kind === 'declareWar') {
       lines.push(
-        explain(e.kind, t(UI_TEXT.effectDeclareWar, { country: t(`country.${e.on}.name`) })),
+        explain(e.kind, t(UI_TEXT.effectDeclareWar, { country: countryName(game, text, e.on) })),
       )
       continue
     }
@@ -412,7 +508,7 @@ export function effectLines(
         below: Math.round(toNumber(e.claimBelow)),
       })
       const targetsText = e.targets
-        .map((id) => countryOrFactionName(rules, id, text))
+        .map((id) => countryOrFactionName(game, rules, id, text))
         .join(t(UI_TEXT.listSeparator))
       lines.push({
         text: t(UI_TEXT.effectRaiders, {
@@ -449,14 +545,15 @@ export function effectLines(
 
 /** A family notice as its pop-up: what happened, and one button. */
 function noticePopup(
+  game: GameState,
   rules: GameRules,
   notice: Extract<PendingEvent, { kind: 'notice' }>,
   waiting: number,
   text: Text,
 ): EventPopupView {
   const { t } = text
-  const name = (who: Parameters<typeof personName>[3]) =>
-    personName(text, rules, notice.country, who)
+  const name = (who: Parameters<typeof personName>[4]) =>
+    personName(game, text, rules, notice.country, who)
   const ok = (label: string) => [{ id: 'ok', label, lines: [], disabled: null }]
   const common = { instance: notice.instance, kind: 'notice' as const, province: null, waiting }
   const { dynasty } = rules
@@ -478,7 +575,7 @@ function noticePopup(
         ruler,
         age: notice.ruler.age,
         trait: visibleTrait(rules, notice.ruler.trait, notice.ruler.age, text),
-        country: t(`country.${notice.country}.name`),
+        country: countryName(game, text, notice.country),
         change: signedWhole(text, toNumber(dynasty.crisis.stabilityTarget)),
         months: dynasty.crisis.months,
       })
@@ -523,7 +620,7 @@ function noticePopup(
         ...common,
         title: t(treatyEndedTitleKey(notice.treaty)),
         body: t(treatyEndedTextKey(notice.treaty), {
-          country: t(`country.${notice.with}.name`),
+          country: countryName(game, text, notice.with),
           years: rules.diplomacy.treaties.nonAggression.years ?? 0,
           below: rules.diplomacy.customsUnionBreaksBelow,
         }),
@@ -693,7 +790,7 @@ function noticePopup(
       }
     case 'warDeclared': {
       const names = (list: readonly string[]) =>
-        list.map((c) => t(`country.${c}.name`)).join(t(UI_TEXT.listSeparator))
+        list.map((c) => countryName(game, text, c)).join(t(UI_TEXT.listSeparator))
       const lines: string[] = []
       if (notice.attackers.length > 0) {
         lines.push(t(UI_TEXT.noticeWarJoinsUs, { countries: names(notice.attackers) }))
@@ -706,6 +803,42 @@ function noticePopup(
         ...common,
         title: t(UI_TEXT.noticeWarTitle, { country: names(notice.defenders.slice(0, 1)) }),
         body: lines.join(' '),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'taskDone':
+    case 'taskFailed': {
+      const task = t(`task.${notice.task}.name`)
+      const done = notice.notice === 'taskDone'
+      return {
+        ...common,
+        title: t(done ? UI_TEXT.noticeTaskDoneTitle : UI_TEXT.noticeTaskFailedTitle, { task }),
+        body: t(done ? UI_TEXT.noticeTaskDoneText : UI_TEXT.noticeTaskFailedText),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'coalition': {
+      const faction = t(`faction.${notice.faction}.name`)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeCoalitionTitle, { faction }),
+        body: t(UI_TEXT.noticeCoalitionText, { faction }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'message':
+      return {
+        ...common,
+        title: t(`notice.${notice.id}.title`),
+        body: t(`notice.${notice.id}.text`),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    case 'memberLeft': {
+      const country = countryName(game, text, notice.member)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeMemberLeftTitle, { country }),
+        body: t(UI_TEXT.noticeMemberLeftText, { country }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
@@ -722,7 +855,7 @@ function noticePopup(
             : t(UI_TEXT.noticeBrokeAwayReturns, {
                 province,
                 months,
-                country: t(`country.${notice.to}.name`),
+                country: countryName(game, text, notice.to),
               }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
@@ -740,7 +873,7 @@ function noticePopup(
       }
       return {
         ...common,
-        title: t(UI_TEXT.noticePeaceTitle, { country: t(`country.${notice.with}.name`) }),
+        title: t(UI_TEXT.noticePeaceTitle, { country: countryName(game, text, notice.with) }),
         body: lines.length > 0 ? lines.join(' ') : t(UI_TEXT.noticePeaceWhite),
         options: ok(t(UI_TEXT.noticeOk)),
       }
@@ -778,7 +911,7 @@ function noticePopup(
             ? t(UI_TEXT.noticeGreatRevoltBrokeAwayUnowned, { provinces })
             : t(UI_TEXT.noticeGreatRevoltBrokeAwayTo, {
                 provinces,
-                country: t(`country.${notice.to}.name`),
+                country: countryName(game, text, notice.to),
               }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
@@ -801,7 +934,7 @@ function noticePopup(
         enemy:
           notice.enemy === PIRATES
             ? t(UI_TEXT.noticeNavalBattlePirates)
-            : t(`country.${notice.enemy}.name`),
+            : countryName(game, text, notice.enemy),
         enemySunk: ships(notice.enemySunk),
       })
       const fate = t(
@@ -823,7 +956,7 @@ function noticePopup(
       const province = textProvinceName(text)(notice.province)
       const soldiers = (f: Fixed) => text.number(Math.round(toNumber(f)), { decimals: 0 })
       const rebels = notice.enemy === REBELS
-      const enemy = rebels ? t(UI_TEXT.noticeBattleRebels) : t(`country.${notice.enemy}.name`)
+      const enemy = rebels ? t(UI_TEXT.noticeBattleRebels) : countryName(game, text, notice.enemy)
       const loser = notice.won
         ? rebels
           ? t(UI_TEXT.noticeBattleRebelsSubject)
@@ -863,7 +996,7 @@ export function eventPopupView(
   if (!here) throw new Error(`no country "${country}"`)
   const first = here.pending[0]
   if (!first) return null
-  if (first.kind === 'notice') return noticePopup(rules, first, here.pending.length - 1, text)
+  if (first.kind === 'notice') return noticePopup(game, rules, first, here.pending.length - 1, text)
   const event = rules.events.events.find((e) => e.id === first.event)
   if (!event) throw new Error(`no event "${first.event}"`)
   const { t } = text

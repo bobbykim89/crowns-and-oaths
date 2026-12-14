@@ -71,6 +71,14 @@ test('the seller spares food above 60 days; a partner wants food up to 90 days',
   expect(route(wanted).limit).toBe('wants')
 })
 
+test('coal is traded like minerals', () => {
+  const g = setStock(open(guilded(), buy('south', 'coal')), 'south', 'coal', fixed(100))
+  const after = tradeDay(g, rules)
+  expect(route(after).month.moved).toBeGreaterThan(0)
+  expect(after.countries.north!.month.coal.trade).toBe(route(after).month.moved)
+  expect(after.countries.south!.month.coal.trade).toBe(-route(after).month.moved)
+})
+
 test('a buyer pays no more than it can spare, to the millionth', () => {
   // North buys minerals with 0.0003 gold: 0.003 minerals at 0.1 each.
   const g = setStock(

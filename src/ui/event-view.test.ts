@@ -17,6 +17,7 @@ import {
   mostRestless,
   newGame,
   toNumber,
+  type GameRules,
   type GameState,
   type PendingEvent,
 } from '../sim'
@@ -482,6 +483,20 @@ const causeNoticeView = (g: GameState) => {
   }
   return eventPopupView(g, rules, player, named, name)!
 }
+
+test('a member leaving the federation is told', () => {
+  const view = eventPopupView(
+    notify(start(), { notice: 'memberLeft', country: player, member: 'sarga' }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(view.title).toBe('Sarga has left the federation')
+  expect(view.body).toBe(
+    'Sarga no longer counts our federation its own: no pact, customs union, access or docking with it any more.',
+  )
+})
 
 test('the great revolt notices name the cause, its provinces and its rebels', () => {
   const g = start()
@@ -995,4 +1010,175 @@ test('the slave and regional tools have their lines', () => {
   expect(one({ kind: 'claim', on: 'kush' })).toEqual([
     'The Kush kingdoms: a claim on each that borders us',
   ])
+})
+
+test('a task effect names the task and its months; a flag says nothing', () => {
+  const task = {
+    id: 'pirate_problems',
+    months: 12,
+    condition: { kind: 'wait' as const },
+    success: [],
+    failure: [],
+  }
+  const withTask: GameRules = { ...rules, events: { ...rules.events, tasks: [task] } }
+  const named = {
+    ...text,
+    t: (key: string, vars?: Record<string, string | number>) =>
+      key === 'task.pirate_problems.name' ? 'Pirate problems' : text.t(key, vars),
+  }
+  const g = newGame(withTask, 1, player)
+  const lines = effectLines(
+    g,
+    withTask,
+    player,
+    NO_TARGETS,
+    [
+      { kind: 'task', task: 'pirate_problems' },
+      { kind: 'flag', id: 'pledge', set: true },
+    ],
+    named,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual(['Starts a task: Pirate problems (12 months)'])
+  expect(lines[0]!.article).toBe('events')
+  // Its notices name it.
+  const done = eventPopupView(
+    notify(g, { notice: 'taskDone', country: player, task: 'pirate_problems' }),
+    withTask,
+    player,
+    named,
+    name,
+  )!
+  expect(done.title).toBe('Task done: Pirate problems')
+  const failed = eventPopupView(
+    notify(g, { notice: 'taskFailed', country: player, task: 'pirate_problems' }),
+    withTask,
+    player,
+    named,
+    name,
+  )!
+  expect(failed.title).toBe('Task failed: Pirate problems')
+})
+
+test("the Council's lines: relations and a treaty among the federation", () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [
+      { kind: 'relation', among: 'federation', amount: fixed(10) },
+      { kind: 'treaty', treaty: 'customsUnion', among: 'federation' },
+    ],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual([
+    'Relations among the federation +10',
+    'Customs union among the federation',
+  ])
+  expect(lines[1]!.article).toBe('federation')
+})
+
+test('a goods effect reads as its amount; too few goods refuse the option', () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [{ kind: 'goods', amount: -fixed(20) }],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual(['Goods -20'])
+  expect(lines[0]!.article).toBe('minerals-and-goods')
+  expect(text.t('ui.event.needGoods')).toBe('Not enough goods')
+})
+
+test("Reclaim Aravell's lines: a region's modifier, core times, cores, drift and leaving", () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [
+      {
+        kind: 'regionModifier',
+        country: 'aidmir',
+        region: 'aravell',
+        modifier: 'localStability',
+        amount: -fixed(15),
+        months: 60,
+      },
+      { kind: 'coreTime', region: 'aravell', years: 5 },
+      { kind: 'cores', region: 'aravell' },
+      { kind: 'notice', id: 'reclaimedAravell' },
+      { kind: 'meterDrift', meter: 'federationDominance', percent: percent(50) },
+      { kind: 'leaveFederation' },
+    ],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual([
+    "Aidmir's provinces in Aravell: Local stability -15 for 60 months",
+    'Our conquests in Aravell become cores in 5 years',
+    'Our provinces in Aravell become cores at once',
+    'Federation Dominance drifts at 50% from now on',
+    'Leaves the federation',
+  ])
+})
+
+test("an event's own notice shows its text", () => {
+  const g = notify(start(), { notice: 'message', country: player, id: 'reclaimedAravell' })
+  const popup = eventPopupView(g, rules, player, text, name)!
+  expect(popup.title).toBe('Seirone has reclaimed its homeland')
+})
+
+test("the Kush lines: a claim on every kingdom, the coalition and the Empire's style", () => {
+  const lines = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    [
+      { kind: 'claim', on: 'kush', every: true },
+      { kind: 'coalition' },
+      { kind: 'style', name: 'kush_empire', titles: 'kushEmpire' },
+    ],
+    text,
+    name,
+  )
+  expect(lines.map((l) => l.text)).toEqual([
+    'The Kush kingdoms: a claim on each of them',
+    'The Kush kingdoms unite against us',
+    'We become the Kush Empire',
+  ])
+})
+
+test('the coalition notice names the faction', () => {
+  const g = notify(start(), { notice: 'coalition', country: player, faction: 'kush' })
+  const popup = eventPopupView(g, rules, player, text, name)!
+  expect(popup.title).toBe('The Kush kingdoms unite against you')
+})
+
+test('an option that starts a task says what it asks and what it pays or costs', () => {
+  const g = newGame(rules, 1, 'seirone')
+  const help = (event: string) =>
+    rules.events.events.find((e) => e.id === event)!.options.find((o) => o.id === 'help')!.effects
+  const lines = (event: string) =>
+    effectLines(g, rules, 'seirone', NO_TARGETS, help(event), text, (k) => k).map((l) => l.text)
+  expect(lines('federation_pirate_problems')).toEqual([
+    "Starts a task: Patrol Sarga's shores (12 months)",
+    'To do: naval dominance 75% in a sea zone off Sarga',
+    'If met: Federation Dominance +5, Relations with Sarga +15',
+    'If failed: Federation Dominance -5, Relations with Sarga -15',
+  ])
+  // An army in another's land; a task of waiting asks nothing and costs nothing if failed.
+  expect(lines('federation_serf_rebellion')[1]).toBe(
+    "To do: an army in Order of the White Mountain's land",
+  )
+  const winter = lines('federation_harsh_winter')
+  const start = winter.findIndex((l) => l.startsWith('Starts a task'))
+  expect(winter[start + 1]).toMatch(/^If met: /)
+  expect(winter.slice(start + 1).some((l) => l.startsWith('If failed'))).toBe(false)
 })

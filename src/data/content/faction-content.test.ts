@@ -188,6 +188,29 @@ test("slaves' mistakes are reported", () => {
   expect(shares({ west: 40 })).toBe('')
 })
 
+test("the base pack's coal loads", async () => {
+  const { rules } = await loadBaseContent()
+  expect(rules.factions.coal).toEqual({
+    burners: ['seirone'],
+    perRegiment: fixed(0.05),
+    perUnit: { battle_engines: fixed(0.5) },
+    production: percent(10),
+    mobility: percent(10),
+    shortBelow: percent(50),
+    shortProduction: percent(-10),
+    weakUnits: ['battle_engines'],
+  })
+})
+
+test("coal's mistakes are reported", () => {
+  const coal = (edit: (c: typeof TEST_FACTIONS.coal) => void) =>
+    problems(factionsWith((f) => edit(f.coal)))
+  expect(coal((c) => c.burners.push('nobody'))).toContain('unknown faction "nobody"')
+  expect(coal((c) => Object.assign(c.perUnit, { cannon: 1 }))).toContain('unknown unit "cannon"')
+  expect(coal((c) => c.weakUnits.push('cannon'))).toContain('unknown unit "cannon"')
+  expect(coal((c) => c.weakUnits.push('levy'))).toBe('')
+})
+
 /** The testers' mood made regional: every region but west, east starting at 55, a region gained at 30. */
 const regionalMood = (f: typeof TEST_FACTIONS) => {
   const mood = f.factions[0]!.meters[0]! as Record<string, unknown>
@@ -300,4 +323,30 @@ test("Aidmir's legitimacy loads", async () => {
     meter: 'legitimacy',
     amount: fixed(-2),
   })
+})
+
+test("a pledge's country must exist", () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        f.factions[0]!.meters[0]!.triggers.push({
+          kind: 'membersRefuse',
+          belowRelation: 50,
+          below: 40,
+          change: -5,
+          pledge: { flag: 'pledge', against: 'atlantis' },
+        })
+      }),
+    ),
+  ).toContain('unknown country "atlantis"')
+})
+
+test("the coalition's faction must exist", () => {
+  expect(
+    problems(
+      factionsWith((f) => {
+        Object.assign(f, { coalition: { faction: 'atlantis', growth: 1.5, relation: -20 } })
+      }),
+    ),
+  ).toContain('unknown faction "atlantis"')
 })

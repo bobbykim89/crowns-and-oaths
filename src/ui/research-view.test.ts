@@ -225,3 +225,19 @@ test("a line doesn't name its own earlier level as a need", () => {
     'needs Workshop Methods I',
   )
 })
+
+test("the top bar's research names a faction bonus", () => {
+  const g = start()
+  const bonused: GameState = {
+    ...g,
+    factions: {
+      ...g.factions,
+      [player]: { ...g.factions[player]!, bonuses: { research: percent(10) } },
+    },
+  }
+  const stat = researchStat(bonused, rules, player, text)
+  expect(stat.breakdown!.rows).toEqual([
+    { label: 'Royal palace', value: '2' },
+    { label: 'Seirone', value: '+0.2' },
+  ])
+})

@@ -32,6 +32,11 @@ import {
   siegeDays,
   slaveShare,
   factionLines,
+  burnsCoal,
+  coalMetShare,
+  coalMobility,
+  coalProduction,
+  coalShort,
 } from '../sim'
 import { factionNotes } from './faction-text'
 import { provinceMeters } from './faction-view'
@@ -50,6 +55,7 @@ import {
   type ResourceId,
 } from './text-keys'
 import { provinceResearchNotes, siegeResearchNotes } from './research-view'
+import { countryName } from './country-name'
 
 // What the top bar shows, worked out from the game state: plain strings, so the component only draws them.
 // Every number comes from the country's monthly record, so a tooltip's lines add up to its title.
@@ -88,6 +94,7 @@ const ARTICLES: Record<StockId | 'luxuries', string> = {
   minerals: 'minerals-and-goods',
   equipment: 'minerals-and-goods',
   goods: 'minerals-and-goods',
+  coal: 'coal',
   luxuries: 'luxuries',
 }
 
@@ -185,7 +192,15 @@ export function topBarView(
           [t(UI_TEXT.econConstruction), l.goods.construction],
           [t(UI_TEXT.econTrade), l.goods.trade],
           [t(UI_TEXT.econShipbuilding), l.goods.shipbuilding],
+          [t(UI_TEXT.econEvents), l.goods.events],
           [t(UI_TEXT.econPirates), l.goods.pirates],
+        ]
+      case 'coal':
+        return [
+          [t(UI_TEXT.econMined), l.coal.mined],
+          [t(UI_TEXT.econTrade), l.coal.trade],
+          [t(UI_TEXT.econBurned), l.coal.burned],
+          [t(UI_TEXT.econPirates), l.coal.pirates],
         ]
       case 'equipment':
         return [
@@ -214,6 +229,29 @@ export function topBarView(
           textProvinceName(text),
         ),
       ]
+    }
+    if (id === 'coal') {
+      const met = text.number(toNumber(coalMetShare(game, rules, country)) * 100, { decimals: 0 })
+      const short = coalShort(game, rules, country)
+        ? [
+            t(UI_TEXT.econCoalShort, {
+              percent: text.number(toNumber(coalProduction(game, rules, country)) * 100, {
+                decimals: 0,
+                signed: true,
+              }),
+            }),
+          ]
+        : []
+      const mobility = coalMobility(game, rules, country)
+      const moves =
+        mobility === 0
+          ? []
+          : [
+              t(UI_TEXT.econCoalMobility, {
+                percent: text.number(toNumber(mobility) * 100, { decimals: 0, signed: true }),
+              }),
+            ]
+      return [t(UI_TEXT.econCoalMet, { percent: met }), ...moves, ...short]
     }
     if (id !== 'food') return []
     const max = foodDemand(game, rules, country) * rules.economy.food.storeDays
@@ -352,13 +390,16 @@ export function topBarView(
           }),
           t(UI_TEXT.manpowerRevolt),
           ...(nonCore ? [t(UI_TEXT.manpowerNotCore)] : []),
+          ...factionNotes(game, rules, country, 'manpower', text),
         ],
         article: 'manpower',
       },
     }
   }
 
-  return RESOURCE_IDS.map((id): StatView => {
+  // Coal shows only to a country that burns it.
+  const burns = burnsCoal(game, rules, country)
+  return RESOURCE_IDS.filter((id) => id !== 'coal' || burns).map((id): StatView => {
     if (id === 'luxuries') return luxuries()
     if (id === 'manpower') return manpower()
     return stock(id)
@@ -507,6 +548,16 @@ export function provinceEconomyView(
      * A tooltip of what raises this output beyond its buildings (slave labor, the faction meters, research),
      * or none when nothing does. Labor and the meters show only while the output is made.
      */
+    // A burner's coal: its production gain, or its shortage's loss.
+    const coal = coalProduction(game, rules, ownerId)
+    const coalNote =
+      coal === 0
+        ? []
+        : [
+            t(coalShort(game, rules, ownerId) ? UI_TEXT.provinceCoalShort : UI_TEXT.provinceCoal, {
+              percent: signedWhole(toNumber(coal) * 100),
+            }),
+          ]
     const outputNotes = (
       id: ResourceId,
       perDay: Fixed,
@@ -518,6 +569,7 @@ export function provinceEconomyView(
           ? [t(UI_TEXT.provinceSlaveLabor, { percent: signedWhole(toNumber(o.labor) * 100) })]
           : []),
         ...(made ? factionNotes(game, rules, ownerId, 'production', text) : []),
+        ...(made ? coalNote : []),
         ...research(kinds),
       ]
       if (notes.length === 0) return null
@@ -600,6 +652,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmRuler), parts.ruler],
           [t(UI_TEXT.provinceFarmSlaves), parts.slaves],
           [factionFarm, parts.faction],
+          [name('coal'), parts.coal],
           [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
         notes: [...modifiers(['farming']), ...research(['foodBonus', 'foodPerDay'])],
@@ -611,6 +664,13 @@ export function provinceEconomyView(
         id: 'minerals',
         text: signed(monthly(o.minerals)),
         breakdown: outputNotes('minerals', o.minerals, ['mineralsBonus', 'mineralsPerDay']),
+      })
+    }
+    if (province.features.includes('coal')) {
+      produces.push({
+        id: 'coal',
+        text: signed(monthly(o.coal)),
+        breakdown: outputNotes('coal', o.coal, ['coalPerDay']),
       })
     }
     // Workshops run at the country's share of the minerals they need, each by its own recipe.
@@ -727,7 +787,7 @@ export function provinceEconomyView(
     occupied:
       here.occupier === null
         ? null
-        : t(UI_TEXT.provinceOccupied, { country: t(`country.${here.occupier}.name`) }),
+        : t(UI_TEXT.provinceOccupied, { country: countryName(game, text, here.occupier) }),
     siege:
       siege === null
         ? null

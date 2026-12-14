@@ -99,6 +99,8 @@ export interface PowerBreakdown {
   fortress: Fixed
   /** The landing penalty, weighted like terrain (≤ 0); 0 when no army of the side landed into the battle. */
   landing: Fixed
+  /** Whether a coal shortage halved a Battle Engine's attack on this side. */
+  coalShort: boolean
   /** Multipliers. */
   commander: Fixed
   dice: Fixed
@@ -259,7 +261,8 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
 /** Why `country` can't recruit a regiment of `unit` in `province` now, or null when it can. */
 /**
  * Why `country` can't take `unit` for its gate: its meter (in the gate's region, for a regional one) below
- * the gate, or the region not held at all. A country without the meter passes.
+ * the gate, or the region not held at all. A country whose faction has no such meter passes; one whose
+ * faction has it but which holds it no more (Seirone, having left the federation) is refused.
  */
 export function unitGateProblem(
   state: GameState,
@@ -271,7 +274,8 @@ export function unitGateProblem(
   if (!gate) return null
   const m = metersOf(rules, country).find((x) => x.id === gate.meter)
   const current = state.factions[country]?.meters[gate.meter]
-  if (!m || !current) return null
+  if (!m) return null
+  if (!current) return refuse(`unit.${unit}.gated`)
   const value = m.regional && gate.region !== null ? current.regions?.[gate.region] : current.value
   return value === undefined || value < gate.atLeast ? refuse(`unit.${unit}.gated`) : null
 }

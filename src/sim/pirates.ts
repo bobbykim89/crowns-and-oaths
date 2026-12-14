@@ -145,7 +145,7 @@ export function spawnPiratesDay(state: GameState, rules: GameRules): GameState {
   return s
 }
 
-type LossStock = 'gold' | 'food' | 'minerals' | 'goods' | 'equipment'
+type LossStock = 'gold' | 'food' | 'minerals' | 'goods' | 'equipment' | 'coal'
 
 /**
  * What one sunk cargo ship of `route`, counting as `cargo` cargo ships, loses: a week of the route's monthly

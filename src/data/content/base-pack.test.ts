@@ -22,6 +22,8 @@ import {
   newGame,
   pairKey,
   percent,
+  coalMetShare,
+  conditionHolds,
   PIRATES,
   fromDayNumber,
   routePath,
@@ -104,7 +106,16 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
     ['using-the-wiki', 'moving-the-map', 'hotkeys', 'panels-and-menu', 'map-modes', 'game-speed'],
     ['calendar'],
     ['known-world'],
-    ['population', 'gold-and-tax', 'food', 'minerals-and-goods', 'luxuries', 'buildings', 'slaves'],
+    [
+      'population',
+      'gold-and-tax',
+      'food',
+      'minerals-and-goods',
+      'luxuries',
+      'buildings',
+      'slaves',
+      'coal',
+    ],
     [
       'stability',
       'tax-level',
@@ -122,8 +133,11 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'great-revolts',
       'legitimacy',
       'caste-rigidity',
+      'federation-dominance',
+      'reclaim-aravell',
+      'kush-unification',
     ],
-    ['diplomacy', 'relationships', 'treaties'],
+    ['diplomacy', 'relationships', 'treaties', 'federation'],
     ['trade', 'trade-routes', 'merchants'],
     [
       'armies',
@@ -361,9 +375,41 @@ test('every capital starts at infrastructure 5 with a royal palace; only trade, 
     'artisan_guild',
     'fortress',
     'military_port',
+    'mine',
     'shipyard',
     'trading_port',
   ])
+  // Seirone's mine in Kaskimaa, so its regiments' coal is met from the start; Dagoria's and Sarga's in
+  // coal-only provinces, so Seirone has coal to buy on a route.
+  const mines = Object.entries(rules.start.buildings).filter(([, list]) => list.includes('mine'))
+  expect(mines).toEqual([
+    ['kaskimaa', ['mine']],
+    ['kozlak', ['mine']],
+    ['velgara', ['mine']],
+    ['hallmar', ['mine']],
+  ])
+})
+
+test('coal lies in 11 provinces, most of them in the north', () => {
+  const coal = content()
+    .map.provinces.filter((p) => p.features.includes('coal'))
+    .map((p) => p.key)
+    .sort()
+  expect(coal).toEqual(
+    [
+      'koskenmaa',
+      'drewnowo',
+      'kaskimaa',
+      'kozlak',
+      'velgara',
+      'heiligenfels',
+      'weissfels',
+      'hallmar',
+      'ferahkent',
+      'montaraz',
+      'uhlenhorst',
+    ].sort(),
+  )
 })
 
 test('every mountain province and about a third of hill provinces have minerals', () => {
@@ -425,7 +471,13 @@ test('goods come in at about the pace of gold, and building is no slower for it'
 
 test('the patrol office can be built anywhere and adds 20 local stability', () => {
   const patrol = content().rules.buildings.find((x) => x.id === 'patrol_office')!
-  expect(patrol.where).toEqual({ capital: false, features: [], notTerrains: [], notFeatures: [] })
+  expect(patrol.where).toEqual({
+    capital: false,
+    features: [],
+    anyFeatures: [],
+    notTerrains: [],
+    notFeatures: [],
+  })
   expect(patrol.stackable).toBe(false)
   expect(patrol.effects.localStability).toBe(fixed(20))
   expect(patrol.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 180 })
@@ -493,9 +545,9 @@ test("on the first day, a rich country's month of tax is more than a poor one's"
 
 test('the thirteen kingdom events, the two dynasty events and the royal festival load', () => {
   const { events, decisions } = content().rules
-  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, Kush's, Mercia's and Muberk's are their own).
+  // Files in path order: events/dynasty.json, then events/kingdom.json (Aidmir's, the federation's, Kush's, Mercia's and Muberk's are their own).
   const general = events.events.filter(
-    (e) => !/^(muberk|mercia|kush|aidmir)_/.test(e.id) && e.id !== 'freemen',
+    (e) => !/^(muberk|mercia|kush|aidmir|federation|seirone)_/.test(e.id) && e.id !== 'freemen',
   )
   expect(general.map((e) => e.id)).toEqual([
     'marriage_offer',
@@ -1066,6 +1118,7 @@ test('trade has the spec values', () => {
     equipment: fixed(0.2),
     luxuries: fixed(0.1),
     goods: fixed(1),
+    coal: fixed(0.2),
   })
   expect(trade.merchantGoldPerMonth).toBe(fixed(15))
   expect(trade.tariff).toBe(percent(10))
@@ -2365,6 +2418,11 @@ test("every faction's starting gold holds", () => {
   }
 })
 
+test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
+  const { rules } = content()
+  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(26_160_280)
+})
+
 /**
  * `years` played as `player` from `seed`. Each day the player answers every event waiting: `pick` names
  * the option, or null for the event's default; when that is refused (no food for the granaries), the
@@ -2377,6 +2435,8 @@ function factionYears(
   pick: (s: GameState, rules: GameRules, event: string) => string | null,
   check: (before: GameState, after: GameState, month: string) => void,
   setup: (s: GameState, rules: GameRules) => GameState = (s) => s,
+  /** What the player does each day before the day passes, beside answering events. */
+  daily: (s: GameState, rules: GameRules) => GameState = (s) => s,
 ): GameState {
   const { rules } = content()
   let s = setup(newGame(rules, seed, player), rules)
@@ -2413,6 +2473,7 @@ function factionYears(
       const before = s
       for (let d = 0; d < month.days; d++) {
         answer()
+        s = daily(s, rules)
         s = advanceDay(s, rules)
       }
       check(before, s, month.id)
@@ -2426,7 +2487,7 @@ const defaults = () => null
 // The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
 const LONG_RUN = 20_000
 
-test.each(['muberk', 'mercia', 'aidmir', 'ambaral'])(
+test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar'])(
   'a two-year run as %s adds up and is the same twice from one seed',
   (player) => {
     const atClose = (state: GameState, country: string, stock: (typeof STOCK_IDS)[number]) =>
@@ -2533,6 +2594,66 @@ test(
     )
     expect(s.greatRevolts).toEqual([])
     expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
+  },
+  LONG_RUN,
+)
+
+test(
+  'five years as Seirone with a reasonable player keeps the federation and its coal',
+  () => {
+    // A reasonable player helps every member that asks (the Council: the highest subject it may pick),
+    // bribes each member once a year, and builds a second mine, in Koskenmaa, on the first day.
+    const asked: string[] = []
+    const helps = (s: GameState, rules: GameRules, id: string) => {
+      asked.push(id)
+      const event = rules.events.events.find((e) => e.id === id)!
+      if (id === 'federation_council') {
+        const open = event.options.filter((o) =>
+          (o.conditions ?? []).every((c) => conditionHolds(s, rules, 'seirone', null, c)),
+        )
+        return open.at(-1)?.id ?? null
+      }
+      return event.options.find((o) => o.id === 'help' || o.id === 'ban')?.id ?? null
+    }
+    const mine = (s: GameState, rules: GameRules) => {
+      const r = applyCommand(s, rules, 'seirone', {
+        type: 'build',
+        province: 'koskenmaa',
+        building: 'mine',
+      })
+      if (!r.ok) throw new Error(r.refusal.reason)
+      return r.state
+    }
+    const bribe = (s: GameState, rules: GameRules) => {
+      for (const member of ['dagoria', 'white_mountain', 'ipiron', 'sarga']) {
+        const r = applyCommand(s, rules, 'seirone', {
+          type: 'takeDecision',
+          decision: `bribe_${member}`,
+        })
+        if (r.ok) s = r.state
+      }
+      return s
+    }
+    const { rules } = content()
+    let lowest = 100
+    const s = factionYears(
+      'seirone',
+      5,
+      3,
+      helps,
+      (_, after, month) => {
+        const dominance = toNumber(meterValue(after, rules, 'seirone', 'federationDominance')!)
+        lowest = Math.min(lowest, dominance)
+        expect(dominance, month).toBeGreaterThanOrEqual(30)
+        expect(after.diplomacy.federation, month).toHaveLength(5)
+        expect(coalMetShare(after, rules, 'seirone'), month).toBeGreaterThanOrEqual(percent(50))
+      },
+      mine,
+      bribe,
+    )
+    expect(s.provinces.koskenmaa!.buildings).toContain('mine')
+    expect(asked.some((id) => id.startsWith('federation_'))).toBe(true)
+    console.log(`Seirone: lowest Federation Dominance in five years ${lowest}`)
   },
   LONG_RUN,
 )
@@ -2689,4 +2810,222 @@ test("Aidmir's events load and are the player's", async () => {
     amount: fixed(-5),
     region: 'aravell',
   })
+})
+
+test("Seirone's Federation Dominance and the bribes load", () => {
+  const { rules } = content()
+  const meter = rules.factions.meters.seirone!.find((m) => m.id === 'federationDominance')!
+  expect(meter).toMatchObject({ min: 0, max: fixed(100), start: fixed(50), drift: fixed(-1) })
+  expect(meter.bands.map((b) => b.from)).toEqual([0, fixed(30), fixed(60), fixed(90)])
+  expect(meter.triggers).toEqual([
+    { kind: 'memberLeaves', below: fixed(30), chance: percent(2) },
+    {
+      kind: 'membersRefuse',
+      belowRelation: fixed(50),
+      below: fixed(40),
+      change: fixed(-5),
+      pledge: { flag: 'federation_pledge', against: 'aidmir' },
+    },
+  ])
+  for (const unit of ['dagorian_nomads', 'knights_of_the_white_mountain']) {
+    expect(rules.military.units.find((u) => u.id === unit)!.gate, unit).toEqual({
+      meter: 'federationDominance',
+      region: null,
+      atLeast: fixed(30),
+    })
+  }
+  for (const member of ['dagoria', 'white_mountain', 'ipiron', 'sarga']) {
+    expect(rules.decisions.find((d) => d.id === `bribe_${member}`)).toEqual({
+      id: `bribe_${member}`,
+      who: ['seirone'],
+      conditions: [
+        { kind: 'isPlayer' },
+        { kind: 'federation', country: member, is: true },
+        { kind: 'federation', country: null, is: true },
+      ],
+      cooldownMonths: 12,
+      effects: [
+        { kind: 'gold', amount: -fixed(50) },
+        { kind: 'meter', meter: 'federationDominance', amount: fixed(5) },
+        { kind: 'relation', with: member, amount: fixed(10) },
+      ],
+    })
+  }
+  expect(newGame(rules, 1, 'seirone').diplomacy.federation).toEqual([
+    'seirone',
+    'dagoria',
+    'white_mountain',
+    'ipiron',
+    'sarga',
+  ])
+})
+
+test("the federation events load and are the player's", () => {
+  const { events } = content().rules
+  const federation = events.events.filter((e) => e.id.startsWith('federation_'))
+  expect(federation.map((e) => e.id)).toEqual([
+    'federation_financial_problem',
+    'federation_pirate_problems',
+    'federation_stop_slave_trade',
+    'federation_harsh_winter',
+    'federation_serf_rebellion',
+    'federation_overseas_slave_trade',
+    'federation_council',
+  ])
+  for (const e of federation) {
+    expect(e.who, e.id).toEqual(['seirone'])
+    expect(e.conditions, e.id).toContainEqual({ kind: 'isPlayer' })
+    expect(e.conditions, e.id).toContainEqual({ kind: 'federation', country: null, is: true })
+  }
+  const byId = (id: string) => federation.find((e) => e.id === id)!
+  const council = byId('federation_council')
+  expect(council.yearly).toBe(true)
+  expect(council.weight).toBe(0)
+  expect(council.options.map((o) => o.conditions)).toEqual(
+    [0, 40, 60, 90].map((atLeast) => [
+      { kind: 'meter', meter: 'federationDominance', atLeast: fixed(atLeast) },
+    ]),
+  )
+  for (const o of council.options) expect(o.blocked, o.id).toBeTruthy()
+  expect(council.options.map((o) => o.effects[0])).toEqual([
+    { kind: 'relation', among: 'federation', amount: fixed(10) },
+    { kind: 'treaty', treaty: 'nonAggression', among: 'federation' },
+    { kind: 'treaty', treaty: 'customsUnion', among: 'federation' },
+    { kind: 'treaty', treaty: 'alliance', among: 'federation' },
+  ])
+  expect(council.options[3]!.effects).toEqual([
+    { kind: 'treaty', treaty: 'alliance', among: 'federation' },
+    { kind: 'claim', on: 'aidmir' },
+    { kind: 'flag', id: 'federation_pledge', set: true },
+  ])
+  expect(byId('federation_overseas_slave_trade').conditions).toContainEqual({
+    kind: 'flag',
+    id: 'slave_trade_banned',
+    is: true,
+  })
+  expect(byId('federation_harsh_winter').conditions).toContainEqual({
+    kind: 'months',
+    in: [12, 1, 2],
+  })
+  for (const e of federation.filter((x) => x !== council)) {
+    expect(e.weight, e.id).toBe(4)
+    expect(e.cooldownMonths, e.id).toBe(36)
+  }
+  // The pledge rides on Seirone's refusal rule.
+  const meter = content().rules.factions.meters.seirone!.find(
+    (m) => m.id === 'federationDominance',
+  )!
+  expect(meter.triggers.find((t) => t.kind === 'membersRefuse')).toMatchObject({
+    pledge: { flag: 'federation_pledge', against: 'aidmir' },
+  })
+  expect(content().rules.events.tasks.map((t) => t.id)).toEqual([
+    'sarga_pirates',
+    'dagoria_repays',
+    'serf_rebellion',
+    'overseas_raid',
+  ])
+})
+
+test('Reclaim Aravell and the choice load', () => {
+  const { decisions, events } = content().rules
+  const reclaim = decisions.find((d) => d.id === 'reclaim_aravell')!
+  expect(reclaim.once).toBe(true)
+  expect(reclaim.who).toEqual(['seirone'])
+  expect(reclaim.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'ownsRegions', regions: ['aravell'], every: true },
+  ])
+  expect(reclaim.effects).toEqual([
+    { kind: 'cores', region: 'aravell' },
+    { kind: 'stability', points: fixed(20) },
+    { kind: 'notice', id: 'reclaimedAravell' },
+  ])
+  const choice = [
+    { kind: 'isPlayer' },
+    { kind: 'hasDecision', decision: 'reclaim_aravell' },
+    { kind: 'flag', id: 'federation_choice', is: false },
+  ]
+  const leave = decisions.find((d) => d.id === 'leave_federation')!
+  const stay = decisions.find((d) => d.id === 'stay_in_federation')!
+  for (const d of [leave, stay]) {
+    expect(d.once, d.id).toBe(true)
+    expect(d.who, d.id).toEqual(['seirone'])
+    expect(d.conditions, d.id).toEqual(choice)
+    expect(d.effects[0], d.id).toEqual({ kind: 'flag', id: 'federation_choice', set: true })
+  }
+  expect(leave.effects.slice(1)).toEqual([{ kind: 'leaveFederation' }])
+  expect(stay.effects.slice(1)).toEqual([
+    { kind: 'meterDrift', meter: 'federationDominance', percent: percent(50) },
+  ])
+  const exiles = events.events.find((e) => e.id === 'seirone_aravell_exiles')!
+  expect(exiles.who).toEqual(['seirone'])
+  expect(exiles.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'holdsIn', country: 'aidmir', region: 'aravell' },
+  ])
+  expect(exiles.options.find((o) => o.id === 'pay')!.effects).toEqual([
+    { kind: 'gold', amount: -fixed(100) },
+    { kind: 'claim', on: 'aidmir' },
+    {
+      kind: 'regionModifier',
+      country: 'aidmir',
+      region: 'aravell',
+      modifier: 'localStability',
+      amount: -fixed(15),
+      months: 60,
+    },
+    { kind: 'coreTime', region: 'aravell', years: 5 },
+  ])
+})
+
+test('the Kush throne and the Empire load', () => {
+  const { decisions, factions } = content().rules
+  const regions = ['north_kush', 'white_kush', 'central_kush', 'west_kush', 'southern_kush']
+  const claim = decisions.find((d) => d.id === 'claim_kush_throne')!
+  expect(claim.once).toBe(true)
+  expect(claim.who).toEqual(['kush'])
+  expect(claim.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'ownsRegions', regions, every: false },
+    { kind: 'stabilityAtLeast', points: fixed(40) },
+  ])
+  expect(claim.effects).toEqual([
+    { kind: 'gold', amount: -fixed(200) },
+    { kind: 'claim', on: 'kush', every: true },
+    { kind: 'bonus', stat: 'manpower', amount: percent(10) },
+    { kind: 'coalition' },
+  ])
+  const empire = decisions.find((d) => d.id === 'form_kush_empire')!
+  expect(empire.once).toBe(true)
+  expect(empire.who).toEqual(['kush'])
+  expect(empire.conditions).toEqual([
+    { kind: 'isPlayer' },
+    { kind: 'ownsRegions', regions, every: true },
+  ])
+  expect(empire.effects).toEqual([
+    { kind: 'style', name: 'kush_empire', titles: 'kushEmpire' },
+    { kind: 'bonus', stat: 'manpower', amount: percent(10) },
+    { kind: 'bonus', stat: 'trade.income', amount: percent(10) },
+    { kind: 'bonus', stat: 'research', amount: percent(10) },
+    { kind: 'relation', with: 'muberk', amount: -fixed(10) },
+    { kind: 'notice', id: 'kushEmpire' },
+  ])
+  expect(factions.coalition).toEqual({ faction: 'kush', growth: fixed(1.5), relation: -fixed(20) })
+})
+
+test('Seirone can buy coal from Dagoria: a federation neighbour mines coal to sell', () => {
+  const { rules } = content()
+  const opened = applyCommand(newGame(rules, 1, 'seirone'), rules, 'seirone', {
+    type: 'openRoute',
+    partner: 'dagoria',
+    good: 'coal',
+    direction: 'buy',
+  })
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  let s = opened.state
+  for (let d = 0; d < 60; d++) s = advanceDay(s, rules)
+  // Bought coal reaches Seirone's stock on the trade line, this month or last.
+  const bought =
+    s.countries.seirone!.month.coal.trade + (s.countries.seirone!.lastMonth?.coal.trade ?? 0)
+  expect(bought).toBeGreaterThan(0)
 })

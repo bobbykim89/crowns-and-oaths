@@ -2,7 +2,16 @@ import { expect, test } from 'vitest'
 import { hasTreaty, relationOf } from './diplomacy'
 import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
-import { treaty, withEast, withPower, withRelation, withTreaty } from './test-rules'
+import {
+  FEDERATION_METER,
+  treaty,
+  withEast,
+  withFaction,
+  withMeter,
+  withPower,
+  withRelation,
+  withTreaty,
+} from './test-rules'
 import { declareWar, warSides } from './war-sides'
 
 /** North, south, east and west: west has no land and no ruler. North at 20 with south. */
@@ -97,4 +106,80 @@ test("the tooltip's sides are the war's sides", () => {
     defenders: before.defenders,
   })
   expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south', since: s.day })
+})
+
+test('an allied member refuses below relation 50 or dominance 40', () => {
+  // North is Seirone, in a federation with east and west, and allied with east.
+  const r = withFaction(
+    fourRules((x) => {
+      x.start.relations.federation = ['north', 'east', 'west']
+    }),
+    'north',
+    'seirone',
+    [FEDERATION_METER],
+  )
+  const allied = (relation: number, dominance: number) =>
+    withMeter(
+      withRelation(tie(start(r), 'alliance', 'north', 'east'), 'north', 'east', relation),
+      'north',
+      'federationDominance',
+      fixed(dominance),
+    )
+  const refused = [{ country: 'east', caller: 'north' }]
+  expect(warSides(allied(49, 50), r, 'north', 'south').refused).toEqual(refused)
+  expect(warSides(allied(50, 40), r, 'north', 'south').attackers).toEqual(['north', 'east'])
+  expect(warSides(allied(50, 39), r, 'north', 'south').refused).toEqual(refused)
+  // The alliance breaks as any refusal's does, and dominance falls 5.
+  const after = declareWar(allied(49, 50), r, 'north', 'south')
+  expect(hasTreaty(after, r, 'alliance', 'north', 'east')).toBe(false)
+  expect(after.factions.north!.meters.federationDominance!.value).toBe(fixed(45))
+  // A Seirone without the meter calls its members as any country calls its allies.
+  const plain = fourRules((x) => {
+    x.start.relations.federation = ['north', 'east', 'west']
+  })
+  const s = withRelation(tie(start(plain), 'alliance', 'north', 'east'), 'north', 'east', 49)
+  expect(warSides(s, plain, 'north', 'south').attackers).toEqual(['north', 'east'])
+})
+
+test('the Reclaim pledge brings every allied member into the war on Aidmir', () => {
+  // North is Seirone, allied with east (its "Sarga"); the pledge names south as its "Aidmir".
+  const meter = {
+    ...FEDERATION_METER,
+    triggers: FEDERATION_METER.triggers.map((t) =>
+      t.kind === 'membersRefuse'
+        ? { ...t, pledge: { flag: 'federation_pledge', against: 'south' } }
+        : t,
+    ),
+  }
+  const r = withFaction(
+    fourRules((x) => {
+      x.start.relations.federation = ['north', 'east']
+    }),
+    'north',
+    'seirone',
+    [meter],
+  )
+  const base = withRelation(tie(start(r), 'alliance', 'north', 'east'), 'north', 'east', 10)
+  const pledged: GameState = {
+    ...base,
+    countries: {
+      ...base.countries,
+      north: { ...base.countries.north!, flags: ['federation_pledge'] },
+    },
+  }
+  // Without the pledge east refuses at 10; with it, east joins the war on south.
+  expect(warSides(base, r, 'north', 'south').refused).toEqual([
+    { country: 'east', caller: 'north' },
+  ])
+  expect(warSides(pledged, r, 'north', 'south').attackers).toEqual(['north', 'east'])
+  // A war on anyone else doesn't use it.
+  expect(warSides(pledged, r, 'north', 'west').refused).toEqual([
+    { country: 'east', caller: 'north' },
+  ])
+  // The pledge is spent once the war on south is declared; no dominance is lost.
+  const after = declareWar(pledged, r, 'north', 'south')
+  expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south' })
+  expect(after.countries.north!.flags).toEqual([])
+  expect(after.factions.north!.meters.federationDominance!.value).toBe(fixed(50))
+  expect(hasTreaty(after, r, 'alliance', 'north', 'east')).toBe(true)
 })

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { fixed, percent } from './fixed'
+import { fixed, ONE, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import type { GreatRevoltRules, MeterRules } from './faction-rules'
 import { greatRevoltDay } from './great-revolts'
@@ -24,6 +24,8 @@ import { EMPTY_MONTH, type Route } from './trade'
 import {
   BALANCE_METER,
   COUNCIL_METER,
+  FEDERATION_METER,
+  federationRules,
   onNextFirst,
   casteRules,
   REGIONAL_METER,
@@ -507,4 +509,80 @@ test('rising enslaves nobody', () => {
   const s = withProvince(start(rules), 'b', { population: 100_000, slaves: 12_000 })
   const tighter = moveMeter(s, rules, 'north', 'casteRigidity', fixed(10), null)
   expect(tighter.provinces.b).toMatchObject({ population: 100_000, slaves: 12_000 })
+})
+
+test('below 30 a member may leave each month', () => {
+  // The 2% chance made certain, so one month tells.
+  const rules = federationRules({
+    ...FEDERATION_METER,
+    drift: 0,
+    triggers: [{ kind: 'memberLeaves', below: fixed(30), chance: ONE }],
+  })
+  const month = (value: number, player: string | null = 'north') => {
+    const first = onNextFirst(newGame(rules, 1, player), rules)
+    const eve = withMeter(
+      { ...first, day: first.day - 1 },
+      'north',
+      'federationDominance',
+      fixed(value),
+    )
+    return advanceDay(eve, rules)
+  }
+  // East stands lowest with north (40, south 50): it leaves.
+  const left = month(29)
+  expect(left.diplomacy.federation).toEqual(['north', 'south'])
+  expect(left.countries.north!.pending).toContainEqual(
+    expect.objectContaining({
+      kind: 'notice',
+      notice: 'memberLeft',
+      country: 'north',
+      member: 'east',
+    }),
+  )
+  expect(month(30).diplomacy.federation).toEqual(['north', 'south', 'east'])
+  // A Seirone the computer plays loses no one.
+  expect(month(29, 'south').diplomacy.federation).toEqual(['north', 'south', 'east'])
+  // At 2%, about one month in fifty (seeded dice).
+  const slow = federationRules({
+    ...FEDERATION_METER,
+    drift: 0,
+    triggers: [{ kind: 'memberLeaves', below: fixed(30), chance: percent(2) }],
+  })
+  let s = newGame(slow, 1, 'north')
+  let months = 0
+  while (s.diplomacy.federation.length === 3 && months < 600) {
+    const first = onNextFirst(s, slow)
+    const eve = { ...first, day: first.day - 1 }
+    s = advanceDay(withMeter(eve, 'north', 'federationDominance', fixed(10)), slow)
+    months++
+  }
+  expect(months).toBeGreaterThan(1)
+  expect(months).toBeLessThan(600)
+})
+
+test('a drift percent scales the drift', () => {
+  const rules = federationRules()
+  const s = start(rules)
+  const halved: GameState = {
+    ...s,
+    factions: {
+      ...s.factions,
+      north: {
+        ...s.factions.north!,
+        meters: {
+          federationDominance: {
+            ...s.factions.north!.meters.federationDominance!,
+            driftPercent: percent(50),
+          },
+        },
+      },
+    },
+  }
+  expect(meterCauses(halved, rules, 'north', 'federationDominance')).toEqual([
+    { cause: 'drift', amount: -fixed(0.5) },
+  ])
+  const after = metersMonth(halved, rules)
+  expect(meterValue(after, rules, 'north', 'federationDominance')).toBe(fixed(49.5))
+  // The scale stays for the months after.
+  expect(after.factions.north!.meters.federationDominance!.driftPercent).toBe(percent(50))
 })

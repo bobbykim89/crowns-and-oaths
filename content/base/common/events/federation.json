@@ -1,0 +1,502 @@
+{
+  "events": [
+    {
+      "id": "federation_financial_problem",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        },
+        {
+          "kind": "federation",
+          "country": "ipiron"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "help",
+          "effects": [
+            {
+              "kind": "gold",
+              "months": -2
+            },
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": 5
+            },
+            {
+              "kind": "relation",
+              "with": "ipiron",
+              "amount": 15
+            },
+            {
+              "kind": "routeRelationship",
+              "partner": "ipiron",
+              "amount": 5
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": -5
+            },
+            {
+              "kind": "relation",
+              "with": "ipiron",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "federation_pirate_problems",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        },
+        {
+          "kind": "federation",
+          "country": "sarga"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "help",
+          "effects": [
+            {
+              "kind": "task",
+              "task": "sarga_pirates"
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": -5
+            },
+            {
+              "kind": "relation",
+              "with": "sarga",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "federation_stop_slave_trade",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        },
+        {
+          "kind": "flag",
+          "id": "slave_trade_banned",
+          "is": false
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "ban",
+          "effects": [
+            {
+              "kind": "flag",
+              "id": "slave_trade_banned"
+            },
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": 5
+            },
+            {
+              "kind": "relation",
+              "with": "sarga",
+              "amount": 15
+            },
+            {
+              "kind": "relation",
+              "with": "ipiron",
+              "amount": 15
+            },
+            {
+              "kind": "relation",
+              "with": "white_mountain",
+              "amount": -15
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": -5
+            },
+            {
+              "kind": "relation",
+              "with": "sarga",
+              "amount": -15
+            },
+            {
+              "kind": "relation",
+              "with": "ipiron",
+              "amount": -15
+            },
+            {
+              "kind": "relation",
+              "with": "white_mountain",
+              "amount": 15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "federation_harsh_winter",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        },
+        {
+          "kind": "federation",
+          "country": "dagoria"
+        },
+        {
+          "kind": "months",
+          "in": [12, 1, 2]
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "help",
+          "effects": [
+            {
+              "kind": "food",
+              "days": -30,
+              "of": "country"
+            },
+            {
+              "kind": "goods",
+              "amount": -20
+            },
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": 5
+            },
+            {
+              "kind": "relation",
+              "with": "dagoria",
+              "amount": 15
+            },
+            {
+              "kind": "task",
+              "task": "dagoria_repays"
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": -5
+            },
+            {
+              "kind": "relation",
+              "with": "dagoria",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "federation_serf_rebellion",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        },
+        {
+          "kind": "federation",
+          "country": "white_mountain"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "help",
+          "effects": [
+            {
+              "kind": "task",
+              "task": "serf_rebellion"
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": -5
+            },
+            {
+              "kind": "relation",
+              "with": "white_mountain",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "federation_overseas_slave_trade",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        },
+        {
+          "kind": "federation",
+          "country": "white_mountain"
+        },
+        {
+          "kind": "flag",
+          "id": "slave_trade_banned"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "help",
+          "effects": [
+            {
+              "kind": "task",
+              "task": "overseas_raid"
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": -5
+            },
+            {
+              "kind": "relation",
+              "with": "white_mountain",
+              "amount": -15
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "federation_council",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 0,
+      "cooldownMonths": 0,
+      "yearly": true,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "federation"
+        }
+      ],
+      "default": "friendship",
+      "options": [
+        {
+          "id": "friendship",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "atLeast": 0
+            }
+          ],
+          "blocked": "event.federation.needDominance0",
+          "effects": [
+            {
+              "kind": "relation",
+              "among": "federation",
+              "amount": 10
+            }
+          ]
+        },
+        {
+          "id": "non_aggression",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "atLeast": 40
+            }
+          ],
+          "blocked": "event.federation.needDominance40",
+          "effects": [
+            {
+              "kind": "treaty",
+              "treaty": "nonAggression",
+              "among": "federation"
+            }
+          ]
+        },
+        {
+          "id": "customs_union",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "atLeast": 60
+            }
+          ],
+          "blocked": "event.federation.needDominance60",
+          "effects": [
+            {
+              "kind": "treaty",
+              "treaty": "customsUnion",
+              "among": "federation"
+            }
+          ]
+        },
+        {
+          "id": "reclaim_aravell",
+          "conditions": [
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "atLeast": 90
+            }
+          ],
+          "blocked": "event.federation.needDominance90",
+          "effects": [
+            {
+              "kind": "treaty",
+              "treaty": "alliance",
+              "among": "federation"
+            },
+            {
+              "kind": "claim",
+              "on": "aidmir"
+            },
+            {
+              "kind": "flag",
+              "id": "federation_pledge"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "seirone_aravell_exiles",
+      "scope": "country",
+      "who": ["seirone"],
+      "weight": 4,
+      "cooldownMonths": 36,
+      "conditions": [
+        {
+          "kind": "isPlayer"
+        },
+        {
+          "kind": "holdsIn",
+          "country": "aidmir",
+          "region": "aravell"
+        }
+      ],
+      "default": "refuse",
+      "options": [
+        {
+          "id": "pay",
+          "effects": [
+            {
+              "kind": "gold",
+              "amount": -100
+            },
+            {
+              "kind": "claim",
+              "on": "aidmir"
+            },
+            {
+              "kind": "regionModifier",
+              "country": "aidmir",
+              "region": "aravell",
+              "modifier": "localStability",
+              "amount": -15,
+              "months": 60
+            },
+            {
+              "kind": "coreTime",
+              "region": "aravell",
+              "years": 5
+            }
+          ]
+        },
+        {
+          "id": "refuse",
+          "effects": []
+        }
+      ]
+    }
+  ]
+}

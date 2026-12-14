@@ -196,6 +196,10 @@ export const UI_TEXT = {
   econEaten: 'ui.econ.eaten',
   econSpoiled: 'ui.econ.spoiled',
   econMined: 'ui.econ.mined',
+  econBurned: 'ui.econ.burned',
+  econCoalMet: 'ui.econ.coalMet',
+  econCoalShort: 'ui.econ.coalShort',
+  econCoalMobility: 'ui.econ.coalMobility',
   econWorkshops: 'ui.econ.workshops',
   econMade: 'ui.econ.made',
   econLuxuriesMade: 'ui.econ.luxuriesMade',
@@ -225,6 +229,7 @@ export const UI_TEXT = {
   percent: 'ui.event.percent',
   eventNeedGold: 'ui.event.needGold',
   eventNeedFood: 'ui.event.needFood',
+  eventNeedGoods: 'ui.event.needGoods',
   eventGone: 'ui.event.gone',
   eventUnknownOption: 'ui.event.unknownOption',
   eventSoBeIt: 'ui.event.soBeIt',
@@ -233,6 +238,7 @@ export const UI_TEXT = {
   eventNoProvince: 'ui.event.noProvince',
   effectGold: 'ui.event.effect.gold',
   effectFood: 'ui.event.effect.food',
+  effectGoods: 'ui.event.effect.goods',
   effectStability: 'ui.event.effect.stability',
   effectPopulation: 'ui.event.effect.population',
   effectHere: 'ui.event.effect.here',
@@ -251,18 +257,34 @@ export const UI_TEXT = {
   effectSlavesFreed: 'ui.event.effect.slavesFreed',
   effectSlavesMore: 'ui.event.effect.slavesMore',
   effectRelation: 'ui.event.effect.relation',
+  effectRelationAmong: 'ui.event.effect.relationAmong',
+  effectTreatyAmong: 'ui.event.effect.treatyAmong',
+  effectRegionModifier: 'ui.event.effect.regionModifier',
+  effectCoreTime: 'ui.event.effect.coreTime',
+  effectCores: 'ui.event.effect.cores',
+  effectMeterDrift: 'ui.event.effect.meterDrift',
+  effectLeaveFederation: 'ui.event.effect.leaveFederation',
+  effectClaimFactionEvery: 'ui.event.effect.claimFactionEvery',
+  effectCoalition: 'ui.event.effect.coalition',
+  effectStyle: 'ui.event.effect.style',
   effectClaim: 'ui.event.effect.claim',
   effectClaimFaction: 'ui.event.effect.claimFaction',
   effectBonus: 'ui.event.effect.bonus',
   effectRouteRelationship: 'ui.event.effect.routeRelationship',
   effectRouteRelationshipAll: 'ui.event.effect.routeRelationshipAll',
   effectEmbargo: 'ui.event.effect.embargo',
+  effectTask: 'ui.event.effect.task',
+  effectTaskDominance: 'ui.event.effect.taskDominance',
+  effectTaskArmy: 'ui.event.effect.taskArmy',
+  effectTaskMet: 'ui.event.effect.taskMet',
+  effectTaskFailed: 'ui.event.effect.taskFailed',
   effectDeclareWar: 'ui.event.effect.declareWar',
   effectForcedPeace: 'ui.event.effect.forcedPeace',
   effectRaiders: 'ui.event.effect.raiders',
   effectRaidersSuccess: 'ui.event.effect.raidersSuccess',
   explainGold: 'ui.event.explain.gold',
   explainFood: 'ui.event.explain.food',
+  explainGoods: 'ui.event.explain.goods',
   explainStability: 'ui.event.explain.stability',
   explainPopulation: 'ui.event.explain.population',
   explainSlaves: 'ui.event.explain.slaves',
@@ -280,10 +302,18 @@ export const UI_TEXT = {
   explainNothing: 'ui.event.explain.nothing',
   explainMeter: 'ui.event.explain.meter',
   explainRelation: 'ui.event.explain.relation',
+  explainTreaty: 'ui.event.explain.treaty',
+  explainCoreTime: 'ui.event.explain.coreTime',
+  explainCores: 'ui.event.explain.cores',
+  explainMeterDrift: 'ui.event.explain.meterDrift',
+  explainLeaveFederation: 'ui.event.explain.leaveFederation',
+  explainCoalition: 'ui.event.explain.coalition',
+  explainStyle: 'ui.event.explain.style',
   explainClaim: 'ui.event.explain.claim',
   explainBonus: 'ui.event.explain.bonus',
   explainRouteRelationship: 'ui.event.explain.routeRelationship',
   explainEmbargo: 'ui.event.explain.embargo',
+  explainTask: 'ui.event.explain.task',
   explainDeclareWar: 'ui.event.explain.declareWar',
   explainForcedPeace: 'ui.event.explain.forcedPeace',
   explainRaiders: 'ui.event.explain.raiders',
@@ -507,6 +537,14 @@ export const UI_TEXT = {
   researchMarkKept: 'ui.research.mark.kept',
   econResearch: 'ui.econ.research',
   noticeWarTitle: 'ui.notice.warDeclared.title',
+  noticeMemberLeftTitle: 'ui.notice.memberLeft.title',
+  noticeCoalitionTitle: 'ui.notice.coalition.title',
+  noticeCoalitionText: 'ui.notice.coalition.text',
+  noticeTaskDoneTitle: 'ui.notice.task.done.title',
+  noticeTaskDoneText: 'ui.notice.task.done.text',
+  noticeTaskFailedTitle: 'ui.notice.task.failed.title',
+  noticeTaskFailedText: 'ui.notice.task.failed.text',
+  noticeMemberLeftText: 'ui.notice.memberLeft.text',
   noticeWarJoinsUs: 'ui.notice.warDeclared.joinsUs',
   noticeWarAgainst: 'ui.notice.warDeclared.against',
   noticeWarRefused: 'ui.notice.warDeclared.refused',
@@ -531,6 +569,8 @@ export const UI_TEXT = {
   provinceFarmRuler: 'ui.province.farmRuler',
   provinceFarmSlaves: 'ui.province.farmSlaves',
   provinceSlaveLabor: 'ui.province.slaveLabor',
+  provinceCoal: 'ui.province.coal',
+  provinceCoalShort: 'ui.province.coalShort',
   provincePopulationSlaves: 'ui.province.populationSlaves',
   provinceMastersTax: 'ui.province.mastersTax',
   provinceRulerCorruption: 'ui.province.rulerCorruption',
@@ -787,11 +827,13 @@ export const UI_TEXT = {
   factionMoves: 'ui.faction.moves',
   factionStill: 'ui.faction.still',
   factionDecisions: 'ui.faction.decisions',
+  factionTasks: 'ui.faction.tasks',
   factionStatStability: 'ui.faction.stat.stabilityTarget',
   factionStatTradeIncome: 'ui.faction.stat.tradeIncome',
   factionStatRevoltRisk: 'ui.faction.stat.revoltRisk',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
+  battleCoalShort: 'ui.battle.cause.coalShort',
   battleCauseCommander: 'ui.battle.cause.commander',
   battleCauseDice: 'ui.battle.cause.dice',
   battleCauseTotal: 'ui.battle.cause.total',
@@ -995,6 +1037,8 @@ export const TRANSPORTS_SUNK = 'ui.notice.transportsSunk.text'
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
 export const DECISION_COOLDOWN = 'ui.decision.cooldown'
+/** Plural: an open task in the Faction panel, e.g. "Pirate problems: 7 months left". */
+export const FACTION_TASK_LEFT = 'ui.faction.task'
 /** Plural by years: a plot's person was targeted too recently. */
 export const PLOT_COOLDOWN = 'ui.family.plotCooldown'
 /** Plural by years: how long a regency has left, e.g. "Regency until 16: 6 years left". */
@@ -1007,9 +1051,9 @@ const TITLED: readonly [GovernmentKind, readonly ('ruler' | 'spouse' | 'child')[
   ['chiefdom', ['ruler', 'spouse', 'child']],
   ['order', ['ruler']],
 ]
-/** A title template for a government, role and sex, e.g. "Queen {name}". */
-export const titleKey = (government: GovernmentKind, role: string, sex: Sex) =>
-  `ui.title.${government}.${role}.${sex}`
+/** A title template for a government or a style's titles, a role and a sex, e.g. "Queen {name}". */
+export const titleKey = (titles: string, role: string, sex: Sex) =>
+  `ui.title.${titles}.${role}.${sex}`
 /** Every title template the code can ask for. */
 export const TITLE_KEYS: readonly string[] = TITLED.flatMap(([government, roles]) =>
   roles.flatMap((role) =>
@@ -1075,6 +1119,7 @@ export const RESOURCE_IDS = [
   'minerals',
   'equipment',
   'goods',
+  'coal',
   'luxuries',
   'manpower',
 ] as const
@@ -1117,6 +1162,7 @@ export function allCodeKeys(): string[] {
     ...[
       MODIFIER_LEFT,
       DECISION_COOLDOWN,
+      FACTION_TASK_LEFT,
       PLOT_COOLDOWN,
       REGENCY_LEFT,
       MERCHANT_COUNT,

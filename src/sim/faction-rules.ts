@@ -26,6 +26,10 @@ export const FACTION_STATS: Readonly<Record<string, StatKind>> = {
   tax: 'percent',
   /** A province's revolt chance a month: a regional meter's, reaching its region's provinces. */
   'revolt.risk': 'percent',
+  /** The country's manpower maximum. */
+  manpower: 'percent',
+  /** The country's research a day. */
+  research: 'percent',
 }
 
 /** The stats only a regional meter's bands may change: they reach provinces, not the country. */
@@ -44,6 +48,8 @@ export interface MeterBand {
   /** Its lower edge; it runs to the next band's. */
   from: Fixed
   effects: readonly BandEffect[]
+  /** Whether a text names what the band does beyond its stats (`meter.<id>.note.<place>`). */
+  note?: true
 }
 
 /** A meter's named monthly inputs, each a formula in the meters' registry. An event's lean is meter state, not an input. */
@@ -67,6 +73,21 @@ export type MeterTrigger =
   | { kind: 'slaveRebellion'; atMost: Fixed; causes: Readonly<Record<string, string>> }
   /** Each of the country's provinces holds at most value × `perPoint` of its people as slaves; the rest go free. */
   | { kind: 'slaveCap'; perPoint: Fixed }
+  /** Below `below`, on its monthly `chance`, the member lowest in relation with the country leaves the federation. */
+  | { kind: 'memberLeaves'; below: Fixed; chance: Fixed }
+  /**
+   * Read when the country calls its allies to war: an allied member below `belowRelation` with it, or any
+   * while the meter is below `below`, refuses, the meter moving by `change` for each. While the country holds
+   * `pledge.flag`, every allied member joins its war on `pledge.against` whatever it would have answered, and
+   * the flag clears when that war is declared.
+   */
+  | {
+      kind: 'membersRefuse'
+      belowRelation: Fixed
+      below: Fixed
+      change: Fixed
+      pledge?: { flag: string; against: string }
+    }
 
 export interface MeterRules {
   id: string
@@ -123,6 +144,26 @@ export interface SlaveRules {
   stability: readonly { faction: string; above: Fixed; step: Fixed; points: Fixed }[]
 }
 
+/** Coal, burned by the player's armies when its faction is a burner (Seirone). */
+export interface CoalRules {
+  /** The factions whose player burns coal. */
+  burners: readonly string[]
+  /** Coal a regiment burns a day. */
+  perRegiment: Fixed
+  /** A unit's own burn a regiment a day, instead of `perRegiment`. */
+  perUnit: Readonly<Record<string, Fixed>>
+  /** Production gained at a fully met month, scaled by the share met. */
+  production: Fixed
+  /** Mobility gained at a fully met month, scaled by the share met. */
+  mobility: Fixed
+  /** A share met below this is a shortage. */
+  shortBelow: Fixed
+  /** Production in a shortage, instead of the scaled gain (≤ 0). */
+  shortProduction: Fixed
+  /** The units that fight at half attack in a shortage. */
+  weakUnits: readonly string[]
+}
+
 export interface FactionRules {
   /** Each country's faction; a country absent has none. */
   of: Readonly<Record<string, string>>
@@ -138,6 +179,13 @@ export interface FactionRules {
   /** The countries that start with no provinces, to wake in a great revolt. */
   dormant: readonly string[]
   slaves: SlaveRules
+  coal: CoalRules
+  /**
+   * The coalition against a rising kingdom of `faction`: once, when the player of it holds more than
+   * `growth` × its starting provinces (or by an effect), every other country of it moves its relation by
+   * `relation` and the bordering ones sign defensive pacts among themselves. Null: none.
+   */
+  coalition: { faction: string; growth: Fixed; relation: Fixed } | null
 }
 
 export function emptyFactionRules(): FactionRules {
@@ -150,6 +198,17 @@ export function emptyFactionRules(): FactionRules {
     causes: [],
     dormant: [],
     slaves: { factions: [], mastersTax: 0, labor: 0, conquest: [], stability: [] },
+    coal: {
+      burners: [],
+      perRegiment: 0,
+      perUnit: {},
+      production: 0,
+      mobility: 0,
+      shortBelow: 0,
+      shortProduction: 0,
+      weakUnits: [],
+    },
+    coalition: null,
   }
 }
 
@@ -191,12 +250,16 @@ export interface MeterState {
   } | null
   /** A regional meter's value in each region it covers, in map order; `value` is the lowest. */
   regions?: Readonly<Record<string, Fixed>>
+  /** Its drift scaled to this share from now on (ONE when absent). */
+  driftPercent?: Fixed
 }
 
 /** A country's meters and the stat bonuses its decisions gave for good. */
 export interface FactionState {
   meters: Readonly<Record<string, MeterState>>
   bonuses: Readonly<Record<string, Fixed>>
+  /** Whether the coalition has formed against this country (it forms once). */
+  coalition: boolean
 }
 
 /** The regions `holds` has land in that `m` covers, in map order. */
@@ -281,6 +344,7 @@ export function startingFactions(rules: GameRules): Record<string, FactionState>
           }),
         ),
         bonuses: {},
+        coalition: false,
       },
     ]),
   )

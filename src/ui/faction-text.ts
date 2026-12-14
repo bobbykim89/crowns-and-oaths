@@ -11,6 +11,7 @@ import {
 import type { Text } from '../data/localization'
 import { statText } from './research-view'
 import { UI_TEXT } from './text-keys'
+import { countryName } from './country-name'
 
 // A faction's lines in the tooltips: each meter's band, named for its meter, beside research's line.
 
@@ -42,8 +43,13 @@ export function signedPoints(text: Text, amount: Fixed): string {
 }
 
 /** A country's name, or, for an id that is no country, a faction's. */
-export function countryOrFactionName(rules: GameRules, id: string, text: Text): string {
-  return rules.countries.includes(id) ? text.t(`country.${id}.name`) : text.t(`faction.${id}.name`)
+export function countryOrFactionName(
+  game: GameState,
+  rules: GameRules,
+  id: string,
+  text: Text,
+): string {
+  return rules.countries.includes(id) ? countryName(game, text, id) : text.t(`faction.${id}.name`)
 }
 
 /** What a sum of `country`'s faction terms for `stat` goes by: the meters that change it, else the faction. */
@@ -63,7 +69,11 @@ export function factionLineName(
   return faction === null ? '' : text.t(`faction.${faction}.name`)
 }
 
-/** `country`'s faction lines for `stat` now: "Balance of Power +5%", one per meter that gives any. */
+/**
+ * `country`'s faction lines for `stat` now: "Balance of Power +5%", one per meter that gives any, then the
+ * bonuses its decisions hold, under the faction's name: "Kush +10%". The player's country only, as the
+ * bonuses count only for it.
+ */
 export function factionNotes(
   game: GameState,
   rules: GameRules,
@@ -71,10 +81,21 @@ export function factionNotes(
   stat: string,
   text: Text,
 ): string[] {
-  return factionLines(game, rules, country, stat).map((l) =>
+  const lines = factionLines(game, rules, country, stat).map((l) =>
     text.t(UI_TEXT.factionLine, {
       name: text.t(`meter.${l.meter}.name`),
       change: factionAmount(text, stat, l.amount),
     }),
   )
+  const held = country === game.player ? (game.factions[country]?.bonuses[stat] ?? 0) : 0
+  const faction = factionOf(rules, country)
+  if (held !== 0 && faction !== null) {
+    lines.push(
+      text.t(UI_TEXT.factionLine, {
+        name: text.t(`faction.${faction}.name`),
+        change: factionAmount(text, stat, held),
+      }),
+    )
+  }
+  return lines
 }

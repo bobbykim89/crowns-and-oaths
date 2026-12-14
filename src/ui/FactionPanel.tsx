@@ -15,7 +15,7 @@ interface FactionPanelProps {
 
 /**
  * The Faction panel (B): each meter as a scale of its bands with the value marked, the band it is in and
- * what that gives, what moves it each month; then the faction's own decisions.
+ * what that gives, what moves it each month; then the player's open tasks and the faction's own decisions.
  */
 export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
   const { t } = useText()
@@ -103,6 +103,16 @@ export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
               </section>
             )
           })}
+          {view.tasks.length > 0 && (
+            <section className="province-section" data-testid="faction-tasks">
+              <h3>{t(UI_TEXT.factionTasks)}</h3>
+              <ul>
+                {view.tasks.map((task, i) => (
+                  <li key={i}>{task}</li>
+                ))}
+              </ul>
+            </section>
+          )}
           {view.decisions.length > 0 && <h3>{t(UI_TEXT.factionDecisions)}</h3>}
           {view.decisions.map((row) => (
             <section

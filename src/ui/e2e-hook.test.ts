@@ -95,9 +95,25 @@ test('the game hook is installed in e2e builds only', () => {
 test('e2e builds roll no events of their own, so a test meets only the events it fires', () => {
   const rules = testRules()
   expect(e2eRules(rules, 'e2e').events.oneInDays).toBeGreaterThanOrEqual(1e15)
-  expect(e2eRules(rules, 'e2e').events.events).toBe(rules.events.events)
+  expect(e2eRules(rules, 'e2e').events.events).toEqual(rules.events.events)
   expect(e2eRules(rules, 'production')).toBe(rules)
   expect(e2eRules(rules)).toBe(rules)
+})
+
+test('e2e builds schedule no yearly events: the Council never holds a test that runs the clock', () => {
+  const base = testRules()
+  const event = base.events.events[0]!
+  const rules = {
+    ...base,
+    events: { ...base.events, events: [{ ...event, yearly: true as const, weight: 0 }] },
+  }
+  const e2e = e2eRules(rules, 'e2e')
+  // The event is still there for a test to fire through the hook; it is just never scheduled.
+  expect(e2e.events.events.map((e) => e.id)).toEqual([event.id])
+  expect(e2e.events.events.some((e) => e.yearly)).toBe(false)
+  expect(newGame(e2e, 1, 'north').countries.north!.yearly).toEqual({})
+  expect(Object.keys(newGame(rules, 1, 'north').countries.north!.yearly)).toEqual([event.id])
+  expect(e2eRules(rules, 'production').events.events[0]!.yearly).toBe(true)
 })
 
 test('e2e rules have no deaths or births', () => {

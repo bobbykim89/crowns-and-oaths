@@ -7,6 +7,7 @@ import {
   fixed,
   newGame,
   openingCost,
+  percent,
   routeNeed,
   toNumber,
   type Command,
@@ -161,7 +162,14 @@ test('the partner list offers every other country awake, then each of our provin
   expect(partners.at(-mine.length)!.label).toBe(
     `Domestic: ${text.t(`province.${mine[0]!.key}.name`)}`,
   )
-  expect(goods.map((g) => g.value)).toEqual(['food', 'goods', 'minerals', 'equipment', 'luxuries'])
+  expect(goods.map((g) => g.value)).toEqual([
+    'food',
+    'goods',
+    'minerals',
+    'equipment',
+    'luxuries',
+    'coal',
+  ])
   expect(goods[1]!.label).toBe('Consumer goods')
   expect(draft).toEqual({ ...buyLuxuries, partner: countries[0] })
 })
@@ -277,4 +285,18 @@ test("the Trade panel names the Merchant Council's hold on its income", () => {
   expect(tradeView(weak, rules, 'mercia', text, buyLuxuries).faction).toEqual([
     'Merchant Council -20%',
   ])
+})
+
+test("the Trade panel names a decision's bonus to trade income: Form the Kush Empire's +10%", () => {
+  const g = newGame(rules, 1, 'madhyavar')
+  const bonused: GameState = {
+    ...g,
+    factions: {
+      ...g.factions,
+      madhyavar: { ...g.factions.madhyavar!, bonuses: { 'trade.income': percent(10) } },
+    },
+  }
+  expect(tradeView(bonused, rules, 'madhyavar', text, buyLuxuries).faction).toContain(
+    'The Kush kingdoms +10%',
+  )
 })

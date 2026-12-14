@@ -2,7 +2,7 @@
 title: Events
 topic: government
 order: 6
-keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage, pirate invasion, pirates
+keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage, pirate invasion, pirates, task, tasks, deadline, yearly
 ---
 
 Every few months something happens in your country: a famine, a plague, nobles who won't pay, a merchant
@@ -39,6 +39,12 @@ Food is counted in days of eating, for the province or the whole country.
   at least until those months are over, however settled the province is (see [Revolts](wiki:revolts)). A country-wide event names the province most likely to rise before you choose.
 - **A plague** may spread to another of your provinces in the same region a month later. Each level of
   infrastructure above 1 lowers the chance, and a patrol office halves it.
+- **Goods** are paid or received at once, like gold; an option that asks for more than you have is greyed.
+- **Relations** may change with one country, or between every pair of [federation](wiki:federation) members.
+  A council may sign a **treaty** between every pair of members that doesn't already hold one, at no cost.
+- **A region's provinces** may take a timed change to their local stability, even another country's; your
+  conquests in a region may core sooner, or your provinces there core at once (see [Cores](wiki:cores)).
+- **A meter** may move, or drift faster or slower from then on (see [Faction meters](wiki:faction-meters)).
 - **The tax level** may step down (see [Tax level](wiki:tax-level)), and **an advisor** may leave (see
   [Advisors](wiki:advisors)).
 
@@ -61,6 +67,19 @@ Some pop-ups come from your family rather than at random: a **marriage offer** t
 heir's **nature showing** at 13 (see [Rulers and traits](wiki:rulers-and-traits) and [Plots](wiki:plots)).
 A birth, a death, a coronation, a succession crisis or a plot's result pops up as a **notice** with one
 button. Notices hold the clock too, until you have read them.
+
+## Tasks
+
+Some answers set you a **task**: something to do before a deadline, such as holding the seas off a coast or
+marching an army into another country's land. The pop-up's line says so: "Starts a task: Pirate problems (12
+months)". Open tasks are listed in the Faction panel ({key:panel.faction}) with the months left. Meet one in
+time and its reward comes at once, with a notice; when the deadline passes unmet, its failure comes instead.
+A task that asks only for time is met when the months run out.
+
+## Yearly events
+
+A few events come **once a year**, on a day of the year chosen by chance, when you can take them that day:
+a council that meets every year, for example. If one can't happen on its day, it waits for next year's.
 
 ## Other countries
 

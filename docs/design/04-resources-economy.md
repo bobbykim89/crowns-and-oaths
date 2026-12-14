@@ -80,7 +80,9 @@ Built in Phase 5a (tuning values):
 - Produced by **mines**. Provinces with the minerals feature get +1 minerals per day per infrastructure
   level; a mine adds 5 a day and raises that by 50% (70% in mountains). Built in Phase 5a; see
   [Map and Provinces](03-map-and-provinces.md#provinces) for which provinces have minerals.
-- For Seirone, mines also produce **coal** (see [Faction Mechanics](15-faction-mechanics.md#seirone)).
+- For Seirone, mines also produce **coal** (see [Faction Mechanics](15-faction-mechanics.md#seirone)). Built in
+  Phase 12c: coal is a stock in the top bar with its own Economy tab entry; see
+  [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12c).
 
 ## Military equipment
 

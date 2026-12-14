@@ -14,6 +14,7 @@
     { "id": "shore", "farming": -30 },
     { "id": "cold", "farming": -30 },
     { "id": "tropical", "farming": 40 },
-    { "id": "minerals", "farming": 0 }
+    { "id": "minerals", "farming": 0 },
+    { "id": "coal", "farming": 0 }
   ]
 }

@@ -3,6 +3,7 @@ import type { BuildingEffects, BuildingRules, ProvinceRules } from './economy-ru
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { factionBonus } from './meters'
 import { shipOf, type ShipType } from './navy-rules'
 import { buildingWorks, controllerOf } from './ownership'
 import { efficiencyStat, EFFICIENCY_EFFECTS, type ResearchCategory } from './research-rules'
@@ -180,6 +181,8 @@ export function researchPoints(
   universities: readonly { province: string; amount: Fixed }[]
   trait: Fixed
   boost: Fixed
+  /** The faction's research bonus on the rest. */
+  faction: Fixed
   total: Fixed
 } {
   let palace = 0
@@ -206,5 +209,6 @@ export function researchPoints(
   const trait = rulerEffects(state, rules, country).research
   const withTrait = mul(base, ONE + trait)
   const boost = state.research[country]?.boost ? mul(withTrait, rules.research.boost) : 0
-  return { palace, universities, trait, boost, total: withTrait + boost }
+  const faction = mul(withTrait + boost, factionBonus(state, rules, country, 'research'))
+  return { palace, universities, trait, boost, faction, total: withTrait + boost + faction }
 }

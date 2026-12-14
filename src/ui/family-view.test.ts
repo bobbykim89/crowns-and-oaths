@@ -45,8 +45,8 @@ test('the family shows the ruler, spouse, heir and children with titles, ages an
 })
 
 test('titles follow the government, the role and the sex', () => {
-  const name = (country: string, who: Parameters<typeof personName>[3]) =>
-    personName(text, rules, country, who)
+  const name = (country: string, who: Parameters<typeof personName>[4]) =>
+    personName(start(), text, rules, country, who)
   const person = { given: 'kalev', sex: 'male' as const, regnal: 0, role: 'child' as const }
   expect(name('dagoria', { ...person, role: 'ruler', regnal: 1 })).toBe('Chieftain Kalev')
   expect(name('dagoria', { ...person, given: 'ilona', sex: 'female', role: 'spouse' })).toBe(
@@ -197,4 +197,29 @@ test("a trait's attack and defense show as rows in force, not as later notes", (
     { label: 'Defense', value: '+10%' },
   ])
   expect(b.mutedNotes).toBeUndefined()
+})
+
+test("the Kush Empire's ruler is Emperor of the Kush Lands", () => {
+  const g = newGame(rules, 1, 'madhyavar')
+  const empire: GameState = {
+    ...g,
+    countries: {
+      ...g.countries,
+      madhyavar: {
+        ...g.countries.madhyavar!,
+        style: { name: 'kush_empire', titles: 'kushEmpire' },
+      },
+    },
+  }
+  const ruler = { given: 'kalev', sex: 'male' as const, regnal: 1, role: 'ruler' as const }
+  expect(personName(empire, text, rules, 'madhyavar', ruler)).toBe(
+    'Emperor Kalev of the Kush Lands',
+  )
+  expect(
+    personName(empire, text, rules, 'madhyavar', { ...ruler, given: 'ilona', sex: 'female' }),
+  ).toBe('Empress Ilona of the Kush Lands')
+  // Unstyled, a Kush kingdom's ruler is a King.
+  expect(personName(g, text, rules, 'madhyavar', ruler)).toBe('King Kalev')
+  // The family panel titles its ruler the same way.
+  expect(familyView(empire, rules, 'madhyavar', text)!.ruler.name).toMatch(/ of the Kush Lands$/)
 })

@@ -1,5 +1,5 @@
 import { nextFloat } from './dice'
-import { withRelationChange } from './diplomacy'
+import { relationOf, withRelationChange } from './diplomacy'
 import { conditionHolds } from './event-effects'
 import { fireEvent } from './event-firing'
 import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
@@ -14,8 +14,10 @@ import {
   type MeterState,
   type MeterTrigger,
 } from './faction-rules'
+import { leaveFederation } from './federation'
 import { startGreatRevolt } from './great-revolts'
 import { suppressionCost, suppressors } from './legitimacy'
+import { notify } from './succession'
 import { isActive } from './trade'
 import { atWar, sideOf } from './war'
 
@@ -141,6 +143,27 @@ export const METER_TRIGGERS: {
     }
     return s
   },
+  // Below its edge, on its monthly chance, the member lowest with the country leaves (the first on a tie).
+  memberLeaves: (state, rules, country, trigger, value) => {
+    const members = state.diplomacy.federation
+    if (value >= trigger.below || !members.includes(country)) return state
+    const others = members.filter((c) => c !== country)
+    if (others.length === 0) return state
+    const [roll, dice] = nextFloat(state.dice)
+    const s = { ...state, dice }
+    if (roll * ONE >= trigger.chance) return s
+    let leaving = others[0]!
+    for (const c of others) {
+      if (relationOf(s, country, c) < relationOf(s, country, leaving)) leaving = c
+    }
+    return notify(leaveFederation(s, rules, leaving), {
+      notice: 'memberLeft',
+      country,
+      member: leaving,
+    })
+  },
+  // Read when the country calls its allies to war (war-sides.ts): nothing happens on the 1st.
+  membersRefuse: (state) => state,
   // While its conditions hold, its event on its monthly chance; never while that event already waits.
   event: (state, rules, country, trigger) => {
     if (!trigger.conditions.every((c) => conditionHolds(state, rules, country, null, c))) {
@@ -328,7 +351,9 @@ export function meterCauses(
   const m = meterRules(rules, country, meter)
   if (!m) return []
   const causes: { cause: string; amount: Fixed }[] = []
-  if (m.drift !== 0) causes.push({ cause: 'drift', amount: m.drift })
+  const scale = state.factions[country]?.meters[meter]?.driftPercent ?? ONE
+  const drift = mul(m.drift, scale)
+  if (drift !== 0) causes.push({ cause: 'drift', amount: drift })
   for (const input of m.inputs) {
     const formula = METER_INPUTS[input.kind] as (
       s: GameState,
@@ -372,7 +397,7 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
     if (!current) continue
     const lean = current.lean && state.day < current.lean.until ? current.lean : null
     if (!m.regional) {
-      meters[m.id] = { value: step(m, current.value, null), lean }
+      meters[m.id] = { ...current, value: step(m, current.value, null), lean }
       continue
     }
     const held = coveredRegions(rules, m, (p) => state.provinces[p]?.owner === country)
@@ -381,7 +406,9 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
       const before = current.regions?.[region]
       regions[region] = before === undefined ? m.regional.regained : step(m, before, region)
     }
-    meters[m.id] = regionalState(m, regions, lean)
+    const moved = regionalState(m, regions, lean)
+    meters[m.id] =
+      current.driftPercent === undefined ? moved : { ...moved, driftPercent: current.driftPercent }
   }
   let s: GameState = { ...state, factions: { ...state.factions, [country]: { ...here, meters } } }
   for (const m of list) {

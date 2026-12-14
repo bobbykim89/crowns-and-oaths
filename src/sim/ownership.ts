@@ -156,7 +156,12 @@ export function cedeProvince(
   const from = here.owner
   // The country whose core it was: its owner before the first conquest.
   const coreOf = here.conquest ? here.conquest.from : from
-  const coresOn = state.day + monthsToDays(rules, rules.military.war.cores.years * 12)
+  const region = rules.provinces.find((p) => p.key === province)?.region
+  // A country's own core time for the region, where an effect shortened it.
+  const years =
+    (to !== null && region ? state.countries[to]?.coreTimes[region] : undefined) ??
+    rules.military.war.cores.years
+  const coresOn = state.day + monthsToDays(rules, years * 12)
   // Unowned land is no one's to hold as non-core, but remembers whose core it was.
   const conquest =
     to === null
@@ -195,7 +200,6 @@ export function cedeProvince(
     const capital = old.capital === province ? newCapital(s, rules, from) : old.capital
     s = { ...s, countries: { ...s.countries, [from]: { ...old, modifiers, capital } } }
   }
-  const region = rules.provinces.find((p) => p.key === province)?.region
   if (from !== null && region) s = withoutLostRegion(s, rules, from, region)
   return region && rules.military.war.cores.wholeRegions.includes(region)
     ? coreWholeRegions(s, rules, [region])

@@ -11,7 +11,7 @@ import {
   type UnitRules,
 } from '../../sim'
 import { z } from '../zod'
-import { textId, uniqueIds } from './schemas'
+import { meterId, textId, uniqueIds } from './schemas'
 
 // The military in data units (gold, soldiers, percents, months) from common/units.json,
 // common/rosters.json and common/military.json, turned into the rules' millionths and days.
@@ -89,7 +89,7 @@ export const unitsSchema = z
         fromSlaves: z.boolean().optional(),
         /** Taken only while the country's meter (a regional one's in `region`) is at least `atLeast`. */
         gate: z
-          .strictObject({ meter: textId, region: textId.optional(), atLeast: z.number() })
+          .strictObject({ meter: meterId, region: textId.optional(), atLeast: z.number() })
           .optional(),
         /** The country's meter moves by `amount` points at the order, in the province's region. */
         onRecruit: z.strictObject({ meter: textId, amount: z.number() }).optional(),

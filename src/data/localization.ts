@@ -136,3 +136,17 @@ export function formatGameDate(
   const month = text.t(`calendar.month.${calendar.months[date.month - 1]!.id}`)
   return text.t('date.format', { day: date.day, month, year: date.year })
 }
+
+/**
+ * The year's longest date as text, a two-digit day in the longest-named month (e.g. "28 September 149"): the
+ * room the top bar keeps for the date, so the speed buttons beside it hold still as the months change.
+ */
+export function widestGameDate(
+  text: Text,
+  calendar: { months: readonly { id: string }[] },
+  year: number,
+): string {
+  return calendar.months
+    .map((_, i) => formatGameDate(text, calendar, { year, month: i + 1, day: 28 }))
+    .reduce((widest, date) => (date.length > widest.length ? date : widest))
+}

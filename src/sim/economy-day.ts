@@ -1,4 +1,5 @@
 import { dailySalaries } from './advisors'
+import { coalWanted } from './coal'
 import type { StockId } from './economy-rules'
 import {
   foodDemand,
@@ -38,11 +39,13 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       const o = provinceOutput(state, rules, p.key)
       stock.gold += o.tax + o.corruption - o.upkeep
       stock.minerals += o.minerals
+      stock.coal += o.coal
       stock.goods += o.goods
       month.gold.tax += o.tax
       month.gold.corruption += o.corruption
       month.gold.upkeep -= o.upkeep
       month.minerals.mined += o.minerals
+      month.coal.mined += o.coal
       month.goods.made += o.goods
       month.luxuriesMade += o.luxuries
       month.luxuriesWanted += o.luxuriesWanted
@@ -77,6 +80,15 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.minerals.workshops -= used
     month.goods.workshops += goods
     month.equipment.workshops += equipment
+
+    // Coal: a burner's armies burn what the stock holds, up to the day's want; the want is booked either way.
+    const coalWant = coalWanted(state, rules, id)
+    if (coalWant > 0) {
+      const burned = Math.min(Math.max(0, stock.coal), coalWant)
+      stock.coal -= burned
+      month.coal.burned -= burned
+      month.coalWanted += coalWant
+    }
 
     // Food: the harvest in, the people's, the soldiers' and the sailors' meals out, then the store's cap.
     // What the store can't feed is shared by the three in proportion to what each wanted.
@@ -130,6 +142,8 @@ function structuredLedger(l: Ledger): Ledger {
     gold: { ...l.gold },
     food: { ...l.food },
     minerals: { ...l.minerals },
+    coal: { ...l.coal },
+    coalWanted: l.coalWanted,
     goods: { ...l.goods },
     equipment: { ...l.equipment },
     manpower: { ...l.manpower },

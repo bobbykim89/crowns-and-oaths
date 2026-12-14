@@ -176,7 +176,8 @@ test('the pause button reads Play when paused and Pause when running', () => {
       onAction={() => {}}
     />,
   )
-  expect(screen.getByTitle('Pause (Space)').textContent).toBe('Play')
+  // What it reads is its name; the hidden copy that keeps its width isn't part of it.
+  expect(screen.getByRole('button', { name: 'Play' }).title).toBe('Pause (Space)')
   rerender(
     <TopBar
       stability={stability}
@@ -188,7 +189,7 @@ test('the pause button reads Play when paused and Pause when running', () => {
       onAction={() => {}}
     />,
   )
-  expect(screen.getByTitle('Pause (Space)').textContent).toBe('Pause')
+  expect(screen.getByRole('button', { name: 'Pause' }).title).toBe('Pause (Space)')
 })
 
 test('speed buttons dispatch their actions and show their hotkeys', () => {
@@ -361,4 +362,44 @@ test('clicking the faction meter opens the Faction panel', () => {
   )
   fireEvent.click(screen.getByTestId('stat-faction'))
   expect(seen).toEqual(['panel.faction'])
+})
+
+test('the date and the speed keep room for their longest text, hidden, so the speed buttons hold still', () => {
+  render(
+    <TopBar
+      stability={stability}
+      diplomacy={diplomacy}
+      research={research}
+      state={{ ...initialUiState, paused: false, speed: 3 }}
+      date="1 May 149"
+      widestDate="28 September 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('date').textContent).toBe('1 May 149')
+  expect(screen.getByTestId('speed-display').textContent).toBe('x3')
+  const sizers = ['date', 'speed-display'].map((id) =>
+    screen.getByTestId(id).closest('.sized')!.querySelector('.sizer')!,
+  )
+  expect(sizers.map((s) => s.textContent)).toEqual(['28 September 149', 'Paused · x3'])
+  for (const sizer of sizers) expect(sizer.getAttribute('aria-hidden')).toBe('true')
+})
+
+test('the pause button keeps room for the longer of Play and Pause, and is named only by its label', () => {
+  render(
+    <TopBar
+      stability={stability}
+      diplomacy={diplomacy}
+      research={research}
+      state={{ ...initialUiState, paused: false }}
+      date="1 May 149"
+      stats={stats}
+      onAction={() => {}}
+    />,
+  )
+  const button = screen.getByRole('button', { name: 'Pause' })
+  const sizer = button.querySelector('.sizer')!
+  expect(sizer.textContent).toBe('Pause')
+  expect(sizer.getAttribute('aria-hidden')).toBe('true')
 })

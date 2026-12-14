@@ -1,3 +1,4 @@
+import type { FreeTreaty } from './diplomacy-rules'
 import type { Fixed } from './fixed'
 
 // Events and decisions as data: what must hold for one to happen, and what each choice does. The kinds are a
@@ -39,6 +40,14 @@ export type Condition =
   | { kind: 'hasDecision'; decision: string }
   /** A running route to the partner: a country, every country of a faction, or null for any. */
   | { kind: 'hasRoute'; partner: string | null }
+  /** Whether `country` (null: the event's own) is a member of the federation now. */
+  | { kind: 'federation'; country: string | null; is: boolean }
+  /** Whether the country has the flag set. */
+  | { kind: 'flag'; id: string; is: boolean }
+  /** The country owns every province of every listed region (`every`), or of at least one of them. */
+  | { kind: 'ownsRegions'; regions: readonly string[]; every: boolean }
+  /** `country` owns at least one province of `region`. */
+  | { kind: 'holdsIn'; country: string; region: string }
 
 export const MODIFIER_KINDS = [
   'stabilityTarget',
@@ -58,6 +67,8 @@ export type PlainEffect =
   /** Gold itself (negative takes). */
   | { kind: 'gold'; amount: Fixed }
   | { kind: 'food'; days: number; of: 'province' | 'country' }
+  /** Goods given, or taken (negative) up front. */
+  | { kind: 'goods'; amount: Fixed }
   | { kind: 'stability'; points: Fixed }
   | { kind: 'population'; share: Fixed }
   /**
@@ -98,14 +109,48 @@ export type PlainEffect =
     }
   /** Relation with a country, or with every country of a faction. */
   | { kind: 'relation'; with: string; amount: Fixed }
-  /** A war claim on a country, or on each country of a faction bordering ours, lasting as a justified one does. */
-  | { kind: 'claim'; on: string }
+  /** Relation between every pair of the federation's members. */
+  | { kind: 'relation'; among: 'federation'; amount: Fixed }
+  /** A treaty signed at no cost between every pair of the federation's members that lacks one. */
+  | { kind: 'treaty'; treaty: FreeTreaty; among: 'federation' }
+  /**
+   * A war claim on a country, or on each country of a faction bordering ours (with `every`, on each one of
+   * it, bordering or not), lasting as a justified one does.
+   */
+  | { kind: 'claim'; on: string; every?: true }
   /** A permanent faction bonus to a stat, read by `factionBonus`. */
   | { kind: 'bonus'; stat: string; amount: Fixed }
   /** The country's routes with a partner (a country, a faction, or null for any), held to 0-100. */
   | { kind: 'routeRelationship'; partner: string | null; amount: Fixed }
   /** An embargo on a country, at no power. */
   | { kind: 'embargo'; on: string }
+  /** The country's flag set or cleared: a mark other conditions read, shown nowhere. */
+  | { kind: 'flag'; id: string; set: boolean }
+  /** Starts a task for the player, due in its months; one already open runs on unchanged. */
+  | { kind: 'task'; task: string }
+  /** A modifier on each province `country` owns in `region`, for `months`. */
+  | {
+      kind: 'regionModifier'
+      country: string
+      region: string
+      modifier: ModifierKind
+      amount: Fixed
+      months: number
+    }
+  /** From now on the country's conquests in `region` become cores in `years`. */
+  | { kind: 'coreTime'; region: string; years: number }
+  /** The country's provinces in `region` become cores at once. */
+  | { kind: 'cores'; region: string }
+  /** A notice to the player: `notice.<id>.title` and `.text`. */
+  | { kind: 'notice'; id: string }
+  /** The country's `meter` drifts at `percent` of its rule from now on. */
+  | { kind: 'meterDrift'; meter: string; percent: Fixed }
+  /** The country leaves the federation, and the meters that measured its hold there go. */
+  | { kind: 'leaveFederation' }
+  /** The coalition forms against the country now, if it hasn't already. */
+  | { kind: 'coalition' }
+  /** The country takes a new name and ruler's titles, for good. */
+  | { kind: 'style'; name: string; titles: string }
 
 export type Effect =
   | PlainEffect
@@ -180,6 +225,26 @@ export interface GameEvent {
   options: readonly EventOption[]
   /** The option other countries take. */
   defaultOption: string
+  /** Fired once a year on a day rolled for the player, when its conditions hold that day (weight 0). */
+  yearly?: true
+}
+
+/**
+ * What a task asks before its deadline: the player's naval dominance at `atLeast` in a sea zone touching
+ * `touching`'s land; an army of the player's in `country`'s land; or only to wait out the months.
+ */
+export type TaskCondition =
+  | { kind: 'dominance'; touching: string; atLeast: Fixed }
+  | { kind: 'armyIn'; country: string }
+  | { kind: 'wait' }
+
+/** A task an event or decision sets the player: met in time, `success`; at the deadline unmet, `failure`. */
+export interface TaskRules {
+  id: string
+  months: number
+  condition: TaskCondition
+  success: readonly Effect[]
+  failure: readonly Effect[]
 }
 
 export interface Decision {
@@ -202,4 +267,5 @@ export interface EventRules {
   revolt: { localStability: Fixed; months: number }
   spreadDelayDays: number
   events: readonly GameEvent[]
+  tasks: readonly TaskRules[]
 }

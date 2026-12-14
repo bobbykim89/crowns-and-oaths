@@ -224,6 +224,7 @@ const effectsSchema = z.strictObject({
   foodPerDay: amount.optional(),
   mineralsPercent: percent.optional(),
   mineralsPerDay: amount.optional(),
+  coalPerDay: amount.optional(),
   luxuriesPerDay: amount.optional(),
   localStability: z.number().min(-100).max(100).optional(),
   /** Research points a day. */
@@ -270,6 +271,7 @@ export const buildingsSchema = z
           .strictObject({
             capital: z.boolean().optional(),
             features: z.array(textId).optional(),
+            anyFeatures: z.array(textId).optional(),
             notTerrains: z.array(textId).optional(),
             notFeatures: z.array(textId).optional(),
           })

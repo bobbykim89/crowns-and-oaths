@@ -251,3 +251,23 @@ test('a province ceded to a country that keeps no slaves frees them', () => {
   })
   expect(cedeProvince(s, r, 'b', null).provinces.b!.slaves).toBe(0)
 })
+
+test('a coreTime shortens conquests there', () => {
+  // North cores its conquests in region east (c, d) in 5 years.
+  const s0 = start()
+  const s: GameState = {
+    ...s0,
+    countries: { ...s0.countries, north: { ...s0.countries.north!, coreTimes: { east: 5 } } },
+  }
+  const took = cedeProvince(s, rules, 'c', 'north')
+  expect(took.provinces.c!.conquest).toEqual({
+    from: 'south',
+    coresOn: s.day + monthsToDays(rules, 5 * 12),
+  })
+  // Elsewhere, and for anyone else, the usual 10.
+  const lost = cedeProvince(s, rules, 'b', 'south')
+  expect(lost.provinces.b!.conquest).toEqual({
+    from: 'north',
+    coresOn: s.day + monthsToDays(rules, 10 * 12),
+  })
+})

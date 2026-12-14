@@ -192,6 +192,7 @@
     },
     {
       "id": "dagorian_nomads",
+      "gate": { "meter": "federationDominance", "atLeast": 30 },
       "class": "lightCavalry",
       "tags": ["cavalry", "light_cavalry"],
       "strongAgainst": ["light_infantry"],
@@ -223,6 +224,7 @@
     },
     {
       "id": "knights_of_the_white_mountain",
+      "gate": { "meter": "federationDominance", "atLeast": 30 },
       "class": "heavyCavalry",
       "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
       "strongAgainst": ["infantry", "cavalry", "artillery"]

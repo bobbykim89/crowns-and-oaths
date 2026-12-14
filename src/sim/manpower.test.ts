@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { fixed, percent } from './fixed'
-import { advanceDay, newGame } from './game'
+import { advanceDay, newGame, type GameState } from './game'
 import { draftableShare, manpowerOf } from './manpower'
 import {
   normal,
@@ -68,4 +68,21 @@ test('slaves give no manpower', () => {
   // b's 100,000 with 40,000 slaves drafts from 60,000: 5% of 40,000 fewer people.
   const s = withProvince(g(), 'b', { slaves: 40_000 })
   expect(manpowerOf(s, rules, 'north')).toBe(17_750 - 2_000)
+})
+
+/** `s` with a faction bonus of `amount` on `stat` for north. */
+const withBonus = (s: GameState, stat: string, amount: number): GameState => ({
+  ...s,
+  factions: {
+    ...s.factions,
+    north: { ...s.factions.north!, bonuses: { ...s.factions.north!.bonuses, [stat]: amount } },
+  },
+})
+
+test("a manpower bonus raises the maximum, the player's only", () => {
+  const played = normal(newGame(rules, 1, 'north'))
+  expect(manpowerOf(withBonus(played, 'manpower', percent(10)), rules, 'north')).toBe(19_525)
+  // Another country's bonus counts for nothing.
+  const unplayed = g()
+  expect(manpowerOf(withBonus(unplayed, 'manpower', percent(10)), rules, 'north')).toBe(17_750)
 })

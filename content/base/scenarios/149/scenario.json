@@ -621,6 +621,10 @@
   },
   "buildings": {
     "seirone": ["royal_palace", "fortress"],
+    "kaskimaa": ["mine"],
+    "kozlak": ["mine"],
+    "velgara": ["mine"],
+    "hallmar": ["mine"],
     "aidmir": ["royal_palace", "artisan_guild", "trading_port", "shipyard", "military_port", "fortress"],
     "leon": ["royal_palace", "artisan_guild", "trading_port", "shipyard", "military_port", "fortress"],
     "mercia": ["royal_palace", "artisan_guild", "trading_port", "shipyard", "military_port"],

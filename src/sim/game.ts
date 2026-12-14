@@ -23,12 +23,14 @@ import { researchDay } from './research-day'
 import { rollCommanders } from './commanders'
 import { rollCandidates } from './advisors'
 import { closeRaids, metersMonth } from './meters'
+import { coalitionDay } from './kush-coalition'
 import { seedDice, type DiceState } from './dice'
 import { withDynasties } from './dynasty'
 import { dynastyDay } from './dynasty-day'
 import { advanceConstruction } from './construction'
 import { runEconomyDay } from './economy-day'
-import { rollEvents } from './event-firing'
+import { rollEvents, scheduleYearly, yearlyDay } from './event-firing'
+import { tasksDay } from './tasks'
 import type {
   BuildingRules,
   ConstructionRules,
@@ -145,7 +147,10 @@ export interface GameState {
   greatRevolts: readonly GreatRevolt[]
 }
 
-/** A game on the scenario's start date, with its first year's harvest rolled, played as `player`. */
+/**
+ * A game on the scenario's start date, with its first year's harvest rolled, played as `player`, the
+ * player's yearly events scheduled for the rest of the year.
+ */
 export function newGame(rules: GameRules, seed: number, player: string | null = null): GameState {
   const provinces = startingProvinces(rules)
   const state: GameState = {
@@ -184,7 +189,8 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     ),
     rules,
   )
-  return rollAdmirals(commanders, rules)
+  const started = rollAdmirals(commanders, rules)
+  return scheduleYearly(started, rules, started.day + 1)
 }
 
 /** Every country with a trading port starts with the navy's starting cargo ships. */
@@ -238,31 +244,44 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * player's research, then the date moves. On a 1st the month closes and trade's month with it, then on
  * 1 January the harvests and advisor candidates roll, then timed modifiers end and cores form, then the
  * player's meters move, then stability closes, then revolts roll, then manpower follows and its pool
- * refills, then on 1 January the player's commander candidates roll. Then, every day, the royal families
- * are born and die, then diplomacy runs, and last, events roll. Never changes `state`.
+ * refills, then on 1 January the player's commander candidates roll and its yearly events are scheduled.
+ * Then, every day, the royal families are born and die, then diplomacy runs, and last, the player's yearly
+ * events due today fire and events roll. The player's tasks are checked after the military. Never changes
+ * `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
   const worked = researchDay(
     navyDay(
-      militaryDay(advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules), rules),
+      tasksDay(
+        militaryDay(
+          advanceConstruction(tradeDay(runEconomyDay(state, rules), rules), rules),
+          rules,
+        ),
+        rules,
+      ),
       rules,
     ),
     rules,
   )
   let next: GameState = { ...worked, day: state.day + 1 }
   const date = fromDayNumber(rules.calendar, next.day)
+  const events = (s: GameState) => rollEvents(yearlyDay(s, rules), rules)
   if (date.day !== 1) {
-    return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
+    return events(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules))
   }
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
   if (newYear) next = rollCandidates(rollHarvests(next, rules), rules)
   next = closeRaids(metersMonth(coresDay(expireModifiers(next, rules), rules), rules), rules)
+  next = coalitionDay(next, rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
-  if (newYear) next = rollAdmirals(rollCommanders(next, rules), rules)
-  return rollEvents(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules)
+  if (newYear) {
+    next = rollAdmirals(rollCommanders(next, rules), rules)
+    next = scheduleYearly(next, rules, next.day)
+  }
+  return events(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules))
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {
