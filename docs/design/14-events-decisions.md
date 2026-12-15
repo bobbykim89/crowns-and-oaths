@@ -187,6 +187,7 @@ Decisions panel (see [UI](17-ui-controls.md)).
 | **Reclaim Aravell** | Seirone | *(Proposed)* Owns every province of the Aravell region | Global "Seirone reclaims homeland" event. Ends Seirone's food dependency. Leads to the federation choice below. *(Proposed: cores on the whole region at once, +20 stability, food shortage penalties removed.)* |
 | **Leave or stay in the federation** | Seirone, after reclaiming | Aravell reclaimed | **Leave**: dominance meter removed, federation cavalry lost, the federation continues without Seirone (Sarga or Ipiron leads). **Stay**: keep friendship, dominance continues and decays more slowly. *(Proposed details)* |
 | **Expedition** | Leon | No expedition currently out | Same as the Expedition event, started by the player. 5-year cooldown. Built in Phase 12d. |
+| **Invest in the colonies** | Leon | Holds a colony; 1-year cooldown | Spend two months of tax for Bond with Colonies +5 (see [Faction Mechanics](15-faction-mechanics.md#leon-events-the-expedition-and-the-colonies-request)). Added after Phase 12d. |
 | **Royal Prerogative** | Mercia | 3-year cooldown | Spend 100 gold and -10 stability to cut Merchant Council power by 15 (see [Faction Mechanics](15-faction-mechanics.md#mercia)). |
 | **Hold a royal festival** | Anyone | Enough gold to pay | Built in Phase 7a: costs 3 months of tax; stability target +10 for 12 months; 60-month cooldown. |
 

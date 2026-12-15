@@ -536,4 +536,8 @@ they differ.
   equipment and 30 days of food; one at a time. A year later it returns: **best** 25% (200 gold, 60 days of
   food, bond +8), **normal** 50% (80 gold, bond +2), **worst** 25% (bond -5, stability -5). The task's notice
   tells which.
+- **Invest in the colonies** (the decision `leon_invest_in_colonies`, a 12-month cooldown, while Leon holds
+  a colony): two months of tax for bond +5. With the drift's -6 a year and about +2 a year from events, a
+  Leon that pays each year about holds its bond, so a fully built Leon still has a lever beyond the events.
+  Added after Phase 12d's play-through question, approved 2026-12-14.
 

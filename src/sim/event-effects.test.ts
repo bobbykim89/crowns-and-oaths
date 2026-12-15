@@ -1235,12 +1235,22 @@ test('the colony condition holds for a colony province, and infrastructureBelowM
     conditionHolds(state, r, 'north', province, condition)
   expect(holds(s, 'd', { kind: 'colony' })).toBe(true)
   expect(holds(s, 'a', { kind: 'colony' })).toBe(false)
-  expect(conditionHolds(s, r, 'north', null, { kind: 'colony' })).toBe(false)
   const below: Condition = { kind: 'infrastructureBelowMax' }
   const max = r.infrastructure.maxLevel
   expect(holds(withProvince(s, 'a', { infrastructure: max - 1 }), 'a', below)).toBe(true)
   expect(holds(withProvince(s, 'a', { infrastructure: max }), 'a', below)).toBe(false)
   expect(conditionHolds(s, r, 'north', null, below)).toBe(false)
+})
+
+test('the colony condition, with no province (a decision or a country event), holds while the country has a colony', () => {
+  const r = withColonies()
+  const s = newGame(r, 1, 'north')
+  const colony: Condition = { kind: 'colony' }
+  expect(conditionHolds(s, r, 'north', null, colony)).toBe(true)
+  expect(conditionHolds(withProvince(s, 'd', { owner: 'south' }), r, 'north', null, colony)).toBe(
+    false,
+  )
+  expect(conditionHolds(s, r, 'south', null, colony)).toBe(false)
 })
 
 test('equipment is taken up front: not enough refuses the option', () => {

@@ -48,7 +48,7 @@ export type Condition =
   | { kind: 'ownsRegions'; regions: readonly string[]; every: boolean }
   /** `country` owns at least one province of `region`. */
   | { kind: 'holdsIn'; country: string; region: string }
-  /** The event's province is a colony of its owner. */
+  /** The event's province is a colony of its owner; with no province, the country holds a colony. */
   | { kind: 'colony' }
   /** The event's province's infrastructure is below the highest level. */
   | { kind: 'infrastructureBelowMax' }
