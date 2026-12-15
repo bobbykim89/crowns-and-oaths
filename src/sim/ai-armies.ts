@@ -15,6 +15,7 @@ import {
   recruitProblem,
   unitOf,
   type Army,
+  type Commander,
 } from './military'
 import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
 import { siegeDays } from './sieges'
@@ -364,8 +365,8 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
 }
 
 /**
- * The best candidate hired for the largest army without a commander, if his salary keeps `upkeep` (salaries
- * included) within `cap` and the gold covers the reserve.
+ * The best candidate hired for the largest army without a commander, among those whose salary keeps `upkeep`
+ * (salaries included) within `cap` with the gold covering the reserve.
  */
 function commanderMoves(
   state: GameState,
@@ -382,12 +383,14 @@ function commanderMoves(
   if (!army) return []
   const idle = (state.military.commanders[country] ?? []).find((c) => !led.has(c.id))
   if (idle) return [{ type: 'assignCommander', commander: idle.id, army: army.id }]
-  const best = [...(state.military.candidates[country] ?? [])].sort(
-    (a, b) => b.offense + b.defense - (a.offense + a.defense),
-  )[0]
+  const affordable = (c: Commander) => {
+    const after = upkeep + commanderSalary(rules, c)
+    return after <= cap && gold >= rules.ai.reserveMonths * after
+  }
+  const best = (state.military.candidates[country] ?? [])
+    .filter(affordable)
+    .sort((a, b) => b.offense + b.defense - (a.offense + a.defense))[0]
   if (!best) return []
-  const after = upkeep + commanderSalary(rules, best)
-  if (after > cap || gold < rules.ai.reserveMonths * after) return []
   return [
     { type: 'hireCommander', candidate: best.id },
     { type: 'assignCommander', commander: best.id, army: army.id },

@@ -202,6 +202,25 @@ test('the AI hires a commander only while upkeep and salaries stay under its sha
   expect(hires(only([cheap]))).toEqual([{ type: 'hireCommander', candidate: 'commander-cheap' }])
 })
 
+test('the AI hires the best candidate it can afford, passing over one it cannot', () => {
+  // Income 10 (share 4), 8 gold, one levy: a 5/5 candidate's salary of 5 is past the share; a 1/1's is not.
+  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(8))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  const base = s.military.candidates.south![0]!
+  const candidates = [
+    { ...base, id: 'commander-dear', offense: 5, defense: 5 },
+    { ...base, id: 'commander-cheap', offense: 1, defense: 1 },
+  ]
+  s = {
+    ...s,
+    military: { ...s.military, candidates: { ...s.military.candidates, south: candidates } },
+  }
+  expect(recruitMoves(s, rules, 'south')).toEqual([
+    { type: 'hireCommander', candidate: 'commander-cheap' },
+    { type: 'assignCommander', commander: 'commander-cheap', army: 'army-1' },
+  ])
+})
+
 test('an army is reconsidered every few days by its number, and when it arrives', () => {
   let s = addArmy(empty(), rules, 'army-1', 'north', 'a', ['levy'])
   const a = army(s, 'army-1')
