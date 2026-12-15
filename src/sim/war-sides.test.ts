@@ -80,7 +80,7 @@ test('an ally who refuses breaks the alliance and loses 30 with its caller', () 
   expect(relationOf(after, 'north', 'west')).toBe(fixed(10))
   // No breaking penalty with anyone else.
   expect(relationOf(after, 'east', 'west')).toBe(fixed(55))
-  expect(after.war.current!.sides).toEqual({ attackers: ['north'], defenders: ['south'] })
+  expect(after.war.wars[0]!.sides).toEqual({ attackers: ['north'], defenders: ['south'] })
 })
 
 test('an ally with a pact on the other side gets −50 and refuses', () => {
@@ -101,11 +101,11 @@ test("the tooltip's sides are the war's sides", () => {
   s = withRelation(s, 'north', 'east', 70)
   const before = warSides(s, r, 'north', 'south')
   const after = declareWar(s, r, 'north', 'south')
-  expect(after.war.current!.sides).toEqual({
+  expect(after.war.wars[0]!.sides).toEqual({
     attackers: before.attackers,
     defenders: before.defenders,
   })
-  expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south', since: s.day })
+  expect(after.war.wars[0]).toMatchObject({ attacker: 'north', defender: 'south', since: s.day })
 })
 
 test('an allied member refuses below relation 50 or dominance 40', () => {
@@ -178,7 +178,7 @@ test('the Reclaim pledge brings every allied member into the war on Aidmir', () 
   ])
   // The pledge is spent once the war on south is declared; no dominance is lost.
   const after = declareWar(pledged, r, 'north', 'south')
-  expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south' })
+  expect(after.war.wars[0]).toMatchObject({ attacker: 'north', defender: 'south' })
   expect(after.countries.north!.flags).toEqual([])
   expect(after.factions.north!.meters.federationDominance!.value).toBe(fixed(50))
   expect(hasTreaty(after, r, 'alliance', 'north', 'east')).toBe(true)

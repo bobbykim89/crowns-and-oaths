@@ -30,7 +30,7 @@ import {
   type Refusal,
   type UnitRules,
   hasFortress,
-  sideOf,
+  onSameSide,
   siegeDays,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
@@ -422,8 +422,7 @@ function armySiege(
 ): { days: number; needed: number; share: number; fortress: boolean } | null {
   const siege = game.provinces[army.province]?.siege
   if (!siege || army.retreating || army.path.length > 0 || army.country === REBELS) return null
-  const side = sideOf(game, army.country)
-  if (army.country !== siege.country && (side === null || side !== sideOf(game, siege.country))) {
+  if (army.country !== siege.country && !onSameSide(game, army.country, siege.country)) {
     return null
   }
   const needed = siegeDays(game, rules, army.province, siege.country)

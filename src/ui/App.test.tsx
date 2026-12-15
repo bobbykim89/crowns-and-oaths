@@ -926,7 +926,7 @@ test('a peace taking a province recolors it on the map', () => {
   }
   let g = declareWar(readyForWar(), content.rules, player, 'aidmir')
   g = withProvince(g, 'hengara', { occupier: player })
-  g = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  g = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
   renderApp({ content: { ...content, map: warMap }, startGame: g })
   expect(mapProps.owners.get(16)).toBe('aidmir')
   expect(mapProps.occupied.get(16)).toBe(player)

@@ -321,15 +321,15 @@ test("a sunk fleet's admiral is captured or killed by the dice", () => {
     return fight(withBattle(s, 'north_sea', ['fleet-2'], ['fleet-1']))
   }
   const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
-  const captured = outcomes.filter((s) => s.war.current!.captives.length > 0)
-  const killed = outcomes.filter((s) => s.war.current!.captives.length === 0)
+  const captured = outcomes.filter((s) => s.war.wars[0]!.captives.length > 0)
+  const killed = outcomes.filter((s) => s.war.wars[0]!.captives.length === 0)
   expect(captured.length).toBeGreaterThan(0)
   expect(killed.length).toBeGreaterThan(0)
   for (const s of outcomes) {
     expect(s.navy.fleets['fleet-1']).toBeUndefined()
     expect(s.navy.admirals.north).toEqual([])
   }
-  expect(captured[0]!.war.current!.captives).toEqual([
+  expect(captured[0]!.war.wars[0]!.captives).toEqual([
     expect.objectContaining({ id: 'adm-1', offense: 2, admiral: true }),
   ])
   expect(notices(captured[0]!)).toContainEqual(
@@ -357,12 +357,16 @@ test('a player admiral sunk by pirates is killed, never captured', () => {
 })
 
 test('a won naval battle adds 1 war point, 3 when the loser was sunk entirely', () => {
-  expect(fight(lopsided(fixed(1))).war.current!.battles).toBe(fixed(3))
-  expect(fight(lopsided(fixed(1), { day: 5 })).war.current!.battles).toBe(fixed(1))
+  expect(fight(lopsided(fixed(1))).war.wars[0]!.battles).toBe(fixed(3))
+  expect(fight(lopsided(fixed(1), { day: 5 })).war.wars[0]!.battles).toBe(fixed(1))
 })
 
 test("peace ends the sides' naval battles", () => {
-  const s = makePeace(lopsided(fixed(20)), rules, { provinces: [], terms: [] })
+  const s = makePeace(lopsided(fixed(20)), rules, 'north', {
+    war: 'war-1',
+    provinces: [],
+    terms: [],
+  })
   expect(s.navy.battles).toEqual({})
 })
 
@@ -373,7 +377,7 @@ test("peace ends a naval battle whose side's first-listed fleet sank today", () 
   s = withBattle(s, 'north_sea', ['fleet-1', 'fleet-3'], ['fleet-2'])
   // Fleet 1 sank: it stays on the battle's list until the next day's join.
   s = withFleets(s, { 'fleet-1': null })
-  const after = makePeace(s, rules, { provinces: [], terms: [] })
+  const after = makePeace(s, rules, 'north', { war: 'war-1', provinces: [], terms: [] })
   expect(after.navy.battles).toEqual({})
 })
 
@@ -382,9 +386,16 @@ test('ransom returns a captured admiral to the admirals', () => {
   const admiral = anAdmiral(s0, 2)
   const s = {
     ...s0,
-    war: { ...s0.war, current: { ...s0.war.current!, captives: [{ ...admiral, admiral: true }] } },
+    war: {
+      ...s0.war,
+      wars: [{ ...s0.war.wars[0]!, captives: [{ ...admiral, admiral: true, country: 'north' }] }],
+    },
   } as GameState
-  const freed = makePeace(s, rules, { provinces: [], terms: ['returnCaptives'] })
+  const freed = makePeace(s, rules, 'north', {
+    war: 'war-1',
+    provinces: [],
+    terms: ['returnCaptives'],
+  })
   expect(freed.navy.admirals.north).toEqual([admiral])
   expect(freed.military.commanders.north ?? []).not.toContainEqual(
     expect.objectContaining({ id: 'adm-1' }),

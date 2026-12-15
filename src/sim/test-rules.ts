@@ -1388,7 +1388,8 @@ export function withWar(
   defenders: readonly string[],
   claimed = false,
 ): GameState {
-  const current = {
+  const war = {
+    id: `war-${state.war.nextId}`,
     attacker: attackers[0]!,
     defender: defenders[0]!,
     sides: { attackers, defenders },
@@ -1397,8 +1398,12 @@ export function withWar(
     battles: 0,
     calm: { points: 0, since: state.day },
     captives: [],
+    offerAfter: {},
   }
-  return { ...state, war: { ...state.war, current } }
+  return {
+    ...state,
+    war: { ...state.war, wars: [...state.war.wars, war], nextId: state.war.nextId + 1 },
+  }
 }
 
 /** `treaty` added to the treaties as it is, with no checks. */

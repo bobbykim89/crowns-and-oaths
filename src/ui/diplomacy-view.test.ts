@@ -252,12 +252,12 @@ test("Declare war's tooltip lists who joins, who refuses, who stays out, and the
     view(pact, 'eccitia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
       .disabled,
   ).toBe(`Break your ${text.t('treaty.nonAggression.name')} first`)
-  // At war: already at war.
+  // At war with them: refused; a war elsewhere doesn't stop a new one.
   const war = declareWar(g, rules, player, 'aidmir')
   expect(
-    view(war, 'mercia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+    view(war, 'aidmir').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
       .disabled,
-  ).toBe('Already at war')
+  ).toBe('At war with them')
 })
 
 test("the Declare war tooltip's lists come from the war's sides", () => {

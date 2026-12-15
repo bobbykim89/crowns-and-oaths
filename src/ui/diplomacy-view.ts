@@ -450,8 +450,8 @@ function claimText(
     const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, standing.until))
     return t(UI_TEXT.diplomacyClaimUntil, { date })
   }
-  const justifying = game.war.justifying
-  if (justifying && justifying.country === player && justifying.on === country) {
+  const justifying = game.war.justifying.find((j) => j.country === player)
+  if (justifying && justifying.on === country) {
     // Whole months of the calendar's average length, at least 1.
     const month = monthsToDays(rules, 12) / 12
     const months = Math.max(1, Math.round(justifying.daysLeft / month))
@@ -495,7 +495,7 @@ function declareLines(
   const { t } = text
   const { power, noClaimStability } = rules.military.war.declare
   const lines = [t(UI_TEXT.diplomacyCost, { cost: amount(text, power) })]
-  if (game.war.current !== null) return lines
+  if (atWar(game, player, country)) return lines
   const names = (list: readonly string[]) =>
     list.map((c) => styledName(game, text, c)).join(t(UI_TEXT.listSeparator))
   const sides = warSides(game, rules, player, country)

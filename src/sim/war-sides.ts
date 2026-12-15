@@ -206,6 +206,7 @@ export function declareWar(
         until: UNTIL_PEACE,
       })
   const current: War = {
+    id: `war-${s.war.nextId}`,
     attacker,
     defender: target,
     sides: { attackers: sides.attackers, defenders: sides.defenders },
@@ -214,11 +215,12 @@ export function declareWar(
     battles: 0,
     calm: { points: 0, since: s.day },
     captives: [],
+    offerAfter: {},
   }
   s = {
     ...s,
     countries: { ...s.countries, [attacker]: updated },
-    war: { ...s.war, current },
+    war: { ...s.war, wars: [...s.war.wars, current], nextId: s.war.nextId + 1 },
   }
   const player = s.player
   if (player === null) return s

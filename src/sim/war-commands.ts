@@ -3,18 +3,31 @@ import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
-import { makePeace, offerCost, peaceAnswer, ransomOf, takeable, type PeaceOffer } from './peace'
-import { isStalemate, warPoints } from './war-points'
+import {
+  makePeace,
+  offerCost,
+  peaceAnswer,
+  pointsFor,
+  ransomOf,
+  takeable,
+  type PeaceOffer,
+} from './peace'
+import { isStalemate } from './war-points'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { targetProblem } from './treaties'
-import { atWar, claimCost, hasClaim, type PeaceTermId } from './war'
+import { atWar, claimCost, hasClaim, sideIn, warBetween, warById, type PeaceTermId } from './war'
 
 // The player's war actions as commands: checked, then applied at once, even while paused.
 
 export type WarCommand =
   | { type: 'justifyClaim'; target: string }
   | { type: 'declareWar'; target: string }
-  | { type: 'offerPeace'; provinces: readonly string[]; terms: readonly PeaceTermId[] }
+  | {
+      type: 'offerPeace'
+      war: string
+      provinces: readonly string[]
+      terms: readonly PeaceTermId[]
+    }
 
 export const WAR_COMMANDS: readonly WarCommand['type'][] = [
   'justifyClaim',
@@ -45,7 +58,9 @@ export function warCommandRefusal(
   if (target !== null) return target
   if (atWar(state, country, command.target)) return refuse('ui.war.refusal.atWarWith')
   if (hasClaim(state, rules, country, command.target)) return refuse('ui.war.refusal.claimed')
-  if (state.war.justifying !== null) return refuse('ui.war.refusal.justifying')
+  if (state.war.justifying.some((j) => j.country === country)) {
+    return refuse('ui.war.refusal.justifying')
+  }
   const { below } = rules.military.war.claims
   if (wholePoints(relationOf(state, country, command.target)) >= below) {
     return refuse('ui.war.refusal.relationship', { below: String(below) })
@@ -64,7 +79,7 @@ function declareProblem(
 ): Refusal | null {
   const problem = targetProblem(state, rules, country, target)
   if (problem !== null) return problem
-  if (state.war.current !== null) return refuse('ui.war.refusal.alreadyAtWar')
+  if (warBetween(state, country, target) !== null) return refuse('ui.war.refusal.atWarWith')
   if (ownedBy(state, rules, target).length === 0) return refuse('ui.war.refusal.noLand')
   if (isFederation(state, country, target)) return refuse('ui.war.refusal.federation')
   for (const treaty of BLOCKING_TREATIES) {
@@ -93,14 +108,15 @@ function peaceProblem(
   country: string,
   offer: PeaceOffer,
 ): Refusal | null {
-  const war = state.war.current
+  const war = warById(state, offer.war)
   if (!war || war.attacker !== country) return refuse('ui.war.refusal.noWar')
+  const side = sideIn(war, country)!
   const { peace } = rules.military.war
-  const points = warPoints(state, rules).total
-  if (points < peace.opensAt && !isStalemate(state, rules)) {
+  const points = pointsFor(state, rules, war, side)
+  if (points < peace.opensAt && !isStalemate(state, rules, war)) {
     return refuse('ui.war.refusal.notOpen', { points: String(wholePoints(peace.opensAt)) })
   }
-  const open = takeable(state, rules)
+  const open = takeable(state, rules, war, side)
   const left = new Map<string, number>()
   for (const province of offer.provinces) {
     const owner = state.provinces[province]?.owner ?? null
@@ -118,11 +134,12 @@ function peaceProblem(
   }
   if (offerCost(state, rules, offer) > Math.max(0, points)) return refuse('ui.war.refusal.tooDear')
   if (offer.terms.includes('returnCaptives')) {
-    if (state.countries[country]!.stock.gold < ransomOf(rules, war.captives)) {
+    const ours = war.captives.filter((c) => sideIn(war, c.country) === side)
+    if (state.countries[country]!.stock.gold < ransomOf(rules, ours)) {
       return refuse('ui.war.refusal.gold')
     }
   }
-  const answer = peaceAnswer(state, rules, offer)
+  const answer = peaceAnswer(state, rules, country, offer)
   if (!answer.accepts) return refuse('ui.war.refusal.wontAccept', { total: signed(answer.total) })
   return null
 }
@@ -137,7 +154,7 @@ export function applyWarCommand(
   command: WarCommand,
 ): GameState {
   if (command.type === 'declareWar') return declareWar(state, rules, country, command.target)
-  if (command.type === 'offerPeace') return makePeace(state, rules, command)
+  if (command.type === 'offerPeace') return makePeace(state, rules, country, command)
   const cost = claimCost(state, rules, country, command.target)
   const here = state.countries[country]!
   return {
@@ -155,7 +172,7 @@ export function applyWarCommand(
     },
     war: {
       ...state.war,
-      justifying: { country, on: command.target, daysLeft: cost.days },
+      justifying: [...state.war.justifying, { country, on: command.target, daysLeft: cost.days }],
     },
   }
 }

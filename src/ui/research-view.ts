@@ -4,7 +4,7 @@ import {
   controllerOf,
   efficiencyStat,
   hasFortress,
-  sideOf,
+  onSameSide,
   firstNeed,
   merchantsStat,
   mul,
@@ -201,11 +201,11 @@ export function siegeResearchNotes(
     .map((b) => efficiencyStat(b.id))
   const controller = controllerOf(game, province)
   const notes = controller ? researchNotes(game, rules, controller, fortresses, text) : []
-  const side = sideOf(game, siege.country)
+  const besieger = siege.country
   const besiegers = new Map<string, Set<string>>()
   for (const army of Object.values(game.military.armies)) {
     if (army.province !== province) continue
-    if (army.country !== siege.country && (side === null || sideOf(game, army.country) !== side)) {
+    if (army.country !== besieger && !onSameSide(game, army.country, besieger)) {
       continue
     }
     const units = besiegers.get(army.country) ?? new Set<string>()

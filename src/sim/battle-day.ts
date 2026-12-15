@@ -25,7 +25,7 @@ import {
 } from './military'
 import { endRevolt } from './rebels'
 import { notify } from './succession'
-import { sideOf } from './war'
+import { sideIn, warBetween, warById, withWar } from './war'
 
 // The day's battles: yesterday's arrivals join their side; armies that meet a hostile army start a battle
 // or join one; every battle fights a day with the game's dice; a side whose morale or soldiers run out is
@@ -252,9 +252,9 @@ function endBattle(
     rebels
   let s = withBattle(state, null, battle.id)
   // A war battle: both sides fight on the war's opposite sides. Rebels never make one.
-  const loserSide = losers[0] ? sideOf(s, losers[0].country) : null
-  const winnerSide = winners[0] ? sideOf(s, winners[0].country) : null
-  const warBattle = loserSide !== null && winnerSide !== null && loserSide !== winnerSide
+  const war = losers[0] && winners[0] ? warBetween(s, losers[0].country, winners[0].country) : null
+  const winnerSide = war && winners[0] ? sideIn(war, winners[0].country) : null
+  const warBattle = war !== null
   let annihilated = 0
   let gone = 0
   for (const army of losers) {
@@ -276,13 +276,11 @@ function endBattle(
         // Captured or killed on the game's dice, in army order.
         const [roll, dice] = nextFloat(s.dice)
         s = { ...s, dice }
-        if (Math.floor(roll * ONE) < rules.military.war.capture) {
+        const current = war ? warById(s, war.id) : null
+        if (current && Math.floor(roll * ONE) < rules.military.war.capture) {
           how = 'captured'
-          const war = s.war.current!
-          s = {
-            ...s,
-            war: { ...s.war, current: { ...war, captives: [...war.captives, commander] } },
-          }
+          const captive = { ...commander, country: army.country }
+          s = withWar(s, { ...current, captives: [...current.captives, captive] })
         }
       }
       if (commander && army.country === s.player) {
@@ -297,9 +295,11 @@ function endBattle(
   if (warBattle) {
     const { battlePoints } = rules.military.war
     const points = annihilated === losers.length ? battlePoints.annihilated : battlePoints.won
-    const war = s.war.current!
-    const battles = war.battles + (winnerSide === 'attackers' ? points : -points)
-    s = { ...s, war: { ...s.war, current: { ...war, battles } } }
+    const current = war ? warById(s, war.id) : null
+    if (current) {
+      const battles = current.battles + (winnerSide === 'attackers' ? points : -points)
+      s = withWar(s, { ...current, battles })
+    }
   }
   const player = s.player
   const ours = (armies: readonly Army[]) => armies.some((a) => a.country === player)

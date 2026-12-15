@@ -21,6 +21,7 @@ import {
   toNumber,
   wholePoints,
   type GameState,
+  warsOf,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
@@ -868,11 +869,12 @@ export function App({
                   {notice}
                 </div>
               )}
-              {state.peaceOpen && game.war.current && (
+              {state.peaceOpen && warsOf(game, player)[0] && (
                 <PeaceDialog
                   game={game}
                   rules={content.rules}
                   player={player}
+                  war={warsOf(game, player)[0]!.id}
                   onOffer={(offer) => {
                     if (apply(player, { type: 'offerPeace', ...offer }).ok) {
                       dispatch({ type: 'closePeace' })

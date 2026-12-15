@@ -342,8 +342,8 @@ test('a commander of an army annihilated in war is captured or killed on the dic
     return advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
   }
   const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
-  const captured = outcomes.filter((s) => s.war.current!.captives.length > 0)
-  const killed = outcomes.filter((s) => s.war.current!.captives.length === 0)
+  const captured = outcomes.filter((s) => s.war.wars[0]!.captives.length > 0)
+  const killed = outcomes.filter((s) => s.war.wars[0]!.captives.length === 0)
   expect(captured.length).toBeGreaterThan(0)
   expect(killed.length).toBeGreaterThan(0)
   for (const s of outcomes) {
@@ -351,7 +351,7 @@ test('a commander of an army annihilated in war is captured or killed on the dic
     expect(s.military.commanders.north).toEqual([])
   }
   const taken = captured[0]!
-  expect(taken.war.current!.captives).toEqual([
+  expect(taken.war.wars[0]!.captives).toEqual([
     expect.objectContaining({ id: 'cmd-1', offense: 2, defense: 3 }),
   ])
   expect(notices(taken)).toContainEqual(
@@ -368,13 +368,13 @@ test('battles against rebels give no war points and capture no one', () => {
   s = addCommander(s, 'north', 'cmd-1', 1, 1)
   s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
   const lost = advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
-  expect(lost.war.current!.captives).toEqual([])
-  expect(lost.war.current!.battles).toBe(0)
+  expect(lost.war.wars[0]!.captives).toEqual([])
+  expect(lost.war.wars[0]!.battles).toBe(0)
   expect(notices(lost)).toContainEqual(
     expect.objectContaining({ notice: 'commanderGone', how: 'killed' }),
   )
   let w = withWar(start(), ['north'], ['south'])
   w = addArmy(w, rules, 'army-1', 'north', 'a', Array(10).fill('levy'))
   w = addArmy(w, rules, 'army-2', REBELS, 'a', ['rebels'])
-  expect(advanceDay(addBattle(w, ['army-1'], ['army-2']), rules).war.current!.battles).toBe(0)
+  expect(advanceDay(addBattle(w, ['army-1'], ['army-2']), rules).war.wars[0]!.battles).toBe(0)
 })

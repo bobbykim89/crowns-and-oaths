@@ -949,7 +949,6 @@ ui:
       justifying: Already justifying a claim
       relationship: 'Needs a relationship below {below}'
       gold: Not enough gold
-      alreadyAtWar: Already at war
       noLand: Owns no land
       federation: A fellow Federation member
       treaty: 'Break your {treaty} first'

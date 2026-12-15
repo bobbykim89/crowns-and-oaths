@@ -14,6 +14,8 @@ import {
   type ColonyResponse,
   type GameState,
   type StockId,
+  warsOf,
+  withWar,
 } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
@@ -238,15 +240,15 @@ export function withWarOn(
   player: string,
   country: string,
 ): GameState {
-  if (state.war.current) return state
+  if (warsOf(state, player).length > 0) return state
   return declareWar(state, rules, player, country)
 }
 
 /** `state` with the war's battle points at `points`, as months of battles would leave them; unchanged at peace. */
 export function withBattlePoints(state: GameState, points: number): GameState {
-  const current = state.war.current
+  const current = state.player === null ? undefined : warsOf(state, state.player)[0]
   if (!current) return state
-  return { ...state, war: { ...state.war, current: { ...current, battles: fixed(points) } } }
+  return withWar(state, { ...current, battles: fixed(points) })
 }
 
 /**

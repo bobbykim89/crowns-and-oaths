@@ -740,7 +740,6 @@ export const UI_TEXT = {
   warJustifying: 'ui.war.refusal.justifying',
   warRelationship: 'ui.war.refusal.relationship',
   warGold: 'ui.war.refusal.gold',
-  warAlreadyAtWar: 'ui.war.refusal.alreadyAtWar',
   warNoLand: 'ui.war.refusal.noLand',
   warFederation: 'ui.war.refusal.federation',
   warTreaty: 'ui.war.refusal.treaty',

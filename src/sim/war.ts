@@ -5,8 +5,9 @@ import type { Commander } from './military'
 import { monthsToDays } from './modifiers'
 import { withCalm } from './war-points'
 
-// War: the claims countries hold and justify, the one war at a time, and the peace terms that run on after
-// it. All plain data in `GameState.war`.
+// War: the claims countries hold and justify, the wars running (any number, between any countries, two
+// countries enemies in at most one), and the peace terms that run on after them. All plain data in
+// `GameState.war`.
 
 export interface Claim {
   country: string
@@ -31,11 +32,20 @@ export interface PeaceTerm {
   until: number
 }
 
-/** A captured commander or, marked, admiral. */
-export type Captive = Commander & { admiral?: true }
+/** A captured commander or, marked, admiral, with the country it serves. */
+export type Captive = Commander & { admiral?: true; country: string }
+
+/** No war between `a` and `b` (either order) until `until`. */
+export interface Truce {
+  a: string
+  b: string
+  until: number
+}
 
 export interface War {
-  /** The player, who declared it, and the target, who leads the other side. */
+  /** `war-<n>`, from `WarState.nextId`. */
+  id: string
+  /** The country that declared it, and the target, who leads the other side. */
   attacker: string
   defender: string
   sides: { attackers: readonly string[]; defenders: readonly string[] }
@@ -46,39 +56,85 @@ export interface War {
   battles: Fixed
   /** The stalemate clock: the war points it counts from, and since when. */
   calm: { points: Fixed; since: number }
-  /** The attackers' commanders the defenders hold; `admiral` marks an admiral, freed back to the admirals. */
+  /** Commanders captured in this war; `admiral` marks an admiral, freed back to the admirals. */
   captives: readonly Captive[]
+  /** The day each country may next offer peace in this war, after the player refused it. */
+  offerAfter: Readonly<Record<string, number>>
 }
 
 export interface WarState {
-  current: War | null
+  wars: readonly War[]
+  /** The number of the next war's id. */
+  nextId: number
   claims: readonly Claim[]
-  justifying: Justification | null
+  /** At most one per country. */
+  justifying: readonly Justification[]
   terms: readonly PeaceTerm[]
+  truces: readonly Truce[]
 }
+
+export type WarSide = 'attackers' | 'defenders'
 
 export function emptyWar(): WarState {
-  return { current: null, claims: [], justifying: null, terms: [] }
+  return { wars: [], nextId: 1, claims: [], justifying: [], terms: [], truces: [] }
 }
 
-/** Whether `a` and `b` are on opposite sides of the war. */
-export function atWar(state: GameState, a: string, b: string): boolean {
-  const war = state.war.current
-  if (!war) return false
-  const { attackers, defenders } = war.sides
-  return (
-    (attackers.includes(a) && defenders.includes(b)) ||
-    (attackers.includes(b) && defenders.includes(a))
-  )
-}
-
-/** Which side `country` fights on, or null. */
-export function sideOf(state: GameState, country: string): 'attackers' | 'defenders' | null {
-  const war = state.war.current
-  if (!war) return null
+/** The side `country` fights on in `war`, or null. */
+export function sideIn(war: War, country: string): WarSide | null {
   if (war.sides.attackers.includes(country)) return 'attackers'
   if (war.sides.defenders.includes(country)) return 'defenders'
   return null
+}
+
+/** The war in which `a` and `b` fight on opposite sides, or null. */
+export function warBetween(state: GameState, a: string, b: string): War | null {
+  for (const war of state.war.wars) {
+    const sa = sideIn(war, a)
+    const sb = sideIn(war, b)
+    if (sa !== null && sb !== null && sa !== sb) return war
+  }
+  return null
+}
+
+/** Whether `a` and `b` are enemies in any war. */
+export function atWar(state: GameState, a: string, b: string): boolean {
+  return warBetween(state, a, b) !== null
+}
+
+/** The wars `country` fights in, in the order they began. */
+export function warsOf(state: GameState, country: string): readonly War[] {
+  return state.war.wars.filter((w) => sideIn(w, country) !== null)
+}
+
+/** Whether `country` fights in any war. */
+export function inAnyWar(state: GameState, country: string): boolean {
+  return state.war.wars.some((w) => sideIn(w, country) !== null)
+}
+
+/** `a` is `b`, or they fight on one side of some war. */
+export function onSameSide(state: GameState, a: string, b: string): boolean {
+  if (a === b) return true
+  return state.war.wars.some((w) => {
+    const sa = sideIn(w, a)
+    return sa !== null && sa === sideIn(w, b)
+  })
+}
+
+export function warById(state: GameState, id: string): War | null {
+  return state.war.wars.find((w) => w.id === id) ?? null
+}
+
+/** `war` in place of the war with its id. */
+export function withWar(state: GameState, war: War): GameState {
+  return {
+    ...state,
+    war: { ...state.war, wars: state.war.wars.map((w) => (w.id === war.id ? war : w)) },
+  }
+}
+
+/** The war with `id` gone from the list, and nothing else. */
+export function withoutWar(state: GameState, id: string): GameState {
+  return { ...state, war: { ...state.war, wars: state.war.wars.filter((w) => w.id !== id) } }
 }
 
 /** Whether `owner`'s routes to `partner` run whatever the relationship: a guaranteed trade term. */
@@ -124,26 +180,30 @@ export function claimCost(
 export function warDay(state: GameState, rules: GameRules): GameState {
   const { claims: rule } = rules.military.war
   let claims = state.war.claims.filter((c) => c.until > state.day)
-  let justifying = state.war.justifying
   let countries = state.countries
-  const here = justifying ? state.countries[justifying.country] : undefined
-  if (justifying && here && here.diplomaticPower >= rule.powerPerDay) {
+  const justifying: Justification[] = []
+  for (const j of state.war.justifying) {
+    const here = countries[j.country]
+    if (!here || here.diplomaticPower < rule.powerPerDay) {
+      if (here) justifying.push(j)
+      continue
+    }
     countries = {
       ...countries,
-      [justifying.country]: { ...here, diplomaticPower: here.diplomaticPower - rule.powerPerDay },
+      [j.country]: { ...here, diplomaticPower: here.diplomaticPower - rule.powerPerDay },
     }
-    if (justifying.daysLeft <= 1) {
+    if (j.daysLeft <= 1) {
       const until = state.day + monthsToDays(rules, rule.years * 12)
-      claims = [...claims, { country: justifying.country, on: justifying.on, until }]
-      justifying = null
+      claims = [...claims, { country: j.country, on: j.on, until }]
     } else {
-      justifying = { ...justifying, daysLeft: justifying.daysLeft - 1 }
+      justifying.push({ ...j, daysLeft: j.daysLeft - 1 })
     }
   }
   const changed =
     claims.length !== state.war.claims.length ||
-    justifying !== state.war.justifying ||
-    countries !== state.countries
+    countries !== state.countries ||
+    justifying.length !== state.war.justifying.length ||
+    justifying.some((j, i) => j !== state.war.justifying[i])
   const s = changed ? { ...state, countries, war: { ...state.war, claims, justifying } } : state
   return withCalm(s, rules)
 }

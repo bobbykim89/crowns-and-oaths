@@ -22,7 +22,7 @@ import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
 import { breakTreaty, withTreaty } from './treaties'
 import { isActive } from './trade'
-import { sideOf } from './war'
+import { inAnyWar, onSameSide, sideIn, warBetween, warsOf } from './war'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
@@ -150,7 +150,7 @@ export function conditionHolds(
       return region !== null && condition.in.includes(region)
     }
     case 'atWar':
-      return (sideOf(state, country) !== null) === condition.is
+      return inAnyWar(state, country) === condition.is
     case 'hasDecision':
       return Object.hasOwn(here.decisions, condition.decision)
     case 'federation':
@@ -786,7 +786,9 @@ export function applyEffects(
         break
       case 'declareWar': {
         // An order that can't be carried out does nothing more: none of its option's later effects.
-        if (s.war.current !== null) return { state: s, outcome: 'atWar', targets: named }
+        if (warBetween(s, country, effect.on) !== null || onSameSide(s, country, effect.on)) {
+          return { state: s, outcome: 'atWar', targets: named }
+        }
         if (effect.on === country || !s.countries[effect.on]) break
         for (const kind of BLOCKING_TREATIES) {
           if (hasTreaty(s, rules, kind, country, effect.on)) {
@@ -808,8 +810,13 @@ export function applyEffects(
         break
       }
       case 'forcedPeace':
-        if (s.war.current === null) return { state: s, outcome: 'noWar', targets: named }
-        s = makePeace(s, rules, { provinces: [], terms: [] })
+        {
+          // The country's first war ends: a white peace signed by its side's leader.
+          const war = warsOf(s, country)[0]
+          if (!war) return { state: s, outcome: 'noWar', targets: named }
+          const leader = sideIn(war, country) === 'attackers' ? war.attacker : war.defender
+          s = makePeace(s, rules, leader, { war: war.id, provinces: [], terms: [] })
+        }
         break
       case 'raiders': {
         const shores = rules.provinces.filter((p) => {

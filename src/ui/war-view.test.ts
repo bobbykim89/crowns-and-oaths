@@ -19,7 +19,7 @@ const player = 'seirone'
 function atWar(battles = 0): GameState {
   let g = withPower(withRelation(newGame(rules, 1, player), player, 'aidmir', 20), player, 100)
   g = declareWar(onlyArmies(g, []), rules, player, 'aidmir')
-  return { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(battles) } } }
+  return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(battles) }] } }
 }
 const names = (list: readonly string[]) => list.map((c) => text.t(`country.${c}.name`)).join(', ')
 const section = (g: GameState) => warSectionView(g, rules, player, text)
@@ -28,10 +28,10 @@ test('the war section names the sides and the war points with their causes', () 
   expect(section(newGame(rules, 1, player))).toBeNull()
   const g = withProvince(atWar(30), 'hengara', { occupier: player })
   const v = section(g)!
-  const { attackers, defenders } = g.war.current!.sides
+  const { attackers, defenders } = g.war.wars[0]!.sides
   expect(v.sidesText).toBe(`${names(attackers)} against ${names(defenders)}`)
   expect(v.sidesText.startsWith(text.t('country.seirone.name'))).toBe(true)
-  const points = warPoints(g, rules)
+  const points = warPoints(g, rules, g.war.wars[0]!)
   const held = wholePoints(points.occupied)
   const total = wholePoints(points.total)
   expect(held).toBeGreaterThan(0)
@@ -47,10 +47,12 @@ test('peace is greyed with its reason until 50 points or a stalemate', () => {
     ...calm,
     war: {
       ...calm.war,
-      current: {
-        ...calm.war.current!,
-        calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
-      },
+      wars: [
+        {
+          ...calm.war.wars[0]!,
+          calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
+        },
+      ],
     },
   }
   expect(section(stalled)!.peaceRefusal).toBeNull()
@@ -60,13 +62,13 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
   let g = withProvince(atWar(50), 'hengara', { occupier: player })
   g = addArmy(g, rules, 'army-90', 'aidmir', 'aidmir', Array<string>(8).fill('rebels'))
   g = addArmy(g, rules, 'army-91', player, 'seirone', Array<string>(12).fill('rebels'))
-  const value = wholePoints(provinceValue(g, rules, 'hengara'))
-  const points = wholePoints(warPoints(g, rules).total)
+  const value = wholePoints(provinceValue(g, rules, g.war.wars[0]!, 'hengara'))
+  const points = wholePoints(warPoints(g, rules, g.war.wars[0]!).total)
   const v = peaceDialogView(
     g,
     rules,
     player,
-    { provinces: ['hengara'], terms: ['reparations'] },
+    { war: 'war-1', provinces: ['hengara'], terms: ['reparations'] },
     text,
   )
   expect(v.pointsText).toBe(`War points +${points}`)
@@ -94,7 +96,7 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
     atWar(49),
     rules,
     player,
-    { provinces: [], terms: ['reparations'] },
+    { war: 'war-1', provinces: [], terms: ['reparations'] },
     text,
   )
   expect(short.refusal).toBe('Needs 50 war points or a stalemate')
@@ -102,7 +104,13 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
 
 test("a province the offer can't take is named in the refusal", () => {
   const g = atWar(60)
-  const v = peaceDialogView(g, rules, player, { provinces: ['hengara'], terms: [] }, text)
+  const v = peaceDialogView(
+    g,
+    rules,
+    player,
+    { war: 'war-1', provinces: ['hengara'], terms: [] },
+    text,
+  )
   expect(v.refusal).toBe(`${text.t('province.hengara.name')} can't be taken`)
 })
 
@@ -112,7 +120,7 @@ test('the verdict names their held capital, and a stalemate', () => {
     g,
     rules,
     player,
-    { provinces: [], terms: ['reparations', 'guaranteedTrade', 'humiliation'] },
+    { war: 'war-1', provinces: [], terms: ['reparations', 'guaranteedTrade', 'humiliation'] },
     text,
   )
   expect(v.verdictTooltip).toContain('Their capital is held +10')
@@ -123,13 +131,21 @@ test('the verdict names their held capital, and a stalemate', () => {
     ...calm,
     war: {
       ...calm.war,
-      current: {
-        ...calm.war.current!,
-        calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
-      },
+      wars: [
+        {
+          ...calm.war.wars[0]!,
+          calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
+        },
+      ],
     },
   }
-  const white = peaceDialogView(stalled, rules, player, { provinces: [], terms: [] }, text)
+  const white = peaceDialogView(
+    stalled,
+    rules,
+    player,
+    { war: 'war-1', provinces: [], terms: [] },
+    text,
+  )
   expect(white.verdict).toBe('Will accept (-10)')
   expect(white.verdictTooltip.at(-1)).toBe('The war has stalled: they accept peace with no terms')
   expect(white.noTermsRefusal).toBeNull()

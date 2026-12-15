@@ -45,16 +45,20 @@ test('justifying a claim is refused at 30 or more, while another runs, when clai
     ...s,
     war: {
       ...s.war,
-      current: {
-        attacker: 'north',
-        defender: 'south',
-        sides: { attackers: ['north'], defenders: ['south'] },
-        since: s.day,
-        claimed: false,
-        battles: 0,
-        calm: { points: 0, since: s.day },
-        captives: [],
-      },
+      wars: [
+        {
+          id: 'war-1',
+          attacker: 'north',
+          defender: 'south',
+          sides: { attackers: ['north'], defenders: ['south'] },
+          since: s.day,
+          claimed: false,
+          battles: 0,
+          calm: { points: 0, since: s.day },
+          captives: [],
+          offerAfter: {},
+        },
+      ],
     },
   }
   expect(refusal(war, justify).reason).toBe('ui.war.refusal.atWarWith')
@@ -63,7 +67,7 @@ test('justifying a claim is refused at 30 or more, while another runs, when clai
   )
   const running = {
     ...s,
-    war: { ...s.war, justifying: { country: 'north', on: 'south', daysLeft: 3 } },
+    war: { ...s.war, justifying: [{ country: 'north', on: 'south', daysLeft: 3 }] },
   }
   expect(refusal(running, justify).reason).toBe('ui.war.refusal.justifying')
   expect(refusal(withRelation(s, 'north', 'south', 30), justify)).toEqual({
@@ -75,7 +79,7 @@ test('justifying a claim is refused at 30 or more, while another runs, when clai
   )
   expect(applyCommand(withRelation(s, 'north', 'south', 29), rules, 'north', justify).ok).toBe(true)
   // Offering peace with no war on is refused.
-  expect(refusal(s, { type: 'offerPeace', provinces: [], terms: [] }).reason).toBe(
+  expect(refusal(s, { type: 'offerPeace', war: 'war-1', provinces: [], terms: [] }).reason).toBe(
     'ui.war.refusal.noWar',
   )
 })
@@ -87,11 +91,9 @@ test("a claim's gold is on the claims line", () => {
   const north = result.state.countries.north!
   expect(north.stock.gold).toBe(fixed(440))
   expect(north.month.gold.claims).toBe(-fixed(60))
-  expect(result.state.war.justifying).toEqual({
-    country: 'north',
-    on: 'south',
-    daysLeft: monthsToDays(rules, 7),
-  })
+  expect(result.state.war.justifying).toEqual([
+    { country: 'north', on: 'south', daysLeft: monthsToDays(rules, 7) },
+  ])
 })
 
 const declare: Command = { type: 'declareWar', target: 'south' }
@@ -108,9 +110,7 @@ function refusalIn(state: GameState, r: typeof rules, command: Command) {
 test('declaring war is refused at war, on a fellow Federation member, past a treaty, at 30 or more, without the power, or on a landless country', () => {
   const s = armed()
   expect(refusal(s, { type: 'declareWar', target: 'north' }).reason).toBe('ui.diplomacy.self')
-  expect(refusal(withWar(s, ['north'], ['south']), declare).reason).toBe(
-    'ui.war.refusal.alreadyAtWar',
-  )
+  expect(refusal(withWar(s, ['north'], ['south']), declare).reason).toBe('ui.war.refusal.atWarWith')
   const east = withEast()
   expect(
     refusalIn(withRelation(armed(east), 'north', 'east', 0), east, {
@@ -188,7 +188,7 @@ test('war without a claim costs −20 stability target until peace; with one, no
   const s = armed()
   const result = applyCommand(s, rules, 'north', declare)
   if (!result.ok) throw new Error(result.refusal.reason)
-  expect(result.state.war.current!.claimed).toBe(false)
+  expect(result.state.war.wars[0]!.claimed).toBe(false)
   expect(result.state.countries.north!.modifiers).toContainEqual(
     expect.objectContaining({
       from: 'military',
@@ -200,7 +200,7 @@ test('war without a claim costs −20 stability target until peace; with one, no
   )
   const claimed = applyCommand(withClaim(s, 'north', 'south', s.day + 100), rules, 'north', declare)
   if (!claimed.ok) throw new Error(claimed.refusal.reason)
-  expect(claimed.state.war.current!.claimed).toBe(true)
+  expect(claimed.state.war.wars[0]!.claimed).toBe(true)
   expect(claimed.state.countries.north!.modifiers.some((m) => m.source === 'warNoClaim')).toBe(
     false,
   )

@@ -1,4 +1,3 @@
-import { hostile } from './battles'
 import { conquestShare, enslave } from './slaves'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -8,13 +7,25 @@ import { addModifier, monthsToDays } from './modifiers'
 import type { NavalBattle } from './navy'
 import { capitalOf, cedeProvince, ownedBy } from './ownership'
 import { notify } from './succession'
-import { sideOf, type PeaceTerm, type PeaceTermId } from './war'
+import {
+  atWar,
+  sideIn,
+  warById,
+  withoutWar,
+  type Captive,
+  type PeaceTerm,
+  type PeaceTermId,
+  type War,
+  type WarSide,
+} from './war'
 import { isStalemate, provinceValue, warPoints } from './war-points'
 
 // Peace: what an offer costs, how the enemy answers it (the factors, capitulation, the stalemate), and the
 // peace itself: provinces ceded, terms started, everything the war held ended. Plus the reparations each 1st.
 
 export interface PeaceOffer {
+  /** The war's id. */
+  war: string
   provinces: readonly string[]
   terms: readonly PeaceTermId[]
 }
@@ -49,30 +60,61 @@ function termCost(rules: GameRules, term: PeaceTermId): Fixed {
 
 /** The war points an offer costs: each province's value plus each term's cost (return captives costs 0). */
 export function offerCost(state: GameState, rules: GameRules, offer: PeaceOffer): Fixed {
+  const war = warById(state, offer.war)
   let cost = 0
-  for (const p of offer.provinces) cost += provinceValue(state, rules, p)
+  if (war) for (const p of offer.provinces) cost += provinceValue(state, rules, war, p)
   for (const t of offer.terms) cost += termCost(rules, t)
   return cost
 }
 
-/** The soldiers in the armies of the countries of `side`. */
-function sideSoldiers(state: GameState, side: 'attackers' | 'defenders'): Fixed {
+/** The soldiers in the armies of the countries of `side` in `war`. */
+function sideSoldiers(state: GameState, war: War, side: WarSide): Fixed {
   let total = 0
   for (const army of Object.values(state.military.armies)) {
-    if (army.country !== REBELS && sideOf(state, army.country) === side) {
+    if (army.country !== REBELS && sideIn(war, army.country) === side) {
       total += armySoldiers(army)
     }
   }
   return total
 }
 
-export function peaceAnswer(state: GameState, rules: GameRules, offer: PeaceOffer): PeaceAnswer {
+export const otherSideOf = (side: WarSide): WarSide =>
+  side === 'attackers' ? 'defenders' : 'attackers'
+
+/** The leader of `side` in `war`. */
+export const leaderOf = (war: War, side: WarSide): string =>
+  side === 'attackers' ? war.attacker : war.defender
+
+/** `war`'s points as `side` reads them: the attackers' as they are, the defenders' negated. */
+export function pointsFor(state: GameState, rules: GameRules, war: War, side: WarSide): Fixed {
+  const { total } = warPoints(state, rules, war)
+  return side === 'attackers' ? total : -total
+}
+
+const NO_ANSWER: PeaceAnswer = {
+  factors: [],
+  total: 0,
+  accepts: false,
+  how: 'factors',
+  soldiers: { ours: 0, theirs: 0 },
+}
+
+/** How the other side's leader answers `offerer`'s offer, read from the offerer's side. */
+export function peaceAnswer(
+  state: GameState,
+  rules: GameRules,
+  offerer: string,
+  offer: PeaceOffer,
+): PeaceAnswer {
   const { acceptance, peace } = rules.military.war
-  const war = state.war.current
-  const points = warPoints(state, rules).total
+  const war = warById(state, offer.war)
+  const side = war ? sideIn(war, offerer) : null
+  if (!war || side === null) return NO_ANSWER
+  const other = otherSideOf(side)
+  const points = pointsFor(state, rules, war, side)
   const cost = offerCost(state, rules, offer)
-  const ours = sideSoldiers(state, 'attackers')
-  const theirs = sideSoldiers(state, 'defenders')
+  const ours = sideSoldiers(state, war, side)
+  const theirs = sideSoldiers(state, war, other)
   const factors: { factor: PeaceFactor; value: Fixed }[] = [
     { factor: 'warPoints', value: points },
     { factor: 'terms', value: -cost },
@@ -80,9 +122,9 @@ export function peaceAnswer(state: GameState, rules: GameRules, offer: PeaceOffe
   if (theirs >= mulWide(ours, acceptance.armiesStandShare)) {
     factors.push({ factor: 'armiesStand', value: acceptance.armiesStand })
   }
-  const capital = war ? capitalOf(state, war.defender) : null
+  const capital = capitalOf(state, leaderOf(war, other))
   const holder = capital === null ? null : state.provinces[capital]?.occupier
-  if (holder != null && sideOf(state, holder) === 'attackers') {
+  if (holder != null && sideIn(war, holder) === side) {
     factors.push({ factor: 'capitalHeld', value: acceptance.capitalHeld })
   }
   const total = factors.reduce((sum, f) => sum + f.value, 0)
@@ -91,20 +133,25 @@ export function peaceAnswer(state: GameState, rules: GameRules, offer: PeaceOffe
   if (points >= peace.capitulateAt && cost <= peace.capitulateAt) {
     return { factors, total, accepts: true, how: 'capitulation', soldiers }
   }
-  if (cost === 0 && offer.provinces.length === 0 && isStalemate(state, rules)) {
+  if (cost === 0 && offer.provinces.length === 0 && isStalemate(state, rules, war)) {
     return { factors, total, accepts: true, how: 'stalemate', soldiers }
   }
   return { factors, total, accepts: false, how: 'factors', soldiers }
 }
 
-/** The provinces the attackers may take: occupied by their side, never a country's last province. */
-export function takeable(state: GameState, rules: GameRules): readonly string[] {
+/** The provinces `side` may take in `war`: the other side's, occupied by its own, never a country's last province. */
+export function takeable(
+  state: GameState,
+  rules: GameRules,
+  war: War,
+  side: WarSide,
+): readonly string[] {
   return rules.provinces
     .filter((p) => {
       const here = state.provinces[p.key]
       if (!here || here.owner === null || here.occupier === null) return false
-      if (sideOf(state, here.owner) !== 'defenders') return false
-      if (sideOf(state, here.occupier) !== 'attackers') return false
+      if (sideIn(war, here.owner) !== otherSideOf(side)) return false
+      if (sideIn(war, here.occupier) !== side) return false
       return ownedBy(state, rules, here.owner).length > 1
     })
     .map((p) => p.key)
@@ -117,58 +164,83 @@ export function ransomOf(rules: GameRules, captives: readonly Commander[]): Fixe
   return rules.military.war.terms.ransomPerPoint * points
 }
 
-/** The peace signed: provinces ceded to the player, terms started, everything the decisions list ended. */
-export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer): GameState {
-  const war = state.war.current
+/**
+ * The war with `id` gone, and with it what held only because of it: between countries it set on opposite
+ * sides and no longer at war in another, occupations and sieges end and battles end with no result; then
+ * armies standing where they may no longer enter go home.
+ */
+export function endWar(state: GameState, rules: GameRules, id: string): GameState {
+  const war = warById(state, id)
   if (!war) return state
-  const player = war.attacker
-  const enemies = war.sides.defenders
+  let s = withoutWar(state, id)
+  const over = (a: string | null, b: string | null) => {
+    if (a === null || b === null) return false
+    const sa = sideIn(war, a)
+    const sb = sideIn(war, b)
+    return sa !== null && sb !== null && sa !== sb && !atWar(s, a, b)
+  }
+  const provinces = { ...s.provinces }
+  let changed = false
+  for (const [key, here] of Object.entries(provinces)) {
+    const occupier = over(here.occupier, here.owner) ? null : here.occupier
+    const controller = occupier ?? here.owner
+    const siege = here.siege !== null && over(here.siege.country, controller) ? null : here.siege
+    if (occupier !== here.occupier || siege !== here.siege) {
+      provinces[key] = { ...here, occupier, siege }
+      changed = true
+    }
+  }
+  if (changed) s = { ...s, provinces }
+  const battles: Record<string, Battle> = {}
+  for (const [bid, battle] of Object.entries(s.military.battles)) {
+    const a = s.military.armies[battle.attacker.armies[0] ?? '']
+    const d = s.military.armies[battle.defender.armies[0] ?? '']
+    if (!(a && d && over(a.country, d.country))) battles[bid] = battle
+  }
+  s = { ...s, military: { ...s.military, battles } }
+  const navalBattles: Record<string, NavalBattle> = {}
+  for (const [bid, battle] of Object.entries(s.navy.battles)) {
+    // A fleet sunk today stays listed until the next day's join: judge by one still afloat.
+    const afloat = (ids: readonly string[]) => ids.map((x) => s.navy.fleets[x]).find(Boolean)
+    const a = afloat(battle.attacker.fleets)
+    const d = afloat(battle.defender.fleets)
+    if (!(a && d && over(a.country, d.country))) navalBattles[bid] = battle
+  }
+  s = { ...s, navy: { ...s.navy, battles: navalBattles } }
+  return sendHome(s, rules)
+}
+
+/** The peace `offerer` (a leader) signed: provinces ceded to it, terms started, the war ended. */
+export function makePeace(
+  state: GameState,
+  rules: GameRules,
+  offerer: string,
+  offer: PeaceOffer,
+): GameState {
+  const war = warById(state, offer.war)
+  const side = war ? sideIn(war, offerer) : null
+  if (!war || side === null) return state
+  const player = leaderOf(war, side)
+  const loser = leaderOf(war, otherSideOf(side))
+  const sideCountries = war.sides[side]
+  const enemies = war.sides[otherSideOf(side)]
   let s = state
   // A faction that keeps slaves enslaves its share of each conquered province's free people.
   const enslaved = conquestShare(state, rules, player)
   for (const p of offer.provinces) s = enslave(cedeProvince(s, rules, p, player), p, enslaved)
-  // Every other occupation and every siege ends.
-  const provinces = { ...s.provinces }
-  for (const [key, here] of Object.entries(provinces)) {
-    if (here.occupier !== null || here.siege !== null) {
-      provinces[key] = { ...here, occupier: null, siege: null }
-    }
-  }
-  s = { ...s, provinces }
-  // Battles between the sides end with no result.
-  const battles: Record<string, Battle> = {}
-  for (const [id, battle] of Object.entries(s.military.battles)) {
-    const a = s.military.armies[battle.attacker.armies[0] ?? '']
-    const d = s.military.armies[battle.defender.armies[0] ?? '']
-    const between =
-      a && d && a.country !== REBELS && d.country !== REBELS && hostile(s, a.country, d.country)
-    if (!between) battles[id] = battle
-  }
-  s = { ...s, military: { ...s.military, battles } }
-  const navalBattles: Record<string, NavalBattle> = {}
-  for (const [id, battle] of Object.entries(s.navy.battles)) {
-    // A fleet sunk today stays listed until the next day's join: judge by one still afloat.
-    const afloat = (ids: readonly string[]) => ids.map((id) => s.navy.fleets[id]).find(Boolean)
-    const a = afloat(battle.attacker.fleets)
-    const d = afloat(battle.defender.fleets)
-    if (!(a && d && hostile(s, a.country, d.country))) navalBattles[id] = battle
-  }
-  s = { ...s, navy: { ...s.navy, battles: navalBattles } }
-  // Captives come home for their ransom, or are lost.
+  // The offering side's captives come home for the offerer's ransom, or are lost.
   const until = s.day + monthsToDays(rules, rules.military.war.peace.termYears * 12)
-  const freed = offer.terms.includes('returnCaptives') ? war.captives : []
+  const freed: readonly Captive[] = offer.terms.includes('returnCaptives')
+    ? war.captives.filter((c) => sideCountries.includes(c.country))
+    : []
   const here = s.countries[player]!
   const ransom = ransomOf(rules, freed)
-  const modifiers = here.modifiers.filter(
-    (m) => !(m.from === 'military' && m.source === 'warNoClaim'),
-  )
   s = {
     ...s,
     countries: {
       ...s.countries,
       [player]: {
         ...here,
-        modifiers,
         stock: { ...here.stock, gold: here.stock.gold - ransom },
         month: {
           ...here.month,
@@ -176,33 +248,8 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
         },
       },
     },
-    military: {
-      ...s.military,
-      commanders: {
-        ...s.military.commanders,
-        [player]: [...(s.military.commanders[player] ?? []), ...freed.filter((c) => !c.admiral)],
-      },
-    },
-    navy: {
-      ...s.navy,
-      admirals: {
-        ...s.navy.admirals,
-        [player]: [
-          ...(s.navy.admirals[player] ?? []),
-          ...freed
-            .filter((c) => c.admiral)
-            .map((c): Commander => ({
-              id: c.id,
-              given: c.given,
-              family: c.family,
-              offense: c.offense,
-              defense: c.defense,
-              born: c.born,
-            })),
-        ],
-      },
-    },
   }
+  for (const c of freed) s = withFreedCaptive(s, c)
   // The terms that run on, and humiliation.
   // A term already running between the same two countries is renewed, never doubled.
   const renewed = (['reparations', 'guaranteedTrade'] as const).filter((k) =>
@@ -210,16 +257,16 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
   )
   const terms: PeaceTerm[] = [
     ...s.war.terms.filter(
-      (t) => !(renewed.includes(t.kind) && t.from === war.defender && t.to === player),
+      (t) => !(renewed.includes(t.kind) && t.from === loser && t.to === player),
     ),
-    ...renewed.map((kind) => ({ kind, from: war.defender, to: player, until })),
+    ...renewed.map((kind) => ({ kind, from: loser, to: player, until })),
   ]
   if (offer.terms.includes('humiliation')) {
     s = {
       ...s,
       countries: {
         ...s.countries,
-        [war.defender]: addModifier(s.countries[war.defender]!, {
+        [loser]: addModifier(s.countries[loser]!, {
           from: 'military',
           source: 'humiliated',
           kind: 'stabilityTarget',
@@ -230,17 +277,73 @@ export function makePeace(state: GameState, rules: GameRules, offer: PeaceOffer)
       },
     }
   }
-  const claims = s.war.claims.filter((c) => !enemies.includes(c.on))
-  s = { ...s, war: { ...s.war, current: null, claims, terms } }
-  // The player's armies on land they may no longer enter go home.
-  s = sendHome(s, rules)
+  // Claims across the sides end with the war.
+  const claims = s.war.claims.filter(
+    (c) =>
+      !(
+        (sideCountries.includes(c.country) && enemies.includes(c.on)) ||
+        (enemies.includes(c.country) && sideCountries.includes(c.on))
+      ),
+  )
+  s = { ...s, war: { ...s.war, claims, terms } }
+  s = endWar(s, rules, war.id)
+  s = withoutNoClaimPenalty(s, war.attacker)
+  const me = s.player
+  const mine = me === null ? null : sideIn(war, me)
+  if (me === null || mine === null) return s
   return notify(s, {
     notice: 'peace',
-    country: player,
-    with: war.defender,
+    country: me,
+    with: leaderOf(war, otherSideOf(mine)),
     provinces: [...offer.provinces],
     terms: [...offer.terms],
   })
+}
+
+/** A freed captive back with its own country: a commander to its commanders, an admiral to its admirals. */
+function withFreedCaptive(state: GameState, c: Captive): GameState {
+  const commander: Commander = {
+    id: c.id,
+    given: c.given,
+    family: c.family,
+    offense: c.offense,
+    defense: c.defense,
+    born: c.born,
+  }
+  if (c.admiral) {
+    return {
+      ...state,
+      navy: {
+        ...state.navy,
+        admirals: {
+          ...state.navy.admirals,
+          [c.country]: [...(state.navy.admirals[c.country] ?? []), commander],
+        },
+      },
+    }
+  }
+  return {
+    ...state,
+    military: {
+      ...state.military,
+      commanders: {
+        ...state.military.commanders,
+        [c.country]: [...(state.military.commanders[c.country] ?? []), commander],
+      },
+    },
+  }
+}
+
+/** The no-claim penalty gone from `attacker` once it attacks no war it declared without a claim. */
+export function withoutNoClaimPenalty(state: GameState, attacker: string): GameState {
+  const still = state.war.wars.some((w) => w.attacker === attacker && !w.claimed)
+  const here = state.countries[attacker]
+  if (still || !here) return state
+  const modifiers = here.modifiers.filter(
+    (m) => !(m.from === 'military' && m.source === 'warNoClaim'),
+  )
+  if (modifiers.length === here.modifiers.length) return state
+  return { ...state, countries: { ...state.countries, [attacker]: { ...here, modifiers } } }
 }
 
 /**

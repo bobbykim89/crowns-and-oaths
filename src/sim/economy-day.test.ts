@@ -238,9 +238,10 @@ test('ledgers add up through a war, a peace and its reparations', () => {
   })
   let g = withPower(withRelation(newGame(rules, 3, 'north'), 'north', 'south', 20), 'north', 100)
   g = declareWar(g, rules, 'north', 'south')
-  g = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  g = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
   const result = applyCommand(g, rules, 'north', {
     type: 'offerPeace',
+    war: 'war-1',
     provinces: [],
     terms: ['reparations', 'humiliation'],
   })

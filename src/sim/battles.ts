@@ -16,7 +16,7 @@ import {
 import { controllerOf } from './ownership'
 import { factionBonus } from './meters'
 import { fortressIn, researchBonus } from './research'
-import { atWar, sideOf } from './war'
+import { atWar, onSameSide } from './war'
 
 // Battles as pure rules: who fights whom, a side's power with what made it, the day's losses and the
 // morale each side loses. The daily step that starts, fights and ends battles is in battle-day.ts.
@@ -112,10 +112,7 @@ function fortressDefense(
 ): Fixed {
   const holder = controllerOf(state, province)
   if (holder === null) return 0
-  const side = sideOf(state, holder)
-  const ours = armies.some(
-    (a) => a.country === holder || (side !== null && sideOf(state, a.country) === side),
-  )
+  const ours = armies.some((a) => onSameSide(state, a.country, holder))
   if (!ours) return 0
   return fortressIn(state, rules, province)?.defense ?? 0
 }

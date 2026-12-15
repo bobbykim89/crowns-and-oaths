@@ -45,18 +45,23 @@ const occupy = (s: GameState, ...keys: string[]) =>
   keys.reduce((x, k) => withProvince(x, k, { occupier: 'north' }), s)
 const withBattles = (s: GameState, points: number): GameState => ({
   ...s,
-  war: { ...s.war, current: { ...s.war.current!, battles: fixed(points) } },
+  war: { ...s.war, wars: [{ ...s.war.wars[0]!, battles: fixed(points) }] },
 })
 const stalemate = (s: GameState, r: GameRules = rules): GameState => ({
   ...s,
   war: {
     ...s.war,
-    current: { ...s.war.current!, calm: { points: 0, since: s.day - monthsToDays(r, 5 * 12) } },
+    wars: [{ ...s.war.wars[0]!, calm: { points: 0, since: s.day - monthsToDays(r, 5 * 12) } }],
   },
 })
-const offer = (provinces: string[], terms: PeaceTermId[] = []) => ({ provinces, terms })
+const offer = (provinces: string[], terms: PeaceTermId[] = []) => ({
+  war: 'war-1',
+  provinces,
+  terms,
+})
 const peace = (provinces: string[], terms: PeaceTermId[] = []): Command => ({
   type: 'offerPeace',
+  war: 'war-1',
   provinces,
   terms,
 })
@@ -94,7 +99,7 @@ test("an offer costs its provinces' values and its terms; it may not cost more t
 
 test('the enemy accepts when war points − cost + factors ≥ 0, showing each factor', () => {
   let s = occupy(atWar(), 'c') // 80 points, their capital held
-  const plain = peaceAnswer(s, rules, offer([], ['reparations']))
+  const plain = peaceAnswer(s, rules, 'north', offer([], ['reparations']))
   expect(plain.factors).toEqual([
     { factor: 'warPoints', value: fixed(80) },
     { factor: 'terms', value: -fixed(15) },
@@ -111,7 +116,7 @@ test('the enemy accepts when war points − cost + factors ≥ 0, showing each f
     'c',
     ['levy'],
   )
-  const beaten = peaceAnswer(s, rules, offer([], ['reparations']))
+  const beaten = peaceAnswer(s, rules, 'north', offer([], ['reparations']))
   expect(beaten.factors.map((f) => f.factor)).toEqual(['warPoints', 'terms', 'capitalHeld'])
   expect(beaten.soldiers).toEqual({ ours: fixed(4000), theirs: fixed(1000) })
   // Reparations at 20: 50 from battles, nothing held, no armies on either side: 50 − 45 − 10 = −5.
@@ -122,6 +127,7 @@ test('the enemy accepts when war points − cost + factors ≥ 0, showing each f
   const answer = peaceAnswer(
     short,
     dear,
+    'north',
     offer([], ['reparations', 'guaranteedTrade', 'humiliation']),
   )
   expect(answer).toMatchObject({ total: -fixed(5), accepts: false })
@@ -140,7 +146,7 @@ test('at 100 war points the enemy accepts any offer up to 100', () => {
   // 100 points from battles, nothing held. Every term costs 99; 100 − 99 − 10 = −9, but they capitulate.
   const s = withBattles(atWar(r), 100)
   const terms: PeaceTermId[] = ['reparations', 'guaranteedTrade', 'humiliation']
-  expect(peaceAnswer(s, r, offer([], terms))).toMatchObject({
+  expect(peaceAnswer(s, r, 'north', offer([], terms))).toMatchObject({
     total: -fixed(9),
     accepts: true,
     how: 'capitulation',
@@ -155,22 +161,27 @@ test('at 100 war points the enemy accepts any offer up to 100', () => {
 
 test('peace with no terms is accepted after a stalemate', () => {
   const s = stalemate(atWar())
-  expect(peaceAnswer(s, rules, offer([]))).toMatchObject({ accepts: true, how: 'stalemate' })
-  expect(peaceAnswer(s, rules, offer([], ['returnCaptives']))).toMatchObject({ accepts: true })
+  expect(peaceAnswer(s, rules, 'north', offer([]))).toMatchObject({
+    accepts: true,
+    how: 'stalemate',
+  })
+  expect(peaceAnswer(s, rules, 'north', offer([], ['returnCaptives']))).toMatchObject({
+    accepts: true,
+  })
   expect(refusal(s, peace([], ['reparations']))?.reason).toBe('ui.war.refusal.tooDear')
-  expect(signed(s, peace([])).war.current).toBeNull()
+  expect(signed(s, peace([])).war.wars).toEqual([])
 })
 
 test("a country's last province can't be taken", () => {
   const both = occupy(atWar(), 'c', 'd')
-  expect(takeable(both, rules)).toEqual(['c', 'd'])
+  expect(takeable(both, rules, both.war.wars[0]!, 'attackers')).toEqual(['c', 'd'])
   expect(refusal(both, peace(['c', 'd']))).toEqual({
     reason: 'ui.war.refusal.lastProvince',
     params: { province: 'd' },
   })
   // With only c, south's one province is never takeable.
   const lone = occupy(atWar(testRules()), 'c')
-  expect(takeable(lone, testRules())).toEqual([])
+  expect(takeable(lone, testRules(), lone.war.wars[0]!, 'attackers')).toEqual([])
   expect(refusal(lone, peace(['c']), testRules())).toEqual({
     reason: 'ui.war.refusal.notTakeable',
     params: { province: 'c' },
@@ -185,7 +196,7 @@ test("taken provinces become the player's, non-core; other occupations end", () 
   expect(isCore(s, 'd')).toBe(false)
   expect(s.provinces.c!.occupier).toBeNull()
   expect(s.provinces.c!.owner).toBe('south')
-  expect(s.war.current).toBeNull()
+  expect(s.war.wars).toEqual([])
   expect(s.countries.north!.pending).toContainEqual(
     expect.objectContaining({ notice: 'peace', country: 'north', provinces: ['d'], terms: [] }),
   )
@@ -198,7 +209,7 @@ test("peace ends the sides' battles and sieges and sends the player's armies hom
   s = addArmy(s, rules, 'army-3', 'south', 'd', ['levy'])
   s = addBattle(s, ['army-2'], ['army-3'])
   s = withProvince(s, 'd', { siege: { country: 'north', days: 3 } })
-  const after = makePeace(s, rules, offer([]))
+  const after = makePeace(s, rules, 'north', offer([]))
   expect(after.military.battles).toEqual({})
   expect(after.provinces.d!.siege).toBeNull()
   // c and d are south's again: north's armies go to its nearest own province, a.
@@ -256,7 +267,10 @@ test('returning captured commanders frees them for 10 gold × their points each;
   s = {
     ...s,
     military: { ...s.military, commanders: { ...s.military.commanders, north: [] } },
-    war: { ...s.war, current: { ...s.war.current!, captives: [commander] } },
+    war: {
+      ...s.war,
+      wars: [{ ...s.war.wars[0]!, captives: [{ ...commander, country: 'north' }] }],
+    },
   }
   const freed = signed(s, peace([], ['returnCaptives']))
   expect(freed.military.commanders.north).toEqual([commander])
@@ -283,7 +297,7 @@ test("the war's claims end with it", () => {
 test('armies of any size weigh in the answer', () => {
   let s = addArmy(atWar(), rules, 'army-1', 'north', 'a', Array<string>(60).fill('levy'))
   s = addArmy(s, rules, 'army-2', 'south', 'c', Array<string>(40).fill('levy'))
-  const answer = peaceAnswer(s, rules, offer([]))
+  const answer = peaceAnswer(s, rules, 'north', offer([]))
   expect(answer.soldiers).toEqual({ ours: fixed(60_000), theirs: fixed(40_000) })
   expect(answer.factors.map((f) => f.factor)).toContain('armiesStand')
 })
@@ -293,7 +307,7 @@ test('a second peace with the same terms renews them rather than adding them up'
   const once = signed(withBattles(atWar(), 60), peace([], terms))
   const later = { ...once, day: once.day + 30 }
   const again = withBattles(declareWar(later, rules, 'north', 'south'), 60)
-  const twice = signed(again, peace([], terms))
+  const twice = signed(again, { ...peace([], terms), war: 'war-2' } as Command)
   const until = twice.day + monthsToDays(rules, 4 * 12)
   expect(twice.war.terms).toEqual([
     { kind: 'reparations', from: 'south', to: 'north', until },
@@ -319,18 +333,18 @@ const slaveKeeping = (conquest: GameRules['factions']['slaves']['conquest']) => 
 
 test("a conquering faction enslaves its share of a conquered province's free people", () => {
   const r = slaveKeeping([{ faction: 'masters', share: percent(30) }])
-  const after = makePeace(occupy(atWar(r), 'd'), r, offer(['d']))
+  const after = makePeace(occupy(atWar(r), 'd'), r, 'north', offer(['d']))
   expect(after.provinces.d).toMatchObject({ owner: 'north', population: 150_000, slaves: 45_000 })
 })
 
 test("a caste faction enslaves its rigidity's share", () => {
   const r = slaveKeeping([{ faction: 'masters', meter: 'rigidity', perPoint: percent(0.2) }])
-  const after = makePeace(occupy(atWar(r), 'd'), r, offer(['d']))
+  const after = makePeace(occupy(atWar(r), 'd'), r, 'north', offer(['d']))
   expect(after.provinces.d!.slaves).toBe(18_000)
 })
 
 test('a country whose faction keeps no slaves enslaves nobody', () => {
-  const after = makePeace(occupy(atWar(), 'd'), rules, offer(['d']))
+  const after = makePeace(occupy(atWar(), 'd'), rules, 'north', offer(['d']))
   expect(after.provinces.d!.slaves).toBe(0)
 })
 
@@ -340,6 +354,6 @@ test('a province freed on its way out is enslaved again on its way back', () => 
   let s = withProvince(atWar(r), 'd', { owner: 'north', slaves: 40_000 })
   s = cedeProvince(s, r, 'd', 'south')
   expect(s.provinces.d).toMatchObject({ population: 150_000, slaves: 0 })
-  const back = makePeace(occupy(s, 'd'), r, offer(['d']))
+  const back = makePeace(occupy(s, 'd'), r, 'north', offer(['d']))
   expect(back.provinces.d!.slaves).toBe(45_000)
 })

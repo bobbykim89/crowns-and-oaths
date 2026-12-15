@@ -202,7 +202,7 @@ test('the war section shows the sides and points, and Make peace opens the dialo
   fireEvent.click(war.querySelector('.wiki-link')!)
   expect(opened.at(-1)).toBe('war')
   cleanup()
-  const winning = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
+  const winning = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
   const later = renderPanel(winning)
   fireEvent.click(screen.getByTestId('military-make-peace'))
   expect(later.peace()).toBe(1)
