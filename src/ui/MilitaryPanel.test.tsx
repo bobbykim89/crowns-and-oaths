@@ -53,7 +53,7 @@ function setup(): GameState {
       [player]: { ...here, stock: { ...here.stock, gold: fixed(10_000), equipment: fixed(500) } },
     },
   }
-  g = act(g, { type: 'hireCommander', candidate: g.military.candidates[0]!.id })
+  g = act(g, { type: 'hireCommander', candidate: g.military.candidates[player]![0]!.id })
   return act(g, { type: 'hireMercenary', unit: 'dagorian_nomads' })
 }
 
@@ -98,7 +98,7 @@ test('the Military panel has its sections in order and gives every order', () =>
   fireEvent.click(screen.getByTestId(`military-dismiss-${commander.id}`))
   expect(commands.at(-1)).toEqual({ type: 'dismissCommander', commander: commander.id })
 
-  const candidate = g.military.candidates[0]!
+  const candidate = g.military.candidates[player]![0]!
   fireEvent.click(screen.getByTestId(`military-hire-${candidate.id}`))
   expect(commands.at(-1)).toEqual({ type: 'hireCommander', candidate: candidate.id })
 

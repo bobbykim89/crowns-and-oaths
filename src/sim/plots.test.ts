@@ -214,8 +214,8 @@ test("over a year with plots, every month's ledger lines add up to each stock's 
     { type: 'plot', plot: 'illness', person: 'north-0' },
     { type: 'plot', plot: 'accident', person: 'north-2' },
   ]
-  // Played as north, but with the dice of a game without a player: no commander candidates roll first.
-  const start = { ...newGame(rules, 1), player: 'north' }
+  // A seed on which more than three of the plots succeed over the year.
+  const start = newGame(rules, 2, 'north')
   let s: GameState = setStock(normal(start), 'north', 'gold', fixed(100_000))
   let plotted = 0
   for (let month = 0; month < 12; month++) {

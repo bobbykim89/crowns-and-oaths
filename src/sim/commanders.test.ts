@@ -7,7 +7,7 @@ import { nextFloat, seedDice, type DiceState } from './dice'
 import { fixed, roundDiv } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { armiesOf, maxMorale, type Army, type Commander } from './military'
-import { onNextFirst, runDays, setStock, testRules, withRules } from './test-rules'
+import { onNextFirst, runDays, setStock, testRules, withEast, withRules } from './test-rules'
 
 const rules = testRules()
 const game = (r: GameRules = rules) => newGame(r, 1, 'north')
@@ -71,10 +71,10 @@ const withArmy = (state: GameState, id: string, units: string[], extra: Partial<
 }
 const armyIn = (s: GameState, id: string) => s.military.armies[id]
 
-test('three candidates roll on the start date and each 1 January, for the player only', () => {
+test("three candidates roll on the start date and each 1 January: the player's", () => {
   const g = game()
-  expect(g.military.candidates).toHaveLength(3)
-  for (const c of g.military.candidates) {
+  expect(g.military.candidates.north!).toHaveLength(3)
+  for (const c of g.military.candidates.north!) {
     expect(c.offense).toBeGreaterThanOrEqual(1)
     expect(c.offense).toBeLessThanOrEqual(6)
     expect(c.defense).toBeGreaterThanOrEqual(1)
@@ -84,28 +84,57 @@ test('three candidates roll on the start date and each 1 January, for the player
     expect(ageOf(rules, c, g.day)).toBeGreaterThanOrEqual(20)
     expect(ageOf(rules, c, g.day)).toBeLessThanOrEqual(35)
   }
-  expect(newGame(rules, 1).military.candidates).toEqual([])
   // The next 1 January: three new ones.
   const eve = { ...g, day: g.day + year - 1 }
   const next = runDays(eve, 1)
-  expect(next.military.candidates).toHaveLength(3)
-  expect(next.military.candidates.map((c) => c.id)).not.toEqual(
-    g.military.candidates.map((c) => c.id),
+  expect(next.military.candidates.north!).toHaveLength(3)
+  expect(next.military.candidates.north!.map((c) => c.id)).not.toEqual(
+    g.military.candidates.north!.map((c) => c.id),
   )
   // Any other 1st: the same ones.
   const february = onNextFirst(g, rules)
-  expect(runDays({ ...february, day: february.day - 1 }, 1).military.candidates).toEqual(
-    g.military.candidates,
+  expect(runDays({ ...february, day: february.day - 1 }, 1).military.candidates.north!).toEqual(
+    g.military.candidates.north!,
+  )
+})
+
+test('every country with land rolls candidates on the start date and each 1 January, the player first', () => {
+  const r = withEast() // east holds no land
+  const g = newGame(r, 1, 'south')
+  expect(Object.keys(g.military.candidates)).toEqual(['south', 'north'])
+  expect(g.military.candidates.north).toHaveLength(3)
+  expect(Object.keys(newGame(r, 1).military.candidates)).toEqual(['north', 'south'])
+  // The player's roll keeps its place, so its candidates on a seed are as when it alone rolled.
+  expect(game().military.candidates.north).toEqual([
+    { id: 'commander-1', given: 'teodor', family: 'venn', offense: 4, defense: 4, born: 42498 },
+    { id: 'commander-2', given: 'aldo', family: 'venn', offense: 2, defense: 3, born: 42816 },
+    { id: 'commander-3', given: 'mira', family: 'pell', offense: 2, defense: 4, born: 43025 },
+  ])
+  const next = runDays({ ...g, day: g.day + year - 1 }, 1)
+  expect(next.military.candidates.north!.map((c) => c.id)).not.toEqual(
+    g.military.candidates.north!.map((c) => c.id),
+  )
+})
+
+test("a country that is not the player may hire its own candidate, not another's", () => {
+  const g = game()
+  const own = g.military.candidates.south![0]!
+  const s = ok(g, { type: 'hireCommander', candidate: own.id }, 'south')
+  expect(s.military.commanders.south!.map((c) => c.id)).toEqual([own.id])
+  expect(s.military.candidates.south!.map((c) => c.id)).not.toContain(own.id)
+  const theirs = g.military.candidates.north![0]!.id
+  expect(refusal(g, { type: 'hireCommander', candidate: theirs }, 'south')?.reason).toBe(
+    'ui.military.refusal.noCandidate',
   )
 })
 
 test('hiring, assigning, swapping, unassigning and dismissing a commander', () => {
   const g = withArmy(withArmy(game(), 'army-1', ['levy']), 'army-2', ['levy'])
-  const [first, second] = g.military.candidates
+  const [first, second] = g.military.candidates.north!
   let s = ok(g, { type: 'hireCommander', candidate: first!.id })
   s = ok(s, { type: 'hireCommander', candidate: second!.id })
   expect(s.military.commanders.north!.map((c) => c.id)).toEqual([first!.id, second!.id])
-  expect(s.military.candidates).toHaveLength(1)
+  expect(s.military.candidates.north!).toHaveLength(1)
   expect(refusal(s, { type: 'hireCommander', candidate: first!.id })?.reason).toBe(
     'ui.military.refusal.noCandidate',
   )

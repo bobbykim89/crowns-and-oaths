@@ -142,8 +142,7 @@ function commanderRefusal(
   command: CommanderCommand,
 ): Refusal | null {
   if (command.type === 'hireCommander') {
-    return state.player === country &&
-      state.military.candidates.some((c) => c.id === command.candidate)
+    return (state.military.candidates[country] ?? []).some((c) => c.id === command.candidate)
       ? null
       : refuse('ui.military.refusal.noCandidate')
   }
@@ -474,12 +473,16 @@ export function applyMilitaryCommand(
       return returnToPool(withArmies(state, { [army.id]: null }), country, recruited)
     }
     case 'hireCommander': {
-      const hired = state.military.candidates.find((c) => c.id === command.candidate)!
+      const own = state.military.candidates[country] ?? []
+      const hired = own.find((c) => c.id === command.candidate)!
       return {
         ...state,
         military: {
           ...state.military,
-          candidates: state.military.candidates.filter((c) => c.id !== hired.id),
+          candidates: {
+            ...state.military.candidates,
+            [country]: own.filter((c) => c.id !== hired.id),
+          },
           commanders: {
             ...state.military.commanders,
             [country]: [...(state.military.commanders[country] ?? []), hired],

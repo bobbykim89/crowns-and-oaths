@@ -471,3 +471,20 @@ test('a war whose leader has no land left ends in white peace', () => {
   expect(advanceDay(eve, four).war.wars).toEqual([])
   expect(advanceDay({ ...eve, day: eve.day - 1 }, four).war.wars).toHaveLength(1)
 })
+
+test("a country's captured commander comes home to it when ransomed", () => {
+  const s0 = setStock(atWar(), 'south', 'gold', fixed(500))
+  const captive = {
+    id: 'commander-90',
+    given: 'aldo',
+    family: 'venn',
+    offense: 2,
+    defense: 2,
+    born: 0,
+  }
+  const war = { ...s0.war.wars[0]!, captives: [{ ...captive, country: 'south' }] }
+  const s = { ...s0, war: { ...s0.war, wars: [war] } }
+  const after = makePeace(s, rules, 'south', offer([], ['returnCaptives']))
+  expect(after.military.commanders.south?.map((c) => c.id)).toEqual([captive.id])
+  expect(after.countries.south!.stock.gold).toBe(fixed(500) - fixed(40))
+})

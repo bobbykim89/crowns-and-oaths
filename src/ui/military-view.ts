@@ -562,7 +562,7 @@ export function militaryPanelView(
     }),
     candidates:
       game.player === player
-        ? game.military.candidates.map((c) => ({
+        ? (game.military.candidates[player] ?? []).map((c) => ({
             id: c.id,
             text: commanderText(text, rules, game, c),
             salaryText: t(UI_TEXT.militarySalary, {

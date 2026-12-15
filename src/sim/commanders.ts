@@ -5,9 +5,10 @@ import { ageOf, rollBorn } from './dynasty'
 import { roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Army, Commander } from './military'
+import { ownedBy } from './ownership'
 import { notify } from './succession'
 
-// Commanders, like advisors: the player's three candidates roll on the start date and each 1 January;
+// Commanders, like advisors: every landed country's three candidates roll on the start date and each 1 January;
 // hired ones draw a salary, lead an army each, and may die or retire on their birthday.
 
 /** A stat from the chances table: stat = index + 1. */
@@ -28,26 +29,39 @@ export function rollPick(dice: DiceState, list: readonly string[]): [string, Dic
 }
 
 /**
- * The player's candidates replaced (none when state.player is null): offense, defense, given, family, age,
- * then the day of the year they were born, in that order each.
+ * Every landed country's candidates replaced, the player's first (so its candidates on a seed don't depend on
+ * the others), then the rest in rules order: offense, defense, given, family, age, then the day of the year
+ * they were born, in that order each.
  */
 export function rollCommanders(state: GameState, rules: GameRules): GameState {
-  if (state.player === null) return state
   const { commanders } = rules.military
   const names = rules.advisors.names
   let dice = state.dice
   let nextId = state.military.nextId
-  const candidates: Commander[] = []
-  for (let i = 0; i < commanders.candidates; i++) {
-    let offense: number, defense: number, given: string, family: string, roll: number, born: number
-    ;[offense, dice] = rollStat(dice, commanders.statChances)
-    ;[defense, dice] = rollStat(dice, commanders.statChances)
-    ;[given, dice] = rollPick(dice, names.given)
-    ;[family, dice] = rollPick(dice, names.family)
-    ;[roll, dice] = nextFloat(dice)
-    const age = commanders.ageMin + Math.floor(roll * (commanders.ageMax - commanders.ageMin + 1))
-    ;[born, dice] = rollBorn(rules, dice, age, state.day)
-    candidates.push({ id: `commander-${nextId++}`, given, family, offense, defense, born })
+  const order = [
+    ...(state.player === null ? [] : [state.player]),
+    ...rules.countries.filter((c) => c !== state.player),
+  ].filter((c) => state.countries[c] !== undefined && ownedBy(state, rules, c).length > 0)
+  const candidates: Record<string, Commander[]> = {}
+  for (const country of order) {
+    const list: Commander[] = []
+    for (let i = 0; i < commanders.candidates; i++) {
+      let offense: number,
+        defense: number,
+        given: string,
+        family: string,
+        roll: number,
+        born: number
+      ;[offense, dice] = rollStat(dice, commanders.statChances)
+      ;[defense, dice] = rollStat(dice, commanders.statChances)
+      ;[given, dice] = rollPick(dice, names.given)
+      ;[family, dice] = rollPick(dice, names.family)
+      ;[roll, dice] = nextFloat(dice)
+      const age = commanders.ageMin + Math.floor(roll * (commanders.ageMax - commanders.ageMin + 1))
+      ;[born, dice] = rollBorn(rules, dice, age, state.day)
+      list.push({ id: `commander-${nextId++}`, given, family, offense, defense, born })
+    }
+    candidates[country] = list
   }
   return { ...state, dice, military: { ...state.military, candidates, nextId } }
 }
