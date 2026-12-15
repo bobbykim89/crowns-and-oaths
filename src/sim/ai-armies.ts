@@ -17,6 +17,7 @@ import {
   type Army,
   type Commander,
 } from './military'
+import { applyMilitaryCommand } from './military-commands'
 import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
 import { siegeDays } from './sieges'
 import { atWar, inAnyWar } from './war'
@@ -346,10 +347,12 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     .map((id) => unitOf(rules, id))
     .filter((u) => u.gold > 0)
     .sort((a, b) => (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold)
-  // Where each unit would be raised: the state doesn't change while the list is drawn up.
+  // Each recruit is planned against the state with the ones before it applied, so the gold, equipment,
+  // manpower and slaves they used up are gone; where each unit would be raised is kept until the next.
+  let planned = state
   const places = new Map<string, string | null>()
   const placeOf = (unit: string) => {
-    if (!places.has(unit)) places.set(unit, recruitProvince(state, rules, country, unit))
+    if (!places.has(unit)) places.set(unit, recruitProvince(planned, rules, country, unit))
     return places.get(unit)!
   }
   while (moves.length < profile.actionsPerMonth) {
@@ -363,7 +366,10 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
       .map((u) => ({ u, province: placeOf(u.id) }))
       .find(({ province }) => province !== null)
     if (!pick) break
-    moves.push({ type: 'recruit', province: pick.province!, unit: pick.u.id })
+    const move = { type: 'recruit', province: pick.province!, unit: pick.u.id } as const
+    moves.push(move)
+    planned = applyMilitaryCommand(planned, rules, country, move)
+    places.clear()
     upkeep += pick.u.upkeepPerMonth
     gold -= recruitCost(rules, pick.u.id).gold
   }

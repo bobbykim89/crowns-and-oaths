@@ -5,13 +5,30 @@ import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { REBELS } from './military'
-import { addArmy, onlyArmies, setStock, testRules, withRules, withWar } from './test-rules'
+import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
+import {
+  addArmy,
+  onlyArmies,
+  setStock,
+  testRules,
+  withProvince,
+  withRules,
+  withWar,
+} from './test-rules'
 
 const rules = testRules()
 
 /** No armies, no player, the AI on. */
 const empty = (r: GameRules = rules): GameState => onlyArmies(newGame(r, 1, null, { ai: true }), [])
 const army = (s: GameState, id: string) => s.military.armies[id]!
+/** `country` with manpower for ten regiments. */
+const manned = (s: GameState, country: string): GameState => ({
+  ...s,
+  countries: {
+    ...s.countries,
+    [country]: { ...s.countries[country]!, manpowerPool: fixed(10_000) },
+  },
+})
 
 /** `country`'s last month earning `tax` gold in taxes and paying `navy` for its warships. */
 function earning(s: GameState, country: string, tax: number, navy = 0): GameState {
@@ -157,11 +174,36 @@ test('the AI recruits under its upkeep share and stops at it', () => {
 
 test('the AI recruits only what keeps its upkeep within the budget', () => {
   // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit.
-  const s = setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100))
+  const s = manned(setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100)), 'south')
   const units = recruitMoves(s, rules, 'south')
     .filter((m) => m.type === 'recruit')
     .map((m) => (m.type === 'recruit' ? m.unit : ''))
   expect(units).toEqual(['levy', 'levy'])
+})
+
+test('the AI plans each recruit against what the ones before it used up', () => {
+  // Thralls give the most strength for their gold, but c holds slaves for one regiment only.
+  const thrallRules = withRules((r) => {
+    r.military.units.push({
+      ...r.military.units[0]!,
+      id: 'thrall',
+      attack: fixed(10),
+      defense: fixed(10),
+      fromSlaves: true,
+    })
+    r.military.rosters.test = [...r.military.rosters.test!, 'thrall']
+  })
+  let s = manned(
+    setStock(earning(empty(thrallRules), 'south', 10), 'south', 'gold', fixed(1000)),
+    'south',
+  )
+  s = withProvince(s, 'c', { slaves: 1000 })
+  const recruits = recruitMoves(s, thrallRules, 'south').filter((m) => m.type === 'recruit')
+  expect(recruits.map((m) => m.unit)).toEqual(['thrall', 'spear', 'spear'])
+  for (const m of recruits) {
+    expect(militaryCommandRefusal(s, thrallRules, 'south', m)).toBeNull()
+    s = applyMilitaryCommand(s, thrallRules, 'south', m)
+  }
 })
 
 test('the AI hires its best candidate for its largest army without a commander', () => {
