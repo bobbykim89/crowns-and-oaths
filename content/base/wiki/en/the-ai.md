@@ -46,9 +46,10 @@ It improves its relationship with its friends when it isn't busy souring one.
 
 Every few days each army picks the first of: retreat from a stronger enemy army nearby; fight rebels or an
 enemy army in its own land it clearly outmatches; retake its own occupied land; besiege the enemy's capital,
-then its most valuable land; in peace, stand on the border nearest its strongest rival. It recruits while its
-upkeep, commanders' pay included, stays under its share of its income, and hires commanders for its largest
-armies when their pay fits in that share too.
+then its most valuable land; in peace, stand on the border nearest its strongest rival. In peace it recruits
+only to match its strongest rival within reach by land; at war it recruits as it can. Either way its upkeep,
+commanders' pay included, stays under its share of its income, and it hires commanders for its largest armies
+when their pay fits in that share too.
 
 ## Peace
 

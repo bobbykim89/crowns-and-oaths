@@ -328,6 +328,23 @@ function recruitProvince(state: GameState, rules: GameRules, country: string, un
 }
 
 /**
+ * The strength of `country`'s strongest rival holding land it can reach by land (through anyone's land); 0
+ * when it has none.
+ */
+function rivalThreat(state: GameState, rules: GameRules, country: string): Fixed {
+  const own = ownedBy(state, rules, country).map((p) => p.key)
+  if (own.length === 0) return 0
+  const reached = stepsFrom(rules, own, () => true)
+  let threat = 0
+  for (const c of rules.countries) {
+    if (!rivalOf(state, rules, country, c)) continue
+    if (!ownedBy(state, rules, c).some((p) => reached.has(p.key))) continue
+    threat = Math.max(threat, strengthOf(state, rules, [c]))
+  }
+  return threat
+}
+
+/**
  * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget and its
  * gold stays above `reserveMonths` of upkeep after the cost, the unit giving the most attack and defense for
  * its gold that it may recruit; then the best candidate commander, by offense and
@@ -355,7 +372,13 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     if (!places.has(unit)) places.set(unit, recruitProvince(planned, rules, country, unit))
     return places.get(unit)!
   }
-  while (moves.length < profile.actionsPerMonth) {
+  // In peace it recruits to match its strongest rival within reach by land; at war, up to its budget.
+  const threat = inAnyWar(state, country) ? Infinity : rivalThreat(state, rules, country)
+  const full = (unit: string) =>
+    regimentStrength(rules, { unit, soldiers: rules.military.regimentSize })
+  let mine = strengthOf(state, rules, [country])
+  for (const t of state.military.training) if (t.country === country) mine += full(t.unit)
+  while (moves.length < profile.actionsPerMonth && mine < threat) {
     const pick = choices
       .filter(
         (u) =>
@@ -372,6 +395,7 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     places.clear()
     upkeep += pick.u.upkeepPerMonth
     gold -= recruitCost(rules, pick.u.id).gold
+    mine += full(pick.u.id)
   }
   return [...moves, ...commanderMoves(state, rules, country, gold, upkeep, cap)]
 }

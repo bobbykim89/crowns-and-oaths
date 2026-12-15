@@ -21,6 +21,16 @@ const rules = testRules()
 /** No armies, no player, the AI on. */
 const empty = (r: GameRules = rules): GameState => onlyArmies(newGame(r, 1, null, { ai: true }), [])
 const army = (s: GameState, id: string) => s.military.armies[id]!
+/** North, south's rival, with ten knights at a: a threat south recruits to match. */
+const menaced = (s: GameState): GameState =>
+  addArmy(
+    s,
+    rules,
+    'army-9',
+    'north',
+    'a',
+    Array.from({ length: 10 }, () => 'knight'),
+  )
 /** `country` with manpower for ten regiments. */
 const manned = (s: GameState, country: string): GameState => ({
   ...s,
@@ -160,21 +170,60 @@ test('two idle armies of a country in one province merge', () => {
 
 test('the AI recruits under its upkeep share and stops at it', () => {
   // Income 10 a month: south may spend 4 (40%) on upkeep. Spears give the most strength for their gold.
-  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
+  let s = menaced(setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000)))
   const moves = recruitMoves(s, rules, 'south').filter((m) => m.type === 'recruit')
   expect(moves[0]).toEqual({ type: 'recruit', province: 'c', unit: 'spear' })
   // Three knights already cost 4.5 a month.
   s = addArmy(s, rules, 'army-1', 'south', 'c', ['knight', 'knight', 'knight'])
   expect(recruitMoves(s, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
   // Nor while the gold would fall below the reserve: a levy costs 10, and 6 months of a levy's upkeep is 1.2.
-  let poor = addArmy(earning(empty(), 'south', 10), rules, 'army-1', 'south', 'c', ['levy'])
+  let poor = addArmy(menaced(earning(empty(), 'south', 10)), rules, 'army-1', 'south', 'c', [
+    'levy',
+  ])
   poor = setStock(poor, 'south', 'gold', fixed(11))
   expect(recruitMoves(poor, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
 })
 
+test('in peace the AI recruits only while a rival it can reach by land is stronger', () => {
+  const rich = (r: GameRules = rules) =>
+    manned(setStock(earning(empty(r), 'south', 10), 'south', 'gold', fixed(1000)), 'south')
+  const recruits = (s: GameState, r: GameRules = rules) =>
+    recruitMoves(s, r, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  // North, its rival, has no army: nothing to match.
+  expect(recruits(rich())).toEqual([])
+  // North has a levy: one spear outmatches it.
+  const levy = addArmy(rich(), rules, 'army-1', 'north', 'a', ['levy'])
+  expect(recruits(levy)).toEqual(['spear'])
+  // A spear in training already counts.
+  const training = {
+    ...levy,
+    military: {
+      ...levy.military,
+      training: [
+        { id: 'training-1', country: 'south', province: 'c', unit: 'spear', daysLeft: 30 },
+      ],
+    },
+  }
+  expect(recruits(training)).toEqual([])
+  // At war it recruits up to its budget, threat or not.
+  expect(recruits(withWar(rich(), ['south'], ['north']))).toEqual(['spear', 'spear', 'spear'])
+  // A rival it can't reach by land is no threat: c cut off from d.
+  const island = withRules((r) => {
+    r.provinces = r.provinces.map((p) =>
+      p.key === 'c' || p.key === 'd'
+        ? { ...p, neighbors: p.neighbors.filter((n) => n !== 'c' && n !== 'd') }
+        : p,
+    )
+  })
+  const far = addArmy(rich(island), island, 'army-1', 'north', 'a', ['levy'])
+  expect(recruits(far, island)).toEqual([])
+})
+
 test('the AI recruits only what keeps its upkeep within the budget', () => {
   // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit.
-  const s = manned(setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100)), 'south')
+  const s = menaced(
+    manned(setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100)), 'south'),
+  )
   const units = recruitMoves(s, rules, 'south')
     .filter((m) => m.type === 'recruit')
     .map((m) => (m.type === 'recruit' ? m.unit : ''))
@@ -197,7 +246,7 @@ test('the AI plans each recruit against what the ones before it used up', () => 
     setStock(earning(empty(thrallRules), 'south', 10), 'south', 'gold', fixed(1000)),
     'south',
   )
-  s = withProvince(s, 'c', { slaves: 1000 })
+  s = menaced(withProvince(s, 'c', { slaves: 1000 }))
   const recruits = recruitMoves(s, thrallRules, 'south').filter((m) => m.type === 'recruit')
   expect(recruits.map((m) => m.unit)).toEqual(['thrall', 'spear', 'spear'])
   for (const m of recruits) {
