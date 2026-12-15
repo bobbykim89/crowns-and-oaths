@@ -36,6 +36,16 @@ export interface E2EHook {
  * scheduled (a test can still fire one through the hook), and no deaths or births in the royal families, so a
  * test that runs the clock is never held by a pop-up it didn't fire. Other builds get `rules` unchanged.
  */
+/** Whether a new game starts with the AI playing the other countries: always, but in e2e builds. */
+export function aiAtStart(mode: string = import.meta.env.MODE): boolean {
+  return mode !== 'e2e'
+}
+
+/** `state` with the AI switched on or off: an e2e test turns it on when it means to watch it. */
+export function withAi(state: GameState, on: boolean): GameState {
+  return { ...state, ai: on }
+}
+
 export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE): GameRules {
   if (mode !== 'e2e') return rules
   const { dynasty } = rules
@@ -93,6 +103,8 @@ export interface E2EGameHook {
    * running stage (exploring or settling) finishes tomorrow.
    */
   finishSite(province: string, response: ColonyResponse | null): void
+  /** Switches the AI on or off. */
+  setAi(on: boolean): void
 }
 
 /** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */

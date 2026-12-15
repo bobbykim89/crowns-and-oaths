@@ -1,0 +1,91 @@
+import { factionOf } from './faction-rules'
+import type { Fixed } from './fixed'
+import type { GameRules } from './game'
+
+// The AI's rules, from common/ai.json: a goal profile per faction and for generic kinds of country, and the
+// numbers its turn runs by.
+
+export interface AiProfile {
+  id: string
+  /** Countries or factions it would ally with and improve its relationship with. */
+  friends: readonly string[]
+  /** Countries or factions it would take land from. */
+  rivals: readonly string[]
+  /** Whom it declares war on: no one, rivals, or rivals and the neighbours it holds a claim on. */
+  attacks: 'never' | 'rivals' | 'rivalsAndNeighbours'
+  /** Its side's strength must be at least this times the target side's to declare. */
+  ratio: Fixed
+  /** Whether it declares without a claim. */
+  withoutClaim: boolean
+  /** Upkeep it keeps its army under, as a share of income: in peace, and at war. */
+  armyShare: Fixed
+  warArmyShare: Fixed
+  /** The most commands a think issues. */
+  actionsPerMonth: number
+  /** What its peace offers ask for first: provinces, or trade terms. */
+  prefers: 'provinces' | 'trade'
+}
+
+export interface AiRules {
+  profiles: readonly AiProfile[]
+  /** Countries that don't use their faction's profile: country → profile. */
+  countries: Readonly<Record<string, string>>
+  /** Days between an army's reconsiderations. */
+  armyEveryDays: number
+  /** An army retreats from a stronger enemy army this many provinces away or nearer. */
+  retreatWithin: number
+  /** An army attacks an enemy army it is at least this times as strong as. */
+  attackRatio: Fixed
+  /** Months of its army's upkeep its gold must cover before it declares war. */
+  reserveMonths: number
+  /** The stability it needs to declare war. */
+  minStability: Fixed
+  peace: {
+    /** The war points at which a leader demands what it holds. */
+    demandAt: Fixed
+    /** At or below these points, below this stability, or past these years, a leader offers white peace. */
+    whiteAt: Fixed
+    whiteStability: Fixed
+    whiteYears: number
+  }
+}
+
+const DEFENSIVE = 'defensive'
+const REBEL_STATE = 'rebel_state'
+
+function profileById(rules: GameRules, id: string): AiProfile | undefined {
+  return rules.ai.profiles.find((p) => p.id === id)
+}
+
+/**
+ * `country`'s goal profile: the countries table's, else `rebel_state` for a dormant country (one that woke),
+ * else its faction's, else `defensive`.
+ */
+export function profileOf(rules: GameRules, country: string): AiProfile {
+  const named = rules.ai.countries[country]
+  const faction = factionOf(rules, country)
+  const id =
+    named ??
+    (rules.factions.dormant.includes(country)
+      ? REBEL_STATE
+      : faction !== null && profileById(rules, faction)
+        ? faction
+        : DEFENSIVE)
+  const found = profileById(rules, id)
+  if (!found) throw new Error(`no AI profile "${id}"`)
+  return found
+}
+
+const names = (rules: GameRules, list: readonly string[], other: string) => {
+  if (list.includes(other)) return true
+  const faction = factionOf(rules, other)
+  return faction !== null && list.includes(faction)
+}
+
+/** Whether `other` (by its id or its faction) is one of the profile's friends. */
+export const isFriend = (rules: GameRules, profile: AiProfile, other: string) =>
+  names(rules, profile.friends, other)
+
+/** Whether `other` (by its id or its faction) is one of the profile's rivals. */
+export const isRival = (rules: GameRules, profile: AiProfile, other: string) =>
+  names(rules, profile.rivals, other)

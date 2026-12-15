@@ -22,6 +22,7 @@ import { fixed, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
+import type { AiProfile, AiRules } from './ai-rules'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -660,6 +661,7 @@ export function testRules(): GameRules {
       },
     },
     world: { logEntries: 500 },
+    ai: TEST_AI_RULES,
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -1356,6 +1358,37 @@ export function editDynasty(
 /** The state with `country`'s ruler given `trait`. */
 export function withRulerTrait(state: GameState, country: string, trait: string): GameState {
   return editDynasty(state, country, (d) => ({ ...d, ruler: { ...d.ruler, trait } }))
+}
+
+/** A test profile: like Kush, every number as in the base game. */
+export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfile => ({
+  id,
+  friends: [],
+  rivals: [],
+  attacks: 'never',
+  ratio: fixed(1.3),
+  withoutClaim: false,
+  armyShare: percent(40),
+  warArmyShare: percent(60),
+  actionsPerMonth: 3,
+  prefers: 'provinces',
+  ...edit,
+})
+
+/** The AI's test rules: south uses `southern` (rival north, attacks rivals and neighbours). */
+export const TEST_AI_RULES: AiRules = {
+  profiles: [
+    testProfile('defensive'),
+    testProfile('rebel_state'),
+    testProfile('southern', { rivals: ['north'], attacks: 'rivalsAndNeighbours' }),
+  ],
+  countries: { south: 'southern' },
+  armyEveryDays: 5,
+  retreatWithin: 2,
+  attackRatio: fixed(1.2),
+  reserveMonths: 6,
+  minStability: fixed(30),
+  peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
 }
 
 /** A waiting event or result, for tests that read its event and targets; throws on a notice or an ask. */

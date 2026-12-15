@@ -38,6 +38,8 @@ export type MilitaryCommand =
   | { type: 'mergeArmies'; army: string }
   | { type: 'splitArmy'; army: string }
   | { type: 'disbandArmy'; army: string }
+  /** One regiment sent home (the AI's way out of debt); its army goes with its last regiment. */
+  | { type: 'disbandRegiment'; regiment: string }
   | { type: 'hireCommander'; candidate: string }
   /** Puts a commander on an army; an army that has one swaps them. */
   | { type: 'assignCommander'; commander: string; army: string }
@@ -56,6 +58,7 @@ export const MILITARY_COMMANDS: readonly MilitaryCommand['type'][] = [
   'mergeArmies',
   'splitArmy',
   'disbandArmy',
+  'disbandRegiment',
   'hireCommander',
   'assignCommander',
   'unassignCommander',
@@ -223,6 +226,11 @@ export function militaryCommandRefusal(
   command: MilitaryCommand,
 ): Refusal | null {
   switch (command.type) {
+    case 'disbandRegiment': {
+      const army = armyOfRegiment(state, command.regiment)
+      if (army?.country !== country) return refuse('ui.military.refusal.notYourArmy')
+      return armyRefusal(state, rules, country, { type: 'disbandArmy', army: army.id })
+    }
     case 'recruit':
       return recruitProblem(state, rules, country, command.province, command.unit)
     case 'cancelTraining': {
@@ -314,6 +322,14 @@ export function withArmies(state: GameState, armies: Record<string, Army | null>
     else all[id] = army
   }
   return { ...state, military: { ...state.military, armies: all } }
+}
+
+/** The army holding regiment `id`, or null. */
+function armyOfRegiment(state: GameState, id: string): Army | null {
+  for (const army of Object.values(state.military.armies)) {
+    if (army.regiments.some((r) => r.id === id)) return army
+  }
+  return null
 }
 
 /** `soldiers` back into `country`'s pool, never past its maximum, on the line `manpower.disbanded`. */
@@ -471,6 +487,15 @@ export function applyMilitaryCommand(
         .filter((r) => !r.mercenary && !unitOf(rules, r.unit).fromSlaves)
         .reduce((sum, r) => sum + r.soldiers, 0)
       return returnToPool(withArmies(state, { [army.id]: null }), country, recruited)
+    }
+    case 'disbandRegiment': {
+      const army = armyOfRegiment(state, command.regiment)!
+      const regiment = army.regiments.find((r) => r.id === command.regiment)!
+      const regiments = army.regiments.filter((r) => r.id !== regiment.id)
+      const recruited =
+        regiment.mercenary || unitOf(rules, regiment.unit).fromSlaves ? 0 : regiment.soldiers
+      const kept = regiments.length === 0 ? null : { ...army, regiments }
+      return returnToPool(withArmies(state, { [army.id]: kept }), country, recruited)
     }
     case 'hireCommander': {
       const own = state.military.candidates[country] ?? []

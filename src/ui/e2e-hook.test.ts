@@ -20,7 +20,9 @@ import {
 } from '../sim/test-rules'
 import { advanceDay, applyCommand } from '../sim'
 import {
+  aiAtStart,
   e2eRules,
+  withAi,
   inRevolt,
   installE2EGameHook,
   installE2EHook,
@@ -87,6 +89,7 @@ test('the game hook is installed in e2e builds only', () => {
     finishResearch: () => {},
     building: () => {},
     finishSite: () => {},
+    setAi: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -99,6 +102,15 @@ test('the game hook is installed in e2e builds only', () => {
   expect('__e2eGame' in globalThis).toBe(false)
   installE2EGameHook(hook, 'production')
   expect('__e2eGame' in globalThis).toBe(false)
+})
+
+test('a new game has the AI on, but in e2e builds, where a test turns it on through the hook', () => {
+  expect(aiAtStart('production')).toBe(true)
+  expect(aiAtStart('e2e')).toBe(false)
+  expect(aiAtStart()).toBe(true)
+  const off = newGame(testRules(), 1, 'north')
+  expect(withAi(off, true).ai).toBe(true)
+  expect(withAi(withAi(off, true), false).ai).toBe(false)
 })
 
 test('e2e builds roll no events of their own, so a test meets only the events it fires', () => {

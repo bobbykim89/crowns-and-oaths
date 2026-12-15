@@ -1,4 +1,4 @@
-import { AI_FILE, toWorldRules } from './ai-content'
+import { AI_FILE, checkAi, toAiRules, toWorldRules } from './ai-content'
 import { aiSchema } from './ai-schemas'
 import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
@@ -335,6 +335,13 @@ export function loadContent(
     }
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
+  if (aiFile && countries && factionsFile) {
+    const factionIds = new Set([
+      ...factionsFile.factions.map((f) => f.id),
+      ...countries.flatMap((c) => (c.faction === undefined ? [] : [c.faction])),
+    ])
+    checkAi(aiFile, new Set(countries.map((c) => c.id)), factionIds, report)
+  }
   if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
   if (countries && governmentFile && economyFile && buildingsFile && dynastyFile) {
     const known = {
@@ -638,6 +645,7 @@ export function loadContent(
         }),
         factions: toFactionRules(factionsFile, countries, scenario.meters),
         world: toWorldRules(aiFile),
+        ai: toAiRules(aiFile),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,
