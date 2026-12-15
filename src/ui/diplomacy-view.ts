@@ -275,7 +275,7 @@ function detail(
     verdict: string | null = null,
   ): DiplomacyAction => {
     const refusal = commandRefusal(game, rules, player, command)
-    const disabled = refusal === null ? null : refusalText(text, refusal)
+    const disabled = refusal === null ? null : refusalText(text, refusal, rules.calendar)
     const repeats = refusal?.reason === UI_TEXT.diplomacyWontAccept
     const tooltip = disabled === null || repeats ? lines : [...lines, disabled]
     return { label, command, disabled, verdict, tooltip: tooltip.join('\n'), testId }

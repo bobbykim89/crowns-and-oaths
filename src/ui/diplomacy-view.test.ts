@@ -9,8 +9,9 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { claimCost, declareWar, monthsToDays } from '../sim'
-import { treaty, withClaim, withPower, withRelation, withTreaty } from '../sim/test-rules'
+import { claimCost, declareWar, fromDayNumber, monthsToDays, withTruces } from '../sim'
+import { formatGameDate } from '../data/localization'
+import { treaty, withClaim, withPower, withRelation, withTreaty, withWar } from '../sim/test-rules'
 import { diplomacyStat, diplomacyView, relationShades } from './diplomacy-view'
 
 // The base game as Seirone: a Federation member (embassies with its four fellows), friendly with Leon (70),
@@ -252,6 +253,21 @@ test("Declare war's tooltip lists who joins, who refuses, who stays out, and the
     view(pact, 'eccitia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
       .disabled,
   ).toBe(`Break your ${text.t('treaty.nonAggression.name')} first`)
+  // Under a truce: refused until it lapses, with its date.
+  const truce = withTruces(g, rules, [player], ['aidmir'])
+  const until = truce.war.truces[0]!.until
+  expect(
+    view(truce, 'aidmir').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+      .disabled,
+  ).toBe(
+    `Truce until ${formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))}`,
+  )
+  // Fighting beside them in another war: refused.
+  const beside = withWar(g, [player, 'aidmir'], ['mercia'])
+  expect(
+    view(beside, 'aidmir').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+      .disabled,
+  ).toBe('Fighting beside them in another war')
   // At war with them: refused; a war elsewhere doesn't stop a new one.
   const war = declareWar(g, rules, player, 'aidmir')
   expect(

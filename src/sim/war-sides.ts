@@ -7,7 +7,7 @@ import { moveMeter } from './meters'
 import { addModifier } from './modifiers'
 import { notify } from './succession'
 import { withoutTreaty } from './treaties'
-import { hasClaim, type War } from './war'
+import { atWar, hasClaim, onSameSide, withoutTrucesAcross, type War } from './war'
 
 // Declaring war: who joins each side, in the plan's order (neutrals, the defenders' core, the player's
 // allies, the target's allies), and what war does to everything between the two sides.
@@ -66,6 +66,19 @@ function pledged(state: GameState, rules: GameRules, caller: string, enemy: stri
   )
 }
 
+/**
+ * Whether `c` joining `side` against `otherSide` would put it beside a country it fights elsewhere, against
+ * one it fights beside elsewhere, or into a second war with a country it already fights: it stays out.
+ */
+const conflicted = (
+  state: GameState,
+  c: string,
+  side: readonly string[],
+  otherSide: readonly string[],
+) =>
+  side.some((m) => atWar(state, c, m)) ||
+  otherSide.some((o) => atWar(state, c, o) || onSameSide(state, c, o))
+
 /** The treaties that stand between two countries and a war. */
 export const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
 
@@ -85,12 +98,20 @@ export function warSides(
   )
   for (const c of neutral) placed.add(c)
   const defenders = [target]
+  const attackers = [attacker]
+  /** `c` placed out of the war when joining `side` would set it against a friend; true if so. */
+  const keptOut = (c: string, side: readonly string[], otherSide: readonly string[]) => {
+    if (!conflicted(state, c, side, otherSide)) return false
+    neutral.push(c)
+    placed.add(c)
+    return true
+  }
   for (const c of others) {
     if (placed.has(c) || !hasTreaty(state, rules, 'defensivePact', c, target)) continue
+    if (keptOut(c, defenders, attackers)) continue
     defenders.push(c)
     placed.add(c)
   }
-  const attackers = [attacker]
   const refused: { country: string; caller: string }[] = []
   const { joining } = rules.military.war
   /**
@@ -102,6 +123,7 @@ export function warSides(
     const pledge = pledged(state, rules, caller, enemy)
     for (const c of others) {
       if (placed.has(c) || !hasTreaty(state, rules, 'alliance', c, caller)) continue
+      if (keptOut(c, side, otherSide)) continue
       if (pledge && isFederation(state, caller, c)) {
         side.push(c)
         placed.add(c)
@@ -192,6 +214,7 @@ export function declareWar(
       routes: s.trade.routes.filter((r) => r.kind === 'domestic' || !across(r.owner, r.partner)),
     },
   }
+  s = withoutTrucesAcross(s, sides.attackers, sides.defenders)
   const claimed = hasClaim(s, rules, attacker, target)
   const here = s.countries[attacker]!
   const paid = { ...here, diplomaticPower: here.diplomaticPower - declare.power }

@@ -390,6 +390,7 @@ export const TEST_MILITARY = {
       wholeRegions: ['east'],
     },
     breakawayMonths: 6,
+    truceYears: 5,
   },
 }
 

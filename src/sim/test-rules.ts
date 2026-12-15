@@ -900,6 +900,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       wholeRegions: ['east'],
     },
     breakawayMonths: 6,
+    truceYears: 5,
   },
 }
 

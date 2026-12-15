@@ -2084,6 +2084,7 @@ test('war rules load from military.json', () => {
     wholeRegions: ['east'],
   })
   expect(war.breakawayMonths).toBe(6)
+  expect(war.truceYears).toBe(5)
 })
 
 test('historical claims load from claims.json', () => {

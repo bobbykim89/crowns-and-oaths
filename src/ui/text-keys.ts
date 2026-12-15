@@ -736,6 +736,8 @@ export const UI_TEXT = {
   militaryOccupied: 'ui.military.refusal.occupied',
   // Refusals of the war commands.
   warAtWarWith: 'ui.war.refusal.atWarWith',
+  warOtherWar: 'ui.war.refusal.otherWar',
+  warTruce: 'ui.war.refusal.truce',
   warClaimed: 'ui.war.refusal.claimed',
   warJustifying: 'ui.war.refusal.justifying',
   warRelationship: 'ui.war.refusal.relationship',

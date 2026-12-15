@@ -195,4 +195,6 @@ export interface WarRules {
     wholeRegions: readonly string[]
   }
   breakawayMonths: number
+  /** Years of truce after a peace between the countries across its sides. */
+  truceYears: number
 }

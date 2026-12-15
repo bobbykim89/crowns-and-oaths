@@ -136,6 +136,7 @@
       "localStability": -10,
       "wholeRegions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"]
     },
-    "breakawayMonths": 6
+    "breakawayMonths": 6,
+    "truceYears": 5
   }
 }

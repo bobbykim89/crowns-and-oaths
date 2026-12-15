@@ -312,6 +312,7 @@ export const militarySchema = z.strictObject({
       wholeRegions: z.array(textId),
     }),
     breakawayMonths: months,
+    truceYears: months,
   }),
 })
 export type MilitaryFile = z.infer<typeof militarySchema>
@@ -708,5 +709,6 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
       wholeRegions: w.cores.wholeRegions,
     },
     breakawayMonths: w.breakawayMonths,
+    truceYears: w.truceYears,
   }
 }

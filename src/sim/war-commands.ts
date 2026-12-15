@@ -15,7 +15,17 @@ import {
 import { isStalemate } from './war-points'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { targetProblem } from './treaties'
-import { atWar, claimCost, hasClaim, sideIn, warBetween, warById, type PeaceTermId } from './war'
+import {
+  atWar,
+  claimCost,
+  hasClaim,
+  onSameSide,
+  sideIn,
+  truceBetween,
+  warBetween,
+  warById,
+  type PeaceTermId,
+} from './war'
 
 // The player's war actions as commands: checked, then applied at once, even while paused.
 
@@ -57,6 +67,8 @@ export function warCommandRefusal(
   const target = targetProblem(state, rules, country, command.target)
   if (target !== null) return target
   if (atWar(state, country, command.target)) return refuse('ui.war.refusal.atWarWith')
+  const truce = truceProblem(state, country, command.target)
+  if (truce !== null) return truce
   if (hasClaim(state, rules, country, command.target)) return refuse('ui.war.refusal.claimed')
   if (state.war.justifying.some((j) => j.country === country)) {
     return refuse('ui.war.refusal.justifying')
@@ -70,6 +82,12 @@ export function warCommandRefusal(
   return null
 }
 
+/** The truce refusal, with the day it lapses, while `country` and `target` are under one. */
+function truceProblem(state: GameState, country: string, target: string): Refusal | null {
+  const truce = truceBetween(state, country, target)
+  return truce === null ? null : refuse('ui.war.refusal.truce', { date: String(truce.until) })
+}
+
 /** Why `country` can't declare war on `target` now, or null when it can. */
 function declareProblem(
   state: GameState,
@@ -80,6 +98,9 @@ function declareProblem(
   const problem = targetProblem(state, rules, country, target)
   if (problem !== null) return problem
   if (warBetween(state, country, target) !== null) return refuse('ui.war.refusal.atWarWith')
+  if (onSameSide(state, country, target)) return refuse('ui.war.refusal.otherWar')
+  const truce = truceProblem(state, country, target)
+  if (truce !== null) return truce
   if (ownedBy(state, rules, target).length === 0) return refuse('ui.war.refusal.noLand')
   if (isFederation(state, country, target)) return refuse('ui.war.refusal.federation')
   for (const treaty of BLOCKING_TREATIES) {
@@ -143,8 +164,6 @@ function peaceProblem(
   if (!answer.accepts) return refuse('ui.war.refusal.wontAccept', { total: signed(answer.total) })
   return null
 }
-
-/** The treaties that must be broken before war. */
 
 /** `command` applied; `warCommandRefusal` has already passed it. */
 export function applyWarCommand(

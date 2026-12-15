@@ -12,6 +12,7 @@ import {
   sideIn,
   warById,
   withoutWar,
+  withTruces,
   type Captive,
   type PeaceTerm,
   type PeaceTermId,
@@ -287,6 +288,7 @@ export function makePeace(
   )
   s = { ...s, war: { ...s.war, claims, terms } }
   s = endWar(s, rules, war.id)
+  s = withTruces(s, rules, war.sides.attackers, war.sides.defenders)
   s = withoutNoClaimPenalty(s, war.attacker)
   const me = s.player
   const mine = me === null ? null : sideIn(war, me)

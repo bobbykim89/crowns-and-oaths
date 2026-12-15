@@ -132,6 +132,42 @@ export function withWar(state: GameState, war: War): GameState {
   }
 }
 
+/** The truce between `a` and `b` still running, or null. */
+export function truceBetween(state: GameState, a: string, b: string): Truce | null {
+  return (
+    state.war.truces.find(
+      (t) => t.until > state.day && ((t.a === a && t.b === b) || (t.a === b && t.b === a)),
+    ) ?? null
+  )
+}
+
+const across = (t: Truce, a: readonly string[], b: readonly string[]) =>
+  (a.includes(t.a) && b.includes(t.b)) || (a.includes(t.b) && b.includes(t.a))
+
+/** Every truce between a country of `a` and one of `b` gone. */
+export function withoutTrucesAcross(
+  state: GameState,
+  a: readonly string[],
+  b: readonly string[],
+): GameState {
+  const truces = state.war.truces.filter((t) => !across(t, a, b))
+  if (truces.length === state.war.truces.length) return state
+  return { ...state, war: { ...state.war, truces } }
+}
+
+/** A truce of `truceYears` for each pair across `a` and `b`, replacing any older one. */
+export function withTruces(
+  state: GameState,
+  rules: GameRules,
+  a: readonly string[],
+  b: readonly string[],
+): GameState {
+  const until = state.day + monthsToDays(rules, rules.military.war.truceYears * 12)
+  const kept = withoutTrucesAcross(state, a, b)
+  const added = a.flatMap((x) => b.filter((y) => y !== x).map((y) => ({ a: x, b: y, until })))
+  return { ...kept, war: { ...kept.war, truces: [...kept.war.truces, ...added] } }
+}
+
 /** The war with `id` gone from the list, and nothing else. */
 export function withoutWar(state: GameState, id: string): GameState {
   return { ...state, war: { ...state.war, wars: state.war.wars.filter((w) => w.id !== id) } }
@@ -180,6 +216,7 @@ export function claimCost(
 export function warDay(state: GameState, rules: GameRules): GameState {
   const { claims: rule } = rules.military.war
   let claims = state.war.claims.filter((c) => c.until > state.day)
+  const truces = state.war.truces.filter((t) => t.until > state.day)
   let countries = state.countries
   const justifying: Justification[] = []
   for (const j of state.war.justifying) {
@@ -201,9 +238,12 @@ export function warDay(state: GameState, rules: GameRules): GameState {
   }
   const changed =
     claims.length !== state.war.claims.length ||
+    truces.length !== state.war.truces.length ||
     countries !== state.countries ||
     justifying.length !== state.war.justifying.length ||
     justifying.some((j, i) => j !== state.war.justifying[i])
-  const s = changed ? { ...state, countries, war: { ...state.war, claims, justifying } } : state
+  const s = changed
+    ? { ...state, countries, war: { ...state.war, claims, justifying, truces } }
+    : state
   return withCalm(s, rules)
 }

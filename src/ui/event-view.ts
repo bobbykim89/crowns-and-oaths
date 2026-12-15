@@ -6,6 +6,7 @@ import {
   canMarry,
   fromDayNumber,
   isRegional,
+  type Calendar,
   monthsUntil,
   ONE,
   eventOptionProblem,
@@ -163,7 +164,8 @@ function odds(chance: Fixed): { n: number; d: number } {
 }
 
 /** A refusal as the player reads it; a plot's cooldown counts its years; a war's names its province or treaty. */
-export function refusalText(text: Text, refusal: Refusal): string {
+/** A refusal's text; with the calendar, a `date` param (a day number) reads as a date. */
+export function refusalText(text: Text, refusal: Refusal, calendar?: Calendar): string {
   if (refusal.reason === PLOT_COOLDOWN) {
     return text.plural(refusal.reason, Number(refusal.params.years), {})
   }
@@ -171,6 +173,9 @@ export function refusalText(text: Text, refusal: Refusal): string {
     const params = { ...refusal.params }
     if (params.province !== undefined) params.province = textProvinceName(text)(params.province)
     if (params.treaty !== undefined) params.treaty = text.t(`treaty.${params.treaty}.name`)
+    if (params.date !== undefined && calendar !== undefined) {
+      params.date = formatGameDate(text, calendar, fromDayNumber(calendar, Number(params.date)))
+    }
     return text.t(refusal.reason, params)
   }
   return text.t(refusal.reason, refusal.params)

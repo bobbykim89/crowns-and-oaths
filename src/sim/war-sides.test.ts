@@ -11,7 +11,12 @@ import {
   withPower,
   withRelation,
   withTreaty,
+  withWar,
 } from './test-rules'
+import { monthsToDays } from './modifiers'
+import { makePeace } from './peace'
+import { truceBetween, warDay, withTruces } from './war'
+import { warCommandRefusal } from './war-commands'
 import { declareWar, warSides } from './war-sides'
 
 /** North, south, east and west: west has no land and no ruler. North at 20 with south. */
@@ -182,4 +187,68 @@ test('the Reclaim pledge brings every allied member into the war on Aidmir', () 
   expect(after.countries.north!.flags).toEqual([])
   expect(after.factions.north!.meters.federationDominance!.value).toBe(fixed(50))
   expect(hasTreaty(after, r, 'alliance', 'north', 'east')).toBe(true)
+})
+
+test('a peace starts a 5-year truce across the sides, and a declaration or claim under it is refused', () => {
+  const r = fourRules()
+  const war = withWar(start(r), ['north', 'west'], ['south'])
+  const s = makePeace(war, r, 'north', { war: 'war-1', provinces: [], terms: [] })
+  const until = s.day + monthsToDays(r, 60)
+  expect(truceBetween(s, 'north', 'south')?.until).toBe(until)
+  expect(truceBetween(s, 'south', 'west')?.until).toBe(until)
+  expect(truceBetween(s, 'north', 'west')).toBeNull()
+  const south = withPower(withRelation(s, 'south', 'north', 0), 'south', 100)
+  expect(warCommandRefusal(south, r, 'south', { type: 'declareWar', target: 'north' })).toEqual({
+    reason: 'ui.war.refusal.truce',
+    params: { date: String(until) },
+  })
+  expect(
+    warCommandRefusal(south, r, 'south', { type: 'justifyClaim', target: 'north' })?.reason,
+  ).toBe('ui.war.refusal.truce')
+  // The truce lapses on its last day.
+  const later = warDay({ ...south, day: until }, r)
+  expect(truceBetween(later, 'north', 'south')).toBeNull()
+  expect(later.war.truces).toEqual([])
+})
+
+test('a truce does not stop a call to arms, and joining ends it', () => {
+  const r = fourRules()
+  const s = withTruces(tie(start(r), 'defensivePact', 'south', 'west'), r, ['west'], ['north'])
+  expect(warSides(s, r, 'north', 'south').defenders).toContain('west')
+  const after = declareWar(s, r, 'north', 'south')
+  expect(truceBetween(after, 'west', 'north')).toBeNull()
+})
+
+test('an ally at war with a country on its own side stays out without penalty', () => {
+  const r = fourRules()
+  let s = tie(tie(start(r), 'alliance', 'north', 'east'), 'alliance', 'north', 'west')
+  s = withRelation(withRelation(s, 'north', 'east', 100), 'north', 'west', 100)
+  const fighting = withWar(s, ['west'], ['east'])
+  const sides = warSides(fighting, r, 'north', 'south')
+  expect(sides.attackers).toEqual(['north', 'east'])
+  expect(sides.neutral).toEqual(['west'])
+  expect(sides.refused).toEqual([])
+  expect(hasTreaty(declareWar(fighting, r, 'north', 'south'), r, 'alliance', 'north', 'west')).toBe(
+    true,
+  )
+  // Called against a country it fights beside elsewhere, or one it already fights, it stays out too.
+  const t = withRelation(tie(start(r), 'alliance', 'north', 'west'), 'north', 'west', 100)
+  expect(warSides(withWar(t, ['west', 'south'], ['east']), r, 'north', 'south').neutral).toEqual([
+    'west',
+  ])
+  expect(warSides(withWar(t, ['west'], ['south']), r, 'north', 'south').neutral).toEqual(['west'])
+  // A defensive-pact partner of the target who fights beside the attacker elsewhere stays out.
+  const pact = withWar(tie(start(r), 'defensivePact', 'south', 'west'), ['north', 'west'], ['east'])
+  expect(warSides(pact, r, 'north', 'south')).toMatchObject({
+    defenders: ['south'],
+    neutral: ['west'],
+  })
+})
+
+test('declaring on a country you fight beside elsewhere is refused', () => {
+  const r = fourRules()
+  const s = withWar(start(r), ['north', 'south'], ['east'])
+  expect(warCommandRefusal(s, r, 'north', { type: 'declareWar', target: 'south' })?.reason).toBe(
+    'ui.war.refusal.otherWar',
+  )
 })
