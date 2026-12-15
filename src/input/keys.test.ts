@@ -46,6 +46,7 @@ test.each([
   ['r', 'panel.research'],
   ['c', 'panel.decisions'],
   ['h', 'panel.wiki'],
+  ['l', 'panel.worldLog'],
   ['E', 'panel.economy'],
 ])('letter %s resolves to %s', (key, action) => {
   expect(resolve({ code: `Key${key.toUpperCase()}`, key })).toBe(action)

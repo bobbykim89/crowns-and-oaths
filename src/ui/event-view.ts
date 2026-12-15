@@ -55,6 +55,7 @@ import { memberName, memberTrait, personName, visibleTrait } from './family-view
 import { projectEffectsText, researchProjectName } from './research-view'
 import { countryOrFactionName, factionStatText, signedPoints } from './faction-text'
 import { countryName } from './country-name'
+import { logLine } from './world-log-view'
 
 // Events as the pop-up shows them, and the timed modifiers they leave, as the tooltips list them. Every
 // amount is worked out from today's state, the same way the rules will apply it.
@@ -804,21 +805,32 @@ function noticePopup(
     case 'warDeclared': {
       const names = (list: readonly string[]) =>
         list.map((c) => countryName(game, text, c)).join(t(UI_TEXT.listSeparator))
+      const [friends, enemies] =
+        notice.ours === 'attackers'
+          ? [notice.attackers, notice.defenders]
+          : [notice.defenders, notice.attackers]
       const lines: string[] = []
-      if (notice.attackers.length > 0) {
-        lines.push(t(UI_TEXT.noticeWarJoinsUs, { countries: names(notice.attackers) }))
+      if (friends.length > 0) {
+        lines.push(t(UI_TEXT.noticeWarJoinsUs, { countries: names(friends) }))
       }
-      lines.push(t(UI_TEXT.noticeWarAgainst, { countries: names(notice.defenders) }))
+      lines.push(t(UI_TEXT.noticeWarAgainst, { countries: names(enemies) }))
       if (notice.refused.length > 0) {
         lines.push(t(UI_TEXT.noticeWarRefused, { countries: names(notice.refused) }))
       }
       return {
         ...common,
-        title: t(UI_TEXT.noticeWarTitle, { country: names(notice.defenders.slice(0, 1)) }),
+        title: t(UI_TEXT.noticeWarTitle, { country: names(enemies.slice(0, 1)) }),
         body: lines.join(' '),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'world':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeWorldTitle),
+        body: logLine(game, text, notice.entry),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
     case 'taskDone':
     case 'taskFailed': {
       const task = t(`task.${notice.task}.name`)

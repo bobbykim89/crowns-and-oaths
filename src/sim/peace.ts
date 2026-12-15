@@ -7,6 +7,7 @@ import { addModifier, monthsToDays } from './modifiers'
 import type { NavalBattle } from './navy'
 import { capitalOf, cedeProvince, ownedBy } from './ownership'
 import { notify } from './succession'
+import { withLog, withNews } from './world-log'
 import {
   atWar,
   sideIn,
@@ -272,7 +273,11 @@ export function separatePeace(
     return pair && !atWar(left, a, b)
   })
   s = withoutClaimsAcross(s, [leaver], enemies)
-  return withTruces(s, rules, [leaver], enemies)
+  s = withTruces(s, rules, [leaver], enemies)
+  const entry = { kind: 'separatePeace' as const, leaver, with: leaderOf(war, otherSideOf(side)) }
+  // The player hears of it unless they left, or let the leaver go themselves.
+  if (s.player === leaver || s.player === entry.with) return withLog(s, rules, entry)
+  return withNews(s, rules, entry, [...war.sides.attackers, ...war.sides.defenders])
 }
 
 /** Each war whose leader holds no land left, ended in white peace by the other leader (each 1st). */
@@ -359,9 +364,18 @@ export function makePeace(
   s = endWar(s, rules, war.id)
   s = withTruces(s, rules, war.sides.attackers, war.sides.defenders)
   s = withoutNoClaimPenalty(s, war.attacker)
+  const entry = {
+    kind: 'peace' as const,
+    war: { attacker: war.attacker, defender: war.defender },
+    winner: isWhitePeace(offer) ? null : player,
+    provinces: [...offer.provinces],
+  }
   const me = s.player
   const mine = me === null ? null : sideIn(war, me)
-  if (me === null || mine === null) return s
+  if (me === null || mine === null) {
+    return withNews(s, rules, entry, [...war.sides.attackers, ...war.sides.defenders])
+  }
+  s = withLog(s, rules, entry)
   return notify(s, {
     notice: 'peace',
     country: me,

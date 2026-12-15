@@ -659,6 +659,7 @@ export function testRules(): GameRules {
         stability: [],
       },
     },
+    world: { logEntries: 500 },
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },

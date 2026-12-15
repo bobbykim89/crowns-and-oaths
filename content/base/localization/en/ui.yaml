@@ -432,6 +432,16 @@ ui:
       trade: Trade income
       attack: Attack
       defense: Defense
+  # The World log (L): what happened between countries, one line each.
+  log:
+    warDeclared: '{attackers} declared war on {defenders}'
+    peaceWon: '{winner} won the war on {loser}'
+    peaceTook: '{winner} won the war on {loser}, taking {provinces}'
+    peaceWhite: '{attacker} and {defender} made a white peace'
+    separatePeace: '{leaver} made a separate peace with {with}'
+    coalition: 'A coalition formed against {country}'
+    onlyTouching: Only what touches us
+    empty: Nothing has happened between the nations yet.
   # Questions another country puts to the player in a war, as pop-ups with two answers.
   ask:
     callToArms:
@@ -457,6 +467,9 @@ ui:
     again: 'They wait {months} months before offering again'
     againNote: A refused offer can't be made again for a while.
   notice:
+    # News from the world log that touches the player.
+    world:
+      title: News from abroad
     # Family moments, as pop-ups with one button.
     coronation:
       title: A coronation
@@ -1251,6 +1264,7 @@ panel:
   research: { title: Research }
   decisions: { title: Decisions }
   faction: { title: Faction }
+  worldLog: { title: World log }
   wiki: { title: Wiki }
 
 resource:
@@ -1292,6 +1306,7 @@ action:
     research: { name: Open Research }
     decisions: { name: Open Decisions }
     faction: { name: Open Faction }
+    worldLog: { name: Open the World log }
     wiki: { name: Open the wiki }
   mapMode:
     political: { name: Political map mode }

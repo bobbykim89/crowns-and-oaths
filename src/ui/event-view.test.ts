@@ -580,16 +580,40 @@ test('a ship notice names the ship and the shipyard', () => {
   expect(v.province).toBe('koskenmaa')
 })
 
-test('a war notice names who joins each side and who refused', () => {
+test('a war notice names who joins each side and who refused, from our side', () => {
   const g = start()
-  const war = (attackers: string[], defenders: string[], refused: string[]) =>
-    noticeView(notify(g, { notice: 'warDeclared', country: player, attackers, defenders, refused }))
+  const war = (
+    attackers: string[],
+    defenders: string[],
+    refused: string[],
+    ours: 'attackers' | 'defenders' = 'attackers',
+  ) =>
+    noticeView(
+      notify(g, { notice: 'warDeclared', country: player, ours, attackers, defenders, refused }),
+    )
   const v = war(['leon'], ['muberk', 'aidmir'], ['seirone'])
   expect(v.title).toBe('War with Muberk')
   expect(v.body).toBe(
     'Joining us: Leon. Against us: Muberk, Aidmir. Refused and broke their alliance: Seirone.',
   )
   expect(war([], ['muberk'], []).body).toBe('Against us: Muberk.')
+  // Declared on us: the attackers are the enemy.
+  const on = war(['aidmir', 'mercia'], ['dagoria'], [], 'defenders')
+  expect(on.title).toBe('War with Aidmir')
+  expect(on.body).toBe('Joining us: Dagoria. Against us: Aidmir, Mercia.')
+})
+
+test("news from the world log that touches us shows the log's line", () => {
+  const g = start()
+  const v = noticeView(
+    notify(g, {
+      notice: 'world',
+      country: player,
+      entry: { day: g.day, kind: 'warDeclared', attackers: ['aidmir'], defenders: ['dagoria'] },
+    }),
+  )
+  expect(v.title).toBe('News from abroad')
+  expect(v.body).toBe('Aidmir declared war on Dagoria')
 })
 
 test('a peace notice names the enemy, the provinces taken and the terms', () => {

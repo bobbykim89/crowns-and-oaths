@@ -1015,3 +1015,18 @@ kbd {
 .research-cell.active .game-button {
   color: #e0b25a;
 }
+
+/* The World log: one line a row, the date muted before it. */
+.world-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.world-log li {
+  display: flex;
+  gap: 0.5em;
+  padding: 0.15em 0;
+}
+.world-log li .link-button {
+  text-align: left;
+}

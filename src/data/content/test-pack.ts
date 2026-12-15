@@ -1196,6 +1196,7 @@ export function testPack(
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
     'common/countries.json': json(TEST_COUNTRIES),
     'common/factions.json': json(TEST_FACTIONS),
+    'common/ai.json': json({ world: { logEntries: 500 } }),
     'map/provinces.json': json(TEST_PROVINCES),
     'map/provinces.png': testImage(),
     'map/regions.json': json(TEST_REGIONS),

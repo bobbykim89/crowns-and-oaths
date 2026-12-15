@@ -5,6 +5,7 @@ import { mul, ONE } from './fixed'
 import type { GameRules, GameState } from './game'
 import { notify } from './succession'
 import { withTreaty } from './treaties'
+import { withLog } from './world-log'
 
 // The coalition against a rising kingdom (Kush): once per player, when it grows past its share of the land it
 // started with or claims the throne, the other kingdoms of its faction turn on it and pact among themselves.
@@ -36,6 +37,7 @@ export function formCoalition(state: GameState, rules: GameRules, country: strin
       if (borders(s, rules, a, b)) s = withTreaty(s, rules, 'defensivePact', a, b)
     }
   }
+  s = withLog(s, rules, { kind: 'coalition', against: country })
   return notify(s, { notice: 'coalition', country, faction: rule.faction })
 }
 

@@ -2331,3 +2331,11 @@ test("Reclaim Aravell's tools load, and name regions, countries and notices that
     ]),
   )
 })
+
+test('common/ai.json gives the world log its length', () => {
+  expect(loaded(loadContent(testPack())).rules.world).toEqual({ logEntries: 500 })
+  const short = JSON.stringify({ world: { logEntries: 0 } })
+  expect(problems(loadContent(testPack({ 'common/ai.json': short })))).toEqual([
+    'common/ai.json: world.logEntries: Too small: expected number to be >=1',
+  ])
+})

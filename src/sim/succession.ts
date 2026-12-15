@@ -19,6 +19,7 @@ import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { endBrokenMarriages } from './diplomacy-day'
 import type { PeaceTermId } from './war'
+import type { LogEntry } from './world-log'
 
 // The crown passing: who leaves the family, who is crowned, and what the player and the chronicle hear of
 // it. Everything the dice decide here is drawn in the order each function's comment gives.
@@ -160,14 +161,20 @@ export type Notice =
   | { notice: 'message'; country: string; id: string }
   /** The coalition formed against the player: the faction's other countries turned on it. */
   | { notice: 'coalition'; country: string; faction: string }
-  /** The player declared war: who joined each side and who refused, every list without the player. */
+  /**
+   * A war the player is in began: `ours` is the player's side; who joined each side and who refused, every list
+   * without the player.
+   */
   | {
       notice: 'warDeclared'
       country: string
+      ours: 'attackers' | 'defenders'
       attackers: readonly string[]
       defenders: readonly string[]
       refused: readonly string[]
     }
+  /** News from the world log that touches the player: its line. */
+  | { notice: 'world'; country: string; entry: LogEntry }
 
 /** A coronation or election that didn't pop up for the player. */
 export interface ChronicleEntry {

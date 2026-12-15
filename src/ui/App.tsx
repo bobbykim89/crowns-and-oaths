@@ -61,6 +61,8 @@ import { FactionPanel } from './FactionPanel'
 import { countryName } from './country-name'
 import { factionView, legitimacyShades, meterPlaceholder, topBarMeter } from './faction-view'
 import { ResearchPanel } from './ResearchPanel'
+import { worldLogView } from './world-log-view'
+import { WorldLogPanel } from './WorldLogPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
@@ -826,6 +828,14 @@ export function App({
                   view={factionView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.faction')}
+                />
+              ) : state.openPanel === 'worldLog' ? (
+                <WorldLogPanel
+                  view={(onlyTouching) =>
+                    worldLogView(game, content.rules, content.text, player, onlyTouching)
+                  }
+                  onSelectCountry={openDiplomacyOn}
+                  onClose={() => handleAction('panel.worldLog')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

@@ -48,6 +48,7 @@ import {
 import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
+import type { LogEntry, WorldRules } from './world-log'
 import { expireModifiers } from './modifiers'
 import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
@@ -84,6 +85,7 @@ export interface GameRules {
   navy: NavyRules
   research: ResearchRules
   factions: FactionRules
+  world: WorldRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */
@@ -141,7 +143,7 @@ export interface GameState {
   military: MilitaryState
   /** Fleets, ship orders, refits, merchant fleets, admirals and naval battles. */
   navy: NavyState
-  /** Claims, the claim being justified, the one war, and the peace terms still running. */
+  /** Claims, the claims being justified, the wars, the truces, and the peace terms still running. */
   war: WarState
   /** Every country's research. */
   research: ResearchState
@@ -151,6 +153,8 @@ export interface GameState {
   greatRevolts: readonly GreatRevolt[]
   /** The colonies in the making, by province. */
   colonization: Readonly<Record<string, ColonySite>>
+  /** What happened between countries, newest last. */
+  log: readonly LogEntry[]
 }
 
 /**
@@ -175,6 +179,7 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     factions: startingFactions(rules),
     greatRevolts: [],
     colonization: {},
+    log: [],
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.

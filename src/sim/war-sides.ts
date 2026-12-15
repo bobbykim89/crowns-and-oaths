@@ -7,6 +7,7 @@ import { moveMeter } from './meters'
 import { addModifier } from './modifiers'
 import { notify } from './succession'
 import { withoutTreaty } from './treaties'
+import { withLog, withNews } from './world-log'
 import {
   askPlayer,
   atWar,
@@ -293,12 +294,31 @@ export function declareWar(
   for (const { caller } of sides.asked) {
     s = askPlayer(s, { kind: 'callToArms', war: current.id, caller })
   }
+  const entry = {
+    kind: 'warDeclared' as const,
+    attackers: sides.attackers,
+    defenders: sides.defenders,
+  }
   const player = s.player
-  if (player === null) return s
+  const ours =
+    player === null
+      ? null
+      : sides.attackers.includes(player)
+        ? 'attackers'
+        : sides.defenders.includes(player)
+          ? 'defenders'
+          : null
+  // A war the player isn't in: news, unless the player was just asked to join it.
+  if (player === null || ours === null) {
+    if (sides.asked.length > 0) return withLog(s, rules, entry)
+    return withNews(s, rules, entry, [...sides.attackers, ...sides.defenders])
+  }
+  s = withLog(s, rules, entry)
   const notPlayer = (list: readonly string[]) => list.filter((c) => c !== player)
   return notify(s, {
     notice: 'warDeclared',
     country: player,
+    ours,
     attackers: notPlayer(sides.attackers),
     defenders: notPlayer(sides.defenders),
     refused: notPlayer(sides.refused.map((r) => r.country)),

@@ -358,6 +358,16 @@ export const UI_TEXT = {
   noticeDeathText: 'ui.notice.death.text',
   noticeLongLive: 'ui.notice.longLive',
   noticeOk: 'ui.notice.ok',
+  // The World log panel and its lines.
+  logWarDeclared: 'ui.log.warDeclared',
+  logPeaceWon: 'ui.log.peaceWon',
+  logPeaceTook: 'ui.log.peaceTook',
+  logPeaceWhite: 'ui.log.peaceWhite',
+  logSeparatePeace: 'ui.log.separatePeace',
+  logCoalition: 'ui.log.coalition',
+  logOnlyTouching: 'ui.log.onlyTouching',
+  logEmpty: 'ui.log.empty',
+  noticeWorldTitle: 'ui.notice.world.title',
   // Questions another country puts to the player in a war.
   askCallTitle: 'ui.ask.callToArms.title',
   askCallBody: 'ui.ask.callToArms.body',
