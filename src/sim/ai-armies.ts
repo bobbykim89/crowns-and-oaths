@@ -322,9 +322,9 @@ function recruitProvince(state: GameState, rules: GameRules, country: string, un
 }
 
 /**
- * What `country` recruits at its think: while its upkeep is under its profile's share of income (the war
- * share while at war) and its gold stays above `reserveMonths` of upkeep after the cost, the unit giving the
- * most attack and defense for its gold that it may recruit; then the best candidate commander, by offense and
+ * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget and its
+ * gold stays above `reserveMonths` of upkeep after the cost, the unit giving the most attack and defense for
+ * its gold that it may recruit; then the best candidate commander, by offense and
  * defense, hired for its largest army without one while the upkeep (salaries included) stays within the share
  * and its gold covers the reserve. Upkeep here counts commanders' salaries.
  */
@@ -347,12 +347,13 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     if (!places.has(unit)) places.set(unit, recruitProvince(state, rules, country, unit))
     return places.get(unit)!
   }
-  while (moves.length < profile.actionsPerMonth && upkeep < cap) {
+  while (moves.length < profile.actionsPerMonth) {
     const pick = choices
       .filter(
         (u) =>
+          upkeep + u.upkeepPerMonth <= cap &&
           gold - recruitCost(rules, u.id).gold >=
-          rules.ai.reserveMonths * (upkeep + u.upkeepPerMonth),
+            rules.ai.reserveMonths * (upkeep + u.upkeepPerMonth),
       )
       .map((u) => ({ u, province: placeOf(u.id) }))
       .find(({ province }) => province !== null)

@@ -147,6 +147,15 @@ test('the AI recruits under its upkeep share and stops at it', () => {
   expect(recruitMoves(poor, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
 })
 
+test('the AI recruits only what keeps its upkeep within the budget', () => {
+  // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit.
+  const s = setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100))
+  const units = recruitMoves(s, rules, 'south')
+    .filter((m) => m.type === 'recruit')
+    .map((m) => (m.type === 'recruit' ? m.unit : ''))
+  expect(units).toEqual(['levy', 'levy'])
+})
+
 test('the AI hires its best candidate for its largest army without a commander', () => {
   let s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(1000))
   s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
