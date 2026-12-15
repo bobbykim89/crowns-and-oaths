@@ -132,6 +132,8 @@ Each army has a **morale bar**. It drains every day of battle, and the army **re
 >   territory, halved in desert, and halved in cold regions during winter.
 > - An army over the supply limit loses **1% headcount per month** for each 10% it is over.
 > - Armies always lose **1% per month** in desert provinces.
+> - A regiment worn below one whole soldier outside a battle is lost; an army left with none is removed, and
+>   its commander stays with his country, unassigned (Phase 13a).
 > - **Food shortage** (see [Resources](04-resources-economy.md#food)) adds attrition and lowers attack,
 >   defense and mobility.
 > - **Seirone:** Battle Engines without a coal mine or coal supply depot in the region suffer heavy mobility
