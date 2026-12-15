@@ -1,8 +1,11 @@
 import { expect, test } from 'vitest'
 import type { AiProfile } from './ai-rules'
-import { readyForWar, warMoves, warTarget } from './ai-war'
+import { peaceMoves, readyForWar, warMoves, warTarget } from './ai-war'
+import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
+import { monthsToDays } from './modifiers'
+import { warsOf } from './war'
 import {
   addArmy,
   onlyArmies,
@@ -151,4 +154,125 @@ test('the AI improves its lowest friend below 70 while no damage runs', () => {
   const moves = warMoves(s, r, 'south')
   expect(moves).toContainEqual({ type: 'relationAction', target: 'north', action: 'damage' })
   expect(moves).not.toContainEqual({ type: 'relationAction', target: 'east', action: 'improve' })
+})
+
+/** `s` with each of `provinces` occupied by `by`. */
+function occupied(s: GameState, by: string, provinces: readonly string[]): GameState {
+  const all = { ...s.provinces }
+  for (const p of provinces) all[p] = { ...all[p]!, occupier: by }
+  return { ...s, provinces: all }
+}
+
+const offers = (moves: readonly Command[]) =>
+  moves.filter((m): m is Extract<Command, { type: 'offerPeace' }> => m.type === 'offerPeace')
+
+test('a winning AI leader demands the provinces it holds, the weightiest first, and the enemy signs', () => {
+  // South holds north's capital a and b: 5 of north's 6 weight, 83 points.
+  const s = occupied(
+    withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
+    'south',
+    ['a', 'b'],
+  )
+  const [offer] = offers(peaceMoves(s, rules, 'south'))
+  expect(offer?.provinces[0]).toBe('a')
+  const signed = applyCommand(s, rules, 'south', offer!)
+  expect(signed.ok).toBe(true)
+  if (signed.ok) expect(signed.state.provinces.a!.owner).toBe('south')
+  // A trader asks for reparations and guaranteed trade first.
+  const r = aiWith(rules, [testProfile('southern', { rivals: ['north'], prefers: 'trade' })])
+  const [trade] = offers(peaceMoves(s, r, 'south'))
+  // Reparations (15) and trade (10) first leave room for b (17) but not for a (67).
+  expect(trade).toMatchObject({ provinces: ['b'], terms: ['reparations', 'guaranteedTrade'] })
+  // A leader that only demands at 90 waits at 83.
+  const patient = {
+    ...rules,
+    ai: { ...rules.ai, peace: { ...rules.ai.peace, demandAt: fixed(90) } },
+  }
+  expect(offers(peaceMoves(s, patient, 'south'))).toEqual([])
+  // Short of 50 points, no demand.
+  const little = occupied(
+    withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
+    'south',
+    ['b'],
+  )
+  expect(offers(peaceMoves(little, rules, 'south'))).toEqual([])
+})
+
+test('a beaten or weary AI leader offers white peace, and weariness lets the winner accept in time', () => {
+  // North holds c, south's only province: −100 for south.
+  const s = occupied(
+    withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
+    'north',
+    ['c'],
+  )
+  const white = { type: 'offerPeace', war: warsOf(s, 'south')[0]!.id, provinces: [], terms: [] }
+  expect(peaceMoves(s, rules, 'south')).toContainEqual(white)
+  expect(applyCommand(s, rules, 'south', white as Command).ok).toBe(false)
+  const war = warsOf(s, 'south')[0]!
+  const old = {
+    ...s,
+    war: { ...s.war, wars: [{ ...war, since: s.day - 30 * monthsToDays(rules, 12) }] },
+  }
+  const signed = applyCommand(old, rules, 'south', white as Command)
+  expect(signed.ok && warsOf(signed.state, 'south')).toEqual([])
+  // Even, but unsteady or long at war.
+  const even = withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north'])
+  expect(peaceMoves(even, rules, 'south')).toEqual([])
+  expect(peaceMoves(setStability(even, 'south', fixed(19)), rules, 'south')).toContainEqual(white)
+  const e = warsOf(even, 'south')[0]!
+  const long = {
+    ...even,
+    war: { ...even.war, wars: [{ ...e, since: even.day - 5 * monthsToDays(rules, 12) }] },
+  }
+  expect(peaceMoves(long, rules, 'south')).toContainEqual(white)
+})
+
+test('an AI ally on a losing side asks for a separate peace when it does not border the enemy leader', () => {
+  // East (on f, an island) fights beside south; north holds c, south's capital.
+  const r = withHarbour()
+  const s = occupied(
+    withWar(onlyArmies(newGame(r, 1, null), []), ['south', 'east'], ['north']),
+    'north',
+    ['c'],
+  )
+  const id = warsOf(s, 'east')[0]!.id
+  expect(peaceMoves(s, r, 'east')).toEqual([{ type: 'separatePeace', war: id }])
+  const left = applyCommand(s, r, 'east', { type: 'separatePeace', war: id })
+  expect(left.ok && warsOf(left.state, 'east')).toEqual([])
+  // Its own land held: the leader would hold out, so it doesn't ask.
+  expect(peaceMoves(occupied(s, 'north', ['f']), r, 'east')).toEqual([])
+  // Bordering north (e touches b), it stays in.
+  const near = withHarbour((x) => (x.start.owners.e = 'east'))
+  const t = occupied(
+    withWar(onlyArmies(newGame(near, 1, null), []), ['south', 'east'], ['north']),
+    'north',
+    ['c'],
+  )
+  expect(peaceMoves(t, near, 'east')).toEqual([])
+  // Its side winning: it stays.
+  const winning = occupied(
+    withWar(onlyArmies(newGame(r, 1, null), []), ['south', 'east'], ['north']),
+    'south',
+    ['b'],
+  )
+  expect(peaceMoves(winning, r, 'east')).toEqual([])
+})
+
+test('the AI demands of the player what its points pay for, and after a refusal waits 6 months', () => {
+  let s = withWar(onlyArmies(newGame(rules, 1, 'north'), []), ['south'], ['north'])
+  s = occupied(s, 'south', ['a', 'b'])
+  const [offer] = offers(peaceMoves(s, rules, 'south'))
+  expect(offer?.provinces).toEqual(['a'])
+  const asked = applyCommand(s, rules, 'south', offer!)
+  if (!asked.ok) throw new Error('not asked')
+  const ask = asked.state.countries.north!.pending.find((p) => p.kind === 'ask')!
+  const refused = applyCommand(asked.state, rules, 'north', {
+    type: 'answerAsk',
+    instance: ask.instance,
+    accept: false,
+  })
+  if (!refused.ok) throw new Error('not refused')
+  expect(offers(peaceMoves(refused.state, rules, 'south'))).toEqual([])
+  const later = { ...refused.state, day: refused.state.day + monthsToDays(rules, 6) }
+  expect(offers(peaceMoves(later, rules, 'south'))).not.toEqual([])
 })

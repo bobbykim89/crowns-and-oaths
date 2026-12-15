@@ -1,6 +1,6 @@
 import { regimentStrength } from './ai-strength'
 import { armyDue, armyOrder, recruitMoves } from './ai-armies'
-import { warMoves } from './ai-war'
+import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
 import { applyCommand, type Command } from './commands'
@@ -68,7 +68,7 @@ const one =
     return command === null ? [] : [command]
   }
 
-const STEPS: readonly Step[] = [one(crisisCommand), warMoves, recruitMoves]
+const STEPS: readonly Step[] = [one(crisisCommand), peaceMoves, warMoves, recruitMoves]
 
 /** One think of `country`: the crisis first, then its goals, at most `actionsPerMonth` commands issued. */
 export function think(state: GameState, rules: GameRules, country: string): GameState {

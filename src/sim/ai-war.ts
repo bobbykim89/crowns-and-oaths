@@ -1,6 +1,7 @@
 import { isFriend, isRival, profileOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
+import { monthsToDays } from './modifiers'
 import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
 import { nextFloat } from './dice'
 import { mulWide } from './fixed'
@@ -8,8 +9,18 @@ import type { GameRules, GameState } from './game'
 import { armyUpkeep } from './military'
 import { mayEnter } from './army-paths'
 import { ownedBy, provinceWeight } from './ownership'
-import { pointsFor } from './peace'
-import { atWar, hasClaim, onSameSide, sideIn, truceBetween, warsOf } from './war'
+import { leaderOf, otherSideOf, pointsFor, takeable, type PeaceOffer } from './peace'
+import {
+  atWar,
+  hasClaim,
+  onSameSide,
+  sideIn,
+  truceBetween,
+  warsOf,
+  type PeaceTermId,
+  type War,
+} from './war'
+import { warCommandRefusal } from './war-commands'
 import { BLOCKING_TREATIES, warSides } from './war-sides'
 
 // The AI's road to war at its think: it sours its relationship with the country it means to take land from,
@@ -182,4 +193,94 @@ function lowestFriend(state: GameState, rules: GameRules, country: string): stri
     if (best === null || points < best.points) best = { c, points }
   }
   return best?.c ?? null
+}
+
+/** The terms a demand may hold, in a trader's order. */
+const TRADE_TERMS: readonly PeaceTermId[] = ['reparations', 'guaranteedTrade']
+
+/**
+ * What `country`, leading its side at `demandAt` points or more, demands: its items in its profile's order
+ * (provinces it may take by weight, highest first, then reparations and guaranteed trade; a trader the terms
+ * first), each added while the offer stays one it may make (to an AI: one the enemy signs; to the player: one
+ * its points pay for). Null when nothing could be added.
+ */
+function demandOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  war: War,
+): PeaceOffer | null {
+  const side = sideIn(war, country)!
+  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
+  const provinces = [...takeable(state, rules, war, side)].sort(
+    (a, b) =>
+      provinceWeight(state, rules, b) - provinceWeight(state, rules, a) ||
+      order.get(a)! - order.get(b)!,
+  )
+  type Item = { province: string } | { term: PeaceTermId }
+  const lands: Item[] = provinces.map((province) => ({ province }))
+  const terms: Item[] = TRADE_TERMS.map((term) => ({ term }))
+  const items =
+    profileOf(rules, country).prefers === 'trade' ? [...terms, ...lands] : [...lands, ...terms]
+  let offer: PeaceOffer = { war: war.id, provinces: [], terms: [] }
+  for (const item of items) {
+    const next: PeaceOffer =
+      'province' in item
+        ? { ...offer, provinces: [...offer.provinces, item.province] }
+        : { ...offer, terms: [...offer.terms, item.term] }
+    if (warCommandRefusal(state, rules, country, { type: 'offerPeace', ...next }) === null)
+      offer = next
+  }
+  return offer.provinces.length + offer.terms.length > 0 ? offer : null
+}
+
+/** Whether `country` would end `war` with nothing: beaten to `whiteAt`, unsteady, or at war too long. */
+function wantsWhitePeace(state: GameState, rules: GameRules, country: string, war: War): boolean {
+  const { whiteAt, whiteStability, whiteYears } = rules.ai.peace
+  return (
+    pointsFor(state, rules, war, sideIn(war, country)!) <= whiteAt ||
+    state.countries[country]!.stability < whiteStability ||
+    state.day - war.since >= whiteYears * monthsToDays(rules, 12)
+  )
+}
+
+/**
+ * Whether `country`, fighting in `war` under another's lead, would leave it: its side is losing, none of its
+ * own land is held by the enemy (the enemy leader would hold out for the main peace), and it doesn't border
+ * the enemy leader.
+ */
+function wantsToLeave(state: GameState, rules: GameRules, country: string, war: War): boolean {
+  const side = sideIn(war, country)!
+  if (pointsFor(state, rules, war, side) >= 0) return false
+  const enemies = war.sides[otherSideOf(side)]
+  const own = ownedBy(state, rules, country)
+  const held = own.some((p) => {
+    const occupier = state.provinces[p.key]?.occupier
+    return occupier != null && enemies.includes(occupier)
+  })
+  return !held && !landNeighbours(state, rules, country).has(leaderOf(war, otherSideOf(side)))
+}
+
+/**
+ * `country`'s peace moves for each of its wars: a leader at `demandAt` or more demands what it may take, else
+ * one that wants it offers white peace; a follower that wants to leave asks for a separate peace. An offer to
+ * an AI that won't sign is refused and costs nothing; the player is asked at most each `askAgainMonths`.
+ */
+export function peaceMoves(state: GameState, rules: GameRules, country: string): Command[] {
+  const moves: Command[] = []
+  for (const war of warsOf(state, country)) {
+    const leads = country === war.attacker || country === war.defender
+    if (!leads) {
+      if (wantsToLeave(state, rules, country, war))
+        moves.push({ type: 'separatePeace', war: war.id })
+      continue
+    }
+    const points = pointsFor(state, rules, war, sideIn(war, country)!)
+    const demand = points >= rules.ai.peace.demandAt ? demandOf(state, rules, country, war) : null
+    if (demand !== null) moves.push({ type: 'offerPeace', ...demand })
+    else if (wantsWhitePeace(state, rules, country, war)) {
+      moves.push({ type: 'offerPeace', war: war.id, provinces: [], terms: [] })
+    }
+  }
+  return moves
 }
