@@ -306,3 +306,19 @@ test('the diplomacy panel names a styled country by its style', () => {
   expect(view(empire).rows.find((r) => r.country === 'madhyavar')!.name).toBe('Kush Empire')
   expect(view(empire, 'madhyavar').selected!.name).toBe('Kush Empire')
 })
+
+test("the Diplomacy panel shows a country's wars and truces", () => {
+  // Mercia and Eccitia fight Aidmir; Mercia is under truce with Leon.
+  let g = withWar(start(), ['mercia', 'eccitia'], ['aidmir'])
+  const until = g.day + monthsToDays(rules, 60)
+  g = { ...g, war: { ...g.war, truces: [{ a: 'leon', b: 'mercia', until }] } }
+  const name = (c: string) => text.t(`country.${c}.name`)
+  const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))
+  const mercia = view(g, 'mercia').selected!
+  expect(mercia.wars).toEqual([`At war with ${name('aidmir')}, beside ${name('eccitia')}`])
+  expect(mercia.truces).toEqual([`Truce with ${name('leon')} until ${date}`])
+  expect(view(g, 'aidmir').selected!.wars).toEqual([
+    `At war with ${name('mercia')}, ${name('eccitia')}`,
+  ])
+  expect(view(g, 'leon').selected!.wars).toEqual([])
+})

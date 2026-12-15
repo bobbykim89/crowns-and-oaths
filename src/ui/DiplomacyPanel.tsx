@@ -19,7 +19,8 @@ const ARROWS = { up: '▲', down: '▼' } as const
 
 /**
  * The Diplomacy panel (F): diplomatic power, every other country by relationship with its treaties, and
- * the selected country's relationship and actions, each greyed with why when it can't be used.
+ * the selected country's relationship, wars and truces, and actions, each greyed with why when it can't be
+ * used.
  */
 export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: DiplomacyPanelProps) {
   const { t } = useText()
@@ -64,6 +65,16 @@ export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: Diplomacy
           <h3>{selected.name}</h3>
           <p data-testid="diplomacy-relation">{selected.relation}</p>
           {selected.drift !== '' && <p className="muted">{selected.drift}</p>}
+          {selected.wars.map((line) => (
+            <p key={line} data-testid="diplomacy-war">
+              {line}
+            </p>
+          ))}
+          {selected.truces.map((line) => (
+            <p key={line} className="muted" data-testid="diplomacy-truce">
+              {line}
+            </p>
+          ))}
           {selected.claim !== '' && (
             <p data-testid="diplomacy-claim">
               {selected.claim} <WikiLink article="claims" />

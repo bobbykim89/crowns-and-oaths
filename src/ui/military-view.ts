@@ -137,8 +137,8 @@ export interface MilitaryPanelView {
   mercenaries: { unit: string; name: string; costText: string; refusal: string | null }[] | null
   contracts: { regiment: string; text: string; extendRefusal: string | null }[]
   costs: { upkeepText: string; foodText: string; manpowerText: string }
-  /** The war the player fights, or null at peace. */
-  war: WarSectionView | null
+  /** The wars the player fights and its truces. */
+  war: WarSectionView
 }
 
 export interface RecruitOption {

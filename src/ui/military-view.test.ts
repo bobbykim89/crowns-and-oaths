@@ -379,8 +379,8 @@ test("an army besieging shows its days, and its counter the siege's share", () =
   expect(armyView(g, rules, one!, text, player)!.siege).toBe(12 / needed)
   // An army not besieging has none.
   expect(armyView(start(), rules, first(start()).id, text, player)!.siege).toBeNull()
-  expect(panel.war).not.toBeNull()
-  expect(militaryPanelView(start(), rules, player, text).war).toBeNull()
+  expect(panel.war.wars).toHaveLength(1)
+  expect(militaryPanelView(start(), rules, player, text).war.wars).toEqual([])
 })
 
 // Landings, as Seirone: Army 1's first `regiments` regiments in Torvik, at war with `enemy` (Aidmir across the

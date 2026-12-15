@@ -3,6 +3,8 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import {
   declareWar,
   fixed,
+  fromDayNumber,
+  ownedBy,
   monthsToDays,
   newGame,
   provinceValue,
@@ -10,7 +12,15 @@ import {
   wholePoints,
   type GameState,
 } from '../sim'
-import { addArmy, onlyArmies, withPower, withProvince, withRelation } from '../sim/test-rules'
+import {
+  addArmy,
+  onlyArmies,
+  withPower,
+  withProvince,
+  withRelation,
+  withWar,
+} from '../sim/test-rules'
+import { formatGameDate } from '../data/localization'
 import { peaceDialogView, warSectionView } from './war-view'
 
 // The base game as Seirone, at war with Aidmir with no armies anywhere.
@@ -23,11 +33,13 @@ function atWar(battles = 0): GameState {
 }
 const names = (list: readonly string[]) => list.map((c) => text.t(`country.${c}.name`)).join(', ')
 const section = (g: GameState) => warSectionView(g, rules, player, text)
+/** The section's first war. */
+const row = (g: GameState) => section(g).wars[0]!
 
 test('the war section names the sides and the war points with their causes', () => {
-  expect(section(newGame(rules, 1, player))).toBeNull()
+  expect(section(newGame(rules, 1, player))).toEqual({ wars: [], truces: [] })
   const g = withProvince(atWar(30), 'hengara', { occupier: player })
-  const v = section(g)!
+  const v = row(g)
   const { attackers, defenders } = g.war.wars[0]!.sides
   expect(v.sidesText).toBe(`${names(attackers)} against ${names(defenders)}`)
   expect(v.sidesText.startsWith(text.t('country.seirone.name'))).toBe(true)
@@ -40,8 +52,8 @@ test('the war section names the sides and the war points with their causes', () 
 })
 
 test('peace may be offered at any time: white peace is always possible', () => {
-  expect(section(atWar(0))!.peaceRefusal).toBeNull()
-  expect(section(atWar(-60))!.peaceRefusal).toBeNull()
+  expect(row(atWar(0))).toMatchObject({ action: 'peace', actionRefusal: null })
+  expect(row(atWar(-60))).toMatchObject({ action: 'peace', actionRefusal: null })
 })
 
 test('the peace dialog lists takeable provinces and terms with their costs and the verdict', () => {
@@ -153,4 +165,48 @@ test('the verdict counts war weariness after the second year', () => {
   const old: GameState = { ...g, day, war: { ...g.war, wars: [war] } }
   const v = peaceDialogView(old, rules, player, { war: 'war-1', provinces: [], terms: [] }, text)
   expect(v.verdictTooltip).toContain('War weariness +10')
+})
+
+test("the War section lists each of the player's wars with points from its side", () => {
+  // Seirone attacks Aidmir; Mercia attacks Seirone and holds one of its provinces.
+  let g = withWar(atWar(20), ['mercia'], [player])
+  const mine = ownedBy(g, rules, player).find((p) => p.key !== g.countries[player]!.capital)!.key
+  g = withProvince(g, mine, { occupier: 'mercia' })
+  const { wars } = section(g)
+  expect(wars.map((w) => w.war)).toEqual(g.war.wars.map((w) => w.id))
+  expect(wars[0]!.pointsText).toMatch(/^War points \+/)
+  expect(wars[1]!.sidesText).toBe(`${names([player])} against ${names(['mercia'])}`)
+  expect(wars[1]!.pointsText).toMatch(/^War points -/)
+  // Weariness shows from the third year.
+  expect(wars[1]!.wearinessText).toBeNull()
+  const old = {
+    ...g,
+    war: {
+      ...g.war,
+      wars: g.war.wars.map((w) => ({ ...w, since: g.day - 3 * monthsToDays(rules, 12) })),
+    },
+  }
+  expect(section(old).wars[1]!.wearinessText).toBe('War weariness +5')
+})
+
+test('a defending player can open the peace dialog; a non-leader sees Separate peace', () => {
+  const g = withWar(newGame(rules, 1, player), ['mercia'], [player])
+  expect(row(g)).toMatchObject({ action: 'peace', actionRefusal: null })
+  const offer = { war: g.war.wars[0]!.id, provinces: [], terms: [] }
+  expect(peaceDialogView(g, rules, player, offer, text).refusal).not.toBe(
+    text.t('ui.war.refusal.notLeader'),
+  )
+  const ally = withWar(newGame(rules, 1, player), ['mercia', player], ['aidmir'])
+  expect(row(ally)).toMatchObject({ action: 'separate', actionRefusal: null })
+  const mine = ownedBy(ally, rules, player)[0]!.key
+  const held = withProvince(ally, mine, { occupier: 'aidmir' })
+  expect(row(held).actionRefusal).toBe(text.t('ui.war.refusal.holdsOut'))
+})
+
+test("the War section lists the player's truces with their dates", () => {
+  const g = newGame(rules, 1, player)
+  const until = g.day + monthsToDays(rules, 60)
+  const truced = { ...g, war: { ...g.war, truces: [{ a: 'aidmir', b: player, until }] } }
+  const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))
+  expect(section(truced).truces).toEqual([`Truce with ${names(['aidmir'])} until ${date}`])
 })

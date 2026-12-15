@@ -38,6 +38,7 @@ import {
   UI_TEXT,
 } from './text-keys'
 import { countryName as styledName } from './country-name'
+import { truceLines, warLines } from './war-view'
 
 // The Diplomacy panel and the top bar's diplomatic power, worked out from the game state as plain strings.
 
@@ -72,6 +73,10 @@ export interface DiplomacyDetail {
   drift: string
   /** "Claim until 12 Mar 154", "Justifying: 4 months left", "Historical claim", or ''. */
   claim: string
+  /** "At war with Aidmir, beside Eccitia", one per war it fights. */
+  wars: readonly string[]
+  /** "Truce with Leon until 1 March 154", one per truce. */
+  truces: readonly string[]
   actions: readonly DiplomacyAction[]
 }
 
@@ -389,6 +394,8 @@ function detail(
       baseline: wholePoints(baseline),
     }),
     drift,
+    wars: warLines(game, text, country),
+    truces: truceLines(game, rules, text, country),
     actions,
   }
 }

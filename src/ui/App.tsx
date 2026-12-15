@@ -21,7 +21,7 @@ import {
   toNumber,
   wholePoints,
   type GameState,
-  warsOf,
+  warById,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
@@ -660,7 +660,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || state.peaceOpen}
+                inputBlocked={state.menuOpen || state.peaceWar !== null}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -809,7 +809,7 @@ export function App({
                   view={militaryPanelView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onSelectArmy={handleArmyClick}
-                  onMakePeace={() => dispatch({ type: 'openPeace' })}
+                  onMakePeace={(war) => dispatch({ type: 'openPeace', war })}
                   onClose={() => handleAction('panel.military')}
                 />
               ) : state.openPanel === 'navy' ? (
@@ -881,12 +881,12 @@ export function App({
                   {notice}
                 </div>
               )}
-              {state.peaceOpen && warsOf(game, player)[0] && (
+              {state.peaceWar !== null && warById(game, state.peaceWar) && (
                 <PeaceDialog
                   game={game}
                   rules={content.rules}
                   player={player}
-                  war={warsOf(game, player)[0]!.id}
+                  war={state.peaceWar}
                   onOffer={(offer) => {
                     if (apply(player, { type: 'offerPeace', ...offer }).ok) {
                       dispatch({ type: 'closePeace' })

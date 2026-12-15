@@ -938,6 +938,13 @@ kbd {
   box-shadow: 0 8px 28px rgb(0 0 0 / 50%);
 }
 
+/* The Military panel's wars, one row each. */
+.military-war-row + .military-war-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #3a3e46;
+}
+
 .peace-list {
   display: flex;
   flex-direction: column;

@@ -677,6 +677,8 @@ ui:
     # The Diplomacy panel.
     inFederation: Federation
     relation: 'Relationship {value} (baseline {baseline})'
+    atWarWith: 'At war with {enemies}'
+    atWarBeside: 'At war with {enemies}, beside {allies}'
     improving: 'Improving: {change} a day'
     damaging: 'Damaging: {change} a day'
     drifting: 'Drifting back to {baseline}: {change} a month'
@@ -1005,6 +1007,8 @@ ui:
     # The Military panel's war section and the peace dialog.
     heading: War
     makePeace: Make peace…
+    separatePeace: Separate peace
+    truceWith: 'Truce with {country} until {date}'
     dialog:
       title: Make peace
       provinces: Provinces

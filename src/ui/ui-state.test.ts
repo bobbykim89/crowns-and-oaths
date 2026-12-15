@@ -233,21 +233,21 @@ test('a trade draft replaces the last one', () => {
   expect(s.openPanel).toBeNull()
 })
 
-test('the peace dialog opens and closes, and Esc closes it first', () => {
+test('the peace dialog opens for one war and closes, and Esc closes it first', () => {
   const start = { ...createInitialUiState('known-world'), paused: false }
   const withPanelOpen = uiReducer(start, { type: 'action', action: 'panel.military' })
-  const open = uiReducer(withPanelOpen, { type: 'openPeace' })
-  expect(open.peaceOpen).toBe(true)
+  const open = uiReducer(withPanelOpen, { type: 'openPeace', war: 'war-2' })
+  expect(open.peaceWar).toBe('war-2')
   // Opening it pauses, so the verdict holds while the player chooses.
   expect(open.paused).toBe(true)
   const escaped = uiReducer(open, { type: 'action', action: 'menu.escape' })
-  expect(escaped.peaceOpen).toBe(false)
+  expect(escaped.peaceWar).toBeNull()
   expect(escaped.openPanel).toBe('military')
-  expect(uiReducer(open, { type: 'closePeace' }).peaceOpen).toBe(false)
-  expect(createInitialUiState('known-world').peaceOpen).toBe(false)
+  expect(uiReducer(open, { type: 'closePeace' }).peaceWar).toBeNull()
+  expect(createInitialUiState('known-world').peaceWar).toBeNull()
   // Not over the game menu.
   const menu = { ...start, menuOpen: true }
-  expect(uiReducer(menu, { type: 'openPeace' })).toBe(menu)
+  expect(uiReducer(menu, { type: 'openPeace', war: 'war-1' })).toBe(menu)
 })
 
 test('selectFleet clears the selected army, battle and province; selecting an army clears the fleet', () => {
