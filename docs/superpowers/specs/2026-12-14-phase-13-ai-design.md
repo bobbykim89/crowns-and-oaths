@@ -212,7 +212,10 @@ with choices made by profile; Estrangement is built.
   4. **Besiege** the most valuable reachable enemy province (capital first, then by war-point weight) not held by
      a stronger enemy army.
   5. In peace, **stand** at the province nearest its strongest rival's border (or its capital).
-  Armies of one country that head for the same place merge.
+  Armies of one country that head for the same place merge while the merged army fits the province's supply
+  limit. (Added after the developer's play-test on 2026-12-15, so stacks don't starve:) an idle army with more
+  regiments than its province supplies splits, and an army besieging or standing takes the best place whose
+  supply holds it beside its country's armies numbered before it.
 - **Peace:** the AI leader offers peace when its points reach 50 (taking the provinces its profile values most,
   then terms its profile prefers: Mercia guaranteed trade and reparations, Aidmir and Kush provinces), and
   offers white peace when its points fall to −50, its stability falls below 20, or the war passes 5 years

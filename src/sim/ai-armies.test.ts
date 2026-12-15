@@ -168,6 +168,54 @@ test('two idle armies of a country in one province merge', () => {
   expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({ type: 'mergeArmies', army: 'army-1' })
 })
 
+const levies = (n: number) => Array.from({ length: n }, () => 'levy')
+
+test('an idle army over the supply limit where it stands splits', () => {
+  // a feeds 20 of north's regiments.
+  const over = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(21))
+  expect(armyOrder(over, rules, army(over, 'army-1'))).toEqual({
+    type: 'splitArmy',
+    army: 'army-1',
+  })
+  const fits = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
+  expect(armyOrder(fits, rules, army(fits, 'army-1'))).toBeNull()
+})
+
+test('armies merge only while the merged army fits the supply; the later one finds room elsewhere', () => {
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(11))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', levies(10))
+  // 21 would pass a's 20: army-1, numbered first, keeps a; army-2 goes to b, the next province that feeds it.
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toBeNull()
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'b',
+  })
+  let small = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(10))
+  small = addArmy(small, rules, 'army-2', 'north', 'a', levies(10))
+  expect(armyOrder(small, rules, army(small, 'army-1'))).toEqual({
+    type: 'mergeArmies',
+    army: 'army-1',
+  })
+})
+
+test('an army besieges where its country has supply to spare', () => {
+  // a, north's capital, feeds 10 of south's regiments; army-1's 8 are already bound there.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-2', 'south', 'c', levies(4))
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'a',
+  })
+  s = addArmy(s, rules, 'army-1', 'south', 'c', levies(8), { path: ['d', 'a'] })
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'b',
+  })
+})
+
 test('the AI recruits under its upkeep share and stops at it', () => {
   // Income 10 a month: south may spend 4 (40%) on upkeep. Spears give the most strength for their gold.
   let s = menaced(setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000)))
