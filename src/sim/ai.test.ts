@@ -5,7 +5,15 @@ import { fromDayNumber } from './calendar'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
-import { addArmy, onlyArmies, setStock, testRules, withEast } from './test-rules'
+import {
+  addArmy,
+  onlyArmies,
+  setStock,
+  testRules,
+  withEast,
+  withPower,
+  withRelation,
+} from './test-rules'
 
 const rules = testRules()
 /** North the player, the AI on; south thinks on day 2 of each month (index 1). */
@@ -88,4 +96,10 @@ test('a profile comes from the countries table, else a dormant country rebel_sta
   const p = profileOf(rules, 'south')
   expect(isRival(rules, p, 'north')).toBe(true)
   expect(isFriend(rules, p, 'north')).toBe(false)
+})
+
+test('a think takes the war moves: south starts souring its relationship with north, its rival', () => {
+  const s = withRelation(withPower(onlyArmies(game(), []), 'south', 50), 'south', 'north', 50)
+  const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(after.diplomacy.actions).toContainEqual({ from: 'south', to: 'north', kind: 'damage' })
 })

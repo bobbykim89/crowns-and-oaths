@@ -1,4 +1,5 @@
 import { regimentStrength } from './ai-strength'
+import { warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
 import { applyCommand, type Command } from './commands'
@@ -56,22 +57,29 @@ function crisisCommand(state: GameState, rules: GameRules, country: string): Com
   return chosen ? { type: 'disbandRegiment', regiment: chosen.id } : null
 }
 
-/** What a think may issue, in order: each step names one command for the state as it stands, or none. */
-type Step = (state: GameState, rules: GameRules, country: string) => Command | null
+/** What a think may issue, in order: each step names its commands for the state as it stands. */
+type Step = (state: GameState, rules: GameRules, country: string) => readonly Command[]
 
-const STEPS: readonly Step[] = [crisisCommand]
+const one =
+  (step: (state: GameState, rules: GameRules, country: string) => Command | null): Step =>
+  (state, rules, country) => {
+    const command = step(state, rules, country)
+    return command === null ? [] : [command]
+  }
+
+const STEPS: readonly Step[] = [one(crisisCommand), warMoves]
 
 /** One think of `country`: the crisis first, then its goals, at most `actionsPerMonth` commands issued. */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
   let left = profileOf(rules, country).actionsPerMonth
   for (const step of STEPS) {
-    if (left <= 0) break
-    const command = step(s, rules, country)
-    if (command === null) continue
-    const done = tryCommand(s, rules, country, command)
-    s = done.state
-    if (done.ok) left--
+    for (const command of step(s, rules, country)) {
+      if (left <= 0) return s
+      const done = tryCommand(s, rules, country, command)
+      s = done.state
+      if (done.ok) left--
+    }
   }
   return s
 }
