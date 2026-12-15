@@ -118,6 +118,14 @@ Mercia drops all the same. It is a per-country override, `breaking.byCountry` in
 (`"mercia": { "partner": -15 }`), so other countries or a mod can get one. The proposed -10 with everyone else
 was not adopted. An event's `declareWar` that finds a treaty in the way breaks it at the breaker's normal cost.
 
+## As built in Phase 13a
+
+Built 2026-12-15. AI countries improve and damage relations, justify claims and declare war by the same rules
+as the player (see [AI](16-ai.md#as-built-in-phase-13a)). A player called to arms by an ally chooses in a
+dialog; refusing breaks the alliance at -30 as before, and a call that would put the player beside an enemy
+from another war can only be declined, at no cost. Truces don't block calls to arms. The Diplomacy panel shows
+the selected country's wars (at war with, at war beside) and truces.
+
 ## Faction diplomacy notes
 
 - **Mercia's Merchant Council** may force the Duke to declare war, leave a war, or embargo a country (see

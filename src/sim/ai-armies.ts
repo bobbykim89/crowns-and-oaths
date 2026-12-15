@@ -47,21 +47,43 @@ function enemiesIn(state: GameState, country: string, province: string): Army[] 
 const strengthIn = (state: GameState, rules: GameRules, country: string, province: string) =>
   enemiesIn(state, country, province).reduce((sum, a) => sum + armyStrength(rules, a), 0)
 
+/** Each province's land neighbours, built once per map. */
+const NEIGHBOURS = new WeakMap<GameRules['provinces'], Map<string, readonly string[]>>()
+export function neighboursOf(rules: GameRules): Map<string, readonly string[]> {
+  let found = NEIGHBOURS.get(rules.provinces)
+  if (!found) {
+    found = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+    NEIGHBOURS.set(rules.provinces, found)
+  }
+  return found
+}
+
+/** Each province's place in the map's list, built once per map. */
+const MAP_ORDER = new WeakMap<GameRules['provinces'], Map<string, number>>()
+function mapOrderOf(rules: GameRules): Map<string, number> {
+  let found = MAP_ORDER.get(rules.provinces)
+  if (!found) {
+    found = new Map(rules.provinces.map((p, i) => [p.key, i]))
+    MAP_ORDER.set(rules.provinces, found)
+  }
+  return found
+}
+
 /**
- * Land steps from `from` to every province reached through `open` provinces (`from` itself at 0), in
- * breadth-first order, ties to map order.
+ * Land steps from `from` (one province, or the nearest of several) to every province reached through `open`
+ * provinces (each start at 0), breadth first.
  */
 function stepsFrom(
   rules: GameRules,
-  from: string,
+  from: string | readonly string[],
   open: (province: string) => boolean,
   limit = Infinity,
 ): Map<string, number> {
-  const neighbours = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
-  const steps = new Map([[from, 0]])
-  const queue = [from]
-  while (queue.length > 0) {
-    const at = queue.shift()!
+  const neighbours = neighboursOf(rules)
+  const queue = typeof from === 'string' ? [from] : [...from]
+  const steps = new Map(queue.map((p) => [p, 0]))
+  for (let i = 0; i < queue.length; i++) {
+    const at = queue[i]!
     const next = steps.get(at)! + 1
     if (next > limit) continue
     for (const n of neighbours.get(at) ?? []) {
@@ -79,7 +101,7 @@ const reach = (state: GameState, rules: GameRules, army: Army) =>
 
 /** The nearest of `places` in `steps` (ties to map order), or null. */
 function nearest(rules: GameRules, steps: Map<string, number>, places: readonly string[]) {
-  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
+  const order = mapOrderOf(rules)
   let best: string | null = null
   for (const p of places) {
     const d = steps.get(p)
@@ -163,23 +185,25 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   if (idle && companions) return { type: 'mergeArmies', army: army.id }
 
   const ours = armyStrength(rules, army)
-  const steps = reach(state, rules, army)
   const own = ownedBy(state, rules, country).map((p) => p.key)
+  // Where it may march, worked out only when something calls it away from its station.
+  let steps: Map<string, number> | null = null
+  const reached = () => (steps ??= reach(state, rules, army))
   const beatable = own.filter((p) => {
     const theirs = strengthIn(state, rules, country, p)
     return theirs > 0 && ours >= mulWide(rules.ai.attackRatio, theirs)
   })
-  const fight = nearest(rules, steps, beatable)
+  const fight = beatable.length > 0 ? nearest(rules, reached(), beatable) : null
   if (fight !== null) return goTo(army, fight)
 
   const occupied = own.filter((p) => {
     const holder = controllerOf(state, p)
     return holder !== null && holder !== country
   })
-  const retake = nearest(rules, steps, occupied)
+  const retake = occupied.length > 0 ? nearest(rules, reached(), occupied) : null
   if (retake !== null) return goTo(army, retake)
 
-  if (inAnyWar(state, country)) return goTo(army, siegeTarget(state, rules, army, steps))
+  if (inAnyWar(state, country)) return goTo(army, siegeTarget(state, rules, army, reached()))
   return goTo(army, station(state, rules, country))
 }
 
@@ -226,13 +250,16 @@ function station(state: GameState, rules: GameRules, country: string): string | 
   }
   const capital = capitalOf(state, country)
   if (rival === null) return capital
-  const theirs = ownedBy(state, rules, rival.c).map((p) => p.key)
+  const steps = stepsFrom(
+    rules,
+    ownedBy(state, rules, rival.c).map((p) => p.key),
+    () => true,
+  )
   let best: { key: string; steps: number } | null = null
   for (const p of ownedBy(state, rules, country)) {
-    if (controllerOf(state, p.key) !== country) continue
-    const steps = stepsFrom(rules, p.key, () => true)
-    const d = Math.min(...theirs.map((t) => steps.get(t) ?? Infinity))
-    if (d !== Infinity && (best === null || d < best.steps)) best = { key: p.key, steps: d }
+    const d = steps.get(p.key)
+    if (controllerOf(state, p.key) !== country || d === undefined) continue
+    if (best === null || d < best.steps) best = { key: p.key, steps: d }
   }
   return best?.key ?? capital
 }
@@ -288,15 +315,21 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     .map((id) => unitOf(rules, id))
     .filter((u) => u.gold > 0)
     .sort((a, b) => (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold)
+  // Where each unit would be raised: the state doesn't change while the list is drawn up.
+  const places = new Map<string, string | null>()
+  const placeOf = (unit: string) => {
+    if (!places.has(unit)) places.set(unit, recruitProvince(state, rules, country, unit))
+    return places.get(unit)!
+  }
   while (moves.length < profile.actionsPerMonth && upkeep < cap) {
     const pick = choices
-      .map((u) => ({ u, province: recruitProvince(state, rules, country, u.id) }))
-      .find(
-        ({ u, province }) =>
-          province !== null &&
+      .filter(
+        (u) =>
           gold - recruitCost(rules, u.id).gold >=
-            rules.ai.reserveMonths * (upkeep + u.upkeepPerMonth),
+          rules.ai.reserveMonths * (upkeep + u.upkeepPerMonth),
       )
+      .map((u) => ({ u, province: placeOf(u.id) }))
+      .find(({ province }) => province !== null)
     if (!pick) break
     moves.push({ type: 'recruit', province: pick.province!, unit: pick.u.id })
     upkeep += pick.u.upkeepPerMonth

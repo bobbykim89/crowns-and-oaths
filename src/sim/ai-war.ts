@@ -1,4 +1,5 @@
 import { isFriend, profileOf, rivalOf } from './ai-rules'
+import { neighboursOf } from './ai-armies'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
 import { monthsToDays } from './modifiers'
@@ -48,13 +49,13 @@ function landNeighbours(state: GameState, rules: GameRules, country: string): Se
  * land they may enter once at war with `target`.
  */
 function landPath(state: GameState, rules: GameRules, country: string, target: string): boolean {
-  const neighbours = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+  const neighbours = neighboursOf(rules)
   const open = (key: string) =>
     state.provinces[key]?.owner === target || mayEnter(state, rules, country, key)
   const queue = ownedBy(state, rules, country).map((p) => p.key)
   const seen = new Set(queue)
-  while (queue.length > 0) {
-    const at = queue.shift()!
+  for (let i = 0; i < queue.length; i++) {
+    const at = queue[i]!
     if (state.provinces[at]?.owner === target) return true
     for (const next of neighbours.get(at) ?? []) {
       if (seen.has(next) || !open(next)) continue

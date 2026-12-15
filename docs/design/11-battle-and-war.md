@@ -297,3 +297,25 @@ battle on the day it lands fights it at −50% power per regiment, −20% with t
 the province touches at 75+ dominance; Pirate Mercenaries take no penalty. The power's causes gain a Landing line.
 Transports sunk at sea take 1,000 soldiers each, and an army whose transports all sink is lost with its commander.
 An army beaten on an island with no friendly province to reach by land is still annihilated (no evacuation by sea).
+
+## As built in Phase 13a
+
+Built 2026-12-15. Several wars at once, between any countries (see [AI](16-ai.md#as-built-in-phase-13a)).
+Tuning values in `common/military.json` (`war.truceYears`, `war.weariness`).
+
+- **Many wars.** Each war has its own sides, war points, battles and peace. A country can fight in several. It
+  can't declare on a country it fights beside, and a country that would end up beside an enemy from another war
+  (or against a country it fights beside) stays out.
+- **Either leader** can open the peace; **white peace** (no terms) can be offered at any time, not only after a
+  stalemate.
+- **Truces.** A peace or separate peace starts a **5-year** truce between every two countries on opposite
+  sides. Under a truce a country can't declare war on the other or justify a claim. Calls to arms still reach a
+  country under truce, and joining ends the truce.
+- **War weariness.** From the third year the other side's acceptance of a peace gains **+5** for each full year
+  beyond the second, shown as War weariness in the verdict's causes.
+- **Separate peace.** A non-leader leaves its war with no terms; its armies on the other side's land go home
+  and a truce starts with the other side. The other side's leader refuses while its side holds any of the
+  leaver's land. An AI ally asks a player leader first and, refused, asks again after 6 months; an AI enemy whose
+  peace offer the player refuses waits 6 months before offering again in that war.
+- **Dialogs** for the player: called to arms (join or refuse), a peace offer (accept or refuse) and an ally's
+  separate-peace request.

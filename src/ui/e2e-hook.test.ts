@@ -4,6 +4,7 @@ import {
   fixed,
   percent,
   hasClaim,
+  hasTreaty,
   monthsToDays,
   newGame,
   PIRATES,
@@ -15,6 +16,7 @@ import {
   setStock,
   testRules,
   withColonies,
+  withEast,
   withSeaLane,
   withShipyard,
 } from '../sim/test-rules'
@@ -38,6 +40,8 @@ import {
   withProjectFinished,
   withBuilding,
   withWarOn,
+  withAllianceTo,
+  withDeclared,
   routeZonesTo,
   withPirates,
 } from './e2e-hook'
@@ -90,6 +94,8 @@ test('the game hook is installed in e2e builds only', () => {
     building: () => {},
     finishSite: () => {},
     setAi: () => {},
+    alliance: () => {},
+    declare: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -187,6 +193,20 @@ test('the war hook puts the player at war with a country, once', () => {
   expect(war.war.wars[0]?.sides.attackers).toContain('north')
   expect(war.war.wars[0]?.sides.defenders).toContain('south')
   expect(withWarOn(war, rules, 'north', 'south')).toBe(war)
+})
+
+test("an ally's declaration asks the player to join; the hooks sign the alliance and declare", () => {
+  // North allied with south; south declares on east.
+  const rules = withEast((x) => (x.start.owners.e = 'east'))
+  const g = withAllianceTo(newGame(rules, 1, 'north'), rules, 'north', 'south')
+  expect(hasTreaty(g, rules, 'alliance', 'north', 'south')).toBe(true)
+  const war = withDeclared(g, rules, 'south', 'east')
+  expect(war.war.wars[0]?.sides.attackers).toEqual(['south'])
+  expect(war.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'ask',
+    ask: { kind: 'callToArms', caller: 'south' },
+  })
+  expect(withDeclared(war, rules, 'south', 'east')).toBe(war)
 })
 
 test("the ships hook makes every one of the player's ship orders due tomorrow", () => {

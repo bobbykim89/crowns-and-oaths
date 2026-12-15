@@ -82,6 +82,8 @@ import {
   withShipsDue,
   withSiteDue,
   withAi,
+  withAllianceTo,
+  withDeclared,
   withPirates,
   withStock,
 } from './e2e-hook'
@@ -196,6 +198,9 @@ export function App({
         finishSite: (province, response) =>
           transform((s) => withSiteDue(s, content.rules, player, province, response)),
         setAi: (on) => transform((s) => withAi(s, on)),
+        alliance: (country) => transform((s) => withAllianceTo(s, content.rules, player, country)),
+        declare: (attacker, target) =>
+          transform((s) => withDeclared(s, content.rules, attacker, target)),
       }),
     [transform, content, player],
   )

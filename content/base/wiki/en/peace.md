@@ -5,9 +5,11 @@ order: 8
 keywords: peace, make peace, peace offer, terms, reparations, guaranteed trade, humiliation, ransom, captives, white peace, accept
 ---
 
-Once you hold 50 [war points](wiki:war-points), or the war has stalled, **Make peace…** in the Military
-panel opens the peace dialog. Tick the provinces and terms you want. The dialog shows the cost against your
-points and whether they'll accept.
+Each side's leader, attacker or defender, can offer peace: **Make peace…** beside the war in the Military
+panel opens the peace dialog. **Peace with no terms** may be offered at any time. Provinces and terms need
+50 [war points](wiki:war-points), or a stalled war. Tick the ones you want; the dialog shows the cost against
+your points and whether they'll accept. If you fight in a war you don't lead, see the separate peace in
+[Wars between nations](wiki:wars-between-nations).
 
 ## What you can ask
 
@@ -28,6 +30,7 @@ They accept when **war points − cost + factors ≥ 0**. The factors:
 
 - **Their armies still stand:** −10 while their side has at least half as many soldiers as yours.
 - **Their capital is held:** +10 while your side occupies it.
+- **War weariness:** +5 for each full year of war beyond the second.
 
 At **100** war points they capitulate to any offer up to 100. After a stalemate, **Peace with no terms** is
 always accepted.
@@ -36,4 +39,4 @@ always accepted.
 
 Every battle and siege between the sides ends, and your armies on their land go home. Captured commanders
 you didn't ransom are lost. The no-claim penalty ends, and so do your claims on them. Provinces you took
-become [cores](wiki:cores) in time.
+become [cores](wiki:cores) in time. A **5-year truce** starts between the two sides.

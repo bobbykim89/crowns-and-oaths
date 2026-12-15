@@ -14,7 +14,9 @@ import {
   type ColonyResponse,
   type GameState,
   type StockId,
+  atWar,
   warsOf,
+  withTreaty,
   withWar,
 } from '../sim'
 
@@ -105,6 +107,10 @@ export interface E2EGameHook {
   finishSite(province: string, response: ColonyResponse | null): void
   /** Switches the AI on or off. */
   setAi(on: boolean): void
+  /** The player allied with `country`. */
+  alliance(country: string): void
+  /** `attacker` declares war on `target` now. */
+  declare(attacker: string, target: string): void
 }
 
 /** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */
@@ -254,6 +260,27 @@ export function withWarOn(
 ): GameState {
   if (warsOf(state, player).length > 0) return state
   return declareWar(state, rules, player, country)
+}
+
+/** `state` with an alliance between `player` and `country`, signed at no cost. */
+export function withAllianceTo(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  country: string,
+): GameState {
+  return withTreaty(state, rules, 'alliance', player, country)
+}
+
+/** `state` with `attacker` declaring war on `target` at once, as its AI would; unchanged when they fight. */
+export function withDeclared(
+  state: GameState,
+  rules: GameRules,
+  attacker: string,
+  target: string,
+): GameState {
+  if (atWar(state, attacker, target)) return state
+  return declareWar(state, rules, attacker, target)
 }
 
 /** `state` with the war's battle points at `points`, as months of battles would leave them; unchanged at peace. */
