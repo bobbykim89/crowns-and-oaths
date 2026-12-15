@@ -333,6 +333,62 @@ test('armies of the two sides fight on sight', () => {
   expect(theBattle(fought)?.province).toBe('d')
 })
 
+/** Armies of `countries` in d at full heart, `army-<n>` for each [n, country], on `s`'s wars. */
+const armiesInD = (s: GameState, armies: readonly (readonly [number, string])[]) =>
+  armies.reduce(
+    (g, [n, country]) =>
+      addArmy(g, rules, `army-${n}`, country, 'd', ['levy'], { morale: fixed(5) }),
+    setRevolt(s, 'a', false),
+  )
+const sidesOf = (battle: Battle | undefined) => [battle?.attacker.armies, battle?.defender.armies]
+
+test('in a three-way war a battle takes two of the enemies, never two that are at war on one side', () => {
+  let s = withWar(
+    withWar(withWar(start(), ['north'], ['south']), ['north'], ['east']),
+    ['south'],
+    ['east'],
+  )
+  s = armiesInD(s, [
+    [1, 'north'],
+    [2, 'south'],
+    [3, 'east'],
+  ])
+  const fought = battleDay(s, rules, new Set())
+  expect(sidesOf(theBattle(fought))).toEqual([['army-1'], ['army-2']])
+  // East, at war with both sides, joins neither: it waits for the battle to end.
+  const next = battleDay(fought, rules, new Set())
+  expect(battleOf(next, 'army-3')).toBeNull()
+})
+
+test('an army at war with neither side stays out of the battle, wherever it sorts', () => {
+  for (const neutral of [0, 3]) {
+    const s = armiesInD(withWar(start(), ['north'], ['south']), [
+      [neutral, 'east'],
+      [1, 'north'],
+      [2, 'south'],
+    ])
+    const fought = battleDay(s, rules, new Set())
+    expect(sidesOf(theBattle(fought)), `army-${neutral}`).toEqual([['army-1'], ['army-2']])
+  }
+})
+
+test('an army joins a battle only on a side where it is at war with every enemy and with no friend', () => {
+  // North fights south and east together in d; west, at war with north and south, fits neither side.
+  let s = withWar(start(), ['north'], ['south', 'east'])
+  s = armiesInD(s, [
+    [1, 'north'],
+    [2, 'south'],
+    [3, 'east'],
+    [4, 'west'],
+  ])
+  s = addBattle(s, ['army-1'], ['army-2', 'army-3'])
+  const torn = withWar(s, ['west'], ['north', 'south'])
+  expect(battleOf(battleDay(torn, rules, new Set()), 'army-4')).toBeNull()
+  // At war with north alone, it joins south and east.
+  const ally = battleDay(withWar(s, ['west'], ['north']), rules, new Set())
+  expect(theBattle(ally)?.joining).toEqual([{ army: 'army-4', side: 'defender' }])
+})
+
 test('a commander of an army annihilated in war is captured or killed on the dice', () => {
   /** North's army with a commander annihilated by south's in d, on `seed`'s dice. */
   const lose = (seed: number) => {

@@ -5,9 +5,10 @@ order: 2
 keywords: battle, battles, fight, attack, defend, dice, roll, power, losses, casualties, retreat, annihilate, annihilated, reinforcements, rebels, victory, defeat
 ---
 
-A battle starts when hostile armies stand in the same province. For now the only armies hostile to yours are
-**rebels**: they rise when one of your provinces is in [revolt](wiki:revolts), and beating them ends it. War
-between countries comes later in Phase 9.
+A battle starts when hostile armies stand in the same province: **rebels**, who rise when a province is in
+[revolt](wiki:revolts) and whose defeat ends it, or the armies of countries at [war](wiki:war). When several
+wars meet in one province, a side holds only armies at war with everyone on the other side and with no one on
+their own; an army that fits neither side stays out, and may join later.
 
 A battle is fought **a day at a time** until one side's [morale](wiki:morale) runs out or its soldiers are all
 gone. A crossed-swords marker stands between the two sides' counters on the map: hover it for the day and each

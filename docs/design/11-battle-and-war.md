@@ -217,7 +217,10 @@ in `common/units.json` and `common/rosters.json`.
 
 - **Hostile:** in 9b only rebels and the countries' armies fight (war between countries is 9c). An army that
   enters a province with a hostile army stops there; a battle starts that day. The side whose armies all
-  arrived that day attacks; if both arrived, the rebels attack.
+  arrived that day attacks; if both arrived, the rebels attack. With several wars at once (13a), a side holds
+  only armies hostile to every army of the other side and to none of its own: the sides form around the first
+  army (by number) with an enemy there, and an army that fits neither side stays out, joining a later day if it
+  fits then. Fleets form their sides the same way.
 - **Each day:** reinforcements that arrived the day before join their side; each side rolls the dice above.
   Power = Σ over regiments of stat × soldiers ÷ 1,000 × (1 + terrain + matchups + morale penalty, never below
   0), each army's sum × (1 + archers on attack, up to 25% + its ruler's trait) × (1 − 5% per 10% food

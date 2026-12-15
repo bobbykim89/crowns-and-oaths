@@ -82,13 +82,25 @@ function joinDay(state: GameState): GameState {
   return s
 }
 
-/** Whether every army of `side` is hostile to `army`'s country. */
-const hostileToAll = (state: GameState, side: readonly Army[], army: Army) =>
-  side.length > 0 && side.every((a) => hostile(state, a.country, army.country))
+/**
+ * Whether `army` can fight beside `side` against `enemies`: hostile to every army of `enemies` (at least
+ * one) and to none of `side`. With several wars at once, an army hostile to one side may be hostile to
+ * someone on the other too; it fights on neither.
+ */
+const fitsBeside = (
+  state: GameState,
+  side: readonly Army[],
+  enemies: readonly Army[],
+  army: Army,
+): boolean =>
+  enemies.length > 0 &&
+  enemies.every((a) => hostile(state, a.country, army.country)) &&
+  !side.some((a) => hostile(state, a.country, army.country))
 
 /**
- * Armies meeting a hostile army: one in a battle's province, hostile to one side only, goes on the list to
- * join the other side tomorrow; mutually hostile armies in a province without a battle start one, the side
+ * Armies meeting a hostile army: one in a battle's province that fits beside one side (hostile to every army
+ * of the other and to none of its own) goes on the list to join it tomorrow; mutually hostile armies in a
+ * province without a battle start one, the side
  * whose armies all arrived today attacking (the rebels' side when both did). Every army that joins or
  * starts a battle stops. An army that does either on its landing day carries its landing penalty into the
  * battle.
@@ -121,20 +133,26 @@ function meetDay(
       const joining = [...battle.joining]
       let landing = battle.landing
       for (const army of armies) {
-        const vsAttackers = hostileToAll(s, attackers, army)
-        const vsDefenders = hostileToAll(s, defenders, army)
-        if (vsAttackers === vsDefenders) continue
-        joining.push({ army: army.id, side: vsAttackers ? 'defender' : 'attacker' })
+        const toAttackers = fitsBeside(s, attackers, defenders, army)
+        const toDefenders = fitsBeside(s, defenders, attackers, army)
+        if (toAttackers === toDefenders) continue
+        joining.push({ army: army.id, side: toDefenders ? 'defender' : 'attacker' })
         if (army.landed?.day === s.day) landing = { ...landing, [army.id]: army.landed.penalty }
         stop(army)
       }
       s = withBattle(s, { ...battle, joining, ...(landing ? { landing } : {}) }, battle.id)
       continue
     }
-    const first = armies[0]!
-    const theirs = armies.filter((a) => hostile(s, a.country, first.country))
-    if (theirs.length === 0) continue
-    const ours = armies.filter((a) => !hostile(s, a.country, first.country))
+    // The sides form around the first army with an enemy here: its enemies that are not at war with one
+    // another, then those who fight all of them beside it. Anyone else stays out, and may join tomorrow.
+    const first = armies.find((a) => armies.some((b) => hostile(s, a.country, b.country)))
+    if (!first) continue
+    const ours = [first]
+    const theirs: Army[] = []
+    for (const a of armies) if (fitsBeside(s, theirs, ours, a)) theirs.push(a)
+    for (const a of armies) {
+      if (!ours.includes(a) && fitsBeside(s, ours, theirs, a)) ours.push(a)
+    }
     const allArrived = (side: readonly Army[]) => side.every((a) => arrived.has(a.id))
     let attackers: Army[]
     if (allArrived(ours) !== allArrived(theirs)) attackers = allArrived(ours) ? ours : theirs

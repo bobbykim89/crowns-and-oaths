@@ -146,6 +146,31 @@ test('a neutral fleet in the zone neither blocks the battle nor joins it', () =>
   }
 })
 
+test('in a three-way war a naval battle takes two of the enemies, never two at war on one side', () => {
+  let s = withWar(withWar(atWar(), ['north'], ['west']), ['south'], ['west'])
+  s = addFleet(s, rules, 'fleet-1', 'north', 'north_deep', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_deep', ['caravel'], 'c')
+  s = addFleet(s, rules, 'fleet-3', 'west', 'north_deep', ['caravel'], 'c')
+  const battle = Object.values(fight(s).navy.battles)[0]
+  expect([battle?.attacker.fleets, battle?.defender.fleets]).toEqual([['fleet-1'], ['fleet-2']])
+})
+
+test('a fleet joins a naval battle only on a side where it is at war with every enemy and no friend', () => {
+  // North fights south and east together; west, at war with north and south, fits neither side.
+  let s = withWar(peaceful(), ['north'], ['south', 'east'])
+  s = addFleet(s, rules, 'fleet-1', 'north', 'north_deep', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_deep', ['caravel'], 'c')
+  s = addFleet(s, rules, 'fleet-3', 'east', 'north_deep', ['caravel'], 'c')
+  s = addFleet(s, rules, 'fleet-4', 'west', 'north_deep', ['caravel'], 'c')
+  s = withBattle(s, 'north_deep', ['fleet-1'], ['fleet-2', 'fleet-3'])
+  const torn = fight(withWar(s, ['west'], ['north', 'south']))
+  expect(torn.navy.battles['naval-battle-1']?.joining).toEqual([])
+  const ally = fight(withWar(s, ['west'], ['north']))
+  expect(ally.navy.battles['naval-battle-1']?.joining).toEqual([
+    { fleet: 'fleet-4', side: 'defender' },
+  ])
+})
+
 test('a retreating fleet starts no battle', () => {
   let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_deep', ['caravel'], 'e', {
     retreating: true,

@@ -186,13 +186,25 @@ function joinDay(state: GameState): GameState {
   return s
 }
 
-/** Whether every fleet of `side` is hostile to `fleet`'s country. */
-const hostileToAll = (state: GameState, side: readonly Fleet[], fleet: Fleet) =>
-  side.length > 0 && side.every((f) => navalHostile(state, f.country, fleet.country))
+/**
+ * Whether `fleet` can fight beside `side` against `enemies`: hostile to every fleet of `enemies` (at least
+ * one) and to none of `side`. With several wars at once, a fleet hostile to one side may be hostile to
+ * someone on the other too; it fights on neither.
+ */
+const fitsBeside = (
+  state: GameState,
+  side: readonly Fleet[],
+  enemies: readonly Fleet[],
+  fleet: Fleet,
+): boolean =>
+  enemies.length > 0 &&
+  enemies.every((f) => navalHostile(state, f.country, fleet.country)) &&
+  !side.some((f) => navalHostile(state, f.country, fleet.country))
 
 /**
- * Fleets meeting a hostile fleet at sea (never docked or retreating ones): one in a battle's zone, hostile to
- * one side only, goes on the list to join the other side tomorrow; mutually hostile fleets in a zone without
+ * Fleets meeting a hostile fleet at sea (never docked or retreating ones): one in a battle's zone that fits
+ * beside one side (hostile to every fleet of the other and to none of its own) goes on the list to join it
+ * tomorrow; mutually hostile fleets in a zone without
  * a battle start one, the side whose fleets all arrived today attacking. Every fleet that joins or starts a
  * battle stops.
  */
@@ -218,20 +230,25 @@ function meetDay(state: GameState, rules: GameRules, arrived: ReadonlySet<string
       const defenders = sideFleets(s, battle, 'defender')
       const joining = [...battle.joining]
       for (const fleet of fleets) {
-        const vsAttackers = hostileToAll(s, attackers, fleet)
-        const vsDefenders = hostileToAll(s, defenders, fleet)
-        if (vsAttackers === vsDefenders) continue
-        joining.push({ fleet: fleet.id, side: vsAttackers ? 'defender' : 'attacker' })
+        const toAttackers = fitsBeside(s, attackers, defenders, fleet)
+        const toDefenders = fitsBeside(s, defenders, attackers, fleet)
+        if (toAttackers === toDefenders) continue
+        joining.push({ fleet: fleet.id, side: toDefenders ? 'defender' : 'attacker' })
         stop(fleet)
       }
       s = withBattle(s, { ...battle, joining }, battle.id)
       continue
     }
-    // The sides form around the first fleet with an enemy here; a fleet hostile to neither side stays out.
+    // The sides form around the first fleet with an enemy here: its enemies that are not at war with one
+    // another, then those who fight all of them beside it. Anyone else stays out, and may join tomorrow.
     const first = fleets.find((f) => fleets.some((g) => navalHostile(s, g.country, f.country)))
     if (!first) continue
-    const theirs = fleets.filter((f) => navalHostile(s, f.country, first.country))
-    const ours = fleets.filter((f) => hostileToAll(s, theirs, f))
+    const ours = [first]
+    const theirs: Fleet[] = []
+    for (const f of fleets) if (fitsBeside(s, theirs, ours, f)) theirs.push(f)
+    for (const f of fleets) {
+      if (!ours.includes(f) && fitsBeside(s, ours, theirs, f)) ours.push(f)
+    }
     const allArrived = (side: readonly Fleet[]) => side.every((f) => arrived.has(f.id))
     const attackers = allArrived(theirs) && !allArrived(ours) ? theirs : ours
     const defenders = attackers === ours ? theirs : ours
