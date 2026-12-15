@@ -4,11 +4,14 @@ import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
 import {
+  isWhitePeace,
   makePeace,
   offerCost,
+  otherSideOf,
   peaceAnswer,
   pointsFor,
   ransomOf,
+  separatePeace,
   takeable,
   type PeaceOffer,
 } from './peace'
@@ -38,11 +41,13 @@ export type WarCommand =
       provinces: readonly string[]
       terms: readonly PeaceTermId[]
     }
+  | { type: 'separatePeace'; war: string }
 
 export const WAR_COMMANDS: readonly WarCommand['type'][] = [
   'justifyClaim',
   'declareWar',
   'offerPeace',
+  'separatePeace',
 ]
 
 export function isWarCommand(command: { type: string }): command is WarCommand {
@@ -64,6 +69,7 @@ export function warCommandRefusal(
   if (!state.countries[country]) return refuse('ui.build.notYours')
   if (command.type === 'declareWar') return declareProblem(state, rules, country, command.target)
   if (command.type === 'offerPeace') return peaceProblem(state, rules, country, command)
+  if (command.type === 'separatePeace') return leaveProblem(state, rules, country, command.war)
   const target = targetProblem(state, rules, country, command.target)
   if (target !== null) return target
   if (atWar(state, country, command.target)) return refuse('ui.war.refusal.atWarWith')
@@ -130,11 +136,14 @@ function peaceProblem(
   offer: PeaceOffer,
 ): Refusal | null {
   const war = warById(state, offer.war)
-  if (!war || war.attacker !== country) return refuse('ui.war.refusal.noWar')
-  const side = sideIn(war, country)!
+  const side = war ? sideIn(war, country) : null
+  if (!war || side === null) return refuse('ui.war.refusal.noWar')
+  if (country !== war.attacker && country !== war.defender) {
+    return refuse('ui.war.refusal.notLeader')
+  }
   const { peace } = rules.military.war
   const points = pointsFor(state, rules, war, side)
-  if (points < peace.opensAt && !isStalemate(state, rules, war)) {
+  if (!isWhitePeace(offer) && points < peace.opensAt && !isStalemate(state, rules, war)) {
     return refuse('ui.war.refusal.notOpen', { points: String(wholePoints(peace.opensAt)) })
   }
   const open = takeable(state, rules, war, side)
@@ -165,6 +174,25 @@ function peaceProblem(
   return null
 }
 
+/** Why `country` can't leave war `id` by a separate peace now, or null when it can. */
+function leaveProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  id: string,
+): Refusal | null {
+  const war = warById(state, id)
+  const side = war ? sideIn(war, country) : null
+  if (!war || side === null) return refuse('ui.war.refusal.noWar')
+  if (country === war.attacker || country === war.defender) return refuse('ui.war.refusal.leader')
+  const enemies = war.sides[otherSideOf(side)]
+  const held = ownedBy(state, rules, country).some((p) => {
+    const occupier = state.provinces[p.key]?.occupier
+    return occupier != null && enemies.includes(occupier)
+  })
+  return held ? refuse('ui.war.refusal.holdsOut') : null
+}
+
 /** `command` applied; `warCommandRefusal` has already passed it. */
 export function applyWarCommand(
   state: GameState,
@@ -174,6 +202,7 @@ export function applyWarCommand(
 ): GameState {
   if (command.type === 'declareWar') return declareWar(state, rules, country, command.target)
   if (command.type === 'offerPeace') return makePeace(state, rules, country, command)
+  if (command.type === 'separatePeace') return separatePeace(state, rules, country, command.war)
   const cost = claimCost(state, rules, country, command.target)
   const here = state.countries[country]!
   return {

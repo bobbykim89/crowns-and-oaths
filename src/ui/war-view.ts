@@ -1,7 +1,6 @@
 import type { Text } from '../data/localization'
 import {
   commandRefusal,
-  isStalemate,
   offerCost,
   otherSideOf,
   peaceAnswer,
@@ -67,18 +66,10 @@ const signedWhole = (text: Text, value: Fixed) =>
   text.number(wholePoints(value), { decimals: 0, signed: true })
 
 /** "Needs 50 war points or a stalemate" until peace opens for `player` in `war`, else null. */
-function peaceClosed(
-  game: GameState,
-  rules: GameRules,
-  war: War,
-  player: string,
-  text: Text,
-): string | null {
-  const { opensAt } = rules.military.war.peace
-  const side = sideIn(war, player)
-  if (side === null) return null
-  if (pointsFor(game, rules, war, side) >= opensAt || isStalemate(game, rules, war)) return null
-  return text.t(UI_TEXT.warNotOpen, { points: String(wholePoints(opensAt)) })
+function peaceClosed(war: War, player: string, text: Text): string | null {
+  // White peace is always possible, so a side's leader may always open the dialog.
+  if (player === war.attacker || player === war.defender) return null
+  return text.t(UI_TEXT.warNotLeader)
 }
 
 /** The war section of the Military panel, or null when `player` isn't at war. */
@@ -108,7 +99,7 @@ export function warSectionView(
       t(UI_TEXT.warPointsBattles, { points: signedWhole(text, sign * points.battles) }),
       t(UI_TEXT.warPointsTotal, { points: signedWhole(text, sign * points.total) }),
     ],
-    peaceRefusal: peaceClosed(game, rules, war, player, text),
+    peaceRefusal: peaceClosed(war, player, text),
   }
 }
 
@@ -171,6 +162,8 @@ export function peaceDialogView(
         })
       case 'capitalHeld':
         return t(UI_TEXT.warFactorCapitalHeld, { change })
+      case 'weariness':
+        return t(UI_TEXT.warFactorWeariness, { change })
     }
   })
   if (answer.accepts && answer.how === 'capitulation') {
@@ -197,7 +190,6 @@ export function peaceDialogView(
     }),
     verdictTooltip,
     refusal: refusalOf(offer),
-    noTermsRefusal:
-      noTerms ?? (war && isStalemate(game, rules, war) ? null : t(UI_TEXT.warNeedsStalemate)),
+    noTermsRefusal: noTerms,
   }
 }

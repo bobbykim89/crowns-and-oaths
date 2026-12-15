@@ -955,7 +955,10 @@ ui:
       federation: A fellow Federation member
       treaty: 'Break your {treaty} first'
       power: Not enough diplomatic power
-      noWar: Not at war as its attacker
+      noWar: Not in this war
+      notLeader: "Only a side's leader makes its peace"
+      leader: A side's leader can't make a separate peace
+      holdsOut: The enemy holds some of your land
       notOpen: 'Needs {points} war points or a stalemate'
       notTakeable: "{province} can't be taken"
       lastProvince: '{province} is their last province'
@@ -980,12 +983,12 @@ ui:
     costOf: 'Cost {cost} of {points}'
     ransom: 'Ransom {gold} gold'
     noCaptives: No captured commanders
-    needsStalemate: Needs a stalemate
     # The peace verdict's factors, one per line of its tooltip.
     factor:
       terms: 'Terms {change}'
       armiesStand: 'Their armies still stand {change} ({theirs} against our {ours})'
       capitalHeld: 'Their capital is held {change}'
+      weariness: 'War weariness {change}'
     capitulates: 'War points at 100: they capitulate'
     stalled: 'The war has stalled: they accept peace with no terms'
     # A peace term's name.

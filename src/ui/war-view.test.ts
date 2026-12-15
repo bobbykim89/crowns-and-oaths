@@ -39,23 +39,9 @@ test('the war section names the sides and the war points with their causes', () 
   expect(v.pointsTooltip).toEqual([`Occupied provinces +${held}`, 'Battles +30', `Total +${total}`])
 })
 
-test('peace is greyed with its reason until 50 points or a stalemate', () => {
-  expect(section(atWar(49))!.peaceRefusal).toBe('Needs 50 war points or a stalemate')
-  expect(section(atWar(50))!.peaceRefusal).toBeNull()
-  const calm = atWar(0)
-  const stalled: GameState = {
-    ...calm,
-    war: {
-      ...calm.war,
-      wars: [
-        {
-          ...calm.war.wars[0]!,
-          calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
-        },
-      ],
-    },
-  }
-  expect(section(stalled)!.peaceRefusal).toBeNull()
+test('peace may be offered at any time: white peace is always possible', () => {
+  expect(section(atWar(0))!.peaceRefusal).toBeNull()
+  expect(section(atWar(-60))!.peaceRefusal).toBeNull()
 })
 
 test('the peace dialog lists takeable provinces and terms with their costs and the verdict', () => {
@@ -90,7 +76,16 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
     'Their armies still stand -10 (8,000 against our 12,000)',
   ])
   expect(v.refusal).toBeNull()
-  expect(v.noTermsRefusal).toBe('Needs a stalemate')
+  // White peace is answered by the factors: ahead, they take it.
+  expect(v.noTermsRefusal).toBeNull()
+  const behind = peaceDialogView(
+    atWar(-30),
+    rules,
+    player,
+    { war: 'war-1', provinces: [], terms: [] },
+    text,
+  )
+  expect(behind.noTermsRefusal).toBe("Won't accept (-40)")
   // Before peace opens, the offer's refusal says why.
   const short = peaceDialogView(
     atWar(49),
@@ -149,4 +144,13 @@ test('the verdict names their held capital, and a stalemate', () => {
   expect(white.verdict).toBe('Will accept (-10)')
   expect(white.verdictTooltip.at(-1)).toBe('The war has stalled: they accept peace with no terms')
   expect(white.noTermsRefusal).toBeNull()
+})
+
+test('the verdict counts war weariness after the second year', () => {
+  const g = atWar(0)
+  const day = g.day + monthsToDays(rules, 4 * 12)
+  const war = { ...g.war.wars[0]!, calm: { points: 0, since: day } }
+  const old: GameState = { ...g, day, war: { ...g.war, wars: [war] } }
+  const v = peaceDialogView(old, rules, player, { war: 'war-1', provinces: [], terms: [] }, text)
+  expect(v.verdictTooltip).toContain('War weariness +10')
 })

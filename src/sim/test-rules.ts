@@ -901,6 +901,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     },
     breakawayMonths: 6,
     truceYears: 5,
+    weariness: { afterYears: 2, perYear: fixed(5) },
   },
 }
 

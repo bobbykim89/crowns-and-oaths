@@ -6,7 +6,6 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import {
   declareWar,
   fixed,
-  monthsToDays,
   newGame,
   provinceValue,
   warPoints,
@@ -96,35 +95,23 @@ test('Offer peace sends the ticked provinces and terms', () => {
   expect(captives.getAttribute('aria-pressed')).toBe('false')
 })
 
-test('Peace with no terms is greyed with its reason until a stalemate', () => {
-  const { offers } = show(atWar(50))
+test('Peace with no terms is answered by the factors: greyed while they would refuse it', () => {
+  const { offers } = show(atWar(-100))
   const noTerms = screen.getByTestId('peace-no-terms')
   expect(noTerms.getAttribute('aria-disabled')).toBe('true')
-  expect(noTerms.title).toBe('Needs a stalemate')
+  expect(noTerms.title).toMatch(/^Won't accept \(-\d+\)$/)
   fireEvent.click(noTerms)
   expect(offers).toEqual([])
   cleanup()
-  const calm = atWar(0)
-  const stalled: GameState = {
-    ...calm,
-    war: {
-      ...calm.war,
-      wars: [
-        {
-          ...calm.war.wars[0]!,
-          calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
-        },
-      ],
-    },
-  }
-  const after = show(stalled)
+  const after = show(atWar(50))
   fireEvent.click(screen.getByTestId('peace-no-terms'))
   expect(after.offers).toEqual([{ war: 'war-1', provinces: [], terms: [] }])
 })
 
 test('an offer they refuse greys Offer peace with the reason', () => {
-  // 40 from battles and Hengara held: short of 50.
+  // 40 from battles and Hengara held: short of 50, so a term can't be asked yet.
   const { offers, closed } = show(atWar(40))
+  fireEvent.click(screen.getByTestId('peace-term-reparations'))
   const offer = screen.getByTestId('peace-offer')
   expect(offer.getAttribute('aria-disabled')).toBe('true')
   expect(offer.title.split('\n').at(-1)).toBe('Needs 50 war points or a stalemate')

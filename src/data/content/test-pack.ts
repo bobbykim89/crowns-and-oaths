@@ -391,6 +391,7 @@ export const TEST_MILITARY = {
     },
     breakawayMonths: 6,
     truceYears: 5,
+    weariness: { afterYears: 2, perYear: 5 },
   },
 }
 

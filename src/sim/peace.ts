@@ -13,6 +13,7 @@ import {
   warById,
   withoutWar,
   withTruces,
+  withWar,
   type Captive,
   type PeaceTerm,
   type PeaceTermId,
@@ -31,10 +32,10 @@ export interface PeaceOffer {
   terms: readonly PeaceTermId[]
 }
 
-export type PeaceFactor = 'warPoints' | 'terms' | 'armiesStand' | 'capitalHeld'
+export type PeaceFactor = 'warPoints' | 'terms' | 'armiesStand' | 'capitalHeld' | 'weariness'
 
 export interface PeaceAnswer {
-  /** Each in Fixed points; armiesStand and capitalHeld only when they apply. */
+  /** Each in Fixed points; armiesStand, capitalHeld and weariness only when they apply. */
   factors: readonly { factor: PeaceFactor; value: Fixed }[]
   total: Fixed
   accepts: boolean
@@ -92,6 +93,17 @@ export function pointsFor(state: GameState, rules: GameRules, war: War, side: Wa
   return side === 'attackers' ? total : -total
 }
 
+/** War weariness: `perYear` for each full year `war` has run beyond `afterYears`. */
+export function wearinessOf(state: GameState, rules: GameRules, war: War): Fixed {
+  const { afterYears, perYear } = rules.military.war.weariness
+  const years = Math.floor((state.day - war.since) / monthsToDays(rules, 12))
+  return perYear * Math.max(0, years - afterYears)
+}
+
+/** An offer of peace with no provinces and no terms: always offerable. */
+export const isWhitePeace = (offer: PeaceOffer) =>
+  offer.provinces.length === 0 && offer.terms.length === 0
+
 const NO_ANSWER: PeaceAnswer = {
   factors: [],
   total: 0,
@@ -128,6 +140,8 @@ export function peaceAnswer(
   if (holder != null && sideIn(war, holder) === side) {
     factors.push({ factor: 'capitalHeld', value: acceptance.capitalHeld })
   }
+  const weariness = wearinessOf(state, rules, war)
+  if (weariness > 0) factors.push({ factor: 'weariness', value: weariness })
   const total = factors.reduce((sum, f) => sum + f.value, 0)
   const soldiers = { ours, theirs }
   if (total >= 0) return { factors, total, accepts: true, how: 'factors', soldiers }
@@ -166,20 +180,15 @@ export function ransomOf(rules: GameRules, captives: readonly Commander[]): Fixe
 }
 
 /**
- * The war with `id` gone, and with it what held only because of it: between countries it set on opposite
- * sides and no longer at war in another, occupations and sieges end and battles end with no result; then
- * armies standing where they may no longer enter go home.
+ * Between each pair of countries `over` names, occupations and sieges end and battles end with no result;
+ * then armies standing where they may no longer enter go home.
  */
-export function endWar(state: GameState, rules: GameRules, id: string): GameState {
-  const war = warById(state, id)
-  if (!war) return state
-  let s = withoutWar(state, id)
-  const over = (a: string | null, b: string | null) => {
-    if (a === null || b === null) return false
-    const sa = sideIn(war, a)
-    const sb = sideIn(war, b)
-    return sa !== null && sb !== null && sa !== sb && !atWar(s, a, b)
-  }
+function withFightingEnded(
+  state: GameState,
+  rules: GameRules,
+  over: (a: string | null, b: string | null) => boolean,
+): GameState {
+  let s = state
   const provinces = { ...s.provinces }
   let changed = false
   for (const [key, here] of Object.entries(provinces)) {
@@ -209,6 +218,73 @@ export function endWar(state: GameState, rules: GameRules, id: string): GameStat
   }
   s = { ...s, navy: { ...s.navy, battles: navalBattles } }
   return sendHome(s, rules)
+}
+
+/**
+ * The war with `id` gone, and with it what held only because of it: between countries it set on opposite
+ * sides and no longer at war in another, occupations and sieges end and battles end with no result; then
+ * armies standing where they may no longer enter go home.
+ */
+export function endWar(state: GameState, rules: GameRules, id: string): GameState {
+  const war = warById(state, id)
+  if (!war) return state
+  const s = withoutWar(state, id)
+  return withFightingEnded(s, rules, (a, b) => {
+    if (a === null || b === null) return false
+    const sa = sideIn(war, a)
+    const sb = sideIn(war, b)
+    return sa !== null && sb !== null && sa !== sb && !atWar(s, a, b)
+  })
+}
+
+/** Claims between a country of `a` and one of `b`, either way, gone. */
+function withoutClaimsAcross(
+  state: GameState,
+  a: readonly string[],
+  b: readonly string[],
+): GameState {
+  const claims = state.war.claims.filter(
+    (c) =>
+      !((a.includes(c.country) && b.includes(c.on)) || (b.includes(c.country) && a.includes(c.on))),
+  )
+  return { ...state, war: { ...state.war, claims } }
+}
+
+/**
+ * `leaver`, not a leader, out of war `id`: its occupations of the other side's land and theirs of its own end,
+ * its armies go home where they may no longer stand, claims across end and a truce with the other side starts.
+ */
+export function separatePeace(
+  state: GameState,
+  rules: GameRules,
+  leaver: string,
+  id: string,
+): GameState {
+  const war = warById(state, id)
+  const side = war ? sideIn(war, leaver) : null
+  if (!war || side === null) return state
+  const enemies = war.sides[otherSideOf(side)]
+  const sides = { ...war.sides, [side]: war.sides[side].filter((c) => c !== leaver) }
+  const left = withWar(state, { ...war, sides })
+  let s = withFightingEnded(left, rules, (a, b) => {
+    if (a === null || b === null) return false
+    const pair = (a === leaver && enemies.includes(b)) || (b === leaver && enemies.includes(a))
+    return pair && !atWar(left, a, b)
+  })
+  s = withoutClaimsAcross(s, [leaver], enemies)
+  return withTruces(s, rules, [leaver], enemies)
+}
+
+/** Each war whose leader holds no land left, ended in white peace by the other leader (each 1st). */
+export function endWarsWithoutLand(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const war of state.war.wars) {
+    const landless = [war.attacker, war.defender].find((c) => ownedBy(s, rules, c).length === 0)
+    if (landless === undefined) continue
+    const other = landless === war.attacker ? war.defender : war.attacker
+    s = makePeace(s, rules, other, { war: war.id, provinces: [], terms: [] })
+  }
+  return s
 }
 
 /** The peace `offerer` (a leader) signed: provinces ceded to it, terms started, the war ended. */
@@ -279,14 +355,7 @@ export function makePeace(
     }
   }
   // Claims across the sides end with the war.
-  const claims = s.war.claims.filter(
-    (c) =>
-      !(
-        (sideCountries.includes(c.country) && enemies.includes(c.on)) ||
-        (enemies.includes(c.country) && sideCountries.includes(c.on))
-      ),
-  )
-  s = { ...s, war: { ...s.war, claims, terms } }
+  s = withoutClaimsAcross({ ...s, war: { ...s.war, terms } }, sideCountries, enemies)
   s = endWar(s, rules, war.id)
   s = withTruces(s, rules, war.sides.attackers, war.sides.defenders)
   s = withoutNoClaimPenalty(s, war.attacker)

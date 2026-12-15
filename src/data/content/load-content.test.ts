@@ -2085,6 +2085,7 @@ test('war rules load from military.json', () => {
   })
   expect(war.breakawayMonths).toBe(6)
   expect(war.truceYears).toBe(5)
+  expect(war.weariness).toEqual({ afterYears: 2, perYear: fixed(5) })
 })
 
 test('historical claims load from claims.json', () => {

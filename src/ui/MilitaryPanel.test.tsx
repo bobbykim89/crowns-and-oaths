@@ -194,18 +194,13 @@ test('the war section shows the sides and points, and Make peace opens the dialo
     'Battles 0',
     'Total 0',
   ])
+  // White peace is always possible: the dialog opens at any points.
   const make = screen.getByTestId('military-make-peace')
-  expect(make.getAttribute('aria-disabled')).toBe('true')
-  expect(make.title).toBe('Needs 50 war points or a stalemate')
+  expect(make.getAttribute('aria-disabled')).not.toBe('true')
   fireEvent.click(make)
-  expect(early.peace()).toBe(0)
+  expect(early.peace()).toBe(1)
   fireEvent.click(war.querySelector('.wiki-link')!)
   expect(opened.at(-1)).toBe('war')
-  cleanup()
-  const winning = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
-  const later = renderPanel(winning)
-  fireEvent.click(screen.getByTestId('military-make-peace'))
-  expect(later.peace()).toBe(1)
   // At peace: no war section.
   cleanup()
   renderPanel(setup())

@@ -51,7 +51,7 @@ import { withManpower } from './manpower'
 import { expireModifiers } from './modifiers'
 import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
-import { payReparations } from './peace'
+import { endWarsWithoutLand, payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
@@ -285,6 +285,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
+  next = endWarsWithoutLand(next, rules)
   if (newYear) {
     next = rollAdmirals(rollCommanders(next, rules), rules)
     next = scheduleYearly(next, rules, next.day)
