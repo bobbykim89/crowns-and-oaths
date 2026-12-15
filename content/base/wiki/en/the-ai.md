@@ -10,8 +10,10 @@ relationships, justifies claims, declares war, raises and moves armies and makes
 
 ## Each month
 
-Each country thinks once a month, on its own day. It deals with a crisis first (in debt, it disbands its
-mercenaries, then its weakest regiments), then works toward its goals, a few actions at a time.
+Each country thinks once a month, on its own day. It deals with a crisis first, then works toward its goals, a few
+actions at a time. Its crisis: its armies and commanders cost more than its share of its income, and its gold
+can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
+leading no army go first, then mercenaries, then its weakest regiments.
 
 ## Character
 
@@ -45,7 +47,8 @@ It improves its relationship with its friends when it isn't busy souring one.
 Every few days each army picks the first of: retreat from a stronger enemy army nearby; fight rebels or an
 enemy army in its own land it clearly outmatches; retake its own occupied land; besiege the enemy's capital,
 then its most valuable land; in peace, stand on the border nearest its strongest rival. It recruits while its
-upkeep stays under its share of its income, and hires commanders for its largest armies.
+upkeep, commanders' pay included, stays under its share of its income, and hires commanders for its largest
+armies when their pay fits in that share too.
 
 ## Peace
 

@@ -1,8 +1,10 @@
 import { regimentStrength } from './ai-strength'
-import { armyDue, armyOrder, recruitMoves } from './ai-armies'
+import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
+import { armyUpkeep } from './military'
+import { commanderSalary } from './commanders'
 import { applyCommand, type Command } from './commands'
 import { isDormant } from './faction-rules'
 import type { GameRules, GameState } from './game'
@@ -40,39 +42,64 @@ function tryCommand(
 }
 
 /**
- * The crisis a think handles first, as one command or null. In debt: a mercenary regiment disbanded, else its
- * weakest regiment (one a think, so the upkeep falls a month at a time).
+ * The crisis a think handles first: spending (regiments and commanders' salaries) over its army budget while the
+ * gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
+ * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
+ * whose army is gone dismissed with it.
  */
-function crisisCommand(state: GameState, rules: GameRules, country: string): Command | null {
-  if (state.countries[country]!.stock.gold >= 0) return null
-  const regiments = Object.values(state.military.armies)
-    .filter((a) => a.country === country)
-    .flatMap((a) => a.regiments)
-  const mercenary = regiments.find((r) => r.mercenary !== null)
-  const weakest = regiments.reduce<(typeof regiments)[number] | null>(
-    (low, r) =>
-      low === null || regimentStrength(rules, r) < regimentStrength(rules, low) ? r : low,
-    null,
+function crisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
+  const gold = state.countries[country]!.stock.gold
+  const budget = armyBudget(state, rules, country)
+  let spending = upkeepOf(state, rules, country)
+  const short = () => spending > budget && gold < rules.ai.reserveMonths * spending
+  if (!short()) return []
+  const moves: Command[] = []
+  const armies = Object.values(state.military.armies).filter((a) => a.country === country)
+  const leading = new Set(armies.map((a) => a.commander))
+  const salaryOf = new Map(
+    (state.military.commanders[country] ?? []).map((c) => [c.id, commanderSalary(rules, c)]),
   )
-  const chosen = mercenary ?? weakest
-  return chosen ? { type: 'disbandRegiment', regiment: chosen.id } : null
+  const idle = [...salaryOf].filter(([id]) => !leading.has(id)).sort((a, b) => b[1] - a[1])
+  for (const [id, salary] of idle) {
+    if (!short()) return moves
+    moves.push({ type: 'dismissCommander', commander: id })
+    spending -= salary
+  }
+  const regiments = armies
+    .flatMap((a) => a.regiments.map((r) => ({ r, a })))
+    .sort(
+      (x, y) =>
+        Number(y.r.mercenary !== null) - Number(x.r.mercenary !== null) ||
+        regimentStrength(rules, x.r) - regimentStrength(rules, y.r),
+    )
+  const left = new Map(armies.map((a) => [a.id, a.regiments.length]))
+  for (const { r, a } of regiments) {
+    if (!short()) return moves
+    moves.push({ type: 'disbandRegiment', regiment: r.id })
+    spending -= armyUpkeep(rules, { ...a, regiments: [r] })
+    const remaining = left.get(a.id)! - 1
+    left.set(a.id, remaining)
+    if (remaining === 0 && a.commander !== null && short()) {
+      moves.push({ type: 'dismissCommander', commander: a.commander })
+      spending -= salaryOf.get(a.commander) ?? 0
+    }
+  }
+  return moves
 }
 
 /** What a think may issue, in order: each step names its commands for the state as it stands. */
 type Step = (state: GameState, rules: GameRules, country: string) => readonly Command[]
 
-const one =
-  (step: (state: GameState, rules: GameRules, country: string) => Command | null): Step =>
-  (state, rules, country) => {
-    const command = step(state, rules, country)
-    return command === null ? [] : [command]
-  }
+const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 
-const STEPS: readonly Step[] = [one(crisisCommand), peaceMoves, warMoves, recruitMoves]
-
-/** One think of `country`: the crisis first, then its goals, at most `actionsPerMonth` commands issued. */
+/**
+ * One think of `country`: the crisis first, all of it, then its goals, at most `actionsPerMonth` commands
+ * issued.
+ */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
+  for (const command of crisisMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth
   for (const step of STEPS) {
     for (const command of step(s, rules, country)) {

@@ -264,9 +264,10 @@ function station(state: GameState, rules: GameRules, country: string): string | 
   return best?.key ?? capital
 }
 
-/** `country`'s regiments' upkeep a month, those in training included. */
-function upkeepOf(state: GameState, rules: GameRules, country: string): Fixed {
+/** `country`'s regiments' upkeep a month, those in training included, and its commanders' salaries. */
+export function upkeepOf(state: GameState, rules: GameRules, country: string): Fixed {
   let total = 0
+  for (const c of state.military.commanders[country] ?? []) total += commanderSalary(rules, c)
   for (const a of Object.values(state.military.armies)) {
     if (a.country === country) total += armyUpkeep(rules, a)
   }
@@ -274,6 +275,30 @@ function upkeepOf(state: GameState, rules: GameRules, country: string): Fixed {
     if (t.country === country) total += unitOf(rules, t.unit).upkeepPerMonth
   }
   return total
+}
+
+/**
+ * What `country` may spend a month on its armies and commanders: its profile's share of last month's income
+ * (the war share while at war), but no more than the income leaves after last month's other running bills
+ * (buildings, advisors, warships, admirals, cargo ships, reparations paid) and, in debt, a `reserveMonths`th of
+ * the debt to pay back; never below 0.
+ */
+export function armyBudget(state: GameState, rules: GameRules, country: string): Fixed {
+  const profile = profileOf(rules, country)
+  const share = inAnyWar(state, country) ? profile.warArmyShare : profile.armyShare
+  const income = Math.max(0, incomeOf(state, country))
+  const gold = state.countries[country]?.lastMonth?.gold
+  const bills = gold
+    ? gold.upkeep +
+      gold.advisors +
+      gold.navy +
+      gold.admirals +
+      gold.merchantFleet +
+      Math.min(0, gold.reparations)
+    : 0
+  const debt = Math.min(0, state.countries[country]?.stock.gold ?? 0)
+  const left = income + bills + Math.trunc(debt / rules.ai.reserveMonths)
+  return Math.max(0, Math.min(mul(share, income), left))
 }
 
 /** `country`'s income last month: taxes, tariffs and trade, less corruption; 0 before the first month ends. */
@@ -299,14 +324,14 @@ function recruitProvince(state: GameState, rules: GameRules, country: string, un
  * What `country` recruits at its think: while its upkeep is under its profile's share of income (the war
  * share while at war) and its gold stays above `reserveMonths` of upkeep after the cost, the unit giving the
  * most attack and defense for its gold that it may recruit; then the best candidate commander, by offense and
- * defense, hired for its largest army without one when its gold covers the reserve and his salary.
+ * defense, hired for its largest army without one while the upkeep (salaries included) stays within the share
+ * and its gold covers the reserve. Upkeep here counts commanders' salaries.
  */
 export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
   if (!here) return []
   const profile = profileOf(rules, country)
-  const share = inAnyWar(state, country) ? profile.warArmyShare : profile.armyShare
-  const cap = mul(share, Math.max(0, incomeOf(state, country)))
+  const cap = armyBudget(state, rules, country)
   const moves: Command[] = []
   let upkeep = upkeepOf(state, rules, country)
   let gold = here.stock.gold
@@ -335,16 +360,20 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     upkeep += pick.u.upkeepPerMonth
     gold -= recruitCost(rules, pick.u.id).gold
   }
-  return [...moves, ...commanderMoves(state, rules, country, gold, upkeep)]
+  return [...moves, ...commanderMoves(state, rules, country, gold, upkeep, cap)]
 }
 
-/** The best candidate hired for the largest army without a commander, if the gold covers it. */
+/**
+ * The best candidate hired for the largest army without a commander, if his salary keeps `upkeep` (salaries
+ * included) within `cap` and the gold covers the reserve.
+ */
 function commanderMoves(
   state: GameState,
   rules: GameRules,
   country: string,
   gold: Fixed,
   upkeep: Fixed,
+  cap: Fixed,
 ): Command[] {
   const led = new Set(Object.values(state.military.armies).map((a) => a.commander))
   const army = Object.values(state.military.armies)
@@ -357,11 +386,8 @@ function commanderMoves(
     (a, b) => b.offense + b.defense - (a.offense + a.defense),
   )[0]
   if (!best) return []
-  const salaries = (state.military.commanders[country] ?? []).reduce(
-    (sum, c) => sum + commanderSalary(rules, c),
-    0,
-  )
-  if (gold < rules.ai.reserveMonths * (upkeep + salaries + commanderSalary(rules, best))) return []
+  const after = upkeep + commanderSalary(rules, best)
+  if (after > cap || gold < rules.ai.reserveMonths * after) return []
   return [
     { type: 'hireCommander', candidate: best.id },
     { type: 'assignCommander', commander: best.id, army: army.id },

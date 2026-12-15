@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { armyDue, armyOrder, recruitMoves } from './ai-armies'
+import { armyBudget, armyDue, armyOrder, recruitMoves } from './ai-armies'
 import { aiDay } from './ai'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
@@ -13,13 +13,26 @@ const rules = testRules()
 const empty = (r: GameRules = rules): GameState => onlyArmies(newGame(r, 1, null, { ai: true }), [])
 const army = (s: GameState, id: string) => s.military.armies[id]!
 
-/** `country`'s last month earning `tax` gold in taxes. */
-function earning(s: GameState, country: string, tax: number): GameState {
+/** `country`'s last month earning `tax` gold in taxes and paying `navy` for its warships. */
+function earning(s: GameState, country: string, tax: number, navy = 0): GameState {
   const ledger = emptyLedger()
   const here = s.countries[country]!
-  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax: fixed(tax) } }
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax: fixed(tax), navy: -fixed(navy) } }
   return { ...s, countries: { ...s.countries, [country]: { ...here, lastMonth } } }
 }
+
+test('the army budget is the profile share of income, less what the other monthly bills leave no room for', () => {
+  const rich = setStock(empty(), 'south', 'gold', fixed(100))
+  // Income 10: the 40% share, 4.
+  expect(armyBudget(earning(rich, 'south', 10), rules, 'south')).toBe(fixed(4))
+  // Warships cost 8 of the 10: 2 is left.
+  expect(armyBudget(earning(rich, 'south', 10, 8), rules, 'south')).toBe(fixed(2))
+  // In debt by 30, a sixth of it (the reserve months) is paid back from what's left: 10 − 2 − 5 = 3.
+  const owing = setStock(earning(empty(), 'south', 10, 2), 'south', 'gold', -fixed(30))
+  expect(armyBudget(owing, rules, 'south')).toBe(fixed(3))
+  // Bills past the income leave nothing.
+  expect(armyBudget(earning(rich, 'south', 10, 12), rules, 'south')).toBe(0)
+})
 
 test('an army retreats from a stronger enemy two provinces away to its nearest own province', () => {
   // South's levy stands in d (unowned); north's knights wait in a, a step away, and a war runs.
@@ -135,7 +148,7 @@ test('the AI recruits under its upkeep share and stops at it', () => {
 })
 
 test('the AI hires its best candidate for its largest army without a commander', () => {
-  let s = setStock(empty(), 'south', 'gold', fixed(1000))
+  let s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(1000))
   s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
   s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy', 'levy'])
   const best = [...s.military.candidates.south!].sort(
@@ -144,6 +157,49 @@ test('the AI hires its best candidate for its largest army without a commander',
   const moves = recruitMoves(s, rules, 'south')
   expect(moves).toContainEqual({ type: 'hireCommander', candidate: best.id })
   expect(moves).toContainEqual({ type: 'assignCommander', commander: best.id, army: 'army-2' })
+})
+
+/** `country` with `list` as its commanders, each with the given offense and defense. */
+function withCommanders(s: GameState, country: string, list: [number, number][]): GameState {
+  const base = s.military.candidates[country]![0]!
+  const commanders = list.map(([offense, defense], i) => ({
+    ...base,
+    id: `commander-x${i}`,
+    offense,
+    defense,
+  }))
+  return {
+    ...s,
+    military: { ...s.military, commanders: { ...s.military.commanders, [country]: commanders } },
+  }
+}
+
+test('commander salaries count against the upkeep share', () => {
+  // Income 10: south may spend 4 a month. Two commanders at 4 + 4 points draw 0.5 x 8 = 4 between them.
+  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
+  s = withCommanders(s, 'south', [
+    [2, 2],
+    [2, 2],
+  ])
+  expect(recruitMoves(s, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
+})
+
+test('the AI hires a commander only while upkeep and salaries stay under its share', () => {
+  // Income 10: share 4. A levy costs 0.2 a month; a 5/5 candidate would draw 5, a 1/1 candidate 1.
+  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  const base = s.military.candidates.south![0]!
+  const dear = { ...base, id: 'commander-dear', offense: 5, defense: 5 }
+  const cheap = { ...base, id: 'commander-cheap', offense: 1, defense: 1 }
+  const only = (list: (typeof base)[]) => ({
+    ...s,
+    military: { ...s.military, candidates: { ...s.military.candidates, south: list } },
+  })
+  // Hire checks run on a full upkeep share, so recruiting is left out here: compare hires only.
+  const hires = (g: GameState) =>
+    recruitMoves(g, rules, 'south').filter((m) => m.type === 'hireCommander')
+  expect(hires(only([dear]))).toEqual([])
+  expect(hires(only([cheap]))).toEqual([{ type: 'hireCommander', candidate: 'commander-cheap' }])
 })
 
 test('an army is reconsidered every few days by its number, and when it arrives', () => {
