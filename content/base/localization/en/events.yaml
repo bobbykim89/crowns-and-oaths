@@ -185,6 +185,7 @@ event:
       refuse: Refuse the Council
     outcome:
       atWar: 'We are already at war, and the order comes to nothing.'
+      truce: 'We are bound by a truce with Leon, and the order comes to nothing.'
   mercia_order_war_muberk:
     title: The Council demands war on Muberk
     text: "The Merchant Council has voted: Muberk's tolls strangle our caravans, and the crown is to make war on Muberk. The Council pays its friends."
@@ -193,6 +194,7 @@ event:
       refuse: Refuse the Council
     outcome:
       atWar: 'We are already at war, and the order comes to nothing.'
+      truce: 'We are bound by a truce with Muberk, and the order comes to nothing.'
   mercia_order_war_aidmir:
     title: The Council demands war on Aidmir
     text: "The Merchant Council has voted: Aidmir's ports should be ours, and the crown is to make war on Aidmir. The Council pays its friends."
@@ -201,6 +203,7 @@ event:
       refuse: Refuse the Council
     outcome:
       atWar: 'We are already at war, and the order comes to nothing.'
+      truce: 'We are bound by a truce with Aidmir, and the order comes to nothing.'
   mercia_order_peace:
     title: The Council demands peace
     text: "The crown's land war is bad for trade. The Merchant Council has voted that it end now, whatever the generals say. The Council pays its friends."

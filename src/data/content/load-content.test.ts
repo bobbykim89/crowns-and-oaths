@@ -1154,6 +1154,7 @@ test('an option that declares war or forces peace needs the text for when it can
   expect(found).toEqual(
     expect.arrayContaining([
       'localization/en: event.test_country.outcome.atWar: missing',
+      'localization/en: event.test_country.outcome.truce: missing',
       'localization/en: event.test_province.outcome.noWar: missing',
     ]),
   )

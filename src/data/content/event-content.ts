@@ -511,7 +511,7 @@ export function eventTextKeys(
               : eff.kind === 'raiders'
                 ? [eff.success, eff.failure]
                 : eff.kind === 'declareWar'
-                  ? [{ id: 'atWar' }]
+                  ? [{ id: 'atWar' }, { id: 'truce' }]
                   : eff.kind === 'forcedPeace'
                     ? [{ id: 'noWar' }]
                     : []

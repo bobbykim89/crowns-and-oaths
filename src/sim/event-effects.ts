@@ -22,7 +22,7 @@ import { meterValue, moveMeter } from './meters'
 import { makePeace } from './peace'
 import { breakTreaty, withTreaty } from './treaties'
 import { isActive } from './trade'
-import { inAnyWar, onSameSide, sideIn, warBetween, warsOf } from './war'
+import { inAnyWar, onSameSide, sideIn, truceBetween, warBetween, warsOf } from './war'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
@@ -788,6 +788,9 @@ export function applyEffects(
         // An order that can't be carried out does nothing more: none of its option's later effects.
         if (warBetween(s, country, effect.on) !== null || onSameSide(s, country, effect.on)) {
           return { state: s, outcome: 'atWar', targets: named }
+        }
+        if (truceBetween(s, country, effect.on) !== null) {
+          return { state: s, outcome: 'truce', targets: named }
         }
         if (effect.on === country || !s.countries[effect.on]) break
         for (const kind of BLOCKING_TREATIES) {
