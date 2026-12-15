@@ -23,8 +23,11 @@ function countriesOf(entry: LogEntry): readonly string[] {
   switch (entry.kind) {
     case 'warDeclared':
       return [...entry.attackers, ...entry.defenders]
-    case 'peace':
-      return [entry.war.attacker, entry.war.defender]
+    case 'peace': {
+      const { attacker, defender } = entry.war
+      const rest = [...entry.sides.attackers, ...entry.sides.defenders]
+      return [attacker, defender, ...rest.filter((c) => c !== attacker && c !== defender)]
+    }
     case 'separatePeace':
       return [entry.leaver, entry.with]
     case 'coalition':

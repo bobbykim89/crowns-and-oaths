@@ -12,6 +12,8 @@ export type LogEntry =
       day: number
       kind: 'peace'
       war: { attacker: string; defender: string }
+      /** Everyone who fought, the leaders among them: whom the news touches. */
+      sides: { attackers: readonly string[]; defenders: readonly string[] }
       /** The leader who offered a peace with provinces or terms; null for a white peace. */
       winner: string | null
       provinces: readonly string[]

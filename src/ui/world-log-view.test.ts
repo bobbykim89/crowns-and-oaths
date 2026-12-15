@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { formatGameDate } from '../data/localization'
-import { fromDayNumber, newGame, type GameState, type LogEntry } from '../sim'
+import { fromDayNumber, newGame, touchesPlayer, type GameState, type LogEntry } from '../sim'
 import { worldLogView } from './world-log-view'
 
 // The base game as Seirone.
@@ -19,6 +19,7 @@ test('the World log lists newest first, and the toggle keeps only what touches t
       day: g.day + 1,
       kind: 'peace',
       war: { attacker: 'mercia', defender: 'eccitia' },
+      sides: { attackers: ['mercia'], defenders: ['eccitia'] },
       winner: 'mercia',
       provinces: [],
     },
@@ -26,6 +27,7 @@ test('the World log lists newest first, and the toggle keeps only what touches t
       day: g.day + 2,
       kind: 'peace',
       war: { attacker: 'mercia', defender: 'eccitia' },
+      sides: { attackers: ['mercia'], defenders: ['eccitia'] },
       winner: null,
       provinces: [],
     },
@@ -51,6 +53,23 @@ test('the World log lists newest first, and the toggle keeps only what touches t
   expect(all.length).toBeGreaterThan(touching.length)
 })
 
+test("the toggle keeps a peace whose leaders are far off when the player's neighbour fought in it", () => {
+  const g = newGame(rules, 1, player)
+  const near = rules.countries.find((c) => c !== player && touchesPlayer(g, rules, [c]))!
+  const far = rules.countries.filter((c) => c !== near && !touchesPlayer(g, rules, [c]))
+  const [attacker, defender] = far as [string, string]
+  const peace: LogEntry = {
+    day: g.day,
+    kind: 'peace',
+    war: { attacker, defender },
+    sides: { attackers: [attacker, near], defenders: [defender] },
+    winner: null,
+    provinces: [],
+  }
+  const rows = worldLogView({ ...g, log: [peace] }, rules, text, player, true).rows
+  expect(rows.map((r) => [r.touches, r.country])).toEqual([[true, attacker]])
+})
+
 test('a peace that took provinces names them', () => {
   const g = newGame(rules, 1, player)
   const s: GameState = {
@@ -60,6 +79,7 @@ test('a peace that took provinces names them', () => {
         day: g.day,
         kind: 'peace',
         war: { attacker: 'mercia', defender: 'eccitia' },
+        sides: { attackers: ['mercia'], defenders: ['eccitia'] },
         winner: 'eccitia',
         provinces: ['hengara'],
       },

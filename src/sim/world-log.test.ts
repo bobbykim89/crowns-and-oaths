@@ -64,6 +64,7 @@ test('peace and separate peace are logged; one far off gives no notice', () => {
     day: p.day,
     kind: 'peace',
     war: { attacker: 'east', defender: 'west' },
+    sides: { attackers: ['east'], defenders: ['west'] },
     winner: null,
     provinces: [],
   })

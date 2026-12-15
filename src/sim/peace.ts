@@ -448,13 +448,14 @@ export function makePeace(
   const entry = {
     kind: 'peace' as const,
     war: { attacker: war.attacker, defender: war.defender },
+    sides: { attackers: [...war.sides.attackers], defenders: [...war.sides.defenders] },
     winner: isWhitePeace(offer) ? null : player,
     provinces: [...offer.provinces],
   }
   const me = s.player
   const mine = me === null ? null : sideIn(war, me)
   if (me === null || mine === null) {
-    return withNews(s, rules, entry, [...war.sides.attackers, ...war.sides.defenders])
+    return withNews(s, rules, entry, [...entry.sides.attackers, ...entry.sides.defenders])
   }
   s = withLog(s, rules, entry)
   return notify(s, {
