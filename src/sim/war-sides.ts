@@ -4,7 +4,6 @@ import { metersOf, type MeterTrigger } from './faction-rules'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { moveMeter } from './meters'
-import { addModifier } from './modifiers'
 import { notify } from './succession'
 import { withoutTreaty } from './treaties'
 import { withLog, withNews } from './world-log'
@@ -13,6 +12,7 @@ import {
   atWar,
   hasClaim,
   onSameSide,
+  withNoClaimPenalty,
   withoutTrucesAcross,
   withWar,
   type War,
@@ -32,9 +32,6 @@ export interface WarSides {
   /** The player, called by an ally that isn't the player: asked, and out until it answers. */
   asked: readonly { country: string; caller: string }[]
 }
-
-/** The no-claim penalty lasts until the peace removes it. */
-const UNTIL_PEACE = Number.MAX_SAFE_INTEGER
 
 /** Allied or pacted (a defensive pact, Federation included). */
 const tied = (state: GameState, rules: GameRules, a: string, b: string) =>
@@ -278,17 +275,7 @@ export function declareWar(
   s = withWarStart(s, sides.attackers, sides.defenders)
   const claimed = hasClaim(s, rules, attacker, target)
   const here = s.countries[attacker]!
-  const paid = { ...here, diplomaticPower: here.diplomaticPower - declare.power }
-  const updated = claimed
-    ? paid
-    : addModifier(paid, {
-        from: 'military',
-        source: 'warNoClaim',
-        kind: 'stabilityTarget',
-        amount: declare.noClaimStability,
-        province: null,
-        until: UNTIL_PEACE,
-      })
+  const updated = { ...here, diplomaticPower: here.diplomaticPower - declare.power }
   const current: War = {
     id: `war-${s.war.nextId}`,
     attacker,
@@ -306,6 +293,7 @@ export function declareWar(
     countries: { ...s.countries, [attacker]: updated },
     war: { ...s.war, wars: [...s.war.wars, current], nextId: s.war.nextId + 1 },
   }
+  s = withNoClaimPenalty(s, rules, attacker)
   for (const { caller } of sides.asked) {
     s = askPlayer(s, { kind: 'callToArms', war: current.id, caller })
   }

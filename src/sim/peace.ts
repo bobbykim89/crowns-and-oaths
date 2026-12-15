@@ -1,7 +1,7 @@
 import { conquestShare, enslave } from './slaves'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { armySoldiers, REBELS, type Battle, type Commander } from './military'
+import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
 import { sendHome } from './military-day'
 import { addModifier, monthsToDays } from './modifiers'
 import type { NavalBattle } from './navy'
@@ -12,6 +12,7 @@ import {
   atWar,
   sideIn,
   warById,
+  withNoClaimPenalty,
   withoutWar,
   withTruces,
   withWar,
@@ -181,6 +182,42 @@ export function ransomOf(rules: GameRules, captives: readonly Commander[]): Fixe
 }
 
 /**
+ * A battle's armies or fleets that fight on once `over` names the pairs whose fighting ended: each one whose
+ * country still fights a country on the other side, and the joining ones likewise; one already gone (sunk
+ * today, say) stays listed. Null when a side has nobody left fighting: the battle ends with no result. A battle
+ * with a side of only gone units is left as it is.
+ */
+function stillFighting(
+  sides: Readonly<Record<BattleSideId, readonly string[]>>,
+  joining: readonly { id: string; side: BattleSideId }[],
+  countryOf: (id: string) => string | null,
+  over: (a: string | null, b: string | null) => boolean,
+): { attacker: string[]; defender: string[]; joining: string[] } | null {
+  const live = (ids: readonly string[]) => ids.map(countryOf).filter((c): c is string => c !== null)
+  const attackers = live(sides.attacker)
+  const defenders = live(sides.defender)
+  if (attackers.length === 0 || defenders.length === 0) {
+    return {
+      attacker: [...sides.attacker],
+      defender: [...sides.defender],
+      joining: joining.map((j) => j.id),
+    }
+  }
+  const fights = (id: string, against: readonly string[]) => {
+    const country = countryOf(id)
+    return country === null || against.some((c) => !over(country, c))
+  }
+  const attacker = sides.attacker.filter((id) => fights(id, defenders))
+  const defender = sides.defender.filter((id) => fights(id, attackers))
+  const fighting = (ids: readonly string[]) => ids.some((id) => countryOf(id) !== null)
+  if (!fighting(attacker) || !fighting(defender)) return null
+  const kept = joining
+    .filter((j) => fights(j.id, j.side === 'attacker' ? defenders : attackers))
+    .map((j) => j.id)
+  return { attacker, defender, joining: kept }
+}
+
+/**
  * Between each pair of countries `over` names, occupations and sieges end and battles end with no result;
  * then armies standing where they may no longer enter go home.
  */
@@ -204,18 +241,62 @@ function withFightingEnded(
   if (changed) s = { ...s, provinces }
   const battles: Record<string, Battle> = {}
   for (const [bid, battle] of Object.entries(s.military.battles)) {
-    const a = s.military.armies[battle.attacker.armies[0] ?? '']
-    const d = s.military.armies[battle.defender.armies[0] ?? '']
-    if (!(a && d && over(a.country, d.country))) battles[bid] = battle
+    const army = (id: string) => s.military.armies[id]
+    const kept = stillFighting(
+      { attacker: battle.attacker.armies, defender: battle.defender.armies },
+      battle.joining.map((j) => ({ id: j.army, side: j.side })),
+      (id) => army(id)?.country ?? null,
+      over,
+    )
+    if (kept === null) continue
+    const gone = (side: BattleSideId) =>
+      battle[side].armies
+        .filter((id) => !kept[side].includes(id))
+        .reduce((sum, id) => sum + (army(id) ? armySoldiers(army(id)!) : 0), 0)
+    battles[bid] = {
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        armies: kept.attacker,
+        start: Math.max(0, battle.attacker.start - gone('attacker')),
+      },
+      defender: {
+        ...battle.defender,
+        armies: kept.defender,
+        start: Math.max(0, battle.defender.start - gone('defender')),
+      },
+      joining: battle.joining.filter((j) => kept.joining.includes(j.army)),
+    }
   }
   s = { ...s, military: { ...s.military, battles } }
   const navalBattles: Record<string, NavalBattle> = {}
   for (const [bid, battle] of Object.entries(s.navy.battles)) {
-    // A fleet sunk today stays listed until the next day's join: judge by one still afloat.
-    const afloat = (ids: readonly string[]) => ids.map((x) => s.navy.fleets[x]).find(Boolean)
-    const a = afloat(battle.attacker.fleets)
-    const d = afloat(battle.defender.fleets)
-    if (!(a && d && over(a.country, d.country))) navalBattles[bid] = battle
+    const fleet = (id: string) => s.navy.fleets[id]
+    const kept = stillFighting(
+      { attacker: battle.attacker.fleets, defender: battle.defender.fleets },
+      battle.joining.map((j) => ({ id: j.fleet, side: j.side })),
+      (id) => fleet(id)?.country ?? null,
+      over,
+    )
+    if (kept === null) continue
+    const gone = (side: BattleSideId) =>
+      battle[side].fleets
+        .filter((id) => !kept[side].includes(id))
+        .reduce((sum, id) => sum + (fleet(id)?.ships ?? []).reduce((h, x) => h + x.hull, 0), 0)
+    navalBattles[bid] = {
+      ...battle,
+      attacker: {
+        ...battle.attacker,
+        fleets: kept.attacker,
+        startHull: Math.max(0, battle.attacker.startHull - gone('attacker')),
+      },
+      defender: {
+        ...battle.defender,
+        fleets: kept.defender,
+        startHull: Math.max(0, battle.defender.startHull - gone('defender')),
+      },
+      joining: battle.joining.filter((j) => kept.joining.includes(j.fleet)),
+    }
   }
   s = { ...s, navy: { ...s.navy, battles: navalBattles } }
   return sendHome(s, rules)
@@ -363,7 +444,7 @@ export function makePeace(
   s = withoutClaimsAcross({ ...s, war: { ...s.war, terms } }, sideCountries, enemies)
   s = endWar(s, rules, war.id)
   s = withTruces(s, rules, war.sides.attackers, war.sides.defenders)
-  s = withoutNoClaimPenalty(s, war.attacker)
+  s = withNoClaimPenalty(s, rules, war.attacker)
   const entry = {
     kind: 'peace' as const,
     war: { attacker: war.attacker, defender: war.defender },
@@ -417,18 +498,6 @@ function withFreedCaptive(state: GameState, c: Captive): GameState {
       },
     },
   }
-}
-
-/** The no-claim penalty gone from `attacker` once it attacks no war it declared without a claim. */
-export function withoutNoClaimPenalty(state: GameState, attacker: string): GameState {
-  const still = state.war.wars.some((w) => w.attacker === attacker && !w.claimed)
-  const here = state.countries[attacker]
-  if (still || !here) return state
-  const modifiers = here.modifiers.filter(
-    (m) => !(m.from === 'military' && m.source === 'warNoClaim'),
-  )
-  if (modifiers.length === here.modifiers.length) return state
-  return { ...state, countries: { ...state.countries, [attacker]: { ...here, modifiers } } }
 }
 
 /**

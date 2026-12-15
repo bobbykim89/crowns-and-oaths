@@ -3,7 +3,7 @@ import type { Ask } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Commander } from './military'
-import { monthsToDays } from './modifiers'
+import { addModifier, monthsToDays } from './modifiers'
 import { withCalm } from './war-points'
 
 // War: the claims countries hold and justify, the wars running (any number, between any countries, two
@@ -261,4 +261,36 @@ export function warDay(state: GameState, rules: GameRules): GameState {
     ? { ...state, countries, war: { ...state.war, claims, justifying, truces } }
     : state
   return withCalm(s, rules)
+}
+
+/** A modifier that lasts until removed: the no-claim penalty ends with the wars it counts. */
+const UNTIL_PEACE = Number.MAX_SAFE_INTEGER
+
+/**
+ * `attacker`'s no-claim penalty set to its wars: the declaration's stability target penalty once for each war it
+ * leads as attacker and declared without a claim, one `warNoClaim` modifier holding the sum; none when there are
+ * none.
+ */
+export function withNoClaimPenalty(
+  state: GameState,
+  rules: GameRules,
+  attacker: string,
+): GameState {
+  const here = state.countries[attacker]
+  if (!here) return state
+  const count = state.war.wars.filter((w) => w.attacker === attacker && !w.claimed).length
+  const others = here.modifiers.filter((m) => !(m.from === 'military' && m.source === 'warNoClaim'))
+  const updated =
+    count === 0
+      ? { ...here, modifiers: others }
+      : addModifier(here, {
+          from: 'military',
+          source: 'warNoClaim',
+          kind: 'stabilityTarget',
+          amount: count * rules.military.war.declare.noClaimStability,
+          province: null,
+          until: UNTIL_PEACE,
+        })
+  if (count === 0 && others.length === here.modifiers.length) return state
+  return { ...state, countries: { ...state.countries, [attacker]: updated } }
 }

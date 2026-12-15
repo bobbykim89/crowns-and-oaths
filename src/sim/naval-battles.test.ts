@@ -8,7 +8,7 @@ import { carrackExtra, navalBattleDay, navalSidePower, takeHullDamage } from './
 import { maxFleetMorale, PIRATES, withFleets, type NavalBattle, type Ship } from './navy'
 import { navyDay } from './navy-day'
 import { shipOf, type ShipType } from './navy-rules'
-import { makePeace } from './peace'
+import { makePeace, separatePeace } from './peace'
 import { addPirateFleet } from './pirates'
 import {
   addFleet,
@@ -379,6 +379,26 @@ test("peace ends a naval battle whose side's first-listed fleet sank today", () 
   s = withFleets(s, { 'fleet-1': null })
   const after = makePeace(s, rules, 'north', { war: 'war-1', provinces: [], terms: [] })
   expect(after.navy.battles).toEqual({})
+})
+
+test("a separate peace takes the leaver's fleets out of a naval battle its ally fights on", () => {
+  // North and east against south at sea; east leaves the war.
+  const r = withSouthPort((x) => {
+    x.countries.push('east')
+    x.dynasty.realms.east = { government: 'empire', culture: 'test' }
+    x.start.dynasties.east = JSON.parse(
+      JSON.stringify(Object.values(x.start.dynasties)[0]),
+    ) as never
+  })
+  let s = withWar(newGame(r, 1, 'north'), ['north', 'east'], ['south'])
+  s = addFleet(s, r, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, r, 'fleet-3', 'east', 'north_sea', ['caravel', 'caravel'])
+  s = addFleet(s, r, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = withBattle(s, 'north_sea', ['fleet-1', 'fleet-3'], ['fleet-2'])
+  const after = separatePeace(s, r, 'east', 'war-1')
+  const battle = after.navy.battles['naval-battle-1']!
+  expect(battle.attacker.fleets).toEqual(['fleet-1'])
+  expect(battle.attacker.startHull).toBe(hullOf(s, ['fleet-1']))
 })
 
 test('ransom returns a captured admiral to the admirals', () => {

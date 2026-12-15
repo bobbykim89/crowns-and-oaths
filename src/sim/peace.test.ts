@@ -450,6 +450,45 @@ test('a non-leader leaves with a separate peace unless the other side holds its 
   )
 })
 
+test('a separate peace takes the leaver out of a battle it shares with an ally still at war', () => {
+  let s = withWar(begin(), ['north', 'west'], ['south', 'east'])
+  s = addArmy(s, four, 'army-1', 'north', 'c', ['knight'])
+  s = addArmy(s, four, 'army-2', 'west', 'c', ['levy'])
+  s = addArmy(s, four, 'army-3', 'south', 'c', ['knight'])
+  s = addArmy(s, four, 'army-4', 'west', 'c', ['levy'])
+  s = addBattle(s, ['army-1', 'army-2'], ['army-3'], {
+    joining: [{ army: 'army-4', side: 'attacker' }],
+  })
+  const north = s.military.armies['army-1']!.regiments[0]!.soldiers
+  const result = applyCommand(s, four, 'west', { type: 'separatePeace', war: 'war-1' })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const battle = result.state.military.battles['battle-1']!
+  // North fights on alone against south; west's armies leave the battle and go home.
+  expect(battle.attacker.armies).toEqual(['army-1'])
+  expect(battle.attacker.start).toBe(north)
+  expect(battle.joining).toEqual([])
+  expect(result.state.military.armies['army-2']!.province).toBe('e')
+  expect(result.state.military.armies['army-4']!.province).toBe('e')
+})
+
+test('the no-claim penalty counts once for each war declared without a claim', () => {
+  const noClaim = (g: GameState) =>
+    g.countries
+      .north!.modifiers.filter((m) => m.source === 'warNoClaim')
+      .reduce((sum, m) => sum + m.amount, 0)
+  const each = four.military.war.declare.noClaimStability
+  let s = withPower(withRelation(begin(), 'north', 'south', 20), 'north', 100)
+  s = declareWar(s, four, 'north', 'south')
+  s = declareWar(withRelation(s, 'north', 'east', 20), four, 'north', 'east')
+  expect(s.war.wars).toHaveLength(2)
+  expect(noClaim(s)).toBe(2 * each)
+  // Peace in one leaves the other's penalty; peace in both ends it.
+  const one = makePeace(s, four, 'north', { war: 'war-1', provinces: [], terms: [] })
+  expect(noClaim(one)).toBe(each)
+  const both = makePeace(one, four, 'north', { war: 'war-2', provinces: [], terms: [] })
+  expect(noClaim(both)).toBe(0)
+})
+
 test('a country in two wars making peace in one keeps the other', () => {
   let s = withWar(withWar(begin(), ['north'], ['south']), ['north'], ['east'])
   s = withProvince(withProvince(s, 'c', { occupier: 'north' }), 'd', { occupier: 'north' })
