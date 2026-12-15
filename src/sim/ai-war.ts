@@ -1,4 +1,4 @@
-import { isFriend, isRival, profileOf } from './ai-rules'
+import { isFriend, profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
 import { monthsToDays } from './modifiers'
@@ -87,7 +87,7 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
   const scored: { target: string; score: number }[] = []
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined) continue
-    const rival = isRival(rules, profile, c)
+    const rival = rivalOf(state, rules, country, c)
     if (!rival && !neighbours.has(c)) continue
     if (ownedBy(state, rules, c).length === 0) continue
     if (truceBetween(state, country, c) !== null || atWar(state, country, c)) continue
@@ -181,13 +181,13 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   return moves
 }
 
-/** The friend `country` stands lowest with, below 70 and not at war with it; ties to the first listed. */
+/** The friend `country` stands lowest with, below 70, neither at war with it nor its rival; ties to the first listed. */
 function lowestFriend(state: GameState, rules: GameRules, country: string): string | null {
   const profile = profileOf(rules, country)
   let best: { c: string; points: number } | null = null
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined || !isFriend(rules, profile, c)) continue
-    if (atWar(state, country, c)) continue
+    if (atWar(state, country, c) || rivalOf(state, rules, country, c)) continue
     const points = wholePoints(relationOf(state, country, c))
     if (points >= FRIENDLY) continue
     if (best === null || points < best.points) best = { c, points }

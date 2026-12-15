@@ -3107,7 +3107,12 @@ test('the Kush throne and the Empire load', () => {
     { kind: 'relation', with: 'muberk', amount: -fixed(10) },
     { kind: 'notice', id: 'kushEmpire' },
   ])
-  expect(factions.coalition).toEqual({ faction: 'kush', growth: fixed(1.5), relation: -fixed(20) })
+  expect(factions.coalition).toEqual({
+    faction: 'kush',
+    growth: fixed(1.5),
+    relation: -fixed(20),
+    outsiderProvinces: 3,
+  })
 })
 
 test('Seirone can buy coal from Dagoria: a federation neighbour mines coal to sell', () => {

@@ -200,14 +200,17 @@ export const factionsSchema = z.strictObject({
   slaves: slavesSchema,
   coal: coalSchema,
   /**
-   * The coalition against a rising kingdom of `faction`: past `growth` × its starting provinces, every other
-   * country of it moves its relation by `relation` points and the bordering ones pact. None when absent.
+   * The coalition against a runaway: a country of `faction` past `growth` × its starting provinces, or any
+   * other holding `outsiderProvinces` of the faction's starting regions' provinces it did not start with;
+   * every other country of the faction moves its relation by `relation` points and the bordering ones pact.
+   * None when absent.
    */
   coalition: z
     .strictObject({
       faction: id,
       growth: z.number().min(1).max(100),
       relation: z.number().min(-100).max(0),
+      outsiderProvinces: z.number().int().min(1),
     })
     .optional(),
   /**
@@ -436,6 +439,7 @@ export function toFactionRules(
             faction: file.coalition.faction,
             growth: fixed(file.coalition.growth),
             relation: fixed(file.coalition.relation),
+            outsiderProvinces: file.coalition.outsiderProvinces,
           },
     emigration:
       file.emigration === undefined

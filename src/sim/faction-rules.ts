@@ -196,11 +196,13 @@ export interface FactionRules {
   slaves: SlaveRules
   coal: CoalRules
   /**
-   * The coalition against a rising kingdom of `faction`: once, when the player of it holds more than
-   * `growth` × its starting provinces (or by an effect), every other country of it moves its relation by
-   * `relation` and the bordering ones sign defensive pacts among themselves. Null: none.
+   * The coalition against a runaway: once against each country, when a country of `faction` holds more than
+   * `growth` × its starting provinces, or another holds `outsiderProvinces` or more of the provinces of the
+   * faction's starting regions that it did not start with (or by an effect), every other country of the
+   * faction moves its relation by `relation` and the bordering ones sign defensive pacts among themselves.
+   * Null: none.
    */
-  coalition: { faction: string; growth: Fixed; relation: Fixed } | null
+  coalition: { faction: string; growth: Fixed; relation: Fixed; outsiderProvinces: number } | null
   /**
    * Each 1 January the player of `faction` loses `share` of its mainland's people to its colonies, `times` as
    * many while its stability is below `belowStability`. Null: nobody emigrates.

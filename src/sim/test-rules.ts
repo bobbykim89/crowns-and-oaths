@@ -1992,7 +1992,12 @@ export function kushRules(): GameRules {
     x.start.population.f = 10_000
     delete x.start.owners.e
     for (const c of ['north', 'south', 'east']) x.factions.of[c] = 'kush'
-    x.factions.coalition = { faction: 'kush', growth: fixed(1.5), relation: -fixed(20) }
+    x.factions.coalition = {
+      faction: 'kush',
+      growth: fixed(1.5),
+      relation: -fixed(20),
+      outsiderProvinces: 3,
+    }
   }) as Mutable<GameRules>
   return r as GameRules
 }

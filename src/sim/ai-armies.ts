@@ -1,4 +1,4 @@
-import { isRival, profileOf } from './ai-rules'
+import { profileOf, rivalOf } from './ai-rules'
 import { regimentStrength, strengthOf } from './ai-strength'
 import { mayEnter } from './army-paths'
 import { hostile } from './battles'
@@ -218,11 +218,9 @@ function siegeTarget(
  * land, ties to map order; its capital when it has no rival holding land or none is reachable.
  */
 function station(state: GameState, rules: GameRules, country: string): string | null {
-  const profile = profileOf(rules, country)
   let rival: { c: string; strength: Fixed } | null = null
   for (const c of rules.countries) {
-    if (c === country || !isRival(rules, profile, c) || ownedBy(state, rules, c).length === 0)
-      continue
+    if (!rivalOf(state, rules, country, c) || ownedBy(state, rules, c).length === 0) continue
     const strength = strengthOf(state, rules, [c])
     if (rival === null || strength > rival.strength) rival = { c, strength }
   }

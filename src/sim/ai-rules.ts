@@ -1,6 +1,6 @@
 import { factionOf } from './faction-rules'
 import type { Fixed } from './fixed'
-import type { GameRules } from './game'
+import type { GameRules, GameState } from './game'
 
 // The AI's rules, from common/ai.json: a goal profile per faction and for generic kinds of country, and the
 // numbers its turn runs by.
@@ -89,3 +89,23 @@ export const isFriend = (rules: GameRules, profile: AiProfile, other: string) =>
 /** Whether `other` (by its id or its faction) is one of the profile's rivals. */
 export const isRival = (rules: GameRules, profile: AiProfile, other: string) =>
   names(rules, profile.rivals, other)
+
+/**
+ * Whether `country` counts `other` a rival: its profile's, or the target of a coalition of the faction
+ * `country` belongs to.
+ */
+export function rivalOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  other: string,
+): boolean {
+  if (other === country) return false
+  if (isRival(rules, profileOf(rules, country), other)) return true
+  const faction = rules.factions.coalition?.faction
+  return (
+    faction !== undefined &&
+    factionOf(rules, country) === faction &&
+    state.factions[other]?.coalition === true
+  )
+}
