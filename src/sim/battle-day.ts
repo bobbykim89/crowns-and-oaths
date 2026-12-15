@@ -25,7 +25,7 @@ import {
 } from './military'
 import { endRevolt } from './rebels'
 import { notify } from './succession'
-import { sideIn, warBetween, warById, withWar } from './war'
+import { sideIn, warById, warsBetween, withWar } from './war'
 
 // The day's battles: yesterday's arrivals join their side; armies that meet a hostile army start a battle
 // or join one; every battle fights a day with the game's dice; a side whose morale or soldiers run out is
@@ -251,10 +251,15 @@ function endBattle(
       ratio(soldiersOf(losers), battle[loser].start) < annihilate.below) ||
     rebels
   let s = withBattle(state, null, battle.id)
-  // A war battle: both sides fight on the war's opposite sides. Rebels never make one.
-  const war = losers[0] && winners[0] ? warBetween(s, losers[0].country, winners[0].country) : null
-  const winnerSide = war && winners[0] ? sideIn(war, winners[0].country) : null
-  const warBattle = war !== null
+  // The wars it was fought in: each where a loser's country and a winner's fight on opposite sides. Rebels
+  // never make one.
+  const winning = winners.map((w) => w.country)
+  const wars = warsBetween(
+    s,
+    losers.map((a) => a.country),
+    winning,
+  )
+  const fallen = new Set<string>()
   let annihilated = 0
   let gone = 0
   for (const army of losers) {
@@ -265,6 +270,7 @@ function endBattle(
       continue
     }
     annihilated++
+    fallen.add(army.id)
     gone += soldiersOf([army])
     if (army.commander !== null) {
       const commander = (s.military.commanders[army.country] ?? []).find(
@@ -273,8 +279,8 @@ function endBattle(
       s = withoutCommander(s, army.country, army.commander)
       let how: 'killed' | 'captured' = 'killed'
       // His country's own war with the winners: in a battle shared across wars, not the first pair's.
-      const own = winners.map((w) => warBetween(s, army.country, w.country)).find((x) => x !== null)
-      if (warBattle && commander) {
+      const own = warsBetween(s, [army.country], winning)[0] ?? null
+      if (own && commander) {
         // Captured or killed on the game's dice, in army order.
         const [roll, dice] = nextFloat(s.dice)
         s = { ...s, dice }
@@ -294,14 +300,18 @@ function endBattle(
     s = { ...s, military: { ...s.military, armies } }
   }
   if (rebels) s = endRevolt(s, rules, battle.province)
-  if (warBattle) {
-    const { battlePoints } = rules.military.war
-    const points = annihilated === losers.length ? battlePoints.annihilated : battlePoints.won
-    const current = war ? warById(s, war.id) : null
-    if (current) {
-      const battles = current.battles + (winnerSide === 'attackers' ? points : -points)
-      s = withWar(s, { ...current, battles })
-    }
+  // Each war counts the battle once: annihilated if every losing army of its own was.
+  const { battlePoints } = rules.military.war
+  for (const war of wars) {
+    const current = warById(s, war.id)
+    const won = winning.find((c) => sideIn(war, c) !== null)
+    if (!current || won === undefined) continue
+    const beaten = losers.filter((a) => sideIn(war, a.country) !== null)
+    const points = beaten.every((a) => fallen.has(a.id))
+      ? battlePoints.annihilated
+      : battlePoints.won
+    const battles = current.battles + (sideIn(war, won) === 'attackers' ? points : -points)
+    s = withWar(s, { ...current, battles })
   }
   const player = s.player
   const ours = (armies: readonly Army[]) => armies.some((a) => a.country === player)

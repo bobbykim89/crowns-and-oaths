@@ -381,6 +381,24 @@ test("a commander captured in a battle shared across wars goes to his own countr
   expect(outcomes.some((s) => captives(s, 'war-2').some((c) => c.id === 'cmd-3'))).toBe(true)
 })
 
+test('a battle shared across wars counts in each of them', () => {
+  // North (war-1) and east (war-2) each fight south, and both their armies are annihilated in d.
+  const r = withEast()
+  let s = onlyArmies(newGame(r, 1, 'north'), [])
+  s = withWar(withWar(s, ['north'], ['south']), ['east'], ['south'])
+  s = addArmy(s, r, 'army-1', 'north', 'd', ['levy'], { morale: 1 })
+  s = addArmy(s, r, 'army-3', 'east', 'd', ['levy'], { morale: 1 })
+  s = addArmy(s, r, 'army-2', 'south', 'd', Array(10).fill('levy'))
+  const after = advanceDay(addBattle(s, ['army-2'], ['army-1', 'army-3']), r)
+  expect(after.military.armies['army-1']).toBeUndefined()
+  expect(after.military.armies['army-3']).toBeUndefined()
+  const lost = -r.military.war.battlePoints.annihilated
+  expect(after.war.wars.map((w) => [w.id, w.battles])).toEqual([
+    ['war-1', lost],
+    ['war-2', lost],
+  ])
+})
+
 test('battles against rebels give no war points and capture no one', () => {
   let s = withWar(start(), ['north'], ['south'])
   s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1', morale: fixed(2) })

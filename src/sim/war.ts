@@ -97,6 +97,16 @@ export function warBetween(state: GameState, a: string, b: string): War | null {
   return null
 }
 
+/** Each war in which a country of `a` fights a country of `b` on the opposite side, once, in the wars' order. */
+export function warsBetween(state: GameState, a: readonly string[], b: readonly string[]): War[] {
+  return state.war.wars.filter((war) =>
+    a.some((x) => {
+      const sx = sideIn(war, x)
+      return sx !== null && b.some((y) => sideIn(war, y) !== null && sideIn(war, y) !== sx)
+    }),
+  )
+}
+
 /** Whether `a` and `b` are enemies in any war. */
 export function atWar(state: GameState, a: string, b: string): boolean {
   return warBetween(state, a, b) !== null

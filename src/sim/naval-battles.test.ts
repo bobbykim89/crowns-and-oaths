@@ -381,15 +381,16 @@ test("peace ends a naval battle whose side's first-listed fleet sank today", () 
   expect(after.navy.battles).toEqual({})
 })
 
+/** `withSouthPort`, with a third country, east, holding no land. */
+const withEastToo = withSouthPort((x) => {
+  x.countries.push('east')
+  x.dynasty.realms.east = { government: 'empire', culture: 'test' }
+  x.start.dynasties.east = JSON.parse(JSON.stringify(Object.values(x.start.dynasties)[0])) as never
+})
+
 test("a separate peace takes the leaver's fleets out of a naval battle its ally fights on", () => {
   // North and east against south at sea; east leaves the war.
-  const r = withSouthPort((x) => {
-    x.countries.push('east')
-    x.dynasty.realms.east = { government: 'empire', culture: 'test' }
-    x.start.dynasties.east = JSON.parse(
-      JSON.stringify(Object.values(x.start.dynasties)[0]),
-    ) as never
-  })
+  const r = withEastToo
   let s = withWar(newGame(r, 1, 'north'), ['north', 'east'], ['south'])
   s = addFleet(s, r, 'fleet-1', 'north', 'north_sea', ['caravel'])
   s = addFleet(s, r, 'fleet-3', 'east', 'north_sea', ['caravel', 'caravel'])
@@ -399,6 +400,24 @@ test("a separate peace takes the leaver's fleets out of a naval battle its ally 
   const battle = after.navy.battles['naval-battle-1']!
   expect(battle.attacker.fleets).toEqual(['fleet-1'])
   expect(battle.attacker.startHull).toBe(hullOf(s, ['fleet-1']))
+})
+
+test('a naval battle shared across wars counts in each of them', () => {
+  // South (war-1 with north, war-2 with east) sinks a worn north fleet and a worn east fleet on day 1.
+  const r = withEastToo
+  let s = withWar(withWar(newGame(r, 1, 'north'), ['south'], ['north']), ['south'], ['east'])
+  s = addFleet(s, r, 'fleet-2', 'south', 'north_sea', Array(5).fill('caravel'), 'c')
+  s = addFleet(s, r, 'fleet-1', 'north', 'north_sea', ['caravel'], 'e', { morale: fixed(1) })
+  s = addFleet(s, r, 'fleet-3', 'east', 'north_sea', ['caravel'], 'e', { morale: fixed(1) })
+  s = withBattle(s, 'north_sea', ['fleet-2'], ['fleet-1', 'fleet-3'])
+  const after = navalBattleDay(s, r, new Set())
+  expect(after.navy.fleets['fleet-1']).toBeUndefined()
+  expect(after.navy.fleets['fleet-3']).toBeUndefined()
+  const won = r.military.war.battlePoints.annihilated
+  expect(after.war.wars.map((w) => [w.id, w.battles])).toEqual([
+    ['war-1', won],
+    ['war-2', won],
+  ])
 })
 
 test('ransom returns a captured admiral to the admirals', () => {
