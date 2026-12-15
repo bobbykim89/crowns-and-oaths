@@ -74,7 +74,7 @@ test('the AI sours relations with its target until it can justify a claim, then 
   expect(declares(movesAt(25, { claim: false }))).toBe(false)
 })
 
-test('the AI does not declare when the target side is too strong, in debt, unsteady, losing a war, or under truce', () => {
+test('the AI does not declare when the target side is too strong, in debt, unsteady, short of manpower, losing a war, or under truce', () => {
   const strong = addArmy(ready(), rules, 'army-3', 'north', 'a', ['knight', 'knight', 'knight'])
   expect(readyForWar(strong, rules, 'south', 'north')).toBe(false)
   expect(declares(movesAt(25, { claim: true }, strong))).toBe(false)
@@ -84,6 +84,15 @@ test('the AI does not declare when the target side is too strong, in debt, unste
   expect(readyForWar(poor, rules, 'south', 'north')).toBe(false)
   const unsteady = setStability(ready(), 'south', fixed(29))
   expect(readyForWar(unsteady, rules, 'south', 'north')).toBe(false)
+  // Its manpower pool must hold half its maximum.
+  const pooled = (share: number) => {
+    const s = ready()
+    const south = s.countries.south!
+    const pool = Math.floor(fixed(south.manpower) * share)
+    return { ...s, countries: { ...s.countries, south: { ...south, manpowerPool: pool } } }
+  }
+  expect(readyForWar(pooled(0.49), rules, 'south', 'north')).toBe(false)
+  expect(readyForWar(pooled(0.5), rules, 'south', 'north')).toBe(true)
 
   const r = withEast()
   let losing = withWar(ready(r), ['east'], ['south'])

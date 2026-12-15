@@ -1388,6 +1388,7 @@ export const TEST_AI_RULES: AiRules = {
   attackRatio: fixed(1.2),
   reserveMonths: 6,
   minStability: fixed(30),
+  warManpower: percent(50),
   peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
 }
 

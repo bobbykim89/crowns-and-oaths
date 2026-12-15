@@ -1195,6 +1195,7 @@ export const TEST_AI = {
   attackRatio: 1.2,
   reserveMonths: 6,
   minStability: 30,
+  warManpowerPercent: 50,
   peace: { demandAt: 50, whiteAt: -50, whiteStability: 20, whiteYears: 5 },
   countries: { south: 'southern' } as Record<string, string>,
   profiles: ['southern', 'defensive', 'rebel_state'].map((id) => ({

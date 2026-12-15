@@ -5,7 +5,7 @@ import type { Command } from './commands'
 import { monthsToDays } from './modifiers'
 import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
 import { nextFloat } from './dice'
-import { mulWide } from './fixed'
+import { fixed, mulWide } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armyUpkeep } from './military'
 import { mayEnter } from './army-paths'
@@ -108,7 +108,8 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
 /**
  * Whether `country` is ready to declare on `target`: its side (by the joining rules) has armies and at least
  * its profile's ratio of the target side's strength, it is losing no war, its gold covers `reserveMonths` of
- * its armies' upkeep, and its stability is at least `minStability`.
+ * its armies' upkeep, its stability is at least `minStability`, and its manpower pool holds at least
+ * `warManpower` of its maximum.
  */
 export function readyForWar(
   state: GameState,
@@ -120,6 +121,7 @@ export function readyForWar(
   if (!here) return false
   const { reserveMonths, minStability } = rules.ai
   if (here.stability < minStability) return false
+  if (here.manpowerPool < mulWide(fixed(here.manpower), rules.ai.warManpower)) return false
   const upkeep = Object.values(state.military.armies)
     .filter((a) => a.country === country)
     .reduce((sum, a) => sum + armyUpkeep(rules, a), 0)

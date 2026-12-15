@@ -188,7 +188,9 @@ with choices made by profile; Estrangement is built.
 - **Declaring war:** the AI declares only on a **rival or a neighbour it has a claim on**, when its side's
   strength (itself and the allies its declaration would call, by the joining rules) is at least the profile's
   ratio (1.3) times the target side's, it is in no other losing war, its gold covers 6 months of its army's
-  upkeep, its stability is at least 30, and no truce stands. It **justifies a claim first** (a candidate move at
+  upkeep, its stability is at least 30, its manpower pool holds at least half its maximum (`warManpowerPercent`,
+  added after the developer's play-test on 2026-12-15, so a drained country rests between wars), and no truce
+  stands. It **justifies a claim first** (a candidate move at
   the think) on the rival or neighbour it would most like to take land from; it never declares without a claim
   unless its profile says so.
 - **Relations for war (13a):** claims and declarations need a relationship below 30, and most pairs start at a

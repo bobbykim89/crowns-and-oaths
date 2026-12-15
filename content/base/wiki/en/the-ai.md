@@ -38,6 +38,7 @@ then **declares war** when all of these hold:
 - it is losing no other war;
 - its gold covers **6** months of its armies' upkeep;
 - its [stability](wiki:stability) is at least **30**;
+- its [manpower](wiki:manpower) pool holds at least **half** its maximum;
 - no [truce](wiki:wars-between-nations) stands.
 
 It improves its relationship with its friends when it isn't busy souring one.

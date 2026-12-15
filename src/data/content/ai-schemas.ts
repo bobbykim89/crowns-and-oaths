@@ -29,6 +29,7 @@ export const aiSchema = z.strictObject({
   attackRatio: ratio,
   reserveMonths: z.number().int().min(0),
   minStability: z.number(),
+  warManpowerPercent: z.number().min(0).max(100),
   peace: z.strictObject({
     demandAt: z.number(),
     whiteAt: z.number(),

@@ -40,6 +40,8 @@ export interface AiRules {
   reserveMonths: number
   /** The stability it needs to declare war. */
   minStability: Fixed
+  /** The share of its maximum manpower its pool must hold to declare war. */
+  warManpower: Fixed
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed
