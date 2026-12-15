@@ -372,5 +372,22 @@ export function militaryDay(state: GameState, rules: GameRules): GameState {
   const formed = new Set(
     Object.keys(trained.military.armies).filter((id) => !kept.military.armies[id]),
   )
-  return meetFormed(trained, formed)
+  return withDue(state, marched, meetFormed(trained, formed))
+}
+
+/**
+ * `after` with the armies the AI reconsiders today out of turn: those that reached the end of their path or
+ * formed today, and those in a battle this morning that are out of it now.
+ */
+function withDue(before: GameState, marched: GameState, after: GameState): GameState {
+  const due: string[] = []
+  const arrived = arrivals(before, marched)
+  for (const army of Object.values(after.military.armies)) {
+    const reached = arrived.has(army.id) && army.path.length === 0
+    const formed = !before.military.armies[army.id]
+    const fought = inBattle(before, army.id) && !inBattle(after, army.id)
+    if (reached || formed || fought) due.push(army.id)
+  }
+  if (due.length === 0 && after.military.due.length === 0) return after
+  return { ...after, military: { ...after.military, due } }
 }

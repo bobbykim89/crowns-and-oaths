@@ -1,0 +1,338 @@
+import { isRival, profileOf } from './ai-rules'
+import { regimentStrength, strengthOf } from './ai-strength'
+import { mayEnter } from './army-paths'
+import { hostile } from './battles'
+import { commanderSalary } from './commanders'
+import type { Command } from './commands'
+import { mul, mulWide, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { landingOf } from './landings'
+import {
+  armySoldiers,
+  armyUpkeep,
+  inBattle,
+  recruitCost,
+  recruitProblem,
+  unitOf,
+  type Army,
+} from './military'
+import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
+import { siegeDays } from './sieges'
+import { atWar, inAnyWar } from './war'
+
+// The AI's armies: what each country recruits at its think, and the order each army takes when it is due
+// (every few days by its number, and when it arrives somewhere or its battle ends).
+
+/** A siege this close to falling holds its army against a stronger enemy. */
+const NEARLY_FALLEN_DAYS = 10
+
+/** Whether `army` is due to be reconsidered today. */
+export function armyDue(state: GameState, rules: GameRules, army: Army): boolean {
+  return (
+    (state.day + army.number) % rules.ai.armyEveryDays === 0 || state.military.due.includes(army.id)
+  )
+}
+
+/** The strength of one army. */
+const armyStrength = (rules: GameRules, army: Army) =>
+  army.regiments.reduce((sum, r) => sum + regimentStrength(rules, r), 0)
+
+/** The hostile armies (rebels included) standing in `province`, not fleeing. */
+function enemiesIn(state: GameState, country: string, province: string): Army[] {
+  return Object.values(state.military.armies).filter(
+    (a) => a.province === province && !a.retreating && hostile(state, a.country, country),
+  )
+}
+
+const strengthIn = (state: GameState, rules: GameRules, country: string, province: string) =>
+  enemiesIn(state, country, province).reduce((sum, a) => sum + armyStrength(rules, a), 0)
+
+/**
+ * Land steps from `from` to every province reached through `open` provinces (`from` itself at 0), in
+ * breadth-first order, ties to map order.
+ */
+function stepsFrom(
+  rules: GameRules,
+  from: string,
+  open: (province: string) => boolean,
+  limit = Infinity,
+): Map<string, number> {
+  const neighbours = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+  const steps = new Map([[from, 0]])
+  const queue = [from]
+  while (queue.length > 0) {
+    const at = queue.shift()!
+    const next = steps.get(at)! + 1
+    if (next > limit) continue
+    for (const n of neighbours.get(at) ?? []) {
+      if (steps.has(n) || !open(n)) continue
+      steps.set(n, next)
+      queue.push(n)
+    }
+  }
+  return steps
+}
+
+/** The provinces `army` may march to, each with its land steps away. */
+const reach = (state: GameState, rules: GameRules, army: Army) =>
+  stepsFrom(rules, army.province, (p) => mayEnter(state, rules, army.country, p))
+
+/** The nearest of `places` in `steps` (ties to map order), or null. */
+function nearest(rules: GameRules, steps: Map<string, number>, places: readonly string[]) {
+  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
+  let best: string | null = null
+  for (const p of places) {
+    const d = steps.get(p)
+    if (d === undefined) continue
+    if (
+      best === null ||
+      d < steps.get(best)! ||
+      (d === steps.get(best)! && order.get(p)! < order.get(best)!)
+    ) {
+      best = p
+    }
+  }
+  return best
+}
+
+/** `army` sent to `to`: null when it is there or already on its way. */
+function goTo(army: Army, to: string | null): Command | null {
+  if (to === null || to === army.province || army.path.at(-1) === to) return null
+  return { type: 'moveArmy', army: army.id, to }
+}
+
+/** Whether `army` besieges a province that falls within 10 days. */
+function nearlyTaken(state: GameState, rules: GameRules, army: Army): boolean {
+  const siege = state.provinces[army.province]?.siege
+  if (!siege || army.path.length > 0 || siege.country !== army.country) return false
+  const left = siegeDays(state, rules, army.province, army.country) - siege.days
+  return left <= NEARLY_FALLEN_DAYS
+}
+
+/**
+ * Rule 1, retreat: with a stronger hostile army within `retreatWithin` provinces (and no siege about to fall),
+ * to the nearest own province without a hostile army; staying put when it stands in one.
+ */
+function retreat(state: GameState, rules: GameRules, army: Army): Command | null | undefined {
+  const ours = armyStrength(rules, army)
+  const near = stepsFrom(rules, army.province, () => true, rules.ai.retreatWithin)
+  const threatened = Object.values(state.military.armies).some(
+    (a) =>
+      near.has(a.province) &&
+      !a.retreating &&
+      hostile(state, a.country, army.country) &&
+      armyStrength(rules, a) > ours,
+  )
+  if (!threatened || nearlyTaken(state, rules, army)) return undefined
+  const safe = ownedBy(state, rules, army.country)
+    .map((p) => p.key)
+    .filter(
+      (p) =>
+        controllerOf(state, p) === army.country && enemiesIn(state, army.country, p).length === 0,
+    )
+  const to = nearest(rules, reach(state, rules, army), safe)
+  if (to === null) return undefined
+  if (to === army.province) {
+    return army.path.length > 0 ? { type: 'stopArmy', army: army.id } : null
+  }
+  return goTo(army, to)
+}
+
+/**
+ * The order `army` takes now, by the first rule that applies: retreat from a stronger enemy nearby; merge
+ * with idle armies of its country where it stands; fight rebels or an enemy in its own land it is at least
+ * `attackRatio` times as strong as; retake its own occupied land, nearest first; besiege the most valuable
+ * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; in
+ * peace, stand at its own province nearest its strongest rival, or at its capital. Null: as it is.
+ */
+export function armyOrder(state: GameState, rules: GameRules, army: Army): Command | null {
+  if (army.retreating || inBattle(state, army.id) || landingOf(state, army.id)) return null
+  const country = army.country
+  const fled = retreat(state, rules, army)
+  if (fled !== undefined) return fled
+  const idle = army.path.length === 0
+  const companions = Object.values(state.military.armies).some(
+    (a) =>
+      a.id !== army.id &&
+      a.country === country &&
+      a.province === army.province &&
+      a.path.length === 0 &&
+      !a.retreating &&
+      !inBattle(state, a.id),
+  )
+  if (idle && companions) return { type: 'mergeArmies', army: army.id }
+
+  const ours = armyStrength(rules, army)
+  const steps = reach(state, rules, army)
+  const own = ownedBy(state, rules, country).map((p) => p.key)
+  const beatable = own.filter((p) => {
+    const theirs = strengthIn(state, rules, country, p)
+    return theirs > 0 && ours >= mulWide(rules.ai.attackRatio, theirs)
+  })
+  const fight = nearest(rules, steps, beatable)
+  if (fight !== null) return goTo(army, fight)
+
+  const occupied = own.filter((p) => {
+    const holder = controllerOf(state, p)
+    return holder !== null && holder !== country
+  })
+  const retake = nearest(rules, steps, occupied)
+  if (retake !== null) return goTo(army, retake)
+
+  if (inAnyWar(state, country)) return goTo(army, siegeTarget(state, rules, army, steps))
+  return goTo(army, station(state, rules, country))
+}
+
+/** The enemy province `army` would besiege: capital first, then weight, then the nearest; null for none. */
+function siegeTarget(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  steps: Map<string, number>,
+): string | null {
+  const ours = armyStrength(rules, army)
+  let best: { key: string; capital: boolean; weight: number; steps: number } | null = null
+  for (const p of rules.provinces) {
+    const holder = controllerOf(state, p.key)
+    const d = steps.get(p.key)
+    if (holder === null || d === undefined || !atWar(state, army.country, holder)) continue
+    if (strengthIn(state, rules, army.country, p.key) > ours) continue
+    const here = {
+      key: p.key,
+      capital: isCapital(state, p.key),
+      weight: provinceWeight(state, rules, p.key),
+      steps: d,
+    }
+    const better =
+      best === null ||
+      (here.capital && !best.capital) ||
+      (here.capital === best.capital &&
+        (here.weight > best.weight || (here.weight === best.weight && here.steps < best.steps)))
+    if (better) best = here
+  }
+  return best?.key ?? null
+}
+
+/**
+ * Where `country`'s armies stand in peace: its own province nearest (by land steps) to its strongest rival's
+ * land, ties to map order; its capital when it has no rival holding land or none is reachable.
+ */
+function station(state: GameState, rules: GameRules, country: string): string | null {
+  const profile = profileOf(rules, country)
+  let rival: { c: string; strength: Fixed } | null = null
+  for (const c of rules.countries) {
+    if (c === country || !isRival(rules, profile, c) || ownedBy(state, rules, c).length === 0)
+      continue
+    const strength = strengthOf(state, rules, [c])
+    if (rival === null || strength > rival.strength) rival = { c, strength }
+  }
+  const capital = capitalOf(state, country)
+  if (rival === null) return capital
+  const theirs = ownedBy(state, rules, rival.c).map((p) => p.key)
+  let best: { key: string; steps: number } | null = null
+  for (const p of ownedBy(state, rules, country)) {
+    if (controllerOf(state, p.key) !== country) continue
+    const steps = stepsFrom(rules, p.key, () => true)
+    const d = Math.min(...theirs.map((t) => steps.get(t) ?? Infinity))
+    if (d !== Infinity && (best === null || d < best.steps)) best = { key: p.key, steps: d }
+  }
+  return best?.key ?? capital
+}
+
+/** `country`'s regiments' upkeep a month, those in training included. */
+function upkeepOf(state: GameState, rules: GameRules, country: string): Fixed {
+  let total = 0
+  for (const a of Object.values(state.military.armies)) {
+    if (a.country === country) total += armyUpkeep(rules, a)
+  }
+  for (const t of state.military.training) {
+    if (t.country === country) total += unitOf(rules, t.unit).upkeepPerMonth
+  }
+  return total
+}
+
+/** `country`'s income last month: taxes, tariffs and trade, less corruption; 0 before the first month ends. */
+function incomeOf(state: GameState, country: string): Fixed {
+  const gold = state.countries[country]?.lastMonth?.gold
+  return gold ? gold.tax + gold.tariffs + gold.trade + gold.corruption : 0
+}
+
+/** The province `country` recruits `unit` in: its capital, else its nearest own province that accepts it. */
+function recruitProvince(state: GameState, rules: GameRules, country: string, unit: string) {
+  const capital = capitalOf(state, country)
+  if (capital !== null && recruitProblem(state, rules, country, capital, unit) === null)
+    return capital
+  if (capital === null) return null
+  const steps = stepsFrom(rules, capital, () => true)
+  const fits = ownedBy(state, rules, country)
+    .map((p) => p.key)
+    .filter((p) => recruitProblem(state, rules, country, p, unit) === null)
+  return nearest(rules, steps, fits)
+}
+
+/**
+ * What `country` recruits at its think: while its upkeep is under its profile's share of income (the war
+ * share while at war) and its gold stays above `reserveMonths` of upkeep after the cost, the unit giving the
+ * most attack and defense for its gold that it may recruit; then the best candidate commander, by offense and
+ * defense, hired for its largest army without one when its gold covers the reserve and his salary.
+ */
+export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
+  const here = state.countries[country]
+  if (!here) return []
+  const profile = profileOf(rules, country)
+  const share = inAnyWar(state, country) ? profile.warArmyShare : profile.armyShare
+  const cap = mul(share, Math.max(0, incomeOf(state, country)))
+  const moves: Command[] = []
+  let upkeep = upkeepOf(state, rules, country)
+  let gold = here.stock.gold
+  const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
+  const choices = roster
+    .map((id) => unitOf(rules, id))
+    .filter((u) => u.gold > 0)
+    .sort((a, b) => (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold)
+  while (moves.length < profile.actionsPerMonth && upkeep < cap) {
+    const pick = choices
+      .map((u) => ({ u, province: recruitProvince(state, rules, country, u.id) }))
+      .find(
+        ({ u, province }) =>
+          province !== null &&
+          gold - recruitCost(rules, u.id).gold >=
+            rules.ai.reserveMonths * (upkeep + u.upkeepPerMonth),
+      )
+    if (!pick) break
+    moves.push({ type: 'recruit', province: pick.province!, unit: pick.u.id })
+    upkeep += pick.u.upkeepPerMonth
+    gold -= recruitCost(rules, pick.u.id).gold
+  }
+  return [...moves, ...commanderMoves(state, rules, country, gold, upkeep)]
+}
+
+/** The best candidate hired for the largest army without a commander, if the gold covers it. */
+function commanderMoves(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  gold: Fixed,
+  upkeep: Fixed,
+): Command[] {
+  const led = new Set(Object.values(state.military.armies).map((a) => a.commander))
+  const army = Object.values(state.military.armies)
+    .filter((a) => a.country === country && a.commander === null)
+    .sort((a, b) => armySoldiers(b) - armySoldiers(a) || a.number - b.number)[0]
+  if (!army) return []
+  const idle = (state.military.commanders[country] ?? []).find((c) => !led.has(c.id))
+  if (idle) return [{ type: 'assignCommander', commander: idle.id, army: army.id }]
+  const best = [...(state.military.candidates[country] ?? [])].sort(
+    (a, b) => b.offense + b.defense - (a.offense + a.defense),
+  )[0]
+  if (!best) return []
+  const salaries = (state.military.commanders[country] ?? []).reduce(
+    (sum, c) => sum + commanderSalary(rules, c),
+    0,
+  )
+  if (gold < rules.ai.reserveMonths * (upkeep + salaries + commanderSalary(rules, best))) return []
+  return [
+    { type: 'hireCommander', candidate: best.id },
+    { type: 'assignCommander', commander: best.id, army: army.id },
+  ]
+}

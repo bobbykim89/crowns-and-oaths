@@ -1,4 +1,5 @@
 import { regimentStrength } from './ai-strength'
+import { armyDue, armyOrder, recruitMoves } from './ai-armies'
 import { warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -67,7 +68,7 @@ const one =
     return command === null ? [] : [command]
   }
 
-const STEPS: readonly Step[] = [one(crisisCommand), warMoves]
+const STEPS: readonly Step[] = [one(crisisCommand), warMoves, recruitMoves]
 
 /** One think of `country`: the crisis first, then its goals, at most `actionsPerMonth` commands issued. */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
@@ -84,12 +85,25 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   return s
 }
 
-/** The AI's day: nothing while it is off; each country whose day it is thinks. */
+/** Each of `country`'s armies due today takes its order. */
+function moveArmies(state: GameState, rules: GameRules, country: string): GameState {
+  let s = state
+  for (const id of Object.keys(state.military.armies)) {
+    const army = s.military.armies[id]
+    if (army?.country !== country || !armyDue(s, rules, army)) continue
+    const order = armyOrder(s, rules, army)
+    if (order !== null) s = tryCommand(s, rules, country, order).state
+  }
+  return s
+}
+
+/** The AI's day: nothing while it is off; each country whose day it is thinks, then its due armies move. */
 export function aiDay(state: GameState, rules: GameRules): GameState {
   if (!state.ai) return state
   let s = state
   for (const country of aiCountries(state, rules)) {
     if (thinksToday(s, rules, country)) s = think(s, rules, country)
+    s = moveArmies(s, rules, country)
   }
   return s
 }

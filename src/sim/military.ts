@@ -145,6 +145,8 @@ export interface MilitaryState {
   landings: Readonly<Record<string, Landing>>
   /** The next number for army, regiment, training and commander IDs ("army-7", "regiment-12", …). */
   nextId: number
+  /** Armies the AI reconsiders today out of turn: those that arrived, formed or left a battle today. */
+  due: readonly string[]
 }
 
 export function emptyMilitary(): MilitaryState {
@@ -156,6 +158,7 @@ export function emptyMilitary(): MilitaryState {
     battles: {},
     landings: {},
     nextId: 1,
+    due: [],
   }
 }
 
