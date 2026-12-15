@@ -216,6 +216,53 @@ test('an army besieges where its country has supply to spare', () => {
   })
 })
 
+test("an army no place can feed beside its country's other armies splits", () => {
+  // a feeds 20 of north's regiments, b 12, e 6: none holds army-2's 20 beside army-1's 7 at a.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(7))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', levies(20))
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toBeNull()
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'splitArmy', army: 'army-2' })
+})
+
+test('at war with nothing to besiege, an army stands where its country has supply to spare', () => {
+  // South's c is cut off from the map: north can't reach it.
+  const island = withRules((r) => {
+    r.provinces = r.provinces.map((p) =>
+      p.key === 'c' || p.key === 'd'
+        ? { ...p, neighbors: p.neighbors.filter((n) => n !== 'c' && n !== 'd') }
+        : p,
+    )
+  })
+  let s = withWar(empty(island), ['north'], ['south'])
+  s = addArmy(s, island, 'army-1', 'north', 'a', levies(10))
+  s = addArmy(s, island, 'army-2', 'north', 'a', levies(12))
+  expect(armyOrder(s, island, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'b',
+  })
+})
+
+test('a retreating army makes for a safe province with supply to spare', () => {
+  // South's ten knights at d threaten north's armies at b; b's 12 hold army-1's 10, so army-2 goes to a.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-1', 'north', 'b', levies(10))
+  s = addArmy(s, rules, 'army-2', 'north', 'b', levies(4))
+  s = addArmy(
+    s,
+    rules,
+    'army-3',
+    'south',
+    'd',
+    Array.from({ length: 10 }, () => 'knight'),
+  )
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'a',
+  })
+})
+
 test('the AI recruits under its upkeep share and stops at it', () => {
   // Income 10 a month: south may spend 4 (40%) on upkeep. Spears give the most strength for their gold.
   let s = menaced(setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000)))

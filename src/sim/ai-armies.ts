@@ -186,7 +186,12 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
       (p) =>
         controllerOf(state, p) === army.country && enemiesIn(state, army.country, p).length === 0,
     )
-  const to = nearest(rules, reach(state, rules, army), safe)
+  // The nearest safe province whose supply holds it beside its country's armies numbered before it, else the
+  // nearest.
+  const steps = reach(state, rules, army)
+  const claimed = claimedBefore(state, army)
+  const fed = safe.filter((p) => fitsIn(state, rules, army, claimed, p))
+  const to = nearest(rules, steps, fed) ?? nearest(rules, steps, safe)
   if (to === null) return undefined
   if (to === army.province) {
     return army.path.length > 0 ? { type: 'stopArmy', army: army.id } : null
@@ -195,14 +200,15 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
 }
 
 /**
- * The order `army` takes now, by the first rule that applies: retreat from a stronger enemy nearby; split,
- * standing idle with more regiments than the province supplies; merge with idle armies of its country where it
- * stands while the merged army fits the supply there; fight rebels or an enemy in its own land it is at least
+ * The order `army` takes now, by the first rule that applies: retreat from a stronger enemy nearby (to a safe
+ * province with supply to spare, if any); merge with idle armies of its country where it stands while the
+ * merged army fits the supply there; fight rebels or an enemy in its own land it is at least
  * `attackRatio` times as strong as; retake its own occupied land, nearest first; besiege the most valuable
  * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; in
- * peace, stand at its own province nearest its strongest rival, or at its capital. Besieging and standing, it
- * takes the best place whose supply feeds it beside the armies of its country numbered before it, or the best
- * place when none does. Null: as it is.
+ * peace, or at war with nothing to besiege, stand at its own province nearest its strongest rival, or at its
+ * capital. Besieging and standing, it takes the best place whose supply feeds it beside the armies of its
+ * country numbered before it; when none does and it doesn't fit where it stands idle, it splits, else it takes
+ * the best place. Null: as it is.
  */
 export function armyOrder(state: GameState, rules: GameRules, army: Army): Command | null {
   if (army.retreating || inBattle(state, army.id) || landingOf(state, army.id)) return null
@@ -211,9 +217,6 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   if (fled !== undefined) return fled
   const idle = army.path.length === 0
   const limit = supplyLimit(state, rules, country, army.province)
-  if (idle && army.regiments.length > 1 && army.regiments.length > limit) {
-    return { type: 'splitArmy', army: army.id }
-  }
   const companions = Object.values(state.military.armies).filter(
     (a) =>
       a.id !== army.id &&
@@ -248,10 +251,21 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   if (retake !== null) return goTo(army, retake)
 
   const claimed = claimedBefore(state, army)
-  if (inAnyWar(state, country)) {
-    return goTo(army, siegeTarget(state, rules, army, reached(), claimed))
-  }
-  return goTo(army, station(state, rules, army, claimed))
+  // At war with nothing to besiege, it stands as in peace.
+  const place =
+    (inAnyWar(state, country) ? siegeTarget(state, rules, army, reached(), claimed) : null) ??
+    station(state, rules, army, claimed)
+  // Where no place feeds it and it doesn't fit where it stands, it splits.
+  const starving =
+    idle && army.regiments.length > 1 && !fitsIn(state, rules, army, claimed, army.province)
+  if (place !== null && !place.fed && starving) return { type: 'splitArmy', army: army.id }
+  return goTo(army, place?.key ?? null)
+}
+
+/** A place for an army, and whether its supply feeds it beside its country's armies with first call on it. */
+interface Place {
+  key: string
+  fed: boolean
 }
 
 /**
@@ -264,16 +278,16 @@ function siegeTarget(
   army: Army,
   steps: Map<string, number>,
   claimed: Map<string, number>,
-): string | null {
+): Place | null {
   const ours = armyStrength(rules, army)
-  type Place = { key: string; capital: boolean; weight: number; steps: number }
-  const beats = (here: Place, best: Place | null) =>
+  type Siege = { key: string; capital: boolean; weight: number; steps: number }
+  const beats = (here: Siege, best: Siege | null) =>
     best === null ||
     (here.capital && !best.capital) ||
     (here.capital === best.capital &&
       (here.weight > best.weight || (here.weight === best.weight && here.steps < best.steps)))
-  let best: Place | null = null
-  let fed: Place | null = null
+  let best: Siege | null = null
+  let fed: Siege | null = null
   for (const p of rules.provinces) {
     const holder = controllerOf(state, p.key)
     const d = steps.get(p.key)
@@ -288,7 +302,8 @@ function siegeTarget(
     if (beats(here, best)) best = here
     if (beats(here, fed) && fitsIn(state, rules, army, claimed, p.key)) fed = here
   }
-  return (fed ?? best)?.key ?? null
+  if (fed !== null) return { key: fed.key, fed: true }
+  return best === null ? null : { key: best.key, fed: false }
 }
 
 /**
@@ -301,7 +316,7 @@ function station(
   rules: GameRules,
   army: Army,
   claimed: Map<string, number>,
-): string | null {
+): Place | null {
   const country = army.country
   let rival: { c: string; strength: Fixed } | null = null
   for (const c of rules.countries) {
@@ -320,8 +335,10 @@ function station(
   }
   let places = rival === null ? [] : ranked(ownedBy(state, rules, rival.c).map((p) => p.key))
   if (places.length === 0 && capital !== null) places = ranked([capital])
-  if (places.length === 0) return capital
-  return places.find((p) => fitsIn(state, rules, army, claimed, p)) ?? places[0]!
+  if (places.length === 0 && capital !== null) places = [capital]
+  const fed = places.find((p) => fitsIn(state, rules, army, claimed, p))
+  if (fed !== undefined) return { key: fed, fed: true }
+  return places.length === 0 ? null : { key: places[0]!, fed: false }
 }
 
 /** `country`'s regiments' upkeep a month, those in training included, and its commanders' salaries. */
