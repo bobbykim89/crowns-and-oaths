@@ -22,7 +22,7 @@ import {
   type War,
 } from './war'
 import { warCommandRefusal } from './war-commands'
-import { BLOCKING_TREATIES, warSides } from './war-sides'
+import { BLOCKING_TREATIES, warSides, wouldJoin } from './war-sides'
 
 // The AI's road to war at its think: it sours its relationship with the country it means to take land from,
 // improves it with its friends, justifies a claim, and declares when its side is strong enough.
@@ -128,8 +128,15 @@ export function readyForWar(
     if (pointsFor(state, rules, war, sideIn(war, country)!) < 0) return false
   }
   const sides = warSides(state, rules, country, target)
-  const ours = strengthOf(state, rules, sides.attackers)
-  const theirs = strengthOf(state, rules, sides.defenders)
+  // The player, asked rather than placed, counts where the joining rule says it would go.
+  const asked = (side: readonly string[], other: readonly string[]) =>
+    sides.asked
+      .filter((a) => side.includes(a.caller) && wouldJoin(state, rules, a.country, a.caller, other))
+      .map((a) => a.country)
+  const attackers = [...sides.attackers, ...asked(sides.attackers, sides.defenders)]
+  const defenders = [...sides.defenders, ...asked(sides.defenders, sides.attackers)]
+  const ours = strengthOf(state, rules, attackers)
+  const theirs = strengthOf(state, rules, defenders)
   return ours > 0 && ours >= mulWide(profileOf(rules, country).ratio, theirs)
 }
 

@@ -94,6 +94,27 @@ const conflicted = (
 /** The treaties that stand between two countries and a war. */
 export const BLOCKING_TREATIES = ['nonAggression', 'defensivePact', 'alliance'] as const
 
+/**
+ * Whether ally `c` answers `caller`'s call against `otherSide` by joining: its relationship with the caller −
+ * 50, +20 for a defensive pact with the caller, −50 if it is tied to anyone on the other side, at 0 or more.
+ * The AI answers by it; for the player it is the prediction the AI weighs.
+ */
+export function wouldJoin(
+  state: GameState,
+  rules: GameRules,
+  c: string,
+  caller: string,
+  otherSide: readonly string[],
+): boolean {
+  const { joining } = rules.military.war
+  const total =
+    wholePoints(relationOf(state, c, caller)) +
+    joining.relationshipOffset +
+    (hasTreaty(state, rules, 'defensivePact', c, caller) ? joining.defensivePact : 0) +
+    (otherSide.some((o) => tied(state, rules, c, o)) ? joining.otherSide : 0)
+  return total >= 0
+}
+
 /** Who would fight if `attacker` declared war on `target` now, in the decided order (see the plan's decisions). */
 export function warSides(
   state: GameState,
@@ -126,7 +147,6 @@ export function warSides(
     placed.add(c)
   }
   const refused: { country: string; caller: string }[] = []
-  const { joining } = rules.military.war
   /**
    * The allies of `caller` not yet placed answer: a member of the caller's federation joins at once under
    * the caller's pledge against `enemy`, or may refuse first by the caller's meter; then those at 0 or more
@@ -152,12 +172,7 @@ export function warSides(
         placed.add(c)
         continue
       }
-      const total =
-        wholePoints(relationOf(state, c, caller)) +
-        joining.relationshipOffset +
-        (hasTreaty(state, rules, 'defensivePact', c, caller) ? joining.defensivePact : 0) +
-        (otherSide.some((o) => tied(state, rules, c, o)) ? joining.otherSide : 0)
-      if (total >= 0) side.push(c)
+      if (wouldJoin(state, rules, c, caller, otherSide)) side.push(c)
       else refused.push({ country: c, caller })
       placed.add(c)
     }

@@ -14,11 +14,13 @@ import {
   testProfile,
   testRules,
   TEST_AI_RULES,
+  treaty,
   withClaim,
   withEast,
   withHarbour,
   withPower,
   withRelation,
+  withTreaty,
   withWar,
 } from './test-rules'
 
@@ -98,6 +100,18 @@ test('the AI does not declare when the target side is too strong, in debt, unste
   }
   expect(warTarget(under, rules, 'south')).toBeNull()
   expect(declares(movesAt(25, { claim: true }, under))).toBe(false)
+})
+
+test("the AI's strength check counts a player ally the joining rule says would come", () => {
+  // East, the player, is north's ally with three knights in d.
+  const r = withEast()
+  let s: GameState = { ...ready(r), player: 'east' }
+  s = withTreaty(s, treaty('alliance', 'north', 'east', s.day))
+  s = addArmy(s, r, 'army-3', 'east', 'd', ['knight', 'knight', 'knight'])
+  // At 90 east would join north (90 − 50 ≥ 0): the sides are about even, short of south's 1.3 ratio.
+  expect(readyForWar(withRelation(s, 'east', 'north', 90), r, 'south', 'north')).toBe(false)
+  // At 10 it would refuse (10 − 50 < 0): south faces north's levy alone.
+  expect(readyForWar(withRelation(s, 'east', 'north', 10), r, 'south', 'north')).toBe(true)
 })
 
 test('a defensive profile never declares', () => {
