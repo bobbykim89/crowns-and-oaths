@@ -233,7 +233,7 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
 
   const ours = armyStrength(rules, army)
   const own = ownedBy(state, rules, country).map((p) => p.key)
-  // Where it may march, worked out only when something calls it away from its station.
+  // Where it may march, worked out once when first needed.
   let steps: Map<string, number> | null = null
   const reached = () => (steps ??= reach(state, rules, army))
   const beatable = own.filter((p) => {
@@ -254,11 +254,11 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   // At war with nothing to besiege, it stands as in peace.
   const place =
     (inAnyWar(state, country) ? siegeTarget(state, rules, army, reached(), claimed) : null) ??
-    station(state, rules, army, claimed)
-  // Where no place feeds it and it doesn't fit where it stands, it splits.
+    station(state, rules, army, reached(), claimed)
+  // Where no place it can reach feeds it and it doesn't fit where it stands, it splits.
   const starving =
     idle && army.regiments.length > 1 && !fitsIn(state, rules, army, claimed, army.province)
-  if (place !== null && !place.fed && starving) return { type: 'splitArmy', army: army.id }
+  if ((place === null || !place.fed) && starving) return { type: 'splitArmy', army: army.id }
   return goTo(army, place?.key ?? null)
 }
 
@@ -307,14 +307,16 @@ function siegeTarget(
 }
 
 /**
- * Where `army` stands in peace: its country's own province nearest (by land steps) to its strongest rival's
- * land, ties to map order, or with no rival holding land (or none reachable) the one nearest its capital; the
- * first of those whose supply feeds it beside `claimed`, else the first.
+ * Where `army` stands in peace: among its country's own provinces it can march to (`reach`), the one nearest
+ * (by land steps) to its strongest rival's land, ties to map order, or with no rival holding land (or none
+ * reachable) the one nearest its capital; the first of those whose supply feeds it beside `claimed`, else the
+ * first.
  */
 function station(
   state: GameState,
   rules: GameRules,
   army: Army,
+  reach: Map<string, number>,
   claimed: Map<string, number>,
 ): Place | null {
   const country = army.country
@@ -325,9 +327,10 @@ function station(
     if (rival === null || strength > rival.strength) rival = { c, strength }
   }
   const capital = capitalOf(state, country)
+  // Its own provinces the army can march to.
   const held = ownedBy(state, rules, country)
     .map((p) => p.key)
-    .filter((p) => controllerOf(state, p) === country)
+    .filter((p) => controllerOf(state, p) === country && reach.has(p))
   // Its provinces nearest `from` first, ties to map order (a stable sort of the map-ordered list).
   const ranked = (from: readonly string[]) => {
     const steps = stepsFrom(rules, from, () => true)
@@ -335,7 +338,7 @@ function station(
   }
   let places = rival === null ? [] : ranked(ownedBy(state, rules, rival.c).map((p) => p.key))
   if (places.length === 0 && capital !== null) places = ranked([capital])
-  if (places.length === 0 && capital !== null) places = [capital]
+  if (places.length === 0 && capital !== null && reach.has(capital)) places = [capital]
   const fed = places.find((p) => fitsIn(state, rules, army, claimed, p))
   if (fed !== undefined) return { key: fed, fed: true }
   return places.length === 0 ? null : { key: places[0]!, fed: false }

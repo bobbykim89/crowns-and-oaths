@@ -11,6 +11,7 @@ import {
   onlyArmies,
   setStock,
   testRules,
+  withEast,
   withProvince,
   withRules,
   withWar,
@@ -222,6 +223,15 @@ test("an army no place can feed beside its country's other armies splits", () =>
   s = addArmy(s, rules, 'army-2', 'north', 'a', levies(20))
   expect(armyOrder(s, rules, army(s, 'army-1'))).toBeNull()
   expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'splitArmy', army: 'army-2' })
+})
+
+test('an army stands only where it can march: cut off from room, it splits', () => {
+  // East holds b, so north's e (6 in winter) is cut off from a (20); eight regiments at e can only split.
+  const r = withEast()
+  let s = empty(r)
+  s = { ...s, provinces: { ...s.provinces, b: { ...s.provinces.b!, owner: 'east' } } }
+  s = addArmy(s, r, 'army-1', 'north', 'e', levies(8))
+  expect(armyOrder(s, r, army(s, 'army-1'))).toEqual({ type: 'splitArmy', army: 'army-1' })
 })
 
 test('at war with nothing to besiege, an army stands where its country has supply to spare', () => {
