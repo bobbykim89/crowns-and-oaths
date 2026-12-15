@@ -94,11 +94,14 @@ export function siegeDay(state: GameState, rules: GameRules): GameState {
       set(p.key, { ...here, siege: { country, days } })
       continue
     }
-    // Taken back for its owner when the besieger is the owner or fights on its side against the controller.
+    // Taken back for its owner when the besieger is the owner, fights on its side against the controller, or
+    // isn't at war with the owner at all (it only drove out the controller).
     const war = warBetween(state, country, controller!)
     const retaken =
       here.owner !== null &&
-      (here.owner === country || (war !== null && sideIn(war, here.owner) === sideIn(war, country)))
+      (here.owner === country ||
+        (war !== null && sideIn(war, here.owner) === sideIn(war, country)) ||
+        !atWar(state, country, here.owner))
     const occupier = retaken ? null : country
     set(p.key, { ...here, occupier, siege: null })
     taken.push({ province: p.key, country, occupied: occupier !== null })

@@ -306,6 +306,8 @@ Tuning values in `common/military.json` (`war.truceYears`, `war.weariness`).
 - **Many wars.** Each war has its own sides, war points, battles and peace. A country can fight in several. It
   can't declare on a country it fights beside, and a country that would end up beside an enemy from another war
   (or against a country it fights beside) stays out.
+- **Sieges across wars.** A besieger at war with a province's occupier but not with its owner hands the
+  province back to its owner instead of occupying it.
 - **Either leader** can open the peace; **white peace** (no terms) can be offered at any time, not only after a
   stalemate.
 - **Truces.** A peace or separate peace starts a **5-year** truce between every two countries on opposite
