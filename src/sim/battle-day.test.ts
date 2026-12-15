@@ -5,6 +5,7 @@ import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { armySoldiers, REBELS, type Army, type Battle } from './military'
 import {
+  withEast,
   withWar,
   addArmy,
   addBattle,
@@ -360,6 +361,24 @@ test('a commander of an army annihilated in war is captured or killed on the dic
   expect(notices(killed[0]!)).toContainEqual(
     expect.objectContaining({ notice: 'commanderGone', how: 'killed' }),
   )
+})
+
+test("a commander captured in a battle shared across wars goes to his own country's war", () => {
+  // North (war-1) and east (war-2) each fight south, and lose one battle together in d.
+  const r = withEast()
+  const lose = (seed: number) => {
+    let s = onlyArmies(newGame(r, seed, 'north'), [])
+    s = withWar(withWar(s, ['north'], ['south']), ['east'], ['south'])
+    s = addArmy(s, r, 'army-1', 'north', 'd', ['levy'], { morale: 1 })
+    s = addArmy(s, r, 'army-3', 'east', 'd', ['levy'], { commander: 'cmd-3', morale: 1 })
+    s = addCommander(s, 'east', 'cmd-3', 2, 3)
+    s = addArmy(s, r, 'army-2', 'south', 'd', Array(10).fill('levy'))
+    return advanceDay(addBattle(s, ['army-2'], ['army-1', 'army-3']), r)
+  }
+  const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
+  const captives = (s: GameState, id: string) => s.war.wars.find((w) => w.id === id)!.captives
+  for (const s of outcomes) expect(captives(s, 'war-1')).toEqual([])
+  expect(outcomes.some((s) => captives(s, 'war-2').some((c) => c.id === 'cmd-3'))).toBe(true)
 })
 
 test('battles against rebels give no war points and capture no one', () => {

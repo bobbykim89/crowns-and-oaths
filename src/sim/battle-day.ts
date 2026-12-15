@@ -272,11 +272,13 @@ function endBattle(
       )
       s = withoutCommander(s, army.country, army.commander)
       let how: 'killed' | 'captured' = 'killed'
+      // His country's own war with the winners: in a battle shared across wars, not the first pair's.
+      const own = winners.map((w) => warBetween(s, army.country, w.country)).find((x) => x !== null)
       if (warBattle && commander) {
         // Captured or killed on the game's dice, in army order.
         const [roll, dice] = nextFloat(s.dice)
         s = { ...s, dice }
-        const current = war ? warById(s, war.id) : null
+        const current = own ? warById(s, own.id) : null
         if (current && Math.floor(roll * ONE) < rules.military.war.capture) {
           how = 'captured'
           const captive = { ...commander, country: army.country }
