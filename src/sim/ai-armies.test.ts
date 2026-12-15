@@ -84,6 +84,14 @@ test('an army retakes its own occupied land', () => {
   })
 })
 
+test('an army marching through its own occupied land stops there to retake it', () => {
+  // North's army, on its way from b to e, stands in b, which south holds.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-1', 'north', 'b', ['knight'], { path: ['e'] })
+  s = { ...s, provinces: { ...s.provinces, b: { ...s.provinces.b!, occupier: 'south' } } }
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({ type: 'stopArmy', army: 'army-1' })
+})
+
 test('an army besieges the enemy capital first', () => {
   let s = withWar(empty(), ['south'], ['north'])
   s = addArmy(s, rules, 'army-1', 'south', 'd', ['knight', 'knight'])

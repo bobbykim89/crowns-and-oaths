@@ -118,9 +118,14 @@ function nearest(rules: GameRules, steps: Map<string, number>, places: readonly 
   return best
 }
 
-/** `army` sent to `to`: null when it is there or already on its way. */
+/**
+ * `army` sent to `to`: stopped when it stands there on its way elsewhere; null when it is there and still, or
+ * already on its way.
+ */
 function goTo(army: Army, to: string | null): Command | null {
-  if (to === null || to === army.province || army.path.at(-1) === to) return null
+  if (to === null) return null
+  if (to === army.province) return army.path.length > 0 ? { type: 'stopArmy', army: army.id } : null
+  if (army.path.at(-1) === to) return null
   return { type: 'moveArmy', army: army.id, to }
 }
 
