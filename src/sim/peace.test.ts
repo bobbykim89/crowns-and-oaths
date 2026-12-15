@@ -386,7 +386,8 @@ function refusalOf(s: GameState, r: GameRules, country: string, command: Command
 }
 
 test('the defender may offer peace, taking what its side occupies', () => {
-  const s = withBattles(withProvince(atWar(), 'b', { occupier: 'south' }), -40)
+  // Between two AIs (no player), so the offer is answered at once rather than asked.
+  const s = { ...withBattles(withProvince(atWar(), 'b', { occupier: 'south' }), -40), player: null }
   const result = applyCommand(s, rules, 'south', peace(['b']))
   if (!result.ok) throw new Error(result.refusal.reason)
   expect(result.state.provinces.b!.owner).toBe('south')

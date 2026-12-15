@@ -176,6 +176,8 @@ export interface WarRules {
     stalemateBand: Fixed
     capitulateAt: Fixed
     termYears: number
+    /** After the player turns down a peace or a separate peace, the asker waits this long to ask again. */
+    askAgainMonths: number
   }
   terms: {
     reparations: { cost: Fixed; tax: Fixed }

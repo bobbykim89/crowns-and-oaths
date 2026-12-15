@@ -291,6 +291,7 @@ export const militarySchema = z.strictObject({
       stalemateBand: share,
       capitulateAt: share,
       termYears: months,
+      askAgainMonths: months,
     }),
     terms: z.strictObject({
       reparations: z.strictObject({ cost: share, taxPercent: share }),
@@ -683,6 +684,7 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
       stalemateBand: fixed(w.peace.stalemateBand),
       capitulateAt: fixed(w.peace.capitulateAt),
       termYears: w.peace.termYears,
+      askAgainMonths: w.peace.askAgainMonths,
     },
     terms: {
       reparations: {

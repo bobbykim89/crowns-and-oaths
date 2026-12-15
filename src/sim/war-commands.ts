@@ -1,10 +1,11 @@
 import type { Refusal } from './commands'
-import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
+import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } from './diplomacy'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
 import {
   isWhitePeace,
+  leaderOf,
   makePeace,
   offerCost,
   otherSideOf,
@@ -16,9 +17,11 @@ import {
   type PeaceOffer,
 } from './peace'
 import { isStalemate } from './war-points'
-import { BLOCKING_TREATIES, declareWar } from './war-sides'
-import { targetProblem } from './treaties'
+import { BLOCKING_TREATIES, declareWar, joinConflicted, joinWar } from './war-sides'
+import { targetProblem, withoutTreaty } from './treaties'
+import { monthsToDays } from './modifiers'
 import {
+  askPlayer,
   atWar,
   claimCost,
   hasClaim,
@@ -27,7 +30,9 @@ import {
   truceBetween,
   warBetween,
   warById,
+  withWar,
   type PeaceTermId,
+  type War,
 } from './war'
 
 // The player's war actions as commands: checked, then applied at once, even while paused.
@@ -42,12 +47,15 @@ export type WarCommand =
       terms: readonly PeaceTermId[]
     }
   | { type: 'separatePeace'; war: string }
+  /** The player's answer to a question another country put to it. */
+  | { type: 'answerAsk'; instance: string; accept: boolean }
 
 export const WAR_COMMANDS: readonly WarCommand['type'][] = [
   'justifyClaim',
   'declareWar',
   'offerPeace',
   'separatePeace',
+  'answerAsk',
 ]
 
 export function isWarCommand(command: { type: string }): command is WarCommand {
@@ -70,6 +78,7 @@ export function warCommandRefusal(
   if (command.type === 'declareWar') return declareProblem(state, rules, country, command.target)
   if (command.type === 'offerPeace') return peaceProblem(state, rules, country, command)
   if (command.type === 'separatePeace') return leaveProblem(state, rules, country, command.war)
+  if (command.type === 'answerAsk') return askProblem(state, country, command)
   const target = targetProblem(state, rules, country, command.target)
   if (target !== null) return target
   if (atWar(state, country, command.target)) return refuse('ui.war.refusal.atWarWith')
@@ -128,8 +137,57 @@ const signed = (value: Fixed) => {
   return n > 0 ? `+${n}` : `${n}`
 }
 
-/** Why `country` can't offer this peace now, or null when the enemy would sign it. */
+/**
+ * Whether `country`'s word in `war` goes to the player as a question: the other side's leader is the player
+ * and `country` isn't.
+ */
+function toPlayer(state: GameState, war: War, country: string): boolean {
+  const side = sideIn(war, country)
+  return (
+    side !== null &&
+    state.player !== null &&
+    country !== state.player &&
+    leaderOf(war, otherSideOf(side)) === state.player
+  )
+}
+
+/** Refused while the player weighs `country`'s last word in `war`, or for 6 months after saying no. */
+function waitProblem(state: GameState, war: War, country: string): Refusal | null {
+  const after = war.offerAfter[country]
+  if (after !== undefined && after > state.day) {
+    return refuse('ui.war.refusal.wait', { date: String(after) })
+  }
+  const waiting = state.countries[state.player ?? '']?.pending.some(
+    (p) =>
+      p.kind === 'ask' &&
+      p.ask.kind !== 'callToArms' &&
+      p.ask.war === war.id &&
+      p.ask.from === country,
+  )
+  return waiting ? refuse('ui.war.refusal.wait', { date: String(state.day + 1) }) : null
+}
+
+/**
+ * Why `country` can't offer this peace now, or null when the enemy would sign it. An offer to the player
+ * isn't weighed by the factors: the player decides.
+ */
 function peaceProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  offer: PeaceOffer,
+): Refusal | null {
+  const problem = offerProblem(state, rules, country, offer)
+  if (problem !== null) return problem
+  const war = warById(state, offer.war)!
+  if (toPlayer(state, war, country)) return waitProblem(state, war, country)
+  const answer = peaceAnswer(state, rules, country, offer)
+  if (!answer.accepts) return refuse('ui.war.refusal.wontAccept', { total: signed(answer.total) })
+  return null
+}
+
+/** Why `country` can't make this offer at all now, whatever the other side would answer. */
+function offerProblem(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -169,13 +227,24 @@ function peaceProblem(
       return refuse('ui.war.refusal.gold')
     }
   }
-  const answer = peaceAnswer(state, rules, country, offer)
-  if (!answer.accepts) return refuse('ui.war.refusal.wontAccept', { total: signed(answer.total) })
   return null
 }
 
-/** Why `country` can't leave war `id` by a separate peace now, or null when it can. */
+/** Why `country` can't leave war `id` by a separate peace now, or null when it can (or may ask the player). */
 function leaveProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  id: string,
+): Refusal | null {
+  const problem = leaveRefusal(state, rules, country, id)
+  if (problem !== null) return problem
+  const war = warById(state, id)!
+  return toPlayer(state, war, country) ? waitProblem(state, war, country) : null
+}
+
+/** Why `country` can't leave war `id` at all now. */
+function leaveRefusal(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -193,6 +262,84 @@ function leaveProblem(
   return held ? refuse('ui.war.refusal.holdsOut') : null
 }
 
+/** The ask `instance` waiting for `country`, or null. */
+function askOf(state: GameState, country: string, instance: string) {
+  const waiting = state.countries[country]?.pending.find((p) => p.instance === instance)
+  return waiting?.kind === 'ask' ? waiting : null
+}
+
+/** Why `country` can't answer the ask so: gone, or joining a war that would set it against a friend. */
+function askProblem(
+  state: GameState,
+  country: string,
+  command: Extract<WarCommand, { type: 'answerAsk' }>,
+): Refusal | null {
+  const waiting = askOf(state, country, command.instance)
+  if (waiting === null) return refuse('ui.event.gone')
+  const { ask } = waiting
+  if (!command.accept || ask.kind !== 'callToArms') return null
+  const war = warById(state, ask.war)
+  const side = war ? sideIn(war, ask.caller) : null
+  if (war && side !== null && joinConflicted(state, war, country, side)) {
+    return refuse('ui.war.refusal.otherWar')
+  }
+  return null
+}
+
+/** `war` with `country` not to offer again for `askAgainMonths`. */
+function heldOff(state: GameState, rules: GameRules, war: War, country: string): GameState {
+  const until = state.day + monthsToDays(rules, rules.military.war.peace.askAgainMonths)
+  return withWar(state, { ...war, offerAfter: { ...war.offerAfter, [country]: until } })
+}
+
+/**
+ * The player's answer: the ask cleared, then a call to arms joined or refused (the alliance broken and the
+ * relationship cut, unless joining would have set it against a friend), a peace made or held off, a leaver let
+ * go or held to the war. An ask whose war has ended, or whose asker has left it, is only cleared.
+ */
+function answerAsk(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  instance: string,
+  accept: boolean,
+): GameState {
+  const { ask } = askOf(state, country, instance)!
+  const here = state.countries[country]!
+  const s: GameState = {
+    ...state,
+    countries: {
+      ...state.countries,
+      [country]: { ...here, pending: here.pending.filter((p) => p.instance !== instance) },
+    },
+  }
+  const war = warById(s, ask.war)
+  if (!war) return s
+  if (ask.kind === 'callToArms') {
+    const side = sideIn(war, ask.caller)
+    if (side === null || sideIn(war, country) !== null) return s
+    const conflicted = joinConflicted(s, war, country, side)
+    if (accept) return conflicted ? s : joinWar(s, war, country, side)
+    if (conflicted) return s
+    const broken = withoutTreaty(s, 'alliance', country, ask.caller)
+    return withRelationChange(
+      broken,
+      country,
+      ask.caller,
+      rules.military.war.joining.refusedRelationship,
+    )
+  }
+  if (sideIn(war, ask.from) === null) return s
+  if (!accept) return heldOff(s, rules, war, ask.from)
+  if (ask.kind === 'peace') {
+    const offer = { war: ask.war, provinces: ask.provinces, terms: ask.terms }
+    if (offerProblem(s, rules, ask.from, offer) !== null) return s
+    return makePeace(s, rules, ask.from, offer)
+  }
+  if (leaveRefusal(s, rules, ask.from, ask.war) !== null) return s
+  return separatePeace(s, rules, ask.from, ask.war)
+}
+
 /** `command` applied; `warCommandRefusal` has already passed it. */
 export function applyWarCommand(
   state: GameState,
@@ -201,8 +348,20 @@ export function applyWarCommand(
   command: WarCommand,
 ): GameState {
   if (command.type === 'declareWar') return declareWar(state, rules, country, command.target)
-  if (command.type === 'offerPeace') return makePeace(state, rules, country, command)
-  if (command.type === 'separatePeace') return separatePeace(state, rules, country, command.war)
+  if (command.type === 'answerAsk') {
+    return answerAsk(state, rules, country, command.instance, command.accept)
+  }
+  if (command.type === 'offerPeace') {
+    const war = warById(state, command.war)!
+    if (!toPlayer(state, war, country)) return makePeace(state, rules, country, command)
+    const { provinces, terms } = command
+    return askPlayer(state, { kind: 'peace', war: war.id, from: country, provinces, terms })
+  }
+  if (command.type === 'separatePeace') {
+    const war = warById(state, command.war)!
+    if (!toPlayer(state, war, country)) return separatePeace(state, rules, country, command.war)
+    return askPlayer(state, { kind: 'separatePeace', war: war.id, from: country })
+  }
   const cost = claimCost(state, rules, country, command.target)
   const here = state.countries[country]!
   return {

@@ -2063,6 +2063,7 @@ test('war rules load from military.json', () => {
     stalemateBand: fixed(10),
     capitulateAt: fixed(100),
     termYears: 4,
+    askAgainMonths: 6,
   })
   expect(war.terms).toEqual({
     reparations: { cost: fixed(15), tax: percent(10) },

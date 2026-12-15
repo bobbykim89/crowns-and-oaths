@@ -1,4 +1,5 @@
 import { relationOf, wholePoints } from './diplomacy'
+import type { Ask } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Commander } from './military'
@@ -129,6 +130,20 @@ export function withWar(state: GameState, war: War): GameState {
   return {
     ...state,
     war: { ...state.war, wars: state.war.wars.map((w) => (w.id === war.id ? war : w)) },
+  }
+}
+
+/** `ask` put to the player, after anything already waiting; nothing without a player. */
+export function askPlayer(state: GameState, ask: Ask): GameState {
+  const player = state.player
+  const here = player === null ? undefined : state.countries[player]
+  if (player === null || !here) return state
+  let n = here.pending.length
+  while (here.pending.some((p) => p.instance === `ask-${state.day}-${n}`)) n++
+  const waiting = { kind: 'ask' as const, instance: `ask-${state.day}-${n}`, day: state.day, ask }
+  return {
+    ...state,
+    countries: { ...state.countries, [player]: { ...here, pending: [...here.pending, waiting] } },
   }
 }
 

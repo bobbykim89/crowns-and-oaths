@@ -23,7 +23,14 @@ import {
 } from '../sim'
 import { endRevolt } from '../sim/rebels'
 import type { PeaceTermId } from '../sim/war'
-import { editDynasty, REGIONAL_METER, setStock, withFaction, withModifier } from '../sim/test-rules'
+import {
+  editDynasty,
+  REGIONAL_METER,
+  setStock,
+  withFaction,
+  withModifier,
+  withWar,
+} from '../sim/test-rules'
 import {
   effectLines,
   eventPopupView,
@@ -1260,4 +1267,73 @@ test("a task's gamble tells its outcome in the task's notice", () => {
   expect(view.body).toBe(
     'The expedition is lost with every hand. The colonies blame the crown that sent it.',
   )
+})
+
+const asking = (g: GameState, ask: Extract<PendingEvent, { kind: 'ask' }>['ask']) =>
+  withPending(g, [{ kind: 'ask', instance: 'ask-1', day: g.day, ask }])
+const lineTexts = (v: { options: readonly EventOptionView[] }) => v.options.map(texts)
+
+test("a call to arms asks the player to join its ally, or stay out at the alliance's cost", () => {
+  const g = asking(withWar(start(), ['aidmir'], ['mercia']), {
+    kind: 'callToArms',
+    war: 'war-1',
+    caller: 'aidmir',
+  })
+  const v = eventPopupView(g, rules, player, text, name)!
+  expect(v.kind).toBe('ask')
+  expect(v.title).toBe('A call to arms from Aidmir')
+  expect(v.body).toBe('Aidmir calls on us, its ally, to join its war: Aidmir against Mercia.')
+  expect(v.options.map((o) => [o.id, o.label, o.disabled])).toEqual([
+    ['accept', 'Join the war', null],
+    ['refuse', 'Stay out', null],
+  ])
+  expect(lineTexts(v)).toEqual([[], ['Our alliance with Aidmir ends: relationship -30']])
+  // Joining would set us against a country we fight beside elsewhere: greyed, and staying out is free.
+  const bound = withWar(g, [player, 'mercia'], ['eccitia'])
+  const greyed = eventPopupView(bound, rules, player, text, name)!
+  expect(greyed.options[0]!.disabled).toBe('Fighting beside them in another war')
+  expect(lineTexts(greyed)[1]).toEqual([])
+})
+
+test('a peace offer lists what it gives, and a separate peace asks to let the leaver go', () => {
+  const g = withWar(start(), [player, 'leon'], ['mercia', 'aidmir'])
+  const v = eventPopupView(
+    asking(g, {
+      kind: 'peace',
+      war: 'war-1',
+      from: 'mercia',
+      provinces: [home],
+      terms: ['reparations'],
+    }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(v.title).toBe('Mercia offers peace')
+  expect(v.options.map((o) => o.label)).toEqual(['Accept peace', 'Refuse'])
+  expect(lineTexts(v)).toEqual([
+    [`They take ${name(home)}`, 'War reparations'],
+    ['They wait 6 months before offering again'],
+  ])
+  const white = eventPopupView(
+    asking(g, { kind: 'peace', war: 'war-1', from: 'mercia', provinces: [], terms: [] }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(lineTexts(white)[0]).toEqual(['Peace with no terms'])
+  const leave = eventPopupView(
+    asking(g, { kind: 'separatePeace', war: 'war-1', from: 'aidmir' }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(leave.title).toBe('Aidmir asks for a separate peace')
+  expect(leave.body).toBe(
+    'Aidmir asks to leave the war on its own, leaving Mercia to fight on. A truce of 5 years would follow.',
+  )
+  expect(leave.options.map((o) => o.label)).toEqual(['Let them go', 'Hold them to the war'])
 })

@@ -373,7 +373,14 @@ export const TEST_MILITARY = {
     },
     weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
     battlePoints: { won: 1, annihilated: 3 },
-    peace: { opensAt: 50, stalemateYears: 5, stalemateBand: 10, capitulateAt: 100, termYears: 4 },
+    peace: {
+      opensAt: 50,
+      stalemateYears: 5,
+      stalemateBand: 10,
+      capitulateAt: 100,
+      termYears: 4,
+      askAgainMonths: 6,
+    },
     terms: {
       reparations: { cost: 15, taxPercent: 10 },
       guaranteedTrade: { cost: 10 },

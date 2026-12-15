@@ -127,7 +127,10 @@ export function commandRefusal(
     if (!here) return refuse('ui.build.notYours')
     const waiting = here.pending.find((p) => p.instance === command.instance)
     if (command.type === 'dismissEvent') {
-      return waiting && waiting.kind !== 'event' ? null : refuse('ui.event.gone')
+      // A result or a notice is dismissed; an event or an ask is answered.
+      return waiting && waiting.kind !== 'event' && waiting.kind !== 'ask'
+        ? null
+        : refuse('ui.event.gone')
     }
     if (waiting?.kind !== 'event') return refuse('ui.event.gone')
     const event = rules.events.events.find((e) => e.id === waiting.event)

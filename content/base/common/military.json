@@ -119,7 +119,8 @@
       "stalemateYears": 5,
       "stalemateBand": 10,
       "capitulateAt": 100,
-      "termYears": 4
+      "termYears": 4,
+      "askAgainMonths": 6
     },
     "terms": {
       "reparations": { "cost": 15, "taxPercent": 10 },

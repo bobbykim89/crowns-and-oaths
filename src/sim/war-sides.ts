@@ -7,7 +7,16 @@ import { moveMeter } from './meters'
 import { addModifier } from './modifiers'
 import { notify } from './succession'
 import { withoutTreaty } from './treaties'
-import { atWar, hasClaim, onSameSide, withoutTrucesAcross, type War } from './war'
+import {
+  askPlayer,
+  atWar,
+  hasClaim,
+  onSameSide,
+  withoutTrucesAcross,
+  withWar,
+  type War,
+  type WarSide,
+} from './war'
 
 // Declaring war: who joins each side, in the plan's order (neutrals, the defenders' core, the player's
 // allies, the target's allies), and what war does to everything between the two sides.
@@ -17,8 +26,10 @@ export interface WarSides {
   defenders: readonly string[]
   /** Allies who refused their caller: their alliances break. */
   refused: readonly { country: string; caller: string }[]
-  /** Tied to both leaders: they stay out. */
+  /** Tied to both leaders, or bound elsewhere against a side: they stay out. */
   neutral: readonly string[]
+  /** The player, called by an ally that isn't the player: asked, and out until it answers. */
+  asked: readonly { country: string; caller: string }[]
 }
 
 /** The no-claim penalty lasts until the peace removes it. */
@@ -99,6 +110,7 @@ export function warSides(
   for (const c of neutral) placed.add(c)
   const defenders = [target]
   const attackers = [attacker]
+  const asked: { country: string; caller: string }[] = []
   /** `c` placed out of the war when joining `side` would set it against a friend; true if so. */
   const keptOut = (c: string, side: readonly string[], otherSide: readonly string[]) => {
     if (!conflicted(state, c, side, otherSide)) return false
@@ -124,6 +136,11 @@ export function warSides(
     for (const c of others) {
       if (placed.has(c) || !hasTreaty(state, rules, 'alliance', c, caller)) continue
       if (keptOut(c, side, otherSide)) continue
+      if (c === state.player && caller !== state.player) {
+        asked.push({ country: c, caller })
+        placed.add(c)
+        continue
+      }
       if (pledge && isFederation(state, caller, c)) {
         side.push(c)
         placed.add(c)
@@ -146,7 +163,7 @@ export function warSides(
   }
   call(attacker, target, attackers, defenders)
   call(target, attacker, defenders, attackers)
-  return { attackers, defenders, refused, neutral }
+  return { attackers, defenders, refused, neutral, asked }
 }
 
 /** Every treaty between a and b gone, both ways, but embargoes; no penalty, no notice. */
@@ -155,6 +172,56 @@ function withoutTreatiesBetween(state: GameState, a: string, b: string): GameSta
     (t) => t.kind === 'embargo' || !((t.from === a && t.to === b) || (t.from === b && t.to === a)),
   )
   return { ...state, diplomacy: { ...state.diplomacy, treaties } }
+}
+
+/**
+ * What war does between each of `a` and each of `b`: relationships to 0, treaties but embargoes gone, routes
+ * closed, actions stopped, truces ended.
+ */
+function withWarStart(state: GameState, a: readonly string[], b: readonly string[]): GameState {
+  const across = (x: string, y: string) =>
+    (a.includes(x) && b.includes(y)) || (a.includes(y) && b.includes(x))
+  let s = state
+  const relations: Record<string, number> = { ...s.diplomacy.relations }
+  for (const x of a) {
+    for (const y of b) {
+      relations[pairKey(x, y)] = 0
+      s = withoutTreatiesBetween(s, x, y)
+    }
+  }
+  s = {
+    ...s,
+    diplomacy: {
+      ...s.diplomacy,
+      relations,
+      actions: s.diplomacy.actions.filter((x) => !across(x.from, x.to)),
+    },
+    trade: {
+      ...s.trade,
+      routes: s.trade.routes.filter((r) => r.kind === 'domestic' || !across(r.owner, r.partner)),
+    },
+  }
+  return withoutTrucesAcross(s, a, b)
+}
+
+/**
+ * Whether `country` joining `side` of `war` now would set it beside a country it fights elsewhere, against
+ * one it fights beside elsewhere, or into a second war with one: it may only stay out.
+ */
+export function joinConflicted(state: GameState, war: War, country: string, side: WarSide) {
+  return conflicted(
+    state,
+    country,
+    war.sides[side],
+    war.sides[side === 'attackers' ? 'defenders' : 'attackers'],
+  )
+}
+
+/** `country` joined to `side` of `war`, and the war's start applied between it and the other side. */
+export function joinWar(state: GameState, war: War, country: string, side: WarSide): GameState {
+  const other = war.sides[side === 'attackers' ? 'defenders' : 'attackers']
+  const joined: War = { ...war, sides: { ...war.sides, [side]: [...war.sides[side], country] } }
+  return withWarStart(withWar(state, joined), [country], other)
 }
 
 /**
@@ -192,29 +259,7 @@ export function declareWar(
     s = withoutTreaty(s, 'alliance', country, caller)
     s = withRelationChange(s, country, caller, joining.refusedRelationship)
   }
-  const across = (a: string, b: string) =>
-    (sides.attackers.includes(a) && sides.defenders.includes(b)) ||
-    (sides.attackers.includes(b) && sides.defenders.includes(a))
-  const relations: Record<string, number> = { ...s.diplomacy.relations }
-  for (const a of sides.attackers) {
-    for (const d of sides.defenders) {
-      relations[pairKey(a, d)] = 0
-      s = withoutTreatiesBetween(s, a, d)
-    }
-  }
-  s = {
-    ...s,
-    diplomacy: {
-      ...s.diplomacy,
-      relations,
-      actions: s.diplomacy.actions.filter((x) => !across(x.from, x.to)),
-    },
-    trade: {
-      ...s.trade,
-      routes: s.trade.routes.filter((r) => r.kind === 'domestic' || !across(r.owner, r.partner)),
-    },
-  }
-  s = withoutTrucesAcross(s, sides.attackers, sides.defenders)
+  s = withWarStart(s, sides.attackers, sides.defenders)
   const claimed = hasClaim(s, rules, attacker, target)
   const here = s.countries[attacker]!
   const paid = { ...here, diplomaticPower: here.diplomaticPower - declare.power }
@@ -244,6 +289,9 @@ export function declareWar(
     ...s,
     countries: { ...s.countries, [attacker]: updated },
     war: { ...s.war, wars: [...s.war.wars, current], nextId: s.war.nextId + 1 },
+  }
+  for (const { caller } of sides.asked) {
+    s = askPlayer(s, { kind: 'callToArms', war: current.id, caller })
   }
   const player = s.player
   if (player === null) return s

@@ -2,6 +2,7 @@ import type { Advisor } from './advisors'
 import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
 import type { Notice, PersonSnapshot } from './succession'
+import type { PeaceTermId } from './war'
 import type { ModifierKind } from './event-rules'
 import { metersOf } from './faction-rules'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
@@ -305,6 +306,23 @@ export type PendingEvent =
     }
   /** A family moment: a birth, a death, a coronation, a crisis or a plot's result. */
   | ({ kind: 'notice'; instance: string; day: number } & Notice)
+  /** A question another country puts to the player: answered yes or no. */
+  | { kind: 'ask'; instance: string; day: number; ask: Ask }
+
+/** What another country asks of the player in a war. */
+export type Ask =
+  /** `caller`, the player's ally, calls it to `war` on its side. */
+  | { kind: 'callToArms'; war: string; caller: string }
+  /** `from`, the other side's leader, offers this peace. */
+  | {
+      kind: 'peace'
+      war: string
+      from: string
+      provinces: readonly string[]
+      terms: readonly PeaceTermId[]
+    }
+  /** `from`, on the other side, asks to leave `war` by a separate peace. */
+  | { kind: 'separatePeace'; war: string; from: string }
 
 /** A timed change from an event or decision, feeding a formula the rules already have. */
 export interface Modifier {

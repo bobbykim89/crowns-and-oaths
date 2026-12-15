@@ -1,5 +1,10 @@
 import { formatGameDate, type Text } from '../data/localization'
 import {
+  commandRefusal,
+  joinConflicted,
+  leaderOf,
+  sideIn,
+  warById,
   effectFood,
   effectGold,
   ageOf,
@@ -72,8 +77,8 @@ export interface EventOptionView {
 
 export interface EventPopupView {
   instance: string
-  /** A notice has one option, id 'ok', which dismisses it. */
-  kind: 'event' | 'result' | 'notice'
+  /** A notice has one option, id 'ok', which dismisses it; an ask has two, 'accept' and 'refuse'. */
+  kind: 'event' | 'result' | 'notice' | 'ask'
   title: string
   body: string
   /** The event's province key, for the title's link; null for none. */
@@ -1037,6 +1042,123 @@ function noticePopup(
   }
 }
 
+/** The pop-up for a question another country puts to `country`: its two answers, and what each brings. */
+function askPopup(
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  waiting: Extract<PendingEvent, { kind: 'ask' }>,
+  more: number,
+  text: Text,
+): EventPopupView {
+  const { t } = text
+  const { ask } = waiting
+  const names = (list: readonly string[]) =>
+    list.map((c) => countryName(game, text, c)).join(t(UI_TEXT.listSeparator))
+  const war = warById(game, ask.war)
+  const asker = ask.kind === 'callToArms' ? ask.caller : ask.from
+  const who = countryName(game, text, asker)
+  const line = (lineText: string, note: string, article: string): EffectLineView => ({
+    text: lineText,
+    note,
+    article,
+  })
+  const again = [
+    line(
+      t(UI_TEXT.askAgain, { months: String(rules.military.war.peace.askAgainMonths) }),
+      t(UI_TEXT.askAgainNote),
+      'peace',
+    ),
+  ]
+  const answer = (accept: boolean) => {
+    const problem = commandRefusal(game, rules, country, {
+      type: 'answerAsk',
+      instance: waiting.instance,
+      accept,
+    })
+    return problem === null ? null : refusalText(text, problem, rules.calendar)
+  }
+  const common = { instance: waiting.instance, kind: 'ask' as const, province: null, waiting: more }
+  const option = (id: 'accept' | 'refuse', label: string, lines: EffectLineView[]) => ({
+    id,
+    label,
+    lines,
+    disabled: answer(id === 'accept'),
+  })
+  switch (ask.kind) {
+    case 'callToArms': {
+      const side = war ? sideIn(war, ask.caller) : null
+      // Bound elsewhere, the player may only stay out, and that costs nothing.
+      const free = war !== null && side !== null && joinConflicted(game, war, country, side)
+      const change = signedPoints(text, rules.military.war.joining.refusedRelationship)
+      return {
+        ...common,
+        title: t(UI_TEXT.askCallTitle, { country: who }),
+        body: t(UI_TEXT.askCallBody, {
+          country: who,
+          attackers: names(war?.sides.attackers ?? []),
+          defenders: names(war?.sides.defenders ?? []),
+        }),
+        options: [
+          option('accept', t(UI_TEXT.askCallAccept), []),
+          option(
+            'refuse',
+            t(UI_TEXT.askCallRefuse),
+            free
+              ? []
+              : [
+                  line(
+                    t(UI_TEXT.askCallRefuseLine, { country: who, change }),
+                    t(UI_TEXT.askCallRefuseNote),
+                    'war',
+                  ),
+                ],
+          ),
+        ],
+      }
+    }
+    case 'peace': {
+      const note = t(UI_TEXT.askPeaceNote)
+      const given = [
+        ...ask.provinces.map((p) =>
+          line(t(UI_TEXT.askPeaceProvince, { province: textProvinceName(text)(p) }), note, 'peace'),
+        ),
+        ...ask.terms.map((term) => line(t(peaceTermKey(term)), note, 'peace')),
+      ]
+      return {
+        ...common,
+        title: t(UI_TEXT.askPeaceTitle, { country: who }),
+        body: t(UI_TEXT.askPeaceBody, { country: who }),
+        options: [
+          option(
+            'accept',
+            t(UI_TEXT.askPeaceAccept),
+            given.length > 0 ? given : [line(t(UI_TEXT.askPeaceWhite), note, 'peace')],
+          ),
+          option('refuse', t(UI_TEXT.askPeaceRefuse), again),
+        ],
+      }
+    }
+    case 'separatePeace': {
+      const side = war ? sideIn(war, ask.from) : null
+      const leader = war && side !== null ? leaderOf(war, side) : ask.from
+      return {
+        ...common,
+        title: t(UI_TEXT.askLeaveTitle, { country: who }),
+        body: t(UI_TEXT.askLeaveBody, {
+          country: who,
+          leader: countryName(game, text, leader),
+          years: String(rules.military.war.truceYears),
+        }),
+        options: [
+          option('accept', t(UI_TEXT.askLeaveAccept), []),
+          option('refuse', t(UI_TEXT.askLeaveRefuse), again),
+        ],
+      }
+    }
+  }
+}
+
 /** The pop-up for the oldest event, result or notice waiting for `country`, or null when none waits. */
 export function eventPopupView(
   game: GameState,
@@ -1050,6 +1172,8 @@ export function eventPopupView(
   const first = here.pending[0]
   if (!first) return null
   if (first.kind === 'notice') return noticePopup(game, rules, first, here.pending.length - 1, text)
+  if (first.kind === 'ask')
+    return askPopup(game, rules, country, first, here.pending.length - 1, text)
   const event = rules.events.events.find((e) => e.id === first.event)
   if (!event) throw new Error(`no event "${first.event}"`)
   const { t } = text

@@ -883,6 +883,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       stalemateBand: fixed(10),
       capitulateAt: fixed(100),
       termYears: 4,
+      askAgainMonths: 6,
     },
     terms: {
       reparations: { cost: fixed(15), tax: percent(10) },
@@ -1356,9 +1357,12 @@ export function withRulerTrait(state: GameState, country: string, trait: string)
   return editDynasty(state, country, (d) => ({ ...d, ruler: { ...d.ruler, trait } }))
 }
 
-/** A waiting event or result, for tests that read its event and targets; throws on a notice. */
-export function eventOf(p: PendingEvent | undefined): Exclude<PendingEvent, { kind: 'notice' }> {
-  if (!p || p.kind === 'notice') throw new Error('expected an event or a result')
+/** A waiting event or result, for tests that read its event and targets; throws on a notice or an ask. */
+export function eventOf(
+  p: PendingEvent | undefined,
+): Extract<PendingEvent, { kind: 'event' | 'result' }> {
+  if (!p || p.kind === 'notice' || p.kind === 'ask')
+    throw new Error('expected an event or a result')
   return p
 }
 

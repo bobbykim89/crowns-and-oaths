@@ -432,6 +432,30 @@ ui:
       trade: Trade income
       attack: Attack
       defense: Defense
+  # Questions another country puts to the player in a war, as pop-ups with two answers.
+  ask:
+    callToArms:
+      title: 'A call to arms from {country}'
+      body: '{country} calls on us, its ally, to join its war: {attackers} against {defenders}.'
+      accept: Join the war
+      refuse: Stay out
+      refuseLine: 'Our alliance with {country} ends: relationship {change}'
+      refuseNote: An ally who won't answer a call to arms breaks the alliance.
+    peace:
+      title: '{country} offers peace'
+      body: '{country} offers to end the war.'
+      accept: Accept peace
+      refuse: Refuse
+      province: 'They take {province}'
+      white: Peace with no terms
+      note: What this peace gives the other side, as the peace dialog lists it.
+    separatePeace:
+      title: '{country} asks for a separate peace'
+      body: '{country} asks to leave the war on its own, leaving {leader} to fight on. A truce of {years} years would follow.'
+      accept: Let them go
+      refuse: Hold them to the war
+    again: 'They wait {months} months before offering again'
+    againNote: A refused offer can't be made again for a while.
   notice:
     # Family moments, as pop-ups with one button.
     coronation:
@@ -959,6 +983,7 @@ ui:
       notLeader: "Only a side's leader makes its peace"
       leader: A side's leader can't make a separate peace
       holdsOut: The enemy holds some of your land
+      wait: 'Waiting on an answer, or until {date} after a refusal'
       notOpen: 'Needs {points} war points or a stalemate'
       notTakeable: "{province} can't be taken"
       lastProvince: '{province} is their last province'
