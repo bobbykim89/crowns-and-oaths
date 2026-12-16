@@ -1,6 +1,7 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
+import { foodRouteMove, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -113,7 +114,7 @@ const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 /** A step that issues at most one command a think, outside `actionsPerMonth`. */
 type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
 
-const ONE_EACH: readonly OneStep[] = [buildMove, advisorMove]
+const ONE_EACH: readonly OneStep[] = [routeMove, buildMove, advisorMove]
 
 /**
  * One think of `country`: the crisis first, all of it, then its settings (tax level and research), then its
@@ -123,6 +124,8 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   let s = state
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
+  const food = foodRouteMove(s, rules, country)
+  if (food !== null) s = tryCommand(s, rules, country, food).state
   for (const command of settingMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth

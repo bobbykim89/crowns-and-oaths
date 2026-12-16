@@ -74,7 +74,7 @@ export function settingMoves(state: GameState, rules: GameRules, country: string
 }
 
 /** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
-export function foodShort(state: GameState, rules: GameRules, country: string): boolean {
+export function shortOfFood(state: GameState, rules: GameRules, country: string): boolean {
   const food = state.countries[country]?.stock.food ?? 0
   return food < foodDemand(state, rules, country) * rules.ai.economy.foodShortDays
 }
@@ -143,7 +143,7 @@ export function projectValue(
   country: string,
   command: BuildCommand,
   before?: ProvinceOutput,
-  short = foodShort(state, rules, country),
+  short = shortOfFood(state, rules, country),
 ): Fixed {
   const was = before ?? provinceOutput(state, rules, command.province)
   const now = provinceOutput(built(state, command), rules, command.province)
@@ -178,7 +178,7 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
     ...rules.buildings.map((b) => b.cost.gold),
   )
   if (here.stock.gold < reserve + cheapest) return null
-  const short = foodShort(state, rules, country)
+  const short = shortOfFood(state, rules, country)
   let best: { command: BuildCommand; payback: number } | null = null
   for (const province of ownedBy(state, rules, country)) {
     const options: BuildCommand[] = [

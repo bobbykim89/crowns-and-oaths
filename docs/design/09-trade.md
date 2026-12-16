@@ -144,3 +144,20 @@ player's.
 water to the partner's, and the Trade routes map mode draws it port, zones, port. Pirates appear on those
 zones where the player's naval dominance is below 50 and sink the cargo ships that carry it, each with a week
 of its route's trade (the Pirates lines); a convoy guards a route. See [Navy](12-navy.md#as-built-in-phase-10b).
+
+## How the AI trades (Phase 13b)
+
+At each think, outside its monthly actions, an AI country with a free merchant opens at most one route: the
+one worth the most gold a month, above 0.
+
+- **Domestic:** 30 days of the province's tax × the domestic bonus (5%).
+- **Selling:** the new route's capacity (one merchant at the starting relationship) or the spare's value,
+  whichever is less, plus the tariff. The spare is food above 60 days of demand, a month of today's unsold
+  luxuries, or the stock of any other good. It sells food and luxuries only to a partner that wants them.
+- **Buying:** only food, only while its food stock is below 30 days of demand, from a partner with food to
+  spare. Such a route is worth 3 × its capacity.
+- **By sea:** the value is cut to the share of the routes' need that its cargo ships cover, counting the new
+  route.
+- **Partners:** never a rival. Ties go abroad first, then by country, then by good.
+
+Short of food, its crisis opens the best route buying food first, before the rest of its think.
