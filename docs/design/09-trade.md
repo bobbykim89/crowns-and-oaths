@@ -162,4 +162,6 @@ one worth the most gold a month, above 0.
   route.
 - **Partners:** never a rival. Ties go abroad first, then by country, then by good.
 
-Short of food, its crisis opens the best route buying food first, before the rest of its think.
+Short of food, its crisis opens the best route buying food first, before the rest of its think. With every
+merchant at work, it first closes a route to free one: its route selling food, else the one that earned least
+last month (ties to the first opened). It closes nothing when no partner would sell it food.

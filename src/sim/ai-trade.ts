@@ -1,6 +1,6 @@
 import { shortOfFood } from './ai-economy'
 import { rivalOf } from './ai-rules'
-import type { Command } from './commands'
+import { applyCommand, type Command } from './commands'
 import { foodDemand } from './economy-state'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -196,19 +196,39 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
   return bestOf(state, rules, country, candidates)
 }
 
-/** The route buying food `country` opens in a crisis, while its food is short: the best partner's. */
-export function foodRouteMove(state: GameState, rules: GameRules, country: string): Command | null {
-  if (!state.countries[country] || !shortOfFood(state, rules, country)) return null
-  if (!hasFreeMerchant(state, rules, country)) return null
-  return bestOf(
-    state,
-    rules,
-    country,
-    partners(state, rules, country).map((partner): OpenCommand => ({
-      type: 'openRoute',
-      partner,
-      good: 'food',
-      direction: 'buy',
-    })),
+/**
+ * What `country` does in a crisis, while its food is short: it opens a route buying food from the best partner.
+ * With every merchant at work it first closes a route to free one: its route selling food, else the one that
+ * earned least last month (ties to the first opened). It closes nothing when no partner would sell it food.
+ */
+export function foodRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
+  if (!state.countries[country] || !shortOfFood(state, rules, country)) return []
+  const buying = partners(state, rules, country).map((partner): OpenCommand => ({
+    type: 'openRoute',
+    partner,
+    good: 'food',
+    direction: 'buy',
+  }))
+  if (hasFreeMerchant(state, rules, country)) {
+    const open = bestOf(state, rules, country, buying)
+    return open === null ? [] : [open]
+  }
+  const memo = newMemo()
+  if (!buying.some((c) => valueOf(state, rules, country, c, memo) > 0)) return []
+  const mine = state.trade.routes.filter((r) => r.owner === country)
+  const sellingFood = mine.find(
+    (r) => r.kind === 'international' && r.good === 'food' && r.direction === 'sell',
   )
+  const earned = (r: Route) => r.lastMonth?.gold ?? 0
+  const least = mine.reduce<Route | null>(
+    (low, r) => (low === null || earned(r) < earned(low) ? r : low),
+    null,
+  )
+  const closing = sellingFood ?? least
+  if (closing === null) return []
+  const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
+  const closed = applyCommand(state, rules, country, close)
+  if (!closed.ok) return []
+  const open = bestOf(closed.state, rules, country, buying)
+  return open === null ? [] : [close, open]
 }

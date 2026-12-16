@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest'
 import { aiDay } from './ai'
+import { applyCommand } from './commands'
 import { foodRouteMove, routeMove, routeValue } from './ai-trade'
 import { fromDayNumber } from './calendar'
 import { foodDemand } from './economy-state'
 import { fixed, mul, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { provinceOutput } from './province-output'
+import type { Route } from './trade'
 import {
   setStock,
   testRules,
@@ -95,12 +97,9 @@ test('short of food, the think opens a route buying food at its crisis, beyond t
   })
   let s = withProvince(trader(idle), 'd', { owner: 'east' })
   s = setStock(setStock(s, 'east', 'food', fixed(1_000_000)), 'south', 'food', 0)
-  expect(foodRouteMove(s, idle, 'south')).toEqual({
-    type: 'openRoute',
-    partner: 'east',
-    good: 'food',
-    direction: 'buy',
-  })
+  expect(foodRouteMove(s, idle, 'south')).toEqual([
+    { type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' },
+  ])
   let day = s.day + 1
   while (fromDayNumber(idle.calendar, day).day !== 2) day++
   const after = aiDay({ ...s, day }, idle)
@@ -118,7 +117,65 @@ test('short of food, the think opens a route buying food at its crisis, beyond t
 
 test('with food to spare, no food route', () => {
   const s = setStock(withEastLand(), 'south', 'food', fixed(1_000_000))
-  expect(foodRouteMove(s, east, 'south')).toBeNull()
+  expect(foodRouteMove(s, east, 'south')).toEqual([])
+})
+
+/** `withEastLand` with both of south's merchants at work: a domestic route in c, then `abroad` to east. */
+function busy(abroad: 'food' | 'luxuries'): GameState {
+  let s = withEastLand()
+  for (const command of [
+    { type: 'openDomesticRoute', province: 'c' },
+    sell('east', abroad),
+  ] as const) {
+    const done = applyCommand(s, east, 'south', command)
+    if (!done.ok) throw new Error(`not opened: ${command.type}`)
+    s = done.state
+  }
+  return setStock(s, 'south', 'food', 0)
+}
+
+const routeId = (s: GameState, match: (r: Route) => boolean) =>
+  s.trade.routes.find((r) => r.owner === 'south' && match(r))!.id
+
+test('short of food with every merchant at work, the crisis closes its route selling food to buy it', () => {
+  const s = busy('food')
+  const selling = routeId(s, (r) => r.kind === 'international')
+  expect(foodRouteMove(s, east, 'south')).toEqual([
+    { type: 'routeAction', route: selling, action: 'close' },
+    { type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' },
+  ])
+})
+
+test('selling no food, the crisis closes the route that earned least last month', () => {
+  let s = busy('luxuries')
+  const earned = (r: Route) => (r.kind === 'domestic' ? fixed(2) : fixed(0.5))
+  s = {
+    ...s,
+    trade: {
+      ...s.trade,
+      routes: s.trade.routes.map((r) => ({
+        ...r,
+        lastMonth: { moved: 0, gold: earned(r), tariff: 0 },
+      })),
+    },
+  }
+  expect(foodRouteMove(s, east, 'south')[0]).toEqual({
+    type: 'routeAction',
+    route: routeId(s, (r) => r.kind === 'international'),
+    action: 'close',
+  })
+  // The think closes it and buys food in the same crisis.
+  let day = s.day + 1
+  while (fromDayNumber(east.calendar, day).day !== 2) day++
+  const after = aiDay({ ...s, day }, east)
+  const mine = after.trade.routes.filter((r) => r.owner === 'south')
+  expect(mine.some((r) => r.kind === 'international' && r.direction === 'buy')).toBe(true)
+  expect(mine.some((r) => r.kind === 'international' && r.good === 'luxuries')).toBe(false)
+})
+
+test('with no partner to buy food from, the crisis closes nothing', () => {
+  const s = setStock(busy('food'), 'east', 'food', 0)
+  expect(foodRouteMove(s, east, 'south')).toEqual([])
 })
 
 test('no free merchant, no route', () => {

@@ -15,7 +15,8 @@ Each country thinks once a month, on its own day. It deals with a crisis first, 
 actions at a time. Its crisis: its armies and commanders cost more than its share of its income, and its gold
 can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
 leading no army go first, then mercenaries, then its weakest regiments. In debt, it also fires its costliest
-advisor. Short of food, it opens a route buying food from a country with food to spare.
+advisor. Short of food, it opens a route buying food from a country with food to spare, closing one of its
+routes first if every merchant is at work.
 
 ## Its economy
 

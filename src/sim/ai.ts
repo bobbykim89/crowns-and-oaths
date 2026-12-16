@@ -152,8 +152,7 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   let s = state
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
-  const food = foodRouteMove(s, rules, country)
-  if (food !== null) s = tryCommand(s, rules, country, food).state
+  s = tryAll(s, rules, country, foodRouteMove(s, rules, country)).state
   for (const command of settingMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth
