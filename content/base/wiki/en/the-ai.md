@@ -32,7 +32,7 @@ Each month, besides its other actions, a country:
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
 - **Opens one trade route**, if it has a merchant free: a route at home, food or luxuries sold to a country
   that wants them, or food bought when it runs short (see [Trade routes](wiki:trade-routes)). It never
-  trades with a rival.
+  trades with a rival. With every merchant busy, it closes a route abroad that moved nothing last month.
 
 ## Character
 

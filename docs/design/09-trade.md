@@ -154,13 +154,16 @@ one worth the most gold a month, above 0.
 - **Selling:** only food and luxuries, and only to a partner that wants them. A partner buys any other good it
   is sold, without limit, so an AI selling goods, minerals, equipment or coal would drain its partner's gold
   unasked (the player's above all, the first country in the list). The value is the new route's capacity (one
-  merchant at the starting relationship) or the spare's value, whichever is less, plus the tariff. The spare
-  is food above 60 days of demand, or a month of today's unsold luxuries.
+  merchant at the starting relationship) or the value of the spare or of the partner's unmet want, whichever
+  is least, plus the tariff. The spare is food above 60 days of demand, or a month of today's unsold luxuries;
+  the unmet want, food up to the partner's wanted days, or a month of its luxuries short of its wants.
 - **Buying:** only food, only while its food stock is below 30 days of demand, from a partner with food to
   spare. Such a route is worth 3 × its capacity.
 - **By sea:** the value is cut to the share of the routes' need that its cargo ships cover, counting the new
   route.
 - **Partners:** never a rival. Ties go abroad first, then by country, then by good.
+- **Idle routes:** with every merchant at work, it closes its first route abroad that moved nothing all last
+  month instead, and opens a better one at a later think.
 
 Short of food, its crisis opens the best route buying food first, before the rest of its think. With every
 merchant at work, it first closes a route to free one: its route selling food, else the one that earned least

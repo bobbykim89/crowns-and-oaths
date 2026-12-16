@@ -56,29 +56,29 @@ function spareOf(state: GameState, rules: GameRules, country: string, good: Trad
 }
 
 /**
- * Whether `partner` wants `good` bought from abroad: food below its wanted days, luxuries below its wants.
- * Never any other good: a partner would buy those unasked, without limit, so the AI doesn't sell them.
+ * What `partner` still wants of `good` from abroad (≥ 0): food up to its wanted days of demand, a month of today's
+ * luxuries short of its wants. Never any other good: a partner would buy those unasked, without limit, so the
+ * AI doesn't sell them.
  */
-function partnerWants(
-  state: GameState,
-  rules: GameRules,
-  partner: string,
-  good: TradeGood,
-): boolean {
+function unmetOf(state: GameState, rules: GameRules, partner: string, good: TradeGood): Fixed {
   const there = state.countries[partner]!
   if (good === 'food')
-    return foodDemand(state, rules, partner) * rules.trade.food.wantedUpToDays > there.stock.food
+    return Math.max(
+      0,
+      foodDemand(state, rules, partner) * rules.trade.food.wantedUpToDays - there.stock.food,
+    )
   if (good === 'luxuries') {
     const t = there.luxuriesToday
-    return t.wanted > t.made - t.sold + mul(t.bought, rules.trade.luxuries.foreignWeight)
+    const had = t.made - t.sold + mul(t.bought, rules.trade.luxuries.foreignWeight)
+    return Math.max(0, 30 * (t.wanted - had))
   }
-  return false
+  return 0
 }
 
 /**
  * Gold a month `command`'s new route would bring `country`. Domestic: its province's tax × the domestic bonus,
- * 30 days. Selling: the route's capacity or the spare's value, whichever is less, plus the tariff; only food
- * and luxuries, and only to a partner that wants them. Buying food, while short: `foodShortWeight` × the capacity, from
+ * 30 days. Selling: the route's capacity or the value of the spare or of the partner's unmet want, whichever is
+ * least, plus the tariff; only food and luxuries. Buying food, while short: `foodShortWeight` × the capacity, from
  * a partner with food to spare; buying anything else is worth nothing. A sea route's is cut to its share of
  * cargo ships.
  */
@@ -113,7 +113,7 @@ function valueOf(
   const { partner, good } = command
   if (!state.countries[partner]) return 0
   if (command.direction === 'sell') {
-    if (!partnerWants(state, rules, partner, good)) return 0
+    if (unmetOf(state, rules, partner, good) <= 0) return 0
     if (spareOf(state, rules, country, good) <= 0) return 0
   } else {
     if (good !== 'food') return 0
@@ -133,7 +133,10 @@ function valueOf(
       ? mul(
           Math.min(
             capacity,
-            mulWide(spareOf(state, rules, country, good), rules.trade.values[good]),
+            mulWide(
+              Math.min(spareOf(state, rules, country, good), unmetOf(state, rules, partner, good)),
+              rules.trade.values[good],
+            ),
           ),
           ONE + rules.trade.tariff,
         )
@@ -179,12 +182,24 @@ function partners(state: GameState, rules: GameRules, country: string): string[]
 const SOLD = ['food', 'luxuries'] as const
 
 /**
- * The route `country` opens at its think, with a free merchant: of selling food and luxuries to every partner that
+ * With every merchant at work, the first of `country`'s routes abroad that moved nothing last month, closed.
+ * Else the route `country` opens at its think, with a free merchant: of selling food and luxuries to every partner that
  * isn't a rival, buying food while short, and a domestic route in each of its provinces, the one worth most.
  * Ties go abroad first, then by partner, then by good.
  */
 export function routeMove(state: GameState, rules: GameRules, country: string): Command | null {
-  if (!state.countries[country] || !hasFreeMerchant(state, rules, country)) return null
+  if (!state.countries[country]) return null
+  if (!hasFreeMerchant(state, rules, country)) {
+    // A route abroad that moved nothing all last month frees its merchant for a better one.
+    const idle = state.trade.routes.find(
+      (r) =>
+        r.owner === country &&
+        r.kind === 'international' &&
+        r.lastMonth !== null &&
+        r.lastMonth.moved === 0,
+    )
+    return idle ? { type: 'routeAction', route: idle.id, action: 'close' } : null
+  }
   const candidates: OpenCommand[] = []
   for (const partner of partners(state, rules, country)) {
     for (const good of SOLD)

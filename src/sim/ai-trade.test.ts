@@ -54,6 +54,14 @@ test("selling a spare good is worth the new route's capacity or the spare, which
   expect(routeValue(little, east, 'south', sell('east', 'food'))).toBe(fixed(1.1))
 })
 
+test("selling is worth no more than the partner's unmet want", () => {
+  let s = setStock(withEastLand(), 'south', 'food', fixed(1_000_000))
+  const wanted = foodDemand(s, east, 'east') * east.trade.food.wantedUpToDays
+  // East 20 food short of its wanted days: worth 1 gold, plus the tariff, though the capacity is 3.
+  s = setStock(s, 'east', 'food', wanted - fixed(20))
+  expect(routeValue(s, east, 'south', sell('east', 'food'))).toBe(fixed(1.1))
+})
+
 test('goods, minerals, equipment and coal are never sold: a partner would have to buy them unasked', () => {
   const s = setStock(withEastLand(), 'south', 'goods', fixed(100))
   expect(routeValue(s, east, 'south', sell('east', 'goods'))).toBe(0)
@@ -75,7 +83,11 @@ test("a sea route's value is cut to the owner's cargo share", () => {
   const route = sell('east', 'food')
   expect(routeValue(s, harbour, 'north', route)).toBe(0)
   const shipped = { ...s, navy: { ...s.navy, merchant: { north: { caravel: 3, carrack: 0 } } } }
-  expect(routeValue(shipped, harbour, 'north', route)).toBe(fixed(3.3))
+  // Fully shipped: the whole value, east's unmet want (below the capacity) at 0.05 gold a food, plus the tariff.
+  const want = foodDemand(s, harbour, 'east') * harbour.trade.food.wantedUpToDays
+  expect(routeValue(shipped, harbour, 'north', route)).toBe(
+    mul(mul(want, harbour.trade.values.food), fixed(1.1)),
+  )
 })
 
 test('an AI with a free merchant opens the route worth most, never with a rival', () => {
@@ -181,4 +193,21 @@ test('with no partner to buy food from, the crisis closes nothing', () => {
 test('no free merchant, no route', () => {
   const s = setStock(newGame(rules, 1, 'north', { ai: true }), 'south', 'gold', fixed(1000))
   expect(routeMove(s, rules, 'south')).toBeNull()
+})
+
+test('with every merchant at work, the AI closes a route abroad that moved nothing last month', () => {
+  const month = (moved: number) => ({ moved: fixed(moved), gold: 0, tariff: 0 })
+  const lastly = (s: GameState, moved: number): GameState => ({
+    ...s,
+    trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, lastMonth: month(moved) })) },
+  })
+  const s = setStock(busy('luxuries'), 'south', 'food', fixed(1_000_000))
+  expect(routeMove(lastly(s, 0), east, 'south')).toEqual({
+    type: 'routeAction',
+    route: routeId(s, (r) => r.kind === 'international'),
+    action: 'close',
+  })
+  // One that moved something stays; so does a domestic route, which moves no goods, and one not yet a month old.
+  expect(routeMove(lastly(s, 1), east, 'south')).toBeNull()
+  expect(routeMove(s, east, 'south')).toBeNull()
 })
