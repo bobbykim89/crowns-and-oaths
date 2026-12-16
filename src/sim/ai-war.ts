@@ -21,6 +21,8 @@ import {
   type PeaceTermId,
   type War,
 } from './war'
+import { treatyWants } from './ai-diplomacy'
+import { acceptance } from './treaties'
 import { warCommandRefusal } from './war-commands'
 import { BLOCKING_TREATIES, warSides, wouldJoin } from './war-sides'
 
@@ -31,7 +33,7 @@ import { BLOCKING_TREATIES, warSides, wouldJoin } from './war-sides'
 const FRIENDLY = 70
 
 /** The countries holding a province on `country`'s land border. */
-function landNeighbours(state: GameState, rules: GameRules, country: string): Set<string> {
+export function landNeighbours(state: GameState, rules: GameRules, country: string): Set<string> {
   const mine = new Set(ownedBy(state, rules, country).map((p) => p.key))
   const found = new Set<string>()
   for (const p of rules.provinces) {
@@ -93,7 +95,9 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
     if (ownedBy(state, rules, c).length === 0) continue
     if (truceBetween(state, country, c) !== null || atWar(state, country, c)) continue
     if (onSameSide(state, country, c) || isFederation(state, country, c)) continue
-    if (BLOCKING_TREATIES.some((t) => hasTreaty(state, rules, t, country, c))) continue
+    // A rival's non-aggression pact is broken to declare; any other binding treaty holds.
+    const binding = BLOCKING_TREATIES.filter((t) => !(rival && t === 'nonAggression'))
+    if (binding.some((t) => hasTreaty(state, rules, t, country, c))) continue
     if (!landPath(state, rules, country, c)) continue
     const score = borderWeight(state, rules, country, c) * (rival ? 2 : 1)
     scored.push({ target: c, score })
@@ -164,11 +168,17 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   const stop = (to: string) => moves.push({ type: 'relationAction', target: to, action: 'stop' })
   const souring =
     target !== null && wholePoints(relationOf(state, country, target)) >= souredBelow(rules)
+  // The wants falling short of acceptance, worked out once and only when needed.
+  let shortList: ReturnType<typeof shortWants> | undefined
+  const short = () => (shortList ??= shortWants(state, rules, country, () => target))
   for (const a of running) {
+    const points = wholePoints(relationOf(state, country, a.to))
     const stale =
       a.kind === 'damage'
         ? a.to !== target
-        : souring || wholePoints(relationOf(state, country, a.to)) >= FRIENDLY
+        : souring ||
+          points >= 100 ||
+          (points >= FRIENDLY && !short().some((w) => w.partner === a.to))
     if (stale) stop(a.to)
   }
   const kept = running.filter((a) => !moves.some((m) => 'target' in m && m.target === a.to))
@@ -177,7 +187,7 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
       moves.push({ type: 'relationAction', target: target!, action: 'damage' })
     }
   } else if (kept.length === 0) {
-    const friend = lowestFriend(state, rules, country)
+    const friend = improveTarget(state, rules, country, short())
     if (friend !== null) moves.push({ type: 'relationAction', target: friend, action: 'improve' })
   }
   if (target === null || souring) return moves
@@ -187,12 +197,41 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
     if (!justifying) moves.push({ type: 'justifyClaim', target })
     return moves
   }
-  if (readyForWar(state, rules, country, target)) moves.push({ type: 'declareWar', target })
+  if (readyForWar(state, rules, country, target)) {
+    if (hasTreaty(state, rules, 'nonAggression', country, target)) {
+      moves.push({ type: 'breakTreaty', target, treaty: 'nonAggression' })
+    }
+    moves.push({ type: 'declareWar', target })
+  }
   return moves
 }
 
-/** The friend `country` stands lowest with, below 70, neither at war with it nor its rival; ties to the first listed. */
-function lowestFriend(state: GameState, rules: GameRules, country: string): string | null {
+/** `country`'s treaty wants whose acceptance falls short of 0, the relationship below 100, closest to 0 first. */
+function shortWants(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  target: () => string | null,
+) {
+  return treatyWants(state, rules, country, target)
+    .filter((w) => wholePoints(relationOf(state, country, w.partner)) < 100)
+    .map((w) => ({ ...w, total: acceptance(state, rules, country, w.partner, w.treaty).total }))
+    .filter((w) => w.total < 0)
+    .sort((a, b) => b.total - a.total)
+}
+
+/**
+ * Whom `country` improves its relationship with: the partner of the treaty it wants that falls shortest of
+ * acceptance, closest to 0 (ties to the first wanted); else the friend it stands lowest with, below 70, neither
+ * at war with it nor its rival (ties to the first listed).
+ */
+function improveTarget(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  short: ReturnType<typeof shortWants>,
+): string | null {
+  if (short.length > 0) return short[0]!.partner
   const profile = profileOf(rules, country)
   let best: { c: string; points: number } | null = null
   for (const c of rules.countries) {

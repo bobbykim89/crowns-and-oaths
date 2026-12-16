@@ -60,3 +60,22 @@ A leader at **50** [war points](wiki:war-points) or more offers peace for what i
 or worse, with stability under **20**, or after **5** years of war, offers a peace with no terms. An ally
 whose side is losing, and which doesn't border the enemy leader, asks to leave by a separate peace. They
 answer offers by the same rule as for yours (see [Peace](wiki:peace)).
+
+## Treaties
+
+Each month a country may propose one treaty, by the same rules and at the same cost as yours (see
+[Treaties](wiki:treaties)):
+
+- An **alliance** with a friend who shares one of its rivals, or a **defensive pact** when the alliance
+  wouldn't be accepted.
+- A **non-aggression pact** with a neighbor it isn't strong enough to fight and doesn't mean to.
+- A **customs union** with a country it trades with.
+- An **embassy** first, where the treaty needs one.
+
+It improves its relationship with a country whose answer would fall short. It never proposes to a rival or to a
+country it is at war with. A proposal to you opens a dialog: you sign or decline, and the same proposal waits a
+year before it comes again.
+
+It breaks a treaty only to declare war, and only a non-aggression pact with a rival, in the same month it
+declares. Alliances and defensive pacts hold. **Aidmir** and **Mercia** also embargo a rival they stand
+below 30 with.

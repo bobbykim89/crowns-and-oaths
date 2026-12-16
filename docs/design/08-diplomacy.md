@@ -135,6 +135,30 @@ longer holds. Declining costs nothing. A country doesn't propose the same treaty
 12 months of proposing it, answered or not (`economy.proposeToPlayerMonths` in `common/ai.json`); another
 treaty is unaffected.
 
+## The AI's diplomacy (Phase 13b)
+
+At each think, outside its monthly actions, an AI country issues at most one diplomatic command
+(`src/sim/ai-diplomacy.ts`). It works through its treaty wants in this order:
+
+1. An alliance with each friend that counts one of its rivals a rival too, or a defensive pact as the fallback
+   (an alliance held covers both).
+2. A non-aggression pact with each land neighbour that isn't its war target, while its strength is below its
+   profile's ratio of the neighbour's.
+3. A customs union with each partner of an international route it owns or that runs to it.
+
+It never proposes to a rival or to a country at war with it, and never a treaty the pair already holds. The
+first want it may propose now wins. A want refused only for want of an embassy proposes the embassy instead.
+With nothing to propose, a profile with `embargoRivals` (Aidmir, Mercia) embargoes the first rival it may
+(below 30). A proposal to the player goes through the dialog (above).
+
+Improving relations serves the wants. The AI improves first the partner of the want whose acceptance falls
+short of 0 by the least, with a relationship below 100. Otherwise, as in 13a, it improves the friend below 70.
+An improve stops at 100, or at 70 unless a short want still needs it.
+
+It breaks a treaty only to declare war: a non-aggression pact with a rival it is ready to fight. The pact no
+longer shields a rival from being its war target, and the think breaks it and declares in the same month.
+Alliances, defensive pacts and pacts with non-rivals still hold.
+
 ## Faction diplomacy notes
 
 - **Mercia's Merchant Council** may force the Duke to declare war, leave a war, or embargo a country (see
