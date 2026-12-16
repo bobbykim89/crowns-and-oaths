@@ -1,11 +1,30 @@
 import { expect, test } from 'vitest'
-import { settingMoves, wantedTaxLevel } from './ai-economy'
-import { fixed } from './fixed'
+import { buildMove, expensesOf, projectValue, settingMoves, wantedTaxLevel } from './ai-economy'
+import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
+import { emptyLedger } from './economy-state'
+import { aiDay } from './ai'
+import { fromDayNumber } from './calendar'
+import { fixed, mul } from './fixed'
 import { newGame, type GameState } from './game'
-import { addArmy, testRules, withEast, withProvince } from './test-rules'
+import { provinceOutput } from './province-output'
+import {
+  addArmy,
+  setStock,
+  testRules,
+  withBuildings,
+  withEast,
+  withProvince,
+  withRules,
+} from './test-rules'
 
 const rules = testRules()
 const game = () => newGame(rules, 1, 'north', { ai: true })
+/** `s` moved to the day before south's think (day 2 of the month). */
+function eveOfSouth(s: GameState): GameState {
+  let day = s.day + 1
+  while (fromDayNumber(rules.calendar, day).day !== 2) day++
+  return { ...s, day: day - 1 }
+}
 
 /** `country` at `stability`, on `taxLevel` if given. */
 function at(s: GameState, country: string, stability: number, taxLevel?: string): GameState {
@@ -60,4 +79,95 @@ test('a country with no land or a dormant one gets no settings', () => {
   })
   const s = newGame(r, 1, 'north', { ai: true })
   expect(settingMoves(s, r, 'east')).toEqual([])
+})
+
+test("a project is worth its province's output gain a month at trade values, less its upkeep", () => {
+  const s = game()
+  const taxOf = (t: GameState) => {
+    const out = provinceOutput(t, rules, 'a')
+    return out.tax + out.corruption
+  }
+  const office = withBuildings(s, 'a', [...s.provinces.a!.buildings, 'tax_office'])
+  const command: BuildCommand = { type: 'build', province: 'a', building: 'tax_office' }
+  expect(projectValue(s, rules, 'north', command)).toBe(
+    30 * (taxOf(office) - taxOf(s)) - fixed(0.5),
+  )
+})
+
+test('food counts foodShortWeight times while food is short', () => {
+  const s = setStock(game(), 'north', 'food', fixed(100000))
+  const farm: BuildCommand = { type: 'build', province: 'a', building: 'farm' }
+  const full = projectValue(s, rules, 'north', farm)
+  expect(full).toBeGreaterThan(0)
+  expect(projectValue(setStock(s, 'north', 'food', 0), rules, 'north', farm)).toBe(3 * full)
+})
+
+test('merchants count for a trade-minded profile only', () => {
+  const s = game()
+  const guild: BuildCommand = { type: 'build', province: 'a', building: 'merchant_guild' }
+  const minded = withRules((x) => {
+    x.ai = {
+      ...x.ai,
+      profiles: x.ai.profiles.map((p) => (p.id === 'defensive' ? { ...p, tradeMinded: true } : p)),
+    }
+  })
+  expect(projectValue(s, minded, 'north', guild) - projectValue(s, rules, 'north', guild)).toBe(
+    2 * fixed(3),
+  )
+})
+
+test("a fortress is worth fortressGoldPerMonth on a rival's border, nothing elsewhere", () => {
+  const s = game()
+  const fortress: BuildCommand = { type: 'build', province: 'c', building: 'fortress' }
+  expect(projectValue(s, rules, 'south', fortress)).toBeLessThanOrEqual(0)
+  const bordered = withProvince(s, 'd', { owner: 'north' })
+  expect(projectValue(bordered, rules, 'south', fortress)).toBe(fixed(2) - fixed(2))
+  expect(projectValue(bordered, rules, 'south', fortress)).toBeGreaterThan(
+    projectValue(s, rules, 'south', fortress),
+  )
+})
+
+/** `country` with last month's bills: upkeep 2 and armies 1 gold. */
+function billed(s: GameState, country: string): GameState {
+  const ledger = emptyLedger()
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, upkeep: -fixed(2), armies: -fixed(1) } }
+  return { ...s, countries: { ...s.countries, [country]: { ...s.countries[country]!, lastMonth } } }
+}
+
+test("the AI builds nothing while its gold doesn't cover 6 months of expenses plus the cost", () => {
+  const s = setStock(billed(game(), 'south'), 'south', 'goods', fixed(10000))
+  expect(expensesOf(s, 'south')).toBe(fixed(3))
+  const best = buildMove(setStock(s, 'south', 'gold', fixed(10000)), rules, 'south')
+  expect(best).not.toBeNull()
+  const cost = commandCost(s, rules, best as BuildCommand).gold
+  const enough = 6 * fixed(3) + cost
+  expect(buildMove(setStock(s, 'south', 'gold', enough - 1), rules, 'south')).toBeNull()
+  expect(buildMove(setStock(s, 'south', 'gold', enough + 1), rules, 'south')).toEqual(best)
+})
+
+test('the think starts the best-paying project, one a month', () => {
+  let s = setStock(game(), 'south', 'gold', fixed(10000))
+  s = setStock(s, 'south', 'goods', fixed(10000))
+  const candidates: BuildCommand[] = [
+    ...rules.buildings.map((b): BuildCommand => ({ type: 'build', province: 'c', building: b.id })),
+    { type: 'raiseInfrastructure', province: 'c' },
+  ]
+  const payback = (c: BuildCommand) => {
+    const cost = commandCost(s, rules, c)
+    return (
+      projectValue(s, rules, 'south', c) / (cost.gold + mul(cost.goods, rules.trade.values.goods))
+    )
+  }
+  const open = candidates.filter((c) => commandRefusal(s, rules, 'south', c as Command) === null)
+  const best = open.reduce((x, y) => (payback(y) > payback(x) ? y : x))
+  const eve = eveOfSouth(s)
+  const after = aiDay({ ...eve, day: eve.day + 1 }, rules)
+  const building = Object.entries(after.provinces).filter(
+    ([, p]) => p.owner === 'south' && p.construction !== null,
+  )
+  expect(building.map(([key]) => key)).toEqual(['c'])
+  const started = building[0]![1].construction!
+  expect(started.kind === 'building' ? started.building : 'infrastructure').toBe(
+    best.type === 'build' ? best.building : 'infrastructure',
+  )
 })

@@ -1,6 +1,6 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
-import { settingMoves } from './ai-economy'
+import { buildMove, settingMoves } from './ai-economy'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -102,7 +102,7 @@ const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 /** A step that issues at most one command a think, outside `actionsPerMonth`. */
 type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
 
-const ONE_EACH: readonly OneStep[] = []
+const ONE_EACH: readonly OneStep[] = [buildMove]
 
 /**
  * One think of `country`: the crisis first, all of it, then its settings (tax level and research), then its

@@ -1,10 +1,14 @@
-import { rivalThreat } from './ai-armies'
-import { profileOf } from './ai-rules'
+import { neighboursOf, rivalThreat } from './ai-armies'
+import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
-import type { Command } from './commands'
+import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
+import { foodDemand } from './economy-state'
+import { mul, mulWide, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { isDormant } from './faction-rules'
 import { ownedBy } from './ownership'
+import { provinceOutput, type ProvinceOutput } from './province-output'
+import { effectsIn } from './research'
 import { projectState } from './research-commands'
 import { RESEARCH_CATEGORIES, type ResearchCategory } from './research-rules'
 
@@ -67,4 +71,136 @@ export function settingMoves(state: GameState, rules: GameRules, country: string
     }
   }
   return moves
+}
+
+/** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
+export function foodShort(state: GameState, rules: GameRules, country: string): boolean {
+  const food = state.countries[country]?.stock.food ?? 0
+  return food < foodDemand(state, rules, country) * rules.ai.economy.foodShortDays
+}
+
+/**
+ * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
+ * commanders and reparations paid; 0 before the first month ends.
+ */
+export function expensesOf(state: GameState, country: string): Fixed {
+  const gold = state.countries[country]?.lastMonth?.gold
+  if (!gold) return 0
+  const bills =
+    gold.upkeep +
+    gold.advisors +
+    gold.navy +
+    gold.admirals +
+    gold.merchantFleet +
+    gold.armies +
+    gold.commanders +
+    Math.min(0, gold.reparations)
+  return Math.max(0, -bills)
+}
+
+/** What a province makes in a day, valued at trade values, food weighted while short. */
+function dayWorth(rules: GameRules, out: ProvinceOutput, short: boolean): Fixed {
+  const v = rules.trade.values
+  const food = mul(out.farming, v.food)
+  return (
+    out.tax +
+    out.corruption +
+    (short ? mul(food, rules.ai.economy.foodShortWeight) : food) +
+    mul(out.minerals - out.workshop.minerals, v.minerals) +
+    mul(out.coal, v.coal) +
+    mul(out.goods + out.workshop.goods, v.goods) +
+    mul(out.workshop.equipment, v.equipment) +
+    mul(out.luxuries, v.luxuries)
+  )
+}
+
+/** `state` with `command`'s project finished. */
+function built(state: GameState, command: BuildCommand): GameState {
+  const here = state.provinces[command.province]!
+  const changed =
+    command.type === 'build'
+      ? { ...here, buildings: [...here.buildings, command.building] }
+      : { ...here, infrastructure: here.infrastructure + 1 }
+  return { ...state, provinces: { ...state.provinces, [command.province]: changed } }
+}
+
+/** Whether `key` borders land a rival of `country` owns. */
+function onRivalBorder(state: GameState, rules: GameRules, country: string, key: string): boolean {
+  return (neighboursOf(rules).get(key) ?? []).some((n) => {
+    const owner = state.provinces[n]?.owner ?? null
+    return owner !== null && rivalOf(state, rules, country, owner)
+  })
+}
+
+/**
+ * A month's gold equivalent of `command`'s project for `country`: 30 days of its province's output gain at
+ * trade values (food weighted while short), less its upkeep; with its merchants at a new route's gold for a
+ * trade-minded profile, and `fortressGoldPerMonth` for a fortress on a rival's border.
+ */
+export function projectValue(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: BuildCommand,
+  before?: ProvinceOutput,
+  short = foodShort(state, rules, country),
+): Fixed {
+  const was = before ?? provinceOutput(state, rules, command.province)
+  const now = provinceOutput(built(state, command), rules, command.province)
+  let value = 30 * (dayWorth(rules, now, short) - dayWorth(rules, was, short))
+  if (command.type !== 'build') return value
+  const building = rules.buildings.find((b) => b.id === command.building)!
+  const province = rules.provinces.find((p) => p.key === command.province)!
+  const effects = effectsIn(state, rules, building, province)
+  value -= building.upkeepPerMonth
+  if (effects.merchants > 0 && profileOf(rules, country).tradeMinded) {
+    const { merchantGoldPerMonth, relationship } = rules.trade
+    value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
+  }
+  if (effects.fortress !== null && onRivalBorder(state, rules, country, command.province))
+    value += rules.ai.economy.fortressGoldPerMonth
+  return value
+}
+
+/**
+ * The project `country` starts at its think: of every building and infrastructure level it may start in its
+ * land, the best payback (value ÷ gold and goods at trade value) above 0, ties by province, then building, then
+ * infrastructure. None while its gold doesn't cover `reserveMonths` of expenses plus that project's gold: it
+ * saves for it.
+ */
+export function buildMove(state: GameState, rules: GameRules, country: string): Command | null {
+  const here = state.countries[country]
+  if (!here) return null
+  const reserve = rules.ai.reserveMonths * expensesOf(state, country)
+  // Too poor for the cheapest project: nothing to weigh.
+  const cheapest = Math.min(
+    rules.infrastructure.goldPerLevel,
+    ...rules.buildings.map((b) => b.cost.gold),
+  )
+  if (here.stock.gold < reserve + cheapest) return null
+  const short = foodShort(state, rules, country)
+  let best: { command: BuildCommand; payback: number } | null = null
+  for (const province of ownedBy(state, rules, country)) {
+    const options: BuildCommand[] = [
+      ...rules.buildings.map((b): BuildCommand => ({
+        type: 'build',
+        province: province.key,
+        building: b.id,
+      })),
+      { type: 'raiseInfrastructure', province: province.key },
+    ]
+    let before: ProvinceOutput | undefined
+    for (const command of options) {
+      if (commandRefusal(state, rules, country, command) !== null) continue
+      const cost = commandCost(state, rules, command)
+      const price = cost.gold + mul(cost.goods, rules.trade.values.goods)
+      if (price <= 0) continue
+      before ??= provinceOutput(state, rules, province.key)
+      const payback = projectValue(state, rules, country, command, before, short) / price
+      if (payback > 0 && (best === null || payback > best.payback)) best = { command, payback }
+    }
+  }
+  if (best === null) return null
+  const cost = commandCost(state, rules, best.command).gold
+  return here.stock.gold < reserve + cost ? null : best.command
 }
