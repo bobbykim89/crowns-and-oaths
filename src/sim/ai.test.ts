@@ -6,8 +6,10 @@ import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { REBELS } from './military'
 import {
   addArmy,
+  addBattle,
   onlyArmies,
   setStock,
   testRules,
@@ -136,6 +138,19 @@ test('a think over its budget on a thin treasury sheds regiments down to its sha
     'knight',
     'knight',
   ])
+})
+
+test('a think in a crisis counts only what it can disband: a regiment in battle stays, an idle one goes', () => {
+  // Two levies cost 0.4 a month; an income of 0.5 allows 0.2, and there is no gold. The first is fighting.
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'd', ['levy'], { morale: fixed(5) })
+  s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy'])
+  s = addArmy(s, rules, 'army-3', REBELS, 'd', ['rebels'], { morale: fixed(5) })
+  s = addBattle(s, ['army-3'], ['army-1'])
+  s = setStock(earning(s, 'south', 0.5), 'south', 'gold', 0)
+  const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(after.military.armies['army-1']!.regiments).toHaveLength(1)
+  expect(after.military.armies['army-2']).toBeUndefined()
 })
 
 test('a think over its budget with gold to carry it keeps its army', () => {

@@ -5,7 +5,7 @@ import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
 import { armyUpkeep } from './military'
 import { commanderSalary } from './commanders'
-import { applyCommand, type Command } from './commands'
+import { applyCommand, commandRefusal, type Command } from './commands'
 import { isDormant } from './faction-rules'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
@@ -45,7 +45,8 @@ function tryCommand(
  * The crisis a think handles first: spending (regiments and commanders' salaries) over its army budget while the
  * gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
  * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
- * whose army is gone dismissed with it.
+ * whose army is gone dismissed with it. Only what can go counts: a regiment fighting a battle stays, and the
+ * savings come from the next one.
  */
 function crisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const gold = state.countries[country]!.stock.gold
@@ -53,6 +54,7 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   let spending = upkeepOf(state, rules, country)
   const short = () => spending > budget && gold < rules.ai.reserveMonths * spending
   if (!short()) return []
+  const allowed = (command: Command) => commandRefusal(state, rules, country, command) === null
   const moves: Command[] = []
   const armies = Object.values(state.military.armies).filter((a) => a.country === country)
   const leading = new Set(armies.map((a) => a.commander))
@@ -62,7 +64,9 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   const idle = [...salaryOf].filter(([id]) => !leading.has(id)).sort((a, b) => b[1] - a[1])
   for (const [id, salary] of idle) {
     if (!short()) return moves
-    moves.push({ type: 'dismissCommander', commander: id })
+    const dismiss: Command = { type: 'dismissCommander', commander: id }
+    if (!allowed(dismiss)) continue
+    moves.push(dismiss)
     spending -= salary
   }
   const regiments = armies
@@ -75,7 +79,9 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   const left = new Map(armies.map((a) => [a.id, a.regiments.length]))
   for (const { r, a } of regiments) {
     if (!short()) return moves
-    moves.push({ type: 'disbandRegiment', regiment: r.id })
+    const disband: Command = { type: 'disbandRegiment', regiment: r.id }
+    if (!allowed(disband)) continue
+    moves.push(disband)
     spending -= armyUpkeep(rules, { ...a, regiments: [r] })
     const remaining = left.get(a.id)! - 1
     left.set(a.id, remaining)
