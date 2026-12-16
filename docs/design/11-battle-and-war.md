@@ -132,6 +132,8 @@ Each army has a **morale bar**. It drains every day of battle, and the army **re
 >   territory, halved in desert, and halved in cold regions during winter.
 > - An army over the supply limit loses **1% headcount per month** for each 10% it is over.
 > - Armies always lose **1% per month** in desert provinces.
+> - A regiment worn below one whole soldier outside a battle is lost; an army left with none is removed, and
+>   its commander stays with his country, unassigned (Phase 13a).
 > - **Food shortage** (see [Resources](04-resources-economy.md#food)) adds attrition and lowers attack,
 >   defense and mobility.
 > - **Seirone:** Battle Engines without a coal mine or coal supply depot in the region suffer heavy mobility
@@ -215,7 +217,10 @@ in `common/units.json` and `common/rosters.json`.
 
 - **Hostile:** in 9b only rebels and the countries' armies fight (war between countries is 9c). An army that
   enters a province with a hostile army stops there; a battle starts that day. The side whose armies all
-  arrived that day attacks; if both arrived, the rebels attack.
+  arrived that day attacks; if both arrived, the rebels attack. With several wars at once (13a), a side holds
+  only armies hostile to every army of the other side and to none of its own: the sides form around the first
+  army (by number) with an enemy there, and an army that fits neither side stays out, joining a later day if it
+  fits then. Fleets form their sides the same way.
 - **Each day:** reinforcements that arrived the day before join their side; each side rolls the dice above.
   Power = Σ over regiments of stat × soldiers ÷ 1,000 × (1 + terrain + matchups + morale penalty, never below
   0), each army's sum × (1 + archers on attack, up to 25% + its ruler's trait) × (1 − 5% per 10% food
@@ -297,3 +302,27 @@ battle on the day it lands fights it at −50% power per regiment, −20% with t
 the province touches at 75+ dominance; Pirate Mercenaries take no penalty. The power's causes gain a Landing line.
 Transports sunk at sea take 1,000 soldiers each, and an army whose transports all sink is lost with its commander.
 An army beaten on an island with no friendly province to reach by land is still annihilated (no evacuation by sea).
+
+## As built in Phase 13a
+
+Built 2026-12-15. Several wars at once, between any countries (see [AI](16-ai.md#as-built-in-phase-13a)).
+Tuning values in `common/military.json` (`war.truceYears`, `war.weariness`).
+
+- **Many wars.** Each war has its own sides, war points, battles and peace. A country can fight in several. It
+  can't declare on a country it fights beside, and a country that would end up beside an enemy from another war
+  (or against a country it fights beside) stays out.
+- **Sieges across wars.** A besieger at war with a province's occupier but not with its owner hands the
+  province back to its owner instead of occupying it.
+- **Either leader** can open the peace; **white peace** (no terms) can be offered at any time, not only after a
+  stalemate.
+- **Truces.** A peace or separate peace starts a **5-year** truce between every two countries on opposite
+  sides. Under a truce a country can't declare war on the other or justify a claim. Calls to arms still reach a
+  country under truce, and joining ends the truce.
+- **War weariness.** From the third year the other side's acceptance of a peace gains **+5** for each full year
+  beyond the second, shown as War weariness in the verdict's causes.
+- **Separate peace.** A non-leader leaves its war with no terms; its armies on the other side's land go home
+  and a truce starts with the other side. The other side's leader refuses while its side holds any of the
+  leaver's land. An AI ally asks a player leader first and, refused, asks again after 6 months; an AI enemy whose
+  peace offer the player refuses waits 6 months before offering again in that war.
+- **Dialogs** for the player: called to arms (join or refuse), a peace offer (accept or refuse) and an ally's
+  separate-peace request.

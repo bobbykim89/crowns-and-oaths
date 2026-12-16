@@ -1,0 +1,23 @@
+---
+title: The World log
+topic: controls
+order: 7
+keywords: world log, log, news, history, events abroad, wars declared, peace, coalition, notices, l
+---
+
+{key:panel.worldLog} opens the World log: what has happened between countries anywhere, newest first, each
+with its date. It records:
+
+- **Wars declared:** who declared on whom, and who joined each side.
+- **Peace:** who won, with the provinces ceded, or a peace with no terms.
+- **Separate peace:** a country leaving a war.
+- **Coalitions** formed (see [Kush unification](wiki:kush-unification)).
+
+Click an entry to open the [Diplomacy](wiki:diplomacy) panel on the country it names first. The toggle at the
+top shows only the entries that touch you.
+
+## Notices
+
+An entry that **touches you** also comes as a notice: one that names you, your allies or defensive-pact
+partners, or a country that borders you. Everything else goes only to the log, so the world's wars don't
+bury your own news. The log keeps the last **500** entries.

@@ -49,7 +49,7 @@ const notices = (s: GameState) =>
     string,
     unknown
   >[]
-const peace = (s: GameState): GameState => ({ ...s, war: { ...s.war, current: null } })
+const peace = (s: GameState): GameState => ({ ...s, war: { ...s.war, wars: [] } })
 
 test('the transports spend 7 days in each zone and land the army after the last', () => {
   const s0 = landed(start())

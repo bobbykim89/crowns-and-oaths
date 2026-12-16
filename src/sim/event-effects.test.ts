@@ -46,7 +46,7 @@ import {
 import { cedeProvince } from './ownership'
 import { hasTreaty, isFederation, relationOf } from './diplomacy'
 import { factionBonus, meterValue } from './meters'
-import { hasClaim } from './war'
+import { hasClaim, truceBetween, withTruces } from './war'
 import { EMPTY_MONTH, type Route } from './trade'
 
 // North owns a, b and e (all in the west); south owns c (east); d is unowned (east).
@@ -781,7 +781,7 @@ test("declareWar declares at once with a claim, breaking a treaty in the way at 
     source,
   )
   expect(outcome).toBeNull()
-  expect(after.war.current).toMatchObject({ attacker: 'north', defender: 'south', claimed: true })
+  expect(after.war.wars[0]).toMatchObject({ attacker: 'north', defender: 'south', claimed: true })
   expect(hasTreaty(after, r, 'alliance', 'north', 'south')).toBe(false)
   // Everyone else thinks less of the breaker; the war costs no power and no claimless-war stability.
   expect(relationOf(after, 'north', 'east')).toBe(relationOf(s, 'north', 'east') - fixed(5))
@@ -789,9 +789,9 @@ test("declareWar declares at once with a claim, breaking a treaty in the way at 
   expect(after.countries.north!.modifiers.some((m) => m.source === 'warNoClaim')).toBe(false)
 })
 
-test('declareWar does nothing while a war is on, and says so', () => {
+test('declareWar does nothing while already at war with the target, and says so', () => {
   const r = withEast()
-  const s = withWar(normal(newGame(r, 1, 'north')), ['north'], ['east'])
+  const s = withWar(normal(newGame(r, 1, 'north')), ['north'], ['south'])
   const { state: after, outcome } = applyEffects(
     s,
     r,
@@ -801,15 +801,40 @@ test('declareWar does nothing while a war is on, and says so', () => {
     source,
   )
   expect(outcome).toBe('atWar')
-  expect(after.war.current).toEqual(s.war.current)
+  expect(after.war.wars).toEqual(s.war.wars)
   expect(after.war.claims).toEqual(s.war.claims)
+})
+
+test('declareWar does nothing under a truce with the target, and says so: none of the later effects', () => {
+  const r = withEast()
+  const s0 = normal(newGame(r, 1, 'north'))
+  const s = withTruces(s0, r, ['north'], ['south'])
+  const pay = { kind: 'gold', amount: fixed(50) } as const
+  const { state: after, outcome } = applyEffects(
+    s,
+    r,
+    'north',
+    none,
+    [{ kind: 'declareWar', on: 'south' }, pay],
+    source,
+  )
+  expect(outcome).toBe('truce')
+  expect(after.war.wars).toEqual([])
+  expect(after.war.claims).toEqual(s.war.claims)
+  expect(truceBetween(after, 'north', 'south')).not.toBeNull()
+  expect(after.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold)
+  // A truce with someone else is no bar.
+  const other = withTruces(s0, r, ['north'], ['east'])
+  const war = applyEffects(other, r, 'north', none, [{ kind: 'declareWar', on: 'south' }], source)
+  expect(war.outcome).toBeNull()
+  expect(war.state.war.wars).toHaveLength(1)
 })
 
 test('forcedPeace ends the current war with no provinces or terms; without a war it does nothing', () => {
   const s = withWar(asPlayer(), ['north'], ['south'])
   const { state: after, outcome } = apply(s, [{ kind: 'forcedPeace' }])
   expect(outcome).toBeNull()
-  expect(after.war.current).toBeNull()
+  expect(after.war.wars).toEqual([])
   expect(after.war.terms).toEqual([])
   for (const [key, p] of Object.entries(after.provinces))
     expect(p.owner, key).toBe(s.provinces[key]!.owner)
@@ -824,7 +849,7 @@ test("an order that can't be carried out applies none of the option's later effe
   expect(peace.outcome).toBe('noWar')
   expect(peace.state.countries.north!.stock.gold).toBe(asPlayer().countries.north!.stock.gold)
   const r = withEast()
-  const s = withWar(normal(newGame(r, 1, 'north')), ['north'], ['east'])
+  const s = withWar(normal(newGame(r, 1, 'north')), ['north'], ['south'])
   const war = applyEffects(s, r, 'north', none, [{ kind: 'declareWar', on: 'south' }, pay], source)
   expect(war.outcome).toBe('atWar')
   expect(war.state.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold)

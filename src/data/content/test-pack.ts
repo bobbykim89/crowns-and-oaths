@@ -373,7 +373,14 @@ export const TEST_MILITARY = {
     },
     weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
     battlePoints: { won: 1, annihilated: 3 },
-    peace: { opensAt: 50, stalemateYears: 5, stalemateBand: 10, capitulateAt: 100, termYears: 4 },
+    peace: {
+      opensAt: 50,
+      stalemateYears: 5,
+      stalemateBand: 10,
+      capitulateAt: 100,
+      termYears: 4,
+      askAgainMonths: 6,
+    },
     terms: {
       reparations: { cost: 15, taxPercent: 10 },
       guaranteedTrade: { cost: 10 },
@@ -390,6 +397,8 @@ export const TEST_MILITARY = {
       wholeRegions: ['east'],
     },
     breakawayMonths: 6,
+    truceYears: 5,
+    weariness: { afterYears: 2, perYear: 5 },
   },
 }
 
@@ -1178,6 +1187,31 @@ export const TEST_NAVY = {
 const json = (value: unknown) => JSON.stringify(value, null, 2)
 
 /** The test pack. An override replaces a file's text; `null` leaves the file out. */
+/** The test pack's ai.json: south uses `southern`; the generic profiles. */
+export const TEST_AI = {
+  world: { logEntries: 500 },
+  armyEveryDays: 5,
+  retreatWithin: 2,
+  attackRatio: 1.2,
+  reserveMonths: 6,
+  minStability: 30,
+  warManpowerPercent: 50,
+  peace: { demandAt: 50, whiteAt: -50, whiteStability: 20, whiteYears: 5 },
+  countries: { south: 'southern' } as Record<string, string>,
+  profiles: ['southern', 'defensive', 'rebel_state'].map((id) => ({
+    id,
+    friends: [] as string[],
+    rivals: id === 'southern' ? ['north'] : ([] as string[]),
+    attacks: id === 'southern' ? ('rivalsAndNeighbours' as const) : ('never' as const),
+    ratio: 1.3,
+    withoutClaim: false,
+    armySharePercent: 40,
+    warArmySharePercent: 60,
+    actionsPerMonth: 3,
+    prefers: 'provinces' as const,
+  })),
+}
+
 export function testPack(
   overrides: Readonly<Record<string, string | Uint8Array | null>> = {},
 ): PackFiles {
@@ -1187,6 +1221,7 @@ export function testPack(
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
     'common/countries.json': json(TEST_COUNTRIES),
     'common/factions.json': json(TEST_FACTIONS),
+    'common/ai.json': json(TEST_AI),
     'map/provinces.json': json(TEST_PROVINCES),
     'map/provinces.png': testImage(),
     'map/regions.json': json(TEST_REGIONS),

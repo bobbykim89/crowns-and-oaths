@@ -281,8 +281,8 @@ Built 2026-12-11. Tuning values are in `common/events/muberk.json`, `common/even
   the meter's running lean), `relation` (with a country, or every country of a faction), `claim` (a war claim
   on a country), `bonus` (a permanent faction bonus to a stat, percent or add), `routeRelationship` (move the
   trade relationship of the country's routes with a country or faction), `embargo`, `declareWar` (war at once
-  with the claim the effect grants, never during a war), `forcedPeace` (the current war ends as a white peace)
-  and `raiders` (below). A great revolt is not an effect: a meter's `civilWar` trigger starts it (see
+  with the claim the effect grants, never during a war with that country or a truce with it), `forcedPeace`
+  (the current war ends as a white peace) and `raiders` (below). A great revolt is not an effect: a meter's `civilWar` trigger starts it (see
   [Government](06-government.md#great-revolts)).
 - **Held decisions:** a decision with `once: true` is a committing one: it can be taken only once and shows
   as taken afterward. The `bonus` and `warLean` it names stay for good (`hasDecision` records it).

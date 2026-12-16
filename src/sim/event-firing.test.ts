@@ -175,8 +175,10 @@ test("an earthquake names one of the province's buildings and a retirement one h
   const rules = rulesWith([quake], 1)
   const s = withBuildings(game(rules, 1, 'north'), 'b', ['farm', 'mine'])
   const p = rollEvents(s, rules).countries.north!.pending[0]!
-  expect(eventOf(p).targets.province).toBe('b')
-  expect(['farm', 'mine']).toContain(eventOf(p).targets.building)
+  // a (its palace) or b (a farm and a mine): a province of north's with buildings, and one of them.
+  const { province, building } = eventOf(p).targets
+  expect(['a', 'b']).toContain(province)
+  expect(s.provinces[province!]!.buildings).toContain(building)
 
   const advisorRules = rulesWith([retire], 1)
   const hired = withAdvisor(game(advisorRules, 1, 'north'), 'north', 'justice', 2)

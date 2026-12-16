@@ -464,6 +464,11 @@ the events in `common/events/federation.json`, the tasks in `common/tasks.json`,
   holds more than 1.5× its starting provinces (checked on the 1st) or claims the throne, every other Kush
   kingdom with land loses 20 relation with it, and those that border each other sign defensive pacts; a
   notice ("The Kush kingdoms unite against you").
+  **Changed in Phase 13a (2026-12-15):** the coalition watches every country, AI and player, once against each:
+  a Kush kingdom that holds more than 1.5× its starting provinces, or an outsider (Aidmir, say) that holds
+  `outsiderProvinces` (3) or more provinces in the Kush regions it didn't start with. Its target becomes a rival
+  of every Kush AI. The world log records it; the target player gets the notice, and a player who is a member
+  gets a world notice.
 - **Claim the Kush Throne** (great decision): a whole Kush region, stability 40+, 200 gold; a claim on every
   Kush kingdom, +10% manpower, the coalition at once.
 - **Form the Kush Empire** (great decision): every province of the five Kush regions; the style **Kush

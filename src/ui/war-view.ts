@@ -1,15 +1,20 @@
-import type { Text } from '../data/localization'
+import { formatGameDate, type Text } from '../data/localization'
 import {
   commandRefusal,
-  isStalemate,
+  fromDayNumber,
   offerCost,
+  otherSideOf,
   peaceAnswer,
+  pointsFor,
   provinceValue,
   ransomOf,
-  sideOf,
+  sideIn,
   takeable,
   toNumber,
+  warById,
   warPoints,
+  warsOf,
+  wearinessOf,
   wholePoints,
   type Fixed,
   type GameRules,
@@ -23,15 +28,28 @@ import { countryName } from './country-name'
 
 // The Military panel's war section and the peace dialog, worked out from the game state as plain strings.
 
-export interface WarSectionView {
+export interface WarRowView {
+  /** The war's id, for the peace dialog. */
+  war: string
   /** "Leon, Mercia against Aidmir, Ipiron". */
   sidesText: string
-  /** "War points +58". */
+  /** "War points +58", from the player's side. */
   pointsText: string
   /** Occupied, battles, total; one per line. */
   pointsTooltip: string[]
-  /** Null when peace may be offered, else its greyed reason ("Needs 50 war points or a stalemate"). */
-  peaceRefusal: string | null
+  /** "War weariness +5" once it counts; null before. */
+  wearinessText: string | null
+  /** Make peace for a side's leader, Separate peace for anyone else. */
+  action: 'peace' | 'separate'
+  /** Null when the action may be taken, else its greyed reason. */
+  actionRefusal: string | null
+}
+
+export interface WarSectionView {
+  /** Each war the player fights, in the order they began. */
+  wars: WarRowView[]
+  /** "Truce with Aidmir until 1 March 154", one per truce the player is under. */
+  truces: string[]
 }
 
 export interface PeaceDialogView {
@@ -59,39 +77,78 @@ const TERMS: readonly PeaceTermId[] = [
 const signedWhole = (text: Text, value: Fixed) =>
   text.number(wholePoints(value), { decimals: 0, signed: true })
 
-/** "Needs 50 war points or a stalemate" until peace opens, else null. */
-function peaceClosed(game: GameState, rules: GameRules, text: Text): string | null {
-  const { opensAt } = rules.military.war.peace
-  if (warPoints(game, rules).total >= opensAt || isStalemate(game, rules)) return null
-  return text.t(UI_TEXT.warNotOpen, { points: String(wholePoints(opensAt)) })
+/** "Leon, Mercia": the countries' names in a list. */
+const namesOf = (game: GameState, text: Text, list: readonly string[]) =>
+  list.map((c) => countryName(game, text, c)).join(text.t(UI_TEXT.listSeparator))
+
+/** One line per truce `country` is under: "Truce with Aidmir until 1 March 154". */
+export function truceLines(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  country: string,
+): string[] {
+  return game.war.truces
+    .filter((tr) => tr.a === country || tr.b === country)
+    .map((tr) =>
+      text.t(UI_TEXT.warTruceWith, {
+        country: countryName(game, text, tr.a === country ? tr.b : tr.a),
+        date: formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, tr.until)),
+      }),
+    )
 }
 
-/** The war section of the Military panel, or null when `player` isn't at war. */
+/** One line per war `country` fights: "At war with Aidmir, beside Eccitia". */
+export function warLines(game: GameState, text: Text, country: string): string[] {
+  return warsOf(game, country).map((war) => {
+    const side = sideIn(war, country)!
+    const enemies = namesOf(game, text, war.sides[otherSideOf(side)])
+    const allies = war.sides[side].filter((c) => c !== country)
+    return allies.length === 0
+      ? text.t(UI_TEXT.diplomacyAtWarWith, { enemies })
+      : text.t(UI_TEXT.diplomacyAtWarBeside, { enemies, allies: namesOf(game, text, allies) })
+  })
+}
+
+/** The war section of the Military panel: each of the player's wars, and its truces. */
 export function warSectionView(
   game: GameState,
   rules: GameRules,
   player: string,
   text: Text,
-): WarSectionView | null {
-  const war = game.war.current
-  if (!war || sideOf(game, player) === null) return null
+): WarSectionView {
   const { t } = text
-  const names = (list: readonly string[]) =>
-    list.map((c) => countryName(game, text, c)).join(t(UI_TEXT.listSeparator))
-  const points = warPoints(game, rules)
-  return {
-    sidesText: t(UI_TEXT.warSides, {
-      ours: names(war.sides.attackers),
-      theirs: names(war.sides.defenders),
-    }),
-    pointsText: t(UI_TEXT.warPoints, { points: signedWhole(text, points.total) }),
-    pointsTooltip: [
-      t(UI_TEXT.warPointsOccupied, { points: signedWhole(text, points.occupied) }),
-      t(UI_TEXT.warPointsBattles, { points: signedWhole(text, points.battles) }),
-      t(UI_TEXT.warPointsTotal, { points: signedWhole(text, points.total) }),
-    ],
-    peaceRefusal: peaceClosed(game, rules, text),
-  }
+  const wars = warsOf(game, player).map((war): WarRowView => {
+    const side = sideIn(war, player)!
+    const points = warPoints(game, rules, war)
+    const sign = side === 'attackers' ? 1 : -1
+    const weariness = wearinessOf(game, rules, war)
+    const leads = player === war.attacker || player === war.defender
+    // White peace is always possible, so a side's leader may always open the dialog.
+    const refusal = leads
+      ? null
+      : commandRefusal(game, rules, player, { type: 'separatePeace', war: war.id })
+    return {
+      war: war.id,
+      sidesText: t(UI_TEXT.warSides, {
+        ours: namesOf(game, text, war.sides[side]),
+        theirs: namesOf(game, text, war.sides[otherSideOf(side)]),
+      }),
+      pointsText: t(UI_TEXT.warPoints, { points: signedWhole(text, sign * points.total) }),
+      pointsTooltip: [
+        t(UI_TEXT.warPointsOccupied, { points: signedWhole(text, sign * points.occupied) }),
+        t(UI_TEXT.warPointsBattles, { points: signedWhole(text, sign * points.battles) }),
+        t(UI_TEXT.warPointsTotal, { points: signedWhole(text, sign * points.total) }),
+      ],
+      wearinessText:
+        weariness > 0
+          ? t(UI_TEXT.warFactorWeariness, { change: signedWhole(text, weariness) })
+          : null,
+      action: leads ? 'peace' : 'separate',
+      actionRefusal: refusal === null ? null : refusalText(text, refusal, rules.calendar),
+    }
+  })
+  return { wars, truces: truceLines(game, rules, text, player) }
 }
 
 /** The peace dialog for `offer`: what may be taken, what each costs, and whether they'd sign. */
@@ -104,14 +161,16 @@ export function peaceDialogView(
 ): PeaceDialogView {
   const { t } = text
   const { terms: termRules } = rules.military.war
-  const points = warPoints(game, rules).total
+  const war = warById(game, offer.war)
+  const side = war ? sideIn(war, player) : null
+  const points = war && side ? pointsFor(game, rules, war, side) : 0
   const costPoints = (value: Fixed) => t(UI_TEXT.warCostPoints, { cost: wholePoints(value) })
-  const captives = game.war.current?.captives ?? []
+  const captives = war && side ? war.captives.filter((c) => sideIn(war, c.country) === side) : []
 
-  const provinces = takeable(game, rules).map((key) => ({
+  const provinces = (war && side ? takeable(game, rules, war, side) : []).map((key) => ({
     key,
     name: t(`province.${key}.name`),
-    costText: costPoints(provinceValue(game, rules, key)),
+    costText: costPoints(war ? provinceValue(game, rules, war, key) : 0),
   }))
 
   const terms = TERMS.map((id) => {
@@ -131,7 +190,7 @@ export function peaceDialogView(
     }
   })
 
-  const answer = peaceAnswer(game, rules, offer)
+  const answer = peaceAnswer(game, rules, player, offer)
   const soldiers = (value: Fixed) => text.number(Math.round(toNumber(value)), { decimals: 0 })
   const verdictTooltip = answer.factors.map(({ factor, value }) => {
     const change = signedWhole(text, value)
@@ -151,6 +210,8 @@ export function peaceDialogView(
         })
       case 'capitalHeld':
         return t(UI_TEXT.warFactorCapitalHeld, { change })
+      case 'weariness':
+        return t(UI_TEXT.warFactorWeariness, { change })
     }
   })
   if (answer.accepts && answer.how === 'capitulation') {
@@ -163,7 +224,7 @@ export function peaceDialogView(
     const refusal = commandRefusal(game, rules, player, { type: 'offerPeace', ...o })
     return refusal === null ? null : refusalText(text, refusal)
   }
-  const noTerms = refusalOf({ provinces: [], terms: [] })
+  const noTerms = refusalOf({ war: offer.war, provinces: [], terms: [] })
   return {
     pointsText: t(UI_TEXT.warPoints, { points: signedWhole(text, points) }),
     provinces,
@@ -177,6 +238,6 @@ export function peaceDialogView(
     }),
     verdictTooltip,
     refusal: refusalOf(offer),
-    noTermsRefusal: noTerms ?? (isStalemate(game, rules) ? null : t(UI_TEXT.warNeedsStalemate)),
+    noTermsRefusal: noTerms,
   }
 }

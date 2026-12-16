@@ -23,7 +23,7 @@ import { startGreatRevolt } from './great-revolts'
 import { suppressionCost, suppressors } from './legitimacy'
 import { notify } from './succession'
 import { isActive } from './trade'
-import { atWar, sideOf } from './war'
+import { atWar, inAnyWar } from './war'
 
 // The meters' month and what their bands give. Only the player's country runs its meters: on each 1st they
 // move by their drift, their inputs and any lean, held to their range. Every other country's stay at their
@@ -63,7 +63,7 @@ export const METER_INPUTS: {
     state.trade.routes.filter((r) => r.owner === country && isActive(state, rules, r)).length,
   // While at war, once the decision is taken.
   warLean: (state, _rules, country, input) =>
-    sideOf(state, country) !== null &&
+    inAnyWar(state, country) &&
     Object.hasOwn(state.countries[country]?.decisions ?? {}, input.decision)
       ? input.perMonth
       : 0,
@@ -313,7 +313,7 @@ export function meterBandAmount(
   stat: string,
 ): Fixed {
   const m = meterRules(rules, country, meter)
-  return m ? bandAmount(m, value, stat, sideOf(state, country) !== null) : 0
+  return m ? bandAmount(m, value, stat, inAnyWar(state, country)) : 0
 }
 
 /** The player's meters' lines for `stat`, each with what its band gives now; none for anyone else. */
@@ -324,7 +324,7 @@ export function factionLines(
   stat: string,
 ): { meter: string; amount: Fixed }[] {
   if (country === null || country !== state.player) return []
-  const war = sideOf(state, country) !== null
+  const war = inAnyWar(state, country)
   const lines: { meter: string; amount: Fixed }[] = []
   for (const m of metersOf(rules, country)) {
     // A regional or covering meter's bands reach provinces, never the country.
@@ -370,7 +370,7 @@ export function provinceFactionLines(
   if (reaching.length === 0) return []
   const region = rules.provinces.find((p) => p.key === province)?.region
   if (region === undefined) return []
-  const war = sideOf(state, owner) !== null
+  const war = inAnyWar(state, owner)
   const lines: { meter: string; amount: Fixed }[] = []
   for (const m of reaching) {
     if (m.covers && !isColony(state, rules, province)) continue

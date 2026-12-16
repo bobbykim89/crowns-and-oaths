@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render as renderBare, screen } from '@testing-libra
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { newGame, type Command } from '../sim'
-import { withClaim } from '../sim/test-rules'
+import { withClaim, withWar } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { DiplomacyPanel } from './DiplomacyPanel'
@@ -105,4 +105,20 @@ test("the selected country's claim shows under its relationship", () => {
   expect(screen.getByTestId('diplomacy-claim').querySelector('.wiki-link')!.textContent).toBe(
     'See claims',
   )
+})
+
+test("the selected country's wars and truces show under its relationship", () => {
+  let g = withWar(game, ['mercia'], ['aidmir'])
+  g = { ...g, war: { ...g.war, truces: [{ a: 'leon', b: 'mercia', until: g.day + 100 }] } }
+  const shown = diplomacyView(g, content.rules, 'seirone', content.text, 'mercia').selected!
+  render(
+    <DiplomacyPanel
+      view={diplomacyView(g, content.rules, 'seirone', content.text, 'mercia')}
+      onSelect={() => {}}
+      onCommand={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.getAllByTestId('diplomacy-war').map((p) => p.textContent)).toEqual(shown.wars)
+  expect(screen.getAllByTestId('diplomacy-truce').map((p) => p.textContent)).toEqual(shown.truces)
 })

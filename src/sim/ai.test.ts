@@ -1,0 +1,184 @@
+import { expect, test } from 'vitest'
+import { aiCountries, aiDay, thinksToday } from './ai'
+import { isFriend, isRival, profileOf } from './ai-rules'
+import { fromDayNumber } from './calendar'
+import { emptyLedger } from './economy-state'
+import { fixed } from './fixed'
+import { advanceDay, newGame, type GameState } from './game'
+import { monthsToDays } from './modifiers'
+import { REBELS } from './military'
+import {
+  addArmy,
+  addBattle,
+  onlyArmies,
+  setStock,
+  testRules,
+  withEast,
+  withPower,
+  withRelation,
+} from './test-rules'
+
+const rules = testRules()
+/** North the player, the AI on; south thinks on day 2 of each month (index 1). */
+const game = () => newGame(rules, 1, 'north', { ai: true })
+const dayOfMonth = (s: GameState) => fromDayNumber(rules.calendar, s.day).day
+/** `s` moved to the day before south's next think. */
+/** `country`'s last month earning `tax` gold in taxes. */
+function earning(s: GameState, country: string, tax: number): GameState {
+  const ledger = emptyLedger()
+  const here = s.countries[country]!
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax: fixed(tax) } }
+  return { ...s, countries: { ...s.countries, [country]: { ...here, lastMonth } } }
+}
+
+const eveOfSouth = (s: GameState): GameState => {
+  let day = s.day + 1
+  while (fromDayNumber(rules.calendar, day).day !== 2) day++
+  return { ...s, day: day - 1 }
+}
+
+test('a new game starts with the AI off unless asked', () => {
+  expect(newGame(rules, 1, 'north').ai).toBe(false)
+  expect(game().ai).toBe(true)
+})
+
+test('each AI country thinks once a month, on its own day: its place in the list, mod 28, + 1', () => {
+  let s = game()
+  const days: number[] = []
+  for (let i = 0; i < monthsToDays(rules, 1); i++) {
+    s = { ...s, day: s.day + 1 }
+    if (thinksToday(s, rules, 'south')) days.push(dayOfMonth(s))
+  }
+  expect(days).toEqual([2])
+})
+
+test('the AI is every landed country but the player and the sleeping', () => {
+  const r = withEast() // east holds nothing
+  expect(aiCountries(newGame(r, 1, 'north', { ai: true }), r)).toEqual(['south'])
+  expect(aiCountries(newGame(r, 1, null, { ai: true }), r)).toEqual(['north', 'south'])
+})
+
+test('with the AI off nothing thinks', () => {
+  const off = eveOfSouth(setStock(newGame(rules, 1, 'north'), 'south', 'gold', -fixed(10)))
+  const next = { ...off, day: off.day + 1 }
+  expect(aiDay(next, rules)).toBe(next)
+})
+
+test('a think in debt disbands mercenaries first, then the weakest regiment', () => {
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy', 'knight'])
+  s = addArmy(s, rules, 'army-2', 'south', 'c', ['sellsword'], {})
+  s = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-2': {
+          ...s.military.armies['army-2']!,
+          regiments: s.military.armies['army-2']!.regiments.map((r) => ({
+            ...r,
+            mercenary: { ends: s.day + 300, totalDays: 0 },
+          })),
+        },
+      },
+    },
+  }
+  // Income 4.25: a 40% share of 1.7, what the levy and the knight cost, so the mercenary alone goes.
+  s = setStock(earning(s, 'south', 4.25), 'south', 'gold', -fixed(10))
+  const first = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(first.military.armies['army-2']).toBeUndefined()
+  expect(first.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['levy', 'knight'])
+  // Still in debt at the next think on an income of 3.75 (a share of 1.5): the levy, the weaker, goes.
+  const poorer = earning(first, 'south', 3.75)
+  const again = aiDay({ ...eveOfSouth(poorer), day: eveOfSouth(poorer).day + 1 }, rules)
+  expect(again.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['knight'])
+})
+
+test('a think in debt dismisses a commander without an army before disbanding a regiment', () => {
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy', 'knight'])
+  const base = s.military.candidates.south![0]!
+  const leading = { ...base, id: 'commander-leading', offense: 3, defense: 3 }
+  const idle = { ...base, id: 'commander-idle', offense: 1, defense: 1 }
+  s = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-1': { ...s.military.armies['army-1']!, commander: 'commander-leading' },
+      },
+      commanders: { ...s.military.commanders, south: [leading, idle] },
+    },
+  }
+  // Spending 1.7 + 3 + 1 = 5.7 a month; an income of 11.75 allows 4.7, so only the idle commander goes.
+  s = setStock(earning(s, 'south', 11.75), 'south', 'gold', -fixed(10))
+  const first = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(first.military.commanders.south!.map((c) => c.id)).toEqual(['commander-leading'])
+  expect(first.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['levy', 'knight'])
+})
+
+test('a think over its budget on a thin treasury sheds regiments down to its share at once', () => {
+  // 3 knights and 4 levies cost 5.3 a month; an income of 10 allows 4 (40%) and 5 gold can't carry the gap.
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'c', [
+    'knight',
+    'knight',
+    'knight',
+    'levy',
+    'levy',
+    'levy',
+    'levy',
+  ])
+  s = setStock(earning(s, 'south', 10), 'south', 'gold', fixed(5))
+  const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  // The four levies, then a knight: five disbandings, past the three actions a month.
+  expect(after.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual([
+    'knight',
+    'knight',
+  ])
+})
+
+test('a think in a crisis counts only what it can disband: a regiment in battle stays, an idle one goes', () => {
+  // Two levies cost 0.4 a month; an income of 0.5 allows 0.2, and there is no gold. The first is fighting.
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'd', ['levy'], { morale: fixed(5) })
+  s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy'])
+  s = addArmy(s, rules, 'army-3', REBELS, 'd', ['rebels'], { morale: fixed(5) })
+  s = addBattle(s, ['army-3'], ['army-1'])
+  s = setStock(earning(s, 'south', 0.5), 'south', 'gold', 0)
+  const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(after.military.armies['army-1']!.regiments).toHaveLength(1)
+  expect(after.military.armies['army-2']).toBeUndefined()
+})
+
+test('a think over its budget with gold to carry it keeps its army', () => {
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['knight', 'knight', 'knight', 'levy'])
+  s = setStock(earning(s, 'south', 10), 'south', 'gold', fixed(1000))
+  const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(after.military.armies['army-1']!.regiments).toHaveLength(4)
+})
+
+test('the game day runs the AI', () => {
+  let s = onlyArmies(game(), [])
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy', 'knight'])
+  s = setStock(earning(s, 'south', 3.75), 'south', 'gold', -fixed(1))
+  const after = advanceDay(eveOfSouth(s), rules)
+  expect(after.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['knight'])
+})
+
+test('a profile comes from the countries table, else a dormant country rebel_state, else its faction, else defensive', () => {
+  expect(profileOf(rules, 'north').id).toBe('defensive')
+  expect(profileOf(rules, 'south').id).toBe('southern')
+  const p = profileOf(rules, 'south')
+  expect(isRival(rules, p, 'north')).toBe(true)
+  expect(isFriend(rules, p, 'north')).toBe(false)
+})
+
+test('a think takes the war moves: south starts souring its relationship with north, its rival', () => {
+  const s = withRelation(withPower(onlyArmies(game(), []), 'south', 50), 'south', 'north', 50)
+  const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
+  expect(after.diplomacy.actions).toContainEqual({ from: 'south', to: 'north', kind: 'damage' })
+})

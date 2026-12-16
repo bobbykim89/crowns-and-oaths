@@ -432,7 +432,44 @@ ui:
       trade: Trade income
       attack: Attack
       defense: Defense
+  # The World log (L): what happened between countries, one line each.
+  log:
+    warDeclared: '{attackers} declared war on {defenders}'
+    peaceWon: '{winner} won the war on {loser}'
+    peaceTook: '{winner} won the war on {loser}, taking {provinces}'
+    peaceWhite: '{attacker} and {defender} made a white peace'
+    separatePeace: '{leaver} made a separate peace with {with}'
+    coalition: 'A coalition formed against {country}'
+    onlyTouching: Only what touches us
+    empty: Nothing has happened between the nations yet.
+  # Questions another country puts to the player in a war, as pop-ups with two answers.
+  ask:
+    callToArms:
+      title: 'A call to arms from {country}'
+      body: '{country} calls on us, its ally, to join its war: {attackers} against {defenders}.'
+      accept: Join the war
+      refuse: Stay out
+      refuseLine: 'Our alliance with {country} ends: relationship {change}'
+      refuseNote: An ally who won't answer a call to arms breaks the alliance.
+    peace:
+      title: '{country} offers peace'
+      body: '{country} offers to end the war.'
+      accept: Accept peace
+      refuse: Refuse
+      province: 'They take {province}'
+      white: Peace with no terms
+      note: What this peace gives the other side, as the peace dialog lists it.
+    separatePeace:
+      title: '{country} asks for a separate peace'
+      body: '{country} asks to leave the war on its own, leaving {leader} to fight on. A truce of {years} years would follow.'
+      accept: Let them go
+      refuse: Hold them to the war
+    again: 'They wait {months} months before offering again'
+    againNote: A refused offer can't be made again for a while.
   notice:
+    # News from the world log that touches the player.
+    world:
+      title: News from abroad
     # Family moments, as pop-ups with one button.
     coronation:
       title: A coronation
@@ -640,6 +677,8 @@ ui:
     # The Diplomacy panel.
     inFederation: Federation
     relation: 'Relationship {value} (baseline {baseline})'
+    atWarWith: 'At war with {enemies}'
+    atWarBeside: 'At war with {enemies}, beside {allies}'
     improving: 'Improving: {change} a day'
     damaging: 'Damaging: {change} a day'
     drifting: 'Drifting back to {baseline}: {change} a month'
@@ -945,16 +984,21 @@ ui:
   war:
     refusal:
       atWarWith: At war with them
+      otherWar: Fighting beside them in another war
+      truce: 'Truce until {date}'
       claimed: You already hold a claim on them
       justifying: Already justifying a claim
       relationship: 'Needs a relationship below {below}'
       gold: Not enough gold
-      alreadyAtWar: Already at war
       noLand: Owns no land
       federation: A fellow Federation member
       treaty: 'Break your {treaty} first'
       power: Not enough diplomatic power
-      noWar: Not at war as its attacker
+      noWar: Not in this war
+      notLeader: "Only a side's leader makes its peace"
+      leader: A side's leader can't make a separate peace
+      holdsOut: The enemy holds some of your land
+      wait: 'Waiting on an answer, or until {date} after a refusal'
       notOpen: 'Needs {points} war points or a stalemate'
       notTakeable: "{province} can't be taken"
       lastProvince: '{province} is their last province'
@@ -963,6 +1007,8 @@ ui:
     # The Military panel's war section and the peace dialog.
     heading: War
     makePeace: Make peace…
+    separatePeace: Separate peace
+    truceWith: 'Truce with {country} until {date}'
     dialog:
       title: Make peace
       provinces: Provinces
@@ -979,12 +1025,12 @@ ui:
     costOf: 'Cost {cost} of {points}'
     ransom: 'Ransom {gold} gold'
     noCaptives: No captured commanders
-    needsStalemate: Needs a stalemate
     # The peace verdict's factors, one per line of its tooltip.
     factor:
       terms: 'Terms {change}'
       armiesStand: 'Their armies still stand {change} ({theirs} against our {ours})'
       capitalHeld: 'Their capital is held {change}'
+      weariness: 'War weariness {change}'
     capitulates: 'War points at 100: they capitulate'
     stalled: 'The war has stalled: they accept peace with no terms'
     # A peace term's name.
@@ -1222,6 +1268,7 @@ panel:
   research: { title: Research }
   decisions: { title: Decisions }
   faction: { title: Faction }
+  worldLog: { title: World log }
   wiki: { title: Wiki }
 
 resource:
@@ -1263,6 +1310,7 @@ action:
     research: { name: Open Research }
     decisions: { name: Open Decisions }
     faction: { name: Open Faction }
+    worldLog: { name: Open the World log }
     wiki: { name: Open the wiki }
   mapMode:
     political: { name: Political map mode }

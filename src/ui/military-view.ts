@@ -30,7 +30,7 @@ import {
   type Refusal,
   type UnitRules,
   hasFortress,
-  sideOf,
+  onSameSide,
   siegeDays,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
@@ -137,8 +137,8 @@ export interface MilitaryPanelView {
   mercenaries: { unit: string; name: string; costText: string; refusal: string | null }[] | null
   contracts: { regiment: string; text: string; extendRefusal: string | null }[]
   costs: { upkeepText: string; foodText: string; manpowerText: string }
-  /** The war the player fights, or null at peace. */
-  war: WarSectionView | null
+  /** The wars the player fights and its truces. */
+  war: WarSectionView
 }
 
 export interface RecruitOption {
@@ -422,8 +422,7 @@ function armySiege(
 ): { days: number; needed: number; share: number; fortress: boolean } | null {
   const siege = game.provinces[army.province]?.siege
   if (!siege || army.retreating || army.path.length > 0 || army.country === REBELS) return null
-  const side = sideOf(game, army.country)
-  if (army.country !== siege.country && (side === null || side !== sideOf(game, siege.country))) {
+  if (army.country !== siege.country && !onSameSide(game, army.country, siege.country)) {
     return null
   }
   const needed = siegeDays(game, rules, army.province, siege.country)
@@ -563,7 +562,7 @@ export function militaryPanelView(
     }),
     candidates:
       game.player === player
-        ? game.military.candidates.map((c) => ({
+        ? (game.military.candidates[player] ?? []).map((c) => ({
             id: c.id,
             text: commanderText(text, rules, game, c),
             salaryText: t(UI_TEXT.militarySalary, {

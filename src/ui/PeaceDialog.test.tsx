@@ -6,7 +6,6 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import {
   declareWar,
   fixed,
-  monthsToDays,
   newGame,
   provinceValue,
   warPoints,
@@ -40,7 +39,7 @@ function atWar(battles: number): GameState {
   let g = withPower(withRelation(newGame(rules, 1, player), player, 'aidmir', 20), player, 100)
   g = declareWar(onlyArmies(g, []), rules, player, 'aidmir')
   g = withProvince(g, 'hengara', { occupier: player })
-  return { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(battles) } } }
+  return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(battles) }] } }
 }
 
 function show(game: GameState) {
@@ -50,6 +49,7 @@ function show(game: GameState) {
     <PeaceDialog
       game={game}
       rules={rules}
+      war="war-1"
       player={player}
       onOffer={(offer) => offers.push(offer)}
       onClose={() => closed++}
@@ -61,8 +61,8 @@ function show(game: GameState) {
 test('ticking a province and a term updates the cost and the verdict', () => {
   const g = atWar(50)
   show(g)
-  const points = wholePoints(warPoints(g, rules).total)
-  const value = wholePoints(provinceValue(g, rules, 'hengara'))
+  const points = wholePoints(warPoints(g, rules, g.war.wars[0]!).total)
+  const value = wholePoints(provinceValue(g, rules, g.war.wars[0]!, 'hengara'))
   expect(screen.getByTestId('peace-dialog').textContent).toContain(`Cost 0 of ${points}`)
   const province = screen.getByTestId('peace-province-hengara')
   expect(province.getAttribute('aria-pressed')).toBe('false')
@@ -86,7 +86,7 @@ test('Offer peace sends the ticked provinces and terms', () => {
   fireEvent.click(screen.getByTestId('peace-province-hengara'))
   fireEvent.click(screen.getByTestId('peace-term-humiliation'))
   fireEvent.click(screen.getByTestId('peace-offer'))
-  expect(offers).toEqual([{ provinces: ['hengara'], terms: ['humiliation'] }])
+  expect(offers).toEqual([{ war: 'war-1', provinces: ['hengara'], terms: ['humiliation'] }])
   // A term with no captives to free is greyed and can't be ticked.
   const captives = screen.getByTestId('peace-term-returnCaptives')
   expect(captives.getAttribute('aria-disabled')).toBe('true')
@@ -95,33 +95,23 @@ test('Offer peace sends the ticked provinces and terms', () => {
   expect(captives.getAttribute('aria-pressed')).toBe('false')
 })
 
-test('Peace with no terms is greyed with its reason until a stalemate', () => {
-  const { offers } = show(atWar(50))
+test('Peace with no terms is answered by the factors: greyed while they would refuse it', () => {
+  const { offers } = show(atWar(-100))
   const noTerms = screen.getByTestId('peace-no-terms')
   expect(noTerms.getAttribute('aria-disabled')).toBe('true')
-  expect(noTerms.title).toBe('Needs a stalemate')
+  expect(noTerms.title).toMatch(/^Won't accept \(-\d+\)$/)
   fireEvent.click(noTerms)
   expect(offers).toEqual([])
   cleanup()
-  const calm = atWar(0)
-  const stalled: GameState = {
-    ...calm,
-    war: {
-      ...calm.war,
-      current: {
-        ...calm.war.current!,
-        calm: { points: 0, since: calm.day - monthsToDays(rules, 5 * 12) },
-      },
-    },
-  }
-  const after = show(stalled)
+  const after = show(atWar(50))
   fireEvent.click(screen.getByTestId('peace-no-terms'))
-  expect(after.offers).toEqual([{ provinces: [], terms: [] }])
+  expect(after.offers).toEqual([{ war: 'war-1', provinces: [], terms: [] }])
 })
 
 test('an offer they refuse greys Offer peace with the reason', () => {
-  // 40 from battles and Hengara held: short of 50.
+  // 40 from battles and Hengara held: short of 50, so a term can't be asked yet.
   const { offers, closed } = show(atWar(40))
+  fireEvent.click(screen.getByTestId('peace-term-reparations'))
   const offer = screen.getByTestId('peace-offer')
   expect(offer.getAttribute('aria-disabled')).toBe('true')
   expect(offer.title.split('\n').at(-1)).toBe('Needs 50 war points or a stalemate')

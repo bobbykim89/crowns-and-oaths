@@ -33,6 +33,7 @@ test('every panel button shows its hotkey and dispatches its panel action', () =
     ['Research', 'R'],
     ['Decisions', 'C'],
     ['Faction', 'B'],
+    ['World log', 'L'],
     ['Wiki', 'H'],
   ]) {
     fireEvent.click(screen.getByTitle(`${name} (${key})`))

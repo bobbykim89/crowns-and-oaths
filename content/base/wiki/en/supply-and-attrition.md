@@ -17,6 +17,9 @@ Over the limit, every one of your armies there loses **1% of its soldiers a mont
 little each day. In desert every army loses 1% a month as well, and a food shortage adds 1% a month for each
 10% short.
 
+A regiment worn down below one soldier is lost, and an army with no regiments left is gone from the map; its
+commander waits, unassigned, for a new army. An army in a battle is left for the battle to decide.
+
 ## Upkeep and food
 
 Each regiment costs its upkeep in gold every month, a little each day, as the gold line Armies; training

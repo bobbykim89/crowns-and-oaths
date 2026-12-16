@@ -1,12 +1,13 @@
 import { expect, test } from 'vitest'
+import { rivalOf } from './ai-rules'
 import { hasTreaty, relationOf } from './diplomacy'
 import { NO_TARGETS as NONE } from './decisions'
 import { applyEffects } from './event-effects'
 import { fixed } from './fixed'
-import { newGame, type GameState } from './game'
+import { newGame, type GameRules, type GameState } from './game'
 import { coalitionDay, formCoalition } from './kush-coalition'
 import { cedeProvince } from './ownership'
-import { kushRules, testRules, withFaction } from './test-rules'
+import { kushRules, testRules, withFaction, withRules } from './test-rules'
 
 const rules = kushRules()
 const start = () => newGame(rules, 1, 'north')
@@ -77,4 +78,62 @@ test('Claim the Kush Throne forms it, growth later does not again, and the Empir
   expect(empire.factions.north!.bonuses.manpower).toBe(fixed(0.1))
   const lost = cedeProvince(empire, rules, 'd', 'south')
   expect(lost.countries.north!.style).toEqual({ name: 'kush_empire', titles: 'kushEmpire' })
+})
+
+/** East made an outsider (of Aidmir's faction), holding the first `n` of d, e and b besides its own f. */
+function aidmirWith(n: number): { s: GameState; r: GameRules } {
+  const r = withFaction(rules, 'east', 'aidmir', [])
+  const s = ['d', 'e', 'b']
+    .slice(0, n)
+    .reduce((g, p) => cedeProvince(g, r, p, 'east'), newGame(r, 1, 'north'))
+  return { s, r }
+}
+
+test('the coalition forms against an outsider holding 3 Kush provinces it did not start with', () => {
+  const two = aidmirWith(2)
+  expect(coalitionDay(two.s, two.r).factions.east?.coalition).toBe(false)
+  const three = aidmirWith(3)
+  const after = coalitionDay(three.s, three.r)
+  expect(after.factions.east?.coalition).toBe(true)
+  expect(relationOf(after, 'north', 'east')).toBe(relationOf(three.s, 'north', 'east') - fixed(20))
+  expect(after.log.at(-1)).toMatchObject({ kind: 'coalition', against: 'east' })
+  // North, a Kush kingdom, hears of it as news of the world.
+  expect(after.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'notice',
+    notice: 'world',
+    entry: { kind: 'coalition', against: 'east' },
+  })
+})
+
+test('the coalition forms against an AI Kush kingdom past 1.5 times its start', () => {
+  // South started with c alone: c and d are past 1.5.
+  const grown = cedeProvince(start(), rules, 'd', 'south')
+  const after = coalitionDay(grown, rules)
+  expect(after.factions.south!.coalition).toBe(true)
+  expect(relationOf(after, 'north', 'south')).toBe(relationOf(grown, 'north', 'south') - fixed(20))
+})
+
+test("a coalition's target is every Kush kingdom's rival", () => {
+  const { s, r } = aidmirWith(3)
+  expect(rivalOf(s, r, 'north', 'east')).toBe(false)
+  const after = coalitionDay(s, r)
+  expect(rivalOf(after, r, 'north', 'east')).toBe(true)
+  expect(rivalOf(after, r, 'south', 'east')).toBe(true)
+  expect(rivalOf(after, r, 'east', 'east')).toBe(false)
+})
+
+test('a Kush player hears of a coalition it joins even far from its target', () => {
+  // East's f made an island: east, the player, borders no one.
+  const r = withRules((x) => {
+    Object.assign(x, JSON.parse(JSON.stringify(rules)))
+    x.provinces.find((p) => p.key === 'f')!.neighbors = []
+    const c = x.provinces.find((p) => p.key === 'c')!
+    c.neighbors = c.neighbors.filter((n) => n !== 'f')
+  })
+  const grown = cedeProvince(newGame(r, 1, 'east'), r, 'd', 'south')
+  expect(coalitionDay(grown, r).countries.east!.pending.at(-1)).toMatchObject({
+    kind: 'notice',
+    notice: 'world',
+    entry: { kind: 'coalition', against: 'south' },
+  })
 })

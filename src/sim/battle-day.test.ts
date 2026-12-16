@@ -5,6 +5,7 @@ import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { armySoldiers, REBELS, type Army, type Battle } from './military'
 import {
+  withEast,
   withWar,
   addArmy,
   addBattle,
@@ -332,6 +333,62 @@ test('armies of the two sides fight on sight', () => {
   expect(theBattle(fought)?.province).toBe('d')
 })
 
+/** Armies of `countries` in d at full heart, `army-<n>` for each [n, country], on `s`'s wars. */
+const armiesInD = (s: GameState, armies: readonly (readonly [number, string])[]) =>
+  armies.reduce(
+    (g, [n, country]) =>
+      addArmy(g, rules, `army-${n}`, country, 'd', ['levy'], { morale: fixed(5) }),
+    setRevolt(s, 'a', false),
+  )
+const sidesOf = (battle: Battle | undefined) => [battle?.attacker.armies, battle?.defender.armies]
+
+test('in a three-way war a battle takes two of the enemies, never two that are at war on one side', () => {
+  let s = withWar(
+    withWar(withWar(start(), ['north'], ['south']), ['north'], ['east']),
+    ['south'],
+    ['east'],
+  )
+  s = armiesInD(s, [
+    [1, 'north'],
+    [2, 'south'],
+    [3, 'east'],
+  ])
+  const fought = battleDay(s, rules, new Set())
+  expect(sidesOf(theBattle(fought))).toEqual([['army-1'], ['army-2']])
+  // East, at war with both sides, joins neither: it waits for the battle to end.
+  const next = battleDay(fought, rules, new Set())
+  expect(battleOf(next, 'army-3')).toBeNull()
+})
+
+test('an army at war with neither side stays out of the battle, wherever it sorts', () => {
+  for (const neutral of [0, 3]) {
+    const s = armiesInD(withWar(start(), ['north'], ['south']), [
+      [neutral, 'east'],
+      [1, 'north'],
+      [2, 'south'],
+    ])
+    const fought = battleDay(s, rules, new Set())
+    expect(sidesOf(theBattle(fought)), `army-${neutral}`).toEqual([['army-1'], ['army-2']])
+  }
+})
+
+test('an army joins a battle only on a side where it is at war with every enemy and with no friend', () => {
+  // North fights south and east together in d; west, at war with north and south, fits neither side.
+  let s = withWar(start(), ['north'], ['south', 'east'])
+  s = armiesInD(s, [
+    [1, 'north'],
+    [2, 'south'],
+    [3, 'east'],
+    [4, 'west'],
+  ])
+  s = addBattle(s, ['army-1'], ['army-2', 'army-3'])
+  const torn = withWar(s, ['west'], ['north', 'south'])
+  expect(battleOf(battleDay(torn, rules, new Set()), 'army-4')).toBeNull()
+  // At war with north alone, it joins south and east.
+  const ally = battleDay(withWar(s, ['west'], ['north']), rules, new Set())
+  expect(theBattle(ally)?.joining).toEqual([{ army: 'army-4', side: 'defender' }])
+})
+
 test('a commander of an army annihilated in war is captured or killed on the dice', () => {
   /** North's army with a commander annihilated by south's in d, on `seed`'s dice. */
   const lose = (seed: number) => {
@@ -342,8 +399,8 @@ test('a commander of an army annihilated in war is captured or killed on the dic
     return advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
   }
   const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
-  const captured = outcomes.filter((s) => s.war.current!.captives.length > 0)
-  const killed = outcomes.filter((s) => s.war.current!.captives.length === 0)
+  const captured = outcomes.filter((s) => s.war.wars[0]!.captives.length > 0)
+  const killed = outcomes.filter((s) => s.war.wars[0]!.captives.length === 0)
   expect(captured.length).toBeGreaterThan(0)
   expect(killed.length).toBeGreaterThan(0)
   for (const s of outcomes) {
@@ -351,7 +408,7 @@ test('a commander of an army annihilated in war is captured or killed on the dic
     expect(s.military.commanders.north).toEqual([])
   }
   const taken = captured[0]!
-  expect(taken.war.current!.captives).toEqual([
+  expect(taken.war.wars[0]!.captives).toEqual([
     expect.objectContaining({ id: 'cmd-1', offense: 2, defense: 3 }),
   ])
   expect(notices(taken)).toContainEqual(
@@ -362,19 +419,55 @@ test('a commander of an army annihilated in war is captured or killed on the dic
   )
 })
 
+test("a commander captured in a battle shared across wars goes to his own country's war", () => {
+  // North (war-1) and east (war-2) each fight south, and lose one battle together in d.
+  const r = withEast()
+  const lose = (seed: number) => {
+    let s = onlyArmies(newGame(r, seed, 'north'), [])
+    s = withWar(withWar(s, ['north'], ['south']), ['east'], ['south'])
+    s = addArmy(s, r, 'army-1', 'north', 'd', ['levy'], { morale: 1 })
+    s = addArmy(s, r, 'army-3', 'east', 'd', ['levy'], { commander: 'cmd-3', morale: 1 })
+    s = addCommander(s, 'east', 'cmd-3', 2, 3)
+    s = addArmy(s, r, 'army-2', 'south', 'd', Array(10).fill('levy'))
+    return advanceDay(addBattle(s, ['army-2'], ['army-1', 'army-3']), r)
+  }
+  const outcomes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(lose)
+  const captives = (s: GameState, id: string) => s.war.wars.find((w) => w.id === id)!.captives
+  for (const s of outcomes) expect(captives(s, 'war-1')).toEqual([])
+  expect(outcomes.some((s) => captives(s, 'war-2').some((c) => c.id === 'cmd-3'))).toBe(true)
+})
+
+test('a battle shared across wars counts in each of them', () => {
+  // North (war-1) and east (war-2) each fight south, and both their armies are annihilated in d.
+  const r = withEast()
+  let s = onlyArmies(newGame(r, 1, 'north'), [])
+  s = withWar(withWar(s, ['north'], ['south']), ['east'], ['south'])
+  s = addArmy(s, r, 'army-1', 'north', 'd', ['levy'], { morale: 1 })
+  s = addArmy(s, r, 'army-3', 'east', 'd', ['levy'], { morale: 1 })
+  s = addArmy(s, r, 'army-2', 'south', 'd', Array(10).fill('levy'))
+  const after = advanceDay(addBattle(s, ['army-2'], ['army-1', 'army-3']), r)
+  expect(after.military.armies['army-1']).toBeUndefined()
+  expect(after.military.armies['army-3']).toBeUndefined()
+  const lost = -r.military.war.battlePoints.annihilated
+  expect(after.war.wars.map((w) => [w.id, w.battles])).toEqual([
+    ['war-1', lost],
+    ['war-2', lost],
+  ])
+})
+
 test('battles against rebels give no war points and capture no one', () => {
   let s = withWar(start(), ['north'], ['south'])
   s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'], { commander: 'cmd-1', morale: fixed(2) })
   s = addCommander(s, 'north', 'cmd-1', 1, 1)
   s = addArmy(s, rules, 'army-2', REBELS, 'a', Array(10).fill('rebels'))
   const lost = advanceDay(addBattle(s, ['army-2'], ['army-1']), rules)
-  expect(lost.war.current!.captives).toEqual([])
-  expect(lost.war.current!.battles).toBe(0)
+  expect(lost.war.wars[0]!.captives).toEqual([])
+  expect(lost.war.wars[0]!.battles).toBe(0)
   expect(notices(lost)).toContainEqual(
     expect.objectContaining({ notice: 'commanderGone', how: 'killed' }),
   )
   let w = withWar(start(), ['north'], ['south'])
   w = addArmy(w, rules, 'army-1', 'north', 'a', Array(10).fill('levy'))
   w = addArmy(w, rules, 'army-2', REBELS, 'a', ['rebels'])
-  expect(advanceDay(addBattle(w, ['army-1'], ['army-2']), rules).war.current!.battles).toBe(0)
+  expect(advanceDay(addBattle(w, ['army-1'], ['army-2']), rules).war.wars[0]!.battles).toBe(0)
 })

@@ -1,0 +1,461 @@
+import { expect, test } from 'vitest'
+import { armyBudget, armyDue, armyOrder, recruitMoves } from './ai-armies'
+import { aiDay } from './ai'
+import { emptyLedger } from './economy-state'
+import { fixed } from './fixed'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import { REBELS } from './military'
+import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
+import {
+  addArmy,
+  onlyArmies,
+  setStock,
+  testRules,
+  withEast,
+  withProvince,
+  withRules,
+  withWar,
+} from './test-rules'
+
+const rules = testRules()
+
+/** No armies, no player, the AI on. */
+const empty = (r: GameRules = rules): GameState => onlyArmies(newGame(r, 1, null, { ai: true }), [])
+const army = (s: GameState, id: string) => s.military.armies[id]!
+/** North, south's rival, with ten knights at a: a threat south recruits to match. */
+const menaced = (s: GameState): GameState =>
+  addArmy(
+    s,
+    rules,
+    'army-9',
+    'north',
+    'a',
+    Array.from({ length: 10 }, () => 'knight'),
+  )
+/** `country` with manpower for ten regiments. */
+const manned = (s: GameState, country: string): GameState => ({
+  ...s,
+  countries: {
+    ...s.countries,
+    [country]: { ...s.countries[country]!, manpowerPool: fixed(10_000) },
+  },
+})
+
+/** `country`'s last month earning `tax` gold in taxes and paying `navy` for its warships. */
+function earning(s: GameState, country: string, tax: number, navy = 0): GameState {
+  const ledger = emptyLedger()
+  const here = s.countries[country]!
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax: fixed(tax), navy: -fixed(navy) } }
+  return { ...s, countries: { ...s.countries, [country]: { ...here, lastMonth } } }
+}
+
+test('the army budget is the profile share of income, less what the other monthly bills leave no room for', () => {
+  const rich = setStock(empty(), 'south', 'gold', fixed(100))
+  // Income 10: the 40% share, 4.
+  expect(armyBudget(earning(rich, 'south', 10), rules, 'south')).toBe(fixed(4))
+  // Warships cost 8 of the 10: 2 is left.
+  expect(armyBudget(earning(rich, 'south', 10, 8), rules, 'south')).toBe(fixed(2))
+  // In debt by 30, a sixth of it (the reserve months) is paid back from what's left: 10 − 2 − 5 = 3.
+  const owing = setStock(earning(empty(), 'south', 10, 2), 'south', 'gold', -fixed(30))
+  expect(armyBudget(owing, rules, 'south')).toBe(fixed(3))
+  // Bills past the income leave nothing.
+  expect(armyBudget(earning(rich, 'south', 10, 12), rules, 'south')).toBe(0)
+})
+
+test('an army retreats from a stronger enemy two provinces away to its nearest own province', () => {
+  // South's levy stands in d (unowned); north's knights wait in a, a step away, and a war runs.
+  let s = withWar(empty(), ['north'], ['south'])
+  s = addArmy(s, rules, 'army-1', 'south', 'd', ['levy'])
+  s = addArmy(s, rules, 'army-2', 'north', 'a', ['knight', 'knight'])
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'c',
+  })
+  // A weaker enemy is no reason to run.
+  const weak = addArmy(withWar(empty(), ['north'], ['south']), rules, 'army-1', 'south', 'd', [
+    'knight',
+  ])
+  const t = addArmy(weak, rules, 'army-2', 'north', 'e', ['levy'])
+  expect(armyOrder(t, rules, army(t, 'army-1'))).not.toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'c',
+  })
+})
+
+test('an army attacks rebels in its own land', () => {
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', ['knight', 'knight'])
+  s = addArmy(s, rules, 'army-2', REBELS, 'e', ['levy'])
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'e',
+  })
+  // Rebels it isn't 1.2 times as strong as are left alone.
+  const strong = addArmy(s, rules, 'army-3', REBELS, 'e', ['knight', 'knight'])
+  expect(armyOrder(strong, rules, army(strong, 'army-1'))).not.toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'e',
+  })
+})
+
+test('an army retakes its own occupied land', () => {
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['knight'])
+  s = { ...s, provinces: { ...s.provinces, e: { ...s.provinces.e!, occupier: 'south' } } }
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'e',
+  })
+})
+
+test('an army marching through its own occupied land stops there to retake it', () => {
+  // North's army, on its way from b to e, stands in b, which south holds.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-1', 'north', 'b', ['knight'], { path: ['e'] })
+  s = { ...s, provinces: { ...s.provinces, b: { ...s.provinces.b!, occupier: 'south' } } }
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({ type: 'stopArmy', army: 'army-1' })
+})
+
+test('an army besieges the enemy capital first', () => {
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-1', 'south', 'd', ['knight', 'knight'])
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'a',
+  })
+  // The capital first even where it weighs no more than plain land and lies further off.
+  const flat = withRules((x) => (x.military.war.weights.capital = 1))
+  let far = withWar(empty(flat), ['south'], ['north'])
+  far = addArmy(far, flat, 'army-1', 'south', 'e', ['knight', 'knight'])
+  expect(armyOrder(far, flat, army(far, 'army-1'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-1',
+    to: 'a',
+  })
+  // Standing in it, it stays to besiege.
+  const there = addArmy(withWar(empty(), ['south'], ['north']), rules, 'army-1', 'south', 'a', [
+    'knight',
+  ])
+  expect(armyOrder(there, rules, army(there, 'army-1'))).toBeNull()
+})
+
+test('in peace an army stands near its strongest rival, or else at its capital', () => {
+  // South holds c and d; d borders north, its rival.
+  const r = withRules((x) => {
+    x.start.owners.d = 'south'
+    x.start.population.d = 1000
+  })
+  const s = addArmy(empty(r), r, 'army-1', 'south', 'c', ['levy'])
+  expect(armyOrder(s, r, army(s, 'army-1'))).toEqual({ type: 'moveArmy', army: 'army-1', to: 'd' })
+  // North, defensive, has no rival: home to its capital.
+  const t = addArmy(empty(), rules, 'army-2', 'north', 'b', ['levy'])
+  expect(armyOrder(t, rules, army(t, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'a',
+  })
+  const home = addArmy(empty(), rules, 'army-2', 'north', 'a', ['levy'])
+  expect(armyOrder(home, rules, army(home, 'army-2'))).toBeNull()
+})
+
+test('two idle armies of a country in one province merge', () => {
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', ['levy'])
+  s = addArmy(s, rules, 'army-2', 'north', 'a', ['levy'])
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({ type: 'mergeArmies', army: 'army-1' })
+})
+
+const levies = (n: number) => Array.from({ length: n }, () => 'levy')
+
+test('an idle army over the supply limit where it stands splits', () => {
+  // a feeds 20 of north's regiments.
+  const over = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(21))
+  expect(armyOrder(over, rules, army(over, 'army-1'))).toEqual({
+    type: 'splitArmy',
+    army: 'army-1',
+  })
+  const fits = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
+  expect(armyOrder(fits, rules, army(fits, 'army-1'))).toBeNull()
+})
+
+test('armies merge only while the merged army fits the supply; the later one finds room elsewhere', () => {
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(11))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', levies(10))
+  // 21 would pass a's 20: army-1, numbered first, keeps a; army-2 goes to b, the next province that feeds it.
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toBeNull()
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'b',
+  })
+  let small = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(10))
+  small = addArmy(small, rules, 'army-2', 'north', 'a', levies(10))
+  expect(armyOrder(small, rules, army(small, 'army-1'))).toEqual({
+    type: 'mergeArmies',
+    army: 'army-1',
+  })
+})
+
+test('an army besieges where its country has supply to spare', () => {
+  // a, north's capital, feeds 10 of south's regiments; army-1's 8 are already bound there.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-2', 'south', 'c', levies(4))
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'a',
+  })
+  s = addArmy(s, rules, 'army-1', 'south', 'c', levies(8), { path: ['d', 'a'] })
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'b',
+  })
+})
+
+test("an army no place can feed beside its country's other armies splits", () => {
+  // a feeds 20 of north's regiments, b 12, e 6: none holds army-2's 20 beside army-1's 7 at a.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(7))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', levies(20))
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toBeNull()
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'splitArmy', army: 'army-2' })
+})
+
+test('an army stands only where it can march: cut off from room, it splits', () => {
+  // East holds b, so north's e (6 in winter) is cut off from a (20); eight regiments at e can only split.
+  const r = withEast()
+  let s = empty(r)
+  s = { ...s, provinces: { ...s.provinces, b: { ...s.provinces.b!, owner: 'east' } } }
+  s = addArmy(s, r, 'army-1', 'north', 'e', levies(8))
+  expect(armyOrder(s, r, army(s, 'army-1'))).toEqual({ type: 'splitArmy', army: 'army-1' })
+})
+
+test('at war with nothing to besiege, an army stands where its country has supply to spare', () => {
+  // South's c is cut off from the map: north can't reach it.
+  const island = withRules((r) => {
+    r.provinces = r.provinces.map((p) =>
+      p.key === 'c' || p.key === 'd'
+        ? { ...p, neighbors: p.neighbors.filter((n) => n !== 'c' && n !== 'd') }
+        : p,
+    )
+  })
+  let s = withWar(empty(island), ['north'], ['south'])
+  s = addArmy(s, island, 'army-1', 'north', 'a', levies(10))
+  s = addArmy(s, island, 'army-2', 'north', 'a', levies(12))
+  expect(armyOrder(s, island, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'b',
+  })
+})
+
+test('a retreating army makes for a safe province with supply to spare', () => {
+  // South's ten knights at d threaten north's armies at b; b's 12 hold army-1's 10, so army-2 goes to a.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = addArmy(s, rules, 'army-1', 'north', 'b', levies(10))
+  s = addArmy(s, rules, 'army-2', 'north', 'b', levies(4))
+  s = addArmy(
+    s,
+    rules,
+    'army-3',
+    'south',
+    'd',
+    Array.from({ length: 10 }, () => 'knight'),
+  )
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'a',
+  })
+})
+
+test('the AI recruits under its upkeep share and stops at it', () => {
+  // Income 10 a month: south may spend 4 (40%) on upkeep. Spears give the most strength for their gold.
+  let s = menaced(setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000)))
+  const moves = recruitMoves(s, rules, 'south').filter((m) => m.type === 'recruit')
+  expect(moves[0]).toEqual({ type: 'recruit', province: 'c', unit: 'spear' })
+  // Three knights already cost 4.5 a month.
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['knight', 'knight', 'knight'])
+  expect(recruitMoves(s, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
+  // Nor while the gold would fall below the reserve: a levy costs 10, and 6 months of a levy's upkeep is 1.2.
+  let poor = addArmy(menaced(earning(empty(), 'south', 10)), rules, 'army-1', 'south', 'c', [
+    'levy',
+  ])
+  poor = setStock(poor, 'south', 'gold', fixed(11))
+  expect(recruitMoves(poor, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
+})
+
+test('in peace the AI recruits only while a rival it can reach by land is stronger', () => {
+  const rich = (r: GameRules = rules) =>
+    manned(setStock(earning(empty(r), 'south', 10), 'south', 'gold', fixed(1000)), 'south')
+  const recruits = (s: GameState, r: GameRules = rules) =>
+    recruitMoves(s, r, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  // North, its rival, has no army: nothing to match.
+  expect(recruits(rich())).toEqual([])
+  // North has a levy: one spear outmatches it.
+  const levy = addArmy(rich(), rules, 'army-1', 'north', 'a', ['levy'])
+  expect(recruits(levy)).toEqual(['spear'])
+  // A spear in training already counts.
+  const training = {
+    ...levy,
+    military: {
+      ...levy.military,
+      training: [
+        { id: 'training-1', country: 'south', province: 'c', unit: 'spear', daysLeft: 30 },
+      ],
+    },
+  }
+  expect(recruits(training)).toEqual([])
+  // At war it recruits up to its budget, threat or not.
+  expect(recruits(withWar(rich(), ['south'], ['north']))).toEqual(['spear', 'spear', 'spear'])
+  // A rival it can't reach by land is no threat: c cut off from d.
+  const island = withRules((r) => {
+    r.provinces = r.provinces.map((p) =>
+      p.key === 'c' || p.key === 'd'
+        ? { ...p, neighbors: p.neighbors.filter((n) => n !== 'c' && n !== 'd') }
+        : p,
+    )
+  })
+  const far = addArmy(rich(island), island, 'army-1', 'north', 'a', ['levy'])
+  expect(recruits(far, island)).toEqual([])
+})
+
+test('the AI recruits only what keeps its upkeep within the budget', () => {
+  // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit.
+  const s = menaced(
+    manned(setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100)), 'south'),
+  )
+  const units = recruitMoves(s, rules, 'south')
+    .filter((m) => m.type === 'recruit')
+    .map((m) => (m.type === 'recruit' ? m.unit : ''))
+  expect(units).toEqual(['levy', 'levy'])
+})
+
+test('the AI plans each recruit against what the ones before it used up', () => {
+  // Thralls give the most strength for their gold, but c holds slaves for one regiment only.
+  const thrallRules = withRules((r) => {
+    r.military.units.push({
+      ...r.military.units[0]!,
+      id: 'thrall',
+      attack: fixed(10),
+      defense: fixed(10),
+      fromSlaves: true,
+    })
+    r.military.rosters.test = [...r.military.rosters.test!, 'thrall']
+  })
+  let s = manned(
+    setStock(earning(empty(thrallRules), 'south', 10), 'south', 'gold', fixed(1000)),
+    'south',
+  )
+  s = menaced(withProvince(s, 'c', { slaves: 1000 }))
+  const recruits = recruitMoves(s, thrallRules, 'south').filter((m) => m.type === 'recruit')
+  expect(recruits.map((m) => m.unit)).toEqual(['thrall', 'spear', 'spear'])
+  for (const m of recruits) {
+    expect(militaryCommandRefusal(s, thrallRules, 'south', m)).toBeNull()
+    s = applyMilitaryCommand(s, thrallRules, 'south', m)
+  }
+})
+
+test('the AI hires its best candidate for its largest army without a commander', () => {
+  let s = setStock(earning(empty(), 'south', 100), 'south', 'gold', fixed(1000))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  s = addArmy(s, rules, 'army-2', 'south', 'c', ['levy', 'levy'])
+  const best = [...s.military.candidates.south!].sort(
+    (a, b) => b.offense + b.defense - (a.offense + a.defense),
+  )[0]!
+  const moves = recruitMoves(s, rules, 'south')
+  expect(moves).toContainEqual({ type: 'hireCommander', candidate: best.id })
+  expect(moves).toContainEqual({ type: 'assignCommander', commander: best.id, army: 'army-2' })
+})
+
+/** `country` with `list` as its commanders, each with the given offense and defense. */
+function withCommanders(s: GameState, country: string, list: [number, number][]): GameState {
+  const base = s.military.candidates[country]![0]!
+  const commanders = list.map(([offense, defense], i) => ({
+    ...base,
+    id: `commander-x${i}`,
+    offense,
+    defense,
+  }))
+  return {
+    ...s,
+    military: { ...s.military, commanders: { ...s.military.commanders, [country]: commanders } },
+  }
+}
+
+test('commander salaries count against the upkeep share', () => {
+  // Income 10: south may spend 4 a month. Two commanders at 4 + 4 points draw 0.5 x 8 = 4 between them.
+  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
+  s = withCommanders(s, 'south', [
+    [2, 2],
+    [2, 2],
+  ])
+  expect(recruitMoves(s, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
+})
+
+test('the AI hires a commander only while upkeep and salaries stay under its share', () => {
+  // Income 10: share 4. A levy costs 0.2 a month; a 5/5 candidate would draw 5, a 1/1 candidate 1.
+  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  const base = s.military.candidates.south![0]!
+  const dear = { ...base, id: 'commander-dear', offense: 5, defense: 5 }
+  const cheap = { ...base, id: 'commander-cheap', offense: 1, defense: 1 }
+  const only = (list: (typeof base)[]) => ({
+    ...s,
+    military: { ...s.military, candidates: { ...s.military.candidates, south: list } },
+  })
+  // Hire checks run on a full upkeep share, so recruiting is left out here: compare hires only.
+  const hires = (g: GameState) =>
+    recruitMoves(g, rules, 'south').filter((m) => m.type === 'hireCommander')
+  expect(hires(only([dear]))).toEqual([])
+  expect(hires(only([cheap]))).toEqual([{ type: 'hireCommander', candidate: 'commander-cheap' }])
+})
+
+test('the AI hires the best candidate it can afford, passing over one it cannot', () => {
+  // Income 10 (share 4), 8 gold, one levy: a 5/5 candidate's salary of 5 is past the share; a 1/1's is not.
+  let s = setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(8))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['levy'])
+  const base = s.military.candidates.south![0]!
+  const candidates = [
+    { ...base, id: 'commander-dear', offense: 5, defense: 5 },
+    { ...base, id: 'commander-cheap', offense: 1, defense: 1 },
+  ]
+  s = {
+    ...s,
+    military: { ...s.military, candidates: { ...s.military.candidates, south: candidates } },
+  }
+  expect(recruitMoves(s, rules, 'south')).toEqual([
+    { type: 'hireCommander', candidate: 'commander-cheap' },
+    { type: 'assignCommander', commander: 'commander-cheap', army: 'army-1' },
+  ])
+})
+
+test('an army is reconsidered every few days by its number, and when it arrives', () => {
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', ['levy'])
+  const a = army(s, 'army-1')
+  const due = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter((i) =>
+    armyDue({ ...s, day: s.day + i }, rules, a),
+  )
+  expect(due.length).toBe(2)
+  expect(due[1]! - due[0]!).toBe(rules.ai.armyEveryDays)
+  // Marching to b, it is due the day it arrives.
+  s = {
+    ...s,
+    military: { ...s.military, armies: { 'army-1': { ...a, path: ['b'], progress: 1000 } } },
+  }
+  const next = advanceDay(s, rules)
+  expect(army(next, 'army-1').province).toBe('b')
+  expect(next.military.due).toContain('army-1')
+})
+
+test('the AI day moves its due armies', () => {
+  // North's army in b, due today, goes home to its capital a.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'b', ['levy'])
+  while (!armyDue(s, rules, army(s, 'army-1'))) s = { ...s, day: s.day + 1 }
+  const after = aiDay(s, rules)
+  expect(army(after, 'army-1').path).toEqual(['a'])
+})

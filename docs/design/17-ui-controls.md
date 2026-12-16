@@ -289,6 +289,7 @@ opens slides just clear of it, and closing a panel slides the map back to fill t
 | R | Research panel |
 | C | Decisions panel |
 | B | Faction panel (built in Phase 12a) |
+| L | World log (built in Phase 13a) |
 | H | In-game wiki |
 | Arrows, W A S D | Move the map |
 | + / -, Page Up / Page Down | Zoom in / out |
@@ -300,6 +301,13 @@ opens slides just clear of it, and closing a panel slides the map back to fill t
 
 Map movement keys and 1-5 follow the key's position, so W A S D works on any keyboard layout; letter shortcuts
 follow the letter printed on the key.
+
+**Built in Phase 13a:** L opens the **World log**, the newest entries first: wars declared, joined and refused,
+peaces, separate peaces and coalitions, anywhere in the world. Notices pop up only for what touches the player.
+Dialogs ask the player to join an ally's war (Join / Refuse), to answer an AI's peace offer, and to let an ally
+leave by a separate peace. The Military panel lists each of the player's wars as a row (sides, war points, war
+weariness, Make peace or Separate peace) and its truces; the Diplomacy panel shows a selected country's wars and
+truces.
 
 All hotkeys can be rebound in Settings. All bindings live in one table, so no two actions can share a key.
 

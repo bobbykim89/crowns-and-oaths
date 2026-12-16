@@ -19,10 +19,12 @@ war section shows them, with their causes in the tooltip.
 
 ## What they open
 
-- At **50** points you can offer a [peace](wiki:peace).
+- At **50** points you can ask for provinces and terms in a [peace](wiki:peace); a peace with no terms may be
+  offered at any time.
 - At **100** the enemy **capitulates**: any offer costing up to 100 is accepted.
 
 ## Stalemate
 
 If the points stay within 10 of where they were for **5 years**, the war has **stalled**. Peace may then be
-offered whatever the points, and a peace with no terms is accepted.
+offered whatever the points, and a peace with no terms is accepted. Each full year of war beyond the second
+also makes the enemy readier to accept (see [Wars between nations](wiki:wars-between-nations)).

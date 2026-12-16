@@ -40,7 +40,8 @@ with the target, and if that leaves them below 30 the target gains a claim on Me
 While the Council holds 50 or more, it may order you to declare war on a rival, to make peace or to
 embargo a country. Obeying pays gold at once; refusing costs 10 [stability](wiki:stability) and 5 Council
 power. At 70 or more the Council can't be refused, and while you are at war it may order the war ended
-each month.
+each month. An order to declare war on a country you are under a [truce](wiki:wars-between-nations) with
+comes to nothing, and pays nothing.
 
 ## The crown's answers
 

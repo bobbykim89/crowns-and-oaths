@@ -6,10 +6,10 @@ import { controllerOf } from './ownership'
 import { fortressIn, researchBonus } from './research'
 import { siegeCutStat } from './research-rules'
 import { notify } from './succession'
-import { sideOf } from './war'
+import { atWar, onSameSide, sideIn, warBetween } from './war'
 
-// Occupation and sieges: an army of a war side standing in a province the other side controls, with no
-// army of that side there, counts days; when they're done its side takes the province. Without a fortress that is
+// Occupation and sieges: an army standing in a province controlled by a country it is at war with, with no
+// other army there, counts days; when they're done its side takes the province. Without a fortress that is
 // a short occupation, with one a siege the artillery shortens. Rebels never occupy and are never besieged.
 
 /** An army ID's number, for ordering armies by ID. */
@@ -34,12 +34,10 @@ export function siegeDays(
   const { siege } = rules.military.war
   const fortress = fortressIn(state, rules, province)
   if (fortress === null) return siege.occupyDays
-  const side = sideOf(state, country)
   let cut = 0
   for (const army of Object.values(state.military.armies)) {
     if (army.province !== province) continue
-    if (army.country !== country && (side === null || sideOf(state, army.country) !== side))
-      continue
+    if (army.country === REBELS || !onSameSide(state, army.country, country)) continue
     for (const r of army.regiments) {
       cut +=
         (siege.cut[r.unit] ?? 0) + researchBonus(state, rules, army.country, siegeCutStat(r.unit))
@@ -56,7 +54,7 @@ export function siegeDays(
  * owner's side retaking clears the occupier). A siege with no besieger left, or a hostile army present, ends.
  */
 export function siegeDay(state: GameState, rules: GameRules): GameState {
-  if (state.war.current === null) return state
+  if (state.war.wars.length === 0) return state
   const byProvince = new Map<string, Army[]>()
   for (const army of Object.values(state.military.armies)) {
     if (army.retreating) continue
@@ -73,15 +71,11 @@ export function siegeDay(state: GameState, rules: GameRules): GameState {
     const here = state.provinces[p.key]
     if (!here) continue
     const controller = controllerOf(state, p.key)
-    const held = controller === null ? null : sideOf(state, controller)
     const armies = byProvince.get(p.key) ?? []
     const attackers =
-      held === null
+      controller === null
         ? []
-        : armies.filter((a) => {
-            const side = a.country === REBELS ? null : sideOf(state, a.country)
-            return side !== null && side !== held
-          })
+        : armies.filter((a) => a.country !== REBELS && atWar(state, a.country, controller))
     // Only an army standing still besieges; one marching through neither besieges nor blocks its side.
     const besiegers = attackers
       .filter((a) => a.path.length === 0)
@@ -92,23 +86,30 @@ export function siegeDay(state: GameState, rules: GameRules): GameState {
       continue
     }
     const country = besiegers[0]!.country
-    const side = sideOf(state, country)
     const days =
-      here.siege !== null && sideOf(state, here.siege.country) === side ? here.siege.days + 1 : 1
+      here.siege !== null && onSameSide(state, here.siege.country, country)
+        ? here.siege.days + 1
+        : 1
     if (days < siegeDays(state, rules, p.key, country)) {
       set(p.key, { ...here, siege: { country, days } })
       continue
     }
-    const retaken = here.owner !== null && sideOf(state, here.owner) === side
+    // Taken back for its owner when the besieger is the owner, fights on its side against the controller, or
+    // isn't at war with the owner at all (it only drove out the controller).
+    const war = warBetween(state, country, controller!)
+    const retaken =
+      here.owner !== null &&
+      (here.owner === country ||
+        (war !== null && sideIn(war, here.owner) === sideIn(war, country)) ||
+        !atWar(state, country, here.owner))
     const occupier = retaken ? null : country
     set(p.key, { ...here, occupier, siege: null })
     taken.push({ province: p.key, country, occupied: occupier !== null })
   }
   if (provinces) s = { ...s, provinces }
   const player = s.player
-  const playerSide = player === null ? null : sideOf(s, player)
   for (const t of taken) {
-    if (player === null || playerSide === null || sideOf(s, t.country) !== playerSide) continue
+    if (player === null || !onSameSide(s, player, t.country)) continue
     s = notify(s, {
       notice: 'siegeWon',
       country: player,

@@ -291,6 +291,7 @@ export const militarySchema = z.strictObject({
       stalemateBand: share,
       capitulateAt: share,
       termYears: months,
+      askAgainMonths: months,
     }),
     terms: z.strictObject({
       reparations: z.strictObject({ cost: share, taxPercent: share }),
@@ -312,6 +313,8 @@ export const militarySchema = z.strictObject({
       wholeRegions: z.array(textId),
     }),
     breakawayMonths: months,
+    truceYears: months,
+    weariness: z.strictObject({ afterYears: z.number().int().min(0), perYear: amount }),
   }),
 })
 export type MilitaryFile = z.infer<typeof militarySchema>
@@ -681,6 +684,7 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
       stalemateBand: fixed(w.peace.stalemateBand),
       capitulateAt: fixed(w.peace.capitulateAt),
       termYears: w.peace.termYears,
+      askAgainMonths: w.peace.askAgainMonths,
     },
     terms: {
       reparations: {
@@ -708,5 +712,7 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
       wholeRegions: w.cores.wholeRegions,
     },
     breakawayMonths: w.breakawayMonths,
+    truceYears: w.truceYears,
+    weariness: { afterYears: w.weariness.afterYears, perYear: fixed(w.weariness.perYear) },
   }
 }

@@ -176,6 +176,8 @@ export interface WarRules {
     stalemateBand: Fixed
     capitulateAt: Fixed
     termYears: number
+    /** After the player turns down a peace or a separate peace, the asker waits this long to ask again. */
+    askAgainMonths: number
   }
   terms: {
     reparations: { cost: Fixed; tax: Fixed }
@@ -195,4 +197,8 @@ export interface WarRules {
     wholeRegions: readonly string[]
   }
   breakawayMonths: number
+  /** Years of truce after a peace between the countries across its sides. */
+  truceYears: number
+  /** War weariness: `perYear` points toward peace for each full year of war beyond `afterYears`. */
+  weariness: { afterYears: number; perYear: Fixed }
 }

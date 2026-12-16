@@ -2,6 +2,7 @@ import { expect, test, vi } from 'vitest'
 import { fixed, ONE, pairKey, percent } from '../../sim'
 import { loadContent, type ContentResult, type GameContent } from './load-content'
 import {
+  TEST_AI,
   TEST_ADVISORS,
   TEST_BUILDINGS,
   TEST_CALENDAR,
@@ -1153,6 +1154,7 @@ test('an option that declares war or forces peace needs the text for when it can
   expect(found).toEqual(
     expect.arrayContaining([
       'localization/en: event.test_country.outcome.atWar: missing',
+      'localization/en: event.test_country.outcome.truce: missing',
       'localization/en: event.test_province.outcome.noWar: missing',
     ]),
   )
@@ -2063,6 +2065,7 @@ test('war rules load from military.json', () => {
     stalemateBand: fixed(10),
     capitulateAt: fixed(100),
     termYears: 4,
+    askAgainMonths: 6,
   })
   expect(war.terms).toEqual({
     reparations: { cost: fixed(15), tax: percent(10) },
@@ -2084,6 +2087,8 @@ test('war rules load from military.json', () => {
     wholeRegions: ['east'],
   })
   expect(war.breakawayMonths).toBe(6)
+  expect(war.truceYears).toBe(5)
+  expect(war.weariness).toEqual({ afterYears: 2, perYear: fixed(5) })
 })
 
 test('historical claims load from claims.json', () => {
@@ -2327,4 +2332,12 @@ test("Reclaim Aravell's tools load, and name regions, countries and notices that
       expect.stringContaining('notice.silence.title'),
     ]),
   )
+})
+
+test('common/ai.json gives the world log its length', () => {
+  expect(loaded(loadContent(testPack())).rules.world).toEqual({ logEntries: 500 })
+  const short = JSON.stringify({ ...TEST_AI, world: { logEntries: 0 } })
+  expect(problems(loadContent(testPack({ 'common/ai.json': short })))).toEqual([
+    'common/ai.json: world.logEntries: Too small: expected number to be >=1',
+  ])
 })

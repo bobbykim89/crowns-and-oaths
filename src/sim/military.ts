@@ -137,14 +137,16 @@ export interface MilitaryState {
   training: readonly Training[]
   /** Hired commanders by country. */
   commanders: Readonly<Record<string, readonly Commander[]>>
-  /** The player's candidates. */
-  candidates: readonly Commander[]
+  /** Each landed country's commander candidates, by country. */
+  candidates: Readonly<Record<string, readonly Commander[]>>
   /** Battles being fought, by ID ("battle-N"). */
   battles: Readonly<Record<string, Battle>>
   /** Armies at sea, by landing ID ("landing-N"). */
   landings: Readonly<Record<string, Landing>>
   /** The next number for army, regiment, training and commander IDs ("army-7", "regiment-12", …). */
   nextId: number
+  /** Armies the AI reconsiders today out of turn: those that arrived, formed or left a battle today. */
+  due: readonly string[]
 }
 
 export function emptyMilitary(): MilitaryState {
@@ -152,10 +154,11 @@ export function emptyMilitary(): MilitaryState {
     armies: {},
     training: [],
     commanders: {},
-    candidates: [],
+    candidates: {},
     battles: {},
     landings: {},
     nextId: 1,
+    due: [],
   }
 }
 

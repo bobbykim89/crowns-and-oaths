@@ -151,7 +151,7 @@ test('the Military panel lists armies, training, commanders, candidates and cost
   let g = rich(start())
   g = act(g, { type: 'recruit', province: 'leon', unit: 'pikemen' })
   g = act(g, { type: 'recruit', province: 'leon', unit: 'pikemen' })
-  const candidate = g.military.candidates[0]!
+  const candidate = g.military.candidates[player]![0]!
   g = act(g, { type: 'hireCommander', candidate: candidate.id })
   const army = first(g)
   g = act(g, { type: 'assignCommander', commander: candidate.id, army: army.id })
@@ -180,7 +180,7 @@ test('the Military panel lists armies, training, commanders, candidates and cost
     id: candidate.id,
     text: `${name}, ${ageOf(rules, candidate, g.day)} · Offense ${candidate.offense} · Defense ${candidate.defense}`,
   })
-  expect(panel.candidates.map((c) => c.id)).toEqual(g.military.candidates.map((c) => c.id))
+  expect(panel.candidates.map((c) => c.id)).toEqual(g.military.candidates[player]!.map((c) => c.id))
   expect(panel.candidates[0]!.salaryText).toMatch(/^\d+(\.\d+)? gold a month$/)
   // Leon's roster has no mercenaries; Seirone's has the Dagorian Nomads.
   expect(panel.mercenaries).toBeNull()
@@ -379,8 +379,8 @@ test("an army besieging shows its days, and its counter the siege's share", () =
   expect(armyView(g, rules, one!, text, player)!.siege).toBe(12 / needed)
   // An army not besieging has none.
   expect(armyView(start(), rules, first(start()).id, text, player)!.siege).toBeNull()
-  expect(panel.war).not.toBeNull()
-  expect(militaryPanelView(start(), rules, player, text).war).toBeNull()
+  expect(panel.war.wars).toHaveLength(1)
+  expect(militaryPanelView(start(), rules, player, text).war.wars).toEqual([])
 })
 
 // Landings, as Seirone: Army 1's first `regiments` regiments in Torvik, at war with `enemy` (Aidmir across the

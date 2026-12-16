@@ -120,7 +120,7 @@ test('a landing must start from its own shore, to a shore it may enter, across t
   expect(refusal(inB, land('c'))?.reason).toBe('ui.military.refusal.notOwnShore')
   expect(refusal(s, land('d'))?.reason).toBe('ui.military.refusal.notShore')
   expect(refusal(s, land('e'))?.reason).toBe('ui.military.refusal.alreadyThere')
-  const peace = { ...s, war: { ...s.war, current: null } }
+  const peace = { ...s, war: { ...s.war, wars: [] } }
   expect(refusal(peace, land('c'))).toEqual({
     reason: 'ui.military.refusal.closed',
     params: { province: 'c' },

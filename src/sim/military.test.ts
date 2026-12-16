@@ -567,9 +567,34 @@ test('armies in desert lose 1% a month; a food shortage adds 1% per 10% short', 
 test('a stack far over its supply loses at most every soldier, and never throws', () => {
   const levies = Array.from({ length: 1000 }, () => 'levy')
   const huge = withPool(withArmy(game(), 'army-1', levies, 'c', { country: 'south' }), 'south', 0)
-  const regiments = armyIn(runDays(huge, 2), 'army-1').regiments
+  const regiments = armyIn(runDays(huge, 1), 'army-1').regiments
   expect(regiments[0]!.soldiers).toBeLessThan(fixed(1000))
   expect(regiments.every((r) => r.soldiers >= 0)).toBe(true)
+  // It loses a third a day: within 20 days each regiment is under one soldier, and the army is gone.
+  expect(runDays(huge, 20).military.armies['army-1']).toBeUndefined()
+})
+
+test('a regiment worn below one soldier is lost, and an army left with none is gone', () => {
+  // No pool, so nothing refills. army-1 keeps its whole levy; army-2, led, loses its only regiment.
+  let g = withPool(game(), 'north', 0)
+  g = withArmy(g, 'army-1', [], 'a', { regiments: [regiment('levy', 0.9), regiment('levy')] })
+  g = addCommander(g, 'north', 'commander-9', 2, 2)
+  g = withArmy(g, 'army-2', [], 'b', {
+    regiments: [regiment('levy', 0.4)],
+    commander: 'commander-9',
+  })
+  const after = runDays(g, 1)
+  expect(armyIn(after, 'army-1').regiments.map((r) => r.soldiers)).toEqual([fixed(1000)])
+  expect(after.military.armies['army-2']).toBeUndefined()
+  // Its commander is idle, still the country's.
+  expect(after.military.commanders.north!.some((c) => c.id === 'commander-9')).toBe(true)
+  // An army in a battle keeps its regiments: the battle decides its fate.
+  const fighting = addBattle(
+    withArmy(g, 'army-3', ['levy'], 'b', { country: 'south' }),
+    ['army-3'],
+    ['army-2'],
+  )
+  expect(runDays(fighting, 1).military.armies['army-2']).toBeDefined()
 })
 
 test('refill restores 10% a month at home, paid from the pool and equipment', () => {

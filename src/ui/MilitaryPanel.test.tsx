@@ -11,7 +11,7 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { withPower, withRelation } from '../sim/test-rules'
+import { withPower, withRelation, withWar } from '../sim/test-rules'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { MilitaryPanel } from './MilitaryPanel'
@@ -53,7 +53,7 @@ function setup(): GameState {
       [player]: { ...here, stock: { ...here.stock, gold: fixed(10_000), equipment: fixed(500) } },
     },
   }
-  g = act(g, { type: 'hireCommander', candidate: g.military.candidates[0]!.id })
+  g = act(g, { type: 'hireCommander', candidate: g.military.candidates[player]![0]!.id })
   return act(g, { type: 'hireMercenary', unit: 'dagorian_nomads' })
 }
 
@@ -61,17 +61,17 @@ function renderPanel(game: GameState) {
   const commands: Command[] = []
   const armies: string[] = []
   let closed = 0
-  let peace = 0
+  const peaceWars: string[] = []
   render(
     <MilitaryPanel
       view={militaryPanelView(game, rules, player, text)}
       onCommand={(c) => commands.push(c)}
       onSelectArmy={(id) => armies.push(id)}
-      onMakePeace={() => peace++}
+      onMakePeace={(war) => peaceWars.push(war)}
       onClose={() => closed++}
     />,
   )
-  return { commands, armies, closed: () => closed, peace: () => peace }
+  return { commands, armies, closed: () => closed, peace: () => peaceWars.length, peaceWars }
 }
 
 test('the Military panel has its sections in order and gives every order', () => {
@@ -98,7 +98,7 @@ test('the Military panel has its sections in order and gives every order', () =>
   fireEvent.click(screen.getByTestId(`military-dismiss-${commander.id}`))
   expect(commands.at(-1)).toEqual({ type: 'dismissCommander', commander: commander.id })
 
-  const candidate = g.military.candidates[0]!
+  const candidate = g.military.candidates[player]![0]!
   fireEvent.click(screen.getByTestId(`military-hire-${candidate.id}`))
   expect(commands.at(-1)).toEqual({ type: 'hireCommander', candidate: candidate.id })
 
@@ -194,18 +194,13 @@ test('the war section shows the sides and points, and Make peace opens the dialo
     'Battles 0',
     'Total 0',
   ])
+  // White peace is always possible: the dialog opens at any points.
   const make = screen.getByTestId('military-make-peace')
-  expect(make.getAttribute('aria-disabled')).toBe('true')
-  expect(make.title).toBe('Needs 50 war points or a stalemate')
+  expect(make.getAttribute('aria-disabled')).not.toBe('true')
   fireEvent.click(make)
-  expect(early.peace()).toBe(0)
+  expect(early.peace()).toBe(1)
   fireEvent.click(war.querySelector('.wiki-link')!)
   expect(opened.at(-1)).toBe('war')
-  cleanup()
-  const winning = { ...g, war: { ...g.war, current: { ...g.war.current!, battles: fixed(60) } } }
-  const later = renderPanel(winning)
-  fireEvent.click(screen.getByTestId('military-make-peace'))
-  expect(later.peace()).toBe(1)
   // At peace: no war section.
   cleanup()
   renderPanel(setup())
@@ -221,4 +216,20 @@ test('picking in the Leads dropdown lets go of the keyboard, so a key typed next
   expect(document.activeElement).toBe(select)
   fireEvent.change(select, { target: { value: armiesOf(g, player)[0]!.id } })
   expect(document.activeElement).not.toBe(select)
+})
+
+test('each war has its row: Make peace opens its own dialog, Separate peace leaves the war', () => {
+  // Seirone leads a war on Aidmir and fights beside Mercia against Eccitia.
+  let g = withPower(withRelation(setup(), player, 'aidmir', 20), player, 100)
+  g = declareWar(g, rules, player, 'aidmir')
+  g = withWar(g, ['mercia', player], ['eccitia'])
+  const [led, joined] = g.war.wars
+  const { commands, peaceWars } = renderPanel(g)
+  const ledRow = screen.getByTestId(`military-war-${led!.id}`)
+  fireEvent.click(ledRow.querySelector('[data-testid="military-make-peace"]')!)
+  expect(peaceWars).toEqual([led!.id])
+  const joinedRow = screen.getByTestId(`military-war-${joined!.id}`)
+  expect(joinedRow.querySelector('[data-testid="military-make-peace"]')).toBeNull()
+  fireEvent.click(joinedRow.querySelector('[data-testid="military-separate-peace"]')!)
+  expect(commands).toContainEqual({ type: 'separatePeace', war: joined!.id })
 })

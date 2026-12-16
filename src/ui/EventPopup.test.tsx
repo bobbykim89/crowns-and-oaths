@@ -151,3 +151,30 @@ test("a notice's button sends dismissEvent", () => {
   fireEvent.click(screen.getByTestId('event-option-ok'))
   expect(onCommand).toHaveBeenCalledWith({ type: 'dismissEvent', instance: 'notice-3-0' })
 })
+
+test("an ask's buttons send answerAsk, yes or no", () => {
+  const { onCommand } = popup({
+    instance: 'ask-3-0',
+    kind: 'ask',
+    title: 'A call to arms from Aidmir',
+    body: 'Aidmir calls on us, its ally, to join its war: Aidmir against Mercia.',
+    province: null,
+    options: [
+      { id: 'accept', label: 'Join the war', lines: [], disabled: null },
+      { id: 'refuse', label: 'Stay out', lines: [], disabled: null },
+    ],
+    waiting: 0,
+  })
+  fireEvent.click(screen.getByTestId('event-option-accept'))
+  expect(onCommand).toHaveBeenLastCalledWith({
+    type: 'answerAsk',
+    instance: 'ask-3-0',
+    accept: true,
+  })
+  fireEvent.click(screen.getByTestId('event-option-refuse'))
+  expect(onCommand).toHaveBeenLastCalledWith({
+    type: 'answerAsk',
+    instance: 'ask-3-0',
+    accept: false,
+  })
+})

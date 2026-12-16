@@ -119,7 +119,8 @@
       "stalemateYears": 5,
       "stalemateBand": 10,
       "capitulateAt": 100,
-      "termYears": 4
+      "termYears": 4,
+      "askAgainMonths": 6
     },
     "terms": {
       "reparations": { "cost": 15, "taxPercent": 10 },
@@ -136,6 +137,8 @@
       "localStability": -10,
       "wholeRegions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"]
     },
-    "breakawayMonths": 6
+    "breakawayMonths": 6,
+    "truceYears": 5,
+    "weariness": { "afterYears": 2, "perYear": 5 }
   }
 }

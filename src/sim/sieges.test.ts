@@ -15,7 +15,9 @@ import {
   withProvince,
   withRelation,
   withResearchBonuses,
+  withEast,
   withRules,
+  withWar,
 } from './test-rules'
 import { declareWar } from './war-sides'
 
@@ -121,6 +123,20 @@ test("the owner's side retakes an occupied province the same way", () => {
   const ten = sieging(nine, 1)
   expect(ten.provinces.c!.occupier).toBeNull()
   expect(controllerOf(ten, 'c')).toBe('south')
+})
+
+test('a besieger at war with the occupier but not the owner hands the province back to its owner', () => {
+  // East (war-1 with south) holds south's c; north fights east (war-2) but not south.
+  const r = withEast()
+  let s = onlyArmies(newGame(r, 1, 'north'), [])
+  s = withWar(s, ['east'], ['south'])
+  s = withWar(s, ['north'], ['east'])
+  s = withProvince(s, 'c', { occupier: 'east' })
+  s = addArmy(s, r, 'army-1', 'north', 'c', ['levy'])
+  let after = s
+  for (let i = 0; i < 10; i++) after = siegeDay(after, r)
+  expect(after.provinces.c!.occupier).toBeNull()
+  expect(controllerOf(after, 'c')).toBe('south')
 })
 
 test('the player hears a siege won', () => {

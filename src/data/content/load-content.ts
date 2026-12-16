@@ -1,3 +1,5 @@
+import { AI_FILE, checkAi, toAiRules, toWorldRules } from './ai-content'
+import { aiSchema } from './ai-schemas'
 import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
@@ -217,6 +219,7 @@ export function loadContent(
   const researchFile = read(RESEARCH_FILES.research, researchSchema)
   const researchStart = read(RESEARCH_FILES.start, researchStartSchema)
   const factionsFile = read(FACTION_FILE, factionsSchema)
+  const aiFile = read(AI_FILE, aiSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
   const eventFiles = Object.keys(files)
     .filter((path) => path.startsWith(EVENT_FILES.folder) && path.endsWith('.json'))
@@ -332,6 +335,13 @@ export function loadContent(
     }
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
+  if (aiFile && countries && factionsFile) {
+    const factionIds = new Set([
+      ...factionsFile.factions.map((f) => f.id),
+      ...countries.flatMap((c) => (c.faction === undefined ? [] : [c.faction])),
+    ])
+    checkAi(aiFile, new Set(countries.map((c) => c.id)), factionIds, report)
+  }
   if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
   if (countries && governmentFile && economyFile && buildingsFile && dynastyFile) {
     const known = {
@@ -566,7 +576,7 @@ export function loadContent(
   }
   if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
   if (!researchFile || !researchStart) return { ok: false, problems }
-  if (!factionsFile) return { ok: false, problems }
+  if (!factionsFile || !aiFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -634,6 +644,8 @@ export function loadContent(
           units: unitsFile.units.map((u) => u.id),
         }),
         factions: toFactionRules(factionsFile, countries, scenario.meters),
+        world: toWorldRules(aiFile),
+        ai: toAiRules(aiFile),
         start: {
           owners: scenario.owners,
           capitals: scenario.capitals,

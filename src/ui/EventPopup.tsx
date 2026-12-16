@@ -24,7 +24,9 @@ export function EventPopup({ view, onCommand, onSelectProvince }: EventPopupProp
   const command = (option: string): Command =>
     view.kind === 'event'
       ? { type: 'answerEvent', instance: view.instance, option }
-      : { type: 'dismissEvent', instance: view.instance }
+      : view.kind === 'ask'
+        ? { type: 'answerAsk', instance: view.instance, accept: option === 'accept' }
+        : { type: 'dismissEvent', instance: view.instance }
   return (
     <section className="panel event-popup" data-testid="event-popup" aria-label={view.title}>
       <h2>

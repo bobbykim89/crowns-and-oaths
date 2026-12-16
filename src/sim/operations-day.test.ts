@@ -321,7 +321,7 @@ test('an operation that ends on its own leaves a retreating fleet its way to por
   let s = withWar(start(), ['north'], ['south'])
   s = apply(s, { type: 'startRaid', fleet: 'fleet-2', zone: 'south_sea' })
   s = retreatingTo(s, 'fleet-2', ['e'])
-  s = day({ ...s, war: { ...s.war, current: null } })
+  s = day({ ...s, war: { ...s.war, wars: [] } })
   expect(s.navy.operations).toEqual({})
   s = until(s, 'fleet-2', 'e', 30).state
   expect(fleet(s, 'fleet-2')).toMatchObject({ docked: true, retreating: false })
@@ -399,7 +399,7 @@ test('a raid never takes more than the enemy holds', () => {
 
 test('a peace ends the raid', () => {
   const s = raiding()
-  const peace = day({ ...s, war: { ...s.war, current: null } })
+  const peace = day({ ...s, war: { ...s.war, wars: [] } })
   expect(peace.navy.operations).toEqual({})
 })
 

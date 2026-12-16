@@ -9,6 +9,7 @@ import {
   type GameRules,
   type GameState,
 } from '../sim'
+import { aiAtStart } from './e2e-hook'
 import { GameClock } from './game-clock'
 import type { Speed } from './ui-state'
 
@@ -81,7 +82,11 @@ export function useGameClock({
   frames = animationFrames,
 }: GameClockOptions): GameClockControls {
   const clockRef = useRef<GameClock>(null)
-  clockRef.current ??= new GameClock(rules, speeds, start ?? newGame(rules, seed, player))
+  clockRef.current ??= new GameClock(
+    rules,
+    speeds,
+    start ?? newGame(rules, seed, player, { ai: aiAtStart() }),
+  )
   const view = (clock: GameClock): ClockView => ({
     date: formatGameDate(text, rules.calendar, currentDate(clock.state, rules)),
     game: clock.state,

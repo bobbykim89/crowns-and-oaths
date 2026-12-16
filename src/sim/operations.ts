@@ -6,7 +6,7 @@ import { isActive } from './trade'
 import { hasTreaty } from './diplomacy'
 import { factionOf } from './faction-rules'
 import { TREATY_KINDS } from './diplomacy-rules'
-import { atWar, sideOf } from './war'
+import { atWar, inAnyWar } from './war'
 
 // Operations: jobs given to fleets by command (patrol sea zones, convoy a sea route, raid an enemy shore).
 // A fleet on one carries it out on its own; ordering it by hand takes it off.
@@ -138,7 +138,7 @@ export function operationProblem(
     case 'startRaid': {
       const faction = factionOf(rules, country)
       const atPeace = faction !== null && rules.factions.raidsAtPeace.includes(faction)
-      if (sideOf(state, country) === null && !atPeace) return refuse('notAtWar')
+      if (!inAnyWar(state, country) && !atPeace) return refuse('notAtWar')
       if (!enemyShore(state, rules, country, command.zone)) return refuse('noEnemyShore')
       return reachProblem(state, rules, fleet, [command.zone])
     }

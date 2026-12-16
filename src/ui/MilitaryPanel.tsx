@@ -12,15 +12,16 @@ interface MilitaryPanelProps {
   onCommand: (command: Command) => void
   /** Shows an army in the left panel. */
   onSelectArmy: (army: string) => void
-  /** Opens the peace dialog. */
-  onMakePeace: () => void
+  /** Opens the peace dialog for the war with this id. */
+  onMakePeace: (war: string) => void
   onClose: () => void
 }
 
 /**
  * The Military panel (M): the player's armies with what each is doing (clicking one selects it), regiments
- * in training, commanders and candidates, mercenaries for hire and on contract, and the costs; at war, the war
- * on top: its sides, its war points and Make peace.
+ * in training, commanders and candidates, mercenaries for hire and on contract, and the costs; at war, the wars
+ * on top, each with its sides, its war points, its weariness and Make peace (a side's leader) or Separate peace
+ * (anyone else); then the player's truces.
  */
 export function MilitaryPanel({
   view,
@@ -41,26 +42,50 @@ export function MilitaryPanel({
         <CloseButton onClose={onClose} />
       </div>
 
-      {view.war && (
+      {(view.war.wars.length > 0 || view.war.truces.length > 0) && (
         <section className="province-section" data-testid="military-war">
           <h3>
             {t(UI_TEXT.warHeading)} <WikiLink article="war" />
           </h3>
-          <p>{view.war.sidesText}</p>
-          <p
-            className="number"
-            title={view.war.pointsTooltip.join('\n')}
-            data-testid="military-war-points"
-          >
-            {view.war.pointsText}
-          </p>
-          <GameButton
-            label={t(UI_TEXT.warMakePeace)}
-            tooltip={view.war.peaceRefusal ?? ''}
-            disabled={view.war.peaceRefusal !== null}
-            testId="military-make-peace"
-            onPress={onMakePeace}
-          />
+          {view.war.wars.map((war) => (
+            <div className="military-war-row" key={war.war} data-testid={`military-war-${war.war}`}>
+              <p>{war.sidesText}</p>
+              <p
+                className="number"
+                title={war.pointsTooltip.join('\n')}
+                data-testid="military-war-points"
+              >
+                {war.pointsText}
+              </p>
+              {war.wearinessText !== null && (
+                <p className="number muted" data-testid="military-war-weariness">
+                  {war.wearinessText}
+                </p>
+              )}
+              {war.action === 'peace' ? (
+                <GameButton
+                  label={t(UI_TEXT.warMakePeace)}
+                  tooltip={war.actionRefusal ?? ''}
+                  disabled={war.actionRefusal !== null}
+                  testId="military-make-peace"
+                  onPress={() => onMakePeace(war.war)}
+                />
+              ) : (
+                <GameButton
+                  label={t(UI_TEXT.warSeparatePeace)}
+                  tooltip={war.actionRefusal ?? ''}
+                  disabled={war.actionRefusal !== null}
+                  testId="military-separate-peace"
+                  onPress={() => onCommand({ type: 'separatePeace', war: war.war })}
+                />
+              )}
+            </div>
+          ))}
+          {view.war.truces.map((truce) => (
+            <p className="muted" key={truce} data-testid="military-truce">
+              {truce}
+            </p>
+          ))}
         </section>
       )}
 

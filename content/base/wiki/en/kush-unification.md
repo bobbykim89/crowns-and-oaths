@@ -14,10 +14,12 @@ Holding a whole Kush region makes all of its land your [core](wiki:cores) at onc
 
 ## The coalition
 
-The other kingdoms watch a rising neighbor. Once, when you hold **more than 1.5 times** the provinces you
-started with, or when you claim the throne, the coalition forms: every other Kush kingdom thinks **20** less
-of you, and those that border each other sign defensive pacts, so a war on one brings in its neighbors. It
-forms only once a game.
+The Kush kingdoms watch for a runaway, whoever it is. The coalition forms against a Kush kingdom (you or
+another) that holds **more than 1.5 times** the provinces it started with or claims the throne, and against
+any other country that takes **3** provinces of the Kush regions it didn't start with (Aidmir pushing
+south, say). Every other Kush kingdom then thinks **20** less of it, counts it a rival (see
+[The AI](wiki:the-ai)), and those that border each other sign defensive pacts, so a war on one brings in its
+neighbors. It forms once against each country. You hear of it in the [World log](wiki:world-log).
 
 ## Claim the Kush Throne
 

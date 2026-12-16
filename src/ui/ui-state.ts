@@ -16,6 +16,7 @@ export type PanelId =
   | 'research'
   | 'decisions'
   | 'faction'
+  | 'worldLog'
   | 'wiki'
 
 export type Speed = 1 | 2 | 3 | 4 | 5
@@ -48,8 +49,8 @@ export interface UiState {
   diplomacyTarget: string | null
   /** The Trade panel's new route; kept while it is closed. */
   tradeDraft: TradeDraft
-  /** The peace dialog is open, over the map. */
-  peaceOpen: boolean
+  /** The war whose peace dialog is open over the map, or null. */
+  peaceWar: string | null
   /** Picking sea zones on the map for a fleet's patrol (any number), raid or landing support (one), or null. */
   picking: Picking | null
 }
@@ -77,7 +78,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     wiki: initialWikiNav(wikiStart),
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
-    peaceOpen: false,
+    peaceWar: null,
     picking: null,
   }
 }
@@ -100,8 +101,8 @@ export type UiEvent =
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
   | { type: 'tradeDraft'; draft: TradeDraft }
-  /** Opens the peace dialog, pausing the game; and closes it. */
-  | { type: 'openPeace' }
+  /** Opens the peace dialog for one war, pausing the game; and closes it. */
+  | { type: 'openPeace'; war: string }
   | { type: 'closePeace' }
   /** Starts picking sea zones for `fleet`'s patrol or raid. */
   | { type: 'pickStart'; kind: 'patrol' | 'raid' | 'support'; fleet: string }
@@ -121,6 +122,7 @@ export const PANELS: readonly { id: PanelId; action: ActionId; phase: number }[]
   { id: 'research', action: 'panel.research', phase: 11 },
   { id: 'decisions', action: 'panel.decisions', phase: 7 },
   { id: 'faction', action: 'panel.faction', phase: 12 },
+  { id: 'worldLog', action: 'panel.worldLog', phase: 13 },
   { id: 'wiki', action: 'panel.wiki', phase: 2 },
 ]
 
@@ -165,10 +167,10 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
   }
   if (event.type === 'openPeace') {
-    return state.menuOpen ? state : { ...state, peaceOpen: true, paused: true }
+    return state.menuOpen ? state : { ...state, peaceWar: event.war, paused: true }
   }
   if (event.type === 'closePeace') {
-    return state.peaceOpen ? { ...state, peaceOpen: false } : state
+    return state.peaceWar !== null ? { ...state, peaceWar: null } : state
   }
   if (event.type === 'pickStart') {
     return state.menuOpen
@@ -250,7 +252,7 @@ export function openDiplomacy(state: UiState, country: string): UiState {
  */
 function escape(state: UiState): UiState {
   if (state.picking !== null) return { ...state, picking: null }
-  if (state.peaceOpen) return { ...state, peaceOpen: false }
+  if (state.peaceWar !== null) return { ...state, peaceWar: null }
   if (state.openPanel !== null) return { ...state, openPanel: null }
   if (state.selectedNavalBattle !== null) return { ...state, selectedNavalBattle: null }
   if (state.selectedFleet !== null) return { ...state, selectedFleet: null }

@@ -22,6 +22,7 @@ import { fixed, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
+import type { AiProfile, AiRules } from './ai-rules'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -659,6 +660,8 @@ export function testRules(): GameRules {
         stability: [],
       },
     },
+    world: { logEntries: 500 },
+    ai: TEST_AI_RULES,
     start: {
       owners: { a: 'north', b: 'north', e: 'north', c: 'south' },
       capitals: { north: 'a', south: 'c' },
@@ -883,6 +886,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       stalemateBand: fixed(10),
       capitulateAt: fixed(100),
       termYears: 4,
+      askAgainMonths: 6,
     },
     terms: {
       reparations: { cost: fixed(15), tax: percent(10) },
@@ -900,6 +904,8 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       wholeRegions: ['east'],
     },
     breakawayMonths: 6,
+    truceYears: 5,
+    weariness: { afterYears: 2, perYear: fixed(5) },
   },
 }
 
@@ -1354,9 +1360,44 @@ export function withRulerTrait(state: GameState, country: string, trait: string)
   return editDynasty(state, country, (d) => ({ ...d, ruler: { ...d.ruler, trait } }))
 }
 
-/** A waiting event or result, for tests that read its event and targets; throws on a notice. */
-export function eventOf(p: PendingEvent | undefined): Exclude<PendingEvent, { kind: 'notice' }> {
-  if (!p || p.kind === 'notice') throw new Error('expected an event or a result')
+/** A test profile: like Kush, every number as in the base game. */
+export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfile => ({
+  id,
+  friends: [],
+  rivals: [],
+  attacks: 'never',
+  ratio: fixed(1.3),
+  withoutClaim: false,
+  armyShare: percent(40),
+  warArmyShare: percent(60),
+  actionsPerMonth: 3,
+  prefers: 'provinces',
+  ...edit,
+})
+
+/** The AI's test rules: south uses `southern` (rival north, attacks rivals and neighbours). */
+export const TEST_AI_RULES: AiRules = {
+  profiles: [
+    testProfile('defensive'),
+    testProfile('rebel_state'),
+    testProfile('southern', { rivals: ['north'], attacks: 'rivalsAndNeighbours' }),
+  ],
+  countries: { south: 'southern' },
+  armyEveryDays: 5,
+  retreatWithin: 2,
+  attackRatio: fixed(1.2),
+  reserveMonths: 6,
+  minStability: fixed(30),
+  warManpower: percent(50),
+  peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
+}
+
+/** A waiting event or result, for tests that read its event and targets; throws on a notice or an ask. */
+export function eventOf(
+  p: PendingEvent | undefined,
+): Extract<PendingEvent, { kind: 'event' | 'result' }> {
+  if (!p || p.kind === 'notice' || p.kind === 'ask')
+    throw new Error('expected an event or a result')
   return p
 }
 
@@ -1388,7 +1429,8 @@ export function withWar(
   defenders: readonly string[],
   claimed = false,
 ): GameState {
-  const current = {
+  const war = {
+    id: `war-${state.war.nextId}`,
     attacker: attackers[0]!,
     defender: defenders[0]!,
     sides: { attackers, defenders },
@@ -1397,8 +1439,12 @@ export function withWar(
     battles: 0,
     calm: { points: 0, since: state.day },
     captives: [],
+    offerAfter: {},
   }
-  return { ...state, war: { ...state.war, current } }
+  return {
+    ...state,
+    war: { ...state.war, wars: [...state.war.wars, war], nextId: state.war.nextId + 1 },
+  }
 }
 
 /** `treaty` added to the treaties as it is, with no checks. */
@@ -1947,7 +1993,12 @@ export function kushRules(): GameRules {
     x.start.population.f = 10_000
     delete x.start.owners.e
     for (const c of ['north', 'south', 'east']) x.factions.of[c] = 'kush'
-    x.factions.coalition = { faction: 'kush', growth: fixed(1.5), relation: -fixed(20) }
+    x.factions.coalition = {
+      faction: 'kush',
+      growth: fixed(1.5),
+      relation: -fixed(20),
+      outsiderProvinces: 3,
+    }
   }) as Mutable<GameRules>
   return r as GameRules
 }

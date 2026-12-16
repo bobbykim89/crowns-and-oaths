@@ -353,7 +353,9 @@ test("the coalition's faction must exist", () => {
   expect(
     problems(
       factionsWith((f) => {
-        Object.assign(f, { coalition: { faction: 'atlantis', growth: 1.5, relation: -20 } })
+        Object.assign(f, {
+          coalition: { faction: 'atlantis', growth: 1.5, relation: -20, outsiderProvinces: 3 },
+        })
       }),
     ),
   ).toContain('unknown faction "atlantis"')

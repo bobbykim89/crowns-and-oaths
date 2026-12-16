@@ -12,26 +12,32 @@ const atWar = (): GameState =>
   withWar(onlyArmies(newGame(rules, 1, 'north'), []), ['north'], ['south'])
 const withBattles = (s: GameState, battles: number): GameState => ({
   ...s,
-  war: { ...s.war, current: { ...s.war.current!, battles: fixed(battles) } },
+  war: { ...s.war, wars: [{ ...s.war.wars[0]!, battles: fixed(battles) }] },
 })
 
 test("a province's value is its weight over its side's total: capital 4, city 2, else 1", () => {
   // b at infrastructure 3 is a city: north's total is 4 + 2 + 1 = 7.
   const s = withProvince(atWar(), 'b', { infrastructure: 3 })
-  expect(provinceValue(s, rules, 'a')).toBe(Math.round((100_000_000 * 4) / 7))
-  expect(provinceValue(s, rules, 'b')).toBe(Math.round((100_000_000 * 2) / 7))
-  expect(provinceValue(s, rules, 'e')).toBe(Math.round((100_000_000 * 1) / 7))
-  expect(provinceValue(s, rules, 'c')).toBe(fixed(100))
+  expect(provinceValue(s, rules, s.war.wars[0]!, 'a')).toBe(Math.round((100_000_000 * 4) / 7))
+  expect(provinceValue(s, rules, s.war.wars[0]!, 'b')).toBe(Math.round((100_000_000 * 2) / 7))
+  expect(provinceValue(s, rules, s.war.wars[0]!, 'e')).toBe(Math.round((100_000_000 * 1) / 7))
+  expect(provinceValue(s, rules, s.war.wars[0]!, 'c')).toBe(fixed(100))
   // Unowned land, and land of neither side, is worth nothing.
-  expect(provinceValue(s, rules, 'd')).toBe(0)
+  expect(provinceValue(s, rules, s.war.wars[0]!, 'd')).toBe(0)
 })
 
 test('occupying every enemy province is 100 war points', () => {
   const s = withProvince(atWar(), 'c', { occupier: 'north' })
-  expect(warPoints(s, rules)).toEqual({ occupied: fixed(100), battles: 0, total: fixed(100) })
+  expect(warPoints(s, rules, s.war.wars[0]!)).toEqual({
+    occupied: fixed(100),
+    battles: 0,
+    total: fixed(100),
+  })
   // Theirs held by the enemy count against: south holding b.
   const lost = withProvince(atWar(), 'b', { occupier: 'south' })
-  expect(warPoints(lost, rules).occupied).toBe(-provinceValue(lost, rules, 'b'))
+  expect(warPoints(lost, rules, lost.war.wars[0]!).occupied).toBe(
+    -provinceValue(lost, rules, lost.war.wars[0]!, 'b'),
+  )
 })
 
 test('a battle won is +1, an annihilation +3, a defeat the same against', () => {
@@ -63,7 +69,10 @@ test('a battle won is +1, an annihilation +3, a defeat the same against', () => 
       },
     }
   }
-  const after = (s: GameState) => warPoints(advanceDay(s, rules), rules).battles
+  const after = (s: GameState) => {
+    const next = advanceDay(s, rules)
+    return warPoints(next, rules, next.war.wars[0]!).battles
+  }
   expect(after(battle(5, 'south'))).toBe(fixed(1))
   expect(after(battle(0, 'south'))).toBe(fixed(3))
   expect(after(battle(5, 'north'))).toBe(-fixed(1))
@@ -72,25 +81,27 @@ test('a battle won is +1, an annihilation +3, a defeat the same against', () => 
 
 test('war points stay within −100..100', () => {
   const s = withProvince(atWar(), 'c', { occupier: 'north' })
-  expect(warPoints(withBattles(s, 30), rules)).toEqual({
+  const fought = withBattles(s, 30)
+  expect(warPoints(fought, rules, fought.war.wars[0]!)).toEqual({
     occupied: fixed(100),
     battles: fixed(30),
     total: fixed(100),
   })
-  expect(warPoints(withBattles(atWar(), -150), rules).total).toBe(-fixed(100))
+  const lost = withBattles(atWar(), -150)
+  expect(warPoints(lost, rules, lost.war.wars[0]!).total).toBe(-fixed(100))
 })
 
 test('a stalemate needs 5 years without a move of more than 10 points', () => {
   const s = atWar()
   const years = monthsToDays(rules, 5 * 12)
-  expect(isStalemate(s, rules)).toBe(false)
+  expect(isStalemate(s, rules, s.war.wars[0]!)).toBe(false)
   // 5 years on with nothing changed.
   const calm = warDay({ ...s, day: s.day + years }, rules)
-  expect(isStalemate(calm, rules)).toBe(true)
+  expect(isStalemate(calm, rules, calm.war.wars[0]!)).toBe(true)
   // A move of exactly 10 keeps the clock; more resets it.
   const ten = warDay({ ...withBattles(s, 10), day: s.day + years }, rules)
-  expect(isStalemate(ten, rules)).toBe(true)
+  expect(isStalemate(ten, rules, ten.war.wars[0]!)).toBe(true)
   const moved = warDay({ ...withBattles(s, 11), day: s.day + years }, rules)
-  expect(moved.war.current!.calm).toEqual({ points: fixed(11), since: s.day + years })
-  expect(isStalemate(moved, rules)).toBe(false)
+  expect(moved.war.wars[0]!.calm).toEqual({ points: fixed(11), since: s.day + years })
+  expect(isStalemate(moved, rules, moved.war.wars[0]!)).toBe(false)
 })

@@ -9,8 +9,9 @@ import {
   type Command,
   type GameState,
 } from '../sim'
-import { claimCost, declareWar, monthsToDays } from '../sim'
-import { treaty, withClaim, withPower, withRelation, withTreaty } from '../sim/test-rules'
+import { claimCost, declareWar, fromDayNumber, monthsToDays, withTruces } from '../sim'
+import { formatGameDate } from '../data/localization'
+import { treaty, withClaim, withPower, withRelation, withTreaty, withWar } from '../sim/test-rules'
 import { diplomacyStat, diplomacyView, relationShades } from './diplomacy-view'
 
 // The base game as Seirone: a Federation member (embassies with its four fellows), friendly with Leon (70),
@@ -252,12 +253,27 @@ test("Declare war's tooltip lists who joins, who refuses, who stays out, and the
     view(pact, 'eccitia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
       .disabled,
   ).toBe(`Break your ${text.t('treaty.nonAggression.name')} first`)
-  // At war: already at war.
+  // Under a truce: refused until it lapses, with its date.
+  const truce = withTruces(g, rules, [player], ['aidmir'])
+  const until = truce.war.truces[0]!.until
+  expect(
+    view(truce, 'aidmir').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+      .disabled,
+  ).toBe(
+    `Truce until ${formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))}`,
+  )
+  // Fighting beside them in another war: refused.
+  const beside = withWar(g, [player, 'aidmir'], ['mercia'])
+  expect(
+    view(beside, 'aidmir').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+      .disabled,
+  ).toBe('Fighting beside them in another war')
+  // At war with them: refused; a war elsewhere doesn't stop a new one.
   const war = declareWar(g, rules, player, 'aidmir')
   expect(
-    view(war, 'mercia').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
+    view(war, 'aidmir').selected!.actions.find((a) => a.testId === 'diplomacy-declare-war')!
       .disabled,
-  ).toBe('Already at war')
+  ).toBe('At war with them')
 })
 
 test("the Declare war tooltip's lists come from the war's sides", () => {
@@ -289,4 +305,20 @@ test('the diplomacy panel names a styled country by its style', () => {
   }
   expect(view(empire).rows.find((r) => r.country === 'madhyavar')!.name).toBe('Kush Empire')
   expect(view(empire, 'madhyavar').selected!.name).toBe('Kush Empire')
+})
+
+test("the Diplomacy panel shows a country's wars and truces", () => {
+  // Mercia and Eccitia fight Aidmir; Mercia is under truce with Leon.
+  let g = withWar(start(), ['mercia', 'eccitia'], ['aidmir'])
+  const until = g.day + monthsToDays(rules, 60)
+  g = { ...g, war: { ...g.war, truces: [{ a: 'leon', b: 'mercia', until }] } }
+  const name = (c: string) => text.t(`country.${c}.name`)
+  const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))
+  const mercia = view(g, 'mercia').selected!
+  expect(mercia.wars).toEqual([`At war with ${name('aidmir')}, beside ${name('eccitia')}`])
+  expect(mercia.truces).toEqual([`Truce with ${name('leon')} until ${date}`])
+  expect(view(g, 'aidmir').selected!.wars).toEqual([
+    `At war with ${name('mercia')}, ${name('eccitia')}`,
+  ])
+  expect(view(g, 'leon').selected!.wars).toEqual([])
 })

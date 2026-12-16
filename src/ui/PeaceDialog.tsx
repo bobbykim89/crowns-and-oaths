@@ -1,5 +1,13 @@
 import { useState } from 'react'
-import { takeable, type GameRules, type GameState, type PeaceOffer, type PeaceTermId } from '../sim'
+import {
+  sideIn,
+  takeable,
+  warById,
+  type GameRules,
+  type GameState,
+  type PeaceOffer,
+  type PeaceTermId,
+} from '../sim'
 import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import { buttonTooltip } from './hotkey-label'
@@ -11,6 +19,8 @@ interface PeaceDialogProps {
   game: GameState
   rules: GameRules
   player: string
+  /** The war's id. */
+  war: string
   /** Signs the offer; the caller closes the dialog. */
   onOffer: (offer: PeaceOffer) => void
   onClose: () => void
@@ -26,14 +36,16 @@ const toggled = <T,>(list: readonly T[], item: T): T[] =>
  * no terms, which only a stalemate opens; and Close. Toggle buttons stand in for checkboxes, so Space stays
  * the pause key.
  */
-export function PeaceDialog({ game, rules, player, onOffer, onClose }: PeaceDialogProps) {
+export function PeaceDialog({ game, rules, player, war, onOffer, onClose }: PeaceDialogProps) {
   const text = useText()
   const { t } = text
   const [provinces, setProvinces] = useState<readonly string[]>([])
   const [terms, setTerms] = useState<readonly PeaceTermId[]>([])
   // Only what is still takeable counts: a province retaken since it was ticked drops out.
-  const open = takeable(game, rules)
-  const offer: PeaceOffer = { provinces: provinces.filter((p) => open.includes(p)), terms }
+  const current = warById(game, war)
+  const side = current ? sideIn(current, player) : null
+  const open = current && side ? takeable(game, rules, current, side) : []
+  const offer: PeaceOffer = { war, provinces: provinces.filter((p) => open.includes(p)), terms }
   const shown = peaceDialogView(game, rules, player, offer, text)
 
   return (
@@ -106,7 +118,7 @@ export function PeaceDialog({ game, rules, player, onOffer, onClose }: PeaceDial
           tooltip={shown.noTermsRefusal ?? ''}
           disabled={shown.noTermsRefusal !== null}
           testId="peace-no-terms"
-          onPress={() => onOffer({ provinces: [], terms: [] })}
+          onPress={() => onOffer({ war, provinces: [], terms: [] })}
         />
       </div>
     </div>

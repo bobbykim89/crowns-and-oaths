@@ -22,7 +22,7 @@ import { shipAttackStat } from './research-rules'
 import { navalHostile } from './pirates'
 import { nearestFriendlyPort } from './sea-paths'
 import { notify } from './succession'
-import { sideOf } from './war'
+import { sideIn, warById, warsBetween, withWar, type War } from './war'
 
 // Naval battles: the land battle's daily loop with ships. Fleets of hostile sides that meet at sea fight;
 // each day both sides roll, damage goes ship by ship, and a side whose morale or ships run out is beaten,
@@ -186,13 +186,25 @@ function joinDay(state: GameState): GameState {
   return s
 }
 
-/** Whether every fleet of `side` is hostile to `fleet`'s country. */
-const hostileToAll = (state: GameState, side: readonly Fleet[], fleet: Fleet) =>
-  side.length > 0 && side.every((f) => navalHostile(state, f.country, fleet.country))
+/**
+ * Whether `fleet` can fight beside `side` against `enemies`: hostile to every fleet of `enemies` (at least
+ * one) and to none of `side`. With several wars at once, a fleet hostile to one side may be hostile to
+ * someone on the other too; it fights on neither.
+ */
+const fitsBeside = (
+  state: GameState,
+  side: readonly Fleet[],
+  enemies: readonly Fleet[],
+  fleet: Fleet,
+): boolean =>
+  enemies.length > 0 &&
+  enemies.every((f) => navalHostile(state, f.country, fleet.country)) &&
+  !side.some((f) => navalHostile(state, f.country, fleet.country))
 
 /**
- * Fleets meeting a hostile fleet at sea (never docked or retreating ones): one in a battle's zone, hostile to
- * one side only, goes on the list to join the other side tomorrow; mutually hostile fleets in a zone without
+ * Fleets meeting a hostile fleet at sea (never docked or retreating ones): one in a battle's zone that fits
+ * beside one side (hostile to every fleet of the other and to none of its own) goes on the list to join it
+ * tomorrow; mutually hostile fleets in a zone without
  * a battle start one, the side whose fleets all arrived today attacking. Every fleet that joins or starts a
  * battle stops.
  */
@@ -218,20 +230,25 @@ function meetDay(state: GameState, rules: GameRules, arrived: ReadonlySet<string
       const defenders = sideFleets(s, battle, 'defender')
       const joining = [...battle.joining]
       for (const fleet of fleets) {
-        const vsAttackers = hostileToAll(s, attackers, fleet)
-        const vsDefenders = hostileToAll(s, defenders, fleet)
-        if (vsAttackers === vsDefenders) continue
-        joining.push({ fleet: fleet.id, side: vsAttackers ? 'defender' : 'attacker' })
+        const toAttackers = fitsBeside(s, attackers, defenders, fleet)
+        const toDefenders = fitsBeside(s, defenders, attackers, fleet)
+        if (toAttackers === toDefenders) continue
+        joining.push({ fleet: fleet.id, side: toDefenders ? 'defender' : 'attacker' })
         stop(fleet)
       }
       s = withBattle(s, { ...battle, joining }, battle.id)
       continue
     }
-    // The sides form around the first fleet with an enemy here; a fleet hostile to neither side stays out.
+    // The sides form around the first fleet with an enemy here: its enemies that are not at war with one
+    // another, then those who fight all of them beside it. Anyone else stays out, and may join tomorrow.
     const first = fleets.find((f) => fleets.some((g) => navalHostile(s, g.country, f.country)))
     if (!first) continue
-    const theirs = fleets.filter((f) => navalHostile(s, f.country, first.country))
-    const ours = fleets.filter((f) => hostileToAll(s, theirs, f))
+    const ours = [first]
+    const theirs: Fleet[] = []
+    for (const f of fleets) if (fitsBeside(s, theirs, ours, f)) theirs.push(f)
+    for (const f of fleets) {
+      if (!ours.includes(f) && fitsBeside(s, ours, theirs, f)) ours.push(f)
+    }
     const allArrived = (side: readonly Fleet[]) => side.every((f) => arrived.has(f.id))
     const attackers = allArrived(theirs) && !allArrived(ours) ? theirs : ours
     const defenders = attackers === ours ? theirs : ours
@@ -274,33 +291,33 @@ function shareMorale(rules: GameRules, fleets: readonly Fleet[], total: Fixed): 
 /** Each side's countries as the day starts, before any of its fleets sink. */
 type SideCountries = Record<BattleSideId, readonly string[]>
 
-/** Whether the sides fight on the war's opposite sides. */
-function warBattle(state: GameState, countries: SideCountries): boolean {
-  const a = countries.attacker[0]
-  const d = countries.defender[0]
-  const sideA = a === undefined ? null : sideOf(state, a)
-  const sideD = d === undefined ? null : sideOf(state, d)
-  return sideA !== null && sideD !== null && sideA !== sideD
+/**
+ * The war `fleet`'s country fights against a country of the other side, or null (pirates, or no war): its own
+ * in a battle shared across wars.
+ */
+function fleetWar(state: GameState, countries: SideCountries, fleet: Fleet): War | null {
+  const other = countries.attacker.includes(fleet.country) ? countries.defender : countries.attacker
+  return warsBetween(state, [fleet.country], other)[0] ?? null
 }
 
 /**
  * `fleet` gone with all hands. Its admiral is killed, or in a war battle captured on the game's dice when
  * the fleet is the attackers' (the captives the defenders hold); the player hears of their own.
  */
-function sinkFleet(state: GameState, rules: GameRules, fleet: Fleet, war: boolean): GameState {
+function sinkFleet(state: GameState, rules: GameRules, fleet: Fleet, war: War | null): GameState {
   let s = state
   if (fleet.admiral !== null) {
     const admiral = (s.navy.admirals[fleet.country] ?? []).find((a) => a.id === fleet.admiral)
     s = withoutAdmiral(s, fleet.country, fleet.admiral)
     let how: 'killed' | 'captured' = 'killed'
-    if (war && admiral && sideOf(s, fleet.country) === 'attackers') {
+    if (war && admiral && sideIn(war, fleet.country) === 'attackers') {
       const [roll, dice] = nextFloat(s.dice)
       s = { ...s, dice }
-      if (Math.floor(roll * ONE) < rules.navy.battle.admiralCaptured) {
+      const current = warById(s, war.id)
+      if (current && Math.floor(roll * ONE) < rules.navy.battle.admiralCaptured) {
         how = 'captured'
-        const current = s.war.current!
-        const captives = [...current.captives, { ...admiral, admiral: true as const }]
-        s = { ...s, war: { ...s.war, current: { ...current, captives } } }
+        const captive = { ...admiral, admiral: true as const, country: fleet.country }
+        s = withWar(s, { ...current, captives: [...current.captives, captive] })
       }
     }
     if (admiral && fleet.country === s.player) {
@@ -317,7 +334,6 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
     attacker: sideFleets(state, battle, 'attacker').map((f) => f.country),
     defender: sideFleets(state, battle, 'defender').map((f) => f.country),
   }
-  const war = warBattle(state, countries)
   let dice = state.dice
   const rolls = {} as Record<BattleSideId, number>
   for (const side of SIDES) {
@@ -387,7 +403,7 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
       sunk: sides[side].sunk + hit.sunk,
     }
   }
-  for (const fleet of emptied) s = sinkFleet(s, rules, fleet, war)
+  for (const fleet of emptied) s = sinkFleet(s, rules, fleet, fleetWar(s, countries, fleet))
   const fought: NavalBattle = { ...battle, ...sides, last: days }
   s = withBattle(s, fought, fought.id)
   const broken = (side: BattleSideId) => {
@@ -413,13 +429,13 @@ function endBattle(
 ): GameState {
   const { sunkWithinDays, sunkBelowShare } = rules.navy.battle
   const winner = otherSide(loser)
-  const war = warBattle(state, countries)
   const losers = sideFleets(state, battle, loser)
   const wholeSide =
     battle.day <= sunkWithinDays ||
     (battle[loser].startHull > 0 &&
       ratio(hullOf(shipsOf(losers)), battle[loser].startHull) < sunkBelowShare)
   let s = withBattle(state, null, battle.id)
+  const lost = new Set<string>()
   let retreated = 0
   let sunkShips = 0
   for (const fleet of losers) {
@@ -434,23 +450,22 @@ function endBattle(
       continue
     }
     sunkShips += fleet.ships.length
-    s = sinkFleet(s, rules, fleet, war)
+    lost.add(fleet.id)
+    s = sinkFleet(s, rules, fleet, fleetWar(s, countries, fleet))
   }
   const sunkEntirely = retreated === 0
   const sunk = { attacker: battle.attacker.sunk, defender: battle.defender.sunk }
   sunk[loser] += sunkShips
-  if (war) {
-    const { battlePoints } = rules.military.war
-    const points = sunkEntirely ? battlePoints.annihilated : battlePoints.won
-    const current = s.war.current!
-    const forAttackers = sideOf(s, countries[winner][0]!) === 'attackers'
-    s = {
-      ...s,
-      war: {
-        ...s.war,
-        current: { ...current, battles: current.battles + (forAttackers ? points : -points) },
-      },
-    }
+  // Each war counts the battle once: sunk entirely if every losing fleet of its own was.
+  const { battlePoints } = rules.military.war
+  for (const war of warsBetween(state, countries[loser], countries[winner])) {
+    const current = warById(s, war.id)
+    const won = countries[winner].find((c) => sideIn(war, c) !== null)
+    if (!current || won === undefined) continue
+    const beaten = losers.filter((f) => sideIn(war, f.country) !== null)
+    const points = beaten.every((f) => lost.has(f.id)) ? battlePoints.annihilated : battlePoints.won
+    const battles = current.battles + (sideIn(war, won) === 'attackers' ? points : -points)
+    s = withWar(s, { ...current, battles })
   }
   const player = s.player
   const mine = SIDES.find((side) => player !== null && countries[side].includes(player))

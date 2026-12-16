@@ -21,6 +21,7 @@ import {
   toNumber,
   wholePoints,
   type GameState,
+  warById,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
@@ -60,6 +61,8 @@ import { FactionPanel } from './FactionPanel'
 import { countryName } from './country-name'
 import { factionView, legitimacyShades, meterPlaceholder, topBarMeter } from './faction-view'
 import { ResearchPanel } from './ResearchPanel'
+import { worldLogView } from './world-log-view'
+import { WorldLogPanel } from './WorldLogPanel'
 import { DiplomacyPanel } from './DiplomacyPanel'
 import { diplomacyStat, diplomacyView, relationShades, relationSignature } from './diplomacy-view'
 import { decisionsView } from './decisions-view'
@@ -78,6 +81,9 @@ import {
   withRelationTo,
   withShipsDue,
   withSiteDue,
+  withAi,
+  withAllianceTo,
+  withDeclared,
   withPirates,
   withStock,
 } from './e2e-hook'
@@ -191,6 +197,10 @@ export function App({
         war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
         finishSite: (province, response) =>
           transform((s) => withSiteDue(s, content.rules, player, province, response)),
+        setAi: (on) => transform((s) => withAi(s, on)),
+        alliance: (country) => transform((s) => withAllianceTo(s, content.rules, player, country)),
+        declare: (attacker, target) =>
+          transform((s) => withDeclared(s, content.rules, attacker, target)),
       }),
     [transform, content, player],
   )
@@ -655,7 +665,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || state.peaceOpen}
+                inputBlocked={state.menuOpen || state.peaceWar !== null}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -804,7 +814,7 @@ export function App({
                   view={militaryPanelView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onSelectArmy={handleArmyClick}
-                  onMakePeace={() => dispatch({ type: 'openPeace' })}
+                  onMakePeace={(war) => dispatch({ type: 'openPeace', war })}
                   onClose={() => handleAction('panel.military')}
                 />
               ) : state.openPanel === 'navy' ? (
@@ -825,6 +835,14 @@ export function App({
                   view={factionView(game, content.rules, player, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.faction')}
+                />
+              ) : state.openPanel === 'worldLog' ? (
+                <WorldLogPanel
+                  view={(onlyTouching) =>
+                    worldLogView(game, content.rules, content.text, player, onlyTouching)
+                  }
+                  onSelectCountry={openDiplomacyOn}
+                  onClose={() => handleAction('panel.worldLog')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel
@@ -868,11 +886,12 @@ export function App({
                   {notice}
                 </div>
               )}
-              {state.peaceOpen && game.war.current && (
+              {state.peaceWar !== null && warById(game, state.peaceWar) && (
                 <PeaceDialog
                   game={game}
                   rules={content.rules}
                   player={player}
+                  war={state.peaceWar}
                   onOffer={(offer) => {
                     if (apply(player, { type: 'offerPeace', ...offer }).ok) {
                       dispatch({ type: 'closePeace' })

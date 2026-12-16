@@ -48,10 +48,13 @@ import {
 import { fixed, type Fixed } from './fixed'
 import type { GovernmentRules } from './government-rules'
 import { withManpower } from './manpower'
+import type { LogEntry, WorldRules } from './world-log'
+import { aiDay } from './ai'
+import type { AiRules } from './ai-rules'
 import { expireModifiers } from './modifiers'
 import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
-import { payReparations } from './peace'
+import { endWarsWithoutLand, payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
@@ -84,6 +87,8 @@ export interface GameRules {
   navy: NavyRules
   research: ResearchRules
   factions: FactionRules
+  world: WorldRules
+  ai: AiRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */
   start: {
     /** Each owned land province's owner; land absent from it is unowned. */
@@ -141,7 +146,7 @@ export interface GameState {
   military: MilitaryState
   /** Fleets, ship orders, refits, merchant fleets, admirals and naval battles. */
   navy: NavyState
-  /** Claims, the claim being justified, the one war, and the peace terms still running. */
+  /** Claims, the claims being justified, the wars, the truces, and the peace terms still running. */
   war: WarState
   /** Every country's research. */
   research: ResearchState
@@ -151,13 +156,22 @@ export interface GameState {
   greatRevolts: readonly GreatRevolt[]
   /** The colonies in the making, by province. */
   colonization: Readonly<Record<string, ColonySite>>
+  /** What happened between countries, newest last. */
+  log: readonly LogEntry[]
+  /** Whether the AI plays the other countries (off in most tests). */
+  ai: boolean
 }
 
 /**
  * A game on the scenario's start date, with its first year's harvest rolled, played as `player`, the
  * player's yearly events scheduled for the rest of the year.
  */
-export function newGame(rules: GameRules, seed: number, player: string | null = null): GameState {
+export function newGame(
+  rules: GameRules,
+  seed: number,
+  player: string | null = null,
+  { ai = false }: { ai?: boolean } = {},
+): GameState {
   const provinces = startingProvinces(rules)
   const state: GameState = {
     day: toDayNumber(rules.calendar, rules.startDate),
@@ -175,6 +189,8 @@ export function newGame(rules: GameRules, seed: number, player: string | null = 
     factions: startingFactions(rules),
     greatRevolts: [],
     colonization: {},
+    log: [],
+    ai,
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -275,7 +291,7 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   const date = fromDayNumber(rules.calendar, next.day)
   const events = (s: GameState) => rollEvents(yearlyDay(s, rules), rules)
   if (date.day !== 1) {
-    return events(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules))
+    return events(aiDay(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules))
   }
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
@@ -285,11 +301,12 @@ export function advanceDay(state: GameState, rules: GameRules): GameState {
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
+  next = endWarsWithoutLand(next, rules)
   if (newYear) {
     next = rollAdmirals(rollCommanders(next, rules), rules)
     next = scheduleYearly(next, rules, next.day)
   }
-  return events(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules))
+  return events(aiDay(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules))
 }
 
 export function currentDate(state: GameState, rules: GameRules): GameDate {

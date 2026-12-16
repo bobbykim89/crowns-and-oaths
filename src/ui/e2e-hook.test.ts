@@ -4,6 +4,7 @@ import {
   fixed,
   percent,
   hasClaim,
+  hasTreaty,
   monthsToDays,
   newGame,
   PIRATES,
@@ -15,12 +16,15 @@ import {
   setStock,
   testRules,
   withColonies,
+  withEast,
   withSeaLane,
   withShipyard,
 } from '../sim/test-rules'
 import { advanceDay, applyCommand } from '../sim'
 import {
+  aiAtStart,
   e2eRules,
+  withAi,
   inRevolt,
   installE2EGameHook,
   installE2EHook,
@@ -36,6 +40,8 @@ import {
   withProjectFinished,
   withBuilding,
   withWarOn,
+  withAllianceTo,
+  withDeclared,
   routeZonesTo,
   withPirates,
 } from './e2e-hook'
@@ -87,6 +93,9 @@ test('the game hook is installed in e2e builds only', () => {
     finishResearch: () => {},
     building: () => {},
     finishSite: () => {},
+    setAi: () => {},
+    alliance: () => {},
+    declare: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -99,6 +108,15 @@ test('the game hook is installed in e2e builds only', () => {
   expect('__e2eGame' in globalThis).toBe(false)
   installE2EGameHook(hook, 'production')
   expect('__e2eGame' in globalThis).toBe(false)
+})
+
+test('a new game has the AI on, but in e2e builds, where a test turns it on through the hook', () => {
+  expect(aiAtStart('production')).toBe(true)
+  expect(aiAtStart('e2e')).toBe(false)
+  expect(aiAtStart()).toBe(true)
+  const off = newGame(testRules(), 1, 'north')
+  expect(withAi(off, true).ai).toBe(true)
+  expect(withAi(withAi(off, true), false).ai).toBe(false)
 })
 
 test('e2e builds roll no events of their own, so a test meets only the events it fires', () => {
@@ -163,7 +181,7 @@ test('the war hooks set a relationship, grant a claim and add battle points', ()
   expect(hasClaim(claimed, rules, 'north', 'south')).toBe(true)
   expect(claimed.war.claims.at(-1)!.until).toBe(g.day + monthsToDays(rules, 5 * 12))
   const war = declareWar(g, rules, 'north', 'south')
-  expect(withBattlePoints(war, 60).war.current!.battles).toBe(fixed(60))
+  expect(withBattlePoints(war, 60).war.wars[0]!.battles).toBe(fixed(60))
   // At peace there are no battle points to set.
   expect(withBattlePoints(g, 60)).toBe(g)
 })
@@ -172,9 +190,23 @@ test('the war hook puts the player at war with a country, once', () => {
   const rules = testRules()
   const g = newGame(rules, 1, 'north')
   const war = withWarOn(g, rules, 'north', 'south')
-  expect(war.war.current?.sides.attackers).toContain('north')
-  expect(war.war.current?.sides.defenders).toContain('south')
+  expect(war.war.wars[0]?.sides.attackers).toContain('north')
+  expect(war.war.wars[0]?.sides.defenders).toContain('south')
   expect(withWarOn(war, rules, 'north', 'south')).toBe(war)
+})
+
+test("an ally's declaration asks the player to join; the hooks sign the alliance and declare", () => {
+  // North allied with south; south declares on east.
+  const rules = withEast((x) => (x.start.owners.e = 'east'))
+  const g = withAllianceTo(newGame(rules, 1, 'north'), rules, 'north', 'south')
+  expect(hasTreaty(g, rules, 'alliance', 'north', 'south')).toBe(true)
+  const war = withDeclared(g, rules, 'south', 'east')
+  expect(war.war.wars[0]?.sides.attackers).toEqual(['south'])
+  expect(war.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'ask',
+    ask: { kind: 'callToArms', caller: 'south' },
+  })
+  expect(withDeclared(war, rules, 'south', 'east')).toBe(war)
 })
 
 test("the ships hook makes every one of the player's ship orders due tomorrow", () => {

@@ -1,0 +1,142 @@
+import { regimentStrength } from './ai-strength'
+import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
+import { peaceMoves, warMoves } from './ai-war'
+import { profileOf } from './ai-rules'
+import { fromDayNumber } from './calendar'
+import { armyUpkeep } from './military'
+import { commanderSalary } from './commanders'
+import { applyCommand, commandRefusal, type Command } from './commands'
+import { isDormant } from './faction-rules'
+import type { GameRules, GameState } from './game'
+import { ownedBy } from './ownership'
+
+// The AI's turn: each AI country thinks once a month on its own day (crisis first, then its goals), issuing
+// commands through `applyCommand` like the player; a refused command is skipped.
+
+/** The countries the AI plays: those holding land, but the player and the sleeping. */
+export function aiCountries(state: GameState, rules: GameRules): readonly string[] {
+  return rules.countries.filter(
+    (c) =>
+      c !== state.player &&
+      state.countries[c] !== undefined &&
+      !isDormant(state, rules, c) &&
+      ownedBy(state, rules, c).length > 0,
+  )
+}
+
+/** Whether `country` thinks today: on the day of the month its place in the country list, mod 28, + 1. */
+export function thinksToday(state: GameState, rules: GameRules, country: string): boolean {
+  const index = rules.countries.indexOf(country)
+  return index >= 0 && fromDayNumber(rules.calendar, state.day).day === (index % 28) + 1
+}
+
+/** `command` applied for `country` if allowed; otherwise `state` unchanged. */
+function tryCommand(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: Command,
+): { state: GameState; ok: boolean } {
+  const result = applyCommand(state, rules, country, command)
+  return result.ok ? { state: result.state, ok: true } : { state, ok: false }
+}
+
+/**
+ * The crisis a think handles first: spending (regiments and commanders' salaries) over its army budget while the
+ * gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
+ * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
+ * whose army is gone dismissed with it. Only what can go counts: a regiment fighting a battle stays, and the
+ * savings come from the next one.
+ */
+function crisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
+  const gold = state.countries[country]!.stock.gold
+  const budget = armyBudget(state, rules, country)
+  let spending = upkeepOf(state, rules, country)
+  const short = () => spending > budget && gold < rules.ai.reserveMonths * spending
+  if (!short()) return []
+  const allowed = (command: Command) => commandRefusal(state, rules, country, command) === null
+  const moves: Command[] = []
+  const armies = Object.values(state.military.armies).filter((a) => a.country === country)
+  const leading = new Set(armies.map((a) => a.commander))
+  const salaryOf = new Map(
+    (state.military.commanders[country] ?? []).map((c) => [c.id, commanderSalary(rules, c)]),
+  )
+  const idle = [...salaryOf].filter(([id]) => !leading.has(id)).sort((a, b) => b[1] - a[1])
+  for (const [id, salary] of idle) {
+    if (!short()) return moves
+    const dismiss: Command = { type: 'dismissCommander', commander: id }
+    if (!allowed(dismiss)) continue
+    moves.push(dismiss)
+    spending -= salary
+  }
+  const regiments = armies
+    .flatMap((a) => a.regiments.map((r) => ({ r, a })))
+    .sort(
+      (x, y) =>
+        Number(y.r.mercenary !== null) - Number(x.r.mercenary !== null) ||
+        regimentStrength(rules, x.r) - regimentStrength(rules, y.r),
+    )
+  const left = new Map(armies.map((a) => [a.id, a.regiments.length]))
+  for (const { r, a } of regiments) {
+    if (!short()) return moves
+    const disband: Command = { type: 'disbandRegiment', regiment: r.id }
+    if (!allowed(disband)) continue
+    moves.push(disband)
+    spending -= armyUpkeep(rules, { ...a, regiments: [r] })
+    const remaining = left.get(a.id)! - 1
+    left.set(a.id, remaining)
+    if (remaining === 0 && a.commander !== null && short()) {
+      moves.push({ type: 'dismissCommander', commander: a.commander })
+      spending -= salaryOf.get(a.commander) ?? 0
+    }
+  }
+  return moves
+}
+
+/** What a think may issue, in order: each step names its commands for the state as it stands. */
+type Step = (state: GameState, rules: GameRules, country: string) => readonly Command[]
+
+const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
+
+/**
+ * One think of `country`: the crisis first, all of it, then its goals, at most `actionsPerMonth` commands
+ * issued.
+ */
+export function think(state: GameState, rules: GameRules, country: string): GameState {
+  let s = state
+  for (const command of crisisMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
+  let left = profileOf(rules, country).actionsPerMonth
+  for (const step of STEPS) {
+    for (const command of step(s, rules, country)) {
+      if (left <= 0) return s
+      const done = tryCommand(s, rules, country, command)
+      s = done.state
+      if (done.ok) left--
+    }
+  }
+  return s
+}
+
+/** Each of `country`'s armies due today takes its order. */
+function moveArmies(state: GameState, rules: GameRules, country: string): GameState {
+  let s = state
+  for (const id of Object.keys(state.military.armies)) {
+    const army = s.military.armies[id]
+    if (army?.country !== country || !armyDue(s, rules, army)) continue
+    const order = armyOrder(s, rules, army)
+    if (order !== null) s = tryCommand(s, rules, country, order).state
+  }
+  return s
+}
+
+/** The AI's day: nothing while it is off; each country whose day it is thinks, then its due armies move. */
+export function aiDay(state: GameState, rules: GameRules): GameState {
+  if (!state.ai) return state
+  let s = state
+  for (const country of aiCountries(state, rules)) {
+    if (thinksToday(s, rules, country)) s = think(s, rules, country)
+    s = moveArmies(s, rules, country)
+  }
+  return s
+}
