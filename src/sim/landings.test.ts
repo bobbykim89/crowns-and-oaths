@@ -34,10 +34,13 @@ function start(units: string[] = ['levy', 'levy', 'levy'], r: GameRules = rules)
   return addArmy(s, r, 'army-1', 'north', 'e', units)
 }
 
-function dominated(state: GameState, points: Record<string, number>): GameState {
-  const dominance: Record<string, Fixed> = {}
-  for (const [zone, p] of Object.entries(points)) dominance[zone] = fixed(p)
-  return { ...state, navy: { ...state.navy, dominance } }
+function dominated(state: GameState, points: Record<string, number>, country = 'north'): GameState {
+  const own: Record<string, Fixed> = {}
+  for (const [zone, p] of Object.entries(points)) own[zone] = fixed(p)
+  return {
+    ...state,
+    navy: { ...state.navy, dominance: { ...state.navy.dominance, [country]: own } },
+  }
 }
 
 function apply(state: GameState, command: Command, r: GameRules = rules): GameState {
@@ -52,7 +55,11 @@ const refusal = (state: GameState, command: Command, r: GameRules = rules) =>
 const land = (to: string): Command => ({ type: 'landArmy', army: 'army-1', to })
 
 test('the landing path runs from a zone the start touches to one the target touches', () => {
-  expect(landingPath(start(), rules, 'e', 'c')).toEqual(['north_sea', 'north_deep', 'south_sea'])
+  expect(landingPath(start(), rules, 'north', 'e', 'c')).toEqual([
+    'north_sea',
+    'north_deep',
+    'south_sea',
+  ])
 })
 
 test('the landing path keeps the weakest zone as strong as it can, then the fewest zones', () => {
@@ -64,13 +71,34 @@ test('the landing path keeps the weakest zone as strong as it can, then the fewe
     north_sea: 100,
     south_sea: 100,
   })
-  expect(landingPath(strongWest, west, 'e', 'c')).toEqual([
+  expect(landingPath(strongWest, west, 'north', 'e', 'c')).toEqual([
     'north_sea',
     'west_a',
     'west_b',
     'south_sea',
   ])
-  expect(landingPath(s, west, 'e', 'c')).toEqual(['north_sea', 'north_deep', 'south_sea'])
+  expect(landingPath(s, west, 'north', 'e', 'c')).toEqual(['north_sea', 'north_deep', 'south_sea'])
+})
+
+test("a landing follows its own country's dominance, not the player's", () => {
+  const s = start([], west)
+  // South (an AI) holds the west way; the player, north, holds the short one.
+  const both = dominated(
+    dominated(s, { north_deep: 100, north_sea: 100, south_sea: 100 }),
+    { north_deep: 20, west_a: 60, west_b: 60, north_sea: 100, south_sea: 100 },
+    'south',
+  )
+  expect(landingPath(both, west, 'south', 'c', 'e')).toEqual([
+    'south_sea',
+    'west_b',
+    'west_a',
+    'north_sea',
+  ])
+  expect(landingPath(both, west, 'north', 'e', 'c')).toEqual([
+    'north_sea',
+    'north_deep',
+    'south_sea',
+  ])
 })
 
 test('a landing needs one cargo per 1,000 soldiers, rounded up', () => {

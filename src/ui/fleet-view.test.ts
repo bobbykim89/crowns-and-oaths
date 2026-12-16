@@ -181,7 +181,7 @@ test('a pirate fleet is titled Pirates', () => {
 test('the zone tooltip gives the dominance and the fleets there', () => {
   // Seirone's and Dagoria's standing fleets both keep station in the Grey Reach.
   let g = addPirateFleet(start(), rules, 'grey_reach', 2)
-  g = { ...g, navy: { ...g.navy, dominance: { grey_reach: fixed(35) } } }
+  g = { ...g, navy: { ...g.navy, dominance: { [player]: { grey_reach: fixed(35) } } } }
   const seirone = fleetsOf(g, player)[0]!
   const dagoria = fleetsOf(g, 'dagoria')[0]!
   expect(zoneTooltip(g, rules, text, 'grey_reach')).toEqual([

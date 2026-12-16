@@ -87,17 +87,17 @@ export const METER_INPUTS: {
   coloniesSettled: (state, _rules, country, input) =>
     input.amount * (state.factions[country]?.tally?.settled ?? 0),
   // While the lanes the scenario names are held below the edge; nothing with none named.
-  colonialLink: (state, rules, _country, input) =>
-    rules.start.colonialLanes.length > 0 && laneDominance(state, rules) < input.below
+  colonialLink: (state, rules, country, input) =>
+    rules.start.colonialLanes.length > 0 && laneDominance(state, rules, country) < input.below
       ? input.amount
       : 0,
 }
 
-/** The player's dominance over the colonial lanes, averaged, in points; 0 with none named. */
-export function laneDominance(state: GameState, rules: GameRules): Fixed {
+/** `country`'s dominance over the colonial lanes, averaged, in points; 0 with none named. */
+export function laneDominance(state: GameState, rules: GameRules, country: string): Fixed {
   const lanes = rules.start.colonialLanes
   if (lanes.length === 0) return 0
-  const total = lanes.reduce((sum, z) => sum + dominanceOf(state, z), 0)
+  const total = lanes.reduce((sum, z) => sum + dominanceOf(state, country, z), 0)
   return roundDiv(total, lanes.length)
 }
 

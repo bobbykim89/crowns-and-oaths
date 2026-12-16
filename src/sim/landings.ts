@@ -102,12 +102,13 @@ function fewestZones(
 }
 
 /**
- * The voyage from shore `from` to shore `to`: the path whose weakest zone has the highest player dominance,
+ * `country`'s voyage from shore `from` to shore `to`: the path whose weakest zone has its highest dominance,
  * then the fewest zones, then map order; null when no sea joins them.
  */
 export function landingPath(
   state: GameState,
   rules: GameRules,
+  country: string,
   from: string,
   to: string,
 ): string[] | null {
@@ -115,11 +116,11 @@ export function landingPath(
   const targets = new Set(rules.seas.filter((z) => z.touches.includes(to)).map((z) => z.key))
   if (sources.length === 0 || targets.size === 0) return null
   const seas = new Map(rules.seas.map((z) => [z.key, z]))
-  const levels = [...new Set(rules.seas.map((z) => dominanceOf(state, z.key)))].sort(
+  const levels = [...new Set(rules.seas.map((z) => dominanceOf(state, country, z.key)))].sort(
     (a, b) => b - a,
   )
   for (const level of levels) {
-    const path = fewestZones(seas, sources, targets, (z) => dominanceOf(state, z) >= level)
+    const path = fewestZones(seas, sources, targets, (z) => dominanceOf(state, country, z) >= level)
     if (path) return path
   }
   return null
@@ -127,7 +128,7 @@ export function landingPath(
 
 /**
  * The penalty `country`'s army landing in `to` takes today: the supported one when a fleet of `country` on a
- * landing support operation stands at sea, not retreating, in a zone `to` touches where the player's dominance
+ * landing support operation stands at sea, not retreating, in a zone `to` touches where `country`'s dominance
  * is at least `supportDominance`; the full one otherwise.
  */
 export function landingPenalty(
@@ -142,7 +143,7 @@ export function landingPenalty(
     if (f.country !== country || f.docked || f.retreating || !zones.has(f.place)) return false
     const duty = state.navy.duties[f.id]
     const op = duty ? state.navy.operations[duty.operation] : undefined
-    return op?.kind === 'support' && dominanceOf(state, f.place) >= supportDominance
+    return op?.kind === 'support' && dominanceOf(state, country, f.place) >= supportDominance
   })
   return supported ? supportedPenalty : penalty
 }
@@ -169,7 +170,7 @@ export function landingProblem(
   if (!state.provinces[to] || !isShore(rules, to)) return refuse('notShore')
   if (to === army.province) return refuse('alreadyThere')
   if (!mayEnter(state, rules, country, to)) return refuse('closed', { province: to })
-  if (!landingPath(state, rules, army.province, to)) return refuse('noSeaPath')
+  if (!landingPath(state, rules, country, army.province, to)) return refuse('noSeaPath')
   const need = cargoNeeded(rules, army)
   const free = cargoOf(state, rules, country)
   if (free < need) return refuse('transports', { need: String(need), free: String(free) })
@@ -183,7 +184,7 @@ export function applyLanding(
   army: Army,
   to: string,
 ): GameState {
-  const zones = landingPath(state, rules, army.province, to)!
+  const zones = landingPath(state, rules, army.country, army.province, to)!
   const need = cargoNeeded(rules, army)
   const fleet = state.navy.merchant[army.country] ?? { caravel: 0, carrack: 0 }
   const caravelCargo = shipOf(rules, 'caravel').cargo

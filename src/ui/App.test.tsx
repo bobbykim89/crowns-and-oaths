@@ -1081,7 +1081,7 @@ test('landing support takes one click on a zone', () => {
  * Seirone's Army 1, three regiments of it, in Torvik (16) on the coast; Kaskimaa (17), another Seirone shore;
  * and the first sea zone (41) of the voyage between them.
  */
-const firstZone = landingPath(seirone0, content.rules, 'torvik', 'kaskimaa')![0]!
+const firstZone = landingPath(seirone0, content.rules, 'seirone', 'torvik', 'kaskimaa')![0]!
 const landingMap: GameMap = {
   ...armyMap,
   provinces: [

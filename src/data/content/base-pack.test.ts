@@ -2155,7 +2155,7 @@ test("Seirone lands half of Army 1 on Aidmir's Saltmere shore in a war", () => {
   const { rules } = content()
   let s = saltmereStart(3)
   const army = armiesOf(s, 'seirone')[0]!.id
-  expect(landingPath(s, rules, 'torvik', 'quinara')).toEqual(['whale_road', 'saltmere'])
+  expect(landingPath(s, rules, 'seirone', 'torvik', 'quinara')).toEqual(['whale_road', 'saltmere'])
   const r = applyCommand(s, rules, 'seirone', { type: 'landArmy', army, to: 'quinara' })
   if (!r.ok) throw new Error(r.refusal.reason)
   s = r.state

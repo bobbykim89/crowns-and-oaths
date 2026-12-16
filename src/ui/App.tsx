@@ -249,7 +249,9 @@ export function App({
     () => map.provinces.filter((p) => p.kind === 'sea').map((p) => [p.id, p.key] as const),
     [map],
   )
-  const dominancePoints = seaIds.map(([, key]) => Math.round(toNumber(dominanceOf(game, key))))
+  const dominancePoints = seaIds.map(([, key]) =>
+    game.player === null ? 0 : Math.round(toNumber(dominanceOf(game, game.player, key))),
+  )
   const dominanceKey = dominancePoints.join(',')
   const dominance = useMemo(
     () => ({

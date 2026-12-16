@@ -207,7 +207,7 @@ test('no pirates where dominance is 50 or more', () => {
   const s = routed(sure)
   const held = {
     ...s,
-    navy: { ...s.navy, dominance: { north_sea: fixed(50), north_deep: fixed(60) } },
+    navy: { ...s.navy, dominance: { north: { north_sea: fixed(50), north_deep: fixed(60) } } },
   }
   expect(pirateFleets(spawnPiratesDay(held, sure)).map((f) => f.place)).toEqual(['south_sea'])
 })

@@ -44,7 +44,7 @@ test('a task starts with its deadline and succeeds when met', () => {
   // Not met: nothing.
   expect(tasksDay(g, rules)).toEqual(g)
   // Dominance 75 in south_sea, which c (south's) touches.
-  const held = { ...g, navy: { ...g.navy, dominance: { south_sea: fixed(75) } } }
+  const held = { ...g, navy: { ...g.navy, dominance: { north: { south_sea: fixed(75) } } } }
   const done = tasksDay(held, rules)
   expect(done.countries.north!.tasks).toEqual([])
   expect(goldOf(done) - goldOf(held)).toBe(fixed(100))

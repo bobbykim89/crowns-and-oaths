@@ -291,16 +291,18 @@ test('a battle started the day after the landing has no penalty', () => {
 test('landing support at 75 dominance cuts the penalty to -20%', () => {
   let s = addFleet(start(), rules, 'fleet-5', 'north', 'south_sea', ['caravel'])
   s = apply(s, { type: 'startSupport', fleet: 'fleet-5', zone: 'south_sea' })
-  const at = (points: number): GameState => ({
+  const at = (points: number, country = 'north'): GameState => ({
     ...s,
-    navy: { ...s.navy, dominance: { south_sea: fixed(points) } },
+    navy: { ...s.navy, dominance: { [country]: { south_sea: fixed(points) } } },
   })
   expect(landingPenalty(at(75), rules, 'north', 'c')).toBe(-200_000)
   expect(landingPenalty(at(74), rules, 'north', 'c')).toBe(-500_000)
+  // Landing support counts its own country's dominance: south's 100 there doesn't help north.
+  expect(landingPenalty(at(100, 'south'), rules, 'north', 'c')).toBe(-500_000)
   // No fleet on support there: dominance alone doesn't do it.
   const unsupported = {
     ...start(),
-    navy: { ...start().navy, dominance: { south_sea: fixed(100) } },
+    navy: { ...start().navy, dominance: { north: { south_sea: fixed(100) } } },
   }
   expect(landingPenalty(unsupported, rules, 'north', 'c')).toBe(-500_000)
 })

@@ -173,8 +173,8 @@ export interface NavyState {
   waiting: Readonly<Record<string, string | null>>
   /** The day each shipyard last sent a "ship finished" notice. */
   noticed: Readonly<Record<string, number>>
-  /** The player's dominance in each sea zone, in Fixed points 0..100; a zone missing has 0. */
-  dominance: Readonly<Record<string, Fixed>>
+  /** Each country's dominance in each sea zone it has sailed, in Fixed points 0..100; one missing has 0. */
+  dominance: Readonly<Record<string, Readonly<Record<string, Fixed>>>>
   /** Each pirate fleet: the day it leaves. */
   pirates: Readonly<Record<string, { leaves: number }>>
   operations: Readonly<Record<string, Operation>>

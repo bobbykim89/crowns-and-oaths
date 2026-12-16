@@ -117,7 +117,7 @@ test('two fleets split three zones and dominance holds in all three', () => {
   s = days(s, 30)
   expect(fleet(s, 'fleet-3').place).toBe('south_sea')
   for (const zone of ['north_sea', 'north_deep', 'south_sea']) {
-    expect([zone, (s.navy.dominance[zone] ?? 0) > 0]).toEqual([zone, true])
+    expect([zone, (s.navy.dominance.north?.[zone] ?? 0) > 0]).toEqual([zone, true])
   }
 })
 

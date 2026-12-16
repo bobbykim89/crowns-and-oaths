@@ -505,7 +505,8 @@ export function fleetTooltip(game: GameState, rules: GameRules, text: Text, id: 
  * the player's, then other countries' by country and number, then pirates.
  */
 export function zoneTooltip(game: GameState, rules: GameRules, text: Text, zone: string): string[] {
-  const points = Math.round(toNumber(dominanceOf(game, zone)))
+  const points =
+    game.player === null ? 0 : Math.round(toNumber(dominanceOf(game, game.player, zone)))
   const rank = (f: Fleet) => (f.country === game.player ? 0 : f.country === PIRATES ? 2 : 1)
   const here = Object.values(game.navy.fleets)
     .filter((f) => f.place === zone)

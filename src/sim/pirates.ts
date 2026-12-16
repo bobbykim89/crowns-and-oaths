@@ -131,7 +131,7 @@ export function spawnPiratesDay(state: GameState, rules: GameRules): GameState {
     const here = pirates()
     if (here.some((f) => f.place === zone)) continue
     if (here.filter((f) => waterOf.get(f.place) === water).length >= cap(water)) continue
-    const chance = spawnChance(rules, s.navy.dominance[zone] ?? 0)
+    const chance = spawnChance(rules, s.navy.dominance[player]?.[zone] ?? 0)
     if (chance === 0) continue
     const [roll, afterRoll] = nextFloat(s.dice)
     s = { ...s, dice: afterRoll }

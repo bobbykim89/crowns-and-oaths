@@ -463,9 +463,20 @@ const repel: Effect = {
     ],
   },
 }
-const withDominance = (s: GameState, zone: string, points: number): GameState => ({
+const withDominance = (
+  s: GameState,
+  zone: string,
+  points: number,
+  country = 'north',
+): GameState => ({
   ...s,
-  navy: { ...s.navy, dominance: { ...s.navy.dominance, [zone]: fixed(points) } },
+  navy: {
+    ...s.navy,
+    dominance: {
+      ...s.navy.dominance,
+      [country]: { ...s.navy.dominance[country], [zone]: fixed(points) },
+    },
+  },
 })
 
 test('each protection adds 30% to repel the pirates', () => {
@@ -499,6 +510,11 @@ test('each protection adds 30% to repel the pirates', () => {
   )
   const held = withDominance(guarded, 'north_sea', 50)
   expect(protections(held, rules, 'north', 'e', fixed(50))).toBe(3)
+  // The dominance counted is the raided country's own, whoever the player is.
+  expect(protections({ ...held, player: 'south' }, rules, 'north', 'e', fixed(50))).toBe(3)
+  expect(
+    protections(withDominance(guarded, 'north_sea', 90, 'south'), rules, 'north', 'e', fixed(50)),
+  ).toBe(2)
   // Three protections: 90% repelled.
   let repelled = 0
   for (let seed = 1; seed <= 2000; seed++) {
