@@ -75,6 +75,11 @@ export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: Diplomacy
               {line}
             </p>
           ))}
+          {selected.treaties.map((line) => (
+            <p key={line} className="muted" data-testid="diplomacy-treaty">
+              {line}
+            </p>
+          ))}
           {selected.claim !== '' && (
             <p data-testid="diplomacy-claim">
               {selected.claim} <WikiLink article="claims" />

@@ -77,6 +77,8 @@ export interface DiplomacyDetail {
   wars: readonly string[]
   /** "Truce with Leon until 1 March 154", one per truce. */
   truces: readonly string[]
+  /** "Alliance with Muberk", one per treaty it holds with a country other than the player; no embassies or embargoes. */
+  treaties: readonly string[]
   actions: readonly DiplomacyAction[]
 }
 
@@ -396,6 +398,18 @@ function detail(
     drift,
     wars: warLines(game, text, country),
     truces: truceLines(game, rules, text, country),
+    treaties: game.diplomacy.treaties
+      .filter((tr) => tr.kind !== 'embassy' && tr.kind !== 'embargo')
+      .filter(
+        (tr) =>
+          (tr.from === country || tr.to === country) && tr.from !== player && tr.to !== player,
+      )
+      .map((tr) =>
+        t(UI_TEXT.diplomacyTreatyWith, {
+          treaty: t(`treaty.${tr.kind}.name`),
+          country: styledName(game, text, tr.from === country ? tr.to : tr.from),
+        }),
+      ),
     actions,
   }
 }

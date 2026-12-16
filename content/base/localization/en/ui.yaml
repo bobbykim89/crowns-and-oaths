@@ -440,6 +440,8 @@ ui:
     peaceWhite: '{attacker} and {defender} made a white peace'
     separatePeace: '{leaver} made a separate peace with {with}'
     coalition: 'A coalition formed against {country}'
+    treatySigned: '{a} and {b} signed a treaty: {treaty}'
+    treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us
     empty: Nothing has happened between the nations yet.
   # Questions another country puts to the player, as pop-ups with two answers.
@@ -686,6 +688,7 @@ ui:
     relation: 'Relationship {value} (baseline {baseline})'
     atWarWith: 'At war with {enemies}'
     atWarBeside: 'At war with {enemies}, beside {allies}'
+    treatyWith: '{treaty} with {country}'
     improving: 'Improving: {change} a day'
     damaging: 'Damaging: {change} a day'
     drifting: 'Drifting back to {baseline}: {change} a month'
