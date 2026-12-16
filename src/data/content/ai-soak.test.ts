@@ -33,7 +33,7 @@ interface Run {
   start: number
   state: GameState
   wars: Map<string, WarSeen>
-  /** Wars declared while a truce stood between their leaders the day before. */
+  /** Wars declared while a truce between their leaders still stood, past the day it ends. */
   underTruce: number
   /**
    * Each country's longest run of days in debt (gold below 0) while it earns tax and pays for regiments,
@@ -70,7 +70,9 @@ function run(seed: number, years: number): Run {
     for (const war of state.war.wars) {
       if (wars.has(war.id)) continue
       wars.set(war.id, { id: war.id, since: war.since, end: null })
-      if (truceBetween(before, war.attacker, war.defender) !== null) underTruce++
+      // A truce ends on its `until` day: a war declared that day breaks none.
+      const truce = truceBetween(before, war.attacker, war.defender)
+      if (truce !== null && truce.until > state.day) underTruce++
     }
     const live = new Set(state.war.wars.map((w) => w.id))
     for (const seen of wars.values())
