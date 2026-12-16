@@ -141,13 +141,14 @@ test('with food to spare, no food route', () => {
   expect(foodRouteMove(s, east, 'south')).toEqual([])
 })
 
-/** `withEastLand` with both of south's merchants at work: a domestic route in c, then `abroad` to east. */
-function busy(abroad: 'food' | 'luxuries'): GameState {
+/** `withEastLand` with both of south's merchants at work: a domestic route in c, then `abroad` with east. */
+function busy(abroad: 'food' | 'luxuries' | 'buying food'): GameState {
   let s = withEastLand()
-  for (const command of [
-    { type: 'openDomesticRoute', province: 'c' },
-    sell('east', abroad),
-  ] as const) {
+  const away =
+    abroad === 'buying food'
+      ? ({ type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' } as const)
+      : sell('east', abroad)
+  for (const command of [{ type: 'openDomesticRoute', province: 'c' } as const, away]) {
     const done = applyCommand(s, east, 'south', command)
     if (!done.ok) throw new Error(`not opened: ${command.type}`)
     s = done.state
@@ -192,6 +193,27 @@ test('selling no food, the crisis closes the route that earned least last month'
   const mine = after.trade.routes.filter((r) => r.owner === 'south')
   expect(mine.some((r) => r.kind === 'international' && r.direction === 'buy')).toBe(true)
   expect(mine.some((r) => r.kind === 'international' && r.good === 'luxuries')).toBe(false)
+})
+
+test('the crisis never closes a route already buying food, though it pays out most', () => {
+  let s = busy('buying food')
+  const buying = routeId(s, (r) => r.kind === 'international')
+  s = {
+    ...s,
+    trade: {
+      ...s.trade,
+      routes: s.trade.routes.map((r) => ({
+        ...r,
+        lastMonth: {
+          moved: fixed(10),
+          gold: r.kind === 'domestic' ? fixed(2) : fixed(-1),
+          tariff: 0,
+        },
+      })),
+    },
+  }
+  const moves = foodRouteMove(s, east, 'south')
+  expect(moves.some((m) => m.type === 'routeAction' && m.route === buying)).toBe(false)
 })
 
 test('with no partner to buy food from, the crisis closes nothing', () => {

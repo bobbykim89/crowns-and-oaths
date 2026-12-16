@@ -168,4 +168,5 @@ one worth the most gold a month, above 0.
 
 Short of food, its crisis opens the best route buying food first, before the rest of its think. With every
 merchant at work, it first closes a route to free one: its route selling food, else the one that earned least
-last month (ties to the first opened). It closes nothing when no partner would sell it food.
+last month (ties to the first opened), never a route already buying food. It closes nothing when no partner
+would sell it food.

@@ -217,7 +217,7 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
 /**
  * What `country` does in a crisis, while its food is short: it opens a route buying food from the best partner.
  * With every merchant at work it first closes a route to free one: its route selling food, else the one that
- * earned least last month (ties to the first opened). It closes nothing when no partner would sell it food.
+ * earned least last month (ties to the first opened), never a route already buying food. It closes nothing when no partner would sell it food.
  */
 export function foodRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
   if (!state.countries[country] || !shortOfFood(state, rules, country)) return []
@@ -233,7 +233,12 @@ export function foodRouteMove(state: GameState, rules: GameRules, country: strin
   }
   const memo = newMemo()
   if (!buying.some((c) => valueOf(state, rules, country, c, memo) > 0)) return []
-  const mine = state.trade.routes.filter((r) => r.owner === country)
+  // A route already buying food is what the crisis wants: never one to close.
+  const mine = state.trade.routes.filter(
+    (r) =>
+      r.owner === country &&
+      !(r.kind === 'international' && r.good === 'food' && r.direction === 'buy'),
+  )
   const sellingFood = mine.find(
     (r) => r.kind === 'international' && r.good === 'food' && r.direction === 'sell',
   )
