@@ -22,7 +22,7 @@ import {
   type War,
 } from './war'
 import { treatyWants } from './ai-diplomacy'
-import { acceptance } from './treaties'
+import { acceptance, breakTreaty } from './treaties'
 import { warCommandRefusal } from './war-commands'
 import { BLOCKING_TREATIES, warSides, wouldJoin } from './war-sides'
 
@@ -199,6 +199,10 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   }
   if (readyForWar(state, rules, country, target)) {
     if (hasTreaty(state, rules, 'nonAggression', country, target)) {
+      // The pact is broken only for a war it can declare at once: the power, the relationship and the rest.
+      const broken = breakTreaty(state, rules, country, target, 'nonAggression')
+      const declare: Command = { type: 'declareWar', target }
+      if (warCommandRefusal(broken, rules, country, declare) !== null) return moves
       moves.push({ type: 'breakTreaty', target, treaty: 'nonAggression' })
     }
     moves.push({ type: 'declareWar', target })

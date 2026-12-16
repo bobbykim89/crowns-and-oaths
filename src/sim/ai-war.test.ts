@@ -355,6 +355,44 @@ test('it breaks a non-aggression pact only to declare war on a rival, in the sam
   expect(warsOf(after, 'south').length).toBe(1)
 })
 
+/** `s` on south's next think day (day 2 of a month), the AI on. */
+function onThinkDay(s: GameState): GameState {
+  let day = s.day + 1
+  while (fromDayNumber(rules.calendar, day).day !== 2) day++
+  return { ...s, ai: true, day }
+}
+
+/** Ready, holding a pact with north and a claim on it at 25 points: a break and a declaration away. */
+function pactReady(r: GameRules = rules): GameState {
+  const s = withTreaty(ready(r), treaty('nonAggression', 'north', 'south', 0))
+  return withClaim(withRelation(s, 'south', 'north', 25), 'south', 'north', s.day + 1000)
+}
+
+test('without the power to declare, the AI keeps its non-aggression pact', () => {
+  // 5 points, below the 20 a declaration needs.
+  const s = withPower(pactReady(), 'south', 5)
+  expect(warMoves(s, rules, 'south').some((m) => m.type === 'breakTreaty')).toBe(false)
+  const after = aiDay(onThinkDay(s), rules)
+  expect(hasTreaty(after, rules, 'nonAggression', 'south', 'north')).toBe(true)
+  expect(warsOf(after, 'south')).toEqual([])
+})
+
+test('the AI breaks a pact only with an action left to declare in the same think', () => {
+  const moves = warMoves(pactReady(), rules, 'south')
+  // The break the last action the think has: the declaration would be cut off, so neither is issued.
+  const last = moves.findIndex((m) => m.type === 'breakTreaty') + 1
+  const r = aiWith(rules, [
+    testProfile('southern', {
+      rivals: ['north'],
+      attacks: 'rivalsAndNeighbours',
+      actionsPerMonth: last,
+    }),
+  ])
+  const after = aiDay(onThinkDay(pactReady(r)), r)
+  expect(hasTreaty(after, r, 'nonAggression', 'south', 'north')).toBe(true)
+  expect(warsOf(after, 'south')).toEqual([])
+})
+
 test('it never breaks an alliance or a defensive pact, nor a pact with a non-rival', () => {
   for (const kind of ['alliance', 'defensivePact'] as const) {
     const s = withTreaty(ready(), treaty(kind, 'north', 'south', 0))

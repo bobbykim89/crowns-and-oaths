@@ -107,6 +107,33 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   return moves
 }
 
+/**
+ * The commands at `i` issued as one: a pact broken and war declared on the same target go together, so a pact
+ * is never broken for a war that doesn't follow; anything else alone.
+ */
+function unitAt(commands: readonly Command[], i: number): readonly Command[] {
+  const [first, next] = [commands[i]!, commands[i + 1]]
+  return first.type === 'breakTreaty' && next?.type === 'declareWar' && next.target === first.target
+    ? [first, next]
+    : [first]
+}
+
+/** `commands` applied for `country` in order if every one is allowed; otherwise `state` unchanged. */
+function tryAll(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  commands: readonly Command[],
+): { state: GameState; ok: boolean } {
+  let s = state
+  for (const command of commands) {
+    const done = tryCommand(s, rules, country, command)
+    if (!done.ok) return { state, ok: false }
+    s = done.state
+  }
+  return { state: s, ok: true }
+}
+
 /** What a think may issue, in order: each step names its commands for the state as it stands. */
 type Step = (state: GameState, rules: GameRules, country: string) => readonly Command[]
 
@@ -131,11 +158,15 @@ export function think(state: GameState, rules: GameRules, country: string): Game
     s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth
   goals: for (const step of STEPS) {
-    for (const command of step(s, rules, country)) {
+    const commands = step(s, rules, country)
+    for (let i = 0; i < commands.length;) {
       if (left <= 0) break goals
-      const done = tryCommand(s, rules, country, command)
+      const unit = unitAt(commands, i)
+      i += unit.length
+      if (unit.length > left) continue
+      const done = tryAll(s, rules, country, unit)
       s = done.state
-      if (done.ok) left--
+      if (done.ok) left -= unit.length
     }
   }
   for (const step of ONE_EACH) {
