@@ -48,16 +48,17 @@ function spareFood(state: GameState, rules: GameRules, country: string): Fixed {
   return Math.max(0, food - foodDemand(state, rules, country) * rules.trade.food.spareAboveDays)
 }
 
-/** What `country` could sell of `good` (≥ 0): food above its reserve, a month of today's spare luxuries, else its stock. */
+/** What `country` could sell of food or luxuries (≥ 0): food above its reserve, a month of today's spare luxuries. */
 function spareOf(state: GameState, rules: GameRules, country: string, good: TradeGood): Fixed {
-  const here = state.countries[country]!
   if (good === 'food') return spareFood(state, rules, country)
-  if (good === 'luxuries')
-    return Math.max(0, 30 * (here.luxuriesToday.made - here.luxuriesToday.sold))
-  return Math.max(0, here.stock[good])
+  const today = state.countries[country]!.luxuriesToday
+  return Math.max(0, 30 * (today.made - today.sold))
 }
 
-/** Whether `partner` wants `good` bought from abroad: food below its wanted days, luxuries below its wants. */
+/**
+ * Whether `partner` wants `good` bought from abroad: food below its wanted days, luxuries below its wants.
+ * Never any other good: a partner would buy those unasked, without limit, so the AI doesn't sell them.
+ */
 function partnerWants(
   state: GameState,
   rules: GameRules,
@@ -71,13 +72,13 @@ function partnerWants(
     const t = there.luxuriesToday
     return t.wanted > t.made - t.sold + mul(t.bought, rules.trade.luxuries.foreignWeight)
   }
-  return true
+  return false
 }
 
 /**
  * Gold a month `command`'s new route would bring `country`. Domestic: its province's tax × the domestic bonus,
- * 30 days. Selling: the route's capacity or the spare's value, whichever is less, plus the tariff, food and
- * luxuries only to a partner that wants them. Buying food, while short: `foodShortWeight` × the capacity, from
+ * 30 days. Selling: the route's capacity or the spare's value, whichever is less, plus the tariff; only food
+ * and luxuries, and only to a partner that wants them. Buying food, while short: `foodShortWeight` × the capacity, from
  * a partner with food to spare; buying anything else is worth nothing. A sea route's is cut to its share of
  * cargo ships.
  */

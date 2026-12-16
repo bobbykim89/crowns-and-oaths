@@ -151,9 +151,11 @@ At each think, outside its monthly actions, an AI country with a free merchant o
 one worth the most gold a month, above 0.
 
 - **Domestic:** 30 days of the province's tax × the domestic bonus (5%).
-- **Selling:** the new route's capacity (one merchant at the starting relationship) or the spare's value,
-  whichever is less, plus the tariff. The spare is food above 60 days of demand, a month of today's unsold
-  luxuries, or the stock of any other good. It sells food and luxuries only to a partner that wants them.
+- **Selling:** only food and luxuries, and only to a partner that wants them. A partner buys any other good it
+  is sold, without limit, so an AI selling goods, minerals, equipment or coal would drain its partner's gold
+  unasked (the player's above all, the first country in the list). The value is the new route's capacity (one
+  merchant at the starting relationship) or the spare's value, whichever is less, plus the tariff. The spare
+  is food above 60 days of demand, or a month of today's unsold luxuries.
 - **Buying:** only food, only while its food stock is below 30 days of demand, from a partner with food to
   spare. Such a route is worth 3 × its capacity.
 - **By sea:** the value is cut to the share of the routes' need that its cargo ships cover, counting the new
