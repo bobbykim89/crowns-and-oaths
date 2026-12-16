@@ -45,9 +45,9 @@ function tryCommand(
 }
 
 /**
- * The crisis a think handles first. In debt, it fires its costliest advisor (ties by type), one a think. Then
- * spending (regiments and commanders' salaries) over its army budget while the
- * gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
+ * The crisis a think handles first. In debt, it fires its costliest advisor (ties by type), one a think, and
+ * dismisses every commander leading no army. Then spending (regiments and commanders' salaries) over its army
+ * budget while the gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
  * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
  * whose army is gone dismissed with it. Only what can go counts: a regiment fighting a battle stays, and the
  * savings come from the next one.
@@ -68,7 +68,6 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   const budget = armyBudget(state, rules, country)
   let spending = upkeepOf(state, rules, country)
   const short = () => spending > budget && gold < rules.ai.reserveMonths * spending
-  if (!short()) return moves
   const allowed = (command: Command) => commandRefusal(state, rules, country, command) === null
   const armies = Object.values(state.military.armies).filter((a) => a.country === country)
   const leading = new Set(armies.map((a) => a.commander))
@@ -76,13 +75,15 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
     (state.military.commanders[country] ?? []).map((c) => [c.id, commanderSalary(rules, c)]),
   )
   const idle = [...salaryOf].filter(([id]) => !leading.has(id)).sort((a, b) => b[1] - a[1])
+  // In debt, a commander leading no army goes whatever the budget says; otherwise only while short.
   for (const [id, salary] of idle) {
-    if (!short()) return moves
+    if (gold >= 0 && !short()) break
     const dismiss: Command = { type: 'dismissCommander', commander: id }
     if (!allowed(dismiss)) continue
     moves.push(dismiss)
     spending -= salary
   }
+  if (!short()) return moves
   const regiments = armies
     .flatMap((a) => a.regiments.map((r) => ({ r, a })))
     .sort(

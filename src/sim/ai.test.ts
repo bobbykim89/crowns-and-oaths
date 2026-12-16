@@ -121,6 +121,18 @@ test('a think in debt dismisses a commander without an army before disbanding a 
   expect(first.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['levy', 'knight'])
 })
 
+test('a think in debt dismisses every commander leading no army, though its budget would carry them', () => {
+  let s = onlyArmies(game(), [])
+  const idle = { ...s.military.candidates.south![0]!, id: 'commander-idle' }
+  s = { ...s, military: { ...s.military, commanders: { ...s.military.commanders, south: [idle] } } }
+  // An income of 20 allows 8 a month, far above one commander's salary.
+  s = earning(s, 'south', 20)
+  const think = (t: GameState) => aiDay({ ...eveOfSouth(t), day: eveOfSouth(t).day + 1 }, rules)
+  expect(think(setStock(s, 'south', 'gold', -fixed(1))).military.commanders.south).toEqual([])
+  // Out of debt, the budget decides: it keeps him.
+  expect(think(setStock(s, 'south', 'gold', fixed(1))).military.commanders.south).toEqual([idle])
+})
+
 test('a think over its budget on a thin treasury sheds regiments down to its share at once', () => {
   // 3 knights and 4 levies cost 5.3 a month; an income of 10 allows 4 (40%) and 5 gold can't carry the gap.
   let s = onlyArmies(game(), [])
