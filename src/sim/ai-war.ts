@@ -199,10 +199,12 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   }
   if (readyForWar(state, rules, country, target)) {
     if (hasTreaty(state, rules, 'nonAggression', country, target)) {
-      // The pact is broken only for a war it can declare at once: the power, the relationship and the rest.
+      // The pact is broken only for a war it can declare at once (the power, the relationship and the rest)
+      // and is still ready for once the break has cost it standing with its allies.
       const broken = breakTreaty(state, rules, country, target, 'nonAggression')
       const declare: Command = { type: 'declareWar', target }
       if (warCommandRefusal(broken, rules, country, declare) !== null) return moves
+      if (!readyForWar(broken, rules, country, target)) return moves
       moves.push({ type: 'breakTreaty', target, treaty: 'nonAggression' })
     }
     moves.push({ type: 'declareWar', target })

@@ -156,7 +156,9 @@ short of 0 by the least, with a relationship below 100. Otherwise, as in 13a, it
 An improve stops at 100, or at 70 unless a short want still needs it.
 
 It breaks a treaty only to declare war: a non-aggression pact with a rival it is ready to fight. The pact no
-longer shields a rival from being its war target, and the think breaks it and declares in the same month.
+longer shields a rival from being its war target, and the think breaks it and declares in the same month, both
+or neither. It breaks one only when it could declare at once (power, relationship) and would still be ready
+once the break has cost it standing with everyone, its allies included.
 Alliances, defensive pacts and pacts with non-rivals still hold.
 
 ## Faction diplomacy notes

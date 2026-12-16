@@ -393,6 +393,29 @@ test('the AI breaks a pact only with an action left to declare in the same think
   expect(warsOf(after, 'south')).toEqual([])
 })
 
+test('the AI breaks a pact only when it is still ready for war once the break has cost it allies', () => {
+  // South's three knights alone can't face north's three and a levy; with east's three, allied, they can.
+  // East joins at 50 or more with south (offset −50); a break costs south 5 with everyone.
+  const r = aiWith(
+    withEast((x) => (x.start.owners.d = 'east')),
+    [testProfile('southern', { rivals: ['north'], attacks: 'rivalsAndNeighbours' })],
+  )
+  const at = (points: number) => {
+    let s = withTreaty(pactReady(r), treaty('alliance', 'south', 'east', 0))
+    s = addArmy(s, r, 'army-3', 'north', 'b', ['knight', 'knight', 'knight'])
+    s = addArmy(s, r, 'army-4', 'east', 'd', ['knight', 'knight', 'knight'])
+    return withRelation(s, 'south', 'east', points)
+  }
+  const pairOf = (s: GameState) =>
+    warMoves(s, r, 'south').filter((m) => m.type !== 'relationAction')
+  expect(readyForWar(at(50), r, 'south', 'north')).toBe(true)
+  expect(pairOf(at(50))).toEqual([])
+  expect(pairOf(at(55))).toEqual([
+    { type: 'breakTreaty', target: 'north', treaty: 'nonAggression' },
+    { type: 'declareWar', target: 'north' },
+  ])
+})
+
 test('it never breaks an alliance or a defensive pact, nor a pact with a non-rival', () => {
   for (const kind of ['alliance', 'defensivePact'] as const) {
     const s = withTreaty(ready(), treaty(kind, 'north', 'south', 0))
