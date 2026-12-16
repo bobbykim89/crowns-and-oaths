@@ -1,5 +1,5 @@
 import { outsideEconomy } from './economy-state'
-import { mul } from './fixed'
+import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
   charge,
@@ -202,6 +202,42 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
 }
 
 /**
+ * What a day's raid of `zone` by `raider` would take from each province touching it that a country the raider
+ * may raid owns and keeps in its economy: the raid share of its tax after corruption (gold) and of its farming
+ * (food), never more than the owner holds.
+ */
+function raidTakings(
+  state: GameState,
+  rules: GameRules,
+  raider: string,
+  zone: string,
+): { owner: string; gold: Fixed; food: Fixed }[] {
+  const share = rules.navy.operations.raidShare
+  const takings: { owner: string; gold: Fixed; food: Fixed }[] = []
+  for (const key of rules.seas.find((z) => z.key === zone)?.touches ?? []) {
+    const here = state.provinces[key]
+    const owner = here?.owner ?? null
+    if (!here || owner === null || !mayRaid(state, rules, raider, owner) || outsideEconomy(here)) {
+      continue
+    }
+    const out = provinceOutput(state, rules, key)
+    const enemy = state.countries[owner]!
+    const gold = Math.min(Math.max(0, enemy.stock.gold), mul(out.tax + out.corruption, share))
+    const food = Math.min(Math.max(0, enemy.stock.food), mul(out.farming, share))
+    takings.push({ owner, gold, food })
+  }
+  return takings
+}
+
+/** What a day's raid of `zone` by `raider` would take: its gold, and its food at the food's trade value. */
+export function raidYield(state: GameState, rules: GameRules, raider: string, zone: string): Fixed {
+  return raidTakings(state, rules, raider, zone).reduce(
+    (sum, t) => sum + t.gold + mul(t.food, rules.trade.values.food),
+    0,
+  )
+}
+
+/**
  * Each raid with one of its fleets holding its zone (at sea there, not fighting or retreating), once per raider
  * and zone however many raids it gave there, takes the raid
  * share of the day's tax after corruption and farming of every province touching the zone that a country the
@@ -210,7 +246,6 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
  */
 export function raidDay(state: GameState, rules: GameRules): GameState {
   let s = state
-  const share = rules.navy.operations.raidShare
   const taken = new Set<string>()
   for (const op of Object.values(state.navy.operations)) {
     if (op.kind !== 'raid') continue
@@ -222,21 +257,7 @@ export function raidDay(state: GameState, rules: GameRules): GameState {
     })
     if (!holding) continue
     taken.add(`${op.country}:${zone}`)
-    for (const key of rules.seas.find((z) => z.key === zone)?.touches ?? []) {
-      const here = s.provinces[key]
-      const owner = here?.owner ?? null
-      if (
-        !here ||
-        owner === null ||
-        !mayRaid(s, rules, op.country, owner) ||
-        outsideEconomy(here)
-      ) {
-        continue
-      }
-      const out = provinceOutput(s, rules, key)
-      const enemy = s.countries[owner]!
-      const gold = Math.min(Math.max(0, enemy.stock.gold), mul(out.tax + out.corruption, share))
-      const food = Math.min(Math.max(0, enemy.stock.food), mul(out.farming, share))
+    for (const { owner, gold, food } of raidTakings(s, rules, op.country, zone)) {
       s = charge(charge(s, owner, 'gold', 'raids', gold), op.country, 'gold', 'raids', -gold)
       s = charge(charge(s, owner, 'food', 'raids', food), op.country, 'food', 'raids', -food)
       const took = s.navy.raided[op.id]?.took ?? []

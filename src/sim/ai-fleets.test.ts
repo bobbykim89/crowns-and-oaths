@@ -1,0 +1,153 @@
+import { expect, test } from 'vitest'
+import { fleetMoves, fleetReady, patrolZones, raidZone } from './ai-fleets'
+import { applyCommand, type Command } from './commands'
+import { emptyLedger } from './economy-state'
+import { fixed } from './fixed'
+import { newGame, type GameRules, type GameState } from './game'
+import type { Fleet } from './navy'
+import { operationOf } from './operations'
+import type { ShipType } from './navy-rules'
+import { addFleet, setStock, withSeaLane, withWar } from './test-rules'
+
+// North (the player) holds e on north_sea; south (an AI) holds c on south_sea; north_deep lies between.
+const rules = withSeaLane()
+
+/** South earning 100 a month, rich, with a food route to north by sea (zones north_sea, north_deep, south_sea). */
+function traded(r: GameRules = rules): GameState {
+  let s = newGame(r, 1, 'north', { ai: true })
+  s = setStock(setStock(s, 'south', 'gold', fixed(1000)), 'south', 'food', fixed(100_000))
+  const ledger = emptyLedger()
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax: fixed(100) } }
+  s = { ...s, countries: { ...s.countries, south: { ...s.countries.south!, lastMonth } } }
+  return apply(s, { type: 'openRoute', partner: 'north', good: 'food', direction: 'sell' }, r)
+}
+
+/** `traded()` without its route. */
+const bare = (r: GameRules = rules): GameState => {
+  const s = traded(r)
+  return { ...s, trade: { ...s.trade, routes: [] } }
+}
+
+function apply(s: GameState, command: Command, r: GameRules = rules): GameState {
+  const result = applyCommand(s, r, 'south', command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+/** South's fleet `id` of `ships`, docked at c. */
+const docked = (s: GameState, id: string, ships: ShipType[], r: GameRules = rules) =>
+  addFleet(s, r, id, 'south', 'c', ships, 'c')
+
+const routeOf = (s: GameState) => s.trade.routes.find((r) => r.owner === 'south')!.id
+const ZONES = ['north_sea', 'north_deep', 'south_sea']
+
+const edit = (s: GameState, id: string, change: Partial<Fleet>): GameState => ({
+  ...s,
+  navy: { ...s.navy, fleets: { ...s.navy.fleets, [id]: { ...s.navy.fleets[id]!, ...change } } },
+})
+
+test('a damaged, low, retreating or busy fleet takes no job', () => {
+  let s = docked(traded(), 'fleet-1', ['caravel', 'caravel'])
+  const fleet = s.navy.fleets['fleet-1']!
+  expect(fleetReady(s, rules, fleet)).toBe(true)
+  const hurt = edit(s, 'fleet-1', { ships: fleet.ships.map((x) => ({ ...x, hull: x.hull / 3 })) })
+  expect(fleetReady(hurt, rules, hurt.navy.fleets['fleet-1']!)).toBe(false)
+  const low = edit(s, 'fleet-1', { morale: fleet.morale / 3 })
+  expect(fleetReady(low, rules, low.navy.fleets['fleet-1']!)).toBe(false)
+  const fled = edit(s, 'fleet-1', { retreating: true })
+  expect(fleetReady(fled, rules, fled.navy.fleets['fleet-1']!)).toBe(false)
+  expect(fleetMoves(hurt, rules, 'south')).toEqual([])
+  s = apply(s, { type: 'startConvoy', fleet: 'fleet-1', route: routeOf(s) })
+  expect(fleetReady(s, rules, s.navy.fleets['fleet-1']!)).toBe(false)
+  expect(fleetMoves(s, rules, 'south')).toEqual([])
+})
+
+test("in peace a ready fleet convoys its country's most valuable sea route", () => {
+  const s = docked(traded(), 'fleet-1', ['caravel'])
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'startConvoy', fleet: 'fleet-1', route: routeOf(s) },
+  ])
+})
+
+test('a second ready fleet patrols the zones of its sea routes', () => {
+  const s = docked(docked(traded(), 'fleet-1', ['caravel']), 'fleet-2', ['caravel'])
+  expect(patrolZones(s, rules, 'south')).toEqual(ZONES)
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'startConvoy', fleet: 'fleet-1', route: routeOf(s) },
+    { type: 'startPatrol', fleet: 'fleet-2', zones: ZONES },
+  ])
+})
+
+test("Leon's patrol adds the colonial lanes", () => {
+  const lanes = withSeaLane((r) => {
+    r.start.colonialLanes = ['north_sea']
+    r.ai = {
+      ...r.ai,
+      profiles: r.ai.profiles.map((p) =>
+        p.id === 'southern' ? { ...p, guardsColonialLanes: true } : p,
+      ),
+    }
+  })
+  expect(patrolZones(bare(lanes), lanes, 'south')).toEqual(['north_sea'])
+  expect(patrolZones(bare(), rules, 'south')).toEqual([])
+  const s = docked(bare(lanes), 'fleet-1', ['caravel'], lanes)
+  expect(fleetMoves(s, lanes, 'south')).toEqual([
+    { type: 'startPatrol', fleet: 'fleet-1', zones: ['north_sea'] },
+  ])
+})
+
+test('at war a ready fleet raids the enemy shore that yields most', () => {
+  const s = docked(withWar(bare(), ['south'], ['north']), 'fleet-1', ['caravel'])
+  expect(raidZone(s, rules, 'south')).toBe('north_sea')
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'startRaid', fleet: 'fleet-1', zone: 'north_sea' },
+  ])
+  // In peace there is nothing to raid.
+  expect(raidZone(docked(bare(), 'fleet-1', ['caravel']), rules, 'south')).toBeNull()
+})
+
+test('it skips a zone held by a stronger hostile fleet', () => {
+  let s = docked(withWar(bare(), ['south'], ['north']), 'fleet-1', ['caravel'])
+  s = addFleet(s, rules, 'fleet-8', 'north', 'north_sea', ['carrack', 'carrack'])
+  expect(raidZone(s, rules, 'south')).toBeNull()
+  expect(fleetMoves(s, rules, 'south')).toEqual([])
+})
+
+test('an idle fleet of six ships splits when a job has no fleet', () => {
+  const six = docked(traded(), 'fleet-1', Array<ShipType>(6).fill('caravel'))
+  expect(fleetMoves(six, rules, 'south')).toEqual([{ type: 'splitFleet', fleet: 'fleet-1' }])
+})
+
+test('a fleet of five does not split', () => {
+  const s = docked(traded(), 'fleet-1', Array<ShipType>(5).fill('caravel'))
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'startConvoy', fleet: 'fleet-1', route: routeOf(s) },
+  ])
+})
+
+test('a patrol whose zones no longer match its routes ends', () => {
+  let s = docked(traded(), 'fleet-1', ['caravel'])
+  s = apply(s, { type: 'startPatrol', fleet: 'fleet-1', zones: ['south_sea'] })
+  const op = operationOf(s, 'fleet-1')!.id
+  expect(fleetMoves(s, rules, 'south')).toEqual([{ type: 'endOperation', operation: op }])
+})
+
+test('a fleet whose orders are refused takes no job, and the next fleet takes it', () => {
+  // Every way out of c crosses the deep zone, where galleys can't sail.
+  const s = docked(docked(traded(), 'fleet-1', ['galley']), 'fleet-2', ['caravel'])
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'startConvoy', fleet: 'fleet-2', route: routeOf(s) },
+  ])
+})
+
+test('with no job left, extra ready fleets join the patrol, else stay', () => {
+  let s = docked(docked(traded(), 'fleet-1', ['caravel']), 'fleet-2', ['caravel'])
+  s = apply(s, { type: 'startConvoy', fleet: 'fleet-1', route: routeOf(s) })
+  s = apply(s, { type: 'startPatrol', fleet: 'fleet-2', zones: ZONES })
+  s = docked(s, 'fleet-3', ['caravel'])
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'joinOperation', fleet: 'fleet-3', operation: operationOf(s, 'fleet-2')!.id },
+  ])
+  // With no job anywhere (no sea route, no war), a ready fleet stays.
+  expect(fleetMoves(docked(bare(), 'fleet-1', ['caravel']), rules, 'south')).toEqual([])
+})

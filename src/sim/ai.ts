@@ -1,6 +1,7 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { diplomacyMove } from './ai-diplomacy'
+import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, shipMove } from './ai-navy'
 import { foodRouteMove, routeMove } from './ai-trade'
@@ -155,8 +156,8 @@ const ONE_EACH: readonly OneStep[] = [
 
 /**
  * One think of `country`: the crisis first, all of it (the army's, then the navy's), then its settings (tax
- * level, research and the navy's targets), then its goals, at most `actionsPerMonth` commands issued, then each
- * one-a-think step once.
+ * level, research and the navy's targets), then its goals, at most `actionsPerMonth` commands issued, then its
+ * fleets' jobs, then each one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
@@ -183,6 +184,8 @@ export function think(state: GameState, rules: GameRules, country: string): Game
       if (done.ok) left -= unit.length
     }
   }
+  for (const command of fleetMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
   for (const step of ONE_EACH) {
     const command = step(s, rules, country)
     if (command !== null) s = tryCommand(s, rules, country, command).state

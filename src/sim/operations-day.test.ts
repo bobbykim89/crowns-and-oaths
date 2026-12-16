@@ -5,7 +5,7 @@ import { newGame, type GameState } from './game'
 import { dockWarship } from './navy'
 import { navyDay } from './navy-day'
 import { operationOf } from './operations'
-import { raidDay } from './operations-day'
+import { raidDay, raidYield } from './operations-day'
 import { relationOf } from './diplomacy'
 import { closeRaids, meterCauses } from './meters'
 import { provinceOutput } from './province-output'
@@ -358,6 +358,15 @@ test("a raid takes 20% of the day's tax and farming of enemy shores on its zone,
   expect(raids(after, 'south')).toEqual({ gold: -gold, food: -food })
   expect(after.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold + gold)
   expect(after.countries.south!.stock.food).toBe(s.countries.south!.stock.food - food)
+})
+
+test('raidYield is what raidDay takes in a day: gold, and food at its trade value', () => {
+  const s = raiding()
+  const taken = raids(raidDay(s, rules), 'north')
+  expect(raidYield(s, rules, 'north', 'south_sea')).toBe(
+    taken.gold + mul(taken.food, rules.trade.values.food),
+  )
+  expect(raidYield(s, rules, 'north', 'north_sea')).toBe(0)
 })
 
 test('two fleets raiding one zone take it once', () => {
