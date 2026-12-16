@@ -44,6 +44,15 @@ test("a domestic route is worth 5% of its province's tax a month", () => {
   )
 })
 
+test('a domestic route in a province occupied or in revolt is worth nothing: it pays no tax', () => {
+  const route = { type: 'openDomesticRoute', province: 'c' } as const
+  const occupied = withProvince(trader(rules), 'c', { occupier: 'north' })
+  expect(routeValue(occupied, rules, 'south', route)).toBe(0)
+  const revolting = withProvince(trader(rules), 'c', { revolt: true })
+  expect(routeValue(revolting, rules, 'south', route)).toBe(0)
+  expect(routeMove(revolting, rules, 'south')).toBeNull()
+})
+
 test("selling a spare good is worth the new route's capacity or the spare, whichever is less, plus the tariff", () => {
   const s = setStock(withEastLand(), 'east', 'food', 0)
   const reserve = foodDemand(s, east, 'south') * east.trade.food.spareAboveDays

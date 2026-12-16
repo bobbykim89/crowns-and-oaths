@@ -1,7 +1,7 @@
 import { shortOfFood } from './ai-economy'
 import { rivalOf } from './ai-rules'
 import { applyCommand, type Command } from './commands'
-import { foodDemand } from './economy-state'
+import { foodDemand, outsideEconomy } from './economy-state'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { cargoNeed, cargoOf, routeNeed } from './navy'
@@ -77,8 +77,9 @@ function unmetOf(state: GameState, rules: GameRules, partner: string, good: Trad
 
 /**
  * Gold a month `command`'s new route would bring `country`. Domestic: its province's tax × the domestic bonus,
- * 30 days. Selling: the route's capacity or the value of the spare or of the partner's unmet want, whichever is
- * least, plus the tariff; only food and luxuries. Buying food, while short: `foodShortWeight` × the capacity, from
+ * 30 days; nothing while the province is occupied or in revolt, when it pays no tax. Selling: the route's
+ * capacity or the value of the spare or of the partner's unmet want, whichever is least, plus the tariff; only
+ * food and luxuries. Buying food, while short: `foodShortWeight` × the capacity, from
  * a partner with food to spare; buying anything else is worth nothing. A sea route's is cut to its share of
  * cargo ships.
  */
@@ -108,6 +109,8 @@ function valueOf(
   memo: Memo,
 ): Fixed {
   if (command.type === 'openDomesticRoute') {
+    // Occupied or in revolt, the province pays no tax, so neither does its route.
+    if (outsideEconomy(state.provinces[command.province]!)) return 0
     return 30 * mul(provinceOutput(state, rules, command.province).tax, rules.trade.domestic.tax)
   }
   const { partner, good } = command

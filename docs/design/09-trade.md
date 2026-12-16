@@ -150,7 +150,8 @@ of its route's trade (the Pirates lines); a convoy guards a route. See [Navy](12
 At each think, outside its monthly actions, an AI country with a free merchant opens at most one route: the
 one worth the most gold a month, above 0.
 
-- **Domestic:** 30 days of the province's tax × the domestic bonus (5%).
+- **Domestic:** 30 days of the province's tax × the domestic bonus (5%); nothing while the province is
+  occupied or in revolt, since it pays no tax.
 - **Selling:** only food and luxuries, and only to a partner that wants them. A partner buys any other good it
   is sold, without limit, so an AI selling goods, minerals, equipment or coal would drain its partner's gold
   unasked (the player's above all, the first country in the list). The value is the new route's capacity (one
