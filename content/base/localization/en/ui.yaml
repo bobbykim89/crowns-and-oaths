@@ -440,9 +440,11 @@ ui:
     peaceWhite: '{attacker} and {defender} made a white peace'
     separatePeace: '{leaver} made a separate peace with {with}'
     coalition: 'A coalition formed against {country}'
+    treatySigned: '{a} and {b} signed a treaty: {treaty}'
+    treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us
     empty: Nothing has happened between the nations yet.
-  # Questions another country puts to the player in a war, as pop-ups with two answers.
+  # Questions another country puts to the player, as pop-ups with two answers.
   ask:
     callToArms:
       title: 'A call to arms from {country}'
@@ -464,6 +466,13 @@ ui:
       body: '{country} asks to leave the war on its own, leaving {leader} to fight on. A truce of {years} years would follow.'
       accept: Let them go
       refuse: Hold them to the war
+    treaty:
+      title: '{country} proposes: {treaty}'
+      body: '{country} offers to sign a treaty with us: {treaty}.'
+      accept: Sign
+      refuse: Decline
+      refuseLine: Declining costs nothing.
+      refuseNote: They pay for the treaty, and only if we sign.
     again: 'They wait {months} months before offering again'
     againNote: A refused offer can't be made again for a while.
   notice:
@@ -679,6 +688,7 @@ ui:
     relation: 'Relationship {value} (baseline {baseline})'
     atWarWith: 'At war with {enemies}'
     atWarBeside: 'At war with {enemies}, beside {allies}'
+    treatyWith: '{treaty} with {country}'
     improving: 'Improving: {change} a day'
     damaging: 'Damaging: {change} a day'
     drifting: 'Drifting back to {baseline}: {change} a month'
@@ -755,6 +765,7 @@ ui:
     noDynasty: Needs a ruling family on both sides, and no order
     wontAccept: "Won't accept ({total})"
     notEnoughPower: Not enough diplomatic power
+    askedRecently: Proposed to them recently
     noTreaty: No such treaty with them
     embargoNeedsLow: 'Relationship must be below {below}'
     unionNeedsHigh: 'Relationship must be {value} or more'

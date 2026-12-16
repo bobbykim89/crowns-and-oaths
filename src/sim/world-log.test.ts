@@ -3,6 +3,7 @@ import { newGame, type GameState } from './game'
 import { makePeace, separatePeace } from './peace'
 import { treaty, withHarbour, withTreaty, withWar } from './test-rules'
 import { declareWar } from './war-sides'
+import { breakTreaty, setEmbargo, signTreaty } from './treaties'
 import { touchesPlayer, withLog } from './world-log'
 
 /** North (the player); south holds c and d, d bordering north's a; east holds f, an island; west holds nothing. */
@@ -89,4 +90,49 @@ test('the log keeps the last 500 entries, newest last', () => {
   expect(s.log).toHaveLength(500)
   expect(s.log[0]!.day).toBe(2)
   expect(s.log.at(-1)!.day).toBe(501)
+})
+
+test('a treaty signed between AIs is logged; a notice only when it touches the player and the player is no party', () => {
+  const g = start()
+  const far = signTreaty(g, r, 'east', 'west', 'alliance')
+  expect(far.log.at(-1)).toEqual({
+    day: g.day,
+    kind: 'treatySigned',
+    treaty: 'alliance',
+    a: 'east',
+    b: 'west',
+  })
+  expect(pending(far)).toEqual(pending(g))
+  // South borders north, the player: the news reaches it.
+  const near = signTreaty(g, r, 'south', 'east', 'nonAggression')
+  expect(pending(near).at(-1)).toMatchObject({
+    kind: 'notice',
+    notice: 'world',
+    entry: { kind: 'treatySigned', treaty: 'nonAggression', a: 'south', b: 'east' },
+  })
+  // Embassies and embargoes are not logged.
+  expect(signTreaty(g, r, 'east', 'west', 'embassy').log).toEqual(g.log)
+  expect(setEmbargo(g, r, 'east', 'west', true).log).toEqual(g.log)
+})
+
+test('a broken treaty is logged with its breaker', () => {
+  const g = withTreaty(start(), treaty('nonAggression', 'west', 'east', 0))
+  const s = breakTreaty(g, r, 'east', 'west', 'nonAggression')
+  expect(s.log.at(-1)).toEqual({
+    day: g.day,
+    kind: 'treatyBroken',
+    treaty: 'nonAggression',
+    breaker: 'east',
+    partner: 'west',
+  })
+})
+
+test("the player's own treaty is logged without a notice", () => {
+  const g = start()
+  const s = signTreaty(g, r, 'north', 'east', 'alliance')
+  expect(s.log.at(-1)).toMatchObject({ kind: 'treatySigned', a: 'north', b: 'east' })
+  expect(pending(s)).toEqual(pending(g))
+  const broken = breakTreaty(s, r, 'north', 'east', 'alliance')
+  expect(broken.log.at(-1)).toMatchObject({ kind: 'treatyBroken', breaker: 'north' })
+  expect(pending(broken)).toEqual(pending(g))
 })

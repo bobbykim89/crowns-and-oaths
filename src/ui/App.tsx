@@ -85,6 +85,7 @@ import {
   withAllianceTo,
   withDeclared,
   withPirates,
+  withProposal,
   withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
@@ -201,6 +202,8 @@ export function App({
         alliance: (country) => transform((s) => withAllianceTo(s, content.rules, player, country)),
         declare: (attacker, target) =>
           transform((s) => withDeclared(s, content.rules, attacker, target)),
+        propose: (from, treaty) =>
+          transform((s) => withProposal(s, content.rules, player, from, treaty)),
       }),
     [transform, content, player],
   )

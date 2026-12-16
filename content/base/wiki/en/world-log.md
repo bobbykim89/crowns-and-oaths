@@ -2,7 +2,7 @@
 title: The World log
 topic: controls
 order: 7
-keywords: world log, log, news, history, events abroad, wars declared, peace, coalition, notices, l
+keywords: world log, log, news, history, events abroad, wars declared, peace, coalition, treaties, notices, l
 ---
 
 {key:panel.worldLog} opens the World log: what has happened between countries anywhere, newest first, each
@@ -12,6 +12,8 @@ with its date. It records:
 - **Peace:** who won, with the provinces ceded, or a peace with no terms.
 - **Separate peace:** a country leaving a war.
 - **Coalitions** formed (see [Kush unification](wiki:kush-unification)).
+- **Treaties** signed and broken, and who broke them (see [Treaties](wiki:treaties)). Embassies and embargoes
+  aren't recorded. Your own treaties are recorded without a notice.
 
 Click an entry to open the [Diplomacy](wiki:diplomacy) panel on the country it names first. The toggle at the
 top shows only the entries that touch you.

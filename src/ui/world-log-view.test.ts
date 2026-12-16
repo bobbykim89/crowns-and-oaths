@@ -89,3 +89,24 @@ test('a peace that took provinces names them', () => {
     `${name('eccitia')} won the war on ${name('mercia')}, taking ${text.t('province.hengara.name')}`,
   )
 })
+
+test('treaties signed and broken have their lines, and the toggle counts both countries', () => {
+  const g = newGame(rules, 1, player)
+  const log: LogEntry[] = [
+    { day: g.day, kind: 'treatySigned', treaty: 'alliance', a: 'leon', b: 'muberk' },
+    {
+      day: g.day,
+      kind: 'treatyBroken',
+      treaty: 'nonAggression',
+      breaker: 'mercia',
+      partner: player,
+    },
+  ]
+  const rows = worldLogView({ ...g, log }, rules, text, player, false).rows
+  expect(rows.map((r) => r.text)).toEqual([
+    `${name('mercia')} broke its treaty with ${name(player)}: Non-aggression pact`,
+    `${name('leon')} and ${name('muberk')} signed a treaty: Alliance`,
+  ])
+  expect(rows[0]!.touches).toBe(true)
+  expect(rows[0]!.country).toBe('mercia')
+})

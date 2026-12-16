@@ -305,7 +305,8 @@ follow the letter printed on the key.
 **Built in Phase 13a:** L opens the **World log**, the newest entries first: wars declared, joined and refused,
 peaces, separate peaces and coalitions, anywhere in the world. Notices pop up only for what touches the player.
 Dialogs ask the player to join an ally's war (Join / Refuse), to answer an AI's peace offer, and to let an ally
-leave by a separate peace. The Military panel lists each of the player's wars as a row (sides, war points, war
+leave by a separate peace. Built in Phase 13b, a dialog also asks the player to sign a treaty another country
+proposes (Sign / Decline); Sign is greyed with the reason when the treaty no longer holds. The Military panel lists each of the player's wars as a row (sides, war points, war
 weariness, Make peace or Separate peace) and its truces; the Diplomacy panel shows a selected country's wars and
 truces.
 

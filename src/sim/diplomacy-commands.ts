@@ -1,7 +1,8 @@
 import type { Refusal } from './commands'
 import { relationOf } from './diplomacy'
 import type { GameRules, GameState } from './game'
-import { atWar } from './war'
+import { monthsToDays } from './modifiers'
+import { askPlayer, atWar } from './war'
 import {
   breakProblem,
   breakTreaty,
@@ -50,7 +51,13 @@ export function diplomacyRefusal(
 ): Refusal | null {
   if (!state.countries[country]) return refuse('ui.build.notYours')
   if (command.type === 'propose') {
-    return proposalProblem(state, rules, country, command.target, command.treaty)
+    const problem = proposalProblem(state, rules, country, command.target, command.treaty)
+    if (problem !== null || command.target !== state.player) return problem
+    const last = state.diplomacy.proposedToPlayer[`${country}:${command.treaty}`]
+    const wait = monthsToDays(rules, rules.ai.economy.proposeToPlayerMonths)
+    return last !== undefined && state.day < last + wait
+      ? refuse('ui.diplomacy.askedRecently')
+      : null
   }
   if (command.type === 'breakTreaty') {
     return breakProblem(state, rules, country, command.target, command.treaty)
@@ -78,7 +85,16 @@ export function applyDiplomacyCommand(
   command: DiplomacyCommand,
 ): GameState {
   if (command.type === 'propose') {
-    return signTreaty(state, rules, country, command.target, command.treaty)
+    if (command.target !== state.player) {
+      return signTreaty(state, rules, country, command.target, command.treaty)
+    }
+    // The player decides: the proposal waits as a question, and nothing is paid until it is signed.
+    const proposedToPlayer = {
+      ...state.diplomacy.proposedToPlayer,
+      [`${country}:${command.treaty}`]: state.day,
+    }
+    const recorded = { ...state, diplomacy: { ...state.diplomacy, proposedToPlayer } }
+    return askPlayer(recorded, { kind: 'treaty', from: country, treaty: command.treaty })
   }
   if (command.type === 'breakTreaty') {
     return breakTreaty(state, rules, country, command.target, command.treaty)

@@ -26,6 +26,10 @@ export function toAiRules(file: AiFile): AiRules {
       warArmyShare: percent(p.warArmySharePercent),
       actionsPerMonth: p.actionsPerMonth,
       prefers: p.prefers,
+      tradeMinded: p.tradeMinded,
+      research: p.research,
+      advisors: p.advisors,
+      embargoRivals: p.embargoRivals,
     })),
     countries: file.countries,
     armyEveryDays: file.armyEveryDays,
@@ -40,16 +44,37 @@ export function toAiRules(file: AiFile): AiRules {
       whiteStability: fixed(file.peace.whiteStability),
       whiteYears: file.peace.whiteYears,
     },
+    economy: {
+      tax: {
+        high: file.economy.tax.high,
+        moderate: file.economy.tax.moderate,
+        low: file.economy.tax.low,
+        highFrom: fixed(file.economy.tax.highFrom),
+        lowBelow: fixed(file.economy.tax.lowBelow),
+      },
+      foodShortDays: file.economy.foodShortDays,
+      foodShortWeight: fixed(file.economy.foodShortWeight),
+      fortressGoldPerMonth: fixed(file.economy.fortressGoldPerMonth),
+      proposeToPlayerMonths: file.economy.proposeToPlayerMonths,
+    },
   }
 }
 
-/** Every name ai.json gives is a known country, faction or profile; the generic profiles are there. */
+/**
+ * Every name ai.json gives is a known country, faction, profile, advisor type or tax level; the generic
+ * profiles are there.
+ */
 export function checkAi(
   file: AiFile,
-  countries: ReadonlySet<string>,
-  factions: ReadonlySet<string>,
+  known: {
+    countries: ReadonlySet<string>
+    factions: ReadonlySet<string>
+    advisorTypes: ReadonlySet<string>
+    taxLevels: ReadonlySet<string>
+  },
   report: (file: string, field: string | null, message: string) => void,
 ): void {
+  const { countries, factions } = known
   const profiles = new Set<string>()
   file.profiles.forEach((p, i) => {
     if (profiles.has(p.id)) report(AI_FILE, `profiles.${i}.id`, `duplicate profile "${p.id}"`)
@@ -61,7 +86,18 @@ export function checkAi(
         }
       }
     }
+    for (const type of p.advisors) {
+      if (!known.advisorTypes.has(type)) {
+        report(AI_FILE, `profiles.${i}.advisors`, `unknown advisor type "${type}"`)
+      }
+    }
   })
+  for (const key of ['high', 'moderate', 'low'] as const) {
+    const level = file.economy.tax[key]
+    if (!known.taxLevels.has(level)) {
+      report(AI_FILE, `economy.tax.${key}`, `unknown tax level "${level}"`)
+    }
+  }
   for (const generic of GENERIC) {
     if (!profiles.has(generic)) report(AI_FILE, 'profiles', `needs the profile "${generic}"`)
   }

@@ -131,3 +131,21 @@ royal palace also gives 2 research a day.
 - **Military:** barrack, stable, fortress, military port
 - **Government:** royal palace, tax office, university, patrol office
 - **Commerce:** merchant guild, trading port
+
+## How the AI builds (Phase 13b)
+
+At each think, outside its monthly actions, an AI country starts at most one project: a building or an
+infrastructure level in its own land that it may start now.
+
+- **Value:** a month's gold. That is 30 days of the province's output gain, valued at trade values: tax after
+  corruption, food, minerals, coal, goods, luxuries, and the workshop's goods and equipment less its minerals.
+  The building's upkeep comes off. Food counts 3 times while the food stock is below 30 days of what its people
+  eat. A trade-minded profile adds each merchant at a new route's monthly gold. A fortress on a rival's border
+  adds 2 gold.
+- **Payback:** value ÷ (gold cost + goods cost at their trade value). The best payback above 0 wins. Ties go
+  by province, then by building, with infrastructure last.
+- **Gold:** it starts that project only while its gold covers 6 months of expenses plus the project's gold.
+  Otherwise it saves for it. Expenses are last month's bills: buildings, advisors, the navy, admirals, the
+  merchant fleet, armies, commanders and reparations paid.
+
+The numbers are `economy` in `common/ai.json`.

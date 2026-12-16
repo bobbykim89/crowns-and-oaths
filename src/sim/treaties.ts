@@ -5,6 +5,7 @@ import { pairKey, type FreeTreaty, type TreatyKind } from './diplomacy-rules'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { atWar } from './war'
+import { withLog, withNews, type NewLogEntry } from './world-log'
 
 // The treaties one country proposes to another, the visible acceptance rule that answers them, and what
 // breaking one costs. Plain functions of the state; no dice.
@@ -122,6 +123,28 @@ export function proposalProblem(
   to: string,
   treaty: ProposedTreaty,
 ): Refusal | null {
+  return treatyProblem(state, rules, from, to, treaty, true)
+}
+
+/** Why `from` can't sign `treaty` with `to` now, `to` having agreed: `proposalProblem` without the acceptance. */
+export function signingProblem(
+  state: GameState,
+  rules: GameRules,
+  from: string,
+  to: string,
+  treaty: ProposedTreaty,
+): Refusal | null {
+  return treatyProblem(state, rules, from, to, treaty, false)
+}
+
+function treatyProblem(
+  state: GameState,
+  rules: GameRules,
+  from: string,
+  to: string,
+  treaty: ProposedTreaty,
+  asking: boolean,
+): Refusal | null {
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
   if (atWar(state, from, to)) return refuse('ui.diplomacy.atWar')
@@ -139,8 +162,10 @@ export function proposalProblem(
   if (treaty === 'royalMarriage' && !(reigns(state, rules, from) && reigns(state, rules, to))) {
     return refuse('ui.diplomacy.noDynasty')
   }
-  const answer = acceptance(state, rules, from, to, treaty)
-  if (!answer.accepts) return refuse('ui.diplomacy.wontAccept', { total: signed(answer.total) })
+  if (asking) {
+    const answer = acceptance(state, rules, from, to, treaty)
+    if (!answer.accepts) return refuse('ui.diplomacy.wontAccept', { total: signed(answer.total) })
+  }
   const cost = oneTimeCost(state, rules, from, to, terms.cost)
   if (state.countries[from]!.diplomaticPower < cost) return refuse('ui.diplomacy.notEnoughPower')
   return null
@@ -192,10 +217,12 @@ export function signTreaty(
     until: years === null ? null : state.day + years * daysInYear(rules.calendar),
     rulers,
   }
-  return {
+  const s = {
     ...paid,
     diplomacy: { ...paid.diplomacy, treaties: [...paid.diplomacy.treaties, signed] },
   }
+  if (treaty === 'embassy') return s
+  return withTreatyNews(s, rules, { kind: 'treatySigned', treaty, a: from, b: to }, from, to)
 }
 
 /**
@@ -262,7 +289,20 @@ export function breakTreaty(
     if (other === from || !s.countries[other]) continue
     s = withRelationChange(s, from, other, other === to ? partner : others)
   }
-  return s
+  const entry = { kind: 'treatyBroken', treaty, breaker: from, partner: to } as const
+  return withTreatyNews(s, rules, entry, from, to)
+}
+
+/** A treaty's entry in the world log: the player's own without a notice, others' as news. */
+function withTreatyNews(
+  state: GameState,
+  rules: GameRules,
+  entry: NewLogEntry,
+  a: string,
+  b: string,
+): GameState {
+  if (state.player === a || state.player === b) return withLog(state, rules, entry)
+  return withNews(state, rules, entry, [a, b])
 }
 
 /** The treaties without `kind` between a and b: one-way kinds only from a to b. */

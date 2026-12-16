@@ -279,8 +279,8 @@ test('ledgers add up over a year of trade, for the player and every partner', ()
 
 const harbour = withHarbour()
 /** North selling food to east by sea at relationship 100 (15 gold a month: 3 cargo ships), with `caravels`. */
-function cargoRoute(caravels: number): GameState {
-  let s = newGame(harbour, 1, 'north')
+function cargoRoute(caravels: number, player = 'north'): GameState {
+  let s = newGame(harbour, 1, player)
   s = open(s, sell('east', 'food'), harbour)
   const routes = s.trade.routes.map((r) => ({ ...r, relationship: fixed(100) }))
   s = { ...s, trade: { ...s.trade, routes } }
@@ -297,6 +297,15 @@ test('below need every sea route moves cargo ÷ need of its units', () => {
   const full = tradeDay(cargoRoute(3), harbour)
   expect(route(full).month.moved).toBe(unitsOf(daily, fixed(0.05)))
   expect(route(full).limit).toBeNull()
+})
+
+test("an AI owner short of cargo ships moves its sea route's share", () => {
+  // Played as south: north, the route's owner, is an AI country.
+  const s = cargoRoute(2, 'south')
+  const daily = dailyCapacity(s, harbour, route(s))
+  const after = tradeDay(s, harbour)
+  expect(route(after).month.moved).toBe(unitsOf(mulWide(daily, ratio(2, 3)), fixed(0.05)))
+  expect(route(after).limit).toBe('cargo')
 })
 
 test('zero cargo stops every sea route and need 0 cuts nothing', () => {

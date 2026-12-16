@@ -31,6 +31,8 @@ export interface DiplomacyState {
   actions: readonly RelationAction[]
   /** The federation's members, in their starting order; a member that leaves is gone for good. */
   federation: readonly string[]
+  /** The day each country last proposed each treaty to the player: `${from}:${treaty}` → day. */
+  proposedToPlayer: Readonly<Record<string, number>>
 }
 
 const HUNDRED = 100_000_000
@@ -48,6 +50,7 @@ export function startingDiplomacy(rules: GameRules, day: number): DiplomacyState
     treaties,
     actions: [],
     federation: [...members],
+    proposedToPlayer: {},
   }
 }
 

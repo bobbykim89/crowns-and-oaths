@@ -13,9 +13,11 @@ import {
   onlyArmies,
   setStock,
   testRules,
+  withAdvisor,
   withEast,
   withPower,
   withRelation,
+  withRules,
 } from './test-rules'
 
 const rules = testRules()
@@ -119,6 +121,18 @@ test('a think in debt dismisses a commander without an army before disbanding a 
   expect(first.military.armies['army-1']!.regiments.map((r) => r.unit)).toEqual(['levy', 'knight'])
 })
 
+test('a think in debt dismisses every commander leading no army, though its budget would carry them', () => {
+  let s = onlyArmies(game(), [])
+  const idle = { ...s.military.candidates.south![0]!, id: 'commander-idle' }
+  s = { ...s, military: { ...s.military, commanders: { ...s.military.commanders, south: [idle] } } }
+  // An income of 20 allows 8 a month, far above one commander's salary.
+  s = earning(s, 'south', 20)
+  const think = (t: GameState) => aiDay({ ...eveOfSouth(t), day: eveOfSouth(t).day + 1 }, rules)
+  expect(think(setStock(s, 'south', 'gold', -fixed(1))).military.commanders.south).toEqual([])
+  // Out of debt, the budget decides: it keeps him.
+  expect(think(setStock(s, 'south', 'gold', fixed(1))).military.commanders.south).toEqual([idle])
+})
+
 test('a think over its budget on a thin treasury sheds regiments down to its share at once', () => {
   // 3 knights and 4 levies cost 5.3 a month; an income of 10 allows 4 (40%) and 5 gold can't carry the gap.
   let s = onlyArmies(game(), [])
@@ -181,4 +195,28 @@ test('a think takes the war moves: south starts souring its relationship with no
   const s = withRelation(withPower(onlyArmies(game(), []), 'south', 50), 'south', 'north', 50)
   const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
   expect(after.diplomacy.actions).toContainEqual({ from: 'south', to: 'north', kind: 'damage' })
+})
+
+test('the think sets tax and research beyond actionsPerMonth', () => {
+  const idle = withRules((x) => {
+    x.ai = {
+      ...x.ai,
+      profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, actionsPerMonth: 0 } : p)),
+    }
+  })
+  let s = newGame(idle, 1, 'north', { ai: true })
+  const south = s.countries.south!
+  s = { ...s, countries: { ...s.countries, south: { ...south, stability: fixed(70) } } }
+  const eve = eveOfSouth(s)
+  const after = aiDay({ ...eve, day: eve.day + 1 }, idle)
+  expect(after.countries.south!.taxLevel).toBe('high')
+  expect(after.research.south!.active.production).toBeDefined()
+})
+
+test('in debt the think fires its costliest advisor, one a think', () => {
+  let s = withAdvisor(withAdvisor(game(), 'south', 'treasury', 2), 'south', 'justice', 4)
+  s = setStock(s, 'south', 'gold', -fixed(10))
+  const eve = eveOfSouth(s)
+  const after = aiDay({ ...eve, day: eve.day + 1 }, rules)
+  expect(Object.keys(after.countries.south!.advisors)).toEqual(['treasury'])
 })

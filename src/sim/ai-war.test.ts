@@ -1,6 +1,10 @@
 import { expect, test } from 'vitest'
 import type { AiProfile } from './ai-rules'
+import { aiDay } from './ai'
 import { peaceMoves, readyForWar, warMoves, warTarget } from './ai-war'
+import { fromDayNumber } from './calendar'
+import { hasTreaty } from './diplomacy'
+import { pairKey } from './diplomacy-rules'
 import { applyCommand, type Command } from './commands'
 import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
@@ -298,4 +302,131 @@ test('the AI demands of the player what its points pay for, and after a refusal 
   expect(offers(peaceMoves(refused.state, rules, 'south'))).toEqual([])
   const later = { ...refused.state, day: refused.state.day + monthsToDays(rules, 6) }
   expect(offers(peaceMoves(later, rules, 'south'))).not.toEqual([])
+})
+
+test('an AI improves its relationship with a partner it wants a treaty with when the acceptance falls short', () => {
+  // East (a kingdom holding d, neutral to south) and south both count north a rival; east is south's friend.
+  // At 75 the alliance falls short (75 − 80 = −5), so south improves the relationship past the old line of 70.
+  const r = aiWith(
+    withEast((x) => {
+      x.dynasty.realms.east = { government: 'kingdom', culture: 'test' }
+      x.start.owners.d = 'east'
+      x.start.relations.attitude[pairKey('south', 'east')] = 'neutral'
+    }),
+    [
+      testProfile('southern', { friends: ['east'], rivals: ['north'], attacks: 'never' }),
+      testProfile('eastern', { rivals: ['north'] }),
+    ],
+    { east: 'eastern' },
+  )
+  const s = withRelation(ready(r), 'south', 'east', 75)
+  expect(warMoves(s, r, 'south')).toContainEqual({
+    type: 'relationAction',
+    target: 'east',
+    action: 'improve',
+  })
+  // Once the alliance would be accepted, the improve stops.
+  const running = {
+    ...withRelation(s, 'south', 'east', 85),
+    diplomacy: {
+      ...withRelation(s, 'south', 'east', 85).diplomacy,
+      actions: [{ from: 'south', to: 'east', kind: 'improve' as const }],
+    },
+  }
+  expect(warMoves(running, r, 'south')).toContainEqual({
+    type: 'relationAction',
+    target: 'east',
+    action: 'stop',
+  })
+})
+
+test('it breaks a non-aggression pact only to declare war on a rival, in the same think', () => {
+  let s = withTreaty(ready(), treaty('nonAggression', 'north', 'south', 0))
+  s = withClaim(withRelation(s, 'south', 'north', 25), 'south', 'north', s.day + 1000)
+  expect(warTarget(s, rules, 'south')).toBe('north')
+  expect(warMoves(s, rules, 'south').filter((m) => m.type !== 'relationAction')).toEqual([
+    { type: 'breakTreaty', target: 'north', treaty: 'nonAggression' },
+    { type: 'declareWar', target: 'north' },
+  ])
+  let day = s.day + 1
+  while (fromDayNumber(rules.calendar, day).day !== 2) day++
+  const after = aiDay({ ...s, ai: true, day }, rules)
+  expect(hasTreaty(after, rules, 'nonAggression', 'south', 'north')).toBe(false)
+  expect(warsOf(after, 'south').length).toBe(1)
+})
+
+/** `s` on south's next think day (day 2 of a month), the AI on. */
+function onThinkDay(s: GameState): GameState {
+  let day = s.day + 1
+  while (fromDayNumber(rules.calendar, day).day !== 2) day++
+  return { ...s, ai: true, day }
+}
+
+/** Ready, holding a pact with north and a claim on it at 25 points: a break and a declaration away. */
+function pactReady(r: GameRules = rules): GameState {
+  const s = withTreaty(ready(r), treaty('nonAggression', 'north', 'south', 0))
+  return withClaim(withRelation(s, 'south', 'north', 25), 'south', 'north', s.day + 1000)
+}
+
+test('without the power to declare, the AI keeps its non-aggression pact', () => {
+  // 5 points, below the 20 a declaration needs.
+  const s = withPower(pactReady(), 'south', 5)
+  expect(warMoves(s, rules, 'south').some((m) => m.type === 'breakTreaty')).toBe(false)
+  const after = aiDay(onThinkDay(s), rules)
+  expect(hasTreaty(after, rules, 'nonAggression', 'south', 'north')).toBe(true)
+  expect(warsOf(after, 'south')).toEqual([])
+})
+
+test('the AI breaks a pact only with an action left to declare in the same think', () => {
+  const moves = warMoves(pactReady(), rules, 'south')
+  // The break the last action the think has: the declaration would be cut off, so neither is issued.
+  const last = moves.findIndex((m) => m.type === 'breakTreaty') + 1
+  const r = aiWith(rules, [
+    testProfile('southern', {
+      rivals: ['north'],
+      attacks: 'rivalsAndNeighbours',
+      actionsPerMonth: last,
+    }),
+  ])
+  const after = aiDay(onThinkDay(pactReady(r)), r)
+  expect(hasTreaty(after, r, 'nonAggression', 'south', 'north')).toBe(true)
+  expect(warsOf(after, 'south')).toEqual([])
+})
+
+test('the AI breaks a pact only when it is still ready for war once the break has cost it allies', () => {
+  // South's three knights alone can't face north's three and a levy; with east's three, allied, they can.
+  // East joins at 50 or more with south (offset −50); a break costs south 5 with everyone.
+  const r = aiWith(
+    withEast((x) => (x.start.owners.d = 'east')),
+    [testProfile('southern', { rivals: ['north'], attacks: 'rivalsAndNeighbours' })],
+  )
+  const at = (points: number) => {
+    let s = withTreaty(pactReady(r), treaty('alliance', 'south', 'east', 0))
+    s = addArmy(s, r, 'army-3', 'north', 'b', ['knight', 'knight', 'knight'])
+    s = addArmy(s, r, 'army-4', 'east', 'd', ['knight', 'knight', 'knight'])
+    return withRelation(s, 'south', 'east', points)
+  }
+  const pairOf = (s: GameState) =>
+    warMoves(s, r, 'south').filter((m) => m.type !== 'relationAction')
+  expect(readyForWar(at(50), r, 'south', 'north')).toBe(true)
+  expect(pairOf(at(50))).toEqual([])
+  expect(pairOf(at(55))).toEqual([
+    { type: 'breakTreaty', target: 'north', treaty: 'nonAggression' },
+    { type: 'declareWar', target: 'north' },
+  ])
+})
+
+test('it never breaks an alliance or a defensive pact, nor a pact with a non-rival', () => {
+  for (const kind of ['alliance', 'defensivePact'] as const) {
+    const s = withTreaty(ready(), treaty(kind, 'north', 'south', 0))
+    expect(warTarget(s, rules, 'south')).toBeNull()
+  }
+  // North only a neighbour of a profile that attacks neighbours: its pact holds.
+  const r = aiWith(
+    withEast((x) => (x.start.owners.d = 'east')),
+    [testProfile('southern', { attacks: 'rivalsAndNeighbours' })],
+  )
+  let s = withTreaty(ready(r), treaty('nonAggression', 'east', 'south', 0))
+  s = withClaim(s, 'south', 'east', s.day + 1000)
+  expect(warTarget(s, r, 'south')).toBeNull()
 })

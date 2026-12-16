@@ -137,8 +137,36 @@ water, overland otherwise; a domestic route stays overland. Each sea route needs
 merchant fleet (⌈capacity ÷ 5 gold a month⌉, at least 1, none while it moves nothing); below the total need,
 every sea route moves cargo ÷ need, named as the limit "Not enough cargo ships". The Trade panel shows the
 merchant fleet's cargo against the need and each sea route's need. See [Navy](12-navy.md#as-built-in-phase-10a).
+**Phase 13b:** every country's sea routes need cargo ships from its own merchant fleet, the AI's as well as the
+player's.
 
 **Phase 10b:** a sea route sails from the owner's trading port through the fewest sea zones of their body of
 water to the partner's, and the Trade routes map mode draws it port, zones, port. Pirates appear on those
 zones where the player's naval dominance is below 50 and sink the cargo ships that carry it, each with a week
 of its route's trade (the Pirates lines); a convoy guards a route. See [Navy](12-navy.md#as-built-in-phase-10b).
+
+## How the AI trades (Phase 13b)
+
+At each think, outside its monthly actions, an AI country with a free merchant opens at most one route: the
+one worth the most gold a month, above 0.
+
+- **Domestic:** 30 days of the province's tax × the domestic bonus (5%); nothing while the province is
+  occupied or in revolt, since it pays no tax.
+- **Selling:** only food and luxuries, and only to a partner that wants them. A partner buys any other good it
+  is sold, without limit, so an AI selling goods, minerals, equipment or coal would drain its partner's gold
+  unasked (the player's above all, the first country in the list). The value is the new route's capacity (one
+  merchant at the starting relationship) or the value of the spare or of the partner's unmet want, whichever
+  is least, plus the tariff. The spare is food above 60 days of demand, or a month of today's unsold luxuries;
+  the unmet want, food up to the partner's wanted days, or a month of its luxuries short of its wants.
+- **Buying:** only food, only while its food stock is below 30 days of demand, from a partner with food to
+  spare. Such a route is worth 3 × its capacity.
+- **By sea:** the value is cut to the share of the routes' need that its cargo ships cover, counting the new
+  route.
+- **Partners:** never a rival. Ties go abroad first, then by country, then by good.
+- **Idle routes:** with every merchant at work, it closes its first route abroad that moved nothing all last
+  month instead, and opens a better one at a later think.
+
+Short of food, its crisis opens the best route buying food first, before the rest of its think. With every
+merchant at work, it first closes a route to free one: its route selling food, else the one that earned least
+last month (ties to the first opened), never a route already buying food. It closes nothing when no partner
+would sell it food.

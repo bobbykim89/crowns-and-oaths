@@ -27,8 +27,11 @@ import {
   editDynasty,
   REGIONAL_METER,
   setStock,
+  treaty,
   withFaction,
   withModifier,
+  withPower,
+  withTreaty,
   withWar,
 } from '../sim/test-rules'
 import {
@@ -1360,4 +1363,24 @@ test('a peace offer lists what it gives, and a separate peace asks to let the le
     'Aidmir asks to leave the war on its own, leaving Mercia to fight on. A truce of 5 years would follow.',
   )
   expect(leave.options.map((o) => o.label)).toEqual(['Let them go', 'Hold them to the war'])
+})
+
+test('a treaty proposal shows who proposes what, with Sign and Decline', () => {
+  let g = withTreaty(start(), treaty('embassy', 'leon', player, 0))
+  g = withPower(g, 'leon', 100)
+  const v = eventPopupView(
+    asking(g, { kind: 'treaty', from: 'leon', treaty: 'nonAggression' }),
+    rules,
+    player,
+    text,
+    name,
+  )!
+  expect(v.kind).toBe('ask')
+  expect(v.title).toBe('Leon proposes: Non-aggression pact')
+  expect(v.body).toBe('Leon offers to sign a treaty with us: Non-aggression pact.')
+  expect(v.options.map((o) => [o.id, o.label, o.disabled])).toEqual([
+    ['accept', 'Sign', null],
+    ['refuse', 'Decline', null],
+  ])
+  expect(lineTexts(v)).toEqual([[], ['Declining costs nothing.']])
 })

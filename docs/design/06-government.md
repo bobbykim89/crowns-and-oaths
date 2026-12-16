@@ -24,6 +24,10 @@ Built in Phase 6a: tax = Phase 5's daily tax x (1 + building bonuses + the luxur
 command from the Government panel, applied at once even while paused; tax follows it from the next day.
 Other countries stay at Moderate until the AI (Phase 13).
 
+**Phase 13b:** at each think an AI country sets High from 60 stability with none of its land in revolt, Low
+below 30, and Moderate otherwise (`economy.tax` in `common/ai.json`). The setting is outside its monthly
+actions.
+
 Stability "penalties" and "bonuses" written as percentages in the notes (for example "20% stability
 penalty") mean **stability points** on the 0-100 scale.
 
@@ -137,6 +141,10 @@ Built in Phase 6b (tuning values in `common/advisors.json`), the first three pos
 - **Hire and fire are commands**, applied at once, even while paused; no hiring fee. A hired candidate leaves
   the list; a fired advisor is gone. Every country rolls candidates, but only the player hires until the AI
   (Phase 13).
+- **The AI's advisors (Phase 13b):** at each think, outside its monthly actions, an AI country hires at most
+  one advisor. It tries the types its profile wants, in order, and takes the first with an empty post. It
+  hires that type's best candidate whose salary is below last month's gold change, so its gold keeps rising.
+  In debt it fires its costliest advisor, one a think, before anything else in its crisis.
 
 - **Retiring:** built in Phase 7a as the "An advisor retires" event: let them go, or pay 2 months of tax
   for +2 stability; either way the post is empty.

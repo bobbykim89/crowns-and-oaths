@@ -5,7 +5,7 @@ import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { factionBonus } from './meters'
 import { shipOf, type ShipType } from './navy-rules'
-import { buildingWorks, controllerOf } from './ownership'
+import { buildingWorks, controllerOf, ownedBy } from './ownership'
 import { efficiencyStat, EFFICIENCY_EFFECTS, type ResearchCategory } from './research-rules'
 
 // Each country's research: what it has finished, what it works on, and the research it earns a day.
@@ -187,12 +187,16 @@ export function researchPoints(
 } {
   let palace = 0
   const raw: { province: string; amount: Fixed }[] = []
-  for (const province of rules.provinces) {
-    const here = state.provinces[province.key]
-    if (!here || here.owner !== country || outsideEconomy(here)) continue
+  for (const province of ownedBy(state, rules, country)) {
+    const here = state.provinces[province.key]!
+    if (outsideEconomy(here)) continue
     for (const id of here.buildings) {
       const building = rules.buildings.find((b) => b.id === id)
-      if (!building || !buildingWorks(state, building, province.key)) continue
+      if (!building) continue
+      // Only a building whose data gives research can: efficiency scales what is there.
+      const own =
+        building.inTerrain[province.terrain]?.researchPerDay ?? building.effects.researchPerDay
+      if (!own || !buildingWorks(state, building, province.key)) continue
       const amount = effectsIn(state, rules, building, province).researchPerDay
       if (!amount) continue
       if (building.where.capital) palace += amount

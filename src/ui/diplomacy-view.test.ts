@@ -322,3 +322,12 @@ test("the Diplomacy panel shows a country's wars and truces", () => {
   ])
   expect(view(g, 'leon').selected!.wars).toEqual([])
 })
+
+test('the selected country lists its treaties with others', () => {
+  let g = withTreaty(start(), treaty('alliance', 'leon', 'muberk', 0))
+  g = withTreaty(g, treaty('embassy', 'leon', 'muberk', 0))
+  g = withTreaty(g, treaty('nonAggression', player, 'leon', 0))
+  const name = (c: string) => text.t(`country.${c}.name`)
+  expect(view(g, 'leon').selected!.treaties).toEqual([`Alliance with ${name('muberk')}`])
+  expect(view(g, 'aidmir').selected!.treaties).toEqual([])
+})

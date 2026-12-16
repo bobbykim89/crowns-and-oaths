@@ -335,12 +335,18 @@ export function loadContent(
     }
   }
   if (buildingsFile && terrain) checkBuildingsFile(buildingsFile, terrain, report)
-  if (aiFile && countries && factionsFile) {
+  if (aiFile && countries && factionsFile && advisorsFile && governmentFile) {
     const factionIds = new Set([
       ...factionsFile.factions.map((f) => f.id),
       ...countries.flatMap((c) => (c.faction === undefined ? [] : [c.faction])),
     ])
-    checkAi(aiFile, new Set(countries.map((c) => c.id)), factionIds, report)
+    const known = {
+      countries: new Set(countries.map((c) => c.id)),
+      factions: factionIds,
+      advisorTypes: new Set(advisorsFile.types.map((t) => t.id)),
+      taxLevels: new Set(governmentFile.taxLevels.map((l) => l.id)),
+    }
+    checkAi(aiFile, known, report)
   }
   if (governmentFile && economyFile) checkGovernmentFile(governmentFile, economyFile, report)
   if (countries && governmentFile && economyFile && buildingsFile && dynastyFile) {

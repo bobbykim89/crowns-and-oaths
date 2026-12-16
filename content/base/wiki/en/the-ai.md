@@ -5,15 +5,34 @@ order: 5
 keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile
 ---
 
-Every country you don't play is run by the AI. It uses the same actions you do: it improves and damages
-relationships, justifies claims, declares war, raises and moves armies and makes peace, by the same rules.
+Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
+trades, researches, hires advisors, signs treaties, improves and damages relationships, justifies claims,
+declares war, raises and moves armies and makes peace.
 
 ## Each month
 
 Each country thinks once a month, on its own day. It deals with a crisis first, then works toward its goals, a few
 actions at a time. Its crisis: its armies and commanders cost more than its share of its income, and its gold
 can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
-leading no army go first, then mercenaries, then its weakest regiments.
+leading no army go first, then mercenaries, then its weakest regiments. In debt, it also fires its costliest
+advisor and dismisses every commander leading no army. Short of food, it opens a route buying food from a country with food to spare, closing one of its
+routes first if every merchant is at work.
+
+## Its economy
+
+Each month, besides its other actions, a country:
+
+- **Sets its tax:** High while its stability is 60 or more and none of its land is in revolt, Low below 30,
+  Moderate otherwise (see [Tax level](wiki:tax-level)).
+- **Picks research:** the cheapest open project in each field its character favors, and Military too while a
+  rival it can reach is stronger (see [Research](wiki:research)).
+- **Starts one building** or infrastructure level: whichever pays back soonest for its cost. It favors farms
+  when its food runs short, merchant buildings if it lives by trade, and fortresses on a rival's border. It
+  waits until its gold covers 6 months of expenses plus the cost.
+- **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
+- **Opens one trade route**, if it has a merchant free: a route at home, food or luxuries sold to a country
+  that wants them, or food bought when it runs short (see [Trade routes](wiki:trade-routes)). It never
+  trades with a rival. With every merchant busy, it closes a route abroad that moved nothing last month.
 
 ## Character
 
@@ -60,3 +79,22 @@ A leader at **50** [war points](wiki:war-points) or more offers peace for what i
 or worse, with stability under **20**, or after **5** years of war, offers a peace with no terms. An ally
 whose side is losing, and which doesn't border the enemy leader, asks to leave by a separate peace. They
 answer offers by the same rule as for yours (see [Peace](wiki:peace)).
+
+## Treaties
+
+Each month a country may propose one treaty, by the same rules and at the same cost as yours (see
+[Treaties](wiki:treaties)):
+
+- An **alliance** with a friend who shares one of its rivals, or a **defensive pact** when the alliance
+  wouldn't be accepted.
+- A **non-aggression pact** with a neighbor it isn't strong enough to fight and doesn't mean to.
+- A **customs union** with a country it trades with.
+- An **embassy** first, where the treaty needs one.
+
+It improves its relationship with a country whose answer would fall short. It never proposes to a rival or to a
+country it is at war with. A proposal to you opens a dialog: you sign or decline, and the same proposal waits a
+year before it comes again.
+
+It breaks a treaty only to declare war, and only a non-aggression pact with a rival, in the same month it
+declares. Alliances and defensive pacts hold. **Aidmir** and **Mercia** also embargo a rival they stand
+below 30 with.

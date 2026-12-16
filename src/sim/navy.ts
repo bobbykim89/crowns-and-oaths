@@ -427,11 +427,11 @@ export function cargoOf(state: GameState, rules: GameRules, country: string): nu
 }
 
 /**
- * Cargo ships one route needs: none unless it is the player's, abroad, running and by sea; then its month's
- * capacity ÷ the gold one cargo ship carries, rounded up, at least 1.
+ * Cargo ships one route needs: none unless it is abroad, running and by sea; then its month's capacity ÷ the
+ * gold one cargo ship carries, rounded up, at least 1. Every country's routes need them.
  */
 export function routeNeed(state: GameState, rules: GameRules, route: Route): number {
-  if (route.kind !== 'international' || route.owner !== state.player) return 0
+  if (route.kind !== 'international') return 0
   if (!isActive(state, rules, route)) return 0
   if (routePath(state, rules, route.owner, route.partner) !== 'sea') return 0
   const ships = Math.ceil(monthlyCapacity(state, rules, route) / rules.navy.cargoPerGold)

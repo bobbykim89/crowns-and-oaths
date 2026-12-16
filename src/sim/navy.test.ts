@@ -244,9 +244,12 @@ test('a stopped or blocked sea route needs none, and neither does an overland on
   expect(routeNeed(land, rules, first(land))).toBe(0)
 })
 
-test("other countries' routes need none", () => {
-  const s = { ...seaRoute(100), player: 'east' }
-  expect(routeNeed(s, harbour, first(s))).toBe(0)
+test("every country's routes need cargo ships, the player's or not", () => {
+  const s = seaRoute(100)
+  expect(routeNeed({ ...s, player: 'east' }, harbour, first(s))).toBe(
+    routeNeed(s, harbour, first(s)),
+  )
+  expect(routeNeed(s, harbour, first(s))).toBeGreaterThan(0)
 })
 
 test('the cargo share is cargo ÷ need, whole when it covers the need', () => {

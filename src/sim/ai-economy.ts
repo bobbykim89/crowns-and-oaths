@@ -1,0 +1,226 @@
+import { neighboursOf, rivalThreat } from './ai-armies'
+import { profileOf, rivalOf } from './ai-rules'
+import { strengthOf } from './ai-strength'
+import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
+import { foodDemand, ledgerChange } from './economy-state'
+import { mul, mulWide, roundDiv, type Fixed } from './fixed'
+import type { GameRules, GameState } from './game'
+import { isDormant } from './faction-rules'
+import { ownedBy } from './ownership'
+import { provinceOutput, type ProvinceOutput } from './province-output'
+import { effectsIn } from './research'
+import { projectState } from './research-commands'
+import { RESEARCH_CATEGORIES, type ResearchCategory } from './research-rules'
+
+// The AI's economy: the settings it keeps (tax level, research) and, one a think, what it builds, hires and
+// trades.
+
+/** The tax level `country` wants: high from `highFrom` stability with none of its land in revolt, low below `lowBelow`, else moderate. */
+export function wantedTaxLevel(state: GameState, rules: GameRules, country: string): string {
+  const tax = rules.ai.economy.tax
+  const stability = state.countries[country]!.stability
+  if (stability < tax.lowBelow) return tax.low
+  const inRevolt = ownedBy(state, rules, country).some((p) => state.provinces[p.key]!.revolt)
+  return stability >= tax.highFrom && !inRevolt ? tax.high : tax.moderate
+}
+
+/** The categories `country` researches: its profile's, and military while a reachable rival is stronger. */
+function researchCategories(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): ResearchCategory[] {
+  const wanted = new Set(profileOf(rules, country).research)
+  if (rivalThreat(state, rules, country) > strengthOf(state, rules, [country]))
+    wanted.add('military')
+  return RESEARCH_CATEGORIES.filter((c) => wanted.has(c))
+}
+
+/** The cheapest open project in `category` for `country` (ties in data order), or null. */
+function cheapestOpen(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  category: ResearchCategory,
+): string | null {
+  let best: { id: string; cost: number } | null = null
+  for (const p of rules.research.projects) {
+    if (p.category !== category || projectState(state, rules, country, p.id) !== 'open') continue
+    if (best === null || p.cost < best.cost) best = { id: p.id, cost: p.cost }
+  }
+  return best?.id ?? null
+}
+
+/**
+ * The settings a think keeps, outside its actions: the tax level when it differs from the wanted one, and a
+ * pick in each research category it works in that has no active project. None for a country without land.
+ */
+export function settingMoves(state: GameState, rules: GameRules, country: string): Command[] {
+  const here = state.countries[country]
+  if (!here || isDormant(state, rules, country) || ownedBy(state, rules, country).length === 0)
+    return []
+  const moves: Command[] = []
+  const level = wantedTaxLevel(state, rules, country)
+  if (level !== here.taxLevel) moves.push({ type: 'setTaxLevel', level })
+  const research = state.research[country]
+  if (research) {
+    for (const category of researchCategories(state, rules, country)) {
+      if (research.active[category]) continue
+      const project = cheapestOpen(state, rules, country, category)
+      if (project !== null) moves.push({ type: 'pickResearch', project })
+    }
+  }
+  return moves
+}
+
+/** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
+export function shortOfFood(state: GameState, rules: GameRules, country: string): boolean {
+  const food = state.countries[country]?.stock.food ?? 0
+  return food < foodDemand(state, rules, country) * rules.ai.economy.foodShortDays
+}
+
+/**
+ * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
+ * commanders and reparations paid; 0 before the first month ends.
+ */
+export function expensesOf(state: GameState, country: string): Fixed {
+  const gold = state.countries[country]?.lastMonth?.gold
+  if (!gold) return 0
+  const bills =
+    gold.upkeep +
+    gold.advisors +
+    gold.navy +
+    gold.admirals +
+    gold.merchantFleet +
+    gold.armies +
+    gold.commanders +
+    Math.min(0, gold.reparations)
+  return Math.max(0, -bills)
+}
+
+/** What a province makes in a day, valued at trade values, food weighted while short. */
+function dayWorth(rules: GameRules, out: ProvinceOutput, short: boolean): Fixed {
+  const v = rules.trade.values
+  const food = mul(out.farming, v.food)
+  return (
+    out.tax +
+    out.corruption +
+    (short ? mul(food, rules.ai.economy.foodShortWeight) : food) +
+    mul(out.minerals - out.workshop.minerals, v.minerals) +
+    mul(out.coal, v.coal) +
+    mul(out.goods + out.workshop.goods, v.goods) +
+    mul(out.workshop.equipment, v.equipment) +
+    mul(out.luxuries, v.luxuries)
+  )
+}
+
+/** `state` with `command`'s project finished. */
+function built(state: GameState, command: BuildCommand): GameState {
+  const here = state.provinces[command.province]!
+  const changed =
+    command.type === 'build'
+      ? { ...here, buildings: [...here.buildings, command.building] }
+      : { ...here, infrastructure: here.infrastructure + 1 }
+  return { ...state, provinces: { ...state.provinces, [command.province]: changed } }
+}
+
+/** Whether `key` borders land a rival of `country` owns. */
+function onRivalBorder(state: GameState, rules: GameRules, country: string, key: string): boolean {
+  return (neighboursOf(rules).get(key) ?? []).some((n) => {
+    const owner = state.provinces[n]?.owner ?? null
+    return owner !== null && rivalOf(state, rules, country, owner)
+  })
+}
+
+/**
+ * A month's gold equivalent of `command`'s project for `country`: 30 days of its province's output gain at
+ * trade values (food weighted while short), less its upkeep; with its merchants at a new route's gold for a
+ * trade-minded profile, and `fortressGoldPerMonth` for a fortress on a rival's border.
+ */
+export function projectValue(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  command: BuildCommand,
+  before?: ProvinceOutput,
+  short = shortOfFood(state, rules, country),
+): Fixed {
+  const was = before ?? provinceOutput(state, rules, command.province)
+  const now = provinceOutput(built(state, command), rules, command.province)
+  let value = 30 * (dayWorth(rules, now, short) - dayWorth(rules, was, short))
+  if (command.type !== 'build') return value
+  const building = rules.buildings.find((b) => b.id === command.building)!
+  const province = rules.provinces.find((p) => p.key === command.province)!
+  const effects = effectsIn(state, rules, building, province)
+  value -= building.upkeepPerMonth
+  if (effects.merchants > 0 && profileOf(rules, country).tradeMinded) {
+    const { merchantGoldPerMonth, relationship } = rules.trade
+    value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
+  }
+  if (effects.fortress !== null && onRivalBorder(state, rules, country, command.province))
+    value += rules.ai.economy.fortressGoldPerMonth
+  return value
+}
+
+/**
+ * The project `country` starts at its think: of every building and infrastructure level it may start in its
+ * land, the best payback (value ÷ gold and goods at trade value) above 0, ties by province, then building, then
+ * infrastructure. None while its gold doesn't cover `reserveMonths` of expenses plus that project's gold: it
+ * saves for it.
+ */
+export function buildMove(state: GameState, rules: GameRules, country: string): Command | null {
+  const here = state.countries[country]
+  if (!here) return null
+  const reserve = rules.ai.reserveMonths * expensesOf(state, country)
+  // Too poor for the cheapest project: nothing to weigh.
+  const cheapest = Math.min(
+    rules.infrastructure.goldPerLevel,
+    ...rules.buildings.map((b) => b.cost.gold),
+  )
+  if (here.stock.gold < reserve + cheapest) return null
+  const short = shortOfFood(state, rules, country)
+  let best: { command: BuildCommand; payback: number } | null = null
+  for (const province of ownedBy(state, rules, country)) {
+    const options: BuildCommand[] = [
+      ...rules.buildings.map((b): BuildCommand => ({
+        type: 'build',
+        province: province.key,
+        building: b.id,
+      })),
+      { type: 'raiseInfrastructure', province: province.key },
+    ]
+    let before: ProvinceOutput | undefined
+    for (const command of options) {
+      if (commandRefusal(state, rules, country, command) !== null) continue
+      const cost = commandCost(state, rules, command)
+      const price = cost.gold + mul(cost.goods, rules.trade.values.goods)
+      if (price <= 0) continue
+      before ??= provinceOutput(state, rules, province.key)
+      const payback = projectValue(state, rules, country, command, before, short) / price
+      if (payback > 0 && (best === null || payback > best.payback)) best = { command, payback }
+    }
+  }
+  if (best === null) return null
+  const cost = commandCost(state, rules, best.command).gold
+  return here.stock.gold < reserve + cost ? null : best.command
+}
+
+/**
+ * The advisor `country` hires at its think: in its profile's order, the first type whose post is empty, its
+ * candidate of the highest stat whose salary is below last month's gold change (so its gold keeps rising).
+ */
+export function advisorMove(state: GameState, rules: GameRules, country: string): Command | null {
+  const here = state.countries[country]
+  if (!here?.lastMonth) return null
+  const rise = ledgerChange(here.lastMonth, 'gold')
+  for (const type of profileOf(rules, country).advisors) {
+    if (here.advisors[type]) continue
+    let best: { id: string; stat: number } | null = null
+    for (const c of here.candidates[type] ?? []) {
+      if (rules.advisors.salaryPerStat * c.stat >= rise) continue
+      if (best === null || c.stat > best.stat) best = c
+    }
+    if (best !== null) return { type: 'hireAdvisor', advisor: best.id }
+  }
+  return null
+}

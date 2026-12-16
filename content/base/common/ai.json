@@ -14,6 +14,19 @@
     "whiteStability": 20,
     "whiteYears": 5
   },
+  "economy": {
+    "tax": {
+      "high": "high",
+      "moderate": "moderate",
+      "low": "low",
+      "highFrom": 60,
+      "lowBelow": 30
+    },
+    "foodShortDays": 30,
+    "foodShortWeight": 3,
+    "fortressGoldPerMonth": 2,
+    "proposeToPlayerMonths": 12
+  },
   "countries": {
     "black_forest": "defensive",
     "steppe": "defensive",
@@ -30,7 +43,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": false,
+      "research": ["military", "government", "production"],
+      "advisors": ["interior", "treasury", "justice"],
+      "embargoRivals": true
     },
     {
       "id": "seirone",
@@ -42,7 +59,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": false,
+      "research": ["production", "government", "commerce"],
+      "advisors": ["interior", "treasury", "exterior"],
+      "embargoRivals": false
     },
     {
       "id": "federation",
@@ -54,7 +75,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": false,
+      "research": ["production", "commerce", "government"],
+      "advisors": ["treasury", "commerce"],
+      "embargoRivals": false
     },
     {
       "id": "leon",
@@ -66,7 +91,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": true,
+      "research": ["commerce", "production", "government"],
+      "advisors": ["commerce", "treasury", "exterior"],
+      "embargoRivals": false
     },
     {
       "id": "mercia",
@@ -78,7 +107,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "trade"
+      "prefers": "trade",
+      "tradeMinded": true,
+      "research": ["commerce", "military"],
+      "advisors": ["commerce", "treasury"],
+      "embargoRivals": true
     },
     {
       "id": "muberk",
@@ -90,7 +123,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": true,
+      "research": ["commerce", "government", "production"],
+      "advisors": ["commerce", "exterior", "treasury"],
+      "embargoRivals": false
     },
     {
       "id": "kush",
@@ -102,7 +139,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": false,
+      "research": ["production", "government"],
+      "advisors": ["treasury", "interior"],
+      "embargoRivals": false
     },
     {
       "id": "defensive",
@@ -114,7 +155,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": false,
+      "research": ["production"],
+      "advisors": ["treasury"],
+      "embargoRivals": false
     },
     {
       "id": "rebel_state",
@@ -126,7 +171,11 @@
       "armySharePercent": 40,
       "warArmySharePercent": 60,
       "actionsPerMonth": 3,
-      "prefers": "provinces"
+      "prefers": "provinces",
+      "tradeMinded": false,
+      "research": ["military", "government"],
+      "advisors": ["interior"],
+      "embargoRivals": false
     }
   ]
 }

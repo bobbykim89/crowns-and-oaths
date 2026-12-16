@@ -49,3 +49,38 @@ test('ai.json names only known countries, factions and profiles, and has the gen
     'common/ai.json: countries.south: unknown profile "nobody"',
   ])
 })
+
+test('ai.json gives each profile its trade-mindedness, research, advisors and embargoes', async () => {
+  const { rules } = await loadBaseContent()
+  expect(profileOf(rules, 'muberk')).toMatchObject({
+    tradeMinded: true,
+    research: ['commerce', 'government', 'production'],
+    advisors: ['commerce', 'exterior', 'treasury'],
+    embargoRivals: false,
+  })
+  expect(profileOf(rules, 'aidmir')).toMatchObject({ tradeMinded: false, embargoRivals: true })
+  expect(rules.ai.economy).toEqual({
+    tax: {
+      high: 'high',
+      moderate: 'moderate',
+      low: 'low',
+      highFrom: fixed(60),
+      lowBelow: fixed(30),
+    },
+    foodShortDays: 30,
+    foodShortWeight: fixed(3),
+    fortressGoldPerMonth: fixed(2),
+    proposeToPlayerMonths: 12,
+  })
+})
+
+test('ai.json names only known advisor types and tax levels', () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  broken.profiles[0]!.advisors = ['spymaster']
+  broken.economy.tax.high = 'crushing'
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: profiles.0.advisors: unknown advisor type "spymaster"',
+    'common/ai.json: economy.tax.high: unknown tax level "crushing"',
+  ])
+})

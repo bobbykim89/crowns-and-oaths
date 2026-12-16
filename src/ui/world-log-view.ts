@@ -32,6 +32,10 @@ function countriesOf(entry: LogEntry): readonly string[] {
       return [entry.leaver, entry.with]
     case 'coalition':
       return [entry.against]
+    case 'treatySigned':
+      return [entry.a, entry.b]
+    case 'treatyBroken':
+      return [entry.breaker, entry.partner]
   }
 }
 
@@ -63,6 +67,18 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
       return t(UI_TEXT.logSeparatePeace, { leaver: name(entry.leaver), with: name(entry.with) })
     case 'coalition':
       return t(UI_TEXT.logCoalition, { country: name(entry.against) })
+    case 'treatySigned':
+      return t(UI_TEXT.logTreatySigned, {
+        a: name(entry.a),
+        b: name(entry.b),
+        treaty: t(`treaty.${entry.treaty}.name`),
+      })
+    case 'treatyBroken':
+      return t(UI_TEXT.logTreatyBroken, {
+        breaker: name(entry.breaker),
+        partner: name(entry.partner),
+        treaty: t(`treaty.${entry.treaty}.name`),
+      })
   }
 }
 

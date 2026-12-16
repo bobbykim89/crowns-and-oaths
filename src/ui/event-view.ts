@@ -1067,7 +1067,7 @@ function askPopup(
   const { ask } = waiting
   const names = (list: readonly string[]) =>
     list.map((c) => countryName(game, text, c)).join(t(UI_TEXT.listSeparator))
-  const war = warById(game, ask.war)
+  const war = ask.kind === 'treaty' ? null : warById(game, ask.war)
   const asker = ask.kind === 'callToArms' ? ask.caller : ask.from
   const who = countryName(game, text, asker)
   const line = (lineText: string, note: string, article: string): EffectLineView => ({
@@ -1165,6 +1165,20 @@ function askPopup(
         options: [
           option('accept', t(UI_TEXT.askLeaveAccept), []),
           option('refuse', t(UI_TEXT.askLeaveRefuse), again),
+        ],
+      }
+    }
+    case 'treaty': {
+      const treaty = t(`treaty.${ask.treaty}.name`)
+      return {
+        ...common,
+        title: t(UI_TEXT.askTreatyTitle, { country: who, treaty }),
+        body: t(UI_TEXT.askTreatyBody, { country: who, treaty }),
+        options: [
+          option('accept', t(UI_TEXT.askTreatyAccept), []),
+          option('refuse', t(UI_TEXT.askTreatyRefuse), [
+            line(t(UI_TEXT.askTreatyRefuseLine), t(UI_TEXT.askTreatyRefuseNote), 'diplomacy'),
+          ]),
         ],
       }
     }

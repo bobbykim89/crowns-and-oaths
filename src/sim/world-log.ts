@@ -1,4 +1,5 @@
 import { hasTreaty } from './diplomacy'
+import type { TreatyKind } from './diplomacy-rules'
 import { borders } from './event-effects'
 import type { GameRules, GameState } from './game'
 import { notify } from './succession'
@@ -20,6 +21,9 @@ export type LogEntry =
     }
   | { day: number; kind: 'separatePeace'; leaver: string; with: string }
   | { day: number; kind: 'coalition'; against: string }
+  /** A treaty signed between `a` (who proposed) and `b`; embassies aren't logged. */
+  | { day: number; kind: 'treatySigned'; treaty: TreatyKind; a: string; b: string }
+  | { day: number; kind: 'treatyBroken'; treaty: TreatyKind; breaker: string; partner: string }
 
 /** A log entry before it is dated: `withLog` dates it today. */
 export type NewLogEntry = LogEntry extends infer E

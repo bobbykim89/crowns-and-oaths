@@ -1,5 +1,8 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
+import { diplomacyMove } from './ai-diplomacy'
+import { advisorMove, buildMove, settingMoves } from './ai-economy'
+import { foodRouteMove, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -42,33 +45,45 @@ function tryCommand(
 }
 
 /**
- * The crisis a think handles first: spending (regiments and commanders' salaries) over its army budget while the
- * gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
+ * The crisis a think handles first. In debt, it fires its costliest advisor (ties by type), one a think, and
+ * dismisses every commander leading no army. Then spending (regiments and commanders' salaries) over its army
+ * budget while the gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
  * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
  * whose army is gone dismissed with it. Only what can go counts: a regiment fighting a battle stays, and the
  * savings come from the next one.
  */
 function crisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
-  const gold = state.countries[country]!.stock.gold
+  const here = state.countries[country]!
+  const gold = here.stock.gold
+  const moves: Command[] = []
+  if (gold < 0) {
+    let costliest: { type: string; stat: number } | null = null
+    for (const type of rules.advisors.types) {
+      const advisor = here.advisors[type.id]
+      if (advisor && (costliest === null || advisor.stat > costliest.stat))
+        costliest = { type: type.id, stat: advisor.stat }
+    }
+    if (costliest !== null) moves.push({ type: 'fireAdvisor', advisorType: costliest.type })
+  }
   const budget = armyBudget(state, rules, country)
   let spending = upkeepOf(state, rules, country)
   const short = () => spending > budget && gold < rules.ai.reserveMonths * spending
-  if (!short()) return []
   const allowed = (command: Command) => commandRefusal(state, rules, country, command) === null
-  const moves: Command[] = []
   const armies = Object.values(state.military.armies).filter((a) => a.country === country)
   const leading = new Set(armies.map((a) => a.commander))
   const salaryOf = new Map(
     (state.military.commanders[country] ?? []).map((c) => [c.id, commanderSalary(rules, c)]),
   )
   const idle = [...salaryOf].filter(([id]) => !leading.has(id)).sort((a, b) => b[1] - a[1])
+  // In debt, a commander leading no army goes whatever the budget says; otherwise only while short.
   for (const [id, salary] of idle) {
-    if (!short()) return moves
+    if (gold >= 0 && !short()) break
     const dismiss: Command = { type: 'dismissCommander', commander: id }
     if (!allowed(dismiss)) continue
     moves.push(dismiss)
     spending -= salary
   }
+  if (!short()) return moves
   const regiments = armies
     .flatMap((a) => a.regiments.map((r) => ({ r, a })))
     .sort(
@@ -93,27 +108,70 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
   return moves
 }
 
+/**
+ * The commands at `i` issued as one: a pact broken and war declared on the same target go together, so a pact
+ * is never broken for a war that doesn't follow; anything else alone.
+ */
+function unitAt(commands: readonly Command[], i: number): readonly Command[] {
+  const [first, next] = [commands[i]!, commands[i + 1]]
+  return first.type === 'breakTreaty' && next?.type === 'declareWar' && next.target === first.target
+    ? [first, next]
+    : [first]
+}
+
+/** `commands` applied for `country` in order if every one is allowed; otherwise `state` unchanged. */
+function tryAll(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  commands: readonly Command[],
+): { state: GameState; ok: boolean } {
+  let s = state
+  for (const command of commands) {
+    const done = tryCommand(s, rules, country, command)
+    if (!done.ok) return { state, ok: false }
+    s = done.state
+  }
+  return { state: s, ok: true }
+}
+
 /** What a think may issue, in order: each step names its commands for the state as it stands. */
 type Step = (state: GameState, rules: GameRules, country: string) => readonly Command[]
 
 const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 
+/** A step that issues at most one command a think, outside `actionsPerMonth`. */
+type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
+
+const ONE_EACH: readonly OneStep[] = [diplomacyMove, routeMove, buildMove, advisorMove]
+
 /**
- * One think of `country`: the crisis first, all of it, then its goals, at most `actionsPerMonth` commands
- * issued.
+ * One think of `country`: the crisis first, all of it, then its settings (tax level and research), then its
+ * goals, at most `actionsPerMonth` commands issued, then each one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
+  s = tryAll(s, rules, country, foodRouteMove(s, rules, country)).state
+  for (const command of settingMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth
-  for (const step of STEPS) {
-    for (const command of step(s, rules, country)) {
-      if (left <= 0) return s
-      const done = tryCommand(s, rules, country, command)
+  goals: for (const step of STEPS) {
+    const commands = step(s, rules, country)
+    for (let i = 0; i < commands.length;) {
+      if (left <= 0) break goals
+      const unit = unitAt(commands, i)
+      i += unit.length
+      if (unit.length > left) continue
+      const done = tryAll(s, rules, country, unit)
       s = done.state
-      if (done.ok) left--
+      if (done.ok) left -= unit.length
     }
+  }
+  for (const step of ONE_EACH) {
+    const command = step(s, rules, country)
+    if (command !== null) s = tryCommand(s, rules, country, command).state
   }
   return s
 }

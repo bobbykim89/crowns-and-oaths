@@ -1,5 +1,6 @@
 import { factionOf } from './faction-rules'
 import type { Fixed } from './fixed'
+import type { ResearchCategory } from './research-rules'
 import type { GameRules, GameState } from './game'
 
 // The AI's rules, from common/ai.json: a goal profile per faction and for generic kinds of country, and the
@@ -24,6 +25,28 @@ export interface AiProfile {
   actionsPerMonth: number
   /** What its peace offers ask for first: provinces, or trade terms. */
   prefers: 'provinces' | 'trade'
+  /** Whether it values merchants: trade buildings and routes. */
+  tradeMinded: boolean
+  /** The research categories it keeps busy; military joins them while a reachable rival is stronger. */
+  research: readonly ResearchCategory[]
+  /** The advisor types it hires, in order. */
+  advisors: readonly string[]
+  /** Whether it embargoes its rivals. */
+  embargoRivals: boolean
+}
+
+/** The numbers the AI's economy and diplomacy run by. */
+export interface AiEconomyRules {
+  /** The tax levels it sets: high from `highFrom` stability with no revolt, low below `lowBelow`. */
+  tax: { high: string; moderate: string; low: string; highFrom: Fixed; lowBelow: Fixed }
+  /** Food is short when its stock is below this many days of demand. */
+  foodShortDays: number
+  /** Food's worth is multiplied by this while food is short. */
+  foodShortWeight: Fixed
+  /** What a fortress on a rival's border is worth a month, in gold. */
+  fortressGoldPerMonth: Fixed
+  /** Months before an AI proposes the same treaty to the player again. */
+  proposeToPlayerMonths: number
 }
 
 export interface AiRules {
@@ -50,6 +73,7 @@ export interface AiRules {
     whiteStability: Fixed
     whiteYears: number
   }
+  economy: AiEconomyRules
 }
 
 const DEFENSIVE = 'defensive'

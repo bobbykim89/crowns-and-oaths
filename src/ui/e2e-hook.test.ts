@@ -42,6 +42,7 @@ import {
   withWarOn,
   withAllianceTo,
   withDeclared,
+  withProposal,
   routeZonesTo,
   withPirates,
 } from './e2e-hook'
@@ -96,6 +97,7 @@ test('the game hook is installed in e2e builds only', () => {
     setAi: () => {},
     alliance: () => {},
     declare: () => {},
+    propose: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -207,6 +209,17 @@ test("an ally's declaration asks the player to join; the hooks sign the alliance
     ask: { kind: 'callToArms', caller: 'south' },
   })
   expect(withDeclared(war, rules, 'south', 'east')).toBe(war)
+})
+
+test('the proposal hook has a country propose a treaty to the player, its embassy signed first', () => {
+  const rules = testRules()
+  const g = withRelationTo(newGame(rules, 1, 'north'), 'north', 'south', 100)
+  const asked = withProposal(g, rules, 'north', 'south', 'nonAggression')
+  expect(asked.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'ask',
+    ask: { kind: 'treaty', from: 'south', treaty: 'nonAggression' },
+  })
+  expect(hasTreaty(asked, rules, 'embassy', 'south', 'north')).toBe(true)
 })
 
 test("the ships hook makes every one of the player's ship orders due tomorrow", () => {
