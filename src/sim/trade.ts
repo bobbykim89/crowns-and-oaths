@@ -95,13 +95,35 @@ function trusted(state: GameState, rules: GameRules, from: string, country: stri
   return wholePoints(relationOf(state, from, country)) >= rules.trade.acceptBelow
 }
 
+type Path = 'land' | 'sea' | null
+
+/**
+ * Paths already found, by the (never changed) objects they read: the rules, the provinces' state and the
+ * relations. A day's routes ask the same pair several times; the search runs once.
+ */
+const PATHS = new WeakMap<
+  GameRules,
+  WeakMap<GameState['provinces'], WeakMap<GameState['diplomacy']['relations'], Map<string, Path>>>
+>()
+
 /** How `from` reaches `to`: by sea when both have a trading port on one body of water, else by land, else null. */
-export function routePath(
-  state: GameState,
-  rules: GameRules,
-  from: string,
-  to: string,
-): 'land' | 'sea' | null {
+export function routePath(state: GameState, rules: GameRules, from: string, to: string): Path {
+  let byProvinces = PATHS.get(rules)
+  if (!byProvinces) PATHS.set(rules, (byProvinces = new WeakMap()))
+  let byRelations = byProvinces.get(state.provinces)
+  if (!byRelations) byProvinces.set(state.provinces, (byRelations = new WeakMap()))
+  let paths = byRelations.get(state.diplomacy.relations)
+  if (!paths) byRelations.set(state.diplomacy.relations, (paths = new Map()))
+  const key = `${from}>${to}`
+  let path = paths.get(key)
+  if (path === undefined) {
+    path = searchPath(state, rules, from, to)
+    paths.set(key, path)
+  }
+  return path
+}
+
+function searchPath(state: GameState, rules: GameRules, from: string, to: string): Path {
   // Port to port goes by sea, even when a land path exists.
   const ports = (country: string) =>
     ownedBy(state, rules, country).filter((p) =>
