@@ -2,7 +2,7 @@ import { neighboursOf, rivalThreat } from './ai-armies'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { foodDemand } from './economy-state'
+import { foodDemand, ledgerChange } from './economy-state'
 import { mul, mulWide, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { isDormant } from './faction-rules'
@@ -203,4 +203,24 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
   if (best === null) return null
   const cost = commandCost(state, rules, best.command).gold
   return here.stock.gold < reserve + cost ? null : best.command
+}
+
+/**
+ * The advisor `country` hires at its think: in its profile's order, the first type whose post is empty, its
+ * candidate of the highest stat whose salary is below last month's gold change (so its gold keeps rising).
+ */
+export function advisorMove(state: GameState, rules: GameRules, country: string): Command | null {
+  const here = state.countries[country]
+  if (!here?.lastMonth) return null
+  const rise = ledgerChange(here.lastMonth, 'gold')
+  for (const type of profileOf(rules, country).advisors) {
+    if (here.advisors[type]) continue
+    let best: { id: string; stat: number } | null = null
+    for (const c of here.candidates[type] ?? []) {
+      if (rules.advisors.salaryPerStat * c.stat >= rise) continue
+      if (best === null || c.stat > best.stat) best = c
+    }
+    if (best !== null) return { type: 'hireAdvisor', advisor: best.id }
+  }
+  return null
 }

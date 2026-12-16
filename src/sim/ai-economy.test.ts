@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { buildMove, expensesOf, projectValue, settingMoves, wantedTaxLevel } from './ai-economy'
+import {
+  advisorMove,
+  buildMove,
+  expensesOf,
+  projectValue,
+  settingMoves,
+  wantedTaxLevel,
+} from './ai-economy'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
 import { emptyLedger } from './economy-state'
 import { aiDay } from './ai'
@@ -11,6 +18,7 @@ import {
   addArmy,
   setStock,
   testRules,
+  withAdvisor,
   withBuildings,
   withEast,
   withProvince,
@@ -170,4 +178,51 @@ test('the think starts the best-paying project, one a month', () => {
   expect(started.kind === 'building' ? started.building : 'infrastructure').toBe(
     best.type === 'build' ? best.building : 'infrastructure',
   )
+})
+
+/** `country`'s last month with its gold changed by `rise`, and treasury candidates of these stats. */
+function hiring(s: GameState, country: string, rise: number, stats: number[]): GameState {
+  const ledger = emptyLedger()
+  const here = s.countries[country]!
+  const { names } = rules.advisors
+  const treasury = stats.map((stat, i) => ({
+    id: `treasury-${i}`,
+    type: 'treasury',
+    given: names.given[0]!,
+    family: names.family[0]!,
+    stat,
+  }))
+  const changed = {
+    ...here,
+    lastMonth: { ...ledger, gold: { ...ledger.gold, tax: fixed(rise) } },
+    candidates: { ...here.candidates, treasury },
+  }
+  return { ...s, countries: { ...s.countries, [country]: changed } }
+}
+
+test("the AI hires the best wanted candidate when last month's gold rose by more than the salary", () => {
+  expect(advisorMove(hiring(game(), 'south', 5, [2, 4]), rules, 'south')).toEqual({
+    type: 'hireAdvisor',
+    advisor: 'treasury-1',
+  })
+})
+
+test('it hires none when the salary would leave its gold falling', () => {
+  expect(advisorMove(hiring(game(), 'south', 3, [4, 2]), rules, 'south')).toEqual({
+    type: 'hireAdvisor',
+    advisor: 'treasury-1',
+  })
+  expect(advisorMove(hiring(game(), 'south', 0, [4, 2]), rules, 'south')).toBeNull()
+})
+
+test('a filled post or an unwanted type is never hired', () => {
+  const filled = withAdvisor(hiring(game(), 'south', 10, [2, 4]), 'south', 'treasury', 1)
+  expect(advisorMove(filled, rules, 'south')).toBeNull()
+  const wantsNone = withRules((x) => {
+    x.ai = {
+      ...x.ai,
+      profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, advisors: [] } : p)),
+    }
+  })
+  expect(advisorMove(hiring(game(), 'south', 10, [2, 4]), wantsNone, 'south')).toBeNull()
 })

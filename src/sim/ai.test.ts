@@ -13,6 +13,7 @@ import {
   onlyArmies,
   setStock,
   testRules,
+  withAdvisor,
   withEast,
   withPower,
   withRelation,
@@ -198,4 +199,12 @@ test('the think sets tax and research beyond actionsPerMonth', () => {
   const after = aiDay({ ...eve, day: eve.day + 1 }, idle)
   expect(after.countries.south!.taxLevel).toBe('high')
   expect(after.research.south!.active.production).toBeDefined()
+})
+
+test('in debt the think fires its costliest advisor, one a think', () => {
+  let s = withAdvisor(withAdvisor(game(), 'south', 'treasury', 2), 'south', 'justice', 4)
+  s = setStock(s, 'south', 'gold', -fixed(10))
+  const eve = eveOfSouth(s)
+  const after = aiDay({ ...eve, day: eve.day + 1 }, rules)
+  expect(Object.keys(after.countries.south!.advisors)).toEqual(['treasury'])
 })

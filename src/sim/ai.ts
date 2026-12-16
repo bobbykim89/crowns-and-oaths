@@ -1,6 +1,6 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
-import { buildMove, settingMoves } from './ai-economy'
+import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -43,20 +43,31 @@ function tryCommand(
 }
 
 /**
- * The crisis a think handles first: spending (regiments and commanders' salaries) over its army budget while the
+ * The crisis a think handles first. In debt, it fires its costliest advisor (ties by type), one a think. Then
+ * spending (regiments and commanders' salaries) over its army budget while the
  * gold can't carry `reserveMonths` of it, in debt included. It sheds down to the budget at once: commanders
  * leading no army (the costliest first), then mercenary regiments, then the weakest regiments, a commander
  * whose army is gone dismissed with it. Only what can go counts: a regiment fighting a battle stays, and the
  * savings come from the next one.
  */
 function crisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
-  const gold = state.countries[country]!.stock.gold
+  const here = state.countries[country]!
+  const gold = here.stock.gold
+  const moves: Command[] = []
+  if (gold < 0) {
+    let costliest: { type: string; stat: number } | null = null
+    for (const type of rules.advisors.types) {
+      const advisor = here.advisors[type.id]
+      if (advisor && (costliest === null || advisor.stat > costliest.stat))
+        costliest = { type: type.id, stat: advisor.stat }
+    }
+    if (costliest !== null) moves.push({ type: 'fireAdvisor', advisorType: costliest.type })
+  }
   const budget = armyBudget(state, rules, country)
   let spending = upkeepOf(state, rules, country)
   const short = () => spending > budget && gold < rules.ai.reserveMonths * spending
-  if (!short()) return []
+  if (!short()) return moves
   const allowed = (command: Command) => commandRefusal(state, rules, country, command) === null
-  const moves: Command[] = []
   const armies = Object.values(state.military.armies).filter((a) => a.country === country)
   const leading = new Set(armies.map((a) => a.commander))
   const salaryOf = new Map(
@@ -102,7 +113,7 @@ const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 /** A step that issues at most one command a think, outside `actionsPerMonth`. */
 type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
 
-const ONE_EACH: readonly OneStep[] = [buildMove]
+const ONE_EACH: readonly OneStep[] = [buildMove, advisorMove]
 
 /**
  * One think of `country`: the crisis first, all of it, then its settings (tax level and research), then its

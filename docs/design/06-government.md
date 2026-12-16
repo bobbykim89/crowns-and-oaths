@@ -141,6 +141,10 @@ Built in Phase 6b (tuning values in `common/advisors.json`), the first three pos
 - **Hire and fire are commands**, applied at once, even while paused; no hiring fee. A hired candidate leaves
   the list; a fired advisor is gone. Every country rolls candidates, but only the player hires until the AI
   (Phase 13).
+- **The AI's advisors (Phase 13b):** at each think, outside its monthly actions, an AI country hires at most
+  one advisor. It tries the types its profile wants, in order, and takes the first with an empty post. It
+  hires that type's best candidate whose salary is below last month's gold change, so its gold keeps rising.
+  In debt it fires its costliest advisor, one a think, before anything else in its crisis.
 
 - **Retiring:** built in Phase 7a as the "An advisor retires" event: let them go, or pay 2 months of tax
   for +2 stability; either way the post is empty.
