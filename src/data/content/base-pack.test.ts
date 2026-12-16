@@ -811,6 +811,10 @@ const aiYearLimit = (withoutAi: number) => Math.max(2, 3 * withoutAi)
 /** CPU time against `aiYearLimit` is the check; the clock on the wall only grows with the machine's load. */
 const AI_YEAR_TIMEOUT = 30_000
 
+/** Tests that play whole years (faction runs, landings, every faction's first month): over vitest's 5 s default
+ * on CI's runner. */
+const LONG_RUN = 20_000
+
 test(
   'a year of the base game with every AI acting stays under 2 seconds',
   () => {
@@ -2136,11 +2140,15 @@ test('ledgers add up with landings at sea and pirates sinking transports', () =>
   expect(pending.filter((p) => p.notice === 'transportsSunk').length).toBeGreaterThan(0)
 })
 
-test('two runs with landings from one seed end the same', () => {
-  const a = missionYears(7, () => {}, true).state
-  const b = missionYears(7, () => {}, true).state
-  expect(b).toEqual(a)
-})
+test(
+  'two runs with landings from one seed end the same',
+  () => {
+    const a = missionYears(7, () => {}, true).state
+    const b = missionYears(7, () => {}, true).state
+    expect(b).toEqual(a)
+  },
+  LONG_RUN,
+)
 
 /** Seirone at war with Aidmir, its Army 1 standing in Torvik with its first `regiments` regiments. */
 function saltmereStart(regiments: number): GameState {
@@ -2453,33 +2461,38 @@ function firstMonth(rules: GameRules, player: string): GameState {
   return s
 }
 
-test("every faction's starting gold holds", () => {
-  const { rules, map } = content()
-  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
-    const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
-    const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
-    // Aidmir's and the Kush kingdoms' tax stays within a tenth of the game before Phase 12: their slaves
-    // pay their masters' share, and a Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4%
-    // and moves its stability target by -2 to +6. The rule is on tax: net gold moves further, since costs
-    // stay (the developer's ruling of 2026-12-13).
-    const faction = rules.factions.of[country]
-    if (faction === 'kush' || faction === 'aidmir') {
-      expect(Math.abs(now.tax - before.tax), country).toBeLessThanOrEqual(before.tax / 10)
-      if (faction !== 'kush') continue
-      const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
-      expect(now.tax, country).toBeGreaterThan(noMeters.tax)
-      continue
+test(
+  "every faction's starting gold holds",
+  () => {
+    const { rules, map } = content()
+    for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
+      const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
+      const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
+      // Aidmir's and the Kush kingdoms' tax stays within a tenth of the game before Phase 12: their slaves
+      // pay their masters' share, and a Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4%
+      // and moves its stability target by -2 to +6. The rule is on tax: net gold moves further, since costs
+      // stay (the developer's ruling of 2026-12-13).
+      const faction = rules.factions.of[country]
+      if (faction === 'kush' || faction === 'aidmir') {
+        expect(Math.abs(now.tax - before.tax), country).toBeLessThanOrEqual(before.tax / 10)
+        if (faction !== 'kush') continue
+        const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!
+          .gold
+        expect(now.tax, country).toBeGreaterThan(noMeters.tax)
+        continue
+      }
+      if (country !== 'muberk') {
+        expect(now, country).toEqual(before)
+        continue
+      }
+      // Muberk starts Balanced, +5 stability: its tax and corruption follow stability, both for the better.
+      expect({ ...now, tax: 0, corruption: 0 }).toEqual({ ...before, tax: 0, corruption: 0 })
+      expect(now.tax).toBeGreaterThan(before.tax)
+      expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
     }
-    if (country !== 'muberk') {
-      expect(now, country).toEqual(before)
-      continue
-    }
-    // Muberk starts Balanced, +5 stability: its tax and corruption follow stability, both for the better.
-    expect({ ...now, tax: 0, corruption: 0 }).toEqual({ ...before, tax: 0, corruption: 0 })
-    expect(now.tax).toBeGreaterThan(before.tax)
-    expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
-  }
-})
+  },
+  LONG_RUN,
+)
 
 test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
   const { rules } = content()
@@ -2546,9 +2559,6 @@ function factionYears(
 }
 
 const defaults = () => null
-
-// The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
-const LONG_RUN = 20_000
 
 test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar', 'leon'])(
   'a two-year run as %s adds up and is the same twice from one seed',
