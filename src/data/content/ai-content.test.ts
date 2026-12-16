@@ -84,3 +84,28 @@ test('ai.json names only known advisor types and tax levels', () => {
     'common/ai.json: economy.tax.high: unknown tax level "crushing"',
   ])
 })
+
+test('ai.json gives each profile its navy share, lanes and habits', async () => {
+  const { rules } = await loadBaseContent()
+  expect(profileOf(rules, 'leon')).toMatchObject({
+    navyShare: percent(15),
+    guardsColonialLanes: true,
+    habits: {},
+  })
+  expect(profileOf(rules, 'mercia').habits).toEqual({ raids: { months: [4, 5, 6] } })
+  expect(profileOf(rules, 'aidmir')).toMatchObject({
+    navyShare: percent(8),
+    guardsColonialLanes: false,
+  })
+  expect(rules.ai.navy).toEqual({ ready: percent(50), splitFrom: 6 })
+})
+
+test("ai.json's raid months are months of the calendar", () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  const profile = broken.profiles[0]! as (typeof broken.profiles)[number] & Record<string, unknown>
+  profile.habits = { raids: { months: [2, 13] } }
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: profiles.0.habits.raids.months: no month 13 in the calendar',
+  ])
+})

@@ -1204,6 +1204,7 @@ export const TEST_AI = {
     fortressGoldPerMonth: 2,
     proposeToPlayerMonths: 12,
   },
+  navy: { readyPercent: 50, splitFrom: 6 },
   countries: { south: 'southern' } as Record<string, string>,
   profiles: ['southern', 'defensive', 'rebel_state'].map((id) => ({
     id,
@@ -1220,6 +1221,8 @@ export const TEST_AI = {
     research: ['production'] as string[],
     advisors: ['treasury'] as string[],
     embargoRivals: id === 'southern',
+    navySharePercent: 10,
+    guardsColonialLanes: false,
   })),
 }
 

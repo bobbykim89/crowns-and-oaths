@@ -30,6 +30,9 @@ export function toAiRules(file: AiFile): AiRules {
       research: p.research,
       advisors: p.advisors,
       embargoRivals: p.embargoRivals,
+      navyShare: percent(p.navySharePercent),
+      guardsColonialLanes: p.guardsColonialLanes,
+      habits: p.habits.raids ? { raids: { months: p.habits.raids.months } } : {},
     })),
     countries: file.countries,
     armyEveryDays: file.armyEveryDays,
@@ -57,6 +60,7 @@ export function toAiRules(file: AiFile): AiRules {
       fortressGoldPerMonth: fixed(file.economy.fortressGoldPerMonth),
       proposeToPlayerMonths: file.economy.proposeToPlayerMonths,
     },
+    navy: { ready: percent(file.navy.readyPercent), splitFrom: file.navy.splitFrom },
   }
 }
 
@@ -71,6 +75,8 @@ export function checkAi(
     factions: ReadonlySet<string>
     advisorTypes: ReadonlySet<string>
     taxLevels: ReadonlySet<string>
+    /** How many months the calendar has. */
+    months: number
   },
   report: (file: string, field: string | null, message: string) => void,
 ): void {
@@ -84,6 +90,11 @@ export function checkAi(
         if (!countries.has(name) && !factions.has(name)) {
           report(AI_FILE, `profiles.${i}.${key}`, `unknown country or faction "${name}"`)
         }
+      }
+    }
+    for (const month of p.habits.raids?.months ?? []) {
+      if (month > known.months) {
+        report(AI_FILE, `profiles.${i}.habits.raids.months`, `no month ${month} in the calendar`)
       }
     }
     for (const type of p.advisors) {

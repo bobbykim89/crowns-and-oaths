@@ -22,6 +22,13 @@ const profileSchema = z.strictObject({
   research: z.array(z.enum(['production', 'military', 'government', 'commerce'])),
   advisors: z.array(id),
   embargoRivals: z.boolean(),
+  navySharePercent: share,
+  guardsColonialLanes: z.boolean(),
+  habits: z
+    .strictObject({
+      raids: z.strictObject({ months: z.array(z.number().int().min(1)) }).optional(),
+    })
+    .default({}),
 })
 
 export const aiSchema = z.strictObject({
@@ -52,6 +59,10 @@ export const aiSchema = z.strictObject({
     foodShortWeight: ratio,
     fortressGoldPerMonth: ratio,
     proposeToPlayerMonths: z.number().int().min(0),
+  }),
+  navy: z.strictObject({
+    readyPercent: share,
+    splitFrom: z.number().int().min(1),
   }),
 })
 
