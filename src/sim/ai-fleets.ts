@@ -18,7 +18,7 @@ import { shipOf, type SeaZoneRules } from './navy-rules'
 import { mayRaid } from './operations'
 import { raidYield } from './operations-day'
 import { navalHostile } from './pirates'
-import { seaRouteZones } from './sea-paths'
+import { nearestFriendlyPort, seaRouteZones } from './sea-paths'
 import { isActive, monthlyCapacity, type Route } from './trade'
 import { atWar, inAnyWar } from './war'
 
@@ -139,10 +139,7 @@ export function raidZone(state: GameState, rules: GameRules, country: string): s
     })
     if (!shore) continue
     const ours = Math.max(...ready.map((f) => navalPower(rules, [f], zone.key)))
-    const hostile = Object.values(state.navy.fleets).filter(
-      (f) => f.place === zone.key && !f.docked && navalHostile(state, country, f.country),
-    )
-    if (navalPower(rules, hostile, zone.key) > ours) continue
+    if (hostilePower(state, rules, country, zone.key) > ours) continue
     const yieldOf = raidYield(state, rules, country, zone.key)
     if (best === null || yieldOf > most) {
       best = zone.key
@@ -150,6 +147,14 @@ export function raidZone(state: GameState, rules: GameRules, country: string): s
     }
   }
   return best
+}
+
+/** The power of the fleets hostile to `country` at sea in `zone`. */
+function hostilePower(state: GameState, rules: GameRules, country: string, zone: string): number {
+  const hostile = Object.values(state.navy.fleets).filter(
+    (f) => f.place === zone && !f.docked && navalHostile(state, country, f.country),
+  )
+  return navalPower(rules, hostile, zone)
 }
 
 const sameZones = (a: readonly string[], b: readonly string[]) =>
@@ -163,7 +168,10 @@ const sameZones = (a: readonly string[], b: readonly string[]) =>
  * 3. with more jobs left than ready fleets on no operation, the largest of them with `navy.splitFrom` ships or
  *    more splits, and the next think staffs the job;
  * 4. each other ready fleet, by number, takes the first job left whose command is allowed;
- * 5. the rest join its patrol, else its raid, else stay.
+ * 5. the rest join its patrol, else its raid; those left with no job, docked in one port with no other fleet of
+ *    theirs there, merge.
+ * Before them, a raid whose zone a stronger hostile fleet holds ends, and an unready fleet idle at sea sails for
+ * the nearest port it may dock at. A fleet splits only when it could take two of the jobs.
  */
 export function fleetMoves(state: GameState, rules: GameRules, country: string): Command[] {
   if (navyShort(state, rules, country)) return []
@@ -171,10 +179,25 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
   const zones = patrolZones(state, rules, country)
   const ops = Object.values(state.navy.operations).filter((op) => op.country === country)
   const seasonOver = !inAnyWar(state, country) && !inRaidSeason(state, rules, country)
+  // A raid whose zone a hostile fleet stronger than all its fleets holds.
+  const outmatched = (op: Operation) => {
+    const zone = op.zones[0]!
+    const fleets = op.fleets.map((id) => state.navy.fleets[id]).filter((f) => f !== undefined)
+    return hostilePower(state, rules, country, zone) > navalPower(rules, fleets, zone)
+  }
+  // An unready fleet idle at sea sails for the nearest port it may dock at, to repair.
+  for (const fleet of fleetsOf(state, country)) {
+    if (state.navy.duties[fleet.id] || fleet.docked || fleet.retreating) continue
+    if (inNavalBattle(state, fleet.id) || fleetReady(state, rules, fleet)) continue
+    const port = nearestFriendlyPort(state, rules, fleet)?.port
+    if (port !== undefined && fleet.path.at(-1) !== port) {
+      moves.push({ type: 'moveFleet', fleet: fleet.id, to: port })
+    }
+  }
   const running: Operation[] = []
   for (const op of ops) {
     const stale = op.kind === 'patrol' && !sameZones(op.zones, zones)
-    if (stale || (op.kind === 'raid' && seasonOver)) {
+    if (stale || (op.kind === 'raid' && (seasonOver || outmatched(op)))) {
       moves.push({ type: 'endOperation', operation: op.id })
     } else {
       running.push(op)
@@ -205,7 +228,10 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
     const big = [...ready]
       .filter((f) => f.ships.length >= rules.ai.navy.splitFrom)
       .sort((a, b) => b.ships.length - a.ships.length || a.number - b.number)[0]
-    if (big) {
+    // Only a fleet that could take two of the jobs splits: its halves keep its ships' kinds.
+    const takes = (f: Fleet) =>
+      jobs.filter((job) => commandRefusal(state, rules, country, job(f.id)) === null).length
+    if (big && takes(big) >= 2) {
       moves.push({ type: 'splitFleet', fleet: big.id })
       ready = ready.filter((f) => f.id !== big.id)
     }
@@ -225,11 +251,25 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
   }
   const join =
     running.find((op) => op.kind === 'patrol') ?? running.find((op) => op.kind === 'raid') ?? null
-  if (join !== null) {
-    for (const fleet of left) {
-      const command: Command = { type: 'joinOperation', fleet: fleet.id, operation: join.id }
-      if (commandRefusal(state, rules, country, command) === null) moves.push(command)
-    }
+  const idle: Fleet[] = []
+  for (const fleet of left) {
+    const command: Command | null =
+      join === null ? null : { type: 'joinOperation', fleet: fleet.id, operation: join.id }
+    if (command !== null && commandRefusal(state, rules, country, command) === null) {
+      moves.push(command)
+    } else idle.push(fleet)
+  }
+  // Fleets left with no job, docked in one port with no other fleet of theirs, merge.
+  const ports = new Map<string, Fleet[]>()
+  for (const fleet of idle) {
+    if (!fleet.docked || fleet.path.length > 0) continue
+    ports.set(fleet.place, [...(ports.get(fleet.place) ?? []), fleet])
+  }
+  for (const [port, here] of ports) {
+    const all = fleetsOf(state, country).filter((f) => f.docked && f.place === port)
+    if (here.length < 2 || all.length !== here.length) continue
+    const first = here.reduce((a, b) => (b.number < a.number ? b : a))
+    moves.push({ type: 'mergeFleets', fleet: first.id })
   }
   return moves
 }

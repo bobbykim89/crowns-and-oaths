@@ -253,3 +253,48 @@ test('Mercia never raids a country it holds a treaty with beyond an embassy', ()
   expect(raidZone(both, season, 'south')).toBeNull()
   expect(fleetMoves(both, season, 'south')).toEqual([])
 })
+
+// The final review's fixes.
+
+test('a raid ends once a hostile fleet stronger than its fleets holds its zone', () => {
+  let s = docked(withWar(bare(), ['south'], ['north']), 'fleet-1', ['caravel'])
+  s = apply(s, { type: 'startRaid', fleet: 'fleet-1', zone: 'north_sea' })
+  const op = operationOf(s, 'fleet-1')!.id
+  expect(fleetMoves(s, rules, 'south')).toEqual([])
+  s = addFleet(s, rules, 'fleet-8', 'north', 'north_sea', ['carrack', 'carrack'])
+  expect(fleetMoves(s, rules, 'south')).toEqual([{ type: 'endOperation', operation: op }])
+})
+
+test('an unready fleet idle at sea sails for the nearest port it may dock at', () => {
+  let s = addFleet(bare(), rules, 'fleet-1', 'south', 'north_deep', ['caravel'], 'c')
+  const fleet = s.navy.fleets['fleet-1']!
+  s = edit(s, 'fleet-1', { ships: fleet.ships.map((x) => ({ ...x, hull: x.hull / 3 })) })
+  expect(fleetMoves(s, rules, 'south')).toEqual([{ type: 'moveFleet', fleet: 'fleet-1', to: 'c' }])
+  // On its way there already: nothing more.
+  expect(fleetMoves(edit(s, 'fleet-1', { path: ['south_sea', 'c'] }), rules, 'south')).toEqual([])
+  // A ready fleet idle at sea stays out.
+  expect(
+    fleetMoves(
+      addFleet(bare(), rules, 'fleet-1', 'south', 'north_deep', ['caravel'], 'c'),
+      rules,
+      'south',
+    ),
+  ).toEqual([])
+})
+
+test('ready fleets with no job, docked in one port, merge', () => {
+  const s = docked(docked(bare(), 'fleet-1', ['caravel']), 'fleet-2', ['caravel'])
+  expect(fleetMoves(s, rules, 'south')).toEqual([{ type: 'mergeFleets', fleet: 'fleet-1' }])
+  // Not while a fleet in that port is on a job: the merge would take it off.
+  let busy = docked(traded(), 'fleet-1', ['caravel'])
+  busy = apply(busy, { type: 'startConvoy', fleet: 'fleet-1', route: routeOf(busy) })
+  busy = edit(busy, 'fleet-1', { path: [] })
+  busy = docked(docked(busy, 'fleet-2', ['galley']), 'fleet-3', ['galley'])
+  expect(fleetMoves(busy, rules, 'south').filter((m) => m.type === 'mergeFleets')).toEqual([])
+})
+
+test('a fleet that could take no more than one of the jobs does not split', () => {
+  // A galley among six ships: every job here crosses the deep zone, so it can take none.
+  const s = docked(traded(), 'fleet-1', [...Array<ShipType>(5).fill('caravel'), 'galley'])
+  expect(fleetMoves(s, rules, 'south')).toEqual([])
+})
