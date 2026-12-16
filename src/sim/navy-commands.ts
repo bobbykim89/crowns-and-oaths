@@ -268,8 +268,7 @@ function admiralProblem(
   command: AdmiralCommand,
 ): Refusal | null {
   if (command.type === 'hireAdmiral') {
-    return state.player === country &&
-      state.navy.admiralCandidates.some((c) => c.id === command.candidate)
+    return (state.navy.admiralCandidates[country] ?? []).some((c) => c.id === command.candidate)
       ? null
       : refuse('ui.navy.refusal.noCandidate')
   }
@@ -580,12 +579,16 @@ export function applyNavyCommand(
       return { ...next, navy: { ...next.navy, nextId: next.navy.nextId + 1 } }
     }
     case 'hireAdmiral': {
-      const hired = state.navy.admiralCandidates.find((c) => c.id === command.candidate)!
+      const offered = state.navy.admiralCandidates[country] ?? []
+      const hired = offered.find((c) => c.id === command.candidate)!
       return {
         ...state,
         navy: {
           ...state.navy,
-          admiralCandidates: state.navy.admiralCandidates.filter((c) => c.id !== hired.id),
+          admiralCandidates: {
+            ...state.navy.admiralCandidates,
+            [country]: offered.filter((c) => c.id !== hired.id),
+          },
           admirals: {
             ...state.navy.admirals,
             [country]: [...(state.navy.admirals[country] ?? []), hired],

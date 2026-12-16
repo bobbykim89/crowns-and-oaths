@@ -164,12 +164,12 @@ export interface NavyState {
   merchant: Readonly<Record<string, { caravel: number; carrack: number }>>
   /** Hired admirals by country. */
   admirals: Readonly<Record<string, readonly Commander[]>>
-  /** The player's candidates. */
-  admiralCandidates: readonly Commander[]
+  /** Each landed country's admiral candidates, by country. */
+  admiralCandidates: Readonly<Record<string, readonly Commander[]>>
   battles: Readonly<Record<string, NavalBattle>>
-  /** Each of the player's military ports: the warships of each type it keeps. */
+  /** Each military port with a target: the warships of each type its owner keeps there. */
   targets: Readonly<Record<string, Readonly<Record<ShipType, number>>>>
-  /** Each of the player's military ports: why its replacements wait, as a text key; null when they don't. */
+  /** Each military port with a target: why its replacements wait, as a text key; null when they don't. */
   waiting: Readonly<Record<string, string | null>>
   /** The day each shipyard last sent a "ship finished" notice. */
   noticed: Readonly<Record<string, number>>
@@ -198,7 +198,7 @@ export function emptyNavy(): NavyState {
     refits: [],
     merchant: {},
     admirals: {},
-    admiralCandidates: [],
+    admiralCandidates: {},
     battles: {},
     targets: {},
     waiting: {},

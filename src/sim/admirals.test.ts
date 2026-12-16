@@ -47,10 +47,12 @@ const withAdmirals = (state: GameState, list: Commander[]): GameState => ({
 })
 const fleet = (s: GameState, n: number) => fleetsOf(s, 'north')[n - 1]!
 
-test('three admiral candidates roll on the start date and each 1 January, for the player only', () => {
+const candidates = (s: GameState, country = 'north') => s.navy.admiralCandidates[country] ?? []
+
+test('three admiral candidates roll on the start date and each 1 January, for the player', () => {
   const g = game()
-  expect(g.navy.admiralCandidates).toHaveLength(3)
-  for (const c of g.navy.admiralCandidates) {
+  expect(candidates(g)).toHaveLength(3)
+  for (const c of candidates(g)) {
     expect(c.id).toMatch(/^admiral-/)
     expect(c.offense).toBeGreaterThanOrEqual(1)
     expect(c.offense).toBeLessThanOrEqual(6)
@@ -59,25 +61,42 @@ test('three admiral candidates roll on the start date and each 1 January, for th
     expect(ageOf(rules, c, g.day)).toBeGreaterThanOrEqual(20)
     expect(ageOf(rules, c, g.day)).toBeLessThanOrEqual(35)
   }
-  expect(newGame(rules, 1).navy.admiralCandidates).toEqual([])
   const next = runDays({ ...g, day: g.day + year - 1 }, 1)
-  expect(next.navy.admiralCandidates).toHaveLength(3)
-  expect(next.navy.admiralCandidates.map((c) => c.id)).not.toEqual(
-    g.navy.admiralCandidates.map((c) => c.id),
-  )
+  expect(candidates(next)).toHaveLength(3)
+  expect(candidates(next).map((c) => c.id)).not.toEqual(candidates(g).map((c) => c.id))
   const february = onNextFirst(g, rules)
-  expect(runDays({ ...february, day: february.day - 1 }, 1).navy.admiralCandidates).toEqual(
-    g.navy.admiralCandidates,
+  expect(candidates(runDays({ ...february, day: february.day - 1 }, 1))).toEqual(candidates(g))
+})
+
+test("every landed country gets three admiral candidates, the player's rolled first", () => {
+  const id = (c: Commander) => Number(c.id.replace(/\D/g, ''))
+  const asNorth = newGame(rules, 1, 'north')
+  expect(candidates(asNorth, 'south')).toHaveLength(3)
+  expect(id(candidates(asNorth, 'north')[2]!)).toBeLessThan(id(candidates(asNorth, 'south')[0]!))
+  const asSouth = newGame(rules, 1, 'south')
+  expect(id(candidates(asSouth, 'south')[2]!)).toBeLessThan(id(candidates(asSouth, 'north')[0]!))
+  // With no player every landed country still rolls.
+  expect(candidates(newGame(rules, 1, null), 'north')).toHaveLength(3)
+})
+
+test('an AI country hires an admiral from its own candidates', () => {
+  const g = game()
+  const theirs = candidates(g, 'south')[0]!
+  const s = ok(g, { type: 'hireAdmiral', candidate: theirs.id }, 'south')
+  expect(s.navy.admirals.south!.map((c) => c.id)).toEqual([theirs.id])
+  expect(candidates(s, 'south')).toHaveLength(2)
+  expect(refusal(g, { type: 'hireAdmiral', candidate: candidates(g)[0]!.id }, 'south')).toBe(
+    'ui.navy.refusal.noCandidate',
   )
 })
 
 test('hiring, assigning, swapping, unassigning and dismissing an admiral', () => {
   const g = game()
-  const [first, second] = g.navy.admiralCandidates
+  const [first, second] = candidates(g)
   let s = ok(g, { type: 'hireAdmiral', candidate: first!.id })
   s = ok(s, { type: 'hireAdmiral', candidate: second!.id })
   expect(s.navy.admirals.north!.map((c) => c.id)).toEqual([first!.id, second!.id])
-  expect(s.navy.admiralCandidates).toHaveLength(1)
+  expect(candidates(s)).toHaveLength(1)
   expect(refusal(s, { type: 'hireAdmiral', candidate: first!.id })).toBe(
     'ui.navy.refusal.noCandidate',
   )

@@ -321,12 +321,13 @@ export function evictDay(state: GameState, rules: GameRules): GameState {
 
 /**
  * A standing fleet off its station, idle, not fighting or retreating, at full hull and morale, sets sail
- * back to its station.
+ * back to its station. With the AI on, the AI places its countries' fleets: only pirates keep a station.
  */
 export function stationDay(state: GameState, rules: GameRules): GameState {
   const fleets: Record<string, Fleet> = {}
   for (const fleet of Object.values(state.navy.fleets)) {
     if (fleet.station === null || fleet.place === fleet.station) continue
+    if (state.ai && fleet.country !== PIRATES) continue
     if (fleet.path.length > 0 || fleet.retreating || !free(state, fleet)) continue
     if (fleet.morale < maxFleetMorale(rules, fleet)) continue
     if (fleet.ships.some((x) => x.hull < shipOf(rules, x.type).hull)) continue
@@ -337,15 +338,14 @@ export function stationDay(state: GameState, rules: GameRules): GameState {
 }
 
 /**
- * Each of the player's military ports below its target of a type orders one replacement of it at a time
- * at its province's shipyard, paid in full as a warship; or waits, with why.
+ * Each military port below its target of a type orders one replacement of it at a time at its province's
+ * shipyard, paid in full as a warship by the port's owner; or waits, with why.
  */
 export function replacementsDay(state: GameState, rules: GameRules): GameState {
-  const player = state.player
-  if (player === null) return state
   let s = state
   for (const [port, targets] of Object.entries(state.navy.targets)) {
-    if (portProblem(s, player, port) !== null) continue
+    const owner = s.provinces[port]?.owner ?? null
+    if (owner === null || portProblem(s, owner, port) !== null) continue
     let waiting: string | null = null
     for (const type of SHIP_TYPES) {
       const target = targets[type]
@@ -359,12 +359,12 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
         break
       }
       const cost = orderCost(rules, type, true)
-      const problem = fullProblem(s, rules, port) ?? costProblem(s, player, cost)
+      const problem = fullProblem(s, rules, port) ?? costProblem(s, owner, cost)
       if (problem) {
         waiting ??= problem.reason.replace('ui.navy.refusal.', 'ui.navy.waiting.')
         continue
       }
-      s = placeOrder(s, rules, player, port, type, cost, true)
+      s = placeOrder(s, rules, owner, port, type, cost, true)
     }
     if (s.navy.waiting[port] !== waiting) {
       s = { ...s, navy: { ...s.navy, waiting: { ...s.navy.waiting, [port]: waiting } } }
