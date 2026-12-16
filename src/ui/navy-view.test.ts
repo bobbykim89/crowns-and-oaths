@@ -205,6 +205,7 @@ test('a raid on a shore at peace says what it costs in relations', () => {
     zones: [zone.key],
     route: null,
     fleets: [],
+    victims: [],
   }
   const raiding = { ...g, navy: { ...g.navy, operations: { [op.id]: op } } }
   const names = victims.map((c) => text.t(`country.${c}.name`)).join(', ')

@@ -17,6 +17,7 @@ import { beatOf, enemyShore, mayRaid, operationZones, stopOperation } from './op
 import { findSeaPath, nearestFriendlyPort, zoneDays } from './sea-paths'
 import { provinceOutput } from './province-output'
 import { isActive } from './trade'
+import { withLog, withNews } from './world-log'
 
 // Operations at work: each day, before the fleets sail, every fleet on an operation chooses where to go. It
 // helps a fellow fleet in battle, restocks before its supplies run out, or works: a patrol sails among its
@@ -242,7 +243,8 @@ export function raidYield(state: GameState, rules: GameRules, raider: string, zo
  * and zone however many raids it gave there, takes the raid
  * share of the day's tax after corruption and farming of every province touching the zone that a country the
  * raider may raid owns and keeps in its economy; never more than that country holds. Both sides' Raids
- * lines show it, and the raid records whom it took anything from this month.
+ * lines show it, and the raid records whom it took anything from this month. The first take from each victim
+ * over the raid's life goes in the world log: news when another country raids, a plain entry for the player's own.
  */
 export function raidDay(state: GameState, rules: GameRules): GameState {
   let s = state
@@ -267,6 +269,19 @@ export function raidDay(state: GameState, rules: GameRules): GameState {
           [op.id]: { country: op.country, took: [...took, owner] },
         }
         s = { ...s, navy: { ...s.navy, raided } }
+      }
+      const now = s.navy.operations[op.id]!
+      if ((gold > 0 || food > 0) && !now.victims.includes(owner)) {
+        const operations = {
+          ...s.navy.operations,
+          [op.id]: { ...now, victims: [...now.victims, owner] },
+        }
+        s = { ...s, navy: { ...s.navy, operations } }
+        const entry = { kind: 'raid', raider: op.country, victim: owner, zone } as const
+        s =
+          op.country === s.player
+            ? withLog(s, rules, entry)
+            : withNews(s, rules, entry, [op.country, owner])
       }
     }
   }

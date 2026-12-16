@@ -1,6 +1,8 @@
 import { homePort, navyShort } from './ai-navy'
 import { profileOf } from './ai-rules'
+import { fromDayNumber } from './calendar'
 import { commandRefusal, type Command } from './commands'
+import { relationOf } from './diplomacy'
 import { navalPower } from './dominance'
 import { mul } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -12,8 +14,8 @@ import {
   type Fleet,
   type Operation,
 } from './navy'
-import { shipOf } from './navy-rules'
-import { enemyShore } from './operations'
+import { shipOf, type SeaZoneRules } from './navy-rules'
+import { mayRaid } from './operations'
 import { raidYield } from './operations-day'
 import { navalHostile } from './pirates'
 import { seaRouteZones } from './sea-paths'
@@ -77,25 +79,65 @@ function homeWaters(state: GameState, rules: GameRules, country: string): Set<st
   return new Set(rules.seas.filter((z) => z.touches.includes(port)).map((z) => z.water))
 }
 
+/** Whether it is one of the months `country`'s profile raids in at peace (Mercia's raiding season). */
+function inRaidSeason(state: GameState, rules: GameRules, country: string): boolean {
+  const months = profileOf(rules, country).habits.raids?.months ?? []
+  return months.includes(fromDayNumber(rules.calendar, state.day).month)
+}
+
+const ownerOf = (state: GameState, province: string) => state.provinces[province]?.owner ?? null
+
 /**
- * The zone `country` raids in war: among the zones of its home port's waters touching the shore of a country
- * it is at war with, the one with the highest `raidYield` that no hostile fleet stronger than its strongest
- * ready fleet holds, the first in map order on a tie; null in peace or with none.
+ * Whom `country` raids at peace: of the countries it may raid whose shore touches one of `zones`, the one it
+ * likes least, the first in the country list on a tie; null with none.
+ */
+function peaceVictim(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  zones: readonly SeaZoneRules[],
+): string | null {
+  let victim: string | null = null
+  let lowest = 0
+  for (const other of rules.countries) {
+    if (!mayRaid(state, rules, country, other)) continue
+    if (!zones.some((z) => z.touches.some((p) => ownerOf(state, p) === other))) continue
+    const relation = relationOf(state, country, other)
+    if (victim === null || relation < lowest) {
+      victim = other
+      lowest = relation
+    }
+  }
+  return victim
+}
+
+/**
+ * The zone `country` raids, among the zones of its home port's waters: in war, those touching the shore of a
+ * country it is at war with; at peace in its raiding season, those touching the shore of `peaceVictim`. Of
+ * them, the one with the highest `raidYield` that no hostile fleet stronger than its strongest ready fleet
+ * holds, the first in map order on a tie; null otherwise.
  */
 export function raidZone(state: GameState, rules: GameRules, country: string): string | null {
-  if (!inAnyWar(state, country)) return null
+  const war = inAnyWar(state, country)
+  if (!war && !inRaidSeason(state, rules, country)) return null
   const ready = fleetsOf(state, country).filter((f) => fleetReady(state, rules, f))
   if (ready.length === 0) return null
   const waters = homeWaters(state, rules, country)
+  const zones = rules.seas.filter((z) => waters.has(z.water))
+  let target: (owner: string) => boolean = (owner) => atWar(state, country, owner)
+  if (!war) {
+    const victim = peaceVictim(state, rules, country, zones)
+    if (victim === null) return null
+    target = (owner) => owner === victim
+  }
   let best: string | null = null
   let most = 0
-  for (const zone of rules.seas) {
-    if (!waters.has(zone.water) || !enemyShore(state, rules, country, zone.key)) continue
-    const enemy = zone.touches.some((p) => {
-      const owner = state.provinces[p]?.owner ?? null
-      return owner !== null && atWar(state, country, owner)
+  for (const zone of zones) {
+    const shore = zone.touches.some((p) => {
+      const owner = ownerOf(state, p)
+      return owner !== null && target(owner)
     })
-    if (!enemy) continue
+    if (!shore) continue
     const ours = Math.max(...ready.map((f) => navalPower(rules, [f], zone.key)))
     const hostile = Object.values(state.navy.fleets).filter(
       (f) => f.place === zone.key && !f.docked && navalHostile(state, country, f.country),
@@ -115,7 +157,7 @@ const sameZones = (a: readonly string[], b: readonly string[]) =>
 
 /**
  * The fleets' commands at a think (nothing while its navy is in crisis):
- * 1. a patrol whose zones no longer match `patrolZones` ends;
+ * 1. a patrol whose zones no longer match `patrolZones` ends, and so does a raid at peace out of its season;
  * 2. the jobs it wants, in order (a raid on `raidZone`; a convoy of its sea route moving the most; a patrol of
  *    `patrolZones`), each counting as done while an operation of its kind runs;
  * 3. with more jobs left than ready fleets on no operation, the largest of them with `navy.splitFrom` ships or
@@ -128,9 +170,11 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
   const moves: Command[] = []
   const zones = patrolZones(state, rules, country)
   const ops = Object.values(state.navy.operations).filter((op) => op.country === country)
+  const seasonOver = !inAnyWar(state, country) && !inRaidSeason(state, rules, country)
   const running: Operation[] = []
   for (const op of ops) {
-    if (op.kind === 'patrol' && !sameZones(op.zones, zones)) {
+    const stale = op.kind === 'patrol' && !sameZones(op.zones, zones)
+    if (stale || (op.kind === 'raid' && seasonOver)) {
       moves.push({ type: 'endOperation', operation: op.id })
     } else {
       running.push(op)

@@ -412,6 +412,75 @@ test('a peace ends the raid', () => {
   expect(peace.navy.operations).toEqual({})
 })
 
+/** North and south as in `rules`, and east holding d, a shore of south_sea beside south's c. */
+const twoShores = withSeaLane((r) => {
+  r.navy = { ...r.navy, pirates: { ...r.navy.pirates, spawnChance: 0 } }
+  r.provinces.find((p) => p.key === 'c')!.terrain = 'plains'
+  r.countries.push('east')
+  r.dynasty.realms.east = { government: 'kingdom', culture: 'test' }
+  r.start.dynasties.east = {
+    house: null,
+    ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
+    spouse: { given: 'fay', age: 40 },
+    children: [],
+  }
+  r.provinces.find((p) => p.key === 'd')!.seaZones = ['south_sea']
+  r.seas.find((z) => z.key === 'south_sea')!.touches.push('d')
+  r.start.owners.d = 'east'
+  r.start.capitals.east = 'd'
+})
+
+test('a raid is logged once per victim, on the day it first takes from them', () => {
+  let s = setStock(newGame(twoShores, 1, 'north'), 'north', 'gold', fixed(1000))
+  for (const c of ['south', 'east'])
+    s = setStock(setStock(s, c, 'gold', fixed(500)), c, 'food', fixed(500))
+  s = withWar(s, ['north'], ['south'])
+  s = addFleet(s, twoShores, 'fleet-5', 'north', 'south_sea', ['caravel'])
+  const started = applyCommand(s, twoShores, 'north', {
+    type: 'startRaid',
+    fleet: 'fleet-5',
+    zone: 'south_sea',
+  })
+  if (!started.ok) throw new Error(started.refusal.reason)
+  s = started.state
+  const raidsLogged = (x: GameState) => x.log.filter((e) => e.kind === 'raid')
+  const one = raidDay(s, twoShores)
+  expect(raidsLogged(one)).toEqual([
+    { day: s.day, kind: 'raid', raider: 'north', victim: 'south', zone: 'south_sea' },
+  ])
+  const two = raidDay({ ...one, day: one.day + 1 }, twoShores)
+  expect(raidsLogged(two)).toHaveLength(1)
+  // At war with east too, the raid takes from east's d as well: a second line.
+  const three = raidDay(withWar({ ...two, day: two.day + 1 }, ['north'], ['east']), twoShores)
+  expect(raidsLogged(three)).toEqual([
+    { day: s.day, kind: 'raid', raider: 'north', victim: 'south', zone: 'south_sea' },
+    { day: s.day + 2, kind: 'raid', raider: 'north', victim: 'east', zone: 'south_sea' },
+  ])
+  expect(operationOf(three, 'fleet-5')!.victims).toEqual(['south', 'east'])
+})
+
+test("a raid on the player's shore is a notice; the player's own raid is logged without one", () => {
+  const own = raidDay(raiding(), rules)
+  expect(own.log.at(-1)).toMatchObject({ kind: 'raid', raider: 'north', victim: 'south' })
+  expect(own.countries.north!.pending.some((p) => p.kind === 'notice')).toBe(false)
+
+  let s = setStock(newGame(rules, 1, 'north'), 'north', 'gold', fixed(500))
+  s = withWar(s, ['north'], ['south'])
+  s = addFleet(s, rules, 'fleet-6', 'south', 'north_sea', ['caravel'])
+  const result = applyCommand(s, rules, 'south', {
+    type: 'startRaid',
+    fleet: 'fleet-6',
+    zone: 'north_sea',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const hit = raidDay(result.state, rules)
+  expect(hit.countries.north!.pending.at(-1)).toMatchObject({
+    kind: 'notice',
+    notice: 'world',
+    entry: { kind: 'raid', raider: 'south', victim: 'north', zone: 'north_sea' },
+  })
+})
+
 // Raids at peace: a faction that raids at peace (Mercia's) raids any country it has no treaty with but an embassy.
 
 const merciaRules: GameRules = (() => {

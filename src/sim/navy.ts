@@ -135,6 +135,8 @@ export interface Operation {
   route: string | null
   /** In the order they joined. */
   fleets: readonly string[]
+  /** Everyone a raid has taken from over its whole life, in the order it first did; empty for the others. */
+  victims: readonly string[]
 }
 
 /** A raid's month: its country and its victims, each once, in the order it first took from them. */

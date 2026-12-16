@@ -7,7 +7,18 @@ import { newGame, type GameRules, type GameState } from './game'
 import type { Fleet } from './navy'
 import { operationOf } from './operations'
 import type { ShipType } from './navy-rules'
-import { addFleet, setStock, withSeaLane, withWar } from './test-rules'
+import { pairKey } from './diplomacy-rules'
+import {
+  addFleet,
+  onNextFirst,
+  setStock,
+  treaty,
+  withFaction,
+  withRelation,
+  withSeaLane,
+  withTreaty,
+  withWar,
+} from './test-rules'
 
 // North (the player) holds e on north_sea; south (an AI) holds c on south_sea; north_deep lies between.
 const rules = withSeaLane()
@@ -150,4 +161,95 @@ test('with no job left, extra ready fleets join the patrol, else stay', () => {
   ])
   // With no job anywhere (no sea route, no war), a ready fleet stays.
   expect(fleetMoves(docked(bare(), 'fleet-1', ['caravel']), rules, 'south')).toEqual([])
+})
+
+// Mercia's raiding season: south, of a faction that raids at peace, raids in month 1 (the start's month). East
+// holds f, a shore on south_sea: north's shore lies off north_sea, east's off south_sea.
+const season = withFaction(
+  withSeaLane((r) => {
+    r.countries.push('east')
+    r.dynasty.realms.east = { government: 'kingdom', culture: 'test' }
+    r.start.dynasties.east = {
+      house: null,
+      ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
+      spouse: { given: 'fay', age: 40 },
+      children: [],
+    }
+    r.start.relations.value[pairKey('south', 'east')] = fixed(50)
+    r.start.relations.attitude[pairKey('south', 'east')] = 'neutral'
+    r.provinces.push({
+      key: 'f',
+      terrain: 'plains',
+      features: ['shore'],
+      region: 'east',
+      neighbors: [],
+      waters: ['north_sea'],
+      seaZones: ['south_sea'],
+    })
+    r.seas.find((z) => z.key === 'south_sea')!.touches.push('f')
+    r.start.owners.f = 'east'
+    r.start.capitals.east = 'f'
+    r.start.population.f = 10_000
+    r.factions.raidsAtPeace = ['mercia']
+    r.ai.profiles.find((p) => p.id === 'southern')!.habits = { raids: { months: [1] } }
+  }),
+  'south',
+  'mercia',
+  [],
+)
+
+/** In the season, at peace: south (likes north at `north`, east at `east`) with fleet-1 docked at c. */
+function inSeason(north: number, east: number): GameState {
+  let s = docked(bare(season), 'fleet-1', ['caravel'], season)
+  s = setStock(setStock(s, 'east', 'gold', fixed(500)), 'east', 'food', fixed(500))
+  s = setStock(setStock(s, 'north', 'gold', fixed(500)), 'north', 'food', fixed(500))
+  return withRelation(withRelation(s, 'south', 'north', north), 'south', 'east', east)
+}
+
+test('in its raiding months Mercia sends a fleet to raid the neighbour it likes least', () => {
+  const s = inSeason(10, 60)
+  expect(raidZone(s, season, 'south')).toBe('north_sea')
+  expect(fleetMoves(s, season, 'south')).toEqual([
+    { type: 'startRaid', fleet: 'fleet-1', zone: 'north_sea' },
+  ])
+  expect(raidZone(inSeason(60, 10), season, 'south')).toBe('south_sea')
+  // On a tie, the first in the country list (north).
+  expect(raidZone(inSeason(30, 30), season, 'south')).toBe('north_sea')
+  // A profile with no raiding habit raids no one at peace.
+  const habitless: GameRules = {
+    ...season,
+    ai: {
+      ...season.ai,
+      profiles: season.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, habits: {} } : p)),
+    },
+  }
+  expect(raidZone(inSeason(10, 60), habitless, 'south')).toBeNull()
+})
+
+test('out of season the peace raid ends and no new one starts', () => {
+  let s = inSeason(10, 60)
+  s = apply(s, { type: 'startRaid', fleet: 'fleet-1', zone: 'north_sea' }, season)
+  const op = operationOf(s, 'fleet-1')!.id
+  // In season the raid runs on.
+  expect(fleetMoves(s, season, 'south')).toEqual([])
+  const later = docked(onNextFirst(s, season), 'fleet-2', ['caravel'], season)
+  expect(raidZone(later, season, 'south')).toBeNull()
+  expect(fleetMoves(later, season, 'south')).toEqual([{ type: 'endOperation', operation: op }])
+  // At war the raid runs on out of season.
+  const war = withWar(later, ['south'], ['north'])
+  expect(fleetMoves(war, season, 'south')).not.toContainEqual({
+    type: 'endOperation',
+    operation: op,
+  })
+})
+
+test('Mercia never raids a country it holds a treaty with beyond an embassy', () => {
+  const s = inSeason(10, 60)
+  const embassy = withTreaty(s, treaty('embassy', 'south', 'north', s.day))
+  expect(raidZone(embassy, season, 'south')).toBe('north_sea')
+  const pact = withTreaty(s, treaty('nonAggression', 'south', 'north', s.day))
+  expect(raidZone(pact, season, 'south')).toBe('south_sea')
+  const both = withTreaty(pact, treaty('nonAggression', 'south', 'east', s.day))
+  expect(raidZone(both, season, 'south')).toBeNull()
+  expect(fleetMoves(both, season, 'south')).toEqual([])
 })

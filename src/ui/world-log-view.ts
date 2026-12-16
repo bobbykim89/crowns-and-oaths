@@ -36,6 +36,8 @@ function countriesOf(entry: LogEntry): readonly string[] {
       return [entry.a, entry.b]
     case 'treatyBroken':
       return [entry.breaker, entry.partner]
+    case 'raid':
+      return [entry.raider, entry.victim]
   }
 }
 
@@ -78,6 +80,12 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
         breaker: name(entry.breaker),
         partner: name(entry.partner),
         treaty: t(`treaty.${entry.treaty}.name`),
+      })
+    case 'raid':
+      return t(UI_TEXT.logRaid, {
+        raider: name(entry.raider),
+        victim: name(entry.victim),
+        zone: text.has(provinceNameKey(entry.zone)) ? t(provinceNameKey(entry.zone)) : entry.zone,
       })
   }
 }

@@ -110,3 +110,14 @@ test('treaties signed and broken have their lines, and the toggle counts both co
   expect(rows[0]!.touches).toBe(true)
   expect(rows[0]!.country).toBe('mercia')
 })
+
+test('a raid reads "Mercia raided the shores of Muberk off <zone>"', () => {
+  const g = newGame(rules, 1, player)
+  const log: LogEntry[] = [
+    { day: g.day, kind: 'raid', raider: 'mercia', victim: 'muberk', zone: 'saltmere' },
+  ]
+  const rows = worldLogView({ ...g, log }, rules, text, player, false).rows
+  expect(rows.map((r) => [r.text, r.country])).toEqual([
+    [`${name('mercia')} raided the shores of ${name('muberk')} off Saltmere`, 'mercia'],
+  ])
+})
