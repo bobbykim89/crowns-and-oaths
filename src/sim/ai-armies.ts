@@ -382,7 +382,7 @@ export function armyBudget(state: GameState, rules: GameRules, country: string):
 }
 
 /** `country`'s income last month: taxes, tariffs and trade, less corruption; 0 before the first month ends. */
-function incomeOf(state: GameState, country: string): Fixed {
+export function incomeOf(state: GameState, country: string): Fixed {
   const gold = state.countries[country]?.lastMonth?.gold
   return gold ? gold.tax + gold.tariffs + gold.trade + gold.corruption : 0
 }
@@ -404,7 +404,7 @@ function recruitProvince(state: GameState, rules: GameRules, country: string, un
  * The strength of `country`'s strongest rival holding land it can reach by land (through anyone's land); 0
  * when it has none.
  */
-function rivalThreat(state: GameState, rules: GameRules, country: string): Fixed {
+export function rivalThreat(state: GameState, rules: GameRules, country: string): Fixed {
   const own = ownedBy(state, rules, country).map((p) => p.key)
   if (own.length === 0) return 0
   const reached = stepsFrom(rules, own, () => true)

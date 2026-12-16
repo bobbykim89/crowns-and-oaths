@@ -1,5 +1,6 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
+import { settingMoves } from './ai-economy'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -98,22 +99,33 @@ type Step = (state: GameState, rules: GameRules, country: string) => readonly Co
 
 const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 
+/** A step that issues at most one command a think, outside `actionsPerMonth`. */
+type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
+
+const ONE_EACH: readonly OneStep[] = []
+
 /**
- * One think of `country`: the crisis first, all of it, then its goals, at most `actionsPerMonth` commands
- * issued.
+ * One think of `country`: the crisis first, all of it, then its settings (tax level and research), then its
+ * goals, at most `actionsPerMonth` commands issued, then each one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
+  for (const command of settingMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth
-  for (const step of STEPS) {
+  goals: for (const step of STEPS) {
     for (const command of step(s, rules, country)) {
-      if (left <= 0) return s
+      if (left <= 0) break goals
       const done = tryCommand(s, rules, country, command)
       s = done.state
       if (done.ok) left--
     }
+  }
+  for (const step of ONE_EACH) {
+    const command = step(s, rules, country)
+    if (command !== null) s = tryCommand(s, rules, country, command).state
   }
   return s
 }

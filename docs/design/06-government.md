@@ -24,6 +24,10 @@ Built in Phase 6a: tax = Phase 5's daily tax x (1 + building bonuses + the luxur
 command from the Government panel, applied at once even while paused; tax follows it from the next day.
 Other countries stay at Moderate until the AI (Phase 13).
 
+**Phase 13b:** at each think an AI country sets High from 60 stability with none of its land in revolt, Low
+below 30, and Moderate otherwise (`economy.tax` in `common/ai.json`). The setting is outside its monthly
+actions.
+
 Stability "penalties" and "bonuses" written as percentages in the notes (for example "20% stability
 penalty") mean **stability points** on the 0-100 scale.
 

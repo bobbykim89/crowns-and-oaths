@@ -16,6 +16,7 @@ import {
   withEast,
   withPower,
   withRelation,
+  withRules,
 } from './test-rules'
 
 const rules = testRules()
@@ -181,4 +182,20 @@ test('a think takes the war moves: south starts souring its relationship with no
   const s = withRelation(withPower(onlyArmies(game(), []), 'south', 50), 'south', 'north', 50)
   const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
   expect(after.diplomacy.actions).toContainEqual({ from: 'south', to: 'north', kind: 'damage' })
+})
+
+test('the think sets tax and research beyond actionsPerMonth', () => {
+  const idle = withRules((x) => {
+    x.ai = {
+      ...x.ai,
+      profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, actionsPerMonth: 0 } : p)),
+    }
+  })
+  let s = newGame(idle, 1, 'north', { ai: true })
+  const south = s.countries.south!
+  s = { ...s, countries: { ...s.countries, south: { ...south, stability: fixed(70) } } }
+  const eve = eveOfSouth(s)
+  const after = aiDay({ ...eve, day: eve.day + 1 }, idle)
+  expect(after.countries.south!.taxLevel).toBe('high')
+  expect(after.research.south!.active.production).toBeDefined()
 })
