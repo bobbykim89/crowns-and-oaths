@@ -98,27 +98,59 @@ function trusted(state: GameState, rules: GameRules, from: string, country: stri
 type Path = 'land' | 'sea' | null
 
 /**
- * Paths already found, by the (never changed) objects they read: the rules, the provinces' state and the
- * relations. A day's routes ask the same pair several times; the search runs once.
+ * What a path reads of the map, as text: each province's owner and whether it has a trading port. Worked out
+ * once a provinces object.
  */
-const PATHS = new WeakMap<
-  GameRules,
-  WeakMap<GameState['provinces'], WeakMap<GameState['diplomacy']['relations'], Map<string, Path>>>
->()
+const MAP_KEYS = new WeakMap<GameState['provinces'], string>()
+
+function mapKey(state: GameState, rules: GameRules): string {
+  let key = MAP_KEYS.get(state.provinces)
+  if (key === undefined) {
+    const parts: string[] = []
+    for (const p of rules.provinces) {
+      const here = state.provinces[p.key]
+      if (!here?.owner) continue
+      const port = here.buildings.some(
+        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
+      )
+      parts.push(`${p.key}=${here.owner}${port ? '+' : ''}`)
+    }
+    key = parts.join(',')
+    MAP_KEYS.set(state.provinces, key)
+  }
+  return key
+}
+
+/** The countries `from` trusts, as text: worked out once a relations object and country. */
+const TRUSTS = new WeakMap<GameState['diplomacy']['relations'], Map<string, string>>()
+
+function trustKey(state: GameState, rules: GameRules, from: string): string {
+  let byFrom = TRUSTS.get(state.diplomacy.relations)
+  if (!byFrom) TRUSTS.set(state.diplomacy.relations, (byFrom = new Map()))
+  let key = byFrom.get(from)
+  if (key === undefined) {
+    key = rules.countries.filter((c) => c !== from && trusted(state, rules, from, c)).join(',')
+    byFrom.set(from, key)
+  }
+  return key
+}
+
+/**
+ * Paths already found, by what a search reads: the map's owners and ports, and whom `from` trusts. Only the
+ * latest map is kept, so a day's relations creeping by fractions search nothing again.
+ */
+const PATHS = new WeakMap<GameRules, { map: string; paths: Map<string, Path> }>()
 
 /** How `from` reaches `to`: by sea when both have a trading port on one body of water, else by land, else null. */
 export function routePath(state: GameState, rules: GameRules, from: string, to: string): Path {
-  let byProvinces = PATHS.get(rules)
-  if (!byProvinces) PATHS.set(rules, (byProvinces = new WeakMap()))
-  let byRelations = byProvinces.get(state.provinces)
-  if (!byRelations) byProvinces.set(state.provinces, (byRelations = new WeakMap()))
-  let paths = byRelations.get(state.diplomacy.relations)
-  if (!paths) byRelations.set(state.diplomacy.relations, (paths = new Map()))
-  const key = `${from}>${to}`
-  let path = paths.get(key)
+  const map = mapKey(state, rules)
+  let found = PATHS.get(rules)
+  if (found?.map !== map) PATHS.set(rules, (found = { map, paths: new Map() }))
+  const key = `${from}>${to}|${trustKey(state, rules, from)}`
+  let path = found.paths.get(key)
   if (path === undefined) {
     path = searchPath(state, rules, from, to)
-    paths.set(key, path)
+    found.paths.set(key, path)
   }
   return path
 }
