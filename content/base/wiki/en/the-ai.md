@@ -5,15 +5,33 @@ order: 5
 keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile
 ---
 
-Every country you don't play is run by the AI. It uses the same actions you do: it improves and damages
-relationships, justifies claims, declares war, raises and moves armies and makes peace, by the same rules.
+Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
+trades, researches, hires advisors, signs treaties, improves and damages relationships, justifies claims,
+declares war, raises and moves armies and makes peace.
 
 ## Each month
 
 Each country thinks once a month, on its own day. It deals with a crisis first, then works toward its goals, a few
 actions at a time. Its crisis: its armies and commanders cost more than its share of its income, and its gold
 can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
-leading no army go first, then mercenaries, then its weakest regiments.
+leading no army go first, then mercenaries, then its weakest regiments. In debt, it also fires its costliest
+advisor. Short of food, it opens a route buying food from a country with food to spare.
+
+## Its economy
+
+Each month, besides its other actions, a country:
+
+- **Sets its tax:** High while its stability is 60 or more and none of its land is in revolt, Low below 30,
+  Moderate otherwise (see [Tax level](wiki:tax-level)).
+- **Picks research:** the cheapest open project in each field its character favors, and Military too while a
+  rival it can reach is stronger (see [Research](wiki:research)).
+- **Starts one building** or infrastructure level: whichever pays back soonest for its cost. It favors farms
+  when its food runs short, merchant buildings if it lives by trade, and fortresses on a rival's border. It
+  waits until its gold covers 6 months of expenses plus the cost.
+- **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
+- **Opens one trade route**, if it has a merchant free: a route at home, food or luxuries sold to a country
+  that wants them, or food bought when it runs short (see [Trade routes](wiki:trade-routes)). It never
+  trades with a rival.
 
 ## Character
 
