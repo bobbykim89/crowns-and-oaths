@@ -17,6 +17,7 @@ import {
 } from './navy'
 import { costProblem, orderCost, portProblem } from './navy-commands'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
+import { nearestFriendlyPort } from './sea-paths'
 
 // The AI's navy: a budget (its profile's share of income) its warships and admirals stay within, the ships it
 // builds through its home port's replacement targets, its admirals, and the crisis that sheds warships.
@@ -160,8 +161,10 @@ export function admiralMove(state: GameState, rules: GameRules, country: string)
 /**
  * The navy crisis (`navyShort`): its ports' targets set to the warships it keeps, admirals leading no fleet
  * dismissed (the costliest first), docked warships shed, the costliest first (a galley scrapped, others back to
- * the merchant fleet), until spending fits the budget; then every other fleet not in a battle or retreating
- * sails home to be shed at a later think.
+ * the merchant fleet), until spending fits the budget; still over, the admirals leading its fleets (the
+ * costliest first); then every other fleet not in a battle or retreating
+ * sails home to be shed at a later think: to its ships' port, else its home port, else (its port lost) the
+ * nearest port it may dock at.
  */
 export function navyCrisisMoves(state: GameState, rules: GameRules, country: string): Command[] {
   if (!navyShort(state, rules, country)) return []
@@ -209,15 +212,30 @@ export function navyCrisisMoves(state: GameState, rules: GameRules, country: str
       if (set[type] > keep) targets.push({ type: 'setShipTarget', port, ship: type, count: keep })
     }
   }
+  // Still over: the admirals leading its fleets go too, the costliest first (not in a battle).
+  const leaders: Command[] = []
+  const led = fleets
+    .filter((f) => f.admiral !== null && !inNavalBattle(state, f.id))
+    .flatMap((f) => (state.navy.admirals[country] ?? []).filter((a) => a.id === f.admiral))
+    .sort((a, b) => admiralSalary(rules, b) - admiralSalary(rules, a))
+  for (const a of led) {
+    if (spending <= budget) break
+    leaders.push({ type: 'dismissAdmiral', admiral: a.id })
+    spending -= admiralSalary(rules, a)
+  }
   const home: Command[] = []
   if (spending > budget) {
     for (const fleet of fleets) {
       if ((gone.get(fleet.id) ?? 0) === fleet.ships.length) continue
       if (fleet.docked || fleet.retreating || inNavalBattle(state, fleet.id)) continue
       const own = fleet.ships[0]?.home ?? ''
-      const port = mayDock(state, rules, country, own) ? own : homePort(state, rules, country)
+      const port = mayDock(state, rules, country, own)
+        ? own
+        : (homePort(state, rules, country) ??
+          nearestFriendlyPort(state, rules, fleet)?.port ??
+          null)
       if (port !== null) home.push({ type: 'moveFleet', fleet: fleet.id, to: port })
     }
   }
-  return [...targets, ...dismissals, ...shed, ...home]
+  return [...targets, ...dismissals, ...shed, ...leaders, ...home]
 }

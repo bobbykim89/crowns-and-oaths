@@ -15,7 +15,15 @@ import { newGame, type GameState } from './game'
 import type { Commander } from './military'
 import { dockWarship, fleetsOf, withFleets } from './navy'
 import type { ShipType } from './navy-rules'
-import { addFleet, setStock, withSouthPort } from './test-rules'
+import {
+  addFleet,
+  setStock,
+  treaty,
+  withBuildings,
+  withSeaLane,
+  withSouthPort,
+  withTreaty,
+} from './test-rules'
 
 // South (an AI, navy share 10%) has a shipyard and a military port at c; north (the player) has neither.
 const rules = withSouthPort()
@@ -168,6 +176,33 @@ test('in the crisis a fleet at sea sails home, so a later think can shed it', ()
   s = setStock(s, 'south', 'gold', -fixed(5))
   expect(navyCrisisMoves(s, rules, 'south')).toEqual([
     { type: 'moveFleet', fleet: 'fleet-7', to: 'c' },
+  ])
+})
+
+test('still over its budget, the crisis dismisses the admirals leading its fleets, costliest first', () => {
+  let s = navy([], 3)
+  s = addFleet(s, rules, 'fleet-7', 'south', 'south_sea', ['carrack'], 'c')
+  s = withAdmirals(setStock(s, 'south', 'gold', -fixed(5)), [admiral('a-1', 6, 6)])
+  s = withFleets(s, { 'fleet-7': { ...s.navy.fleets['fleet-7']!, admiral: 'a-1' } })
+  expect(navyCrisisMoves(s, rules, 'south')).toEqual([
+    { type: 'dismissAdmiral', admiral: 'a-1' },
+    { type: 'moveFleet', fleet: 'fleet-7', to: 'c' },
+  ])
+})
+
+test('in the crisis a fleet whose port is lost sails for the nearest port it may dock at', () => {
+  // North's e has a military port; south's c has lost its own.
+  const lane = withSeaLane()
+  let s = newGame(lane, 1, 'north', { ai: true })
+  s = earning(setStock(s, 'south', 'gold', -fixed(5)), 'south', 3)
+  s = addFleet(s, lane, 'fleet-7', 'south', 'south_sea', ['carrack'], 'c')
+  s = withBuildings(s, 'c', [])
+  // With nowhere to dock, it stays.
+  expect(navyCrisisMoves(s, lane, 'south')).toEqual([])
+  // Allied with north, it docks at e.
+  const allied = withTreaty(s, treaty('alliance', 'south', 'north', s.day))
+  expect(navyCrisisMoves(allied, lane, 'south')).toEqual([
+    { type: 'moveFleet', fleet: 'fleet-7', to: 'e' },
   ])
 })
 
