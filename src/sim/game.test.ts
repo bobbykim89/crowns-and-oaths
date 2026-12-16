@@ -6,6 +6,7 @@ import { dynastyDay } from './dynasty-day'
 import { runEconomyDay } from './economy-day'
 import { rollEvents } from './event-firing'
 import { advanceDay, currentDate, newGame } from './game'
+import { researchDay } from './research-day'
 import { testRules } from './test-rules'
 
 const RULES = testRules()
@@ -37,7 +38,7 @@ test('the state is plain data', () => {
 
 test("advanceDay runs the family, then diplomacy, after the day's economy and before the event roll", () => {
   const g = newGame(RULES, 5)
-  const worked = advanceConstruction(runEconomyDay(g, RULES), RULES)
+  const worked = researchDay(advanceConstruction(runEconomyDay(g, RULES), RULES), RULES)
   const family = dynastyDay({ ...worked, day: g.day + 1 }, RULES)
   const expected = rollEvents(diplomacyDay(family, RULES), RULES)
   expect(advanceDay(g, RULES)).toEqual(expected)

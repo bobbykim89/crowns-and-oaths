@@ -210,13 +210,21 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
   const fitted = fitMerchants(state, rules)
   if (fitted.trade.routes.length === 0) return fitted
   const countries: Record<string, CountryState> = { ...fitted.countries }
-  const player = fitted.player
-  const share = player === null ? ONE : cargoShare(fitted, rules, player)
+  // Each owner's cargo share, worked out once a day.
+  const shares = new Map<string, Fixed>()
+  const shareOf = (owner: string) => {
+    let share = shares.get(owner)
+    if (share === undefined) {
+      share = cargoShare(fitted, rules, owner)
+      shares.set(owner, share)
+    }
+    return share
+  }
   const routes = fitted.trade.routes.map((route): Route => {
     if (route.kind === 'domestic') return route
     if (!isActive(fitted, rules, route)) return { ...route, limit: null }
     const sea = routePath(fitted, rules, route.owner, route.partner) === 'sea'
-    const cargo = share < ONE && route.owner === player && sea ? share : ONE
+    const cargo = sea ? shareOf(route.owner) : ONE
     const { units, cost, limit } = routeDay(countries, fitted, rules, route, cargo)
     const sells = route.direction === 'sell'
     const sellerId = sells ? route.owner : route.partner

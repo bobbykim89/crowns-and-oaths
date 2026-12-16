@@ -5,7 +5,7 @@ import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import type { CountryResearch } from './research'
 import { researchDay } from './research-day'
-import { setStock, testRules } from './test-rules'
+import { setStock, testRules, withEast } from './test-rules'
 
 const rules = testRules()
 const start = (): GameState => newGame(rules, 1, 'north')
@@ -153,11 +153,32 @@ test('the boost never takes the treasury below zero', () => {
   expect(notices(s, 'researchBoostOff')).toHaveLength(1)
 })
 
-test('only the player researches', () => {
-  let s = withResearch(start(), 'south', { active: { production: 'secret_rig' } })
-  for (let i = 0; i < 30; i++) s = researchDay(s, rules)
-  expect(s.research.south!.progress).toEqual({})
-  expect(s.research.south!.pool).toBe(0)
+test('every country with land researches; only the player hears of it', () => {
+  const cost = rules.research.projects.find((p) => p.id === 'crop_rotation_1')!.cost
+  const s = researchDay(
+    withResearch(start(), 'south', {
+      active: { production: 'crop_rotation_1' },
+      progress: { crop_rotation_1: cost - 1 },
+    }),
+    rules,
+  )
+  expect(s.research.south!.finished).toEqual(['crop_rotation_1'])
+  expect(notices(s, 'researchFinished')).toEqual([])
+})
+
+test('a country with no land does not research', () => {
+  const r = withEast()
+  const s0 = newGame(r, 1, 'north')
+  let s: GameState = {
+    ...s0,
+    research: {
+      ...s0.research,
+      east: { ...s0.research.east!, active: { production: 'crop_rotation_1' } },
+    },
+  }
+  for (let i = 0; i < 30; i++) s = researchDay(s, r)
+  expect(s.research.east!.progress).toEqual({})
+  expect(s.research.east!.pool).toBe(0)
 })
 
 test('a pool larger than the next level keeps what the next level leaves', () => {
