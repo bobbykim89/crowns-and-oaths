@@ -406,6 +406,31 @@ test('a raid never takes more than the enemy holds', () => {
   expect(after.countries.south!.stock.food).toBe(0)
 })
 
+test("a raid on two of one country's provinces never takes more than it holds in all", () => {
+  // South holds d too, on the same shore of south_sea as c.
+  const both = withSeaLane((r) => {
+    r.navy = { ...r.navy, pirates: { ...r.navy.pirates, spawnChance: 0 } }
+    r.provinces.find((p) => p.key === 'c')!.terrain = 'plains'
+    r.provinces.find((p) => p.key === 'd')!.seaZones = ['south_sea']
+    r.seas.find((z) => z.key === 'south_sea')!.touches.push('d')
+    r.start.owners.d = 'south'
+  })
+  let s = setStock(newGame(both, 1, 'north'), 'north', 'gold', fixed(1000))
+  s = withWar(s, ['north'], ['south'])
+  s = setStock(setStock(s, 'south', 'gold', fixed(0.001)), 'south', 'food', fixed(0.001))
+  s = addFleet(s, both, 'fleet-5', 'north', 'south_sea', ['caravel'])
+  const started = applyCommand(s, both, 'north', {
+    type: 'startRaid',
+    fleet: 'fleet-5',
+    zone: 'south_sea',
+  })
+  if (!started.ok) throw new Error(started.refusal.reason)
+  const after = raidDay(started.state, both)
+  expect(after.countries.south!.stock.gold).toBe(0)
+  expect(after.countries.south!.stock.food).toBe(0)
+  expect(raids(after, 'north')).toEqual({ gold: fixed(0.001), food: fixed(0.001) })
+})
+
 test('a peace ends the raid', () => {
   const s = raiding()
   const peace = day({ ...s, war: { ...s.war, wars: [] } })

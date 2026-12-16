@@ -298,3 +298,13 @@ test('a fleet that could take no more than one of the jobs does not split', () =
   const s = docked(traded(), 'fleet-1', [...Array<ShipType>(5).fill('caravel'), 'galley'])
   expect(fleetMoves(s, rules, 'south')).toEqual([])
 })
+
+test('the raid goes to a fleet at least as strong as the hostile fleet holding its zone', () => {
+  let s = docked(withWar(bare(), ['south'], ['north']), 'fleet-1', ['caravel'])
+  s = docked(s, 'fleet-2', ['carrack', 'carrack'])
+  s = addFleet(s, rules, 'fleet-8', 'north', 'north_sea', ['caravel', 'caravel'])
+  expect(raidZone(s, rules, 'south')).toBe('north_sea')
+  expect(fleetMoves(s, rules, 'south')).toEqual([
+    { type: 'startRaid', fleet: 'fleet-2', zone: 'north_sea' },
+  ])
+})

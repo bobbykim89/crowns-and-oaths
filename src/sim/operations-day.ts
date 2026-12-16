@@ -205,7 +205,7 @@ export function operationsDay(state: GameState, rules: GameRules): GameState {
 /**
  * What a day's raid of `zone` by `raider` would take from each province touching it that a country the raider
  * may raid owns and keeps in its economy: the raid share of its tax after corruption (gold) and of its farming
- * (food), never more than the owner holds.
+ * (food), never more than the owner holds in all.
  */
 function raidTakings(
   state: GameState,
@@ -215,6 +215,8 @@ function raidTakings(
 ): { owner: string; gold: Fixed; food: Fixed }[] {
   const share = rules.navy.operations.raidShare
   const takings: { owner: string; gold: Fixed; food: Fixed }[] = []
+  // What each owner has left after the provinces before: a country never gives more than it holds in all.
+  const left = new Map<string, { gold: Fixed; food: Fixed }>()
   for (const key of rules.seas.find((z) => z.key === zone)?.touches ?? []) {
     const here = state.provinces[key]
     const owner = here?.owner ?? null
@@ -222,9 +224,11 @@ function raidTakings(
       continue
     }
     const out = provinceOutput(state, rules, key)
-    const enemy = state.countries[owner]!
-    const gold = Math.min(Math.max(0, enemy.stock.gold), mul(out.tax + out.corruption, share))
-    const food = Math.min(Math.max(0, enemy.stock.food), mul(out.farming, share))
+    const stock = state.countries[owner]!.stock
+    const has = left.get(owner) ?? { gold: Math.max(0, stock.gold), food: Math.max(0, stock.food) }
+    const gold = Math.min(has.gold, mul(out.tax + out.corruption, share))
+    const food = Math.min(has.food, mul(out.farming, share))
+    left.set(owner, { gold: has.gold - gold, food: has.food - food })
     takings.push({ owner, gold, food })
   }
   return takings

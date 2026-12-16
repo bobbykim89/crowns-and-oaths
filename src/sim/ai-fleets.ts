@@ -167,7 +167,8 @@ const sameZones = (a: readonly string[], b: readonly string[]) =>
  *    `patrolZones`), each counting as done while an operation of its kind runs;
  * 3. with more jobs left than ready fleets on no operation, the largest of them with `navy.splitFrom` ships or
  *    more splits, and the next think staffs the job;
- * 4. each other ready fleet, by number, takes the first job left whose command is allowed;
+ * 4. each other ready fleet, by number, takes the first job left whose command is allowed (a raid only for a
+ *    fleet at least as strong as the hostile fleets holding its zone);
  * 5. the rest join its patrol, else its raid; those left with no job, docked in one port with no other fleet of
  *    theirs there, merge.
  * Before them, a raid whose zone a stronger hostile fleet holds ends, and an unready fleet idle at sea sails for
@@ -205,10 +206,19 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
   }
   const has = (kind: Operation['kind']) => running.some((op) => op.kind === kind)
 
-  const jobs: ((fleet: string) => Command)[] = []
+  // Each job's command for a fleet; null for a fleet it doesn't suit.
+  const jobs: ((fleet: Fleet) => Command | null)[] = []
   const raid = raidZone(state, rules, country)
-  if (raid !== null && !has('raid'))
-    jobs.push((fleet) => ({ type: 'startRaid', fleet, zone: raid }))
+  if (raid !== null && !has('raid')) {
+    // Only a fleet at least as strong as the hostile fleets holding the zone.
+    const zone = raid
+    const held = hostilePower(state, rules, country, zone)
+    jobs.push((fleet) =>
+      navalPower(rules, [fleet], zone) >= held
+        ? { type: 'startRaid', fleet: fleet.id, zone }
+        : null,
+    )
+  }
   if (!has('convoy')) {
     const best = seaRoutes(state, rules, country).reduce<SeaRoute | null>(
       (top, { route }) =>
@@ -217,20 +227,22 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
           : top,
       null,
     )
-    if (best !== null) jobs.push((fleet) => ({ type: 'startConvoy', fleet, route: best.id }))
+    if (best !== null)
+      jobs.push((fleet) => ({ type: 'startConvoy', fleet: fleet.id, route: best.id }))
   }
   if (zones.length > 0 && !has('patrol')) {
-    jobs.push((fleet) => ({ type: 'startPatrol', fleet, zones }))
+    jobs.push((fleet) => ({ type: 'startPatrol', fleet: fleet.id, zones }))
   }
 
+  const accepted = (command: Command | null): command is Command =>
+    command !== null && commandRefusal(state, rules, country, command) === null
   let ready = fleetsOf(state, country).filter((f) => fleetReady(state, rules, f))
   if (jobs.length > ready.length) {
     const big = [...ready]
       .filter((f) => f.ships.length >= rules.ai.navy.splitFrom)
       .sort((a, b) => b.ships.length - a.ships.length || a.number - b.number)[0]
     // Only a fleet that could take two of the jobs splits: its halves keep its ships' kinds.
-    const takes = (f: Fleet) =>
-      jobs.filter((job) => commandRefusal(state, rules, country, job(f.id)) === null).length
+    const takes = (f: Fleet) => jobs.filter((job) => accepted(job(f))).length
     if (big && takes(big) >= 2) {
       moves.push({ type: 'splitFleet', fleet: big.id })
       ready = ready.filter((f) => f.id !== big.id)
@@ -239,14 +251,12 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
 
   const left: Fleet[] = []
   for (const fleet of ready) {
-    const at = jobs.findIndex(
-      (job) => commandRefusal(state, rules, country, job(fleet.id)) === null,
-    )
+    const at = jobs.findIndex((job) => accepted(job(fleet)))
     if (at < 0) {
       left.push(fleet)
       continue
     }
-    moves.push(jobs[at]!(fleet.id))
+    moves.push(jobs[at]!(fleet)!)
     jobs.splice(at, 1)
   }
   const join =
