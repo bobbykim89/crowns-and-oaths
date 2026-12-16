@@ -2,12 +2,12 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile
+keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
 trades, researches, hires advisors, signs treaties, improves and damages relationships, justifies claims,
-declares war, raises and moves armies and makes peace.
+declares war, raises and moves armies, builds and sails fleets and makes peace.
 
 ## Each month
 
@@ -40,8 +40,9 @@ Each faction has its own friends, rivals and temper:
 
 - **Aidmir** looks for land among its rivals and neighbors.
 - **The Federation** and **Seirone** stand against Aidmir, Mercia and Eccitia.
-- **Leon** guards its colonies against Muberk and Mercia.
-- **Mercia** fights for trade: its peace offers ask for reparations and guaranteed trade before land.
+- **Leon** guards its colonies against Muberk and Mercia, and patrols the sea lanes to them.
+- **Mercia** fights for trade: its peace offers ask for reparations and guaranteed trade before land. Each
+  April to June it raids the neighbor it likes least, at peace (see Navies below).
 - **Muberk** prefers peace and needs a much stronger army before it fights.
 - **The Kush kingdoms** watch each other, and band together against a runaway (see
   [Kush unification](wiki:kush-unification)).
@@ -72,6 +73,28 @@ only while the province can feed them, and an army looks for a place with supply
 only to match its strongest rival within reach by land; at war it recruits as it can. Either way its upkeep,
 commanders' pay included, stays under its share of its income, and it hires commanders for its largest armies
 when their pay fits in that share too.
+
+At war with nothing it can besiege by land, an army crosses the sea: it marches to its country's nearest shore
+and [lands](wiki:landings) on the enemy's best shore province, if its merchant fleet can carry it (an army too
+big splits first) and no hostile fleet stands in the way.
+
+## Navies
+
+A country with a military port and a shipyard keeps a navy, paid from its own share of its income (Leon and
+Mercia spend the most on theirs). Each month it may order one warship at its home port, caravels and carracks
+by turns, and it hires [admirals](wiki:admirals) for its largest fleets.
+
+Its fleets go to work by themselves, on [operations](wiki:operations) as yours do: a raid on an enemy's shore in
+a war, a convoy along its busiest sea route, and a patrol of its routes' zones, which keeps
+[pirates](wiki:pirates) away. A damaged or tired fleet waits in port until it has half its hull and morale back.
+
+**Mercia raids at peace** each April, May and June: its fleets raid the shore of the neighbor it likes least,
+among those it holds no treaty with but an embassy. A raid on your shore takes your gold and food each day the
+fleet holds the zone, and you hear of it (see [The World log](wiki:world-log)). A treaty with Mercia beyond an
+embassy keeps its raiders off your shore.
+
+In debt, or when its gold can't carry its navy, a country scraps its costliest docked warships, lets its
+admirals go and calls its fleets home.
 
 ## Peace
 

@@ -85,6 +85,7 @@ import {
   withAllianceTo,
   withDeclared,
   withPirates,
+  withoutOthersIn,
   withProposal,
   withStock,
 } from './e2e-hook'
@@ -194,6 +195,7 @@ export function App({
           transform((s) => withProjectFinished(s, content.rules, player, project)),
         building: (province, building) => transform((s) => withBuilding(s, province, building)),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
+        clearZone: (zone) => transform((s) => withoutOthersIn(s, zone, player)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
         war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
         finishSite: (province, response) =>

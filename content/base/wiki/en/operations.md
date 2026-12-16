@@ -36,3 +36,6 @@ nothing else on the map is selected.
 An operation ends when you **End** it in the Navy panel ({key:panel.navy}), which lists each with its fleets;
 when its last fleet leaves it or is sunk; when a convoy's route closes, stops or can no longer go by sea; and
 when a raid has no enemy shore left.
+
+Other countries' fleets take operations too, by themselves (see [The AI](wiki:the-ai)). A raid on your shore
+comes as a notice, and every raid goes into the [World log](wiki:world-log).

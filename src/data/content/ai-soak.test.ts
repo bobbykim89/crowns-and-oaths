@@ -4,9 +4,15 @@ import {
   cedeProvince,
   coalitionDay,
   factionOf,
+  fleetsOf,
+  fromDayNumber,
+  navySpending,
+  nearestFriendlyPort,
   newGame,
   outsideEconomy,
   ownedBy,
+  PIRATES,
+  pirateWaters,
   relationOf,
   truceBetween,
   upkeepOf,
@@ -37,10 +43,17 @@ interface Run {
   underTruce: number
   /**
    * Each country's longest run of days in debt (gold below 0) while it earns tax and pays for regiments,
-   * commanders or advisors, the costs the AI controls. Debt from warships alone (13c), or with all its land in
-   * revolt or occupied, doesn't count.
+   * commanders, advisors or warships, the costs the AI controls. Debt with all its land in revolt or occupied,
+   * or from fleets alone that have no port they can reach (the rules shed ships only in port), doesn't count.
    */
   debtDays: Map<string, number>
+  /** On how many 1sts of the month each country had a fleet, and on how many of those one was out of port. */
+  armed: Map<string, number>
+  fleetsOut: Map<string, number>
+  /** The days on which a Mercian raid had taken from someone this month. */
+  merciaRaids: number[]
+  /** Pirate fleets that appeared in a zone of an AI country's sea route. */
+  piratesOnRoutes: number
   /** The first day a country of each faction owned a trade route. */
   firstRoute: Map<string, number>
   /** Treaties signed among the AIs (no embassies or embargoes), with the day each appeared. */
@@ -64,6 +77,11 @@ function run(seed: number, years: number): Run {
   const treatyKey = (t: GameState['diplomacy']['treaties'][number]) =>
     `${t.kind}:${t.from}:${t.to}:${t.since}`
   const seenTreaties = new Set(state.diplomacy.treaties.map(treatyKey))
+  const armed = new Map<string, number>()
+  const fleetsOut = new Map<string, number>()
+  const merciaRaids: number[] = []
+  let piratesOnRoutes = 0
+  const seenPirates = new Set<string>()
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
@@ -87,8 +105,36 @@ function run(seed: number, years: number): Run {
       seenTreaties.add(key)
       if (t.kind !== 'embassy' && t.kind !== 'embargo') treatiesSigned.push(state.day)
     }
+    if (fromDayNumber(rules.calendar, state.day).day === 1) {
+      const fleets = Object.values(state.navy.fleets)
+      for (const country of new Set(fleets.map((f) => f.country)))
+        armed.set(country, (armed.get(country) ?? 0) + 1)
+      for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
+        fleetsOut.set(country, (fleetsOut.get(country) ?? 0) + 1)
+    }
+    const raided = Object.values(state.navy.raided)
+    if (raided.some((r) => r.country === 'mercia' && r.took.length > 0)) merciaRaids.push(state.day)
+    const pirates = Object.values(state.navy.fleets).filter(
+      (f) => f.country === PIRATES && !seenPirates.has(f.id),
+    )
+    if (pirates.length > 0) {
+      const waters = new Set(pirateWaters(state, rules).map((w) => w.zone))
+      for (const f of pirates) {
+        seenPirates.add(f.id)
+        if (waters.has(f.place)) piratesOnRoutes++
+      }
+    }
     for (const [country, c] of Object.entries(state.countries)) {
       const army = upkeepOf(state, rules, country) > 0
+      // Warships count, unless all it pays for is fleets at sea with no port they can reach to be shed.
+      const navy = () => {
+        if (navySpending(state, rules, country) === 0) return false
+        const fleets = fleetsOf(state, country)
+        const stranded = fleets.every(
+          (f) => !f.docked && nearestFriendlyPort(state, rules, f) === null,
+        )
+        return !(fleets.length > 0 && stranded && (state.navy.admirals[country] ?? []).length === 0)
+      }
       const advisors = Object.keys(c.advisors).length > 0
       const earning = ownedBy(state, rules, country).some(
         (p) => !outsideEconomy(state.provinces[p.key]!),
@@ -99,7 +145,7 @@ function run(seed: number, years: number): Run {
         paying.set(country, broke)
         if (broke > 31) spendingBroke.add(country)
       }
-      if (c.stock.gold >= 0 || !earning || !(army || advisors)) {
+      if (c.stock.gold >= 0 || !earning || !(army || advisors || navy())) {
         inDebt.set(country, 0)
         continue
       }
@@ -108,7 +154,20 @@ function run(seed: number, years: number): Run {
       if (days > (debtDays.get(country) ?? 0)) debtDays.set(country, days)
     }
   }
-  return { start, state, wars, underTruce, debtDays, spendingBroke, firstRoute, treatiesSigned }
+  return {
+    start,
+    state,
+    wars,
+    underTruce,
+    debtDays,
+    spendingBroke,
+    firstRoute,
+    treatiesSigned,
+    armed,
+    fleetsOut,
+    merciaRaids,
+    piratesOnRoutes,
+  }
 }
 
 const runs = new Map<number, Run>()
@@ -152,6 +211,29 @@ test.each(SEEDS)(
     // Treaties are signed among them: 5 in 20 years, 1 in the default 10.
     const signed = r.treatiesSigned.filter((day) => day <= r.start + 20 * 365).length
     expect(signed).toBeGreaterThanOrEqual(YEARS >= 20 ? 5 : 1)
+  },
+  600_000,
+)
+
+test.each(SEEDS)(
+  'seed %i: AI navies sail, Mercia raids and pirates find AI routes',
+  (seed) => {
+    const r = soak(seed)
+    // Leon and Mercia keep a navy a year or more, and while they have one a fleet is out of port on at least
+    // half of the 1sts of the month. (A navy lost isn't always rebuilt: ships need equipment.)
+    const rare = ['leon', 'mercia'].filter((c) => {
+      const months = r.armed.get(c) ?? 0
+      return months < 12 || (r.fleetsOut.get(c) ?? 0) * 2 < months
+    })
+    expect(rare).toEqual([])
+    // Every full 5 years of the run, Mercia raids someone.
+    const windows = Math.floor(YEARS / 5)
+    const quiet = Array.from({ length: windows }, (_, i) => r.start + i * 5 * 365).filter(
+      (from) => !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365),
+    )
+    expect(quiet).toEqual([])
+    // Pirates find the AI countries' sea routes.
+    expect(r.piratesOnRoutes).toBeGreaterThan(0)
   },
   600_000,
 )
