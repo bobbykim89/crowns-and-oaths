@@ -18,7 +18,7 @@ import {
 } from './peace'
 import { isStalemate } from './war-points'
 import { BLOCKING_TREATIES, declareWar, joinConflicted, joinWar } from './war-sides'
-import { targetProblem, withoutTreaty } from './treaties'
+import { signingProblem, signTreaty, targetProblem, withoutTreaty } from './treaties'
 import { monthsToDays } from './modifiers'
 import {
   askPlayer,
@@ -78,7 +78,7 @@ export function warCommandRefusal(
   if (command.type === 'declareWar') return declareProblem(state, rules, country, command.target)
   if (command.type === 'offerPeace') return peaceProblem(state, rules, country, command)
   if (command.type === 'separatePeace') return leaveProblem(state, rules, country, command.war)
-  if (command.type === 'answerAsk') return askProblem(state, country, command)
+  if (command.type === 'answerAsk') return askProblem(state, rules, country, command)
   const target = targetProblem(state, rules, country, command.target)
   if (target !== null) return target
   if (atWar(state, country, command.target)) return refuse('ui.war.refusal.atWarWith')
@@ -160,7 +160,7 @@ function waitProblem(state: GameState, war: War, country: string): Refusal | nul
   const waiting = state.countries[state.player ?? '']?.pending.some(
     (p) =>
       p.kind === 'ask' &&
-      p.ask.kind !== 'callToArms' &&
+      (p.ask.kind === 'peace' || p.ask.kind === 'separatePeace') &&
       p.ask.war === war.id &&
       p.ask.from === country,
   )
@@ -271,13 +271,16 @@ function askOf(state: GameState, country: string, instance: string) {
 /** Why `country` can't answer the ask so: gone, or joining a war that would set it against a friend. */
 function askProblem(
   state: GameState,
+  rules: GameRules,
   country: string,
   command: Extract<WarCommand, { type: 'answerAsk' }>,
 ): Refusal | null {
   const waiting = askOf(state, country, command.instance)
   if (waiting === null) return refuse('ui.event.gone')
   const { ask } = waiting
-  if (!command.accept || ask.kind !== 'callToArms') return null
+  if (!command.accept) return null
+  if (ask.kind === 'treaty') return signingProblem(state, rules, ask.from, country, ask.treaty)
+  if (ask.kind !== 'callToArms') return null
   const war = warById(state, ask.war)
   const side = war ? sideIn(war, ask.caller) : null
   if (war && side !== null && joinConflicted(state, war, country, side)) {
@@ -312,6 +315,11 @@ function answerAsk(
       ...state.countries,
       [country]: { ...here, pending: here.pending.filter((p) => p.instance !== instance) },
     },
+  }
+  if (ask.kind === 'treaty') {
+    return accept && signingProblem(s, rules, ask.from, country, ask.treaty) === null
+      ? signTreaty(s, rules, ask.from, country, ask.treaty)
+      : s
   }
   const war = warById(s, ask.war)
   if (!war) return s

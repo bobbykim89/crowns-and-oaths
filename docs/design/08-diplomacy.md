@@ -126,6 +126,15 @@ dialog; refusing breaks the alliance at -30 as before, and a call that would put
 from another war can only be declined, at no cost. Truces don't block calls to arms. The Diplomacy panel shows
 the selected country's wars (at war with, at war beside) and truces.
 
+## Proposals to the player (Phase 13b)
+
+A country proposing a treaty to the player passes the usual checks, acceptance included (the player's side of
+the total), and then asks in a dialog instead of signing at once. It pays nothing until the player signs.
+Signing checks the treaty again (embassy, power, war, already signed) and refuses with the reason when it no
+longer holds. Declining costs nothing. A country doesn't propose the same treaty to the player again within
+12 months of proposing it, answered or not (`economy.proposeToPlayerMonths` in `common/ai.json`); another
+treaty is unaffected.
+
 ## Faction diplomacy notes
 
 - **Mercia's Merchant Council** may force the Duke to declare war, leave a war, or embargo a country (see

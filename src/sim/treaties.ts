@@ -122,6 +122,28 @@ export function proposalProblem(
   to: string,
   treaty: ProposedTreaty,
 ): Refusal | null {
+  return treatyProblem(state, rules, from, to, treaty, true)
+}
+
+/** Why `from` can't sign `treaty` with `to` now, `to` having agreed: `proposalProblem` without the acceptance. */
+export function signingProblem(
+  state: GameState,
+  rules: GameRules,
+  from: string,
+  to: string,
+  treaty: ProposedTreaty,
+): Refusal | null {
+  return treatyProblem(state, rules, from, to, treaty, false)
+}
+
+function treatyProblem(
+  state: GameState,
+  rules: GameRules,
+  from: string,
+  to: string,
+  treaty: ProposedTreaty,
+  asking: boolean,
+): Refusal | null {
   const target = targetProblem(state, rules, from, to)
   if (target !== null) return target
   if (atWar(state, from, to)) return refuse('ui.diplomacy.atWar')
@@ -139,8 +161,10 @@ export function proposalProblem(
   if (treaty === 'royalMarriage' && !(reigns(state, rules, from) && reigns(state, rules, to))) {
     return refuse('ui.diplomacy.noDynasty')
   }
-  const answer = acceptance(state, rules, from, to, treaty)
-  if (!answer.accepts) return refuse('ui.diplomacy.wontAccept', { total: signed(answer.total) })
+  if (asking) {
+    const answer = acceptance(state, rules, from, to, treaty)
+    if (!answer.accepts) return refuse('ui.diplomacy.wontAccept', { total: signed(answer.total) })
+  }
   const cost = oneTimeCost(state, rules, from, to, terms.cost)
   if (state.countries[from]!.diplomaticPower < cost) return refuse('ui.diplomacy.notEnoughPower')
   return null

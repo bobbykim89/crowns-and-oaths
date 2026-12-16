@@ -1,6 +1,8 @@
 import {
   answerSite,
+  applyCommand,
   bonusesOf,
+  hasTreaty,
   addPirateFleet,
   applyEffects,
   declareWar,
@@ -14,6 +16,7 @@ import {
   type ColonyResponse,
   type GameState,
   type StockId,
+  type ProposedTreaty,
   atWar,
   warsOf,
   withTreaty,
@@ -111,6 +114,8 @@ export interface E2EGameHook {
   alliance(country: string): void
   /** `attacker` declares war on `target` now. */
   declare(attacker: string, target: string): void
+  /** `from` proposes `treaty` to the player now, its embassy with the player signed first when it needs one. */
+  propose(from: string, treaty: ProposedTreaty): void
 }
 
 /** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */
@@ -270,6 +275,36 @@ export function withAllianceTo(
   country: string,
 ): GameState {
   return withTreaty(state, rules, 'alliance', player, country)
+}
+
+/**
+ * `state` with `from` proposing `treaty` to `player`, as its AI would: an embassy from `from` signed first when
+ * the treaty needs one; unchanged when the proposal is refused.
+ */
+export function withProposal(
+  state: GameState,
+  rules: GameRules,
+  player: string,
+  from: string,
+  treaty: ProposedTreaty,
+): GameState {
+  let s = state
+  if (
+    rules.diplomacy.treaties[treaty].needsEmbassy &&
+    !hasTreaty(s, rules, 'embassy', from, player)
+  ) {
+    const embassy = {
+      kind: 'embassy' as const,
+      from,
+      to: player,
+      since: s.day,
+      until: null,
+      rulers: null,
+    }
+    s = { ...s, diplomacy: { ...s.diplomacy, treaties: [...s.diplomacy.treaties, embassy] } }
+  }
+  const result = applyCommand(s, rules, from, { type: 'propose', target: player, treaty })
+  return result.ok ? result.state : state
 }
 
 /** `state` with `attacker` declaring war on `target` at once, as its AI would; unchanged when they fight. */

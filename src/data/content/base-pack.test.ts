@@ -808,21 +808,28 @@ function cpuSeconds(work: () => void): number {
  */
 const aiYearLimit = (withoutAi: number) => Math.max(2, 3 * withoutAi)
 
-test('a year of the base game with every AI acting stays under 2 seconds', () => {
-  const { rules } = content()
-  const year = (ai: boolean) => {
-    let g = newGame(rules, 1, null, { ai })
-    return cpuSeconds(() => {
-      for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
-    })
-  }
-  const without = year(false)
-  const seconds = year(true)
-  console.log(
-    `base game: a year took ${seconds.toFixed(3)} s (${without.toFixed(3)} s without the AI)`,
-  )
-  expect(seconds).toBeLessThan(aiYearLimit(without)) // about 1 s on the developer's machine
-})
+/** CPU time against `aiYearLimit` is the check; the clock on the wall only grows with the machine's load. */
+const AI_YEAR_TIMEOUT = 30_000
+
+test(
+  'a year of the base game with every AI acting stays under 2 seconds',
+  () => {
+    const { rules } = content()
+    const year = (ai: boolean) => {
+      let g = newGame(rules, 1, null, { ai })
+      return cpuSeconds(() => {
+        for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+      })
+    }
+    const without = year(false)
+    const seconds = year(true)
+    console.log(
+      `base game: a year took ${seconds.toFixed(3)} s (${without.toFixed(3)} s without the AI)`,
+    )
+    expect(seconds).toBeLessThan(aiYearLimit(without)) // about 1 s on the developer's machine
+  },
+  AI_YEAR_TIMEOUT,
+)
 
 const KUSH = [
   'tavrakand',
@@ -1457,58 +1464,62 @@ test('the first army stands in the capital, the rest in cities and then the most
   }
 })
 
-test('a year with every AI acting and 20 player armies on the march stays fast', () => {
-  const { rules, defaultCountry } = content()
-  const year = (ai: boolean) => {
-    let g = newGame(rules, 1, defaultCountry, { ai })
-    const own = rules.provinces
-      .filter((p) => rules.start.owners[p.key] === defaultCountry)
-      .map((p) => p.key)
-    const armies = { ...g.military.armies }
-    for (let i = 0; i < 20; i++) {
-      const id = `army-p${i}`
-      armies[id] = {
-        id,
-        country: defaultCountry,
-        number: 100 + i,
-        province: own[i % own.length]!,
-        regiments: [
-          { id: `regiment-p${i}`, unit: 'pikemen', soldiers: fixed(1000), mercenary: null },
-        ],
-        commander: null,
-        morale: fixed(20),
-        path: [],
-        progress: 0,
-        retreating: false,
-      }
-    }
-    g = { ...g, military: { ...g.military, armies } }
-    // Each marches to the province farthest along its own country's list, and back when it gets there.
-    const seconds = cpuSeconds(() => {
-      for (let day = 0; day < 365; day++) {
-        for (let i = 0; i < 20; i++) {
-          const army = g.military.armies[`army-p${i}`]!
-          if (army.path.length > 0) continue
-          const to = own[(own.indexOf(army.province) + own.length - 1 - (i % 3)) % own.length]!
-          const moved = applyCommand(g, rules, defaultCountry, {
-            type: 'moveArmy',
-            army: army.id,
-            to,
-          })
-          if (moved.ok) g = moved.state
+test(
+  'a year with every AI acting and 20 player armies on the march stays fast',
+  () => {
+    const { rules, defaultCountry } = content()
+    const year = (ai: boolean) => {
+      let g = newGame(rules, 1, defaultCountry, { ai })
+      const own = rules.provinces
+        .filter((p) => rules.start.owners[p.key] === defaultCountry)
+        .map((p) => p.key)
+      const armies = { ...g.military.armies }
+      for (let i = 0; i < 20; i++) {
+        const id = `army-p${i}`
+        armies[id] = {
+          id,
+          country: defaultCountry,
+          number: 100 + i,
+          province: own[i % own.length]!,
+          regiments: [
+            { id: `regiment-p${i}`, unit: 'pikemen', soldiers: fixed(1000), mercenary: null },
+          ],
+          commander: null,
+          morale: fixed(20),
+          path: [],
+          progress: 0,
+          retreating: false,
         }
-        g = advanceDay(g, rules)
       }
-    })
-    return seconds
-  }
-  const without = year(false)
-  const seconds = year(true)
-  console.log(
-    `base game with armies: a year took ${seconds.toFixed(3)} s (${without.toFixed(3)} s without the AI)`,
-  )
-  expect(seconds).toBeLessThan(aiYearLimit(without))
-})
+      g = { ...g, military: { ...g.military, armies } }
+      // Each marches to the province farthest along its own country's list, and back when it gets there.
+      const seconds = cpuSeconds(() => {
+        for (let day = 0; day < 365; day++) {
+          for (let i = 0; i < 20; i++) {
+            const army = g.military.armies[`army-p${i}`]!
+            if (army.path.length > 0) continue
+            const to = own[(own.indexOf(army.province) + own.length - 1 - (i % 3)) % own.length]!
+            const moved = applyCommand(g, rules, defaultCountry, {
+              type: 'moveArmy',
+              army: army.id,
+              to,
+            })
+            if (moved.ok) g = moved.state
+          }
+          g = advanceDay(g, rules)
+        }
+      })
+      return seconds
+    }
+    const without = year(false)
+    const seconds = year(true)
+    console.log(
+      `base game with armies: a year took ${seconds.toFixed(3)} s (${without.toFixed(3)} s without the AI)`,
+    )
+    expect(seconds).toBeLessThan(aiYearLimit(without))
+  },
+  AI_YEAR_TIMEOUT,
+)
 
 test('the rebels roster has the rebels unit: base, 2/2, morale 1, not elite', () => {
   const { military } = content().rules

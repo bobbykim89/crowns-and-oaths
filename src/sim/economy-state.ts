@@ -9,6 +9,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
 import { keepsSlaves } from './slaves'
+import type { ProposedTreaty } from './treaties'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
 // stocks, harvest and monthly record. All plain data.
@@ -323,6 +324,8 @@ export type Ask =
     }
   /** `from`, on the other side, asks to leave `war` by a separate peace. */
   | { kind: 'separatePeace'; war: string; from: string }
+  /** `from` proposes `treaty`; it pays when the player signs. */
+  | { kind: 'treaty'; from: string; treaty: ProposedTreaty }
 
 /** A timed change from an event or decision, feeding a formula the rules already have. */
 export interface Modifier {

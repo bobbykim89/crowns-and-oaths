@@ -6,7 +6,8 @@ import { diplomacyDay } from './diplomacy-day'
 import { fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { crown } from './succession'
-import { acceptance } from './treaties'
+import { monthsToDays } from './modifiers'
+import { acceptance, signTreaty } from './treaties'
 import {
   withWar,
   withRelation,
@@ -361,4 +362,72 @@ test('proposals and relationship actions across the sides are refused "At war"',
   expect(applyCommand(low, rules, 'north', { type: 'embargo', target: 'south', on: true }).ok).toBe(
     true,
   )
+})
+
+/** South, with an embassy to north (the player), a relationship of 100 and full power, ready to propose. */
+function proposer(r: GameRules = rules): GameState {
+  let s = withTreaty(game(r), treaty('embassy', 'south', 'north', 0))
+  s = withRelation(s, 'south', 'north', 100)
+  return withPower(s, 'south', 100)
+}
+
+const pendingAsks = (s: GameState) =>
+  s.countries.north!.pending.flatMap((p) => (p.kind === 'ask' ? [p] : []))
+
+function answer(s: GameState, accept: boolean): GameState {
+  const ask = pendingAsks(s)[0]!
+  return act(s, { type: 'answerAsk', instance: ask.instance, accept })
+}
+
+test('an AI proposing to the player asks, and pays nothing until the player signs', () => {
+  const s = proposer()
+  const asked = act(s, propose('north', 'nonAggression'), rules, 'south')
+  expect(hasTreaty(asked, rules, 'nonAggression', 'south', 'north')).toBe(false)
+  expect(pendingAsks(asked).map((p) => p.ask)).toEqual([
+    { kind: 'treaty', from: 'south', treaty: 'nonAggression' },
+  ])
+  expect(asked.countries.south!.diplomaticPower).toBe(s.countries.south!.diplomaticPower)
+})
+
+test('a second proposal of the same kind within 12 months is refused, even unanswered; another kind is not', () => {
+  const asked = act(proposer(), propose('north', 'nonAggression'), rules, 'south')
+  const again = applyCommand(asked, rules, 'south', propose('north', 'nonAggression'))
+  expect(again.ok ? null : again.refusal).toEqual({
+    reason: 'ui.diplomacy.askedRecently',
+    params: {},
+  })
+  const later = { ...asked, day: asked.day + monthsToDays(rules, 12) }
+  expect(applyCommand(later, rules, 'south', propose('north', 'nonAggression')).ok).toBe(true)
+  const other = applyCommand(asked, rules, 'south', propose('north', 'customsUnion'))
+  expect(other.ok ? null : other.refusal.reason).not.toBe('ui.diplomacy.askedRecently')
+})
+
+test('signing the asked treaty signs it and the proposer pays; declining costs nothing', () => {
+  const s = proposer()
+  const asked = act(s, propose('north', 'nonAggression'), rules, 'south')
+  const signed = answer(asked, true)
+  expect(hasTreaty(signed, rules, 'nonAggression', 'south', 'north')).toBe(true)
+  const paid = signTreaty(s, rules, 'south', 'north', 'nonAggression')
+  expect(signed.countries.south!.diplomaticPower).toBe(paid.countries.south!.diplomaticPower)
+  expect(pendingAsks(signed)).toEqual([])
+  const declined = answer(asked, false)
+  expect(hasTreaty(declined, rules, 'nonAggression', 'south', 'north')).toBe(false)
+  expect(pendingAsks(declined)).toEqual([])
+  expect(declined.diplomacy.relations).toEqual(asked.diplomacy.relations)
+  expect(declined.countries.north!.diplomaticPower).toBe(asked.countries.north!.diplomaticPower)
+  expect(declined.countries.north!.stability).toBe(asked.countries.north!.stability)
+})
+
+test("a stale proposal can't be signed: accept is refused with the reason, and declining still clears it", () => {
+  const asked = act(proposer(), propose('north', 'nonAggression'), rules, 'south')
+  const instance = pendingAsks(asked)[0]!.instance
+  const accept = { type: 'answerAsk', instance, accept: true } as const
+  const poor = withPower(asked, 'south', 0)
+  const refused = applyCommand(poor, rules, 'north', accept)
+  expect(refused.ok ? null : refused.refusal.reason).toBe('ui.diplomacy.notEnoughPower')
+  expect(pendingAsks(answer(poor, false))).toEqual([])
+  const war = withWar(asked, ['south'], ['north'])
+  const atWar = applyCommand(war, rules, 'north', accept)
+  expect(atWar.ok ? null : atWar.refusal.reason).toBe('ui.diplomacy.atWar')
+  expect(pendingAsks(answer(war, false))).toEqual([])
 })

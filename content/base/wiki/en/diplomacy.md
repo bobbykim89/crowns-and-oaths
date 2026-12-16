@@ -44,6 +44,13 @@ nothing.
 
 Every action works while the game is paused, and a greyed button says why it can't be used.
 
+## Other countries propose to you
+
+Other countries propose treaties to you as well. A proposal opens a dialog naming the country and the treaty:
+Sign it, and the treaty is signed and they pay its cost; Decline, and nothing happens. If the treaty no longer
+holds when you answer (they lack the power, or you are at war), Sign is greyed and says why. A country waits a
+year before proposing the same treaty to you again.
+
 ## War and claims
 
 The selected country's page also holds **Justify a claim** (see [Claims](wiki:claims)) and **Declare war**
