@@ -1,0 +1,176 @@
+import { expect, test } from 'vitest'
+import {
+  admiralMove,
+  homePort,
+  navyBudget,
+  navyCrisisMoves,
+  navySettingMoves,
+  navySpending,
+  shipMove,
+} from './ai-navy'
+import { applyCommand, type Command } from './commands'
+import { emptyLedger } from './economy-state'
+import { fixed, percent } from './fixed'
+import { newGame, type GameState } from './game'
+import type { Commander } from './military'
+import { dockWarship, fleetsOf, withFleets } from './navy'
+import type { ShipType } from './navy-rules'
+import { addFleet, setStock, withSouthPort } from './test-rules'
+
+// South (an AI, navy share 10%) has a shipyard and a military port at c; north (the player) has neither.
+const rules = withSouthPort()
+
+/** `country`'s last month earning `tax` gold in taxes. */
+function earning(s: GameState, country: string, tax: number): GameState {
+  const ledger = emptyLedger()
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, tax: fixed(tax) } }
+  return { ...s, countries: { ...s.countries, [country]: { ...s.countries[country]!, lastMonth } } }
+}
+
+/** South earning `tax` a month with `gold` and plenty of goods and equipment, its `ships` docked at c. */
+function navy(ships: ShipType[], tax = 100, gold = 1000): GameState {
+  let s = newGame(rules, 1, 'north', { ai: true })
+  s = setStock(
+    setStock(setStock(s, 'south', 'gold', fixed(gold)), 'south', 'goods', fixed(1000)),
+    'south',
+    'equipment',
+    fixed(1000),
+  )
+  s = earning(s, 'south', tax)
+  for (const ship of ships) s = dockWarship(s, rules, 'south', 'c', ship)
+  return s
+}
+
+function apply(s: GameState, command: Command): GameState {
+  const result = applyCommand(s, rules, 'south', command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+const target = (ship: ShipType, count: number): Command => ({
+  type: 'setShipTarget',
+  port: 'c',
+  ship,
+  count,
+})
+
+const admiral = (id: string, offense: number, defense: number): Commander => ({
+  id,
+  given: 'aldo',
+  family: 'venn',
+  offense,
+  defense,
+  born: 0,
+})
+
+const withAdmirals = (
+  s: GameState,
+  hired: Commander[],
+  candidates: Commander[] = [],
+): GameState => ({
+  ...s,
+  navy: {
+    ...s.navy,
+    admirals: { ...s.navy.admirals, south: hired },
+    admiralCandidates: { ...s.navy.admiralCandidates, south: candidates },
+  },
+})
+
+test('the budget is the navy share of income; spending counts warships and admirals', () => {
+  const s = navy(['caravel', 'carrack'])
+  expect(navyBudget(s, rules, 'south')).toBe(fixed(10))
+  expect(navySpending(s, rules, 'south')).toBe(fixed(2))
+  // An admiral of 2 and 3 draws 0.5 a point: 2.5.
+  expect(navySpending(withAdmirals(s, [admiral('a-1', 2, 3)]), rules, 'south')).toBe(fixed(4.5))
+})
+
+test('the home port is the military port most of its warships call home', () => {
+  const s = navy(['caravel'])
+  expect(homePort(s, rules, 'south')).toBe('c')
+  expect(homePort(navy([]), rules, 'south')).toBe('c')
+  // North has no military port: every navy step gives nothing for it.
+  expect(homePort(s, rules, 'north')).toBeNull()
+  expect(navySettingMoves(s, rules, 'north')).toEqual([])
+  expect(shipMove(s, rules, 'north')).toBeNull()
+  expect(admiralMove(s, rules, 'north')).toBeNull()
+  expect(navyCrisisMoves(setStock(s, 'north', 'gold', -fixed(50)), rules, 'north')).toEqual([])
+})
+
+test('the AI keeps its fleet: targets rise to the ships it has', () => {
+  const s = navy(['caravel', 'caravel'])
+  expect(navySettingMoves(s, rules, 'south')).toEqual([target('caravel', 2)])
+  expect(navySettingMoves(apply(s, target('caravel', 2)), rules, 'south')).toEqual([])
+})
+
+test('within its budget and reserve it orders a carrack once it has a caravel per carrack, else a caravel', () => {
+  const two = apply(navy(['caravel', 'caravel']), target('caravel', 2))
+  expect(shipMove(two, rules, 'south')).toEqual(target('carrack', 1))
+  let even = apply(navy(['caravel', 'carrack']), target('caravel', 1))
+  even = apply(even, target('carrack', 1))
+  expect(shipMove(even, rules, 'south')).toEqual(target('caravel', 2))
+  // A target not yet met: it waits for the ship before raising another.
+  expect(shipMove(apply(two, target('carrack', 1)), rules, 'south')).toBeNull()
+})
+
+test('over its budget, or short of its reserve, it orders no ship', () => {
+  // Income 20: a budget of 2, spent 1 on two caravels; a carrack's 1.5 would pass it.
+  const poor = apply(navy(['caravel', 'caravel'], 20), target('caravel', 2))
+  expect(shipMove(poor, rules, 'south')).toBeNull()
+  // Gold 10 doesn't pay a carrack's 60.
+  const broke = apply(navy(['caravel', 'caravel'], 100, 10), target('caravel', 2))
+  expect(shipMove(broke, rules, 'south')).toBeNull()
+})
+
+test('it hires the best admiral it can afford for its largest fleet, and assigns an idle one first', () => {
+  const s = navy(['caravel', 'caravel'])
+  const offered = withAdmirals(
+    s,
+    [],
+    [admiral('a-1', 1, 2), admiral('a-2', 4, 3), admiral('a-3', 2, 5)],
+  )
+  expect(admiralMove(offered, rules, 'south')).toEqual({ type: 'hireAdmiral', candidate: 'a-2' })
+  const fleet = fleetsOf(s, 'south')[0]!
+  const idle = withAdmirals(offered, [admiral('a-9', 1, 1)])
+  expect(admiralMove(idle, rules, 'south')).toEqual({
+    type: 'assignAdmiral',
+    admiral: 'a-9',
+    fleet: fleet.id,
+  })
+  // Led already: nothing to do. Too poor for the salary: nothing either.
+  const led = withFleets(idle, { [fleet.id]: { ...fleet, admiral: 'a-9' } })
+  expect(admiralMove(led, rules, 'south')).toBeNull()
+  expect(admiralMove(earning(offered, 'south', 20), rules, 'south')).toBeNull()
+})
+
+test('in debt over its navy budget it stops replacements, dismisses idle admirals and sheds docked warships, costliest first', () => {
+  let s = navy(['galley', 'carrack', 'caravel'], 3)
+  s = apply(apply(apply(s, target('caravel', 1)), target('carrack', 1)), target('galley', 1))
+  s = withAdmirals(setStock(s, 'south', 'gold', -fixed(5)), [admiral('a-1', 1, 1)])
+  const fleet = fleetsOf(s, 'south')[0]!
+  const ship = (type: ShipType) => fleet.ships.find((x) => x.type === type)!.id
+  // Budget 0.3 against 2.4 for ships and 1 for the admiral: everything goes.
+  expect(navyCrisisMoves(s, rules, 'south')).toEqual([
+    target('caravel', 0),
+    target('carrack', 0),
+    target('galley', 0),
+    { type: 'dismissAdmiral', admiral: 'a-1' },
+    { type: 'decommissionShip', fleet: fleet.id, ship: ship('carrack') },
+    { type: 'decommissionShip', fleet: fleet.id, ship: ship('caravel') },
+    { type: 'scrapShip', fleet: fleet.id, ship: ship('galley') },
+  ])
+  // Out of debt with gold to carry it: no crisis.
+  expect(navyCrisisMoves(setStock(s, 'south', 'gold', fixed(1000)), rules, 'south')).toEqual([])
+})
+
+test('in the crisis a fleet at sea sails home, so a later think can shed it', () => {
+  let s = navy([], 3)
+  s = addFleet(s, rules, 'fleet-7', 'south', 'south_sea', ['carrack'], 'c')
+  s = setStock(s, 'south', 'gold', -fixed(5))
+  expect(navyCrisisMoves(s, rules, 'south')).toEqual([
+    { type: 'moveFleet', fleet: 'fleet-7', to: 'c' },
+  ])
+})
+
+test('the budget is a share of income', () => {
+  expect(navyBudget(navy([], 50), rules, 'south')).toBe(percent(10) * 50)
+})

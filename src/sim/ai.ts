@@ -2,6 +2,7 @@ import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { diplomacyMove } from './ai-diplomacy'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
+import { admiralMove, navyCrisisMoves, navySettingMoves, shipMove } from './ai-navy'
 import { foodRouteMove, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
@@ -143,18 +144,31 @@ const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 /** A step that issues at most one command a think, outside `actionsPerMonth`. */
 type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
 
-const ONE_EACH: readonly OneStep[] = [diplomacyMove, routeMove, buildMove, advisorMove]
+const ONE_EACH: readonly OneStep[] = [
+  diplomacyMove,
+  routeMove,
+  buildMove,
+  advisorMove,
+  shipMove,
+  admiralMove,
+]
 
 /**
- * One think of `country`: the crisis first, all of it, then its settings (tax level and research), then its
- * goals, at most `actionsPerMonth` commands issued, then each one-a-think step once.
+ * One think of `country`: the crisis first, all of it (the army's, then the navy's), then its settings (tax
+ * level, research and the navy's targets), then its goals, at most `actionsPerMonth` commands issued, then each
+ * one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
+  for (const command of navyCrisisMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
   s = tryAll(s, rules, country, foodRouteMove(s, rules, country)).state
-  for (const command of settingMoves(s, rules, country))
+  for (const command of [
+    ...settingMoves(s, rules, country),
+    ...navySettingMoves(s, rules, country),
+  ])
     s = tryCommand(s, rules, country, command).state
   let left = profileOf(rules, country).actionsPerMonth
   goals: for (const step of STEPS) {

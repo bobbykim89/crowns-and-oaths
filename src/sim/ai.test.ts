@@ -7,6 +7,7 @@ import { fixed } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { REBELS } from './military'
+import { dockWarship } from './navy'
 import {
   addArmy,
   addBattle,
@@ -18,6 +19,7 @@ import {
   withPower,
   withRelation,
   withRules,
+  withSouthPort,
 } from './test-rules'
 
 const rules = testRules()
@@ -219,4 +221,31 @@ test('in debt the think fires its costliest advisor, one a think', () => {
   const eve = eveOfSouth(s)
   const after = aiDay({ ...eve, day: eve.day + 1 }, rules)
   expect(Object.keys(after.countries.south!.advisors)).toEqual(['treasury'])
+})
+
+test('a think runs the navy setting, then ships and admirals one each', () => {
+  const r = withSouthPort()
+  let s = newGame(r, 1, 'north', { ai: true })
+  for (const stock of ['gold', 'goods', 'equipment'] as const)
+    s = setStock(s, 'south', stock, fixed(1000))
+  s = earning(s, 'south', 100)
+  s = dockWarship(dockWarship(s, r, 'south', 'c', 'caravel'), r, 'south', 'c', 'caravel')
+  let day = s.day + 1
+  while (fromDayNumber(r.calendar, day).day !== 2) day++
+  s = aiDay({ ...s, day }, r)
+  // Kept its two caravels, then raised a carrack; hired an admiral.
+  expect(s.navy.targets.c).toEqual({ caravel: 2, carrack: 1, galley: 0 })
+  expect(s.navy.admirals.south).toHaveLength(1)
+})
+
+test('a think in debt runs the navy crisis first: the warships go', () => {
+  const r = withSouthPort()
+  let s = newGame(r, 1, 'north', { ai: true })
+  s = dockWarship(s, r, 'south', 'c', 'carrack')
+  s = setStock(earning(s, 'south', 1), 'south', 'gold', -fixed(50))
+  let day = s.day + 1
+  while (fromDayNumber(r.calendar, day).day !== 2) day++
+  s = aiDay({ ...s, day }, r)
+  expect(s.navy.merchant.south).toMatchObject({ carrack: 1 })
+  expect(Object.values(s.navy.fleets).filter((f) => f.country === 'south')).toEqual([])
 })
