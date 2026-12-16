@@ -1197,6 +1197,13 @@ export const TEST_AI = {
   minStability: 30,
   warManpowerPercent: 50,
   peace: { demandAt: 50, whiteAt: -50, whiteStability: 20, whiteYears: 5 },
+  economy: {
+    tax: { high: 'high', moderate: 'moderate', low: 'low', highFrom: 60, lowBelow: 30 },
+    foodShortDays: 30,
+    foodShortWeight: 3,
+    fortressGoldPerMonth: 2,
+    proposeToPlayerMonths: 12,
+  },
   countries: { south: 'southern' } as Record<string, string>,
   profiles: ['southern', 'defensive', 'rebel_state'].map((id) => ({
     id,
@@ -1209,6 +1216,10 @@ export const TEST_AI = {
     warArmySharePercent: 60,
     actionsPerMonth: 3,
     prefers: 'provinces' as const,
+    tradeMinded: false,
+    research: ['production'] as string[],
+    advisors: ['treasury'] as string[],
+    embargoRivals: id === 'southern',
   })),
 }
 

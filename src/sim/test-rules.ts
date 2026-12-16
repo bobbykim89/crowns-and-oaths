@@ -1372,6 +1372,10 @@ export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfil
   warArmyShare: percent(60),
   actionsPerMonth: 3,
   prefers: 'provinces',
+  tradeMinded: false,
+  research: ['production'],
+  advisors: ['treasury'],
+  embargoRivals: false,
   ...edit,
 })
 
@@ -1380,7 +1384,11 @@ export const TEST_AI_RULES: AiRules = {
   profiles: [
     testProfile('defensive'),
     testProfile('rebel_state'),
-    testProfile('southern', { rivals: ['north'], attacks: 'rivalsAndNeighbours' }),
+    testProfile('southern', {
+      rivals: ['north'],
+      attacks: 'rivalsAndNeighbours',
+      embargoRivals: true,
+    }),
   ],
   countries: { south: 'southern' },
   armyEveryDays: 5,
@@ -1390,6 +1398,19 @@ export const TEST_AI_RULES: AiRules = {
   minStability: fixed(30),
   warManpower: percent(50),
   peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
+  economy: {
+    tax: {
+      high: 'high',
+      moderate: 'moderate',
+      low: 'low',
+      highFrom: fixed(60),
+      lowBelow: fixed(30),
+    },
+    foodShortDays: 30,
+    foodShortWeight: fixed(3),
+    fortressGoldPerMonth: fixed(2),
+    proposeToPlayerMonths: 12,
+  },
 }
 
 /** A waiting event or result, for tests that read its event and targets; throws on a notice or an ask. */
