@@ -56,6 +56,20 @@ function engineersBonus(rules: GameRules, army: Army): Fixed {
   return Math.min(bonus, rules.military.auxiliaryCaps.mobility)
 }
 
+/** Each province by key, with its place in the map's list, built once per map. */
+const INDEX = new WeakMap<
+  GameRules['provinces'],
+  Map<string, { at: number; province: GameRules['provinces'][number] }>
+>()
+function indexOf(rules: GameRules) {
+  let found = INDEX.get(rules.provinces)
+  if (!found) {
+    found = new Map(rules.provinces.map((province, at) => [province.key, { at, province }]))
+    INDEX.set(rules.provinces, found)
+  }
+  return found
+}
+
 /**
  * The army's mobility entering `province` today (Fixed): its slowest regiment's after the province's
  * terrain and features, × (1 + engineers + 5% per infrastructure level above 1), less 5% for each 10% of
@@ -67,7 +81,7 @@ export function armyMobility(
   army: Army,
   province: string,
 ): Fixed {
-  const here = rules.provinces.find((p) => p.key === province)
+  const here = indexOf(rules).get(province)?.province
   const places = here ? [here.terrain, ...here.features] : []
   let slowest = Infinity
   for (const r of army.regiments) {
@@ -88,7 +102,7 @@ export function armyMobility(
 
 /** Whole days to enter `province`: ceil(daysBase × terrain cost ÷ mobility). */
 export function stepDays(state: GameState, rules: GameRules, army: Army, province: string): number {
-  const here = rules.provinces.find((p) => p.key === province)
+  const here = indexOf(rules).get(province)?.province
   const cost = (here && rules.military.movement.terrainCost[here.terrain]) ?? ONE
   const work = rules.military.movement.daysBase * cost
   const mobility = armyMobility(state, rules, army, province)
@@ -116,9 +130,8 @@ export function findPath(
   to: string,
 ): { path: string[]; days: number } | null {
   if (to === army.province) return { path: [], days: 0 }
-  const order = new Map(rules.provinces.map((p, i) => [p.key, i]))
-  if (!order.has(to) || !mayEnter(state, rules, army.country, to)) return null
-  const neighbors = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+  const index = indexOf(rules)
+  if (!index.has(to) || !mayEnter(state, rules, army.country, to)) return null
   const best = new Map<string, number>([[army.province, 0]])
   const from = new Map<string, string>()
   const done = new Set<string>()
@@ -129,7 +142,7 @@ export function findPath(
       if (
         current === null ||
         days < best.get(current)! ||
-        (days === best.get(current)! && order.get(key)! < order.get(current)!)
+        (days === best.get(current)! && index.get(key)!.at < index.get(current)!.at)
       ) {
         current = key
       }
@@ -137,8 +150,8 @@ export function findPath(
     if (current === null) return null
     if (current === to) break
     done.add(current)
-    for (const next of neighbors.get(current) ?? []) {
-      if (done.has(next) || !order.has(next) || !mayEnter(state, rules, army.country, next))
+    for (const next of index.get(current)?.province.neighbors ?? []) {
+      if (done.has(next) || !index.has(next) || !mayEnter(state, rules, army.country, next))
         continue
       const days = best.get(current)! + stepDays(state, rules, army, next)
       if (!best.has(next) || days < best.get(next)!) {
