@@ -9,7 +9,7 @@ import { hasTreaty } from './diplomacy'
 import { controllerOf } from './ownership'
 import { researchBonus } from './research'
 
-/** The country of pirate fleets: it owns nothing, has no treasury, and fights only the player's fleets. */
+/** The country of pirate fleets: it owns nothing, has no treasury, and fights every country's fleets. */
 export const PIRATES = 'pirates'
 
 // The navy's state: fleets of warships, the shipyards' queues, refits, every country's merchant fleet,
