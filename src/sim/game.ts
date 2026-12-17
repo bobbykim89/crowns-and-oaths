@@ -31,6 +31,7 @@ import { dynastyDay } from './dynasty-day'
 import { advanceConstruction } from './construction'
 import { runEconomyDay } from './economy-day'
 import { rollEvents, scheduleYearly, yearlyDay } from './event-firing'
+import { rollTemperaments } from './ai-factions'
 import { tasksDay } from './tasks'
 import type {
   BuildingRules,
@@ -212,7 +213,7 @@ export function newGame(
     ),
     rules,
   )
-  const started = rollAdmirals(commanders, rules)
+  const started = rollTemperaments(rollAdmirals(commanders, rules), rules, seed)
   return scheduleYearly(started, rules, started.day + 1)
 }
 

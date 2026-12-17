@@ -1,3 +1,4 @@
+import { attacksOf } from './ai-factions'
 import { isFriend, profileOf, rivalOf } from './ai-rules'
 import { neighboursOf } from './ai-armies'
 import { strengthOf } from './ai-strength'
@@ -83,10 +84,10 @@ function borderWeight(state: GameState, rules: GameRules, country: string, targe
  * the dice, read without rolling them (a think is a pure choice; the next roll is the same).
  */
 export function warTarget(state: GameState, rules: GameRules, country: string): string | null {
-  const profile = profileOf(rules, country)
-  if (profile.attacks === 'never') return null
+  const attacks = attacksOf(state, rules, country)
+  if (attacks === 'never') return null
   const neighbours =
-    profile.attacks === 'rivalsAndNeighbours' ? landNeighbours(state, rules, country) : new Set()
+    attacks === 'rivalsAndNeighbours' ? landNeighbours(state, rules, country) : new Set()
   const scored: { target: string; score: number }[] = []
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined) continue

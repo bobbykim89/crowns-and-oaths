@@ -1,3 +1,4 @@
+import { temperamentOf } from './ai-factions'
 import { isFriend, profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { landNeighbours, warTarget } from './ai-war'
@@ -20,7 +21,8 @@ export interface TreatyWant {
 /**
  * The treaties `country` wants, in order: an alliance, else a defensive pact, with each friend that counts one
  * of its rivals a rival too; a non-aggression pact with each land neighbour it doesn't mean to fight and isn't
- * strong enough to (below its profile's ratio of the neighbour's strength); a customs union with each partner
+ * strong enough to (below its profile's ratio of the neighbour's strength; any it doesn't mean to fight, for a
+ * temperament with `pactsWithNeighbours`); a customs union with each partner
  * of an international route it owns or that runs to it. Never with a rival or a country at war with it, and
  * never a treaty the pair already holds (an alliance stands in for the defensive pact).
  */
@@ -49,10 +51,12 @@ export function treatyWants(
   }
   const neighbours = landNeighbours(state, rules, country)
   const mine = strengthOf(state, rules, [country])
+  // A temperament that wants peace with its neighbours wants a pact with each, however weak.
+  const everyNeighbour = temperamentOf(state, rules, country)?.pactsWithNeighbours === true
   let fights: string | null | undefined
   for (const c of rules.countries) {
     if (!neighbours.has(c) || !open(c) || held(c, 'nonAggression')) continue
-    if (mine >= mulWide(profile.ratio, strengthOf(state, rules, [c]))) continue
+    if (!everyNeighbour && mine >= mulWide(profile.ratio, strengthOf(state, rules, [c]))) continue
     // The war target is a search of the map: worked out only when a pact is in question.
     if (fights === undefined) fights = target()
     if (c !== fights) wants.push({ partner: c, treaty: 'nonAggression' })

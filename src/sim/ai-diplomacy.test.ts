@@ -12,6 +12,7 @@ import { signTreaty } from './treaties'
 import {
   addArmy,
   onlyArmies,
+  CONTENT,
   testProfile,
   testRules,
   TEST_AI_RULES,
@@ -20,6 +21,7 @@ import {
   withPower,
   withProvince,
   withRelation,
+  withTemperament,
   withTreaty,
   withWar,
 } from './test-rules'
@@ -201,4 +203,29 @@ test('to the player it proposes through the dialog, once per kind a year', () =>
   expect(asks(next)).toBe(1)
   const yearOn = { ...next, day: first.day + monthsToDays(peaceful, 12) - 1 }
   expect(asks(aiDay(southsDay(withPower(yearOn, 'south', 100), peaceful), peaceful))).toBe(2)
+})
+
+test('a content kingdom wants a non-aggression pact with every neighbour', () => {
+  const r = aiWith(testRules(), [
+    testProfile('southern', {
+      attacks: 'rivalsAndNeighbours',
+      habits: { temperament: { kinds: [CONTENT] } },
+    }),
+  ])
+  // North is weaker and a neighbour. South, rolled content at the start (its only temperament), wants a pact.
+  const strong = addArmy(
+    bordered(r, 1),
+    r,
+    'army-2',
+    'south',
+    'c',
+    Array<string>(10).fill('knight'),
+  )
+  const pacts = (s: GameState) =>
+    treatyWants(s, r, 'south').filter((w) => w.treaty === 'nonAggression')
+  expect(strong.factions.south!.temperament).toBe('content')
+  expect(pacts(strong)).toEqual([{ partner: 'north', treaty: 'nonAggression' }])
+  // With no temperament it means to fight north, so no pact.
+  const plain = withTemperament(strong, 'south', 'none')
+  expect(pacts(plain)).toEqual([])
 })

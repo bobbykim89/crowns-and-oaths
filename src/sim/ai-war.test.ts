@@ -19,11 +19,15 @@ import {
   testRules,
   TEST_AI_RULES,
   treaty,
+  CONTENT,
   withClaim,
   withEast,
   withHarbour,
   withPower,
+  withFaction,
+  withProvince,
   withRelation,
+  withTemperament,
   withTreaty,
   withWar,
 } from './test-rules'
@@ -429,4 +433,32 @@ test('it never breaks an alliance or a defensive pact, nor a pact with a non-riv
   let s = withTreaty(ready(r), treaty('nonAggression', 'east', 'south', 0))
   s = withClaim(s, 'south', 'east', s.day + 1000)
   expect(warTarget(s, r, 'south')).toBeNull()
+})
+
+test('a content kingdom attacks only its rivals', () => {
+  // South of the faction `k`, whose coalitions it joins; its profile attacks its neighbours too.
+  const base = aiWith(withFaction(rules, 'south', 'k', []), [
+    testProfile('southern', {
+      rivals: [],
+      attacks: 'rivalsAndNeighbours',
+      habits: { temperament: { kinds: [CONTENT] } },
+    }),
+  ])
+  const r: GameRules = {
+    ...base,
+    factions: {
+      ...base.factions,
+      coalition: { faction: 'k', growth: fixed(10), relation: fixed(-50), outsiderProvinces: 3 },
+    },
+  }
+  // North holds d, on south's border: a weak neighbour.
+  const bordering = withProvince(ready(r), 'd', { owner: 'north' })
+  expect(warTarget(bordering, r, 'south')).toBe('north')
+  const content = withTemperament(bordering, 'south', 'content')
+  expect(warTarget(content, r, 'south')).toBeNull()
+  const formed = {
+    ...content,
+    factions: { ...content.factions, north: { ...content.factions.north!, coalition: true } },
+  }
+  expect(warTarget(formed, r, 'south')).toBe('north')
 })

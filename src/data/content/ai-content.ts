@@ -1,5 +1,5 @@
 import { fixed, percent } from '../../sim/fixed'
-import type { AiRules } from '../../sim/ai-rules'
+import type { AiProfile, AiRules, AiWeights, MeterTarget, Temperament } from '../../sim/ai-rules'
 import type { WorldRules } from '../../sim/world-log'
 import type { AiFile } from './ai-schemas'
 
@@ -32,7 +32,9 @@ export function toAiRules(file: AiFile): AiRules {
       embargoRivals: p.embargoRivals,
       navyShare: percent(p.navySharePercent),
       guardsColonialLanes: p.guardsColonialLanes,
-      habits: p.habits.raids ? { raids: { months: p.habits.raids.months } } : {},
+      habits: toHabits(p.habits),
+      weights: toWeights({ ...file.choices.weights, ...p.weights }),
+      meter: p.meter ? toMeterTarget(p.meter) : null,
     })),
     countries: file.countries,
     armyEveryDays: file.armyEveryDays,
@@ -61,12 +63,72 @@ export function toAiRules(file: AiFile): AiRules {
       proposeToPlayerMonths: file.economy.proposeToPlayerMonths,
     },
     navy: { ready: percent(file.navy.readyPercent), splitFrom: file.navy.splitFrom },
+    choices: {
+      localStabilityShare: fixed(file.choices.localStabilityShare),
+      bonusPerPercent: fixed(file.choices.bonusPerPercent),
+      treatyAsRelation: fixed(file.choices.treatyAsRelation),
+      taskChance: percent(file.choices.taskChancePercent),
+    },
+  }
+}
+
+type ProfileFile = AiFile['profiles'][number]
+
+function toWeights(w: AiFile['choices']['weights']): AiWeights {
+  return {
+    gold: fixed(w.gold),
+    stability: fixed(w.stability),
+    meter: fixed(w.meter),
+    relations: fixed(w.relations),
+    land: fixed(w.land),
+    safety: fixed(w.safety),
+  }
+}
+
+function toMeterTarget(m: NonNullable<ProfileFile['meter']>): MeterTarget {
+  const band = (b: { min: number; max: number }) => ({ min: fixed(b.min), max: fixed(b.max) })
+  const target: MeterTarget = { id: m.id, ...band(m) }
+  return {
+    ...target,
+    ...(m.war && { war: band(m.war) }),
+    ...(m.danger && {
+      danger: {
+        ...(m.danger.below !== undefined && { below: fixed(m.danger.below) }),
+        ...(m.danger.above !== undefined && { above: fixed(m.danger.above) }),
+      },
+    }),
+    ...(m.warFrom !== undefined && { warFrom: fixed(m.warFrom) }),
+  }
+}
+
+function toTemperament(
+  t: NonNullable<ProfileFile['habits']['temperament']>['kinds'][number],
+): Temperament {
+  return {
+    id: t.id,
+    chance: percent(t.chancePercent),
+    ...(t.attacks && { attacks: t.attacks }),
+    pactsWithNeighbours: t.pactsWithNeighbours,
+    decisions: t.decisions.map((d) => ({
+      id: d.id,
+      ...(d.strengthRatio !== undefined && { strengthRatio: fixed(d.strengthRatio) }),
+    })),
+  }
+}
+
+function toHabits(h: ProfileFile['habits']): AiProfile['habits'] {
+  return {
+    ...(h.raids && { raids: { months: h.raids.months } }),
+    ...(h.temperament && { temperament: { kinds: h.temperament.kinds.map(toTemperament) } }),
+    ...(h.suppression && { suppression: { below: fixed(h.suppression.below) } }),
+    ...(h.colonizes && { colonizes: { sites: h.colonizes.sites } }),
   }
 }
 
 /**
- * Every name ai.json gives is a known country, faction, profile, advisor type or tax level; the generic
- * profiles are there.
+ * Every name ai.json gives is a known country, faction, profile, advisor type, tax level or decision, and a
+ * profile's meter target is a meter of the faction it is named for; a profile's temperament chances add up to
+ * 100; the generic profiles are there.
  */
 export function checkAi(
   file: AiFile,
@@ -77,6 +139,10 @@ export function checkAi(
     taxLevels: ReadonlySet<string>
     /** How many months the calendar has. */
     months: number
+    /** Each faction's meters. */
+    meters: ReadonlyMap<string, ReadonlySet<string>>
+    /** The decisions, or null when decisions.json didn't load. */
+    decisions: ReadonlySet<string> | null
   },
   report: (file: string, field: string | null, message: string) => void,
 ): void {
@@ -101,6 +167,23 @@ export function checkAi(
       if (!known.advisorTypes.has(type)) {
         report(AI_FILE, `profiles.${i}.advisors`, `unknown advisor type "${type}"`)
       }
+    }
+    const kinds = p.habits.temperament?.kinds ?? []
+    const chances = kinds.reduce((sum, k) => sum + k.chancePercent, 0)
+    if (kinds.length > 0 && chances !== 100) {
+      report(AI_FILE, `profiles.${i}.habits.temperament`, `chances add up to ${chances}, not 100`)
+    }
+    kinds.forEach((k, j) => {
+      for (const d of k.decisions) {
+        if (known.decisions && !known.decisions.has(d.id)) {
+          const field = `profiles.${i}.habits.temperament.kinds.${j}.decisions`
+          report(AI_FILE, field, `unknown decision "${d.id}"`)
+        }
+      }
+    })
+    if (p.meter && !known.meters.get(p.id)?.has(p.meter.id)) {
+      const message = `"${p.id}" is no faction with the meter "${p.meter.id}"`
+      report(AI_FILE, `profiles.${i}.meter.id`, message)
     }
   })
   for (const key of ['high', 'moderate', 'low'] as const) {

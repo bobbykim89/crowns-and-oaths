@@ -31,6 +31,20 @@
     "readyPercent": 50,
     "splitFrom": 6
   },
+  "choices": {
+    "weights": {
+      "gold": 3,
+      "stability": 1,
+      "meter": 1,
+      "relations": 0.2,
+      "land": 10,
+      "safety": 15
+    },
+    "localStabilityShare": 0.25,
+    "bonusPerPercent": 0.5,
+    "treatyAsRelation": 10,
+    "taskChancePercent": 50
+  },
   "countries": {
     "black_forest": "defensive",
     "steppe": "defensive",
@@ -53,7 +67,25 @@
       "advisors": ["interior", "treasury", "justice"],
       "embargoRivals": true,
       "navySharePercent": 8,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "weights": {
+        "meter": 2,
+        "land": 15
+      },
+      "meter": {
+        "id": "legitimacy",
+        "min": 50,
+        "max": 100,
+        "danger": {
+          "below": 20
+        },
+        "warFrom": 40
+      },
+      "habits": {
+        "suppression": {
+          "below": 50
+        }
+      }
     },
     {
       "id": "seirone",
@@ -71,7 +103,19 @@
       "advisors": ["interior", "treasury", "exterior"],
       "embargoRivals": false,
       "navySharePercent": 10,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "weights": {
+        "meter": 1.5,
+        "relations": 0.3
+      },
+      "meter": {
+        "id": "federationDominance",
+        "min": 90,
+        "max": 100,
+        "danger": {
+          "below": 30
+        }
+      }
     },
     {
       "id": "federation",
@@ -89,7 +133,10 @@
       "advisors": ["treasury", "commerce"],
       "embargoRivals": false,
       "navySharePercent": 10,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "weights": {
+        "meter": 0
+      }
     },
     {
       "id": "leon",
@@ -107,7 +154,23 @@
       "advisors": ["commerce", "treasury", "exterior"],
       "embargoRivals": false,
       "navySharePercent": 15,
-      "guardsColonialLanes": true
+      "guardsColonialLanes": true,
+      "weights": {
+        "meter": 2
+      },
+      "meter": {
+        "id": "bond",
+        "min": 50,
+        "max": 100,
+        "danger": {
+          "below": 20
+        }
+      },
+      "habits": {
+        "colonizes": {
+          "sites": 2
+        }
+      }
     },
     {
       "id": "mercia",
@@ -130,6 +193,15 @@
         "raids": {
           "months": [4, 5, 6]
         }
+      },
+      "weights": {
+        "gold": 4,
+        "relations": 0.3
+      },
+      "meter": {
+        "id": "councilPower",
+        "min": 50,
+        "max": 69
       }
     },
     {
@@ -148,7 +220,21 @@
       "advisors": ["commerce", "exterior", "treasury"],
       "embargoRivals": false,
       "navySharePercent": 12,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "weights": {
+        "meter": 2,
+        "land": 5,
+        "safety": 25
+      },
+      "meter": {
+        "id": "balanceOfPower",
+        "min": 40,
+        "max": 59,
+        "danger": {
+          "below": 15,
+          "above": 85
+        }
+      }
     },
     {
       "id": "kush",
@@ -166,7 +252,53 @@
       "advisors": ["treasury", "interior"],
       "embargoRivals": false,
       "navySharePercent": 8,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "meter": {
+        "id": "casteRigidity",
+        "min": 60,
+        "max": 100,
+        "war": {
+          "min": 0,
+          "max": 40
+        }
+      },
+      "habits": {
+        "temperament": {
+          "kinds": [
+            {
+              "id": "content",
+              "chancePercent": 50,
+              "attacks": "rivals",
+              "pactsWithNeighbours": true,
+              "decisions": []
+            },
+            {
+              "id": "ambitious",
+              "chancePercent": 35,
+              "decisions": [
+                {
+                  "id": "claim_kush_throne",
+                  "strengthRatio": 1.5
+                }
+              ]
+            },
+            {
+              "id": "zealous",
+              "chancePercent": 15,
+              "attacks": "rivalsAndNeighbours",
+              "decisions": [
+                {
+                  "id": "claim_kush_throne",
+                  "strengthRatio": 1
+                },
+                {
+                  "id": "form_kush_empire"
+                }
+              ]
+            }
+          ]
+        }
+      }
     },
     {
       "id": "defensive",
@@ -184,7 +316,10 @@
       "advisors": ["treasury"],
       "embargoRivals": false,
       "navySharePercent": 5,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "weights": {
+        "meter": 0
+      }
     },
     {
       "id": "rebel_state",
@@ -202,7 +337,10 @@
       "advisors": ["interior"],
       "embargoRivals": false,
       "navySharePercent": 0,
-      "guardsColonialLanes": false
+      "guardsColonialLanes": false,
+      "weights": {
+        "meter": 0
+      }
     }
   ]
 }

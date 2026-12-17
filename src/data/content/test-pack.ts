@@ -1205,6 +1205,13 @@ export const TEST_AI = {
     proposeToPlayerMonths: 12,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
+  choices: {
+    weights: { gold: 3, stability: 1, meter: 1, relations: 0.2, land: 10, safety: 15 },
+    localStabilityShare: 0.25,
+    bonusPerPercent: 0.5,
+    treatyAsRelation: 10,
+    taskChancePercent: 50,
+  },
   countries: { south: 'southern' } as Record<string, string>,
   profiles: ['southern', 'defensive', 'rebel_state'].map((id) => ({
     id,

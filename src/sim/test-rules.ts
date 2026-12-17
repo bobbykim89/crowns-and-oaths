@@ -22,7 +22,7 @@ import { fixed, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
-import type { AiProfile, AiRules } from './ai-rules'
+import type { AiProfile, AiRules, AiWeights, Temperament } from './ai-rules'
 import { armySoldiers, maxMorale, type Army, type Battle } from './military'
 
 const LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
@@ -1379,8 +1379,37 @@ export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfil
   navyShare: percent(10),
   guardsColonialLanes: false,
   habits: {},
+  weights: TEST_WEIGHTS,
+  meter: null,
   ...edit,
 })
+
+/** The base game's default weights. */
+export const TEST_WEIGHTS: AiWeights = {
+  gold: fixed(3),
+  stability: fixed(1),
+  meter: fixed(1),
+  relations: fixed(0.2),
+  land: fixed(10),
+  safety: fixed(15),
+}
+
+/** Kush's content temperament: it attacks only its rivals and wants a pact with every neighbour. */
+export const CONTENT: Temperament = {
+  id: 'content',
+  chance: percent(100),
+  attacks: 'rivals',
+  pactsWithNeighbours: true,
+  decisions: [],
+}
+
+/** `state` with `country`'s temperament set to `id`. */
+export function withTemperament(state: GameState, country: string, id: string): GameState {
+  return {
+    ...state,
+    factions: { ...state.factions, [country]: { ...state.factions[country]!, temperament: id } },
+  }
+}
 
 /** The AI's test rules: south uses `southern` (rival north, attacks rivals and neighbours). */
 export const TEST_AI_RULES: AiRules = {
@@ -1415,6 +1444,12 @@ export const TEST_AI_RULES: AiRules = {
     proposeToPlayerMonths: 12,
   },
   navy: { ready: percent(50), splitFrom: 6 },
+  choices: {
+    localStabilityShare: fixed(0.25),
+    bonusPerPercent: fixed(0.5),
+    treatyAsRelation: fixed(10),
+    taskChance: percent(50),
+  },
 }
 
 /** A waiting event or result, for tests that read its event and targets; throws on a notice or an ask. */

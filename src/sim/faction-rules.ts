@@ -336,6 +336,8 @@ export interface FactionState {
   coalition: boolean
   /** This month's colony work, moved into its covering meter on the 1st: buildings finished, colonies settled. */
   tally?: { built: number; settled: number }
+  /** The AI's character, rolled at the start for a country whose profile has temperaments. */
+  temperament?: string
 }
 
 /** The regions `holds` has land in that `m` covers, in map order. */

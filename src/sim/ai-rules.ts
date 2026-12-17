@@ -37,8 +37,73 @@ export interface AiProfile {
   navyShare: Fixed
   /** Whether its fleets' patrol adds the scenario's colonial lanes. */
   guardsColonialLanes: boolean
-  /** Named tendencies: `raids`, the months of the year it raids in peace. */
-  habits: { raids?: { months: readonly number[] } }
+  /**
+   * Named tendencies: `raids`, the months of the year it raids in peace; `temperament`, the characters one
+   * of which each of its countries is given at the start; `suppression`, the regional meter value below
+   * which its idle armies stand in a region; `colonizes`, how many colonies it makes at once.
+   */
+  habits: {
+    raids?: { months: readonly number[] }
+    temperament?: { kinds: readonly Temperament[] }
+    suppression?: { below: Fixed }
+    colonizes?: { sites: number }
+  }
+  /** What a month of income, a point of stability or meter, a relation point, land and safety are worth. */
+  weights: AiWeights
+  /** The band it steers its faction's meter to, or null. */
+  meter: MeterTarget | null
+}
+
+/**
+ * The worth of each kind of gain, in the same units: `gold` a month of income, `stability` a point,
+ * `meter` a point closer to its target, `relations` a point with a friend (minus with a rival), `land` a
+ * claim or war it can use, `safety` a claim or war against it.
+ */
+export interface AiWeights {
+  gold: Fixed
+  stability: Fixed
+  meter: Fixed
+  relations: Fixed
+  land: Fixed
+  safety: Fixed
+}
+
+/**
+ * The band a profile steers its faction meter to (`war` while at war), the band it treats as a crisis, and
+ * the lowest value it declares war at.
+ */
+export interface MeterTarget {
+  id: string
+  min: Fixed
+  max: Fixed
+  war?: { min: Fixed; max: Fixed }
+  danger?: { below?: Fixed; above?: Fixed }
+  warFrom?: Fixed
+}
+
+/**
+ * A character an AI country may be given at the start, by its chance: whom it attacks (its profile's rule
+ * when not given), whether it wants a pact with every neighbour, and the decisions only it takes, each when
+ * its strength is at least `strengthRatio` times the strongest other of its faction.
+ */
+export interface Temperament {
+  id: string
+  chance: Fixed
+  attacks?: AiProfile['attacks']
+  pactsWithNeighbours: boolean
+  decisions: readonly { id: string; strengthRatio?: Fixed }[]
+}
+
+/** The numbers an option's score is worked out by. */
+export interface ChoiceRules {
+  /** Local stability's worth as a share of the country's. */
+  localStabilityShare: Fixed
+  /** The worth of a percent of a bonus. */
+  bonusPerPercent: Fixed
+  /** A treaty's worth as this many relation points with its partner. */
+  treatyAsRelation: Fixed
+  /** The chance a task that isn't a wait is counted to succeed at. */
+  taskChance: Fixed
 }
 
 /** The numbers the AI's economy and diplomacy run by. */
@@ -86,6 +151,7 @@ export interface AiRules {
     /** An idle fleet of this many ships or more splits to staff a job no other fleet can take. */
     splitFrom: number
   }
+  choices: ChoiceRules
 }
 
 const DEFENSIVE = 'defensive'
