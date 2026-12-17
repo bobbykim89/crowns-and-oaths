@@ -8,14 +8,16 @@ import type { GameWindowApi } from '../app/window-api'
 import type { PackFiles } from '../data/content/pack-files'
 import { testPack } from '../data/content/test-pack'
 import type { AppProps } from './App'
+import { memorySaves } from '../../tests/support/memory-saves'
 import { Root } from './Root'
 
 afterEach(cleanup)
 
 const windowApi = (): GameWindowApi => ({ toggleFullscreen: vi.fn(), quit: vi.fn() })
 
-let appProps: AppProps | null = null
-function StubApp(props: AppProps) {
+type ShellProps = Pick<AppProps, 'windowApi' | 'content' | 'saves'>
+let appProps: ShellProps | null = null
+function StubApp(props: ShellProps) {
   appProps = props
   return <div data-testid="app" />
 }
@@ -42,7 +44,14 @@ const contentApi = (files: PackFiles): GameContentApi => ({
 
 test('shows the loading screen until the pack arrives', async () => {
   const pending = deferredContent()
-  render(<Root windowApi={windowApi()} contentApi={pending.api} AppComponent={StubApp} />)
+  render(
+    <Root
+      savesApi={memorySaves()}
+      windowApi={windowApi()}
+      contentApi={pending.api}
+      AppComponent={StubApp}
+    />,
+  )
   expect(screen.getByTestId('loading-screen').textContent).toContain('Crowns and Oaths')
   expect(screen.queryByTestId('app')).toBeNull()
   await act(async () => pending.deliver(testPack()))
@@ -52,7 +61,14 @@ test('shows the loading screen until the pack arrives', async () => {
 
 test('shows the app when the pack loads', async () => {
   const files = await readPackFiles('content/base')
-  render(<Root windowApi={windowApi()} contentApi={contentApi(files)} AppComponent={StubApp} />)
+  render(
+    <Root
+      savesApi={memorySaves()}
+      windowApi={windowApi()}
+      contentApi={contentApi(files)}
+      AppComponent={StubApp}
+    />,
+  )
   await screen.findByTestId('app')
   expect(appProps!.content.rules.startDate).toEqual({ year: 149, month: 1, day: 1 })
 })
@@ -64,7 +80,14 @@ test('shows every problem when the pack is broken', async () => {
       countries: [{ id: 'north', color: 'red', playable: true }],
     }),
   })
-  render(<Root windowApi={windowApi()} contentApi={contentApi(files)} AppComponent={StubApp} />)
+  render(
+    <Root
+      savesApi={memorySaves()}
+      windowApi={windowApi()}
+      contentApi={contentApi(files)}
+      AppComponent={StubApp}
+    />,
+  )
   const screenEl = await screen.findByTestId('error-screen')
   expect(screenEl.textContent).toContain("The game's data could not be loaded")
   expect(screenEl.textContent).toContain(
@@ -76,7 +99,14 @@ test('shows every problem when the pack is broken', async () => {
 
 test('shows the error when reading the pack fails', async () => {
   const pending = deferredContent()
-  render(<Root windowApi={windowApi()} contentApi={pending.api} AppComponent={StubApp} />)
+  render(
+    <Root
+      savesApi={memorySaves()}
+      windowApi={windowApi()}
+      contentApi={pending.api}
+      AppComponent={StubApp}
+    />,
+  )
   await act(async () => pending.fail(new Error('x: links are not allowed in a content pack')))
   expect(screen.getByTestId('error-screen').textContent).toContain(
     'x: links are not allowed in a content pack',
@@ -85,7 +115,14 @@ test('shows the error when reading the pack fails', async () => {
 
 test('Quit on the error screen quits', async () => {
   const api = windowApi()
-  render(<Root windowApi={api} contentApi={contentApi({})} AppComponent={StubApp} />)
+  render(
+    <Root
+      savesApi={memorySaves()}
+      windowApi={api}
+      contentApi={contentApi({})}
+      AppComponent={StubApp}
+    />,
+  )
   fireEvent.click(await screen.findByRole('button', { name: 'Quit' }))
   expect(api.quit).toHaveBeenCalled()
 })
@@ -95,7 +132,12 @@ test('under StrictMode, a double effect run shows the app once and no error', as
   const pending = deferredContent()
   render(
     <StrictMode>
-      <Root windowApi={windowApi()} contentApi={pending.api} AppComponent={StubApp} />
+      <Root
+        savesApi={memorySaves()}
+        windowApi={windowApi()}
+        contentApi={pending.api}
+        AppComponent={StubApp}
+      />
     </StrictMode>,
   )
   await act(async () => pending.deliver(testPack()))
@@ -116,7 +158,12 @@ test('under StrictMode, a stale load that settles last is ignored', async () => 
   }
   render(
     <StrictMode>
-      <Root windowApi={windowApi()} contentApi={api} AppComponent={StubApp} />
+      <Root
+        savesApi={memorySaves()}
+        windowApi={windowApi()}
+        contentApi={api}
+        AppComponent={StubApp}
+      />
     </StrictMode>,
   )
   expect(loads).toHaveLength(2)
@@ -128,7 +175,7 @@ test('under StrictMode, a stale load that settles last is ignored', async () => 
 
 test('the app opens on the title screen', async () => {
   const files = await readPackFiles('content/base')
-  render(<Root windowApi={windowApi()} contentApi={contentApi(files)} />)
+  render(<Root savesApi={memorySaves()} windowApi={windowApi()} contentApi={contentApi(files)} />)
   const title = await screen.findByTestId('title-screen')
   expect(title.querySelector('h1')!.textContent).toBe('Crowns and Oaths')
   const buttons = screen.getAllByRole('button')
@@ -139,12 +186,13 @@ test('the app opens on the title screen', async () => {
     'Settings',
     'Quit',
   ])
+  // No saves yet, so Continue is greyed; Settings waits for Phase 14c.
   expect(buttons.map((b) => b.getAttribute('aria-disabled'))).toEqual([
     'true',
     null,
-    'true',
+    null,
     'true',
     null,
   ])
-  expect(buttons[0]!.title).toBe('Continue — Coming in Phase 14')
+  expect(buttons[3]!.title).toBe('Settings — Coming in Phase 14')
 })

@@ -295,3 +295,21 @@ test('picking toggles zones; a raid ends on its zone; Done and Esc end picking',
   expect(uiReducer(menu, { type: 'pickStart', kind: 'patrol', fleet: 'fleet-1' })).toBe(menu)
   expect(initialUiState.picking).toBeNull()
 })
+
+test('Esc on the Save or Load screen goes back to the game menu', () => {
+  for (const screen of ['save', 'load'] as const) {
+    const open = uiReducer(run('menu.escape'), { type: 'menuScreen', screen })
+    expect([open.menuOpen, open.menuScreen]).toEqual([true, screen])
+    const back = act(open, 'menu.escape')
+    expect([back.menuOpen, back.menuScreen]).toEqual([true, 'main'])
+  }
+})
+
+test('opening the menu shows its main screen', () => {
+  const stale: UiState = { ...initialUiState, menuScreen: 'load' }
+  const s = act(stale, 'menu.escape')
+  expect([s.menuOpen, s.menuScreen]).toEqual([true, 'main'])
+  expect(initialUiState.menuScreen).toBe('main')
+  // The menu's screens change only while it's open.
+  expect(uiReducer(initialUiState, { type: 'menuScreen', screen: 'save' })).toBe(initialUiState)
+})

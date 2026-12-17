@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentType,
 } from 'react'
+import type { GameSavesApi } from '../app/save-api'
 import type { GameWindowApi } from '../app/window-api'
 import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
@@ -116,6 +117,11 @@ import { TopBar } from './TopBar'
 import { TradePanel } from './TradePanel'
 import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
 import { createInitialUiState, uiReducer } from './ui-state'
+import { currentStamp } from './build-info'
+import { LoadScreen } from './LoadScreen'
+import { SaveDialog } from './SaveDialog'
+import { useSaving } from './use-saving'
+import { defaultSaveName } from './save-list-view'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
 import { WikiLinksProvider, type WikiLinks } from './wiki-link'
 import { WikiPanel } from './wiki/WikiPanel'
@@ -140,6 +146,10 @@ export interface AppProps {
   onExitToTitle?: () => void
   /** The campaign ended, by the player's choice or because the realm fell (`fallen`): the summary follows. */
   onCampaignEnd?: (game: GameState, fallen: boolean) => void
+  /** The saves folder, through the main process. */
+  saves: GameSavesApi
+  /** A save was loaded from the game menu: play it instead. */
+  onLoad: (game: GameState) => void
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
@@ -157,6 +167,8 @@ export function App({
   startGame,
   onExitToTitle,
   onCampaignEnd,
+  saves,
+  onLoad,
 }: AppProps) {
   const { map } = content
   const [state, dispatch] = useReducer(uiReducer, content.wiki.start, createInitialUiState)
@@ -363,9 +375,16 @@ export function App({
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
       if (action === 'speed.pause' && heldRef.current) return
+      // Ctrl+S: the quick save, with no question.
+      if (action === 'game.quickSave') {
+        if (!stateRef.current.menuOpen) {
+          void saveRef.current('quick', defaultSaveName(gameRef.current, content))
+        }
+        return
+      }
       dispatch({ type: 'action', action })
     },
-    [windowApi],
+    [windowApi, content],
   )
   // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
@@ -409,6 +428,26 @@ export function App({
     if (!result.ok) return showNotice(navyRefusalText(content.text, result.refusal))
     dispatch({ type: 'pickEnd' })
   }, [apply, content, player, showNotice])
+
+  // Saving: the game as it stands, stamped with this build.
+  const stamp = useMemo(() => currentStamp(content), [content])
+  const { save } = useSaving({ saves, content, game, gameRef, showNotice })
+  const saveFromMenu = useCallback(
+    async (name: string) => {
+      const ok = await save('manual', name)
+      // Back to the game, which says so; unless the player has already left the Save dialog.
+      const { menuOpen, menuScreen } = stateRef.current
+      if (ok && menuOpen && menuScreen === 'save') {
+        dispatch({ type: 'menuScreen', screen: 'main' })
+        dispatch({ type: 'action', action: 'menu.escape' })
+      }
+      return ok
+    },
+    [save],
+  )
+  const saveRef = useRef(save)
+  saveRef.current = save
+  const backToMenu = useCallback(() => dispatch({ type: 'menuScreen', screen: 'main' }), [])
 
   const provinceName = useCallback(
     (key: string) => map.provinces.find((p) => p.key === key)?.name ?? key,
@@ -940,9 +979,29 @@ export function App({
             </main>
             <BottomBar state={state} onAction={handleAction} />
           </div>
-          {state.menuOpen && (
+          {state.menuOpen && state.menuScreen === 'save' && (
+            <SaveDialog
+              saves={saves}
+              defaultName={defaultSaveName(gameRef.current, content)}
+              onSave={saveFromMenu}
+              onBack={backToMenu}
+            />
+          )}
+          {state.menuOpen && state.menuScreen === 'load' && (
+            <LoadScreen
+              saves={saves}
+              stamp={stamp}
+              onLoad={onLoad}
+              onBack={backToMenu}
+              askFirst
+              escapeKey={false}
+            />
+          )}
+          {state.menuOpen && state.menuScreen === 'main' && (
             <GameMenu
               onAction={handleAction}
+              onOpenSave={() => dispatch({ type: 'menuScreen', screen: 'save' })}
+              onOpenLoad={() => dispatch({ type: 'menuScreen', screen: 'load' })}
               onExit={() => windowApi.quit()}
               onExitToTitle={() => onExitToTitle?.()}
               onEndCampaign={

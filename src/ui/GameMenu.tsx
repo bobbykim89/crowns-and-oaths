@@ -14,13 +14,24 @@ interface GameMenuProps {
   onExitToTitle: () => void
   /** Ends the campaign, once the player says so; only after they kept playing past the year 500. */
   onEndCampaign?: () => void
+  /** Opens the Save dialog. */
+  onOpenSave: () => void
+  /** Opens the Load screen. */
+  onOpenLoad: () => void
 }
 
 /**
  * The modal game menu. Its backdrop covers the whole window, dimming the map and catching every click;
  * the input controller blocks the keyboard and the map at the same time.
  */
-export function GameMenu({ onAction, onExit, onExitToTitle, onEndCampaign }: GameMenuProps) {
+export function GameMenu({
+  onAction,
+  onExit,
+  onExitToTitle,
+  onEndCampaign,
+  onOpenSave,
+  onOpenLoad,
+}: GameMenuProps) {
   const text = useText()
   const [asking, setAsking] = useState<'leave' | 'end' | null>(null)
   const { t } = text
@@ -47,14 +58,12 @@ export function GameMenu({ onAction, onExit, onExitToTitle, onEndCampaign }: Gam
             'game.quickSave',
             quickSaveNote === null ? undefined : t(quickSaveNote),
           )}
-          disabled
-          onPress={() => {}}
+          onPress={onOpenSave}
         />
         <GameButton
           label={t(UI_TEXT.load)}
-          tooltip={buttonTooltip(text, t(UI_TEXT.load), null, later)}
-          disabled
-          onPress={() => {}}
+          tooltip={buttonTooltip(text, t(UI_TEXT.load), null)}
+          onPress={onOpenLoad}
         />
         <GameButton
           label={t(UI_TEXT.settings)}

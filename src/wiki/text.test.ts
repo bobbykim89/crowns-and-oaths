@@ -35,7 +35,8 @@ test('the hotkeys table contributes names, keys and notes', () => {
     content,
   )
   expect(text).toContain('Open Economy E')
-  expect(text).toContain('Quick save Ctrl+S Coming in Phase 14')
+  expect(text).toContain('Quick save Ctrl+S')
+  expect(text).not.toContain('Coming in Phase 14')
 })
 
 test('an inherited name in a key placeholder stays as source text instead of throwing', () => {

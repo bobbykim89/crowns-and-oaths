@@ -25,7 +25,12 @@ import {
   withProvince,
   withRelation,
 } from '../sim/test-rules'
+import { memorySaves } from '../../tests/support/memory-saves'
+import type { GameSavesApi } from '../app/save-api'
+import { encodeState, newSaveHeader, readHeader } from '../data/saves/save-file'
 import { App } from './App'
+import { MAX_FRAME_SECONDS } from './game-clock'
+import { currentStamp } from './build-info'
 import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
 import { withWar } from '../sim/test-rules'
@@ -111,6 +116,8 @@ function renderApp(
     content?: typeof content
     startGame?: GameState
     onCampaignEnd?: (game: GameState, fallen: boolean) => void
+    saves?: GameSavesApi
+    onLoad?: (game: GameState) => void
   } = {},
 ) {
   const calls: string[] = []
@@ -127,6 +134,8 @@ function renderApp(
       seed={options.seed ?? 2}
       startGame={options.startGame}
       onCampaignEnd={options.onCampaignEnd}
+      saves={options.saves ?? memorySaves()}
+      onLoad={options.onLoad ?? (() => {})}
     />
   )
   render(options.strict ? <StrictMode>{app}</StrictMode> : app)
@@ -1230,4 +1239,170 @@ test('the year 500 pauses the game, and it stays paused after Keep playing', () 
   f.advance(0.2)
   f.advance(0.2)
   expect(date()).toBe('1 January 500')
+})
+
+/** Opens the game menu, then its Save or Load button. */
+function openMenuScreen(button: 'Save' | 'Load') {
+  press('menu.escape')
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Game menu' })).getByRole('button', { name: button }),
+  )
+}
+
+test('saving from the menu writes the game as it stands, and says so', async () => {
+  const { source, advance } = manualFrames()
+  const saves = memorySaves()
+  renderApp({ frames: source, saves })
+  press('speed.pause')
+  advance(1)
+  press('speed.pause')
+  const day = date()
+  openMenuScreen('Save')
+  const dialog = screen.getByRole('dialog', { name: 'Save' })
+  const save = within(dialog).getByRole('button', { name: 'Save' })
+  // Save waits for the list of saves.
+  await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(save)
+  await screen.findByText('Game saved')
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+  expect(saves.files.size).toBe(1)
+  const [saved] = [...saves.files.values()]
+  const header = readHeader(saved!.header)!
+  expect(header.kind).toBe('manual')
+  expect(header.country).toBe(content.defaultCountry)
+  const state = JSON.parse(saved!.state) as GameState
+  expect(state.day).toBe(header.day)
+  expect(date()).toBe(day)
+  expect(header.name).toContain(day)
+})
+
+test('loading from the menu asks, then hands the game to the Shell', async () => {
+  const saves = memorySaves()
+  const other = newGame(content.rules, 5, content.defaultCountry)
+  await saves.write(
+    newSaveHeader(other, currentStamp(content), 'manual', 'Earlier', 1_000),
+    encodeState(other),
+  )
+  const onLoad = vi.fn<(game: GameState) => void>()
+  renderApp({ saves, onLoad })
+  openMenuScreen('Load')
+  const [row] = await screen.findAllByTestId('save-row')
+  fireEvent.click(within(row!).getByRole('button', { name: 'Load' }))
+  const ask = screen.getByRole('dialog', {
+    name: 'Load Earlier? Progress since your last save is lost.',
+  })
+  expect(onLoad).not.toHaveBeenCalled()
+  fireEvent.click(within(ask).getByRole('button', { name: 'Load' }))
+  await vi.waitFor(() => expect(onLoad).toHaveBeenCalled())
+  expect(encodeState(onLoad.mock.calls[0]![0])).toBe(encodeState(other))
+})
+
+test("a failed write says the game couldn't be saved", async () => {
+  const saves = { ...memorySaves(), write: () => Promise.reject(new Error('disk full')) }
+  renderApp({ saves })
+  openMenuScreen('Save')
+  const dialog = screen.getByRole('dialog', { name: 'Save' })
+  const save = within(dialog).getByRole('button', { name: 'Save' })
+  // Save waits for the list of saves.
+  await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(save)
+  expect(await screen.findByText("The game couldn't be saved")).toBeTruthy()
+  expect(screen.queryByText('Game saved')).toBeNull()
+})
+
+test('Esc on the Save screen goes back to the game menu', () => {
+  renderApp()
+  openMenuScreen('Save')
+  expect(screen.getByRole('dialog', { name: 'Save' })).toBeTruthy()
+  press('menu.escape')
+  expect(screen.queryByRole('dialog', { name: 'Save' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+})
+
+test('Ctrl+S quick saves with no question, and says "Game saved"', async () => {
+  const saves = memorySaves()
+  renderApp({ saves })
+  press('game.quickSave')
+  await screen.findByText('Game saved')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect([...saves.files.keys()]).toEqual(['quick.crowns'])
+  expect(readHeader(saves.files.get('quick.crowns')!.header)!.kind).toBe('quick')
+})
+
+/** The autosaves in `saves`, by file. */
+const autosaves = (saves: ReturnType<typeof memorySaves>) =>
+  [...saves.files.keys()].filter((file) => file.startsWith('autosave-'))
+
+/** A game of Seirone on `date`, played at speed x5 with frames the test sends. */
+function playFrom(date: { year: number; month: number; day: number }) {
+  const f = manualFrames()
+  const saves = memorySaves()
+  const g = newGame(content.rules, 2, 'seirone')
+  renderApp({
+    frames: f.source,
+    saves,
+    startGame: { ...g, day: toDayNumber(content.rules.calendar, date) },
+  })
+  press('speed.pause')
+  press('speed.set5')
+  return { ...f, saves }
+}
+
+test("the year's turn writes an autosave, once", async () => {
+  const { advance, saves } = playFrom({ year: 150, month: 12, day: 31 })
+  advance(0.1)
+  expect(date()).toBe('1 January 151')
+  await vi.waitFor(() => expect(autosaves(saves)).toHaveLength(1))
+  const header = readHeader(saves.files.get(autosaves(saves)[0]!)!.header)!
+  expect(header.kind).toBe('auto')
+  advance(0.1)
+  expect(date()).toBe('2 January 151')
+  await act(async () => {})
+  expect(autosaves(saves)).toHaveLength(1)
+})
+
+test('a fast clock that jumps over 1 January still autosaves', async () => {
+  // One frame of the longest a frame counts: two days, so 1 January is never shown.
+  const { advance, saves } = playFrom({ year: 150, month: 12, day: 31 })
+  advance(MAX_FRAME_SECONDS)
+  expect(date()).toBe('2 January 151')
+  await vi.waitFor(() => expect(autosaves(saves)).toHaveLength(1))
+})
+
+test('no autosave on the day a game starts or loads', async () => {
+  const { saves } = playFrom({ year: 151, month: 1, day: 1 })
+  await act(async () => {})
+  expect(saves.files.size).toBe(0)
+})
+
+test('Esc in the Save name box goes back to the game menu, not to the map', () => {
+  renderApp()
+  openMenuScreen('Save')
+  // A key in a text box reaches the box first, then the hotkeys, which let Esc through.
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name' }), { key: 'Escape' })
+  press('menu.escape')
+  expect(screen.queryByRole('dialog', { name: 'Save' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+})
+
+test('a save that finishes after the player left the menu leaves the game as it is', async () => {
+  const saves = memorySaves()
+  let release!: () => void
+  const write = saves.write
+  saves.write = (header, state) =>
+    new Promise((r) => (release = () => void write(header, state).then(r)))
+  renderApp({ saves })
+  openMenuScreen('Save')
+  const save = within(screen.getByRole('dialog', { name: 'Save' })).getByRole('button', {
+    name: 'Save',
+  })
+  await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(save)
+  // Back to the menu, then back to the game, while the write is still going.
+  press('menu.escape')
+  press('menu.escape')
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+  await act(async () => release())
+  await screen.findByText('Game saved')
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
 })

@@ -121,7 +121,9 @@ Built in Phase 4b (2026-12-02).
 - Files name things by **text IDs**: `aravell`, `seirone`. A mod should start its new IDs with its own pack
   ID (`mymod_new_isle`) so two mods don't collide.
 - When the game loads, it gives each ID a number, and the game rules work with the numbers, which is faster.
-- Save files (Phase 14) store text IDs, so a save still loads after a mod adds new content.
+- Save files (built in Phase 14b) store text IDs. Until release a save also records the game version, the base
+  pack version and the build that made it, and any other version or build refuses to load it, with the reason;
+  converting old saves waits for release.
 
 ## File formats (Proposed)
 

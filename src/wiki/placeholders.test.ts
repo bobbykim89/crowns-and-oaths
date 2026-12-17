@@ -45,7 +45,8 @@ test('hotkeyRows lists every action with all its keys and its coming note', () =
     keys: ['Up', 'W'],
     note: null,
   })
-  expect(rows.find((r) => r.action === 'game.quickSave')?.note).toBe('Coming in Phase 14')
+  // The quick save works since Phase 14: no note.
+  expect(rows.find((r) => r.action === 'game.quickSave')?.note).toBeNull()
 })
 
 test('names every object inherits are not actions', () => {

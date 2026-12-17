@@ -1163,3 +1163,52 @@ kbd {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
+
+/* The Load screen and the Save dialog: a list of saves, newest first. */
+.game-menu.load-screen,
+.game-menu.save-dialog {
+  width: 480px;
+  max-height: 80vh;
+}
+
+.game-menu h2 {
+  margin: 0;
+  font-size: 1.1em;
+}
+
+.save-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.save-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.save-row-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.save-row-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+/* A save this build can't load: greyed, with its reason. */
+.save-row.refused .save-row-text {
+  opacity: 0.55;
+}
+
+.save-kind,
+.save-refusal {
+  font-style: italic;
+}

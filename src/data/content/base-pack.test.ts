@@ -163,7 +163,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'game-speed',
       'world-log',
     ],
-    ['calendar', 'difficulty', 'end-of-campaign'],
+    ['calendar', 'difficulty', 'end-of-campaign', 'saving-and-loading'],
     ['known-world'],
     [
       'population',

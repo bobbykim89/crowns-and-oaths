@@ -73,6 +73,8 @@ export interface Text {
   has(key: string): boolean
   /** A number in the language's format, e.g. 1,210 or +8.2. `signed` shows + on positives (none on 0). */
   number(value: number, options: { decimals: number; signed?: boolean }): string
+  /** A real moment (milliseconds since 1970) as the language writes a date and time, e.g. "17 Dec 2026, 12:00". */
+  dateTime(ms: number): string
 }
 
 const fill = (text: string, params: TextParams | undefined) =>
@@ -95,6 +97,7 @@ export function createText(
   const reported = new Set<string>()
   const plurals = new Intl.PluralRules(language)
   const formats = new Map<string, Intl.NumberFormat>()
+  const moments = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' })
   const t = (key: string, params?: TextParams): string => {
     const text = table.get(key)
     if (text !== undefined) return fill(text, params)
@@ -124,6 +127,7 @@ export function createText(
       }
       return format.format(value)
     },
+    dateTime: (ms) => moments.format(ms),
   }
 }
 
