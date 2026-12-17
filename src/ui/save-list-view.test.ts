@@ -70,3 +70,22 @@ test('a refused save shows its reason, and a damaged one sorts last as "Unreadab
 test('the default name is the country and the date', () => {
   expect(defaultSaveName(game, content)).toBe('Seirone, 1 January 149')
 })
+
+test('a header whose time or day is out of range is a damaged row, and the others still list', () => {
+  const rows = saveRows(
+    [
+      { file: 'autosave-1.crowns', header: header({ savedAt: 1e20 }) },
+      { file: 'autosave-2.crowns', header: header({ day: 1e300 }) },
+      { file: 'autosave-3.crowns', header: header({ savedAt: -1 }) },
+      { file: 'quick.crowns', header: header({ savedAt: 2 }) },
+    ],
+    content,
+    stamp,
+  )
+  expect(rows.map((r) => [r.file, r.refusal])).toEqual([
+    ['quick.crowns', null],
+    ['autosave-1.crowns', 'This file is damaged'],
+    ['autosave-2.crowns', 'This file is damaged'],
+    ['autosave-3.crowns', 'This file is damaged'],
+  ])
+})

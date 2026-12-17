@@ -44,19 +44,21 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
   // A new number for each game, as the App's key.
   const [games, setGames] = useState(0)
   const stamp = useMemo(() => currentStamp(content), [content])
-  // Continue's save: the newest that can load, looked up each time the title shows.
-  const [newest, setNewest] = useState<string | null>(null)
+  // Continue's saves: those whose headers say they can load, newest first, looked up each time the title shows.
+  const [loadable, setLoadable] = useState<readonly string[]>([])
   const onTitle = screen.kind === 'title'
   useEffect(() => {
     if (!onTitle) return
     let current = true
     saves.list().then(
       (entries) => {
-        const row = saveRows(entries, content, stamp).find((r) => r.refusal === null)
-        if (current) setNewest(row?.file ?? null)
+        const files = saveRows(entries, content, stamp)
+          .filter((r) => r.refusal === null)
+          .map((r) => r.file)
+        if (current) setLoadable(files)
       },
       () => {
-        if (current) setNewest(null)
+        if (current) setLoadable([])
       },
     )
     return () => {
@@ -69,16 +71,15 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
     setScreen({ kind: 'game', start })
   }
   const toTitle = () => setScreen({ kind: 'title' })
-  const continueGame = (file: string) => {
-    void saves
-      .read(file)
-      .catch(() => null)
-      .then((save) => {
-        const loaded = save === null ? null : decodeSave(save.header, save.state, stamp)
-        if (loaded?.ok) play(loaded.game)
-        // It changed since the list was read: Load shows why.
-        else setScreen({ kind: 'load' })
-      })
+  // The newest save that loads: a file whose game turns out damaged, or that changed since the list was
+  // read, is passed over for the next. With none left, Load shows why.
+  const continueGame = async (files: readonly string[]) => {
+    for (const file of files) {
+      const save = await saves.read(file).catch(() => null)
+      const loaded = save === null ? null : decodeSave(save.header, save.state, stamp)
+      if (loaded?.ok) return play(loaded.game)
+    }
+    setScreen({ kind: 'load' })
   }
 
   if (screen.kind === 'game') {
@@ -119,7 +120,7 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
         />
       ) : (
         <TitleScreen
-          onContinue={newest === null ? undefined : () => continueGame(newest)}
+          onContinue={loadable.length === 0 ? undefined : () => void continueGame(loadable)}
           onNewGame={() => setScreen({ kind: 'select' })}
           onLoad={() => setScreen({ kind: 'load' })}
           onQuit={() => windowApi.quit()}

@@ -34,6 +34,9 @@ export type SaveRefusal =
   | { kind: 'build' }
   | { kind: 'damaged' }
 
+/** The latest time a JavaScript date can hold, in milliseconds since 1970. */
+const MAX_DATE_MS = 8.64e15
+
 const headerSchema = z
   .object({
     format: z.literal(1),
@@ -43,9 +46,11 @@ const headerSchema = z
     name: z.string(),
     kind: z.enum(['manual', 'quick', 'auto']),
     country: z.string(),
-    day: z.number().int(),
+    // Days from the calendar's start, exact as an integer, so the date can be shown.
+    day: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     difficulty: z.string(),
-    savedAt: z.number(),
+    // The range a JavaScript date can show.
+    savedAt: z.number().int().min(0).max(MAX_DATE_MS),
   })
   .strict()
 

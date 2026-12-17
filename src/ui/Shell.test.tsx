@@ -125,6 +125,23 @@ test('Continue loads the newest save that can load', async () => {
   expect(date()).toBe('1 February 149')
 })
 
+test('Continue skips a newest save whose game is damaged and loads the next', async () => {
+  const saves = memorySaves()
+  const good = { ...newGame(content.rules, 1, 'leon'), day: newGame(content.rules, 1).day + 31 }
+  await withSave(saves, good, 1_000)
+  await withSave(saves, newGame(content.rules, 1, 'seirone'), 2_000)
+  // The newest file's header reads, but its game was cut short.
+  const newest = [...saves.files].find(
+    ([, save]) => (save.header as { savedAt: number }).savedAt === 2_000,
+  )!
+  newest[1].state = '{"day":'
+  render(<Shell windowApi={windowApi()} content={content} saves={saves} MapComponent={StubMap} />)
+  await vi.waitFor(() => expect(continueButton().getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(continueButton())
+  expect(await screen.findByTestId('date')).toBeTruthy()
+  expect(date()).toBe('1 February 149')
+})
+
 test('Continue is greyed with no loadable save', async () => {
   const saves = memorySaves()
   await withSave(saves, newGame(content.rules, 1, 'seirone'), 2_000, { game: '0.0.9' })
