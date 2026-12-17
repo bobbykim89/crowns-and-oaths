@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { MAX_ZOOM } from '../../src/input/tuning'
-import { launchApp, raiseRevolt, readCamera, waitForMap } from './launch-app'
+import { launchApp, raiseRevolt, readCamera, startNewGame } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -8,7 +8,7 @@ let page: Page
 test.beforeEach(async () => {
   app = await launchApp()
   page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
 })
 
 test.afterEach(async () => {

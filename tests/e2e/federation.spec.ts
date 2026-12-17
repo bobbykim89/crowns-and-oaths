@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { launchApp, waitForMap } from './launch-app'
+import { launchApp, startNewGame } from './launch-app'
 
 test('Seirone shows its coal, and a bribe raises Federation Dominance in the top bar', async () => {
   // The base pack starts as Seirone.
   const app = await launchApp()
   const page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
 
   await expect(page.getByTestId('stat-coal')).toBeVisible()
   await expect(page.getByTestId('stat-faction')).toContainText('Federation Dominance 50')

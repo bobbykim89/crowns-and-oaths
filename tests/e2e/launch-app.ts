@@ -127,3 +127,51 @@ export async function setBattlePoints(page: Page, points: number): Promise<void>
     points,
   )
 }
+
+/**
+ * From the title screen into a game: New game, then on faction select the country owning `province` (by key)
+ * and the difficulty level named `difficulty`, if given, then Play. Waits until the game's map is running.
+ */
+export async function startNewGame(
+  page: Page,
+  options: { province?: string; difficulty?: string } = {},
+): Promise<void> {
+  await page.getByRole('button', { name: 'New game' }).click()
+  // Faction select's map.
+  await waitForMap(page)
+  if (options.province !== undefined) {
+    const at = await page.evaluate(
+      (key) =>
+        (
+          globalThis as unknown as {
+            __e2e: { provinceCentre(key: string): { x: number; y: number } | null }
+          }
+        ).__e2e.provinceCentre(key),
+      options.province,
+    )
+    if (!at) throw new Error(`no province "${options.province}"`)
+    await page.mouse.click(at.x, at.y)
+  }
+  if (options.difficulty !== undefined) {
+    await page.getByRole('button', { name: options.difficulty }).click()
+  }
+  await page.getByRole('button', { name: 'Play' }).click()
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await waitForMap(page)
+}
+
+/** Every province the player owns given away, through the e2e build's hook: the realm falls at the day's end. */
+export async function fall(page: Page): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(() =>
+    (globalThis as unknown as { __e2eGame: { fall(): void } }).__e2eGame.fall(),
+  )
+}
+
+/** The day set to 31 December 499, through the e2e build's hook: the next day asks the year-500 question. */
+export async function toYearEnd(page: Page): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(() =>
+    (globalThis as unknown as { __e2eGame: { yearEnd(): void } }).__e2eGame.yearEnd(),
+  )
+}

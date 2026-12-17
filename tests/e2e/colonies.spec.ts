@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { launchApp, waitForMap } from './launch-app'
+import { launchApp, startNewGame } from './launch-app'
 import { nextDay, pause, reveal } from './navy-helpers'
 
 /** Moves the player's site in `province` on through the e2e build's hook. */
@@ -43,7 +43,7 @@ test('Leon explores and settles Ombrasi, and the bond rises for the new colony',
   )
   const app = await launchApp({ env: { CROWNS_CONTENT_DIR: root } })
   const page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
   await pause(page)
   await setStock(page, 'gold', 500)
   await setStock(page, 'food', 500)

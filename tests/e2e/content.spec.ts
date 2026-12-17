@@ -2,12 +2,12 @@ import { cpSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { launchApp, waitForMap } from './launch-app'
+import { launchApp, startNewGame } from './launch-app'
 
 test('the app starts through the loading screen to the map', async () => {
   const app = await launchApp()
   const page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
   await expect(page.getByTestId('date')).toHaveText('1 January 149')
   await expect(page.getByTestId('loading-screen')).toHaveCount(0)
   await app.close()

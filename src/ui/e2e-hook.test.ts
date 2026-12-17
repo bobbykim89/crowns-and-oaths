@@ -47,6 +47,8 @@ import {
   withoutOthersIn,
   routeZonesTo,
   withPirates,
+  withoutLand,
+  atYearEnd,
 } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
@@ -101,6 +103,8 @@ test('the game hook is installed in e2e builds only', () => {
     alliance: () => {},
     declare: () => {},
     propose: () => {},
+    fall: () => {},
+    yearEnd: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -339,4 +343,19 @@ test("withSiteDue answers an exploration at once, and brings a settling's day to
   expect(advanceDay(due, rules).provinces.g!.owner).toBe('north')
   // Another country's site, or none: unchanged.
   expect(withSiteDue(start, rules, 'north', 'g', 'trade')).toEqual(start)
+})
+
+test("the fall hook gives away all the player's land, and the realm falls at the day's end", () => {
+  const rules = testRules()
+  const g = newGame(rules, 1, 'north')
+  const bare = withoutLand(g, rules, 'north')
+  expect(Object.values(bare.provinces).some((p) => p.owner === 'north')).toBe(false)
+  expect(bare.records.north!.provinces.lost).toBeGreaterThan(0)
+  expect(advanceDay(bare, rules).campaign.fallen).toBe(true)
+})
+
+test('the year-end hook sets the day to 31 December 499, and the next day asks', () => {
+  const rules = testRules()
+  const eve = atYearEnd(newGame(rules, 1, 'north'), rules)
+  expect(advanceDay(eve, rules).campaign.yearEnd).toBe('asking')
 })

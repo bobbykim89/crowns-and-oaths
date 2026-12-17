@@ -71,6 +71,8 @@ import {
   e2eRules,
   inRevolt,
   installE2EGameHook,
+  withoutLand,
+  atYearEnd,
   routeZonesTo,
   withBuilding,
   withResearchPool,
@@ -217,6 +219,8 @@ export function App({
           transform((s) => withDeclared(s, content.rules, attacker, target)),
         propose: (from, treaty) =>
           transform((s) => withProposal(s, content.rules, player, from, treaty)),
+        fall: () => transform((s) => withoutLand(s, content.rules, player)),
+        yearEnd: () => transform((s) => atYearEnd(s, content.rules)),
       }),
     [transform, content, player],
   )
