@@ -839,14 +839,20 @@ test(
   'a year of the base game with every AI acting stays under 2 seconds',
   () => {
     const { rules } = content()
-    const year = (ai: boolean) => {
-      let g = newGame(rules, 1, null, { ai })
-      return cpuSeconds(() => {
-        for (let i = 0; i < 365; i++) g = advanceDay(g, rules)
+    // The two years run side by side, a day of each in turn, so load that changes partway through (the rest
+    // of the suite starting or finishing) slows both alike.
+    let off = newGame(rules, 1, null, { ai: false })
+    let on = newGame(rules, 1, null, { ai: true })
+    let without = 0
+    let seconds = 0
+    for (let i = 0; i < 365; i++) {
+      without += cpuSeconds(() => {
+        off = advanceDay(off, rules)
+      })
+      seconds += cpuSeconds(() => {
+        on = advanceDay(on, rules)
       })
     }
-    const without = year(false)
-    const seconds = year(true)
     console.log(
       `base game: a year took ${seconds.toFixed(3)} s (${without.toFixed(3)} s without the AI)`,
     )
