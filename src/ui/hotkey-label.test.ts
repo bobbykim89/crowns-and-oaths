@@ -6,7 +6,8 @@ import {
   type KeyBindings,
   type KeyChord,
 } from '../data/key-bindings'
-import { buttonTooltip, chordLabel, hotkeyLabel, keyLabels } from './hotkey-label'
+import { bindingsWith } from '../data/settings/settings'
+import { buttonTooltip, chordLabel, defaultKeys, hotkeyLabel, keyLabels } from './hotkey-label'
 
 const { text } = await loadBaseContent()
 
@@ -28,17 +29,21 @@ test.each([
 test('hotkeyLabel uses the first chord in the table, or null when unbound', () => {
   expect(hotkeyLabel('speed.up')).toBe('>')
   expect(hotkeyLabel('mapMode.terrain')).toBe('F2')
-  expect(hotkeyLabel('panel.economy', defaultsWithout('panel.economy'))).toBeNull()
+  expect(
+    hotkeyLabel('panel.economy', { bindings: defaultsWithout('panel.economy'), layout: null }),
+  ).toBeNull()
 })
 
 test('tooltips are the name and the hotkey from the table', () => {
-  expect(buttonTooltip(text, 'Economy', 'panel.economy')).toBe('Economy (E)')
-  expect(buttonTooltip(text, 'Pause', 'speed.pause')).toBe('Pause (Space)')
-  expect(buttonTooltip(text, 'Exit Game', null)).toBe('Exit Game')
-  expect(buttonTooltip(text, 'Save', 'game.quickSave', 'Coming in Phase 14')).toBe(
+  expect(buttonTooltip(text, defaultKeys, 'Economy', 'panel.economy')).toBe('Economy (E)')
+  expect(buttonTooltip(text, defaultKeys, 'Pause', 'speed.pause')).toBe('Pause (Space)')
+  expect(buttonTooltip(text, defaultKeys, 'Exit Game', null)).toBe('Exit Game')
+  expect(buttonTooltip(text, defaultKeys, 'Save', 'game.quickSave', 'Coming in Phase 14')).toBe(
     'Save (Ctrl+S) — Coming in Phase 14',
   )
-  expect(buttonTooltip(text, 'Load', null, 'Coming in Phase 14')).toBe('Load — Coming in Phase 14')
+  expect(buttonTooltip(text, defaultKeys, 'Load', null, 'Coming in Phase 14')).toBe(
+    'Load — Coming in Phase 14',
+  )
 })
 
 function defaultsWithout(action: ActionId): KeyBindings {
@@ -50,4 +55,24 @@ test('keyLabels lists every binding, with readable arrow and numpad names', () =
   expect(keyLabels('zoom.in')).toEqual(['+', '=', 'Numpad +', 'Page Up'])
   expect(keyLabels('zoom.out')).toEqual(['-', 'Numpad -', 'Page Down'])
   expect(keyLabels('panel.economy')).toEqual(['E'])
+})
+
+const azerty = new Map([
+  ['KeyW', 'z'],
+  ['KeyQ', 'a'],
+  ['Digit1', '&'],
+])
+
+test('position keys show what the layout prints', () => {
+  expect(chordLabel({ code: 'KeyW' }, azerty)).toBe('Z')
+  expect(chordLabel({ code: 'KeyW', ctrl: true }, azerty)).toBe('Ctrl+Z')
+  expect(chordLabel({ code: 'Digit1' }, azerty)).toBe('1')
+  expect(chordLabel({ code: 'PageUp' }, azerty)).toBe('Page Up')
+  expect(chordLabel({ code: 'KeyE' }, azerty)).toBe('E')
+  expect(keyLabels('pan.up', { bindings: defaultKeyBindings, layout: azerty })).toEqual(['Up', 'Z'])
+})
+
+test("tooltips show the player's keys", () => {
+  const keys = { bindings: bindingsWith({ 'panel.economy': [{ key: 'k' }] }), layout: null }
+  expect(buttonTooltip(text, keys, 'Economy', 'panel.economy')).toBe('Economy (K)')
 })

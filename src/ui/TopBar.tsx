@@ -1,7 +1,7 @@
 import type { ActionId } from '../data/key-bindings'
 import { useText } from './content-context'
+import { useButtonTooltip } from './settings-context'
 import { GameButton } from './GameButton'
-import { buttonTooltip } from './hotkey-label'
 import { BreakdownView } from './Breakdown'
 import type { StatView } from './economy-view'
 import type { StabilityView } from './stability-view'
@@ -48,6 +48,7 @@ export function TopBar({
   onAction,
 }: TopBarProps) {
   const text = useText()
+  const tooltipFor = useButtonTooltip()
   const { t } = text
   const paused = state.paused || held
   const speedTexts = [
@@ -95,9 +96,7 @@ export function TopBar({
         <GameButton
           label={t(paused ? UI_TEXT.play : UI_TEXT.pause)}
           widestLabel={longest([t(UI_TEXT.play), t(UI_TEXT.pause)])}
-          tooltip={
-            held ? t(UI_TEXT.eventWaiting) : buttonTooltip(text, t(UI_TEXT.pause), 'speed.pause')
-          }
+          tooltip={held ? t(UI_TEXT.eventWaiting) : tooltipFor(t(UI_TEXT.pause), 'speed.pause')}
           onPress={() => onAction('speed.pause')}
         />
         <Sized widest={longest(speedTexts)}>
@@ -107,12 +106,12 @@ export function TopBar({
         </Sized>
         <GameButton
           label="<"
-          tooltip={buttonTooltip(text, t(UI_TEXT.slowDown), 'speed.down')}
+          tooltip={tooltipFor(t(UI_TEXT.slowDown), 'speed.down')}
           onPress={() => onAction('speed.down')}
         />
         <GameButton
           label=">"
-          tooltip={buttonTooltip(text, t(UI_TEXT.speedUp), 'speed.up')}
+          tooltip={tooltipFor(t(UI_TEXT.speedUp), 'speed.up')}
           onPress={() => onAction('speed.up')}
         />
       </div>

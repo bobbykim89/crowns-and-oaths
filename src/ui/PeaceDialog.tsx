@@ -9,8 +9,8 @@ import {
   type PeaceTermId,
 } from '../sim'
 import { useText } from './content-context'
+import { useButtonTooltip } from './settings-context'
 import { GameButton } from './GameButton'
-import { buttonTooltip } from './hotkey-label'
 import { UI_TEXT } from './text-keys'
 import { peaceDialogView } from './war-view'
 import { WikiLink } from './wiki-link'
@@ -38,6 +38,7 @@ const toggled = <T,>(list: readonly T[], item: T): T[] =>
  */
 export function PeaceDialog({ game, rules, player, war, onOffer, onClose }: PeaceDialogProps) {
   const text = useText()
+  const tooltipFor = useButtonTooltip()
   const { t } = text
   const [provinces, setProvinces] = useState<readonly string[]>([])
   const [terms, setTerms] = useState<readonly PeaceTermId[]>([])
@@ -56,7 +57,7 @@ export function PeaceDialog({ game, rules, player, war, onOffer, onClose }: Peac
         </h2>
         <GameButton
           label="×"
-          tooltip={buttonTooltip(text, t(UI_TEXT.close), 'menu.escape')}
+          tooltip={tooltipFor(t(UI_TEXT.close), 'menu.escape')}
           onPress={onClose}
           testId="peace-close"
         />

@@ -28,6 +28,9 @@ import {
 import { loadBaseContentWith } from '../../tests/support/base-content'
 import { memorySaves } from '../../tests/support/memory-saves'
 import { contentInLanguage } from '../data/content/load-content'
+import { bindingsWith, defaultSettings, type Settings } from '../data/settings/settings'
+import { defaultKeys } from './hotkey-label'
+import { PlayerSettingsProvider, type PlayerSettings } from './settings-context'
 import type { GameSavesApi } from '../app/save-api'
 import { encodeState, newSaveHeader, readHeader } from '../data/saves/save-file'
 import { App } from './App'
@@ -120,6 +123,7 @@ function renderApp(
     onCampaignEnd?: (game: GameState, fallen: boolean) => void
     saves?: GameSavesApi
     onLoad?: (game: GameState) => void
+    settings?: Partial<Settings>
   } = {},
 ) {
   const calls: string[] = []
@@ -142,7 +146,14 @@ function renderApp(
       onLoad={options.onLoad ?? (() => {})}
     />
   )
-  render(options.strict ? <StrictMode>{app}</StrictMode> : app)
+  const player: PlayerSettings = {
+    settings: { ...defaultSettings, ...options.settings },
+    keys: { ...defaultKeys, bindings: bindingsWith(options.settings?.keys ?? {}) },
+    change: () => {},
+    setFullscreen: () => {},
+  }
+  const provided = <PlayerSettingsProvider value={player}>{app}</PlayerSettingsProvider>
+  render(options.strict ? <StrictMode>{provided}</StrictMode> : provided)
   return calls
 }
 
@@ -1338,7 +1349,10 @@ const autosaves = (saves: ReturnType<typeof memorySaves>) =>
   [...saves.files.keys()].filter((file) => file.startsWith('autosave-'))
 
 /** A game of Seirone on `date`, played at speed x5 with frames the test sends. */
-function playFrom(date: { year: number; month: number; day: number }) {
+function playFrom(
+  date: { year: number; month: number; day: number },
+  settings?: Partial<Settings>,
+) {
   const f = manualFrames()
   const saves = memorySaves()
   const g = newGame(content.rules, 2, 'seirone')
@@ -1346,6 +1360,7 @@ function playFrom(date: { year: number; month: number; day: number }) {
     frames: f.source,
     saves,
     startGame: { ...g, day: toDayNumber(content.rules.calendar, date) },
+    settings,
   })
   press('speed.pause')
   press('speed.set5')
@@ -1371,6 +1386,14 @@ test('a fast clock that jumps over 1 January still autosaves', async () => {
   advance(MAX_FRAME_SECONDS)
   expect(date()).toBe('2 January 151')
   await vi.waitFor(() => expect(autosaves(saves)).toHaveLength(1))
+})
+
+test("with the autosave off, the year's turn writes none", async () => {
+  const { advance, saves } = playFrom({ year: 150, month: 12, day: 31 }, { autosave: false })
+  advance(0.1)
+  expect(date()).toBe('1 January 151')
+  await act(async () => {})
+  expect(autosaves(saves)).toHaveLength(0)
 })
 
 test('no autosave on the day a game starts or loads', async () => {

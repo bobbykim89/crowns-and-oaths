@@ -1,6 +1,5 @@
 import type { Token } from 'marked'
-import type { KeyBindings } from '../data/key-bindings'
-import { keyLabels } from '../ui/hotkey-label'
+import { keyLabels, type Keys } from '../ui/hotkey-label'
 import { UI_TEXT } from '../ui/text-keys'
 import type { WikiArticle } from './article'
 import {
@@ -21,15 +20,11 @@ const BLOCKS = new Set(['paragraph', 'heading', 'list_item'])
  * The article's text as the player reads it: markup dropped, placeholders filled in, one line per block.
  * Search indexes this, so a search for a key name finds the articles that show it.
  */
-export function articlePlainText(
-  article: WikiArticle,
-  bindings: KeyBindings,
-  data: PlaceholderData,
-): string {
-  return article.tokens.map((t) => tokenText(t, bindings, data)).join('')
+export function articlePlainText(article: WikiArticle, keys: Keys, data: PlaceholderData): string {
+  return article.tokens.map((t) => tokenText(t, keys, data)).join('')
 }
 
-function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): string {
+function tokenText(token: Token, keys: Keys, data: PlaceholderData): string {
   if (soleTablePlaceholder(token) === 'speeds') {
     return speedRows(data.speeds, data.text)
       .map((r) => `x${r.speed} ${r.daysPerSecond} ${r.perDay}\n`)
@@ -46,7 +41,7 @@ function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): 
       .join('')
   }
   if (soleTablePlaceholder(token) === 'hotkeys') {
-    return hotkeyRows(bindings, data.text)
+    return hotkeyRows(keys, data.text)
       .map(
         (r) =>
           [r.name, r.keys.join(data.text.t(UI_TEXT.wikiKeyOr)), r.note].filter(Boolean).join(' ') +
@@ -54,7 +49,7 @@ function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): 
       )
       .join('')
   }
-  const all = (tokens: Token[]) => tokens.map((t) => tokenText(t, bindings, data)).join('')
+  const all = (tokens: Token[]) => tokens.map((t) => tokenText(t, keys, data)).join('')
   switch (token.type) {
     case 'list':
       return all(token.items)
@@ -70,20 +65,15 @@ function tokenText(token: Token, bindings: KeyBindings, data: PlaceholderData): 
   }
   if (token.type === 'text' || token.type === 'escape') {
     return splitPlaceholders(token.text)
-      .map((p) => (typeof p === 'string' ? p : placeholderText(p.kind, p.arg, bindings, data)))
+      .map((p) => (typeof p === 'string' ? p : placeholderText(p.kind, p.arg, keys, data)))
       .join('')
   }
   return ''
 }
 
-function placeholderText(
-  kind: string,
-  arg: string,
-  bindings: KeyBindings,
-  data: PlaceholderData,
-): string {
-  if (kind === 'key' && isBoundAction(arg, bindings)) {
-    return keyLabels(arg, bindings).join(data.text.t(UI_TEXT.wikiKeyOr))
+function placeholderText(kind: string, arg: string, keys: Keys, data: PlaceholderData): string {
+  if (kind === 'key' && isBoundAction(arg, keys.bindings)) {
+    return keyLabels(arg, keys).join(data.text.t(UI_TEXT.wikiKeyOr))
   }
   const value = valuePlaceholderText(kind, arg, data)
   if (value !== null) return value

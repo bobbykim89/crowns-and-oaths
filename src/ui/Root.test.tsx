@@ -4,12 +4,16 @@ import { StrictMode } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { readPackFiles } from '../app/main/pack-reader'
 import type { GameContentApi } from '../app/content-api'
+import type { GameSettingsApi } from '../app/settings-api'
 import type { GameWindowApi } from '../app/window-api'
 import type { PackFiles } from '../data/content/pack-files'
 import { testPack } from '../data/content/test-pack'
 import type { AppProps } from './App'
 import { memorySaves } from '../../tests/support/memory-saves'
+import { memorySettings } from '../../tests/support/memory-settings'
+import { buttonTooltip } from './hotkey-label'
 import { Root } from './Root'
+import { usePlayerSettings } from './settings-context'
 
 afterEach(cleanup)
 
@@ -25,6 +29,20 @@ let appProps: ShellProps | null = null
 function StubApp(props: ShellProps) {
   appProps = props
   return <div data-testid="app" />
+}
+
+/** A stub that shows what the player's settings give it: a tooltip and whether it's fullscreen. */
+function SettingsStub(props: ShellProps) {
+  appProps = props
+  const player = usePlayerSettings()
+  return (
+    <div data-testid="app">
+      <span data-testid="tooltip">
+        {buttonTooltip(props.content.text, player.keys, 'Economy', 'panel.economy')}
+      </span>
+      <span data-testid="fullscreen">{String(player.settings.fullscreen)}</span>
+    </div>
+  )
 }
 
 /** A content API whose pack arrives when the test calls `deliver`. */
@@ -52,6 +70,7 @@ test('shows the loading screen until the pack arrives', async () => {
   render(
     <Root
       savesApi={memorySaves()}
+      settingsApi={memorySettings()}
       windowApi={windowApi()}
       contentApi={pending.api}
       AppComponent={StubApp}
@@ -69,6 +88,7 @@ test('shows the app when the pack loads', async () => {
   render(
     <Root
       savesApi={memorySaves()}
+      settingsApi={memorySettings()}
       windowApi={windowApi()}
       contentApi={contentApi(files)}
       AppComponent={StubApp}
@@ -88,6 +108,7 @@ test('shows every problem when the pack is broken', async () => {
   render(
     <Root
       savesApi={memorySaves()}
+      settingsApi={memorySettings()}
       windowApi={windowApi()}
       contentApi={contentApi(files)}
       AppComponent={StubApp}
@@ -107,6 +128,7 @@ test('shows the error when reading the pack fails', async () => {
   render(
     <Root
       savesApi={memorySaves()}
+      settingsApi={memorySettings()}
       windowApi={windowApi()}
       contentApi={pending.api}
       AppComponent={StubApp}
@@ -123,6 +145,7 @@ test('Quit on the error screen quits', async () => {
   render(
     <Root
       savesApi={memorySaves()}
+      settingsApi={memorySettings()}
       windowApi={api}
       contentApi={contentApi({})}
       AppComponent={StubApp}
@@ -139,6 +162,7 @@ test('under StrictMode, a double effect run shows the app once and no error', as
     <StrictMode>
       <Root
         savesApi={memorySaves()}
+        settingsApi={memorySettings()}
         windowApi={windowApi()}
         contentApi={pending.api}
         AppComponent={StubApp}
@@ -165,6 +189,7 @@ test('under StrictMode, a stale load that settles last is ignored', async () => 
     <StrictMode>
       <Root
         savesApi={memorySaves()}
+        settingsApi={memorySettings()}
         windowApi={windowApi()}
         contentApi={api}
         AppComponent={StubApp}
@@ -180,7 +205,14 @@ test('under StrictMode, a stale load that settles last is ignored', async () => 
 
 test('the app opens on the title screen', async () => {
   const files = await readPackFiles('content/base')
-  render(<Root savesApi={memorySaves()} windowApi={windowApi()} contentApi={contentApi(files)} />)
+  render(
+    <Root
+      savesApi={memorySaves()}
+      settingsApi={memorySettings()}
+      windowApi={windowApi()}
+      contentApi={contentApi(files)}
+    />,
+  )
   const title = await screen.findByTestId('title-screen')
   expect(title.querySelector('h1')!.textContent).toBe('Crowns and Oaths')
   const buttons = screen.getAllByRole('button')
@@ -200,4 +232,89 @@ test('the app opens on the title screen', async () => {
     null,
   ])
   expect(buttons[3]!.title).toBe('Settings — Coming in Phase 14')
+})
+
+/** The small test pack, with the one line of text a tooltip needs. */
+const packFiles = testPack({
+  'localization/en/tooltip.yaml': "ui:\n  tooltip:\n    hotkey: '{name} ({key})'\n",
+})
+
+function renderWith(
+  settingsApi: GameSettingsApi,
+  api: GameWindowApi = windowApi(),
+  files = packFiles,
+) {
+  render(
+    <Root
+      savesApi={memorySaves()}
+      settingsApi={settingsApi}
+      windowApi={api}
+      contentApi={contentApi(files)}
+      AppComponent={SettingsStub}
+    />,
+  )
+  return screen.findByTestId('app')
+}
+
+test("the settings file's keys reach the tooltips", async () => {
+  await renderWith(memorySettings({ keys: { 'panel.economy': [{ key: 'k' }] } }))
+  expect(screen.getByTestId('tooltip').textContent).toBe('Economy (K)')
+})
+
+test('a damaged or unreadable settings file gives the defaults', async () => {
+  await renderWith(memorySettings('not settings'))
+  expect(screen.getByTestId('tooltip').textContent).toBe('Economy (E)')
+  cleanup()
+  await renderWith({
+    read: () => Promise.reject(new Error('EACCES')),
+    change: () => Promise.resolve(),
+  })
+  expect(screen.getByTestId('tooltip').textContent).toBe('Economy (E)')
+})
+
+test('the loading screen waits for the settings as well as the pack', async () => {
+  let deliver!: (file: unknown) => void
+  render(
+    <Root
+      savesApi={memorySaves()}
+      settingsApi={{
+        read: () => new Promise((r) => (deliver = r)),
+        change: () => Promise.resolve(),
+      }}
+      windowApi={windowApi()}
+      contentApi={contentApi(packFiles)}
+      AppComponent={SettingsStub}
+    />,
+  )
+  await act(async () => {})
+  expect(screen.getByTestId('loading-screen')).toBeTruthy()
+  await act(async () => deliver({ keys: { 'panel.economy': [{ key: 'k' }] } }))
+  expect(screen.getByTestId('tooltip').textContent).toBe('Economy (K)')
+})
+
+test('a fullscreen change from the window updates the settings', async () => {
+  let listener: ((on: boolean) => void) | null = null
+  const unsubscribe = vi.fn()
+  const api = {
+    ...windowApi(),
+    onFullscreenChange: (l: (on: boolean) => void) => {
+      listener = l
+      return unsubscribe
+    },
+  }
+  await renderWith(memorySettings({ fullscreen: false }), api)
+  expect(screen.getByTestId('fullscreen').textContent).toBe('false')
+  act(() => listener!(true))
+  expect(screen.getByTestId('fullscreen').textContent).toBe('true')
+  cleanup()
+  expect(unsubscribe).toHaveBeenCalled()
+})
+
+test('the settings language is shown, and an unknown one is English', async () => {
+  const files = { ...packFiles, 'localization/xx/ui.yaml': 'language:\n  name: Test\n' }
+  await renderWith(memorySettings({ language: 'xx' }), windowApi(), files)
+  expect(appProps!.content.language).toBe('xx')
+  cleanup()
+  await renderWith(memorySettings({ language: 'zz' }), windowApi(), files)
+  expect(appProps!.content.language).toBe('en')
 })

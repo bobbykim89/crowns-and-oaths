@@ -611,3 +611,13 @@ test('a slide waits while the game menu is open and finishes once it closes', ()
   c.update(0.1)
   expect(c.camera.centerX).toBeCloseTo(800)
 })
+
+test('setBindings takes effect on the next key', () => {
+  const c = make()
+  const heard: ActionId[] = []
+  c.onAction((a) => heard.push(a))
+  c.setBindings({ ...defaultKeyBindings, 'panel.economy': [{ key: 'k' }] })
+  c.keyDown(k({ code: 'KeyE', key: 'e' }))
+  c.keyDown(k({ code: 'KeyK', key: 'k' }))
+  expect(heard).toEqual(['panel.economy'])
+})

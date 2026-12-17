@@ -1,6 +1,5 @@
 import { createElement, type ReactNode } from 'react'
 import type { Token, Tokens } from 'marked'
-import type { KeyBindings } from '../../data/key-bindings'
 import type { WikiArticle } from '../../wiki/article'
 import {
   isBoundAction,
@@ -10,7 +9,7 @@ import {
   type PlaceholderData,
 } from '../../wiki/placeholders'
 import { useContent } from '../content-context'
-import { keyLabels } from '../hotkey-label'
+import { keyLabels, type Keys } from '../hotkey-label'
 import { HotkeysTable } from './HotkeysTable'
 import { KeyCaps } from './KeyCaps'
 import { SpeedsTable } from './SpeedsTable'
@@ -20,7 +19,8 @@ import { TerrainsTable } from './TerrainsTable'
 
 interface ArticleViewProps {
   article: WikiArticle
-  bindings: KeyBindings
+  /** The player's keys, which `{key:}` and the Hotkeys table show. */
+  keys: Keys
   /** Whether a link target exists; a link to a missing article shows as plain text. */
   hasArticle: (id: string) => boolean
   onOpen: (id: string) => void
@@ -49,7 +49,7 @@ function blocks(tokens: Token[], ctx: Context): ReactNode[] {
 function block(token: Token, ctx: Context, key: number): ReactNode {
   const table = soleTablePlaceholder(token)
   if (table !== null) {
-    if (table === 'hotkeys') return <HotkeysTable key={key} bindings={ctx.bindings} />
+    if (table === 'hotkeys') return <HotkeysTable key={key} keys={ctx.keys} />
     if (table === 'speeds') return <SpeedsTable key={key} />
     if (table === 'terrains') return <TerrainsTable key={key} />
     if (table === 'countries') return <CountriesTable key={key} />
@@ -154,8 +154,8 @@ function withPlaceholders(text: string, ctx: Context, key?: number): ReactNode {
     <span key={key}>
       {splitPlaceholders(text).map((part, i) => {
         if (typeof part === 'string') return part
-        if (part.kind === 'key' && isBoundAction(part.arg, ctx.bindings)) {
-          return <KeyCaps key={i} labels={keyLabels(part.arg, ctx.bindings)} />
+        if (part.kind === 'key' && isBoundAction(part.arg, ctx.keys.bindings)) {
+          return <KeyCaps key={i} labels={keyLabels(part.arg, ctx.keys)} />
         }
         const value = valuePlaceholderText(part.kind, part.arg, ctx.data)
         if (value !== null) return value

@@ -1,6 +1,6 @@
 import { useText } from './content-context'
+import { useButtonTooltip } from './settings-context'
 import { GameButton } from './GameButton'
-import { buttonTooltip } from './hotkey-label'
 import { UI_TEXT } from './text-keys'
 
 interface TitleScreenProps {
@@ -14,12 +14,13 @@ interface TitleScreenProps {
 /** The first screen: the game's name, and the way into a game or out of the window. */
 export function TitleScreen({ onContinue, onNewGame, onLoad, onQuit }: TitleScreenProps) {
   const text = useText()
+  const tooltipFor = useButtonTooltip()
   const { t } = text
   const later = t(UI_TEXT.comingPhase14)
   const waiting = (label: string) => (
     <GameButton
       label={label}
-      tooltip={buttonTooltip(text, label, null, later)}
+      tooltip={tooltipFor(label, null, later)}
       disabled
       onPress={() => {}}
     />

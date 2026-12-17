@@ -2,7 +2,8 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { GameContent } from '../data/content/load-content'
 import type { Text } from '../data/localization'
 
-// The loaded content pack, for every component under the app. It never changes while the game runs.
+// The loaded content pack, for every component under the app, in the player's language. A language change
+// swaps its text and names; its rules and map shapes never change while the game runs.
 
 const ContentContext = createContext<GameContent | null>(null)
 
@@ -23,7 +24,7 @@ export function useContent(): GameContent {
   return content
 }
 
-/** The English text, from the loaded content pack. */
+/** The text in the player's language, from the loaded content pack. */
 export function useText(): Text {
   return useContent().text
 }

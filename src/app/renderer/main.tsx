@@ -16,6 +16,11 @@ if (!windowApi || !contentApi || !savesApi || !settingsApi)
 
 createRoot(root).render(
   <StrictMode>
-    <Root windowApi={windowApi} contentApi={contentApi} savesApi={savesApi} />
+    <Root
+      windowApi={windowApi}
+      contentApi={contentApi}
+      savesApi={savesApi}
+      settingsApi={settingsApi}
+    />
   </StrictMode>,
 )
