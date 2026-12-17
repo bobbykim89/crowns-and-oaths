@@ -443,3 +443,31 @@ test('a yearly event fires once a year on its rolled day', () => {
   // No player: the computer's north has its day too, and its event fires (with its default).
   expect(game(rules).countries.north!.yearly.council).toBeDefined()
 })
+
+/** An event whose default costs 10 gold and whose other option gives 10. */
+const choosing = {
+  ...countryEvent,
+  id: 'choosing',
+  weight: 0,
+  defaultOption: 'lose',
+  options: [
+    { id: 'lose', effects: [{ kind: 'gold' as const, amount: fixed(-10) }] },
+    { id: 'gain', effects: [{ kind: 'gold' as const, amount: fixed(10) }] },
+  ],
+}
+
+test("an AI's event is answered, never left waiting", () => {
+  const rules = rulesWith([choosing])
+  const s = normal(newGame(rules, 1, 'north', { ai: true }))
+  const after = fireEvent(s, rules, 'south', 'choosing', null)
+  expect(after.countries.south!.pending).toEqual([])
+  expect(after.countries.south!.stock.gold).toBe(s.countries.south!.stock.gold + fixed(10))
+})
+
+test('with the AI off, others take the default', () => {
+  const rules = rulesWith([choosing])
+  const s = game(rules, 1, 'north')
+  const after = fireEvent(s, rules, 'south', 'choosing', null)
+  expect(after.countries.south!.pending).toEqual([])
+  expect(after.countries.south!.stock.gold).toBe(s.countries.south!.stock.gold - fixed(10))
+})

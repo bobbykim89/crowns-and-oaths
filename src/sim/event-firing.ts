@@ -1,3 +1,4 @@
+import { aiChoice } from './ai-choices'
 import { daysInYear, fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
 import type { CountryState, EventTargets } from './economy-state'
@@ -171,8 +172,8 @@ function targetsFor(
 
 /**
  * Fires `eventId` for `country` now, in `province` for a province event, about `person` for a family event:
- * the player's waits, others' resolve with the default. Sets the cooldown. Doesn't check whether it could
- * fire.
+ * the player's waits; others' resolve at once, with the AI's choice when it is on, else the default. Sets
+ * the cooldown. Doesn't check whether it could fire.
  */
 export function fireEvent(
   state: GameState,
@@ -207,7 +208,9 @@ export function fireEvent(
       countries: { ...s.countries, [country]: { ...here, pending: [...here.pending, waiting] } },
     }
   }
-  const option = defaultChoice(s, rules, country, event, targets)
+  const option = s.ai
+    ? aiChoice(s, rules, country, event, targets)
+    : defaultChoice(s, rules, country, event, targets)
   return applyEffects(s, rules, country, targets, option.effects, { from: 'event', id: event.id })
     .state
 }

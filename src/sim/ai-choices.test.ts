@@ -1,0 +1,70 @@
+import { expect, test } from 'vitest'
+import { aiChoice, effectsScore } from './ai-choices'
+import type { EventTargets } from './economy-state'
+import type { Effect, GameEvent } from './event-rules'
+import { fixed, percent } from './fixed'
+import { newGame } from './game'
+import { testRules } from './test-rules'
+
+// South uses the `southern` profile (rival north) with the base game's default weights.
+const rules = testRules()
+const s = newGame(rules, 1, null, { ai: true })
+const none: EventTargets = {
+  province: null,
+  building: null,
+  advisorType: null,
+  advisor: null,
+  person: null,
+  subject: null,
+  matches: [],
+}
+const score = (effects: readonly Effect[]) => effectsScore(s, rules, 'south', effects, none)
+
+test('stability counts its points, a relation its sign with a rival', () => {
+  expect(score([{ kind: 'stability', points: fixed(2) }])).toBeCloseTo(2)
+  expect(score([{ kind: 'relation', with: 'north', amount: fixed(10) }])).toBeCloseTo(-2)
+  expect(score([])).toBe(0)
+})
+
+test("a gamble's outcomes count by their stated chances", () => {
+  const gamble: Effect = {
+    kind: 'gamble',
+    outcomes: [
+      { id: 'won', chance: percent(50), effects: [{ kind: 'stability', points: fixed(4) }] },
+      { id: 'lost', chance: percent(50), effects: [{ kind: 'stability', points: fixed(-2) }] },
+    ],
+  }
+  expect(score([gamble])).toBeCloseTo(1)
+})
+
+test('the best allowed option wins, and a tie goes to the default', () => {
+  const event: GameEvent = {
+    id: 'pick',
+    scope: 'country',
+    who: null,
+    conditions: [],
+    weight: 0,
+    cooldownMonths: 0,
+    defaultOption: 'second',
+    options: [
+      { id: 'first', effects: [{ kind: 'stability', points: fixed(1) }] },
+      { id: 'second', effects: [{ kind: 'stability', points: fixed(1) }] },
+      {
+        id: 'barred',
+        effects: [{ kind: 'stability', points: fixed(9) }],
+        conditions: [{ kind: 'flag', id: 'never', is: true }],
+      },
+    ],
+  }
+  expect(aiChoice(s, rules, 'south', event, none).id).toBe('second')
+  const better = {
+    ...event,
+    options: [
+      ...event.options
+        .slice(0, 1)
+        .map((o) => ({ ...o, effects: [{ kind: 'stability' as const, points: fixed(3) }] })),
+      ...event.options.slice(1),
+    ],
+  }
+  expect(aiChoice(s, rules, 'south', better, none).id).toBe('first')
+})
