@@ -40,6 +40,7 @@ import {
   coveringMeter,
   coalProduction,
   coalShort,
+  difficultyProduction,
 } from '../sim'
 import { factionNotes, provinceFactionNotes } from './faction-text'
 import { provinceMeters } from './faction-view'
@@ -582,6 +583,11 @@ export function provinceEconomyView(
               percent: signedWhole(toNumber(coal) * 100),
             }),
           ]
+    const difficulty = difficultyProduction(game, rules, ownerId)
+    const difficultyNote =
+      difficulty === 0
+        ? []
+        : [t(UI_TEXT.provinceDifficulty, { percent: signedWhole(toNumber(difficulty) * 100) })]
     const outputNotes = (
       id: ResourceId,
       perDay: Fixed,
@@ -598,6 +604,7 @@ export function provinceEconomyView(
           ? provinceFactionNotes(game, rules, key, 'luxuries', text)
           : []),
         ...(made ? coalNote : []),
+        ...(made ? difficultyNote : []),
         ...research(kinds),
       ]
       if (notes.length === 0) return null
@@ -684,6 +691,7 @@ export function provinceEconomyView(
           [t(UI_TEXT.provinceFarmSlaves), parts.slaves],
           [factionFarm, parts.faction],
           [name('coal'), parts.coal],
+          [t(UI_TEXT.provinceFarmDifficulty), parts.difficulty],
           [t(UI_TEXT.provinceFarmEvents), parts.events],
         ]),
         notes: [...modifiers(['farming']), ...research(['foodBonus', 'foodPerDay'])],

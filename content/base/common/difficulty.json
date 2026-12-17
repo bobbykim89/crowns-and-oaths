@@ -1,0 +1,10 @@
+{
+  "levels": [
+    { "id": "novice", "productionPercent": 20 },
+    { "id": "apprentice", "productionPercent": 10 },
+    { "id": "journeyman", "productionPercent": 0 },
+    { "id": "expert", "productionPercent": -10 },
+    { "id": "master", "productionPercent": -20 }
+  ],
+  "default": "journeyman"
+}

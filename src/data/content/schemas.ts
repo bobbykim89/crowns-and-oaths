@@ -65,6 +65,28 @@ export const speedsSchema = z
     }
   })
 
+/** The difficulty levels, easiest first: each changes the player's production by a percent. */
+export const difficultySchema = z
+  .strictObject({
+    levels: z.array(z.strictObject({ id: textId, productionPercent: z.number().min(-100) })).min(1),
+    default: textId,
+  })
+  .superRefine((d, ctx) => {
+    const ids = d.levels.map((l) => l.id)
+    ids.forEach((id, i) => {
+      if (ids.indexOf(id) !== i) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['levels', i, 'id'],
+          message: `duplicate level "${id}"`,
+        })
+      }
+    })
+    if (!ids.includes(d.default)) {
+      ctx.addIssue({ code: 'custom', path: ['default'], message: `unknown level "${d.default}"` })
+    }
+  })
+
 export const countriesSchema = z.strictObject({
   countries: z.array(
     z.strictObject({

@@ -357,6 +357,16 @@ export function testRules(): GameRules {
   return {
     calendar: TEST_CALENDAR,
     startDate: { year: 149, month: 1, day: 1 },
+    difficulty: {
+      levels: [
+        { id: 'novice', production: percent(20) },
+        { id: 'apprentice', production: percent(10) },
+        { id: 'journeyman', production: 0 },
+        { id: 'expert', production: percent(-10) },
+        { id: 'master', production: percent(-20) },
+      ],
+      default: 'journeyman',
+    },
     provinces: [
       province('a', {
         terrain: 'plains',

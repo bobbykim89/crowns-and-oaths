@@ -1,6 +1,7 @@
 import { AI_FILE, checkAi, toAiRules, toWorldRules } from './ai-content'
 import { aiSchema } from './ai-schemas'
 import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
+import { percent } from '../../sim/fixed'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
 import { createText, parseLocalization, type Text } from '../localization'
 import type { z } from '../zod'
@@ -108,6 +109,7 @@ import {
   regionsSchema,
   scenarioSchema,
   speedsSchema,
+  difficultySchema,
   terrainSchema,
   wikiTopicsSchema,
 } from './schemas'
@@ -138,6 +140,7 @@ const FILES = {
   pack: 'pack.json',
   calendar: 'common/calendar.json',
   speeds: 'common/speeds.json',
+  difficulty: 'common/difficulty.json',
   countries: 'common/countries.json',
   provinces: MAP_FILES.provinces,
   scenario: `scenarios/${BASE_SCENARIO}/scenario.json`,
@@ -188,6 +191,7 @@ export function loadContent(
   const pack = read(FILES.pack, packSchema)
   const calendar = read(FILES.calendar, calendarSchema)
   const speeds = read(FILES.speeds, speedsSchema)
+  const difficultyFile = read(FILES.difficulty, difficultySchema)
   const countries = read(FILES.countries, countriesSchema)?.countries
   const provinces = read(FILES.provinces, provincesSchema)
   const terrain = read(MAP_FILES.terrain, terrainSchema)
@@ -562,6 +566,7 @@ export function loadContent(
       ...militaryTextKeys(unitsFile, rostersFile),
       ...researchTextKeys(researchFile),
       ...factionTextKeys(factionsFile),
+      ...(difficultyFile?.levels.map((l) => `difficulty.${l.id}.name`) ?? []),
     ]
     for (const key of needed) {
       if (!english.table.has(key)) report(ENGLISH, key, 'missing')
@@ -585,7 +590,7 @@ export function loadContent(
   }
   if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
   if (!researchFile || !researchStart) return { ok: false, problems }
-  if (!factionsFile || !aiFile) return { ok: false, problems }
+  if (!factionsFile || !aiFile || !difficultyFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
@@ -628,6 +633,13 @@ export function loadContent(
       rules: {
         calendar: { months: calendar.months },
         startDate: scenario.startDate,
+        difficulty: {
+          levels: difficultyFile.levels.map((l) => ({
+            id: l.id,
+            production: percent(l.productionPercent),
+          })),
+          default: difficultyFile.default,
+        },
         provinces: landRules,
         seas: seaRules,
         countries: countries.map((c) => c.id),

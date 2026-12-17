@@ -767,7 +767,23 @@ export const TEST_DYNASTIES = {
   },
 }
 
+const TEST_DIFFICULTY = {
+  levels: [
+    { id: 'novice', productionPercent: 20 },
+    { id: 'journeyman', productionPercent: 0 },
+    { id: 'master', productionPercent: -20 },
+  ],
+  default: 'journeyman',
+}
+
 const ENGLISH = [
+  'difficulty:',
+  '  novice:',
+  '    name: Novice',
+  '  journeyman:',
+  '    name: Journeyman',
+  '  master:',
+  '    name: Master',
   'date:',
   '  format: "{day} {month} {year}"',
   'calendar:',
@@ -1240,6 +1256,7 @@ export function testPack(
     'pack.json': json({ id: 'base', name: 'Test', version: '1' }),
     'common/calendar.json': json(TEST_CALENDAR),
     'common/speeds.json': json({ daysPerSecond: [0.5, 1, 2, 5, 10] }),
+    'common/difficulty.json': json(TEST_DIFFICULTY),
     'common/countries.json': json(TEST_COUNTRIES),
     'common/factions.json': json(TEST_FACTIONS),
     'common/ai.json': json(TEST_AI),

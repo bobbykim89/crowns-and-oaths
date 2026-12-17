@@ -659,6 +659,8 @@ export const UI_TEXT = {
   stabilityRuler: 'ui.stability.ruler',
   stabilityRegency: 'ui.stability.regency',
   provinceFarmRuler: 'ui.province.farmRuler',
+  provinceFarmDifficulty: 'ui.province.farmDifficulty',
+  provinceDifficulty: 'ui.province.difficulty',
   provinceFarmSlaves: 'ui.province.farmSlaves',
   provinceSlaveLabor: 'ui.province.slaveLabor',
   provinceCoal: 'ui.province.coal',

@@ -75,6 +75,18 @@ test('the base pack loads with no problems', () => {
   expect(result.ok ? [] : result.problems).toEqual([])
 })
 
+test('the base pack has five difficulty levels, Journeyman by default', () => {
+  const { difficulty } = content().rules
+  expect(difficulty.levels.map((l) => [l.id, toNumber(l.production)])).toEqual([
+    ['novice', 0.2],
+    ['apprentice', 0.1],
+    ['journeyman', 0],
+    ['expert', -0.1],
+    ['master', -0.2],
+  ])
+  expect(difficulty.default).toBe('journeyman')
+})
+
 test('the research tree costs 285,750 in Production', () => {
   const { research } = content().rules
   const total = (category: string) =>

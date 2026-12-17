@@ -1,6 +1,7 @@
 import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
+import type { DifficultyRules } from './difficulty'
 import type { Decision, EventRules } from './event-rules'
 import { startingDiplomacy, type DiplomacyState } from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
@@ -65,6 +66,7 @@ import { colonizationDay, type ColonySite } from './colonization'
 export interface GameRules {
   calendar: Calendar
   startDate: GameDate
+  difficulty: DifficultyRules
   /** Land provinces only, in map order. Sea zones and wasteland take no part in the economy. */
   provinces: readonly ProvinceRules[]
   /** Every sea zone, in map order. */
@@ -161,6 +163,8 @@ export interface GameState {
   log: readonly LogEntry[]
   /** Whether the AI plays the other countries (off in most tests). */
   ai: boolean
+  /** The difficulty level's ID: it changes the player's production, and is fixed for the whole game. */
+  difficulty: string
 }
 
 /**
@@ -171,7 +175,7 @@ export function newGame(
   rules: GameRules,
   seed: number,
   player: string | null = null,
-  { ai = false }: { ai?: boolean } = {},
+  { ai = false, difficulty = rules.difficulty.default }: { ai?: boolean; difficulty?: string } = {},
 ): GameState {
   const provinces = startingProvinces(rules)
   const state: GameState = {
@@ -192,6 +196,7 @@ export function newGame(
     colonization: {},
     log: [],
     ai,
+    difficulty,
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.

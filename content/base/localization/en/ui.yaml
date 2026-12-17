@@ -134,6 +134,9 @@ ui:
     farmStability: Stability
     farmEvents: Events
     farmRuler: Ruler
+    farmDifficulty: Difficulty
+    # A note on a province's minerals, goods, equipment or luxuries at the player's difficulty: "Difficulty -10%".
+    difficulty: 'Difficulty {percent}%'
     farmSlaves: Slave labor
     # A note on a province's minerals, goods, equipment or luxuries: "Slave labor +5%".
     slaveLabor: 'Slave labor {percent}%'
