@@ -1384,3 +1384,25 @@ test('Esc in the Save name box goes back to the game menu, not to the map', () =
   expect(screen.queryByRole('dialog', { name: 'Save' })).toBeNull()
   expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
 })
+
+test('a save that finishes after the player left the menu leaves the game as it is', async () => {
+  const saves = memorySaves()
+  let release!: () => void
+  const write = saves.write
+  saves.write = (header, state) =>
+    new Promise((r) => (release = () => void write(header, state).then(r)))
+  renderApp({ saves })
+  openMenuScreen('Save')
+  const save = within(screen.getByRole('dialog', { name: 'Save' })).getByRole('button', {
+    name: 'Save',
+  })
+  await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(save)
+  // Back to the menu, then back to the game, while the write is still going.
+  press('menu.escape')
+  press('menu.escape')
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+  await act(async () => release())
+  await screen.findByText('Game saved')
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+})

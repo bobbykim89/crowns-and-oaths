@@ -435,8 +435,9 @@ export function App({
   const saveFromMenu = useCallback(
     async (name: string) => {
       const ok = await save('manual', name)
-      // Back to the game, which says so.
-      if (ok) {
+      // Back to the game, which says so; unless the player has already left the Save dialog.
+      const { menuOpen, menuScreen } = stateRef.current
+      if (ok && menuOpen && menuScreen === 'save') {
         dispatch({ type: 'menuScreen', screen: 'main' })
         dispatch({ type: 'action', action: 'menu.escape' })
       }
