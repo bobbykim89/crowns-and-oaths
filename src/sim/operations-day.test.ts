@@ -356,6 +356,9 @@ test("a raid takes 20% of the day's tax and farming of enemy shores on its zone,
   const after = raidDay(s, rules)
   expect(raids(after, 'north')).toEqual({ gold, food })
   expect(raids(after, 'south')).toEqual({ gold: -gold, food: -food })
+  // The raider received it; the victim's loss takes nothing from what it received.
+  expect(after.countries.north!.month.goldIn - s.countries.north!.month.goldIn).toBe(gold)
+  expect(after.countries.south!.month.goldIn).toBe(s.countries.south!.month.goldIn)
   expect(after.countries.north!.stock.gold).toBe(s.countries.north!.stock.gold + gold)
   expect(after.countries.south!.stock.food).toBe(s.countries.south!.stock.food - food)
 })

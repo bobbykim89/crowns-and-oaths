@@ -28,6 +28,7 @@ import { isCapital } from './ownership'
 import { eventOptionProblem, optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
+import { recordLargestArmy } from './records'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -253,7 +254,10 @@ export function applyCommand(
   if (refusal !== null) return { ok: false, refusal }
   // An answer can burn a building (a merchant's guild or port): its merchants leave their routes at once.
   const result = applyChecked(state, rules, country, command)
-  return result.ok ? { ok: true, state: fitMerchants(result.state, rules) } : result
+  // A command can raise regiments at once (a mercenary hired): the largest army counts them today.
+  return result.ok
+    ? { ok: true, state: recordLargestArmy(fitMerchants(result.state, rules), country) }
+    : result
 }
 
 /** `command` applied; `commandRefusal` has already passed it. */

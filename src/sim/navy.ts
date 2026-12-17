@@ -2,7 +2,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { BattleSideId, Commander } from './military'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
-import type { CountryState } from './economy-state'
+import { goldReceived, type CountryState } from './economy-state'
 import { isActive, monthlyCapacity, routePath, type Route } from './trade'
 import { isFriendlyLand } from './army-paths'
 import { hasTreaty } from './diplomacy'
@@ -281,7 +281,11 @@ export function charge(
   const here = state.countries[country]
   if (!here || amount === 0) return state
   const lines = here.month[stock] as Readonly<Record<string, Fixed>>
-  const month = { ...here.month, [stock]: { ...lines, [line]: (lines[line] ?? 0) - amount } }
+  const month = {
+    ...here.month,
+    [stock]: { ...lines, [line]: (lines[line] ?? 0) - amount },
+    goldIn: here.month.goldIn + (stock === 'gold' ? goldReceived(line, -amount) : 0),
+  }
   const next: CountryState =
     stock === 'manpower'
       ? { ...here, manpowerPool: here.manpowerPool - amount, month }

@@ -1,5 +1,6 @@
 import { nextFloat } from './dice'
 import { recordAdd } from './records'
+import { addGold } from './economy-state'
 import { factionOf, isColony, type ColonyResponse } from './faction-rules'
 import { ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -211,10 +212,7 @@ function answered(
         [site.country]: {
           ...owner,
           stock: { ...owner.stock, gold: owner.stock.gold + gold },
-          month: {
-            ...owner.month,
-            gold: { ...owner.month.gold, colonies: owner.month.gold.colonies + gold },
-          },
+          month: addGold(owner.month, 'colonies', gold),
         },
       },
     }

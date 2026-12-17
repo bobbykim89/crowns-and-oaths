@@ -1,5 +1,6 @@
 import { conquestShare, enslave } from './slaves'
 import { recordWarEnd } from './records'
+import { addGold } from './economy-state'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
@@ -546,19 +547,13 @@ export function payReparations(state: GameState, rules: GameRules): GameState {
     countries[term.from] = {
       ...payer,
       stock: { ...payer.stock, gold: payer.stock.gold - amount },
-      month: {
-        ...payer.month,
-        gold: { ...payer.month.gold, reparations: payer.month.gold.reparations - amount },
-      },
+      month: addGold(payer.month, 'reparations', -amount),
     }
     const after = countries[term.to]!
     countries[term.to] = {
       ...after,
       stock: { ...after.stock, gold: after.stock.gold + amount },
-      month: {
-        ...after.month,
-        gold: { ...after.month.gold, reparations: after.month.gold.reparations + amount },
-      },
+      month: addGold(after.month, 'reparations', amount),
     }
   }
   return { ...state, countries, war: { ...state.war, terms } }

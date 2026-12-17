@@ -310,9 +310,9 @@ export function recordGreatRevolt(
   }))
 }
 
-/** A month's gold income: its gold lines above 0, before any expense. */
+/** A month's gold income: what its income lines received, before any payment (`Ledger.goldIn`). */
 export function goldIncome(ledger: Ledger): Fixed {
-  return Object.values(ledger.gold).reduce((sum, line) => sum + Math.max(0, line), 0)
+  return ledger.goldIn
 }
 
 /** The gold `country` has earned so far: its closed months' income and the unfinished month's. */
@@ -328,6 +328,20 @@ export function recordMonth(state: GameState, country: string, ledger: Ledger): 
     ...r,
     goldEarned: r.goldEarned + income,
     start: r.start.income === null ? { ...r.start, income } : r.start,
+  }))
+}
+
+/** `country`'s largest army raised to the regiments it has now, when that is more. */
+export function recordLargestArmy(state: GameState, country: string): GameState {
+  const record = state.records[country]
+  if (!record) return state
+  const now = Object.values(state.military.armies)
+    .filter((a) => a.country === country)
+    .reduce((sum, a) => sum + a.regiments.length, 0)
+  if (now <= record.largestArmy.regiments) return state
+  return withRecord(state, country, (r) => ({
+    ...r,
+    largestArmy: { regiments: now, day: state.day },
   }))
 }
 

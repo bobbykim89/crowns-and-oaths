@@ -239,6 +239,9 @@ test('gold and food go to the Events ledger lines', () => {
   const after = state.countries.north!
   expect(after.stock.gold - before.stock.gold).toBe(-fixed(10))
   expect(after.month.gold.events).toBe(-fixed(10))
+  expect(after.month.goldIn).toBe(before.month.goldIn)
+  const gift = apply(s, [{ kind: 'gold', months: fixed(1) }], at('b')).state.countries.north!
+  expect(gift.month.goldIn - before.month.goldIn).toBe(fixed(10))
   expect(after.stock.food - before.stock.food).toBe(after.month.food.events)
   expect(after.month.food.events).toBe(-eatenBy(s.provinces.b!.population, rules) * 10)
   for (const stock of ['gold', 'food'] as const) {

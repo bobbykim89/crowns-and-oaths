@@ -8,6 +8,7 @@ import {
   outsideEconomy,
   type CountryState,
   type EventTargets,
+  addGold,
   type Ledger,
   type Modifier,
   type OpenTask,
@@ -476,10 +477,9 @@ export function applyEffects(
       case 'gold': {
         const amount = effectGold(s, rules, country, targets, effect)
         editCountry((c) =>
-          editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
-            ...m,
-            gold: { ...m.gold, events: m.gold.events + amount },
-          })),
+          editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) =>
+            addGold(m, 'events', amount),
+          ),
         )
         break
       }
@@ -930,10 +930,9 @@ export function applyEffects(
         if (roll * ONE < chance) {
           const gold = raiderPlunder(s, rules, effect, shore)
           const take = (c: CountryState, amount: Fixed): CountryState =>
-            editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
-              ...m,
-              gold: { ...m.gold, events: m.gold.events + amount },
-            }))
+            editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) =>
+              addGold(m, 'events', amount),
+            )
           s = { ...s, countries: { ...s.countries, [owner]: take(s.countries[owner]!, -gold) } }
           s = recordAdd(s, owner, 'plunderedByRaiders', gold)
           editCountry((c) => take(c, gold))

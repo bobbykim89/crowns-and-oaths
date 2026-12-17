@@ -18,6 +18,7 @@ import {
   withWar,
 } from './test-rules'
 import { advanceDay } from './game'
+import { applyCommand } from './commands'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
 import { goldEarnedSoFar, goldIncome } from './records'
@@ -209,10 +210,29 @@ test('gold earned so far adds the unfinished month to the closed months', () => 
   expect(goldEarnedSoFar(closed, 'north')).toBe(fixed(100) + month)
 })
 
-test("a month's gold income is the sum of its gold lines above 0", () => {
+test("a month's gold income is the gold its income lines received, before any payment", () => {
   const ledger = emptyLedger()
-  const gold = { ...ledger.gold, tax: fixed(5), upkeep: -fixed(3), trade: fixed(2) }
-  expect(goldIncome({ ...ledger, gold })).toBe(fixed(7))
+  // Sold 100 and bought 80 on the trade line: it nets to 20, but 100 came in, and 5 in tax.
+  const gold = { ...ledger.gold, tax: fixed(5), upkeep: -fixed(3), trade: fixed(20) }
+  expect(goldIncome({ ...ledger, gold, goldIn: fixed(105) })).toBe(fixed(105))
+})
+
+test('a mercenary hired raises the largest army at once, before the day ends', () => {
+  const s = { ...start(), records: start().records }
+  const rich = {
+    ...s,
+    countries: {
+      ...s.countries,
+      north: { ...s.countries.north!, stock: { ...s.countries.north!.stock, gold: fixed(1000) } },
+    },
+  }
+  const result = applyCommand(rich, rules, 'north', { type: 'hireMercenary', unit: 'sellsword' })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const regiments = Object.values(result.state.military.armies)
+    .filter((a) => a.country === 'north')
+    .reduce((sum, a) => sum + a.regiments.length, 0)
+  expect(regiments).toBeGreaterThan(rich.records.north!.largestArmy.regiments)
+  expect(result.state.records.north!.largestArmy).toEqual({ regiments, day: rich.day })
 })
 
 test("a closed month adds its gold income, and January 149's is the start income", () => {

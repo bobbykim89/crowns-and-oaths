@@ -148,8 +148,11 @@ test('refusals: gold, goods, manpower, equipment, revolt, occupied, no shipyard,
 test('cancelling the ship in work refunds the share of its days left', () => {
   let s = apply(start(), { type: 'buildShip', province: 'e', ship: 'caravel' })
   s = days(s, 45)
+  const received = north(s).month.goldIn
   s = apply(s, { type: 'cancelShip', order: s.navy.orders[0]!.id })
   expect(s.navy.orders).toHaveLength(0)
+  // A refund is no income.
+  expect(north(s).month.goldIn).toBe(received)
   expect(north(s).stock.gold).toBe(fixed(990))
   expect(north(s).stock.goods).toBe(fixed(995))
   expect(north(s).month.gold.shipbuilding).toBe(-fixed(10))

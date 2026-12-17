@@ -155,6 +155,9 @@ test('explored: welcome is told; trade pays 25 gold; resist raises 2 regiments o
   const trade = answer(seedFor('trade'))
   expect(trade.countries.north!.stock.gold).toBe(fixed(470 + 25))
   expect(trade.countries.north!.month.gold.colonies).toBe(fixed(-30 + 25))
+  expect(trade.countries.north!.month.goldIn - welcome.countries.north!.month.goldIn).toBe(
+    fixed(25),
+  )
   const resist = answer(seedFor('resist'))
   expect(natives(resist).map((a) => a.regiments.length)).toEqual([2])
   expect(natives(welcome)).toEqual([])
