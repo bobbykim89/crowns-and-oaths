@@ -313,7 +313,8 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
     const sail = landingOrder(state, rules, army, reached())
     if (sail !== undefined) return sail
   }
-  const held = atWarNow ? null : suppressionPlace(state, rules, army, reached, claimed)
+  // With nothing to besiege, at peace or at war, it may hold a restless region down.
+  const held = siege === null ? suppressionPlace(state, rules, army, reached, claimed) : null
   const place = siege ?? held ?? station(state, rules, army, reached(), claimed)
   // Where no place it can reach feeds it and it doesn't fit where it stands, it splits.
   const starving =

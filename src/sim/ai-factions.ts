@@ -106,15 +106,15 @@ export function decisionMove(state: GameState, rules: GameRules, country: string
 }
 
 /**
- * With `country`'s meter in its danger band, the decision that moves the meter toward its target and scores
- * highest, though it spend below the reserve (never below 0); otherwise null.
+ * With `country`'s meter off its target band (in danger or not), the decision that moves the meter toward its
+ * target and scores highest, though it spend below the reserve (never below 0); otherwise null.
  */
 export function meterCrisisMove(
   state: GameState,
   rules: GameRules,
   country: string,
 ): Command | null {
-  if (!inMeterDanger(state, rules, country)) return null
+  if (!offMeterTarget(state, rules, country)) return null
   const meter = profileOf(rules, country).meter!.id
   const moves = (decision: Decision) =>
     effectsScore(
@@ -193,16 +193,32 @@ function strongEnough(state: GameState, rules: GameRules, country: string, ratio
  * any region for a regional meter.
  */
 export function inMeterDanger(state: GameState, rules: GameRules, country: string): boolean {
-  const target = profileOf(rules, country).meter
-  const danger = target?.danger
-  if (!target || !danger) return false
-  const regions = meterRegions(state, rules, country, target.id)
-  const values = (regions.length > 0 ? regions : [null])
-    .map((r) => meterValue(state, rules, country, target.id, r))
-    .filter((v): v is Fixed => v !== null)
-  return values.some(
+  const danger = profileOf(rules, country).meter?.danger
+  if (!danger) return false
+  return steeredValues(state, rules, country).some(
     (v) =>
       (danger.below !== undefined && v < danger.below) ||
       (danger.above !== undefined && v > danger.above),
   )
+}
+
+/**
+ * Whether `country`'s steered meter is outside its target band (its war band while at war), in any region for a
+ * regional meter.
+ */
+export function offMeterTarget(state: GameState, rules: GameRules, country: string): boolean {
+  const target = profileOf(rules, country).meter
+  if (!target) return false
+  const { min, max } = meterTargetOf(state, country, target)
+  return steeredValues(state, rules, country).some((v) => v < min || v > max)
+}
+
+/** The values of `country`'s steered meter: one for a country meter, one per region for a regional one. */
+function steeredValues(state: GameState, rules: GameRules, country: string): Fixed[] {
+  const target = profileOf(rules, country).meter
+  if (!target) return []
+  const regions = meterRegions(state, rules, country, target.id)
+  return (regions.length > 0 ? regions : [null])
+    .map((r) => meterValue(state, rules, country, target.id, r))
+    .filter((v): v is Fixed => v !== null)
 }

@@ -1069,6 +1069,7 @@ export const NAVY_REASON_KEYS = [
     'notMoving',
     'nothingToMerge',
     'tooSmallToSplit',
+    'allOneKind',
     'deepSea',
     'noSeaPath',
     'cantDock',

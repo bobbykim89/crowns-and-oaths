@@ -490,6 +490,25 @@ test('split refuses a one-ship fleet and halves a bigger one', () => {
   expect(b!.morale).toBe(maxFleetMorale(south, b!) / 2)
 })
 
+test('a deep-water split sends the ships that cross deep water off from the galleys', () => {
+  let s = fleetGame(['caravel', 'galley', 'carrack', 'galley'])
+  s = sapply(s, { type: 'splitFleet', fleet: fleet1(s).id, deepWater: true })
+  const [a, b] = fleetsOf(s, 'north')
+  expect(a!.ships.map((x) => x.type)).toEqual(['galley', 'galley'])
+  expect(b!.ships.map((x) => x.type)).toEqual(['caravel', 'carrack'])
+  expect(b!).toMatchObject({ number: 2, place: 'e', docked: true, admiral: null })
+  // A fleet all of one kind has nothing to split off.
+  for (const ships of [
+    ['caravel', 'carrack'],
+    ['galley', 'galley'],
+  ] as const) {
+    const same = fleetGame([...ships])
+    expect(srefusal(same, { type: 'splitFleet', fleet: fleet1(same).id, deepWater: true })).toBe(
+      'ui.navy.refusal.allOneKind',
+    )
+  }
+})
+
 test('merging keeps one admiral and unassigns the other', () => {
   let s = fleetGame(['caravel'])
   s = dockWarship(s, south, 'north', 'e', 'carrack')

@@ -512,11 +512,11 @@ test("Aidmir's armies stand where legitimacy is lowest", () => {
   }
   expect(armyOrder(s, r, army(s, 'army-3'))).toEqual(armyOrder(s, plain, army(s, 'army-3')))
   expect(armyOrder(s, r, army(s, 'army-3'))).toEqual({ type: 'moveArmy', army: 'army-3', to: 'a' })
-  // At war they don't.
+  // At war, an army with nothing to besiege holds its region down all the same.
   const war = withWar(s, ['north'], ['south'])
-  expect(armyOrder(war, r, army(war, 'army-1'))).not.toEqual({
+  expect(armyOrder(war, r, army(war, 'army-2'))).toEqual({
     type: 'moveArmy',
-    army: 'army-1',
-    to: 'b',
+    army: 'army-2',
+    to: 'e',
   })
 })

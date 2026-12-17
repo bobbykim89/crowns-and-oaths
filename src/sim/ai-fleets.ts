@@ -153,10 +153,12 @@ const sameZones = (a: readonly string[], b: readonly string[]) =>
  *    more splits, and the next think staffs the job;
  * 4. each other ready fleet, by number, takes the first job left whose command is allowed (a raid only for a
  *    fleet at least as strong as the hostile fleets holding its zone);
- * 5. the rest join its patrol, else its raid; those left with no job, docked in one port with no other fleet of
+ * 5. for a profile that guards the colonial lanes, a fleet left with no job that a job's deep sea keeps out
+ *    (galleys aboard) sends its deep-water ships off as a fleet of their own;
+ * 6. the rest join its patrol, else its raid; those left with no job, docked in one port with no other fleet of
  *    theirs there, merge.
  * Before them, a raid whose zone a stronger hostile fleet holds ends, and an unready fleet idle at sea sails for
- * the nearest port it may dock at. A fleet splits only when it could take two of the jobs.
+ * the nearest port it may dock at. Otherwise a fleet splits only when it could take two of the jobs.
  */
 export function fleetMoves(state: GameState, rules: GameRules, country: string): Command[] {
   if (navyShort(state, rules, country)) return []
@@ -242,6 +244,25 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
     }
     moves.push(jobs[at]!(fleet)!)
     jobs.splice(at, 1)
+  }
+  // A lane guard's job that only the deep sea keeps from a fleet with galleys: its deep-water ships split off,
+  // and the next think staffs the job.
+  const guards = profileOf(rules, country).guardsColonialLanes
+  const held = left.find(
+    (fleet) =>
+      guards &&
+      jobs.some((job) => {
+        const command = job(fleet)
+        return (
+          command !== null &&
+          commandRefusal(state, rules, country, command)?.reason === 'ui.navy.refusal.deepSea'
+        )
+      }) &&
+      accepted({ type: 'splitFleet', fleet: fleet.id, deepWater: true }),
+  )
+  if (held) {
+    moves.push({ type: 'splitFleet', fleet: held.id, deepWater: true })
+    left.splice(left.indexOf(held), 1)
   }
   const join =
     running.find((op) => op.kind === 'patrol') ?? running.find((op) => op.kind === 'raid') ?? null
