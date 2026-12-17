@@ -50,7 +50,12 @@ test('a ruler crowned is counted, and the reign that ended is the longest so far
   const north = crowned.records.north!
   expect(north.rulers).toBe(2)
   expect(north.reignStart).toBe(later.day)
-  expect(north.longestReign).toEqual({ given: old.given, regnal: old.regnal, days: 400 })
+  expect(north.longestReign).toEqual({
+    given: old.given,
+    regnal: old.regnal,
+    sex: old.sex,
+    days: 400,
+  })
   // A shorter reign doesn't replace it.
   const again = crown({ ...crowned, day: crowned.day + 100 }, rules, 'north', 'died')
   expect(again.records.north!.rulers).toBe(3)

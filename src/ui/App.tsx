@@ -15,6 +15,8 @@ import { widestGameDate } from '../data/localization'
 import {
   daysToArrive,
   daysToSail,
+  campaignHeld,
+  capitalOf,
   dominanceOf,
   fireEvent,
   relationOf,
@@ -186,7 +188,7 @@ export function App({
     frames,
   })
   const player = game.player ?? startPlayer
-  const held = (game.countries[player]?.pending.length ?? 0) > 0
+  const held = (game.countries[player]?.pending.length ?? 0) > 0 || campaignHeld(game)
   const heldRef = useRef(held)
   heldRef.current = held
   // e2e builds only: a test fires an event for the player on demand.
@@ -237,6 +239,11 @@ export function App({
   const shadesKey = stabilitySignature(game)
   const gameRef = useRef(game)
   gameRef.current = game
+  // Home centres on the player's own capital, as the game starts.
+  const [home] = useState(() => {
+    const capital = capitalOf(game, player)
+    return map.provinces.find((p) => p.key === capital)?.id
+  })
   // The realm fell at a day's end: the campaign is over, and the summary follows.
   const endRef = useRef(onCampaignEnd)
   endRef.current = onCampaignEnd
@@ -245,6 +252,10 @@ export function App({
     if (fallen) endRef.current?.(gameRef.current, true)
   }, [fallen])
   const asking = game.campaign.yearEnd === 'asking' && !fallen
+  // The year 500 pauses the game: after Keep playing it waits for the player to resume.
+  useEffect(() => {
+    if (asking) dispatch({ type: 'pause' })
+  }, [asking])
   const shades = useMemo(
     () => stabilityShades(gameRef.current, content.rules, provinceIds),
     // The signature stands for the game here.
@@ -679,6 +690,7 @@ export function App({
             <main className="map-area" ref={mapAreaRef}>
               <MapComponent
                 map={map}
+                home={home}
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}

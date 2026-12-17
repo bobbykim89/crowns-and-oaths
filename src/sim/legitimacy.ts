@@ -1,7 +1,8 @@
 import { mul, roundDiv, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armiesAtSea } from './landings'
-import type { Army } from './military'
+import { armySoldiers, type Army } from './military'
+import { recordLostOutside } from './records'
 import { addSlaves } from './slaves'
 
 // Aidmir's levers on its regions' legitimacy: an army standing idle in a region holds its slaves down, at a
@@ -59,6 +60,7 @@ export function suppressionCost(
   const armies = suppressors(state, rules, country, region)
   if (armies.length === 0 || losses <= 0) return state
   const kept = { ...state.military.armies }
+  let lost = 0
   for (const army of armies) {
     kept[army.id] = {
       ...army,
@@ -67,8 +69,14 @@ export function suppressionCost(
         soldiers: r.soldiers - mul(r.soldiers, losses),
       })),
     }
+    lost += armySoldiers(army) - armySoldiers(kept[army.id]!)
   }
-  let s: GameState = { ...state, military: { ...state.military, armies: kept } }
+  // The soldiers it costs are lost outside battle, in the country's record.
+  let s: GameState = recordLostOutside(
+    { ...state, military: { ...state.military, armies: kept } },
+    country,
+    lost,
+  )
   for (const p of rules.provinces) {
     const here = s.provinces[p.key]
     if (p.region !== region || here?.owner !== country || here.slaves === 0) continue

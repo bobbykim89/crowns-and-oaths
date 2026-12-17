@@ -128,3 +128,15 @@ test('Slave Infantry recruited in a region costs it 2 at once', () => {
   // Its slaves are gone from b; the order's other units move nothing.
   expect(result.state.provinces.b!.slaves).toBe(10_000 - rules.military.regimentSize / ONE)
 })
+
+test("suppression's losses count as soldiers lost outside battle", () => {
+  const rules = rebellionRules()
+  const s = addArmy(start(rules), rules, 'army-1', 'north', 'b', ['spear', 'spear'])
+  const after = metersMonth(onNextFirst(s, rules), rules)
+  const lost =
+    armySoldiers(s.military.armies['army-1']!) - armySoldiers(after.military.armies['army-1']!)
+  expect(lost).toBeGreaterThan(0)
+  expect(after.records.north!.soldiers.lostOutside - s.records.north!.soldiers.lostOutside).toBe(
+    lost,
+  )
+})

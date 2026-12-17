@@ -7,6 +7,8 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import type { GameMap } from '../data/content/game-map'
 import {
   armiesOf,
+  toDayNumber,
+  capitalOf,
   declareWar,
   fixed,
   fleetsOf,
@@ -1203,4 +1205,29 @@ test('game over ends the campaign the day the last province is lost', () => {
   expect(ended[0]![1]).toBe(true)
   expect(ended[0]![0].campaign.fallen).toBe(true)
   expect(date()).toBe('2 January 149')
+})
+
+test("Home goes to the player's own capital", async () => {
+  const base = await loadBaseContent()
+  renderApp({ content: base, startGame: newGame(base.rules, 2, 'leon') })
+  const leon = base.map.provinces.find(
+    (p) => p.key === capitalOf(newGame(base.rules, 2, 'leon'), 'leon'),
+  )!
+  expect(mapProps.home).toBe(leon.id)
+  expect(leon.id).not.toBe(base.map.capitalProvinceId)
+})
+
+test('the year 500 pauses the game, and it stays paused after Keep playing', () => {
+  const f = manualFrames()
+  const g = newGame(content.rules, 2, 'seirone')
+  const eve = toDayNumber(content.rules.calendar, { year: 499, month: 12, day: 31 })
+  renderApp({ frames: f.source, startGame: { ...g, day: eve } })
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.2)
+  expect(date()).toBe('1 January 500')
+  fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }))
+  f.advance(0.2)
+  f.advance(0.2)
+  expect(date()).toBe('1 January 500')
 })

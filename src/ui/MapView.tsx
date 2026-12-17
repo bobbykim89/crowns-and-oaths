@@ -37,6 +37,8 @@ export interface MapPath {
 export interface MapViewProps {
   /** Read once, when the map starts. */
   map: GameMap
+  /** The province Home centres on, by ID: the player's capital. Read once, when the map starts; the scenario's default country's capital without one. */
+  home?: number
   mapMode: MapModeId
   /** Each owned land province's local stability, by province ID, for the stability mode. */
   stability: ReadonlyMap<number, StabilityShade>
@@ -110,9 +112,11 @@ export function MapView(props: MapViewProps) {
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
-    const { map } = latest.current
-    // The loader has already checked that the capital exists, is land, and is owned by its country.
-    const capital = map.provinces.find((p) => p.id === map.capitalProvinceId)!
+    const { map, home } = latest.current
+    // The loader has already checked that the default capital exists, is land, and is owned by its country.
+    const capital =
+      map.provinces.find((p) => p.id === home) ??
+      map.provinces.find((p) => p.id === map.capitalProvinceId)!
     let disposed = false
     let teardown = () => {}
 

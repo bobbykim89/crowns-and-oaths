@@ -103,6 +103,8 @@ export type UiEvent =
   | { type: 'tradeDraft'; draft: TradeDraft }
   /** Opens the peace dialog for one war, pausing the game; and closes it. */
   | { type: 'openPeace'; war: string }
+  /** Pauses the game, as the year 500 does. */
+  | { type: 'pause' }
   | { type: 'closePeace' }
   /** Starts picking sea zones for `fleet`'s patrol or raid. */
   | { type: 'pickStart'; kind: 'patrol' | 'raid' | 'support'; fleet: string }
@@ -169,6 +171,7 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (event.type === 'openPeace') {
     return state.menuOpen ? state : { ...state, peaceWar: event.war, paused: true }
   }
+  if (event.type === 'pause') return state.paused ? state : { ...state, paused: true }
   if (event.type === 'closePeace') {
     return state.peaceWar !== null ? { ...state, peaceWar: null } : state
   }

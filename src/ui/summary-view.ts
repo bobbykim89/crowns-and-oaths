@@ -70,7 +70,7 @@ export function summaryView(
           name: personName(game, text, rules, country, {
             given: longest.given,
             regnal: longest.regnal,
-            sex: ruler?.sex ?? 'male',
+            sex: longest.sex,
             role: 'ruler',
           }),
           years: whole(Math.floor(longest.days / yearDays)),
@@ -110,7 +110,8 @@ export function summaryView(
         ? null
         : {
             line: t(`faction.${faction}.goal`),
-            achieved: goalAchieved(game, rules, country) === true,
+            // A fallen realm has failed its goal, whatever it met before it fell.
+            achieved: !game.campaign.fallen && goalAchieved(game, rules, country) === true,
           },
     thenAndNow: [
       row(UI_TEXT.summaryProvinces, change(whole(record.start.provinces), whole(owned.length))),

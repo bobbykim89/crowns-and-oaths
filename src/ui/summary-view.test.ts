@@ -13,7 +13,12 @@ function played(country: string, edit: Partial<CountryRecord> = {}): GameState {
     ...g.records[country]!,
     rulers: 7,
     reignStart: day(290),
-    longestReign: { given: g.countries[country]!.dynasty!.ruler.given, regnal: 1, days: 365 * 40 },
+    longestReign: {
+      given: g.countries[country]!.dynasty!.ruler.given,
+      regnal: 1,
+      sex: g.countries[country]!.dynasty!.ruler.sex,
+      days: 365 * 40,
+    },
     wars: { fought: 5, won: 3, lost: 1, drawn: 1 },
     provinces: { gained: 12, lost: 4, most: 30, mostDay: day(250) },
     soldiers: { lostInBattle: fixed(12000), killed: fixed(30000), lostOutside: fixed(5000) },
@@ -149,4 +154,43 @@ test("a fallen realm's summary", () => {
   )
   expect(rank).toBe(landed.size + 1)
   expect(of).toBe(rank)
+})
+
+test("a fallen realm's goal has failed, even one it met before it fell", () => {
+  const g = played('tavrakand')
+  const kush = g.countries.tavrakand!
+  const provinces = Object.fromEntries(
+    Object.entries(g.provinces).map(([k, p]) => [
+      k,
+      p.owner === 'tavrakand' ? { ...p, owner: 'himesh' } : p,
+    ]),
+  )
+  const fallen: GameState = {
+    ...g,
+    provinces,
+    countries: {
+      ...g.countries,
+      tavrakand: { ...kush, decisions: { ...kush.decisions, claim_kush_throne: g.day } },
+    },
+    campaign: { fallen: true, yearEnd: 'ahead' },
+  }
+  expect(summaryView(fallen, rules, text, 'tavrakand').goal!.achieved).toBe(false)
+})
+
+test("the longest reign keeps its ruler's own title, whoever reigns now", () => {
+  const g = played('seirone')
+  const ruler = g.countries.seirone!.dynasty!.ruler
+  const other = ruler.sex === 'male' ? 'female' : 'male'
+  const record = g.records.seirone!
+  const reigned: GameState = {
+    ...g,
+    records: {
+      ...g.records,
+      seirone: { ...record, longestReign: { ...record.longestReign!, sex: other } },
+    },
+  }
+  const longest = rows(summaryView(reigned, rules, text, 'seirone'), 'Realm')['Longest reign']!
+  const title = (sex: 'male' | 'female') =>
+    text.t(`ui.title.kingdom.ruler.${sex}`, { name: '' }).trim()
+  expect(longest.startsWith(title(other))).toBe(true)
 })

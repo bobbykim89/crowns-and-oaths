@@ -1,3 +1,4 @@
+import type { Sex } from './dynasty-rules'
 import type { Ledger } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -14,7 +15,7 @@ export interface CountryRecord {
   /** The day the current ruler took the throne (the start day for the first). */
   reignStart: number
   /** The longest finished reign: its ruler and its days; null until a reign ends. */
-  longestReign: { given: string; regnal: number; days: number } | null
+  longestReign: { given: string; regnal: number; sex: Sex; days: number } | null
   wars: { fought: number; won: number; lost: number; drawn: number }
   /** Provinces gained and lost by any means, and the most held at once, with the day. */
   provinces: { gained: number; lost: number; most: number; mostDay: number }
@@ -139,13 +140,13 @@ export function recordCede(state: GameState, from: string | null, to: string | n
 export function recordCrowned(
   state: GameState,
   country: string,
-  old: { given: string; regnal: number } | null,
+  old: { given: string; regnal: number; sex: Sex } | null,
 ): GameState {
   return withRecord(state, country, (r) => {
     const days = state.day - r.reignStart
     const longer =
       old !== null && (r.longestReign === null || days > r.longestReign.days)
-        ? { given: old.given, regnal: old.regnal, days }
+        ? { given: old.given, regnal: old.regnal, sex: old.sex, days }
         : r.longestReign
     return { ...r, rulers: r.rulers + 1, reignStart: state.day, longestReign: longer }
   })
