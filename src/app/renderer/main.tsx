@@ -8,9 +8,10 @@ if (!root) throw new Error('Missing #root element')
 const windowApi = window.gameWindow
 const contentApi = window.gameContent
 const savesApi = window.gameSaves
-if (!windowApi || !contentApi || !savesApi)
+const settingsApi = window.gameSettings
+if (!windowApi || !contentApi || !savesApi || !settingsApi)
   throw new Error(
-    'Missing window.gameWindow, window.gameContent or window.gameSaves: the preload did not run',
+    'Missing window.gameWindow, window.gameContent, window.gameSaves or window.gameSettings: the preload did not run',
   )
 
 createRoot(root).render(

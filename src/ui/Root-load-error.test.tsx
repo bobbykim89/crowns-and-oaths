@@ -18,7 +18,12 @@ test('an error thrown while checking the pack reaches the error screen', async (
   render(
     <Root
       savesApi={memorySaves()}
-      windowApi={{ toggleFullscreen: () => {}, quit: () => {} }}
+      windowApi={{
+        toggleFullscreen: () => {},
+        setFullscreen: () => {},
+        onFullscreenChange: () => () => {},
+        quit: () => {},
+      }}
       contentApi={{ loadBasePack: () => Promise.resolve({}) }}
       AppComponent={() => <div data-testid="app" />}
     />,

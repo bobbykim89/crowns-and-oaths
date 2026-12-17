@@ -25,6 +25,18 @@ test('toggle-fullscreen flips the window fullscreen state', () => {
   expect(t.full).toBe(false)
 })
 
+test('set-fullscreen sets the flag it is given, and ignores anything else', () => {
+  const t = target()
+  handleWindowCommand(WINDOW_CHANNELS.setFullscreen, t, true)
+  expect(t.full).toBe(true)
+  handleWindowCommand(WINDOW_CHANNELS.setFullscreen, t, true)
+  expect(t.full).toBe(true)
+  handleWindowCommand(WINDOW_CHANNELS.setFullscreen, t, 'no')
+  expect(t.full).toBe(true)
+  handleWindowCommand(WINDOW_CHANNELS.setFullscreen, t, false)
+  expect(t.full).toBe(false)
+})
+
 test('quit closes the window', () => {
   const t = target()
   handleWindowCommand(WINDOW_CHANNELS.quit, t)

@@ -2,10 +2,19 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { CONTENT_CHANNELS, type GameContentApi } from '../content-api'
 import { SAVE_CHANNELS, type GameSavesApi } from '../save-api'
-import { WINDOW_CHANNELS, type GameWindowApi } from '../window-api'
+import { SETTINGS_CHANNELS, type GameSettingsApi } from '../settings-api'
+import { FULLSCREEN_CHANGED, WINDOW_CHANNELS, type GameWindowApi } from '../window-api'
 
 const api: GameWindowApi = {
   toggleFullscreen: () => ipcRenderer.send(WINDOW_CHANNELS.toggleFullscreen),
+  setFullscreen: (on) => ipcRenderer.send(WINDOW_CHANNELS.setFullscreen, on),
+  onFullscreenChange(listener) {
+    const forward = (_event: Electron.IpcRendererEvent, on: unknown) => {
+      if (typeof on === 'boolean') listener(on)
+    }
+    ipcRenderer.on(FULLSCREEN_CHANGED, forward)
+    return () => ipcRenderer.removeListener(FULLSCREEN_CHANGED, forward)
+  },
   quit: () => ipcRenderer.send(WINDOW_CHANNELS.quit),
 }
 
@@ -25,3 +34,10 @@ const saves: GameSavesApi = {
 }
 
 contextBridge.exposeInMainWorld('gameSaves', saves)
+
+const settings: GameSettingsApi = {
+  read: () => ipcRenderer.invoke(SETTINGS_CHANNELS.read),
+  change: (patch) => ipcRenderer.invoke(SETTINGS_CHANNELS.change, patch),
+}
+
+contextBridge.exposeInMainWorld('gameSettings', settings)

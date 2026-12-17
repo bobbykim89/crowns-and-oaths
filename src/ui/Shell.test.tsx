@@ -29,7 +29,12 @@ function manualFrames() {
   return { source, advance: (seconds: number) => act(() => listeners.forEach((l) => l(seconds))) }
 }
 
-const windowApi = () => ({ toggleFullscreen: vi.fn(), quit: vi.fn() })
+const windowApi = () => ({
+  toggleFullscreen: vi.fn(),
+  setFullscreen: vi.fn(),
+  onFullscreenChange: () => () => {},
+  quit: vi.fn(),
+})
 const press = (action: Parameters<MapViewProps['onAction']>[0]) =>
   act(() => mapProps.onAction(action))
 const date = () => screen.getByTestId('date').textContent

@@ -123,6 +123,8 @@ function renderApp(
   const calls: string[] = []
   const windowApi = {
     toggleFullscreen: () => calls.push('fullscreen'),
+    setFullscreen: (on: boolean) => calls.push(`fullscreen ${on}`),
+    onFullscreenChange: () => () => {},
     quit: () => calls.push('quit'),
   }
   const app = (

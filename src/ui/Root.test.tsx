@@ -13,7 +13,12 @@ import { Root } from './Root'
 
 afterEach(cleanup)
 
-const windowApi = (): GameWindowApi => ({ toggleFullscreen: vi.fn(), quit: vi.fn() })
+const windowApi = (): GameWindowApi => ({
+  toggleFullscreen: vi.fn(),
+  setFullscreen: vi.fn(),
+  onFullscreenChange: () => () => {},
+  quit: vi.fn(),
+})
 
 type ShellProps = Pick<AppProps, 'windowApi' | 'content' | 'saves'>
 let appProps: ShellProps | null = null
