@@ -371,6 +371,7 @@ export const UI_TEXT = {
   logGreatRevoltBeaten: 'ui.log.greatRevoltBeaten',
   logGreatRevoltBrokeAway: 'ui.log.greatRevoltBrokeAway',
   logColonySettled: 'ui.log.colonySettled',
+  logDecision: 'ui.log.decision',
   logTreatySigned: 'ui.log.treatySigned',
   logTreatyBroken: 'ui.log.treatyBroken',
   logOnlyTouching: 'ui.log.onlyTouching',

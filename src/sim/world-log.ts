@@ -38,6 +38,8 @@ export type LogEntry =
     }
   /** A colony `country` settled. */
   | { day: number; kind: 'colonySettled'; country: string; province: string }
+  /** A committing (once-only) decision `country` took. */
+  | { day: number; kind: 'decision'; country: string; decision: string }
 
 /** A log entry before it is dated: `withLog` dates it today. */
 export type NewLogEntry = LogEntry extends infer E

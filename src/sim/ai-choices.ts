@@ -1,10 +1,9 @@
-import { incomeOf } from './ai-armies'
 import { attacksOf, meterTargetOf } from './ai-factions'
 import { isFriend, isRival, profileOf, rivalOf } from './ai-rules'
 import { landNeighbours, readyForWar } from './ai-war'
 import { isFederation } from './diplomacy'
 import type { EventTargets } from './economy-state'
-import { effectFood, effectGold } from './event-effects'
+import { effectFood, effectGold, monthOfTax } from './event-effects'
 import type { Effect, EventOption, GameEvent, PlainEffect } from './event-rules'
 import { factionOf, metersOf } from './faction-rules'
 import { mul, toNumber, type Fixed } from './fixed'
@@ -149,10 +148,14 @@ function effectScore(
   }
 }
 
-/** Gold as months of `country`'s income (at least 1 gold) times its gold weight. */
+/**
+ * Gold as months of `country`'s tax (at least 1 gold), the unit events and decisions price in, times its gold
+ * weight. (Its net income would weigh an importer's gold many times over: Seirone's trade bill takes most of
+ * its tax.)
+ */
 function goldScore(state: GameState, rules: GameRules, country: string, gold: Fixed): number {
-  const income = Math.max(1, toNumber(incomeOf(state, country)))
-  return (toNumber(gold) / income) * toNumber(profileOf(rules, country).weights.gold)
+  const month = Math.max(1, toNumber(monthOfTax(state, rules, country)))
+  return (toNumber(gold) / month) * toNumber(profileOf(rules, country).weights.gold)
 }
 
 /**

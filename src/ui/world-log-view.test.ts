@@ -156,6 +156,17 @@ test('a great revolt and a colony settled read as news', () => {
   ])
 })
 
+test('a committing decision reads "<country> decided: <decision>"', () => {
+  const g = newGame(rules, 1, player)
+  const log: LogEntry[] = [
+    { day: g.day, kind: 'decision', country: 'himesh', decision: 'claim_kush_throne' },
+  ]
+  const rows = worldLogView({ ...g, log }, rules, text, player, false).rows
+  expect(rows.map((r) => r.text)).toEqual([
+    `${name('himesh')} decided: ${text.t('decision.claim_kush_throne.name')}`,
+  ])
+})
+
 test('a raid reads "Mercia raided the shores of Muberk off <zone>"', () => {
   const g = newGame(rules, 1, player)
   const log: LogEntry[] = [

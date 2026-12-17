@@ -42,6 +42,7 @@ function countriesOf(entry: LogEntry): readonly string[] {
       return [entry.member]
     case 'greatRevolt':
     case 'colonySettled':
+    case 'decision':
       return [entry.country]
   }
 }
@@ -108,6 +109,11 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
         province: text.has(provinceNameKey(entry.province))
           ? t(provinceNameKey(entry.province))
           : entry.province,
+      })
+    case 'decision':
+      return t(UI_TEXT.logDecision, {
+        country: name(entry.country),
+        decision: t(`decision.${entry.decision}.name`),
       })
   }
 }

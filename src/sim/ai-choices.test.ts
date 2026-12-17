@@ -26,6 +26,12 @@ test('stability counts its points, a relation its sign with a rival', () => {
   expect(score([])).toBe(0)
 })
 
+test('gold counts in months of tax, times the gold weight', () => {
+  // The unit events and decisions price in; before the first month ends, a month at today's rate.
+  expect(score([{ kind: 'gold', months: fixed(2) }])).toBeCloseTo(6)
+  expect(score([{ kind: 'gold', months: fixed(-1) }])).toBeCloseTo(-3)
+})
+
 test("a gamble's outcomes count by their stated chances", () => {
   const gamble: Effect = {
     kind: 'gamble',

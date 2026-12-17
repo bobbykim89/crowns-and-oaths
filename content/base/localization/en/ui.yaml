@@ -446,6 +446,7 @@ ui:
     greatRevoltBeaten: '{cause} was put down in {country}'
     greatRevoltBrokeAway: '{cause} broke away from {country}'
     colonySettled: '{country} settled {province}'
+    decision: '{country} decided: {decision}'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us
