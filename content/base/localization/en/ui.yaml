@@ -89,6 +89,15 @@ ui:
     load: Load
     settings: Settings
     exitGame: Exit Game
+    exitToTitle: Exit to title
+    leaveAsk: Leave this game? Its progress will be lost.
+    leave: Leave
+    stay: Stay
+  titleScreen:
+    name: Crowns and Oaths
+    continue: Continue
+    newGame: New game
+    quit: Quit
   panel:
     close: Close
     comingInPhase: 'Coming in Phase {phase}'

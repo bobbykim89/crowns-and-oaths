@@ -1037,3 +1037,29 @@ kbd {
 .world-log li .link-button {
   text-align: left;
 }
+
+/* The title screen's buttons, one above another. */
+.title-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 220px;
+}
+
+/* A yes-or-no question over the game menu. */
+.confirm-dialog {
+  width: 320px;
+}
+
+.confirm-dialog p {
+  margin: 0 0 8px;
+}
+
+.confirm-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.confirm-buttons > * {
+  flex: 1;
+}

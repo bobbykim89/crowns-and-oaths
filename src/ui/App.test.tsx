@@ -638,6 +638,12 @@ test('after Seirone leaves the federation, the top bar shows no meter, not the p
   expect(screen.queryByText(/Faction meter: placeholder/)).toBeNull()
 })
 
+test('the game plays the country it was given', () => {
+  renderApp({ startGame: newGame(content.rules, 2, 'leon') })
+  // Leon's meter is the bond with its colonies; Seirone's would be Federation Dominance.
+  expect(screen.getByTestId('stat-faction').textContent).toMatch(/^Bond/)
+})
+
 test("the province panel's Diplomacy link opens the panel on the owner", () => {
   const leonMap: GameMap = {
     ...map,

@@ -20,7 +20,9 @@ const render = (ui: ReactElement) =>
 test('the game menu: Resume sends Esc, Exit Game exits, the rest are disabled for Phase 14', () => {
   const seen: ActionId[] = []
   let exited = 0
-  render(<GameMenu onAction={(a) => seen.push(a)} onExit={() => exited++} />)
+  render(
+    <GameMenu onAction={(a) => seen.push(a)} onExit={() => exited++} onExitToTitle={() => {}} />,
+  )
   expect(screen.getByRole('dialog', { name: 'Game menu' }).getAttribute('aria-modal')).toBe('true')
   fireEvent.click(screen.getByTitle('Resume (Esc)'))
   fireEvent.click(screen.getByTitle('Exit Game'))
@@ -38,12 +40,30 @@ test('the game menu: Resume sends Esc, Exit Game exits, the rest are disabled fo
 })
 
 test('the menu lists its buttons in order', () => {
-  render(<GameMenu onAction={() => {}} onExit={() => {}} />)
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} />)
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
     'Resume',
     'Save',
     'Load',
     'Settings',
+    'Exit to title',
     'Exit Game',
   ])
+})
+
+test('Exit to title asks, then leaves', () => {
+  let left = 0
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => left++} />)
+  const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Exit to title' }))
+  ask()
+  const question = screen.getByRole('dialog', {
+    name: 'Leave this game? Its progress will be lost.',
+  })
+  expect(question.textContent).toContain('Leave this game? Its progress will be lost.')
+  fireEvent.click(screen.getByRole('button', { name: 'Stay' }))
+  expect(screen.queryByRole('dialog', { name: /Leave this game/ })).toBeNull()
+  expect(left).toBe(0)
+  ask()
+  fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
+  expect(left).toBe(1)
 })

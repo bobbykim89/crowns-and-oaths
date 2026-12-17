@@ -125,3 +125,26 @@ test('under StrictMode, a stale load that settles last is ignored', async () => 
   expect(screen.getAllByTestId('app')).toHaveLength(1)
   expect(screen.queryByTestId('error-screen')).toBeNull()
 })
+
+test('the app opens on the title screen', async () => {
+  const files = await readPackFiles('content/base')
+  render(<Root windowApi={windowApi()} contentApi={contentApi(files)} />)
+  const title = await screen.findByTestId('title-screen')
+  expect(title.querySelector('h1')!.textContent).toBe('Crowns and Oaths')
+  const buttons = screen.getAllByRole('button')
+  expect(buttons.map((b) => b.textContent)).toEqual([
+    'Continue',
+    'New game',
+    'Load',
+    'Settings',
+    'Quit',
+  ])
+  expect(buttons.map((b) => b.getAttribute('aria-disabled'))).toEqual([
+    'true',
+    null,
+    'true',
+    'true',
+    null,
+  ])
+  expect(buttons[0]!.title).toBe('Continue — Coming in Phase 14')
+})

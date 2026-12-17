@@ -126,8 +126,13 @@ export interface AppProps {
   seed?: number
   /** What drives the clock. Defaults to the browser's animation frames; tests drive it by hand. */
   frames?: FrameSource
-  /** A game to start from instead of a new one; tests set up a battle with it. */
+  /**
+   * The game to play, as the title screen started it; it plays its player's country. Without one (tests), a
+   * new game of the default country.
+   */
   startGame?: GameState
+  /** Leaves the game for the title screen. */
+  onExitToTitle?: () => void
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
@@ -143,6 +148,7 @@ export function App({
   seed,
   frames = animationFrames,
   startGame,
+  onExitToTitle,
 }: AppProps) {
   const { map } = content
   const [state, dispatch] = useReducer(uiReducer, content.wiki.start, createInitialUiState)
@@ -157,7 +163,7 @@ export function App({
   )
   const [gameSeed] = useState(() => seed ?? randomSeed())
   const pageVisible = usePageVisible()
-  const player = content.defaultCountry
+  const startPlayer = startGame?.player ?? content.defaultCountry
   // Time passes only while the player can see and act: unpaused, no game menu, window not hidden. An event
   // waiting for an answer holds it too; the clock itself stops on the day one arrives.
   // e2e builds roll no events of their own; their tests fire them through the hook.
@@ -167,12 +173,13 @@ export function App({
     speeds: content.speeds,
     text: content.text,
     seed: gameSeed,
-    player,
+    player: startPlayer,
     start: startGame,
     running: !state.paused && !state.menuOpen && pageVisible,
     speed: state.speed,
     frames,
   })
+  const player = game.player ?? startPlayer
   const held = (game.countries[player]?.pending.length ?? 0) > 0
   const heldRef = useRef(held)
   heldRef.current = held
@@ -210,11 +217,11 @@ export function App({
     [transform, content, player],
   )
   const stats = useMemo(
-    () => topBarView(game, content.rules, content.defaultCountry, content.text),
+    () => topBarView(game, content.rules, player, content.text),
     [game, content],
   )
   const stability = useMemo(
-    () => stabilityView(game, content.rules, content.defaultCountry, content.text),
+    () => stabilityView(game, content.rules, player, content.text),
     [game, content],
   )
   // The map's stability shades change only on a 1st or when a building stands: keyed on what they read.
@@ -627,13 +634,7 @@ export function App({
     () =>
       selectedKey === null
         ? null
-        : provinceEconomyView(
-            game,
-            content.rules,
-            selectedKey,
-            content.text,
-            content.defaultCountry,
-          ),
+        : provinceEconomyView(game, content.rules, selectedKey, content.text, player),
     [game, content, selectedKey],
   )
   return (
@@ -769,7 +770,7 @@ export function App({
                   port={militaryPortView(game, content.rules, content.text, player, selected.key)}
                   colony={colonyView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => handleProvinceClick(null)}
-                  onCommand={(command) => apply(content.defaultCountry, command)}
+                  onCommand={(command) => apply(player, command)}
                 />
               )}
               {state.openPanel === 'wiki' ? (
@@ -783,16 +784,10 @@ export function App({
                 />
               ) : state.openPanel === 'government' ? (
                 <GovernmentPanel
-                  view={governmentView(
-                    game,
-                    content.rules,
-                    content.defaultCountry,
-                    content.text,
-                    provinceName,
-                  )}
-                  advisors={advisorsView(game, content.rules, content.defaultCountry, content.text)}
-                  family={familyView(game, content.rules, content.defaultCountry, content.text)}
-                  onCommand={(command) => apply(content.defaultCountry, command)}
+                  view={governmentView(game, content.rules, player, content.text, provinceName)}
+                  advisors={advisorsView(game, content.rules, player, content.text)}
+                  family={familyView(game, content.rules, player, content.text)}
+                  onCommand={(command) => apply(player, command)}
                   onSelectProvince={selectProvinceByKey}
                   onClose={() => handleAction('panel.government')}
                 />
@@ -917,7 +912,13 @@ export function App({
             </main>
             <BottomBar state={state} onAction={handleAction} />
           </div>
-          {state.menuOpen && <GameMenu onAction={handleAction} onExit={() => windowApi.quit()} />}
+          {state.menuOpen && (
+            <GameMenu
+              onAction={handleAction}
+              onExit={() => windowApi.quit()}
+              onExitToTitle={() => onExitToTitle?.()}
+            />
+          )}
         </div>
       </WikiLinksProvider>
     </ContentProvider>
