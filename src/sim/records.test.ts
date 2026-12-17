@@ -7,7 +7,19 @@ import { breakawayDay, rebelsDay } from './rebels'
 import { makePeace, separatePeace } from './peace'
 import { declareWar, joinWar } from './war-sides'
 import { monthsToDays } from './modifiers'
-import { setRevolt, testRules, withColonies, withEast, withProvince, withWar } from './test-rules'
+import {
+  addArmy,
+  setRevolt,
+  testRules,
+  withColonies,
+  withEast,
+  withProvince,
+  withWar,
+} from './test-rules'
+import { advanceDay } from './game'
+import { emptyLedger } from './economy-state'
+import { fixed } from './fixed'
+import { goldIncome } from './records'
 import type { GameRules } from './game'
 
 const rules = testRules()
@@ -135,4 +147,54 @@ test('a separate peace is lost for the leaver only', () => {
   expect(after.records.east!.wars.lost).toBe(1)
   expect(after.records.north!.wars).toEqual(s.records.north!.wars)
   expect(after.records.south!.wars).toEqual(s.records.south!.wars)
+})
+
+test('days at war and the largest army are counted each day', () => {
+  const s = withWar(start(), ['north'], ['south'])
+  const armed = addArmy(
+    addArmy(s, rules, 'army-91', 'north', 'a', ['levy', 'levy']),
+    rules,
+    'army-92',
+    'north',
+    'b',
+    ['levy'],
+  )
+  const regiments = Object.values(armed.military.armies)
+    .filter((a) => a.country === 'north')
+    .reduce((sum, a) => sum + a.regiments.length, 0)
+  const day = advanceDay(armed, rules)
+  expect(day.records.north!.daysAtWar).toBe(1)
+  expect(day.records.south!.daysAtWar).toBe(1)
+  expect(day.records.north!.largestArmy).toEqual({ regiments, day: day.day })
+  // At peace the count stands, and a smaller army doesn't lower the most.
+  const rest = { ...day.military.armies }
+  delete rest['army-91']
+  const after = advanceDay(
+    { ...day, war: { ...day.war, wars: [] }, military: { ...day.military, armies: rest } },
+    rules,
+  )
+  expect(after.records.north!.daysAtWar).toBe(1)
+  expect(after.records.north!.largestArmy).toEqual({ regiments, day: day.day })
+})
+
+test("a month's gold income is the sum of its gold lines above 0", () => {
+  const ledger = emptyLedger()
+  const gold = { ...ledger.gold, tax: fixed(5), upkeep: -fixed(3), trade: fixed(2) }
+  expect(goldIncome({ ...ledger, gold })).toBe(fixed(7))
+})
+
+test("a closed month adds its gold income, and January 149's is the start income", () => {
+  let s = start()
+  const first = s.day
+  while (s.day < first + 30) s = advanceDay(s, rules)
+  expect(s.records.north!.goldEarned).toBe(0)
+  s = advanceDay(s, rules) // 1 February: January closes
+  const january = goldIncome(s.countries.north!.lastMonth!)
+  expect(january).toBeGreaterThan(0)
+  expect(s.records.north!.goldEarned).toBe(january)
+  expect(s.records.north!.start.income).toBe(january)
+  while (s.day < first + 59) s = advanceDay(s, rules) // 1 March: February closes
+  const february = goldIncome(s.countries.north!.lastMonth!)
+  expect(s.records.north!.goldEarned).toBe(january + february)
+  expect(s.records.north!.start.income).toBe(january)
 })

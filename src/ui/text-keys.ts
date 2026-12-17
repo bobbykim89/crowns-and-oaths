@@ -815,6 +815,7 @@ export const UI_TEXT = {
   warNotTakeable: 'ui.war.refusal.notTakeable',
   warLastProvince: 'ui.war.refusal.lastProvince',
   warTooDear: 'ui.war.refusal.tooDear',
+  campaignNotAsked: 'ui.campaign.refusal.notAsked',
   warWontAccept: 'ui.war.refusal.wontAccept',
   warSides: 'ui.war.sides',
   warHeading: 'ui.war.heading',

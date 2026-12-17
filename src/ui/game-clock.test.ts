@@ -91,3 +91,16 @@ test('the transform edits the game in place, for the e2e hook', () => {
   c.transform((s) => ({ ...s, day: s.day + 3 }))
   expect(c.state.day).toBe(before + 3)
 })
+
+test("the clock doesn't run while the campaign holds it", () => {
+  const s = newGame(RULES, 1, 'seirone')
+  const c = new GameClock(RULES, speeds, { ...s, campaign: { fallen: false, yearEnd: 'asking' } })
+  expect(c.held).toBe(true)
+  expect(c.tick(0.25, true, 5)).toBe(0)
+  const fallen = new GameClock(RULES, speeds, {
+    ...s,
+    campaign: { fallen: true, yearEnd: 'ahead' },
+  })
+  expect(fallen.held).toBe(true)
+  expect(fallen.tick(0.25, true, 5)).toBe(0)
+})

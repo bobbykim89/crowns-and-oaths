@@ -1251,6 +1251,9 @@ ui:
     locked: 'Needs {needs}'
     noneActive: Nothing is being researched there
     noGold: The treasury is empty
+  campaign:
+    refusal:
+      notAsked: The campaign hasn't reached the year 500
   coming:
     phase14: Coming in Phase 14
   wiki:

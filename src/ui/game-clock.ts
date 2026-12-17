@@ -2,6 +2,7 @@ import type { SpeedTable } from '../data/content/load-content'
 import {
   advanceDay,
   applyCommand,
+  campaignHeld,
   type Command,
   type CommandResult,
   type GameRules,
@@ -50,8 +51,12 @@ export class GameClock {
     this.current = edit(this.current)
   }
 
-  /** Whether an event waits for the player's answer: the clock can't run until it's answered. */
+  /**
+   * Whether an event waits for the player's answer, the realm has fallen, or the year-500 question waits:
+   * the clock can't run until then.
+   */
   get held(): boolean {
+    if (campaignHeld(this.current)) return true
     const player = this.current.player
     return player !== null && (this.current.countries[player]?.pending.length ?? 0) > 0
   }

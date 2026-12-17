@@ -1,3 +1,4 @@
+import type { Ledger } from './economy-state'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { REBELS } from './military'
@@ -302,4 +303,48 @@ export function recordGreatRevolt(
     ...r,
     greatRevolts: { ...r.greatRevolts, [stage]: r.greatRevolts[stage] + 1 },
   }))
+}
+
+/** A month's gold income: its gold lines above 0, before any expense. */
+export function goldIncome(ledger: Ledger): Fixed {
+  return Object.values(ledger.gold).reduce((sum, line) => sum + Math.max(0, line), 0)
+}
+
+/** `country`'s month closed with `ledger`: its income is earned, and the first month's is the start income. */
+export function recordMonth(state: GameState, country: string, ledger: Ledger): GameState {
+  const income = goldIncome(ledger)
+  return withRecord(state, country, (r) => ({
+    ...r,
+    goldEarned: r.goldEarned + income,
+    start: r.start.income === null ? { ...r.start, income } : r.start,
+  }))
+}
+
+/** The day's end for every record: a day at war for each country fighting, and the largest army raised. */
+export function recordsDay(state: GameState, rules: GameRules): GameState {
+  const regiments = new Map<string, number>()
+  for (const army of Object.values(state.military.armies)) {
+    regiments.set(army.country, (regiments.get(army.country) ?? 0) + army.regiments.length)
+  }
+  const fighting = new Set<string>()
+  for (const war of state.war.wars) {
+    for (const id of [...war.sides.attackers, ...war.sides.defenders]) fighting.add(id)
+  }
+  const records = { ...state.records }
+  for (const id of rules.countries) {
+    const record = records[id]
+    if (!record) continue
+    const now = regiments.get(id) ?? 0
+    const atWar = fighting.has(id)
+    if (!atWar && now <= record.largestArmy.regiments) continue
+    records[id] = {
+      ...record,
+      daysAtWar: record.daysAtWar + (atWar ? 1 : 0),
+      largestArmy:
+        now > record.largestArmy.regiments
+          ? { regiments: now, day: state.day }
+          : record.largestArmy,
+    }
+  }
+  return { ...state, records }
 }

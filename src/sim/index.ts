@@ -1,6 +1,7 @@
 // Game rules only. No imports from render/, ui/, input/ or app/, and no DOM or Electron APIs.
 // Enforced by eslint.config.js and src/sim/tsconfig.json.
 export * from './calendar'
+export * from './campaign'
 export * from './commands'
 export * from './construction'
 export * from './decisions'
@@ -60,6 +61,7 @@ export * from './event-firing'
 export * from './event-rules'
 export * from './fixed'
 export * from './game'
+export * from './records'
 export * from './advisor-rules'
 export * from './advisors'
 export * from './government-rules'

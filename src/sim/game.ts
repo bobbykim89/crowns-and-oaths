@@ -2,7 +2,8 @@ import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
 import type { DifficultyRules } from './difficulty'
-import { startingRecords, type CountryRecord } from './records'
+import { recordsDay, startingRecords, type CountryRecord } from './records'
+import { CAMPAIGN_START, campaignDay, type CampaignState } from './campaign'
 import type { Decision, EventRules } from './event-rules'
 import { startingDiplomacy, type DiplomacyState } from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
@@ -168,6 +169,8 @@ export interface GameState {
   difficulty: string
   /** Every country's campaign record, from the start day. */
   records: Readonly<Record<string, CountryRecord>>
+  /** Whether the player's realm has fallen, and where the year-500 question stands. */
+  campaign: CampaignState
 }
 
 /**
@@ -201,6 +204,7 @@ export function newGame(
     ai,
     difficulty,
     records: {},
+    campaign: CAMPAIGN_START,
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -280,10 +284,16 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * player's meters move, then stability closes, then revolts roll, then manpower follows and its pool
  * refills, then on 1 January the player's commander candidates roll and its yearly events are scheduled.
  * Then, every day, the royal families are born and die, then diplomacy runs, and last, the player's yearly
- * events due today fire and events roll. The player's tasks are checked after the military. Never changes
+ * events due today fire and events roll. The player's tasks are checked after the military. At the day's end
+ * the records count it, and then the campaign checks for a fallen realm and the year 500. Never changes
  * `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
+  return campaignDay(recordsDay(dayOf(state, rules), rules), rules)
+}
+
+/** The day's work, before the records and the campaign look at its end. */
+function dayOf(state: GameState, rules: GameRules): GameState {
   const worked = researchDay(
     navyDay(
       tasksDay(

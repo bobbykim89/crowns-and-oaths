@@ -75,6 +75,8 @@ export type Command =
   | { type: 'nameHeir'; person: string }
   /** Run a dark option against a child or the ruler. */
   | { type: 'plot'; plot: string; person: string }
+  /** Play on past 1 January 500, once the year-500 question is asked. */
+  | { type: 'keepPlaying' }
   | DiplomacyCommand
   | TradeCommand
   | MilitaryCommand
@@ -123,6 +125,9 @@ export function commandRefusal(
   country: string,
   command: Command,
 ): Refusal | null {
+  if (command.type === 'keepPlaying') {
+    return state.campaign.yearEnd === 'asking' ? null : refuse('ui.campaign.refusal.notAsked')
+  }
   if (command.type === 'answerEvent' || command.type === 'dismissEvent') {
     const here = state.countries[country]
     if (!here) return refuse('ui.build.notYours')
@@ -278,6 +283,9 @@ function applyChecked(
   }
   if (isColonyCommand(command)) {
     return { ok: true, state: applyColonyCommand(state, rules, country, command) }
+  }
+  if (command.type === 'keepPlaying') {
+    return { ok: true, state: { ...state, campaign: { ...state.campaign, yearEnd: 'kept' } } }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!
