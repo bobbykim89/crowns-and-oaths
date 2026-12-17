@@ -92,6 +92,8 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
         startGame={screen.start}
         onExitToTitle={() => setScreen({ kind: 'title' })}
         onCampaignEnd={(game, fallen) => setScreen({ kind: 'summary', game, fallen })}
+        saves={saves}
+        onLoad={play}
       />
     )
   }

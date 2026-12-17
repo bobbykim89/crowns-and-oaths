@@ -90,7 +90,7 @@ ui:
     settings: Settings
     exitGame: Exit Game
     exitToTitle: Exit to title
-    leaveAsk: Leave this game? Its progress will be lost.
+    leaveAsk: Leave this game? Progress since your last save is lost.
     leave: Leave
     stay: Stay
   factionSelect:

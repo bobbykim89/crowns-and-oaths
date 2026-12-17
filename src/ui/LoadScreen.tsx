@@ -97,17 +97,7 @@ export function LoadScreen({ saves, stamp, onLoad, onBack, askFirst, escapeKey }
               className={row.refusal === null ? 'save-row' : 'save-row refused'}
               data-testid="save-row"
             >
-              <div className="save-row-text">
-                <strong>{row.name}</strong>
-                {row.kind !== null && <span className="save-kind">{row.kind}</span>}
-                {row.country !== null && (
-                  <span>
-                    {row.country} · {row.date}
-                  </span>
-                )}
-                {row.savedAt !== null && <span>{row.savedAt}</span>}
-                {row.refusal !== null && <span className="save-refusal">{row.refusal}</span>}
-              </div>
+              <SaveRowText row={row} />
               <div className="save-row-buttons">
                 {row.refusal === null && (
                   <GameButton
@@ -145,6 +135,23 @@ export function LoadScreen({ saves, stamp, onLoad, onBack, askFirst, escapeKey }
           onNo={() => setAsking(null)}
         />
       )}
+    </div>
+  )
+}
+
+/** A save's name, kind, country and dates, and why it can't load: the text of a row in a save list. */
+export function SaveRowText({ row }: { row: SaveRow }) {
+  return (
+    <div className="save-row-text">
+      <strong>{row.name}</strong>
+      {row.kind !== null && <span className="save-kind">{row.kind}</span>}
+      {row.country !== null && (
+        <span>
+          {row.country} · {row.date}
+        </span>
+      )}
+      {row.savedAt !== null && <span>{row.savedAt}</span>}
+      {row.refusal !== null && <span className="save-refusal">{row.refusal}</span>}
     </div>
   )
 }

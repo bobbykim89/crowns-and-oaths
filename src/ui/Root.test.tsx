@@ -15,8 +15,9 @@ afterEach(cleanup)
 
 const windowApi = (): GameWindowApi => ({ toggleFullscreen: vi.fn(), quit: vi.fn() })
 
-let appProps: AppProps | null = null
-function StubApp(props: AppProps) {
+type ShellProps = Pick<AppProps, 'windowApi' | 'content' | 'saves'>
+let appProps: ShellProps | null = null
+function StubApp(props: ShellProps) {
   appProps = props
   return <div data-testid="app" />
 }

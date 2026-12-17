@@ -9,6 +9,8 @@ import { ContentProvider } from './content-context'
 
 afterEach(cleanup)
 
+const opens = { onOpenSave: () => {}, onOpenLoad: () => {} }
+
 const content = await loadBaseContent()
 const render = (ui: ReactElement) =>
   renderBare(ui, {
@@ -17,30 +19,39 @@ const render = (ui: ReactElement) =>
     ),
   })
 
-test('the game menu: Resume sends Esc, Exit Game exits, the rest are disabled for Phase 14', () => {
+test('the game menu: Resume sends Esc, Exit Game exits, Save and Load open their screens', () => {
   const seen: ActionId[] = []
+  const opened: string[] = []
   let exited = 0
   render(
-    <GameMenu onAction={(a) => seen.push(a)} onExit={() => exited++} onExitToTitle={() => {}} />,
+    <GameMenu
+      onAction={(a) => seen.push(a)}
+      onExit={() => exited++}
+      onExitToTitle={() => {}}
+      onOpenSave={() => opened.push('save')}
+      onOpenLoad={() => opened.push('load')}
+    />,
   )
   expect(screen.getByRole('dialog', { name: 'Game menu' }).getAttribute('aria-modal')).toBe('true')
   fireEvent.click(screen.getByTitle('Resume (Esc)'))
   fireEvent.click(screen.getByTitle('Exit Game'))
-  for (const title of [
-    'Save (Ctrl+S) — Coming in Phase 14',
-    'Load — Coming in Phase 14',
-    'Settings — Coming in Phase 14',
-  ]) {
-    const button = screen.getByTitle(title)
-    expect(button.getAttribute('aria-disabled')).toBe('true')
+  for (const name of ['Save', 'Load']) {
+    const button = screen.getByRole('button', { name })
+    expect(button.getAttribute('aria-disabled')).toBeNull()
     fireEvent.click(button)
   }
+  expect(screen.getByTitle('Load').getAttribute('aria-disabled')).toBeNull()
+  // Settings waits for a later part of Phase 14.
+  const settings = screen.getByTitle('Settings — Coming in Phase 14')
+  expect(settings.getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(settings)
   expect(seen).toEqual(['menu.escape'])
+  expect(opened).toEqual(['save', 'load'])
   expect(exited).toBe(1)
 })
 
 test('the menu lists its buttons in order', () => {
-  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} />)
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} {...opens} />)
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
     'Resume',
     'Save',
@@ -51,15 +62,15 @@ test('the menu lists its buttons in order', () => {
   ])
 })
 
-test('Exit to title asks, then leaves', () => {
+test('Exit to title asks "Leave this game? Progress since your last save is lost.", then leaves', () => {
   let left = 0
-  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => left++} />)
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => left++} {...opens} />)
   const ask = () => fireEvent.click(screen.getByRole('button', { name: 'Exit to title' }))
   ask()
   const question = screen.getByRole('dialog', {
-    name: 'Leave this game? Its progress will be lost.',
+    name: 'Leave this game? Progress since your last save is lost.',
   })
-  expect(question.textContent).toContain('Leave this game? Its progress will be lost.')
+  expect(question.textContent).toContain('Leave this game? Progress since your last save is lost.')
   fireEvent.click(screen.getByRole('button', { name: 'Stay' }))
   expect(screen.queryByRole('dialog', { name: /Leave this game/ })).toBeNull()
   expect(left).toBe(0)
@@ -69,7 +80,7 @@ test('Exit to title asks, then leaves', () => {
 })
 
 test('End campaign shows only once the player kept playing, and asks first', () => {
-  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} />)
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} {...opens} />)
   expect(screen.queryByRole('button', { name: 'End campaign' })).toBeNull()
   cleanup()
   let ended = 0
@@ -79,6 +90,7 @@ test('End campaign shows only once the player kept playing, and asks first', () 
       onExit={() => {}}
       onExitToTitle={() => {}}
       onEndCampaign={() => ended++}
+      {...opens}
     />,
   )
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([

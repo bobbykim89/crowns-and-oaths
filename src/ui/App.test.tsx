@@ -25,7 +25,11 @@ import {
   withProvince,
   withRelation,
 } from '../sim/test-rules'
+import { memorySaves } from '../../tests/support/memory-saves'
+import type { GameSavesApi } from '../app/save-api'
+import { encodeState, newSaveHeader, readHeader } from '../data/saves/save-file'
 import { App } from './App'
+import { currentStamp } from './build-info'
 import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
 import { withWar } from '../sim/test-rules'
@@ -111,6 +115,8 @@ function renderApp(
     content?: typeof content
     startGame?: GameState
     onCampaignEnd?: (game: GameState, fallen: boolean) => void
+    saves?: GameSavesApi
+    onLoad?: (game: GameState) => void
   } = {},
 ) {
   const calls: string[] = []
@@ -127,6 +133,8 @@ function renderApp(
       seed={options.seed ?? 2}
       startGame={options.startGame}
       onCampaignEnd={options.onCampaignEnd}
+      saves={options.saves ?? memorySaves()}
+      onLoad={options.onLoad ?? (() => {})}
     />
   )
   render(options.strict ? <StrictMode>{app}</StrictMode> : app)
@@ -1230,4 +1238,76 @@ test('the year 500 pauses the game, and it stays paused after Keep playing', () 
   f.advance(0.2)
   f.advance(0.2)
   expect(date()).toBe('1 January 500')
+})
+
+/** Opens the game menu, then its Save or Load button. */
+function openMenuScreen(button: 'Save' | 'Load') {
+  press('menu.escape')
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: 'Game menu' })).getByRole('button', { name: button }),
+  )
+}
+
+test('saving from the menu writes the game as it stands, and says so', async () => {
+  const { source, advance } = manualFrames()
+  const saves = memorySaves()
+  renderApp({ frames: source, saves })
+  press('speed.pause')
+  advance(1)
+  press('speed.pause')
+  const day = date()
+  openMenuScreen('Save')
+  const dialog = screen.getByRole('dialog', { name: 'Save' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  await screen.findByText('Game saved')
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+  expect(saves.files.size).toBe(1)
+  const [saved] = [...saves.files.values()]
+  const header = readHeader(saved!.header)!
+  expect(header.kind).toBe('manual')
+  expect(header.country).toBe(content.defaultCountry)
+  const state = JSON.parse(saved!.state) as GameState
+  expect(state.day).toBe(header.day)
+  expect(date()).toBe(day)
+  expect(header.name).toContain(day)
+})
+
+test('loading from the menu asks, then hands the game to the Shell', async () => {
+  const saves = memorySaves()
+  const other = newGame(content.rules, 5, content.defaultCountry)
+  await saves.write(
+    newSaveHeader(other, currentStamp(content), 'manual', 'Earlier', 1_000),
+    encodeState(other),
+  )
+  const onLoad = vi.fn<(game: GameState) => void>()
+  renderApp({ saves, onLoad })
+  openMenuScreen('Load')
+  const [row] = await screen.findAllByTestId('save-row')
+  fireEvent.click(within(row!).getByRole('button', { name: 'Load' }))
+  const ask = screen.getByRole('dialog', {
+    name: 'Load Earlier? Progress since your last save is lost.',
+  })
+  expect(onLoad).not.toHaveBeenCalled()
+  fireEvent.click(within(ask).getByRole('button', { name: 'Load' }))
+  await vi.waitFor(() => expect(onLoad).toHaveBeenCalled())
+  expect(encodeState(onLoad.mock.calls[0]![0])).toBe(encodeState(other))
+})
+
+test("a failed write says the game couldn't be saved", async () => {
+  const saves = { ...memorySaves(), write: () => Promise.reject(new Error('disk full')) }
+  renderApp({ saves })
+  openMenuScreen('Save')
+  const dialog = screen.getByRole('dialog', { name: 'Save' })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  expect(await screen.findByText("The game couldn't be saved")).toBeTruthy()
+  expect(screen.queryByText('Game saved')).toBeNull()
+})
+
+test('Esc on the Save screen goes back to the game menu', () => {
+  renderApp()
+  openMenuScreen('Save')
+  expect(screen.getByRole('dialog', { name: 'Save' })).toBeTruthy()
+  press('menu.escape')
+  expect(screen.queryByRole('dialog', { name: 'Save' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
 })

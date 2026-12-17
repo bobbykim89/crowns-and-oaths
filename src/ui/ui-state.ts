@@ -40,6 +40,8 @@ export interface UiState {
   /** The naval battle shown in the left panel instead, its marker marked. */
   selectedNavalBattle: string | null
   menuOpen: boolean
+  /** What the open game menu shows: its buttons, the Save dialog or the Load screen. */
+  menuScreen: MenuScreen
   mapMode: MapModeId
   paused: boolean
   speed: Speed
@@ -54,6 +56,8 @@ export interface UiState {
   /** Picking sea zones on the map for a fleet's patrol (any number), raid or landing support (one), or null. */
   picking: Picking | null
 }
+
+export type MenuScreen = 'main' | 'save' | 'load'
 
 export interface Picking {
   kind: 'patrol' | 'raid' | 'support'
@@ -72,6 +76,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     selectedFleet: null,
     selectedNavalBattle: null,
     menuOpen: false,
+    menuScreen: 'main',
     mapMode: 'political',
     paused: true,
     speed: 1,
@@ -97,6 +102,8 @@ export type UiEvent =
   /** Shows a wiki article, opening the wiki if it's closed. Later phases' tooltip links use this too. */
   | { type: 'wikiOpen'; articleId: string }
   | { type: 'wikiBack' }
+  /** Shows a screen of the open game menu. */
+  | { type: 'menuScreen'; screen: MenuScreen }
   /** Opens the Diplomacy panel on a country, from a row or a province's link. */
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
@@ -197,9 +204,19 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
     const wiki = goBack(state.wiki)
     return wiki === state.wiki ? state : { ...state, wiki }
   }
+  if (event.type === 'menuScreen') {
+    return !state.menuOpen || state.menuScreen === event.screen
+      ? state
+      : { ...state, menuScreen: event.screen }
+  }
   const { action } = event
-  // The game menu is modal: only Esc gets through.
-  if (state.menuOpen) return action === 'menu.escape' ? { ...state, menuOpen: false } : state
+  // The game menu is modal: only Esc gets through. On Save or Load it goes back to the menu's buttons.
+  if (state.menuOpen) {
+    if (action !== 'menu.escape') return state
+    return state.menuScreen === 'main'
+      ? { ...state, menuOpen: false }
+      : { ...state, menuScreen: 'main' }
+  }
   if (action === 'menu.escape') return escape(state)
 
   const panel = PANELS.find((p) => p.action === action)
@@ -262,7 +279,7 @@ function escape(state: UiState): UiState {
   if (state.selectedBattle !== null) return { ...state, selectedBattle: null }
   if (state.selectedArmy !== null) return { ...state, selectedArmy: null }
   if (state.selectedProvinceId !== null) return { ...state, selectedProvinceId: null }
-  return { ...state, menuOpen: true }
+  return { ...state, menuOpen: true, menuScreen: 'main' }
 }
 
 /** Opens a side panel. The wiki pauses the game: the player has stopped to read. */
