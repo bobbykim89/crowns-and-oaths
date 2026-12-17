@@ -1,5 +1,6 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
+import { colonyMove } from './ai-colonies'
 import { diplomacyMove } from './ai-diplomacy'
 import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
@@ -149,6 +150,7 @@ type OneStep = (state: GameState, rules: GameRules, country: string) => Command 
 const ONE_EACH: readonly OneStep[] = [
   diplomacyMove,
   decisionMove,
+  colonyMove,
   routeMove,
   buildMove,
   advisorMove,

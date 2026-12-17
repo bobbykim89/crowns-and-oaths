@@ -1,0 +1,52 @@
+import { expensesOf } from './ai-economy'
+import { profileOf } from './ai-rules'
+import { exploreProblem, siteCost } from './colonization'
+import { colonyCommandCost, colonyCommandRefusal, type ColonyCommand } from './colony-commands'
+import type { Command } from './commands'
+import type { GameRules, GameState } from './game'
+
+// The AI's colonization (Leon's `colonizes` habit): settle what it has explored, else explore the cheapest
+// native land next to its colonies, keeping its gold reserve.
+
+/** The refusals that mean only that it can't pay yet. */
+const SHORT_OF = new Set(['ui.event.needGold', 'ui.event.needFood', 'ui.colony.needManpower'])
+
+/**
+ * `country`'s colonization this think, or null: for a profile with the `colonizes` habit, settling an explored
+ * site of its own (in map order) it may settle, else, with fewer than `sites` sites, exploring the native
+ * province next to its colonies whose exploring costs least (ties to map order); each only when its gold covers
+ * `reserveMonths` of last month's expenses plus the cost. An explored site it can settle but can't yet afford
+ * is saved for, not passed over.
+ */
+export function colonyMove(state: GameState, rules: GameRules, country: string): Command | null {
+  const sites = profileOf(rules, country).habits.colonizes?.sites
+  const here = state.countries[country]
+  if (sites === undefined || !here || !rules.factions.colonization) return null
+  const floor = rules.ai.reserveMonths * expensesOf(state, country)
+  const covered = (command: ColonyCommand) =>
+    here.stock.gold >= floor + colonyCommandCost(state, rules, command).gold
+  let mine = 0
+  for (const p of rules.provinces) {
+    const site = state.colonization[p.key]
+    if (site?.country !== country) continue
+    mine++
+    if (site.stage !== 'explored') continue
+    const settle: ColonyCommand = { type: 'settle', province: p.key }
+    const refusal = colonyCommandRefusal(state, rules, country, settle)
+    // Only what it lacks the means for is waited on; a site it can't settle otherwise (natives hold it) is not.
+    if (refusal !== null && !SHORT_OF.has(refusal.reason)) continue
+    return refusal === null && covered(settle) ? settle : null
+  }
+  if (mine >= sites) return null
+  let cheapest: { province: string; gold: number } | null = null
+  for (const p of rules.provinces) {
+    if (exploreProblem(state, rules, country, p.key) !== null) continue
+    const gold = siteCost(rules, p.key, 'explore', null).gold
+    if (cheapest === null || gold < cheapest.gold) cheapest = { province: p.key, gold }
+  }
+  if (cheapest === null) return null
+  const explore: ColonyCommand = { type: 'explore', province: cheapest.province }
+  if (colonyCommandRefusal(state, rules, country, explore) !== null || !covered(explore))
+    return null
+  return explore
+}
