@@ -88,6 +88,7 @@ import {
 } from './research-content'
 import {
   checkCoalUnits,
+  checkGoals,
   checkFactions,
   checkSlaveShares,
   toSlaveShares,
@@ -390,6 +391,17 @@ export function loadContent(
       scenario.meters,
       eventIds,
       regions ? new Set(regions.regions.map((r) => r.id)) : null,
+      report,
+    )
+  }
+  if (countries && factionsFile) {
+    checkGoals(
+      factionsFile,
+      {
+        regions: regions ? new Set(regions.regions.map((r) => r.id)) : null,
+        countries: new Set(countries.map((c) => c.id)),
+        decisions: decisionsFile ? new Set(decisionsFile.decisions.map((d) => d.id)) : null,
+      },
       report,
     )
   }

@@ -1,6 +1,7 @@
 import type { Condition } from './event-rules'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import type { FactionGoal } from './goals'
 import type { StatKind } from './research-rules'
 
 // Factions: each faction's signature meters, as data. A meter has a range, a start, a monthly drift, named
@@ -210,6 +211,8 @@ export interface FactionRules {
   emigration: { faction: string; share: Fixed; belowStability: Fixed; times: number } | null
   /** Exploring and settling native land next to a colony. Null: nobody colonizes. */
   colonization: ColonizationRules | null
+  /** Each faction's goal; a faction absent has none. */
+  goals: Readonly<Record<string, FactionGoal>>
 }
 
 /** How the natives answer an exploration. */
@@ -256,6 +259,7 @@ export function emptyFactionRules(): FactionRules {
     coalition: null,
     emigration: null,
     colonization: null,
+    goals: {},
   }
 }
 

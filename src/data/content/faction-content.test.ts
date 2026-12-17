@@ -502,3 +502,24 @@ test("Leon's colonization loads, and names factions and regions that exist", asy
   expect(found).toContain('colonization: unknown region "nowhere"')
   expect(found).toContain("the responses' chances must add up to 100, not 90")
 })
+
+test("a goal's region, country, meter and decision must exist, and its line is a text key", () => {
+  const goal = (conditions: unknown[]) =>
+    factionsWith((f) => {
+      ;(f.factions[0] as unknown as { goal: unknown }).goal = { stars: 2, conditions }
+    })
+  const unknown = problems(
+    goal([
+      { kind: 'ownsRegion', region: 'atlantis' },
+      { kind: 'ownsStartOf', country: 'nobody' },
+      { kind: 'meterAtLeast', meter: 'nothing', value: 20 },
+      { kind: 'tookDecision', decision: 'never' },
+    ]),
+  )
+  expect(unknown).toContain('unknown region "atlantis"')
+  expect(unknown).toContain('unknown country "nobody"')
+  expect(unknown).toContain('unknown meter "nothing"')
+  expect(unknown).toContain('unknown decision "never"')
+  // A known goal needs its line in English.
+  expect(problems(goal([{ kind: 'holdsStart' }]))).toContain('faction.testers.goal')
+})

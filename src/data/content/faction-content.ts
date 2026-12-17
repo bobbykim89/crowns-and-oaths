@@ -5,7 +5,9 @@ import {
   PROVINCE_STATS,
   type BandEffect,
   type ColonizationRules,
+  type FactionGoal,
   type FactionRules,
+  type GoalCondition,
   type MeterInput,
   type MeterRules,
   type MeterTrigger,
@@ -180,8 +182,28 @@ const coalSchema = z.strictObject({
   weakUnits: z.array(id),
 })
 
+/** A faction's goal: its stars and its conditions, all of which must hold when the campaign ends. */
+const goalSchema = z.strictObject({
+  stars: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  conditions: z
+    .array(
+      z.discriminatedUnion('kind', [
+        z.strictObject({ kind: z.literal('ownsRegion'), region: id }),
+        z.strictObject({ kind: z.literal('holdsStart') }),
+        z.strictObject({ kind: z.literal('meterAtLeast'), meter: id, value: points }),
+        z.strictObject({ kind: z.literal('noColonyBrokeAway') }),
+        z.strictObject({ kind: z.literal('laneDominance'), atLeast: points }),
+        z.strictObject({ kind: z.literal('ownsStartOf'), country: id }),
+        z.strictObject({ kind: z.literal('tookDecision'), decision: id }),
+      ]),
+    )
+    .min(1),
+})
+
 export const factionsSchema = z.strictObject({
-  factions: z.array(z.strictObject({ id, meters: z.array(meterSchema) })),
+  factions: z.array(
+    z.strictObject({ id, meters: z.array(meterSchema), goal: goalSchema.optional() }),
+  ),
   raidsAtPeace: z.array(id).default([]),
   /** Relation lost a month per raid at peace that took from a country (a positive number). */
   peaceRaidRelation: z.number().min(0),
@@ -451,7 +473,53 @@ export function toFactionRules(
             times: file.emigration.times,
           },
     colonization: file.colonization ? toColonization(file.colonization) : null,
+    goals: Object.fromEntries(
+      file.factions.flatMap((f) => (f.goal ? [[f.id, toGoal(f.goal)]] : [])),
+    ),
   }
+}
+
+type GoalFile = NonNullable<FactionsFile['factions'][number]['goal']>
+
+function toGoal(goal: GoalFile): FactionGoal {
+  return {
+    stars: goal.stars,
+    conditions: goal.conditions.map((c): GoalCondition => {
+      if (c.kind === 'meterAtLeast') return { ...c, value: fixed(c.value) }
+      if (c.kind === 'laneDominance') return { ...c, atLeast: fixed(c.atLeast) }
+      return c
+    }),
+  }
+}
+
+/** Every region, country, meter and decision a goal names must exist (a set is null while its file is broken). */
+export function checkGoals(
+  file: FactionsFile,
+  known: {
+    regions: ReadonlySet<string> | null
+    countries: ReadonlySet<string>
+    decisions: ReadonlySet<string> | null
+  },
+  report: Report,
+): void {
+  file.factions.forEach((f, fi) => {
+    const meters = new Set(f.meters.map((m) => m.id))
+    f.goal?.conditions.forEach((c, ci) => {
+      const at = `factions.${fi}.goal.conditions.${ci}`
+      if (c.kind === 'ownsRegion' && known.regions && !known.regions.has(c.region)) {
+        report(FACTION_FILE, at, `${f.id}: unknown region "${c.region}"`)
+      }
+      if (c.kind === 'ownsStartOf' && !known.countries.has(c.country)) {
+        report(FACTION_FILE, at, `${f.id}: unknown country "${c.country}"`)
+      }
+      if (c.kind === 'meterAtLeast' && !meters.has(c.meter)) {
+        report(FACTION_FILE, at, `${f.id}: unknown meter "${c.meter}"`)
+      }
+      if (c.kind === 'tookDecision' && known.decisions && !known.decisions.has(c.decision)) {
+        report(FACTION_FILE, at, `${f.id}: unknown decision "${c.decision}"`)
+      }
+    })
+  })
 }
 
 function toColonization(c: NonNullable<FactionsFile['colonization']>): ColonizationRules {
@@ -674,6 +742,7 @@ export function factionTextKeys(file: FactionsFile | undefined): string[] {
   return [
     ...file.factions.flatMap((f) => [
       `faction.${f.id}.name`,
+      ...(f.goal ? [`faction.${f.id}.goal`] : []),
       ...f.meters.flatMap((m) => [
         `meter.${m.id}.name`,
         ...m.bands.map((_, i) => `meter.${m.id}.band.${i}`),

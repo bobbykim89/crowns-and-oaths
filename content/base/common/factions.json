@@ -2,6 +2,7 @@
   "factions": [
     {
       "id": "seirone",
+      "goal": { "stars": 2, "conditions": [{ "kind": "ownsRegion", "region": "aravell" }] },
       "meters": [
         {
           "id": "federationDominance",
@@ -30,6 +31,13 @@
     },
     {
       "id": "aidmir",
+      "goal": {
+        "stars": 3,
+        "conditions": [
+          { "kind": "holdsStart" },
+          { "kind": "meterAtLeast", "meter": "legitimacy", "value": 20 }
+        ]
+      },
       "meters": [
         {
           "id": "legitimacy",
@@ -68,6 +76,10 @@
     },
     {
       "id": "leon",
+      "goal": {
+        "stars": 2,
+        "conditions": [{ "kind": "noColonyBrokeAway" }, { "kind": "laneDominance", "atLeast": 50 }]
+      },
       "meters": [
         {
           "id": "bond",
@@ -98,6 +110,7 @@
     },
     {
       "id": "mercia",
+      "goal": { "stars": 2, "conditions": [{ "kind": "ownsStartOf", "country": "leon" }] },
       "meters": [
         {
           "id": "councilPower",
@@ -136,6 +149,7 @@
     },
     {
       "id": "muberk",
+      "goal": { "stars": 1, "conditions": [{ "kind": "ownsRegion", "region": "midland" }] },
       "meters": [
         {
           "id": "balanceOfPower",
@@ -187,6 +201,10 @@
     },
     {
       "id": "kush",
+      "goal": {
+        "stars": 3,
+        "conditions": [{ "kind": "tookDecision", "decision": "claim_kush_throne" }]
+      },
       "meters": [
         {
           "id": "casteRigidity",

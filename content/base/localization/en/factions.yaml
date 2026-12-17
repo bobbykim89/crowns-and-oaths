@@ -1,16 +1,22 @@
 faction:
   seirone:
     name: 'Seirone'
+    goal: 'Retake Aravell, the motherland: own all twelve of its provinces.'
   aidmir:
     name: 'Aidmir'
+    goal: 'Hold the falling empire: keep every province held in 149, with legitimacy out of danger everywhere.'
   leon:
     name: 'Leon'
+    goal: 'Keep the colonies loyal: let none break away, and hold 50 dominance on the colonial lanes.'
   mercia:
     name: 'Mercia'
+    goal: "Break Leon's hold: take at least one province Leon held in 149."
   muberk:
     name: 'Muberk'
+    goal: 'Repair the empire: own the Midland.'
   kush:
     name: 'The Kush kingdoms'
+    goal: 'Unite the blessed land: claim the Kush throne.'
   federation:
     name: 'The Northern Federation'
 meter:
