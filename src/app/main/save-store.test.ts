@@ -123,3 +123,11 @@ test('a missing folder lists nothing, and deleting removes the save', async () =
   await store.remove(file)
   expect(await store.list()).toEqual([])
 })
+
+test('two writes at once both land, the later one last', async () => {
+  const { store } = await fresh()
+  const quick = header({ kind: 'quick', name: 'quick' })
+  const files = await Promise.all([store.write(quick, '"first"'), store.write(quick, '"second"')])
+  expect(files).toEqual(['quick.crowns', 'quick.crowns'])
+  expect((await store.read('quick.crowns'))?.state).toBe('"second"')
+})

@@ -44,6 +44,8 @@ function show(store: ReturnType<typeof memorySaves>, onSave = vi.fn(() => Promis
 const nameBox = () => screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement
 const saveButton = () =>
   within(screen.getByRole('dialog', { name: 'Save' })).getByRole('button', { name: 'Save' })
+/** Waits until the list has arrived and Save can be pressed. */
+const listed = () => vi.waitFor(() => expect(saveButton().getAttribute('aria-disabled')).toBeNull())
 
 test('it lists the saves already made, newest first', async () => {
   const store = await folder([
@@ -59,6 +61,7 @@ test('it lists the saves already made, newest first', async () => {
 test('the name starts as the country and date, and Save writes it', async () => {
   const { onSave } = show(await folder([]))
   expect(nameBox().value).toBe('Seirone, 1 January 149')
+  await listed()
   fireEvent.click(saveButton())
   await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith('Seirone, 1 January 149'))
 })
@@ -90,6 +93,7 @@ test('an existing name asks before saving over it; a name differing in case does
 
 test('an empty name greys Save; names are trimmed and cut at 60', async () => {
   const { onSave } = show(await folder([]))
+  await listed()
   fireEvent.change(nameBox(), { target: { value: '   ' } })
   expect(saveButton().getAttribute('aria-disabled')).toBe('true')
   fireEvent.click(saveButton())
@@ -100,14 +104,34 @@ test('an empty name greys Save; names are trimmed and cut at 60', async () => {
   await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith('a'.repeat(60)))
 })
 
-test('a failed save says so and stays open; Back and Esc go back', async () => {
+test('a failed save says so and stays open; Back goes back', async () => {
   const { onBack } = show(
     await folder([]),
     vi.fn(() => Promise.resolve(false)),
   )
+  await listed()
   fireEvent.click(saveButton())
   expect(await screen.findByText("The game couldn't be saved")).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-  fireEvent.keyDown(nameBox(), { key: 'Escape' })
-  expect(onBack).toHaveBeenCalledTimes(2)
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test('Save waits for the list, so a name already used always asks', async () => {
+  const store = await folder([{ name: 'Seirone, 1 January 149', savedAt: 1_000 }])
+  let release!: () => void
+  const listed = store.list()
+  const slow = {
+    ...store,
+    list: () => new Promise<Awaited<typeof listed>>((r) => (release = () => void listed.then(r))),
+  }
+  const { onSave } = show(slow as typeof store)
+  expect(saveButton().getAttribute('aria-disabled')).toBe('true')
+  fireEvent.keyDown(nameBox(), { key: 'Enter' })
+  fireEvent.click(saveButton())
+  expect(onSave).not.toHaveBeenCalled()
+  release()
+  await vi.waitFor(() => expect(saveButton().getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(saveButton())
+  expect(screen.getByRole('dialog', { name: /already exists/ })).toBeTruthy()
+  expect(onSave).not.toHaveBeenCalled()
 })

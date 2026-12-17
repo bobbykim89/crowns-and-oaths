@@ -57,6 +57,20 @@ test('Ctrl+S quick saves, and Load lists it marked "Quick save"', async () => {
   await expect(row).toContainText('Quick save')
 })
 
+test('Esc in the Save dialog goes back to the game menu', async () => {
+  await launch()
+  await startNewGame(page)
+  await page.keyboard.press('Escape')
+  await page
+    .getByRole('dialog', { name: 'Game menu' })
+    .getByRole('button', { name: 'Save' })
+    .click()
+  await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog', { name: 'Save' })).toHaveCount(0)
+  await expect(page.getByRole('dialog', { name: 'Game menu' })).toBeVisible()
+})
+
 test('a save from another version is refused with its reason, and can be deleted', async () => {
   const userData = await newUserData()
   try {

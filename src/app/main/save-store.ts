@@ -90,29 +90,38 @@ export function saveStore(dir: string): GameSavesApi {
       })),
     )
 
+  const writeNow = async (header: SaveHeader, state: string): Promise<string> => {
+    if (!isHeader(header)) throw new Error('Not a save header')
+    const autos =
+      header.kind === 'auto'
+        ? (await list())
+            .filter((e) => AUTOSAVES.includes(e.file))
+            .map((e) => ({
+              file: e.file,
+              savedAt:
+                typeof (e.header as SaveHeader | null)?.savedAt === 'number'
+                  ? (e.header as SaveHeader).savedAt
+                  : null,
+            }))
+        : []
+    const file = saveFileFor(header, autos)
+    await mkdir(dir, { recursive: true })
+    // Written beside the old save, then renamed over it: a crash mid-write never destroys a save.
+    const temp = join(dir, `${file}.tmp`)
+    await writeFile(temp, encodeSaveFile(header, state))
+    await rename(temp, join(dir, file))
+    return file
+  }
+
+  // One write at a time: two at once would share a temp file, or pick the same autosave slot.
+  let writing: Promise<unknown> = Promise.resolve()
+
   return {
     list,
-    async write(header, state) {
-      if (!isHeader(header)) throw new Error('Not a save header')
-      const autos =
-        header.kind === 'auto'
-          ? (await list())
-              .filter((e) => AUTOSAVES.includes(e.file))
-              .map((e) => ({
-                file: e.file,
-                savedAt:
-                  typeof (e.header as SaveHeader | null)?.savedAt === 'number'
-                    ? (e.header as SaveHeader).savedAt
-                    : null,
-              }))
-          : []
-      const file = saveFileFor(header, autos)
-      await mkdir(dir, { recursive: true })
-      // Written beside the old save, then renamed over it: a crash mid-write never destroys a save.
-      const temp = join(dir, `${file}.tmp`)
-      await writeFile(temp, encodeSaveFile(header, state))
-      await rename(temp, join(dir, file))
-      return file
+    write(header, state) {
+      const next = writing.then(() => writeNow(header, state))
+      writing = next.catch(() => {})
+      return next
     },
     async read(file) {
       if (!SAVE_FILE.test(file)) return null

@@ -29,7 +29,8 @@ export function SaveDialog({ saves, defaultName, onSave, onBack }: SaveDialogPro
   const content = useContent()
   const { t } = content.text
   const stamp = useMemo(() => currentStamp(content), [content])
-  const [entries, setEntries] = useState<readonly RawSaveEntry[]>([])
+  // Null until the list arrives: until then nobody knows which names are taken, so Save waits.
+  const [entries, setEntries] = useState<readonly RawSaveEntry[] | null>(null)
   const [name, setName] = useState(defaultName)
   const [asking, setAsking] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -41,16 +42,18 @@ export function SaveDialog({ saves, defaultName, onSave, onBack }: SaveDialogPro
       (list) => {
         if (current) setEntries(list)
       },
-      () => {},
+      () => {
+        if (current) setEntries([])
+      },
     )
     return () => {
       current = false
     }
   }, [saves])
 
-  const rows = useMemo(() => saveRows(entries, content, stamp), [entries, content, stamp])
+  const rows = useMemo(() => saveRows(entries ?? [], content, stamp), [entries, content, stamp])
   const finalName = name.trim().slice(0, SAVE_NAME_MAX)
-  const taken = entries.some((e) => {
+  const taken = (entries ?? []).some((e) => {
     const header = readHeader(e.header)
     return header?.kind === 'manual' && header.name === finalName
   })
@@ -64,8 +67,9 @@ export function SaveDialog({ saves, defaultName, onSave, onBack }: SaveDialogPro
       setFailed(!ok)
     })
   }
+  const ready = finalName !== '' && !saving && entries !== null
   const trySave = () => {
-    if (finalName === '' || saving) return
+    if (!ready) return
     if (taken) setAsking(true)
     else save()
   }
@@ -98,9 +102,9 @@ export function SaveDialog({ saves, defaultName, onSave, onBack }: SaveDialogPro
             maxLength={SAVE_NAME_MAX}
             autoFocus
             onChange={(e) => setName(e.target.value)}
+            // Esc goes through to the hotkeys, which take the menu back to its buttons.
             onKeyDown={(e) => {
               if (e.key === 'Enter') trySave()
-              if (e.key === 'Escape') onBack()
             }}
           />
         </label>
@@ -113,7 +117,7 @@ export function SaveDialog({ saves, defaultName, onSave, onBack }: SaveDialogPro
           <GameButton
             label={t(UI_TEXT.savesSave)}
             tooltip={t(UI_TEXT.savesSave)}
-            disabled={finalName === '' || saving}
+            disabled={!ready}
             onPress={trySave}
           />
           <GameButton

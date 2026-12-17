@@ -1259,7 +1259,10 @@ test('saving from the menu writes the game as it stands, and says so', async () 
   const day = date()
   openMenuScreen('Save')
   const dialog = screen.getByRole('dialog', { name: 'Save' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  const save = within(dialog).getByRole('button', { name: 'Save' })
+  // Save waits for the list of saves.
+  await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(save)
   await screen.findByText('Game saved')
   expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
   expect(saves.files.size).toBe(1)
@@ -1299,7 +1302,10 @@ test("a failed write says the game couldn't be saved", async () => {
   renderApp({ saves })
   openMenuScreen('Save')
   const dialog = screen.getByRole('dialog', { name: 'Save' })
-  fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }))
+  const save = within(dialog).getByRole('button', { name: 'Save' })
+  // Save waits for the list of saves.
+  await vi.waitFor(() => expect(save.getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(save)
   expect(await screen.findByText("The game couldn't be saved")).toBeTruthy()
   expect(screen.queryByText('Game saved')).toBeNull()
 })
@@ -1367,4 +1373,14 @@ test('no autosave on the day a game starts or loads', async () => {
   const { saves } = playFrom({ year: 151, month: 1, day: 1 })
   await act(async () => {})
   expect(saves.files.size).toBe(0)
+})
+
+test('Esc in the Save name box goes back to the game menu, not to the map', () => {
+  renderApp()
+  openMenuScreen('Save')
+  // A key in a text box reaches the box first, then the hotkeys, which let Esc through.
+  fireEvent.keyDown(screen.getByRole('textbox', { name: 'Name' }), { key: 'Escape' })
+  press('menu.escape')
+  expect(screen.queryByRole('dialog', { name: 'Save' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
 })
