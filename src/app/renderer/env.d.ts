@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import type { GameContentApi } from '../content-api'
+import type { GameSavesApi } from '../save-api'
 import type { GameWindowApi } from '../window-api'
 
 declare global {
@@ -13,5 +14,7 @@ declare global {
     gameWindow?: GameWindowApi
     /** Set by the preload: reads content packs through the main process. */
     gameContent?: GameContentApi
+    /** Set by the preload: lists, writes, reads and deletes saves through the main process. */
+    gameSaves?: GameSavesApi
   }
 }

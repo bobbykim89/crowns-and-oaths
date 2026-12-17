@@ -1,3 +1,7 @@
+import { rmSync } from 'node:fs'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import {
   _electron as electron,
   expect,
@@ -5,19 +9,33 @@ import {
   type Page,
 } from '@playwright/test'
 
+/** A new, empty user-data folder for one launch of the app, so a test never touches the player's saves. */
+export function newUserData(): Promise<string> {
+  return mkdtemp(join(tmpdir(), 'crowns-e2e-'))
+}
+
 /**
  * Launches the built app (package.json "main" → out/main/index.js; run `pnpm build:e2e` first).
  * Playwright adds --no-sandbox on Linux unless told otherwise, so the sandbox is turned back on here
  * to test the app the way players run it. `env` is added to the app's environment, for e2e-only settings such
- * as `CROWNS_CONTENT_DIR`, which points the e2e build at a copy of the content.
+ * as `CROWNS_CONTENT_DIR`, which points the e2e build at a copy of the content. The app keeps its saves in
+ * `userData`, or in a new empty folder that is deleted when the app closes.
  */
-export function launchApp(
-  options: { env?: Record<string, string> } = {},
+export async function launchApp(
+  options: { env?: Record<string, string>; userData?: string } = {},
 ): Promise<ElectronApplication> {
-  const env = options.env
-    ? { ...(process.env as Record<string, string>), ...options.env }
-    : undefined
-  return electron.launch({ args: ['.'], chromiumSandbox: true, env })
+  const userData = options.userData ?? (await newUserData())
+  const env = {
+    ...(process.env as Record<string, string>),
+    ...options.env,
+    CROWNS_USER_DATA_DIR: userData,
+  }
+  const app = await electron.launch({ args: ['.'], chromiumSandbox: true, env })
+  // A folder made here goes when the app closes: Chromium's cache fills it with a few megabytes.
+  if (options.userData === undefined) {
+    app.once('close', () => rmSync(userData, { recursive: true, force: true }))
+  }
+  return app
 }
 
 interface CameraReading {
