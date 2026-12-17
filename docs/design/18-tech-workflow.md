@@ -142,6 +142,17 @@ development, test and e2e builds. A save records both and the base pack's versio
 matches all three. e2e launches point the user-data folder at a new temporary folder through
 `CROWNS_USER_DATA_DIR`.
 
+Settings (Phase 14c) live in `settings.json` in the same user-data folder, kept by the main process
+(`src/app/main/settings-store.ts`). The window reaches the file through the preload bridge
+`window.gameSettings`: `read` gives the file as it is, and `change` merges a patch over it, written to a `.tmp`
+file and renamed, one write at a time. `src/data/settings/` checks it field by field with Zod, so a damaged
+field takes its default and the rest are kept, and a missing or damaged file means the defaults. The player's
+keys are stored as their changes over the bindings table. The window is fullscreen's one source of truth: the
+main process opens the window fullscreen when the file says so, and on every enter or leave of fullscreen
+(F11, the Settings toggle or the window manager) records it in the file and tells the window through
+`window.gameWindow.onFullscreenChange`. The keyboard layout comes from Chromium's
+`navigator.keyboard.getLayoutMap()`, read once at startup; without it, key names are QWERTY's.
+
 The map's shapes come from a painted image, `map/provinces.png` (Phase 4b). The loader decodes it with
 exact colors (fast-png, no color management), gives each pixel its province, and traces each border once,
 simplified and shared by both neighbors, so the PixiJS renderer draws outlines that always meet. Clicking a

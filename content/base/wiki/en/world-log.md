@@ -1,7 +1,7 @@
 ---
 title: The World log
 topic: controls
-order: 7
+order: 8
 keywords: world log, log, news, history, events abroad, wars declared, peace, coalition, treaties, raids, notices, l, great revolts, colonies, decisions, federation
 ---
 

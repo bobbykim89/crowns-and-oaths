@@ -162,6 +162,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'using-the-wiki',
       'moving-the-map',
       'hotkeys',
+      'settings',
       'panels-and-menu',
       'map-modes',
       'game-speed',

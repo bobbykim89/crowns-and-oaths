@@ -1,7 +1,7 @@
 ---
 title: Game speed and pausing
 topic: controls
-order: 6
+order: 7
 keywords: pause, time, speed, date, faster, slower, resume, clock
 ---
 
