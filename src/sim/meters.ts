@@ -261,6 +261,18 @@ export function meterValue(
   return current.regions?.[region] ?? null
 }
 
+/** `country`'s `meter`: its lowest region's value for a regional meter; null when it has none. */
+export function lowestMeterValue(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  meter: string,
+): Fixed | null {
+  const regions = meterRegions(state, rules, country, meter)
+  if (regions.length === 0) return meterValue(state, rules, country, meter)
+  return Math.min(...regions.map((r) => meterValue(state, rules, country, meter, r)!))
+}
+
 /** The regions a regional meter has a value in, in map order; none for a country meter. */
 export function meterRegions(
   state: GameState,

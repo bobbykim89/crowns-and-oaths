@@ -23,6 +23,8 @@ import { applyMilitaryCommand } from './military-commands'
 import { cargoOf } from './navy'
 import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
 import { siegeDays } from './sieges'
+import { hasSlaveRegiments } from './legitimacy'
+import { lowestMeterValue, meterRegions, meterValue } from './meters'
 import { atWar, inAnyWar } from './war'
 
 // The AI's armies: what each country recruits at its think, and the order each army takes when it is due
@@ -311,12 +313,67 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
     const sail = landingOrder(state, rules, army, reached())
     if (sail !== undefined) return sail
   }
-  const place = siege ?? station(state, rules, army, reached(), claimed)
+  const held = atWarNow ? null : suppressionPlace(state, rules, army, reached, claimed)
+  const place = siege ?? held ?? station(state, rules, army, reached(), claimed)
   // Where no place it can reach feeds it and it doesn't fit where it stands, it splits.
   const starving =
     idle && army.regiments.length > 1 && !fitsIn(state, rules, army, claimed, army.province)
   if ((place === null || !place.fed) && starving) return { type: 'splitArmy', army: army.id }
   return goTo(army, place?.key ?? null)
+}
+
+/**
+ * Where `army` stands to hold a region down, for a profile with the `suppression` habit, or null: its country's
+ * regions whose meter is below `below`, lowest first (ties to map order), one army each among its armies
+ * without slave regiments in number order; each takes the lowest left that it can reach, and stands in its own
+ * province there with the fewest steps.
+ */
+function suppressionPlace(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  reached: () => Map<string, number>,
+  claimed: Map<string, number>,
+): Place | null {
+  const country = army.country
+  const profile = profileOf(rules, country)
+  const below = profile.habits.suppression?.below
+  const meter = profile.meter?.id
+  if (below === undefined || meter === undefined || hasSlaveRegiments(rules, army)) return null
+  const regionOrder = new Map<string, number>()
+  for (const p of rules.provinces) {
+    if (p.region !== undefined && !regionOrder.has(p.region))
+      regionOrder.set(p.region, regionOrder.size)
+  }
+  const restless = meterRegions(state, rules, country, meter)
+    .map((region) => ({ region, value: meterValue(state, rules, country, meter, region)! }))
+    .filter((r) => r.value < below)
+    .sort((x, y) => x.value - y.value || regionOrder.get(x.region)! - regionOrder.get(y.region)!)
+    .map((r) => r.region)
+  if (restless.length === 0) return null
+  // Its own provinces of `region` it holds that `steps` reach.
+  const heldIn = (region: string, steps: Map<string, number>) =>
+    ownedBy(state, rules, country)
+      .filter(
+        (p) => p.region === region && controllerOf(state, p.key) === country && steps.has(p.key),
+      )
+      .map((p) => p.key)
+  const taken = new Set<string>()
+  const armies = Object.values(state.military.armies)
+    .filter((a) => a.country === country && a.number <= army.number && !hasSlaveRegiments(rules, a))
+    .sort((x, y) => x.number - y.number)
+  for (const a of armies) {
+    const steps = a.id === army.id ? reached() : reach(state, rules, a)
+    const region = restless.find((r) => !taken.has(r) && heldIn(r, steps).length > 0)
+    if (region === undefined) continue
+    if (a.id !== army.id) {
+      taken.add(region)
+      continue
+    }
+    const key = nearest(rules, steps, heldIn(region, steps))!
+    return { key, fed: fitsIn(state, rules, army, claimed, key) }
+  }
+  return null
 }
 
 /** A place for an army, and whether its supply feeds it beside its country's armies with first call on it. */
@@ -491,9 +548,14 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
   let upkeep = upkeepOf(state, rules, country)
   let gold = here.stock.gold
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
+  // Below its meter's band it raises nothing that lowers the meter (Aidmir's Slave Infantry).
+  const meter = profile.meter
+  const lowest = meter === null ? null : lowestMeterValue(state, rules, country, meter.id)
+  const low = meter !== null && lowest !== null && lowest < meter.min
   const choices = roster
     .map((id) => unitOf(rules, id))
     .filter((u) => u.gold > 0)
+    .filter((u) => !(low && u.onRecruit?.meter === meter.id && u.onRecruit.amount < 0))
     .sort((a, b) => (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold)
   // Each recruit is planned against the state with the ones before it applied, so the gold, equipment,
   // manpower and slaves they used up are gone; where each unit would be raised is kept until the next.

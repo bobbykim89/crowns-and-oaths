@@ -1877,6 +1877,38 @@ export function regionalRules(): GameRules {
   return withFaction(placed, 'north', 'masters', [REGIONAL_METER])
 }
 
+/**
+ * `regionalRules` with north's AI profile, `masters`, steering grip to 50-100 (no war below 40, suppressing
+ * below 50) with south its rival, and thralls (raised from slaves, strong for their gold) costing grip 2 at the
+ * order.
+ */
+export function mastersAiRules(): GameRules {
+  const base = regionalRules()
+  const thrall = {
+    ...base.military.units[0]!,
+    id: 'thrall',
+    attack: fixed(10),
+    defense: fixed(10),
+    fromSlaves: true,
+    onRecruit: { meter: 'grip', amount: fixed(-2) },
+  }
+  const masters = testProfile('masters', {
+    rivals: ['south'],
+    attacks: 'rivals',
+    meter: { id: 'grip', min: fixed(50), max: fixed(100), warFrom: fixed(40) },
+    habits: { suppression: { below: fixed(50) } },
+  })
+  return {
+    ...base,
+    military: {
+      ...base.military,
+      units: [...base.military.units, thrall],
+      rosters: { ...base.military.rosters, test: [...base.military.rosters.test!, 'thrall'] },
+    },
+    ai: { ...TEST_AI_RULES, profiles: [...TEST_AI_RULES.profiles, masters] },
+  }
+}
+
 /** `country`'s regional `meter` in `region` set to `value`, its value kept the lowest. */
 export function withRegionValue(
   state: GameState,
