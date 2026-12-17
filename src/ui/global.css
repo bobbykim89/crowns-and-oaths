@@ -1063,3 +1063,46 @@ kbd {
 .confirm-buttons > * {
   flex: 1;
 }
+
+/* Faction select: the map on the left, the chosen country's summary on the right. */
+.faction-select {
+  height: 100%;
+  display: flex;
+}
+
+.faction-select-map {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.faction-summary {
+  width: 320px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.faction-summary h2,
+.faction-summary h3,
+.faction-summary p {
+  margin: 0;
+}
+
+.difficulty-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.faction-select-buttons {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.faction-select-buttons > * {
+  flex: 1;
+}

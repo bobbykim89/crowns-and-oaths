@@ -43,6 +43,7 @@ test('a second game is fresh', () => {
     <Shell windowApi={windowApi()} content={content} MapComponent={StubMap} frames={f.source} />,
   )
   fireEvent.click(screen.getByRole('button', { name: 'New game' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }))
   expect(date()).toBe('1 January 149')
   press('speed.pause')
   press('speed.set5')
@@ -57,12 +58,20 @@ test('a second game is fresh', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
   expect(screen.getByTestId('title-screen')).toBeTruthy()
 
-  press('panel.economy') // the old game's map is gone: nothing opens
   fireEvent.click(screen.getByRole('button', { name: 'New game' }))
+  expect(screen.getByTestId('faction-summary')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Play' }))
   expect(date()).toBe('1 January 149')
   expect(screen.queryByTestId('side-panel')).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
   // Paused, as every new game starts.
   f.advance(0.2)
   expect(date()).toBe('1 January 149')
+})
+
+test('Back on faction select returns to the title', () => {
+  render(<Shell windowApi={windowApi()} content={content} MapComponent={StubMap} />)
+  fireEvent.click(screen.getByRole('button', { name: 'New game' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
 })

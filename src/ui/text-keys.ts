@@ -47,6 +47,16 @@ export const UI_TEXT = {
   leaveAsk: 'ui.menu.leaveAsk',
   leave: 'ui.menu.leave',
   stay: 'ui.menu.stay',
+  selectRuler: 'ui.factionSelect.ruler',
+  selectNoRuler: 'ui.factionSelect.noRuler',
+  selectTraits: 'ui.factionSelect.traits',
+  selectMeter: 'ui.factionSelect.meter',
+  selectStars: 'ui.factionSelect.stars',
+  selectGoal: 'ui.factionSelect.goal',
+  selectDifficulty: 'ui.factionSelect.difficulty',
+  selectProduction: 'ui.factionSelect.production',
+  selectPlay: 'ui.factionSelect.play',
+  selectBack: 'ui.factionSelect.back',
   gameName: 'ui.titleScreen.name',
   titleContinue: 'ui.titleScreen.continue',
   titleNewGame: 'ui.titleScreen.newGame',
@@ -1044,6 +1054,8 @@ export const RESEARCH_NUMERALS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const
 export const researchNumeralKey = (level: number) => `ui.research.numeral.${level}`
 /** Plural: the days a research project has left, e.g. "3,000 days". */
 export const RESEARCH_DAYS = 'ui.research.days'
+/** How hard a faction is to play, as stars: 1-3. */
+export const starsKey = (stars: number) => `ui.factionSelect.star.${stars}`
 /** Every research refusal the simulation can give. */
 export const RESEARCH_REASON_KEYS = [
   'unknown',
@@ -1347,5 +1359,6 @@ export function allCodeKeys(): string[] {
     ...ENDING_TREATIES.flatMap((kind) => [treatyEndedTitleKey(kind), treatyEndedTextKey(kind)]),
     ...PEACE_TERMS.map(peaceTermKey),
     ...RESEARCH_NUMERALS.map(researchNumeralKey),
+    ...[1, 2, 3].map(starsKey),
   ]
 }

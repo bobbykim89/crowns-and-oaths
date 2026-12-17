@@ -93,6 +93,22 @@ ui:
     leaveAsk: Leave this game? Its progress will be lost.
     leave: Leave
     stay: Stay
+  factionSelect:
+    ruler: 'Ruler: {name}, aged {age}'
+    noRuler: No ruler
+    traits: 'Trait: {traits}'
+    meter: 'Mechanic: {meter}'
+    stars: 'Difficulty to play: {stars}'
+    # Stars from 1 to 3.
+    star:
+      '1': ★☆☆
+      '2': ★★☆
+      '3': ★★★
+    goal: 'Goal: {goal}'
+    difficulty: Difficulty
+    production: '{level}: production {change}%'
+    play: Play
+    back: Back
   titleScreen:
     name: Crowns and Oaths
     continue: Continue
