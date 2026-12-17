@@ -118,9 +118,9 @@ import { TradePanel } from './TradePanel'
 import { tradeLinePoints, tradeLines, tradeView } from './trade-view'
 import { createInitialUiState, uiReducer } from './ui-state'
 import { currentStamp } from './build-info'
-import { encodeState, newSaveHeader, type SaveKind } from '../data/saves/save-file'
 import { LoadScreen } from './LoadScreen'
 import { SaveDialog } from './SaveDialog'
+import { useSaving } from './use-saving'
 import { defaultSaveName } from './save-list-view'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
 import { WikiLinksProvider, type WikiLinks } from './wiki-link'
@@ -375,9 +375,16 @@ export function App({
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
       if (action === 'speed.pause' && heldRef.current) return
+      // Ctrl+S: the quick save, with no question.
+      if (action === 'game.quickSave') {
+        if (!stateRef.current.menuOpen) {
+          void saveRef.current('quick', defaultSaveName(gameRef.current, content))
+        }
+        return
+      }
       dispatch({ type: 'action', action })
     },
-    [windowApi],
+    [windowApi, content],
   )
   // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
@@ -424,29 +431,21 @@ export function App({
 
   // Saving: the game as it stands, stamped with this build.
   const stamp = useMemo(() => currentStamp(content), [content])
-  const writeSave = useCallback(
-    (kind: SaveKind, name: string) => {
-      const now = gameRef.current
-      return saves.write(newSaveHeader(now, stamp, kind, name, Date.now()), encodeState(now)).then(
-        () => true,
-        () => false,
-      )
-    },
-    [saves, stamp],
-  )
+  const { save } = useSaving({ saves, content, game, gameRef, showNotice })
   const saveFromMenu = useCallback(
     async (name: string) => {
-      const ok = await writeSave('manual', name)
+      const ok = await save('manual', name)
+      // Back to the game, which says so.
       if (ok) {
-        // Back to the game, which says so.
         dispatch({ type: 'menuScreen', screen: 'main' })
         dispatch({ type: 'action', action: 'menu.escape' })
-        showNotice(content.text.t(UI_TEXT.savesSaved))
       }
       return ok
     },
-    [writeSave, showNotice, content],
+    [save],
   )
+  const saveRef = useRef(save)
+  saveRef.current = save
   const backToMenu = useCallback(() => dispatch({ type: 'menuScreen', screen: 'main' }), [])
 
   const provinceName = useCallback(

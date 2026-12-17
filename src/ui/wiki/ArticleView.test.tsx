@@ -73,7 +73,7 @@ test('the hotkeys table lists actions, keys and coming notes', () => {
   render(view('{table:hotkeys}'))
   const row = screen.getByText('Quick save').closest('tr')!
   expect(row.textContent).toContain('Ctrl+S')
-  expect(row.textContent).toContain('Coming in Phase 14')
+  expect(row.textContent).not.toContain('Coming')
 })
 
 test('raw HTML is shown as text, never as markup', () => {

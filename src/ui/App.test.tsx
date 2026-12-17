@@ -29,6 +29,7 @@ import { memorySaves } from '../../tests/support/memory-saves'
 import type { GameSavesApi } from '../app/save-api'
 import { encodeState, newSaveHeader, readHeader } from '../data/saves/save-file'
 import { App } from './App'
+import { MAX_FRAME_SECONDS } from './game-clock'
 import { currentStamp } from './build-info'
 import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
@@ -1310,4 +1311,60 @@ test('Esc on the Save screen goes back to the game menu', () => {
   press('menu.escape')
   expect(screen.queryByRole('dialog', { name: 'Save' })).toBeNull()
   expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+})
+
+test('Ctrl+S quick saves with no question, and says "Game saved"', async () => {
+  const saves = memorySaves()
+  renderApp({ saves })
+  press('game.quickSave')
+  await screen.findByText('Game saved')
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect([...saves.files.keys()]).toEqual(['quick.crowns'])
+  expect(readHeader(saves.files.get('quick.crowns')!.header)!.kind).toBe('quick')
+})
+
+/** The autosaves in `saves`, by file. */
+const autosaves = (saves: ReturnType<typeof memorySaves>) =>
+  [...saves.files.keys()].filter((file) => file.startsWith('autosave-'))
+
+/** A game of Seirone on `date`, played at speed x5 with frames the test sends. */
+function playFrom(date: { year: number; month: number; day: number }) {
+  const f = manualFrames()
+  const saves = memorySaves()
+  const g = newGame(content.rules, 2, 'seirone')
+  renderApp({
+    frames: f.source,
+    saves,
+    startGame: { ...g, day: toDayNumber(content.rules.calendar, date) },
+  })
+  press('speed.pause')
+  press('speed.set5')
+  return { ...f, saves }
+}
+
+test("the year's turn writes an autosave, once", async () => {
+  const { advance, saves } = playFrom({ year: 150, month: 12, day: 31 })
+  advance(0.1)
+  expect(date()).toBe('1 January 151')
+  await vi.waitFor(() => expect(autosaves(saves)).toHaveLength(1))
+  const header = readHeader(saves.files.get(autosaves(saves)[0]!)!.header)!
+  expect(header.kind).toBe('auto')
+  advance(0.1)
+  expect(date()).toBe('2 January 151')
+  await act(async () => {})
+  expect(autosaves(saves)).toHaveLength(1)
+})
+
+test('a fast clock that jumps over 1 January still autosaves', async () => {
+  // One frame of the longest a frame counts: two days, so 1 January is never shown.
+  const { advance, saves } = playFrom({ year: 150, month: 12, day: 31 })
+  advance(MAX_FRAME_SECONDS)
+  expect(date()).toBe('2 January 151')
+  await vi.waitFor(() => expect(autosaves(saves)).toHaveLength(1))
+})
+
+test('no autosave on the day a game starts or loads', async () => {
+  const { saves } = playFrom({ year: 151, month: 1, day: 1 })
+  await act(async () => {})
+  expect(saves.files.size).toBe(0)
 })
