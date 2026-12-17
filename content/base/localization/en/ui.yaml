@@ -442,6 +442,10 @@ ui:
     coalition: 'A coalition formed against {country}'
     raid: '{raider} raided the shores of {victim} off {zone}'
     leftFederation: '{member} left the federation'
+    greatRevoltRose: '{cause} rose in {country}'
+    greatRevoltBeaten: '{cause} was put down in {country}'
+    greatRevoltBrokeAway: '{cause} broke away from {country}'
+    colonySettled: '{country} settled {province}'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us

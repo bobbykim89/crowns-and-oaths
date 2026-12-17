@@ -41,11 +41,12 @@ test("a player's province in revolt raises rebels: 1 regiment per 10,000 people,
   expect(rebelsIn(small, 'a')[0]!.regiments).toHaveLength(1)
 })
 
-test("no rebels rise in other countries' provinces, or with no player", () => {
+test("rebels rise in every country's provinces in revolt; the player hears only of its own", () => {
   const south = rebelsDay(setRevolt(empty(), 'c'), rules)
-  expect(rebelsIn(south, 'c')).toEqual([])
+  expect(rebelsIn(south, 'c')).toHaveLength(1)
+  expect(notices(south)).toEqual([])
   const nobody = rebelsDay({ ...setRevolt(empty(), 'a'), player: null }, rules)
-  expect(rebelsIn(nobody, 'a')).toEqual([])
+  expect(rebelsIn(nobody, 'a')).toHaveLength(1)
 })
 
 test('rebels where the revolt ended by itself disband', () => {

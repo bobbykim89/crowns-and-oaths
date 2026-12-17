@@ -300,15 +300,21 @@ test("a modifier effect starts on the country or the event's province", () => {
 })
 
 test("an event's revolt lasts until its modifier ends, even where stability is high", () => {
+  // The rebels who rise in b (every country's land raises them) wait longer than the test to break away.
+  const slow = {
+    ...rules,
+    military: { ...rules.military, war: { ...rules.military.war, breakawayMonths: 24 } },
+  }
+  const run = (from: GameState, days: number) => runDays(from, days, slow)
   // At 70, the province's -20 leaves it at 50, well above the threshold of 30.
   const s = setStability(g(), 'north', fixed(70))
   const risen = apply(s, [{ kind: 'revolt' }], at('b')).state
-  const feb = runDays(risen, 31)
+  const feb = run(risen, 31)
   expect(feb.provinces.b!.revolt).toBe(true)
   // The modifier ends on day 183 (3 July) and goes on the first 1st after, 1 August (day 212).
-  const july = runDays(risen, 211)
+  const july = run(risen, 211)
   expect(july.provinces.b!.revolt).toBe(true)
-  const august = runDays(risen, 212)
+  const august = run(risen, 212)
   expect(august.countries.north!.modifiers).toEqual([])
   expect(august.provinces.b!.revolt).toBe(false)
 })

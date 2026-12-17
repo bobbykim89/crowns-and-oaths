@@ -700,9 +700,9 @@ export function applyEffects(
         }))
         break
       case 'task': {
-        // The player's alone; a task already open runs on to its own deadline.
+        // A task already open runs on to its own deadline.
         const task = rules.events.tasks.find((t) => t.id === effect.task)
-        if (!task || country !== s.player) break
+        if (!task) break
         if (s.countries[country]!.tasks.some((t) => t.task === task.id)) break
         const until = s.day + monthsToDays(rules, task.months)
         // A province event's task remembers its province and that province's level now.

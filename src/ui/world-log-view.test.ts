@@ -120,6 +120,42 @@ test('a member leaving reads "<member> left the federation"', () => {
   ])
 })
 
+test('a great revolt and a colony settled read as news', () => {
+  const g = newGame(rules, 1, player)
+  const log: LogEntry[] = [
+    {
+      day: g.day,
+      kind: 'greatRevolt',
+      country: 'aidmir',
+      cause: 'aidmir_aravell_rising',
+      stage: 'rose',
+    },
+    {
+      day: g.day,
+      kind: 'greatRevolt',
+      country: 'aidmir',
+      cause: 'aidmir_aravell_rising',
+      stage: 'beaten',
+    },
+    {
+      day: g.day,
+      kind: 'greatRevolt',
+      country: 'aidmir',
+      cause: 'aidmir_aravell_rising',
+      stage: 'brokeAway',
+    },
+    { day: g.day, kind: 'colonySettled', country: 'leon', province: 'ombrasi' },
+  ]
+  const cause = text.t('greatRevolt.aidmir_aravell_rising.name')
+  const rows = worldLogView({ ...g, log }, rules, text, player, false).rows
+  expect(rows.map((r) => r.text)).toEqual([
+    `${name('leon')} settled ${text.t('province.ombrasi.name')}`,
+    `${cause} broke away from ${name('aidmir')}`,
+    `${cause} was put down in ${name('aidmir')}`,
+    `${cause} rose in ${name('aidmir')}`,
+  ])
+})
+
 test('a raid reads "Mercia raided the shores of Muberk off <zone>"', () => {
   const g = newGame(rules, 1, player)
   const log: LogEntry[] = [

@@ -40,6 +40,9 @@ function countriesOf(entry: LogEntry): readonly string[] {
       return [entry.raider, entry.victim]
     case 'leftFederation':
       return [entry.member]
+    case 'greatRevolt':
+    case 'colonySettled':
+      return [entry.country]
   }
 }
 
@@ -91,6 +94,21 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
       })
     case 'leftFederation':
       return t(UI_TEXT.logLeftFederation, { member: name(entry.member) })
+    case 'greatRevolt': {
+      const key = {
+        rose: UI_TEXT.logGreatRevoltRose,
+        beaten: UI_TEXT.logGreatRevoltBeaten,
+        brokeAway: UI_TEXT.logGreatRevoltBrokeAway,
+      }[entry.stage]
+      return t(key, { cause: t(`greatRevolt.${entry.cause}.name`), country: name(entry.country) })
+    }
+    case 'colonySettled':
+      return t(UI_TEXT.logColonySettled, {
+        country: name(entry.country),
+        province: text.has(provinceNameKey(entry.province))
+          ? t(provinceNameKey(entry.province))
+          : entry.province,
+      })
   }
 }
 

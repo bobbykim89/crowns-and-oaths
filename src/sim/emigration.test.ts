@@ -50,14 +50,21 @@ test('the emigrants spread over the colonies by population', () => {
   expect(people(after)).toBe(people(s))
 })
 
-test('nobody moves without colonies, without a mainland, or for an AI', () => {
+test('nobody moves without colonies, or without a mainland', () => {
   const noColonies = cedeProvince(start(), rules, 'd', 'south')
   expect(emigrationYear(noColonies, rules)).toEqual(noColonies)
   let onlyColonies = start()
   for (const p of ['b', 'e', 'a']) onlyColonies = cedeProvince(onlyColonies, rules, p, 'south')
   expect(emigrationYear(onlyColonies, rules)).toEqual(onlyColonies)
+})
+
+test("an AI Leon's people emigrate on 1 January, and the player hears nothing of it", () => {
   const ai = start('south')
-  expect(emigrationYear(ai, rules)).toEqual(ai)
+  const after = emigrationYear(ai, rules)
+  expect(after.provinces.d!.population).toBeGreaterThan(ai.provinces.d!.population)
+  expect(people(after)).toBe(people(ai))
+  expect(after.countries.south!.pending).toEqual([])
+  expect(after.countries.north!.pending).toEqual(ai.countries.north!.pending)
 })
 
 test('colonies in revolt take nobody; with all in revolt, nobody moves', () => {

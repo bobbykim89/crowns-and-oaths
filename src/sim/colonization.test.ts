@@ -279,3 +279,19 @@ test('settling is refused once no colony borders the land, before anything is pa
     'ui.colony.notNext',
   )
 })
+
+test("an AI Leon's colony settled is logged; its exploring and settling send the player nothing", () => {
+  // North plays as the computer; south watches.
+  const watched = (s: GameState): GameState => ({ ...s, player: 'south' })
+  const explored = due(watched(run(start(seedFor('trade')), { type: 'explore', province: 'g' })))
+  const settled = due(run(explored, { type: 'settle', province: 'g' }))
+  expect(settled.provinces.g!.owner).toBe('north')
+  expect(settled.log).toContainEqual(
+    expect.objectContaining({ kind: 'colonySettled', country: 'north', province: 'g' }),
+  )
+  for (const s of [explored, settled]) {
+    // Only world news (south borders north), never the colonizer's own notices.
+    const told = s.countries.south!.pending.flatMap((p) => (p.kind === 'notice' ? [p.notice] : []))
+    expect(told.filter((n) => n !== 'world')).toEqual([])
+  }
+})

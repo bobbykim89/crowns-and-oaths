@@ -7,7 +7,8 @@ import { freeArmyNumber, inBattle, maxMorale, REBELS, type Army } from './milita
 import { monthsToDays } from './modifiers'
 import { cedeProvince, newCapital } from './ownership'
 import { raiseRebels } from './rebels'
-import { foundDynasty, notify } from './succession'
+import { foundDynasty, notify, type Notice } from './succession'
+import { withLog, withNews } from './world-log'
 
 // Great revolts: several of the player's provinces rising together under one cause. Beaten, it ends;
 // unbeaten for its cause's wait, its provinces still risen break away together to a dormant country, which
@@ -164,7 +165,7 @@ export function startGreatRevolt(
   }
   revolt = { ...revolt, waiting }
   s = { ...s, greatRevolts: [...s.greatRevolts, revolt] }
-  return notify(s, {
+  return revoltNews(s, rules, 'rose', {
     notice: 'greatRevoltRose',
     country,
     cause,
@@ -172,6 +173,23 @@ export function startGreatRevolt(
     regiments: rebelRegiments(s, rising),
     months: rule.waitMonths,
   })
+}
+
+/**
+ * A great revolt's news at `stage`: the player's own is logged and told as `notice`; anyone else's goes into
+ * the world log, told to the player when it touches them (the country, or the one its land would go to).
+ */
+function revoltNews(
+  state: GameState,
+  rules: GameRules,
+  stage: 'rose' | 'beaten' | 'brokeAway',
+  notice: Extract<Notice, { country: string; cause: string }>,
+): GameState {
+  const { country, cause } = notice
+  const entry = { kind: 'greatRevolt', country, cause, stage } as const
+  if (country === state.player) return notify(withLog(state, rules, entry), notice)
+  const to = rules.factions.causes.find((c) => c.id === cause)?.to ?? null
+  return withNews(state, rules, entry, to === null ? [country] : [country, to])
 }
 
 /**
@@ -221,7 +239,11 @@ export function greatRevoltDay(state: GameState, rules: GameRules): GameState {
     })
     if (!cause || provinces.length === 0) {
       if (cause) s = resetMeter(s, rules, before.country, cause)
-      s = notify(s, { notice: 'greatRevoltBeaten', country: before.country, cause: before.cause })
+      s = revoltNews(s, rules, 'beaten', {
+        notice: 'greatRevoltBeaten',
+        country: before.country,
+        cause: before.cause,
+      })
       continue
     }
     let revolt: GreatRevolt = { ...before, provinces }
@@ -274,7 +296,7 @@ function breakAway(
     s = wake(s, rules, cause.to, revolt.provinces, revolt.country)
   }
   s = resetMeter(s, rules, revolt.country, cause)
-  return notify(s, {
+  return revoltNews(s, rules, 'brokeAway', {
     notice: 'greatRevoltBrokeAway',
     country: revolt.country,
     cause: revolt.cause,
