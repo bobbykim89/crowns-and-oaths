@@ -315,6 +315,12 @@ export function goldIncome(ledger: Ledger): Fixed {
   return Object.values(ledger.gold).reduce((sum, line) => sum + Math.max(0, line), 0)
 }
 
+/** The gold `country` has earned so far: its closed months' income and the unfinished month's. */
+export function goldEarnedSoFar(state: GameState, country: string): Fixed {
+  const month = state.countries[country]?.month
+  return (state.records[country]?.goldEarned ?? 0) + (month ? goldIncome(month) : 0)
+}
+
 /** `country`'s month closed with `ledger`: its income is earned, and the first month's is the start income. */
 export function recordMonth(state: GameState, country: string, ledger: Ledger): GameState {
   const income = goldIncome(ledger)

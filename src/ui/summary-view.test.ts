@@ -39,6 +39,16 @@ function played(country: string, edit: Partial<CountryRecord> = {}): GameState {
   return { ...g, day: day(300), records: { ...g.records, [country]: record } }
 }
 
+test("gold earned counts the unfinished month's income too", () => {
+  const g = played('leon')
+  const leon = g.countries.leon!
+  const month = { ...leon.month, gold: { ...leon.month.gold, tax: fixed(44) } }
+  const s = { ...g, countries: { ...g.countries, leon: { ...leon, month } } }
+  const view = summaryView(s, rules, text, 'leon')
+  const realm = view.groups.find((x) => x.title === 'Realm')!.rows
+  expect(realm.find((r) => r.label === 'Gold earned')!.value).toBe('123,500')
+})
+
 const rows = (view: ReturnType<typeof summaryView>, group: string) =>
   Object.fromEntries(
     view.groups.find((g) => g.title === group)!.rows.map((r) => [r.label, r.value]),

@@ -20,7 +20,7 @@ import {
 import { advanceDay } from './game'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
-import { goldIncome } from './records'
+import { goldEarnedSoFar, goldIncome } from './records'
 import type { GameRules } from './game'
 
 const rules = testRules()
@@ -193,6 +193,20 @@ test('days at war and the largest army are counted each day', () => {
   )
   expect(after.records.north!.daysAtWar).toBe(1)
   expect(after.records.north!.largestArmy).toEqual({ regiments, day: day.day })
+})
+
+test('gold earned so far adds the unfinished month to the closed months', () => {
+  let s = start()
+  for (let i = 0; i < 5; i++) s = advanceDay(s, rules)
+  const month = goldIncome(s.countries.north!.month)
+  expect(month).toBeGreaterThan(0)
+  expect(s.records.north!.goldEarned).toBe(0)
+  expect(goldEarnedSoFar(s, 'north')).toBe(month)
+  const closed = {
+    ...s,
+    records: { ...s.records, north: { ...s.records.north!, goldEarned: fixed(100) } },
+  }
+  expect(goldEarnedSoFar(closed, 'north')).toBe(fixed(100) + month)
 })
 
 test("a month's gold income is the sum of its gold lines above 0", () => {
