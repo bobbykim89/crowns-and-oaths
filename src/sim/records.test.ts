@@ -14,6 +14,7 @@ import {
   withColonies,
   withEast,
   withProvince,
+  withRules,
   withWar,
 } from './test-rules'
 import { advanceDay } from './game'
@@ -40,6 +41,18 @@ test("a new game records each country's start", () => {
   expect(north.rulers).toBe(1)
   // South's realm has no ruler.
   expect(s.records.south!.rulers).toBe(0)
+})
+
+test('the largest army starts at the standing armies of the start day', () => {
+  const r = withRules((x) => {
+    x.start.armies.push({ country: 'north', province: 'a', regiments: { levy: 3 } })
+  })
+  const s = start(r)
+  const regiments = Object.values(s.military.armies)
+    .filter((a) => a.country === 'north')
+    .reduce((sum, a) => sum + a.regiments.length, 0)
+  expect(regiments).toBeGreaterThan(0)
+  expect(s.records.north!.largestArmy).toEqual({ regiments, day: s.day })
 })
 
 test('a ruler crowned is counted, and the reign that ended is the longest so far', () => {

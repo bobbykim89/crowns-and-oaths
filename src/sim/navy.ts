@@ -111,6 +111,8 @@ export interface NavalBattleSide {
   lostHull: Fixed
   /** Ships sunk. */
   sunk: number
+  /** The ships each country brought, by country: at the start, each joining fleet's added as it joined. */
+  brought: Readonly<Record<string, number>>
 }
 
 export interface NavalBattle {

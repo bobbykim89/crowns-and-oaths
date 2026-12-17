@@ -101,8 +101,20 @@ test('beaten pirates are sunk, never retreat', () => {
     id: 'naval-battle-1',
     zone: 'north_sea',
     day: 5,
-    attacker: { fleets: ['fleet-1'], startHull: fixed(100), lostHull: 0, sunk: 0 },
-    defender: { fleets: [pirate.id], startHull: fixed(50), lostHull: 0, sunk: 0 },
+    attacker: {
+      fleets: ['fleet-1'],
+      startHull: fixed(100),
+      lostHull: 0,
+      sunk: 0,
+      brought: { north: 1 },
+    },
+    defender: {
+      fleets: [pirate.id],
+      startHull: fixed(50),
+      lostHull: 0,
+      sunk: 0,
+      brought: { [PIRATES]: 1 },
+    },
     joining: [],
     last: null,
   }

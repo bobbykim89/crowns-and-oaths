@@ -75,6 +75,10 @@ function joinDay(state: GameState): GameState {
         ...side,
         armies: [...side.armies, army.id],
         start: side.start + armySoldiers(army),
+        brought: {
+          ...side.brought,
+          [army.country]: (side.brought[army.country] ?? 0) + armySoldiers(army),
+        },
       }
     }
     const over = sides.attacker.armies.length === 0 || sides.defender.armies.length === 0
@@ -170,8 +174,8 @@ function meetDay(
         id,
         province,
         day: 0,
-        attacker: { armies: attackers.map((a) => a.id), start: soldiersOf(attackers), lost: 0 },
-        defender: { armies: defenders.map((a) => a.id), start: soldiersOf(defenders), lost: 0 },
+        attacker: newSide(attackers),
+        defender: newSide(defenders),
         joining: [],
         last: null,
         ...(landed.length > 0 ? { landing } : {}),
@@ -220,14 +224,13 @@ function fightDay(state: GameState, rules: GameRules, start: Battle): GameState 
   }
   const days = {} as Record<BattleSideId, BattleDay>
   const sides = { attacker: battle.attacker, defender: battle.defender }
-  const fight = { attacker: fightSide(), defender: fightSide() }
+  const fight = { attacker: fightSide(battle.attacker), defender: fightSide(battle.defender) }
   for (const side of SIDES) {
     const armies = sideArmies(s, battle, side)
     const morale = armies.reduce((sum, a) => sum + a.morale, 0)
     const hit = takeLosses(rules, armies, rates[side])
     armies.forEach((army, i) => {
       const after = hit.armies[i]
-      add(fight[side].strength, army.country, armySoldiers(army))
       add(fight[side].lost, army.country, armySoldiers(army) - (after ? armySoldiers(after) : 0))
     })
     const shared = shareMorale(rules, hit.armies, Math.max(0, morale - moraleLost[side]))
@@ -325,9 +328,8 @@ function endBattle(
     delete armies[army.id]
     s = { ...s, military: { ...s.military, armies } }
   }
-  // The annihilated armies' soldiers are lost in battle too, killed by the winners by the men each had.
-  const strength = new Map<string, number>()
-  for (const army of winners) add(strength, army.country, armySoldiers(army))
+  // The annihilated armies' soldiers are lost in battle too, killed by the winners by the men each brought.
+  const strength = new Map(Object.entries(battle[winner].brought))
   const wiped = new Map<string, number>()
   for (const army of losers) if (fallen.has(army.id)) add(wiped, army.country, armySoldiers(army))
   s = recordFight(s, 'land', [
@@ -406,11 +408,23 @@ export function meetFormed(state: GameState, formed: ReadonlySet<string>): GameS
   return meetDay(state, formed, provinces)
 }
 
-/** A side of a day's fighting, with nothing counted yet. */
-const fightSide = (): FightSide & { strength: Map<string, number>; lost: Map<string, number> } => ({
-  strength: new Map(),
+/** A side of a day's fighting, its kills split by the men each country brought; no losses counted yet. */
+const fightSide = (side: BattleSide): FightSide & { lost: Map<string, number> } => ({
+  strength: new Map(Object.entries(side.brought)),
   lost: new Map(),
 })
+
+/** A new battle's side of `armies`: their soldiers, and the men each country brought. */
+function newSide(armies: readonly Army[]): BattleSide {
+  const brought = new Map<string, number>()
+  for (const army of armies) add(brought, army.country, armySoldiers(army))
+  return {
+    armies: armies.map((a) => a.id),
+    start: soldiersOf(armies),
+    lost: 0,
+    brought: Object.fromEntries(brought),
+  }
+}
 
 /** `amount` added to `country`'s entry. */
 function add(m: Map<string, number>, country: string, amount: number): void {

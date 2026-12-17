@@ -52,12 +52,20 @@ function withBattle(
   defenders: readonly string[],
   extra: Partial<NavalBattle> = {},
 ): GameState {
+  const side = (ids: readonly string[]) => {
+    const brought: Record<string, number> = {}
+    for (const id of ids) {
+      const fleet = state.navy.fleets[id]!
+      brought[fleet.country] = (brought[fleet.country] ?? 0) + fleet.ships.length
+    }
+    return { fleets: ids, startHull: hullOf(state, ids), lostHull: 0, sunk: 0, brought }
+  }
   const battle: NavalBattle = {
     id: 'naval-battle-1',
     zone,
     day: 0,
-    attacker: { fleets: attackers, startHull: hullOf(state, attackers), lostHull: 0, sunk: 0 },
-    defender: { fleets: defenders, startHull: hullOf(state, defenders), lostHull: 0, sunk: 0 },
+    attacker: side(attackers),
+    defender: side(defenders),
     joining: [],
     last: null,
     ...extra,
@@ -313,7 +321,13 @@ test('a side under 10% of its starting hull is sunk entirely', () => {
   const s = fight(
     lopsided(fixed(1), {
       day: 5,
-      defender: { fleets: ['fleet-2'], startHull: fixed(300), lostHull: 0, sunk: 0 },
+      defender: {
+        fleets: ['fleet-2'],
+        startHull: fixed(300),
+        lostHull: 0,
+        sunk: 0,
+        brought: { south: 1 },
+      },
     }),
   )
   expect(s.navy.fleets['fleet-2']).toBeUndefined()
@@ -425,6 +439,7 @@ test("a separate peace takes the leaver's fleets out of a naval battle its ally 
   const battle = after.navy.battles['naval-battle-1']!
   expect(battle.attacker.fleets).toEqual(['fleet-1'])
   expect(battle.attacker.startHull).toBe(hullOf(s, ['fleet-1']))
+  expect(battle.attacker.brought).toEqual({ north: 1 })
 })
 
 test('a naval battle shared across wars counts in each of them', () => {
@@ -559,6 +574,41 @@ test("a naval battle: each country's ships lost, and the enemy's credited to the
   expect(southLost).toBe(1)
   expect(s.records.north!.ships).toMatchObject({ lost: northLost, sunk: southLost })
   expect(s.records.south!.ships).toMatchObject({ lost: southLost, sunk: northLost })
+})
+
+test("a naval battle records the ships each country brought, and each joining fleet's", () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_deep', ['caravel', 'caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_deep', ['caravel'], 'c', { morale: fixed(20) })
+  const begun = fight(s)
+  const battle = Object.values(begun.navy.battles)[0]!
+  expect(battle.attacker.brought).toEqual({ north: 2 })
+  expect(battle.defender.brought).toEqual({ south: 1 })
+  let joining = withWar(begun, ['east'], ['north'])
+  joining = addFleet(joining, rules, 'fleet-3', 'east', 'north_deep', ['caravel', 'caravel'], 'c')
+  const joined = fight(fight(joining))
+  const after = Object.values(joined.navy.battles)[0]!
+  expect(after.defender.fleets).toContain('fleet-3')
+  expect(after.defender.brought).toEqual({ south: 1, east: 2 })
+})
+
+test('ships sunk go to each ally by the ships it brought, not the ships it has left', () => {
+  const r = withEastToo
+  let s = withWar(newGame(r, 1, 'north'), ['north', 'east'], ['south'])
+  s = addFleet(s, r, 'fleet-1', 'north', 'north_sea', Array(3).fill('caravel'))
+  s = addFleet(s, r, 'fleet-3', 'east', 'north_sea', ['caravel'])
+  s = addFleet(s, r, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c', { morale: fixed(0.5) })
+  s = withBattle(s, 'north_sea', ['fleet-1', 'fleet-3'], ['fleet-2'])
+  const battle = theBattle(s)
+  s = withBattle(s, 'north_sea', ['fleet-1', 'fleet-3'], ['fleet-2'], {
+    attacker: { ...battle.attacker, brought: { north: 1, east: 3 } },
+  })
+  let after = s
+  for (let i = 0; i < 60 && Object.keys(after.navy.battles).length > 0; i++) {
+    after = navalBattleDay(after, r, new Set())
+  }
+  expect(after.navy.fleets['fleet-2']).toBeUndefined()
+  expect(after.records.east!.ships.sunk).toBe(1)
+  expect(after.records.north!.ships.sunk).toBe(0)
 })
 
 test('beating pirates is piracy stopped, and pirates keep no record', () => {

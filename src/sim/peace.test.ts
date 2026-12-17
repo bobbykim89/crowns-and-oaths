@@ -466,6 +466,7 @@ test('a separate peace takes the leaver out of a battle it shares with an ally s
   // North fights on alone against south; west's armies leave the battle and go home.
   expect(battle.attacker.armies).toEqual(['army-1'])
   expect(battle.attacker.start).toBe(north)
+  expect(battle.attacker.brought).toEqual({ north })
   expect(battle.joining).toEqual([])
   expect(result.state.military.armies['army-2']!.province).toBe('e')
   expect(result.state.military.armies['army-4']!.province).toBe('e')

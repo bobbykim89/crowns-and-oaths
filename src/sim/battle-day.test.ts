@@ -496,6 +496,62 @@ test("a battle day: each country's own losses, and the enemy's split by the men 
   expect(next.records.south!.soldiers.killed).toBe(lost('army-1') + lost('army-2'))
 })
 
+test("a battle records the men each country brought, and each reinforcement's as it joins", () => {
+  let s = addArmy(start(), rules, 'army-1', 'north', 'b', ['levy', 'levy'], {
+    path: ['a'],
+    progress: 999,
+  })
+  s = addArmy(s, rules, 'army-2', REBELS, 'a', ['rebels', 'rebels'])
+  const begun = advanceDay(s, rules)
+  expect(theBattle(begun)!.attacker.brought).toEqual({ north: fixed(2000) })
+  const joining = addArmy(begun, rules, 'army-3', 'north', 'b', ['levy'], {
+    path: ['a'],
+    progress: 999,
+  })
+  const joined = advanceDay(advanceDay(joining, rules), rules)
+  expect(theBattle(joined)!.attacker.armies).toEqual(['army-1', 'army-3'])
+  expect(theBattle(joined)!.attacker.brought).toEqual({ north: fixed(3000) })
+})
+
+/** North (3 levies) and east (1) against south's 4 levies in c, as if east had brought 3 of the 4 men. */
+function alliesWithShiftedStrength(southMorale?: number): { s: GameState; r: GameRules } {
+  const r = withEast((x) => {
+    x.start.owners.d = 'east'
+  })
+  let s = onlyArmies(withWar(newGame(r, 1, 'north'), ['north', 'east'], ['south']), [])
+  s = addArmy(s, r, 'army-1', 'north', 'c', ['levy', 'levy', 'levy'])
+  s = addArmy(s, r, 'army-2', 'east', 'c', ['levy'])
+  s = addArmy(s, r, 'army-3', 'south', 'c', ['levy', 'levy', 'levy', 'levy'], {
+    ...(southMorale === undefined ? {} : { morale: southMorale }),
+  })
+  s = addBattle(s, ['army-1', 'army-2'], ['army-3'], { day: 1 })
+  const battle = theBattle(s)!
+  s = addBattle(s, ['army-1', 'army-2'], ['army-3'], {
+    day: 1,
+    attacker: { ...battle.attacker, brought: { north: fixed(1000), east: fixed(3000) } },
+  })
+  return { s, r }
+}
+
+test("a day's kills go to each ally by the men it brought, not the men it has left", () => {
+  const { s, r } = alliesWithShiftedStrength()
+  const next = battleDay(s, r, new Set())
+  const southLost =
+    armySoldiers(s.military.armies['army-3']!) - armySoldiers(next.military.armies['army-3']!)
+  expect(southLost).toBeGreaterThan(0)
+  expect(next.records.north!.soldiers.killed).toBeCloseTo(southLost * 0.25, -1)
+  expect(next.records.east!.soldiers.killed).toBeCloseTo(southLost * 0.75, -1)
+})
+
+test("an annihilated side's men go to the winners by the men each brought", () => {
+  const { s, r } = alliesWithShiftedStrength(fixed(0.01))
+  const next = battleDay(s, r, new Set())
+  expect(next.military.armies['army-3']).toBeUndefined()
+  const southAll = armySoldiers(s.military.armies['army-3']!)
+  expect(next.records.north!.soldiers.killed).toBeCloseTo(southAll * 0.25, -1)
+  expect(next.records.east!.soldiers.killed).toBeCloseTo(southAll * 0.75, -1)
+})
+
 test('a battle won counts for the winners, its size the losers at the start; lost for the losers', () => {
   const s = even(1)
   const start = theBattle(s)!.defender.start

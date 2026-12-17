@@ -183,6 +183,21 @@ export function ransomOf(rules: GameRules, captives: readonly Commander[]): Fixe
 }
 
 /**
+ * A battle side's `brought` without each country whose fighting with every one of `enemies` is over: it left
+ * the battle, so it shares in none of its kills from here.
+ */
+function withoutLeavers<T>(
+  brought: Readonly<Record<string, T>>,
+  enemies: readonly string[],
+  over: (a: string | null, b: string | null) => boolean,
+): Readonly<Record<string, T>> {
+  if (enemies.length === 0) return brought
+  return Object.fromEntries(
+    Object.entries(brought).filter(([c]) => enemies.some((e) => !over(c, e))),
+  )
+}
+
+/**
  * A battle's armies or fleets that fight on once `over` names the pairs whose fighting ended: each one whose
  * country still fights a country on the other side, and the joining ones likewise; one already gone (sunk
  * today, say) stays listed. Null when a side has nobody left fighting: the battle ends with no result. A battle
@@ -250,6 +265,8 @@ function withFightingEnded(
       over,
     )
     if (kept === null) continue
+    const countries = (side: BattleSideId) =>
+      battle[side].armies.flatMap((id) => army(id)?.country ?? [])
     const gone = (side: BattleSideId) =>
       battle[side].armies
         .filter((id) => !kept[side].includes(id))
@@ -260,11 +277,13 @@ function withFightingEnded(
         ...battle.attacker,
         armies: kept.attacker,
         start: Math.max(0, battle.attacker.start - gone('attacker')),
+        brought: withoutLeavers(battle.attacker.brought, countries('defender'), over),
       },
       defender: {
         ...battle.defender,
         armies: kept.defender,
         start: Math.max(0, battle.defender.start - gone('defender')),
+        brought: withoutLeavers(battle.defender.brought, countries('attacker'), over),
       },
       joining: battle.joining.filter((j) => kept.joining.includes(j.army)),
     }
@@ -280,6 +299,8 @@ function withFightingEnded(
       over,
     )
     if (kept === null) continue
+    const countries = (side: BattleSideId) =>
+      battle[side].fleets.flatMap((id) => fleet(id)?.country ?? [])
     const gone = (side: BattleSideId) =>
       battle[side].fleets
         .filter((id) => !kept[side].includes(id))
@@ -290,11 +311,13 @@ function withFightingEnded(
         ...battle.attacker,
         fleets: kept.attacker,
         startHull: Math.max(0, battle.attacker.startHull - gone('attacker')),
+        brought: withoutLeavers(battle.attacker.brought, countries('defender'), over),
       },
       defender: {
         ...battle.defender,
         fleets: kept.defender,
         startHull: Math.max(0, battle.defender.startHull - gone('defender')),
+        brought: withoutLeavers(battle.defender.brought, countries('attacker'), over),
       },
       joining: battle.joining.filter((j) => kept.joining.includes(j.fleet)),
     }

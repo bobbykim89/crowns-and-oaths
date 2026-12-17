@@ -103,8 +103,12 @@ export function startingRecords(
     const provinces = owned.length
     const population = owned.reduce((sum, p) => sum + p.population, 0)
     const empty = emptyRecord(state.day)
+    const regiments = Object.values(state.military.armies)
+      .filter((a) => a.country === id)
+      .reduce((sum, a) => sum + a.regiments.length, 0)
     records[id] = {
       ...empty,
+      largestArmy: { regiments, day: state.day },
       rulers: state.countries[id]?.dynasty ? 1 : 0,
       provinces: { ...empty.provinces, most: provinces },
       start: { provinces, population, income: null },

@@ -75,6 +75,8 @@ export interface BattleSide {
   start: Fixed
   /** Soldiers lost so far. */
   lost: Fixed
+  /** The soldiers each country brought, by country: at the start, each reinforcement's added as it joined. */
+  brought: Readonly<Record<string, Fixed>>
 }
 
 /** What made a side's power one day. */

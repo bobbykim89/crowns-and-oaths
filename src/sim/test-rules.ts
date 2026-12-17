@@ -1597,12 +1597,26 @@ export function addBattle(
 ): GameState {
   const soldiers = (ids: readonly string[]) =>
     ids.reduce((sum, id) => sum + armySoldiers(state.military.armies[id]!), 0)
+  const brought = (ids: readonly string[]) => {
+    const men: Record<string, number> = {}
+    for (const id of ids) {
+      const army = state.military.armies[id]!
+      men[army.country] = (men[army.country] ?? 0) + armySoldiers(army)
+    }
+    return men
+  }
+  const side = (ids: readonly string[]) => ({
+    armies: ids,
+    start: soldiers(ids),
+    lost: 0,
+    brought: brought(ids),
+  })
   const battle: Battle = {
     id: 'battle-1',
     province: state.military.armies[attackers[0]!]!.province,
     day: 0,
-    attacker: { armies: attackers, start: soldiers(attackers), lost: 0 },
-    defender: { armies: defenders, start: soldiers(defenders), lost: 0 },
+    attacker: side(attackers),
+    defender: side(defenders),
     joining: [],
     last: null,
     ...extra,
