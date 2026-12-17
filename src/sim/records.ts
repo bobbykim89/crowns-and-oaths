@@ -174,3 +174,132 @@ export function recordWarFought(state: GameState, countries: readonly string[]):
 export function recordColonyLost(state: GameState, country: string): GameState {
   return withRecord(state, country, (r) => ({ ...r, coloniesBrokeAway: r.coloniesBrokeAway + 1 }))
 }
+
+/** Amounts by country: soldiers for a land battle, ships for a sea battle. */
+export type ByCountry = ReadonlyMap<string, number>
+
+/** One side of a fight: each country's strength that morning, and what each lost. */
+export interface FightSide {
+  strength: ByCountry
+  lost: ByCountry
+}
+
+const sum = (m: ByCountry) => [...m.values()].reduce((a, b) => a + b, 0)
+
+/**
+ * `total` split by `weights`, in whole units, the remainders going to the largest fractions (ties in map order),
+ * so the parts add up to `total` exactly.
+ */
+export function splitWhole(total: number, weights: ByCountry): Map<string, number> {
+  const all = sum(weights)
+  const parts = new Map<string, number>()
+  if (all <= 0 || total <= 0) return parts
+  const exact = [...weights].map(([c, w]) => [c, (total * w) / all] as const)
+  let left = total
+  for (const [c, x] of exact) {
+    parts.set(c, Math.floor(x))
+    left -= Math.floor(x)
+  }
+  const byFraction = [...exact].sort((a, b) => b[1] - Math.floor(b[1]) - (a[1] - Math.floor(a[1])))
+  for (let i = 0; i < left; i++) {
+    const c = byFraction[i % byFraction.length]![0]
+    parts.set(c, parts.get(c)! + 1)
+  }
+  return parts
+}
+
+/**
+ * A day of fighting: each country's own losses, and the other side's losses credited to each country by its
+ * share of its side's strength. On land the amounts are soldiers (Fixed), at sea whole ships.
+ */
+export function recordFight(
+  state: GameState,
+  kind: 'land' | 'sea',
+  sides: readonly [FightSide, FightSide],
+): GameState {
+  let s = state
+  for (const [i, side] of sides.entries()) {
+    const enemyLost = sum(sides[1 - i]!.lost)
+    const credit = splitWhole(enemyLost, side.strength)
+    for (const [c, lost] of side.lost) {
+      if (lost === 0) continue
+      s = withRecord(s, c, (r) =>
+        kind === 'land'
+          ? { ...r, soldiers: { ...r.soldiers, lostInBattle: r.soldiers.lostInBattle + lost } }
+          : { ...r, ships: { ...r.ships, lost: r.ships.lost + lost } },
+      )
+    }
+    for (const [c, killed] of credit) {
+      if (killed === 0) continue
+      s = withRecord(s, c, (r) =>
+        kind === 'land'
+          ? { ...r, soldiers: { ...r.soldiers, killed: r.soldiers.killed + killed } }
+          : { ...r, ships: { ...r.ships, sunk: r.ships.sunk + killed } },
+      )
+    }
+  }
+  return s
+}
+
+/** A land battle over: won by each of `winners`, lost by each of `losers`; `size` is the losers' start. */
+export function recordBattleEnd(
+  state: GameState,
+  winners: readonly string[],
+  losers: readonly string[],
+  size: number,
+): GameState {
+  const s = withRecords(state, [...new Set(winners)], (r) => ({
+    ...r,
+    battles: {
+      ...r.battles,
+      won: r.battles.won + 1,
+      largestWon: Math.max(r.battles.largestWon, size),
+    },
+  }))
+  return withRecords(s, [...new Set(losers)], (r) => ({
+    ...r,
+    battles: { ...r.battles, lost: r.battles.lost + 1 },
+  }))
+}
+
+/** Soldiers `country` lost outside battle: attrition, or drowned with their transports. */
+export function recordLostOutside(state: GameState, country: string, soldiers: number): GameState {
+  if (soldiers <= 0) return state
+  return withRecord(state, country, (r) => ({
+    ...r,
+    soldiers: { ...r.soldiers, lostOutside: r.soldiers.lostOutside + soldiers },
+  }))
+}
+
+/** A number field of `country`'s record raised by `amount`. */
+export function recordAdd(
+  state: GameState,
+  country: string | null,
+  field:
+    | 'piracyStopped'
+    | 'takenByPirates'
+    | 'plunderedByRaiders'
+    | 'plague'
+    | 'coloniesFounded'
+    | 'cargoLost',
+  amount = 1,
+): GameState {
+  if (amount <= 0) return state
+  return withRecord(state, country, (r) =>
+    field === 'cargoLost'
+      ? { ...r, ships: { ...r.ships, cargoLost: r.ships.cargoLost + amount } }
+      : { ...r, [field]: r[field] + amount },
+  )
+}
+
+/** A great revolt risen against `country`, or beaten by it. */
+export function recordGreatRevolt(
+  state: GameState,
+  country: string,
+  stage: 'faced' | 'survived',
+): GameState {
+  return withRecord(state, country, (r) => ({
+    ...r,
+    greatRevolts: { ...r.greatRevolts, [stage]: r.greatRevolts[stage] + 1 },
+  }))
+}

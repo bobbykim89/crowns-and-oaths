@@ -1,5 +1,5 @@
 import { relationOf, withRelationChange } from './diplomacy'
-import { recordColonyLost } from './records'
+import { recordColonyLost, recordGreatRevolt } from './records'
 import {
   isColony,
   metersOf,
@@ -156,7 +156,7 @@ export function startGreatRevolt(
     (p) => state.provinces[p]?.owner === country && !inGreatRevolt(state, p),
   )
   if (rising.length === 0) return state
-  let s = state
+  let s = recordGreatRevolt(state, country, 'faced')
   for (const p of rising) {
     s = { ...s, provinces: { ...s.provinces, [p]: { ...s.provinces[p]!, revolt: true } } }
     ;[s] = raiseRebels(s, rules, p)
@@ -246,6 +246,10 @@ export function greatRevoltDay(state: GameState, rules: GameRules): GameState {
     })
     if (!cause || provinces.length === 0) {
       if (cause) s = resetMeter(s, rules, before.country, cause)
+      // Survived when it still holds the land; a revolt ended by ceding it all away was not beaten.
+      if (before.provinces.some((p) => s.provinces[p]?.owner === before.country)) {
+        s = recordGreatRevolt(s, before.country, 'survived')
+      }
       s = revoltNews(s, rules, 'beaten', {
         notice: 'greatRevoltBeaten',
         country: before.country,

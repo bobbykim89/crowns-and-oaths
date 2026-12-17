@@ -1,4 +1,5 @@
 import { admiralFactor, withoutAdmiral } from './admirals'
+import { recordAdd, recordFight } from './records'
 import { lossRatio, otherSide } from './battles'
 import { nextFloat, rollDie } from './dice'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
@@ -363,6 +364,10 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
   const days = {} as Record<BattleSideId, NavalBattleDay>
   const sides = { attacker: battle.attacker, defender: battle.defender }
   const emptied: Fleet[] = []
+  const tally = {
+    attacker: { strength: new Map<string, number>(), lost: new Map<string, number>() },
+    defender: { strength: new Map<string, number>(), lost: new Map<string, number>() },
+  }
   for (const side of SIDES) {
     const own = power[side].total
     const enemy = power[otherSide(side)].total
@@ -390,6 +395,11 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
       ...f,
       ships: f.ships.flatMap((x) => kept.get(x.id) ?? []),
     }))
+    fleets[side].forEach((f, i) => {
+      const { strength, lost } = tally[side]
+      strength.set(f.country, (strength.get(f.country) ?? 0) + f.ships.length)
+      lost.set(f.country, (lost.get(f.country) ?? 0) + f.ships.length - damaged[i]!.ships.length)
+    })
     const damagedMax = damaged.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
     const shared = shareMorale(rules, damaged, mul(damagedMax, keep))
     for (const fleet of shared) {
@@ -403,6 +413,7 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
       sunk: sides[side].sunk + hit.sunk,
     }
   }
+  s = recordFight(s, 'sea', [tally.attacker, tally.defender])
   for (const fleet of emptied) s = sinkFleet(s, rules, fleet, fleetWar(s, countries, fleet))
   const fought: NavalBattle = { ...battle, ...sides, last: days }
   s = withBattle(s, fought, fought.id)
@@ -452,6 +463,24 @@ function endBattle(
     sunkShips += fleet.ships.length
     lost.add(fleet.id)
     s = sinkFleet(s, rules, fleet, fleetWar(s, countries, fleet))
+  }
+  // Fleets sunk whole at the end: lost by their countries, sunk by the winners by the ships each had.
+  const strength = new Map<string, number>()
+  for (const f of sideFleets(state, battle, winner)) {
+    strength.set(f.country, (strength.get(f.country) ?? 0) + f.ships.length)
+  }
+  const sunkWhole = new Map<string, number>()
+  for (const f of losers) {
+    if (lost.has(f.id)) sunkWhole.set(f.country, (sunkWhole.get(f.country) ?? 0) + f.ships.length)
+  }
+  s = recordFight(s, 'sea', [
+    { strength, lost: new Map() },
+    { strength: new Map(), lost: sunkWhole },
+  ])
+  // Beating pirates stops piracy, once a battle for each winning country.
+  // The day's countries: a pirate fleet sunk to the last ship today is gone from the side already.
+  if (countries[loser].includes(PIRATES)) {
+    for (const c of new Set(countries[winner])) s = recordAdd(s, c, 'piracyStopped')
   }
   const sunkEntirely = retreated === 0
   const sunk = { attacker: battle.attacker.sunk, defender: battle.defender.sunk }

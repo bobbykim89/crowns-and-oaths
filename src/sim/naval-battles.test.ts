@@ -537,3 +537,37 @@ test("ship research multiplies a ship's attack, terrain and all", () => {
   expect(power.total).toBe(fixed(9))
   expect(power.research).toBe(percent(20))
 })
+
+// The campaign record.
+
+/** Fights `s`'s naval battle to its end, at most `days` days. */
+function fightOut(state: GameState, max = 60): GameState {
+  let s = state
+  for (let i = 0; i < max && Object.keys(s.navy.battles).length > 0; i++) s = fight(s)
+  return s
+}
+
+test("a naval battle: each country's ships lost, and the enemy's credited to the other side", () => {
+  const s = fightOut(lopsided(fixed(0.5)))
+  expect(Object.keys(s.navy.battles)).toEqual([])
+  const shipsLeft = (country: string) =>
+    Object.values(s.navy.fleets)
+      .filter((f) => f.country === country)
+      .reduce((n, f) => n + f.ships.length, 0)
+  const northLost = 5 - shipsLeft('north')
+  const southLost = 1 - shipsLeft('south')
+  expect(southLost).toBe(1)
+  expect(s.records.north!.ships).toMatchObject({ lost: northLost, sunk: southLost })
+  expect(s.records.south!.ships).toMatchObject({ lost: southLost, sunk: northLost })
+})
+
+test('beating pirates is piracy stopped, and pirates keep no record', () => {
+  let s = addFleet(peaceful(), rules, 'fleet-1', 'north', 'north_sea', Array(6).fill('carrack'))
+  s = addPirateFleet(s, rules, 'north_sea', 1)
+  const pirate = Object.values(s.navy.fleets).find((f) => f.country === PIRATES)!
+  s = fightOut(withBattle(s, 'north_sea', ['fleet-1'], [pirate.id]))
+  expect(s.navy.fleets[pirate.id]).toBeUndefined()
+  expect(s.records.north!.piracyStopped).toBe(1)
+  expect(s.records.north!.ships.sunk).toBe(1)
+  expect(s.records[PIRATES]).toBeUndefined()
+})

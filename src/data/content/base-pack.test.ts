@@ -87,6 +87,16 @@ test('the base pack has five difficulty levels, Journeyman by default', () => {
   expect(difficulty.default).toBe('journeyman')
 })
 
+test('the record counts plague and pirate landings, and no other event', () => {
+  const marked = content()
+    .rules.events.events.filter((e) => e.records !== undefined)
+    .map((e) => [e.id, e.records])
+  expect(marked).toEqual([
+    ['plague', 'plague'],
+    ['pirate_invasion', 'piracy'],
+  ])
+})
+
 test('the research tree costs 285,750 in Production', () => {
   const { research } = content().rules
   const total = (category: string) =>

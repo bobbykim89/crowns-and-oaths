@@ -1,4 +1,5 @@
 import { findPath, retreatTarget } from './army-paths'
+import { recordBattleEnd, recordFight, type FightSide } from './records'
 import {
   hostile,
   lossRatio,
@@ -219,10 +220,16 @@ function fightDay(state: GameState, rules: GameRules, start: Battle): GameState 
   }
   const days = {} as Record<BattleSideId, BattleDay>
   const sides = { attacker: battle.attacker, defender: battle.defender }
+  const fight = { attacker: fightSide(), defender: fightSide() }
   for (const side of SIDES) {
     const armies = sideArmies(s, battle, side)
     const morale = armies.reduce((sum, a) => sum + a.morale, 0)
     const hit = takeLosses(rules, armies, rates[side])
+    armies.forEach((army, i) => {
+      const after = hit.armies[i]
+      add(fight[side].strength, army.country, armySoldiers(army))
+      add(fight[side].lost, army.country, armySoldiers(army) - (after ? armySoldiers(after) : 0))
+    })
     const shared = shareMorale(rules, hit.armies, Math.max(0, morale - moraleLost[side]))
     for (const army of shared) s = withArmy(s, army)
     days[side] = {
@@ -234,6 +241,7 @@ function fightDay(state: GameState, rules: GameRules, start: Battle): GameState 
     }
     sides[side] = { ...sides[side], lost: sides[side].lost + hit.lost }
   }
+  s = recordFight(s, 'land', [fight.attacker, fight.defender])
   const fought: Battle = { ...battle, ...sides, last: days }
   s = withBattle(s, fought, fought.id)
   const broken = (side: BattleSideId) => {
@@ -317,6 +325,21 @@ function endBattle(
     delete armies[army.id]
     s = { ...s, military: { ...s.military, armies } }
   }
+  // The annihilated armies' soldiers are lost in battle too, killed by the winners by the men each had.
+  const strength = new Map<string, number>()
+  for (const army of winners) add(strength, army.country, armySoldiers(army))
+  const wiped = new Map<string, number>()
+  for (const army of losers) if (fallen.has(army.id)) add(wiped, army.country, armySoldiers(army))
+  s = recordFight(s, 'land', [
+    { strength, lost: new Map() },
+    { strength: new Map(), lost: wiped },
+  ])
+  s = recordBattleEnd(
+    s,
+    winners.map((a) => a.country),
+    losers.map((a) => a.country),
+    battle[loser].start,
+  )
   if (rebels) s = endRevolt(s, rules, battle.province)
   // Each war counts the battle once: annihilated if every losing army of its own was.
   const { battlePoints } = rules.military.war
@@ -381,4 +404,15 @@ export function meetFormed(state: GameState, formed: ReadonlySet<string>): GameS
   if (formed.size === 0) return state
   const provinces = new Set([...formed].flatMap((id) => state.military.armies[id]?.province ?? []))
   return meetDay(state, formed, provinces)
+}
+
+/** A side of a day's fighting, with nothing counted yet. */
+const fightSide = (): FightSide & { strength: Map<string, number>; lost: Map<string, number> } => ({
+  strength: new Map(),
+  lost: new Map(),
+})
+
+/** `amount` added to `country`'s entry. */
+function add(m: Map<string, number>, country: string, amount: number): void {
+  m.set(country, (m.get(country) ?? 0) + amount)
 }

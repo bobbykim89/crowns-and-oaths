@@ -424,3 +424,9 @@ test('pirates sink the cargo of the route with the most capacity through their z
   expect((after.countries.south!.month.food as Record<string, number>).pirates).toBeLessThan(0)
   expect(notices(after).filter((n) => n.notice === 'piratesSank')).toEqual([])
 })
+
+test("cargo ships pirates sink count in their owner's record", () => {
+  const s = sinkCargoDay(addPirateFleet(sinking(4), rules, 'north_deep', 3), rules)
+  expect(s.records.north!.ships.cargoLost).toBe(2)
+  expect(s.records.north!.ships.lost).toBe(0)
+})

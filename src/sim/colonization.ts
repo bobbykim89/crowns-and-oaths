@@ -1,4 +1,5 @@
 import { nextFloat } from './dice'
+import { recordAdd } from './records'
 import { factionOf, isColony, type ColonyResponse } from './faction-rules'
 import { ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -239,6 +240,7 @@ function settled(
 ): GameState {
   const settlers = siteCost(rules, province, 'settle', site.response).manpower
   let s = cedeProvince(withoutSite(state, province), rules, province, site.country)
+  s = recordAdd(s, site.country, 'coloniesFounded')
   const here = s.provinces[province]!
   s = {
     ...s,

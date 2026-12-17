@@ -252,6 +252,11 @@ export interface GameEvent {
   defaultOption: string
   /** Fired once a year on a day rolled for the player, when its conditions hold that day (weight 0). */
   yearly?: true
+  /**
+   * What the campaign record counts it as: a plague's population losses are plague deaths; piracy's are
+   * people taken by pirates, and its repels are piracy stopped.
+   */
+  records?: 'plague' | 'piracy'
 }
 
 /**

@@ -1,4 +1,5 @@
 import { fromDayNumber } from './calendar'
+import { recordAdd } from './records'
 import { nextFloat, rollDie } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -239,6 +240,7 @@ export function sinkCargoDay(state: GameState, rules: GameRules): GameState {
       const merchant = { ...held, [type]: held[type] - 1 }
       s = { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [owner]: merchant } } }
       s = charge(s, owner, loss.stock, 'pirates', loss.amount)
+      s = recordAdd(s, owner, 'cargoLost')
       if (owner === player) sunk.set(fleet.place, (sunk.get(fleet.place) ?? 0) + 1)
     }
   }

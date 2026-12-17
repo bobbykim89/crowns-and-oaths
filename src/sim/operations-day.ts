@@ -1,4 +1,5 @@
 import { outsideEconomy } from './economy-state'
+import { recordAdd } from './records'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -265,6 +266,7 @@ export function raidDay(state: GameState, rules: GameRules): GameState {
     taken.add(`${op.country}:${zone}`)
     for (const { owner, gold, food } of raidTakings(s, rules, op.country, zone)) {
       s = charge(charge(s, owner, 'gold', 'raids', gold), op.country, 'gold', 'raids', -gold)
+      s = recordAdd(s, owner, 'plunderedByRaiders', gold)
       s = charge(charge(s, owner, 'food', 'raids', food), op.country, 'food', 'raids', -food)
       const took = s.navy.raided[op.id]?.took ?? []
       if ((gold > 0 || food > 0) && !took.includes(owner)) {

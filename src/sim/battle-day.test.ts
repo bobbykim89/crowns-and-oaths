@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { battleDay } from './battle-day'
+import { militaryDay } from './military-day'
 import { battleOf } from './battles'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
@@ -470,4 +471,57 @@ test('battles against rebels give no war points and capture no one', () => {
   w = addArmy(w, rules, 'army-1', 'north', 'a', Array(10).fill('levy'))
   w = addArmy(w, rules, 'army-2', REBELS, 'a', ['rebels'])
   expect(advanceDay(addBattle(w, ['army-1'], ['army-2']), rules).war.wars[0]!.battles).toBe(0)
+})
+
+// The campaign record.
+
+test("a battle day: each country's own losses, and the enemy's split by the men each brought", () => {
+  const r = withEast((x) => {
+    x.start.owners.d = 'east'
+  })
+  let s = onlyArmies(withWar(newGame(r, 1, 'north'), ['north', 'east'], ['south']), [])
+  s = addArmy(s, r, 'army-1', 'north', 'c', ['levy', 'levy', 'levy'])
+  s = addArmy(s, r, 'army-2', 'east', 'c', ['levy'])
+  s = addArmy(s, r, 'army-3', 'south', 'c', ['levy', 'levy', 'levy', 'levy'])
+  s = addBattle(s, ['army-1', 'army-2'], ['army-3'], { day: 1 })
+  const before = (id: string) => armySoldiers(s.military.armies[id]!)
+  const next = battleDay(s, r, new Set())
+  const lost = (id: string) => before(id) - armySoldiers(next.military.armies[id]!)
+  expect(next.records.north!.soldiers.lostInBattle).toBe(lost('army-1'))
+  expect(next.records.east!.soldiers.lostInBattle).toBe(lost('army-2'))
+  expect(next.records.south!.soldiers.lostInBattle).toBe(lost('army-3'))
+  const killed = next.records.north!.soldiers.killed + next.records.east!.soldiers.killed
+  expect(killed).toBe(lost('army-3'))
+  expect(next.records.north!.soldiers.killed).toBeCloseTo(lost('army-3') * 0.75, -1)
+  expect(next.records.south!.soldiers.killed).toBe(lost('army-1') + lost('army-2'))
+})
+
+test('a battle won counts for the winners, its size the losers at the start; lost for the losers', () => {
+  const s = even(1)
+  const start = theBattle(s)!.defender.start
+  let after = s
+  for (let i = 0; i < 60 && theBattle(after); i++) after = battleDay(after, rules, new Set())
+  expect(theBattle(after)).toBeUndefined()
+  const north = after.records.north!.battles
+  // North fights the rebels: whichever won, north's record has the battle, and rebels keep none.
+  expect(north.won + north.lost).toBe(1)
+  if (north.won === 1) expect(north.largestWon).toBe(start)
+  expect(after.records[REBELS]).toBeUndefined()
+  expect(after.records.north!.soldiers.lostInBattle).toBeGreaterThan(0)
+})
+
+test('attrition counts as lost outside battle', () => {
+  // c is desert: a north army there loses soldiers to attrition each day; with no manpower it can't refill.
+  // At war with south, so the army may stand in its land.
+  const g = withWar(onlyArmies(newGame(rules, 1, 'north'), []), ['north'], ['south'])
+  const dry = {
+    ...g,
+    countries: { ...g.countries, north: { ...g.countries.north!, manpowerPool: 0 } },
+  }
+  const s = addArmy(dry, rules, 'army-1', 'north', 'c', ['levy', 'levy'])
+  const next = militaryDay(s, rules)
+  const lost =
+    armySoldiers(s.military.armies['army-1']!) - armySoldiers(next.military.armies['army-1']!)
+  expect(lost).toBeGreaterThan(0)
+  expect(next.records.north!.soldiers.lostOutside).toBe(lost)
 })

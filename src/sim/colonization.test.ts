@@ -295,3 +295,9 @@ test("an AI Leon's colony settled is logged; its exploring and settling send the
     expect(told.filter((n) => n !== 'world')).toEqual([])
   }
 })
+
+test('a colony settled counts as founded in its settler’s record', () => {
+  const settled = due(run(answer(seedFor('trade')), { type: 'settle', province: 'g' }))
+  expect(settled.records.north!.coloniesFounded).toBe(1)
+  expect(settled.records.north!.provinces.gained).toBe(1)
+})

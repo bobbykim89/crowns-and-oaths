@@ -1,4 +1,5 @@
 import { mayEnter, nearestOwnProvince } from './army-paths'
+import { recordLostOutside } from './records'
 import { withoutCommander } from './commanders'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -130,7 +131,7 @@ function sinkTransports(
   const lost = Math.min(total, cargo * rules.navy.landings.soldiersPerCargo)
   const regiments = spreadLoss(army, lost, total)
   const player = army.country === state.player
-  let s = state
+  let s = recordLostOutside(state, army.country, lost)
   if (player) {
     s = notify(s, {
       notice: 'transportsSunk',

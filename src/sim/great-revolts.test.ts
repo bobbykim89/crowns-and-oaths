@@ -340,3 +340,13 @@ test("an AI's great revolt is logged at each stage; the player hears only of its
   expect(notices(own)).toEqual(['greatRevoltRose'])
   expect(stages(own)).toEqual([['north', 'uprising', 'rose']])
 })
+
+test('a great revolt counts as faced when it rises and survived when beaten, not when it breaks away', () => {
+  const rules = revoltRules()
+  const risen = startGreatRevolt(start(rules), rules, 'north', 'uprising', ['b', 'e'])
+  expect(risen.records.north!.greatRevolts).toEqual({ faced: 1, survived: 0 })
+  const beaten = greatRevoltDay(endRevolt(endRevolt(risen, rules, 'b'), rules, 'e'), rules)
+  expect(beaten.records.north!.greatRevolts).toEqual({ faced: 1, survived: 1 })
+  const away = greatRevoltDay({ ...risen, day: risen.day + monthsToDays(rules, 6) }, rules)
+  expect(away.records.north!.greatRevolts).toEqual({ faced: 1, survived: 0 })
+})

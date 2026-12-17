@@ -585,3 +585,11 @@ test('a peace raid ended before the 1st still costs its relation and still count
   // Settled once: the 1st clears the month's record.
   expect(closeRaids(closed, r)).toEqual(closed)
 })
+
+test("gold a raid takes counts as plundered by raiders in its victim's record", () => {
+  const after = raidDay(raiding(), rules)
+  const taken = -raids(after, 'south').gold
+  expect(taken).toBeGreaterThan(0)
+  expect(after.records.south!.plunderedByRaiders).toBe(taken)
+  expect(after.records.north!.plunderedByRaiders).toBe(0)
+})
