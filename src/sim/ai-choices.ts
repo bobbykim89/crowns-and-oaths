@@ -139,6 +139,7 @@ function effectScore(
     case 'gamble':
       return effect.outcomes.reduce((sum, o) => sum + n(o.chance) * plain(o.effects), 0)
     case 'raiders':
+    case 'estrangement':
       return (
         n(effect.chance) * plain(effect.success.effects) +
         (1 - n(effect.chance)) * plain(effect.failure.effects)

@@ -526,6 +526,35 @@ test("every country starts at 50 plus its ruler's trait, and no province starts 
   expect(Object.values(game.provinces).some((p) => p.revolt)).toBe(false)
 })
 
+test("mercia_estrangement: send pirates dressed as one neighbour against another's sea trade", () => {
+  const { rules } = content()
+  const event = rules.events.events.find((e) => e.id === 'mercia_estrangement')!
+  expect(event).toMatchObject({
+    who: ['mercia'],
+    weight: 3,
+    cooldownMonths: 36,
+    defaultOption: 'refrain',
+  })
+  expect(event.options.map((o) => o.id)).toEqual(['send', 'refrain'])
+  expect(event.options[0]!.effects).toEqual([
+    {
+      kind: 'estrangement',
+      targets: ['aidmir', 'leon', 'muberk', 'seirone'],
+      chance: percent(60),
+      convoyChance: percent(10),
+      relation: fixed(-25),
+      exposed: fixed(-20),
+      claimBelow: fixed(30),
+      success: {
+        id: 'estranged',
+        effects: [{ kind: 'meter', meter: 'councilPower', amount: fixed(3) }],
+      },
+      failure: { id: 'exposed', effects: [] },
+    },
+  ])
+  expect(event.options[1]!.effects).toEqual([])
+})
+
 test("only pirate_invasion is the player's alone", () => {
   const { rules } = content()
   const mine = [...rules.events.events, ...rules.decisions]
@@ -719,6 +748,7 @@ test("Mercia's events and decisions load", () => {
   const mercia = events.events.filter((e) => e.id.startsWith('mercia_'))
   expect(mercia.map((e) => e.id)).toEqual([
     'mercia_raiders',
+    'mercia_estrangement',
     'mercia_order_war_leon',
     'mercia_order_war_muberk',
     'mercia_order_war_aidmir',

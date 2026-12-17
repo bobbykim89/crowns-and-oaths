@@ -164,6 +164,20 @@ export function toEffect(e: EffectFile): Effect {
       claimBelow: fixed(e.claimBelow),
     }
   }
+  if (e.kind === 'estrangement') {
+    const outcome = (o: typeof e.success) => ({ id: o.id, effects: o.effects.map(toPlainEffect) })
+    return {
+      kind: 'estrangement',
+      targets: e.targets,
+      chance: percent(e.chancePercent),
+      convoyChance: percent(e.convoyChancePercent),
+      relation: fixed(e.relation),
+      exposed: fixed(e.exposed),
+      claimBelow: fixed(e.claimBelow),
+      success: outcome(e.success),
+      failure: outcome(e.failure),
+    }
+  }
   if (e.kind === 'gamble') {
     return {
       kind: 'gamble',
@@ -340,7 +354,7 @@ function checkEffects(
       for (const o of [e.repelled, e.raided])
         checkEffects(o.effects, known, file, path, report, scope)
     }
-    if (e.kind === 'raiders') {
+    if (e.kind === 'raiders' || e.kind === 'estrangement') {
       for (const o of [e.success, e.failure])
         checkEffects(o.effects, known, file, path, report, scope)
       e.targets.forEach((id, i) => {
@@ -486,7 +500,7 @@ function noticeKeys(effects: readonly EffectFile[]): string[] {
           ? e.outcomes.flatMap((o) => noticeKeys(o.effects))
           : e.kind === 'repel'
             ? [...noticeKeys(e.repelled.effects), ...noticeKeys(e.raided.effects)]
-            : e.kind === 'raiders'
+            : e.kind === 'raiders' || e.kind === 'estrangement'
               ? [...noticeKeys(e.success.effects), ...noticeKeys(e.failure.effects)]
               : [],
   )
@@ -508,7 +522,7 @@ export function eventTextKeys(
             ? eff.outcomes
             : eff.kind === 'repel'
               ? [eff.repelled, eff.raided]
-              : eff.kind === 'raiders'
+              : eff.kind === 'raiders' || eff.kind === 'estrangement'
                 ? [eff.success, eff.failure]
                 : eff.kind === 'declareWar'
                   ? [{ id: 'atWar' }, { id: 'truce' }]

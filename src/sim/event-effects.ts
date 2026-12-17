@@ -31,6 +31,8 @@ import { localStability } from './stability'
 import { leaveFamily, notify } from './succession'
 import { leaveFederation } from './federation'
 import { formCoalition } from './kush-coalition'
+import { movingSeaRoutes } from './navy'
+import { ownedBy } from './ownership'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
@@ -862,6 +864,60 @@ export function applyEffects(
           }
           s = applyEffects(s, rules, country, targets, effect.failure.effects, source).state
           outcome = effect.failure.id
+        }
+        if (owner === s.player) {
+          const took = outcome === effect.success.id
+          s = notify(s, { notice: 'raided', country: owner, by: country, province: shore, took })
+        }
+        break
+      }
+      case 'estrangement': {
+        const landed = (id: string) =>
+          rules.countries.filter(
+            (c) => c !== country && names(rules, id, c) && ownedBy(s, rules, c).length > 0,
+          )
+        const among = [...new Set(effect.targets.flatMap(landed))]
+        const victims = among.filter((c) => movingSeaRoutes(s, rules, c).length > 0)
+        if (victims.length === 0 || among.length < 2) break
+        const [pickVictim, afterVictim] = nextFloat(s.dice)
+        const victim = victims[Math.floor(pickVictim * victims.length)]!
+        const disguises = among.filter((c) => c !== victim)
+        const [pickDisguise, afterDisguise] = nextFloat(afterVictim)
+        const disguise = disguises[Math.floor(pickDisguise * disguises.length)]!
+        const [roll, afterRoll] = nextFloat(afterDisguise)
+        s = { ...s, dice: afterRoll }
+        const routes = new Set(movingSeaRoutes(s, rules, victim).map((r) => r.route.id))
+        const convoyed = Object.values(s.navy.operations).some(
+          (op) => op.kind === 'convoy' && op.route !== null && routes.has(op.route),
+        )
+        const chance = convoyed ? effect.convoyChance : effect.chance
+        if (roll * ONE < chance) {
+          s = withRelationChange(s, victim, disguise, effect.relation)
+          s = applyEffects(s, rules, country, targets, effect.success.effects, source).state
+          outcome = effect.success.id
+          if (s.player === victim) {
+            s = notify(s, { notice: 'estranged', country: victim, by: disguise })
+          } else if (s.player === disguise) {
+            s = notify(s, { notice: 'framed', country: disguise, victim })
+          }
+        } else {
+          for (const other of [victim, disguise]) {
+            s = withRelationChange(s, country, other, effect.exposed)
+            if (relationOf(s, country, other) < effect.claimBelow) {
+              const claim: Effect = { kind: 'claim', on: country }
+              s = applyEffects(s, rules, other, targets, [claim], source).state
+            }
+          }
+          s = applyEffects(s, rules, country, targets, effect.failure.effects, source).state
+          outcome = effect.failure.id
+          if (s.player === victim || s.player === disguise) {
+            s = notify(s, {
+              notice: 'estrangementExposed',
+              country: s.player,
+              by: country,
+              as: disguise,
+            })
+          }
         }
         break
       }

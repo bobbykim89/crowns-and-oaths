@@ -849,6 +849,82 @@ test('a repelled invasion shows its outcome text', () => {
   expect(eventPopupView(g, rules, player, text, name)!.body).toBe('We repulsed the pirates!')
 })
 
+test("Estrangement's lines name its targets, its odds and what success brings", () => {
+  const event = rules.events.events.find((e) => e.id === 'mercia_estrangement')!
+  const send = event.options.find((o) => o.id === 'send')!.effects
+  const strike = send[0]!
+  if (strike.kind !== 'estrangement') throw new Error('expected an estrangement')
+  const success = effectLines(
+    start(),
+    rules,
+    player,
+    NO_TARGETS,
+    strike.success.effects,
+    text,
+    name,
+  )
+  const lines = effectLines(start(), rules, player, NO_TARGETS, send, text, name)
+  expect(lines.map((l) => l.text)).toEqual([
+    "Pirates dressed as one of Aidmir, Leon, Muberk, Seirone strike another's cargo: 60% to succeed, 10% against a convoy",
+    `If they succeed: ${success.map((l) => l.text).join(', ')}`,
+  ])
+  expect(lines.map((l) => l.article)).toEqual(['merchant-council', 'merchant-council'])
+  expect(lines[0]!.note).toContain('-25')
+  expect(lines[0]!.note).toContain('-20')
+  expect(lines[0]!.note).toContain('30')
+})
+
+test('the Raiders and Estrangement tell the player what was done to them', () => {
+  const popup = (n: Parameters<typeof notify>[1]) => noticeView(notify(start(), n))
+  const at = name(home)
+  const took = popup({
+    notice: 'raided',
+    country: player,
+    by: 'mercia',
+    province: home,
+    took: true,
+  })
+  expect(took.title).toBe(`Pirates raided ${at}`)
+  expect(took.body).toBe(
+    `Pirates came ashore at ${at} and carried off its tax. No one knows who sent them.`,
+  )
+  const beaten = popup({
+    notice: 'raided',
+    country: player,
+    by: 'mercia',
+    province: home,
+    took: false,
+  })
+  expect(beaten.title).toBe(`Pirates beaten off at ${at}`)
+  expect(beaten.body).toBe(
+    `Pirates struck at ${at} and were driven off. Those taken confessed that Mercia sent them.`,
+  )
+  const estranged = popup({ notice: 'estranged', country: player, by: 'leon' })
+  expect(estranged.title).toBe('Leon attacked our cargo')
+  expect(estranged.body).toBe(
+    "Ships flying Leon's colors attacked our cargo ships at sea. Our relations with Leon have suffered.",
+  )
+  const framed = popup({ notice: 'framed', country: player, victim: 'leon' })
+  expect(framed.title).toBe('Leon blames us')
+  expect(framed.body).toBe(
+    "Pirates dressed as our sailors attacked Leon's cargo ships, and Leon blames us for it.",
+  )
+  const victim = popup({ notice: 'estrangementExposed', country: player, by: 'mercia', as: 'leon' })
+  expect(victim.title).toBe("Mercia's pirates unmasked")
+  expect(victim.body).toBe(
+    "Pirates dressed as Leon's sailors attacked our cargo ships and were caught. They confessed that Mercia sent them.",
+  )
+  const disguise = popup({
+    notice: 'estrangementExposed',
+    country: player,
+    by: 'mercia',
+    as: player,
+  })
+  expect(disguise.body).toBe(
+    "Pirates dressed as our sailors attacked a neighbor's cargo ships and were caught. They confessed that Mercia sent them.",
+  )
+})
+
 test("the pirates' notices read as the spec writes them", () => {
   const zone = rules.seas[0]!.key
   const popup = (n: Parameters<typeof notify>[1]) =>

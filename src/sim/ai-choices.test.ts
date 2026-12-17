@@ -74,3 +74,19 @@ test('the best allowed option wins, and a tie goes to the default', () => {
   }
   expect(aiChoice(s, rules, 'south', better, none).id).toBe('first')
 })
+
+test('the AI weighs an Estrangement by its stated chance', () => {
+  const estrangement: Effect = {
+    kind: 'estrangement',
+    targets: ['north'],
+    chance: percent(60),
+    convoyChance: percent(10),
+    relation: fixed(-25),
+    exposed: fixed(-20),
+    claimBelow: fixed(30),
+    success: { id: 'estranged', effects: [{ kind: 'stability', points: fixed(4) }] },
+    failure: { id: 'exposed', effects: [{ kind: 'stability', points: fixed(-2) }] },
+  }
+  // 60% of 4, and 40% of -2.
+  expect(score([estrangement])).toBeCloseTo(1.6)
+})
