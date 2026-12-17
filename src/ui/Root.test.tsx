@@ -223,15 +223,15 @@ test('the app opens on the title screen', async () => {
     'Settings',
     'Quit',
   ])
-  // No saves yet, so Continue is greyed; Settings waits for Phase 14c.
+  // No saves yet, so Continue is greyed.
   expect(buttons.map((b) => b.getAttribute('aria-disabled'))).toEqual([
     'true',
     null,
     null,
-    'true',
+    null,
     null,
   ])
-  expect(buttons[3]!.title).toBe('Settings — Coming in Phase 14')
+  expect(buttons[3]!.title).toBe('Settings')
 })
 
 /** The small test pack, with the one line of text a tooltip needs. */

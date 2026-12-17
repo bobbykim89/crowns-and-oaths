@@ -1,4 +1,5 @@
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import { ACTION_GROUPS, type ActionGroupId } from '../input/rebinding'
 import {
   MODIFIER_KINDS,
   TRADE_GOODS,
@@ -82,6 +83,19 @@ export const UI_TEXT = {
   savesLoad: 'ui.saves.load',
   savesDelete: 'ui.saves.delete',
   savesBack: 'ui.saves.back',
+  settingsTitle: 'ui.settings.title',
+  settingsKeys: 'ui.settings.keys',
+  settingsPressKey: 'ui.settings.pressKey',
+  settingsUnbound: 'ui.settings.unbound',
+  settingsBindAll: 'ui.settings.bindAll',
+  settingsEscFixed: 'ui.settings.escFixed',
+  settingsReset: 'ui.settings.reset',
+  settingsFullscreen: 'ui.settings.fullscreen',
+  settingsAutosave: 'ui.settings.autosave',
+  settingsLanguage: 'ui.settings.language',
+  settingsOn: 'ui.settings.on',
+  settingsOff: 'ui.settings.off',
+  settingsBack: 'ui.settings.back',
   savesNone: 'ui.saves.none',
   savesQuick: 'ui.saves.quick',
   savesAuto: 'ui.saves.auto',
@@ -178,7 +192,6 @@ export const UI_TEXT = {
   provinceNoChangeYet: 'ui.province.noChangeYet',
   provinceUnownedNoChange: 'ui.province.unownedNoChange',
   listSeparator: 'ui.list.separator',
-  comingPhase14: 'ui.coming.phase14',
   wikiSearchLabel: 'ui.wiki.searchLabel',
   wikiSearchPlaceholder: 'ui.wiki.searchPlaceholder',
   wikiNoResults: 'ui.wiki.noResults',
@@ -1352,6 +1365,8 @@ export type ResourceId = (typeof RESOURCE_IDS)[number]
 /** What an action does, as the Hotkeys table shows it. */
 export const actionNameKey = (action: ActionId) => `action.${action}.name`
 export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
+/** A group of keys on the Settings screen, e.g. "The map". */
+export const settingsGroupKey = (group: ActionGroupId) => `ui.settings.${group}`
 /** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
 export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
 export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
@@ -1427,6 +1442,7 @@ export function allCodeKeys(): string[] {
     ...actions.map(actionNameKey),
     ...actions.filter((a) => a.startsWith('mapMode.')).map(mapModeNameKey),
     ...PANELS.map((p) => panelTitleKey(p.id)),
+    ...ACTION_GROUPS.map((g) => settingsGroupKey(g.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
     ...SHIP_TYPES.flatMap((ship) => [shipNameKey(ship), shipLowerKey(ship)]),
     ...TITLE_KEYS,

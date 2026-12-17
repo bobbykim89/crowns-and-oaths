@@ -9,13 +9,14 @@ afterEach(cleanup)
 
 const content = await loadBaseContent()
 
-test('New game, Load and Quit press; Continue presses when offered; Settings waits for Phase 14', () => {
+test('New game, Load, Settings and Quit press; Continue presses when offered', () => {
   const pressed: string[] = []
   const { rerender } = render(
     <ContentProvider content={content}>
       <TitleScreen
         onNewGame={() => pressed.push('new')}
         onLoad={() => pressed.push('load')}
+        onSettings={() => pressed.push('settings')}
         onQuit={() => pressed.push('quit')}
       />
     </ContentProvider>,
@@ -23,10 +24,8 @@ test('New game, Load and Quit press; Continue presses when offered; Settings wai
   for (const name of ['Continue', 'Load', 'Settings', 'New game', 'Quit']) {
     fireEvent.click(screen.getByRole('button', { name }))
   }
-  expect(pressed).toEqual(['load', 'new', 'quit'])
-  expect(screen.getByRole('button', { name: 'Settings' }).title).toBe(
-    'Settings — Coming in Phase 14',
-  )
+  expect(pressed).toEqual(['load', 'settings', 'new', 'quit'])
+  expect(screen.getByRole('button', { name: 'Settings' }).title).toBe('Settings')
   expect(screen.getByRole('button', { name: 'Continue' }).getAttribute('aria-disabled')).toBe(
     'true',
   )
@@ -36,6 +35,7 @@ test('New game, Load and Quit press; Continue presses when offered; Settings wai
         onContinue={() => pressed.push('continue')}
         onNewGame={() => {}}
         onLoad={() => {}}
+        onSettings={() => {}}
         onQuit={() => {}}
       />
     </ContentProvider>,

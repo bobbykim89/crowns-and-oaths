@@ -9,7 +9,7 @@ import { ContentProvider } from './content-context'
 
 afterEach(cleanup)
 
-const opens = { onOpenSave: () => {}, onOpenLoad: () => {} }
+const opens = { onOpenSave: () => {}, onOpenLoad: () => {}, onOpenSettings: () => {} }
 
 const content = await loadBaseContent()
 const render = (ui: ReactElement) =>
@@ -30,6 +30,7 @@ test('the game menu: Resume sends Esc, Exit Game exits, Save and Load open their
       onExitToTitle={() => {}}
       onOpenSave={() => opened.push('save')}
       onOpenLoad={() => opened.push('load')}
+      onOpenSettings={() => opened.push('settings')}
     />,
   )
   expect(screen.getByRole('dialog', { name: 'Game menu' }).getAttribute('aria-modal')).toBe('true')
@@ -41,12 +42,12 @@ test('the game menu: Resume sends Esc, Exit Game exits, Save and Load open their
     fireEvent.click(button)
   }
   expect(screen.getByTitle('Load').getAttribute('aria-disabled')).toBeNull()
-  // Settings waits for a later part of Phase 14.
-  const settings = screen.getByTitle('Settings — Coming in Phase 14')
-  expect(settings.getAttribute('aria-disabled')).toBe('true')
+  const settings = screen.getByRole('button', { name: 'Settings' })
+  expect(settings.getAttribute('aria-disabled')).toBeNull()
+  expect(settings.title).toBe('Settings')
   fireEvent.click(settings)
   expect(seen).toEqual(['menu.escape'])
-  expect(opened).toEqual(['save', 'load'])
+  expect(opened).toEqual(['save', 'load', 'settings'])
   expect(exited).toBe(1)
 })
 

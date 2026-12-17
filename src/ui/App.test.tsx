@@ -1257,12 +1257,29 @@ test('the year 500 pauses the game, and it stays paused after Keep playing', () 
 })
 
 /** Opens the game menu, then its Save or Load button. */
-function openMenuScreen(button: 'Save' | 'Load') {
+function openMenuScreen(button: 'Save' | 'Load' | 'Settings') {
   press('menu.escape')
   fireEvent.click(
     within(screen.getByRole('dialog', { name: 'Game menu' })).getByRole('button', { name: button }),
   )
 }
+
+test('Settings opens from the game menu, keeps time held, and Esc goes back to the menu', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source })
+  press('speed.pause')
+  openMenuScreen('Settings')
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy()
+  f.advance(0.25)
+  expect(date()).toBe('1 January 149')
+  // An Esc that reaches the hotkeys while Settings is open is left to Settings.
+  press('menu.escape')
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy()
+  // Settings' own Esc goes back to the game menu, not to the map.
+  fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+})
 
 test('saving from the menu writes the game as it stands, and says so', async () => {
   const { source, advance } = manualFrames()

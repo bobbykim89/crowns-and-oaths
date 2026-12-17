@@ -184,6 +184,24 @@ test('Load opens the list; Back returns to the title', async () => {
   expect(screen.getByTestId('title-screen')).toBeTruthy()
 })
 
+test('Settings opens from the title, and Back returns', () => {
+  render(
+    <Shell
+      windowApi={windowApi()}
+      content={content}
+      saves={memorySaves()}
+      MapComponent={StubMap}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
+})
+
 test('a loaded game opens paused on its own date and country', async () => {
   const f = manualFrames()
   const saves = memorySaves()

@@ -305,6 +305,12 @@ test('Esc on the Save or Load screen goes back to the game menu', () => {
   }
 })
 
+test('Esc on the Settings screen is left to it', () => {
+  const open = uiReducer(run('menu.escape'), { type: 'menuScreen', screen: 'settings' })
+  expect([open.menuOpen, open.menuScreen]).toEqual([true, 'settings'])
+  expect(act(open, 'menu.escape')).toBe(open)
+})
+
 test('opening the menu shows its main screen', () => {
   const stale: UiState = { ...initialUiState, menuScreen: 'load' }
   const s = act(stale, 'menu.escape')

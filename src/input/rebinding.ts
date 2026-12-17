@@ -33,11 +33,11 @@ const MODIFIER = /^(Shift|Control|Alt|Meta|OS)(Left|Right)?$|^(CapsLock|Fn|FnLoc
 const ALL = Object.keys(defaultKeyBindings) as ActionId[]
 const where = (test: (action: ActionId) => boolean) => ALL.filter(test)
 
+/** A group of actions on the Settings screen. */
+export type ActionGroupId = 'time' | 'panels' | 'map' | 'game'
+
 /** The Settings screen's groups, each in the table's order. */
-export const ACTION_GROUPS: readonly {
-  id: 'time' | 'panels' | 'map' | 'game'
-  actions: readonly ActionId[]
-}[] = [
+export const ACTION_GROUPS: readonly { id: ActionGroupId; actions: readonly ActionId[] }[] = [
   { id: 'time', actions: where((a) => a.startsWith('speed.')) },
   { id: 'panels', actions: where((a) => a.startsWith('panel.')) },
   {

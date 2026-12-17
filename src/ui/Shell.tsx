@@ -12,6 +12,7 @@ import { FactionSelect } from './FactionSelect'
 import { LoadScreen } from './LoadScreen'
 import { MapView } from './MapView'
 import { saveRows } from './save-list-view'
+import { SettingsScreen } from './SettingsScreen'
 import { SummaryScreen } from './SummaryScreen'
 import { TitleScreen } from './TitleScreen'
 import type { FrameSource } from './use-game-clock'
@@ -27,11 +28,15 @@ export interface ShellProps {
   frames?: FrameSource
 }
 
-/** Which screen shows: the title, faction select, a game from its start, or a game's summary at its end. */
+/**
+ * Which screen shows: the title, faction select, Load, Settings, a game from its start, or a game's summary
+ * at its end.
+ */
 export type Screen =
   | { kind: 'title' }
   | { kind: 'select' }
   | { kind: 'load' }
+  | { kind: 'settings' }
   | { kind: 'game'; start: GameState }
   | { kind: 'summary'; game: GameState; fallen: boolean }
 
@@ -117,6 +122,8 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
           askFirst={false}
           escapeKey
         />
+      ) : screen.kind === 'settings' ? (
+        <SettingsScreen onBack={toTitle} />
       ) : screen.kind === 'summary' ? (
         <SummaryScreen game={screen.game} onBack={() => setScreen({ kind: 'title' })} />
       ) : screen.kind === 'select' ? (
@@ -131,6 +138,7 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
           onContinue={loadable.length === 0 ? undefined : () => void continueGame(loadable)}
           onNewGame={() => setScreen({ kind: 'select' })}
           onLoad={() => setScreen({ kind: 'load' })}
+          onSettings={() => setScreen({ kind: 'settings' })}
           onQuit={() => windowApi.quit()}
         />
       )}

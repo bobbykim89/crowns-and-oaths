@@ -121,6 +121,7 @@ import { createInitialUiState, uiReducer } from './ui-state'
 import { currentStamp } from './build-info'
 import { LoadScreen } from './LoadScreen'
 import { SaveDialog } from './SaveDialog'
+import { SettingsScreen } from './SettingsScreen'
 import { useSaving } from './use-saving'
 import { defaultSaveName } from './save-list-view'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
@@ -1001,11 +1002,15 @@ export function App({
               escapeKey={false}
             />
           )}
+          {state.menuOpen && state.menuScreen === 'settings' && (
+            <SettingsScreen onBack={backToMenu} />
+          )}
           {state.menuOpen && state.menuScreen === 'main' && (
             <GameMenu
               onAction={handleAction}
               onOpenSave={() => dispatch({ type: 'menuScreen', screen: 'save' })}
               onOpenLoad={() => dispatch({ type: 'menuScreen', screen: 'load' })}
+              onOpenSettings={() => dispatch({ type: 'menuScreen', screen: 'settings' })}
               onExit={() => windowApi.quit()}
               onExitToTitle={() => onExitToTitle?.()}
               onEndCampaign={

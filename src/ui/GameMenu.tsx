@@ -18,6 +18,8 @@ interface GameMenuProps {
   onOpenSave: () => void
   /** Opens the Load screen. */
   onOpenLoad: () => void
+  /** Opens the Settings screen. */
+  onOpenSettings: () => void
 }
 
 /**
@@ -31,12 +33,12 @@ export function GameMenu({
   onEndCampaign,
   onOpenSave,
   onOpenLoad,
+  onOpenSettings,
 }: GameMenuProps) {
   const text = useText()
   const tooltipFor = useButtonTooltip()
   const [asking, setAsking] = useState<'leave' | 'end' | null>(null)
   const { t } = text
-  const later = t(UI_TEXT.comingPhase14)
   const quickSaveNote = comingNote('game.quickSave')
   return (
     <div className="menu-backdrop">
@@ -67,9 +69,8 @@ export function GameMenu({
         />
         <GameButton
           label={t(UI_TEXT.settings)}
-          tooltip={tooltipFor(t(UI_TEXT.settings), null, later)}
-          disabled
-          onPress={() => {}}
+          tooltip={tooltipFor(t(UI_TEXT.settings), null)}
+          onPress={onOpenSettings}
         />
         {onEndCampaign && (
           <GameButton
