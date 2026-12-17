@@ -48,7 +48,8 @@ export function findDuplicateKeys(bindings: KeyBindings): string[] {
     .sort()
 }
 
-function qwertyName(chord: KeyChord): string {
+/** A chord's name on a QWERTY keyboard: its letter, or a letter or digit key's character, or the key's code. */
+export function qwertyName(chord: KeyChord): string {
   if ('key' in chord) return chord.key
   const letterOrDigit = /^(?:Key|Digit)(.)$/.exec(chord.code)
   return letterOrDigit ? letterOrDigit[1]!.toLowerCase() : chord.code
