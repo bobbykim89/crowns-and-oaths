@@ -10,6 +10,8 @@ Muberk's [Balance of Power](wiki:balance-of-power), Mercia's [Merchant Council](
 Aidmir's [Legitimacy](wiki:legitimacy), Leon's [Bond with Colonies](wiki:bond-with-colonies) (and its
 [colonization](wiki:colonization)) or the Kush kingdoms' [caste rigidity](wiki:caste-rigidity).
 Every country's meters move by the same rules as yours, and the AI steers its own (see [The AI](wiki:the-ai)).
+Each playable faction also has a goal, checked when the campaign ends (see
+[The end of a campaign](wiki:end-of-campaign)).
 
 ## The top bar and the Faction panel
 

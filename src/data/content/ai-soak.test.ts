@@ -348,6 +348,24 @@ test.each(SEEDS)(
   600_000,
 )
 
+test.each(SEEDS)(
+  "seed %i: every country's record adds up",
+  (seed) => {
+    const r = soak(seed)
+    const wrong: string[] = []
+    for (const id of rules.countries) {
+      const record = r.state.records[id]!
+      const owned = Object.values(r.state.provinces).filter((p) => p.owner === id).length
+      const counted = record.start.provinces + record.provinces.gained - record.provinces.lost
+      if (counted !== owned) wrong.push(`${id}: counted ${counted}, owns ${owned}`)
+      const amounts = [...Object.values(record.soldiers), ...Object.values(record.ships)]
+      if (amounts.some((n) => n < 0)) wrong.push(`${id}: a negative soldier or ship count`)
+    }
+    expect(wrong).toEqual([])
+  },
+  600_000,
+)
+
 test('the same seed gives the same world log', () => {
   expect(run(1, 2).state.log).toEqual(run(1, 2).state.log)
 }, 60_000)
