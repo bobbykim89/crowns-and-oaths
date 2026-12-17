@@ -441,6 +441,7 @@ ui:
     separatePeace: '{leaver} made a separate peace with {with}'
     coalition: 'A coalition formed against {country}'
     raid: '{raider} raided the shores of {victim} off {zone}'
+    leftFederation: '{member} left the federation'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us

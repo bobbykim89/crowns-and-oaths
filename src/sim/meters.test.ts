@@ -78,10 +78,10 @@ test('a meter moves by its drift and inputs on the 1st and stays in its range', 
   expect(meterValue(metersMonth(high, rules), rules, 'north', 'councilPower')).toBe(fixed(100))
 })
 
-test("only the player's meters move", () => {
+test("every country's meters move, the player's and the computer's", () => {
   const rules = withFaction(council(), 'south', 'mercia', [COUNCIL_METER])
   const s = metersMonth(start(rules), rules)
-  expect(meterValue(s, rules, 'south', 'councilPower')).toBe(fixed(55))
+  expect(meterValue(s, rules, 'south', 'councilPower')).toBe(fixed(55.2))
   expect(meterValue(s, rules, 'north', 'councilPower')).toBe(fixed(55.2))
 })
 
@@ -126,12 +126,14 @@ test("a band's sliding effect is interpolated", () => {
   ])
 })
 
-test('only the player gets band effects', () => {
+test('every country gets its band effects', () => {
   const rules = withFaction(balance(), 'south', 'muberk', [BALANCE_METER])
   const s = withMeter(start(rules), 'south', 'balanceOfPower', fixed(90))
-  expect(factionBonus(s, rules, 'south', 'army.attack')).toBe(0)
+  expect(factionBonus(s, rules, 'south', 'army.attack')).toBe(percent(15))
   expect(factionBonus(s, rules, null, 'army.attack')).toBe(0)
-  expect(factionLines(s, rules, 'south', 'army.attack')).toEqual([])
+  expect(factionLines(s, rules, 'south', 'army.attack')).toEqual([
+    { meter: 'balanceOfPower', amount: percent(15) },
+  ])
 })
 
 test('an at-war effect counts only at war', () => {
@@ -443,10 +445,10 @@ test('a region lost and retaken before the 1st starts again at 30', () => {
   expect(first.factions.north!.meters.grip!.regions).toEqual({ r1: fixed(59.5), r2: fixed(30) })
 })
 
-test("only the player's regions move", () => {
+test("every country's regions move", () => {
   const rules = withFaction(regional(), 'south', 'masters', [REGIONAL_METER])
   const s = metersMonth(onNextFirst(start(rules), rules), rules)
-  expect(s.factions.south!.meters.grip!.regions).toEqual({ east: fixed(60) })
+  expect(s.factions.south!.meters.grip!.regions).toEqual({ east: fixed(59.5) })
   expect(meterValue(s, rules, 'north', 'grip', 'r1')).toBe(fixed(59.5))
 })
 
@@ -459,11 +461,12 @@ test('moveMeter moves one region, held to the range, and the value follows the l
   expect(
     meterValue(moveMeter(s, rules, 'north', 'grip', fixed(80), 'r2'), rules, 'north', 'grip', 'r2'),
   ).toBe(fixed(100))
-  // A region not held, and a country not the player's, do nothing.
+  // A region not held does nothing; a country not the player's moves as the player's does.
   expect(moveMeter(s, rules, 'north', 'grip', fixed(-10), 'east')).toBe(s)
   const south = withFaction(rules, 'south', 'masters', [REGIONAL_METER])
   const s2 = start(south)
-  expect(moveMeter(s2, south, 'south', 'grip', fixed(-10), 'east')).toBe(s2)
+  const moved = moveMeter(s2, south, 'south', 'grip', fixed(-10), 'east')
+  expect(meterValue(moved, south, 'south', 'grip', 'east')).toBe(fixed(50))
 })
 
 test("a regional band reaches only its region's provinces", () => {
@@ -475,8 +478,9 @@ test("a regional band reaches only its region's provinces", () => {
   expect(provinceFactionBonus(at(12), rules, 'a', 'revolt.risk')).toBe(0)
   // Not a country stat: the country-wide lines leave regional meters out.
   expect(factionBonus(at(12), rules, 'north', 'revolt.risk')).toBe(0)
+  // A country the computer plays has its bands reach its provinces too.
   const other = withRegionValue(newGame(rules, 1, 'south'), 'north', 'grip', 'r1', fixed(12))
-  expect(provinceFactionBonus(other, rules, 'b', 'revolt.risk')).toBe(0)
+  expect(provinceFactionBonus(other, rules, 'b', 'revolt.risk')).toBe(percent(4))
 })
 
 // Caste rigidity: one band over the whole range, and a slave cap of 0.2% a point.
@@ -540,8 +544,15 @@ test('below 30 a member may leave each month', () => {
     }),
   )
   expect(month(30).diplomacy.federation).toEqual(['north', 'south', 'east'])
-  // A Seirone the computer plays loses no one.
-  expect(month(29, 'south').diplomacy.federation).toEqual(['north', 'south', 'east'])
+  // A Seirone the computer plays loses one too, and the world log records it.
+  const computer = month(29, null)
+  expect(computer.diplomacy.federation).toEqual(['north', 'south'])
+  expect(computer.log).toContainEqual(
+    expect.objectContaining({ kind: 'leftFederation', member: 'east' }),
+  )
+  expect(left.log).toContainEqual(
+    expect.objectContaining({ kind: 'leftFederation', member: 'east' }),
+  )
   // At 2%, about one month in fifty (seeded dice).
   const slow = federationRules({
     ...FEDERATION_METER,

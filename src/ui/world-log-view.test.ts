@@ -111,6 +111,15 @@ test('treaties signed and broken have their lines, and the toggle counts both co
   expect(rows[0]!.country).toBe('mercia')
 })
 
+test('a member leaving reads "<member> left the federation"', () => {
+  const g = newGame(rules, 1, player)
+  const s: GameState = { ...g, log: [{ day: g.day, kind: 'leftFederation', member: 'sarga' }] }
+  const rows = worldLogView(s, rules, text, player, false).rows
+  expect(rows.map((r) => [r.text, r.country])).toEqual([
+    [`${name('sarga')} left the federation`, 'sarga'],
+  ])
+})
+
 test('a raid reads "Mercia raided the shores of Muberk off <zone>"', () => {
   const g = newGame(rules, 1, player)
   const log: LogEntry[] = [

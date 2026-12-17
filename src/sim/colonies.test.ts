@@ -74,8 +74,10 @@ test('the bond slides from +10% at 50 to +25% at 100, and gives nothing from 20 
   expect(at(20)).toEqual([])
 })
 
-test("an AI's bond gives nothing", () => {
-  expect(provinceFactionLines(leon(100, 'south'), rules, 'd', 'production')).toEqual([])
+test("an AI's bond reaches its colonies as the player's does", () => {
+  expect(provinceFactionLines(leon(100, 'south'), rules, 'd', 'production')).toEqual([
+    { meter: 'bond', amount: percent(25) },
+  ])
 })
 
 // The bond's inputs: buildings finished in a colony, colonies settled, and the colonial lanes.
@@ -124,10 +126,10 @@ test('each building or level finished in a colony raises the bond 2 on the 1st, 
   expect(month.factions.north!.tally).toEqual({ built: 0, settled: 0 })
 })
 
-test('a building finished on the mainland, or by an AI Leon, counts nothing', () => {
+test("a building finished on the mainland counts nothing; one in an AI Leon's colony counts", () => {
   expect(finishing(linked(), 'a').factions.north!.tally ?? { built: 0 }).toMatchObject({ built: 0 })
   const ai = finishing(newGame(inputs, 1, 'south'), 'd')
-  expect(ai.factions.north!.tally ?? { built: 0 }).toMatchObject({ built: 0 })
+  expect(ai.factions.north!.tally).toMatchObject({ built: 2 })
 })
 
 test('each colony settled raises the bond 3', () => {

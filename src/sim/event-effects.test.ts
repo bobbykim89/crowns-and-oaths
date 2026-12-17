@@ -653,6 +653,19 @@ test('a meter effect moves the meter, held to its range, and may start a lean', 
   )
 })
 
+test("a meter effect moves a computer-played country's meter", () => {
+  const s = newGame(muberk, 1, 'south')
+  const up = applyEffects(
+    s,
+    muberk,
+    'north',
+    none,
+    [{ kind: 'meter', meter: 'balanceOfPower', amount: fixed(10) }],
+    source,
+  ).state
+  expect(balanceOf(up)).toBe(fixed(60))
+})
+
 test('a newer lean replaces the older', () => {
   const s = asPlayer(muberk)
   const lean = (perMonth: number, months: number): Effect => ({

@@ -38,6 +38,8 @@ function countriesOf(entry: LogEntry): readonly string[] {
       return [entry.breaker, entry.partner]
     case 'raid':
       return [entry.raider, entry.victim]
+    case 'leftFederation':
+      return [entry.member]
   }
 }
 
@@ -87,6 +89,8 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
         victim: name(entry.victim),
         zone: text.has(provinceNameKey(entry.zone)) ? t(provinceNameKey(entry.zone)) : entry.zone,
       })
+    case 'leftFederation':
+      return t(UI_TEXT.logLeftFederation, { member: name(entry.member) })
   }
 }
 

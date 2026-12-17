@@ -49,6 +49,7 @@ import {
   exploreProblem,
   type GameRules,
   type GameState,
+  factionBonus,
 } from '../../sim'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
@@ -486,11 +487,11 @@ test('goods come in at about the pace of gold, and building is no slower for it'
   const workshop = rules.buildings.find((b) => b.id === 'workshop')!
   expect(workshop.effects.workshop!.goodsPerDay).toBe(fixed(0.25))
   // A level-5 capital builds at about 1.5x: its 0.25 goods a day over 0.5 goods per speed, 2% more for
-  // Seirone's starting stability of 55 (its queen is Wise and Benevolent).
+  // Seirone's starting stability of 55 (its queen is Wise and Benevolent), and its coal's +10% production.
   const game = newGame(rules, 1)
   const capital = rules.provinces.find((p) => p.key === rules.start.capitals[defaultCountry])!
   expect(game.provinces[capital.key]!.infrastructure).toBe(5)
-  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.51))
+  expect(constructionSpeed(game, rules, capital.key)).toBe(fixed(1.56))
 })
 
 test('the patrol office can be built anywhere and adds 20 local stability', () => {
@@ -511,9 +512,12 @@ test('the patrol office can be built anywhere and adds 20 local stability', () =
 test("every country starts at 50 plus its ruler's trait, and no province starts in revolt", () => {
   const { rules } = content()
   const game = newGame(rules, 1)
+  // Every country's faction meters count, the computer's too (Muberk's balanced Balance gives +5).
   for (const id of rules.countries) {
     expect(game.countries[id]!.stability, id).toBe(
-      fixed(50) + rulerEffects(game, rules, id).stability,
+      fixed(50) +
+        rulerEffects(game, rules, id).stability +
+        factionBonus(game, rules, id, 'stability.target'),
     )
   }
   expect(game.countries.seirone!.stability).toBe(fixed(55))
@@ -1401,8 +1405,16 @@ const SHRUNK_FOR_UPKEEP: string[] = []
 
 test('every country starts with about one regiment per 10,000 manpower, at least 2', () => {
   const { rules } = content()
-  // Armies stand for the whole people: Slave Infantry is drawn from the slaves, so they count as if free.
-  const g = newGame({ ...rules, start: { ...rules.start, slaves: {} } }, 1)
+  // Armies stand for the whole people: Slave Infantry is drawn from the slaves, so they count as if free,
+  // and the faction meters' bands (Leon's colonies by its bond, stability's push on manpower) are left out.
+  const g = newGame(
+    {
+      ...rules,
+      start: { ...rules.start, slaves: {} },
+      factions: { ...rules.factions, meters: {} },
+    },
+    1,
+  )
   const shrunk = new Set(SHRUNK_FOR_UPKEEP)
   for (const country of rules.countries) {
     if (!rules.provinces.some((p) => rules.start.owners[p.key] === country)) continue
@@ -2598,7 +2610,8 @@ test('five years as Muberk with a reasonable player starts no great revolt', () 
     expect(balance, month).toBeGreaterThanOrEqual(15)
     expect(balance, month).toBeLessThanOrEqual(85)
   })
-  expect(s.greatRevolts).toEqual([])
+  // The player's own land: other countries' meters move with nobody steering them (the AI is off).
+  expect(s.greatRevolts.filter((r) => r.country === 'muberk')).toEqual([])
   // The Balance's events reached the player, and the answers moved it.
   expect(moved).toBe(true)
   expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
@@ -2650,7 +2663,8 @@ test('five years as Aidmir with a reasonable player starts no great revolt', () 
     },
     garrison,
   )
-  expect(s.greatRevolts).toEqual([])
+  // The player's own land: other countries' meters move with nobody steering them (the AI is off).
+  expect(s.greatRevolts.filter((r) => r.country === 'aidmir')).toEqual([])
   expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
 })
 
@@ -2722,7 +2736,8 @@ test('five years as Ambaral answering with the defaults starts no great revolt',
     },
     () => {},
   )
-  expect(s.greatRevolts).toEqual([])
+  // The player's own land: other countries' meters move with nobody steering them (the AI is off).
+  expect(s.greatRevolts.filter((r) => r.country === 'ambaral')).toEqual([])
   expect(asked.some((id) => id.startsWith('kush_'))).toBe(true)
 })
 
@@ -2799,7 +2814,8 @@ test('five years as Leon with a reasonable player keeps its colonies', () => {
     },
     sail,
   )
-  expect(s.greatRevolts).toEqual([])
+  // The player's own land: other countries' meters move with nobody steering them (the AI is off).
+  expect(s.greatRevolts.filter((r) => r.country === 'leon')).toEqual([])
   expect(coloniesOf(s, rules, 'leon').length).toBeGreaterThanOrEqual(16)
   expect(asked.some((id) => id.startsWith('leon_'))).toBe(true)
   console.log(`Leon: lowest bond in five years ${lowest}`)

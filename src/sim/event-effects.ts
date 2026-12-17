@@ -587,10 +587,10 @@ export function applyEffects(
         break
       }
       case 'meter': {
-        // Only the player's meters move; a regional one only where it has a value.
+        // A regional meter moves only where it has a value.
         const m = metersOf(rules, country).find((x) => x.id === effect.meter)
         const region = effect.region ?? regionOf(rules, province)
-        if (!m || country !== s.player || !s.factions[country]?.meters[effect.meter]) break
+        if (!m || !s.factions[country]?.meters[effect.meter]) break
         if (
           m.regional &&
           (region === null || meterValue(s, rules, country, m.id, region) === null)

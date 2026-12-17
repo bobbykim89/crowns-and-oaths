@@ -81,15 +81,14 @@ const withBonus = (s: GameState, stat: string, amount: number): GameState => ({
   },
 })
 
-test("a manpower bonus raises the maximum, the player's only", () => {
+test("a manpower bonus raises the maximum, the player's and the computer's", () => {
   const played = normal(newGame(rules, 1, 'north'))
   expect(manpowerOf(withBonus(played, 'manpower', percent(10)), rules, 'north')).toBe(19_525)
-  // Another country's bonus counts for nothing.
   const unplayed = g()
-  expect(manpowerOf(withBonus(unplayed, 'manpower', percent(10)), rules, 'north')).toBe(17_750)
+  expect(manpowerOf(withBonus(unplayed, 'manpower', percent(10)), rules, 'north')).toBe(19_525)
 })
 
-test("a colony's people count toward manpower by the bond, the player's only", () => {
+test("a colony's people count toward manpower by the bond, the player's and the computer's", () => {
   // North as Leon: mainland a 150,000, b 100,000, e 105,000; its colony d 150,000.
   const colonies = withColonies()
   const at = (bond: number, player = 'north') =>
@@ -100,8 +99,8 @@ test("a colony's people count toward manpower by the bond, the player's only", (
   expect(draftablePeople(at(0), colonies, 'north')).toBe(mainland)
   expect(draftablePeople(at(62.5), colonies, 'north')).toBe(mainland + 93_750)
   expect(colonyManpowerShare(at(62.5), colonies, 'north')).toBe(percent(62.5))
-  // An AI's colonies count in full; a country with no covering meter has no share.
-  expect(draftablePeople(at(0, 'south'), colonies, 'north')).toBe(mainland + 150_000)
-  expect(colonyManpowerShare(at(60, 'south'), colonies, 'north')).toBe(null)
+  // An AI's colonies count by its bond too; a country with no covering meter has no share.
+  expect(draftablePeople(at(0, 'south'), colonies, 'north')).toBe(mainland)
+  expect(colonyManpowerShare(at(60, 'south'), colonies, 'north')).toBe(percent(60))
   expect(colonyManpowerShare(g(), rules, 'north')).toBe(null)
 })

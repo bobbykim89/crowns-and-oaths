@@ -2,9 +2,8 @@ import { factionOf } from './faction-rules'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
-/** Whether `country` burns coal: the player, its faction a burner. */
-export function burnsCoal(state: GameState, rules: GameRules, country: string): boolean {
-  if (state.player !== country) return false
+/** Whether `country` burns coal: its faction a burner. */
+export function burnsCoal(_state: GameState, rules: GameRules, country: string): boolean {
   const faction = factionOf(rules, country)
   return faction !== null && rules.factions.coal.burners.includes(faction)
 }

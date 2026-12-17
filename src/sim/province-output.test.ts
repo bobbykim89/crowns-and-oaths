@@ -370,9 +370,11 @@ test("the faction's production and tax join the province's formulas", () => {
   // Both at national stability 50, so stability's modifier is 0 in each.
   const at50 = (g: GameState) => setStability(normal(g), 'north', fixed(50))
   const played = at50(withMeter(newGame(rules, 1, 'north'), 'north', 'casteRigidity', fixed(50)))
-  const unplayed = at50(newGame(rules, 1))
+  // The same game with no faction meters: no band at all.
+  const bare = { ...rules, factions: { ...rules.factions, meters: {} } }
+  const unplayed = at50(newGame(bare, 1))
   const o = provinceOutput(played, rules, 'b')
-  const plain = provinceOutput(unplayed, rules, 'b')
+  const plain = provinceOutput(unplayed, bare, 'b')
   expect(o.farming).toBe(mul(plain.farming, ONE + percent(10)))
   expect(o.goods).toBe(mul(plain.goods, ONE + percent(10)))
   const p = o.farmingParts
@@ -390,7 +392,7 @@ test("the faction's production and tax join the province's formulas", () => {
       province: null,
       until: unplayed.day + 100,
     }),
-    rules,
+    bare,
     'b',
   )
   expect(o.tax).toBe(taxed.tax)
@@ -399,7 +401,12 @@ test("the faction's production and tax join the province's formulas", () => {
 test('the coal term joins production', () => {
   // Seirone's player, its coal fully met last month: +10% on every output, the farming parts still adding up.
   const rules = seironeRules()
-  const plain = provinceOutput(normal(newGame(rules, 1, null)), rules, 'b')
+  // The same country with no coal burner: no coal term.
+  const none = {
+    ...rules,
+    factions: { ...rules.factions, coal: { ...rules.factions.coal, burners: [] } },
+  }
+  const plain = provinceOutput(normal(newGame(none, 1, null)), none, 'b')
   const g = normal(newGame(rules, 1, 'north'))
   const met = {
     ...g,

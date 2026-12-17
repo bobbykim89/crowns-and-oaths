@@ -23,6 +23,7 @@ import { startGreatRevolt } from './great-revolts'
 import { suppressionCost, suppressors } from './legitimacy'
 import { notify } from './succession'
 import { isActive } from './trade'
+import { withLog, withNews } from './world-log'
 import { atWar, inAnyWar } from './war'
 
 // The meters' month and what their bands give. Only the player's country runs its meters: on each 1st they
@@ -101,7 +102,7 @@ export function laneDominance(state: GameState, rules: GameRules, country: strin
   return roundDiv(total, lanes.length)
 }
 
-/** The player's tally of colony work this month, one more `kind`: a building finished, or a colony settled. */
+/** A country's tally of colony work this month, one more `kind`: a building finished, or a colony settled. */
 export function countColonyWork(
   state: GameState,
   rules: GameRules,
@@ -109,7 +110,7 @@ export function countColonyWork(
   kind: 'built' | 'settled',
 ): GameState {
   const here = state.factions[country]
-  if (country !== state.player || !here || !coveringMeter(rules, country)) return state
+  if (!here || !coveringMeter(rules, country)) return state
   const tally = here.tally ?? { built: 0, settled: 0 }
   return {
     ...state,
@@ -205,11 +206,11 @@ export const METER_TRIGGERS: {
     for (const c of others) {
       if (relationOf(s, country, c) < relationOf(s, country, leaving)) leaving = c
     }
-    return notify(leaveFederation(s, rules, leaving), {
-      notice: 'memberLeft',
-      country,
-      member: leaving,
-    })
+    const gone = leaveFederation(s, rules, leaving)
+    const entry = { kind: 'leftFederation', member: leaving } as const
+    // The player who leads the federation hears it as its own notice; anyone else as news.
+    if (gone.player !== country) return withNews(gone, rules, entry, [leaving, country])
+    return notify(withLog(gone, rules, entry), { notice: 'memberLeft', country, member: leaving })
   },
   // Read when the country calls its allies to war (war-sides.ts): nothing happens on the 1st.
   membersRefuse: (state) => state,
@@ -316,14 +317,14 @@ export function meterBandAmount(
   return m ? bandAmount(m, value, stat, inAnyWar(state, country)) : 0
 }
 
-/** The player's meters' lines for `stat`, each with what its band gives now; none for anyone else. */
+/** A country's meters' lines for `stat`, each with what its band gives now; none for no country. */
 export function factionLines(
   state: GameState,
   rules: GameRules,
   country: string | null,
   stat: string,
 ): { meter: string; amount: Fixed }[] {
-  if (country === null || country !== state.player) return []
+  if (country === null) return []
   const war = inAnyWar(state, country)
   const lines: { meter: string; amount: Fixed }[] = []
   for (const m of metersOf(rules, country)) {
@@ -339,7 +340,7 @@ export function factionLines(
 
 /**
  * What `country`'s faction adds to `stat`: its meters' bands and its held bonuses, beside research's bonus
- * in each formula. Only the player's country gets any; 0 for every other and for none.
+ * in each formula; 0 for no country.
  */
 export function factionBonus(
   state: GameState,
@@ -347,15 +348,15 @@ export function factionBonus(
   country: string | null,
   stat: string,
 ): Fixed {
-  if (country === null || country !== state.player) return 0
+  if (country === null) return 0
   const bands = factionLines(state, rules, country, stat).reduce((sum, l) => sum + l.amount, 0)
   return bands + (state.factions[country]?.bonuses[stat] ?? 0)
 }
 
 /**
- * The player's regional and covering meters' lines for `stat` at `province`: what each regional one's band in
- * the province's region gives now, and each covering one's band where the province is a colony; none for a
- * province of anyone else's, or in a region a meter has no value in.
+ * The owner's regional and covering meters' lines for `stat` at `province`: what each regional one's band in
+ * the province's region gives now, and each covering one's band where the province is a colony; none for an
+ * unowned province, or in a region a meter has no value in.
  */
 export function provinceFactionLines(
   state: GameState,
@@ -364,7 +365,7 @@ export function provinceFactionLines(
   stat: string,
 ): { meter: string; amount: Fixed }[] {
   const owner = state.provinces[province]?.owner
-  if (!owner || owner !== state.player) return []
+  if (!owner) return []
   // Most factions have no meter reaching provinces: answer before looking the province up.
   const reaching = metersOf(rules, owner).filter((m) => m.regional || m.covers)
   if (reaching.length === 0) return []
@@ -383,7 +384,7 @@ export function provinceFactionLines(
   return lines
 }
 
-/** What the player's regional and covering meters add to `stat` at `province`; 0 for anyone else's. */
+/** What the owner's regional and covering meters add to `stat` at `province`; 0 for an unowned one. */
 export function provinceFactionBonus(
   state: GameState,
   rules: GameRules,
@@ -429,14 +430,24 @@ export function meterCauses(
 }
 
 /**
- * On the 1st: the player's meters move by their causes, held to their range; a lean past its day ends. A
+ * On the 1st: every country's meters move by their causes, held to their range, in list order (a country
+ * holding no land is skipped); a lean past its day ends. A
  * regional meter first follows the land: a region no longer held is dropped, and one newly held starts at its
  * regained value, moving from the next 1st; then each region moves by its own causes. Then each meter's
  * triggers act on its new value, a regional meter's once for each region.
  */
 export function metersMonth(state: GameState, rules: GameRules): GameState {
-  const country = state.player
-  if (country === null) return state
+  let s = state
+  const held = new Set<string>()
+  for (const p of Object.values(state.provinces)) if (p.owner) held.add(p.owner)
+  for (const country of rules.countries) {
+    if (held.has(country)) s = countryMetersMonth(s, rules, country)
+  }
+  return s
+}
+
+/** `country`'s meters on the 1st, as `metersMonth` says. */
+function countryMetersMonth(state: GameState, rules: GameRules, country: string): GameState {
   const here = state.factions[country]
   const list = metersOf(rules, country)
   if (!here || list.length === 0) return state
@@ -514,8 +525,8 @@ export function metersMonth(state: GameState, rules: GameRules): GameState {
 }
 
 /**
- * The game with the player's `meter` moved by `amount`, held to its range; a regional meter's in `region`
- * only, its value following the lowest. Nothing for another country, or a region the meter has no value in.
+ * The game with `country`'s `meter` moved by `amount`, held to its range; a regional meter's in `region`
+ * only, its value following the lowest. Nothing for a region the meter has no value in.
  */
 export function moveMeter(
   state: GameState,
@@ -525,7 +536,6 @@ export function moveMeter(
   amount: Fixed,
   region: string | null,
 ): GameState {
-  if (country !== state.player) return state
   const m = meterRules(rules, country, meter)
   const here = state.factions[country]
   const current = here?.meters[meter]

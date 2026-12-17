@@ -38,15 +38,14 @@ const tied = (state: GameState, rules: GameRules, a: string, b: string) =>
   hasTreaty(state, rules, 'alliance', a, b) || hasTreaty(state, rules, 'defensivePact', a, b)
 
 /**
- * The player's rule for its federation's members called to war, with the meter that carries it and its value
- * now; null for any other country, or one that holds no such meter.
+ * A country's rule for its federation's members called to war, with the meter that carries it and its value
+ * now; null for one that holds no such meter.
  */
 function memberRefusal(
   state: GameState,
   rules: GameRules,
   caller: string,
 ): { meter: string; value: Fixed; rule: Extract<MeterTrigger, { kind: 'membersRefuse' }> } | null {
-  if (state.player !== caller) return null
   for (const m of metersOf(rules, caller)) {
     const rule = m.triggers.find((t) => t.kind === 'membersRefuse')
     const value = state.factions[caller]?.meters[m.id]?.value
