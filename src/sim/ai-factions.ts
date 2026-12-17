@@ -106,15 +106,15 @@ export function decisionMove(state: GameState, rules: GameRules, country: string
 }
 
 /**
- * With `country`'s meter off its target band (in danger or not), the decision that moves the meter toward its
- * target and scores highest, though it spend below the reserve (never below 0); otherwise null.
+ * With `country`'s meter below its target band or in its danger band, the decision that moves the meter toward
+ * its target and scores highest, though it spend below the reserve (never below 0); otherwise null.
  */
 export function meterCrisisMove(
   state: GameState,
   rules: GameRules,
   country: string,
 ): Command | null {
-  if (!offMeterTarget(state, rules, country)) return null
+  if (!belowMeterTarget(state, rules, country) && !inMeterDanger(state, rules, country)) return null
   const meter = profileOf(rules, country).meter!.id
   const moves = (decision: Decision) =>
     effectsScore(
@@ -203,14 +203,14 @@ export function inMeterDanger(state: GameState, rules: GameRules, country: strin
 }
 
 /**
- * Whether `country`'s steered meter is outside its target band (its war band while at war), in any region for a
+ * Whether `country`'s steered meter is below its target band (its war band while at war), in any region for a
  * regional meter.
  */
-export function offMeterTarget(state: GameState, rules: GameRules, country: string): boolean {
+export function belowMeterTarget(state: GameState, rules: GameRules, country: string): boolean {
   const target = profileOf(rules, country).meter
   if (!target) return false
-  const { min, max } = meterTargetOf(state, country, target)
-  return steeredValues(state, rules, country).some((v) => v < min || v > max)
+  const { min } = meterTargetOf(state, country, target)
+  return steeredValues(state, rules, country).some((v) => v < min)
 }
 
 /** The values of `country`'s steered meter: one for a country meter, one per region for a regional one. */

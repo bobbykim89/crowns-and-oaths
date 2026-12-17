@@ -260,7 +260,8 @@ Aidmir, Leon and Kush stay as proposed above until 12b-12d (Aidmir and Kush cast
 
 - **Only the player's meters run** (the rule research and pirates already follow). Other countries keep their
   starting values, frozen, and their bands give no effects. Every faction event and decision is gated to the
-  player's country.
+  player's country. *(Until Phase 13d, which runs them for every country: see [As built in Phase
+  13d](#as-built-in-phase-13d).)*
 - **Factions in data:** `countries.json` gives each country a `faction` (`seirone`, `aidmir`, `leon`,
   `mercia`, `muberk`, `kush`, `federation`); `factions.json` lists each faction's `meters` (empty for all but
   Mercia and Muberk so far). A meter has `min`, `max`, `start`, `drift`, `inputs`, `bands` and `triggers`.
@@ -506,13 +507,13 @@ they differ.
   revolt risk.
 - **Emigration:** each 1 January, each mainland province (Leon's, not a colony, not outside the economy)
   loses 0.2% of its people (0.4% while Leon's stability is below 40), shared over the colonies by
-  population. A notice says how many left. Only the player's Leon emigrates.
+  population. A notice says how many left. Only the player's Leon emigrates (every Leon from Phase 13d).
 
 ### Leon: Colonization
 
 - **Native land:** unowned provinces of the regions `jungle` (10) and `unknown_land` (12) next to one of
   Leon's colonies. Leon starts able to explore 7 of them (Ombrasi among them); the frozen south is no such
-  region. Only Leon, played, colonizes.
+  region. Only Leon, played, colonizes (the computer's Leon too from Phase 13d).
 - **Explore:** 30 gold and 10 food, 4 months. **Settle** (once explored): 50 gold, 20 food and 1,000
   manpower, 12 months. Jungle and mountains cost and take 50% more, rounded up. Each stage is paid at its order
   (the Colonies line in the gold and food tooltips, Settlers in manpower's).
@@ -546,3 +547,22 @@ they differ.
   Leon that pays each year about holds its bond, so a fully built Leon still has a lever beyond the events.
   Added after Phase 12d's play-through question, approved 2026-12-14.
 
+## As built in Phase 13d
+
+Built 2026-12-16. The faction rules run for every country, not only the player's; how the computer plays them
+is in [AI](16-ai.md#as-built-in-phase-13d).
+
+- **Meters** move, trigger and give their bands for every country that holds land: drift, inputs, leans,
+  event effects, Slave Infantry's cost, Seirone's coal, Leon's colony manpower and the federation's refusals.
+- **Faction events and decisions** are open to their faction whoever plays it: every `isPlayer` condition is
+  gone but `pirate_invasion`'s. Yearly events are scheduled for every country with land. With the AI off, a
+  country other than the player's takes each event's default at once.
+- **Tasks, rebels and great revolts** run for every country: rebels rise in any country's land in revolt, and
+  a great revolt rises, is beaten or breaks away for any country.
+- **Leon**, played by anyone, emigrates each 1 January and colonizes; the computer's settles and explores (see
+  [AI](16-ai.md#as-built-in-phase-13d)).
+- **The federation**: a member that leaves Seirone's federation leaves it whoever leads it.
+- **Who hears of it.** The player gets the old notices for their own country only. Another country's great
+  revolt, colony settled, member leaving the federation and committing decision (a `once` decision) go to the
+  [world log](17-ui-controls.md#hotkeys), and become news when they touch the player.
+- **Estrangement** is Mercia's: see [Events and Decisions](14-events-decisions.md#as-built-in-phase-13d).

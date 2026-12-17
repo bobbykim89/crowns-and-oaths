@@ -2,7 +2,7 @@
 title: Merchant Council
 topic: government
 order: 13
-keywords: mercia, council, merchant council, council power, orders, raiders, royal prerogative, crown's ambition, peacetime raids
+keywords: mercia, council, merchant council, council power, orders, raiders, royal prerogative, crown's ambition, peacetime raids, estrangement
 ---
 
 Mercia's merchants sit on a Council that the crown can't ignore. **Merchant Council power** is Mercia's
@@ -34,6 +34,17 @@ province of Aidmir, Leon or Muberk. They succeed 70% of the time, a third less f
 an army of its owner there and a fleet of its owner in a sea zone the province touches: never against all
 three. Success brings three months of the province's tax and 3 Council power; failure costs 20 relations
 with the target, and if that leaves them below 30 the target gains a claim on Mercia.
+
+## Estrangement
+
+Another event offers subtler work: [pirates](wiki:pirates) in one neighbor's colors to fall on another's
+cargo ships. The victim is one of Aidmir, Leon, Muberk and Seirone with a sea route moving goods, and the
+pirates wear the colors of another of them, both by chance. They succeed 60% of the time, but only 10% while
+a [convoy](wiki:operations) guards one of the victim's routes. Success costs those two neighbors 25
+relations with each other, enough in time for a war between them, and adds 3 Council power. Failure costs
+Mercia 20 relations with both, and each left below 30 gains a claim on Mercia.
+
+If you are the victim, the disguise or the shore the Raiders struck, you hear of it.
 
 ## Orders from the Council
 

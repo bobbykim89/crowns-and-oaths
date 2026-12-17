@@ -116,7 +116,7 @@ test('a zealous kingdom forms the Kush Empire once it can', () => {
   expect(decisionMove(short, rules, 'himesh')).not.toEqual(take('form_kush_empire'))
 })
 
-test('a decision leaves the reserve unless the meter is off its target', () => {
+test('a decision leaves the reserve unless the meter is below its target', () => {
   const cost = 2 * monthOfTax(start, rules, 'leon')
   const low = withMeter(start, 'leon', 'bond', fixed(40))
   // Just over the cost but under the reserve: nothing.
@@ -140,6 +140,11 @@ test('a decision leaves the reserve unless the meter is off its target', () => {
   // Within its band there is none.
   const content = withMeter(start, 'leon', 'bond', fixed(60))
   expect(meterCrisisMove(setStock(content, 'leon', 'gold', fixed(1000)), rules, 'leon')).toBeNull()
+  // Above its band but out of danger, it keeps the reserve: Mercia's Council at 80 waits for Royal Prerogative.
+  const council = withMeter(start, 'mercia', 'councilPower', fixed(80))
+  expect(
+    meterCrisisMove(setStock(council, 'mercia', 'gold', fixed(101)), rules, 'mercia'),
+  ).toBeNull()
   // The think takes it.
   const thought = think(crisis, rules, 'leon')
   expect(thought.countries.leon!.decisions.leon_invest_in_colonies).toBeGreaterThan(crisis.day)

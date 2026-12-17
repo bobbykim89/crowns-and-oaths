@@ -9,7 +9,7 @@ Some countries carry a **faction meter**: a number that tracks the struggle that
 Muberk's [Balance of Power](wiki:balance-of-power), Mercia's [Merchant Council](wiki:merchant-council),
 Aidmir's [Legitimacy](wiki:legitimacy), Leon's [Bond with Colonies](wiki:bond-with-colonies) (and its
 [colonization](wiki:colonization)) or the Kush kingdoms' [caste rigidity](wiki:caste-rigidity).
-Only your own country's meters move; every other country's stay where they started and do nothing.
+Every country's meters move by the same rules as yours, and the AI steers its own (see [The AI](wiki:the-ai)).
 
 ## The top bar and the Faction panel
 

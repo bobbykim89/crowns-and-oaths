@@ -96,7 +96,7 @@ subject:
 ### Mercia
 
 Raiders and the Council's orders are built in Phase 12a, see [As built in Phase 12a](#as-built-in-phase-12a);
-Estrangement waits for Phase 13.
+Estrangement in Phase 13d, see [As built in Phase 13d](#as-built-in-phase-13d).
 
 | Event | Trigger | Options and effects |
 |---|---|---|
@@ -362,3 +362,25 @@ Built 2026-12-14. Tuning values are in `common/events/leon.json`, `common/tasks.
   (`task.<id>.outcome.<outcome>`).
 - **Decision:** Send an expedition (`leon_expedition`), the same as the event's Send, while none is out.
 
+## As built in Phase 13d
+
+Built 2026-12-16, with every faction's events and decisions opened to whoever plays the faction (see [Faction
+Mechanics](15-faction-mechanics.md#as-built-in-phase-13d)).
+
+- **Estrangement** (`mercia_estrangement`, Mercia's, weight 3, cooldown 36 months). **Send the pirates** picks,
+  by the dice, a victim among Aidmir, Leon, Muberk and Seirone (the countries of those factions that hold
+  land, Mercia aside) that has a sea route moving goods, and a different one of them whose colors the pirates
+  wear. They succeed 60% of the time, 10% while anyone's convoy guards one of the victim's routes. Success:
+  the victim's relation with the disguise -25, and the Council +3. Failure: Mercia's relation with both -20,
+  and each left below 30 gains a claim on Mercia. With no victim, or fewer than two of them holding land,
+  nothing happens and no dice are rolled. **Refuse the scheme** does nothing; it is the default.
+- **The new effect** `estrangement` (`targets`, `chancePercent`, `convoyChancePercent`, `relation`, `exposed`,
+  `claimBelow`, a `success` and a `failure` outcome). Its lines in the pop-up name the targets and both
+  chances, and what success brings.
+- **Notices:** a player who is the victim hears that the disguise attacked its cargo; the disguise hears that
+  the victim blames it; on failure either hears that Mercia's pirates were unmasked. A player whose shore
+  another country's Raiders strike hears of it: what was taken, or that the pirates were driven off and who
+  sent them.
+- **The world log** names a country's committing decisions (every `once` decision), the player's included.
+- **The AI** answers its events by its goal profile and takes decisions at its think: see
+  [AI](16-ai.md#as-built-in-phase-13d).

@@ -26,9 +26,8 @@ import { isActive } from './trade'
 import { withLog, withNews } from './world-log'
 import { atWar, inAnyWar } from './war'
 
-// The meters' month and what their bands give. Only the player's country runs its meters: on each 1st they
-// move by their drift, their inputs and any lean, held to their range. Every other country's stay at their
-// start, and their bands give nothing. A regional meter holds one value for each region it covers: each
+// The meters' month and what their bands give. Every country holding land runs its meters: on each 1st they
+// move by their drift, their inputs and any lean, held to their range. A regional meter holds one value for each region it covers: each
 // moves by its own causes, its bands reach that region's provinces, and its value is the lowest.
 
 /** The share of slaves among the people of `country`'s provinces in `region`; 0 with none. */
