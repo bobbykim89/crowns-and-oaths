@@ -8,9 +8,6 @@
       "cooldownMonths": 12,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "stabilityBelow",
           "points": 30
         }
@@ -44,9 +41,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "legitimacy",
@@ -97,9 +91,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "slaveShare",
           "atLeastPercent": 5
         }
@@ -132,9 +123,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "inRegion",
           "in": ["aidmirian_eccitia"]
@@ -180,9 +168,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "slaveShare",
           "atLeastPercent": 40
         }
@@ -222,9 +207,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "legitimacy",
@@ -267,9 +249,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "legitimacy",
           "below": 40
@@ -311,11 +290,7 @@
       "who": ["aidmir"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "ignore",
       "options": [
         {
@@ -351,9 +326,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "legitimacy",
@@ -398,9 +370,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "atWar",
           "is": false
         }
@@ -442,11 +411,7 @@
       "who": ["aidmir"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "refuse",
       "options": [
         {
@@ -480,9 +445,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "slaveShare",
           "atLeastPercent": 25

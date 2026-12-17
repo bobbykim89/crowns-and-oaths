@@ -37,14 +37,14 @@ function take(g: GameState, decision: string): GameState {
 
 const bond = (g: GameState) => g.factions.leon!.meters.bond!.value
 
-test("Leon's eight events load, each Leon's alone, for the player, its default the second option", () => {
+test("Leon's eight events load, each Leon's alone, its default the second option", () => {
   const events = rules.events.events.filter((e) => e.who?.includes('leon'))
   expect(events.map((e) => e.id).sort()).toEqual([...LEON_EVENTS].sort())
   for (const e of events) {
     expect(e.who).toEqual(['leon'])
     expect(e.weight).toBe(4)
     expect(e.cooldownMonths).toBe(36)
-    expect(e.conditions).toContainEqual({ kind: 'isPlayer' })
+    expect(e.conditions).not.toContainEqual({ kind: 'isPlayer' })
     expect(e.defaultOption).toBe(e.options[1]!.id)
   }
   const request = events.find((e) => e.id === 'leon_colony_request')!
@@ -175,7 +175,7 @@ test('Invest in the colonies: two months of tax for +5 bond, every 12 months, wh
   const decision = rules.decisions.find((d) => d.id === 'leon_invest_in_colonies')!
   expect(decision.who).toEqual(['leon'])
   expect(decision.cooldownMonths).toBe(12)
-  expect(decision.conditions).toEqual([{ kind: 'isPlayer' }, { kind: 'colony' }])
+  expect(decision.conditions).toEqual([{ kind: 'colony' }])
   let g = start()
   g = {
     ...g,

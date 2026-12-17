@@ -23,9 +23,6 @@
       "who": ["muberk"],
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "balanceOfPower",
           "atLeast": 40,
@@ -80,11 +77,7 @@
     {
       "id": "royal_prerogative",
       "who": ["mercia"],
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "cooldownMonths": 36,
       "effects": [
         {
@@ -106,9 +99,6 @@
       "id": "crowns_ambition",
       "who": ["mercia"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "councilPower",
@@ -146,9 +136,6 @@
       "who": ["seirone"],
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "federation",
           "country": "dagoria"
         },
@@ -178,9 +165,6 @@
       "id": "bribe_white_mountain",
       "who": ["seirone"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "federation",
           "country": "white_mountain"
@@ -212,9 +196,6 @@
       "who": ["seirone"],
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "federation",
           "country": "ipiron"
         },
@@ -244,9 +225,6 @@
       "id": "bribe_sarga",
       "who": ["seirone"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "federation",
           "country": "sarga"
@@ -278,9 +256,6 @@
       "who": ["seirone"],
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "ownsRegions",
           "regions": ["aravell"],
           "every": true
@@ -308,9 +283,6 @@
       "who": ["seirone"],
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "hasDecision",
           "decision": "reclaim_aravell"
         },
@@ -336,9 +308,6 @@
       "id": "stay_in_federation",
       "who": ["seirone"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "hasDecision",
           "decision": "reclaim_aravell"
@@ -367,9 +336,6 @@
       "id": "claim_kush_throne",
       "who": ["kush"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "ownsRegions",
           "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"],
@@ -406,9 +372,6 @@
       "id": "form_kush_empire",
       "who": ["kush"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "ownsRegions",
           "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"],
@@ -454,9 +417,6 @@
       "who": ["leon"],
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "flag",
           "id": "expedition_out",
           "is": false
@@ -492,9 +452,6 @@
       "id": "leon_invest_in_colonies",
       "who": ["leon"],
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "colony"
         }

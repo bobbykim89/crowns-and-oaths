@@ -6,11 +6,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "back_emperor",
       "options": [
         {
@@ -49,11 +45,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "support",
       "options": [
         {
@@ -100,11 +92,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "pay",
       "options": [
         {
@@ -151,11 +139,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "grant",
       "options": [
         {
@@ -206,11 +190,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "church",
       "options": [
         {
@@ -254,11 +234,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "reinforce",
       "options": [
         {
@@ -297,11 +273,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "grant",
       "options": [
         {
@@ -336,11 +308,7 @@
       "who": ["muberk"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "ignore",
       "options": [
         {
@@ -380,9 +348,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "anyOf",
           "conditions": [
@@ -439,9 +404,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "hasRoute"
         }
       ],
@@ -478,9 +440,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "hasDecision",
           "decision": "restore_the_empire"

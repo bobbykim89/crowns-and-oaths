@@ -439,7 +439,7 @@ test('a yearly event fires once a year on its rolled day', () => {
     1_000_000_000,
   )
   const quiet = runDays(game(never, 1, 'north'), monthsToDays(never, 36), never)
-  expect(quiet.countries.north!.pending).toEqual([])
-  // No player: nothing is scheduled.
-  expect(game(rules).countries.north!.yearly).toEqual({})
+  expect(quiet.countries.north!.pending.filter((p) => p.kind === 'event')).toEqual([])
+  // No player: the computer's north has its day too, and its event fires (with its default).
+  expect(game(rules).countries.north!.yearly.council).toBeDefined()
 })

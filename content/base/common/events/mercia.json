@@ -6,11 +6,7 @@
       "who": ["mercia"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "refrain",
       "options": [
         {
@@ -53,9 +49,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "councilPower",
@@ -113,9 +106,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -171,9 +161,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "councilPower",
@@ -231,9 +218,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -289,9 +273,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -344,9 +325,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -397,11 +375,7 @@
       "who": ["mercia"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "grant",
       "options": [
         {
