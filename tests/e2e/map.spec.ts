@@ -1,6 +1,6 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { capitalName, capitalOwnerName, capitalRegionName, selectCapital } from './map-helpers'
-import { launchApp, readHovered, waitForMap } from './launch-app'
+import { launchApp, readHovered, startNewGame, waitForMap } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -8,7 +8,7 @@ let page: Page
 test.beforeEach(async () => {
   app = await launchApp()
   page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
 })
 
 test.afterEach(async () => {
@@ -57,6 +57,10 @@ test('hover works when the cursor moved onto the map while it was starting', asy
     width: innerWidth,
     height: innerHeight,
   }))
+  // Into faction select, then Play: the game's map starts while the mouse moves.
+  await freshPage.getByRole('button', { name: 'New game' }).click()
+  await waitForMap(freshPage)
+  await freshPage.getByRole('button', { name: 'Play' }).click()
   let moving = true
   const wiggle = (async () => {
     for (let i = 0; moving; i++) {
@@ -64,6 +68,7 @@ test('hover works when the cursor moved onto the map while it was starting', asy
       await freshPage.waitForTimeout(30)
     }
   })()
+  await freshPage.waitForFunction(() => '__e2eGame' in globalThis)
   await waitForMap(freshPage)
   await freshPage.waitForTimeout(150)
   moving = false

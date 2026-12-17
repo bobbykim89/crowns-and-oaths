@@ -1,4 +1,6 @@
 import { conquestShare, enslave } from './slaves'
+import { recordWarEnd } from './records'
+import { addGold } from './economy-state'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
@@ -182,6 +184,21 @@ export function ransomOf(rules: GameRules, captives: readonly Commander[]): Fixe
 }
 
 /**
+ * A battle side's `brought` without each country whose fighting with every one of `enemies` is over: it left
+ * the battle, so it shares in none of its kills from here.
+ */
+function withoutLeavers<T>(
+  brought: Readonly<Record<string, T>>,
+  enemies: readonly string[],
+  over: (a: string | null, b: string | null) => boolean,
+): Readonly<Record<string, T>> {
+  if (enemies.length === 0) return brought
+  return Object.fromEntries(
+    Object.entries(brought).filter(([c]) => enemies.some((e) => !over(c, e))),
+  )
+}
+
+/**
  * A battle's armies or fleets that fight on once `over` names the pairs whose fighting ended: each one whose
  * country still fights a country on the other side, and the joining ones likewise; one already gone (sunk
  * today, say) stays listed. Null when a side has nobody left fighting: the battle ends with no result. A battle
@@ -249,6 +266,8 @@ function withFightingEnded(
       over,
     )
     if (kept === null) continue
+    const countries = (side: BattleSideId) =>
+      battle[side].armies.flatMap((id) => army(id)?.country ?? [])
     const gone = (side: BattleSideId) =>
       battle[side].armies
         .filter((id) => !kept[side].includes(id))
@@ -259,11 +278,13 @@ function withFightingEnded(
         ...battle.attacker,
         armies: kept.attacker,
         start: Math.max(0, battle.attacker.start - gone('attacker')),
+        brought: withoutLeavers(battle.attacker.brought, countries('defender'), over),
       },
       defender: {
         ...battle.defender,
         armies: kept.defender,
         start: Math.max(0, battle.defender.start - gone('defender')),
+        brought: withoutLeavers(battle.defender.brought, countries('attacker'), over),
       },
       joining: battle.joining.filter((j) => kept.joining.includes(j.army)),
     }
@@ -279,6 +300,8 @@ function withFightingEnded(
       over,
     )
     if (kept === null) continue
+    const countries = (side: BattleSideId) =>
+      battle[side].fleets.flatMap((id) => fleet(id)?.country ?? [])
     const gone = (side: BattleSideId) =>
       battle[side].fleets
         .filter((id) => !kept[side].includes(id))
@@ -289,11 +312,13 @@ function withFightingEnded(
         ...battle.attacker,
         fleets: kept.attacker,
         startHull: Math.max(0, battle.attacker.startHull - gone('attacker')),
+        brought: withoutLeavers(battle.attacker.brought, countries('defender'), over),
       },
       defender: {
         ...battle.defender,
         fleets: kept.defender,
         startHull: Math.max(0, battle.defender.startHull - gone('defender')),
+        brought: withoutLeavers(battle.defender.brought, countries('attacker'), over),
       },
       joining: battle.joining.filter((j) => kept.joining.includes(j.fleet)),
     }
@@ -347,7 +372,7 @@ export function separatePeace(
   if (!war || side === null) return state
   const enemies = war.sides[otherSideOf(side)]
   const sides = { ...war.sides, [side]: war.sides[side].filter((c) => c !== leaver) }
-  const left = withWar(state, { ...war, sides })
+  const left = recordWarEnd(withWar(state, { ...war, sides }), [leaver], 'lost')
   let s = withFightingEnded(left, rules, (a, b) => {
     if (a === null || b === null) return false
     const pair = (a === leaver && enemies.includes(b)) || (b === leaver && enemies.includes(a))
@@ -388,6 +413,9 @@ export function makePeace(
   const sideCountries = war.sides[side]
   const enemies = war.sides[otherSideOf(side)]
   let s = state
+  // The offerer's side receives the terms: it won, unless the peace is white.
+  if (isWhitePeace(offer)) s = recordWarEnd(s, [...sideCountries, ...enemies], 'drawn')
+  else s = recordWarEnd(recordWarEnd(s, sideCountries, 'won'), enemies, 'lost')
   // A faction that keeps slaves enslaves its share of each conquered province's free people.
   const enslaved = conquestShare(state, rules, player)
   for (const p of offer.provinces) s = enslave(cedeProvince(s, rules, p, player), p, enslaved)
@@ -519,19 +547,13 @@ export function payReparations(state: GameState, rules: GameRules): GameState {
     countries[term.from] = {
       ...payer,
       stock: { ...payer.stock, gold: payer.stock.gold - amount },
-      month: {
-        ...payer.month,
-        gold: { ...payer.month.gold, reparations: payer.month.gold.reparations - amount },
-      },
+      month: addGold(payer.month, 'reparations', -amount),
     }
     const after = countries[term.to]!
     countries[term.to] = {
       ...after,
       stock: { ...after.stock, gold: after.stock.gold + amount },
-      month: {
-        ...after.month,
-        gold: { ...after.month.gold, reparations: after.month.gold.reparations + amount },
-      },
+      month: addGold(after.month, 'reparations', amount),
     }
   }
   return { ...state, countries, war: { ...state.war, terms } }

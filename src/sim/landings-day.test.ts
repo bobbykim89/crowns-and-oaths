@@ -306,3 +306,9 @@ test('landing support at 75 dominance cuts the penalty to -20%', () => {
   }
   expect(landingPenalty(unsupported, rules, 'north', 'c')).toBe(-500_000)
 })
+
+test('soldiers lost with their transports count as lost outside battle', () => {
+  const s = days(addPirateFleet(landed(start()), rules, 'north_deep', 2), 8)
+  expect(s.records.north!.soldiers.lostOutside).toBe(fixed(2000))
+  expect(s.records.north!.soldiers.lostInBattle).toBe(0)
+})

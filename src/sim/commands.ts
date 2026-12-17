@@ -28,6 +28,7 @@ import { isCapital } from './ownership'
 import { eventOptionProblem, optionProblem, plotProblem, runPlot } from './plots'
 import type { CountryState, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
+import { recordLargestArmy } from './records'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -75,6 +76,8 @@ export type Command =
   | { type: 'nameHeir'; person: string }
   /** Run a dark option against a child or the ruler. */
   | { type: 'plot'; plot: string; person: string }
+  /** Play on past 1 January 500, once the year-500 question is asked. */
+  | { type: 'keepPlaying' }
   | DiplomacyCommand
   | TradeCommand
   | MilitaryCommand
@@ -123,6 +126,9 @@ export function commandRefusal(
   country: string,
   command: Command,
 ): Refusal | null {
+  if (command.type === 'keepPlaying') {
+    return state.campaign.yearEnd === 'asking' ? null : refuse('ui.campaign.refusal.notAsked')
+  }
   if (command.type === 'answerEvent' || command.type === 'dismissEvent') {
     const here = state.countries[country]
     if (!here) return refuse('ui.build.notYours')
@@ -248,7 +254,10 @@ export function applyCommand(
   if (refusal !== null) return { ok: false, refusal }
   // An answer can burn a building (a merchant's guild or port): its merchants leave their routes at once.
   const result = applyChecked(state, rules, country, command)
-  return result.ok ? { ok: true, state: fitMerchants(result.state, rules) } : result
+  // A command can raise regiments at once (a mercenary hired): the largest army counts them today.
+  return result.ok
+    ? { ok: true, state: recordLargestArmy(fitMerchants(result.state, rules), country) }
+    : result
 }
 
 /** `command` applied; `commandRefusal` has already passed it. */
@@ -278,6 +287,9 @@ function applyChecked(
   }
   if (isColonyCommand(command)) {
     return { ok: true, state: applyColonyCommand(state, rules, country, command) }
+  }
+  if (command.type === 'keepPlaying') {
+    return { ok: true, state: { ...state, campaign: { ...state.campaign, yearEnd: 'kept' } } }
   }
   if (command.type === 'dismissEvent') {
     const here = state.countries[country]!

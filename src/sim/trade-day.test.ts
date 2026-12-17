@@ -139,6 +139,9 @@ test('both sides pay and earn on their ledgers, tariffs raised by the bonuses', 
   expect(south.goods.trade).toBe(moved)
   expect(north.gold.tariffs).toBe(mul(value, mul(percent(10), percent(135))))
   expect(south.gold.tariffs).toBe(mul(value, percent(10)))
+  // Received: the sale and the tariffs; a purchase takes nothing from what came in.
+  expect(north.goldIn).toBe(value + north.gold.tariffs)
+  expect(south.goldIn).toBe(south.gold.tariffs)
   expect(route(after).month).toEqual({
     moved,
     gold: value,

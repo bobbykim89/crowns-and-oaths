@@ -127,6 +127,11 @@ export interface Ledger {
     /** Settlers sent to new colonies (≤ 0). */
     colonies: Fixed
   }
+  /**
+   * Not a stock change: the gold the income lines received, before any payment (tax before corruption, a
+   * sale before a purchase on the trade line). A refund is no income. The campaign's gold earned.
+   */
+  goldIn: Fixed
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
@@ -141,6 +146,31 @@ export interface Ledger {
   days: number
   /** The stability pushes events chose this month: they apply at the next close. Not a stock. */
   stabilityEvents: Fixed
+}
+
+/** The gold lines whose receipts are income: what they receive counts in a ledger's `goldIn`. */
+const INCOME_LINES: ReadonlySet<string> = new Set([
+  'tax',
+  'trade',
+  'tariffs',
+  'events',
+  'reparations',
+  'raids',
+  'colonies',
+])
+
+/** The part of `amount` added to gold line `line` that is income: a receipt (> 0) on an income line. */
+export function goldReceived(line: string, amount: Fixed): Fixed {
+  return amount > 0 && INCOME_LINES.has(line) ? amount : 0
+}
+
+/** `month` with `amount` added to its gold line `line`, and any receipt on an income line to `goldIn`. */
+export function addGold(month: Ledger, line: keyof Ledger['gold'], amount: Fixed): Ledger {
+  return {
+    ...month,
+    gold: { ...month.gold, [line]: month.gold[line] + amount },
+    goldIn: month.goldIn + goldReceived(line, amount),
+  }
 }
 
 export function emptyLedger(): Ledger {
@@ -215,6 +245,7 @@ export function emptyLedger(): Ledger {
       crews: 0,
       colonies: 0,
     },
+    goldIn: 0,
     foodUnmet: 0,
     luxuriesMade: 0,
     luxuriesWanted: 0,

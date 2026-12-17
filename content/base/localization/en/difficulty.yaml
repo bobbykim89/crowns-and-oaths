@@ -1,0 +1,12 @@
+# The five difficulty levels, easiest first (common/difficulty.json).
+difficulty:
+  novice:
+    name: Novice
+  apprentice:
+    name: Apprentice
+  journeyman:
+    name: Journeyman
+  expert:
+    name: Expert
+  master:
+    name: Master

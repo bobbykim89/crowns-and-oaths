@@ -239,6 +239,10 @@ test("reparations pay 10% of the payer's tax to the player each month for 4 year
   expect(paid).toBeGreaterThan(0)
   expect(first.countries.south!.lastMonth!.gold.reparations).toBe(-paid)
   expect(first.countries.north!.lastMonth!.gold.reparations).toBe(paid)
+  // Received by the payee; the payer's payment takes nothing from what it received.
+  const north = first.countries.north!.lastMonth!
+  expect(north.goldIn).toBe(north.gold.tax + paid)
+  expect(first.countries.south!.lastMonth!.goldIn).toBe(tax)
   expect(first.countries.north!.month.gold.reparations).toBe(0)
   // After 4 years the term is gone and nothing is paid.
   const late = payReparations({ ...first, day: until }, rules)
@@ -466,6 +470,7 @@ test('a separate peace takes the leaver out of a battle it shares with an ally s
   // North fights on alone against south; west's armies leave the battle and go home.
   expect(battle.attacker.armies).toEqual(['army-1'])
   expect(battle.attacker.start).toBe(north)
+  expect(battle.attacker.brought).toEqual({ north })
   expect(battle.joining).toEqual([])
   expect(result.state.military.armies['army-2']!.province).toBe('e')
   expect(result.state.military.armies['army-4']!.province).toBe('e')

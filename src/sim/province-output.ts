@@ -1,4 +1,5 @@
 import { advisorEffects } from './advisors'
+import { difficultyProduction } from './difficulty'
 import { coalProduction } from './coal'
 import { rulerEffects } from './dynasty'
 import type { BuildingEffects } from './economy-rules'
@@ -61,6 +62,8 @@ export interface ProvinceOutput {
     faction: Fixed
     /** Coal burned, or short (Seirone). */
     coal: Fixed
+    /** The game's difficulty: the player's production only. */
+    difficulty: Fixed
     stability: Fixed
   }
 }
@@ -92,9 +95,13 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const factionLuxuries = provinceFactionBonus(state, rules, key, 'luxuries')
   const factionTax = factionBonus(state, rules, ownerId, 'tax')
   const coal = coalProduction(state, rules, ownerId)
+  const difficulty = difficultyProduction(state, rules, ownerId)
   /** Production x (1 + stability's modifier + the ruler's bonus + slave labor + the faction's + coal), the last step. */
-  const worked = (amount: Fixed) =>
+  const throughput = (amount: Fixed) =>
     mul(amount, ONE + mod + ruler.production + labor + factionProduction + coal)
+  /** What it makes: the throughput, with the difficulty's change for the player. */
+  const worked = (amount: Fixed) =>
+    mul(amount, ONE + mod + ruler.production + labor + factionProduction + coal + difficulty)
 
   // Building effects, each overlaid with its terrain's replacements, summed by kind.
   let taxBonus = 0
@@ -192,6 +199,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const slaveFarming = mul(afterEvents + foodPerDay, labor)
   const factionFarming = mul(afterEvents + foodPerDay, factionProduction)
   const coalFarming = mul(afterEvents + foodPerDay, coal)
+  const difficultyFarming = mul(afterEvents + foodPerDay, difficulty)
 
   const minerals = province.features.includes('minerals')
     ? worked(mul(economy.minerals.perInfrastructure * level, ONE + mineralsBonus) + mineralsPerDay)
@@ -208,7 +216,8 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     goods: worked(economy.goods.perInfrastructure * level),
     workshops,
     workshop: {
-      minerals: worked(workshop.minerals),
+      // What the workshops use: difficulty changes what they make, not what they need.
+      minerals: throughput(workshop.minerals),
       goods: worked(workshop.goods),
       equipment: worked(workshop.equipment),
     },
@@ -232,6 +241,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       slaves: slaveFarming,
       faction: factionFarming,
       coal: coalFarming,
+      difficulty: difficultyFarming,
       stability:
         farming -
         afterEvents -
@@ -239,7 +249,8 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
         rulerFarming -
         slaveFarming -
         factionFarming -
-        coalFarming,
+        coalFarming -
+        difficultyFarming,
     },
   }
 }

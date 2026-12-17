@@ -75,6 +75,49 @@ test('the base pack loads with no problems', () => {
   expect(result.ok ? [] : result.problems).toEqual([])
 })
 
+test('the base pack has five difficulty levels, Journeyman by default', () => {
+  const { difficulty } = content().rules
+  expect(difficulty.levels.map((l) => [l.id, toNumber(l.production)])).toEqual([
+    ['novice', 0.2],
+    ['apprentice', 0.1],
+    ['journeyman', 0],
+    ['expert', -0.1],
+    ['master', -0.2],
+  ])
+  expect(difficulty.default).toBe('journeyman')
+})
+
+test("the base pack's goals: the six playable factions have one, and no other faction", () => {
+  const { goals } = content().rules.factions
+  expect(goals).toEqual({
+    seirone: { stars: 2, conditions: [{ kind: 'ownsRegion', region: 'aravell' }] },
+    aidmir: {
+      stars: 3,
+      conditions: [
+        { kind: 'holdsStart' },
+        { kind: 'meterAtLeast', meter: 'legitimacy', value: fixed(20) },
+      ],
+    },
+    leon: {
+      stars: 2,
+      conditions: [{ kind: 'noColonyBrokeAway' }, { kind: 'laneDominance', atLeast: fixed(50) }],
+    },
+    mercia: { stars: 2, conditions: [{ kind: 'ownsStartOf', country: 'leon' }] },
+    muberk: { stars: 1, conditions: [{ kind: 'ownsRegion', region: 'midland' }] },
+    kush: { stars: 3, conditions: [{ kind: 'tookDecision', decision: 'claim_kush_throne' }] },
+  })
+})
+
+test('the record counts plague and pirate landings, and no other event', () => {
+  const marked = content()
+    .rules.events.events.filter((e) => e.records !== undefined)
+    .map((e) => [e.id, e.records])
+  expect(marked).toEqual([
+    ['plague', 'plague'],
+    ['pirate_invasion', 'piracy'],
+  ])
+})
+
 test('the research tree costs 285,750 in Production', () => {
   const { research } = content().rules
   const total = (category: string) =>
@@ -120,7 +163,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'game-speed',
       'world-log',
     ],
-    ['calendar'],
+    ['calendar', 'difficulty', 'end-of-campaign'],
     ['known-world'],
     [
       'population',

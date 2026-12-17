@@ -1,4 +1,5 @@
 import { admiralFactor, withoutAdmiral } from './admirals'
+import { recordAdd, recordFight } from './records'
 import { lossRatio, otherSide } from './battles'
 import { nextFloat, rollDie } from './dice'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
@@ -178,6 +179,10 @@ function joinDay(state: GameState): GameState {
         ...side,
         fleets: [...side.fleets, fleet.id],
         startHull: side.startHull + hullOf(fleet.ships),
+        brought: {
+          ...side.brought,
+          [fleet.country]: (side.brought[fleet.country] ?? 0) + fleet.ships.length,
+        },
       }
     }
     const over = sides.attacker.fleets.length === 0 || sides.defender.fleets.length === 0
@@ -255,12 +260,17 @@ function meetDay(state: GameState, rules: GameRules, arrived: ReadonlySet<string
     const id = `naval-battle-${s.navy.nextId}`
     s = { ...s, navy: { ...s.navy, nextId: s.navy.nextId + 1 } }
     for (const fleet of [...attackers, ...defenders]) stop(fleet)
-    const side = (list: readonly Fleet[]): NavalBattleSide => ({
-      fleets: list.map((f) => f.id),
-      startHull: hullOf(shipsOf(list)),
-      lostHull: 0,
-      sunk: 0,
-    })
+    const side = (list: readonly Fleet[]): NavalBattleSide => {
+      const brought: Record<string, number> = {}
+      for (const f of list) brought[f.country] = (brought[f.country] ?? 0) + f.ships.length
+      return {
+        fleets: list.map((f) => f.id),
+        startHull: hullOf(shipsOf(list)),
+        lostHull: 0,
+        sunk: 0,
+        brought,
+      }
+    }
     s = withBattle(
       s,
       {
@@ -363,6 +373,17 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
   const days = {} as Record<BattleSideId, NavalBattleDay>
   const sides = { attacker: battle.attacker, defender: battle.defender }
   const emptied: Fleet[] = []
+  // Ships sunk are split by the ships each country brought.
+  const tally = {
+    attacker: {
+      strength: new Map(Object.entries(battle.attacker.brought)),
+      lost: new Map<string, number>(),
+    },
+    defender: {
+      strength: new Map(Object.entries(battle.defender.brought)),
+      lost: new Map<string, number>(),
+    },
+  }
   for (const side of SIDES) {
     const own = power[side].total
     const enemy = power[otherSide(side)].total
@@ -390,6 +411,10 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
       ...f,
       ships: f.ships.flatMap((x) => kept.get(x.id) ?? []),
     }))
+    fleets[side].forEach((f, i) => {
+      const { lost } = tally[side]
+      lost.set(f.country, (lost.get(f.country) ?? 0) + f.ships.length - damaged[i]!.ships.length)
+    })
     const damagedMax = damaged.reduce((sum, f) => sum + maxFleetMorale(rules, f), 0)
     const shared = shareMorale(rules, damaged, mul(damagedMax, keep))
     for (const fleet of shared) {
@@ -403,6 +428,7 @@ function fightDay(state: GameState, rules: GameRules, start: NavalBattle): GameS
       sunk: sides[side].sunk + hit.sunk,
     }
   }
+  s = recordFight(s, 'sea', [tally.attacker, tally.defender])
   for (const fleet of emptied) s = sinkFleet(s, rules, fleet, fleetWar(s, countries, fleet))
   const fought: NavalBattle = { ...battle, ...sides, last: days }
   s = withBattle(s, fought, fought.id)
@@ -452,6 +478,21 @@ function endBattle(
     sunkShips += fleet.ships.length
     lost.add(fleet.id)
     s = sinkFleet(s, rules, fleet, fleetWar(s, countries, fleet))
+  }
+  // Fleets sunk whole at the end: lost by their countries, sunk by the winners by the ships each brought.
+  const strength = new Map(Object.entries(battle[winner].brought))
+  const sunkWhole = new Map<string, number>()
+  for (const f of losers) {
+    if (lost.has(f.id)) sunkWhole.set(f.country, (sunkWhole.get(f.country) ?? 0) + f.ships.length)
+  }
+  s = recordFight(s, 'sea', [
+    { strength, lost: new Map() },
+    { strength: new Map(), lost: sunkWhole },
+  ])
+  // Beating pirates stops piracy, once a battle for each winning country.
+  // The day's countries: a pirate fleet sunk to the last ship today is gone from the side already.
+  if (countries[loser].includes(PIRATES)) {
+    for (const c of new Set(countries[winner])) s = recordAdd(s, c, 'piracyStopped')
   }
   const sunkEntirely = retreated === 0
   const sunk = { attacker: battle.attacker.sunk, defender: battle.defender.sunk }

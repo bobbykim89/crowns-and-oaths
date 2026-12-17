@@ -206,6 +206,7 @@ function toEvent(e: EventFile): GameEvent {
     })),
     defaultOption: e.default,
     ...(e.yearly ? { yearly: true as const } : {}),
+    ...(e.records ? { records: e.records } : {}),
   }
 }
 

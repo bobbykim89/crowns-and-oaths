@@ -24,7 +24,7 @@ teaches us things. Agreed 2026-12-01.
 | 11 | **Research** | The research trees and what they unlock. Two PRs: 11a research (built 2026-12-10); 11b military and commerce (built 2026-12-11). Done. | [Research](13-research.md) |
 | 12 | **Faction mechanics** | Each faction's unique meter: Federation Dominance and coal, legitimacy and slaves (slave population moved here from Phase 6), Bond with Colonies, Balance of Power, Merchant Council, caste rigidity. Kush unification. Four PRs: 12a the shared machinery, Muberk and Mercia (built 2026-12-11); 12b slaves, Aidmir and Kush caste (built 2026-12-12); 12c Seirone and Kush unification (built 2026-12-13); 12d Leon (built 2026-12-14). Done. | [Faction Mechanics](15-faction-mechanics.md) |
 | 13 | **AI** | Other factions pursue their own goals: build, trade, ally, go to war. Four PRs: 13a wars (built 2026-12-15); 13b economy (built 2026-12-15); 13c navies (built 2026-12-16); 13d factions (built 2026-12-16). | [AI](16-ai.md) |
-| 14 | **Full game flow** | Title screen, faction select, difficulty, save and load, autosave, the year-500 choice and game over, settings and key rebinding, and key names that follow the keyboard layout. The mods folder, load order and a mod manager screen, and choosing a language. | [Overview](00-overview.md), [UI and Controls](17-ui-controls.md), [Modding](19-modding-content-localization.md) |
+| 14 | **Full game flow** | Title screen, faction select, difficulty, save and load, autosave, the year-500 choice and game over, settings and key rebinding, and key names that follow the keyboard layout. Three PRs: 14a the new game and its end (built 2026-12-17); 14b saves; 14c settings. | [Overview](00-overview.md), [UI and Controls](17-ui-controls.md), [Modding](19-modding-content-localization.md) |
 | 15 | **Art, sound and release** | Real art and music, polish, installers, and a Steam release if wanted, optionally with Steam Workshop for mods. | [Tech and Workflow](18-tech-workflow.md) |
 
 ```mermaid
@@ -63,6 +63,8 @@ A phase is finished when all of these are true:
 
 ## Not scheduled yet
 
+- **Mods and languages:** the mods folder, load order and a mod manager screen, and choosing a language, moved
+  out of Phase 14 (2026-12-17). Settings keeps a place for the language.
 - **The Kush Empire name:** needed by Phase 12's Kush unification.
 - **Calendar months:** real month names stand in until the developer names the Second Age's.
 - **Muberk's Patriarch's name:** needed by Muberk's Balance of Power.

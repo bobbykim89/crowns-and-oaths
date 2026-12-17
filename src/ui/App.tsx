@@ -15,6 +15,8 @@ import { widestGameDate } from '../data/localization'
 import {
   daysToArrive,
   daysToSail,
+  campaignHeld,
+  capitalOf,
   dominanceOf,
   fireEvent,
   relationOf,
@@ -71,6 +73,8 @@ import {
   e2eRules,
   inRevolt,
   installE2EGameHook,
+  withoutLand,
+  atYearEnd,
   routeZonesTo,
   withBuilding,
   withResearchPool,
@@ -93,6 +97,7 @@ import { EventPopup } from './EventPopup'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { GameMenu } from './GameMenu'
+import { YearEndDialog } from './YearEndDialog'
 import { PeaceDialog } from './PeaceDialog'
 import { useMapCover } from './map-cover'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
@@ -126,8 +131,15 @@ export interface AppProps {
   seed?: number
   /** What drives the clock. Defaults to the browser's animation frames; tests drive it by hand. */
   frames?: FrameSource
-  /** A game to start from instead of a new one; tests set up a battle with it. */
+  /**
+   * The game to play, as the title screen started it; it plays its player's country. Without one (tests), a
+   * new game of the default country.
+   */
   startGame?: GameState
+  /** Leaves the game for the title screen. */
+  onExitToTitle?: () => void
+  /** The campaign ended, by the player's choice or because the realm fell (`fallen`): the summary follows. */
+  onCampaignEnd?: (game: GameState, fallen: boolean) => void
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
@@ -143,6 +155,8 @@ export function App({
   seed,
   frames = animationFrames,
   startGame,
+  onExitToTitle,
+  onCampaignEnd,
 }: AppProps) {
   const { map } = content
   const [state, dispatch] = useReducer(uiReducer, content.wiki.start, createInitialUiState)
@@ -157,7 +171,7 @@ export function App({
   )
   const [gameSeed] = useState(() => seed ?? randomSeed())
   const pageVisible = usePageVisible()
-  const player = content.defaultCountry
+  const startPlayer = startGame?.player ?? content.defaultCountry
   // Time passes only while the player can see and act: unpaused, no game menu, window not hidden. An event
   // waiting for an answer holds it too; the clock itself stops on the day one arrives.
   // e2e builds roll no events of their own; their tests fire them through the hook.
@@ -167,13 +181,14 @@ export function App({
     speeds: content.speeds,
     text: content.text,
     seed: gameSeed,
-    player,
+    player: startPlayer,
     start: startGame,
     running: !state.paused && !state.menuOpen && pageVisible,
     speed: state.speed,
     frames,
   })
-  const held = (game.countries[player]?.pending.length ?? 0) > 0
+  const player = game.player ?? startPlayer
+  const held = (game.countries[player]?.pending.length ?? 0) > 0 || campaignHeld(game)
   const heldRef = useRef(held)
   heldRef.current = held
   // e2e builds only: a test fires an event for the player on demand.
@@ -206,15 +221,17 @@ export function App({
           transform((s) => withDeclared(s, content.rules, attacker, target)),
         propose: (from, treaty) =>
           transform((s) => withProposal(s, content.rules, player, from, treaty)),
+        fall: () => transform((s) => withoutLand(s, content.rules, player)),
+        yearEnd: () => transform((s) => atYearEnd(s, content.rules)),
       }),
     [transform, content, player],
   )
   const stats = useMemo(
-    () => topBarView(game, content.rules, content.defaultCountry, content.text),
+    () => topBarView(game, content.rules, player, content.text),
     [game, content],
   )
   const stability = useMemo(
-    () => stabilityView(game, content.rules, content.defaultCountry, content.text),
+    () => stabilityView(game, content.rules, player, content.text),
     [game, content],
   )
   // The map's stability shades change only on a 1st or when a building stands: keyed on what they read.
@@ -222,6 +239,23 @@ export function App({
   const shadesKey = stabilitySignature(game)
   const gameRef = useRef(game)
   gameRef.current = game
+  // Home centres on the player's own capital, as the game starts.
+  const [home] = useState(() => {
+    const capital = capitalOf(game, player)
+    return map.provinces.find((p) => p.key === capital)?.id
+  })
+  // The realm fell at a day's end: the campaign is over, and the summary follows.
+  const endRef = useRef(onCampaignEnd)
+  endRef.current = onCampaignEnd
+  const fallen = game.campaign.fallen
+  useEffect(() => {
+    if (fallen) endRef.current?.(gameRef.current, true)
+  }, [fallen])
+  const asking = game.campaign.yearEnd === 'asking' && !fallen
+  // The year 500 pauses the game: after Keep playing it waits for the player to resume.
+  useEffect(() => {
+    if (asking) dispatch({ type: 'pause' })
+  }, [asking])
   const shades = useMemo(
     () => stabilityShades(gameRef.current, content.rules, provinceIds),
     // The signature stands for the game here.
@@ -627,13 +661,7 @@ export function App({
     () =>
       selectedKey === null
         ? null
-        : provinceEconomyView(
-            game,
-            content.rules,
-            selectedKey,
-            content.text,
-            content.defaultCountry,
-          ),
+        : provinceEconomyView(game, content.rules, selectedKey, content.text, player),
     [game, content, selectedKey],
   )
   return (
@@ -641,7 +669,7 @@ export function App({
       <WikiLinksProvider value={wikiLinks}>
         <div className="app">
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
-          <div className="screen" inert={state.menuOpen} data-tooltip-layer>
+          <div className="screen" inert={state.menuOpen || asking} data-tooltip-layer>
             <TopBar
               state={state}
               date={date}
@@ -662,6 +690,7 @@ export function App({
             <main className="map-area" ref={mapAreaRef}>
               <MapComponent
                 map={map}
+                home={home}
                 mapMode={state.mapMode}
                 stability={shades}
                 relations={relations}
@@ -672,7 +701,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || state.peaceWar !== null}
+                inputBlocked={state.menuOpen || state.peaceWar !== null || asking}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -769,7 +798,7 @@ export function App({
                   port={militaryPortView(game, content.rules, content.text, player, selected.key)}
                   colony={colonyView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => handleProvinceClick(null)}
-                  onCommand={(command) => apply(content.defaultCountry, command)}
+                  onCommand={(command) => apply(player, command)}
                 />
               )}
               {state.openPanel === 'wiki' ? (
@@ -783,16 +812,10 @@ export function App({
                 />
               ) : state.openPanel === 'government' ? (
                 <GovernmentPanel
-                  view={governmentView(
-                    game,
-                    content.rules,
-                    content.defaultCountry,
-                    content.text,
-                    provinceName,
-                  )}
-                  advisors={advisorsView(game, content.rules, content.defaultCountry, content.text)}
-                  family={familyView(game, content.rules, content.defaultCountry, content.text)}
-                  onCommand={(command) => apply(content.defaultCountry, command)}
+                  view={governmentView(game, content.rules, player, content.text, provinceName)}
+                  advisors={advisorsView(game, content.rules, player, content.text)}
+                  family={familyView(game, content.rules, player, content.text)}
+                  onCommand={(command) => apply(player, command)}
                   onSelectProvince={selectProvinceByKey}
                   onClose={() => handleAction('panel.government')}
                 />
@@ -917,7 +940,24 @@ export function App({
             </main>
             <BottomBar state={state} onAction={handleAction} />
           </div>
-          {state.menuOpen && <GameMenu onAction={handleAction} onExit={() => windowApi.quit()} />}
+          {state.menuOpen && (
+            <GameMenu
+              onAction={handleAction}
+              onExit={() => windowApi.quit()}
+              onExitToTitle={() => onExitToTitle?.()}
+              onEndCampaign={
+                game.campaign.yearEnd === 'kept'
+                  ? () => onCampaignEnd?.(gameRef.current, false)
+                  : undefined
+              }
+            />
+          )}
+          {asking && !state.menuOpen && (
+            <YearEndDialog
+              onEnd={() => onCampaignEnd?.(gameRef.current, false)}
+              onKeep={() => apply(player, { type: 'keepPlaying' })}
+            />
+          )}
         </div>
       </WikiLinksProvider>
     </ContentProvider>

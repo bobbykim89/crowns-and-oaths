@@ -101,8 +101,20 @@ test('beaten pirates are sunk, never retreat', () => {
     id: 'naval-battle-1',
     zone: 'north_sea',
     day: 5,
-    attacker: { fleets: ['fleet-1'], startHull: fixed(100), lostHull: 0, sunk: 0 },
-    defender: { fleets: [pirate.id], startHull: fixed(50), lostHull: 0, sunk: 0 },
+    attacker: {
+      fleets: ['fleet-1'],
+      startHull: fixed(100),
+      lostHull: 0,
+      sunk: 0,
+      brought: { north: 1 },
+    },
+    defender: {
+      fleets: [pirate.id],
+      startHull: fixed(50),
+      lostHull: 0,
+      sunk: 0,
+      brought: { [PIRATES]: 1 },
+    },
     joining: [],
     last: null,
   }
@@ -423,4 +435,10 @@ test('pirates sink the cargo of the route with the most capacity through their z
   expect(after.navy.merchant.south).toEqual({ caravel: 3, carrack: 0 })
   expect((after.countries.south!.month.food as Record<string, number>).pirates).toBeLessThan(0)
   expect(notices(after).filter((n) => n.notice === 'piratesSank')).toEqual([])
+})
+
+test("cargo ships pirates sink count in their owner's record", () => {
+  const s = sinkCargoDay(addPirateFleet(sinking(4), rules, 'north_deep', 3), rules)
+  expect(s.records.north!.ships.cargoLost).toBe(2)
+  expect(s.records.north!.ships.lost).toBe(0)
 })

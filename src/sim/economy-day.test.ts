@@ -34,6 +34,8 @@ test("a day adds each province's net tax to gold and records it", () => {
   const gained = n.stock.gold - g0.countries.north!.stock.gold
   expect(gained).toBe(120_000 - 7_200 + 66_667 - 13_333 + net(g0, 'e'))
   expect(n.month.gold.tax + n.month.gold.corruption).toBe(gained)
+  // Received: the tax, before corruption takes its share.
+  expect(n.month.goldIn - g0.countries.north!.month.goldIn).toBe(n.month.gold.tax)
   expect(n.month.gold.corruption).toBe(
     -7_200 - 13_333 + provinceOutput(g0, testRules(), 'e').corruption,
   )

@@ -239,6 +239,9 @@ test('gold and food go to the Events ledger lines', () => {
   const after = state.countries.north!
   expect(after.stock.gold - before.stock.gold).toBe(-fixed(10))
   expect(after.month.gold.events).toBe(-fixed(10))
+  expect(after.month.goldIn).toBe(before.month.goldIn)
+  const gift = apply(s, [{ kind: 'gold', months: fixed(1) }], at('b')).state.countries.north!
+  expect(gift.month.goldIn - before.month.goldIn).toBe(fixed(10))
   expect(after.stock.food - before.stock.food).toBe(after.month.food.events)
   expect(after.month.food.events).toBe(-eatenBy(s.provinces.b!.population, rules) * 10)
   for (const stock of ['gold', 'food'] as const) {
@@ -1491,4 +1494,62 @@ test('the player struck by the Raiders hears of it', () => {
   expect(
     sent.countries.south!.pending.some((p) => p.kind === 'notice' && p.notice === 'raided'),
   ).toBe(false)
+})
+
+// The campaign record: events marked as plague or piracy.
+
+const marked = withRules((r) => {
+  const base = {
+    scope: 'province' as const,
+    who: null,
+    conditions: [],
+    weight: 1,
+    cooldownMonths: 0,
+    options: [],
+    defaultOption: 'x',
+  }
+  r.events.events.push(
+    { ...base, id: 'sick', records: 'plague' },
+    { ...base, id: 'raid', records: 'piracy' },
+  )
+})
+const applyFrom = (s: GameState, id: string, effects: Effect[], targets = none) =>
+  applyEffects(s, marked, 'north', targets, effects, { from: 'event', id })
+
+test("a plague event's population losses count as plague deaths; another event's don't", () => {
+  const s = normal(newGame(marked, 1, 'north'))
+  const before = s.provinces.a!.population
+  const loss: Effect = { kind: 'population', share: -percent(5) }
+  const after = applyFrom(s, 'sick', [loss], at('a')).state
+  expect(after.records.north!.plague).toBe(before - after.provinces.a!.population)
+  expect(after.records.north!.plague).toBeGreaterThan(0)
+  expect(applyFrom(s, 'test_country', [loss], at('a')).state.records.north!.plague).toBe(0)
+})
+
+test("a piracy event's losses are taken by pirates; repelling it stops piracy", () => {
+  const bare = setStock(normal(newGame(marked, 1, 'north')), 'north', 'food', fixed(100_000))
+  const raided = applyFrom(bare, 'raid', [{ ...repel, perProtection: 0 } as Effect], at('e')).state
+  expect(raided.records.north!.takenByPirates).toBe(
+    bare.provinces.e!.population - raided.provinces.e!.population,
+  )
+  expect(raided.records.north!.piracyStopped).toBe(0)
+  const walled = withBuildings(bare, 'e', ['fortress'])
+  const sure = { ...repel, perProtection: fixed(1) } as Effect
+  const repelled = applyFrom(walled, 'raid', [sure], at('e'))
+  expect(repelled.outcome).toBe('repulsed')
+  expect(repelled.state.records.north!.piracyStopped).toBe(1)
+  expect(repelled.state.records.north!.takenByPirates).toBe(0)
+})
+
+test("gold raiders take counts as plundered in the victim's record", () => {
+  const bare = setStock(normal(newGame(rules, 1, 'north')), 'north', 'gold', fixed(100_000))
+  for (let seed = 1; seed <= 100; seed++) {
+    const result = apply({ ...bare, dice: seedDice(seed) }, [raidersEffect], none, 'south')
+    if (result.outcome !== 'plundered') continue
+    const taken = bare.countries.north!.stock.gold - result.state.countries.north!.stock.gold
+    expect(taken).toBeGreaterThan(0)
+    expect(result.state.records.north!.plunderedByRaiders).toBe(taken)
+    return
+  }
+  throw new Error('no seed plunders')
 })

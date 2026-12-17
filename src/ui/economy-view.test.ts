@@ -1041,3 +1041,16 @@ test('the equipment tooltip shows what events took', () => {
   }
   expect(stat(s, 'equipment').breakdown!.rows.map((r) => r.label)).toEqual(['Workshops', 'Events'])
 })
+
+test("the player's difficulty shows on its production, and Journeyman shows nothing", () => {
+  const at = (difficulty: string) => normal(newGame(testRules(), 1, 'north', { difficulty }))
+  const view = (difficulty: string, key: string) =>
+    provinceEconomyView(at(difficulty), testRules(), key, text, 'north')!
+  const food = view('expert', 'a').produces.find((p) => p.id === 'food')!
+  expect(food.breakdown!.rows.map((r) => r.label)).toContain('Difficulty')
+  const minerals = view('expert', 'b').produces.find((p) => p.id === 'minerals')!
+  expect(minerals.breakdown!.notes).toContain('Difficulty -10%')
+  const even = view('journeyman', 'a').produces.find((p) => p.id === 'food')!
+  expect(even.breakdown!.rows.map((r) => r.label)).not.toContain('Difficulty')
+  expect(view('journeyman', 'b').produces.find((p) => p.id === 'minerals')!.breakdown).toBeNull()
+})

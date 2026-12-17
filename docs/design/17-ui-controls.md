@@ -11,45 +11,54 @@ Everything else on this page is **(Proposed)**.
 
 ## Screens
 
+Built in Phase 14a:
+
 ```mermaid
 flowchart LR
     Title[Title screen] --> New[New game]
-    Title --> Load[Load game]
-    Title --> Settings[Settings]
-    New --> Select[Faction select map]
-    Select --> Diff[Difficulty: Novice to Master]
-    Diff --> Main[Main map view]
-    Load --> Main
-    Main --> Panels[Side panels: Economy, Government, Diplomacy, Trade, Military, Navy, Research, Decisions]
-    Main --> Prov[Province panel]
-    Main --> EventPop[Event pop-ups]
-    Main --> Battle[Battle view]
-    Main --> End[Year 500 / game over screen]
+    Title -.-> Load[Load game, 14b]
+    Title -.-> Settings[Settings, 14c]
+    Title --> Quit[Quit]
+    New --> Select[Faction select: map, summary, difficulty]
+    Select --> Main[Main map view]
+    Select -- Back --> Title
+    Main -- Exit to title --> Title
+    Main -- Year 500: End campaign --> Summary[End-of-campaign summary]
+    Main -- Realm fallen --> Summary
+    Summary -- Back to title --> Title
 ```
+
+- **Title screen:** the game's name, then Continue, New game, Load, Settings and Quit. Continue, Load and
+  Settings are greyed until Phases 14b and 14c.
+- **Game menu:** Resume, Save, Load, Settings, Exit to title and Exit Game. Exit to title asks first ("Leave
+  this game? Its progress will be lost.", Leave or Stay). After the player keeps playing past year 500, the
+  menu also has **End campaign**, which asks first and then shows the summary.
+- **Year 500:** on 1 January 500 a dialog asks to end the campaign or keep playing; it comes once.
+- **End-of-campaign summary:** one screen, shown by ending the campaign and by game over (titled "The realm
+  has fallen"). It shows the country, its ruler, the date and the difficulty; its goal, achieved or not; then
+  and now (provinces, population, monthly income, world rank); and the record in four groups: Realm (rulers
+  and the longest reign, provinces gained, lost and most held, gold earned, years at war), War (wars fought,
+  won, lost and drawn; battles won and lost and the largest won; soldiers lost in battle, enemy soldiers
+  killed, soldiers lost outside battle; the largest army), Sea (warships lost and sunk, cargo ships lost to
+  pirates, piracy stopped, people taken by pirates, gold plundered by raiders) and Fate (people lost to plague,
+  and the faction's story: colonies founded, great revolts faced and survived, the Kush throne). Back to
+  title ends it.
 
 ## Faction select
 
-With 17 playable starts, the faction select screen is **a clickable map**, not a list. Clicking a country
-shows its summary on the side.
+Built in Phase 14a: the real map on the left, in the faction-select mode, and the chosen country's summary on
+the right.
 
-```
-+---------------------------------------------------------------+------------------------+
-|                                                               |  KINGDOM OF SEIRONE    |
-|          [ Seirone ]   [ Fed. members, greyed ]               |  Ruler: Queen ...      |
-|                                                               |  Trait: Wise and       |
-|     [ Aidmir ]          [ Black Forest ]      [ Kush 1..12 ]  |         Benevolent     |
-|                                                               |  Difficulty to play:   |
-|  [ Eccitia, greyed ]       [ Muberk ]                         |  ** (moderate)         |
-|                                                               |  Mechanic: Federation  |
-|        [ Leon ]                                              |  Dominance, Coal       |
-|                 ~~~ sea ~~~   [ Mercia ]      [ New World ]   |  Goal: reclaim         |
-|                                                               |  Aravell               |
-+---------------------------------------------------------------+  [ PLAY ]              |
-| Map modes:  Political | Terrain                               +------------------------+
-+----------------------------------------------------------------------------------------+
-```
-
-Non-playable countries are greyed out and can't be clicked to play.
+- **The map** can be moved and zoomed as in a game; no other map mode or panel is available. Countries that
+  can't be played are dimmed and can't be chosen. Clicking a playable country's province chooses it and
+  outlines its land. Seirone is chosen at first.
+- **The summary:** the country's name; its ruler's name, age and trait on 1 January 149; its faction's meter
+  by name; how hard it is to play, 1 to 3 stars; and its goal. The Kush kingdoms share the Kush faction's
+  stars and goal.
+- **Difficulty:** the five levels, Journeyman chosen at first; each button's tooltip gives its production
+  change.
+- **Play** starts the game paused on 1 January 149, with the AI on. **Back** returns to the title screen.
+- The world is rolled when the screen opens, so the rulers it shows are the ones the game starts with.
 
 ## Main map view
 

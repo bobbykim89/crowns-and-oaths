@@ -213,3 +213,23 @@ test('legitimacy colors run on the stability scale; land with no value is grey',
   expect(color(land({ id: 2 }))).toBe(0x7f7f7f)
   expect(color(land({ id: 3, kind: 'sea', terrain: 'sea', owner: null }))).toBe(0x2f5f8f)
 })
+
+test("faction select greys countries that can't be played", () => {
+  const world = mapColors({
+    countries: [
+      { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, capital: null },
+      { id: 'eccitia', name: 'Eccitia', color: '#c0504d', playable: false, capital: null },
+    ],
+    terrains: [],
+  })
+  expect(world.playable).toEqual(new Set(['seirone']))
+  expect(colorOf(land({ owner: 'seirone' }), 'factionSelect', world)).toBe(0x3b6fc4)
+  const dimmed = colorOf(land({ owner: 'eccitia' }), 'factionSelect', world)
+  expect(dimmed).not.toBe(0xc0504d)
+  // As the naval mode dims land: the same mix toward dark grey.
+  expect(dimmed).toBe(colorOf(land({ owner: 'eccitia' }), 'navalDominance', world))
+  // Sea and unowned land as in political mode.
+  const sea = land({ kind: 'sea', terrain: 'sea', owner: null })
+  expect(colorOf(sea, 'factionSelect', world)).toBe(colorOf(sea, 'political', world))
+  expect(colorOf(land({ owner: null }), 'factionSelect', world)).toBe(0x7f7f7f)
+})

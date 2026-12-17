@@ -89,6 +89,92 @@ ui:
     load: Load
     settings: Settings
     exitGame: Exit Game
+    exitToTitle: Exit to title
+    leaveAsk: Leave this game? Its progress will be lost.
+    leave: Leave
+    stay: Stay
+  factionSelect:
+    ruler: 'Ruler: {name}, aged {age}'
+    noRuler: No ruler
+    traits: 'Trait: {traits}'
+    meter: 'Mechanic: {meter}'
+    stars: 'Difficulty to play: {stars}'
+    # Stars from 1 to 3.
+    star:
+      '1': ★☆☆
+      '2': ★★☆
+      '3': ★★★
+    goal: 'Goal: {goal}'
+    difficulty: Difficulty
+    production: '{level}: production {change}%'
+    play: Play
+    back: Back
+  summary:
+    ended: 'The campaign is over'
+    fallen: 'The realm has fallen'
+    change: '{then} → {now}'
+    none: '—'
+    reign: '{name}, {years} years'
+    inYear: '{count} in {year}'
+    regimentsInYear: '{count} regiments in {year}'
+    enemySoldiers: '{count} enemy soldiers'
+    rankOf: '{rank} of {of}'
+    taken: 'Taken'
+    notTaken: 'Not taken'
+    goal: 'Goal: {goal} — {result}'
+    achieved: 'Achieved'
+    notAchieved: 'Not achieved'
+    thenAndNow: 'Then and now'
+    ruler: 'Ruler'
+    difficulty: 'Difficulty'
+    back: 'Back to title'
+    provinces: 'Provinces'
+    population: 'Population'
+    income: 'Monthly income'
+    rank: 'World rank'
+    realm: 'Realm'
+    war: 'War'
+    sea: 'Sea'
+    fate: 'Fate'
+    rulers: 'Rulers'
+    longestReign: 'Longest reign'
+    gained: 'Provinces gained'
+    lost: 'Provinces lost'
+    most: 'Most provinces held'
+    gold: 'Gold earned'
+    yearsAtWar: 'Years at war'
+    warsFought: 'Wars fought'
+    warsWon: 'Wars won'
+    warsLost: 'Wars lost'
+    warsDrawn: 'Wars drawn'
+    battlesWon: 'Battles won'
+    battlesLost: 'Battles lost'
+    largestBattle: 'Largest battle won'
+    lostInBattle: 'Soldiers lost in battle'
+    killed: 'Enemy soldiers killed'
+    lostOutside: 'Soldiers lost outside battle'
+    largestArmy: 'Largest army'
+    shipsLost: 'Warships lost'
+    shipsSunk: 'Enemy warships sunk'
+    cargoLost: 'Cargo ships lost to pirates'
+    piracyStopped: 'Piracy stopped'
+    takenByPirates: 'People taken by pirates'
+    plundered: 'Gold plundered by raiders'
+    plague: 'People lost to plague'
+    colonies: 'Colonies founded'
+    revoltsFaced: 'Great revolts faced'
+    revoltsSurvived: 'Great revolts survived'
+  yearEnd:
+    title: 'The year 500'
+    text: 'Your realm has reached the year 500. End the campaign and see its record, or keep playing?'
+    end: 'End campaign'
+    keep: 'Keep playing'
+    ask: 'End the campaign? The game ends here and its record follows.'
+  titleScreen:
+    name: Crowns and Oaths
+    continue: Continue
+    newGame: New game
+    quit: Quit
   panel:
     close: Close
     comingInPhase: 'Coming in Phase {phase}'
@@ -134,6 +220,9 @@ ui:
     farmStability: Stability
     farmEvents: Events
     farmRuler: Ruler
+    farmDifficulty: Difficulty
+    # A note on a province's minerals, goods, equipment or luxuries at the player's difficulty: "Difficulty -10%".
+    difficulty: 'Difficulty {percent}%'
     farmSlaves: Slave labor
     # A note on a province's minerals, goods, equipment or luxuries: "Slave labor +5%".
     slaveLabor: 'Slave labor {percent}%'
@@ -1248,6 +1337,9 @@ ui:
     locked: 'Needs {needs}'
     noneActive: Nothing is being researched there
     noGold: The treasury is empty
+  campaign:
+    refusal:
+      notAsked: The campaign hasn't reached the year 500
   coming:
     phase14: Coming in Phase 14
   wiki:

@@ -112,8 +112,8 @@ function battle(): GameState {
     id: 'naval-battle-1',
     zone,
     day: 3,
-    attacker: { fleets: ['fleet-901'], startHull: fixed(100), lostHull: 0, sunk: 0 },
-    defender: { fleets: ['fleet-902'], startHull: fixed(20.5), lostHull: 0, sunk: 0 },
+    attacker: { fleets: ['fleet-901'], startHull: fixed(100), lostHull: 0, sunk: 0, brought: {} },
+    defender: { fleets: ['fleet-902'], startHull: fixed(20.5), lostHull: 0, sunk: 0, brought: {} },
     joining: [],
     last: null,
   }
@@ -149,7 +149,13 @@ test("a side's morale reads on its ships' scale, however many fleets it has", ()
   g = addFleet(g, rules, 'fleet-901', player, zone, ['caravel'], 'torvik')
   g = addFleet(g, rules, 'fleet-902', player, zone, ['caravel'], 'torvik', { morale: fixed(10) })
   g = addFleet(g, rules, 'fleet-903', 'leon', zone, ['caravel'], 'leon')
-  const side = (fleets: string[]) => ({ fleets, startHull: fixed(20), lostHull: 0, sunk: 0 })
+  const side = (fleets: string[]) => ({
+    fleets,
+    startHull: fixed(20),
+    lostHull: 0,
+    sunk: 0,
+    brought: {},
+  })
   const battle = {
     id: 'naval-battle-1',
     zone,

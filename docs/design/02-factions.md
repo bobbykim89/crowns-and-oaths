@@ -139,6 +139,23 @@ toward.
 | Muberk | Rebuilt after collapse. Controlling the cross-continental trade is vital to the empire. Not too hostile toward Aidmir, but keeps testing the water. Leon, which broke away during the chaos, is another threat. The age of expansion is over; now the empire must be repaired. *(Proposed)* Starts with a claim on the **Midland**, which Aidmir holds, giving it a ready reason for war with Aidmir. |
 | Kush kingdoms | Unite the blessed, resource-rich but divided land. Whoever unites it becomes the ruler of the world, but much stands in the way. |
 
+### Each goal's test
+
+Built in Phase 14a. Each faction's goal is data in `common/factions.json`: how hard the faction is to play (1-3
+stars) and a test made of conditions, all of which must hold. The test is checked when the campaign ends, and
+the summary says whether the goal was achieved. The stars are proposed values for the developer to tune.
+
+| Faction | Stars | Achieved when | Conditions |
+|---|---|---|---|
+| Seirone | 2 | It owns all 12 provinces of Aravell | `ownsRegion` aravell |
+| Aidmir | 3 | It still holds every province it held on 1 January 149, and legitimacy is at least 20 in every region (out of its danger band) | `holdsStart`, `meterAtLeast` legitimacy 20 |
+| Leon | 2 | None of its colonies broke away, and it holds 50 or more naval dominance on its colonial lanes | `noColonyBrokeAway`, `laneDominance` 50 |
+| Mercia | 2 | It owns at least one province Leon held on 1 January 149 | `ownsStartOf` leon |
+| Muberk | 1 | It owns the Midland | `ownsRegion` midland |
+| Kush kingdoms | 3 | It has claimed the Kush throne | `tookDecision` claim_kush_throne |
+
+The Northern Federation members, the Black Forest Tribes and Eccitia can't be played, and have no goal.
+
 ## Starting rulers
 
 See [Leaders and Succession](07-leaders-succession.md#starting-rulers).

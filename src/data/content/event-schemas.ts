@@ -352,6 +352,8 @@ const eventSchema = z
     cooldownMonths: whole.min(0),
     /** Fired once a year for the player, on a rolled day (with weight 0). */
     yearly: z.literal(true).optional(),
+    /** What the campaign record counts its losses and repels as. */
+    records: z.enum(['plague', 'piracy']).optional(),
     default: textId,
     options: z
       .array(

@@ -1,8 +1,12 @@
 import type { Country, GameMap, Province } from '../data/content/game-map'
 import type { Point } from '../input/camera'
 
-/** The seven map modes. */
+/**
+ * The seven map modes, and faction select's, which only the faction select screen uses (it has no button or
+ * hotkey).
+ */
 export type MapModeId =
+  | 'factionSelect'
   | 'political'
   | 'terrain'
   | 'tradeRoutes'
@@ -36,10 +40,11 @@ const WASTELAND = 0x4a4a4a
 /** The trade routes mode: a province with a domestic route, in gold. */
 export const DOMESTIC_ROUTE = 0xe0b040
 
-/** Each country's and each terrain's color as a number, keyed by ID. */
+/** Each country's and each terrain's color as a number, keyed by ID, and the countries a player can pick. */
 export interface MapColors {
   countries: ReadonlyMap<string, number>
   terrains: ReadonlyMap<string, number>
+  playable: ReadonlySet<string>
 }
 
 const toNumber = (color: string) => Number.parseInt(color.slice(1), 16)
@@ -54,6 +59,7 @@ export function mapColors(map: Pick<GameMap, 'countries' | 'terrains'>): MapColo
   return {
     countries: countryColorMap(map.countries),
     terrains: new Map(map.terrains.map((t) => [t.id, toNumber(t.color)])),
+    playable: new Set(map.countries.filter((c) => c.playable).map((c) => c.id)),
   }
 }
 
@@ -75,7 +81,10 @@ function mix(from: number, to: number, amount: number): number {
 
 /** The naval dominance mode: a sea zone with none is a pale sea. */
 const PALE_SEA = 0xb4cfe6
-/** Land in the naval dominance mode: its color mixed this far toward dark grey, so the sea stands out. */
+/**
+ * Land in the naval dominance mode: its color mixed this far toward dark grey, so the sea stands out. Faction
+ * select dims the countries that can't be played the same way.
+ */
 const LAND_DIM = 0.6
 const DIM_TO = 0x2a2a2a
 
@@ -108,7 +117,8 @@ export function legitimacyColor(points: number): number {
  * only, so a province with no shade is drawn as unowned. The relationship mode reads `relations` by owner;
  * the player's own land keeps its country color. The trade routes mode is political, with the provinces in
  * `domestic` (by ID) in gold. The naval dominance mode shades each sea zone by `dominance` and dims land. The legitimacy mode reads
- * `legitimacy` (0-100), by province ID: the player's land in a region with a value; the rest is grey.
+ * `legitimacy` (0-100), by province ID: the player's land in a region with a value; the rest is grey. Faction
+ * select is political, with the land of countries that can't be played dimmed.
  */
 export function provinceColor(
   province: Province,
@@ -146,6 +156,9 @@ export function provinceColor(
   }
   if (mode === 'tradeRoutes' && domestic?.has(province.id)) return DOMESTIC_ROUTE
   const owned = owner === null ? undefined : colors.countries.get(owner)
+  if (mode === 'factionSelect' && owned !== undefined && !colors.playable.has(owner!)) {
+    return mix(owned, DIM_TO, LAND_DIM)
+  }
   return owned ?? UNOWNED
 }
 

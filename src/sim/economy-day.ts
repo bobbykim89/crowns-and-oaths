@@ -5,6 +5,7 @@ import {
   foodDemand,
   outsideEconomy,
   type CountryState,
+  goldReceived,
   type Ledger,
   type ProvinceState,
 } from './economy-state'
@@ -42,6 +43,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       stock.coal += o.coal
       stock.goods += o.goods
       month.gold.tax += o.tax
+      month.goldIn += goldReceived('tax', o.tax)
       month.gold.corruption += o.corruption
       month.gold.upkeep -= o.upkeep
       month.minerals.mined += o.minerals
@@ -147,6 +149,7 @@ function structuredLedger(l: Ledger): Ledger {
     goods: { ...l.goods },
     equipment: { ...l.equipment },
     manpower: { ...l.manpower },
+    goldIn: l.goldIn,
     foodUnmet: l.foodUnmet,
     luxuriesMade: l.luxuriesMade,
     luxuriesWanted: l.luxuriesWanted,

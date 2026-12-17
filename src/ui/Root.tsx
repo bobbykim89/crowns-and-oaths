@@ -2,15 +2,15 @@ import { useEffect, useState, type ComponentType } from 'react'
 import type { GameContentApi } from '../app/content-api'
 import type { GameWindowApi } from '../app/window-api'
 import { loadContent, type GameContent } from '../data/content/load-content'
-import { App, type AppProps } from './App'
 import { ErrorScreen } from './ErrorScreen'
 import { LoadingScreen } from './LoadingScreen'
+import { Shell } from './Shell'
 
 interface RootProps {
   windowApi: GameWindowApi
   contentApi: GameContentApi
-  /** The app shown once the content loads; tests swap in a stub. */
-  AppComponent?: ComponentType<AppProps>
+  /** What shows once the content loads: the title screen and the games; tests swap in a stub. */
+  AppComponent?: ComponentType<{ windowApi: GameWindowApi; content: GameContent }>
 }
 
 type Loading =
@@ -18,8 +18,8 @@ type Loading =
   | { state: 'ready'; content: GameContent }
   | { state: 'failed'; problems: readonly string[] }
 
-/** Loads the base content pack, then shows the game, or every problem that stopped it from loading. */
-export function Root({ windowApi, contentApi, AppComponent = App }: RootProps) {
+/** Loads the base content pack, then shows the title screen, or every problem that stopped it from loading. */
+export function Root({ windowApi, contentApi, AppComponent = Shell }: RootProps) {
   const [loading, setLoading] = useState<Loading>({ state: 'loading' })
 
   useEffect(() => {

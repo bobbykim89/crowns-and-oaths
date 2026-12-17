@@ -1,6 +1,9 @@
 import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
+import type { DifficultyRules } from './difficulty'
+import { recordsDay, startingRecords, type CountryRecord } from './records'
+import { CAMPAIGN_START, campaignDay, type CampaignState } from './campaign'
 import type { Decision, EventRules } from './event-rules'
 import { startingDiplomacy, type DiplomacyState } from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
@@ -65,6 +68,7 @@ import { colonizationDay, type ColonySite } from './colonization'
 export interface GameRules {
   calendar: Calendar
   startDate: GameDate
+  difficulty: DifficultyRules
   /** Land provinces only, in map order. Sea zones and wasteland take no part in the economy. */
   provinces: readonly ProvinceRules[]
   /** Every sea zone, in map order. */
@@ -161,6 +165,12 @@ export interface GameState {
   log: readonly LogEntry[]
   /** Whether the AI plays the other countries (off in most tests). */
   ai: boolean
+  /** The difficulty level's ID: it changes the player's production, and is fixed for the whole game. */
+  difficulty: string
+  /** Every country's campaign record, from the start day. */
+  records: Readonly<Record<string, CountryRecord>>
+  /** Whether the player's realm has fallen, and where the year-500 question stands. */
+  campaign: CampaignState
 }
 
 /**
@@ -171,7 +181,7 @@ export function newGame(
   rules: GameRules,
   seed: number,
   player: string | null = null,
-  { ai = false }: { ai?: boolean } = {},
+  { ai = false, difficulty = rules.difficulty.default }: { ai?: boolean; difficulty?: string } = {},
 ): GameState {
   const provinces = startingProvinces(rules)
   const state: GameState = {
@@ -192,6 +202,9 @@ export function newGame(
     colonization: {},
     log: [],
     ai,
+    difficulty,
+    records: {},
+    campaign: CAMPAIGN_START,
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -214,7 +227,8 @@ export function newGame(
     rules,
   )
   const started = rollTemperaments(rollAdmirals(commanders, rules), rules, seed)
-  return scheduleYearly(started, rules, started.day + 1)
+  const recorded = { ...started, records: startingRecords(started, rules) }
+  return scheduleYearly(recorded, rules, recorded.day + 1)
 }
 
 /** Every country with a trading port starts with the navy's starting cargo ships. */
@@ -270,10 +284,16 @@ function withStandingArmies(state: GameState, rules: GameRules): GameState {
  * player's meters move, then stability closes, then revolts roll, then manpower follows and its pool
  * refills, then on 1 January the player's commander candidates roll and its yearly events are scheduled.
  * Then, every day, the royal families are born and die, then diplomacy runs, and last, the player's yearly
- * events due today fire and events roll. The player's tasks are checked after the military. Never changes
+ * events due today fire and events roll. The player's tasks are checked after the military. At the day's end
+ * the records count it, and then the campaign checks for a fallen realm and the year 500. Never changes
  * `state`.
  */
 export function advanceDay(state: GameState, rules: GameRules): GameState {
+  return campaignDay(recordsDay(dayOf(state, rules), rules), rules)
+}
+
+/** The day's work, before the records and the campaign look at its end. */
+function dayOf(state: GameState, rules: GameRules): GameState {
   const worked = researchDay(
     navyDay(
       tasksDay(

@@ -36,10 +36,8 @@ it cannot grow, Aidmir's legitimacy slowly drains away, Leon's colonies drift ap
 | Speed | Adjustable from x1 to x5, at fixed rates the same on every computer (decided 2026-12-02): x1 0.5, x2 1, x3 2, x4 5, x5 10 days per second (tuning values in `content/base/common/speeds.json`) |
 | Pause | Space bar toggles pause |
 | Victory | None. The game is a sandbox. |
-| Soft end | On reaching year 500, the player chooses whether to stop or keep playing. |
-| Hard end | The game ends early if the player's faction is eliminated. |
-
-> **Proposed:** "Eliminated" means the player's faction owns no provinces.
+| Soft end | On 1 January 500 the game pauses and asks whether to end the campaign or keep playing. After Keep playing it never asks again, and the game menu offers End campaign instead (built in Phase 14a). |
+| Hard end | The game ends when the player's country owns no provinces at the end of a day: its realm has fallen (decided and built in Phase 14a). Either end shows the end-of-campaign summary. |
 
 ```mermaid
 flowchart LR
@@ -55,19 +53,21 @@ flowchart LR
 
 ## Difficulty
 
-Five levels. Easier levels give the player a bonus to resource production, and harder levels apply a penalty.
+Five levels, picked on faction select and fixed for the whole game (built in Phase 14a). Easier levels give
+the player a bonus to production, and harder levels a penalty. Journeyman, the middle level, is the default.
 
-| Level | Resource production modifier (Proposed, tuning value) |
+| Level | Production modifier (tuning value in `common/difficulty.json`) |
 |---|---|
 | Novice | +20% |
 | Apprentice | +10% |
-| Journeyman *(Proposed name for the middle level)* | 0% |
+| Journeyman | 0% |
 | Expert | -10% |
 | Master | -20% |
 
-> **Proposed:** The modifier applies to food, minerals (and coal), consumer goods and military equipment.
-> It does not apply to gold, because tax and trade have their own modifiers. Difficulty changes only the
-> player's numbers. AI factions are the same at every difficulty.
+The modifier applies to what the player's provinces make: food, minerals and coal, goods, equipment and
+luxuries. Workshops make more or less, but use the same minerals. It does not apply to gold, because tax and
+trade have their own modifiers. Difficulty changes only the player's numbers: AI countries are the same at
+every difficulty.
 
 ## Scope
 

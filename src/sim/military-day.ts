@@ -1,4 +1,5 @@
 import { isFriendlyLand, mayEnter, nearestOwnProvince, stepDays } from './army-paths'
+import { recordLostOutside } from './records'
 import { battleDay, meetFormed } from './battle-day'
 import { siegeDay } from './sieges'
 import { hostile } from './battles'
@@ -14,6 +15,7 @@ import { breakawayDay, rebelsDay } from './rebels'
 import { addSlaves } from './slaves'
 import { notify } from './succession'
 import {
+  armySoldiers,
   armyUpkeep,
   foodShort,
   inBattle,
@@ -154,6 +156,7 @@ function attritionDay(state: GameState, rules: GameRules): GameState {
   }
   let changed = false
   const armies: Record<string, Army> = {}
+  const lost = new Map<string, number>()
   const atSea = armiesAtSea(state)
   for (const [id, army] of Object.entries(state.military.armies)) {
     if (army.country === REBELS || atSea.has(id)) {
@@ -174,15 +177,20 @@ function attritionDay(state: GameState, rules: GameRules): GameState {
       continue
     }
     changed = true
-    armies[id] = {
+    const worn = {
       ...army,
       regiments: army.regiments.map((r) => ({
         ...r,
         soldiers: Math.max(0, r.soldiers - attritionLoss(r.soldiers, rate)),
       })),
     }
+    armies[id] = worn
+    lost.set(army.country, (lost.get(army.country) ?? 0) + armySoldiers(army) - armySoldiers(worn))
   }
-  return changed ? { ...state, military: { ...state.military, armies } } : state
+  if (!changed) return state
+  let s: GameState = { ...state, military: { ...state.military, armies } }
+  for (const [country, soldiers] of lost) s = recordLostOutside(s, country, soldiers)
+  return s
 }
 
 /**

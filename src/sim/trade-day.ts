@@ -1,7 +1,7 @@
 import { advisorEffects } from './advisors'
 import { hasTreaty } from './diplomacy'
 import { rulerEffects } from './dynasty'
-import { foodDemand, type CountryState, type Ledger } from './economy-state'
+import { addGold, foodDemand, type CountryState, type Ledger } from './economy-state'
 import { monthOfTax } from './event-effects'
 import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -172,14 +172,7 @@ function settle(
 ): CountryState {
   const sign = side === 'seller' ? -1 : 1
   const stock = { ...country.stock, gold: country.stock.gold - sign * cost + tariff }
-  const month: Ledger = {
-    ...country.month,
-    gold: {
-      ...country.month.gold,
-      trade: country.month.gold.trade - sign * cost,
-      tariffs: country.month.gold.tariffs + tariff,
-    },
-  }
+  const month: Ledger = addGold(addGold(country.month, 'trade', -sign * cost), 'tariffs', tariff)
   let luxuriesToday = country.luxuriesToday
   if (route.good === 'luxuries') {
     if (side === 'seller') {

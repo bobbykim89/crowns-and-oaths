@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
-import { fireEvent, launchApp, showTooltip, waitForMap } from './launch-app'
+import { fireEvent, launchApp, showTooltip, startNewGame } from './launch-app'
 
 test("Muberk's court quarrel moves the Balance of Power, in the top bar and the Faction panel", async () => {
   // A copy of the base pack that starts as Muberk.
@@ -18,7 +18,7 @@ test("Muberk's court quarrel moves the Balance of Power, in the top bar and the 
   )
   const app = await launchApp({ env: { CROWNS_CONTENT_DIR: root } })
   const page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
 
   await expect(page.getByTestId('stat-faction')).toHaveText('Balance of Power 50')
   await fireEvent(page, 'muberk_court_quarrel', null)

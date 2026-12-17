@@ -3,6 +3,7 @@ import { isDormant } from './faction-rules'
 import { emptyLedger, foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { recordMonth } from './records'
 import { withPopulation } from './slaves'
 
 // What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
@@ -55,7 +56,8 @@ export function shareOut(total: number, weights: readonly number[]): number[] {
 /**
  * The 1st of a month: each country's month becomes last month, and every owned province's population
  * grows, moves away or dies by last month's food (spec, "Population change"). Unowned land never changes;
- * a province in revolt keeps its people and its last shortfall, records no change, and nobody moves in.
+ * a province in revolt keeps its people and its last shortfall, records no change, and nobody moves in. The
+ * month's gold income goes into each country's record.
  */
 export function closeMonth(state: GameState, rules: GameRules): GameState {
   const { population: rates } = rules.economy
@@ -121,5 +123,8 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
       }
     })
   }
-  return { ...state, provinces, countries }
+  // Each country's closed month goes into its record: the gold it earned.
+  let closed: GameState = { ...state, provinces, countries }
+  for (const id of rules.countries) closed = recordMonth(closed, id, state.countries[id]!.month)
+  return closed
 }

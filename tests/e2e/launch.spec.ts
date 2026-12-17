@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test'
-import { launchApp, waitForMap } from './launch-app'
+import { launchApp, startNewGame } from './launch-app'
 
 test('the built app opens one window with the title and the main screen', async () => {
   const app = await launchApp()
   const page = await app.firstWindow()
   await expect(page).toHaveTitle('Crowns and Oaths')
+  await expect(page.getByTestId('title-screen')).toBeVisible()
+  await startNewGame(page)
   await expect(page.getByTestId('date')).toHaveText('1 January 149')
   await expect(page.getByTitle('Economy (E)')).toBeVisible()
   expect(app.windows()).toHaveLength(1)
@@ -41,6 +43,7 @@ test('the app starts with one map canvas and no console errors', async () => {
   })
   page.on('pageerror', (e) => errors.push(e.message))
   await page.reload()
+  await startNewGame(page)
   await expect(page.locator('canvas')).toHaveCount(1)
   await page.waitForTimeout(1000)
   expect(errors).toEqual([])
@@ -59,7 +62,7 @@ test('the app starts without breaking its Content Security Policy', async () => 
     )
   })
   await page.reload()
-  await waitForMap(page)
+  await startNewGame(page)
   const violations = await page.evaluate(
     () => (window as unknown as { cspViolations: string[] }).cspViolations,
   )

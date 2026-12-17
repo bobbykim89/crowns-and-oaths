@@ -2,7 +2,7 @@ import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { launchApp, mapViewBox, waitForMap } from './launch-app'
+import { launchApp, mapViewBox, startNewGame } from './launch-app'
 
 /** Villeas's centre in window coordinates, read through the e2e build's hook. */
 async function villeas(page: Page): Promise<{ x: number; y: number }> {
@@ -34,7 +34,7 @@ test('Slave Infantry raised in Villeas costs its slaves and Aravell two points o
   )
   const app = await launchApp({ env: { CROWNS_CONTENT_DIR: root } })
   const page = await app.firstWindow()
-  await waitForMap(page)
+  await startNewGame(page)
 
   // Home centres on Aidmir's capital; zoom out until Villeas is on the map, then click it.
   await page.keyboard.press('Home')

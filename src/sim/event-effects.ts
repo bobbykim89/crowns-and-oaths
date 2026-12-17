@@ -1,4 +1,5 @@
 import { fromDayNumber } from './calendar'
+import { recordAdd } from './records'
 import { addSlaves, countrySlaveShare, freeSlaves, slaveShare, withPopulation } from './slaves'
 import { nextFloat } from './dice'
 import {
@@ -7,6 +8,7 @@ import {
   outsideEconomy,
   type CountryState,
   type EventTargets,
+  addGold,
   type Ledger,
   type Modifier,
   type OpenTask,
@@ -464,16 +466,20 @@ export function applyEffects(
   })
   const province =
     targets.province !== null && s.provinces[targets.province] ? targets.province : null
+  // What the campaign record counts this event's losses as, if anything.
+  const counts =
+    source.from === 'event'
+      ? rules.events.events.find((e) => e.id === source.id)?.records
+      : undefined
 
   for (const effect of effects) {
     switch (effect.kind) {
       case 'gold': {
         const amount = effectGold(s, rules, country, targets, effect)
         editCountry((c) =>
-          editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
-            ...m,
-            gold: { ...m.gold, events: m.gold.events + amount },
-          })),
+          editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) =>
+            addGold(m, 'events', amount),
+          ),
         )
         break
       }
@@ -517,12 +523,18 @@ export function applyEffects(
           editMonth(c, (m) => ({ ...m, stabilityEvents: m.stabilityEvents + effect.points })),
         )
         break
-      case 'population':
+      case 'population': {
         if (province === null) break
+        const before = s.provinces[province]!.population
         editProvince(province, (p) =>
           withPopulation(p, Math.max(1, p.population + roundDiv(p.population * effect.share, ONE))),
         )
+        const lost = before - s.provinces[province]!.population
+        const owner = s.provinces[province]!.owner
+        if (counts === 'plague') s = recordAdd(s, owner, 'plague', lost)
+        if (counts === 'piracy') s = recordAdd(s, owner, 'takenByPirates', lost)
         break
+      }
       case 'slaves': {
         const places =
           province !== null
@@ -918,11 +930,11 @@ export function applyEffects(
         if (roll * ONE < chance) {
           const gold = raiderPlunder(s, rules, effect, shore)
           const take = (c: CountryState, amount: Fixed): CountryState =>
-            editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
-              ...m,
-              gold: { ...m.gold, events: m.gold.events + amount },
-            }))
+            editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) =>
+              addGold(m, 'events', amount),
+            )
           s = { ...s, countries: { ...s.countries, [owner]: take(s.countries[owner]!, -gold) } }
+          s = recordAdd(s, owner, 'plunderedByRaiders', gold)
           editCountry((c) => take(c, gold))
           s = applyEffects(s, rules, country, targets, effect.success.effects, source).state
           outcome = effect.success.id
@@ -988,6 +1000,8 @@ export function applyEffects(
           province === null ? 0 : protections(s, rules, country, province, effect.dominance)
         const chosen = roll * ONE < guards * effect.perProtection ? effect.repelled : effect.raided
         s = applyEffects(s, rules, country, targets, chosen.effects, source).state
+        if (chosen === effect.repelled && counts === 'piracy')
+          s = recordAdd(s, country, 'piracyStopped')
         outcome = chosen.id
         break
       }

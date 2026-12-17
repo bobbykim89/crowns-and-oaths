@@ -22,6 +22,8 @@ import {
   withTreaty,
   withWar,
   withFleets,
+  cedeProvince,
+  toDayNumber,
 } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
@@ -119,6 +121,22 @@ export interface E2EGameHook {
   declare(attacker: string, target: string): void
   /** `from` proposes `treaty` to the player now, its embassy with the player signed first when it needs one. */
   propose(from: string, treaty: ProposedTreaty): void
+  /** Every province the player owns ceded to nobody: the realm falls at the day's end. */
+  fall(): void
+  /** The day set to 31 December 499: the next day asks the year-500 question. */
+  yearEnd(): void
+}
+
+/** `state` with every province `player` owns ceded to nobody, as `fall`. */
+export function withoutLand(state: GameState, rules: GameRules, player: string): GameState {
+  return Object.entries(state.provinces)
+    .filter(([, p]) => p.owner === player)
+    .reduce((s, [key]) => cedeProvince(s, rules, key, null), state)
+}
+
+/** `state` on 31 December 499, as `yearEnd`. */
+export function atYearEnd(state: GameState, rules: GameRules): GameState {
+  return { ...state, day: toDayNumber(rules.calendar, { year: 499, month: 12, day: 31 }) }
 }
 
 /** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */
