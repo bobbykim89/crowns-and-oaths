@@ -1,4 +1,5 @@
 import type { BuildingRules, ProvinceRules } from './economy-rules'
+import { recordCede } from './records'
 import { withoutLostRegion } from './faction-rules'
 import { keepsSlaves } from './slaves'
 import type { ProvinceState } from './economy-state'
@@ -215,6 +216,7 @@ export function cedeProvince(
     s = { ...s, countries: { ...s.countries, [from]: { ...old, modifiers, capital } } }
   }
   if (from !== null && region) s = withoutLostRegion(s, rules, from, region)
+  s = recordCede(s, from, to)
   return region && rules.military.war.cores.wholeRegions.includes(region)
     ? coreWholeRegions(s, rules, [region])
     : s

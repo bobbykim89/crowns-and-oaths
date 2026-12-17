@@ -1,4 +1,5 @@
 import { conquestShare, enslave } from './slaves'
+import { recordWarEnd } from './records'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
@@ -347,7 +348,7 @@ export function separatePeace(
   if (!war || side === null) return state
   const enemies = war.sides[otherSideOf(side)]
   const sides = { ...war.sides, [side]: war.sides[side].filter((c) => c !== leaver) }
-  const left = withWar(state, { ...war, sides })
+  const left = recordWarEnd(withWar(state, { ...war, sides }), [leaver], 'lost')
   let s = withFightingEnded(left, rules, (a, b) => {
     if (a === null || b === null) return false
     const pair = (a === leaver && enemies.includes(b)) || (b === leaver && enemies.includes(a))
@@ -388,6 +389,9 @@ export function makePeace(
   const sideCountries = war.sides[side]
   const enemies = war.sides[otherSideOf(side)]
   let s = state
+  // The offerer's side receives the terms: it won, unless the peace is white.
+  if (isWhitePeace(offer)) s = recordWarEnd(s, [...sideCountries, ...enemies], 'drawn')
+  else s = recordWarEnd(recordWarEnd(s, sideCountries, 'won'), enemies, 'lost')
   // A faction that keeps slaves enslaves its share of each conquered province's free people.
   const enslaved = conquestShare(state, rules, player)
   for (const p of offer.provinces) s = enslave(cedeProvince(s, rules, p, player), p, enslaved)

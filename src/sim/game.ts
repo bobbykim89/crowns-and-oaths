@@ -2,6 +2,7 @@ import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
 import type { DifficultyRules } from './difficulty'
+import { startingRecords, type CountryRecord } from './records'
 import type { Decision, EventRules } from './event-rules'
 import { startingDiplomacy, type DiplomacyState } from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
@@ -165,6 +166,8 @@ export interface GameState {
   ai: boolean
   /** The difficulty level's ID: it changes the player's production, and is fixed for the whole game. */
   difficulty: string
+  /** Every country's campaign record, from the start day. */
+  records: Readonly<Record<string, CountryRecord>>
 }
 
 /**
@@ -197,6 +200,7 @@ export function newGame(
     log: [],
     ai,
     difficulty,
+    records: {},
   }
   const rolled = withDynasties(rollCandidates(rollHarvests(state, rules), rules), rules)
   // Every country starts at its target, and each owned province at its local stability.
@@ -219,7 +223,8 @@ export function newGame(
     rules,
   )
   const started = rollTemperaments(rollAdmirals(commanders, rules), rules, seed)
-  return scheduleYearly(started, rules, started.day + 1)
+  const recorded = { ...started, records: startingRecords(started, rules) }
+  return scheduleYearly(recorded, rules, recorded.day + 1)
 }
 
 /** Every country with a trading port starts with the navy's starting cargo ships. */

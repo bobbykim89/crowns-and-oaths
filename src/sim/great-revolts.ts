@@ -1,5 +1,12 @@
 import { relationOf, withRelationChange } from './diplomacy'
-import { metersOf, regionalState, type GreatRevoltRules, type MeterState } from './faction-rules'
+import { recordColonyLost } from './records'
+import {
+  isColony,
+  metersOf,
+  regionalState,
+  type GreatRevoltRules,
+  type MeterState,
+} from './faction-rules'
 import { fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armiesAtSea } from './landings'
@@ -284,6 +291,12 @@ function breakAway(
   cause: GreatRevoltRules,
 ): GameState {
   let s = state
+  // The cede clears the colony flag: the colonies among them are counted first.
+  for (const p of revolt.provinces) {
+    if (s.provinces[p]?.owner === revolt.country && isColony(s, rules, p)) {
+      s = recordColonyLost(s, revolt.country)
+    }
+  }
   if (cause.to === null) {
     for (const p of revolt.provinces) s = cedeProvince(s, rules, p, null)
     const armies = Object.fromEntries(

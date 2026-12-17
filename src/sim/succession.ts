@@ -1,4 +1,5 @@
 import type { ShipType } from './navy-rules'
+import { recordCrowned } from './records'
 import { nextFloat, type DiceState } from './dice'
 import type { Fixed } from './fixed'
 import type { Commander } from './military'
@@ -357,7 +358,7 @@ export function foundDynasty(state: GameState, rules: GameRules, country: string
     marriageDay: order ? null : marriageDayFor(rules, ruler, state.day, 0),
     nextId: 1,
   }
-  return withDynasty({ ...state, dice }, country, dynasty)
+  return recordCrowned(withDynasty({ ...state, dice }, country, dynasty), country, null)
 }
 
 /**
@@ -373,7 +374,11 @@ export function crown(
   how: 'died' | 'abdicated',
 ): GameState {
   // A royal marriage ends with the crown, whichever path passed it: an event or a command as well as a day.
-  return endBrokenMarriages(passCrown(state, rules, country, how))
+  const old = state.countries[country]?.dynasty?.ruler ?? null
+  const passed = passCrown(state, rules, country, how)
+  const crowned = passed.countries[country]?.dynasty?.ruler ?? null
+  const counted = crowned !== null && crowned !== old ? recordCrowned(passed, country, old) : passed
+  return endBrokenMarriages(counted)
 }
 
 function passCrown(

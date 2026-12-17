@@ -1,4 +1,5 @@
 import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } from './diplomacy'
+import { recordWarFought } from './records'
 import { pairKey } from './diplomacy-rules'
 import { metersOf, type MeterTrigger } from './faction-rules'
 import type { Fixed } from './fixed'
@@ -233,7 +234,7 @@ export function joinConflicted(state: GameState, war: War, country: string, side
 export function joinWar(state: GameState, war: War, country: string, side: WarSide): GameState {
   const other = war.sides[side === 'attackers' ? 'defenders' : 'attackers']
   const joined: War = { ...war, sides: { ...war.sides, [side]: [...war.sides[side], country] } }
-  return withWarStart(withWar(state, joined), [country], other)
+  return recordWarFought(withWarStart(withWar(state, joined), [country], other), [country])
 }
 
 /**
@@ -292,6 +293,7 @@ export function declareWar(
     countries: { ...s.countries, [attacker]: updated },
     war: { ...s.war, wars: [...s.war.wars, current], nextId: s.war.nextId + 1 },
   }
+  s = recordWarFought(s, [...sides.attackers, ...sides.defenders])
   s = withNoClaimPenalty(s, rules, attacker)
   for (const { caller } of sides.asked) {
     s = askPlayer(s, { kind: 'callToArms', war: current.id, caller })

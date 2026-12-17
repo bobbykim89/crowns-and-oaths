@@ -1,4 +1,6 @@
+import { isColony } from './faction-rules'
 import { resisting } from './colonization'
+import { recordColonyLost } from './records'
 import type { CountryState, Modifier } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { freeArmyNumber, inBattle, maxMorale, REBELS, type Army } from './military'
@@ -153,6 +155,8 @@ export function breakawayDay(state: GameState, rules: GameRules): GameState {
     if (!here || here.owner === null || ownedBy(s, rules, here.owner).length <= 1) continue
     const owner = here.owner
     const to = here.conquest ? here.conquest.from : null
+    // The cede clears the colony flag: whether it was a colony is read first.
+    if (isColony(s, rules, army.province)) s = recordColonyLost(s, owner)
     s = cedeProvince(s, rules, army.province, to)
     const armies = { ...s.military.armies }
     delete armies[army.id]
