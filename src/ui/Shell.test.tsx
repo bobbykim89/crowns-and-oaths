@@ -2,6 +2,10 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
+import { memorySaves } from '../../tests/support/memory-saves'
+import { encodeState, newSaveHeader } from '../data/saves/save-file'
+import { newGame, type GameState } from '../sim'
+import { currentStamp } from './build-info'
 import type { MapViewProps } from './MapView'
 import { Shell } from './Shell'
 import type { FrameSource } from './use-game-clock'
@@ -32,7 +36,7 @@ const date = () => screen.getByTestId('date').textContent
 
 test('Quit on the title screen quits the window', () => {
   const api = windowApi()
-  render(<Shell windowApi={api} content={content} MapComponent={StubMap} />)
+  render(<Shell windowApi={api} content={content} saves={memorySaves()} MapComponent={StubMap} />)
   fireEvent.click(screen.getByRole('button', { name: 'Quit' }))
   expect(api.quit).toHaveBeenCalled()
 })
@@ -40,7 +44,13 @@ test('Quit on the title screen quits the window', () => {
 test('a second game is fresh', () => {
   const f = manualFrames()
   render(
-    <Shell windowApi={windowApi()} content={content} MapComponent={StubMap} frames={f.source} />,
+    <Shell
+      windowApi={windowApi()}
+      content={content}
+      saves={memorySaves()}
+      MapComponent={StubMap}
+      frames={f.source}
+    />,
   )
   fireEvent.click(screen.getByRole('button', { name: 'New game' }))
   fireEvent.click(screen.getByRole('button', { name: 'Play' }))
@@ -70,8 +80,92 @@ test('a second game is fresh', () => {
 })
 
 test('Back on faction select returns to the title', () => {
-  render(<Shell windowApi={windowApi()} content={content} MapComponent={StubMap} />)
+  render(
+    <Shell
+      windowApi={windowApi()}
+      content={content}
+      saves={memorySaves()}
+      MapComponent={StubMap}
+    />,
+  )
   fireEvent.click(screen.getByRole('button', { name: 'New game' }))
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
   expect(screen.getByTestId('title-screen')).toBeTruthy()
+})
+
+// Saves.
+
+const stamp = currentStamp(content)
+
+/** A save folder holding `game` saved at `savedAt`, with header changes `over`. */
+async function withSave(
+  saves: ReturnType<typeof memorySaves>,
+  game: GameState,
+  savedAt: number,
+  over: Record<string, unknown> = {},
+) {
+  const name = `${game.player} at ${savedAt}`
+  await saves.write(
+    { ...newSaveHeader(game, stamp, 'manual', name, savedAt), ...over },
+    encodeState(game),
+  )
+}
+
+const continueButton = () => screen.getByRole('button', { name: 'Continue' })
+
+test('Continue loads the newest save that can load', async () => {
+  const saves = memorySaves()
+  const good = { ...newGame(content.rules, 1, 'leon'), day: newGame(content.rules, 1).day + 31 }
+  await withSave(saves, good, 1_000)
+  await withSave(saves, newGame(content.rules, 1, 'seirone'), 2_000, { build: 'another' })
+  render(<Shell windowApi={windowApi()} content={content} saves={saves} MapComponent={StubMap} />)
+  await vi.waitFor(() => expect(continueButton().getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(continueButton())
+  expect(await screen.findByTestId('date')).toBeTruthy()
+  expect(date()).toBe('1 February 149')
+})
+
+test('Continue is greyed with no loadable save', async () => {
+  const saves = memorySaves()
+  await withSave(saves, newGame(content.rules, 1, 'seirone'), 2_000, { game: '0.0.9' })
+  render(<Shell windowApi={windowApi()} content={content} saves={saves} MapComponent={StubMap} />)
+  // The list has been read once Load's screen would show it.
+  await new Promise((r) => setTimeout(r, 0))
+  expect(continueButton().getAttribute('aria-disabled')).toBe('true')
+  fireEvent.click(continueButton())
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
+})
+
+test('Load opens the list; Back returns to the title', async () => {
+  const saves = memorySaves()
+  await withSave(saves, newGame(content.rules, 1, 'seirone'), 1_000)
+  render(<Shell windowApi={windowApi()} content={content} saves={saves} MapComponent={StubMap} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Load' }))
+  expect(await screen.findAllByTestId('save-row')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
+})
+
+test('a loaded game opens paused on its own date and country', async () => {
+  const f = manualFrames()
+  const saves = memorySaves()
+  const leon = { ...newGame(content.rules, 1, 'leon'), day: newGame(content.rules, 1).day + 31 }
+  await withSave(saves, leon, 1_000)
+  render(
+    <Shell
+      windowApi={windowApi()}
+      content={content}
+      saves={saves}
+      MapComponent={StubMap}
+      frames={f.source}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Load' }))
+  const [row] = await screen.findAllByTestId('save-row')
+  fireEvent.click(row!.querySelector('button')!)
+  expect(await screen.findByTestId('date')).toBeTruthy()
+  expect(date()).toBe('1 February 149')
+  expect(screen.getByTestId('stat-faction').textContent).toContain('Bond')
+  f.advance(0.2)
+  expect(date()).toBe('1 February 149')
 })

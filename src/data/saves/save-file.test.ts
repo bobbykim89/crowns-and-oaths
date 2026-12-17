@@ -32,18 +32,14 @@ test('a state survives encoding and decoding, as the same JSON', () => {
   expect(JSON.stringify(roundTrip(game))).toBe(JSON.stringify(game))
 })
 
-test(
-  'a game played a year, saved, loaded and played another year equals one played two years straight',
-  () => {
-    const start = newGame(rules, 7, 'seirone', { ai: true })
-    const year = days(start, 365)
-    const straight = days(year, 365)
-    const loaded = days(roundTrip(year), 365)
-    // JSON keeps no -0 and no undefined properties, and neither changes play.
-    expect(JSON.stringify(loaded)).toBe(JSON.stringify(straight))
-  },
-  120_000,
-)
+test('a game played a year, saved, loaded and played another year equals one played two years straight', () => {
+  const start = newGame(rules, 7, 'seirone', { ai: true })
+  const year = days(start, 365)
+  const straight = days(year, 365)
+  const loaded = days(roundTrip(year), 365)
+  // JSON keeps no -0 and no undefined properties, and neither changes play.
+  expect(JSON.stringify(loaded)).toBe(JSON.stringify(straight))
+}, 120_000)
 
 test('a save made while an event waits loads with it waiting', () => {
   const game = fireEvent(newGame(rules, 3, 'seirone'), rules, 'seirone', 'famine', 'koskenmaa')

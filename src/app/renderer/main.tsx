@@ -7,11 +7,14 @@ const root = document.getElementById('root')
 if (!root) throw new Error('Missing #root element')
 const windowApi = window.gameWindow
 const contentApi = window.gameContent
-if (!windowApi || !contentApi)
-  throw new Error('Missing window.gameWindow or window.gameContent: the preload did not run')
+const savesApi = window.gameSaves
+if (!windowApi || !contentApi || !savesApi)
+  throw new Error(
+    'Missing window.gameWindow, window.gameContent or window.gameSaves: the preload did not run',
+  )
 
 createRoot(root).render(
   <StrictMode>
-    <Root windowApi={windowApi} contentApi={contentApi} />
+    <Root windowApi={windowApi} contentApi={contentApi} savesApi={savesApi} />
   </StrictMode>,
 )
