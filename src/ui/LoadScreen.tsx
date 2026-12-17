@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { GameSavesApi } from '../app/save-api'
 import { decodeSave, type SaveStamp } from '../data/saves/save-file'
 import type { GameState } from '../sim'
@@ -53,12 +53,22 @@ export function LoadScreen({ saves, stamp, onLoad, onBack, askFirst, escapeKey }
     return () => window.removeEventListener('keydown', onKey)
   }, [escapeKey, onBack])
 
+  // A read still going when the screen closes must load nothing: the player has gone elsewhere.
+  const open = useRef(true)
+  useEffect(() => {
+    open.current = true
+    return () => {
+      open.current = false
+    }
+  }, [])
+
   const load = (row: SaveRow) => {
     setAsking(null)
     void saves
       .read(row.file)
       .catch(() => null)
       .then((save) => {
+        if (!open.current) return
         const loaded =
           save === null
             ? ({ ok: false, refusal: { kind: 'damaged' } } as const)

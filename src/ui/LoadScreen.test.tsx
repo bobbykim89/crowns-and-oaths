@@ -135,3 +135,29 @@ test('a save that turns out damaged when read is marked so, not thrown', async (
   expect(await screen.findByText('This file is damaged')).toBeTruthy()
   expect(onLoad).not.toHaveBeenCalled()
 })
+
+test('a read still pending when the screen closes loads nothing', async () => {
+  const saves = await folder([{ game: leon, name: 'Mine', savedAt: 1_000 }])
+  let release!: () => void
+  const read = saves.read
+  saves.read = (file) => new Promise((r) => (release = () => void read(file).then(r)))
+  const onLoad = vi.fn<(game: GameState) => void>()
+  const { unmount } = render(
+    <ContentProvider content={content}>
+      <LoadScreen
+        saves={saves}
+        stamp={stamp}
+        onLoad={onLoad}
+        onBack={() => {}}
+        askFirst={false}
+        escapeKey={false}
+      />
+    </ContentProvider>,
+  )
+  const [row] = await rows()
+  fireEvent.click(within(row!).getByRole('button', { name: 'Load' }))
+  unmount()
+  release()
+  await new Promise((r) => setTimeout(r, 0))
+  expect(onLoad).not.toHaveBeenCalled()
+})

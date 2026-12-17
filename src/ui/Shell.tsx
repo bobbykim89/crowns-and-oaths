@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentType } from 'react'
+import { useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import type { GameSavesApi } from '../app/save-api'
 import type { GameWindowApi } from '../app/window-api'
 import type { GameContent } from '../data/content/load-content'
@@ -66,6 +66,12 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
     }
   }, [onTitle, saves, content, stamp])
 
+  // Counts screen changes, so a Continue still reading after the player moved on loads nothing.
+  const moves = useRef(0)
+  useEffect(() => {
+    moves.current++
+  }, [screen])
+
   const play = (start: GameState) => {
     setGames((n) => n + 1)
     setScreen({ kind: 'game', start })
@@ -74,8 +80,10 @@ export function Shell({ windowApi, content, saves, MapComponent = MapView, frame
   // The newest save that loads: a file whose game turns out damaged, or that changed since the list was
   // read, is passed over for the next. With none left, Load shows why.
   const continueGame = async (files: readonly string[]) => {
+    const at = moves.current
     for (const file of files) {
       const save = await saves.read(file).catch(() => null)
+      if (moves.current !== at) return
       const loaded = save === null ? null : decodeSave(save.header, save.state, stamp)
       if (loaded?.ok) return play(loaded.game)
     }

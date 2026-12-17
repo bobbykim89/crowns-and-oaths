@@ -142,6 +142,22 @@ test('Continue skips a newest save whose game is damaged and loads the next', as
   expect(date()).toBe('1 February 149')
 })
 
+test('a Continue still reading when the player starts a new game loads nothing', async () => {
+  const saves = memorySaves()
+  await withSave(saves, newGame(content.rules, 1, 'leon'), 1_000)
+  let release!: () => void
+  const read = saves.read
+  saves.read = (file) => new Promise((r) => (release = () => void read(file).then(r)))
+  render(<Shell windowApi={windowApi()} content={content} saves={saves} MapComponent={StubMap} />)
+  await vi.waitFor(() => expect(continueButton().getAttribute('aria-disabled')).toBeNull())
+  fireEvent.click(continueButton())
+  fireEvent.click(screen.getByRole('button', { name: 'New game' }))
+  release()
+  await new Promise((r) => setTimeout(r, 0))
+  expect(screen.queryByTestId('date')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Back' })).toBeTruthy()
+})
+
 test('Continue is greyed with no loadable save', async () => {
   const saves = memorySaves()
   await withSave(saves, newGame(content.rules, 1, 'seirone'), 2_000, { game: '0.0.9' })
