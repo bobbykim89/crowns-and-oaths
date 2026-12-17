@@ -107,6 +107,31 @@ test("Leon's patrol adds the colonial lanes", () => {
   ])
 })
 
+test("a lane guard's galleys stay behind while its deep-water ships patrol the deep lanes", () => {
+  const lanes = withSeaLane((r) => {
+    r.start.colonialLanes = ['north_deep']
+    r.ai = {
+      ...r.ai,
+      profiles: r.ai.profiles.map((p) =>
+        p.id === 'southern' ? { ...p, guardsColonialLanes: true } : p,
+      ),
+    }
+  })
+  const mixed = docked(bare(lanes), 'fleet-1', ['caravel', 'galley', 'carrack'], lanes)
+  // The galley keeps the whole fleet off the deep sea, so its deep-water ships split off.
+  expect(fleetMoves(mixed, lanes, 'south')).toEqual([
+    { type: 'splitFleet', fleet: 'fleet-1', deepWater: true },
+  ])
+  const split = apply(mixed, { type: 'splitFleet', fleet: 'fleet-1', deepWater: true }, lanes)
+  const deep = Object.values(split.navy.fleets).find((f) => f.id !== 'fleet-1')!
+  expect(fleetMoves(split, lanes, 'south')).toEqual([
+    { type: 'startPatrol', fleet: deep.id, zones: ['north_deep'] },
+  ])
+  // Galleys alone have nothing to split off.
+  const galleys = docked(bare(lanes), 'fleet-1', ['galley', 'galley'], lanes)
+  expect(fleetMoves(galleys, lanes, 'south')).toEqual([])
+})
+
 test('at war a ready fleet raids the enemy shore that yields most', () => {
   const s = docked(withWar(bare(), ['south'], ['north']), 'fleet-1', ['caravel'])
   expect(raidZone(s, rules, 'south')).toBe('north_sea')

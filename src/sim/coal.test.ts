@@ -48,10 +48,10 @@ test('a burner wants 0.05 a regiment and 0.5 a Battle Engines regiment a day', (
   const g = game(units)
   expect(burnsCoal(g, rules, 'north')).toBe(true)
   expect(coalWanted(g, rules, 'north')).toBe(fixed(0.05) * 4 + fixed(0.5) * 2)
-  // A Seirone the computer plays burns none; nor does a player whose faction doesn't burn it.
+  // A Seirone the computer plays burns it too; a country whose faction doesn't burn it burns none.
   const computer = game(units, 0, null)
-  expect(burnsCoal(computer, rules, 'north')).toBe(false)
-  expect(coalWanted(computer, rules, 'north')).toBe(0)
+  expect(burnsCoal(computer, rules, 'north')).toBe(true)
+  expect(coalWanted(computer, rules, 'north')).toBe(fixed(0.05) * 4 + fixed(0.5) * 2)
   const plain = testRules()
   const other = { ...newGame(plain, 1, 'north') }
   expect(burnsCoal(other, plain, 'north')).toBe(false)
@@ -84,8 +84,8 @@ test('the met share comes from last month', () => {
   // The first month, or nothing wanted: met.
   expect(coalMetShare(g, rules, 'north')).toBe(ONE)
   expect(coalMetShare(lastMonth(g, 0, 0), rules, 'north')).toBe(ONE)
-  // A country that doesn't burn it: met.
-  expect(coalMetShare(lastMonth(game([['spear']], 0, null), 0, 1), rules, 'north')).toBe(ONE)
+  // A Seirone the computer plays burns it as the player's does: none burned of 1 wanted.
+  expect(coalMetShare(lastMonth(game([['spear']], 0, null), 0, 1), rules, 'north')).toBe(0)
 })
 
 test('fully met: +10% production and mobility; below half: −10% production', () => {
@@ -99,11 +99,11 @@ test('fully met: +10% production and mobility; below half: −10% production', (
   expect(coalProduction(at(0.4), rules, 'north')).toBe(percent(-10))
   expect(coalMobility(at(0.4), rules, 'north')).toBe(percent(4))
   expect(coalShort(at(0.4), rules, 'north')).toBe(true)
-  // A country that doesn't burn coal gains and loses nothing.
+  // A Seirone the computer plays gains and loses as the player's does.
   const computer = lastMonth(game([['spear']], 0, null), 0, 1)
-  expect(coalProduction(computer, rules, 'north')).toBe(0)
+  expect(coalProduction(computer, rules, 'north')).toBe(percent(-10))
   expect(coalMobility(computer, rules, 'north')).toBe(0)
-  expect(coalShort(computer, rules, 'north')).toBe(false)
+  expect(coalShort(computer, rules, 'north')).toBe(true)
 })
 
 test("a surge of regiments in a month doesn't break the share", () => {

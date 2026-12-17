@@ -174,3 +174,34 @@ test('the infrastructure task fails when the province is lost before a level is 
   ).state
   expect(tasksDay(bare, r)).toEqual(bare)
 })
+
+test("an AI country's task succeeds and fails as the player's, with no notice to the player", () => {
+  const ai = (task: string) => ({ ...started(task), player: 'south' })
+  const held = ai('pirate_problems')
+  const met = tasksDay(
+    { ...held, navy: { ...held.navy, dominance: { north: { south_sea: fixed(75) } } } },
+    rules,
+  )
+  expect(met.countries.north!.tasks).toEqual([])
+  expect(goldOf(met) - goldOf(held)).toBe(fixed(100))
+  const late = ai('serfs')
+  const failed = tasksDay({ ...late, day: late.countries.north!.tasks[0]!.until }, rules)
+  expect(goldOf(failed) - goldOf(late)).toBe(-fixed(50))
+  for (const s of [met, failed]) {
+    expect(s.countries.north!.pending).toEqual([])
+    expect(s.countries.south!.pending).toEqual([])
+  }
+})
+
+test("a task effect opens an AI country's task", () => {
+  const g = onlyArmies(newGame(rules, 1, 'south'), [])
+  const s = applyEffects(
+    g,
+    rules,
+    'north',
+    NO_TARGETS,
+    [{ kind: 'task', task: 'patience' }],
+    source,
+  )
+  expect(s.state.countries.north!.tasks).toHaveLength(1)
+})

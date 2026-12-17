@@ -290,6 +290,29 @@ const raidersSchema = z
     message: 'success and failure need different ids',
   })
 
+/**
+ * Pirates dressed as one of the targets strike another's sea trade (one with a moving sea route):
+ * `chancePercent` to succeed, `convoyChancePercent` while a convoy guards the victim's routes. Success moves
+ * the victim's relationship with the disguise by `relation`; failure moves ours with both by `exposed`, and
+ * gives each left below `claimBelow` a claim on us.
+ */
+const estrangementSchema = z
+  .strictObject({
+    kind: z.literal('estrangement'),
+    targets: z.array(textId).min(2),
+    chancePercent: chance,
+    convoyChancePercent: chance,
+    relation: pointChange,
+    exposed: pointChange,
+    claimBelow: points,
+    success: repelOutcome,
+    failure: repelOutcome,
+  })
+  .refine((r) => r.success.id !== r.failure.id, {
+    path: ['failure', 'id'],
+    message: 'success and failure need different ids',
+  })
+
 /** A plot's effects: anything but another plot. */
 export const plotEffectSchema = z.union([plainEffectSchema, gambleSchema])
 
@@ -298,6 +321,7 @@ const effectSchema = z.union([
   gambleSchema,
   repelSchema,
   raidersSchema,
+  estrangementSchema,
   z.strictObject({ kind: z.literal('plot'), plot: textId }),
   /** War at once on a country, with the claim the effect grants; never during a war. */
   z.strictObject({ kind: z.literal('declareWar'), on: textId }),

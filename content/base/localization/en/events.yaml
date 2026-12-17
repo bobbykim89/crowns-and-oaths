@@ -177,6 +177,15 @@ event:
     outcome:
       plundered: 'The "merchants" came home from {province} heavy with plunder, and the Council is pleased.'
       caught: 'The raiders were caught off {province}, and their masters there know who sent them.'
+  mercia_estrangement:
+    title: Strangers' colors
+    text: "The same captain has a subtler scheme: pirates in one neighbor's colors to fall on another's cargo ships. Let them blame each other, and leave the sea to us. If the pirates are caught, though, they will name their masters."
+    option:
+      send: Send the pirates
+      refrain: Refuse the scheme
+    outcome:
+      estranged: 'The pirates struck and were never caught. Two neighbors now blame each other, and the Council is pleased.'
+      exposed: 'The pirates were caught and confessed who sent them. Both neighbors now blame us.'
   mercia_order_war_leon:
     title: The Council demands war on Leon
     text: "The Merchant Council has voted: Leon's fleets crowd our markets, and the crown is to make war on Leon. The Council pays its friends."

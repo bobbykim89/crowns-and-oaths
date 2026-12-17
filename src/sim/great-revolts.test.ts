@@ -320,3 +320,23 @@ test('a rebellion to no country leaves unowned land, its slaves freed', () => {
   expect(s.provinces.e!.owner).toBe(null)
   expect(s.provinces.e!.slaves).toBe(0)
 })
+
+test("an AI's great revolt is logged at each stage; the player hears only of its own", () => {
+  const rules = revoltRules()
+  const stages = (s: GameState) =>
+    s.log.flatMap((e) => (e.kind === 'greatRevolt' ? [[e.country, e.cause, e.stage]] : []))
+  const computer = { ...start(rules), player: null }
+  const risen = startGreatRevolt(computer, rules, 'north', 'uprising', ['b', 'e'])
+  const beaten = greatRevoltDay(endRevolt(endRevolt(risen, rules, 'b'), rules, 'e'), rules)
+  expect(stages(beaten)).toEqual([
+    ['north', 'uprising', 'rose'],
+    ['north', 'uprising', 'beaten'],
+  ])
+  expect(Object.values(beaten.countries).flatMap((c) => c.pending)).toEqual([])
+  const away = greatRevoltDay({ ...risen, day: risen.day + monthsToDays(rules, 6) }, rules)
+  expect(stages(away).at(-1)).toEqual(['north', 'uprising', 'brokeAway'])
+  // The player's own: its notice, and the log.
+  const own = startGreatRevolt(start(rules), rules, 'north', 'uprising', ['b', 'e'])
+  expect(notices(own)).toEqual(['greatRevoltRose'])
+  expect(stages(own)).toEqual([['north', 'uprising', 'rose']])
+})

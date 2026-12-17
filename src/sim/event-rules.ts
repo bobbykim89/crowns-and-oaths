@@ -200,6 +200,25 @@ export type Effect =
       failure: RepelOutcome
       claimBelow: Fixed
     }
+  /**
+   * Pirates dressed as one of `targets` (countries or factions) strike the sea trade of another: the victim
+   * drawn among those with a moving sea route, the disguise among the rest holding land. `chance` to succeed,
+   * `convoyChance` while a convoy guards one of the victim's routes. Success moves the victim's relationship
+   * with the disguise by `relation`, then `success`; failure moves the sender's with both by `exposed`, gives
+   * each left below `claimBelow` a claim on the sender, then `failure`. With no victim, or no one to disguise
+   * the pirates as, nothing happens.
+   */
+  | {
+      kind: 'estrangement'
+      targets: readonly string[]
+      chance: Fixed
+      convoyChance: Fixed
+      relation: Fixed
+      exposed: Fixed
+      claimBelow: Fixed
+      success: RepelOutcome
+      failure: RepelOutcome
+    }
 
 export interface RepelOutcome {
   id: string

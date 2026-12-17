@@ -7,6 +7,25 @@ const id = z.string().min(1)
 const ratio = z.number().min(0)
 const share = z.number().min(0).max(100)
 
+const weightsSchema = z.strictObject({
+  gold: z.number(),
+  stability: z.number(),
+  meter: z.number(),
+  relations: z.number(),
+  land: z.number(),
+  safety: z.number(),
+})
+
+const band = z.strictObject({ min: z.number(), max: z.number() })
+
+const temperamentSchema = z.strictObject({
+  id,
+  chancePercent: share,
+  attacks: z.enum(['never', 'rivals', 'rivalsAndNeighbours']).optional(),
+  pactsWithNeighbours: z.boolean().default(false),
+  decisions: z.array(z.strictObject({ id, strengthRatio: ratio.optional() })),
+})
+
 const profileSchema = z.strictObject({
   id,
   friends: z.array(id),
@@ -27,8 +46,24 @@ const profileSchema = z.strictObject({
   habits: z
     .strictObject({
       raids: z.strictObject({ months: z.array(z.number().int().min(1)) }).optional(),
+      temperament: z.strictObject({ kinds: z.array(temperamentSchema).min(1) }).optional(),
+      suppression: z.strictObject({ below: z.number() }).optional(),
+      colonizes: z.strictObject({ sites: z.number().int().min(1) }).optional(),
     })
     .default({}),
+  /** Changes to `choices.weights` for this profile. */
+  weights: weightsSchema.partial().default({}),
+  meter: z
+    .strictObject({
+      id,
+      ...band.shape,
+      war: band.optional(),
+      danger: z
+        .strictObject({ below: z.number().optional(), above: z.number().optional() })
+        .optional(),
+      warFrom: z.number().optional(),
+    })
+    .optional(),
 })
 
 export const aiSchema = z.strictObject({
@@ -63,6 +98,14 @@ export const aiSchema = z.strictObject({
   navy: z.strictObject({
     readyPercent: share,
     splitFrom: z.number().int().min(1),
+  }),
+  choices: z.strictObject({
+    /** Every profile's weights, but those it changes. */
+    weights: weightsSchema,
+    localStabilityShare: ratio,
+    bonusPerPercent: ratio,
+    treatyAsRelation: ratio,
+    taskChancePercent: share,
   }),
 })
 

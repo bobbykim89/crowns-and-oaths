@@ -1,6 +1,8 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
+import { colonyMove } from './ai-colonies'
 import { diplomacyMove } from './ai-diplomacy'
+import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, shipMove } from './ai-navy'
@@ -147,6 +149,8 @@ type OneStep = (state: GameState, rules: GameRules, country: string) => Command 
 
 const ONE_EACH: readonly OneStep[] = [
   diplomacyMove,
+  decisionMove,
+  colonyMove,
   routeMove,
   buildMove,
   advisorMove,
@@ -155,9 +159,9 @@ const ONE_EACH: readonly OneStep[] = [
 ]
 
 /**
- * One think of `country`: the crisis first, all of it (the army's, then the navy's), then its settings (tax
- * level, research and the navy's targets), then its goals, at most `actionsPerMonth` commands issued, then its
- * fleets' jobs, then each one-a-think step once.
+ * One think of `country`: the crisis first, all of it (the army's, the navy's, then its meter's decision), then
+ * its settings (tax level, research and the navy's targets), then its goals, at most `actionsPerMonth` commands
+ * issued, then its fleets' jobs, then each one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
   let s = state
@@ -165,6 +169,8 @@ export function think(state: GameState, rules: GameRules, country: string): Game
     s = tryCommand(s, rules, country, command).state
   for (const command of navyCrisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
+  const crisisDecision = meterCrisisMove(s, rules, country)
+  if (crisisDecision !== null) s = tryCommand(s, rules, country, crisisDecision).state
   s = tryAll(s, rules, country, foodRouteMove(s, rules, country)).state
   for (const command of [
     ...settingMoves(s, rules, country),

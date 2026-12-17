@@ -9,6 +9,7 @@ import { raiseRebels } from './rebels'
 import { withPopulation } from './slaves'
 import { localStability } from './stability'
 import { notify } from './succession'
+import { withLog, withNews } from './world-log'
 
 // Colonization: Leon explores unowned native land next to one of its colonies, the natives answer by the
 // dice, and Leon settles it as a new colony. Each stage is paid at its order and runs by the days.
@@ -134,7 +135,9 @@ export function colonizationDay(state: GameState, rules: GameRules): GameState {
     const here = s.provinces[p.key]
     if (!here || here.owner !== null || !bordersColony(s, rules, site.country, p.key)) {
       s = withoutSite(s, p.key)
-      s = notify(s, { notice: 'siteLost', country: site.country, province: p.key })
+      if (site.country === s.player) {
+        s = notify(s, { notice: 'siteLost', country: site.country, province: p.key })
+      }
       continue
     }
     if (site.until === null || s.day < site.until) continue
@@ -218,6 +221,7 @@ function answered(
   if (response === 'resist') {
     s = raiseRebels(s, rules, province, rule.natives.peoplePerRegiment)[0]
   }
+  if (site.country !== s.player) return s
   return notify(s, {
     notice: 'explored',
     country: site.country,
@@ -257,5 +261,10 @@ function settled(
     },
   }
   s = countColonyWork(s, rules, site.country, 'settled')
-  return notify(s, { notice: 'settled', country: site.country, province })
+  // The player's own is logged and told; anyone else's is news.
+  const entry = { kind: 'colonySettled', country: site.country, province } as const
+  if (site.country === s.player) {
+    return notify(withLog(s, rules, entry), { notice: 'settled', country: site.country, province })
+  }
+  return withNews(s, rules, entry, [site.country])
 }

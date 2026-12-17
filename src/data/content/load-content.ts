@@ -346,6 +346,8 @@ export function loadContent(
       advisorTypes: new Set(advisorsFile.types.map((t) => t.id)),
       taxLevels: new Set(governmentFile.taxLevels.map((l) => l.id)),
       months: calendar.months.length,
+      meters: new Map(factionsFile.factions.map((f) => [f.id, new Set(f.meters.map((m) => m.id))])),
+      decisions: decisionsFile ? new Set(decisionsFile.decisions.map((d) => d.id)) : null,
     }
     checkAi(aiFile, known, report)
   }

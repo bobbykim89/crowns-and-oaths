@@ -19,11 +19,17 @@ import {
   testRules,
   TEST_AI_RULES,
   treaty,
+  CONTENT,
+  mastersAiRules,
   withClaim,
+  withRegionValue,
   withEast,
   withHarbour,
   withPower,
+  withFaction,
+  withProvince,
   withRelation,
+  withTemperament,
   withTreaty,
   withWar,
 } from './test-rules'
@@ -429,4 +435,47 @@ test('it never breaks an alliance or a defensive pact, nor a pact with a non-riv
   let s = withTreaty(ready(r), treaty('nonAggression', 'east', 'south', 0))
   s = withClaim(s, 'south', 'east', s.day + 1000)
   expect(warTarget(s, r, 'south')).toBeNull()
+})
+
+test('a content kingdom attacks only its rivals', () => {
+  // South of the faction `k`, whose coalitions it joins; its profile attacks its neighbours too.
+  const base = aiWith(withFaction(rules, 'south', 'k', []), [
+    testProfile('southern', {
+      rivals: [],
+      attacks: 'rivalsAndNeighbours',
+      habits: { temperament: { kinds: [CONTENT] } },
+    }),
+  ])
+  const r: GameRules = {
+    ...base,
+    factions: {
+      ...base.factions,
+      coalition: { faction: 'k', growth: fixed(10), relation: fixed(-50), outsiderProvinces: 3 },
+    },
+  }
+  // North holds d, on south's border: a weak neighbour.
+  const bordering = withProvince(ready(r), 'd', { owner: 'north' })
+  expect(warTarget(bordering, r, 'south')).toBe('north')
+  const content = withTemperament(bordering, 'south', 'content')
+  expect(warTarget(content, r, 'south')).toBeNull()
+  const formed = {
+    ...content,
+    factions: { ...content.factions, north: { ...content.factions.north!, coalition: true } },
+  }
+  expect(warTarget(formed, r, 'south')).toBe('north')
+})
+
+test("Aidmir declares no war below its legitimacy's warFrom", () => {
+  // North (the masters: no war while grip is below 40 anywhere) with three knights against south's levy.
+  const r = mastersAiRules()
+  let s = onlyArmies(newGame(r, 1, null), [])
+  s = addArmy(s, r, 'army-1', 'north', 'a', ['knight', 'knight', 'knight'])
+  s = addArmy(s, r, 'army-2', 'south', 'c', ['levy'])
+  s = setStability(setStock(s, 'north', 'gold', fixed(1000)), 'north', fixed(50))
+  expect(
+    readyForWar(withRegionValue(s, 'north', 'grip', 'r1', fixed(45)), r, 'north', 'south'),
+  ).toBe(true)
+  expect(
+    readyForWar(withRegionValue(s, 'north', 'grip', 'r1', fixed(35)), r, 'north', 'south'),
+  ).toBe(false)
 })

@@ -31,6 +31,8 @@ import { localStability } from './stability'
 import { leaveFamily, notify } from './succession'
 import { leaveFederation } from './federation'
 import { formCoalition } from './kush-coalition'
+import { movingSeaRoutes } from './navy'
+import { ownedBy } from './ownership'
 
 // What events and decisions check and do: their conditions, what their options cost, and their effects.
 // Gold is priced in months of the country's own tax, food in days of eating, so a choice weighs the same
@@ -185,7 +187,6 @@ export function conditionHolds(
   }
 }
 
-/** Whether `id` names `country`: the country itself, or its faction. */
 /**
  * How many protections `province` has against raiders, for its owner `country`: a fortress there, an army of
  * the country's there and a fleet of the country's in a zone the province touches.
@@ -210,8 +211,92 @@ export function raiderProtections(
 /** The protections against raiders that make a raid hopeless. */
 const RAIDER_GUARDS = 3
 
+/** Whether `id` names `country`: the country itself, or its faction. */
 function names(rules: GameRules, id: string, country: string): boolean {
   return id === country || factionOf(rules, country) === id
+}
+
+type Raiders = Extract<Effect, { kind: 'raiders' }>
+type Estrangement = Extract<Effect, { kind: 'estrangement' }>
+
+/** The shores `country`'s Raiders may strike, in map order: those of `targets`' countries, in the economy. */
+export function raiderShores(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: readonly string[],
+): string[] {
+  return rules.provinces
+    .filter((p) => {
+      const here = state.provinces[p.key]
+      const owner = here?.owner ?? null
+      return (
+        p.seaZones.length > 0 &&
+        owner !== null &&
+        owner !== country &&
+        targets.some((id) => names(rules, id, owner)) &&
+        !outsideEconomy(here!)
+      )
+    })
+    .map((p) => p.key)
+}
+
+/** The Raiders' chance on `shore`: the stated chance, a third less for each of its owner's protections there. */
+export function raiderChance(
+  state: GameState,
+  rules: GameRules,
+  effect: Raiders,
+  shore: string,
+): Fixed {
+  const owner = state.provinces[shore]!.owner!
+  const guards = Math.min(RAIDER_GUARDS, raiderProtections(state, rules, owner, shore))
+  return Math.round((effect.chance * (RAIDER_GUARDS - guards)) / RAIDER_GUARDS)
+}
+
+/** The gold the Raiders take from `shore`'s owner on success: `taxMonths` of its tax, as much as it holds. */
+export function raiderPlunder(
+  state: GameState,
+  rules: GameRules,
+  effect: Raiders,
+  shore: string,
+): Fixed {
+  const owner = state.provinces[shore]!.owner!
+  const tax = provinceOutput(state, rules, shore).tax * monthsToDays(rules, 1) * effect.taxMonths
+  return Math.min(Math.max(0, state.countries[owner]!.stock.gold), tax)
+}
+
+/**
+ * Who an Estrangement of `country`'s may cast: `among`, the countries `targets` name that hold land (the
+ * sender aside), and `victims`, those of them with a sea route moving goods. Nothing happens with no victim or
+ * fewer than two among.
+ */
+export function estrangementCast(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  targets: readonly string[],
+): { among: string[]; victims: string[] } {
+  const landed = (id: string) =>
+    rules.countries.filter(
+      (c) => c !== country && names(rules, id, c) && ownedBy(state, rules, c).length > 0,
+    )
+  const among = [...new Set(targets.flatMap(landed))]
+  const victims = among.filter((c) => movingSeaRoutes(state, rules, c).length > 0)
+  return { among, victims }
+}
+
+/** An Estrangement's chance against `victim`: the convoy chance while a convoy guards one of its routes. */
+export function estrangementChance(
+  state: GameState,
+  rules: GameRules,
+  effect: Estrangement,
+  victim: string,
+): Fixed {
+  const routes = new Set(movingSeaRoutes(state, rules, victim).map((r) => r.route.id))
+  const convoyed = Object.values(state.navy.operations).some(
+    (op) => op.kind === 'convoy' && op.route !== null && routes.has(op.route),
+  )
+  return convoyed ? effect.convoyChance : effect.chance
 }
 
 /** The gold a gold effect gives (positive) or takes (negative). */
@@ -587,10 +672,10 @@ export function applyEffects(
         break
       }
       case 'meter': {
-        // Only the player's meters move; a regional one only where it has a value.
+        // A regional meter moves only where it has a value.
         const m = metersOf(rules, country).find((x) => x.id === effect.meter)
         const region = effect.region ?? regionOf(rules, province)
-        if (!m || country !== s.player || !s.factions[country]?.meters[effect.meter]) break
+        if (!m || !s.factions[country]?.meters[effect.meter]) break
         if (
           m.regional &&
           (region === null || meterValue(s, rules, country, m.id, region) === null)
@@ -700,9 +785,9 @@ export function applyEffects(
         }))
         break
       case 'task': {
-        // The player's alone; a task already open runs on to its own deadline.
+        // A task already open runs on to its own deadline.
         const task = rules.events.tasks.find((t) => t.id === effect.task)
-        if (!task || country !== s.player) break
+        if (!task) break
         if (s.countries[country]!.tasks.some((t) => t.task === task.id)) break
         const until = s.day + monthsToDays(rules, task.months)
         // A province event's task remembers its province and that province's level now.
@@ -821,30 +906,17 @@ export function applyEffects(
         }
         break
       case 'raiders': {
-        const shores = rules.provinces.filter((p) => {
-          const here = s.provinces[p.key]
-          const owner = here?.owner ?? null
-          return (
-            p.seaZones.length > 0 &&
-            owner !== null &&
-            owner !== country &&
-            effect.targets.some((id) => names(rules, id, owner)) &&
-            !outsideEconomy(here!)
-          )
-        })
+        const shores = raiderShores(s, rules, country, effect.targets)
         if (shores.length === 0) break
         const [pick, afterPick] = nextFloat(s.dice)
         const [roll, afterRoll] = nextFloat(afterPick)
         s = { ...s, dice: afterRoll }
-        const shore = shores[Math.floor(pick * shores.length)]!.key
+        const shore = shores[Math.floor(pick * shores.length)]!
         const owner = s.provinces[shore]!.owner!
-        const guards = Math.min(RAIDER_GUARDS, raiderProtections(s, rules, owner, shore))
-        const chance = Math.round((effect.chance * (RAIDER_GUARDS - guards)) / RAIDER_GUARDS)
+        const chance = raiderChance(s, rules, effect, shore)
         named = { ...targets, province: shore }
         if (roll * ONE < chance) {
-          const tax =
-            provinceOutput(s, rules, shore).tax * monthsToDays(rules, 1) * effect.taxMonths
-          const gold = Math.min(Math.max(0, s.countries[owner]!.stock.gold), tax)
+          const gold = raiderPlunder(s, rules, effect, shore)
           const take = (c: CountryState, amount: Fixed): CountryState =>
             editMonth({ ...c, stock: { ...c.stock, gold: c.stock.gold + amount } }, (m) => ({
               ...m,
@@ -862,6 +934,50 @@ export function applyEffects(
           }
           s = applyEffects(s, rules, country, targets, effect.failure.effects, source).state
           outcome = effect.failure.id
+        }
+        if (owner === s.player) {
+          const took = outcome === effect.success.id
+          s = notify(s, { notice: 'raided', country: owner, by: country, province: shore, took })
+        }
+        break
+      }
+      case 'estrangement': {
+        const { among, victims } = estrangementCast(s, rules, country, effect.targets)
+        if (victims.length === 0 || among.length < 2) break
+        const [pickVictim, afterVictim] = nextFloat(s.dice)
+        const victim = victims[Math.floor(pickVictim * victims.length)]!
+        const disguises = among.filter((c) => c !== victim)
+        const [pickDisguise, afterDisguise] = nextFloat(afterVictim)
+        const disguise = disguises[Math.floor(pickDisguise * disguises.length)]!
+        const [roll, afterRoll] = nextFloat(afterDisguise)
+        s = { ...s, dice: afterRoll }
+        if (roll * ONE < estrangementChance(s, rules, effect, victim)) {
+          s = withRelationChange(s, victim, disguise, effect.relation)
+          s = applyEffects(s, rules, country, targets, effect.success.effects, source).state
+          outcome = effect.success.id
+          if (s.player === victim) {
+            s = notify(s, { notice: 'estranged', country: victim, by: disguise })
+          } else if (s.player === disguise) {
+            s = notify(s, { notice: 'framed', country: disguise, victim })
+          }
+        } else {
+          for (const other of [victim, disguise]) {
+            s = withRelationChange(s, country, other, effect.exposed)
+            if (relationOf(s, country, other) < effect.claimBelow) {
+              const claim: Effect = { kind: 'claim', on: country }
+              s = applyEffects(s, rules, other, targets, [claim], source).state
+            }
+          }
+          s = applyEffects(s, rules, country, targets, effect.failure.effects, source).state
+          outcome = effect.failure.id
+          if (s.player === victim || s.player === disguise) {
+            s = notify(s, {
+              notice: 'estrangementExposed',
+              country: s.player,
+              by: country,
+              as: disguise,
+            })
+          }
         }
         break
       }

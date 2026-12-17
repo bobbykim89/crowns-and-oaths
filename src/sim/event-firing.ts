@@ -1,3 +1,4 @@
+import { aiChoice } from './ai-choices'
 import { daysInYear, fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
 import type { CountryState, EventTargets } from './economy-state'
@@ -81,7 +82,7 @@ const everyEffect = (event: GameEvent): Effect[] =>
         ? e.outcomes.flatMap((out) => out.effects)
         : e.kind === 'repel'
           ? [...e.repelled.effects, ...e.raided.effects]
-          : e.kind === 'raiders'
+          : e.kind === 'raiders' || e.kind === 'estrangement'
             ? [...e.success.effects, ...e.failure.effects]
             : [e],
     ),
@@ -171,8 +172,8 @@ function targetsFor(
 
 /**
  * Fires `eventId` for `country` now, in `province` for a province event, about `person` for a family event:
- * the player's waits, others' resolve with the default. Sets the cooldown. Doesn't check whether it could
- * fire.
+ * the player's waits; others' resolve at once, with the AI's choice when it is on, else the default. Sets
+ * the cooldown. Doesn't check whether it could fire.
  */
 export function fireEvent(
   state: GameState,
@@ -207,7 +208,9 @@ export function fireEvent(
       countries: { ...s.countries, [country]: { ...here, pending: [...here.pending, waiting] } },
     }
   }
-  const option = defaultChoice(s, rules, country, event, targets)
+  const option = s.ai
+    ? aiChoice(s, rules, country, event, targets)
+    : defaultChoice(s, rules, country, event, targets)
   return applyEffects(s, rules, country, targets, option.effects, { from: 'event', id: event.id })
     .state
 }
@@ -266,16 +269,33 @@ export function rollEvents(state: GameState, rules: GameRules): GameState {
 }
 
 /**
- * For the player, each yearly event its `who` names scheduled on a day rolled from `from` to the end of
- * `from`'s year. Called at the start (from tomorrow) and each 1 January (from that day).
+ * For every country with land, in list order, each yearly event its `who` names scheduled on a day rolled
+ * from `from` to the end of `from`'s year. Called at the start (from tomorrow) and each 1 January (from that
+ * day).
  */
 export function scheduleYearly(state: GameState, rules: GameRules, from: number): GameState {
-  const player = state.player
-  if (player === null) return state
-  const here = state.countries[player]
+  const yearlies = rules.events.events.filter((e) => e.yearly)
+  if (yearlies.length === 0) return state
+  const held = new Set<string>()
+  for (const p of Object.values(state.provinces)) if (p.owner) held.add(p.owner)
+  let s = state
+  for (const country of rules.countries) {
+    if (!held.has(country)) continue
+    const events = yearlies.filter((e) => whoMatches(rules, e.who, country))
+    if (events.length > 0) s = scheduleFor(s, rules, country, events, from)
+  }
+  return s
+}
+
+function scheduleFor(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  events: readonly GameEvent[],
+  from: number,
+): GameState {
+  const here = state.countries[country]
   if (!here) return state
-  const events = rules.events.events.filter((e) => e.yearly && whoMatches(rules, e.who, player))
-  if (events.length === 0) return state
   const yearLength = daysInYear(rules.calendar)
   const end = fromDayNumber(rules.calendar, from).year * yearLength - 1
   let s = state
@@ -285,18 +305,19 @@ export function scheduleYearly(state: GameState, rules: GameRules, from: number)
     s = { ...s, dice }
     yearly[e.id] = from + Math.floor(roll * (end - from + 1))
   }
-  return { ...s, countries: { ...s.countries, [player]: { ...here, yearly } } }
+  return { ...s, countries: { ...s.countries, [country]: { ...here, yearly } } }
 }
 
-/** The player's yearly events due today, each fired when it could happen now. */
+/** Every country's yearly events due today, in list order, each fired when it could happen now. */
 export function yearlyDay(state: GameState, rules: GameRules): GameState {
-  const player = state.player
-  if (player === null) return state
   let s = state
-  for (const [id, day] of Object.entries(state.countries[player]?.yearly ?? {})) {
-    if (day !== s.day) continue
-    const event = rules.events.events.find((e) => e.id === id)
-    if (event && canFire(s, rules, player, event, null)) s = fireEvent(s, rules, player, id, null)
+  for (const country of rules.countries) {
+    for (const [id, day] of Object.entries(state.countries[country]?.yearly ?? {})) {
+      if (day !== s.day) continue
+      const event = rules.events.events.find((e) => e.id === id)
+      if (event && canFire(s, rules, country, event, null))
+        s = fireEvent(s, rules, country, id, null)
+    }
   }
   return s
 }

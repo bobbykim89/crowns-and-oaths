@@ -783,10 +783,11 @@ test("a province's gold tooltip names the research that raises its tax office", 
   )
 })
 
-test('minerals, goods, equipment and luxuries get a tooltip only when research changes them', () => {
+test('minerals, goods, equipment and luxuries get a research line only when research changes them', () => {
+  // Seirone's coal, met in full before a month closes, always shows.
   const plain = seirone('koskenmaa', ['mine', 'workshop', 'artisan_guild'])
   for (const id of ['minerals', 'goods', 'equipment', 'luxuries']) {
-    expect(produced(plain, 'koskenmaa', id).breakdown, id).toBeNull()
+    expect(produced(plain, 'koskenmaa', id).breakdown!.notes, id).toEqual(['Coal +10%'])
   }
   const g = seirone(
     'koskenmaa',
@@ -794,14 +795,17 @@ test('minerals, goods, equipment and luxuries get a tooltip only when research c
     ['deep_mining_1', 'workshop_methods_1', 'master_artisans_1'],
   )
   expect(produced(g, 'koskenmaa', 'minerals').breakdown!.notes).toEqual([
+    'Coal +10%',
     'Deep Mining I: Mine efficiency +10%',
   ])
   for (const id of ['goods', 'equipment']) {
     expect(produced(g, 'koskenmaa', id).breakdown!.notes, id).toEqual([
+      'Coal +10%',
       'Workshop Methods I: Workshop efficiency +10%',
     ])
   }
   expect(produced(g, 'koskenmaa', 'luxuries').breakdown!.notes).toEqual([
+    'Coal +10%',
     'Master Artisans I: Artisan guild efficiency +20%',
   ])
 })
@@ -953,10 +957,10 @@ test('the top bar shows coal for a country that burns it', () => {
     topBarView(newGame(base, 1, country), base, country, text).map((s) => s.id)
   expect(ids('seirone')).toContain('coal')
   expect(ids('aidmir')).not.toContain('coal')
-  // Seirone the computer plays: the view of it shows no coal either.
-  expect(
-    topBarView(newGame(base, 1, 'aidmir'), base, 'seirone', text).map((s) => s.id),
-  ).not.toContain('coal')
+  // Seirone the computer plays burns coal too: the view of it shows it.
+  expect(topBarView(newGame(base, 1, 'aidmir'), base, 'seirone', text).map((s) => s.id)).toContain(
+    'coal',
+  )
 })
 
 test("manpower's tooltip names a decision's bonus: Claim the Kush Throne's +10%", () => {

@@ -144,6 +144,20 @@ test('an allied member refuses below relation 50 or dominance 40', () => {
   const after = declareWar(allied(49, 50), r, 'north', 'south')
   expect(hasTreaty(after, r, 'alliance', 'north', 'east')).toBe(false)
   expect(after.factions.north!.meters.federationDominance!.value).toBe(fixed(45))
+  // A Seirone the computer plays is refused the same way.
+  const computer = (relation: number) =>
+    withMeter(
+      withRelation(
+        tie({ ...start(r), player: null }, 'alliance', 'north', 'east'),
+        'north',
+        'east',
+        relation,
+      ),
+      'north',
+      'federationDominance',
+      fixed(50),
+    )
+  expect(warSides(computer(49), r, 'north', 'south').refused).toEqual(refused)
   // A Seirone without the meter calls its members as any country calls its allies.
   const plain = fourRules((x) => {
     x.start.relations.federation = ['north', 'east', 'west']

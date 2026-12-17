@@ -6,11 +6,7 @@
       "who": ["mercia"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "refrain",
       "options": [
         {
@@ -47,15 +43,55 @@
       ]
     },
     {
+      "id": "mercia_estrangement",
+      "scope": "country",
+      "who": ["mercia"],
+      "weight": 3,
+      "cooldownMonths": 36,
+      "conditions": [],
+      "default": "refrain",
+      "options": [
+        {
+          "id": "send",
+          "effects": [
+            {
+              "kind": "estrangement",
+              "targets": ["aidmir", "leon", "muberk", "seirone"],
+              "chancePercent": 60,
+              "convoyChancePercent": 10,
+              "relation": -25,
+              "exposed": -20,
+              "claimBelow": 30,
+              "success": {
+                "id": "estranged",
+                "effects": [
+                  {
+                    "kind": "meter",
+                    "meter": "councilPower",
+                    "amount": 3
+                  }
+                ]
+              },
+              "failure": {
+                "id": "exposed",
+                "effects": []
+              }
+            }
+          ]
+        },
+        {
+          "id": "refrain",
+          "effects": []
+        }
+      ]
+    },
+    {
       "id": "mercia_order_war_leon",
       "scope": "country",
       "who": ["mercia"],
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "councilPower",
@@ -113,9 +149,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -171,9 +204,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "councilPower",
@@ -231,9 +261,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -289,9 +316,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -344,9 +368,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "councilPower",
           "atLeast": 50
@@ -397,11 +418,7 @@
       "who": ["mercia"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "grant",
       "options": [
         {

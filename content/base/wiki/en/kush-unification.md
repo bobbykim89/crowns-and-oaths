@@ -21,6 +21,9 @@ south, say). Every other Kush kingdom then thinks **20** less of it, counts it a
 [The AI](wiki:the-ai)), and those that border each other sign defensive pacts, so a war on one brings in its
 neighbors. It forms once against each country. You hear of it in the [World log](wiki:world-log).
 
+The other Kush kingdoms try for the throne too, each by its own temper (see [The AI](wiki:the-ai)): when one
+claims it, the World log says so.
+
 ## Claim the Kush Throne
 
 A great [decision](wiki:decisions). It needs a whole Kush region, stability **40** or more, and **200

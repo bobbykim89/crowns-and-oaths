@@ -330,6 +330,7 @@ ui:
       forcedPeace: Ends the war
       raiders: 'Raiders hit a shore of {targets}: {percent}% to succeed, less for each defense'
       raidersSuccess: 'If they succeed: {effect}'
+      estrangement: "Pirates dressed as one of {targets} strike another's cargo: {percent}% to succeed, {convoy}% against a convoy"
       modifier:
         stabilityTarget:
           one: 'Stability target {amount} for {count} month'
@@ -384,6 +385,7 @@ ui:
       declareWar: 'War at once, with the claim this grants and no diplomatic power paid. A treaty in the way is broken, and every country thinks less of us for it. Nothing happens while a war is on.'
       forcedPeace: 'The current war ends at once, with no provinces and no terms. Nothing happens if there is no war.'
       raiders: "A random shore province of theirs. Each defense takes a third of the chance: a fortress there, an army of its owner's there, a fleet of its owner's on a sea zone it touches; with all three they fail. Success takes {months} months of the province's tax from its owner. Failure costs {relation} relations with them, and below {below} they gain a claim on us."
+      estrangement: "The victim is a random one of them with a sea route its ships sail; the pirates wear the colors of another, also at random. A convoy of anyone's on one of the victim's routes is what lowers the chance. Success costs those two {relation} relations with each other. Failure costs {exposed} relations with both, and below {below} each gains a claim on us."
   decision:
     cost: 'Cost {gold} gold'
     take: Take
@@ -441,6 +443,12 @@ ui:
     separatePeace: '{leaver} made a separate peace with {with}'
     coalition: 'A coalition formed against {country}'
     raid: '{raider} raided the shores of {victim} off {zone}'
+    leftFederation: '{member} left the federation'
+    greatRevoltRose: '{cause} rose in {country}'
+    greatRevoltBeaten: '{cause} was put down in {country}'
+    greatRevoltBrokeAway: '{cause} broke away from {country}'
+    colonySettled: '{country} settled {province}'
+    decision: '{country} decided: {decision}'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us
@@ -625,6 +633,21 @@ ui:
     siteLost:
       title: '{province} lost'
       text: 'Our colony at {province} is lost: the land was taken, or none of our colonies borders it now.'
+    raided:
+      title: 'Pirates raided {province}'
+      text: 'Pirates came ashore at {province} and carried off its tax. No one knows who sent them.'
+      beatenTitle: 'Pirates beaten off at {province}'
+      beatenText: 'Pirates struck at {province} and were driven off. Those taken confessed that {country} sent them.'
+    estranged:
+      title: '{country} attacked our cargo'
+      text: "Ships flying {country}'s colors attacked our cargo ships at sea. Our relations with {country} have suffered."
+    framed:
+      title: '{country} blames us'
+      text: "Pirates dressed as our sailors attacked {country}'s cargo ships, and {country} blames us for it."
+    estrangementExposed:
+      title: "{country}'s pirates unmasked"
+      text: "Pirates dressed as {as}'s sailors attacked our cargo ships and were caught. They confessed that {country} sent them."
+      oursText: "Pirates dressed as our sailors attacked a neighbor's cargo ships and were caught. They confessed that {country} sent them."
     memberLeft:
       title: '{country} has left the federation'
       text: '{country} no longer counts our federation its own: no pact, customs union, access or docking with it any more.'

@@ -22,6 +22,7 @@ import {
   type MilitaryCommand,
 } from './military-commands'
 import { applyEffects } from './event-effects'
+import { withLog, withNews } from './world-log'
 import { monthsToDays } from './modifiers'
 import { isCapital } from './ownership'
 import { eventOptionProblem, optionProblem, plotProblem, runPlot } from './plots'
@@ -338,9 +339,16 @@ function applyChecked(
       ...here.decisions,
       [decision.id]: after.day + monthsToDays(rules, decision.cooldownMonths),
     }
+    const taken = { ...after, countries: { ...after.countries, [country]: { ...here, decisions } } }
+    if (!decision.once) return { ok: true, state: taken }
+    // A committing decision is world news; the player's own is only logged.
+    const entry = { kind: 'decision' as const, country, decision: decision.id }
     return {
       ok: true,
-      state: { ...after, countries: { ...after.countries, [country]: { ...here, decisions } } },
+      state:
+        country === taken.player
+          ? withLog(taken, rules, entry)
+          : withNews(taken, rules, entry, [country]),
     }
   }
   if (command.type === 'nameHeir') {

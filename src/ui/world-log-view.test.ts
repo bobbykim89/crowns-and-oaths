@@ -111,6 +111,62 @@ test('treaties signed and broken have their lines, and the toggle counts both co
   expect(rows[0]!.country).toBe('mercia')
 })
 
+test('a member leaving reads "<member> left the federation"', () => {
+  const g = newGame(rules, 1, player)
+  const s: GameState = { ...g, log: [{ day: g.day, kind: 'leftFederation', member: 'sarga' }] }
+  const rows = worldLogView(s, rules, text, player, false).rows
+  expect(rows.map((r) => [r.text, r.country])).toEqual([
+    [`${name('sarga')} left the federation`, 'sarga'],
+  ])
+})
+
+test('a great revolt and a colony settled read as news', () => {
+  const g = newGame(rules, 1, player)
+  const log: LogEntry[] = [
+    {
+      day: g.day,
+      kind: 'greatRevolt',
+      country: 'aidmir',
+      cause: 'aidmir_aravell_rising',
+      stage: 'rose',
+    },
+    {
+      day: g.day,
+      kind: 'greatRevolt',
+      country: 'aidmir',
+      cause: 'aidmir_aravell_rising',
+      stage: 'beaten',
+    },
+    {
+      day: g.day,
+      kind: 'greatRevolt',
+      country: 'aidmir',
+      cause: 'aidmir_aravell_rising',
+      stage: 'brokeAway',
+    },
+    { day: g.day, kind: 'colonySettled', country: 'leon', province: 'ombrasi' },
+  ]
+  const cause = text.t('greatRevolt.aidmir_aravell_rising.name')
+  const rows = worldLogView({ ...g, log }, rules, text, player, false).rows
+  expect(rows.map((r) => r.text)).toEqual([
+    `${name('leon')} settled ${text.t('province.ombrasi.name')}`,
+    `${cause} broke away from ${name('aidmir')}`,
+    `${cause} was put down in ${name('aidmir')}`,
+    `${cause} rose in ${name('aidmir')}`,
+  ])
+})
+
+test('a committing decision reads "<country> decided: <decision>"', () => {
+  const g = newGame(rules, 1, player)
+  const log: LogEntry[] = [
+    { day: g.day, kind: 'decision', country: 'himesh', decision: 'claim_kush_throne' },
+  ]
+  const rows = worldLogView({ ...g, log }, rules, text, player, false).rows
+  expect(rows.map((r) => r.text)).toEqual([
+    `${name('himesh')} decided: ${text.t('decision.claim_kush_throne.name')}`,
+  ])
+})
+
 test('a raid reads "Mercia raided the shores of Muberk off <zone>"', () => {
   const g = newGame(rules, 1, player)
   const log: LogEntry[] = [

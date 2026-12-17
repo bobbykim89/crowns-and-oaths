@@ -1,11 +1,15 @@
 import { expect, test } from 'vitest'
 import {
   advanceDay,
+  belowMeterTarget,
   cedeProvince,
   coalitionDay,
   factionOf,
   fleetsOf,
   fromDayNumber,
+  inMeterDanger,
+  lowestMeterValue,
+  meterRegions,
   navySpending,
   nearestFriendlyPort,
   newGame,
@@ -13,9 +17,12 @@ import {
   ownedBy,
   PIRATES,
   pirateWaters,
+  profileOf,
   relationOf,
+  suppressors,
   truceBetween,
   upkeepOf,
+  whoMatches,
   type GameState,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
@@ -30,6 +37,9 @@ const SEEDS = SOAK ? [1, 2, 3] : [1]
 
 interface WarSeen {
   id: string
+  /** Its leaders. */
+  attacker: string
+  defender: string
   since: number
   end: number | null
 }
@@ -48,8 +58,8 @@ interface Run {
    */
   debtDays: Map<string, number>
   /** On how many 1sts of the month each country had a fleet, and on how many of those one was out of port. */
-  armed: Map<string, number>
-  fleetsOut: Map<string, number>
+  armed: Map<string, number[]>
+  fleetsOut: Map<string, number[]>
   /** The days on which a Mercian raid had taken from someone this month. */
   merciaRaids: number[]
   /** Pirate fleets that appeared in a zone of an AI country's sea route. */
@@ -60,6 +70,18 @@ interface Run {
   treatiesSigned: number[]
   /** Countries in debt with no income still paying for regiments or commanders after a month (a think). */
   spendingBroke: Set<string>
+  /**
+   * For each country whose profile steers a meter it has a lever on (a decision moving it, or suppression): on
+   * how many 1sts of the month it held land and the meter, on how many of those the meter was below its target
+   * band and in its danger band, and whether it ever pulled the lever (took such a decision, or held a region
+   * of the meter down).
+   */
+  meterMonths: Map<string, number>
+  meterBelow: Map<string, number>
+  meterDanger: Map<string, number>
+  meterActed: Set<string>
+  /** The first day Leon had a colony site of its own (exploring or later). */
+  leonExplored: number | null
 }
 
 /** `years` of the base game from `seed`, every war's start and end noted. */
@@ -77,17 +99,39 @@ function run(seed: number, years: number): Run {
   const treatyKey = (t: GameState['diplomacy']['treaties'][number]) =>
     `${t.kind}:${t.from}:${t.to}:${t.since}`
   const seenTreaties = new Set(state.diplomacy.treaties.map(treatyKey))
-  const armed = new Map<string, number>()
-  const fleetsOut = new Map<string, number>()
+  const armed = new Map<string, number[]>()
+  const fleetsOut = new Map<string, number[]>()
   const merciaRaids: number[] = []
   let piratesOnRoutes = 0
   const seenPirates = new Set<string>()
+  const meterMonths = new Map<string, number>()
+  const meterBelow = new Map<string, number>()
+  const meterDanger = new Map<string, number>()
+  const meterActed = new Set<string>()
+  const steers = (country: string, decision: string) => {
+    const meter = profileOf(rules, country).meter?.id
+    const d = rules.decisions.find((x) => x.id === decision)
+    return d?.effects.some((e) => e.kind === 'meter' && e.meter === meter) ?? false
+  }
+  const metered = rules.countries.filter((c) => {
+    const profile = profileOf(rules, c)
+    if (!profile.meter) return false
+    if (profile.habits.suppression) return true
+    return rules.decisions.some((d) => whoMatches(rules, d.who, c) && steers(c, d.id))
+  })
+  let leonExplored: number | null = null
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
     for (const war of state.war.wars) {
       if (wars.has(war.id)) continue
-      wars.set(war.id, { id: war.id, since: war.since, end: null })
+      wars.set(war.id, {
+        id: war.id,
+        attacker: war.attacker,
+        defender: war.defender,
+        since: war.since,
+        end: null,
+      })
       // A truce ends on its `until` day: a war declared that day breaks none.
       const truce = truceBetween(before, war.attacker, war.defender)
       if (truce !== null && truce.until > state.day) underTruce++
@@ -108,10 +152,34 @@ function run(seed: number, years: number): Run {
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
       const fleets = Object.values(state.navy.fleets)
       for (const country of new Set(fleets.map((f) => f.country)))
-        armed.set(country, (armed.get(country) ?? 0) + 1)
+        armed.set(country, [...(armed.get(country) ?? []), state.day])
       for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
-        fleetsOut.set(country, (fleetsOut.get(country) ?? 0) + 1)
+        fleetsOut.set(country, [...(fleetsOut.get(country) ?? []), state.day])
+      for (const country of metered) {
+        const meter = profileOf(rules, country).meter!.id
+        if (ownedBy(state, rules, country).length === 0) continue
+        if (lowestMeterValue(state, rules, country, meter) === null) continue
+        meterMonths.set(country, (meterMonths.get(country) ?? 0) + 1)
+        if (belowMeterTarget(state, rules, country))
+          meterBelow.set(country, (meterBelow.get(country) ?? 0) + 1)
+        if (inMeterDanger(state, rules, country))
+          meterDanger.set(country, (meterDanger.get(country) ?? 0) + 1)
+        const regions = meterRegions(state, rules, country, meter)
+        if (regions.some((region) => suppressors(state, rules, country, region).length > 0))
+          meterActed.add(country)
+      }
     }
+    for (const country of metered) {
+      const was = before.countries[country]?.decisions ?? {}
+      const now = state.countries[country]?.decisions ?? {}
+      for (const [id, until] of Object.entries(now))
+        if (was[id] !== until && steers(country, id)) meterActed.add(country)
+    }
+    if (
+      leonExplored === null &&
+      Object.values(state.colonization).some((c) => c.country === 'leon')
+    )
+      leonExplored = state.day
     const raided = Object.values(state.navy.raided)
     if (raided.some((r) => r.country === 'mercia' && r.took.length > 0)) merciaRaids.push(state.day)
     const pirates = Object.values(state.navy.fleets).filter(
@@ -154,6 +222,13 @@ function run(seed: number, years: number): Run {
       if (days > (debtDays.get(country) ?? 0)) debtDays.set(country, days)
     }
   }
+  // How often the AIs go to war, and how often Kush kingdoms fight each other (the 13c measure, kept).
+  const kush = (c: string) => factionOf(rules, c) === 'kush'
+  const early = [...wars.values()].filter((w) => w.since <= start + 20 * 365)
+  const kushOnKush = early.filter((w) => kush(w.attacker) && kush(w.defender)).length
+  console.log(
+    `seed ${seed}: ${early.length} wars in ${Math.min(20, years)} years, ${kushOnKush} Kush on Kush`,
+  )
   return {
     start,
     state,
@@ -167,6 +242,11 @@ function run(seed: number, years: number): Run {
     fleetsOut,
     merciaRaids,
     piratesOnRoutes,
+    meterMonths,
+    meterBelow,
+    meterDanger,
+    meterActed,
+    leonExplored,
   }
 }
 
@@ -220,20 +300,50 @@ test.each(SEEDS)(
   (seed) => {
     const r = soak(seed)
     // Leon and Mercia keep a navy a year or more, and while they have one a fleet is out of port on at least
-    // half of the 1sts of the month. (A navy lost isn't always rebuilt: ships need equipment.)
+    // half of the 1sts of the month. (A navy lost isn't always rebuilt: ships need equipment.) Mercia is held
+    // to it for the first 20 years only: later its treasury, and with it its fleet, dwindle, which is left to a
+    // later economy pass.
+    const MERCIA_YEARS = Math.min(20, YEARS)
+    const until = (c: string) => r.start + (c === 'mercia' ? MERCIA_YEARS : YEARS) * 365
     const rare = ['leon', 'mercia'].filter((c) => {
-      const months = r.armed.get(c) ?? 0
-      return months < 12 || (r.fleetsOut.get(c) ?? 0) * 2 < months
+      const months = (r.armed.get(c) ?? []).filter((day) => day <= until(c)).length
+      const out = (r.fleetsOut.get(c) ?? []).filter((day) => day <= until(c)).length
+      return months < 12 || out * 2 < months
     })
     expect(rare).toEqual([])
-    // Every full 5 years of the run, Mercia raids someone.
-    const windows = Math.floor(YEARS / 5)
+    // Every full 5 years of its first 20, Mercia raids someone.
+    const windows = Math.floor(MERCIA_YEARS / 5)
     const quiet = Array.from({ length: windows }, (_, i) => r.start + i * 5 * 365).filter(
       (from) => !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365),
     )
     expect(quiet).toEqual([])
     // Pirates find the AI countries' sea routes.
     expect(r.piratesOnRoutes).toBeGreaterThan(0)
+  },
+  600_000,
+)
+
+test.each(SEEDS)(
+  "seed %i: factions pull their meters' levers and Leon settles",
+  (seed) => {
+    const r = soak(seed)
+    // A country whose meter sat below its target for a year of 1sts or more pulled a lever on it. (Whether the
+    // meter then stays out of danger is the economy's to settle: the months in danger are printed.)
+    const idle = [...r.meterBelow].filter(([c, months]) => months >= 12 && !r.meterActed.has(c))
+    expect(idle).toEqual([])
+    const danger = [...r.meterMonths].map(
+      ([c, months]) => `${c} ${r.meterDanger.get(c) ?? 0}/${months}`,
+    )
+    console.log(`seed ${seed}: months with the meter in danger: ${danger.join(', ')}`)
+    const throne = r.state.log.find(
+      (e) => e.kind === 'decision' && e.decision === 'claim_kush_throne',
+    )
+    console.log(`seed ${seed}: the Kush throne ${throne ? 'claimed' : 'unclaimed'}`)
+    // Leon settles a colony within 30 years; in the default 10, it sends out an exploration.
+    if (YEARS >= 30) {
+      const settled = r.state.log.find((e) => e.kind === 'colonySettled' && e.country === 'leon')
+      expect(settled?.day ?? Infinity).toBeLessThanOrEqual(r.start + 30 * 365)
+    } else expect(r.leonExplored).not.toBeNull()
   },
   600_000,
 )

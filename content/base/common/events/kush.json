@@ -6,11 +6,7 @@
       "who": ["kush"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "keep_castes",
       "options": [
         {
@@ -40,11 +36,7 @@
       "who": ["kush"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "refuse",
       "options": [
         {
@@ -79,9 +71,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "slaveShare",
           "atLeastPercent": 10
         }
@@ -115,11 +104,7 @@
       "who": ["kush"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "back_priests",
       "options": [
         {
@@ -154,9 +139,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "hasRoute"
         }
@@ -198,9 +180,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "hasRoute",
           "partner": "muberk"
@@ -245,11 +224,7 @@
       "who": ["kush"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "let_go",
       "options": [
         {
@@ -283,11 +258,7 @@
       "who": ["kush"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "renounce",
       "options": [
         {

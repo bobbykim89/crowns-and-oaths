@@ -26,6 +26,20 @@ export type LogEntry =
   | { day: number; kind: 'treatyBroken'; treaty: TreatyKind; breaker: string; partner: string }
   /** A raid's first take from `victim`, off `zone`. */
   | { day: number; kind: 'raid'; raider: string; victim: string; zone: string }
+  /** A member who left the federation. */
+  | { day: number; kind: 'leftFederation'; member: string }
+  /** A great revolt of `country`'s by `cause`, at its stage. */
+  | {
+      day: number
+      kind: 'greatRevolt'
+      country: string
+      cause: string
+      stage: 'rose' | 'beaten' | 'brokeAway'
+    }
+  /** A colony `country` settled. */
+  | { day: number; kind: 'colonySettled'; country: string; province: string }
+  /** A committing (once-only) decision `country` took. */
+  | { day: number; kind: 'decision'; country: string; decision: string }
 
 /** A log entry before it is dated: `withLog` dates it today. */
 export type NewLogEntry = LogEntry extends infer E

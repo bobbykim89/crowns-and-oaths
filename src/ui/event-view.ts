@@ -191,7 +191,7 @@ const WAR_REFUSAL = 'ui.war.refusal.'
 
 /** Each effect kind's explanation key and wiki article, for its line's tooltip. */
 const EXPLAINED: Record<
-  PlainEffect['kind'] | 'gamble' | 'declareWar' | 'forcedPeace' | 'raiders',
+  PlainEffect['kind'] | 'gamble' | 'declareWar' | 'forcedPeace' | 'raiders' | 'estrangement',
   { key: string; article: string }
 > = {
   gold: { key: UI_TEXT.explainGold, article: 'gold-and-tax' },
@@ -231,6 +231,7 @@ const EXPLAINED: Record<
   declareWar: { key: UI_TEXT.explainDeclareWar, article: 'war' },
   forcedPeace: { key: UI_TEXT.explainForcedPeace, article: 'peace' },
   raiders: { key: UI_TEXT.explainRaiders, article: 'pirates' },
+  estrangement: { key: UI_TEXT.explainEstrangement, article: 'merchant-council' },
 }
 
 /**
@@ -515,29 +516,40 @@ export function effectLines(
       lines.push(explain(e.kind, t(UI_TEXT.effectForcedPeace)))
       continue
     }
-    if (e.kind === 'raiders') {
-      const note = t(UI_TEXT.explainRaiders, {
-        months: e.taxMonths,
-        relation: signedWhole(text, toNumber(e.relation)),
-        below: Math.round(toNumber(e.claimBelow)),
-      })
+    if (e.kind === 'raiders' || e.kind === 'estrangement') {
+      const relation = signedWhole(text, toNumber(e.relation))
+      const below = Math.round(toNumber(e.claimBelow))
+      const note =
+        e.kind === 'raiders'
+          ? t(UI_TEXT.explainRaiders, { months: e.taxMonths, relation, below })
+          : t(UI_TEXT.explainEstrangement, {
+              relation,
+              exposed: signedWhole(text, toNumber(e.exposed)),
+              below,
+            })
       const targetsText = e.targets
         .map((id) => countryOrFactionName(game, rules, id, text))
         .join(t(UI_TEXT.listSeparator))
+      const percent = Math.round(toNumber(e.chance) * 100)
+      const { article } = EXPLAINED[e.kind]
       lines.push({
-        text: t(UI_TEXT.effectRaiders, {
-          targets: targetsText,
-          percent: Math.round(toNumber(e.chance) * 100),
-        }),
+        text:
+          e.kind === 'raiders'
+            ? t(UI_TEXT.effectRaiders, { targets: targetsText, percent })
+            : t(UI_TEXT.effectEstrangement, {
+                targets: targetsText,
+                percent,
+                convoy: Math.round(toNumber(e.convoyChance) * 100),
+              }),
         note,
-        article: EXPLAINED.raiders.article,
+        article,
       })
       const parts = e.success.effects.map(plain).filter((l): l is string => l !== null)
       if (parts.length > 0) {
         lines.push({
           text: t(UI_TEXT.effectRaidersSuccess, { effect: parts.join(t(UI_TEXT.listSeparator)) }),
           note,
-          article: EXPLAINED.raiders.article,
+          article,
         })
       }
       continue
@@ -868,6 +880,55 @@ function noticePopup(
         body: t(UI_TEXT.noticeEmigratedText, {
           people: text.number(notice.people, { decimals: 0 }),
         }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'raided': {
+      const province = textProvinceName(text)(notice.province)
+      const country = countryName(game, text, notice.by)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(notice.took ? UI_TEXT.noticeRaidedTitle : UI_TEXT.noticeRaidedBeatenTitle, {
+          province,
+        }),
+        body: t(notice.took ? UI_TEXT.noticeRaidedText : UI_TEXT.noticeRaidedBeatenText, {
+          province,
+          country,
+        }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'estranged': {
+      const country = countryName(game, text, notice.by)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeEstrangedTitle, { country }),
+        body: t(UI_TEXT.noticeEstrangedText, { country }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'framed': {
+      const country = countryName(game, text, notice.victim)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeFramedTitle, { country }),
+        body: t(UI_TEXT.noticeFramedText, { country }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'estrangementExposed': {
+      const country = countryName(game, text, notice.by)
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeEstrangementExposedTitle, { country }),
+        body:
+          notice.as === notice.country
+            ? t(UI_TEXT.noticeEstrangementExposedOursText, { country })
+            : t(UI_TEXT.noticeEstrangementExposedText, {
+                country,
+                as: countryName(game, text, notice.as),
+              }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
@@ -1253,7 +1314,7 @@ export function eventPopupView(
         ? e.outcomes
         : e.kind === 'repel'
           ? [e.repelled, e.raided]
-          : e.kind === 'raiders'
+          : e.kind === 'raiders' || e.kind === 'estrangement'
             ? [e.success, e.failure]
             : [],
     )

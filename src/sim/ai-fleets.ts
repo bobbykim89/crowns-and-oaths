@@ -10,7 +10,7 @@ import {
   fleetsOf,
   inNavalBattle,
   maxFleetMorale,
-  routeNeed,
+  movingSeaRoutes,
   type Fleet,
   type Operation,
 } from './navy'
@@ -18,8 +18,8 @@ import { shipOf, type SeaZoneRules } from './navy-rules'
 import { mayRaid } from './operations'
 import { raidYield } from './operations-day'
 import { navalHostile } from './pirates'
-import { nearestFriendlyPort, seaRouteZones } from './sea-paths'
-import { isActive, monthlyCapacity, type Route } from './trade'
+import { nearestFriendlyPort } from './sea-paths'
+import { monthlyCapacity, type Route } from './trade'
 import { atWar, inAnyWar } from './war'
 
 // The AI's fleets at work: at each think every ready fleet on no operation takes the first job it is given
@@ -44,28 +44,12 @@ export function fleetReady(state: GameState, rules: GameRules, fleet: Fleet): bo
 
 type SeaRoute = Extract<Route, { kind: 'international' }>
 
-/** `country`'s running sea routes that move something, with their zones. */
-function seaRoutes(
-  state: GameState,
-  rules: GameRules,
-  country: string,
-): { route: SeaRoute; zones: readonly string[] }[] {
-  const found: { route: SeaRoute; zones: readonly string[] }[] = []
-  for (const route of state.trade.routes) {
-    if (route.kind !== 'international' || route.owner !== country) continue
-    if (!isActive(state, rules, route) || routeNeed(state, rules, route) === 0) continue
-    const sea = seaRouteZones(state, rules, route.owner, route.partner)
-    if (sea) found.push({ route, zones: sea.zones })
-  }
-  return found
-}
-
 /**
  * The zones `country` patrols, in map order: those of its sea routes that move something, and the scenario's
  * colonial lanes for a profile that guards them.
  */
 export function patrolZones(state: GameState, rules: GameRules, country: string): string[] {
-  const zones = new Set(seaRoutes(state, rules, country).flatMap((r) => r.zones))
+  const zones = new Set(movingSeaRoutes(state, rules, country).flatMap((r) => r.zones))
   if (profileOf(rules, country).guardsColonialLanes) {
     for (const lane of rules.start.colonialLanes) zones.add(lane)
   }
@@ -169,10 +153,12 @@ const sameZones = (a: readonly string[], b: readonly string[]) =>
  *    more splits, and the next think staffs the job;
  * 4. each other ready fleet, by number, takes the first job left whose command is allowed (a raid only for a
  *    fleet at least as strong as the hostile fleets holding its zone);
- * 5. the rest join its patrol, else its raid; those left with no job, docked in one port with no other fleet of
+ * 5. for a profile that guards the colonial lanes, a fleet left with no job that a job's deep sea keeps out
+ *    (galleys aboard) sends its deep-water ships off as a fleet of their own;
+ * 6. the rest join its patrol, else its raid; those left with no job, docked in one port with no other fleet of
  *    theirs there, merge.
  * Before them, a raid whose zone a stronger hostile fleet holds ends, and an unready fleet idle at sea sails for
- * the nearest port it may dock at. A fleet splits only when it could take two of the jobs.
+ * the nearest port it may dock at. Otherwise a fleet splits only when it could take two of the jobs.
  */
 export function fleetMoves(state: GameState, rules: GameRules, country: string): Command[] {
   if (navyShort(state, rules, country)) return []
@@ -220,7 +206,7 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
     )
   }
   if (!has('convoy')) {
-    const best = seaRoutes(state, rules, country).reduce<SeaRoute | null>(
+    const best = movingSeaRoutes(state, rules, country).reduce<SeaRoute | null>(
       (top, { route }) =>
         top === null || monthlyCapacity(state, rules, route) > monthlyCapacity(state, rules, top)
           ? route
@@ -258,6 +244,25 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
     }
     moves.push(jobs[at]!(fleet)!)
     jobs.splice(at, 1)
+  }
+  // A lane guard's job that only the deep sea keeps from a fleet with galleys: its deep-water ships split off,
+  // and the next think staffs the job.
+  const guards = profileOf(rules, country).guardsColonialLanes
+  const held = left.find(
+    (fleet) =>
+      guards &&
+      jobs.some((job) => {
+        const command = job(fleet)
+        return (
+          command !== null &&
+          commandRefusal(state, rules, country, command)?.reason === 'ui.navy.refusal.deepSea'
+        )
+      }) &&
+      accepted({ type: 'splitFleet', fleet: fleet.id, deepWater: true }),
+  )
+  if (held) {
+    moves.push({ type: 'splitFleet', fleet: held.id, deepWater: true })
+    left.splice(left.indexOf(held), 1)
   }
   const join =
     running.find((op) => op.kind === 'patrol') ?? running.find((op) => op.kind === 'raid') ?? null

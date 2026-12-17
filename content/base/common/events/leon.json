@@ -8,9 +8,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "colony"
         },
         {
@@ -57,9 +54,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "flag",
           "id": "expedition_out",
@@ -117,9 +111,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "meter",
           "meter": "bond",
           "below": 50
@@ -159,11 +150,7 @@
       "who": ["leon"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "mainland_noble",
       "options": [
         {
@@ -203,9 +190,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "colony"
         },
@@ -254,11 +238,7 @@
       "who": ["leon"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "refuse",
       "options": [
         {
@@ -298,11 +278,7 @@
       "who": ["leon"],
       "weight": 4,
       "cooldownMonths": 36,
-      "conditions": [
-        {
-          "kind": "isPlayer"
-        }
-      ],
+      "conditions": [],
       "default": "send_away",
       "options": [
         {
@@ -339,9 +315,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "meter",
           "meter": "bond",

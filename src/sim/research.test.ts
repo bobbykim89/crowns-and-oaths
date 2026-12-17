@@ -201,6 +201,7 @@ test("a research bonus raises the points, the player's only", () => {
   const points = researchPoints(bonus(start()), rules, 'north')
   expect(points.faction).toBe(fixed(0.2))
   expect(points.total).toBe(fixed(2.2))
+  // The computer's bonus counts as the player's does.
   const other = bonus(newGame(rules, 1, 'south'))
-  expect(researchPoints(other, rules, 'north').total).toBe(fixed(2))
+  expect(researchPoints(other, rules, 'north').total).toBe(fixed(2.2))
 })

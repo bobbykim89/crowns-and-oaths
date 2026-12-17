@@ -78,15 +78,14 @@ export function withManpower(
 }
 
 /**
- * The share of its manpower a colony of the player's gives: its covering meter's value ÷ max, when that meter
- * scales manpower (Leon's bond). Null for anyone else, and for a country with no such meter.
+ * The share of its manpower a colony of `country`'s gives: its covering meter's value ÷ max, when that meter
+ * scales manpower (Leon's bond). Null for a country with no such meter.
  */
 export function colonyManpowerShare(
   state: GameState,
   rules: GameRules,
   country: string,
 ): Fixed | null {
-  if (country !== state.player) return null
   const m = coveringMeter(rules, country)
   const value = m ? state.factions[country]?.meters[m.id]?.value : undefined
   if (!m?.covers?.manpower || value === undefined || m.max <= 0) return null

@@ -8,9 +8,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "federation"
         },
         {
@@ -69,9 +66,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "federation"
         },
         {
@@ -114,9 +108,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "federation"
         },
@@ -192,9 +183,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "federation"
         },
         {
@@ -261,9 +249,6 @@
       "cooldownMonths": 36,
       "conditions": [
         {
-          "kind": "isPlayer"
-        },
-        {
           "kind": "federation"
         },
         {
@@ -306,9 +291,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "federation"
         },
@@ -357,9 +339,6 @@
       "cooldownMonths": 0,
       "yearly": true,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "federation"
         }
@@ -455,9 +434,6 @@
       "weight": 4,
       "cooldownMonths": 36,
       "conditions": [
-        {
-          "kind": "isPlayer"
-        },
         {
           "kind": "holdsIn",
           "country": "aidmir",

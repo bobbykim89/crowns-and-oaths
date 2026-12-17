@@ -14,9 +14,9 @@ import { notify } from './succession'
 // colonization.
 
 /**
- * Rebels where no revolt is left disband; then rebels rise in each of the player's provinces in revolt that
- * has none: max(1, ⌊people ÷ peoplePerRegiment⌋) full regiments of the rebels roster's unit, at full
- * morale, with a notice.
+ * Rebels where no revolt is left disband; then rebels rise in each owned province in revolt that has none:
+ * max(1, ⌊people ÷ peoplePerRegiment⌋) full regiments of the rebels roster's unit, at full morale, with a
+ * notice to the player when the province is its own.
  */
 export function rebelsDay(state: GameState, rules: GameRules): GameState {
   let armies: Record<string, Army> | null = null
@@ -28,19 +28,14 @@ export function rebelsDay(state: GameState, rules: GameRules): GameState {
     delete armies[army.id]
   }
   let s: GameState = armies ? { ...state, military: { ...state.military, armies } } : state
-  const player = s.player
-  if (player === null) return s
   for (const p of rules.provinces) {
     const here = s.provinces[p.key]
-    if (here?.owner !== player || !here.revolt) continue
+    if (!here?.owner || !here.revolt) continue
+    const owner = here.owner
     const [risen, count] = raiseRebels(s, rules, p.key)
-    if (count > 0) {
-      s = notify(risen, {
-        notice: 'rebelsRose',
-        country: player,
-        province: p.key,
-        regiments: count,
-      })
+    s = risen
+    if (count > 0 && owner === s.player) {
+      s = notify(s, { notice: 'rebelsRose', country: owner, province: p.key, regiments: count })
     }
   }
   return s

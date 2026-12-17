@@ -49,7 +49,8 @@ export type NavyCommand =
   | { type: 'stopFleet'; fleet: string }
   /** Every other idle fleet of the country in the same place joins this one. */
   | { type: 'mergeFleets'; fleet: string }
-  | { type: 'splitFleet'; fleet: string }
+  /** Halves the fleet; with `deepWater`, its ships that cross deep water split off from its galleys. */
+  | { type: 'splitFleet'; fleet: string; deepWater?: boolean }
   | { type: 'hireAdmiral'; candidate: string }
   /** Puts an admiral on a fleet; a fleet that has one swaps them. */
   | { type: 'assignAdmiral'; admiral: string; fleet: string }
@@ -244,8 +245,13 @@ function fleetProblem(
       return fleet.path.length > 0 ? null : refuse('ui.navy.refusal.notMoving')
     case 'mergeFleets':
       return mergeable(state, fleet).length > 0 ? null : refuse('ui.navy.refusal.nothingToMerge')
-    case 'splitFleet':
+    case 'splitFleet': {
+      if (command.deepWater) {
+        const deep = fleet.ships.filter((s) => shipOf(rules, s.type).deepWater).length
+        return deep > 0 && deep < fleet.ships.length ? null : refuse('ui.navy.refusal.allOneKind')
+      }
       return fleet.ships.length > 1 ? null : refuse('ui.navy.refusal.tooSmallToSplit')
+    }
   }
 }
 
@@ -558,8 +564,13 @@ export function applyNavyCommand(
       const order = (type: ShipType) => SHIP_TYPES.indexOf(type)
       const sorted = [...fleet.ships].sort((a, b) => order(a.type) - order(b.type))
       const share = moraleShare(rules, [fleet])
-      const keptShips = sorted.filter((_, i) => i % 2 === 0)
-      const splitShips = sorted.filter((_, i) => i % 2 === 1)
+      const deep = (ship: (typeof sorted)[number]) => shipOf(rules, ship.type).deepWater
+      const keptShips = command.deepWater
+        ? fleet.ships.filter((s) => !deep(s))
+        : sorted.filter((_, i) => i % 2 === 0)
+      const splitShips = command.deepWater
+        ? fleet.ships.filter(deep)
+        : sorted.filter((_, i) => i % 2 === 1)
       const kept: Fleet = {
         ...fleet,
         ships: keptShips,

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
-import { seedDice } from './dice'
+import { applyCommand } from './commands'
+import { nextFloat, seedDice } from './dice'
+import { pairKey } from './diplomacy-rules'
 import { eatenBy, emptyLedger, foodDemand, ledgerChange, type EventTargets } from './economy-state'
 import type { Condition, Effect } from './event-rules'
 import {
@@ -42,6 +44,7 @@ import {
   regionalRules,
   withRegionValue,
   withColonies,
+  withSeaLane,
 } from './test-rules'
 import { cedeProvince } from './ownership'
 import { hasTreaty, isFederation, relationOf } from './diplomacy'
@@ -300,15 +303,21 @@ test("a modifier effect starts on the country or the event's province", () => {
 })
 
 test("an event's revolt lasts until its modifier ends, even where stability is high", () => {
+  // The rebels who rise in b (every country's land raises them) wait longer than the test to break away.
+  const slow = {
+    ...rules,
+    military: { ...rules.military, war: { ...rules.military.war, breakawayMonths: 24 } },
+  }
+  const run = (from: GameState, days: number) => runDays(from, days, slow)
   // At 70, the province's -20 leaves it at 50, well above the threshold of 30.
   const s = setStability(g(), 'north', fixed(70))
   const risen = apply(s, [{ kind: 'revolt' }], at('b')).state
-  const feb = runDays(risen, 31)
+  const feb = run(risen, 31)
   expect(feb.provinces.b!.revolt).toBe(true)
   // The modifier ends on day 183 (3 July) and goes on the first 1st after, 1 August (day 212).
-  const july = runDays(risen, 211)
+  const july = run(risen, 211)
   expect(july.provinces.b!.revolt).toBe(true)
-  const august = runDays(risen, 212)
+  const august = run(risen, 212)
   expect(august.countries.north!.modifiers).toEqual([])
   expect(august.provinces.b!.revolt).toBe(false)
 })
@@ -651,6 +660,19 @@ test('a meter effect moves the meter, held to its range, and may start a lean', 
   expect(up(1, leaning).factions.north!.meters.balanceOfPower!.lean).toEqual(
     leaning.factions.north!.meters.balanceOfPower!.lean,
   )
+})
+
+test("a meter effect moves a computer-played country's meter", () => {
+  const s = newGame(muberk, 1, 'south')
+  const up = applyEffects(
+    s,
+    muberk,
+    'north',
+    none,
+    [{ kind: 'meter', meter: 'balanceOfPower', amount: fixed(10) }],
+    source,
+  ).state
+  expect(balanceOf(up)).toBe(fixed(60))
 })
 
 test('a newer lean replaces the older', () => {
@@ -1309,4 +1331,164 @@ test('equipment is taken up front: not enough refuses the option', () => {
     ledgerChange(state.countries.north!.month, 'equipment') -
       ledgerChange(s.countries.north!.month, 'equipment'),
   ).toBe(-fixed(10))
+})
+
+/**
+ * The sea lane (south's food route to north runs by sea) and east, holding d, sending the Estrangement:
+ * north–east 20, south–east 70.
+ */
+const lane = withSeaLane((r) => {
+  r.countries.push('east')
+  r.dynasty.realms.east = { government: 'kingdom', culture: 'test' }
+  r.military.countryRoster.east = 'test'
+  r.start.dynasties.east = {
+    house: null,
+    ruler: { given: 'gus', sex: 'male', age: 45, regnal: 1, trait: 'pious' },
+    spouse: { given: 'fay', age: 40 },
+    children: [],
+  }
+  r.start.owners.d = 'east'
+  r.start.relations.value[pairKey('north', 'east')] = fixed(20)
+  r.start.relations.value[pairKey('south', 'east')] = fixed(70)
+})
+
+/** South trading food to north by sea, with the gold and food to; `player` playing. */
+function laned(player: string | null = null): GameState {
+  let s = newGame(lane, 1, player)
+  s = setStock(setStock(s, 'south', 'gold', fixed(1000)), 'south', 'food', fixed(100_000))
+  const done = applyCommandFor(s, 'south', {
+    type: 'openRoute',
+    partner: 'north',
+    good: 'food',
+    direction: 'sell',
+  })
+  return done
+}
+
+function applyCommandFor(
+  s: GameState,
+  country: string,
+  command: Parameters<typeof applyCommand>[3],
+) {
+  const result = applyCommand(s, lane, country, command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+const estrangement: Effect = {
+  kind: 'estrangement',
+  targets: ['north', 'south'],
+  chance: percent(60),
+  convoyChance: percent(10),
+  relation: fixed(-25),
+  exposed: fixed(-20),
+  claimBelow: fixed(30),
+  success: { id: 'estranged', effects: [{ kind: 'gold', amount: fixed(5) }] },
+  failure: { id: 'exposed', effects: [] },
+}
+
+/** Dice whose third roll (after the victim's and the disguise's) falls in [lo, hi). */
+function diceRolling(lo: number, hi: number) {
+  for (let seed = 1; ; seed++) {
+    let dice = seedDice(seed)
+    let roll = 0
+    for (let i = 0; i < 3; i++) [roll, dice] = nextFloat(dice)
+    if (roll >= lo && roll < hi) return seedDice(seed)
+  }
+}
+
+const strike = (s: GameState, effect: Effect = estrangement) =>
+  applyEffects(s, lane, 'east', none, [effect], source)
+
+test('a successful Estrangement sours the two neighbours', () => {
+  const s = { ...laned(), dice: diceRolling(0, 0.6) }
+  const { state, outcome } = strike(s)
+  expect(outcome).toBe('estranged')
+  // South, the only target with a moving sea route, is struck; north, the other, is blamed.
+  expect(relationOf(state, 'north', 'south')).toBe(relationOf(s, 'north', 'south') - fixed(25))
+  expect(state.countries.east!.stock.gold).toBe(s.countries.east!.stock.gold + fixed(5))
+  expect(relationOf(state, 'east', 'south')).toBe(relationOf(s, 'east', 'south'))
+})
+
+test('a convoy makes Estrangement fail', () => {
+  const s = { ...laned(), dice: diceRolling(0.45, 0.55) }
+  expect(strike(s).outcome).toBe('estranged')
+  const route = s.trade.routes.find((r) => r.owner === 'south')!.id
+  const convoy = {
+    id: 'operation-1',
+    country: 'south',
+    kind: 'convoy' as const,
+    zones: [],
+    route,
+    fleets: [],
+    victims: [],
+  }
+  const guarded = { ...s, navy: { ...s.navy, operations: { 'operation-1': convoy } } }
+  const { state, outcome } = strike(guarded)
+  expect(outcome).toBe('exposed')
+  // East with both -20: north (20) falls to 0 and gains a claim on east; south (70) to 50, no claim.
+  expect(relationOf(state, 'east', 'north')).toBe(fixed(0))
+  expect(relationOf(state, 'east', 'south')).toBe(fixed(50))
+  expect(hasClaim(state, lane, 'north', 'east')).toBe(true)
+  expect(hasClaim(state, lane, 'south', 'east')).toBe(false)
+  expect(relationOf(state, 'north', 'south')).toBe(relationOf(s, 'north', 'south'))
+})
+
+test('an Estrangement with nothing to strike changes nothing', () => {
+  // No target has a moving sea route.
+  const quiet = { ...laned(), trade: { ...laned().trade, routes: [] } }
+  expect(strike(quiet).state).toEqual(quiet)
+  // Only one target holds land: there is no one to disguise the pirates as.
+  const alone = laned()
+  expect(strike(alone, { ...estrangement, targets: ['south'] }).state).toEqual(alone)
+})
+
+test('the player struck by an Estrangement, or framed by one, hears of it', () => {
+  const won = (player: string) => strike({ ...laned(player), dice: diceRolling(0, 0.6) }).state
+  expect(won('south').countries.south!.pending).toContainEqual(
+    expect.objectContaining({ kind: 'notice', notice: 'estranged', by: 'north' }),
+  )
+  expect(won('north').countries.north!.pending).toContainEqual(
+    expect.objectContaining({ kind: 'notice', notice: 'framed', victim: 'south' }),
+  )
+  const lost = (player: string) =>
+    strike({ ...laned(player), dice: diceRolling(0.7, 1) }).state.countries[player]!.pending
+  for (const player of ['north', 'south']) {
+    expect(lost(player)).toContainEqual(
+      expect.objectContaining({
+        kind: 'notice',
+        notice: 'estrangementExposed',
+        by: 'east',
+        as: 'north',
+      }),
+    )
+  }
+})
+
+test('the player struck by the Raiders hears of it', () => {
+  // South sends them against north's shore e; north plays.
+  const bare = setStock(normal(newGame(rules, 1, 'north')), 'north', 'gold', fixed(100_000))
+  const notices = new Set<string>()
+  for (let seed = 1; seed <= 40; seed++) {
+    const { state, outcome } = apply(
+      { ...bare, dice: seedDice(seed) },
+      [raidersEffect],
+      none,
+      'south',
+    )
+    const notice = state.countries.north!.pending.find((p) => p.kind === 'notice')
+    expect(notice).toMatchObject({
+      notice: 'raided',
+      by: 'south',
+      province: 'e',
+      took: outcome === 'plundered',
+    })
+    notices.add(String(outcome))
+  }
+  expect(notices).toEqual(new Set(['plundered', 'caught']))
+  // Sending them as the player tells the player nothing new.
+  const sent = apply({ ...bare, player: 'south' }, [raidersEffect], none, 'south').state
+  expect(
+    sent.countries.south!.pending.some((p) => p.kind === 'notice' && p.notice === 'raided'),
+  ).toBe(false)
 })

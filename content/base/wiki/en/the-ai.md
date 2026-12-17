@@ -2,7 +2,7 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings
+keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
@@ -46,6 +46,27 @@ Each faction has its own friends, rivals and temper:
 - **Muberk** prefers peace and needs a much stronger army before it fights.
 - **The Kush kingdoms** watch each other, and band together against a runaway (see
   [Kush unification](wiki:kush-unification)).
+
+## Its faction
+
+The other countries live by their faction's rules as you do: their [faction meters](wiki:faction-meters)
+move, their [events](wiki:events) fire, their [great revolts](wiki:great-revolts) rise. The AI plays them by its
+faction's character:
+
+- **Events:** it answers at once, with the option worth most to it: gold by the months of tax it makes,
+  its meter by how far toward the level it wants, relations by whether the other country is a friend or a
+  rival, claims and wars by whether it can use them or must fear them. A gamble counts by its stated odds.
+- **Decisions:** one a month, the best worth taking, keeping 6 months of expenses in its treasury. While its
+  meter is below the level it wants, it pays what it must, down to its last gold, for a decision that
+  raises it.
+- **Aidmir** declares no war while its [legitimacy](wiki:legitimacy) anywhere is below 40, raises no Slave
+  Infantry while it is below 50, and holds its restless regions down with armies that have nothing better to
+  do.
+- **Leon** explores and settles new [colonies](wiki:colonization), two at a time, and sends its ships that
+  can cross deep water to patrol the sea lanes to its colonies.
+- **Each Kush kingdom** has a temper, which you never see: content ones seek peace with their neighbors,
+  ambitious ones claim the throne once they are much stronger than the other kingdoms, and zealous ones
+  fight their neighbors and unite Kush as soon as they can (see [Kush unification](wiki:kush-unification)).
 
 ## Going to war
 

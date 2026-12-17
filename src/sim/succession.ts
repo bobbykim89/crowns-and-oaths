@@ -149,6 +149,14 @@ export type Notice =
   | { notice: 'taskDone' | 'taskFailed'; country: string; task: string; outcome?: string }
   /** A member left the player's federation. */
   | { notice: 'memberLeft'; country: string; member: string }
+  /** The player's shore struck by another's Raiders (`took`: they got away with its tax). */
+  | { notice: 'raided'; country: string; by: string; province: string; took: boolean }
+  /** The player's sea trade struck by pirates seemingly of `by`. */
+  | { notice: 'estranged'; country: string; by: string }
+  /** Pirates seemingly the player's struck `victim`, who blames the player. */
+  | { notice: 'framed'; country: string; victim: string }
+  /** `by`'s pirates, dressed as `as`'s, were caught striking the player's trade or wearing its colors. */
+  | { notice: 'estrangementExposed'; country: string; by: string; as: string }
   /** This year's emigrants from the mainland to the colonies. */
   | { notice: 'emigrated'; country: string; people: number }
   /** The natives of an explored province answered. */

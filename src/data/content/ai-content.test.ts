@@ -109,3 +109,127 @@ test("ai.json's raid months are months of the calendar", () => {
     'common/ai.json: profiles.0.habits.raids.months: no month 13 in the calendar',
   ])
 })
+
+test('ai.json loads weights, meter targets and the Kush temperaments', async () => {
+  const { rules } = await loadBaseContent()
+  const weights = (
+    gold: number,
+    stability: number,
+    meter: number,
+    relations: number,
+    land: number,
+    safety: number,
+  ) => ({
+    gold: fixed(gold),
+    stability: fixed(stability),
+    meter: fixed(meter),
+    relations: fixed(relations),
+    land: fixed(land),
+    safety: fixed(safety),
+  })
+  const of = (country: string) => profileOf(rules, country)
+  expect(of('himesh').weights).toEqual(weights(3, 1, 1, 0.2, 10, 15))
+  expect(of('aidmir').weights).toEqual(weights(3, 1, 2, 0.2, 15, 15))
+  expect(of('leon').weights).toEqual(weights(3, 1, 2, 0.2, 10, 15))
+  expect(of('seirone').weights).toEqual(weights(3, 1, 1.5, 0.3, 10, 15))
+  expect(of('mercia').weights).toEqual(weights(4, 1, 1, 0.3, 10, 15))
+  expect(of('muberk').weights).toEqual(weights(3, 1, 2, 0.2, 5, 25))
+  for (const c of ['black_forest', 'dagoria', 'free_aravell']) {
+    expect(of(c).weights, c).toEqual(weights(3, 1, 0, 0.2, 10, 15))
+  }
+  expect(of('aidmir').meter).toEqual({
+    id: 'legitimacy',
+    min: fixed(50),
+    max: fixed(100),
+    danger: { below: fixed(20) },
+    warFrom: fixed(40),
+  })
+  expect(of('seirone').meter).toEqual({
+    id: 'federationDominance',
+    min: fixed(90),
+    max: fixed(100),
+    danger: { below: fixed(30) },
+  })
+  expect(of('leon').meter).toEqual({
+    id: 'bond',
+    min: fixed(50),
+    max: fixed(100),
+    danger: { below: fixed(20) },
+  })
+  expect(of('mercia').meter).toEqual({ id: 'councilPower', min: fixed(50), max: fixed(69) })
+  expect(of('muberk').meter).toEqual({
+    id: 'balanceOfPower',
+    min: fixed(40),
+    max: fixed(59),
+    danger: { below: fixed(15), above: fixed(85) },
+  })
+  expect(of('himesh').meter).toEqual({
+    id: 'casteRigidity',
+    min: fixed(60),
+    max: fixed(100),
+    war: { min: fixed(0), max: fixed(40) },
+  })
+  for (const c of ['black_forest', 'dagoria', 'free_aravell']) expect(of(c).meter, c).toBeNull()
+  expect(of('himesh').habits.temperament).toEqual({
+    kinds: [
+      {
+        id: 'content',
+        chance: percent(50),
+        attacks: 'rivals',
+        pactsWithNeighbours: true,
+        decisions: [],
+      },
+      {
+        id: 'ambitious',
+        chance: percent(35),
+        pactsWithNeighbours: false,
+        decisions: [{ id: 'claim_kush_throne', strengthRatio: fixed(1.5) }],
+      },
+      {
+        id: 'zealous',
+        chance: percent(15),
+        attacks: 'rivalsAndNeighbours',
+        pactsWithNeighbours: false,
+        decisions: [
+          { id: 'claim_kush_throne', strengthRatio: fixed(1) },
+          { id: 'form_kush_empire' },
+        ],
+      },
+    ],
+  })
+  expect(of('aidmir').habits.suppression).toEqual({ below: fixed(50) })
+  expect(of('leon').habits.colonizes).toEqual({ sites: 2 })
+  expect(of('mercia').habits).toEqual({ raids: { months: [4, 5, 6] } })
+  expect(rules.ai.choices).toEqual({
+    localStabilityShare: fixed(0.25),
+    bonusPerPercent: fixed(0.5),
+    treatyAsRelation: fixed(10),
+    taskChance: percent(50),
+  })
+})
+
+test("checkAi refuses temperament chances that don't add up to 100, unknown decisions and meters", () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  const profile = broken.profiles[0]! as (typeof broken.profiles)[number] & Record<string, unknown>
+  profile.habits = {
+    temperament: {
+      kinds: [
+        { id: 'calm', chancePercent: 50, decisions: [] },
+        { id: 'bold', chancePercent: 40, decisions: [{ id: 'coup' }, { id: 'royal_festival' }] },
+      ],
+    },
+  }
+  broken.profiles.push({ ...structuredClone(broken.profiles[1]!), id: 'testers' })
+  const testers = broken.profiles.at(-1)! as (typeof broken.profiles)[number] &
+    Record<string, unknown>
+  testers.meter = { id: 'gloom', min: 0, max: 50 }
+  const generic = broken.profiles[1]! as (typeof broken.profiles)[number] & Record<string, unknown>
+  generic.meter = { id: 'mood', min: 0, max: 50 }
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: profiles.0.habits.temperament: chances add up to 90, not 100',
+    'common/ai.json: profiles.0.habits.temperament.kinds.1.decisions: unknown decision "coup"',
+    `common/ai.json: profiles.1.meter.id: "${broken.profiles[1]!.id}" is no faction with the meter "mood"`,
+    'common/ai.json: profiles.3.meter.id: "testers" is no faction with the meter "gloom"',
+  ])
+})

@@ -8,9 +8,11 @@ import { REBELS } from './military'
 import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
 import {
   addArmy,
+  mastersAiRules,
   onlyArmies,
   setStock,
   testRules,
+  withRegionValue,
   withEast,
   withProvince,
   withRules,
@@ -458,4 +460,63 @@ test('the AI day moves its due armies', () => {
   while (!armyDue(s, rules, army(s, 'army-1'))) s = { ...s, day: s.day + 1 }
   const after = aiDay(s, rules)
   expect(army(after, 'army-1').path).toEqual(['a'])
+})
+
+/** North (the masters), rich, manned, slaves at a, both its regions' grip at `grip`, south's ten knights at c. */
+function masters(grip: number): { r: GameRules; s: GameState } {
+  const r = mastersAiRules()
+  let s = onlyArmies(newGame(r, 1, null, { ai: true }), [])
+  s = manned(setStock(earning(s, 'north', 10), 'north', 'gold', fixed(1000)), 'north')
+  s = withProvince(s, 'a', { slaves: 100_000 })
+  s = addArmy(
+    s,
+    r,
+    'army-9',
+    'south',
+    'c',
+    Array.from({ length: 10 }, () => 'knight'),
+  )
+  s = withRegionValue(s, 'north', 'grip', 'r1', fixed(grip))
+  return { r, s: withRegionValue(s, 'north', 'grip', 'r2', fixed(grip)) }
+}
+
+test('Aidmir recruits no Slave Infantry while its legitimacy is low', () => {
+  const units = (grip: number, lowest = grip) => {
+    const { r, s } = masters(grip)
+    const low = withRegionValue(s, 'north', 'grip', 'r1', fixed(lowest))
+    return recruitMoves(low, r, 'north').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  }
+  // At 60 thralls give the most strength for their gold, as before.
+  expect(units(60)[0]).toBe('thrall')
+  expect(units(60, 40)).not.toContain('thrall')
+  expect(units(60, 40).length).toBeGreaterThan(0)
+})
+
+test("Aidmir's armies stand where legitimacy is lowest", () => {
+  const { r, s: base } = masters(60)
+  let s = withRegionValue(base, 'north', 'grip', 'r1', fixed(30))
+  s = withRegionValue(s, 'north', 'grip', 'r2', fixed(45))
+  s = addArmy(s, r, 'army-1', 'north', 'a', ['levy'])
+  s = addArmy(s, r, 'army-2', 'north', 'b', ['levy'])
+  s = addArmy(s, r, 'army-3', 'north', 'e', ['thrall'])
+  // Lowest first, one army each: army 1 to r1 (b), army 2 to r2 (e).
+  expect(armyOrder(s, r, army(s, 'army-1'))).toEqual({ type: 'moveArmy', army: 'army-1', to: 'b' })
+  expect(armyOrder(s, r, army(s, 'army-2'))).toEqual({ type: 'moveArmy', army: 'army-2', to: 'e' })
+  // An army with slave regiments can't hold a region down: it keeps its station, as without the habit.
+  const plain: GameRules = {
+    ...r,
+    ai: {
+      ...r.ai,
+      profiles: r.ai.profiles.map((p) => (p.id === 'masters' ? { ...p, habits: {} } : p)),
+    },
+  }
+  expect(armyOrder(s, r, army(s, 'army-3'))).toEqual(armyOrder(s, plain, army(s, 'army-3')))
+  expect(armyOrder(s, r, army(s, 'army-3'))).toEqual({ type: 'moveArmy', army: 'army-3', to: 'a' })
+  // At war, an army with nothing to besiege holds its region down all the same.
+  const war = withWar(s, ['north'], ['south'])
+  expect(armyOrder(war, r, army(war, 'army-2'))).toEqual({
+    type: 'moveArmy',
+    army: 'army-2',
+    to: 'e',
+  })
 })

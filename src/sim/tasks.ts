@@ -45,12 +45,18 @@ function taskMet(
 const taskRules = (rules: GameRules, id: string): TaskRules | undefined =>
   rules.events.tasks.find((t) => t.id === id)
 
-/** The day's check of the player's open tasks, in the order started. */
+/** The day's check of every country's open tasks, in list order, each in the order started. */
 export function tasksDay(state: GameState, rules: GameRules): GameState {
-  const country = state.player
-  if (country === null) return state
+  let s = state
+  for (const country of rules.countries) {
+    if ((s.countries[country]?.tasks.length ?? 0) > 0) s = countryTasksDay(s, rules, country)
+  }
+  return s
+}
+
+/** `country`'s open tasks checked; only the player hears how one ended. */
+function countryTasksDay(state: GameState, rules: GameRules, country: string): GameState {
   const open = state.countries[country]?.tasks ?? []
-  if (open.length === 0) return state
   let s = state
   for (const task of open) {
     const rule = taskRules(rules, task.task)
@@ -79,7 +85,9 @@ export function tasksDay(state: GameState, rules: GameRules): GameState {
     s = applied.state
     // A gamble's outcome goes with the notice, which tells it.
     const outcome = applied.outcome === null ? {} : { outcome: applied.outcome }
-    s = notify(s, { notice: met ? 'taskDone' : 'taskFailed', country, task: rule.id, ...outcome })
+    if (country === s.player) {
+      s = notify(s, { notice: met ? 'taskDone' : 'taskFailed', country, task: rule.id, ...outcome })
+    }
   }
   return s
 }

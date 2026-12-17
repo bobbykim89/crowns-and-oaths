@@ -29,6 +29,7 @@ ui:
       notMoving: The fleet is not moving
       nothingToMerge: No other idle fleet here to merge
       tooSmallToSplit: A fleet of one ship can't split
+      allOneKind: Its ships all sail the same waters
       deepSea: Galleys can't sail the deep sea
       noSeaPath: No sea path
       cantDock: Only your own and your allies' military ports take your fleets

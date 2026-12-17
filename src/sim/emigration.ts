@@ -11,14 +11,23 @@ import { notify } from './succession'
 // people to its colonies, twice as many while stability is low, spread over the colonies by population.
 
 /**
- * The year's emigration for the player: each mainland province not outside the economy loses round(people ×
- * share) (× times below `belowStability`); the total is shared over its colonies not outside the economy by
- * population. Slaves and the free move by their shares. People are never lost or made up.
+ * The year's emigration for every country of the emigrating faction: each mainland province not outside the
+ * economy loses round(people × share) (× times below `belowStability`); the total is shared over its colonies
+ * not outside the economy by population. Slaves and the free move by their shares. People are never lost or
+ * made up. Only the player hears how many left.
  */
 export function emigrationYear(state: GameState, rules: GameRules): GameState {
   const rule = rules.factions.emigration
-  const country = state.player
-  if (!rule || country === null || factionOf(rules, country) !== rule.faction) return state
+  if (!rule) return state
+  let s = state
+  for (const country of rules.countries) {
+    if (factionOf(rules, country) === rule.faction) s = countryEmigration(s, rules, country)
+  }
+  return s
+}
+
+function countryEmigration(state: GameState, rules: GameRules, country: string): GameState {
+  const rule = rules.factions.emigration!
   const here = state.countries[country]
   if (!here) return state
   const working = ownedBy(state, rules, country)
@@ -49,5 +58,8 @@ export function emigrationYear(state: GameState, rules: GameRules): GameState {
     const p = provinces[key]!
     provinces[key] = withPopulation(p, p.population + arriving[i]!)
   })
-  return notify({ ...state, provinces }, { notice: 'emigrated', country, people: total })
+  const moved = { ...state, provinces }
+  return country === moved.player
+    ? notify(moved, { notice: 'emigrated', country, people: total })
+    : moved
 }

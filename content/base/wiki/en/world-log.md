@@ -2,7 +2,7 @@
 title: The World log
 topic: controls
 order: 7
-keywords: world log, log, news, history, events abroad, wars declared, peace, coalition, treaties, raids, notices, l
+keywords: world log, log, news, history, events abroad, wars declared, peace, coalition, treaties, raids, notices, l, great revolts, colonies, decisions, federation
 ---
 
 {key:panel.worldLog} opens the World log: what has happened between countries anywhere, newest first, each
@@ -17,6 +17,10 @@ with its date. It records:
 - **Raids:** a fleet's [raid](wiki:operations) on a country's shore, the first day it takes something from
   them ("Mercia raided the shores of Muberk off Saltmere"). Your own raids are recorded without a notice; a
   raid on your shore comes as one.
+- **Great revolts** risen, put down or broken away (see [Great revolts](wiki:great-revolts)).
+- **Colonies** settled ("Leon settled Ombrasi", see [Colonization](wiki:colonization)).
+- **A member leaving** Seirone's federation.
+- **Decisions** that commit a country for good, yours included ("Himesh decided: Claim the Kush Throne").
 
 Click an entry to open the [Diplomacy](wiki:diplomacy) panel on the country it names first. The toggle at the
 top shows only the entries that touch you.

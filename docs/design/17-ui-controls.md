@@ -308,7 +308,10 @@ Dialogs ask the player to join an ally's war (Join / Refuse), to answer an AI's 
 leave by a separate peace. Built in Phase 13b, a dialog also asks the player to sign a treaty another country
 proposes (Sign / Decline); Sign is greyed with the reason when the treaty no longer holds. The Military panel lists each of the player's wars as a row (sides, war points, war
 weariness, Make peace or Separate peace) and its truces; the Diplomacy panel shows a selected country's wars and
-truces.
+truces. Built in Phase 13d, the log also shows great revolts (risen, beaten, broken away), colonies settled,
+members leaving a federation and every country's committing decisions ("{country} decided: {decision}"), and
+notices tell a player whose shore was raided by another's Raiders, or whose cargo or colors were used in an
+Estrangement.
 
 All hotkeys can be rebound in Settings. All bindings live in one table, so no two actions can share a key.
 
