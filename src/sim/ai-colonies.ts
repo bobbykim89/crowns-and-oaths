@@ -16,7 +16,8 @@ const SHORT_OF = new Set(['ui.event.needGold', 'ui.event.needFood', 'ui.colony.n
  * site of its own (in map order) it may settle, else, with fewer than `sites` sites, exploring the native
  * province next to its colonies whose exploring costs least (ties to map order); each only when its gold covers
  * `reserveMonths` of last month's expenses plus the cost. An explored site it can settle but can't yet afford
- * is saved for, not passed over.
+ * is saved for, not passed over; one it can't settle for another reason (natives hold it) is passed over and
+ * doesn't count toward `sites`.
  */
 export function colonyMove(state: GameState, rules: GameRules, country: string): Command | null {
   const sites = profileOf(rules, country).habits.colonizes?.sites
@@ -29,11 +30,14 @@ export function colonyMove(state: GameState, rules: GameRules, country: string):
   for (const p of rules.provinces) {
     const site = state.colonization[p.key]
     if (site?.country !== country) continue
-    mine++
-    if (site.stage !== 'explored') continue
+    if (site.stage !== 'explored') {
+      mine++
+      continue
+    }
     const settle: ColonyCommand = { type: 'settle', province: p.key }
     const refusal = colonyCommandRefusal(state, rules, country, settle)
-    // Only what it lacks the means for is waited on; a site it can't settle otherwise (natives hold it) is not.
+    // Only what it lacks the means for is waited on; a site it can't settle otherwise (natives hold it) is
+    // neither waited on nor counted toward `sites`, so resisting natives can't stop its colonization.
     if (refusal !== null && !SHORT_OF.has(refusal.reason)) continue
     return refusal === null && covered(settle) ? settle : null
   }

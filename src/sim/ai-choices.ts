@@ -1,9 +1,18 @@
 import { attacksOf, meterTargetOf } from './ai-factions'
 import { isFriend, isRival, profileOf, rivalOf } from './ai-rules'
 import { landNeighbours, readyForWar } from './ai-war'
-import { isFederation } from './diplomacy'
+import { isFederation, relationOf } from './diplomacy'
 import type { EventTargets } from './economy-state'
-import { effectFood, effectGold, monthOfTax } from './event-effects'
+import {
+  effectFood,
+  effectGold,
+  estrangementCast,
+  estrangementChance,
+  monthOfTax,
+  raiderChance,
+  raiderPlunder,
+  raiderShores,
+} from './event-effects'
 import type { Effect, EventOption, GameEvent, PlainEffect } from './event-rules'
 import { factionOf, metersOf } from './faction-rules'
 import { mul, toNumber, type Fixed } from './fixed'
@@ -138,15 +147,73 @@ function effectScore(
     }
     case 'gamble':
       return effect.outcomes.reduce((sum, o) => sum + n(o.chance) * plain(o.effects), 0)
-    case 'raiders':
-    case 'estrangement':
-      return (
-        n(effect.chance) * plain(effect.success.effects) +
-        (1 - n(effect.chance)) * plain(effect.failure.effects)
-      )
+    case 'raiders': {
+      // Each shore equally likely, at its own chance: success brings its plunder, failure costs relations
+      // with its owner and perhaps a claim on us.
+      const shores = raiderShores(state, rules, country, effect.targets)
+      if (shores.length === 0) return 0
+      const each = shores.map((shore) => {
+        const chance = n(raiderChance(state, rules, effect, shore))
+        const plunder = goldScore(state, rules, country, raiderPlunder(state, rules, effect, shore))
+        const owner = state.provinces[shore]!.owner!
+        const caught = exposedScore(
+          state,
+          rules,
+          country,
+          owner,
+          effect.relation,
+          effect.claimBelow,
+        )
+        return (
+          chance * (plunder + plain(effect.success.effects)) +
+          (1 - chance) * (caught + plain(effect.failure.effects))
+        )
+      })
+      return each.reduce((sum, v) => sum + v, 0) / shores.length
+    }
+    case 'estrangement': {
+      // Each victim equally likely, then each disguise: failure costs relations with both and perhaps claims.
+      const { among, victims } = estrangementCast(state, rules, country, effect.targets)
+      if (victims.length === 0 || among.length < 2) return 0
+      const each = victims.map((victim) => {
+        const chance = n(estrangementChance(state, rules, effect, victim))
+        const disguises = among.filter((c) => c !== victim)
+        const caught = disguises.map(
+          (disguise) =>
+            exposedScore(state, rules, country, victim, effect.exposed, effect.claimBelow) +
+            exposedScore(state, rules, country, disguise, effect.exposed, effect.claimBelow),
+        )
+        const meanCaught = caught.reduce((sum, v) => sum + v, 0) / disguises.length
+        return (
+          chance * plain(effect.success.effects) +
+          (1 - chance) * (meanCaught + plain(effect.failure.effects))
+        )
+      })
+      return each.reduce((sum, v) => sum + v, 0) / victims.length
+    }
     default:
       return 0
   }
+}
+
+/**
+ * What being caught costs `country` with `other`: `relation` (negative) by its standing with them, and minus
+ * `safety` when that leaves the relation below `claimBelow`, where they gain a claim on it.
+ */
+function exposedScore(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  other: string,
+  relation: Fixed,
+  claimBelow: Fixed,
+): number {
+  const { weights } = profileOf(rules, country)
+  const claim = relationOf(state, country, other) + relation < claimBelow
+  return (
+    toNumber(relation) * toNumber(weights.relations) * standing(state, rules, country, other) -
+    (claim ? toNumber(weights.safety) : 0)
+  )
 }
 
 /**

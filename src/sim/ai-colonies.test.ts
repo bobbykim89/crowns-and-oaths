@@ -122,6 +122,32 @@ test('Leon waits while its gold is below the reserve plus the cost', () => {
   expect(colonyMove(natives, r, 'north')).toEqual({ type: 'explore', province: 'h' })
 })
 
+test("sites natives hold don't count toward Leon's two", () => {
+  const r = leonRules()
+  const native = (province: string) => ({
+    id: `army-${province}`,
+    country: REBELS,
+    number: 1,
+    province,
+    regiments: [],
+    commander: null,
+    morale: 0,
+    path: [],
+    progress: 0,
+    retreating: false,
+  })
+  const s = { ...leon(r), colonization: { g: site('explored'), h: site('explored') } }
+  const held = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: { ...s.military.armies, 'army-g': native('g'), 'army-h': native('h') },
+    },
+  }
+  // Both its explored sites resist it, so it explores the next native land rather than stop for good.
+  expect(colonyMove(held, r, 'north')).toEqual({ type: 'explore', province: 'i' })
+})
+
 test('a country without the habit colonizes nothing', () => {
   expect(colonyMove(leon(leonRules(null)), leonRules(null), 'north')).toBeNull()
 })
