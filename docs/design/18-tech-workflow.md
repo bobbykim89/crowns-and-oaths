@@ -133,6 +133,15 @@ problem stops the game at an error screen listing each one as `file: field: mess
 from English YAML through localization keys. See
 [Modding, Content and Localization](19-modding-content-localization.md).
 
+Saves (Phase 14b) live in `saves/` in Electron's user-data folder, kept by the main process
+(`src/app/main/save-store.ts`). The window reaches them through the preload bridge `window.gameSaves`
+(list, write, read and remove, by file name only), and `src/data/saves/` checks a save's header with Zod and
+decodes its state. Each renderer build is stamped with the game version from `package.json` and a build ID: the
+first 12 characters of the git commit in production builds (or `CROWNS_BUILD_ID` when set), and `test` in
+development, test and e2e builds. A save records both and the base pack's version, and loads only in a game that
+matches all three. e2e launches point the user-data folder at a new temporary folder through
+`CROWNS_USER_DATA_DIR`.
+
 The map's shapes come from a painted image, `map/provinces.png` (Phase 4b). The loader decodes it with
 exact colors (fast-png, no color management), gives each pixel its province, and traces each border once,
 simplified and shared by both neighbors, so the PixiJS renderer draws outlines that always meet. Clicking a

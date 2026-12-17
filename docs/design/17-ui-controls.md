@@ -11,12 +11,15 @@ Everything else on this page is **(Proposed)**.
 
 ## Screens
 
-Built in Phase 14a:
+Built in Phase 14a; saving and loading in 14b:
 
 ```mermaid
 flowchart LR
     Title[Title screen] --> New[New game]
-    Title -.-> Load[Load game, 14b]
+    Title --> Continue[Continue: the newest save]
+    Title --> Load[Load game]
+    Continue --> Main
+    Load --> Main
     Title -.-> Settings[Settings, 14c]
     Title --> Quit[Quit]
     New --> Select[Faction select: map, summary, difficulty]
@@ -28,10 +31,10 @@ flowchart LR
     Summary -- Back to title --> Title
 ```
 
-- **Title screen:** the game's name, then Continue, New game, Load, Settings and Quit. Continue, Load and
-  Settings are greyed until Phases 14b and 14c.
+- **Title screen:** the game's name, then Continue, New game, Load, Settings and Quit. Continue is greyed when no save
+  can load. Settings is greyed until Phase 14c.
 - **Game menu:** Resume, Save, Load, Settings, Exit to title and Exit Game. Exit to title asks first ("Leave
-  this game? Its progress will be lost.", Leave or Stay). After the player keeps playing past year 500, the
+  this game? Progress since your last save is lost.", Leave or Stay). After the player keeps playing past year 500, the
   menu also has **End campaign**, which asks first and then shows the summary.
 - **Year 500:** on 1 January 500 a dialog asks to end the campaign or keep playing; it comes once.
 - **End-of-campaign summary:** one screen, shown by ending the campaign and by game over (titled "The realm
@@ -248,7 +251,7 @@ the right.
   **Build** list of every building with its gold, goods and days there. A building the province can't take
   is greyed with the reason (for example "Not on Shore"); when Build itself is refused (not enough gold or
   goods, no free slot, already building), the button is greyed and its tooltip says why.
-- **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings and Exit Game. It is **modal**: while
+- **Game menu** (Esc when nothing is open): Resume, Save, Load, Settings, Exit to title and Exit Game. It is **modal**: while
   it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
 - **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the army or
   province panel (one is shown at a time). With nothing open, it opens the game menu.
@@ -398,4 +401,23 @@ Built in Phase 4a (2026-12-02).
 
 ## Saving
 
-- Manual saves, a quick save, and an autosave every year (keeping the last 3).
+Built in Phase 14b (2026-12-17).
+
+- **Named saves** from the game menu's Save: the name box starts as "{country}, {date}", trimmed and at most
+  60 characters; a name a named save already has asks before saving over it (names differing in case are
+  different saves). A save that fails says "The game couldn't be saved" and the dialog stays open.
+- **Quick save:** Ctrl+S, one slot, no questions; a notice says "Game saved".
+- **Autosave:** each new year (even when a fast frame runs past 1 January), not on the day a game started or
+  loaded. The last 3 are kept, the oldest by save time overwritten.
+- **Load** (title screen and game menu) lists every save newest first, with its name, country, in-game date and
+  when it was saved; the quick save and autosaves are marked. From the game menu it asks first. Any save can be
+  deleted after a question. Esc on Save or Load goes back to the game menu. **Continue** loads the newest save
+  that can load.
+- **Files:** one gzip file per save in `saves/` in the user-data folder, holding a header line (JSON) and the
+  state (JSON). The file name comes from the save's kind, never from its name: `quick.crowns`,
+  `autosave-1.crowns` to `autosave-3.crowns`, and `save-` plus the first 16 hex digits of the SHA-256 of a
+  named save's name. Writes go to a `.tmp` file and are renamed, so a crash never leaves half a save.
+- **Refusals:** a save made by another game version, base pack version or build shows greyed with the reason
+  ("Made with version 0.0.9; this is 0.1.0", "Made with base pack version …", "Made with another build of the
+  game"), and a file that can't be read says "This file is damaged". Refused saves can still be deleted.
+  Until release, saves from other versions are refused rather than converted.
