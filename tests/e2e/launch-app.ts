@@ -1,5 +1,5 @@
 import { rmSync } from 'node:fs'
-import { mkdtemp } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import {
@@ -8,10 +8,23 @@ import {
   type ElectronApplication,
   type Page,
 } from '@playwright/test'
+import { encodeSaveFile, saveFileFor } from '../../src/app/main/save-store'
+import type { SaveHeader } from '../../src/data/saves/save-file'
 
 /** A new, empty user-data folder for one launch of the app, so a test never touches the player's saves. */
 export function newUserData(): Promise<string> {
   return mkdtemp(join(tmpdir(), 'crowns-e2e-'))
+}
+
+/** Writes a save into `userData`'s saves folder, named as the app names it, before the app launches. */
+export async function writeSaveFile(
+  userData: string,
+  header: SaveHeader,
+  state: string,
+): Promise<void> {
+  const dir = join(userData, 'saves')
+  await mkdir(dir, { recursive: true })
+  await writeFile(join(dir, saveFileFor(header, [])), encodeSaveFile(header, state))
 }
 
 /**
