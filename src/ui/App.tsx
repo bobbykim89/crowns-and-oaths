@@ -93,6 +93,7 @@ import { EventPopup } from './EventPopup'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { GameMenu } from './GameMenu'
+import { YearEndDialog } from './YearEndDialog'
 import { PeaceDialog } from './PeaceDialog'
 import { useMapCover } from './map-cover'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
@@ -133,6 +134,8 @@ export interface AppProps {
   startGame?: GameState
   /** Leaves the game for the title screen. */
   onExitToTitle?: () => void
+  /** The campaign ended, by the player's choice or because the realm fell (`fallen`): the summary follows. */
+  onCampaignEnd?: (game: GameState, fallen: boolean) => void
 }
 
 const randomSeed = () => crypto.getRandomValues(new Uint32Array(1))[0]!
@@ -149,6 +152,7 @@ export function App({
   frames = animationFrames,
   startGame,
   onExitToTitle,
+  onCampaignEnd,
 }: AppProps) {
   const { map } = content
   const [state, dispatch] = useReducer(uiReducer, content.wiki.start, createInitialUiState)
@@ -229,6 +233,14 @@ export function App({
   const shadesKey = stabilitySignature(game)
   const gameRef = useRef(game)
   gameRef.current = game
+  // The realm fell at a day's end: the campaign is over, and the summary follows.
+  const endRef = useRef(onCampaignEnd)
+  endRef.current = onCampaignEnd
+  const fallen = game.campaign.fallen
+  useEffect(() => {
+    if (fallen) endRef.current?.(gameRef.current, true)
+  }, [fallen])
+  const asking = game.campaign.yearEnd === 'asking' && !fallen
   const shades = useMemo(
     () => stabilityShades(gameRef.current, content.rules, provinceIds),
     // The signature stands for the game here.
@@ -642,7 +654,7 @@ export function App({
       <WikiLinksProvider value={wikiLinks}>
         <div className="app">
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
-          <div className="screen" inert={state.menuOpen} data-tooltip-layer>
+          <div className="screen" inert={state.menuOpen || asking} data-tooltip-layer>
             <TopBar
               state={state}
               date={date}
@@ -673,7 +685,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || state.peaceWar !== null}
+                inputBlocked={state.menuOpen || state.peaceWar !== null || asking}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -917,6 +929,17 @@ export function App({
               onAction={handleAction}
               onExit={() => windowApi.quit()}
               onExitToTitle={() => onExitToTitle?.()}
+              onEndCampaign={
+                game.campaign.yearEnd === 'kept'
+                  ? () => onCampaignEnd?.(gameRef.current, false)
+                  : undefined
+              }
+            />
+          )}
+          {asking && !state.menuOpen && (
+            <YearEndDialog
+              onEnd={() => onCampaignEnd?.(gameRef.current, false)}
+              onKeep={() => apply(player, { type: 'keepPlaying' })}
             />
           )}
         </div>

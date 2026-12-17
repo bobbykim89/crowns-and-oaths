@@ -7,6 +7,7 @@ import { ContentProvider } from './content-context'
 import type { MapViewProps } from './MapView'
 import { FactionSelect } from './FactionSelect'
 import { MapView } from './MapView'
+import { SummaryScreen } from './SummaryScreen'
 import { TitleScreen } from './TitleScreen'
 import type { FrameSource } from './use-game-clock'
 
@@ -19,8 +20,12 @@ export interface ShellProps {
   frames?: FrameSource
 }
 
-/** Which screen shows: the title, faction select, or a game from its start. */
-export type Screen = { kind: 'title' } | { kind: 'select' } | { kind: 'game'; start: GameState }
+/** Which screen shows: the title, faction select, a game from its start, or a game's summary at its end. */
+export type Screen =
+  | { kind: 'title' }
+  | { kind: 'select' }
+  | { kind: 'game'; start: GameState }
+  | { kind: 'summary'; game: GameState; fallen: boolean }
 
 /**
  * The screens around a game: the title, faction select, and the game itself. Each game mounts a fresh App, so nothing of the
@@ -46,12 +51,15 @@ export function Shell({ windowApi, content, MapComponent = MapView, frames }: Sh
         frames={frames}
         startGame={screen.start}
         onExitToTitle={() => setScreen({ kind: 'title' })}
+        onCampaignEnd={(game, fallen) => setScreen({ kind: 'summary', game, fallen })}
       />
     )
   }
   return (
     <ContentProvider content={content}>
-      {screen.kind === 'select' ? (
+      {screen.kind === 'summary' ? (
+        <SummaryScreen game={screen.game} onBack={() => setScreen({ kind: 'title' })} />
+      ) : screen.kind === 'select' ? (
         <FactionSelect
           content={content}
           MapComponent={MapComponent}

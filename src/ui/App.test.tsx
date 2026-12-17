@@ -108,6 +108,7 @@ function renderApp(
     strict?: boolean
     content?: typeof content
     startGame?: GameState
+    onCampaignEnd?: (game: GameState, fallen: boolean) => void
   } = {},
 ) {
   const calls: string[] = []
@@ -123,6 +124,7 @@ function renderApp(
       frames={options.frames ?? manualFrames().source}
       seed={options.seed ?? 2}
       startGame={options.startGame}
+      onCampaignEnd={options.onCampaignEnd}
     />
   )
   render(options.strict ? <StrictMode>{app}</StrictMode> : app)
@@ -1146,4 +1148,59 @@ test('R opens the Research panel, and clicking an open level makes it the active
   })
   expect(screen.getByTestId('research-active').textContent).toContain('Crop Rotation I')
   expect(screen.getByTestId('stat-research').className).not.toContain('warning')
+})
+
+test('the year-500 dialog: Keep playing closes it and End campaign moves to the menu', () => {
+  const g = newGame(content.rules, 2, 'seirone')
+  const ended: boolean[] = []
+  renderApp({
+    startGame: { ...g, campaign: { fallen: false, yearEnd: 'asking' } },
+    onCampaignEnd: (_, fallen) => ended.push(fallen),
+  })
+  expect(screen.getByRole('dialog', { name: 'The year 500' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep playing' }))
+  expect(screen.queryByRole('dialog', { name: 'The year 500' })).toBeNull()
+  press('menu.escape')
+  fireEvent.click(screen.getByRole('button', { name: 'End campaign' }))
+  const ask = screen.getByRole('dialog', { name: /^End the campaign\?/ })
+  fireEvent.click(within(ask).getByRole('button', { name: 'End campaign' }))
+  expect(ended).toEqual([false])
+})
+
+test('End campaign in the year-500 dialog ends it at once', () => {
+  const g = newGame(content.rules, 2, 'seirone')
+  const ended: [GameState, boolean][] = []
+  renderApp({
+    startGame: { ...g, campaign: { fallen: false, yearEnd: 'asking' } },
+    onCampaignEnd: (game, fallen) => ended.push([game, fallen]),
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'End campaign' }))
+  expect(ended).toHaveLength(1)
+  expect(ended[0]![1]).toBe(false)
+  expect(ended[0]![0].player).toBe('seirone')
+})
+
+test('game over ends the campaign the day the last province is lost', () => {
+  const f = manualFrames()
+  const g = newGame(content.rules, 2, 'seirone')
+  const provinces = Object.fromEntries(
+    Object.entries(g.provinces).map(([k, p]) => [
+      k,
+      p.owner === 'seirone' ? { ...p, owner: 'aidmir' } : p,
+    ]),
+  )
+  const ended: [GameState, boolean][] = []
+  renderApp({
+    frames: f.source,
+    startGame: { ...g, provinces },
+    onCampaignEnd: (game, fallen) => ended.push([game, fallen]),
+  })
+  expect(ended).toHaveLength(0)
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.2)
+  expect(ended).toHaveLength(1)
+  expect(ended[0]![1]).toBe(true)
+  expect(ended[0]![0].campaign.fallen).toBe(true)
+  expect(date()).toBe('2 January 149')
 })

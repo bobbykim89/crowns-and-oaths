@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render as renderBare, screen, within } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import type { ActionId } from '../data/key-bindings'
@@ -66,4 +66,38 @@ test('Exit to title asks, then leaves', () => {
   ask()
   fireEvent.click(screen.getByRole('button', { name: 'Leave' }))
   expect(left).toBe(1)
+})
+
+test('End campaign shows only once the player kept playing, and asks first', () => {
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} />)
+  expect(screen.queryByRole('button', { name: 'End campaign' })).toBeNull()
+  cleanup()
+  let ended = 0
+  render(
+    <GameMenu
+      onAction={() => {}}
+      onExit={() => {}}
+      onExitToTitle={() => {}}
+      onEndCampaign={() => ended++}
+    />,
+  )
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
+    'Resume',
+    'Save',
+    'Load',
+    'Settings',
+    'End campaign',
+    'Exit to title',
+    'Exit Game',
+  ])
+  fireEvent.click(screen.getByRole('button', { name: 'End campaign' }))
+  const ask = 'End the campaign? The game ends here and its record follows.'
+  expect(screen.getByRole('dialog', { name: ask })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Stay' }))
+  expect(ended).toBe(0)
+  fireEvent.click(screen.getByRole('button', { name: 'End campaign' }))
+  fireEvent.click(
+    within(screen.getByRole('dialog', { name: ask })).getByRole('button', { name: 'End campaign' }),
+  )
+  expect(ended).toBe(1)
 })
