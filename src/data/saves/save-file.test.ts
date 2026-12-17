@@ -1,0 +1,102 @@
+import { expect, test } from 'vitest'
+import { loadBaseContent } from '../../../tests/support/base-content'
+import { advanceDay, fireEvent, newGame, type GameState } from '../../sim'
+import {
+  decodeSave,
+  encodeState,
+  newSaveHeader,
+  readHeader,
+  saveRefusal,
+  type SaveStamp,
+} from './save-file'
+
+const { rules } = await loadBaseContent()
+const stamp: SaveStamp = { game: '0.1.0', pack: '0.1.0', build: 'test' }
+
+function days(state: GameState, n: number): GameState {
+  let s = state
+  for (let i = 0; i < n; i++) s = advanceDay(s, rules)
+  return s
+}
+
+/** `game` saved and loaded again, through the header and the state text. */
+function roundTrip(game: GameState): GameState {
+  const header = newSaveHeader(game, stamp, 'manual', 'A save', 1_000)
+  const loaded = decodeSave(JSON.parse(JSON.stringify(header)), encodeState(game), stamp)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  return loaded.game
+}
+
+test('a state survives encoding and decoding, as the same JSON', () => {
+  const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
+  expect(JSON.stringify(roundTrip(game))).toBe(JSON.stringify(game))
+})
+
+test(
+  'a game played a year, saved, loaded and played another year equals one played two years straight',
+  () => {
+    const start = newGame(rules, 7, 'seirone', { ai: true })
+    const year = days(start, 365)
+    const straight = days(year, 365)
+    const loaded = days(roundTrip(year), 365)
+    // JSON keeps no -0 and no undefined properties, and neither changes play.
+    expect(JSON.stringify(loaded)).toBe(JSON.stringify(straight))
+  },
+  120_000,
+)
+
+test('a save made while an event waits loads with it waiting', () => {
+  const game = fireEvent(newGame(rules, 3, 'seirone'), rules, 'seirone', 'famine', 'koskenmaa')
+  const pending = game.countries.seirone!.pending
+  expect(pending.length).toBeGreaterThan(0)
+  // The clock's hold is read from the player's pending answers, so it holds again.
+  expect(roundTrip(game).countries.seirone!.pending).toEqual(pending)
+})
+
+test('the header records the versions, the name, the country, the date and the difficulty', () => {
+  const game = newGame(rules, 3, 'leon', { difficulty: 'expert' })
+  expect(newSaveHeader(game, stamp, 'quick', 'Leon, 1 January 149', 42)).toEqual({
+    format: 1,
+    game: '0.1.0',
+    pack: '0.1.0',
+    build: 'test',
+    name: 'Leon, 1 January 149',
+    kind: 'quick',
+    country: 'leon',
+    day: game.day,
+    difficulty: 'expert',
+    savedAt: 42,
+  })
+})
+
+test('another game version, pack version or build is refused with its reason', () => {
+  const header = newSaveHeader(newGame(rules, 3, 'seirone'), stamp, 'manual', 'x', 1)
+  expect(saveRefusal(header, stamp)).toBeNull()
+  expect(saveRefusal({ ...header, game: '0.0.9' }, stamp)).toEqual({
+    kind: 'version',
+    saved: '0.0.9',
+    current: '0.1.0',
+  })
+  expect(saveRefusal({ ...header, pack: '0.0.9' }, stamp)).toEqual({
+    kind: 'pack',
+    saved: '0.0.9',
+    current: '0.1.0',
+  })
+  expect(saveRefusal({ ...header, build: '1b99ec286c0a' }, stamp)).toEqual({ kind: 'build' })
+})
+
+test('a damaged header or state is reported, not thrown', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const header = newSaveHeader(game, stamp, 'manual', 'x', 1)
+  const noDay: Partial<typeof header> = { ...header }
+  delete noDay.day
+  for (const bad of [null, {}, noDay, 'text']) {
+    expect(readHeader(bad)).toBeNull()
+    expect(saveRefusal(bad, stamp)).toEqual({ kind: 'damaged' })
+  }
+  const damaged = { ok: false, refusal: { kind: 'damaged' } }
+  expect(decodeSave(header, '{"day":', stamp)).toEqual(damaged)
+  expect(decodeSave(header, '[]', stamp)).toEqual(damaged)
+  // The state's player must be the header's country.
+  expect(decodeSave({ ...header, country: 'leon' }, encodeState(game), stamp)).toEqual(damaged)
+})

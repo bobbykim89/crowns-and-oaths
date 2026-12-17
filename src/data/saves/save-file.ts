@@ -1,0 +1,125 @@
+// What a save means: its header, whether this build may load it, and the game state it holds. The main
+// process stores the files (src/app/main/save-store.ts); this side decides what they say.
+import type { GameState } from '../../sim'
+import { z } from '../zod'
+
+/** A named save, the one quick save, or one of the yearly autosaves. */
+export type SaveKind = 'manual' | 'quick' | 'auto'
+
+/** What a save must match to load: the game version, the base pack's version and the build. */
+export interface SaveStamp {
+  game: string
+  pack: string
+  build: string
+}
+
+/** A save's first line: read alone, so the save list opens without reading any state. */
+export interface SaveHeader extends SaveStamp {
+  format: 1
+  name: string
+  kind: SaveKind
+  /** The player's country ID. */
+  country: string
+  /** The in-game day. */
+  day: number
+  difficulty: string
+  /** When it was saved, in real milliseconds since 1970. */
+  savedAt: number
+}
+
+/** Why a save can't load. */
+export type SaveRefusal =
+  | { kind: 'version'; saved: string; current: string }
+  | { kind: 'pack'; saved: string; current: string }
+  | { kind: 'build' }
+  | { kind: 'damaged' }
+
+const headerSchema = z
+  .object({
+    format: z.literal(1),
+    game: z.string(),
+    pack: z.string(),
+    build: z.string(),
+    name: z.string(),
+    kind: z.enum(['manual', 'quick', 'auto']),
+    country: z.string(),
+    day: z.number().int(),
+    difficulty: z.string(),
+    savedAt: z.number(),
+  })
+  .strict()
+
+// The build ID already says the code that wrote the state is the code reading it, so only the top level is
+// checked: enough to tell a damaged file from a game.
+const stateSchema = z
+  .object({
+    day: z.number().int(),
+    player: z.string(),
+    countries: z.record(z.string(), z.unknown()),
+    records: z.record(z.string(), z.unknown()),
+    campaign: z.object({}).passthrough(),
+  })
+  .passthrough()
+
+/** The header for saving `game` now (`savedAt`, real milliseconds) as a `kind` save named `name`. */
+export function newSaveHeader(
+  game: GameState,
+  stamp: SaveStamp,
+  kind: SaveKind,
+  name: string,
+  savedAt: number,
+): SaveHeader {
+  return {
+    format: 1,
+    game: stamp.game,
+    pack: stamp.pack,
+    build: stamp.build,
+    name,
+    kind,
+    country: game.player ?? '',
+    day: game.day,
+    difficulty: game.difficulty,
+    savedAt,
+  }
+}
+
+/** The game state as a save holds it: JSON, which keeps all of it, the dice included. */
+export function encodeState(game: GameState): string {
+  return JSON.stringify(game)
+}
+
+/** `header` as a save header, or null when it isn't one. */
+export function readHeader(header: unknown): SaveHeader | null {
+  const parsed = headerSchema.safeParse(header)
+  return parsed.success ? parsed.data : null
+}
+
+/** Why a save with `header` can't load in this build (`stamp`), or null when it can. */
+export function saveRefusal(header: unknown, stamp: SaveStamp): SaveRefusal | null {
+  const read = readHeader(header)
+  if (read === null) return { kind: 'damaged' }
+  if (read.game !== stamp.game) return { kind: 'version', saved: read.game, current: stamp.game }
+  if (read.pack !== stamp.pack) return { kind: 'pack', saved: read.pack, current: stamp.pack }
+  if (read.build !== stamp.build) return { kind: 'build' }
+  return null
+}
+
+/** The game a save holds, or why it can't load. Never throws. */
+export function decodeSave(
+  header: unknown,
+  state: string,
+  stamp: SaveStamp,
+): { ok: true; game: GameState } | { ok: false; refusal: SaveRefusal } {
+  const refusal = saveRefusal(header, stamp)
+  if (refusal !== null) return { ok: false, refusal }
+  const damaged = { ok: false as const, refusal: { kind: 'damaged' as const } }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(state)
+  } catch {
+    return damaged
+  }
+  const checked = stateSchema.safeParse(parsed)
+  if (!checked.success || checked.data.player !== readHeader(header)!.country) return damaged
+  return { ok: true, game: parsed as GameState }
+}
