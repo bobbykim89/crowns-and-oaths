@@ -170,6 +170,32 @@ ui:
     end: 'End campaign'
     keep: 'Keep playing'
     ask: 'End the campaign? The game ends here and its record follows.'
+  saves:
+    title: Load
+    saveTitle: Save
+    name: Name
+    save: Save
+    load: Load
+    delete: Delete
+    back: Back
+    none: No saves yet
+    quick: Quick save
+    auto: Autosave
+    savedAt: 'Saved {when}'
+    unreadable: Unreadable save
+    defaultName: '{country}, {date}'
+    refused:
+      version: 'Made with version {saved}; this is {current}'
+      pack: 'Made with base pack version {saved}; this is {current}'
+      build: Made with another build of the game
+      damaged: This file is damaged
+    overwriteAsk: 'A save named {name} already exists. Save over it?'
+    overwrite: Save over it
+    cancel: Cancel
+    deleteAsk: "Delete {name}? It can't be undone."
+    loadAsk: 'Load {name}? Progress since your last save is lost.'
+    saved: Game saved
+    failed: "The game couldn't be saved"
   titleScreen:
     name: Crowns and Oaths
     continue: Continue

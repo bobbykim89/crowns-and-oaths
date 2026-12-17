@@ -44,6 +44,12 @@ describe('createText', () => {
     ['s.other', '{count} seconds'],
   ])
 
+  test('dateTime formats a real moment in the language', () => {
+    const when = createText(table).dateTime(Date.UTC(2026, 11, 17, 12))
+    expect(when).toContain('2026')
+    expect(when).toContain('Dec')
+  })
+
   test('t fills named placeholders and leaves unknown ones', () => {
     expect(createText(table).t('tip', { name: 'Economy' })).toBe('Economy ({key})')
   })
