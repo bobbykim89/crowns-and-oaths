@@ -126,6 +126,20 @@ test('Esc backs out when it has its own key', async () => {
   expect(none.onBack).toHaveBeenCalledTimes(1)
 })
 
+test('Esc while the Delete question is open cancels the question', async () => {
+  const saves = await folder([{ game: seirone, name: 'Mine', savedAt: 1_000 }])
+  const { onBack } = show(saves, { escapeKey: true })
+  await rows()
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+  expect(screen.getByText("Delete Mine? It can't be undone.")).toBeTruthy()
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByText("Delete Mine? It can't be undone.")).toBeNull()
+  expect(onBack).not.toHaveBeenCalled()
+  expect(await rows()).toHaveLength(1)
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
 test('a save that turns out damaged when read is marked so, not thrown', async () => {
   const saves = await folder([{ game: seirone, name: 'Gone', savedAt: 1_000 }])
   saves.read = () => Promise.resolve(null)

@@ -46,12 +46,15 @@ export function LoadScreen({ saves, stamp, onLoad, onBack, askFirst, escapeKey }
 
   useEffect(() => {
     if (!escapeKey) return
+    // Esc answers an open question with no, and only otherwise backs out.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBack()
+      if (e.key !== 'Escape') return
+      if (asking !== null) setAsking(null)
+      else onBack()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [escapeKey, onBack])
+  }, [escapeKey, onBack, asking])
 
   // A read still going when the screen closes must load nothing: the player has gone elsewhere.
   const open = useRef(true)

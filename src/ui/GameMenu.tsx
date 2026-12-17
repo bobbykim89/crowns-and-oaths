@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import type { ActionId } from '../data/key-bindings'
-import { comingNote } from './action-info'
 import { ConfirmDialog } from './ConfirmDialog'
 import { useText } from './content-context'
 import { useButtonTooltip } from './settings-context'
@@ -39,7 +38,6 @@ export function GameMenu({
   const tooltipFor = useButtonTooltip()
   const [asking, setAsking] = useState<'leave' | 'end' | null>(null)
   const { t } = text
-  const quickSaveNote = comingNote('game.quickSave')
   return (
     <div className="menu-backdrop">
       <div
@@ -53,15 +51,7 @@ export function GameMenu({
           tooltip={tooltipFor(t(UI_TEXT.resume), 'menu.escape')}
           onPress={() => onAction('menu.escape')}
         />
-        <GameButton
-          label={t(UI_TEXT.save)}
-          tooltip={tooltipFor(
-            t(UI_TEXT.save),
-            'game.quickSave',
-            quickSaveNote === null ? undefined : t(quickSaveNote),
-          )}
-          onPress={onOpenSave}
-        />
+        <GameButton label={t(UI_TEXT.save)} tooltip={t(UI_TEXT.save)} onPress={onOpenSave} />
         <GameButton
           label={t(UI_TEXT.load)}
           tooltip={tooltipFor(t(UI_TEXT.load), null)}

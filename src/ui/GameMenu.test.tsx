@@ -51,6 +51,11 @@ test('the game menu: Resume sends Esc, Exit Game exits, Save and Load open their
   expect(exited).toBe(1)
 })
 
+test("Save's tooltip names no key", () => {
+  render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} {...opens} />)
+  expect(screen.getByTitle('Save')).toBe(screen.getByRole('button', { name: 'Save' }))
+})
+
 test('the menu lists its buttons in order', () => {
   render(<GameMenu onAction={() => {}} onExit={() => {}} onExitToTitle={() => {}} {...opens} />)
   expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual([
