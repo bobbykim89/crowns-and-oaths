@@ -62,20 +62,20 @@ test('pirate morale is 1.5 a ship on the morale scale', () => {
   expect(fleet.morale).toBe(fixed(15))
 })
 
-test('pirates fight the player and nobody else', () => {
+test("pirates fight every country's fleets", () => {
   const s = start()
   expect(navalHostile(s, PIRATES, 'north')).toBe(true)
   expect(navalHostile(s, 'north', PIRATES)).toBe(true)
-  expect(navalHostile(s, PIRATES, 'south')).toBe(false)
+  expect(navalHostile(s, PIRATES, 'south')).toBe(true)
   expect(navalHostile(s, PIRATES, PIRATES)).toBe(false)
   expect(navalHostile(s, 'north', 'south')).toBe(false)
   expect(navalHostile(withWar(s, ['north'], ['south']), 'north', 'south')).toBe(true)
 })
 
-test("pirates ignore other countries' fleets", () => {
+test("pirates fight an AI country's fleet they meet", () => {
   let s = addFleet(start(), rules, 'fleet-1', 'south', 'north_sea', ['caravel'], 'c')
   s = addPirateFleet(s, rules, 'north_sea', 2)
-  expect(days(s, 3).navy.battles).toEqual({})
+  expect(Object.values(days(s, 1).navy.battles).map((b) => b.zone)).toEqual(['north_sea'])
 })
 
 test('a player fleet meeting pirates starts a battle', () => {
@@ -168,9 +168,13 @@ function routed(r: GameRules = rules, seed = 1): GameState {
 const pirateFleets = (s: GameState) =>
   Object.values(s.navy.fleets).filter((f) => f.country === PIRATES)
 
-test("pirate waters are the zones of the player's sea routes that move something", () => {
+test("pirate waters are the zones of every country's sea routes that move something", () => {
   const s = routed()
-  expect(pirateWaters(s, rules)).toEqual(['north_sea', 'north_deep', 'south_sea'])
+  expect(pirateWaters(s, rules)).toEqual([
+    { zone: 'north_sea', owners: ['north'] },
+    { zone: 'north_deep', owners: ['north'] },
+    { zone: 'south_sea', owners: ['north'] },
+  ])
   const stopped = {
     ...s,
     trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, stopped: true })) },
@@ -207,7 +211,7 @@ test('no pirates where dominance is 50 or more', () => {
   const s = routed(sure)
   const held = {
     ...s,
-    navy: { ...s.navy, dominance: { north_sea: fixed(50), north_deep: fixed(60) } },
+    navy: { ...s.navy, dominance: { north: { north_sea: fixed(50), north_deep: fixed(60) } } },
   }
   expect(pirateFleets(spawnPiratesDay(held, sure)).map((f) => f.place)).toEqual(['south_sea'])
 })
@@ -248,6 +252,48 @@ test('the same seed gives the same pirates', () => {
     expect(a.navy.fleets).toEqual(b.navy.fleets)
     expect(a.dice).toEqual(b.dice)
   }
+})
+
+/** South (an AI) with a food route to north by sea and north with none, on the next 1st, under `r`. */
+function southRouted(r: GameRules = rules): GameState {
+  let s = setStock(newGame(r, 1, 'north'), 'south', 'gold', fixed(1000))
+  s = setStock(s, 'south', 'food', fixed(100_000))
+  const opened = applyCommand(s, r, 'south', {
+    type: 'openRoute',
+    partner: 'north',
+    good: 'food',
+    direction: 'sell',
+  })
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  s = opened.state
+  while (fromDayNumber(r.calendar, s.day).day !== 1) s = { ...s, day: s.day + 1 }
+  return s
+}
+
+test("pirates roll on an AI country's sea routes; the player doesn't hear of them", () => {
+  const sure = chanceRules(ONE)
+  const s = spawnPiratesDay(southRouted(sure), sure)
+  expect(pirateFleets(s).map((f) => f.place)).toEqual(['north_sea'])
+  expect(notices(s).filter((n) => n.notice === 'piratesAppeared')).toEqual([])
+})
+
+test("a zone crossed by several countries' routes rolls by the highest dominance there", () => {
+  const sure = chanceRules(ONE)
+  let s = southRouted(sure)
+  const north = routed(sure)
+  s = { ...s, trade: { ...s.trade, routes: [...s.trade.routes, ...north.trade.routes] } }
+  expect(pirateWaters(s, sure)[0]).toEqual({ zone: 'north_sea', owners: ['south', 'north'] })
+  const held = {
+    ...s,
+    navy: {
+      ...s.navy,
+      dominance: {
+        north: { north_sea: fixed(60), north_deep: fixed(60), south_sea: fixed(60) },
+        south: { north_sea: fixed(10), north_deep: fixed(10), south_sea: fixed(10) },
+      },
+    },
+  }
+  expect(pirateFleets(spawnPiratesDay(held, sure))).toEqual([])
 })
 
 // Sinking cargo.
@@ -360,4 +406,21 @@ test('one notice a week names the zone where most sank', () => {
   expect(sank).toEqual([
     expect.objectContaining({ notice: 'piratesSank', zone: 'south_sea', ships: 3 }),
   ])
+})
+
+test('pirates sink the cargo of the route with the most capacity through their zone, whoever owns it', () => {
+  let s = southRouted()
+  while (s.day % 7 !== 0) s = { ...s, day: s.day + 1 }
+  const routes = s.trade.routes.map(
+    (r) => ({ ...r, merchants: 2, relationship: fixed(100) }) as Route,
+  )
+  s = {
+    ...s,
+    trade: { ...s.trade, routes },
+    navy: { ...s.navy, merchant: { ...s.navy.merchant, south: { caravel: 4, carrack: 0 } } },
+  }
+  const after = sinkCargoDay(addPirateFleet(s, rules, 'north_deep', 2), rules)
+  expect(after.navy.merchant.south).toEqual({ caravel: 3, carrack: 0 })
+  expect((after.countries.south!.month.food as Record<string, number>).pirates).toBeLessThan(0)
+  expect(notices(after).filter((n) => n.notice === 'piratesSank')).toEqual([])
 })

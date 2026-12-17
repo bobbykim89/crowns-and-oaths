@@ -138,10 +138,20 @@ function coreWholeRegions(
   return provinces ? { ...state, provinces } : state
 }
 
+/** `navy` without `port`'s ship targets and their wait: a port's targets are its owner's, never the next one's. */
+function withoutPortTargets(navy: GameState['navy'], port: string): GameState['navy'] {
+  if (!(port in navy.targets) && !(port in navy.waiting)) return navy
+  const targets = { ...navy.targets }
+  const waiting = { ...navy.waiting }
+  delete targets[port]
+  delete waiting[port]
+  return { ...navy, targets, waiting }
+}
+
 /**
  * `province` handed to `to` (null: unowned land), as a peace or a breakaway does. Its construction stops
  * with no refund; its old owner's domestic route there closes; its revolt, occupier and siege end, and so do the old owner's
- * modifiers on it. Going back to the country whose core it was makes it a core; otherwise it is non-core
+ * modifiers on it, and so do its ship targets. Going back to the country whose core it was makes it a core; otherwise it is non-core
  * until `coresOn` (today + cores.years), unless `to` then holds a whole Kush region. An old owner left
  * without its capital gets a new one.
  */
@@ -196,6 +206,7 @@ export function cedeProvince(
         (r) => !(r.kind === 'domestic' && r.province === province && r.owner === from),
       ),
     },
+    navy: withoutPortTargets(state.navy, province),
   }
   if (from !== null && s.countries[from]) {
     const old = s.countries[from]!

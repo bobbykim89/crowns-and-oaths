@@ -9,7 +9,7 @@ import { hasTreaty } from './diplomacy'
 import { controllerOf } from './ownership'
 import { researchBonus } from './research'
 
-/** The country of pirate fleets: it owns nothing, has no treasury, and fights only the player's fleets. */
+/** The country of pirate fleets: it owns nothing, has no treasury, and fights every country's fleets. */
 export const PIRATES = 'pirates'
 
 // The navy's state: fleets of warships, the shipyards' queues, refits, every country's merchant fleet,
@@ -135,6 +135,8 @@ export interface Operation {
   route: string | null
   /** In the order they joined. */
   fleets: readonly string[]
+  /** Everyone a raid has taken from over its whole life, in the order it first did; empty for the others. */
+  victims: readonly string[]
 }
 
 /** A raid's month: its country and its victims, each once, in the order it first took from them. */
@@ -164,17 +166,17 @@ export interface NavyState {
   merchant: Readonly<Record<string, { caravel: number; carrack: number }>>
   /** Hired admirals by country. */
   admirals: Readonly<Record<string, readonly Commander[]>>
-  /** The player's candidates. */
-  admiralCandidates: readonly Commander[]
+  /** Each landed country's admiral candidates, by country. */
+  admiralCandidates: Readonly<Record<string, readonly Commander[]>>
   battles: Readonly<Record<string, NavalBattle>>
-  /** Each of the player's military ports: the warships of each type it keeps. */
+  /** Each military port with a target: the warships of each type its owner keeps there. */
   targets: Readonly<Record<string, Readonly<Record<ShipType, number>>>>
-  /** Each of the player's military ports: why its replacements wait, as a text key; null when they don't. */
+  /** Each military port with a target: why its replacements wait, as a text key; null when they don't. */
   waiting: Readonly<Record<string, string | null>>
   /** The day each shipyard last sent a "ship finished" notice. */
   noticed: Readonly<Record<string, number>>
-  /** The player's dominance in each sea zone, in Fixed points 0..100; a zone missing has 0. */
-  dominance: Readonly<Record<string, Fixed>>
+  /** Each country's dominance in each sea zone it has sailed, in Fixed points 0..100; one missing has 0. */
+  dominance: Readonly<Record<string, Readonly<Record<string, Fixed>>>>
   /** Each pirate fleet: the day it leaves. */
   pirates: Readonly<Record<string, { leaves: number }>>
   operations: Readonly<Record<string, Operation>>
@@ -198,7 +200,7 @@ export function emptyNavy(): NavyState {
     refits: [],
     merchant: {},
     admirals: {},
-    admiralCandidates: [],
+    admiralCandidates: {},
     battles: {},
     targets: {},
     waiting: {},

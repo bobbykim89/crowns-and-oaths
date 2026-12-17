@@ -92,7 +92,8 @@ const inputs = withColonies((r) => {
 /** North (Leon, the player) at bond 60 with its dominance on the lanes at 50 each: the link holds. */
 function linked(): GameState {
   const s = newGame(inputs, 1, 'north')
-  return { ...s, navy: { ...s.navy, dominance: { south_sea: fixed(50), north_sea: fixed(50) } } }
+  const lanes = { south_sea: fixed(50), north_sea: fixed(50) }
+  return { ...s, navy: { ...s.navy, dominance: { north: lanes } } }
 }
 
 /** `s` with a building and an infrastructure level about to finish in `province`. */
@@ -142,10 +143,13 @@ test('the link costs 1 a month while the lanes average below 50%', () => {
     const s = linked()
     return {
       ...s,
-      navy: { ...s.navy, dominance: { south_sea: fixed(south), north_sea: fixed(north) } },
+      navy: {
+        ...s.navy,
+        dominance: { north: { south_sea: fixed(south), north_sea: fixed(north) } },
+      },
     }
   }
-  expect(laneDominance(at(100, 0), inputs)).toBe(fixed(50))
+  expect(laneDominance(at(100, 0), inputs, 'north')).toBe(fixed(50))
   expect(meterCauses(at(100, 0), inputs, 'north', 'bond')).toEqual([
     { cause: 'drift', amount: fixed(-0.5) },
   ])
@@ -155,7 +159,7 @@ test('the link costs 1 a month while the lanes average below 50%', () => {
   })
   // With no lanes listed, the link costs nothing.
   const none = { ...inputs, start: { ...inputs.start, colonialLanes: [] } }
-  expect(laneDominance(at(0, 0), none)).toBe(0)
+  expect(laneDominance(at(0, 0), none, 'north')).toBe(0)
   expect(meterCauses(at(0, 0), none, 'north', 'bond')).toEqual([
     { cause: 'drift', amount: fixed(-0.5) },
   ])
@@ -199,4 +203,11 @@ test('beaten, the revolt ends and the bond is 30', () => {
   expect(s.greatRevolts).toEqual([])
   expect(s.provinces.d!.owner).toBe('north')
   expect(meterValue(s, rules, 'north', 'bond')).toBe(fixed(30))
+})
+
+test("the colonial link reads the meter country's dominance", () => {
+  const s = linked()
+  const south = { ...s, navy: { ...s.navy, dominance: { south: { south_sea: fixed(80) } } } }
+  expect(laneDominance(south, inputs, 'south')).toBe(fixed(40))
+  expect(laneDominance(south, inputs, 'north')).toBe(0)
 })

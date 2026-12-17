@@ -5,8 +5,8 @@ order: 7
 keywords: naval dominance, dominance, control, sea zone, F4, map mode, pirates, patrol, shore
 ---
 
-Naval dominance is how firmly you hold each sea zone, from 0 to 100. It is yours alone: other countries'
-fleets hold their stations but keep no dominance.
+Naval dominance is how firmly you hold each sea zone, from 0 to 100. Every country keeps its own by the same
+rule, and its own dominance counts for its landings, convoys and colonies; the map shows yours.
 
 ## How it moves
 
@@ -20,8 +20,8 @@ means an enemy's fleet in a [war](wiki:war), or [pirates](wiki:pirates).
 
 ## What it does
 
-- **Pirates** appear only on your sea routes' zones where your dominance is below **50** (see
-  [Pirates](wiki:pirates)).
+- **Pirates** appear only on sea routes' zones where dominance is below **50**. Where several countries'
+  routes cross a zone, the highest of their dominance counts (see [Pirates](wiki:pirates)).
 - A shore province touching a zone where you hold **50** or more is protected against a pirate landing (see
   [Events](wiki:events)).
 

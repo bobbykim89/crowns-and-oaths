@@ -12,6 +12,7 @@ import {
   wholePoints,
 } from '../sim'
 import {
+  addFleet,
   runDays,
   setStock,
   testRules,
@@ -43,6 +44,7 @@ import {
   withAllianceTo,
   withDeclared,
   withProposal,
+  withoutOthersIn,
   routeZonesTo,
   withPirates,
 } from './e2e-hook'
@@ -88,6 +90,7 @@ test('the game hook is installed in e2e builds only', () => {
     finishShips: () => {},
     stock: () => {},
     pirates: () => {},
+    clearZone: () => {},
     routeZones: () => [],
     war: () => {},
     researchPool: () => {},
@@ -268,6 +271,20 @@ test('the pirates hook places a pirate fleet, and the route hook names the sea z
   // Without the sea lane the route goes by land: no zones.
   const land = testRules()
   expect(routeZonesTo(newGame(land, 1, 'north'), land, 'north', 'south')).toEqual([])
+})
+
+test("clearing a zone takes other countries' fleets out of it, the player's stay", () => {
+  const rules = withSeaLane()
+  let s = newGame(rules, 1, 'north')
+  s = addFleet(s, rules, 'fleet-8', 'south', 'north_deep', ['caravel'])
+  s = addFleet(s, rules, 'fleet-9', 'north', 'north_deep', ['caravel'])
+  s = addFleet(s, rules, 'fleet-10', 'south', 'south_sea', ['caravel'])
+  const cleared = withoutOthersIn(s, 'north_deep', 'north')
+  expect(Object.keys(cleared.navy.fleets).sort()).toEqual(
+    Object.keys(s.navy.fleets)
+      .filter((id) => id !== 'fleet-8')
+      .sort(),
+  )
 })
 
 test("withResearchPool sets the player's research pool", () => {

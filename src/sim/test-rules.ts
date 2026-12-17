@@ -1376,6 +1376,9 @@ export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfil
   research: ['production'],
   advisors: ['treasury'],
   embargoRivals: false,
+  navyShare: percent(10),
+  guardsColonialLanes: false,
+  habits: {},
   ...edit,
 })
 
@@ -1411,6 +1414,7 @@ export const TEST_AI_RULES: AiRules = {
     fortressGoldPerMonth: fixed(2),
     proposeToPlayerMonths: 12,
   },
+  navy: { ready: percent(50), splitFrom: 6 },
 }
 
 /** A waiting event or result, for tests that read its event and targets; throws on a notice or an ask. */

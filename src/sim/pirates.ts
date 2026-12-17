@@ -20,14 +20,14 @@ import { notify } from './succession'
 import { isActive, monthlyCapacity, type Route } from './trade'
 import { atWar } from './war'
 
-// Pirates: a side of their own at sea, like the rebels on land. They have no country, fight only the
-// player's fleets, never move, and leave after some months.
+// Pirates: a side of their own at sea, like the rebels on land. They have no country, fight every country's
+// fleets, never move, and leave after some months.
 
-/** Whether fleets of `a` and `b` fight: pirates against the player's only; any others when at war. */
+/** Whether fleets of `a` and `b` fight: pirates against every country's; any others when at war. */
 export function navalHostile(state: GameState, a: string, b: string): boolean {
   const pa = a === PIRATES
   const pb = b === PIRATES
-  if (pa || pb) return pa !== pb && (pa ? b : a) === state.player
+  if (pa || pb) return pa !== pb
   return atWar(state, a, b)
 }
 
@@ -90,21 +90,29 @@ export function piratesLeaveDay(state: GameState): GameState {
   return { ...s, navy: { ...s.navy, pirates } }
 }
 
-/** The zones of the player's sea routes that move something, in map order, each once. */
-export function pirateWaters(state: GameState, rules: GameRules): string[] {
-  const player = state.player
-  if (player === null) return []
-  const zones = new Set<string>()
+/**
+ * The zones of every country's sea routes that move something, in map order, each once with the owners whose
+ * routes cross it (in route order, each once).
+ */
+export function pirateWaters(
+  state: GameState,
+  rules: GameRules,
+): { zone: string; owners: readonly string[] }[] {
+  const owners = new Map<string, string[]>()
   for (const route of state.trade.routes) {
     if (route.kind !== 'international' || routeNeed(state, rules, route) === 0) continue
     for (const zone of seaRouteZones(state, rules, route.owner, route.partner)?.zones ?? []) {
-      zones.add(zone)
+      const list = owners.get(zone) ?? []
+      if (!list.includes(route.owner)) owners.set(zone, [...list, route.owner])
     }
   }
-  return rules.seas.map((z) => z.key).filter((key) => zones.has(key))
+  return rules.seas.flatMap((z) => {
+    const list = owners.get(z.key)
+    return list ? [{ zone: z.key, owners: list }] : []
+  })
 }
 
-/** A zone's chance of pirates on the 1st at the player's `dominance` there: none at or above the threshold. */
+/** A zone's chance of pirates on the 1st at `dominance` there: none at or above the threshold. */
 export function spawnChance(rules: GameRules, dominance: Fixed): Fixed {
   const { spawnBelow, spawnChance: chance } = rules.navy.pirates
   if (dominance >= spawnBelow) return 0
@@ -112,13 +120,14 @@ export function spawnChance(rules: GameRules, dominance: Fixed): Fixed {
 }
 
 /**
- * On the 1st, each zone of the player's sea routes rolls for pirates with `spawnChance`, unless pirates are
- * there already or its body of water holds its share of pirate fleets (one per `zonesPerFleet` zones, at
- * least one); a new fleet's size comes from a die. The player hears of each.
+ * On the 1st, each zone of every country's sea routes rolls for pirates with `spawnChance` at the highest
+ * dominance there among those routes' owners, unless pirates are there already or its body of water holds its
+ * share of pirate fleets (one per `zonesPerFleet` zones, at least one); a new fleet's size comes from a die.
+ * The player hears of each on their own routes.
  */
 export function spawnPiratesDay(state: GameState, rules: GameRules): GameState {
   const player = state.player
-  if (player === null || fromDayNumber(rules.calendar, state.day).day !== 1) return state
+  if (fromDayNumber(rules.calendar, state.day).day !== 1) return state
   const { zonesPerFleet, sizes } = rules.navy.pirates
   const waterOf = new Map(rules.seas.map((z) => [z.key, z.water]))
   const zonesIn = new Map<string, number>()
@@ -126,12 +135,13 @@ export function spawnPiratesDay(state: GameState, rules: GameRules): GameState {
   const cap = (water: string) => Math.max(1, Math.floor((zonesIn.get(water) ?? 0) / zonesPerFleet))
   let s = state
   const pirates = () => Object.values(s.navy.fleets).filter((f) => f.country === PIRATES)
-  for (const zone of pirateWaters(state, rules)) {
+  for (const { zone, owners } of pirateWaters(state, rules)) {
     const water = waterOf.get(zone)!
     const here = pirates()
     if (here.some((f) => f.place === zone)) continue
     if (here.filter((f) => waterOf.get(f.place) === water).length >= cap(water)) continue
-    const chance = spawnChance(rules, s.navy.dominance[zone] ?? 0)
+    const held = Math.max(...owners.map((o) => s.navy.dominance[o]?.[zone] ?? 0))
+    const chance = spawnChance(rules, held)
     if (chance === 0) continue
     const [roll, afterRoll] = nextFloat(s.dice)
     s = { ...s, dice: afterRoll }
@@ -140,7 +150,9 @@ export function spawnPiratesDay(state: GameState, rules: GameRules): GameState {
     s = { ...s, dice: afterDie }
     const ships = sizes[die - 1]!
     s = addPirateFleet(s, rules, zone, ships)
-    s = notify(s, { notice: 'piratesAppeared', country: player, zone, ships })
+    if (player !== null && owners.includes(player)) {
+      s = notify(s, { notice: 'piratesAppeared', country: player, zone, ships })
+    }
   }
   return s
 }
@@ -169,13 +181,21 @@ export function cargoLoss(
   return { stock: good, amount: Math.min(held, ratio(worth, rules.trade.values[good])) }
 }
 
-/** The player's running sea route crossing `zone` with the most capacity, the first opened on a tie; or null. */
-function routeThrough(state: GameState, rules: GameRules, zone: string): Route | null {
+/**
+ * The running sea route of any owner crossing `zone` with the most capacity, the first opened on a tie; or
+ * null. `zonesOf` gives each route's zones, worked out once per day's sinking.
+ */
+function routeThrough(
+  state: GameState,
+  rules: GameRules,
+  zone: string,
+  zonesOf: (route: Extract<Route, { kind: 'international' }>) => readonly string[],
+): Route | null {
   let best: Route | null = null
   for (const route of state.trade.routes) {
-    if (route.kind !== 'international' || route.owner !== state.player) continue
+    if (route.kind !== 'international') continue
     if (!isActive(state, rules, route) || routeNeed(state, rules, route) === 0) continue
-    if (!seaRouteZones(state, rules, route.owner, route.partner)?.zones.includes(zone)) continue
+    if (!zonesOf(route).includes(zone)) continue
     if (best === null || monthlyCapacity(state, rules, route) > monthlyCapacity(state, rules, best))
       best = route
   }
@@ -183,37 +203,48 @@ function routeThrough(state: GameState, rules: GameRules, zone: string): Route |
 }
 
 /**
- * On every day divisible by the pirates' interval, each pirate fleet not in battle sinks one of the player's
- * cargo ships per `shipsPerSinking` of its ships, rounded up, caravels first, on the most valuable route
- * crossing its zone; each takes its cargo (`cargoLoss`) on the Pirates line. One notice tells the week's
- * losses, named by the zone where most sank.
+ * On every day divisible by the pirates' interval, each pirate fleet not in battle sinks one cargo ship per
+ * `shipsPerSinking` of its ships, rounded up, caravels first, of the owner of the most valuable route crossing
+ * its zone; each takes its cargo (`cargoLoss`) on that owner's Pirates line. The player gets one notice for
+ * the week's losses of their own, named by the zone where most of theirs sank.
  */
 export function sinkCargoDay(state: GameState, rules: GameRules): GameState {
   const player = state.player
   const { sinkEveryDays, shipsPerSinking } = rules.navy.pirates
-  if (player === null || state.day % sinkEveryDays !== 0) return state
-  let s = state
-  const sunk = new Map<string, number>()
+  if (state.day % sinkEveryDays !== 0) return state
   const fleets = Object.values(state.navy.fleets)
     .filter((f) => f.country === PIRATES && !inNavalBattle(state, f.id))
     .sort((a, b) => Number(a.id.replace(/\D/g, '')) - Number(b.id.replace(/\D/g, '')))
+  if (fleets.length === 0) return state
+  let s = state
+  const sunk = new Map<string, number>()
+  const zones = new Map<string, readonly string[]>()
+  const zonesOf = (route: Extract<Route, { kind: 'international' }>) => {
+    let found = zones.get(route.id)
+    if (found === undefined) {
+      found = seaRouteZones(state, rules, route.owner, route.partner)?.zones ?? []
+      zones.set(route.id, found)
+    }
+    return found
+  }
   for (const fleet of fleets) {
-    const route = routeThrough(state, rules, fleet.place)
+    const route = routeThrough(state, rules, fleet.place, zonesOf)
     if (!route) continue
+    const owner = route.owner
     for (let i = 0; i < Math.ceil(fleet.ships.length / shipsPerSinking); i++) {
-      const held = s.navy.merchant[player] ?? { caravel: 0, carrack: 0 }
+      const held = s.navy.merchant[owner] ?? { caravel: 0, carrack: 0 }
       const type = held.caravel > 0 ? 'caravel' : held.carrack > 0 ? 'carrack' : null
       if (type === null) break
       const loss = cargoLoss(s, rules, route, shipOf(rules, type).cargo)
       const merchant = { ...held, [type]: held[type] - 1 }
-      s = { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [player]: merchant } } }
-      s = charge(s, player, loss.stock, 'pirates', loss.amount)
-      sunk.set(fleet.place, (sunk.get(fleet.place) ?? 0) + 1)
+      s = { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [owner]: merchant } } }
+      s = charge(s, owner, loss.stock, 'pirates', loss.amount)
+      if (owner === player) sunk.set(fleet.place, (sunk.get(fleet.place) ?? 0) + 1)
     }
   }
   if (sunk.size === 0) return s
   const total = [...sunk.values()].reduce((sum, n) => sum + n, 0)
   const most = Math.max(...sunk.values())
   const zone = rules.seas.find((z) => sunk.get(z.key) === most)!.key
-  return notify(s, { notice: 'piratesSank', country: player, zone, ships: total })
+  return notify(s, { notice: 'piratesSank', country: player!, zone, ships: total })
 }

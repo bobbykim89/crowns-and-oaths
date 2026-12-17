@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import {
   addPirateFleet,
   advanceDay,
@@ -57,6 +57,11 @@ import { researchPanelView } from '../../ui/research-view'
 import { buildLibrary, validateWiki } from '../../wiki/library'
 import { defaultKeyBindings } from '../key-bindings'
 import { loadContent, type GameContent } from './load-content'
+
+// Most tests here play the base game for months or years: several take over 2 s, and CI's runner has run them
+// over twice as slowly, past vitest's 5 s default. Speed is checked on CPU time (`aiYearLimit`), not this clock.
+const LONG_RUN = 20_000
+vi.setConfig({ testTimeout: LONG_RUN })
 
 const result = loadContent(await readPackFiles('content/base'))
 
@@ -2155,7 +2160,7 @@ test("Seirone lands half of Army 1 on Aidmir's Saltmere shore in a war", () => {
   const { rules } = content()
   let s = saltmereStart(3)
   const army = armiesOf(s, 'seirone')[0]!.id
-  expect(landingPath(s, rules, 'torvik', 'quinara')).toEqual(['whale_road', 'saltmere'])
+  expect(landingPath(s, rules, 'seirone', 'torvik', 'quinara')).toEqual(['whale_road', 'saltmere'])
   const r = applyCommand(s, rules, 'seirone', { type: 'landArmy', army, to: 'quinara' })
   if (!r.ok) throw new Error(r.refusal.reason)
   s = r.state
@@ -2547,9 +2552,6 @@ function factionYears(
 
 const defaults = () => null
 
-// The faction runs play whole years with every event answered: over vitest's 5 s default on CI's runner.
-const LONG_RUN = 20_000
-
 test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar', 'leon'])(
   'a two-year run as %s adds up and is the same twice from one seed',
   (player) => {
@@ -2569,177 +2571,160 @@ test.each(['muberk', 'mercia', 'aidmir', 'ambaral', 'seirone', 'madhyavar', 'leo
     const once = factionYears(player, 2, 7, defaults, addsUp)
     expect(factionYears(player, 2, 7, defaults, () => {})).toEqual(once)
   },
-  LONG_RUN,
 )
 
-test(
-  'five years as Muberk with a reasonable player starts no great revolt',
-  () => {
-    // A reasonable player answers each event with the option that moves the Balance toward 50.
-    const asked: string[] = []
-    const towardHalf = (s: GameState, rules: GameRules, id: string) => {
-      asked.push(id)
-      const balance = meterValue(s, rules, 'muberk', 'balanceOfPower')!
-      const event = rules.events.events.find((e) => e.id === id)!
-      const moves = (o: (typeof event.options)[number]) =>
-        o.effects.reduce(
-          (sum, e) => (e.kind === 'meter' && e.meter === 'balanceOfPower' ? sum + e.amount : sum),
-          0,
-        )
-      const best = event.options
-        .filter((o) => moves(o) !== 0 && Math.sign(moves(o)) === Math.sign(fixed(50) - balance))
-        .sort((a, b) => Math.abs(moves(a)) - Math.abs(moves(b)))[0]
-      return best?.id ?? null
-    }
-    const { rules } = content()
-    let moved = false
-    const s = factionYears('muberk', 5, 3, towardHalf, (_, after, month) => {
-      const balance = toNumber(meterValue(after, rules, 'muberk', 'balanceOfPower')!)
-      if (balance !== 50) moved = true
-      expect(balance, month).toBeGreaterThanOrEqual(15)
-      expect(balance, month).toBeLessThanOrEqual(85)
-    })
-    expect(s.greatRevolts).toEqual([])
-    // The Balance's events reached the player, and the answers moved it.
-    expect(moved).toBe(true)
-    expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
-  },
-  LONG_RUN,
-)
+test('five years as Muberk with a reasonable player starts no great revolt', () => {
+  // A reasonable player answers each event with the option that moves the Balance toward 50.
+  const asked: string[] = []
+  const towardHalf = (s: GameState, rules: GameRules, id: string) => {
+    asked.push(id)
+    const balance = meterValue(s, rules, 'muberk', 'balanceOfPower')!
+    const event = rules.events.events.find((e) => e.id === id)!
+    const moves = (o: (typeof event.options)[number]) =>
+      o.effects.reduce(
+        (sum, e) => (e.kind === 'meter' && e.meter === 'balanceOfPower' ? sum + e.amount : sum),
+        0,
+      )
+    const best = event.options
+      .filter((o) => moves(o) !== 0 && Math.sign(moves(o)) === Math.sign(fixed(50) - balance))
+      .sort((a, b) => Math.abs(moves(a)) - Math.abs(moves(b)))[0]
+    return best?.id ?? null
+  }
+  const { rules } = content()
+  let moved = false
+  const s = factionYears('muberk', 5, 3, towardHalf, (_, after, month) => {
+    const balance = toNumber(meterValue(after, rules, 'muberk', 'balanceOfPower')!)
+    if (balance !== 50) moved = true
+    expect(balance, month).toBeGreaterThanOrEqual(15)
+    expect(balance, month).toBeLessThanOrEqual(85)
+  })
+  expect(s.greatRevolts).toEqual([])
+  // The Balance's events reached the player, and the answers moved it.
+  expect(moved).toBe(true)
+  expect(new Set(asked.filter((id) => id.startsWith('muberk_'))).size).toBeGreaterThanOrEqual(2)
+})
 
-test(
-  'five years as Aidmir with a reasonable player starts no great revolt',
-  () => {
-    // A reasonable player answers each event with the option that raises legitimacy most, else the default.
-    const asked: string[] = []
-    const raises = (_: GameState, rules: GameRules, id: string) => {
-      asked.push(id)
-      const event = rules.events.events.find((e) => e.id === id)!
-      const gain = (o: (typeof event.options)[number]) =>
-        o.effects.reduce(
-          (sum, e) => (e.kind === 'meter' && e.meter === 'legitimacy' ? sum + e.amount : sum),
-          0,
-        )
-      const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
-      return best?.id ?? null
-    }
-    // On the first day it buys the equipment for and raises two Auxiliary Archers in Villeas (Aravell)
-    // and two in Midland.
-    const garrison = (s: GameState, rules: GameRules) => {
-      const { equipment } = recruitCost(rules, 'auxiliary_archers')
-      s = setStock(s, 'aidmir', 'equipment', s.countries.aidmir!.stock.equipment + 4 * equipment)
-      const midland = rules.provinces.find(
-        (p) => p.region === 'midland' && s.provinces[p.key]?.owner === 'aidmir',
-      )!.key
-      for (const province of ['villeas', 'villeas', midland, midland]) {
-        const r = applyCommand(s, rules, 'aidmir', {
-          type: 'recruit',
-          province,
-          unit: 'auxiliary_archers',
-        })
-        if (!r.ok) throw new Error(`${province}: ${r.refusal.reason}`)
-        s = r.state
-      }
-      return s
-    }
-    const s = factionYears(
-      'aidmir',
-      5,
-      3,
-      raises,
-      (_, after, month) => {
-        const regions = after.factions.aidmir!.meters.legitimacy!.regions!
-        for (const [region, value] of Object.entries(regions)) {
-          expect(value, `${region} ${month}`).toBeGreaterThan(0)
-        }
-      },
-      garrison,
-    )
-    expect(s.greatRevolts).toEqual([])
-    expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
-  },
-  LONG_RUN,
-)
-
-test(
-  'five years as Seirone with a reasonable player keeps the federation and its coal',
-  () => {
-    // A reasonable player helps every member that asks (the Council: the highest subject it may pick),
-    // bribes each member once a year, and builds a second mine, in Koskenmaa, on the first day.
-    const asked: string[] = []
-    const helps = (s: GameState, rules: GameRules, id: string) => {
-      asked.push(id)
-      const event = rules.events.events.find((e) => e.id === id)!
-      if (id === 'federation_council') {
-        const open = event.options.filter((o) =>
-          (o.conditions ?? []).every((c) => conditionHolds(s, rules, 'seirone', null, c)),
-        )
-        return open.at(-1)?.id ?? null
-      }
-      return event.options.find((o) => o.id === 'help' || o.id === 'ban')?.id ?? null
-    }
-    const mine = (s: GameState, rules: GameRules) => {
-      const r = applyCommand(s, rules, 'seirone', {
-        type: 'build',
-        province: 'koskenmaa',
-        building: 'mine',
+test('five years as Aidmir with a reasonable player starts no great revolt', () => {
+  // A reasonable player answers each event with the option that raises legitimacy most, else the default.
+  const asked: string[] = []
+  const raises = (_: GameState, rules: GameRules, id: string) => {
+    asked.push(id)
+    const event = rules.events.events.find((e) => e.id === id)!
+    const gain = (o: (typeof event.options)[number]) =>
+      o.effects.reduce(
+        (sum, e) => (e.kind === 'meter' && e.meter === 'legitimacy' ? sum + e.amount : sum),
+        0,
+      )
+    const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
+    return best?.id ?? null
+  }
+  // On the first day it buys the equipment for and raises two Auxiliary Archers in Villeas (Aravell)
+  // and two in Midland.
+  const garrison = (s: GameState, rules: GameRules) => {
+    const { equipment } = recruitCost(rules, 'auxiliary_archers')
+    s = setStock(s, 'aidmir', 'equipment', s.countries.aidmir!.stock.equipment + 4 * equipment)
+    const midland = rules.provinces.find(
+      (p) => p.region === 'midland' && s.provinces[p.key]?.owner === 'aidmir',
+    )!.key
+    for (const province of ['villeas', 'villeas', midland, midland]) {
+      const r = applyCommand(s, rules, 'aidmir', {
+        type: 'recruit',
+        province,
+        unit: 'auxiliary_archers',
       })
-      if (!r.ok) throw new Error(r.refusal.reason)
-      return r.state
+      if (!r.ok) throw new Error(`${province}: ${r.refusal.reason}`)
+      s = r.state
     }
-    const bribe = (s: GameState, rules: GameRules) => {
-      for (const member of ['dagoria', 'white_mountain', 'ipiron', 'sarga']) {
-        const r = applyCommand(s, rules, 'seirone', {
-          type: 'takeDecision',
-          decision: `bribe_${member}`,
-        })
-        if (r.ok) s = r.state
+    return s
+  }
+  const s = factionYears(
+    'aidmir',
+    5,
+    3,
+    raises,
+    (_, after, month) => {
+      const regions = after.factions.aidmir!.meters.legitimacy!.regions!
+      for (const [region, value] of Object.entries(regions)) {
+        expect(value, `${region} ${month}`).toBeGreaterThan(0)
       }
-      return s
-    }
-    const { rules } = content()
-    let lowest = 100
-    const s = factionYears(
-      'seirone',
-      5,
-      3,
-      helps,
-      (_, after, month) => {
-        const dominance = toNumber(meterValue(after, rules, 'seirone', 'federationDominance')!)
-        lowest = Math.min(lowest, dominance)
-        expect(dominance, month).toBeGreaterThanOrEqual(30)
-        expect(after.diplomacy.federation, month).toHaveLength(5)
-        expect(coalMetShare(after, rules, 'seirone'), month).toBeGreaterThanOrEqual(percent(50))
-      },
-      mine,
-      bribe,
-    )
-    expect(s.provinces.koskenmaa!.buildings).toContain('mine')
-    expect(asked.some((id) => id.startsWith('federation_'))).toBe(true)
-    console.log(`Seirone: lowest Federation Dominance in five years ${lowest}`)
-  },
-  LONG_RUN,
-)
+    },
+    garrison,
+  )
+  expect(s.greatRevolts).toEqual([])
+  expect(new Set(asked.filter((id) => id.startsWith('aidmir_'))).size).toBeGreaterThanOrEqual(2)
+})
 
-test(
-  'five years as Ambaral answering with the defaults starts no great revolt',
-  () => {
-    const asked: string[] = []
-    const s = factionYears(
-      'ambaral',
-      5,
-      3,
-      (_, __, id) => {
-        asked.push(id)
-        return null
-      },
-      () => {},
-    )
-    expect(s.greatRevolts).toEqual([])
-    expect(asked.some((id) => id.startsWith('kush_'))).toBe(true)
-  },
-  LONG_RUN,
-)
+test('five years as Seirone with a reasonable player keeps the federation and its coal', () => {
+  // A reasonable player helps every member that asks (the Council: the highest subject it may pick),
+  // bribes each member once a year, and builds a second mine, in Koskenmaa, on the first day.
+  const asked: string[] = []
+  const helps = (s: GameState, rules: GameRules, id: string) => {
+    asked.push(id)
+    const event = rules.events.events.find((e) => e.id === id)!
+    if (id === 'federation_council') {
+      const open = event.options.filter((o) =>
+        (o.conditions ?? []).every((c) => conditionHolds(s, rules, 'seirone', null, c)),
+      )
+      return open.at(-1)?.id ?? null
+    }
+    return event.options.find((o) => o.id === 'help' || o.id === 'ban')?.id ?? null
+  }
+  const mine = (s: GameState, rules: GameRules) => {
+    const r = applyCommand(s, rules, 'seirone', {
+      type: 'build',
+      province: 'koskenmaa',
+      building: 'mine',
+    })
+    if (!r.ok) throw new Error(r.refusal.reason)
+    return r.state
+  }
+  const bribe = (s: GameState, rules: GameRules) => {
+    for (const member of ['dagoria', 'white_mountain', 'ipiron', 'sarga']) {
+      const r = applyCommand(s, rules, 'seirone', {
+        type: 'takeDecision',
+        decision: `bribe_${member}`,
+      })
+      if (r.ok) s = r.state
+    }
+    return s
+  }
+  const { rules } = content()
+  let lowest = 100
+  const s = factionYears(
+    'seirone',
+    5,
+    3,
+    helps,
+    (_, after, month) => {
+      const dominance = toNumber(meterValue(after, rules, 'seirone', 'federationDominance')!)
+      lowest = Math.min(lowest, dominance)
+      expect(dominance, month).toBeGreaterThanOrEqual(30)
+      expect(after.diplomacy.federation, month).toHaveLength(5)
+      expect(coalMetShare(after, rules, 'seirone'), month).toBeGreaterThanOrEqual(percent(50))
+    },
+    mine,
+    bribe,
+  )
+  expect(s.provinces.koskenmaa!.buildings).toContain('mine')
+  expect(asked.some((id) => id.startsWith('federation_'))).toBe(true)
+  console.log(`Seirone: lowest Federation Dominance in five years ${lowest}`)
+})
+
+test('five years as Ambaral answering with the defaults starts no great revolt', () => {
+  const asked: string[] = []
+  const s = factionYears(
+    'ambaral',
+    5,
+    3,
+    (_, __, id) => {
+      asked.push(id)
+      return null
+    },
+    () => {},
+  )
+  expect(s.greatRevolts).toEqual([])
+  expect(asked.some((id) => id.startsWith('kush_'))).toBe(true)
+})
 
 test('a year of the base game as Aidmir runs in well under a second', () => {
   const { rules } = content()
@@ -2773,56 +2758,52 @@ test('Leon can explore Ombrasi on the first day, and not Tolavu', () => {
   expect(exploreProblem(g, rules, 'leon', 'tolavu')).not.toBe(null)
 })
 
-test(
-  'five years as Leon with a reasonable player keeps its colonies',
-  () => {
-    // A reasonable player sends its fleet to the Sapphire Sea on the first day, and answers each event with
-    // the option that raises the bond most, else the default.
-    const asked: string[] = []
-    const raises = (_: GameState, rules: GameRules, id: string) => {
-      asked.push(id)
-      const event = rules.events.events.find((e) => e.id === id)!
-      const gain = (o: (typeof event.options)[number]) =>
-        o.effects.reduce(
-          (sum, e) => (e.kind === 'meter' && e.meter === 'bond' ? sum + e.amount : sum),
-          0,
-        )
-      const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
-      return best?.id ?? null
+test('five years as Leon with a reasonable player keeps its colonies', () => {
+  // A reasonable player sends its fleet to the Sapphire Sea on the first day, and answers each event with
+  // the option that raises the bond most, else the default.
+  const asked: string[] = []
+  const raises = (_: GameState, rules: GameRules, id: string) => {
+    asked.push(id)
+    const event = rules.events.events.find((e) => e.id === id)!
+    const gain = (o: (typeof event.options)[number]) =>
+      o.effects.reduce(
+        (sum, e) => (e.kind === 'meter' && e.meter === 'bond' ? sum + e.amount : sum),
+        0,
+      )
+    const best = event.options.filter((o) => gain(o) > 0).sort((a, b) => gain(b) - gain(a))[0]
+    return best?.id ?? null
+  }
+  const sail = (s: GameState, rules: GameRules) => {
+    for (const fleet of fleetsOf(s, 'leon')) {
+      const r = applyCommand(s, rules, 'leon', {
+        type: 'moveFleet',
+        fleet: fleet.id,
+        to: 'sapphire_sea',
+      })
+      if (!r.ok) throw new Error(r.refusal.reason)
+      s = r.state
     }
-    const sail = (s: GameState, rules: GameRules) => {
-      for (const fleet of fleetsOf(s, 'leon')) {
-        const r = applyCommand(s, rules, 'leon', {
-          type: 'moveFleet',
-          fleet: fleet.id,
-          to: 'sapphire_sea',
-        })
-        if (!r.ok) throw new Error(r.refusal.reason)
-        s = r.state
-      }
-      return s
-    }
-    const { rules } = content()
-    let lowest = 100
-    const s = factionYears(
-      'leon',
-      5,
-      3,
-      raises,
-      (_, after, month) => {
-        const bond = toNumber(meterValue(after, rules, 'leon', 'bond')!)
-        lowest = Math.min(lowest, bond)
-        expect(bond, month).toBeGreaterThan(0)
-      },
-      sail,
-    )
-    expect(s.greatRevolts).toEqual([])
-    expect(coloniesOf(s, rules, 'leon').length).toBeGreaterThanOrEqual(16)
-    expect(asked.some((id) => id.startsWith('leon_'))).toBe(true)
-    console.log(`Leon: lowest bond in five years ${lowest}`)
-  },
-  LONG_RUN,
-)
+    return s
+  }
+  const { rules } = content()
+  let lowest = 100
+  const s = factionYears(
+    'leon',
+    5,
+    3,
+    raises,
+    (_, after, month) => {
+      const bond = toNumber(meterValue(after, rules, 'leon', 'bond')!)
+      lowest = Math.min(lowest, bond)
+      expect(bond, month).toBeGreaterThan(0)
+    },
+    sail,
+  )
+  expect(s.greatRevolts).toEqual([])
+  expect(coloniesOf(s, rules, 'leon').length).toBeGreaterThanOrEqual(16)
+  expect(asked.some((id) => id.startsWith('leon_'))).toBe(true)
+  console.log(`Leon: lowest bond in five years ${lowest}`)
+})
 
 test('a year of the base game as Leon runs in well under a second', () => {
   const { rules } = content()

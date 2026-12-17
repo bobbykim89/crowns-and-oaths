@@ -57,7 +57,7 @@ test('the Navy panel lists the merchant fleet and the fleets; clicking a fleet s
 
 test('the Navy panel hires, assigns and dismisses admirals, and lists what is building', () => {
   const first = renderPanel()
-  const candidate = game.navy.admiralCandidates[0]!
+  const candidate = game.navy.admiralCandidates[player]![0]!
   fireEvent.click(screen.getByTestId(`navy-hire-${candidate.id}`))
   expect(first.commands).toEqual([{ type: 'hireAdmiral', candidate: candidate.id }])
   cleanup()

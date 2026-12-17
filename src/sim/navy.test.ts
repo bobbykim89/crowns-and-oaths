@@ -704,6 +704,31 @@ test('a beaten standing fleet sails back to its station once repaired and at ful
   expect(southFleet(s)).toMatchObject({ place: 'south_sea', docked: false, path: [] })
 })
 
+test("an AI country's port orders replacements below its target", () => {
+  let s = setStock(newGame(standing, 1, 'north'), 'south', 'gold', fixed(1000))
+  s = setStock(s, 'south', 'goods', fixed(1000))
+  s = setStock(s, 'south', 'equipment', fixed(1000))
+  const set = applyCommand(s, standing, 'south', {
+    type: 'setShipTarget',
+    port: 'c',
+    ship: 'carrack',
+    count: 1,
+  })
+  if (!set.ok) throw new Error(set.refusal.reason)
+  s = stdays(set.state, 1)
+  expect(replacements(s)).toEqual([
+    expect.objectContaining({ country: 'south', province: 'c', type: 'carrack' }),
+  ])
+  expect(s.countries.south!.month.gold.shipbuilding).toBe(-fixed(60))
+})
+
+test('with the AI on, an AI fleet off its station stays where it is', () => {
+  let s = setStock(newGame(standing, 1, 'north', { ai: true }), 'south', 'gold', fixed(1000))
+  s = moved(s, southFleet(s), { place: 'c', docked: true })
+  s = stdays(s, 5)
+  expect(southFleet(s)).toMatchObject({ place: 'c', docked: true, path: [] })
+})
+
 test("a port counts only its owner's warships: a conquered port's old fleet calls it home no more", () => {
   const rules = testRules()
   const s = withMilitaryPort(newGame(rules, 1, 'north'), 'e')

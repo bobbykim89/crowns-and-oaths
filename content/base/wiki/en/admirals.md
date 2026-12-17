@@ -23,4 +23,5 @@ when attacking, or of defense when defending.
 An admiral whose fleet is sunk is lost: in a war your admiral may be **captured** instead (an even chance),
 and a [peace](wiki:peace) can ransom them back. Admirals die and retire as commanders do.
 
-Standing fleets have no admirals.
+Fleets start the game with no admirals. Other countries get their own candidates, and hire admirals and put
+them on their fleets as you do.

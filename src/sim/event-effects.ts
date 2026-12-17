@@ -272,10 +272,9 @@ export function protections(
   const army = Object.values(state.military.armies).some(
     (a) => a.country === country && a.province === province,
   )
-  // Dominance is the player's own (pirates.ts reads it the same way, to keep imports one-way).
+  // The country's own dominance (read directly, to keep imports one-way).
   const zones = rules.provinces.find((p) => p.key === province)?.seaZones ?? []
-  const held =
-    state.player === country && zones.some((z) => (state.navy.dominance[z] ?? 0) >= dominance)
+  const held = zones.some((z) => (state.navy.dominance[country]?.[z] ?? 0) >= dominance)
   return Number(fortress) + Number(army) + Number(held)
 }
 

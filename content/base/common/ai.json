@@ -27,6 +27,10 @@
     "fortressGoldPerMonth": 2,
     "proposeToPlayerMonths": 12
   },
+  "navy": {
+    "readyPercent": 50,
+    "splitFrom": 6
+  },
   "countries": {
     "black_forest": "defensive",
     "steppe": "defensive",
@@ -47,7 +51,9 @@
       "tradeMinded": false,
       "research": ["military", "government", "production"],
       "advisors": ["interior", "treasury", "justice"],
-      "embargoRivals": true
+      "embargoRivals": true,
+      "navySharePercent": 8,
+      "guardsColonialLanes": false
     },
     {
       "id": "seirone",
@@ -63,7 +69,9 @@
       "tradeMinded": false,
       "research": ["production", "government", "commerce"],
       "advisors": ["interior", "treasury", "exterior"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 10,
+      "guardsColonialLanes": false
     },
     {
       "id": "federation",
@@ -79,7 +87,9 @@
       "tradeMinded": false,
       "research": ["production", "commerce", "government"],
       "advisors": ["treasury", "commerce"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 10,
+      "guardsColonialLanes": false
     },
     {
       "id": "leon",
@@ -95,7 +105,9 @@
       "tradeMinded": true,
       "research": ["commerce", "production", "government"],
       "advisors": ["commerce", "treasury", "exterior"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 15,
+      "guardsColonialLanes": true
     },
     {
       "id": "mercia",
@@ -111,7 +123,14 @@
       "tradeMinded": true,
       "research": ["commerce", "military"],
       "advisors": ["commerce", "treasury"],
-      "embargoRivals": true
+      "embargoRivals": true,
+      "navySharePercent": 15,
+      "guardsColonialLanes": false,
+      "habits": {
+        "raids": {
+          "months": [4, 5, 6]
+        }
+      }
     },
     {
       "id": "muberk",
@@ -127,7 +146,9 @@
       "tradeMinded": true,
       "research": ["commerce", "government", "production"],
       "advisors": ["commerce", "exterior", "treasury"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 12,
+      "guardsColonialLanes": false
     },
     {
       "id": "kush",
@@ -143,7 +164,9 @@
       "tradeMinded": false,
       "research": ["production", "government"],
       "advisors": ["treasury", "interior"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 8,
+      "guardsColonialLanes": false
     },
     {
       "id": "defensive",
@@ -159,7 +182,9 @@
       "tradeMinded": false,
       "research": ["production"],
       "advisors": ["treasury"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 5,
+      "guardsColonialLanes": false
     },
     {
       "id": "rebel_state",
@@ -175,7 +200,9 @@
       "tradeMinded": false,
       "research": ["military", "government"],
       "advisors": ["interior"],
-      "embargoRivals": false
+      "embargoRivals": false,
+      "navySharePercent": 0,
+      "guardsColonialLanes": false
     }
   ]
 }

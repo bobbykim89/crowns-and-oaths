@@ -33,6 +33,12 @@ export interface AiProfile {
   advisors: readonly string[]
   /** Whether it embargoes its rivals. */
   embargoRivals: boolean
+  /** The share of income its warships' gold and its admirals' salaries stay within. */
+  navyShare: Fixed
+  /** Whether its fleets' patrol adds the scenario's colonial lanes. */
+  guardsColonialLanes: boolean
+  /** Named tendencies: `raids`, the months of the year it raids in peace. */
+  habits: { raids?: { months: readonly number[] } }
 }
 
 /** The numbers the AI's economy and diplomacy run by. */
@@ -74,6 +80,12 @@ export interface AiRules {
     whiteYears: number
   }
   economy: AiEconomyRules
+  navy: {
+    /** A fleet takes a job only with at least this share of its full hull and of its maximum morale. */
+    ready: Fixed
+    /** An idle fleet of this many ships or more splits to staff a job no other fleet can take. */
+    splitFrom: number
+  }
 }
 
 const DEFENSIVE = 'defensive'

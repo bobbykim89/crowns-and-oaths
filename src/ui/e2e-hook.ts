@@ -21,6 +21,7 @@ import {
   warsOf,
   withTreaty,
   withWar,
+  withFleets,
 } from '../sim'
 
 // End-to-end tests check navigation without reading pixels: an `e2e` build (`pnpm build:e2e`) exposes the
@@ -93,6 +94,8 @@ export interface E2EGameHook {
   stock(stock: StockId, amount: number): void
   /** A pirate fleet of `ships` in `zone`. */
   pirates(zone: string, ships: number): void
+  /** Every fleet but the player's taken out of `zone`. */
+  clearZone(zone: string): void
   /** The sea zones the player's route to `partner` sails, or [] when it doesn't sail. */
   routeZones(partner: string): string[]
   /** The player at war with `country`, as declared. */
@@ -145,6 +148,15 @@ export function withPirates(
 ): GameState {
   if (!rules.seas.some((z) => z.key === zone)) return state
   return addPirateFleet(state, rules, zone, ships)
+}
+
+/** `state` with every fleet of a country other than `player` in `zone` taken off the map. */
+export function withoutOthersIn(state: GameState, zone: string, player: string): GameState {
+  const gone = Object.values(state.navy.fleets).filter(
+    (f) => f.place === zone && f.country !== player,
+  )
+  if (gone.length === 0) return state
+  return withFleets(state, Object.fromEntries(gone.map((f) => [f.id, null])))
 }
 
 /** The sea zones `player`'s route to `partner` sails, in order; [] when it goes by land or not at all. */

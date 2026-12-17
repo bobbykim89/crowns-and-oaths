@@ -280,3 +280,27 @@ Built 2026-12-11. Tuning values in `common/factions.json` (`raidsAtPeace`, `peac
   [Faction Mechanics](15-faction-mechanics.md#mercia-merchant-council-power)).
 - Other countries' raids are unchanged: they still need a war.
 
+
+## As built in Phase 13c
+
+Built 2026-12-16. The navy's rules now hold for every country, not the player alone. The AI that runs other
+countries' fleets is in [AI](16-ai.md#as-built-in-phase-13c).
+
+- **Dominance for every country.** Each country keeps its own dominance in every zone where it has sailed,
+  by the 10a rule; hostile means at war with it, or pirates. A zone it holds at 0 is dropped, so the record
+  stays small. Landings, landing support, convoys, the colonial link, tasks and the pirate invasion's
+  protection each read their own country's dominance. The map mode and the zone tooltip show the player's.
+- **Pirates on every country's routes.** Pirates may appear in any zone crossed by any country's running sea
+  route. A zone crossed by several countries' routes rolls by the **highest** dominance among them, so a
+  zone anyone patrols draws fewer. The caps (one fleet a zone, one per 10 zones of a body of water) are
+  unchanged. Pirates fight every country's fleets and sink the cargo of the route's owner, whoever it is. The
+  player hears only of pirates on their own routes and of their own lost cargo.
+- **Admirals and replacements for every country.** Every country with land gets three admiral candidates
+  each year (the player's rolled first, so the player's candidates are as before). Every country's ports order
+  replacements up to their targets. A port that changes hands drops its targets and their wait: the new
+  owner never inherits the old owner's orders.
+- **Stations with the AI on.** With the AI on, an AI country's fleet is no longer sailed back to its station
+  when idle: the AI places its fleets. With the AI off, stations hold as before.
+- **Raids in the world log.** A raid is logged once for each victim, on the day it first takes something
+  from them. It is news by the world log's rule (a notice when it touches the player); the player's own raids
+  are logged without a notice.

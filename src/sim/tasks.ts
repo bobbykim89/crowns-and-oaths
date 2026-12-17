@@ -3,6 +3,7 @@ import { NO_TARGETS } from './decisions'
 import type { TaskCondition, TaskRules } from './event-rules'
 import type { OpenTask } from './economy-state'
 import type { GameRules, GameState } from './game'
+import { dominanceOf } from './dominance'
 import { notify } from './succession'
 
 // Tasks: what an event or decision sets the player to do by a deadline. Each day every open task is checked:
@@ -30,12 +31,11 @@ function taskMet(
         (a) => a.country === country && state.provinces[a.province]?.owner === condition.country,
       )
     case 'dominance': {
-      // The player's dominance, in any sea zone a province of the named country's touches.
-      if (state.player !== country) return false
+      // The country's dominance, in any sea zone a province of the named country's touches.
       return rules.provinces.some(
         (p) =>
           state.provinces[p.key]?.owner === condition.touching &&
-          p.seaZones.some((z) => (state.navy.dominance[z] ?? 0) >= condition.atLeast),
+          p.seaZones.some((z) => dominanceOf(state, country, z) >= condition.atLeast),
       )
     }
   }

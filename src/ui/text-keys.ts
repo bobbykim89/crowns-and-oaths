@@ -365,6 +365,7 @@ export const UI_TEXT = {
   logPeaceWhite: 'ui.log.peaceWhite',
   logSeparatePeace: 'ui.log.separatePeace',
   logCoalition: 'ui.log.coalition',
+  logRaid: 'ui.log.raid',
   logTreatySigned: 'ui.log.treatySigned',
   logTreatyBroken: 'ui.log.treatyBroken',
   logOnlyTouching: 'ui.log.onlyTouching',

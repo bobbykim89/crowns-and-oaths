@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { mayEnter } from './army-paths'
-import { commandRefusal } from './commands'
+import { applyCommand, commandRefusal } from './commands'
+import { navyDay } from './navy-day'
 import { runEconomyDay } from './economy-day'
 import { placementProblem } from './economy-rules'
 import { eatenBy, foodDemand } from './economy-state'
@@ -29,12 +30,14 @@ import { EMPTY_MONTH, type Route } from './trade'
 import {
   normal,
   setConstruction,
+  setStock,
   setRevolt,
   setStability,
   testRules,
   withBuildings,
   withFaction,
   withProvince,
+  withSeaLane,
 } from './test-rules'
 
 const rules = testRules()
@@ -270,4 +273,21 @@ test('a coreTime shortens conquests there', () => {
     from: 'north',
     coresOn: s.day + monthsToDays(rules, 10 * 12),
   })
+})
+
+test('a ceded port drops its ship targets and their wait', () => {
+  const r = withSeaLane()
+  let s = setStock(newGame(r, 1, 'north'), 'north', 'gold', fixed(1000))
+  const set = applyCommand(s, r, 'north', {
+    type: 'setShipTarget',
+    port: 'e',
+    ship: 'caravel',
+    count: 2,
+  })
+  if (!set.ok) throw new Error(set.refusal.reason)
+  s = { ...set.state, navy: { ...set.state.navy, waiting: { e: 'ui.navy.waiting.gold' } } }
+  s = cedeProvince(s, r, 'e', 'south')
+  expect(s.navy.targets.e).toBeUndefined()
+  expect(s.navy.waiting.e).toBeUndefined()
+  expect(navyDay(s, r).navy.orders).toEqual([])
 })

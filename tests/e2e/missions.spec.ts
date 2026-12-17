@@ -17,6 +17,7 @@ test.afterEach(async () => {
 
 interface MissionsHook {
   pirates(zone: string, ships: number): void
+  clearZone(zone: string): void
   routeZones(partner: string): string[]
 }
 
@@ -35,6 +36,15 @@ async function placePirates(zone: string, ships: number): Promise<void> {
   await page.evaluate(
     ([z, n]) => (globalThis as unknown as { __e2eGame: MissionsHook }).__e2eGame.pirates(z, n),
     [zone, ships] as const,
+  )
+}
+
+/** Every fleet but the player's taken out of `zone` (other countries' fleets fight pirates too). */
+async function clearZone(zone: string): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    (z) => (globalThis as unknown as { __e2eGame: MissionsHook }).__e2eGame.clearZone(z),
+    zone,
   )
 }
 
@@ -126,6 +136,8 @@ test('pirates sink cargo on the Dagoria route and a convoy sinks them', async ()
   }
   await expect(panel).toContainText('In Whale Road')
 
+  // Dagoria's fleet stands in Grey Reach too, and would fight them: take it off.
+  await clearZone('grey_reach')
   await placePirates('grey_reach', 2)
   await runUntilNotice(/Pirates sank \d+ cargo ships? near Grey Reach/)
   await page.getByTestId('event-option-ok').click()

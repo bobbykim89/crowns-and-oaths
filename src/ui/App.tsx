@@ -85,6 +85,7 @@ import {
   withAllianceTo,
   withDeclared,
   withPirates,
+  withoutOthersIn,
   withProposal,
   withStock,
 } from './e2e-hook'
@@ -194,6 +195,7 @@ export function App({
           transform((s) => withProjectFinished(s, content.rules, player, project)),
         building: (province, building) => transform((s) => withBuilding(s, province, building)),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
+        clearZone: (zone) => transform((s) => withoutOthersIn(s, zone, player)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),
         war: (country) => transform((s) => withWarOn(s, content.rules, player, country)),
         finishSite: (province, response) =>
@@ -249,7 +251,9 @@ export function App({
     () => map.provinces.filter((p) => p.kind === 'sea').map((p) => [p.id, p.key] as const),
     [map],
   )
-  const dominancePoints = seaIds.map(([, key]) => Math.round(toNumber(dominanceOf(game, key))))
+  const dominancePoints = seaIds.map(([, key]) =>
+    game.player === null ? 0 : Math.round(toNumber(dominanceOf(game, game.player, key))),
+  )
   const dominanceKey = dominancePoints.join(',')
   const dominance = useMemo(
     () => ({

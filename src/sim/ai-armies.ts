@@ -6,7 +6,8 @@ import { commanderSalary } from './commanders'
 import type { Command } from './commands'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { landingOf } from './landings'
+import { landingOrder } from './ai-landings'
+import { cargoNeeded, landingOf } from './landings'
 import {
   armySoldiers,
   armyUpkeep,
@@ -19,6 +20,7 @@ import {
   type Commander,
 } from './military'
 import { applyMilitaryCommand } from './military-commands'
+import { cargoOf } from './navy'
 import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
 import { siegeDays } from './sieges'
 import { atWar, inAnyWar } from './war'
@@ -37,18 +39,25 @@ export function armyDue(state: GameState, rules: GameRules, army: Army): boolean
 }
 
 /** The strength of one army. */
-const armyStrength = (rules: GameRules, army: Army) =>
+export const armyStrength = (rules: GameRules, army: Army) =>
   army.regiments.reduce((sum, r) => sum + regimentStrength(rules, r), 0)
 
-/** The hostile armies (rebels included) standing in `province`, not fleeing. */
-function enemiesIn(state: GameState, country: string, province: string): Army[] {
-  return Object.values(state.military.armies).filter(
-    (a) => a.province === province && !a.retreating && hostile(state, a.country, country),
-  )
+/**
+ * The strength of the armies hostile to `country` (rebels included), not fleeing, by the province they stand
+ * in: a province with none is missing.
+ */
+export function hostileStrengths(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): Map<string, number> {
+  const found = new Map<string, number>()
+  for (const a of Object.values(state.military.armies)) {
+    if (a.retreating || !hostile(state, a.country, country)) continue
+    found.set(a.province, (found.get(a.province) ?? 0) + armyStrength(rules, a))
+  }
+  return found
 }
-
-const strengthIn = (state: GameState, rules: GameRules, country: string, province: string) =>
-  enemiesIn(state, country, province).reduce((sum, a) => sum + armyStrength(rules, a), 0)
 
 /** Each province's land neighbours, built once per map. */
 const NEIGHBOURS = new WeakMap<GameRules['provinces'], Map<string, readonly string[]>>()
@@ -98,9 +107,41 @@ function stepsFrom(
   return steps
 }
 
-/** The provinces `army` may march to, each with its land steps away. */
-const reach = (state: GameState, rules: GameRules, army: Army) =>
-  stepsFrom(rules, army.province, (p) => mayEnter(state, rules, army.country, p))
+/**
+ * The provinces `army` may march to, each with its land steps away. Whether it may enter a province turns on
+ * the province's owner alone, so each owner is asked once.
+ */
+export function reach(state: GameState, rules: GameRules, army: Army): Map<string, number> {
+  const byOwner = new Map<string | null, boolean>()
+  return stepsFrom(rules, army.province, (p) => {
+    const here = state.provinces[p]
+    if (!here) return false
+    let open = byOwner.get(here.owner)
+    if (open === undefined) {
+      open = mayEnter(state, rules, army.country, p)
+      byOwner.set(here.owner, open)
+    }
+    return open
+  })
+}
+
+/** Land steps from the nearest of `from` over the whole map, kept per map for the last few sets asked. */
+const FROM = new WeakMap<GameRules['provinces'], Map<string, Map<string, number>>>()
+function stepsFromAll(rules: GameRules, from: readonly string[]): Map<string, number> {
+  let kept = FROM.get(rules.provinces)
+  if (!kept) {
+    kept = new Map()
+    FROM.set(rules.provinces, kept)
+  }
+  const key = from.join(',')
+  let found = kept.get(key)
+  if (!found) {
+    if (kept.size >= 64) kept.clear()
+    found = stepsFrom(rules, from, () => true)
+    kept.set(key, found)
+  }
+  return found
+}
 
 /** The nearest of `places` in `steps` (ties to map order), or null. */
 function nearest(rules: GameRules, steps: Map<string, number>, places: readonly string[]) {
@@ -180,12 +221,10 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
       armyStrength(rules, a) > ours,
   )
   if (!threatened || nearlyTaken(state, rules, army)) return undefined
+  const enemies = hostileStrengths(state, rules, army.country)
   const safe = ownedBy(state, rules, army.country)
     .map((p) => p.key)
-    .filter(
-      (p) =>
-        controllerOf(state, p) === army.country && enemiesIn(state, army.country, p).length === 0,
-    )
+    .filter((p) => controllerOf(state, p) === army.country && !enemies.has(p))
   // The nearest safe province whose supply holds it beside its country's armies numbered before it, else the
   // nearest.
   const steps = reach(state, rules, army)
@@ -204,8 +243,9 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
  * province with supply to spare, if any); merge with idle armies of its country where it stands while the
  * merged army fits the supply there; fight rebels or an enemy in its own land it is at least
  * `attackRatio` times as strong as; retake its own occupied land, nearest first; besiege the most valuable
- * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; in
- * peace, or at war with nothing to besiege, stand at its own province nearest its strongest rival, or at its
+ * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; at
+ * war with nothing to besiege by land, sail for an enemy shore (`landingOrder`); in peace, or at war with
+ * neither, stand at its own province nearest its strongest rival, or at its
  * capital. Besieging and standing, it takes the best place whose supply feeds it beside the armies of its
  * country numbered before it; when none does and it doesn't fit where it stands idle, it splits, else it takes
  * the best place. Null: as it is.
@@ -227,17 +267,32 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
       !inBattle(state, a.id),
   )
   const merged = companions.reduce((sum, a) => sum + a.regiments.length, army.regiments.length)
-  if (idle && companions.length > 0 && merged <= limit) {
-    return { type: 'mergeArmies', army: army.id }
-  }
-
   const ours = armyStrength(rules, army)
   const own = ownedBy(state, rules, country).map((p) => p.key)
   // Where it may march, worked out once when first needed.
   let steps: Map<string, number> | null = null
   const reached = () => (steps ??= reach(state, rules, army))
+  const claimed = claimedBefore(state, army)
+  const threat = hostileStrengths(state, rules, country)
+  const atWarNow = inAnyWar(state, country)
+  // At war with nothing to besiege by land, worked out once when first needed.
+  let besiege: Place | null | undefined
+  const target = () =>
+    besiege !== undefined
+      ? besiege
+      : (besiege = atWarNow ? siegeTarget(state, rules, army, reached(), claimed, threat) : null)
+
+  if (idle && companions.length > 0 && merged <= limit) {
+    // It doesn't merge back into an army too big for the transports when it is bound for a landing.
+    const all = [army, ...companions].flatMap((a) => a.regiments)
+    const tooBig =
+      atWarNow && cargoNeeded(rules, { ...army, regiments: all }) > cargoOf(state, rules, country)
+    const sails =
+      tooBig && target() === null && landingOrder(state, rules, army, reached()) !== undefined
+    if (!sails) return { type: 'mergeArmies', army: army.id }
+  }
   const beatable = own.filter((p) => {
-    const theirs = strengthIn(state, rules, country, p)
+    const theirs = threat.get(p) ?? 0
     return theirs > 0 && ours >= mulWide(rules.ai.attackRatio, theirs)
   })
   const fight = beatable.length > 0 ? nearest(rules, reached(), beatable) : null
@@ -250,11 +305,13 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   const retake = occupied.length > 0 ? nearest(rules, reached(), occupied) : null
   if (retake !== null) return goTo(army, retake)
 
-  const claimed = claimedBefore(state, army)
-  // At war with nothing to besiege, it stands as in peace.
-  const place =
-    (inAnyWar(state, country) ? siegeTarget(state, rules, army, reached(), claimed) : null) ??
-    station(state, rules, army, reached(), claimed)
+  // At war with nothing to besiege by land, it sails for an enemy shore, else stands as in peace.
+  const siege = target()
+  if (atWarNow && siege === null) {
+    const sail = landingOrder(state, rules, army, reached())
+    if (sail !== undefined) return sail
+  }
+  const place = siege ?? station(state, rules, army, reached(), claimed)
   // Where no place it can reach feeds it and it doesn't fit where it stands, it splits.
   const starving =
     idle && army.regiments.length > 1 && !fitsIn(state, rules, army, claimed, army.province)
@@ -269,8 +326,8 @@ interface Place {
 }
 
 /**
- * The enemy province `army` would besiege: capital first, then weight, then the nearest, among those whose
- * supply feeds it beside `claimed` (the best of all when none does); null for none.
+ * The enemy province `army` would besiege: capital first, then weight, then the nearest, among those no
+ * hostile army stronger than it holds (`threat`) whose supply feeds it beside `claimed` (the best of all when none does); null for none.
  */
 function siegeTarget(
   state: GameState,
@@ -278,6 +335,7 @@ function siegeTarget(
   army: Army,
   steps: Map<string, number>,
   claimed: Map<string, number>,
+  threat: Map<string, number>,
 ): Place | null {
   const ours = armyStrength(rules, army)
   type Siege = { key: string; capital: boolean; weight: number; steps: number }
@@ -292,7 +350,7 @@ function siegeTarget(
     const holder = controllerOf(state, p.key)
     const d = steps.get(p.key)
     if (holder === null || d === undefined || !atWar(state, army.country, holder)) continue
-    if (strengthIn(state, rules, army.country, p.key) > ours) continue
+    if ((threat.get(p.key) ?? 0) > ours) continue
     const here = {
       key: p.key,
       capital: isCapital(state, p.key),
@@ -333,7 +391,7 @@ function station(
     .filter((p) => controllerOf(state, p) === country && reach.has(p))
   // Its provinces nearest `from` first, ties to map order (a stable sort of the map-ordered list).
   const ranked = (from: readonly string[]) => {
-    const steps = stepsFrom(rules, from, () => true)
+    const steps = stepsFromAll(rules, from)
     return held.filter((p) => steps.has(p)).sort((x, y) => steps.get(x)! - steps.get(y)!)
   }
   let places = rival === null ? [] : ranked(ownedBy(state, rules, rival.c).map((p) => p.key))

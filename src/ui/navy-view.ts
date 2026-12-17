@@ -242,7 +242,7 @@ export function navyPanelView(
         text: commanderText(text, rules, game, a),
         fleet: fleets.find((f) => f.admiral === a.id)?.id ?? null,
       })),
-      candidates: (game.navy.admiralCandidates ?? []).map((a) => ({
+      candidates: (game.navy.admiralCandidates[player] ?? []).map((a) => ({
         id: a.id,
         text: commanderText(text, rules, game, a),
         refusal: refusalOf(game, rules, text, player, { type: 'hireAdmiral', candidate: a.id }),
