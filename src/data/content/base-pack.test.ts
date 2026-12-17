@@ -144,6 +144,10 @@ test("Seirone and Mercia start with the Revision of Succession Law and Aidmir do
   expect(start.research.aidmir ?? []).toEqual([])
 })
 
+test('the base pack has English, named English', () => {
+  expect(content().languages).toEqual([{ id: 'en', name: 'English' }])
+})
+
 test('its wiki is valid', () => {
   const { wiki } = content()
   expect(validateWiki(wiki.sources, wiki.topics, defaultKeyBindings, wiki.start)).toEqual([])

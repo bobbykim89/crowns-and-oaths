@@ -25,7 +25,9 @@ import {
   withProvince,
   withRelation,
 } from '../sim/test-rules'
+import { loadBaseContentWith } from '../../tests/support/base-content'
 import { memorySaves } from '../../tests/support/memory-saves'
+import { contentInLanguage } from '../data/content/load-content'
 import type { GameSavesApi } from '../app/save-api'
 import { encodeState, newSaveHeader, readHeader } from '../data/saves/save-file'
 import { App } from './App'
@@ -1407,4 +1409,43 @@ test('a save that finishes after the player left the menu leaves the game as it 
   await act(async () => release())
   await screen.findByText('Game saved')
   expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+})
+
+test('changing the language mid-game keeps the game, and the date follows at once', async () => {
+  const withTest = {
+    ...(await loadBaseContentWith({
+      'localization/xx/ui.yaml':
+        'language:\n  name: Test\ndate:\n  format: "{year}/{month}/{day}"\n',
+    })),
+    map,
+  }
+  const f = manualFrames()
+  const props = {
+    windowApi: {
+      toggleFullscreen: () => {},
+      setFullscreen: () => {},
+      onFullscreenChange: () => () => {},
+      quit: () => {},
+    },
+    MapComponent: StubMap,
+    frames: f.source,
+    seed: 2,
+    saves: memorySaves(),
+    onLoad: () => {},
+  }
+  const { rerender } = render(<App {...props} content={withTest} />)
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.25)
+  press('speed.pause')
+  clickProvince(16)
+  expect(date()).toBe('3 January 149')
+  rerender(<App {...props} content={contentInLanguage(withTest, 'xx')} />)
+  expect(date()).toBe('149/January/3')
+  expect(mapProps.selectedProvinceId).toBe(16)
+  expect(screen.getByTestId('province-panel')).toBeTruthy()
+  // The clock still runs.
+  press('speed.pause')
+  f.advance(0.25)
+  expect(date()).toBe('149/January/6')
 })

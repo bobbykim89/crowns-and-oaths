@@ -777,6 +777,8 @@ const TEST_DIFFICULTY = {
 }
 
 const ENGLISH = [
+  'language:',
+  '  name: English',
   'difficulty:',
   '  novice:',
   '    name: Novice',
