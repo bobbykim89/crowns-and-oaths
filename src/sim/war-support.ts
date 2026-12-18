@@ -1,8 +1,17 @@
 import { mul, ratio, fixed, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy, provinceWeight } from './ownership'
-import { pointsFor } from './peace'
-import { sideIn, warsOf } from './war'
+import { peaceDemand } from './ai-war'
+import {
+  leaderOf,
+  makePeace,
+  otherSideOf,
+  pointsFor,
+  separatePeace,
+  type PeaceOffer,
+} from './peace'
+import { notify } from './succession'
+import { sideIn, warById, warsOf, withWar, type War } from './war'
 
 // War support: each country's will to fight, one value for all its wars. It wears down on each 1st at war (with
 // time, casualties and occupied land, less while winning) and with battles lost, and recovers at peace.
@@ -119,9 +128,72 @@ export function supportChangeOf(
   }
 }
 
+/** The war whose enemy capitulated to the player, who must now send terms; null for none. */
+export function owedPeace(state: GameState): War | null {
+  const player = state.player
+  if (player === null) return null
+  return (
+    state.war.wars.find(
+      (w) => w.capitulated !== undefined && leaderOf(w, otherSideOf(w.capitulated)) === player,
+    ) ?? null
+  )
+}
+
+const spent = (state: GameState, country: string) =>
+  (state.countries[country]?.support.value ?? 1) <= 0
+
+/**
+ * Each war in turn, as its countries' support stands: both leaders spent end it in white peace; one spent
+ * capitulates, so the other leader makes peace as if at 100 points (an AI at once with its demand, the player
+ * when they send their terms); then each other country spent leaves by separate peace, the player told.
+ */
+function resolveCapitulations(state: GameState, rules: GameRules): GameState {
+  let s = state
+  for (const { id } of state.war.wars) {
+    let war = warById(s, id)
+    if (!war) continue
+    const white: PeaceOffer = { war: id, provinces: [], terms: [] }
+    const attackerSpent = spent(s, war.attacker)
+    const defenderSpent = spent(s, war.defender)
+    if (attackerSpent && defenderSpent) {
+      s = makePeace(s, rules, war.attacker, white)
+      continue
+    }
+    if ((attackerSpent || defenderSpent) && war.capitulated === undefined) {
+      const loser = attackerSpent ? 'attackers' : 'defenders'
+      const winner = leaderOf(war, otherSideOf(loser))
+      // A refused offer's wait no longer holds: the beaten side takes the terms.
+      war = { ...war, capitulated: loser, offerAfter: {} }
+      s = withWar(s, war)
+      if (winner === s.player) continue
+      s = makePeace(s, rules, winner, peaceDemand(s, rules, winner, war) ?? white)
+      continue
+    }
+    for (const country of [...war.sides.attackers, ...war.sides.defenders]) {
+      const now = warById(s, id)
+      if (!now || country === now.attacker || country === now.defender) continue
+      if (!spent(s, country) || sideIn(now, country) === null) continue
+      const side = sideIn(now, country)!
+      s = separatePeace(s, rules, country, id)
+      if (country === s.player) {
+        s = notify(s, {
+          notice: 'peace',
+          country,
+          with: leaderOf(now, otherSideOf(side)),
+          provinces: [],
+          terms: [],
+          capitulated: true,
+        })
+      }
+    }
+  }
+  return s
+}
+
 /**
  * The 1st's support: each country's change worked out from the same state, then applied (0 to `start`), its
- * battle counts cleared, its casualty mark moved to the tally, and the change kept as `last`.
+ * battle counts cleared, its casualty mark moved to the tally, and the change kept as `last`. Then each war
+ * where a side's support is spent is settled.
  */
 export function supportMonth(state: GameState, rules: GameRules): GameState {
   const { start } = rules.military.war.support
@@ -137,5 +209,5 @@ export function supportMonth(state: GameState, rules: GameRules): GameState {
       last: change,
     }))
   }
-  return s
+  return resolveCapitulations(s, rules)
 }

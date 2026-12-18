@@ -9,9 +9,12 @@ import {
   testRules,
   withEast,
   withProvince,
+  withRules,
   withWar,
 } from './test-rules'
-import { recordWarBattle, supportChangeOf, supportMonth } from './war-support'
+import { applyCommand } from './commands'
+import { peaceAnswer, peacePoints } from './peace'
+import { owedPeace, recordWarBattle, supportChangeOf, supportMonth } from './war-support'
 
 const rules = testRules()
 /**
@@ -188,4 +191,86 @@ test('the 1st runs supportMonth', () => {
   for (let i = 0; i < 40 && support(s, 'north').last === null; i++) s = advanceDay(s, rules)
   expect(support(s, 'north').last).toEqual({ ...NONE, time: fixed(-0.5) })
   expect(support(s, 'north').value).toBe(fixed(99.5))
+})
+
+/** South holds c (its capital) and d; north (the player when `player`) occupies d. */
+const landRules = withRules((x) => {
+  x.start.owners.d = 'south'
+})
+function landWar(player: string | null): GameState {
+  const s = withWar(onlyArmies(newGame(landRules, 1, player), []), ['north'], ['south'])
+  return withProvince(s, 'd', { occupier: 'north' })
+}
+
+test('an AI leader at 0 capitulates: the other AI leader takes its demand and the war ends', () => {
+  const s = supportMonth(withSupport(landWar(null), 'south', 0.5), landRules)
+  expect(s.war.wars).toEqual([])
+  // d costs twice its 50 points: 99 of the 100 a capitulation grants.
+  expect(s.provinces.d!.owner).toBe('north')
+})
+
+test('a player leader whose enemy capitulates owes terms, which are accepted up to 100', () => {
+  const s = supportMonth(withSupport(landWar('north'), 'south', 0), landRules)
+  const war = s.war.wars[0]!
+  expect(war.capitulated).toBe('defenders')
+  expect(owedPeace(s)?.id).toBe(war.id)
+  expect(peacePoints(s, landRules, war, 'attackers')).toBe(fixed(100))
+  const white = { war: war.id, provinces: [], terms: [] }
+  expect(peaceAnswer(s, landRules, 'north', white).accepts).toBe(true)
+  expect(peaceAnswer(s, landRules, 'north', { ...white, provinces: ['d'] })).toMatchObject({
+    accepts: true,
+    how: 'capitulation',
+  })
+  // Making it ends the war, and the player hears of a capitulation.
+  const done = applyCommand(s, landRules, 'north', {
+    type: 'offerPeace',
+    ...white,
+    provinces: ['d'],
+  })
+  if (!done.ok) throw new Error(done.refusal.reason)
+  expect(owedPeace(done.state)).toBeNull()
+  expect(done.state.countries.north!.pending.at(-1)).toMatchObject({
+    notice: 'peace',
+    capitulated: true,
+    with: 'south',
+  })
+})
+
+test("a player leader at 0 signs the winner's demand and hears it as a capitulation", () => {
+  const s = supportMonth(withSupport(landWar('south'), 'south', 0), landRules)
+  expect(s.war.wars).toEqual([])
+  expect(s.provinces.d!.owner).toBe('north')
+  expect(s.countries.south!.pending.at(-1)).toMatchObject({
+    notice: 'peace',
+    capitulated: true,
+    with: 'north',
+    provinces: ['d'],
+  })
+})
+
+test('an ally at 0 leaves by a separate white peace; the war goes on', () => {
+  const r = withEast()
+  let s = withWar(onlyArmies(newGame(r, 1, 'north'), []), ['north', 'east'], ['south'])
+  s = supportMonth(withSupport(s, 'east', 0), r)
+  expect(s.war.wars[0]!.sides).toEqual({ attackers: ['north'], defenders: ['south'] })
+})
+
+test('both leaders at 0 end the war in one white peace', () => {
+  let s = withSupport(withSupport(landWar(null), 'south', 0), 'north', 0)
+  const drawn = (x: GameState, c: string) => x.records[c]!.wars.drawn
+  const before = [drawn(s, 'north'), drawn(s, 'south')]
+  s = supportMonth(s, landRules)
+  expect(s.war.wars).toEqual([])
+  expect(s.provinces.d!.owner).toBe('south')
+  expect([drawn(s, 'north'), drawn(s, 'south')]).toEqual([before[0]! + 1, before[1]! + 1])
+})
+
+test('a country leading one war and following in another capitulates in the first and leaves the second', () => {
+  const r = withEast()
+  // South leads the first war against north; in the second it fights beside north against east.
+  let s = withWar(onlyArmies(newGame(r, 1, null), []), ['south'], ['north'])
+  s = withWar(s, ['north', 'south'], ['east'])
+  s = supportMonth(withSupport(s, 'south', 0), r)
+  expect(s.war.wars.map((w) => w.id)).toEqual(['war-2'])
+  expect(s.war.wars[0]!.sides).toEqual({ attackers: ['north'], defenders: ['east'] })
 })

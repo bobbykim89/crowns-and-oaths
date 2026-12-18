@@ -140,6 +140,8 @@ export type Notice =
       with: string
       provinces: readonly string[]
       terms: readonly PeaceTermId[]
+      /** Made because a side capitulated, its war support spent. */
+      capitulated?: true
     }
   /** A research project finished; `next` is the project its category moved on to, or null. */
   | { notice: 'researchFinished'; country: string; project: string; next: string | null }

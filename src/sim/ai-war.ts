@@ -268,7 +268,7 @@ const TRADE_TERMS: readonly PeaceTermId[] = ['reparations', 'guaranteedTrade']
  * first), each added while the offer stays one it may make (to an AI: one the enemy signs; to the player: one
  * its points pay for). Null when nothing could be added.
  */
-function demandOf(
+export function peaceDemand(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -340,7 +340,8 @@ export function peaceMoves(state: GameState, rules: GameRules, country: string):
       continue
     }
     const points = pointsFor(state, rules, war, sideIn(war, country)!)
-    const demand = points >= rules.ai.peace.demandAt ? demandOf(state, rules, country, war) : null
+    const demand =
+      points >= rules.ai.peace.demandAt ? peaceDemand(state, rules, country, war) : null
     if (demand !== null) moves.push({ type: 'offerPeace', ...demand })
     else if (wantsWhitePeace(state, rules, country, war)) {
       moves.push({ type: 'offerPeace', war: war.id, provinces: [], terms: [] })

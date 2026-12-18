@@ -29,6 +29,9 @@ import { isStalemate, provinceValue, warPoints } from './war-points'
 // Peace: what an offer costs, how the enemy answers it (the factors, capitulation, the stalemate), and the
 // peace itself: provinces ceded, terms started, everything the war held ended. Plus the reparations each 1st.
 
+/** 100 war points. */
+const HUNDRED: Fixed = 100_000_000
+
 export interface PeaceOffer {
   /** The war's id. */
   war: string
@@ -107,6 +110,11 @@ export function pointsFor(state: GameState, rules: GameRules, war: War, side: Wa
   return side === 'attackers' ? total : -total
 }
 
+/** `side`'s points in `war` for a peace: 100 against a side that capitulated, otherwise its war points. */
+export function peacePoints(state: GameState, rules: GameRules, war: War, side: WarSide): Fixed {
+  return war.capitulated === otherSideOf(side) ? HUNDRED : pointsFor(state, rules, war, side)
+}
+
 /** War weariness: `perYear` for each full year `war` has run beyond `afterYears`. */
 export function wearinessOf(state: GameState, rules: GameRules, war: War): Fixed {
   const { afterYears, perYear } = rules.military.war.weariness
@@ -138,7 +146,7 @@ export function peaceAnswer(
   const side = war ? sideIn(war, offerer) : null
   if (!war || side === null) return NO_ANSWER
   const other = otherSideOf(side)
-  const points = pointsFor(state, rules, war, side)
+  const points = peacePoints(state, rules, war, side)
   const cost = offerCost(state, rules, offer)
   const ours = sideSoldiers(state, war, side)
   const theirs = sideSoldiers(state, war, other)
@@ -502,6 +510,7 @@ export function makePeace(
     with: leaderOf(war, otherSideOf(mine)),
     provinces: [...offer.provinces],
     terms: [...offer.terms],
+    ...(war.capitulated !== undefined ? { capitulated: true as const } : {}),
   })
 }
 
