@@ -1,7 +1,7 @@
 ---
 title: Supply and attrition
 topic: army
-order: 14
+order: 15
 keywords: supply, supply limit, attrition, upkeep, food, refill, refilling, shortage, desert, winter, cold
 ---
 

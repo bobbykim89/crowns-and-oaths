@@ -1,7 +1,7 @@
 ---
 title: Units
 topic: army
-order: 10
+order: 11
 keywords: unit, units, regiment, roster, infantry, cavalry, auxiliary, attack, defense, mobility, morale, strong against, weak against, elite
 ---
 

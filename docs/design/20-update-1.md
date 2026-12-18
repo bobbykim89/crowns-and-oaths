@@ -49,24 +49,24 @@ the country's provinces are occupied (faster the more are occupied), and slower 
 the country capitulates and a peace is made at once. A longer war and war fatigue push both sides toward a treaty,
 either a white peace or ceding provinces.
 
-- **(Proposed)** **One value per country**, not per war: a country in two wars tires of both. It starts at 100
-  when the country enters a war and recovers **+5 a month** while it is at peace, up to 100.
-- **(Proposed)** **Monthly change while at war** (tuning values):
+- **One value per country**, not per war: a country in two wars tires of both. It starts the game at 100,
+  carries over from one war to the next, and recovers **+5 a month** while the country is at peace, up to 100.
+- **Monthly change while at war** (tuning values):
   - time: **−0.5**;
   - casualties: **−1 per 1% of the country's maximum manpower** lost that month in battle or attrition;
   - occupation: **−0.1 per 1% of the country's war weight occupied** by enemies, doubled for the part above 50%
     (so 30% occupied is −3 a month, 70% is −9);
   - winning: while the country's side holds **+25 war points or more**, every loss above is halved;
   - a battle won **+1**, a battle lost **−1** (land and sea).
-- **(Proposed)** **Capitulation.** When a war leader reaches 0, its side capitulates. The other leader makes a
+- **Capitulation.** When a war leader reaches 0, its side capitulates. The other leader makes a
   peace as if it held **100 points**: the AI takes its usual demand; the player gets the peace dialog with 100
   points to spend and cannot close it without making a peace. When the player is the one capitulating, the AI's
   terms appear in a notice with one button. A peace with no terms is a white peace. An ally (not a leader) that
   reaches 0 makes a **separate white peace** and leaves the war.
-- **(Proposed)** **War weariness is replaced.** Today a peace offer gains +5 acceptance for each full year after
+- **War weariness is replaced.** Today a peace offer gains +5 acceptance for each full year after
   the 2nd. Instead it gains the target's **(100 − war support) ÷ 4** ("their war support is low"), so support of
   20 adds +20. The AI's "white peace after 5 years" rule is dropped, since support now ends long wars.
-- **(Proposed)** War support is shown in the war-points box (below), the Military panel's war list and the peace
+- War support is shown in the war-points box (below), the Military panel's war list and the peace
   dialog.
 
 ### Province value in a peace
@@ -78,11 +78,11 @@ infrastructure, development and population, with a bigger base cost.
 
 - Today a province is worth 100 × its weight ÷ its side's total weight, with weights 1, 2 (infrastructure 3+) and
   4 (capital). That keeps one rule true: occupying everything the enemy side owns is exactly 100 points.
-- **(Proposed)** Keep that rule and change the **weight**:
+- Keep that rule and change the **weight**:
   `weight = population ÷ 100,000 × (1 + 0.25 × infrastructure) + 0.5 per building`, doubled for a capital, at
   least 0.5. A rich, built-up province is then worth several times a poor one, and taking the enemy's heartland
   costs most of a war.
-- **(Proposed)** The **base cost**: taking a province in a peace costs **twice** the points its occupation is worth
+- The **base cost**: taking a province in a peace costs **twice** the points its occupation is worth
   (tuning value). Holding everything then lets a winner take about half the enemy's value in one peace, instead of
   all of it; capitulation still allows 100 points of terms.
 - The AI uses the same values, so AI winners also take less per war.
@@ -120,11 +120,11 @@ for setting up a new government there and trying to assimilate its people.
 
 From the notes: a small box at the right of the screen shows the war points each side has in the player's wars.
 
-- **(Proposed)** It sits under the date and speed column, top right, while the player is at war. One line per war:
+- It sits under the date and speed column, top right, while the player is at war. One line per war:
   the enemy leader's flag color and name, the player's side's points (green when positive, red when negative),
   and both leaders' war support ("Muberk · +34 · Support 72 / 45"). More than three wars show the three
   largest and "+2 more".
-- **(Proposed)** Clicking a line opens the peace dialog when a peace can be offered, or the Military panel's war
+- Clicking a line opens the peace dialog when a peace can be offered, or the Military panel's war
   otherwise.
 
 ### The peace dialog and the map

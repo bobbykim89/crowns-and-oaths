@@ -326,3 +326,38 @@ Tuning values in `common/military.json` (`war.truceYears`, `war.weariness`).
   peace offer the player refuses waits 6 months before offering again in that war.
 - **Dialogs** for the player: called to arms (join or refuse), a peace offer (accept or refuse) and an ally's
   separate-peace request.
+
+## As built in Phase 15a
+
+Built 2026-12-18. War support and capitulation, and a province's value by its people (see
+[Update 1](20-update-1.md#war-support-and-capitulation)). Tuning values in `common/military.json` under
+`war.support`, `war.weights` and `war.peace.provinceCostTimes`; `war.weariness` is gone.
+
+- **War support** is one value per country, 0 to 100, starting the game at 100 and carried from war to war. On
+  each 1st a country at war loses 0.5 for time, 1 per 1% of its maximum manpower lost since the last 1st
+  (battles and attrition, as the campaign tally counts them; at most 100%, and a country with no manpower
+  counts against 1 person), 0.1 per 1% of its own war weight that enemies hold and 0.2 per 1% above 50%; each
+  loss is halved while its side holds +25 points or more in every war it fights. It gains 1 for each war battle
+  it won that month and loses 1 for each it lost (land and sea, counted once per battle; battles with rebels or
+  pirates don't count). At peace it gains 5 a month up to 100. Every country's change is worked out from the
+  same state, then applied.
+- **Capitulation.** After support changes on a 1st, each war in the order it began: both leaders at 0 make a
+  white peace; one leader at 0 capitulates, and the other leader makes peace as if it held 100 points (an AI
+  makes its usual demand, or a white peace if it can take nothing; the player gets the peace dialog, which can't
+  be closed, Esc included, and holds the clock until terms are sent, and they are accepted). An ally at 0 makes
+  a separate white peace. The player capitulating gets the peace notice, titled "You capitulated to {country}",
+  with an Accept button; a winner's notice reads "{country} capitulated".
+- **A province's weight** is people ÷ 100,000 × (1 + 0.25 × infrastructure) + 0.5 per building, doubled for
+  its owner's capital, at least 0.5, in Fixed. Holding everything is still worth exactly 100. The AI's siege
+  and landing targets, its war target choice and a new capital's choice use the same weight.
+- **Peace.** Taking a province costs twice its value. Terms open at 50 points, a stalemate, or the enemy
+  leader's support at 50 or lower. War weariness is replaced by "Their war support is low", (100 − the enemy
+  leader's support) ÷ 4. The peace notice says "They take {provinces}." when the player's side gave land.
+- **On screen.** The Military panel's war list shows both leaders' support with last month's causes in the
+  tooltip; the peace dialog shows the enemy leader's. A war-points box under the date lists the player's wars
+  (the three with the most points either way, then "+N more"): the enemy leader's color and name, the points
+  (green or red) and both supports. A line opens the peace dialog when an offer is possible, else the Military
+  panel. It steps left of an open side panel.
+- **Measured** (50-year soak, seeds 1/2/3): the longest war 2.7, 5.9 and 2.8 years (before: 5.0, 5.1, 5.0);
+  3 of 29, 9 of 46 and 6 of 28 ended wars ended with a leader at 0; wars in the first 20 years 14, 30 and 20
+  (before: 18, 18, 35).

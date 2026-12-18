@@ -213,6 +213,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'claims',
       'sieges',
       'war-points',
+      'war-support',
       'peace',
       'cores',
       'units',
