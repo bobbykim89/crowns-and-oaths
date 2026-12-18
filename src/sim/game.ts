@@ -60,6 +60,7 @@ import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
 import { endWarsWithoutLand, payReparations } from './peace'
 import { closeMonth, rollHarvests } from './month'
+import { supportMonth } from './war-support'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
 import { colonizationDay, type ColonySite } from './colonization'
@@ -322,7 +323,7 @@ function dayOf(state: GameState, rules: GameRules): GameState {
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {
     refill: true,
   })
-  next = endWarsWithoutLand(next, rules)
+  next = supportMonth(endWarsWithoutLand(next, rules), rules)
   if (newYear) {
     next = rollAdmirals(rollCommanders(next, rules), rules)
     next = scheduleYearly(next, rules, next.day)

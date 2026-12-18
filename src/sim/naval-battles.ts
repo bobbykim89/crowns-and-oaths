@@ -1,5 +1,6 @@
 import { admiralFactor, withoutAdmiral } from './admirals'
 import { recordAdd, recordFight } from './records'
+import { recordWarBattle } from './war-support'
 import { lossRatio, otherSide } from './battles'
 import { nextFloat, rollDie } from './dice'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
@@ -499,7 +500,13 @@ function endBattle(
   sunk[loser] += sunkShips
   // Each war counts the battle once: sunk entirely if every losing fleet of its own was.
   const { battlePoints } = rules.military.war
-  for (const war of warsBetween(state, countries[loser], countries[winner])) {
+  const wars = warsBetween(state, countries[loser], countries[winner])
+  // Support counts the battle once for each country that fought it in a war.
+  if (wars.length > 0) {
+    const inWar = (c: string) => wars.some((w) => sideIn(w, c) !== null)
+    s = recordWarBattle(s, countries[winner].filter(inWar), countries[loser].filter(inWar))
+  }
+  for (const war of wars) {
     const current = warById(s, war.id)
     const won = countries[winner].find((c) => sideIn(war, c) !== null)
     if (!current || won === undefined) continue

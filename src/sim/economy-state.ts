@@ -1,3 +1,4 @@
+import { startingSupport, type WarSupport } from './war-support'
 import type { Advisor } from './advisors'
 import type { Dynasty, Person } from './dynasty'
 import type { StockId } from './economy-rules'
@@ -470,6 +471,8 @@ export interface CountryState {
   yearly: Readonly<Record<string, number>>
   /** Region → the years its conquests take to become cores, where an effect shortened them. */
   coreTimes: Readonly<Record<string, number>>
+  /** Its war support, one value for all its wars. */
+  support: WarSupport
   /** A new name and ruler's titles a decision gave it (the Kush Empire); null for its own. */
   style: { name: string; titles: string } | null
   /** The royal family; null for a country with no ruler. */
@@ -582,6 +585,7 @@ export function startingCountries(
         tasks: [],
         yearly: {},
         coreTimes: {},
+        support: startingSupport(rules),
         style: null,
         decisions: {},
         // Set by `newGame`, after the advisor candidates.

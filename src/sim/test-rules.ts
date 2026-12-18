@@ -895,6 +895,18 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       capitalTimes: 2,
       min: fixed(0.5),
     },
+    support: {
+      start: fixed(100),
+      peaceRecovery: fixed(5),
+      timeLoss: fixed(0.5),
+      casualtyLossPerPercent: fixed(1),
+      occupationLossPerPercent: fixed(0.1),
+      occupationDoubleAbove: fixed(50),
+      winningAt: fixed(25),
+      winningLoss: percent(50),
+      battle: fixed(1),
+      termsAt: fixed(50),
+    },
     battlePoints: { won: fixed(1), annihilated: fixed(3) },
     peace: {
       opensAt: fixed(50),

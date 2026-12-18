@@ -1,5 +1,6 @@
 import { findPath, retreatTarget } from './army-paths'
 import { recordBattleEnd, recordFight, type FightSide } from './records'
+import { recordWarBattle } from './war-support'
 import {
   hostile,
   lossRatio,
@@ -342,6 +343,11 @@ function endBattle(
     losers.map((a) => a.country),
     battle[loser].start,
   )
+  // Support counts the battle once for each country that fought it in a war.
+  if (wars.length > 0) {
+    const inWar = (c: string) => wars.some((w) => sideIn(w, c) !== null)
+    s = recordWarBattle(s, winning.filter(inWar), losers.map((a) => a.country).filter(inWar))
+  }
   if (rebels) s = endRevolt(s, rules, battle.province)
   // Each war counts the battle once: annihilated if every losing army of its own was.
   const { battlePoints } = rules.military.war

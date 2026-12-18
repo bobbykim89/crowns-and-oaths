@@ -378,6 +378,18 @@ export const TEST_MILITARY = {
       capitalTimes: 2,
       min: 0.5,
     },
+    support: {
+      start: 100,
+      peaceRecovery: 5,
+      timeLoss: 0.5,
+      casualtyLossPerPercent: 1,
+      occupationLossPerPercent: 0.1,
+      occupationDoubleAbove: 50,
+      winningAt: 25,
+      winningLossPercent: 50,
+      battle: 1,
+      termsAt: 50,
+    },
     battlePoints: { won: 1, annihilated: 3 },
     peace: {
       opensAt: 50,
