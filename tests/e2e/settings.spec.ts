@@ -82,3 +82,30 @@ test('a taken key leaves its action unbound, and Back waits', async () => {
   await bind('panel.trade', 'y')
   await expect(back).not.toHaveAttribute('aria-disabled', 'true')
 })
+
+const isFullScreen = () =>
+  app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.isFullScreen())
+
+test('fullscreen from Settings is kept across a restart', async () => {
+  const userData = await newUserData()
+  try {
+    await launch(userData)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    const toggle = settings().getByRole('group', { name: 'Fullscreen' }).getByRole('button')
+    await expect(toggle).toHaveText('Off')
+    await toggle.click()
+    await expect.poll(isFullScreen).toBe(true)
+    await expect(toggle).toHaveText('On')
+    await app.close()
+
+    await launch(userData)
+    await expect.poll(isFullScreen).toBe(true)
+    await page.getByRole('button', { name: 'Settings' }).click()
+    await expect(
+      settings().getByRole('group', { name: 'Fullscreen' }).getByRole('button'),
+    ).toHaveText('On')
+  } finally {
+    await app.close()
+    rmSync(userData, { recursive: true, force: true })
+  }
+})
