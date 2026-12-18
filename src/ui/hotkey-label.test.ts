@@ -72,6 +72,13 @@ test('position keys show what the layout prints', () => {
   expect(keyLabels('pan.up', { bindings: defaultKeyBindings, layout: azerty })).toEqual(['Up', 'Z'])
 })
 
+test('punctuation keys bound by position show their character', () => {
+  expect(chordLabel({ code: 'Period' })).toBe('.')
+  expect(chordLabel({ code: 'Slash' })).toBe('/')
+  // AZERTY's M sits where QWERTY's semicolon is.
+  expect(chordLabel({ code: 'Semicolon' }, new Map([['Semicolon', 'm']]))).toBe('M')
+})
+
 test("tooltips show the player's keys", () => {
   const keys = { bindings: bindingsWith({ 'panel.economy': [{ key: 'k' }] }), layout: null }
   expect(buttonTooltip(text, keys, 'Economy', 'panel.economy')).toBe('Economy (K)')

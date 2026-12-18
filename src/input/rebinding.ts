@@ -71,18 +71,23 @@ export function chordIdentity(chord: KeyChord, layout: KeyboardLayout | null): s
 /** A single character that types something, not a named key such as F2, Home or Space. */
 const isCharacter = (key: string) => [...key].length === 1 && key.trim() !== ''
 
+/** A letter, which Shift only capitalises; a digit or a sign has no case. */
+const isCased = (key: string) => key.toLowerCase() !== key.toUpperCase()
+
 /**
  * The binding a keystroke makes for `action`: by position for map movement, the speed digits and named keys,
- * by letter for the rest. Null for Esc, Alt combinations and a modifier alone, which can't be bound.
+ * by letter for the rest. A sign typed with Shift (AZERTY's digits, QWERTY's "!" or ">") is bound by position
+ * too: the hotkeys ignore Shift, so the key's unshifted binding would answer it first. Null for Esc, Alt
+ * combinations and a modifier alone, which can't be bound.
  */
 export function chordFor(
   action: ActionId,
-  keystroke: { code: string; key: string; ctrl: boolean; alt: boolean },
+  keystroke: { code: string; key: string; ctrl: boolean; alt: boolean; shift?: boolean },
 ): KeyChord | null {
-  const { code, key, ctrl, alt } = keystroke
+  const { code, key, ctrl, alt, shift = false } = keystroke
   if (alt || code === 'Escape' || key === 'Escape' || MODIFIER.test(code)) return null
-  const chord: KeyChord =
-    POSITION_ACTIONS.has(action) || !isCharacter(key) ? { code } : { key: key.toLowerCase() }
+  const byPosition = POSITION_ACTIONS.has(action) || !isCharacter(key) || (shift && !isCased(key))
+  const chord: KeyChord = byPosition ? { code } : { key: key.toLowerCase() }
   return ctrl ? { ...chord, ctrl: true } : chord
 }
 

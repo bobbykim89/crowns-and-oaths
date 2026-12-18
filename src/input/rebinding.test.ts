@@ -9,11 +9,16 @@ import {
   unboundActions,
 } from './rebinding'
 
-const press = (code: string, key: string, mods: { ctrl?: boolean; alt?: boolean } = {}) => ({
+const press = (
+  code: string,
+  key: string,
+  mods: { ctrl?: boolean; alt?: boolean; shift?: boolean } = {},
+) => ({
   code,
   key,
   ctrl: mods.ctrl ?? false,
   alt: mods.alt ?? false,
+  shift: mods.shift ?? false,
 })
 
 test('moving a taken key leaves the other action unbound', () => {
@@ -76,6 +81,24 @@ test('map movement and the speed digits are stored by position, the rest by lett
     key: 'k',
     ctrl: true,
   })
+})
+
+test('a character typed with Shift is bound by position, so it clashes with the key it shares', () => {
+  // AZERTY types 1 with Shift on the key that prints &, which speed.set1 holds by position.
+  const azerty = new Map([['Digit1', '&']])
+  const one = chordFor('panel.economy', press('Digit1', '1', { shift: true }))
+  expect(one).toEqual({ code: 'Digit1' })
+  const moved = assignKey(defaultKeyBindings, 'panel.economy', 0, one!, azerty)
+  expect(moved['speed.set1']).toEqual([])
+  // QWERTY's Shift+1 is "!", on the same key.
+  const bang = chordFor('panel.economy', press('Digit1', '!', { shift: true }))
+  expect(assignKey(defaultKeyBindings, 'panel.economy', 0, bang!, null)['speed.set1']).toEqual([])
+  // A capital letter is still its letter, and Shift+. on QWERTY clashes with the . key.
+  expect(chordFor('panel.trade', press('KeyK', 'K', { shift: true }))).toEqual({ key: 'k' })
+  const greater = chordFor('panel.economy', press('Period', '>', { shift: true }))
+  expect(greater).toEqual({ code: 'Period' })
+  const period = assignKey(defaultKeyBindings, 'panel.economy', 0, greater!, null)
+  expect(period['speed.up']).toEqual([{ key: '>' }])
 })
 
 test("Esc can't be rebound", () => {

@@ -5,6 +5,7 @@ import {
   type KeyChord,
 } from '../data/key-bindings'
 import type { Text } from '../data/localization'
+import { QWERTY_PUNCTUATION } from '../input/keys'
 import type { KeyboardLayout } from '../input/rebinding'
 import { UI_TEXT } from './text-keys'
 
@@ -31,8 +32,8 @@ const CODE_LABELS: Record<string, string> = {
 }
 
 /**
- * How a key chord is written on screen, e.g. "E", "Space", "Ctrl+S". A letter position shows what the
- * player's layout prints there (W's position is "Z" on AZERTY); digits and named keys keep their names.
+ * How a key chord is written on screen, e.g. "E", "Space", "Ctrl+S". A position shows what the player's
+ * layout prints there (W's position is "Z" on AZERTY); digits and named keys keep their names.
  */
 export function chordLabel(chord: KeyChord, layout: KeyboardLayout | null = null): string {
   const base = 'key' in chord ? chord.key.toUpperCase() : codeLabel(chord.code, layout)
@@ -40,9 +41,12 @@ export function chordLabel(chord: KeyChord, layout: KeyboardLayout | null = null
 }
 
 function codeLabel(code: string, layout: KeyboardLayout | null): string {
-  const printed = /^Key.$/.test(code) ? layout?.get(code) : undefined
-  if (printed && printed.trim().length === 1) return printed.toUpperCase()
-  return CODE_LABELS[code] ?? code.replace(/^Key(?=.$)|^Digit(?=.$)/, '')
+  // Digits keep their digit; any other key the layout prints on shows what it prints.
+  const printed = /^Digit.$/.test(code) ? undefined : layout?.get(code)
+  if (printed && [...printed].length === 1 && printed.trim() !== '') return printed.toUpperCase()
+  return (
+    CODE_LABELS[code] ?? QWERTY_PUNCTUATION[code] ?? code.replace(/^Key(?=.$)|^Digit(?=.$)/, '')
+  )
 }
 
 /** The label of an action's first binding, or null when it has none. */

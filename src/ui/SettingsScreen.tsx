@@ -57,6 +57,7 @@ export function SettingsScreen({ onBack }: { onBack: () => void }) {
         key: e.key,
         ctrl: e.ctrlKey || e.metaKey,
         alt: e.altKey,
+        shift: e.shiftKey,
       })
       // A modifier alone or an Alt combination isn't a key: the slot keeps waiting.
       if (chord === null) return

@@ -56,7 +56,13 @@ function open(start: { keys?: KeyOverrides } = {}) {
 const row = (action: ActionId) => screen.getByTestId(`keys-${action}`)
 const slots = (action: ActionId) => within(row(action)).getAllByRole('button')
 const slotLabels = (action: ActionId) => slots(action).map((b) => b.textContent)
-const key = (init: { key: string; code: string; ctrlKey?: boolean; altKey?: boolean }) =>
+const key = (init: {
+  key: string
+  code: string
+  ctrlKey?: boolean
+  altKey?: boolean
+  shiftKey?: boolean
+}) =>
   act(() => {
     fireEvent.keyDown(window, init)
   })
@@ -172,6 +178,14 @@ test('Alt combinations are never captured', () => {
   expect(slotLabels('panel.economy')[0]).toBe('Press a key (Esc cancels)')
   key({ key: 'k', code: 'KeyK', ctrlKey: true })
   expect(slotLabels('panel.economy')).toEqual(['Ctrl+K', ''])
+})
+
+test('a digit typed with Shift takes the digit key from the speed it belongs to', () => {
+  open()
+  fireEvent.click(slots('panel.economy')[0]!)
+  key({ key: '!', code: 'Digit1', shiftKey: true })
+  expect(slotLabels('panel.economy')).toEqual(['1', ''])
+  expect(row('speed.set1').textContent).toContain('Unbound')
 })
 
 test('Reset to defaults puts every key back', () => {
