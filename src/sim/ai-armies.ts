@@ -384,7 +384,7 @@ interface Place {
 }
 
 /**
- * The enemy province `army` would besiege: capital first, then weight, then the nearest, among those no
+ * The enemy province `army` would besiege: capital first, then weight per step, then the nearest, among those no
  * hostile army stronger than it holds (`threat`) whose supply feeds it beside `claimed` (the best of all when none does); null for none.
  */
 function siegeTarget(
@@ -397,11 +397,14 @@ function siegeTarget(
 ): Place | null {
   const ours = armyStrength(rules, army)
   type Siege = { key: string; capital: boolean; weight: number; steps: number }
+  // Weight per step (weight ÷ (steps + 1), compared crosswise), so a near province beats a slightly heavier
+  // far one: with weights that follow people, ties are rare and distance would otherwise never count.
+  const worth = (a: Siege, b: Siege) => a.weight * (b.steps + 1) - b.weight * (a.steps + 1)
   const beats = (here: Siege, best: Siege | null) =>
     best === null ||
     (here.capital && !best.capital) ||
     (here.capital === best.capital &&
-      (here.weight > best.weight || (here.weight === best.weight && here.steps < best.steps)))
+      (worth(here, best) > 0 || (worth(here, best) === 0 && here.steps < best.steps)))
   let best: Siege | null = null
   let fed: Siege | null = null
   for (const p of rules.provinces) {

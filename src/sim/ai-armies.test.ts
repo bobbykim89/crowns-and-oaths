@@ -152,6 +152,14 @@ test('an army besieges the enemy capital first', () => {
   expect(armyOrder(there, rules, army(there, 'army-1'))).toBeNull()
 })
 
+test('past the capital, an army weighs a province against its distance: a near one before a slightly heavier far one', () => {
+  // South holds north's capital a; from d, b (1.25) is 2 steps off and e (1.3125) 3.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = { ...s, provinces: { ...s.provinces, a: { ...s.provinces.a!, occupier: 'south' } } }
+  s = addArmy(s, rules, 'army-1', 'south', 'd', ['knight', 'knight'])
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toMatchObject({ type: 'moveArmy', to: 'b' })
+})
+
 test('in peace an army stands near its strongest rival, or else at its capital', () => {
   // South holds c and d; d borders north, its rival.
   const r = withRules((x) => {
