@@ -42,6 +42,8 @@ interface WarSeen {
   defender: string
   since: number
   end: number | null
+  /** It ended with a leader's war support at 0: a capitulation (or, both at 0, a white peace). */
+  capitulated: boolean
 }
 
 interface Run {
@@ -131,6 +133,7 @@ function run(seed: number, years: number): Run {
         defender: war.defender,
         since: war.since,
         end: null,
+        capitulated: false,
       })
       // A truce ends on its `until` day: a war declared that day breaks none.
       const truce = truceBetween(before, war.attacker, war.defender)
@@ -138,7 +141,11 @@ function run(seed: number, years: number): Run {
     }
     const live = new Set(state.war.wars.map((w) => w.id))
     for (const seen of wars.values())
-      if (seen.end === null && !live.has(seen.id)) seen.end = state.day
+      if (seen.end === null && !live.has(seen.id)) {
+        seen.end = state.day
+        const spent = (c: string) => (state.countries[c]?.support.value ?? 1) <= 0
+        seen.capitulated = spent(seen.attacker) || spent(seen.defender)
+      }
     for (const route of state.trade.routes) {
       const faction = factionOf(rules, route.owner)
       if (faction !== null && !firstRoute.has(faction)) firstRoute.set(faction, state.day)
@@ -266,6 +273,11 @@ test.each(SEEDS)(
   'seed %i: AIs fight each other and every war ends',
   (seed) => {
     const r = soak(seed)
+    const ended = [...r.wars.values()].filter((w) => w.end !== null)
+    console.log(
+      `seed ${seed}: longest war ${longestWarYears(r).toFixed(1)} years; ` +
+        `${ended.filter((w) => w.capitulated).length} of ${ended.length} ended wars by capitulation`,
+    )
     expect(r.wars.size).toBeGreaterThanOrEqual(3)
     expect(longestWarYears(r)).toBeLessThanOrEqual(15)
     expect(r.underTruce).toBe(0)
