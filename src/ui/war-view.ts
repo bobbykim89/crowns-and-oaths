@@ -4,6 +4,7 @@ import {
   fromDayNumber,
   leaderOf,
   offerCost,
+  peacePoints,
   owedPeace,
   otherSideOf,
   peaceAnswer,
@@ -196,7 +197,8 @@ export function peaceDialogView(
   const { terms: termRules } = rules.military.war
   const war = warById(game, offer.war)
   const side = war ? sideIn(war, player) : null
-  const points = war && side ? pointsFor(game, rules, war, side) : 0
+  // A capitulated enemy gives 100 to spend, whatever the war points.
+  const points = war && side ? peacePoints(game, rules, war, side) : 0
   const costPoints = (value: Fixed) => t(UI_TEXT.warCostPoints, { cost: wholePoints(value) })
   const captives = war && side ? war.captives.filter((c) => sideIn(war, c.country) === side) : []
 

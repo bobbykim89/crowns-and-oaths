@@ -259,6 +259,18 @@ test("the peace dialog shows the enemy leader's support, and is locked for a war
   expect(peaceDialogView(owed, rules, player, offer, text).locked).toBe(true)
 })
 
+test('a capitulated enemy gives the peace dialog 100 points to spend, whatever the war points', () => {
+  const g = atWar()
+  const owed: GameState = {
+    ...g,
+    war: { ...g.war, wars: [{ ...g.war.wars[0]!, capitulated: 'defenders' }] },
+  }
+  const offer = { war: 'war-1', provinces: [], terms: [] }
+  const v = peaceDialogView(owed, rules, player, offer, text)
+  expect(v.pointsText).toBe('War points +100')
+  expect(v.costText).toBe('Cost 0 of 100')
+})
+
 const colors = new Map([
   ['aidmir', 0xb8342f],
   ['mercia', 0x8e44ad],
