@@ -29,3 +29,8 @@ test('main window loads the preload and keeps the sandbox', () => {
     nodeIntegration: false,
   })
 })
+
+test('the window opens fullscreen when asked', () => {
+  expect(mainWindowOptions('/p').fullscreen).toBeFalsy()
+  expect(mainWindowOptions('/p', { fullscreen: true }).fullscreen).toBe(true)
+})

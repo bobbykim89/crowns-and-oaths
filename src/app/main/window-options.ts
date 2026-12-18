@@ -1,8 +1,12 @@
 import type { BrowserWindowConstructorOptions } from 'electron'
 
 /** Options for the single game window. Kept free of Electron runtime calls so it can be unit tested. */
-export function mainWindowOptions(preloadPath: string): BrowserWindowConstructorOptions {
+export function mainWindowOptions(
+  preloadPath: string,
+  options: { fullscreen?: boolean } = {},
+): BrowserWindowConstructorOptions {
   return {
+    fullscreen: options.fullscreen ?? false,
     width: 1600,
     height: 900,
     minWidth: 1280,

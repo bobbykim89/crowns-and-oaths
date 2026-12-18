@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { defaultKeyBindings } from '../data/key-bindings'
+import { defaultKeys } from '../ui/hotkey-label'
 import { loadContent, type GameContent } from '../data/content/load-content'
 import { TEST_SCENARIO, testPack, testPackWith } from '../data/content/test-pack'
 import {
@@ -37,7 +38,7 @@ test('checks kinds and arguments', () => {
 })
 
 test('hotkeyRows lists every action with all its keys and its coming note', () => {
-  const rows = hotkeyRows(defaultKeyBindings, text)
+  const rows = hotkeyRows(defaultKeys, text)
   expect(rows).toHaveLength(Object.keys(defaultKeyBindings).length)
   expect(rows.find((r) => r.action === 'pan.up')).toEqual({
     action: 'pan.up',

@@ -57,7 +57,7 @@ export interface UiState {
   picking: Picking | null
 }
 
-export type MenuScreen = 'main' | 'save' | 'load'
+export type MenuScreen = 'main' | 'save' | 'load' | 'settings'
 
 export interface Picking {
   kind: 'patrol' | 'raid' | 'support'
@@ -210,9 +210,10 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
       : { ...state, menuScreen: event.screen }
   }
   const { action } = event
-  // The game menu is modal: only Esc gets through. On Save or Load it goes back to the menu's buttons.
+  // The game menu is modal: only Esc gets through. On Save or Load it goes back to the menu's buttons;
+  // Settings handles its own Esc, which may cancel a key change instead, so it's left to the screen.
   if (state.menuOpen) {
-    if (action !== 'menu.escape') return state
+    if (action !== 'menu.escape' || state.menuScreen === 'settings') return state
     return state.menuScreen === 'main'
       ? { ...state, menuOpen: false }
       : { ...state, menuScreen: 'main' }

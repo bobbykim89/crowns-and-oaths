@@ -36,7 +36,7 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
 - **Data is JSON checked by Zod schemas** in `src/data/content/`, so content changes need no code changes.
 - **Visible text goes through localization keys:** never write a string the player reads into code or data.
   Add it to `content/base/localization/en/` and name its key in `src/ui/text-keys.ts`; a test checks that
-  English has every key the code asks for. The exceptions are hotkey names (QWERTY until Phase 14) and the
+  English has every key the code asks for. The exceptions are key names (from the keyboard layout) and the
   loading and error screens, which show before the text loads.
 
 ## Gotchas
@@ -54,12 +54,14 @@ Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:
 - Province shapes are the pixels of `map/provinces.png`: each province one exact color, listed in
   `map/provinces.json`. Edit it in a paint program with anti-aliasing and smoothing off and save as 8-bit
   RGB (or indexed) PNG; a stray blended pixel is reported on the error screen with its coordinates.
-- The window can't read the disk. Content reaches it through the preload bridge `window.gameContent`; e2e
-  builds read `CROWNS_CONTENT_DIR` instead of `content/` when it's set, so a test can load a broken copy.
+- The window can't read the disk. Content reaches it through the preload bridge `window.gameContent`, saves
+  through `window.gameSaves` and `settings.json` through `window.gameSettings`; e2e builds read
+  `CROWNS_CONTENT_DIR` instead of `content/` when it's set, so a test can load a broken copy.
 - Test-only code (the `globalThis.__e2e` hook) sits behind `import.meta.env.MODE === 'e2e'` so production
   builds drop it.
 - Fullscreen and quit go through the preload bridge `window.gameWindow`, so Esc stays free to open the game
-  menu.
+  menu. The window is fullscreen's source of truth: set it there, and the main process records it in the
+  settings.
 - On Linux under Wayland, Electron logs `'--ozone-platform=wayland' is not compatible with Vulkan` at
   startup. It's harmless: WebGL still runs on the GPU through OpenGL, and no Chromium flag silences it.
 

@@ -11,7 +11,7 @@ Everything else on this page is **(Proposed)**.
 
 ## Screens
 
-Built in Phase 14a; saving and loading in 14b:
+Built in Phase 14a; saving and loading in 14b; Settings in 14c:
 
 ```mermaid
 flowchart LR
@@ -20,7 +20,8 @@ flowchart LR
     Title --> Load[Load game]
     Continue --> Main
     Load --> Main
-    Title -.-> Settings[Settings, 14c]
+    Title --> Settings[Settings]
+    Settings -- Back --> Title
     Title --> Quit[Quit]
     New --> Select[Faction select: map, summary, difficulty]
     Select --> Main[Main map view]
@@ -32,7 +33,7 @@ flowchart LR
 ```
 
 - **Title screen:** the game's name, then Continue, New game, Load, Settings and Quit. Continue is greyed when no save
-  can load. Settings is greyed until Phase 14c.
+  can load.
 - **Game menu:** Resume, Save, Load, Settings, Exit to title and Exit Game. Exit to title asks first ("Leave
   this game? Progress since your last save is lost.", Leave or Stay). After the player keeps playing past year 500, the
   menu also has **End campaign**, which asks first and then shows the summary.
@@ -255,7 +256,7 @@ the right.
   it's open the map is dimmed, and map movement, clicks and every hotkey except Esc are blocked.
 - **Esc** closes one thing per press, in this order: the game menu, then the side panel, then the army or
   province panel (one is shown at a time). With nothing open, it opens the game menu.
-- Every button's **tooltip** shows its name and hotkey, for example "Economy (E)".
+- Every button's **tooltip** shows its name and the player's hotkey, for example "Economy (E)".
 
 Built in Phase 1 (2026-12-01), with placeholder values and empty panels.
 
@@ -312,7 +313,8 @@ opens slides just clear of it, and closing a panel slides the map back to fill t
 | F11 | Fullscreen |
 
 Map movement keys and 1-5 follow the key's position, so W A S D works on any keyboard layout; letter shortcuts
-follow the letter printed on the key.
+follow the letter printed on the key. Key names follow the layout too (built in Phase 14c): a key bound by
+position shows what the player's keyboard prints there, so W A S D shows as Z Q S D on AZERTY.
 
 **Built in Phase 13a:** L opens the **World log**, the newest entries first: wars declared, joined and refused,
 peaces, separate peaces and coalitions, anywhere in the world. Notices pop up only for what touches the player.
@@ -325,7 +327,8 @@ members leaving a federation and every country's committing decisions ("{country
 notices tell a player whose shore was raided by another's Raiders, or whose cargo or colors were used in an
 Estrangement.
 
-All hotkeys can be rebound in Settings. All bindings live in one table, so no two actions can share a key.
+All hotkeys but Esc can be rebound in Settings (built in Phase 14c). The player's keys are stored over the one
+bindings table, and no two actions can share a key.
 
 Diplomacy uses **F** and speed uses **> / <** so that W A S D and + / - are free for the map (changed
 2026-12-01).
@@ -367,8 +370,8 @@ Built in Phase 2 (decided 2026-12-01):
   (title, topic, order, keywords). Links look like `[Hotkeys](wiki:hotkeys)`.
 - **Live values:** `{key:<action>}` shows the keys bound to an action, and `{table:hotkeys}` shows the
   full hotkeys table. Later phases add placeholders for game data.
-- **Key names** are QWERTY names for now. Phase 14 makes them follow the player's keyboard layout, along
-  with key rebinding.
+- **Key names** follow the player's keys and keyboard layout (built in Phase 14c), in the articles, the
+  Hotkeys table and search.
 - **Tooltip links** (built in Phase 5a): the top bar's and the province panel's tooltips link to the Economy
   articles (Population, Gold and tax, Food, Minerals and goods, Luxuries, Buildings).
 
@@ -421,3 +424,28 @@ Built in Phase 14b (2026-12-17).
   ("Made with version 0.0.9; this is 0.1.0", "Made with base pack version …", "Made with another build of the
   game"), and a file that can't be read says "This file is damaged". Refused saves can still be deleted.
   Until release, saves from other versions are refused rather than converted.
+
+## Settings
+
+Built in Phase 14c (2026-12-17). Opened from the title screen and the game menu; in a game, time stays held
+while it's open.
+
+- **Keys:** every action, grouped as Time, Panels, The map and The game, each with **two key slots**. Clicking
+  a slot waits for the next key, which replaces that slot only; Esc cancels. Actions with more than two default
+  keys (zoom) show the first two, and changing a slot drops the rest.
+  - A new key is stored **by position** for map movement and the speed digits, and for named keys (F2, Home,
+    Space, the arrows); **by letter** for the rest. Ctrl (or Cmd) is kept; Alt combinations, a modifier alone
+    and Esc are never taken.
+  - **A clash** is two keys one keystroke would trigger on the player's layout. A taken key moves to the new
+    action, and the action that had it reads **Unbound**, in red. Back and Esc are refused, with "Every action
+    needs a key before you leave", until it has a key again.
+  - **Esc can't be rebound**: its slots are greyed, "Esc always opens the game menu".
+  - **Reset to defaults** puts every key back. Keys are saved when Settings closes, as the player's changes
+    over the bindings table.
+- **Fullscreen** (On/Off), the same as F11, and remembered: the game opens the way it was left.
+- **Autosave every year** (On/Off).
+- **Language:** every language folder in the base pack, each by its own name; choosing one swaps the text, the
+  map's names and the wiki at once, mid-game too. Missing text falls back to English.
+- Fullscreen, the autosave and the language take effect, and are saved, at once.
+- **Esc** belongs to the screen: it cancels a waiting slot, does nothing while an action is unbound, and
+  otherwise goes back to where Settings was opened from.

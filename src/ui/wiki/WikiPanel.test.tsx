@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
-import { defaultKeyBindings } from '../../data/key-bindings'
+import { defaultKeys } from '../hotkey-label'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import { buildLibrary } from '../../wiki/library'
 import { initialWikiNav, type WikiNav } from '../../wiki/nav'
@@ -15,7 +15,7 @@ afterEach(cleanup)
 const content = await loadBaseContent()
 const defaultWiki = createWiki(
   buildLibrary(content.wiki.sources, content.wiki.topics),
-  defaultKeyBindings,
+  defaultKeys,
   content,
 )
 const withContent = (node: ReactNode) => <ContentProvider content={content}>{node}</ContentProvider>
@@ -27,7 +27,7 @@ function renderPanel(nav: WikiNav = initialWikiNav('using-the-wiki')) {
       <WikiPanel
         wiki={defaultWiki}
         nav={nav}
-        bindings={defaultKeyBindings}
+        keys={defaultKeys}
         onOpen={(id) => calls.opened.push(id)}
         onBack={() => calls.back++}
         onClose={() => calls.closed++}
@@ -142,7 +142,7 @@ test('a newly opened article starts at the top, and Back stays in view', () => {
       <WikiPanel
         wiki={defaultWiki}
         nav={nav}
-        bindings={defaultKeyBindings}
+        keys={defaultKeys}
         onOpen={() => {}}
         onBack={() => {}}
         onClose={() => {}}

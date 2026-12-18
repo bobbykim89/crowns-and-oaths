@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { defaultKeyBindings } from '../data/key-bindings'
+import { defaultKeys } from '../ui/hotkey-label'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { buildLibrary } from './library'
 import { createWiki } from './search'
@@ -7,7 +7,7 @@ import { createWiki } from './search'
 const content = await loadBaseContent()
 const wiki = createWiki(
   buildLibrary(content.wiki.sources, content.wiki.topics),
-  defaultKeyBindings,
+  defaultKeys,
   content,
 )
 const ids = (q: string) => wiki.search(q).map((h) => h.id)

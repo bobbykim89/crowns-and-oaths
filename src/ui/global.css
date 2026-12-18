@@ -1212,3 +1212,66 @@ kbd {
 .save-refusal {
   font-style: italic;
 }
+
+/* The Settings screen: the keys in a scrolling column, the other settings beside them. */
+.game-menu.settings-screen {
+  width: 760px;
+  max-height: 88vh;
+}
+
+.settings-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  gap: 20px;
+  min-height: 0;
+}
+
+.settings-keys {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 68vh;
+  padding-right: 6px;
+}
+
+.settings-screen h3,
+.settings-screen h4 {
+  margin: 0;
+  font-size: 1em;
+}
+
+.settings-group h4 {
+  margin: 6px 0 4px;
+  opacity: 0.8;
+}
+
+.key-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px 120px;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+/* An action whose key was taken by another: it must get a new one before Settings closes. */
+.key-row.unbound {
+  color: #e07a6a;
+}
+
+.settings-options {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-option {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-warning {
+  margin: 0;
+  color: #e07a6a;
+}

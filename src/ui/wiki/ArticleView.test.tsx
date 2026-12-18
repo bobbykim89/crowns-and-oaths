@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
-import { defaultKeyBindings } from '../../data/key-bindings'
+import { defaultKeys } from '../hotkey-label'
 import { loadBaseContent } from '../../../tests/support/base-content'
 import { parseArticle } from '../../wiki/article'
 import { ContentProvider } from '../content-context'
+import { bindingsWith } from '../../data/settings/settings'
 import { ArticleView } from './ArticleView'
 
 afterEach(cleanup)
@@ -21,7 +22,7 @@ function view(
     <ContentProvider content={content}>
       <ArticleView
         article={parseArticle('a', header + body)}
-        bindings={defaultKeyBindings}
+        keys={defaultKeys}
         hasArticle={props.hasArticle ?? (() => true)}
         onOpen={props.onOpen ?? (() => {})}
       />
@@ -155,4 +156,30 @@ test("the buildings table shows each building's costs from the data", () => {
     '0.5 a month',
   ])
   expect(cells(rows.length - 1).slice(3)).toEqual(['50 × new level', '20 × new level', '180', ''])
+})
+
+test("the Hotkeys table and {key:} show the player's keys", () => {
+  const keys = {
+    bindings: bindingsWith({ 'panel.economy': [{ key: 'k' }] }),
+    layout: new Map([['KeyW', 'z']]),
+  }
+  render(
+    <ContentProvider content={content}>
+      <ArticleView
+        article={parseArticle(
+          'a',
+          header + 'Open with {key:panel.economy}, pan with {key:pan.up}.\n\n{table:hotkeys}',
+        )}
+        keys={keys}
+        hasArticle={() => true}
+        onOpen={() => {}}
+      />
+    </ContentProvider>,
+  )
+  const caps = (selector: string) =>
+    [...document.querySelectorAll(selector)].map((e) => e.textContent).join(' ')
+  expect(caps('p kbd')).toBe('K Up Z')
+  const economyRow = screen.getByRole('row', { name: /Open Economy/ })
+  expect(economyRow.textContent).toContain('K')
+  expect(economyRow.textContent).not.toMatch(/\bE\b/)
 })

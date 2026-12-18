@@ -48,10 +48,30 @@ export function findDuplicateKeys(bindings: KeyBindings): string[] {
     .sort()
 }
 
-function qwertyName(chord: KeyChord): string {
+/** What a US QWERTY keyboard prints, unshifted, on each punctuation key. */
+export const QWERTY_PUNCTUATION: Readonly<Record<string, string>> = {
+  Backquote: '`',
+  Minus: '-',
+  Equal: '=',
+  BracketLeft: '[',
+  BracketRight: ']',
+  Backslash: '\\',
+  Semicolon: ';',
+  Quote: "'",
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+}
+
+/**
+ * A chord's name on a QWERTY keyboard: its letter, or the character a letter, digit or punctuation key
+ * prints, or the key's code.
+ */
+export function qwertyName(chord: KeyChord): string {
   if ('key' in chord) return chord.key
   const letterOrDigit = /^(?:Key|Digit)(.)$/.exec(chord.code)
-  return letterOrDigit ? letterOrDigit[1]!.toLowerCase() : chord.code
+  if (letterOrDigit) return letterOrDigit[1]!.toLowerCase()
+  return QWERTY_PUNCTUATION[chord.code] ?? chord.code
 }
 
 const nonTextInputTypes = new Set([

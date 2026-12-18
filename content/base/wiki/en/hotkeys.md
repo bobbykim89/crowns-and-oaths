@@ -5,7 +5,7 @@ order: 3
 keywords: keys, keyboard, shortcuts, bindings, controls
 ---
 
-Every action that has a key, and the keys that trigger it. Hovering over a button also shows its key.
+Every action that has a key, and the keys that trigger it. Hovering over a button also shows its key. To change a key, see [Settings](wiki:settings).
 
 {table:hotkeys}
 

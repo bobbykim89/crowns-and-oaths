@@ -87,40 +87,33 @@ export function useGameClock({
     speeds,
     start ?? newGame(rules, seed, player, { ai: aiAtStart() }),
   )
-  const view = (clock: GameClock): ClockView => ({
-    date: formatGameDate(text, rules.calendar, currentDate(clock.state, rules)),
-    game: clock.state,
-  })
   // Frame callbacks read the latest values through this ref, so they never need resubscribing.
   const live = useRef({ running, speed })
   live.current = { running, speed }
-  const [shown, setShown] = useState(() => view(clockRef.current!))
+  const [game, setGame] = useState(() => clockRef.current!.state)
 
   useEffect(() => {
     const clock = clockRef.current!
     // One subscription per mount; the cleanup ends it, so StrictMode's remount can't leave two running.
     return frames((seconds) => {
-      if (clock.tick(seconds, live.current.running, live.current.speed) > 0) setShown(view(clock))
+      if (clock.tick(seconds, live.current.running, live.current.speed) > 0) setGame(clock.state)
     })
   }, [frames])
 
-  const apply = useCallback(
-    (country: string, command: Command) => {
-      const clock = clockRef.current!
-      const result = clock.apply(country, command)
-      if (result.ok) setShown(view(clock))
-      return result
-    },
-    // view reads only rules and text, which a game keeps for its whole life
-    [],
-  )
+  const apply = useCallback((country: string, command: Command) => {
+    const clock = clockRef.current!
+    const result = clock.apply(country, command)
+    if (result.ok) setGame(clock.state)
+    return result
+  }, [])
   const transform = useCallback((edit: (state: GameState) => GameState) => {
     const clock = clockRef.current!
     clock.transform(edit)
-    setShown(view(clock))
-    // view reads only rules and text, as above
+    setGame(clock.state)
   }, [])
-  return { ...shown, apply, transform }
+  // The date follows the text at once, so a language changed mid-game shows on the next render, not the next day.
+  const date = formatGameDate(text, rules.calendar, currentDate(game, rules))
+  return { date, game, apply, transform }
 }
 
 /** Whether the page is visible: not minimised, and not switched away from on the desktop. */

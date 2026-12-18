@@ -29,7 +29,12 @@ function manualFrames() {
   return { source, advance: (seconds: number) => act(() => listeners.forEach((l) => l(seconds))) }
 }
 
-const windowApi = () => ({ toggleFullscreen: vi.fn(), quit: vi.fn() })
+const windowApi = () => ({
+  toggleFullscreen: vi.fn(),
+  setFullscreen: vi.fn(),
+  onFullscreenChange: () => () => {},
+  quit: vi.fn(),
+})
 const press = (action: Parameters<MapViewProps['onAction']>[0]) =>
   act(() => mapProps.onAction(action))
 const date = () => screen.getByTestId('date').textContent
@@ -176,6 +181,24 @@ test('Load opens the list; Back returns to the title', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Load' }))
   expect(await screen.findAllByTestId('save-row')).toHaveLength(1)
   fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
+})
+
+test('Settings opens from the title, and Back returns', () => {
+  render(
+    <Shell
+      windowApi={windowApi()}
+      content={content}
+      saves={memorySaves()}
+      MapComponent={StubMap}
+    />,
+  )
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+  expect(screen.getByTestId('title-screen')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
   expect(screen.getByTestId('title-screen')).toBeTruthy()
 })
 

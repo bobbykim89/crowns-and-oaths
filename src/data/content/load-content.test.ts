@@ -1,6 +1,11 @@
 import { expect, test, vi } from 'vitest'
 import { fixed, ONE, pairKey, percent } from '../../sim'
-import { loadContent, type ContentResult, type GameContent } from './load-content'
+import {
+  contentInLanguage,
+  loadContent,
+  type ContentResult,
+  type GameContent,
+} from './load-content'
 import {
   TEST_AI,
   TEST_ADVISORS,
@@ -2340,4 +2345,68 @@ test('common/ai.json gives the world log its length', () => {
   expect(problems(loadContent(testPack({ 'common/ai.json': short })))).toEqual([
     'common/ai.json: world.logEntries: Too small: expected number to be >=1',
   ])
+})
+
+const TEST_LANGUAGE = 'language:\n  name: Test\ndate:\n  format: "{year}/{month}/{day}"\n'
+
+test('every language folder is read, each named by its own language.name', () => {
+  const content = loaded(loadContent(testPack({ 'localization/xx/ui.yaml': TEST_LANGUAGE })))
+  expect(content.language).toBe('en')
+  expect(content.languages).toEqual([
+    { id: 'en', name: 'English' },
+    { id: 'xx', name: 'Test' },
+  ])
+})
+
+test('a language folder without language.name is a problem', () => {
+  const found = problems(
+    loadContent(testPack({ 'localization/xx/ui.yaml': 'date:\n  format: "{day}"\n' })),
+  )
+  expect(found).toContain('localization/xx: language.name: missing')
+})
+
+test('another language falls back to English key by key, and article by article', () => {
+  const intro = testPack()['wiki/en/intro.md'] as string
+  const content = loaded(
+    loadContent(
+      testPack({
+        'localization/xx/ui.yaml': TEST_LANGUAGE,
+        'wiki/en/second.md': intro.replace('title: Introduction', 'title: Second'),
+        'wiki/xx/intro.md': intro.replace('title: Introduction', 'title: Einleitung'),
+      }),
+    ),
+  )
+  const xx = contentInLanguage(content, 'xx')
+  expect(xx.language).toBe('xx')
+  expect(xx.text.t('date.format')).toBe('{year}/{month}/{day}')
+  expect(xx.text.t('country.south.name')).toBe('Southvale')
+  expect(xx.wiki.sources.map((a) => [a.id, a.source.includes('Einleitung')])).toEqual([
+    ['intro', true],
+    ['second', false],
+  ])
+  expect(content.text.t('date.format')).toBe('{day} {month} {year}')
+})
+
+test('an unknown language gives English', () => {
+  const content = loaded(loadContent(testPack()))
+  expect(contentInLanguage(content, 'zz')).toBe(content)
+  expect(contentInLanguage(content, 'en')).toBe(content)
+})
+
+test("the rules and the map's shapes are shared in every language, and its names follow", () => {
+  const content = loaded(
+    loadContent(
+      testPack({
+        'localization/xx/ui.yaml': `${TEST_LANGUAGE}country:\n  south:\n    name: Sud\n`,
+      }),
+    ),
+  )
+  const xx = contentInLanguage(content, 'xx')
+  expect(xx.rules).toBe(content.rules)
+  expect(xx.map.grid).toBe(content.map.grid)
+  expect(xx.map.borders).toBe(content.map.borders)
+  expect(xx.map.countries.find((c) => c.id === 'south')?.name).toBe('Sud')
+  expect(content.map.countries.find((c) => c.id === 'south')?.name).toBe('Southvale')
+  expect(xx.map.provinces.map((p) => p.name)).toEqual(content.map.provinces.map((p) => p.name))
+  expect(contentInLanguage(xx, 'en').text.t('date.format')).toBe('{day} {month} {year}')
 })

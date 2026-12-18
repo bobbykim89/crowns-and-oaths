@@ -19,3 +19,13 @@ export function loadBaseContent(): Promise<GameContent> {
   })
   return cached
 }
+
+/** The base content pack with `extra` files added or replaced, such as a test language; not cached. */
+export async function loadBaseContentWith(
+  extra: Readonly<Record<string, string>>,
+): Promise<GameContent> {
+  const files = { ...(await readPackFiles('content/base')), ...extra }
+  const result = loadContent(files)
+  if (!result.ok) throw new Error(`content/base doesn't load:\n${result.problems.join('\n')}`)
+  return result.content
+}

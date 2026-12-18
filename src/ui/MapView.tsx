@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import type { ActionId } from '../data/key-bindings'
 import type { GameMap } from '../data/content/game-map'
 import { attachInput } from '../input/attach-dom'
 import { createCamera, screenToWorld, worldToScreen, type Point } from '../input/camera'
@@ -21,6 +21,7 @@ import {
 } from '../render/map-renderer'
 import { installE2EHook } from './e2e-hook'
 import type { MapCover } from './map-cover'
+import { usePlayerSettings } from './settings-context'
 
 /** The trade routes mode's lines and domestic provinces. */
 export interface MapTrade {
@@ -100,6 +101,10 @@ export function MapView(props: MapViewProps) {
   const { cover, picked } = props
   const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
+  const { bindings } = usePlayerSettings().keys
+  /** The player's bindings now, for a controller that starts after they change. */
+  const latestBindings = useRef(bindings)
+  latestBindings.current = bindings
   // The map starts once; later props reach it through these refs, so it's never rebuilt.
   const latest = useRef(props)
   latest.current = props
@@ -127,7 +132,7 @@ export function MapView(props: MapViewProps) {
         return
       }
       const controller = new InputController({
-        bindings: defaultKeyBindings,
+        bindings: latestBindings.current,
         camera: createCamera({ width: map.width, height: map.height }, renderer.viewSize()),
         home: { x: capital.center[0], y: capital.center[1] },
       })
@@ -297,6 +302,7 @@ export function MapView(props: MapViewProps) {
     }
   }, [])
 
+  useEffect(() => live.current?.controller.setBindings(bindings), [bindings])
   useEffect(() => live.current?.renderer.setMapMode(mapMode), [mapMode])
   useEffect(() => live.current?.renderer.setStability(stability), [stability])
   useEffect(() => live.current?.renderer.setLegitimacy(legitimacy), [legitimacy])

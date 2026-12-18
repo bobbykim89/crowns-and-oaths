@@ -11,7 +11,7 @@ import type { GameSavesApi } from '../app/save-api'
 import type { GameWindowApi } from '../app/window-api'
 import type { GameMap } from '../data/content/game-map'
 import type { GameContent } from '../data/content/load-content'
-import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
+import type { ActionId } from '../data/key-bindings'
 import { widestGameDate } from '../data/localization'
 import {
   daysToArrive,
@@ -59,6 +59,7 @@ import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
 import { provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
+import { usePlayerSettings } from './settings-context'
 import { DecisionsPanel } from './DecisionsPanel'
 import { FactionPanel } from './FactionPanel'
 import { countryName } from './country-name'
@@ -120,6 +121,7 @@ import { createInitialUiState, uiReducer } from './ui-state'
 import { currentStamp } from './build-info'
 import { LoadScreen } from './LoadScreen'
 import { SaveDialog } from './SaveDialog'
+import { SettingsScreen } from './SettingsScreen'
 import { useSaving } from './use-saving'
 import { defaultSaveName } from './save-list-view'
 import { animationFrames, useGameClock, usePageVisible, type FrameSource } from './use-game-clock'
@@ -171,15 +173,11 @@ export function App({
   onLoad,
 }: AppProps) {
   const { map } = content
+  const { settings, keys } = usePlayerSettings()
   const [state, dispatch] = useReducer(uiReducer, content.wiki.start, createInitialUiState)
   const wiki = useMemo(
-    () =>
-      createWiki(
-        buildLibrary(content.wiki.sources, content.wiki.topics),
-        defaultKeyBindings,
-        content,
-      ),
-    [content],
+    () => createWiki(buildLibrary(content.wiki.sources, content.wiki.topics), keys, content),
+    [content, keys],
   )
   const [gameSeed] = useState(() => seed ?? randomSeed())
   const pageVisible = usePageVisible()
@@ -431,7 +429,14 @@ export function App({
 
   // Saving: the game as it stands, stamped with this build.
   const stamp = useMemo(() => currentStamp(content), [content])
-  const { save } = useSaving({ saves, content, game, gameRef, showNotice })
+  const { save } = useSaving({
+    saves,
+    content,
+    game,
+    gameRef,
+    showNotice,
+    autosave: settings.autosave,
+  })
   const saveFromMenu = useCallback(
     async (name: string) => {
       const ok = await save('manual', name)
@@ -844,7 +849,7 @@ export function App({
                 <WikiPanel
                   wiki={wiki}
                   nav={state.wiki}
-                  bindings={defaultKeyBindings}
+                  keys={keys}
                   onOpen={(articleId) => dispatch({ type: 'wikiOpen', articleId })}
                   onBack={() => dispatch({ type: 'wikiBack' })}
                   onClose={() => handleAction('panel.wiki')}
@@ -997,11 +1002,15 @@ export function App({
               escapeKey={false}
             />
           )}
+          {state.menuOpen && state.menuScreen === 'settings' && (
+            <SettingsScreen onBack={backToMenu} />
+          )}
           {state.menuOpen && state.menuScreen === 'main' && (
             <GameMenu
               onAction={handleAction}
               onOpenSave={() => dispatch({ type: 'menuScreen', screen: 'save' })}
               onOpenLoad={() => dispatch({ type: 'menuScreen', screen: 'load' })}
+              onOpenSettings={() => dispatch({ type: 'menuScreen', screen: 'settings' })}
               onExit={() => windowApi.quit()}
               onExitToTitle={() => onExitToTitle?.()}
               onEndCampaign={

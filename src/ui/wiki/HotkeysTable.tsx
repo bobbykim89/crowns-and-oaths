@@ -1,11 +1,11 @@
-import type { KeyBindings } from '../../data/key-bindings'
 import { hotkeyRows } from '../../wiki/placeholders'
 import { useText } from '../content-context'
+import type { Keys } from '../hotkey-label'
 import { UI_TEXT } from '../text-keys'
 import { KeyCaps } from './KeyCaps'
 
-/** Every action and its keys, straight from the bindings table, so it can never go out of date. */
-export function HotkeysTable({ bindings }: { bindings: KeyBindings }) {
+/** Every action and the player's keys for it, straight from their bindings, so it can never go out of date. */
+export function HotkeysTable({ keys }: { keys: Keys }) {
   const text = useText()
   return (
     <table className="hotkeys-table">
@@ -17,7 +17,7 @@ export function HotkeysTable({ bindings }: { bindings: KeyBindings }) {
         </tr>
       </thead>
       <tbody>
-        {hotkeyRows(bindings, text).map((row) => (
+        {hotkeyRows(keys, text).map((row) => (
           <tr key={row.action}>
             <td>{row.name}</td>
             <td>

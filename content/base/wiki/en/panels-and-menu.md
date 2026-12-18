@@ -1,8 +1,8 @@
 ---
 title: Panels and the game menu
 topic: controls
-order: 4
-keywords: panel, side panel, province, region, feature, shore, river, wasteland, escape, esc, menu, close, exit, quit, save, load
+order: 5
+keywords: panel, side panel, province, region, feature, shore, river, wasteland, escape, esc, menu, close, exit, quit, save, load, settings
 ---
 
 ## Side panels
@@ -64,6 +64,6 @@ battle's marker for the battle, on land or at sea.
 3. the side panel,
 4. the battle, fleet, army or province panel.
 
-With nothing open, it opens the **game menu**: Resume, Save, Load, Settings, Exit to title and Exit Game. While the menu is open the map is dimmed and every other key is ignored. Save and Load are explained in [Saving and loading](wiki:saving-and-loading); {key:menu.escape} on either goes back to the menu.
+With nothing open, it opens the **game menu**: Resume, Save, Load, Settings, Exit to title and Exit Game. While the menu is open the map is dimmed and every other key is ignored. Save and Load are explained in [Saving and loading](wiki:saving-and-loading), and Settings in [Settings](wiki:settings); {key:menu.escape} on any of them goes back to the menu.
 
 The keys for everything else are in [Hotkeys](wiki:hotkeys).

@@ -1,5 +1,5 @@
 import MiniSearch from 'minisearch'
-import type { KeyBindings } from '../data/key-bindings'
+import type { Keys } from '../ui/hotkey-label'
 import type { WikiLibrary } from './library'
 import type { PlaceholderData } from './placeholders'
 import { articlePlainText } from './text'
@@ -19,11 +19,7 @@ export interface Wiki {
 }
 
 /** Indexes every article in the library once. */
-export function createWiki(
-  library: WikiLibrary,
-  bindings: KeyBindings,
-  data: PlaceholderData,
-): Wiki {
+export function createWiki(library: WikiLibrary, keys: Keys, data: PlaceholderData): Wiki {
   const index = new MiniSearch<SearchHit & { keywords: string; text: string }>({
     fields: ['title', 'keywords', 'text'],
     storeFields: ['title', 'topic'],
@@ -41,7 +37,7 @@ export function createWiki(
         title: a.title,
         topic: topic.title,
         keywords: a.keywords.join(' '),
-        text: articlePlainText(a, bindings, data),
+        text: articlePlainText(a, keys, data),
       })),
     ),
   )

@@ -4,7 +4,7 @@ import type { ActionId, KeyBindings } from '../data/key-bindings'
 import { formatGameDate, type Text } from '../data/localization'
 import { toNumber } from '../sim'
 import { comingNote } from '../ui/action-info'
-import { keyLabels } from '../ui/hotkey-label'
+import { keyLabels, type Keys } from '../ui/hotkey-label'
 import { actionNameKey, SPEED_PER_DAY, terrainNameKey, UI_TEXT } from '../ui/text-keys'
 
 /** A piece of article text: plain text, or a `{kind:arg}` placeholder to fill in when shown. */
@@ -71,14 +71,14 @@ export interface HotkeyRow {
   note: string | null
 }
 
-/** Every action in the bindings table, in table order, in the language of `text`. */
-export function hotkeyRows(bindings: KeyBindings, text: Text): HotkeyRow[] {
-  return (Object.keys(bindings) as ActionId[]).map((action) => {
+/** Every action in the player's bindings, in table order, in the language of `text`. */
+export function hotkeyRows(keys: Keys, text: Text): HotkeyRow[] {
+  return (Object.keys(keys.bindings) as ActionId[]).map((action) => {
     const note = comingNote(action)
     return {
       action,
       name: text.t(actionNameKey(action)),
-      keys: keyLabels(action, bindings),
+      keys: keyLabels(action, keys),
       note: note === null ? null : text.t(note),
     }
   })

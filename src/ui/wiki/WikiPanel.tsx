@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type MouseEvent } from 'react'
-import type { KeyBindings } from '../../data/key-bindings'
 import type { WikiNav } from '../../wiki/nav'
 import type { Wiki } from '../../wiki/search'
+import type { Keys } from '../hotkey-label'
 import { CloseButton } from '../CloseButton'
 import { useText } from '../content-context'
 import { GameButton } from '../GameButton'
@@ -11,7 +11,7 @@ import { ArticleView } from './ArticleView'
 interface WikiPanelProps {
   wiki: Wiki
   nav: WikiNav
-  bindings: KeyBindings
+  keys: Keys
   /** Show an article: from the list, a search result or a link. */
   onOpen: (id: string) => void
   onBack: () => void
@@ -25,7 +25,7 @@ const keepFocus = (e: MouseEvent) => e.preventDefault()
  * The wiki: a search box, the topic list or the search results on the left, and the open article on the
  * right. The search starts empty each time the wiki opens; the open article is kept in UI state.
  */
-export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: WikiPanelProps) {
+export function WikiPanel({ wiki, nav, keys, onOpen, onBack, onClose }: WikiPanelProps) {
   const { t } = useText()
   const [query, setQuery] = useState('')
   const [highlight, setHighlight] = useState(0)
@@ -120,7 +120,7 @@ export function WikiPanel({ wiki, nav, bindings, onOpen, onBack, onClose }: Wiki
             {article ? (
               <ArticleView
                 article={article}
-                bindings={bindings}
+                keys={keys}
                 hasArticle={(id) => wiki.library.articles.has(id)}
                 onOpen={onOpen}
               />

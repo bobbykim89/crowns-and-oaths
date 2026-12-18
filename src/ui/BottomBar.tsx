@@ -2,8 +2,8 @@ import type { ActionId } from '../data/key-bindings'
 import type { MapModeId } from '../render/map-modes'
 import { comingNote } from './action-info'
 import { useText } from './content-context'
+import { useButtonTooltip } from './settings-context'
 import { GameButton } from './GameButton'
-import { buttonTooltip } from './hotkey-label'
 import { mapModeNameKey, panelTitleKey, UI_TEXT } from './text-keys'
 import { PANELS, type UiState } from './ui-state'
 
@@ -33,6 +33,7 @@ interface BottomBarProps {
 /** One button per side panel on the left; the map-mode buttons on the right. */
 export function BottomBar({ state, onAction }: BottomBarProps) {
   const text = useText()
+  const tooltipFor = useButtonTooltip()
   const { t } = text
   return (
     <footer className="bottom-bar">
@@ -43,7 +44,7 @@ export function BottomBar({ state, onAction }: BottomBarProps) {
             <GameButton
               key={panel.id}
               label={title}
-              tooltip={buttonTooltip(text, title, panel.action)}
+              tooltip={tooltipFor(title, panel.action)}
               pressed={state.openPanel === panel.id}
               onPress={() => onAction(panel.action)}
             />
@@ -59,7 +60,7 @@ export function BottomBar({ state, onAction }: BottomBarProps) {
             <GameButton
               key={b.action}
               label={name}
-              tooltip={buttonTooltip(text, name, b.action, note === null ? undefined : t(note))}
+              tooltip={tooltipFor(name, b.action, note === null ? undefined : t(note))}
               disabled={!b.mode}
               pressed={b.mode ? state.mapMode === b.mode : undefined}
               onPress={() => onAction(b.action)}

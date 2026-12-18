@@ -2,6 +2,7 @@
 
 import type { GameContentApi } from '../content-api'
 import type { GameSavesApi } from '../save-api'
+import type { GameSettingsApi } from '../settings-api'
 import type { GameWindowApi } from '../window-api'
 
 declare global {
@@ -16,5 +17,7 @@ declare global {
     gameContent?: GameContentApi
     /** Set by the preload: lists, writes, reads and deletes saves through the main process. */
     gameSaves?: GameSavesApi
+    /** Set by the preload: reads and changes the settings file through the main process. */
+    gameSettings?: GameSettingsApi
   }
 }

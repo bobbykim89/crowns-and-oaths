@@ -45,7 +45,7 @@ const zoomSigns: Partial<Record<ActionId, number>> = { 'zoom.in': 1, 'zoom.out':
  */
 export class InputController {
   private cam: Camera
-  private readonly bindings: KeyBindings
+  private bindings: KeyBindings
   private readonly home: Point
   private readonly listeners = new Set<(action: ActionId) => void>()
   private readonly clickListeners = new Set<(x: number, y: number) => void>()
@@ -65,6 +65,11 @@ export class InputController {
     this.cam = options.camera
     this.bindings = options.bindings
     this.home = options.home
+  }
+
+  /** Replaces the bindings; the next key pressed uses them. Keys already held finish as they began. */
+  setBindings(bindings: KeyBindings): void {
+    this.bindings = bindings
   }
 
   get camera(): Camera {

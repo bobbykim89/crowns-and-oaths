@@ -16,7 +16,7 @@ plays on exactly as if it had never stopped, even an event still waiting for you
 - **The quick save:** {key:game.quickSave} saves at once into one slot, with no questions, and says "Game
   saved". The next quick save replaces it.
 - **Autosaves:** on 1 January of each year the game saves by itself, though not on the day a game started or
-  was loaded. It keeps the last three, saving over the oldest.
+  was loaded. It keeps the last three, saving over the oldest. [Settings](wiki:settings) can turn it off.
 
 ## Load and Continue
 

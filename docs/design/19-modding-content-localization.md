@@ -14,7 +14,8 @@ Decided 2026-12-02:
 - **Mods are data only.** A mod can't run code.
 - **When:** the foundations go into **Phase 4**: the base game loads as a content pack, the start date
   becomes a scenario, and visible text moves to localization keys. The mods folder, load order and a mod
-  manager screen come in **Phase 14**, beside settings. Steam Workshop support is optional, in Phase 15.
+  manager screen moved out of Phase 14 and aren't scheduled yet (2026-12-17). Steam Workshop support is
+  optional, in Phase 15.
 
 **Built in Phase 4a (2026-12-02):** the base game is the content pack `content/base/`, read from disk at
 startup and checked file by file; the 1 January 149 start is the scenario `scenarios/149/`; every visible
@@ -141,7 +142,12 @@ Built in Phase 4b (2026-12-02).
   checks that every key used in the data and the code exists in English, and that each translation uses
   the same placeholders as the English text.
 - Numbers, dates and plurals are formatted for the chosen language. Month names come from keys too.
-- The language is chosen in Settings (Phase 14). Until a translation exists, the game is English only.
+- **Built in Phase 14c (2026-12-17):** the language is chosen in Settings, from every folder under
+  `localization/` in the base pack, each shown by its own `language.name` key (a folder without one is a
+  problem on the error screen). A language's text is laid over English key by key, and its wiki article by
+  article, so anything untranslated shows in English. Changing language swaps the text, the map's names and
+  the wiki at once, mid-game too; the game's rules and the map's shapes are untouched. An unknown language in
+  the settings file means English. Until a translation exists, the game is English only.
 - In Phase 4, the text written so far (top bar, menus, action names, month names) moves to keys.
 
 ## Related

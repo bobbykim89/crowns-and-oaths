@@ -3,7 +3,7 @@ import { aiSchema } from './ai-schemas'
 import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
 import { percent } from '../../sim/fixed'
 import type { ArticleSource, WikiTopic } from '../../wiki/library'
-import { createText, parseLocalization, type Text } from '../localization'
+import { createText, parseLocalization, type Text, type TextTable } from '../localization'
 import type { z } from '../zod'
 import { ringArea, ringCentroid } from '../map/geometry'
 import { decodeProvinceImage, type ProvinceImage } from '../map/png'
@@ -132,6 +132,18 @@ export interface GameContent {
   defaultCountry: string
   text: Text
   wiki: { sources: readonly ArticleSource[]; topics: readonly WikiTopic[]; start: string }
+  /** The language `text` and the wiki are in: a folder ID under `localization/`. */
+  language: string
+  /** Every language the pack has, each by its own name; English first. */
+  languages: readonly { id: string; name: string }[]
+  /** Each language's text and wiki, English beneath; only `contentInLanguage` reads it. */
+  locales: ReadonlyMap<string, Locale>
+}
+
+/** One language's text, with English beneath, and its wiki articles, English where it has none. */
+export interface Locale {
+  text: Text
+  sources: readonly ArticleSource[]
 }
 
 export type ContentResult =
@@ -261,15 +273,52 @@ export function loadContent(
   )
   problems.push(...english.problems)
 
-  const sources: ArticleSource[] = Object.keys(files)
-    .filter((path) => /^wiki\/en\/[^/]+\.md$/.test(path))
-    .flatMap((path) => {
-      const source = textOf(path)
-      return source === undefined
-        ? []
-        : [{ id: path.slice('wiki/en/'.length, -'.md'.length), source }]
-    })
-    .sort((a, b) => a.id.localeCompare(b.id))
+  /** A language's wiki articles, from `wiki/<language>/`, by ID. */
+  const articlesIn = (language: string): ArticleSource[] =>
+    Object.keys(files)
+      .filter(
+        (path) => path.startsWith(`wiki/${language}/`) && /^wiki\/[^/]+\/[^/]+\.md$/.test(path),
+      )
+      .flatMap((path) => {
+        const source = textOf(path)
+        return source === undefined
+          ? []
+          : [{ id: path.slice(`wiki/${language}/`.length, -'.md'.length), source }]
+      })
+      .sort((a, b) => a.id.localeCompare(b.id))
+  const sources = articlesIn('en')
+
+  // Every other language folder: parsed and checked now, so a broken one shows on the error screen.
+  const languageIds = [
+    ...new Set(
+      Object.keys(files).flatMap((path) => {
+        const m = /^localization\/([^/]+)\/[^/]+\.yaml$/.exec(path)
+        return m ? [m[1]!] : []
+      }),
+    ),
+  ].sort((a, b) => (a === 'en' ? -1 : b === 'en' ? 1 : a.localeCompare(b)))
+  const others = new Map<string, { table: TextTable; sources: ArticleSource[] }>()
+  for (const id of languageIds) {
+    if (id === 'en') continue
+    const parsed = parseLocalization(
+      Object.keys(files)
+        .filter((path) => path.startsWith(`localization/${id}/`) && path.endsWith('.yaml'))
+        .sort()
+        .flatMap((path) => {
+          const text = textOf(path)
+          return text === undefined ? [] : [{ path, text }]
+        }),
+    )
+    problems.push(...parsed.problems)
+    others.set(id, { table: parsed.table, sources: articlesIn(id) })
+  }
+  for (const id of languageIds) {
+    const table = id === 'en' ? english.table : others.get(id)!.table
+    const broken = id === 'en' ? english.problems.length > 0 : false
+    if (!broken && !table.has('language.name')) {
+      report(`localization/${id}`, 'language.name', 'missing')
+    }
+  }
 
   // The map: the province list, then the image.
   const provinceById = new Map<string, NonNullable<typeof provinces>['provinces'][number]>()
@@ -605,6 +654,22 @@ export function loadContent(
   if (!factionsFile || !aiFile || !difficultyFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
+  const locales = new Map<string, Locale>([['en', { text, sources }]])
+  for (const [id, other] of others) {
+    const byId = new Map(sources.map((a) => [a.id, a]))
+    for (const article of other.sources) if (byId.has(article.id)) byId.set(article.id, article)
+    locales.set(id, {
+      text: createText(new Map([...english.table, ...other.table]), {
+        language: id,
+        onMissing: options.onMissingText,
+      }),
+      sources: [...byId.values()],
+    })
+  }
+  const languages = [...locales].map(([id, locale]) => ({
+    id,
+    name: locale.text.t('language.name'),
+  }))
   const number = new Map(provinces.provinces.map((p, i) => [p.id, i + 1]))
   const seaNumbers = new Set(
     provinces.provinces.flatMap((p, i) => (p.kind === 'sea' ? [i + 1] : [])),
@@ -718,6 +783,37 @@ export function loadContent(
         topics: topics.topics.map((t) => ({ id: t.id, title: text.t(`wiki.topic.${t.id}`) })),
         start: topics.start,
       },
+      language: 'en',
+      languages,
+      locales,
+    },
+  }
+}
+
+/**
+ * The same content in another language: its text and wiki, and the names written into the map and the wiki's
+ * topics. The rules and the map's shapes are the same objects, so a game in progress plays on untouched. A
+ * language the pack doesn't have gives the content back as it is.
+ */
+export function contentInLanguage(content: GameContent, language: string): GameContent {
+  const locale = content.locales.get(language)
+  if (language === content.language || locale === undefined) return content
+  const { t } = locale.text
+  const { map, wiki } = content
+  return {
+    ...content,
+    language,
+    text: locale.text,
+    map: {
+      ...map,
+      provinces: map.provinces.map((p) => ({ ...p, name: t(`province.${p.key}.name`) })),
+      countries: map.countries.map((c) => ({ ...c, name: t(`country.${c.id}.name`) })),
+      regions: map.regions.map((r) => ({ ...r, name: t(`region.${r.id}.name`) })),
+    },
+    wiki: {
+      ...wiki,
+      sources: locale.sources,
+      topics: wiki.topics.map((topic) => ({ ...topic, title: t(`wiki.topic.${topic.id}`) })),
     },
   }
 }

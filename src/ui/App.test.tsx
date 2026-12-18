@@ -25,7 +25,12 @@ import {
   withProvince,
   withRelation,
 } from '../sim/test-rules'
+import { loadBaseContentWith } from '../../tests/support/base-content'
 import { memorySaves } from '../../tests/support/memory-saves'
+import { contentInLanguage } from '../data/content/load-content'
+import { bindingsWith, defaultSettings, type Settings } from '../data/settings/settings'
+import { defaultKeys } from './hotkey-label'
+import { PlayerSettingsProvider, type PlayerSettings } from './settings-context'
 import type { GameSavesApi } from '../app/save-api'
 import { encodeState, newSaveHeader, readHeader } from '../data/saves/save-file'
 import { App } from './App'
@@ -118,11 +123,14 @@ function renderApp(
     onCampaignEnd?: (game: GameState, fallen: boolean) => void
     saves?: GameSavesApi
     onLoad?: (game: GameState) => void
+    settings?: Partial<Settings>
   } = {},
 ) {
   const calls: string[] = []
   const windowApi = {
     toggleFullscreen: () => calls.push('fullscreen'),
+    setFullscreen: (on: boolean) => calls.push(`fullscreen ${on}`),
+    onFullscreenChange: () => () => {},
     quit: () => calls.push('quit'),
   }
   const app = (
@@ -138,7 +146,14 @@ function renderApp(
       onLoad={options.onLoad ?? (() => {})}
     />
   )
-  render(options.strict ? <StrictMode>{app}</StrictMode> : app)
+  const player: PlayerSettings = {
+    settings: { ...defaultSettings, ...options.settings },
+    keys: { ...defaultKeys, bindings: bindingsWith(options.settings?.keys ?? {}) },
+    change: () => {},
+    setFullscreen: () => {},
+  }
+  const provided = <PlayerSettingsProvider value={player}>{app}</PlayerSettingsProvider>
+  render(options.strict ? <StrictMode>{provided}</StrictMode> : provided)
   return calls
 }
 
@@ -1242,12 +1257,29 @@ test('the year 500 pauses the game, and it stays paused after Keep playing', () 
 })
 
 /** Opens the game menu, then its Save or Load button. */
-function openMenuScreen(button: 'Save' | 'Load') {
+function openMenuScreen(button: 'Save' | 'Load' | 'Settings') {
   press('menu.escape')
   fireEvent.click(
     within(screen.getByRole('dialog', { name: 'Game menu' })).getByRole('button', { name: button }),
   )
 }
+
+test('Settings opens from the game menu, keeps time held, and Esc goes back to the menu', () => {
+  const f = manualFrames()
+  renderApp({ frames: f.source })
+  press('speed.pause')
+  openMenuScreen('Settings')
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy()
+  f.advance(0.25)
+  expect(date()).toBe('1 January 149')
+  // An Esc that reaches the hotkeys while Settings is open is left to Settings.
+  press('menu.escape')
+  expect(screen.getByRole('dialog', { name: 'Settings' })).toBeTruthy()
+  // Settings' own Esc goes back to the game menu, not to the map.
+  fireEvent.keyDown(window, { key: 'Escape', code: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+})
 
 test('saving from the menu writes the game as it stands, and says so', async () => {
   const { source, advance } = manualFrames()
@@ -1334,7 +1366,10 @@ const autosaves = (saves: ReturnType<typeof memorySaves>) =>
   [...saves.files.keys()].filter((file) => file.startsWith('autosave-'))
 
 /** A game of Seirone on `date`, played at speed x5 with frames the test sends. */
-function playFrom(date: { year: number; month: number; day: number }) {
+function playFrom(
+  date: { year: number; month: number; day: number },
+  settings?: Partial<Settings>,
+) {
   const f = manualFrames()
   const saves = memorySaves()
   const g = newGame(content.rules, 2, 'seirone')
@@ -1342,6 +1377,7 @@ function playFrom(date: { year: number; month: number; day: number }) {
     frames: f.source,
     saves,
     startGame: { ...g, day: toDayNumber(content.rules.calendar, date) },
+    settings,
   })
   press('speed.pause')
   press('speed.set5')
@@ -1367,6 +1403,14 @@ test('a fast clock that jumps over 1 January still autosaves', async () => {
   advance(MAX_FRAME_SECONDS)
   expect(date()).toBe('2 January 151')
   await vi.waitFor(() => expect(autosaves(saves)).toHaveLength(1))
+})
+
+test("with the autosave off, the year's turn writes none", async () => {
+  const { advance, saves } = playFrom({ year: 150, month: 12, day: 31 }, { autosave: false })
+  advance(0.1)
+  expect(date()).toBe('1 January 151')
+  await act(async () => {})
+  expect(autosaves(saves)).toHaveLength(0)
 })
 
 test('no autosave on the day a game starts or loads', async () => {
@@ -1405,4 +1449,43 @@ test('a save that finishes after the player left the menu leaves the game as it 
   await act(async () => release())
   await screen.findByText('Game saved')
   expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+})
+
+test('changing the language mid-game keeps the game, and the date follows at once', async () => {
+  const withTest = {
+    ...(await loadBaseContentWith({
+      'localization/xx/ui.yaml':
+        'language:\n  name: Test\ndate:\n  format: "{year}/{month}/{day}"\n',
+    })),
+    map,
+  }
+  const f = manualFrames()
+  const props = {
+    windowApi: {
+      toggleFullscreen: () => {},
+      setFullscreen: () => {},
+      onFullscreenChange: () => () => {},
+      quit: () => {},
+    },
+    MapComponent: StubMap,
+    frames: f.source,
+    seed: 2,
+    saves: memorySaves(),
+    onLoad: () => {},
+  }
+  const { rerender } = render(<App {...props} content={withTest} />)
+  press('speed.pause')
+  press('speed.set5')
+  f.advance(0.25)
+  press('speed.pause')
+  clickProvince(16)
+  expect(date()).toBe('3 January 149')
+  rerender(<App {...props} content={contentInLanguage(withTest, 'xx')} />)
+  expect(date()).toBe('149/January/3')
+  expect(mapProps.selectedProvinceId).toBe(16)
+  expect(screen.getByTestId('province-panel')).toBeTruthy()
+  // The clock still runs.
+  press('speed.pause')
+  f.advance(0.25)
+  expect(date()).toBe('149/January/6')
 })

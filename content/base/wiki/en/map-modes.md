@@ -1,7 +1,7 @@
 ---
 title: Map modes
 topic: controls
-order: 5
+order: 6
 keywords: map mode, political, terrain, trade routes, naval dominance, legitimacy, colors, view, wasteland, desert, jungle, marsh, hills
 ---
 
