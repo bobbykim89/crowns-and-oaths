@@ -272,6 +272,20 @@ test('a beaten or unsteady AI leader offers white peace, and low support lets th
   expect(signed.ok && warsOf(signed.state, 'south')).toEqual([])
 })
 
+test('a leader whose side capitulated makes no peace move: the winner sends the terms', () => {
+  // South, beaten (−100), would offer white peace; once it has capitulated, the war is the winner's to end.
+  const s = occupied(
+    withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
+    'north',
+    ['c'],
+  )
+  const capitulated = {
+    ...s,
+    war: { ...s.war, wars: [{ ...warsOf(s, 'south')[0]!, capitulated: 'attackers' as const }] },
+  }
+  expect(peaceMoves(capitulated, rules, 'south')).toEqual([])
+})
+
 test('the AI no longer offers white peace just because the war is 5 years old', () => {
   const even = withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north'])
   const e = warsOf(even, 'south')[0]!

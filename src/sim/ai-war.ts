@@ -331,6 +331,8 @@ function wantsToLeave(state: GameState, rules: GameRules, country: string, war: 
 export function peaceMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const moves: Command[] = []
   for (const war of warsOf(state, country)) {
+    // A capitulated war waits only for the winner's terms (the player's: an AI winner made peace at once).
+    if (war.capitulated !== undefined) continue
     const leads = country === war.attacker || country === war.defender
     if (!leads) {
       if (wantsToLeave(state, rules, country, war))
