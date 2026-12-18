@@ -371,7 +371,13 @@ export const TEST_MILITARY = {
       minDays: 10,
       cutPercent: { engine: 25 } as Record<string, number>,
     },
-    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    weights: {
+      perPeople: 100_000,
+      infrastructurePercent: 25,
+      perBuilding: 0.5,
+      capitalTimes: 2,
+      min: 0.5,
+    },
     battlePoints: { won: 1, annihilated: 3 },
     peace: {
       opensAt: 50,
@@ -380,6 +386,7 @@ export const TEST_MILITARY = {
       capitulateAt: 100,
       termYears: 4,
       askAgainMonths: 6,
+      provinceCostTimes: 2,
     },
     terms: {
       reparations: { cost: 15, taxPercent: 10 },

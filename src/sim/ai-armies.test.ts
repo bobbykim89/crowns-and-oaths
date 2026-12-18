@@ -131,7 +131,13 @@ test('an army besieges the enemy capital first', () => {
     to: 'a',
   })
   // The capital first even where it weighs no more than plain land and lies further off.
-  const flat = withRules((x) => (x.military.war.weights.capital = 1))
+  const flat = withRules((x) => {
+    // a weighs what b does: as many people, as little built, and no capital doubling.
+    x.military.war.weights.capitalTimes = 1
+    x.start.population.a = 100_000
+    x.start.infrastructure.a = 1
+    x.start.buildings.a = []
+  })
   let far = withWar(empty(flat), ['south'], ['north'])
   far = addArmy(far, flat, 'army-1', 'south', 'e', ['knight', 'knight'])
   expect(armyOrder(far, flat, army(far, 'army-1'))).toEqual({

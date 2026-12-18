@@ -11,6 +11,7 @@ import {
   offerCost,
   payReparations,
   peaceAnswer,
+  provinceCost,
   takeable,
 } from './peace'
 import { routeBlock } from './trade'
@@ -33,14 +34,22 @@ import {
   withWar,
 } from './test-rules'
 import { truceBetween, warById, type PeaceTermId } from './war'
+import { provinceValue } from './war-points'
 import { declareWar } from './war-sides'
 
-/** South holds c (its capital, weight 4) and d (weight 1): c is worth 80, d 20. */
+/**
+ * South holds c (its capital, weight 4) and d (weight 1): c is worth 80, d 20. The weights come from the
+ * people: c 300,000 doubled as a capital, d 150,000, neither built up.
+ */
 const twoProvinces = (
   edit: (r: Parameters<Parameters<typeof withRules>[0]>[0]) => void = () => {},
 ) =>
   withRules((r) => {
     r.start.owners.d = 'south'
+    r.start.population.c = 300_000
+    r.start.infrastructure.c = 0
+    r.start.infrastructure.d = 0
+    r.start.buildings.c = []
     edit(r)
   })
 const rules = twoProvinces()
@@ -99,12 +108,22 @@ test('peace with terms or provinces opens at 50 war points or after a stalemate;
 test("an offer costs its provinces' values and its terms; it may not cost more than the war points held", () => {
   // One north levy against no southern soldiers: their armies don't stand, so cost is all that counts.
   const s = addArmy(occupy(atWar(), 'd'), rules, 'army-1', 'north', 'a', ['levy'])
-  expect(offerCost(s, rules, offer(['d'], ['reparations', 'humiliation']))).toBe(fixed(50))
+  // d is worth 20 and costs twice that.
+  expect(offerCost(s, rules, offer(['d'], ['reparations', 'humiliation']))).toBe(fixed(70))
   expect(offerCost(s, rules, offer([], ['guaranteedTrade', 'returnCaptives']))).toBe(fixed(10))
-  // 20 occupied + 40 from battles = 60: d and all three terms cost exactly 60.
+  // 20 occupied + 60 from battles = 80: d and all three terms cost exactly 80.
   const all = peace(['d'], ['reparations', 'guaranteedTrade', 'humiliation'])
-  expect(refusal(withBattles(s, 40), all)).toBeNull()
-  expect(refusal(withBattles(s, 39), all)?.reason).toBe('ui.war.refusal.tooDear')
+  expect(refusal(withBattles(s, 60), all)).toBeNull()
+  expect(refusal(withBattles(s, 59), all)?.reason).toBe('ui.war.refusal.tooDear')
+})
+
+test('taking a province costs twice its value', () => {
+  const s = occupy(atWar(), 'd')
+  const war = s.war.wars[0]!
+  expect(provinceCost(s, rules, war, 'd')).toBe(2 * provinceValue(s, rules, war, 'd'))
+  expect(offerCost(s, rules, offer(['d'], ['humiliation']))).toBe(
+    2 * provinceValue(s, rules, war, 'd') + fixed(15),
+  )
 })
 
 test('the enemy accepts when war points − cost + factors ≥ 0, showing each factor', () => {

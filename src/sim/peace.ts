@@ -64,11 +64,21 @@ function termCost(rules: GameRules, term: PeaceTermId): Fixed {
   }
 }
 
-/** The war points an offer costs: each province's value plus each term's cost (return captives costs 0). */
+/** The war points taking `province` costs in a peace: `provinceCostTimes` × its value. */
+export function provinceCost(
+  state: GameState,
+  rules: GameRules,
+  war: War,
+  province: string,
+): Fixed {
+  return provinceValue(state, rules, war, province) * rules.military.war.peace.provinceCostTimes
+}
+
+/** The war points an offer costs: each province's cost plus each term's cost (return captives costs 0). */
 export function offerCost(state: GameState, rules: GameRules, offer: PeaceOffer): Fixed {
   const war = warById(state, offer.war)
   let cost = 0
-  if (war) for (const p of offer.provinces) cost += provinceValue(state, rules, war, p)
+  if (war) for (const p of offer.provinces) cost += provinceCost(state, rules, war, p)
   for (const t of offer.terms) cost += termCost(rules, t)
   return cost
 }

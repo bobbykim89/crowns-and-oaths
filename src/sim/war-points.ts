@@ -1,4 +1,4 @@
-import { roundDiv, type Fixed } from './fixed'
+import { ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { provinceWeight } from './ownership'
@@ -8,17 +8,20 @@ import { sideIn, withWar, type War, type WarSide } from './war'
 // theirs) plus what their battles won, within −100..100. And the stalemate: no move of more than the band
 // for some years.
 
+type Side = WarSide
+
 const HUNDRED: Fixed = 100_000_000
 
-type Side = WarSide
+/** `part` of `whole` as war points: 100 × part ÷ whole, through `ratio` so a populous capital stays exact. */
+const share = (part: Fixed, whole: Fixed): Fixed => ratio(part, whole) * 100
 
 /** The side `country` fights on in `war`; null for none or no country. */
 function sideOfIn(war: War, country: string | null): Side | null {
   return country === null ? null : sideIn(war, country)
 }
 
-/** The total weight of the provinces the countries of `side` own. */
-function sideWeight(state: GameState, rules: GameRules, war: War, side: Side): number {
+/** The total weight of the provinces the countries of `side` own (Fixed). */
+function sideWeight(state: GameState, rules: GameRules, war: War, side: Side): Fixed {
   let total = 0
   for (const p of rules.provinces) {
     if (sideOfIn(war, state.provinces[p.key]?.owner ?? null) === side) {
@@ -38,7 +41,7 @@ export function provinceValue(
   const side = sideOfIn(war, state.provinces[province]?.owner ?? null)
   if (side === null) return 0
   const total = sideWeight(state, rules, war, side)
-  return total === 0 ? 0 : roundDiv(HUNDRED * provinceWeight(state, rules, province), total)
+  return total === 0 ? 0 : share(provinceWeight(state, rules, province), total)
 }
 
 /** The attackers' war points in `war`: occupied provinces (theirs held by the enemy count against), battles, and the total within −100..100. */
@@ -48,7 +51,7 @@ export function warPoints(
   war: War,
 ): { occupied: Fixed; battles: Fixed; total: Fixed } {
   // Weights held by the other side, each over its owners' side's total, so taking everything is 100.
-  const held: Record<Side, number> = { attackers: 0, defenders: 0 }
+  const held: Record<Side, Fixed> = { attackers: 0, defenders: 0 }
   for (const p of rules.provinces) {
     const here = state.provinces[p.key]
     if (!here || here.occupier === null) continue
@@ -57,11 +60,11 @@ export function warPoints(
     if (owner === null || occupier === null || owner === occupier) continue
     held[owner] += provinceWeight(state, rules, p.key)
   }
-  const share = (side: Side) => {
+  const heldShare = (side: Side) => {
     const total = sideWeight(state, rules, war, side)
-    return total === 0 ? 0 : roundDiv(HUNDRED * held[side], total)
+    return total === 0 ? 0 : share(held[side], total)
   }
-  const occupied = share('defenders') - share('attackers')
+  const occupied = heldShare('defenders') - heldShare('attackers')
   const total = Math.max(-HUNDRED, Math.min(HUNDRED, occupied + war.battles))
   return { occupied, battles: war.battles, total }
 }

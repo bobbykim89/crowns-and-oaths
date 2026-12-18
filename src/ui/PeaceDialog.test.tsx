@@ -7,7 +7,7 @@ import {
   declareWar,
   fixed,
   newGame,
-  provinceValue,
+  provinceCost,
   warPoints,
   wholePoints,
   type GameState,
@@ -62,7 +62,8 @@ test('ticking a province and a term updates the cost and the verdict', () => {
   const g = atWar(50)
   show(g)
   const points = wholePoints(warPoints(g, rules, g.war.wars[0]!).total)
-  const value = wholePoints(provinceValue(g, rules, g.war.wars[0]!, 'hengara'))
+  // What taking hengara costs: twice its value.
+  const value = wholePoints(provinceCost(g, rules, g.war.wars[0]!, 'hengara'))
   expect(screen.getByTestId('peace-dialog').textContent).toContain(`Cost 0 of ${points}`)
   const province = screen.getByTestId('peace-province-hengara')
   expect(province.getAttribute('aria-pressed')).toBe('false')
@@ -74,7 +75,12 @@ test('ticking a province and a term updates the cost and the verdict', () => {
   )
   // No armies on either side: theirs "still stand", −10.
   expect(screen.getByTestId('peace-verdict').textContent).toBe(
-    `Will accept (+${points - value - 15 - 10})`,
+    // The verdict sums the exact points and cost, then rounds down.
+    `Will accept (+${wholePoints(
+      warPoints(g, rules, g.war.wars[0]!).total -
+        provinceCost(g, rules, g.war.wars[0]!, 'hengara') -
+        fixed(25),
+    )})`,
   )
   // Unticking takes it off again.
   fireEvent.click(province)

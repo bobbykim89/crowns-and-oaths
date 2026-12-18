@@ -7,7 +7,7 @@ import {
   ownedBy,
   monthsToDays,
   newGame,
-  provinceValue,
+  provinceCost,
   warPoints,
   wholePoints,
   type GameState,
@@ -60,7 +60,8 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
   let g = withProvince(atWar(50), 'hengara', { occupier: player })
   g = addArmy(g, rules, 'army-90', 'aidmir', 'aidmir', Array<string>(8).fill('rebels'))
   g = addArmy(g, rules, 'army-91', player, 'seirone', Array<string>(12).fill('rebels'))
-  const value = wholePoints(provinceValue(g, rules, g.war.wars[0]!, 'hengara'))
+  // What taking hengara costs: twice its value.
+  const value = wholePoints(provinceCost(g, rules, g.war.wars[0]!, 'hengara'))
   const points = wholePoints(warPoints(g, rules, g.war.wars[0]!).total)
   const v = peaceDialogView(
     g,
@@ -80,7 +81,11 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
     ['returnCaptives', 'Return captured commanders', 'Ransom 0 gold', 'No captured commanders'],
   ])
   expect(v.costText).toBe(`Cost ${value + 15} of ${points}`)
-  const total = points - value - 15 - 10
+  // The verdict sums the exact points and cost, then rounds down.
+  const war = g.war.wars[0]!
+  const total = wholePoints(
+    warPoints(g, rules, war).total - provinceCost(g, rules, war, 'hengara') - fixed(25),
+  )
   expect(v.verdict).toBe(`Will accept (+${total})`)
   expect(v.verdictTooltip).toEqual([
     `War points +${points}`,

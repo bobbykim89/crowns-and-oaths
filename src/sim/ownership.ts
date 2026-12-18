@@ -5,6 +5,7 @@ import { keepsSlaves } from './slaves'
 import type { ProvinceState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { mul, ONE, roundDiv, type Fixed } from './fixed'
 
 // Who owns each province and where each country's capital is: game state, starting from the scenario, so
 // a peace or a breakaway can move them. Every rule asks here rather than the scenario.
@@ -73,12 +74,20 @@ export function isCore(state: GameState, province: string): boolean {
   return !here || here.owner === null || here.conquest === null
 }
 
-/** A province's war-point weight: its owner's capital, a city (infrastructure high enough), or plain land. */
-export function provinceWeight(state: GameState, rules: GameRules, province: string): number {
+/**
+ * A province's war-point weight (Fixed): its people ÷ `perPeople` × (1 + `infrastructure` × its
+ * infrastructure), plus `perBuilding` for each building, × `capitalTimes` for its owner's capital, never under
+ * `min`.
+ */
+export function provinceWeight(state: GameState, rules: GameRules, province: string): Fixed {
   const { weights } = rules.military.war
-  if (isCapital(state, province)) return weights.capital
   const here = state.provinces[province]
-  return here && here.infrastructure >= weights.cityInfrastructure ? weights.city : weights.province
+  if (!here) return weights.min
+  const people = roundDiv(here.population * ONE, weights.perPeople)
+  const developed = mul(people, ONE + weights.infrastructure * here.infrastructure)
+  const built = developed + weights.perBuilding * here.buildings.length
+  const weight = isCapital(state, province) ? built * weights.capitalTimes : built
+  return Math.max(weights.min, weight)
 }
 
 /** The province `country` makes its capital: cores first, then the highest war-point weight, then the most people, then map order. */

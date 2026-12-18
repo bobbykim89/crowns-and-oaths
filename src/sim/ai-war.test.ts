@@ -31,6 +31,7 @@ import {
   withRelation,
   withTemperament,
   withTreaty,
+  withRules,
   withWar,
 } from './test-rules'
 
@@ -200,23 +201,27 @@ const offers = (moves: readonly Command[]) =>
   moves.filter((m): m is Extract<Command, { type: 'offerPeace' }> => m.type === 'offerPeace')
 
 test('a winning AI leader demands the provinces it holds, the weightiest first, and the enemy signs', () => {
-  // South holds north's capital a and b: 5 of north's 6 weight, 83 points.
+  // South holds north's capital a (weight 7.75) and b (1.25): 9 of north's 10.3125, 87 points.
   const s = occupied(
     withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
     'south',
     ['a', 'b'],
   )
-  const [offer] = offers(peaceMoves(s, rules, 'south'))
+  // At twice their value, the capital (75 points, so 150) is out of reach; b (12, so 24) is not.
+  expect(offers(peaceMoves(s, rules, 'south'))[0]?.provinces).toEqual(['b'])
+  // At their value, the weightiest comes first.
+  const once = withRules((x) => (x.military.war.peace.provinceCostTimes = 1))
+  const [offer] = offers(peaceMoves(s, once, 'south'))
   expect(offer?.provinces[0]).toBe('a')
-  const signed = applyCommand(s, rules, 'south', offer!)
+  const signed = applyCommand(s, once, 'south', offer!)
   expect(signed.ok).toBe(true)
   if (signed.ok) expect(signed.state.provinces.a!.owner).toBe('south')
   // A trader asks for reparations and guaranteed trade first.
-  const r = aiWith(rules, [testProfile('southern', { rivals: ['north'], prefers: 'trade' })])
+  const r = aiWith(once, [testProfile('southern', { rivals: ['north'], prefers: 'trade' })])
   const [trade] = offers(peaceMoves(s, r, 'south'))
-  // Reparations (15) and trade (10) first leave room for b (17) but not for a (67).
+  // Reparations (15) and trade (10) first leave room for b (12) but not for a (75).
   expect(trade).toMatchObject({ provinces: ['b'], terms: ['reparations', 'guaranteedTrade'] })
-  // A leader that only demands at 90 waits at 83.
+  // A leader that only demands at 90 waits at 87.
   const patient = {
     ...rules,
     ai: { ...rules.ai, peace: { ...rules.ai.peace, demandAt: fixed(90) } },
@@ -294,8 +299,9 @@ test('an AI ally on a losing side asks for a separate peace when it does not bor
 test('the AI demands of the player what its points pay for, and after a refusal waits 6 months', () => {
   let s = withWar(onlyArmies(newGame(rules, 1, 'north'), []), ['south'], ['north'])
   s = occupied(s, 'south', ['a', 'b'])
+  // 87 points pay for b at twice its 12, not the capital at twice its 75.
   const [offer] = offers(peaceMoves(s, rules, 'south'))
-  expect(offer?.provinces).toEqual(['a'])
+  expect(offer?.provinces).toEqual(['b'])
   const asked = applyCommand(s, rules, 'south', offer!)
   if (!asked.ok) throw new Error('not asked')
   const ask = asked.state.countries.north!.pending.find((p) => p.kind === 'ask')!

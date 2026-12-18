@@ -168,7 +168,17 @@ export interface WarRules {
     /** By unit: the share each regiment cuts from a siege's days. */
     cut: Readonly<Record<string, Fixed>>
   }
-  weights: { province: number; city: number; cityInfrastructure: number; capital: number }
+  /**
+   * A province's war-point weight: people ÷ `perPeople` × (1 + `infrastructure` × its infrastructure), plus
+   * `perBuilding` for each building, × `capitalTimes` for its owner's capital, never under `min`.
+   */
+  weights: {
+    perPeople: number
+    infrastructure: Fixed
+    perBuilding: Fixed
+    capitalTimes: number
+    min: Fixed
+  }
   battlePoints: { won: Fixed; annihilated: Fixed }
   peace: {
     opensAt: Fixed
@@ -178,6 +188,8 @@ export interface WarRules {
     termYears: number
     /** After the player turns down a peace or a separate peace, the asker waits this long to ask again. */
     askAgainMonths: number
+    /** Taking a province in a peace costs this many times the war points it is worth. */
+    provinceCostTimes: number
   }
   terms: {
     reparations: { cost: Fixed; tax: Fixed }

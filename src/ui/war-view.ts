@@ -6,7 +6,7 @@ import {
   otherSideOf,
   peaceAnswer,
   pointsFor,
-  provinceValue,
+  provinceCost,
   ransomOf,
   sideIn,
   takeable,
@@ -170,7 +170,7 @@ export function peaceDialogView(
   const provinces = (war && side ? takeable(game, rules, war, side) : []).map((key) => ({
     key,
     name: t(`province.${key}.name`),
-    costText: costPoints(war ? provinceValue(game, rules, war, key) : 0),
+    costText: costPoints(war ? provinceCost(game, rules, war, key) : 0),
   }))
 
   const terms = TERMS.map((id) => {

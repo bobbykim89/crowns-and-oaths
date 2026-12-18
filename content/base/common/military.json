@@ -112,7 +112,13 @@
       "minDays": 10,
       "cutPercent": { "auxiliary_artillery": 10, "siege_artillery": 25 }
     },
-    "weights": { "province": 1, "city": 2, "cityInfrastructure": 3, "capital": 4 },
+    "weights": {
+      "perPeople": 100000,
+      "infrastructurePercent": 25,
+      "perBuilding": 0.5,
+      "capitalTimes": 2,
+      "min": 0.5
+    },
     "battlePoints": { "won": 1, "annihilated": 3 },
     "peace": {
       "opensAt": 50,
@@ -120,7 +126,8 @@
       "stalemateBand": 10,
       "capitulateAt": 100,
       "termYears": 4,
-      "askAgainMonths": 6
+      "askAgainMonths": 6,
+      "provinceCostTimes": 2
     },
     "terms": {
       "reparations": { "cost": 15, "taxPercent": 10 },

@@ -888,7 +888,13 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       minDays: 10,
       cut: { engineer: percent(10), siege: percent(25) },
     },
-    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    weights: {
+      perPeople: 100_000,
+      infrastructure: percent(25),
+      perBuilding: fixed(0.5),
+      capitalTimes: 2,
+      min: fixed(0.5),
+    },
     battlePoints: { won: fixed(1), annihilated: fixed(3) },
     peace: {
       opensAt: fixed(50),
@@ -897,6 +903,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       capitulateAt: fixed(100),
       termYears: 4,
       askAgainMonths: 6,
+      provinceCostTimes: 2,
     },
     terms: {
       reparations: { cost: fixed(15), tax: percent(10) },
