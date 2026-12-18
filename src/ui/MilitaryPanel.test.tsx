@@ -194,6 +194,9 @@ test('the war section shows the sides and points, and Make peace opens the dialo
     'Battles 0',
     'Total 0',
   ])
+  expect(screen.getByTestId('military-war-support').textContent).toBe(
+    `War support: ${text.t('country.seirone.name')} 100 · ${text.t('country.aidmir.name')} 100`,
+  )
   // White peace is always possible: the dialog opens at any points.
   const make = screen.getByTestId('military-make-peace')
   expect(make.getAttribute('aria-disabled')).not.toBe('true')

@@ -964,7 +964,11 @@ function noticePopup(
       const lines: string[] = []
       if (notice.provinces.length > 0) {
         const provinces = list(notice.provinces.map(textProvinceName(text)))
-        lines.push(t(UI_TEXT.noticePeaceProvinces, { provinces }))
+        lines.push(
+          t(notice.lost ? UI_TEXT.noticePeaceTheyTake : UI_TEXT.noticePeaceProvinces, {
+            provinces,
+          }),
+        )
       }
       if (notice.terms.length > 0) {
         const terms = list(notice.terms.map((term) => t(peaceTermKey(term))))
@@ -972,9 +976,16 @@ function noticePopup(
       }
       return {
         ...common,
-        title: t(UI_TEXT.noticePeaceTitle, { country: countryName(game, text, notice.with) }),
+        title: t(
+          notice.capitulated === 'us'
+            ? UI_TEXT.noticePeaceYouCapitulatedTitle
+            : notice.capitulated === 'them'
+              ? UI_TEXT.noticePeaceCapitulatedTitle
+              : UI_TEXT.noticePeaceTitle,
+          { country: countryName(game, text, notice.with) },
+        ),
         body: lines.length > 0 ? lines.join(' ') : t(UI_TEXT.noticePeaceWhite),
-        options: ok(t(UI_TEXT.noticeOk)),
+        options: ok(t(notice.capitulated === 'us' ? UI_TEXT.noticePeaceAccept : UI_TEXT.noticeOk)),
       }
     }
     case 'greatRevoltRose': {

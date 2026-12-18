@@ -104,3 +104,23 @@ test("the clock doesn't run while the campaign holds it", () => {
   expect(fallen.held).toBe(true)
   expect(fallen.tick(0.25, true, 5)).toBe(0)
 })
+
+test("the clock doesn't run while the player owes terms to an enemy that capitulated", () => {
+  const s = newGame(RULES, 1, 'seirone')
+  const war = {
+    id: 'war-1',
+    attacker: 'seirone',
+    defender: 'aidmir',
+    sides: { attackers: ['seirone'], defenders: ['aidmir'] },
+    since: s.day,
+    claimed: false,
+    battles: 0,
+    calm: { points: 0, since: s.day },
+    captives: [],
+    offerAfter: {},
+    capitulated: 'defenders' as const,
+  }
+  const c = new GameClock(RULES, speeds, { ...s, war: { ...s.war, wars: [war] } })
+  expect(c.held).toBe(true)
+  expect(c.tick(0.25, true, 5)).toBe(0)
+})

@@ -24,6 +24,8 @@ interface PeaceDialogProps {
   /** Signs the offer; the caller closes the dialog. */
   onOffer: (offer: PeaceOffer) => void
   onClose: () => void
+  /** The enemy capitulated and the player owes terms: no close button. */
+  locked?: boolean
 }
 
 /** Adds `item` to `list`, or takes it off when it's there. */
@@ -36,7 +38,15 @@ const toggled = <T,>(list: readonly T[], item: T): T[] =>
  * no terms, which only a stalemate opens; and Close. Toggle buttons stand in for checkboxes, so Space stays
  * the pause key.
  */
-export function PeaceDialog({ game, rules, player, war, onOffer, onClose }: PeaceDialogProps) {
+export function PeaceDialog({
+  game,
+  rules,
+  player,
+  war,
+  onOffer,
+  onClose,
+  locked = false,
+}: PeaceDialogProps) {
   const text = useText()
   const tooltipFor = useButtonTooltip()
   const { t } = text
@@ -55,15 +65,20 @@ export function PeaceDialog({ game, rules, player, war, onOffer, onClose }: Peac
         <h2>
           {t(UI_TEXT.warDialogTitle)} <WikiLink article="peace" />
         </h2>
-        <GameButton
-          label="×"
-          tooltip={tooltipFor(t(UI_TEXT.close), 'menu.escape')}
-          onPress={onClose}
-          testId="peace-close"
-        />
+        {!locked && (
+          <GameButton
+            label="×"
+            tooltip={tooltipFor(t(UI_TEXT.close), 'menu.escape')}
+            onPress={onClose}
+            testId="peace-close"
+          />
+        )}
       </div>
       <p className="number">
         {shown.pointsText} <WikiLink article="war-points" />
+      </p>
+      <p className="number" data-testid="peace-their-support">
+        {shown.supportText}
       </p>
 
       <section className="province-section">

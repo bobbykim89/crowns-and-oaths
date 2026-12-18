@@ -212,3 +212,49 @@ test("the War section lists the player's truces with their dates", () => {
   const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))
   expect(section(truced).truces).toEqual([`Truce with ${names(['aidmir'])} until ${date}`])
 })
+
+/** `g` with `country`'s war support at `value`, and last month's change `last`. */
+function withSupportOf(
+  g: GameState,
+  country: string,
+  value: number,
+  last: GameState['countries'][string]['support']['last'] = null,
+): GameState {
+  const here = g.countries[country]!
+  return {
+    ...g,
+    countries: {
+      ...g.countries,
+      [country]: { ...here, support: { ...here.support, value: fixed(value), last } },
+    },
+  }
+}
+
+test("a war's row shows both leaders' support, ours first, and last month's change by cause", () => {
+  let g = withSupportOf(atWar(), player, 72.4, {
+    time: fixed(-0.5),
+    casualties: fixed(-2),
+    occupation: 0,
+    battles: fixed(1),
+    peace: 0,
+  })
+  g = withSupportOf(g, 'aidmir', 45)
+  const r = row(g)
+  expect(r.supportText).toBe(`War support: ${names([player])} 72 · ${names(['aidmir'])} 45`)
+  expect(r.supportTooltip).toEqual(['Time -0.5', 'Casualties -2', 'Battles +1'])
+  // Before the first 1st there is no change to show.
+  expect(row(atWar()).supportTooltip).toEqual([])
+})
+
+test("the peace dialog shows the enemy leader's support, and is locked for a war the player is owed", () => {
+  const g = withSupportOf(atWar(), 'aidmir', 45)
+  const offer = { war: 'war-1', provinces: [], terms: [] }
+  const v = peaceDialogView(g, rules, player, offer, text)
+  expect(v.supportText).toBe('Their war support: 45')
+  expect(v.locked).toBe(false)
+  const owed: GameState = {
+    ...g,
+    war: { ...g.war, wars: [{ ...g.war.wars[0]!, capitulated: 'defenders' }] },
+  }
+  expect(peaceDialogView(owed, rules, player, offer, text).locked).toBe(true)
+})

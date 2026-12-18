@@ -3,6 +3,7 @@ import {
   advanceDay,
   applyCommand,
   campaignHeld,
+  owedPeace,
   type Command,
   type CommandResult,
   type GameRules,
@@ -52,11 +53,11 @@ export class GameClock {
   }
 
   /**
-   * Whether an event waits for the player's answer, the realm has fallen, or the year-500 question waits:
-   * the clock can't run until then.
+   * Whether an event waits for the player's answer, the realm has fallen, the year-500 question waits, or
+   * the player owes terms to an enemy that capitulated: the clock can't run until then.
    */
   get held(): boolean {
-    if (campaignHeld(this.current)) return true
+    if (campaignHeld(this.current) || owedPeace(this.current) !== null) return true
     const player = this.current.player
     return player !== null && (this.current.countries[player]?.pending.length ?? 0) > 0
   }

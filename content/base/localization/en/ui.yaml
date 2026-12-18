@@ -790,7 +790,11 @@ ui:
       returns: 'Rebels left unbeaten for {months} months took {province}. It returns to {country}.'
     peace:
       title: 'Peace with {country}'
+      capitulatedTitle: '{country} capitulated'
+      youCapitulatedTitle: 'You capitulated to {country}'
+      accept: Accept
       provinces: 'We take {provinces}.'
+      theyTake: 'They take {provinces}.'
       terms: 'Terms: {terms}.'
       white: 'A white peace: nothing changes hands.'
   chronicle:
@@ -1150,6 +1154,16 @@ ui:
       extendTip: Extend the contract
   # War: claims, declaring war and the peace.
   war:
+    # War support: both leaders', ours first, in the Military panel; the enemy's in the peace dialog.
+    support: 'War support: {ours} {ourSupport} · {theirs} {theirSupport}'
+    theirSupport: 'Their war support: {support}'
+    # Last 1st's change to the player's war support, one cause per line.
+    supportCause:
+      time: 'Time {change}'
+      casualties: 'Casualties {change}'
+      occupation: 'Occupation {change}'
+      battles: 'Battles {change}'
+      peace: 'Peace {change}'
     refusal:
       atWarWith: At war with them
       otherWar: Fighting beside them in another war

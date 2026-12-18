@@ -182,7 +182,7 @@ function resolveCapitulations(state: GameState, rules: GameRules): GameState {
           with: leaderOf(now, otherSideOf(side)),
           provinces: [],
           terms: [],
-          capitulated: true,
+          capitulated: 'us',
         })
       }
     }

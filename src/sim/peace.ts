@@ -509,7 +509,10 @@ export function makePeace(
     with: leaderOf(war, otherSideOf(mine)),
     provinces: [...offer.provinces],
     terms: [...offer.terms],
-    ...(war.capitulated !== undefined ? { capitulated: true as const } : {}),
+    ...(mine !== side && !isWhitePeace(offer) ? { lost: true as const } : {}),
+    ...(war.capitulated !== undefined
+      ? { capitulated: war.capitulated === mine ? ('us' as const) : ('them' as const) }
+      : {}),
   })
 }
 

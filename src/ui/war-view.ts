@@ -2,7 +2,9 @@ import { formatGameDate, type Text } from '../data/localization'
 import {
   commandRefusal,
   fromDayNumber,
+  leaderOf,
   offerCost,
+  owedPeace,
   otherSideOf,
   peaceAnswer,
   pointsFor,
@@ -36,6 +38,10 @@ export interface WarRowView {
   pointsText: string
   /** Occupied, battles, total; one per line. */
   pointsTooltip: string[]
+  /** "War support: Seirone 72 · Muberk 45": both leaders', ours first. */
+  supportText: string
+  /** The player's last change by cause, the ones that moved it, one per line ("Time -0.5"). */
+  supportTooltip: string[]
   /** Make peace for a side's leader, Separate peace for anyone else. */
   action: 'peace' | 'separate'
   /** Null when the action may be taken, else its greyed reason. */
@@ -51,6 +57,10 @@ export interface WarSectionView {
 
 export interface PeaceDialogView {
   pointsText: string
+  /** "Their war support: 45": the enemy leader's. */
+  supportText: string
+  /** The enemy capitulated and the player owes terms: the dialog can't be closed. */
+  locked: boolean
   provinces: { key: string; name: string; costText: string }[]
   terms: { id: PeaceTermId; name: string; costText: string; refusal: string | null }[]
   /** "Cost 34 of 58". */
@@ -73,6 +83,30 @@ const TERMS: readonly PeaceTermId[] = [
 
 const signedWhole = (text: Text, value: Fixed) =>
   text.number(wholePoints(value), { decimals: 0, signed: true })
+
+/** A support value as shown: whole points, rounded down. */
+const supportOf = (game: GameState, country: string) =>
+  wholePoints(game.countries[country]?.support.value ?? 0)
+
+/** Last 1st's change to `player`'s support, one line per cause that moved it. */
+function supportCauses(game: GameState, text: Text, player: string): string[] {
+  const last = game.countries[player]?.support.last
+  if (!last) return []
+  const causes = [
+    [UI_TEXT.warSupportTime, last.time],
+    [UI_TEXT.warSupportCasualties, last.casualties],
+    [UI_TEXT.warSupportOccupation, last.occupation],
+    [UI_TEXT.warSupportBattles, last.battles],
+    [UI_TEXT.warSupportPeace, last.peace],
+  ] as const
+  return causes
+    .filter(([, value]) => value !== 0)
+    .map(([key, value]) => {
+      const points = toNumber(value)
+      const decimals = Number.isInteger(points) ? 0 : 1
+      return text.t(key, { change: text.number(points, { decimals, signed: true }) })
+    })
+}
 
 /** "Leon, Mercia": the countries' names in a list. */
 const namesOf = (game: GameState, text: Text, list: readonly string[]) =>
@@ -136,6 +170,13 @@ export function warSectionView(
         t(UI_TEXT.warPointsBattles, { points: signedWhole(text, sign * points.battles) }),
         t(UI_TEXT.warPointsTotal, { points: signedWhole(text, sign * points.total) }),
       ],
+      supportText: t(UI_TEXT.warSupport, {
+        ours: countryName(game, text, leaderOf(war, side)),
+        ourSupport: supportOf(game, leaderOf(war, side)),
+        theirs: countryName(game, text, leaderOf(war, otherSideOf(side))),
+        theirSupport: supportOf(game, leaderOf(war, otherSideOf(side))),
+      }),
+      supportTooltip: supportCauses(game, text, player),
       action: leads ? 'peace' : 'separate',
       actionRefusal: refusal === null ? null : refusalText(text, refusal, rules.calendar),
     }
@@ -217,8 +258,13 @@ export function peaceDialogView(
     return refusal === null ? null : refusalText(text, refusal)
   }
   const noTerms = refusalOf({ war: offer.war, provinces: [], terms: [] })
+  const owed = owedPeace(game)
   return {
     pointsText: t(UI_TEXT.warPoints, { points: signedWhole(text, points) }),
+    supportText: t(UI_TEXT.warTheirSupport, {
+      support: war && side ? supportOf(game, leaderOf(war, otherSideOf(side))) : 0,
+    }),
+    locked: owed !== null && owed.id === offer.war,
     provinces,
     terms,
     costText: t(UI_TEXT.warCostOf, {

@@ -229,7 +229,7 @@ test('a player leader whose enemy capitulates owes terms, which are accepted up 
   expect(owedPeace(done.state)).toBeNull()
   expect(done.state.countries.north!.pending.at(-1)).toMatchObject({
     notice: 'peace',
-    capitulated: true,
+    capitulated: 'them',
     with: 'south',
   })
 })
@@ -240,7 +240,8 @@ test("a player leader at 0 signs the winner's demand and hears it as a capitulat
   expect(s.provinces.d!.owner).toBe('north')
   expect(s.countries.south!.pending.at(-1)).toMatchObject({
     notice: 'peace',
-    capitulated: true,
+    capitulated: 'us',
+    lost: true,
     with: 'north',
     provinces: ['d'],
   })

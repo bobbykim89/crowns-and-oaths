@@ -57,6 +57,13 @@ export function MilitaryPanel({
               >
                 {war.pointsText}
               </p>
+              <p
+                className="number"
+                title={war.supportTooltip.join('\n')}
+                data-testid="military-war-support"
+              >
+                {war.supportText}
+              </p>
               {war.action === 'peace' ? (
                 <GameButton
                   label={t(UI_TEXT.warMakePeace)}

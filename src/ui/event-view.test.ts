@@ -630,6 +630,49 @@ test('a peace notice names the enemy, the provinces taken and the terms', () => 
   expect(peace([], ['returnCaptives']).body).toBe('Terms: Return captured commanders.')
 })
 
+test('a capitulation is named in the peace notice, and the side that gave the land says so', () => {
+  const g = start()
+  const lost = noticeView(
+    notify(g, {
+      notice: 'peace',
+      country: player,
+      with: 'muberk',
+      provinces: ['koskenmaa'],
+      terms: [],
+      lost: true,
+      capitulated: 'us',
+    }),
+  )
+  expect(lost.title).toBe('You capitulated to Muberk')
+  expect(lost.body).toBe('They take Koskenmaa.')
+  expect(lost.options.map((o) => o.label)).toEqual(['Accept'])
+  const won = noticeView(
+    notify(g, {
+      notice: 'peace',
+      country: player,
+      with: 'muberk',
+      provinces: ['koskenmaa'],
+      terms: [],
+      capitulated: 'them',
+    }),
+  )
+  expect(won.title).toBe('Muberk capitulated')
+  expect(won.body).toBe('We take Koskenmaa.')
+  // A peace the player lost without capitulating still says who took what.
+  const gave = noticeView(
+    notify(g, {
+      notice: 'peace',
+      country: player,
+      with: 'muberk',
+      provinces: ['koskenmaa'],
+      terms: [],
+      lost: true,
+    }),
+  )
+  expect(gave.title).toBe('Peace with Muberk')
+  expect(gave.body).toBe('They take Koskenmaa.')
+})
+
 test('a breakaway notice names the province and where it went', () => {
   const g = start()
   const gone = (to: string | null) =>

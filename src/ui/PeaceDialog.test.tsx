@@ -42,7 +42,7 @@ function atWar(battles: number): GameState {
   return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(battles) }] } }
 }
 
-function show(game: GameState) {
+function show(game: GameState, locked = false) {
   const offers: PeaceOffer[] = []
   let closed = 0
   render(
@@ -51,6 +51,7 @@ function show(game: GameState) {
       rules={rules}
       war="war-1"
       player={player}
+      locked={locked}
       onOffer={(offer) => offers.push(offer)}
       onClose={() => closed++}
     />,
@@ -135,4 +136,13 @@ test('the dialog links the peace and war points articles', () => {
     (l) => l.textContent,
   )
   expect(links).toEqual(expect.arrayContaining(['See peace', 'See war-points']))
+})
+
+test("the dialog shows the enemy's war support, and a locked one has no close button", () => {
+  show(atWar(0))
+  expect(screen.getByTestId('peace-their-support').textContent).toBe('Their war support: 100')
+  expect(screen.getByTestId('peace-close')).toBeTruthy()
+  cleanup()
+  show(atWar(0), true)
+  expect(screen.queryByTestId('peace-close')).toBeNull()
 })
