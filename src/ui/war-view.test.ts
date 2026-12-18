@@ -21,7 +21,7 @@ import {
   withWar,
 } from '../sim/test-rules'
 import { formatGameDate } from '../data/localization'
-import { peaceDialogView, warSectionView } from './war-view'
+import { peaceDialogView, warBoxView, warSectionView } from './war-view'
 
 // The base game as Seirone, at war with Aidmir with no armies anywhere.
 const { rules, text } = await loadBaseContent()
@@ -257,4 +257,58 @@ test("the peace dialog shows the enemy leader's support, and is locked for a war
     war: { ...g.war, wars: [{ ...g.war.wars[0]!, capitulated: 'defenders' }] },
   }
   expect(peaceDialogView(owed, rules, player, offer, text).locked).toBe(true)
+})
+
+const colors = new Map([
+  ['aidmir', 0xb8342f],
+  ['mercia', 0x8e44ad],
+  ['leon', 0xe0b830],
+  ['muberk', 0x2a9d8f],
+  ['tavrakand', 0xd4813a],
+])
+/** `g` with war `index`'s battle points set to `points` (the player attacks in each). */
+const withBattlesAt = (g: GameState, index: number, points: number): GameState => ({
+  ...g,
+  war: {
+    ...g.war,
+    wars: g.war.wars.map((w, i) => (i === index ? { ...w, battles: fixed(points) } : w)),
+  },
+})
+
+test("the war-points box: none at peace, a line per war with points and both leaders' support", () => {
+  expect(warBoxView(newGame(rules, 1, player), rules, colors, player, text)).toBeNull()
+  const g = withSupportOf(withSupportOf(atWar(34), player, 72), 'aidmir', 45)
+  expect(warBoxView(g, rules, colors, player, text)).toEqual({
+    lines: [
+      {
+        war: 'war-1',
+        color: 0xb8342f,
+        name: names(['aidmir']),
+        pointsText: '+34',
+        trend: 'up',
+        supportText: 'Support 72 / 45',
+        opensPeace: true,
+      },
+    ],
+    moreText: null,
+  })
+  expect(warBoxView(atWar(-5), rules, colors, player, text)!.lines[0]!.trend).toBe('down')
+  expect(warBoxView(atWar(0), rules, colors, player, text)!.lines[0]!.trend).toBe('even')
+})
+
+test('the box shows the three wars with the most points either way, then how many more', () => {
+  let g = atWar(10)
+  for (const enemy of ['mercia', 'leon', 'muberk', 'tavrakand']) g = withWar(g, [player], [enemy])
+  g = withBattlesAt(g, 1, 34)
+  g = withBattlesAt(g, 2, -60)
+  g = withBattlesAt(g, 3, 5)
+  g = withBattlesAt(g, 4, 2)
+  const box = warBoxView(g, rules, colors, player, text)!
+  expect(box.lines.map((l) => l.name)).toEqual(names(['leon', 'mercia', 'aidmir']).split(', '))
+  expect(box.moreText).toBe('+2 more')
+})
+
+test('a line opens the peace dialog only where the player leads its side', () => {
+  const g = withWar(newGame(rules, 1, player), ['mercia', player], ['aidmir'])
+  expect(warBoxView(g, rules, colors, player, text)!.lines[0]!.opensPeace).toBe(false)
 })

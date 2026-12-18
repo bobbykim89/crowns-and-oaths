@@ -959,6 +959,8 @@ export const UI_TEXT = {
   warFactorCapitalHeld: 'ui.war.factor.capitalHeld',
   warFactorLowSupport: 'ui.war.factor.lowSupport',
   warSupport: 'ui.war.support',
+  warBoxSupport: 'ui.warBox.support',
+  warBoxMore: 'ui.warBox.more',
   warTheirSupport: 'ui.war.theirSupport',
   warSupportTime: 'ui.war.supportCause.time',
   warSupportCasualties: 'ui.war.supportCause.casualties',

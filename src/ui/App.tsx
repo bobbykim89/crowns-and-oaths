@@ -28,6 +28,7 @@ import {
   warById,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
+import { countryColorMap } from '../render/map-modes'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
 import { ArmyPanel } from './ArmyPanel'
 import { FleetPanel } from './FleetPanel'
@@ -102,6 +103,8 @@ import { GameButton } from './GameButton'
 import { GameMenu } from './GameMenu'
 import { YearEndDialog } from './YearEndDialog'
 import { PeaceDialog } from './PeaceDialog'
+import { WarPointsBox } from './WarPointsBox'
+import { warBoxView } from './war-view'
 import { useMapCover } from './map-cover'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
@@ -208,6 +211,8 @@ export function App({
   const owedRef = useRef(owed)
   owedRef.current = owed
   const peaceWar = owed?.id ?? state.peaceWar
+  const countryColors = useMemo(() => countryColorMap(content.map.countries), [content.map])
+  const warBox = warBoxView(game, content.rules, countryColors, player, content.text)
   // e2e builds only: a test fires an event for the player on demand.
   useEffect(
     () =>
@@ -963,6 +968,15 @@ export function App({
                     />
                   )}
                 </div>
+              )}
+              {warBox !== null && (
+                <WarPointsBox
+                  view={warBox}
+                  onOpenPeace={(war) => dispatch({ type: 'openPeace', war })}
+                  onOpenMilitary={() => {
+                    if (state.openPanel !== 'military') handleAction('panel.military')
+                  }}
+                />
               )}
               {notice !== null && (
                 <div className="map-notice" data-testid="map-notice" role="status">

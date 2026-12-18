@@ -1153,6 +1153,10 @@ ui:
       extend: Extend
       extendTip: Extend the contract
   # War: claims, declaring war and the peace.
+  # The box under the date: one line per war the player fights.
+  warBox:
+    support: 'Support {ours} / {theirs}'
+    more: '+{count} more'
   war:
     # War support: both leaders', ours first, in the Military panel; the enemy's in the peace dialog.
     support: 'War support: {ours} {ourSupport} · {theirs} {theirSupport}'

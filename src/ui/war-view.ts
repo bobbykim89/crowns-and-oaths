@@ -279,3 +279,65 @@ export function peaceDialogView(
     noTermsRefusal: noTerms,
   }
 }
+
+export interface WarBoxLine {
+  war: string
+  /** The enemy leader's map color. */
+  color: number
+  /** The enemy leader's name. */
+  name: string
+  /** The player's side's points, signed: "+34". */
+  pointsText: string
+  /** 'up' above 0, 'down' below, 'even' at 0. */
+  trend: 'up' | 'down' | 'even'
+  /** "Support 72 / 45": the player's side's leader, then the enemy's. */
+  supportText: string
+  /** True when clicking opens the peace dialog: the player leads their side. */
+  opensPeace: boolean
+}
+
+export interface WarBoxView {
+  lines: WarBoxLine[]
+  /** "+2 more" past the three shown; null when every war shows. */
+  moreText: string | null
+}
+
+/** How many wars the box shows. */
+const BOX_LINES = 3
+
+/** The war-points box under the date: null at peace; else the player's wars with the most points either way. */
+export function warBoxView(
+  game: GameState,
+  rules: GameRules,
+  colors: ReadonlyMap<string, number>,
+  player: string,
+  text: Text,
+): WarBoxView | null {
+  const wars = warsOf(game, player)
+  if (wars.length === 0) return null
+  const all = wars.map((war) => {
+    const side = sideIn(war, player)!
+    const enemy = leaderOf(war, otherSideOf(side))
+    const points = pointsFor(game, rules, war, side)
+    const line: WarBoxLine = {
+      war: war.id,
+      color: colors.get(enemy) ?? 0,
+      name: countryName(game, text, enemy),
+      pointsText: signedWhole(text, points),
+      trend: points > 0 ? 'up' : points < 0 ? 'down' : 'even',
+      supportText: text.t(UI_TEXT.warBoxSupport, {
+        ours: supportOf(game, leaderOf(war, side)),
+        theirs: supportOf(game, enemy),
+      }),
+      opensPeace: player === war.attacker || player === war.defender,
+    }
+    return { line, size: Math.abs(points) }
+  })
+  // The largest first; the sort keeps the wars' order among equals.
+  const shown = [...all].sort((a, b) => b.size - a.size).slice(0, BOX_LINES)
+  const more = all.length - shown.length
+  return {
+    lines: shown.map((x) => x.line),
+    moreText: more > 0 ? text.t(UI_TEXT.warBoxMore, { count: more }) : null,
+  }
+}
