@@ -230,6 +230,4 @@ export interface WarRules {
   breakawayMonths: number
   /** Years of truce after a peace between the countries across its sides. */
   truceYears: number
-  /** War weariness: `perYear` points toward peace for each full year of war beyond `afterYears`. */
-  weariness: { afterYears: number; perYear: Fixed }
 }

@@ -953,7 +953,7 @@ export const UI_TEXT = {
   warFactorTerms: 'ui.war.factor.terms',
   warFactorArmiesStand: 'ui.war.factor.armiesStand',
   warFactorCapitalHeld: 'ui.war.factor.capitalHeld',
-  warFactorWeariness: 'ui.war.factor.weariness',
+  warFactorLowSupport: 'ui.war.factor.lowSupport',
   warNotLeader: 'ui.war.refusal.notLeader',
   warLeader: 'ui.war.refusal.leader',
   warHoldsOut: 'ui.war.refusal.holdsOut',

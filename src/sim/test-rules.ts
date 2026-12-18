@@ -934,7 +934,6 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     },
     breakawayMonths: 6,
     truceYears: 5,
-    weariness: { afterYears: 2, perYear: fixed(5) },
   },
 }
 
@@ -1458,7 +1457,7 @@ export const TEST_AI_RULES: AiRules = {
   reserveMonths: 6,
   minStability: fixed(30),
   warManpower: percent(50),
-  peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
+  peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   economy: {
     tax: {
       high: 'high',

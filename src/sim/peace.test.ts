@@ -72,6 +72,16 @@ const stalemate = (s: GameState, r: GameRules = rules): GameState => ({
     wars: [{ ...s.war.wars[0]!, calm: { points: 0, since: s.day - monthsToDays(r, 5 * 12) } }],
   },
 })
+const withSupport = (s: GameState, country: string, value: number): GameState => ({
+  ...s,
+  countries: {
+    ...s.countries,
+    [country]: {
+      ...s.countries[country]!,
+      support: { ...s.countries[country]!.support, value: fixed(value) },
+    },
+  },
+})
 const offer = (provinces: string[], terms: PeaceTermId[] = []) => ({
   war: 'war-1',
   provinces,
@@ -98,11 +108,36 @@ test('peace with terms or provinces opens at 50 war points or after a stalemate;
   const s = occupy(atWar(), 'd') // 20 points
   expect(refusal(s, peace([], ['returnCaptives']))).toEqual({
     reason: 'ui.war.refusal.notOpen',
-    params: { points: '50' },
+    params: { points: '50', support: '50' },
   })
   expect(refusal(s, peace([]))).toBeNull()
   expect(refusal(withBattles(s, 30), peace([], ['reparations']))).toBeNull()
   expect(refusal(stalemate(s), peace([], ['returnCaptives']))).toBeNull()
+})
+
+test("terms also open when the enemy leader's war support is 50 or lower", () => {
+  const s = occupy(atWar(), 'd') // 20 points
+  expect(refusal(withSupport(s, 'south', 51), peace([], ['reparations']))).toEqual({
+    reason: 'ui.war.refusal.notOpen',
+    params: { points: '50', support: '50' },
+  })
+  expect(refusal(withSupport(s, 'south', 50), peace([], ['reparations']))).toBeNull()
+})
+
+test('their low war support adds (100 − support) ÷ 4', () => {
+  const s = occupy(atWar(), 'd')
+  const factor = (x: GameState) =>
+    peaceAnswer(x, rules, 'north', offer([])).factors.find((f) => f.factor === 'lowSupport')
+  expect(factor(withSupport(s, 'south', 20))?.value).toBe(fixed(20))
+  expect(factor(s)).toBeUndefined()
+  // A war of ten years at full support has no other factor for time.
+  const war = s.war.wars[0]!
+  const old = { ...s, war: { ...s.war, wars: [{ ...war, since: s.day - 10 * 365 }] } }
+  expect(peaceAnswer(old, rules, 'north', offer([])).factors.map((f) => f.factor)).toEqual([
+    'warPoints',
+    'terms',
+    'armiesStand',
+  ])
 })
 
 test("an offer costs its provinces' values and its terms; it may not cost more than the war points held", () => {
@@ -430,24 +465,6 @@ test('white peace may always be offered, and is answered by the factors', () => 
   expect(peaceAnswer(s, rules, 'north', offer([])).accepts).toBe(false)
   // A province or a term still needs the war open.
   expect(refusal(s, peace([], ['humiliation']))?.reason).toBe('ui.war.refusal.notOpen')
-})
-
-test('war weariness adds 5 a year beyond the second to the answer', () => {
-  const s = behind()
-  /** `years` full years into the war, the points still moving (no stalemate). */
-  const aged = (years: number): GameState => {
-    const day = s.day + monthsToDays(rules, years * 12)
-    const war = { ...s.war.wars[0]!, calm: { points: 0, since: day } }
-    return { ...s, day, war: { ...s.war, wars: [war] } }
-  }
-  const at = (g: GameState) =>
-    peaceAnswer(g, rules, 'north', offer([])).factors.find((f) => f.factor === 'weariness')
-      ?.value ?? 0
-  const almost = { ...aged(3), day: aged(3).day - 1 }
-  expect([at(aged(2)), at(almost), at(aged(3)), at(aged(8))]).toEqual([0, 0, fixed(5), fixed(30)])
-  expect(peaceAnswer(aged(7), rules, 'north', offer([])).accepts).toBe(false)
-  // The +30 war ends at last.
-  expect(peaceAnswer(aged(8), rules, 'north', offer([])).accepts).toBe(true)
 })
 
 test('a non-leader leaves with a separate peace unless the other side holds its land', () => {

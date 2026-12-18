@@ -1167,7 +1167,7 @@ ui:
       leader: A side's leader can't make a separate peace
       holdsOut: The enemy holds some of your land
       wait: 'Waiting on an answer, or until {date} after a refusal'
-      notOpen: 'Needs {points} war points or a stalemate'
+      notOpen: 'Needs {points} war points, a stalled war, or their war support at {support} or lower'
       notTakeable: "{province} can't be taken"
       lastProvince: '{province} is their last province'
       tooDear: Costs more war points than we hold
@@ -1198,7 +1198,7 @@ ui:
       terms: 'Terms {change}'
       armiesStand: 'Their armies still stand {change} ({theirs} against our {ours})'
       capitalHeld: 'Their capital is held {change}'
-      weariness: 'War weariness {change}'
+      lowSupport: 'Their war support is low {change}'
     capitulates: 'War points at 100: they capitulate'
     stalled: 'The war has stalled: they accept peace with no terms'
     # A peace term's name.

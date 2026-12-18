@@ -111,7 +111,9 @@ test('the peace dialog lists takeable provinces and terms with their costs and t
     { war: 'war-1', provinces: [], terms: ['reparations'] },
     text,
   )
-  expect(short.refusal).toBe('Needs 50 war points or a stalemate')
+  expect(short.refusal).toBe(
+    'Needs 50 war points, a stalled war, or their war support at 50 or lower',
+  )
 })
 
 test("a province the offer can't take is named in the refusal", () => {
@@ -163,13 +165,18 @@ test('the verdict names their held capital, and a stalemate', () => {
   expect(white.noTermsRefusal).toBeNull()
 })
 
-test('the verdict counts war weariness after the second year', () => {
+test("the verdict counts the enemy leader's low war support", () => {
   const g = atWar(0)
-  const day = g.day + monthsToDays(rules, 4 * 12)
-  const war = { ...g.war.wars[0]!, calm: { points: 0, since: day } }
-  const old: GameState = { ...g, day, war: { ...g.war, wars: [war] } }
-  const v = peaceDialogView(old, rules, player, { war: 'war-1', provinces: [], terms: [] }, text)
-  expect(v.verdictTooltip).toContain('War weariness +10')
+  const aidmir = g.countries.aidmir!
+  const tired: GameState = {
+    ...g,
+    countries: {
+      ...g.countries,
+      aidmir: { ...aidmir, support: { ...aidmir.support, value: fixed(20) } },
+    },
+  }
+  const v = peaceDialogView(tired, rules, player, { war: 'war-1', provinces: [], terms: [] }, text)
+  expect(v.verdictTooltip).toContain('Their war support is low +20')
 })
 
 test("the War section lists each of the player's wars with points from its side", () => {
@@ -182,16 +189,6 @@ test("the War section lists each of the player's wars with points from its side"
   expect(wars[0]!.pointsText).toMatch(/^War points \+/)
   expect(wars[1]!.sidesText).toBe(`${names([player])} against ${names(['mercia'])}`)
   expect(wars[1]!.pointsText).toMatch(/^War points -/)
-  // Weariness shows from the third year.
-  expect(wars[1]!.wearinessText).toBeNull()
-  const old = {
-    ...g,
-    war: {
-      ...g.war,
-      wars: g.war.wars.map((w) => ({ ...w, since: g.day - 3 * monthsToDays(rules, 12) })),
-    },
-  }
-  expect(section(old).wars[1]!.wearinessText).toBe('War weariness +5')
 })
 
 test('a defending player can open the peace dialog; a non-leader sees Separate peace', () => {

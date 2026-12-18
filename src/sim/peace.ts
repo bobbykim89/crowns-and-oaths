@@ -1,7 +1,7 @@
 import { conquestShare, enslave } from './slaves'
 import { recordWarEnd } from './records'
 import { addGold } from './economy-state'
-import { mul, mulWide, type Fixed } from './fixed'
+import { mul, mulWide, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
 import { sendHome } from './military-day'
@@ -39,10 +39,10 @@ export interface PeaceOffer {
   terms: readonly PeaceTermId[]
 }
 
-export type PeaceFactor = 'warPoints' | 'terms' | 'armiesStand' | 'capitalHeld' | 'weariness'
+export type PeaceFactor = 'warPoints' | 'terms' | 'armiesStand' | 'capitalHeld' | 'lowSupport'
 
 export interface PeaceAnswer {
-  /** Each in Fixed points; armiesStand, capitalHeld and weariness only when they apply. */
+  /** Each in Fixed points; armiesStand, capitalHeld and lowSupport only when they apply. */
   factors: readonly { factor: PeaceFactor; value: Fixed }[]
   total: Fixed
   accepts: boolean
@@ -115,11 +115,10 @@ export function peacePoints(state: GameState, rules: GameRules, war: War, side: 
   return war.capitulated === otherSideOf(side) ? HUNDRED : pointsFor(state, rules, war, side)
 }
 
-/** War weariness: `perYear` for each full year `war` has run beyond `afterYears`. */
-export function wearinessOf(state: GameState, rules: GameRules, war: War): Fixed {
-  const { afterYears, perYear } = rules.military.war.weariness
-  const years = Math.floor((state.day - war.since) / monthsToDays(rules, 12))
-  return perYear * Math.max(0, years - afterYears)
+/** How much the asked side's leader wants peace: (100 − its war support) ÷ 4, so 0 at full support. */
+export function lowSupportOf(state: GameState, war: War, asked: WarSide): Fixed {
+  const support = state.countries[leaderOf(war, asked)]?.support.value ?? HUNDRED
+  return roundDiv(HUNDRED - support, 4)
 }
 
 /** An offer of peace with no provinces and no terms: always offerable. */
@@ -162,8 +161,8 @@ export function peaceAnswer(
   if (holder != null && sideIn(war, holder) === side) {
     factors.push({ factor: 'capitalHeld', value: acceptance.capitalHeld })
   }
-  const weariness = wearinessOf(state, rules, war)
-  if (weariness > 0) factors.push({ factor: 'weariness', value: weariness })
+  const lowSupport = lowSupportOf(state, war, other)
+  if (lowSupport > 0) factors.push({ factor: 'lowSupport', value: lowSupport })
   const total = factors.reduce((sum, f) => sum + f.value, 0)
   const soldiers = { ours, theirs }
   if (total >= 0) return { factors, total, accepts: true, how: 'factors', soldiers }

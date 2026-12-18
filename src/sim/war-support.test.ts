@@ -217,10 +217,8 @@ test('a player leader whose enemy capitulates owes terms, which are accepted up 
   expect(peacePoints(s, landRules, war, 'attackers')).toBe(fixed(100))
   const white = { war: war.id, provinces: [], terms: [] }
   expect(peaceAnswer(s, landRules, 'north', white).accepts).toBe(true)
-  expect(peaceAnswer(s, landRules, 'north', { ...white, provinces: ['d'] })).toMatchObject({
-    accepts: true,
-    how: 'capitulation',
-  })
+  // d costs 99 of the 100: accepted (their spent support alone adds +25).
+  expect(peaceAnswer(s, landRules, 'north', { ...white, provinces: ['d'] }).accepts).toBe(true)
   // Making it ends the war, and the player hears of a capitulation.
   const done = applyCommand(s, landRules, 'north', {
     type: 'offerPeace',

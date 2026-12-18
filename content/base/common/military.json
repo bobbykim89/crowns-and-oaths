@@ -157,7 +157,6 @@
       "wholeRegions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"]
     },
     "breakawayMonths": 6,
-    "truceYears": 5,
-    "weariness": { "afterYears": 2, "perYear": 5 }
+    "truceYears": 5
   }
 }

@@ -417,7 +417,6 @@ export const TEST_MILITARY = {
     },
     breakawayMonths: 6,
     truceYears: 5,
-    weariness: { afterYears: 2, perYear: 5 },
   },
 }
 
@@ -1233,7 +1232,7 @@ export const TEST_AI = {
   reserveMonths: 6,
   minStability: 30,
   warManpowerPercent: 50,
-  peace: { demandAt: 50, whiteAt: -50, whiteStability: 20, whiteYears: 5 },
+  peace: { demandAt: 50, whiteAt: -50, whiteStability: 20 },
   economy: {
     tax: { high: 'high', moderate: 'moderate', low: 'low', highFrom: 60, lowBelow: 30 },
     foodShortDays: 30,

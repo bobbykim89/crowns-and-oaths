@@ -4,7 +4,6 @@ import { isFriend, profileOf, rivalOf } from './ai-rules'
 import { neighboursOf } from './ai-armies'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
-import { monthsToDays } from './modifiers'
 import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
 import { nextFloat } from './dice'
 import { fixed, mulWide } from './fixed'
@@ -298,13 +297,12 @@ export function peaceDemand(
   return offer.provinces.length + offer.terms.length > 0 ? offer : null
 }
 
-/** Whether `country` would end `war` with nothing: beaten to `whiteAt`, unsteady, or at war too long. */
+/** Whether `country` would end `war` with nothing: beaten to `whiteAt`, or unsteady. */
 function wantsWhitePeace(state: GameState, rules: GameRules, country: string, war: War): boolean {
-  const { whiteAt, whiteStability, whiteYears } = rules.ai.peace
+  const { whiteAt, whiteStability } = rules.ai.peace
   return (
     pointsFor(state, rules, war, sideIn(war, country)!) <= whiteAt ||
-    state.countries[country]!.stability < whiteStability ||
-    state.day - war.since >= whiteYears * monthsToDays(rules, 12)
+    state.countries[country]!.stability < whiteStability
   )
 }
 
@@ -339,9 +337,14 @@ export function peaceMoves(state: GameState, rules: GameRules, country: string):
         moves.push({ type: 'separatePeace', war: war.id })
       continue
     }
-    const points = pointsFor(state, rules, war, sideIn(war, country)!)
+    const side = sideIn(war, country)!
+    const points = pointsFor(state, rules, war, side)
+    // The enemy leader's support at the line where terms open, when points alone don't.
+    const tired =
+      state.countries[leaderOf(war, otherSideOf(side))]!.support.value <=
+      rules.military.war.support.termsAt
     const demand =
-      points >= rules.ai.peace.demandAt ? peaceDemand(state, rules, country, war) : null
+      points >= rules.ai.peace.demandAt || tired ? peaceDemand(state, rules, country, war) : null
     if (demand !== null) moves.push({ type: 'offerPeace', ...demand })
     else if (wantsWhitePeace(state, rules, country, war)) {
       moves.push({ type: 'offerPeace', war: war.id, provinces: [], terms: [] })

@@ -328,7 +328,6 @@ export const militarySchema = z.strictObject({
     }),
     breakawayMonths: months,
     truceYears: months,
-    weariness: z.strictObject({ afterYears: z.number().int().min(0), perYear: amount }),
   }),
 })
 export type MilitaryFile = z.infer<typeof militarySchema>
@@ -746,6 +745,5 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
     },
     breakawayMonths: w.breakawayMonths,
     truceYears: w.truceYears,
-    weariness: { afterYears: w.weariness.afterYears, perYear: fixed(w.weariness.perYear) },
   }
 }

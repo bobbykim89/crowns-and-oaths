@@ -11,8 +11,7 @@
   "peace": {
     "demandAt": 50,
     "whiteAt": -50,
-    "whiteStability": 20,
-    "whiteYears": 5
+    "whiteStability": 20
   },
   "economy": {
     "tax": {

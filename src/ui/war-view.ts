@@ -14,7 +14,6 @@ import {
   warById,
   warPoints,
   warsOf,
-  wearinessOf,
   wholePoints,
   type Fixed,
   type GameRules,
@@ -37,8 +36,6 @@ export interface WarRowView {
   pointsText: string
   /** Occupied, battles, total; one per line. */
   pointsTooltip: string[]
-  /** "War weariness +5" once it counts; null before. */
-  wearinessText: string | null
   /** Make peace for a side's leader, Separate peace for anyone else. */
   action: 'peace' | 'separate'
   /** Null when the action may be taken, else its greyed reason. */
@@ -122,7 +119,6 @@ export function warSectionView(
     const side = sideIn(war, player)!
     const points = warPoints(game, rules, war)
     const sign = side === 'attackers' ? 1 : -1
-    const weariness = wearinessOf(game, rules, war)
     const leads = player === war.attacker || player === war.defender
     // White peace is always possible, so a side's leader may always open the dialog.
     const refusal = leads
@@ -140,10 +136,6 @@ export function warSectionView(
         t(UI_TEXT.warPointsBattles, { points: signedWhole(text, sign * points.battles) }),
         t(UI_TEXT.warPointsTotal, { points: signedWhole(text, sign * points.total) }),
       ],
-      wearinessText:
-        weariness > 0
-          ? t(UI_TEXT.warFactorWeariness, { change: signedWhole(text, weariness) })
-          : null,
       action: leads ? 'peace' : 'separate',
       actionRefusal: refusal === null ? null : refusalText(text, refusal, rules.calendar),
     }
@@ -210,8 +202,8 @@ export function peaceDialogView(
         })
       case 'capitalHeld':
         return t(UI_TEXT.warFactorCapitalHeld, { change })
-      case 'weariness':
-        return t(UI_TEXT.warFactorWeariness, { change })
+      case 'lowSupport':
+        return t(UI_TEXT.warFactorLowSupport, { change })
     }
   })
   if (answer.accepts && answer.how === 'capitulation') {

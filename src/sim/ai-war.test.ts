@@ -197,6 +197,17 @@ function occupied(s: GameState, by: string, provinces: readonly string[]): GameS
   return { ...s, provinces: all }
 }
 
+const withSupport = (s: GameState, country: string, value: number): GameState => ({
+  ...s,
+  countries: {
+    ...s.countries,
+    [country]: {
+      ...s.countries[country]!,
+      support: { ...s.countries[country]!.support, value: fixed(value) },
+    },
+  },
+})
+
 const offers = (moves: readonly Command[]) =>
   moves.filter((m): m is Extract<Command, { type: 'offerPeace' }> => m.type === 'offerPeace')
 
@@ -236,7 +247,7 @@ test('a winning AI leader demands the provinces it holds, the weightiest first, 
   expect(offers(peaceMoves(little, rules, 'south'))).toEqual([])
 })
 
-test('a beaten or weary AI leader offers white peace, and weariness lets the winner accept in time', () => {
+test('a beaten or unsteady AI leader offers white peace, and low support lets the winner accept', () => {
   // North holds c, south's only province: −100 for south.
   const s = occupied(
     withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
@@ -246,23 +257,43 @@ test('a beaten or weary AI leader offers white peace, and weariness lets the win
   const white = { type: 'offerPeace', war: warsOf(s, 'south')[0]!.id, provinces: [], terms: [] }
   expect(peaceMoves(s, rules, 'south')).toContainEqual(white)
   expect(applyCommand(s, rules, 'south', white as Command).ok).toBe(false)
-  const war = warsOf(s, 'south')[0]!
-  const old = {
-    ...s,
-    war: { ...s.war, wars: [{ ...war, since: s.day - 30 * monthsToDays(rules, 12) }] },
-  }
-  const signed = applyCommand(old, rules, 'south', white as Command)
-  expect(signed.ok && warsOf(signed.state, 'south')).toEqual([])
-  // Even, but unsteady or long at war.
+  // Even, but unsteady.
   const even = withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north'])
   expect(peaceMoves(even, rules, 'south')).toEqual([])
   expect(peaceMoves(setStability(even, 'south', fixed(19)), rules, 'south')).toContainEqual(white)
+  // At −10, with no armies standing (−10): north at 100 support refuses; at 20 (+20) it accepts.
+  const behind = {
+    ...even,
+    war: { ...even.war, wars: [{ ...warsOf(even, 'south')[0]!, battles: -fixed(10) }] },
+  }
+  expect(applyCommand(behind, rules, 'south', white as Command).ok).toBe(false)
+  const tired = withSupport(behind, 'north', 20)
+  const signed = applyCommand(tired, rules, 'south', white as Command)
+  expect(signed.ok && warsOf(signed.state, 'south')).toEqual([])
+})
+
+test('the AI no longer offers white peace just because the war is 5 years old', () => {
+  const even = withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north'])
   const e = warsOf(even, 'south')[0]!
   const long = {
     ...even,
-    war: { ...even.war, wars: [{ ...e, since: even.day - 5 * monthsToDays(rules, 12) }] },
+    war: { ...even.war, wars: [{ ...e, since: even.day - 6 * monthsToDays(rules, 12) }] },
   }
-  expect(peaceMoves(long, rules, 'south')).toContainEqual(white)
+  expect(peaceMoves(long, rules, 'south')).toEqual([])
+})
+
+test("the AI leader demands when the enemy leader's support is 50 or lower", () => {
+  // South holds b (12 points) and has 18 from battles: 30, short of 50.
+  let s = occupied(
+    withWar(onlyArmies(newGame(rules, 1, null), []), ['south'], ['north']),
+    'south',
+    ['b'],
+  )
+  s = { ...s, war: { ...s.war, wars: [{ ...s.war.wars[0]!, battles: fixed(18) }] } }
+  expect(offers(peaceMoves(s, rules, 'south'))).toEqual([])
+  // With north's support at 40, b (24 at twice its value) fits in 30.
+  const [demand] = offers(peaceMoves(withSupport(s, 'north', 40), rules, 'south'))
+  expect(demand?.provinces).toEqual(['b'])
 })
 
 test('an AI ally on a losing side asks for a separate peace when it does not border the enemy leader', () => {

@@ -120,7 +120,9 @@ test('an offer they refuse greys Offer peace with the reason', () => {
   fireEvent.click(screen.getByTestId('peace-term-reparations'))
   const offer = screen.getByTestId('peace-offer')
   expect(offer.getAttribute('aria-disabled')).toBe('true')
-  expect(offer.title.split('\n').at(-1)).toBe('Needs 50 war points or a stalemate')
+  expect(offer.title.split('\n').at(-1)).toBe(
+    'Needs 50 war points, a stalled war, or their war support at 50 or lower',
+  )
   fireEvent.click(offer)
   expect(offers).toEqual([])
   fireEvent.click(screen.getByTestId('peace-close'))
