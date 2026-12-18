@@ -107,7 +107,8 @@ export function supportChangeOf(
   }
   const lost = Math.max(0, soldiersLost(state, country) - here.lostMark)
   const manpower = Math.max(1, state.countries[country]!.manpower)
-  const casualtyPercent = ratio(lost, fixed(manpower)) * 100
+  // At most all of it: a country with no manpower that lost a whole army loses 100%, not 257,001%.
+  const casualtyPercent = Math.min(ratio(lost, fixed(manpower)) * 100, fixed(100))
   const casualties = mul(casualtyPercent, rule.casualtyLossPerPercent)
   const share = occupiedPercent(state, rules, country)
   const below = Math.min(share, rule.occupationDoubleAbove)

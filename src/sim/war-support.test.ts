@@ -84,6 +84,23 @@ test('a country with no manpower that lost soldiers counts against 1 person, wit
   expect(supportChangeOf(s, rules, 'north').casualties).toBe(fixed(-100))
 })
 
+test('losses past all its manpower cost 100 at most, however many soldiers fell', () => {
+  // The 15a soak: a country with no manpower lost thousands of men, 257,001% of its 1 person.
+  let s = editCountry(atWar(), 'north', { manpower: 0 })
+  const record = s.records.north!
+  s = {
+    ...s,
+    records: {
+      ...s.records,
+      north: {
+        ...record,
+        soldiers: { ...record.soldiers, lostInBattle: record.soldiers.lostInBattle + fixed(2570) },
+      },
+    },
+  }
+  expect(supportChangeOf(s, rules, 'north').casualties).toBe(fixed(-100))
+})
+
 test('occupation costs 0.1 per 1%, and 0.2 per 1% above 50%', () => {
   const thirty = withProvince(withProvince(atWar(), 'b', { occupier: 'south' }), 'e', {
     occupier: 'south',
