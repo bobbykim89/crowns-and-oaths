@@ -55,6 +55,12 @@ Every number marked "tuning value" will be balanced during development.
 Which languages to translate into after English, and whether to support Steam Workshop for mods. See
 [Modding, Content and Localization](19-modding-content-localization.md).
 
+### 7. The trade routes map mode
+
+The developer's Update 1 notes have a line that stops mid-sentence: "Map mode trade routes are". Whatever it
+meant to change about the Trade routes map mode is put off until later (2026-12-18). See
+[Update 1](20-update-1.md#map-modes).
+
 ## Resolved
 
 - **The map** (2026-12-03): built in Phase 4c from the developer's sketch: 291 land provinces, 50 sea zones
