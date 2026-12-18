@@ -348,8 +348,9 @@ Built 2026-12-18. War support and capitulation, and a province's value by its pe
   a separate white peace. The player capitulating gets the peace notice, titled "You capitulated to {country}",
   with an Accept button; a winner's notice reads "{country} capitulated".
 - **A province's weight** is people ÷ 100,000 × (1 + 0.25 × infrastructure) + 0.5 per building, doubled for
-  its owner's capital, at least 0.5, in Fixed. Holding everything is still worth exactly 100. The AI's siege
-  and landing targets, its war target choice and a new capital's choice use the same weight.
+  its owner's capital, at least 0.5, in Fixed. Holding everything is still worth exactly 100. The AI's war
+  target choice and a new capital's choice use the same weight; its siege and landing targets use the weight
+  per step (or per zone of voyage), so distance still counts (see [AI](16-ai.md#as-built-in-phase-15a)).
 - **Peace.** Taking a province costs twice its value. Terms open at 50 points, a stalemate, or the enemy
   leader's support at 50 or lower. War weariness is replaced by "Their war support is low", (100 − the enemy
   leader's support) ÷ 4. The peace notice says "They take {provinces}." when the player's side gave land.
@@ -358,6 +359,6 @@ Built 2026-12-18. War support and capitulation, and a province's value by its pe
   (the three with the most points either way, then "+N more"): the enemy leader's color and name, the points
   (green or red) and both supports. A line opens the peace dialog when an offer is possible, else the Military
   panel. It steps left of an open side panel.
-- **Measured** (50-year soak, seeds 1/2/3): the longest war 2.7, 5.9 and 2.8 years (before: 5.0, 5.1, 5.0);
-  3 of 29, 9 of 46 and 6 of 28 ended wars ended with a leader at 0; wars in the first 20 years 14, 30 and 20
+- **Measured** (50-year soak, seeds 1/2/3): the longest war 2.6, 4.7 and 2.6 years (before: 5.0, 5.1, 5.0);
+  3 of 32, 8 of 55 and 6 of 61 ended wars ended with a leader at 0; wars in the first 20 years 15, 21 and 32
   (before: 18, 18, 35).
