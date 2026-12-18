@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { readKeyboardLayout } from './keyboard-layout'
 
 const withKeyboard = (keyboard: unknown) => ({ keyboard }) as unknown as Navigator
@@ -16,4 +16,15 @@ test('no keyboard API, or a refusal, gives no layout', async () => {
   expect(
     await readKeyboardLayout(withKeyboard({ getLayoutMap: () => Promise.reject(new Error('no')) })),
   ).toBeNull()
+})
+
+test('a layout read that never answers gives no layout after a second, so the game still starts', async () => {
+  vi.useFakeTimers()
+  try {
+    const read = readKeyboardLayout(withKeyboard({ getLayoutMap: () => new Promise(() => {}) }))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(await read).toBeNull()
+  } finally {
+    vi.useRealTimers()
+  }
 })
