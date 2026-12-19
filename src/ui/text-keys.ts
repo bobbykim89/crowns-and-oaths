@@ -381,6 +381,7 @@ export const UI_TEXT = {
   effectTreatyAmong: 'ui.event.effect.treatyAmong',
   effectRegionModifier: 'ui.event.effect.regionModifier',
   effectCoreTime: 'ui.event.effect.coreTime',
+  effectCoreTimeNow: 'ui.event.effect.coreTimeNow',
   effectCores: 'ui.event.effect.cores',
   effectMeterDrift: 'ui.event.effect.meterDrift',
   effectLeaveFederation: 'ui.event.effect.leaveFederation',

@@ -177,3 +177,13 @@ test('months done count whole months of progress', () => {
   expect(at(monthsToDays(rules, 7) - 1)).toBe(6)
   expect(at(monthsToDays(rules, 30))).toBe(18)
 })
+
+test('with the Exiles wait at 0, a conquest there can start integrating the day it is taken', () => {
+  let s = start()
+  s = {
+    ...s,
+    countries: { ...s.countries, north: { ...s.countries.north!, coreTimes: { east: 0 } } },
+  }
+  s = setStock(cedeProvince(s, rules, 'c', 'north'), 'north', 'gold', fixed(100))
+  expect(commandRefusal(s, rules, 'north', integrate)).toBeNull()
+})

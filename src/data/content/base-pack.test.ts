@@ -3214,7 +3214,7 @@ test('Reclaim Aravell and the choice load', () => {
       amount: -fixed(15),
       months: 60,
     },
-    { kind: 'coreTime', region: 'aravell', years: 5 },
+    { kind: 'coreTime', region: 'aravell', years: 0 },
   ])
 })
 

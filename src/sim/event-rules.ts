@@ -143,7 +143,7 @@ export type PlainEffect =
       amount: Fixed
       months: number
     }
-  /** From now on the country's conquests in `region` become cores in `years`. */
+  /** From now on the country's conquests in `region` may start integrating `years` after they are taken (0: at once). */
   | { kind: 'coreTime'; region: string; years: number }
   /** The country's provinces in `region` become cores at once. */
   | { kind: 'cores'; region: string }
