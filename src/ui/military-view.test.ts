@@ -248,6 +248,15 @@ test('Recruit lists the roster with costs; a greyed unit says why', () => {
   expect(recruitOptions(g, rules, 'seirone', player, text)).toBeNull()
 })
 
+test("a recruit option's tooltip names the unit's shape", () => {
+  const options = recruitOptions(start(), rules, 'leon', player, text)!
+  const lines = (unit: string) => options.find((o) => o.unit === unit)!.tooltip.split('\n')
+  expect(lines('pikemen')).toContain('Defensive')
+  for (const shape of ['Aggressive', 'Defensive', 'Balanced']) {
+    expect(lines('levy_farmers')).not.toContain(shape)
+  }
+})
+
 test('a unit that needs a trade route names the roster it needs', () => {
   // Siege Artillery needs an active route with a country of the Kush roster.
   const country = Object.keys(rules.military.countryRoster).find((c) =>

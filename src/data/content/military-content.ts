@@ -4,6 +4,7 @@ import {
   ONE,
   percent,
   UNIT_CLASSES,
+  UNIT_SHAPES,
   type Fixed,
   type MilitaryRules,
   type TerrainEffect,
@@ -63,6 +64,8 @@ export const unitsSchema = z
         id: textId,
         class: z.enum(UNIT_CLASSES),
         tags: z.array(textId),
+        /** What its stats lean toward, for its tooltip and the wiki: a label only. */
+        shape: z.enum(UNIT_SHAPES).optional(),
         /** Takes the special bonus over its class stats. */
         special: z.boolean().optional(),
         /** Stats of its own, in place of its class's (after the special bonus). */
@@ -479,6 +482,7 @@ export function militaryTextKeys(
     // A gated unit's refusal: "Eccitia's loyalty is too low".
     ...(units?.units.filter((u) => u.gate).map((u) => `unit.${u.id}.gated`) ?? []),
     ...(rosters?.rosters.map((r) => `roster.${r.id}.name`) ?? []),
+    ...new Set(units?.units.flatMap((u) => (u.shape ? [`unitShape.${u.shape}.name`] : [])) ?? []),
     ...new Set(
       units?.units.flatMap((u) =>
         [...(u.strongAgainst ?? []), ...(u.weakAgainst ?? [])].map((tag) => `unitTag.${tag}.name`),
@@ -558,6 +562,7 @@ function toUnitRules(file: UnitsFile, unit: UnitsFile['units'][number]): UnitRul
     onRecruit: unit.onRecruit
       ? { meter: unit.onRecruit.meter, amount: fixed(unit.onRecruit.amount) }
       : null,
+    shape: unit.shape ?? null,
   }
 }
 

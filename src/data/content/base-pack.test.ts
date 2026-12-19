@@ -44,6 +44,7 @@ import {
   TREATY_KINDS,
   meterValue,
   recruitCost,
+  unitOf,
   stabilityTarget,
   coloniesOf,
   exploreProblem,
@@ -1362,7 +1363,8 @@ test('every faction recruits its own roster', () => {
 test('units carry the class stats of the Units doc', () => {
   const { military } = content().rules
   const unit = (id: string) => military.units.find((u) => u.id === id)!
-  expect(unit('pikemen')).toMatchObject({
+  // Units that keep their class's stats (Phase 16 gave Pikemen, Heavy Pikemen and Knights of the Realm their own).
+  expect(unit('spearmen')).toMatchObject({
     attack: fixed(6),
     defense: fixed(4),
     mobility: fixed(5),
@@ -1372,14 +1374,14 @@ test('units carry the class stats of the Units doc', () => {
     upkeepPerMonth: fixed(0.5),
     trainDays: 90,
   })
-  expect(unit('heavy_pikemen')).toMatchObject({
+  expect(unit('legionary')).toMatchObject({
     attack: fixed(8),
     defense: fixed(8),
     gold: fixed(40),
     equipment: fixed(10),
     trainDays: 180,
   })
-  expect(unit('knights_of_the_realm')).toMatchObject({
+  expect(unit('imperial_knights')).toMatchObject({
     attack: fixed(10),
     defense: fixed(7),
     gold: fixed(60),
@@ -1503,6 +1505,33 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
   // Over the supply limit all year: attrition ran, and refill drew on manpower and equipment.
   expect(s.countries.aidmir!.lastMonth!.manpower.refilling).toBeLessThan(0)
   expect(s.countries.aidmir!.lastMonth!.equipment.refilling).toBeLessThan(0)
+})
+
+test('units have their Phase 16 stats and shapes', () => {
+  const { rules } = content()
+  const stat = (id: string) => {
+    const u = unitOf(rules, id)
+    return [toNumber(u.attack), toNumber(u.defense), u.shape]
+  }
+  expect(stat('pikemen')).toEqual([5, 5, 'defensive'])
+  expect(stat('heavy_pikemen')).toEqual([6, 10, 'defensive'])
+  expect(stat('arquebusiers')).toEqual([10, 6, 'aggressive'])
+  expect(stat('scouts')).toEqual([5, 4, null])
+  expect(stat('pistolier')).toEqual([6, 3, 'aggressive'])
+  expect(stat('dagorian_nomads')).toEqual([5, 4, null])
+  expect(stat('questing_knights')).toEqual([8, 9, 'defensive'])
+  expect(stat('knights_of_the_realm')).toEqual([9, 8, 'balanced'])
+  expect(stat('cataphracts')).toEqual([9, 6, 'aggressive'])
+  expect(stat('legionary')).toEqual([8, 8, 'balanced'])
+  expect(stat('halberdiers')).toEqual([8, 8, 'balanced'])
+  expect(stat('imperial_knights')).toEqual([10, 7, 'aggressive'])
+  expect(stat('knights_of_the_white_mountain')).toEqual([10, 7, 'aggressive'])
+  expect(stat('footman')).toEqual([6, 4, null])
+  expect(stat('levies')).toEqual([2, 2, null])
+  const cataphracts = unitOf(rules, 'cataphracts')
+  expect(toNumber(cataphracts.gold)).toBe(50)
+  // Heavy cavalry's −50% in mountains, halved.
+  expect(cataphracts.terrain.mountains!.attack).toBe(-percent(25))
 })
 
 /** Countries whose standing armies were cut below one regiment per 10,000 manpower to keep upkeep under a quarter of tax. */

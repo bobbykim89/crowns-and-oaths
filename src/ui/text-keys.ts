@@ -1328,6 +1328,8 @@ export const MILITARY_TRAINS_IN = 'ui.military.recruit.trainsIn'
 export const MILITARY_CONTRACT_LEFT = 'ui.military.mercenary.left'
 /** A unit tag's name, as matchups list it: "cavalry". */
 export const unitTagNameKey = (tag: string) => `unitTag.${tag}.name`
+/** A unit's shape, a line of its recruit tooltip: "Defensive". */
+export const unitShapeNameKey = (shape: string) => `unitShape.${shape}.name`
 
 /** The plural key for a number of days to build, e.g. "137 days". */
 export const BUILD_DAYS = 'ui.build.days'

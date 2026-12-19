@@ -48,6 +48,7 @@ import {
   MILITARY_TRAINING,
   MILITARY_TRAINS_IN,
   UI_TEXT,
+  unitShapeNameKey,
   unitTagNameKey,
 } from './text-keys'
 import { countryName } from './country-name'
@@ -723,6 +724,7 @@ export function recruitOptions(
           mobility: short(text, toNumber(u.mobility)),
           morale: short(text, toNumber(u.morale)),
         }),
+        ...(u.shape === null ? [] : [t(unitShapeNameKey(u.shape))]),
         text.plural(MILITARY_TRAINS_IN, trainingDays(game, rules, key, u.id)),
       ]
       if (u.strongAgainst.length > 0) {

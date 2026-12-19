@@ -740,6 +740,7 @@ function testUnit(
     fromSlaves: false,
     gate: null,
     onRecruit: null,
+    shape: null,
     ...extra,
   }
 }

@@ -116,7 +116,12 @@
       "id": "pikemen",
       "class": "lightInfantry",
       "tags": ["infantry", "light_infantry", "pike"],
-      "strongAgainst": ["cavalry"]
+      "shape": "defensive",
+      "strongAgainst": ["cavalry"],
+      "stats": {
+        "attack": 5,
+        "defense": 5
+      }
     },
     {
       "id": "footman",
@@ -158,47 +163,75 @@
       "id": "heavy_pikemen",
       "class": "heavyInfantry",
       "tags": ["infantry", "heavy_infantry", "armored", "pike"],
-      "strongAgainst": ["cavalry"]
+      "shape": "defensive",
+      "strongAgainst": ["cavalry"],
+      "stats": {
+        "attack": 6,
+        "defense": 10
+      }
     },
     {
       "id": "legionary",
       "class": "heavyInfantry",
       "tags": ["infantry", "heavy_infantry", "armored"],
+      "shape": "balanced",
       "strongAgainst": ["light_infantry"]
     },
     {
       "id": "arquebusiers",
       "class": "heavyInfantry",
       "tags": ["infantry", "heavy_infantry", "armored"],
+      "shape": "aggressive",
       "strongAgainst": ["infantry", "cavalry", "artillery"],
-      "weakAgainst": ["cavalry"]
+      "weakAgainst": ["cavalry"],
+      "stats": {
+        "attack": 10,
+        "defense": 6
+      }
     },
     {
       "id": "halberdiers",
       "class": "heavyInfantry",
       "tags": ["infantry", "heavy_infantry", "armored"],
+      "shape": "balanced",
       "strongAgainst": ["armored"]
     },
     {
       "id": "scouts",
       "class": "lightCavalry",
-      "tags": ["cavalry", "light_cavalry"]
+      "tags": ["cavalry", "light_cavalry"],
+      "stats": {
+        "attack": 5,
+        "defense": 4
+      }
     },
     {
       "id": "pistolier",
       "class": "lightCavalry",
       "tags": ["cavalry", "light_cavalry"],
-      "strongAgainst": ["light_infantry"]
+      "shape": "aggressive",
+      "strongAgainst": ["light_infantry"],
+      "stats": {
+        "attack": 6,
+        "defense": 3
+      }
     },
     {
       "id": "dagorian_nomads",
-      "gate": { "meter": "federationDominance", "atLeast": 30 },
+      "gate": {
+        "meter": "federationDominance",
+        "atLeast": 30
+      },
       "class": "lightCavalry",
       "tags": ["cavalry", "light_cavalry"],
       "strongAgainst": ["light_infantry"],
       "mercenary": {
         "months": 12,
         "maxMonths": 36
+      },
+      "stats": {
+        "attack": 5,
+        "defense": 4
       }
     },
     {
@@ -209,35 +242,60 @@
     {
       "id": "knights_of_the_realm",
       "class": "heavyCavalry",
-      "tags": ["cavalry", "heavy_cavalry", "armored"]
+      "tags": ["cavalry", "heavy_cavalry", "armored"],
+      "shape": "balanced",
+      "stats": {
+        "attack": 9,
+        "defense": 8
+      }
     },
     {
       "id": "imperial_knights",
       "class": "heavyCavalry",
       "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "shape": "aggressive",
       "strongAgainst": ["infantry", "cavalry", "artillery"]
     },
     {
       "id": "questing_knights",
       "class": "heavyCavalry",
-      "tags": ["cavalry", "heavy_cavalry", "armored"]
+      "tags": ["cavalry", "heavy_cavalry", "armored"],
+      "shape": "defensive",
+      "stats": {
+        "attack": 8,
+        "defense": 9
+      }
     },
     {
       "id": "knights_of_the_white_mountain",
-      "gate": { "meter": "federationDominance", "atLeast": 30 },
+      "gate": {
+        "meter": "federationDominance",
+        "atLeast": 30
+      },
       "class": "heavyCavalry",
       "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
+      "shape": "aggressive",
       "strongAgainst": ["infantry", "cavalry", "artillery"]
     },
     {
       "id": "cataphracts",
       "class": "heavyCavalry",
       "tags": ["cavalry", "heavy_cavalry", "armored", "shock"],
-      "terrainPenaltyPercent": 50
+      "shape": "aggressive",
+      "terrainPenaltyPercent": 50,
+      "stats": {
+        "attack": 9,
+        "defense": 6,
+        "gold": 50
+      }
     },
     {
       "id": "eccitian_legionary",
-      "gate": { "meter": "legitimacy", "region": "aidmirian_eccitia", "atLeast": 50 },
+      "gate": {
+        "meter": "legitimacy",
+        "region": "aidmirian_eccitia",
+        "atLeast": 50
+      },
       "class": "heavyInfantry",
       "tags": ["infantry", "heavy_infantry", "armored"],
       "special": true,

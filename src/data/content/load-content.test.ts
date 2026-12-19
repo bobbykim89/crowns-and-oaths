@@ -1866,6 +1866,31 @@ test('a special unit takes its class stats +15% and its costs +20%, unless it na
   expect(ranger.gold).toBe(fixed(24))
 })
 
+test('a unit with an unknown shape is a load problem', () => {
+  const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(u.units[1]!, { shape: 'sneaky' })
+  })
+  expect(problems(loadContent(pack)).some((p) => p.startsWith(`${UNITS}: units.1.shape`))).toBe(
+    true,
+  )
+})
+
+test('a unit loads its shape, or none; a shape needs its name in English', () => {
+  const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(
+      u.units.find((x) => x.id === 'spear')!,
+      { shape: 'defensive' },
+    )
+  })
+  expect(problems(loadContent(pack))).toEqual([
+    'localization/en: unitShape.defensive.name: missing',
+  ])
+  const english = `${pack['localization/en/test.yaml'] as string}unitShape:\n  defensive: { name: Defensive }\n`
+  const { military } = loaded(loadContent({ ...pack, 'localization/en/test.yaml': english })).rules
+  expect(military.units.find((u) => u.id === 'spear')!.shape).toBe('defensive')
+  expect(military.units.find((u) => u.id === 'levy')!.shape).toBeNull()
+})
+
 test('an unknown unit in a roster is reported by name', () => {
   const pack = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
     r.rosters[0]!.units.push('nope')

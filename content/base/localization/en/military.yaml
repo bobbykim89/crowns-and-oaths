@@ -52,6 +52,12 @@ roster:
   minor: { name: Minor countries }
   rebels: { name: Rebels }
 
+# What a unit's stats lean toward, a line of its recruit tooltip.
+unitShape:
+  aggressive: { name: Aggressive }
+  defensive: { name: Defensive }
+  balanced: { name: Balanced }
+
 # Unit tags, as a unit's matchups name them: "Strong against cavalry".
 unitTag:
   infantry: { name: infantry }
