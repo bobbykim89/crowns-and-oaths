@@ -1898,6 +1898,40 @@ test('an unknown unit in a roster is reported by name', () => {
   expect(problems(loadContent(pack))).toContain(`${ROSTERS}: rosters.0.units: unknown unit "nope"`)
 })
 
+test('a roster that extends another takes its units first, and armies may use them', () => {
+  const rosters = structuredClone(TEST_ROSTERS)
+  rosters.rosters.splice(1, 0, { id: 'test_minor', units: ['levy', 'spear'] })
+  rosters.rosters[0] = { id: 'test', extends: 'test_minor', units: ['rider'] } as never
+  const english = `${testPack()['localization/en/test.yaml'] as string}`.replace(
+    /^roster:\n/m,
+    'roster:\n    test_minor: { name: Test minor }\n',
+  )
+  const result = loadContent(
+    testPack({ [ROSTERS]: JSON.stringify(rosters), 'localization/en/test.yaml': english }),
+  )
+  const { military } = loaded(result).rules
+  expect(military.rosters.test).toEqual(['levy', 'spear', 'rider'])
+  expect(military.rosters.test_minor).toEqual(['levy', 'spear'])
+})
+
+test('a roster extends only a known roster that extends none', () => {
+  const unknown = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    Object.assign(r.rosters[0]!, { extends: 'nowhere' })
+  })
+  expect(problems(loadContent(unknown))).toContain(
+    `${ROSTERS}: rosters.0.extends: unknown roster "nowhere"`,
+  )
+  const chained = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    r.rosters.push(
+      { id: 'middle', extends: 'test', units: [] } as never,
+      { id: 'top', extends: 'middle', units: [] } as never,
+    )
+  })
+  expect(problems(loadContent(chained))).toContain(
+    `${ROSTERS}: rosters.3.extends: "middle" extends another roster`,
+  )
+})
+
 test('an unknown tag in a matchup is reported', () => {
   const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
     u.units[1]!.strongAgainst = ['dragons']

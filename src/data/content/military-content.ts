@@ -132,9 +132,29 @@ export const unitsSchema = z
 export type UnitsFile = z.infer<typeof unitsSchema>
 
 export const rostersSchema = z
-  .strictObject({ rosters: z.array(z.strictObject({ id: textId, units: z.array(textId) })) })
+  .strictObject({
+    rosters: z.array(
+      z.strictObject({
+        id: textId,
+        /** Another roster whose units come first (a minor's own units on top of the minor roster). */
+        extends: textId.optional(),
+        units: z.array(textId),
+      }),
+    ),
+  })
   .superRefine((file, ctx) => uniqueIds(file.rosters, 'rosters', 'roster', ctx))
 export type RostersFile = z.infer<typeof rostersSchema>
+
+/** Each roster's units: those of the roster it extends, then its own. */
+export function rosterUnits(file: RostersFile): Map<string, string[]> {
+  const own = new Map(file.rosters.map((r) => [r.id, r.units]))
+  return new Map(
+    file.rosters.map((r) => [
+      r.id,
+      [...(r.extends === undefined ? [] : (own.get(r.extends) ?? [])), ...r.units],
+    ]),
+  )
+}
 
 /** The scenario's standing armies: each a country's regiments by unit, in one of its provinces. */
 export const armiesSchema = z.strictObject({
@@ -159,7 +179,7 @@ export function checkArmies(
   report: Report,
 ): void {
   const rosterOf = new Map(countries.map((c) => [c.id, c.roster]))
-  const units = new Map(rosters.rosters.map((r) => [r.id, r.units]))
+  const units = rosterUnits(rosters)
   file.armies.forEach((army, i) => {
     const roster = rosterOf.get(army.country)
     if (roster === undefined) {
@@ -390,7 +410,19 @@ export function checkMilitary(
       report(MILITARY_FILES.units, `terrain.${i}.who.tag`, `no unit has the tag "${t.who.tag}"`)
     }
   })
+  const extendsOf = new Map(rosters.rosters.map((r) => [r.id, r.extends]))
   rosters.rosters.forEach((r, i) => {
+    if (r.extends !== undefined) {
+      if (!rosterIds.has(r.extends)) {
+        report(MILITARY_FILES.rosters, `rosters.${i}.extends`, `unknown roster "${r.extends}"`)
+      } else if (extendsOf.get(r.extends) !== undefined) {
+        report(
+          MILITARY_FILES.rosters,
+          `rosters.${i}.extends`,
+          `"${r.extends}" extends another roster`,
+        )
+      }
+    }
     for (const id of r.units) {
       if (!unitIds.has(id))
         report(MILITARY_FILES.rosters, `rosters.${i}.units`, `unknown unit "${id}"`)
@@ -573,7 +605,7 @@ export function toMilitaryRules(
   const { units, rosters, military: m } = files
   return {
     units: units.units.map((u) => toUnitRules(units, u)),
-    rosters: Object.fromEntries(rosters.rosters.map((r) => [r.id, r.units])),
+    rosters: Object.fromEntries(rosterUnits(rosters)),
     countryRoster: Object.fromEntries(countries.map((c) => [c.id, c.roster])),
     regimentSize: fixed(m.regimentSize),
     movement: {

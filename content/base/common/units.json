@@ -325,6 +325,18 @@
       }
     },
     {
+      "id": "forest_rangers",
+      "class": "lightInfantry",
+      "tags": ["infantry", "light_infantry", "armored"],
+      "special": true,
+      "stats": {
+        "attack": 6,
+        "defense": 4,
+        "mobility": 6,
+        "trainMonths": 12
+      }
+    },
+    {
       "id": "hussar",
       "class": "lightCavalry",
       "tags": ["cavalry", "light_cavalry", "armored"],
@@ -453,6 +465,14 @@
     {
       "where": "forest",
       "who": {
+        "unit": "forest_rangers"
+      },
+      "attack": 100,
+      "defense": 100
+    },
+    {
+      "where": "forest",
+      "who": {
         "tag": "cavalry"
       },
       "attack": -40,
@@ -473,6 +493,14 @@
       },
       "attack": -5,
       "defense": -5
+    },
+    {
+      "where": "jungle",
+      "who": {
+        "unit": "forest_rangers"
+      },
+      "attack": 50,
+      "defense": 50
     },
     {
       "where": "jungle",

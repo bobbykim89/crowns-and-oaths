@@ -1343,7 +1343,9 @@ test('every faction recruits its own roster', () => {
     'taluvar',
   ]
   for (const id of kush) expect(military.countryRoster[id]).toBe('kush')
-  const minor = [
+  // Since Phase 16 six minors have rosters of their own on top of the minor roster.
+  expect(military.countryRoster.archipelago_natives).toBe('minor')
+  for (const id of [
     'dagoria',
     'white_mountain',
     'ipiron',
@@ -1351,9 +1353,9 @@ test('every faction recruits its own roster', () => {
     'black_forest',
     'eccitia',
     'steppe',
-    'archipelago_natives',
-  ]
-  for (const id of minor) expect(military.countryRoster[id]).toBe('minor')
+  ]) {
+    expect(military.countryRoster[id]).toBe(id)
+  }
   expect(military.minorRoster).toBe('minor')
   for (const id of ['seirone', 'aidmir', 'mercia', 'muberk']) {
     expect(military.countryRoster[id]).toBe(id)
@@ -1532,6 +1534,45 @@ test('units have their Phase 16 stats and shapes', () => {
   expect(toNumber(cataphracts.gold)).toBe(50)
   // Heavy cavalry's −50% in mountains, halved.
   expect(cataphracts.terrain.mountains!.attack).toBe(-percent(25))
+})
+
+test('each country recruits its Phase 16 roster', () => {
+  const { rules } = content()
+  const roster = (c: string) => rules.military.rosters[rules.military.countryRoster[c]!]
+  expect(roster('aidmir')).toEqual([
+    'slave_infantry',
+    'footman',
+    'auxiliary_archers',
+    'auxiliary_engineers',
+    'auxiliary_artillery',
+    'scouts',
+    'imperial_knights',
+    'questing_knights',
+    'eccitian_legionary',
+  ])
+  const minor = ['levies', 'spearmen', 'horsemen']
+  expect(roster('white_mountain')).toEqual([...minor, 'knights_of_the_white_mountain'])
+  expect(roster('black_forest')).toEqual([...minor, 'forest_rangers'])
+  expect(roster('eccitia')).toEqual([...minor, 'eccitian_legionary'])
+  expect(roster('dagoria')).toEqual([...minor, 'dagorian_nomads', 'scouts'])
+  expect(roster('steppe')).toEqual([...minor, 'cataphracts', 'scouts'])
+  expect(roster('ipiron')).toEqual([...minor, 'pikemen', 'heavy_pikemen'])
+  expect(roster('sarga')).toEqual([...minor, 'pikemen', 'heavy_pikemen'])
+  for (const c of ['archipelago_natives', 'free_aravell', 'free_midland']) {
+    expect(roster(c), c).toEqual(minor)
+  }
+})
+
+test('Forest Rangers fight best in forest and jungle', () => {
+  const { rules } = content()
+  const u = unitOf(rules, 'forest_rangers')
+  expect([u.attack, u.defense, u.mobility]).toEqual([fixed(6), fixed(4), fixed(6)])
+  expect(u.trainDays).toBe(360)
+  expect(u.gold).toBe(fixed(24))
+  expect(u.elite).toBe(true)
+  expect(u.terrain.forest).toEqual({ attack: ONE, defense: ONE, mobility: 0 })
+  expect(u.terrain.jungle).toEqual({ attack: ONE / 2, defense: ONE / 2, mobility: 0 })
+  expect(u.terrain.mountains!.attack).toBe(-percent(15))
 })
 
 /** Countries whose standing armies were cut below one regiment per 10,000 manpower to keep upkeep under a quarter of tax. */
