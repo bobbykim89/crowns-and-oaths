@@ -250,6 +250,27 @@ test('the peace dialog opens for one war and closes, and Esc closes it first', (
   expect(uiReducer(menu, { type: 'openPeace', war: 'war-1' })).toBe(menu)
 })
 
+test('peace ticks toggle and clear when the dialog opens or closes', () => {
+  const start = createInitialUiState('known-world')
+  expect(start.peaceTicked).toEqual([])
+  // No dialog open: nothing to tick.
+  expect(uiReducer(start, { type: 'peaceToggle', province: 'hengara' })).toBe(start)
+  const open = uiReducer(start, { type: 'openPeace', war: 'war-1' })
+  const one = uiReducer(open, { type: 'peaceToggle', province: 'hengara' })
+  expect(one.peaceTicked).toEqual(['hengara'])
+  const two = uiReducer(one, { type: 'peaceToggle', province: 'villeas' })
+  expect(two.peaceTicked).toEqual(['hengara', 'villeas'])
+  expect(uiReducer(two, { type: 'peaceToggle', province: 'hengara' }).peaceTicked).toEqual([
+    'villeas',
+  ])
+  // Not over the game menu.
+  const menu = { ...two, menuOpen: true }
+  expect(uiReducer(menu, { type: 'peaceToggle', province: 'lisco' })).toBe(menu)
+  expect(uiReducer(two, { type: 'closePeace' }).peaceTicked).toEqual([])
+  expect(uiReducer(two, { type: 'action', action: 'menu.escape' }).peaceTicked).toEqual([])
+  expect(uiReducer(two, { type: 'openPeace', war: 'war-2' }).peaceTicked).toEqual([])
+})
+
 test('selectFleet clears the selected army, battle and province; selecting an army clears the fleet', () => {
   const army = uiReducer(initialUiState, { type: 'selectArmy', army: 'army-3' })
   const fleet = uiReducer(army, { type: 'selectFleet', fleet: 'fleet-2' })

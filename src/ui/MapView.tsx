@@ -16,6 +16,7 @@ import {
   counterWidth,
   createMapRenderer,
   type MapCounter,
+  type MapPeace,
   type MapRenderer,
   type TradeLine,
 } from '../render/map-renderer'
@@ -58,6 +59,10 @@ export interface MapViewProps {
   selectedProvinceId: number | null
   /** The sea zones picked for a patrol or raid, by province ID: outlined. */
   picked: ReadonlySet<number>
+  /** The open peace dialog's takeable provinces (outlined) and ticked ones (filled), or null. */
+  peace: MapPeace | null
+  /** A province lit as if the pointer were over it, such as a hovered peace row; null leaves the pointer's. */
+  highlightProvinceId: number | null
   /** True while the game menu is open: the map ignores everything but Esc. */
   inputBlocked: boolean
   /** How much of the view the open panels cover; the map can scroll out from under them. */
@@ -98,7 +103,7 @@ export function MapView(props: MapViewProps) {
   const { mapMode, stability, relations, dominance, trade, selectedProvinceId, inputBlocked } =
     props
   const { legitimacy } = props
-  const { cover, picked } = props
+  const { cover, picked, peace } = props
   const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
   const { bindings } = usePlayerSettings().keys
@@ -266,6 +271,7 @@ export function MapView(props: MapViewProps) {
       renderer.setMapMode(latest.current.mapMode)
       renderer.setSelection(latest.current.selectedProvinceId)
       renderer.setPicked(latest.current.picked)
+      renderer.setPeace(latest.current.peace)
       renderer.setCounters(latest.current.counters)
       const firstPath = latest.current.path
       renderer.setPath(firstPath?.points ?? null, firstPath?.daysText ?? '')
@@ -278,7 +284,7 @@ export function MapView(props: MapViewProps) {
         renderer.setCamera(controller.update(dt))
         const cursor = overMap && !controller.blocked ? controller.cursor : null
         hovered = cursor ? pickWindow(cursor.x, cursor.y) : null
-        renderer.setHover(hovered)
+        renderer.setHover(latest.current.highlightProvinceId ?? hovered)
         reportHover(cursor)
         reportZone(cursor, hovered)
       })
@@ -319,6 +325,7 @@ export function MapView(props: MapViewProps) {
   useEffect(() => live.current?.renderer.setTradeRoutes(trade.lines, trade.domestic), [trade])
   useEffect(() => live.current?.renderer.setSelection(selectedProvinceId), [selectedProvinceId])
   useEffect(() => live.current?.renderer.setPicked(picked), [picked])
+  useEffect(() => live.current?.renderer.setPeace(peace), [peace])
   useEffect(() => live.current?.renderer.setCounters(counters), [counters])
   useEffect(
     () => live.current?.renderer.setPath(path?.points ?? null, path?.daysText ?? ''),

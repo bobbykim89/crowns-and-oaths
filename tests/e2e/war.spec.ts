@@ -103,7 +103,17 @@ test('justify a claim, declare war, occupy a province and take it in a peace', a
   await expect(page.getByTestId('military-war')).toContainText('Aidmir')
   await page.getByTestId('military-make-peace').click()
   await expect(page.getByTestId('peace-dialog')).toBeVisible()
-  await page.getByTestId('peace-province-villeas').click()
+  // Drag the dialog aside by its title (it opens over Villeas), and tick Villeas on the map: just above Army 1's counter, which a
+  // click while the dialog is open passes over.
+  const header = page.getByTestId('peace-dialog').locator('.panel-header')
+  const box = (await header.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 + 300, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  const taken = await spot('provinceCentre', 'villeas')
+  await page.mouse.click(taken.x, taken.y - ABOVE_COUNTERS)
+  await expect(page.getByTestId('peace-province-villeas')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByTestId('peace-verdict')).toContainText('Will accept')
   await page.getByTestId('peace-offer').click()
   await expect(page.getByTestId('peace-dialog')).toHaveCount(0)

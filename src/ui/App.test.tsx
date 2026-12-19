@@ -953,16 +953,27 @@ test('declaring war from the Diplomacy panel shows the war in the Military panel
   )
 })
 
-test('a peace taking a province recolors it on the map', () => {
-  // The map's land province stands for Aidmir's Hengara, held by the player.
+/** The map's land province stands for Aidmir's Hengara, held by the player. */
+const warMap: GameMap = {
+  ...map,
+  countries: [
+    ...map.countries,
+    { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, capital: null },
+  ],
+  provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
+}
+
+/** At war with Aidmir, holding Hengara, with 60 war points from battles. */
+function holdingHengara(): GameState {
   const player = content.defaultCountry
-  const warMap: GameMap = {
-    ...map,
-    provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
-  }
   let g = declareWar(readyForWar(), content.rules, player, 'aidmir')
   g = withProvince(g, 'hengara', { occupier: player })
-  g = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
+  return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
+}
+
+test('a peace taking a province recolors it on the map', () => {
+  const player = content.defaultCountry
+  const g = holdingHengara()
   renderApp({ content: { ...content, map: warMap }, startGame: g })
   expect(mapProps.owners.get(16)).toBe('aidmir')
   expect(mapProps.occupied.get(16)).toBe(player)
@@ -970,7 +981,8 @@ test('a peace taking a province recolors it on the map', () => {
   act(() => {
     fireEvent.click(screen.getByTestId('military-make-peace'))
   })
-  expect(mapProps.inputBlocked).toBe(true)
+  // The map stays live: a click on it ticks a province.
+  expect(mapProps.inputBlocked).toBe(false)
   act(() => {
     fireEvent.click(screen.getByTestId('peace-province-hengara'))
   })
@@ -980,6 +992,74 @@ test('a peace taking a province recolors it on the map', () => {
   expect(screen.queryByTestId('peace-dialog')).toBeNull()
   expect(mapProps.owners.get(16)).toBe(player)
   expect(mapProps.occupied.size).toBe(0)
+})
+
+test('while the peace dialog is open, the map shows the takeable provinces and a click ticks one', () => {
+  renderApp({ content: { ...content, map: warMap }, startGame: holdingHengara() })
+  expect(mapProps.peace).toBeNull()
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  expect([...mapProps.peace!.outlined]).toEqual([16])
+  expect(mapProps.peace!.filled.size).toBe(0)
+  // In the player's color.
+  expect(mapProps.peace!.color).toBe(0x3b6fc4)
+  clickProvince(16)
+  expect(screen.getByTestId('peace-province-hengara').getAttribute('aria-pressed')).toBe('true')
+  expect([...mapProps.peace!.filled]).toEqual([16])
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  // A second click unticks it.
+  clickProvince(16)
+  expect(mapProps.peace!.filled.size).toBe(0)
+  // Hovering the row lights the province on the map.
+  expect(mapProps.highlightProvinceId).toBeNull()
+  act(() => {
+    fireEvent.pointerEnter(screen.getByTestId('peace-province-hengara'))
+  })
+  expect(mapProps.highlightProvinceId).toBe(16)
+  act(() => {
+    fireEvent.pointerLeave(screen.getByTestId('peace-province-hengara'))
+  })
+  expect(mapProps.highlightProvinceId).toBeNull()
+  press('menu.escape')
+  expect(mapProps.peace).toBeNull()
+})
+
+test('while the peace dialog is open, other map clicks and counters do nothing', () => {
+  const player = content.defaultCountry
+  const g = addArmy(holdingHengara(), content.rules, 'army-1', player, 'hengara', ['militia'])
+  renderApp({ content: { ...content, map: warMap }, startGame: g })
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  clickProvince(41)
+  clickProvince(null)
+  act(() => mapProps.onArmyClick('army-1'))
+  act(() => mapProps.onRightClick(16, false))
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  expect(screen.getByTestId('peace-dialog')).toBeTruthy()
+  press('menu.escape')
+  expect(screen.queryByTestId('peace-dialog')).toBeNull()
+})
+
+test("a capitulated enemy's peace dialog ticks provinces from its rows and the map", () => {
+  const g = holdingHengara()
+  const owed = {
+    ...g,
+    war: { ...g.war, wars: [{ ...g.war.wars[0]!, capitulated: 'defenders' as const }] },
+  }
+  renderApp({ content: { ...content, map: warMap }, startGame: owed })
+  const row = () => screen.getByTestId('peace-province-hengara')
+  act(() => {
+    fireEvent.click(row())
+  })
+  expect(row().getAttribute('aria-pressed')).toBe('true')
+  clickProvince(16)
+  expect(row().getAttribute('aria-pressed')).toBe('false')
+  expect([...mapProps.peace!.outlined]).toEqual([16])
 })
 
 test('an enemy that capitulated holds the peace dialog open, and the clock, until terms are sent', () => {

@@ -53,6 +53,8 @@ export interface UiState {
   tradeDraft: TradeDraft
   /** The war whose peace dialog is open over the map, or null. */
   peaceWar: string | null
+  /** The provinces ticked in the open peace dialog, from its rows or the map; empty while it's closed. */
+  peaceTicked: readonly string[]
   /** Picking sea zones on the map for a fleet's patrol (any number), raid or landing support (one), or null. */
   picking: Picking | null
 }
@@ -84,6 +86,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
     peaceWar: null,
+    peaceTicked: [],
     picking: null,
   }
 }
@@ -113,6 +116,8 @@ export type UiEvent =
   /** Pauses the game, as the year 500 does. */
   | { type: 'pause' }
   | { type: 'closePeace' }
+  /** Ticks a province in the open peace dialog, or unticks it. */
+  | { type: 'peaceToggle'; province: string }
   /** Starts picking sea zones for `fleet`'s patrol or raid. */
   | { type: 'pickStart'; kind: 'patrol' | 'raid' | 'support'; fleet: string }
   /** A sea zone clicked while picking: a patrol toggles it; a raid's or landing support's one zone ends picking. */
@@ -176,11 +181,19 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
   }
   if (event.type === 'openPeace') {
-    return state.menuOpen ? state : { ...state, peaceWar: event.war, paused: true }
+    return state.menuOpen ? state : { ...state, peaceWar: event.war, peaceTicked: [], paused: true }
   }
   if (event.type === 'pause') return state.paused ? state : { ...state, paused: true }
   if (event.type === 'closePeace') {
-    return state.peaceWar !== null ? { ...state, peaceWar: null } : state
+    return state.peaceWar !== null ? { ...state, peaceWar: null, peaceTicked: [] } : state
+  }
+  if (event.type === 'peaceToggle') {
+    if (state.menuOpen || state.peaceWar === null) return state
+    const ticked = state.peaceTicked
+    const peaceTicked = ticked.includes(event.province)
+      ? ticked.filter((p) => p !== event.province)
+      : [...ticked, event.province]
+    return { ...state, peaceTicked }
   }
   if (event.type === 'pickStart') {
     return state.menuOpen
@@ -273,7 +286,7 @@ export function openDiplomacy(state: UiState, country: string): UiState {
  */
 function escape(state: UiState): UiState {
   if (state.picking !== null) return { ...state, picking: null }
-  if (state.peaceWar !== null) return { ...state, peaceWar: null }
+  if (state.peaceWar !== null) return { ...state, peaceWar: null, peaceTicked: [] }
   if (state.openPanel !== null) return { ...state, openPanel: null }
   if (state.selectedNavalBattle !== null) return { ...state, selectedNavalBattle: null }
   if (state.selectedFleet !== null) return { ...state, selectedFleet: null }
