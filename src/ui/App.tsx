@@ -195,6 +195,11 @@ export function App({
   // waiting for an answer holds it too; the clock itself stops on the day one arrives.
   // e2e builds roll no events of their own; their tests fire them through the hook.
   const clockRules = useMemo(() => e2eRules(content.rules), [content])
+  // Cancelling an integration asks first: its province and the question, while asked. The question holds the
+  // clock and the screen behind it, as the menu does; Esc answers "keep".
+  const [cancelling, setCancelling] = useState<{ province: string; confirm: string } | null>(null)
+  const cancellingRef = useRef(cancelling)
+  cancellingRef.current = cancelling
   const { date, game, apply, transform } = useGameClock({
     rules: clockRules,
     speeds: content.speeds,
@@ -202,7 +207,7 @@ export function App({
     seed: gameSeed,
     player: startPlayer,
     start: startGame,
-    running: !state.paused && !state.menuOpen && pageVisible,
+    running: !state.paused && !state.menuOpen && cancelling === null && pageVisible,
     speed: state.speed,
     frames,
   })
@@ -391,6 +396,10 @@ export function App({
   // The one entry point for actions, from the keyboard and from every button alike.
   const handleAction = useCallback(
     (action: ActionId) => {
+      if (cancellingRef.current !== null) {
+        if (action === 'menu.escape') setCancelling(null)
+        return
+      }
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
       if (action === 'speed.pause' && heldRef.current) return
@@ -407,8 +416,6 @@ export function App({
     },
     [windowApi, content],
   )
-  // Cancelling an integration asks first: its province and the question, while asked.
-  const [cancelling, setCancelling] = useState<{ province: string; confirm: string } | null>(null)
   // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -738,7 +745,11 @@ export function App({
       <WikiLinksProvider value={wikiLinks}>
         <div className="app">
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
-          <div className="screen" inert={state.menuOpen || asking} data-tooltip-layer>
+          <div
+            className="screen"
+            inert={state.menuOpen || asking || cancelling !== null}
+            data-tooltip-layer
+          >
             <TopBar
               state={state}
               date={date}
@@ -770,7 +781,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || peaceWar !== null || asking}
+                inputBlocked={state.menuOpen || peaceWar !== null || asking || cancelling !== null}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -869,18 +880,6 @@ export function App({
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(player, command)}
                   onCancelIntegration={(province, confirm) => setCancelling({ province, confirm })}
-                />
-              )}
-              {cancelling && (
-                <ConfirmDialog
-                  question={cancelling.confirm}
-                  yes={content.text.t(UI_TEXT.integrationCancel)}
-                  no={content.text.t(UI_TEXT.integrationKeep)}
-                  onYes={() => {
-                    apply(player, { type: 'cancelIntegration', province: cancelling.province })
-                    setCancelling(null)
-                  }}
-                  onNo={() => setCancelling(null)}
                 />
               )}
               {state.openPanel === 'wiki' ? (
@@ -1073,6 +1072,18 @@ export function App({
                   ? () => onCampaignEnd?.(gameRef.current, false)
                   : undefined
               }
+            />
+          )}
+          {cancelling && !state.menuOpen && (
+            <ConfirmDialog
+              question={cancelling.confirm}
+              yes={content.text.t(UI_TEXT.integrationCancel)}
+              no={content.text.t(UI_TEXT.integrationKeep)}
+              onYes={() => {
+                apply(player, { type: 'cancelIntegration', province: cancelling.province })
+                setCancelling(null)
+              }}
+              onNo={() => setCancelling(null)}
             />
           )}
           {asking && !state.menuOpen && (

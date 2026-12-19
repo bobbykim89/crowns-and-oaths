@@ -9,6 +9,8 @@ import {
   armiesOf,
   toDayNumber,
   capitalOf,
+  applyCommand,
+  cedeProvince,
   declareWar,
   fixed,
   fleetsOf,
@@ -1511,4 +1513,57 @@ test('changing the language mid-game keeps the game, and the date follows at onc
   press('speed.pause')
   f.advance(0.25)
   expect(date()).toBe('149/January/6')
+})
+
+test('the cancel-integration confirm holds the clock and the screen until answered', () => {
+  // Province 16 as Villeas, Seirone's conquest from Aidmir, integrating.
+  const villeasMap = {
+    ...map,
+    provinces: map.provinces.map((p) =>
+      p.id === 16 ? { ...p, key: 'villeas', owner: 'seirone' } : p,
+    ),
+  }
+  let g = cedeProvince(newGame(content.rules, 2, 'seirone'), content.rules, 'villeas', 'seirone')
+  g = { ...g, day: g.provinces.villeas!.conquest!.integrateOn }
+  g = {
+    ...g,
+    countries: {
+      ...g.countries,
+      seirone: {
+        ...g.countries.seirone!,
+        stock: { ...g.countries.seirone!.stock, gold: fixed(500) },
+      },
+    },
+  }
+  const result = applyCommand(g, content.rules, 'seirone', {
+    type: 'integrateProvince',
+    province: 'villeas',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const f = manualFrames()
+  renderApp({ content: { ...content, map: villeasMap }, startGame: result.state, frames: f.source })
+  clickProvince(16)
+  press('speed.set5')
+  press('speed.pause') // running
+  const ask = () => screen.queryByRole('dialog', { name: /^Cancel integrating Villeas\?/ })
+  fireEvent.click(screen.getByTestId('province-cancel-integration'))
+  expect(ask()).not.toBeNull()
+  // The clock holds, the screen behind is inert, and keys other than Esc do nothing.
+  const day = date()
+  f.advance(0.2)
+  f.advance(0.2)
+  expect(date()).toBe(day)
+  expect(screen.getByTestId('province-panel').closest('[inert]')).not.toBeNull()
+  press('panel.economy')
+  expect(screen.queryByTestId('economy-panel')).toBeNull()
+  // Esc answers "keep": the integration runs on and the province panel stays.
+  press('menu.escape')
+  expect(ask()).toBeNull()
+  expect(screen.getByTestId('province-panel')).toBeTruthy()
+  expect(screen.getByTestId('province-cancel-integration')).toBeTruthy()
+  // Cancel, answered yes, ends it.
+  fireEvent.click(screen.getByTestId('province-cancel-integration'))
+  fireEvent.click(within(ask()!).getByRole('button', { name: 'Cancel' }))
+  expect(ask()).toBeNull()
+  expect(screen.getByTestId('province-integrate')).toBeTruthy()
 })
