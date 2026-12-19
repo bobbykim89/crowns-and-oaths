@@ -713,6 +713,11 @@ ui:
     integrated:
       title: Integration complete
       body: 'Integration of {province} is complete: it is a core now.'
+    wentHome:
+      title: Our levies go home
+      text:
+        one: '{count} levy regiment went home: we have no war left to fight.'
+        other: '{count} levy regiments went home: we have no war left to fight.'
     piratesAppeared:
       title: 'Pirates near {zone}'
       text: 'Pirates have appeared near {zone}: {ships}, on our sea trade.'

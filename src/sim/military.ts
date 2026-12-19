@@ -150,6 +150,8 @@ export interface MilitaryState {
   nextId: number
   /** Armies the AI reconsiders today out of turn: those that arrived, formed or left a battle today. */
   due: readonly string[]
+  /** Countries whose base units are called up: at war or facing a great revolt, or still sending them home. */
+  mobilized: readonly string[]
 }
 
 export function emptyMilitary(): MilitaryState {
@@ -162,6 +164,7 @@ export function emptyMilitary(): MilitaryState {
     landings: {},
     nextId: 1,
     due: [],
+    mobilized: [],
   }
 }
 

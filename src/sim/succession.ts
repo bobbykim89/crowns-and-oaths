@@ -122,6 +122,8 @@ export type Notice =
     }
   /** A ship finished at a shipyard: at most one a month per shipyard. */
   | { notice: 'shipFinished'; country: string; province: string; ship: ShipType }
+  /** The player's base regiments sent home (and those in training cancelled) once no war or great revolt remained. */
+  | { notice: 'wentHome'; country: string; regiments: number }
   /** A province's integration finished: it is a core of its owner now. */
   | { notice: 'integrated'; country: string; province: string }
   /** A pirate fleet appeared on one of the player's sea routes. */

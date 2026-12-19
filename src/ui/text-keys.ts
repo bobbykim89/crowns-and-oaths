@@ -658,6 +658,7 @@ export const UI_TEXT = {
   noticeAdmiralCaptured: 'ui.notice.admiralGone.captured',
   noticeShipFinishedText: 'ui.notice.shipFinished.text',
   noticeIntegratedTitle: 'ui.notice.integrated.title',
+  noticeWentHomeTitle: 'ui.notice.wentHome.title',
   integrationNotCore: 'ui.integration.notCore',
   economyNonCores: 'ui.economy.nonCores',
   economyNoNonCores: 'ui.economy.noNonCores',
@@ -1338,6 +1339,8 @@ export const BUILD_DAYS = 'ui.build.days'
 export const NAVAL_SHIPS = 'ui.notice.navalBattle.ships'
 /** "Pirates sank 2 cargo ships near {zone} …", by the count. */
 export const PIRATES_SANK = 'ui.notice.piratesSank.text'
+/** Plural: "12 levy regiments went home: we have no war left to fight." */
+export const WENT_HOME = 'ui.notice.wentHome.text'
 export const TRANSPORTS_SUNK = 'ui.notice.transportsSunk.text'
 /** Plural: a timed modifier's months left, e.g. "Hold a royal festival +10 · 8 months left". */
 export const MODIFIER_LEFT = 'ui.modifier.left'
@@ -1469,6 +1472,8 @@ export function allCodeKeys(): string[] {
     `${NAVAL_SHIPS}.other`,
     `${PIRATES_SANK}.one`,
     `${PIRATES_SANK}.other`,
+    `${WENT_HOME}.one`,
+    `${WENT_HOME}.other`,
     `${TRANSPORTS_SUNK}.one`,
     `${TRANSPORTS_SUNK}.other`,
     ...[

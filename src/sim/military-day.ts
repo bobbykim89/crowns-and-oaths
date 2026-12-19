@@ -11,6 +11,7 @@ import { armiesAtSea } from './landings'
 import { voyageDay } from './landings-day'
 import { withArmies } from './military-commands'
 import { greatRevoltDay } from './great-revolts'
+import { demobilizeDay } from './mobilization'
 import { breakawayDay, rebelsDay } from './rebels'
 import { addSlaves } from './slaves'
 import { notify } from './succession'
@@ -32,8 +33,9 @@ import {
 
 // The military's day, after construction: armies left where they may no longer stand go home, armies on
 // the move march a day, and mercenary contracts run out; rebels rise or disband, and battles join, start
-// and fight a day; then attrition, refill, morale and upkeep; then regiments in training count down, and
-// each one done joins an idle army in its province or forms a new one.
+// and fight a day; base regiments of a country with no war or great revolt left go home; then attrition,
+// refill, morale and upkeep; then regiments in training count down, and each one done joins an idle army in
+// its province or forms a new one.
 
 /** Days in a month of attrition, refill and upkeep: each takes a 30th a day. */
 const DAYS_PER_MONTH = 30
@@ -381,8 +383,12 @@ function arrivals(before: GameState, after: GameState): Set<string> {
 /** The military's day. */
 export function militaryDay(state: GameState, rules: GameRules): GameState {
   const marched = rebelsDay(contractsDay(voyageDay(marchDay(state, rules), rules), rules), rules)
-  const fought = breakawayDay(
-    greatRevoltDay(siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules), rules),
+  // Base regiments go home once their country has no war or great revolt left: before attrition and upkeep.
+  const fought = demobilizeDay(
+    breakawayDay(
+      greatRevoltDay(siegeDay(battleDay(marched, rules, arrivals(state, marched)), rules), rules),
+      rules,
+    ),
     rules,
   )
   // Armies beaten today: retreating now, not before the battle step.
