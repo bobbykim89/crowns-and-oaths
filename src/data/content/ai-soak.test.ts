@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import {
   advanceDay,
+  armiesOf,
+  armyUpkeep,
   belowMeterTarget,
   cedeProvince,
   coalitionDay,
@@ -20,6 +22,7 @@ import {
   profileOf,
   relationOf,
   suppressors,
+  toNumber,
   truceBetween,
   upkeepOf,
   whoMatches,
@@ -87,6 +90,19 @@ interface Run {
   /** Integrations started, and those completed (a core with the same owner), over the run. */
   integrationsStarted: number
   integrationsDone: number
+  /** Each major country's regiments and army upkeep a month, on the first day and in year 20. */
+  armies: Map<string, { start: [regiments: number, upkeep: number]; year20: [number, number] }>
+}
+
+const MAJORS = ['seirone', 'aidmir', 'leon', 'mercia', 'muberk']
+
+/** `country`'s regiments and its armies' upkeep a month, in gold. */
+function armyFigures(state: GameState, country: string): [number, number] {
+  const armies = armiesOf(state, country)
+  return [
+    armies.reduce((n, a) => n + a.regiments.length, 0),
+    toNumber(armies.reduce((sum, a) => sum + armyUpkeep(rules, a), 0)),
+  ]
 }
 
 /** `years` of the base game from `seed`, every war's start and end noted. */
@@ -127,9 +143,13 @@ function run(seed: number, years: number): Run {
   let leonExplored: number | null = null
   let integrationsStarted = 0
   let integrationsDone = 0
+  const armyStart = new Map(MAJORS.map((c) => [c, armyFigures(state, c)]))
+  const armyYear20 = new Map<string, [number, number]>()
+  const year20 = Math.min(20, years) * 365
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
+    if (day + 1 === year20) for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
     for (const [key, was] of Object.entries(before.provinces)) {
       const now = state.provinces[key]!
       if (!was.conquest?.integration && now.conquest?.integration) integrationsStarted++
@@ -265,6 +285,18 @@ function run(seed: number, years: number): Run {
   console.log(
     `seed ${seed}: ${integrationsStarted} integrations started, ${integrationsDone} completed`,
   )
+  const armies = new Map(
+    MAJORS.map((c) => [c, { start: armyStart.get(c)!, year20: armyYear20.get(c)! }]),
+  )
+  const figures = (pick: (f: { start: [number, number]; year20: [number, number] }) => number[]) =>
+    MAJORS.map((c) => {
+      const [regiments, upkeep] = pick(armies.get(c)!)
+      return `${c} ${regiments} regiments ${upkeep!.toFixed(1)} gold`
+    }).join(', ')
+  console.log(
+    `seed ${seed}: armies at start: ${figures((f) => f.start)}; ` +
+      `year ${Math.min(20, years)}: ${figures((f) => f.year20)}`,
+  )
   return {
     start,
     state,
@@ -285,6 +317,7 @@ function run(seed: number, years: number): Run {
     leonExplored,
     integrationsStarted,
     integrationsDone,
+    armies,
   }
 }
 
