@@ -55,21 +55,82 @@ test('the fleet panel shows the fleet and gives its orders; a greyed one says wh
   expect(panel.textContent).toContain('Supplies 60 of 60 days')
   expect(panel.textContent).toContain('Caravel ×3 60/60')
   expect(panel.textContent).toContain('Upkeep -1.9 gold, -0.9 food a month')
+  // Split opens the list of ships rather than splitting.
   fireEvent.click(screen.getByTestId('fleet-split'))
-  expect(commands).toEqual([{ type: 'splitFleet', fleet: fleet.id }])
+  expect(commands).toEqual([])
+  expect(screen.getByTestId('fleet-split-list')).toBeTruthy()
   const merge = screen.getByTestId('fleet-merge')
   expect(merge.getAttribute('aria-disabled')).toBe('true')
   expect(merge.getAttribute('title')).toBe('No other idle fleet here to merge')
   fireEvent.click(merge)
   fireEvent.click(screen.getByTestId('fleet-stop'))
   fireEvent.click(screen.getByTestId('fleet-setHome'))
-  expect(commands).toHaveLength(1)
+  expect(commands).toHaveLength(0)
   fireEvent.click(screen.getByTestId('fleet-where'))
   expect(places).toEqual([fleet.place])
   fireEvent.click(panel.querySelector('.wiki-link')!)
   expect(opened[0]).toBe('fleets')
   fireEvent.click(screen.getByText('×'))
   expect(closed()).toBe(1)
+})
+
+test('Split opens the ship list; Split selected sends the ticks, Split in half sends none', () => {
+  const { commands } = renderPanel(fleet.id)
+  expect(screen.queryByTestId('fleet-split-list')).toBeNull()
+  fireEvent.click(screen.getByTestId('fleet-split'))
+  const list = screen.getByTestId('fleet-split-list')
+  expect(list.querySelectorAll('li')).toHaveLength(fleet.ships.length)
+  const [first, , third] = fleet.ships
+  const row = screen.getByTestId(`fleet-split-${first!.id}`)
+  expect(row.textContent).toBe('Caravel · Hull 20 / 20')
+  fireEvent.click(screen.getByTestId(`fleet-split-${third!.id}`))
+  fireEvent.click(row)
+  expect(row.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByTestId('fleet-split-selected'))
+  fireEvent.click(screen.getByTestId('fleet-split-half'))
+  expect(commands).toEqual([
+    { type: 'splitFleet', fleet: fleet.id, ships: [first!.id, third!.id] },
+    { type: 'splitFleet', fleet: fleet.id },
+  ])
+  fireEvent.click(screen.getByTestId('fleet-split'))
+  expect(screen.queryByTestId('fleet-split-list')).toBeNull()
+})
+
+test('Split selected is greyed with no ships or all ships ticked', () => {
+  const { commands } = renderPanel(fleet.id)
+  fireEvent.click(screen.getByTestId('fleet-split'))
+  const selected = screen.getByTestId('fleet-split-selected')
+  expect(selected.title).toBe('Tick at least one ship')
+  for (const ship of fleet.ships) fireEvent.click(screen.getByTestId(`fleet-split-${ship.id}`))
+  expect(selected.getAttribute('aria-disabled')).toBe('true')
+  expect(selected.title).toBe('Leave at least one ship')
+  fireEvent.click(selected)
+  expect(commands).toEqual([])
+})
+
+test('Split off deep-water ships sends deepWater and greys when all ships are one kind', () => {
+  // Seirone's caravels and galley.
+  const { commands } = renderPanel(fleet.id)
+  fireEvent.click(screen.getByTestId('fleet-split'))
+  fireEvent.click(screen.getByTestId('fleet-split-deep'))
+  expect(commands).toEqual([{ type: 'splitFleet', fleet: fleet.id, deepWater: true }])
+  cleanup()
+  const deepOnly = addFleet(
+    game,
+    content.rules,
+    'fleet-900',
+    'seirone',
+    'torvik',
+    ['caravel', 'carrack'],
+    'torvik',
+  )
+  const again = renderPanel('fleet-900', deepOnly)
+  fireEvent.click(screen.getByTestId('fleet-split'))
+  const deep = screen.getByTestId('fleet-split-deep')
+  expect(deep.getAttribute('aria-disabled')).toBe('true')
+  expect(deep.title).toBe('Its ships all sail the same waters')
+  fireEvent.click(deep)
+  expect(again.commands).toEqual([])
 })
 
 test("another country's fleet shows no orders", () => {
@@ -188,4 +249,23 @@ test("the fleet's costs name the research in its upkeep", () => {
   expect(screen.getByTestId('fleet-costs-research').textContent).toBe(
     'Gunpowder Weapons: Warship upkeep +25%',
   )
+})
+
+test('the leader line opens the list and a row sends its command', () => {
+  const adm = { id: 'adm-b', given: 'mira', family: 'venn', offense: 2, defense: 1, born: 0 }
+  const state = { ...game, navy: { ...game.navy, admirals: { seirone: [adm] } } }
+  const { commands } = renderPanel(fleet.id, state)
+  const line = screen.getByTestId('fleet-admiral')
+  expect(line.textContent).toBe('No admiral')
+  fireEvent.click(line)
+  expect(screen.getByTestId('fleet-admirals').textContent).toContain('Idle')
+  expect(screen.getByTestId('fleet-admiral-none').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByTestId('fleet-admiral-none'))
+  fireEvent.click(screen.getByTestId('fleet-admiral-adm-b'))
+  expect(commands).toEqual([{ type: 'assignAdmiral', admiral: 'adm-b', fleet: fleet.id }])
+  fireEvent.click(line)
+  expect(screen.queryByTestId('fleet-admirals')).toBeNull()
+  cleanup()
+  renderPanel(fleetsOf(game, 'leon')[0]!.id, state)
+  expect(screen.queryByTestId('fleet-admiral')).toBeNull()
 })

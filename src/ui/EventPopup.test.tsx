@@ -178,3 +178,17 @@ test("an ask's buttons send answerAsk, yes or no", () => {
     accept: false,
   })
 })
+
+test('a pop-up drags by its title, and the next one opens centered', () => {
+  const popup = (view: EventPopupView) => (
+    <EventPopup key={view.instance} view={view} onCommand={() => {}} onSelectProvince={() => {}} />
+  )
+  const { rerender } = render(popup(plague))
+  const title = screen.getByTestId('event-popup').querySelector('h2')!
+  fireEvent.pointerDown(title, { button: 0, clientX: 0, clientY: 0 })
+  fireEvent.pointerMove(window, { clientX: 30, clientY: 40 })
+  fireEvent.pointerUp(window, { clientX: 30, clientY: 40 })
+  expect(screen.getByTestId('event-popup').style.translate).toBe('30px 40px')
+  rerender(popup({ ...plague, instance: 'plague-4-0' }))
+  expect(screen.getByTestId('event-popup').style.translate).toMatch(/^(0px( 0px)?)?$/)
+})

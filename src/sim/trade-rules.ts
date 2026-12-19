@@ -13,8 +13,11 @@ export interface TradeRules {
   merchantGoldPerMonth: Fixed
   /** Each side's tariff on a route's value, as a ratio: 10% is 100_000. */
   tariff: Fixed
-  /** An international route costs `monthsOfTax` of tax, never under `minGold`; a domestic one that × `domesticShare`. */
-  open: { monthsOfTax: number; minGold: Fixed; domesticShare: Fixed }
+  /**
+   * An international route costs `monthsOfTax` of tax, never under `minGold`; a domestic one that ×
+   * `domesticShare`; changing an international one's good or direction that × `editShare`.
+   */
+  open: { monthsOfTax: number; minGold: Fixed; domesticShare: Fixed; editShare: Fixed }
   relationship: {
     /** A new route's trade relationship, in points. */
     start: Fixed

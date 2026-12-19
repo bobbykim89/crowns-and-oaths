@@ -2,7 +2,7 @@
 title: Panels and the game menu
 topic: controls
 order: 5
-keywords: panel, side panel, province, region, feature, shore, river, wasteland, escape, esc, menu, close, exit, quit, save, load, settings
+keywords: panel, side panel, province, region, feature, shore, river, wasteland, escape, esc, menu, close, exit, quit, save, load, settings, tab, tabs, overview, news, news card, cards
 ---
 
 ## Side panels
@@ -45,8 +45,18 @@ Left-click a province or sea zone to open its panel on the left. Click its close
 
 A **region** is a named group of provinces, such as a stretch of coast or a valley. Every land province belongs to one.
 
-Your province's panel also lists the units you can [recruit](wiki:recruiting) there, and where it has a
-shipyard or a military port, the ships you can build and refit there (see [Ships](wiki:ships)).
+Your own land province's panel has tabs:
+
+- **Overview:** what's above, with its people, infrastructure, [stability](wiki:stability), revolt risk,
+  production, colonization and whether it is a [core](wiki:cores).
+- **Buildings:** its slots, its [buildings](wiki:buildings) and Build.
+- **Army:** the units you can [recruit](wiki:recruiting) there, and the armies standing in it; click one to
+  select it.
+- **Navy**, in a coastal province only: the ships you can build and refit at its shipyard and military port
+  (see [Ships](wiki:ships)), or what each needs while it has none.
+
+The tab you chose stays chosen as you click your other provinces, and shows Overview where that tab doesn't
+exist. Another country's province shows Overview only.
 
 ## The army and fleet panels
 
@@ -54,6 +64,14 @@ Left-click an army's counter to show the army on the left instead: where it is a
 soldiers, morale, commander, regiments and costs, and for your own armies their orders. See
 [Armies](wiki:armies). A fleet's counter does the same for the fleet (see [Fleets](wiki:fleets)), and a
 battle's marker for the battle, on land or at sea.
+
+## News cards
+
+News from abroad that touches you without naming you (a neighbour's war, an ally's treaty) shows as a card at
+the lower right instead of a pop-up, and the clock keeps running. A card closes by itself after **10
+seconds**, waiting while the game is paused or the pointer is over the cards. Up to four show at once, newest
+on top. Click a card to open the [World log](wiki:world-log), or its **×** to close it. Drag the stack to move
+it out of the way. See [Events](wiki:events).
 
 ## The game menu and Esc
 

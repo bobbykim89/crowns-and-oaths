@@ -103,11 +103,19 @@ test('pressing a button with the mouse does not focus it', () => {
 
 test('F7 switches to the legitimacy mode, its tooltip giving the legend', () => {
   const seen: ActionId[] = []
-  render(<BottomBar state={initialUiState} onAction={(a) => seen.push(a)} />)
+  render(<BottomBar state={initialUiState} regionalMeter onAction={(a) => seen.push(a)} />)
   fireEvent.click(
     screen.getByTitle(
       'Legitimacy (F7) — Our legitimacy in each region we conquered: red at 0, yellow at 50, green at 100. Our homeland and other countries are grey.',
     ),
   )
   expect(seen).toEqual(['mapMode.legitimacy'])
+})
+
+test('the Legitimacy button shows only with a regional meter', () => {
+  const { rerender } = render(<BottomBar state={initialUiState} onAction={() => {}} />)
+  expect(screen.queryByRole('button', { name: 'Legitimacy' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Stability' })).toBeTruthy()
+  rerender(<BottomBar state={initialUiState} regionalMeter onAction={() => {}} />)
+  expect(screen.getByRole('button', { name: 'Legitimacy' })).toBeTruthy()
 })

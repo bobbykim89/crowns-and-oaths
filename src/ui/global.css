@@ -305,6 +305,14 @@ body {
   margin: 2px 0;
 }
 
+/* The province panel's tabs, under its title. */
+.province-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
 /* The province panel's economy sections (layout A). */
 .province-section h3 {
   margin: 14px 0 4px;
@@ -796,6 +804,12 @@ kbd {
   margin: 4px 0;
 }
 
+.trade-edit {
+  margin: 4px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid #3a3f48;
+}
+
 .trade-field {
   display: flex;
   align-items: center;
@@ -905,6 +919,66 @@ kbd {
   background: rgba(27, 29, 34, 0.92);
   color: #f2e6b3;
   pointer-events: none;
+}
+
+/* News from abroad: a stack of cards at the lower right, newest on top, dragged as one. */
+.news-cards {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(300px, 40%);
+  cursor: grab;
+  user-select: none;
+}
+
+.news-cards[hidden] {
+  display: none;
+}
+
+/* A side panel covers the right edge (its width, padding and border), so the cards step left of it. */
+.side-panel ~ .news-cards {
+  right: 405px;
+}
+
+.side-panel.wiki-panel ~ .news-cards {
+  right: 805px;
+}
+
+.news-card {
+  padding: 8px 10px;
+  border-width: 1px;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 40%);
+  cursor: pointer;
+}
+
+.news-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #a9adb6;
+}
+
+.news-card-close {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.news-card-close:hover {
+  color: #f2e6b3;
+}
+
+.news-card-line {
+  margin: 4px 0 0;
 }
 
 /* Picking sea zones for a patrol or raid: a bar at the top of the map with the zones picked and Done. */
@@ -1314,4 +1388,10 @@ kbd {
 
 .war-points-line .negative {
   color: #e07a6a;
+}
+
+/* A dialog's or pop-up's title bar: it drags the dialog. */
+.drag-handle {
+  cursor: move;
+  touch-action: none;
 }

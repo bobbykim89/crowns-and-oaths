@@ -1279,7 +1279,12 @@ test('trade has the spec values', () => {
   })
   expect(trade.merchantGoldPerMonth).toBe(fixed(15))
   expect(trade.tariff).toBe(percent(10))
-  expect(trade.open).toEqual({ monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50) })
+  expect(trade.open).toEqual({
+    monthsOfTax: 1,
+    minGold: fixed(10),
+    domesticShare: percent(50),
+    editShare: percent(50),
+  })
   expect(trade.relationship.start).toBe(fixed(20))
   expect(trade.acceptBelow).toBe(30)
   expect(trade.luxuries.foreignWeight).toBe(fixed(1.5))

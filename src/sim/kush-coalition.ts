@@ -5,7 +5,7 @@ import { mul, ONE } from './fixed'
 import type { GameRules, GameState } from './game'
 import { notify } from './succession'
 import { withTreaty } from './treaties'
-import { touchesPlayer, withLog } from './world-log'
+import { withLog } from './world-log'
 
 // The coalition against a runaway (Kush): once against each country, when a kingdom of the faction grows past
 // its share of the land it started with or claims the throne, or an outsider takes enough of the faction's
@@ -14,8 +14,8 @@ import { touchesPlayer, withLog } from './world-log'
 /**
  * The coalition formed against `country`: every other country of the coalition's faction moves its relation
  * with it by the rule's amount, and each two of them that border each other sign a defensive pact (no
- * cost); logged, with the coalition notice for the player it turns on, or news of the world for a player it
- * touches (a member, or a neighbour or partner of its target); then never again.
+ * cost); logged, with the coalition notice for the player it turns on, or news of the world for a player who
+ * joins it (a neighbour or partner of its target sees it as a news card); then never again.
  */
 export function formCoalition(state: GameState, rules: GameRules, country: string): GameState {
   const rule = rules.factions.coalition
@@ -43,7 +43,7 @@ export function formCoalition(state: GameState, rules: GameRules, country: strin
   s = withLog(s, rules, entry)
   const player = s.player
   if (player === country) return notify(s, { notice: 'coalition', country, faction: rule.faction })
-  if (player === null || !(others.includes(player) || touchesPlayer(s, rules, [country]))) return s
+  if (player === null || !others.includes(player)) return s
   return notify(s, { notice: 'world', country: player, entry: s.log.at(-1)! })
 }
 

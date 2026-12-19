@@ -27,7 +27,9 @@ never take it.
 ## Orders
 
 - **Stop** ends its voyage where it is.
-- **Split** takes half its ships into a new fleet.
+- **Split** opens a list of its ships. Tick the ones to take and press **Split selected**, or **Split in half**
+  to take half its ships, or **Split off deep-water ships** to take its caravels and carracks. Click the admiral
+  line in your fleet's panel to choose who leads it (see [Admirals](wiki:admirals)).
 - **Merge** joins your other idle fleets in the same place into it.
 - **Set home port** makes the port it is docked in home to its ships (see [Ships](wiki:ships)).
 - **Decommission**, beside a caravel or carrack row, turns the most damaged ship of that type back into a cargo

@@ -233,7 +233,9 @@ the right.
   waits the clock is held: the speed shows paused, Space does nothing (its tooltip says "An event is
   waiting") and Esc doesn't close it. Pop-ups always hold the clock until a setting arrives in Phase 14.
   Built in Phase 7b, family **notices** use the same pop-up with one button: a coronation ("Long live King
-  Vilius!"), a succession crisis, a birth, a death in the family, a plot's result.
+  Vilius!"), a succession crisis, a birth, a death in the family, a plot's result. Amended in Phase 15c: world
+  news that touches the player without naming them is a **news card**, not a notice, and doesn't hold the
+  clock (see [As built in Phase 15c](#as-built-in-phase-15c)).
 - **Decisions panel** (C), built in Phase 7a: every decision the player's country could take, with its
   cost and effect and a Take button; one that can't be taken now is greyed, with every reason (such as the
   cooldown's months left) in its tooltip. Built in Phase 7b, the **chronicle** under the decisions lists
@@ -449,3 +451,38 @@ while it's open.
 - Fullscreen, the autosave and the language take effect, and are saved, at once.
 - **Esc** belongs to the screen: it cancels a waiting slot, does nothing while an action is unbound, and
   otherwise goes back to where Settings was opened from.
+
+## As built in Phase 15c
+
+From Update 1's play-testing notes ([Update 1](20-update-1.md#project-15-war-and-interface)).
+
+- **Dragging:** the peace dialog and the event and notice pop-ups drag by their title. A drag may start on a
+  button in the title (a province event's title is one), and the click that ends a drag is swallowed. Each opens
+  centered; the position isn't kept.
+- **The peace dialog on the map:** while it is open, every province the player may take is outlined in the
+  player's color and each ticked one is filled with it (45% alpha), under the borders. Hovering a row highlights
+  its province. Clicking a takeable province ticks or unticks it; any other province click, army, fleet or battle
+  counter, or right-click does nothing. The province panel's × still closes it. A capitulated enemy's dialog
+  opens by itself and its ticks start empty.
+- **Split lists:** Split in the army panel opens a list of its regiments as toggle buttons (not checkboxes, so
+  Space stays the pause key), with **Split selected** (at least one, never all) and **Split in half**. Fleets get
+  the same list with **Split off deep-water ships** as a third button. Split itself is greyed when the army or
+  fleet can't split. A list naming a regiment or ship no longer there is refused.
+- **Leader lists:** the commander line in the army panel and the admiral line in the fleet panel are buttons
+  ("Choose who leads it"). The list shows every hired leader with their stats and army ("Idle" when free), and
+  a last row "No commander" / "No admiral"; it stays open after a choice so the new current row shows.
+- **Province tabs:** the player's own land province has Overview, Buildings, Army and (coastal only) Navy tabs.
+  The chosen tab is kept in the UI state across selections; a province without it shows Overview without
+  forgetting the choice. The Army tab lists the armies standing there, each selecting its army. The Navy tab
+  says what it needs while the province has no shipyard or military port. A foreign province shows Overview with
+  no tab row.
+- **News cards:** world news that touches the player without naming them is logged with no notice; the
+  interface shows each new entry as a card at the lower right for **10 seconds** of real time, newest on top, at
+  most **four**. Its time waits while the player has paused, the game menu is open or the pointer is over the
+  stack; a card closed from under the pointer doesn't leave the next one waiting. Clicking a card opens the
+  World log (unless open) and closes it; × closes it. The stack drags as one and stays where it was dragged.
+  Cards are interface state only: the log the game started or loaded with is never news, so a load shows none.
+  A Kush coalition the player joins stays a notice, never also a card. News that names the player, events,
+  battles and anything with a choice stay pop-ups that hold the clock.
+- **The Legitimacy map mode:** its button shows, and F7 works, only for a country whose faction has a regional
+  meter (Aidmir today).

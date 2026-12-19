@@ -24,6 +24,7 @@ import {
   withProvince,
 } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
+import type { ProvinceTab } from './ui-state'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { provinceEconomyView } from './economy-view'
@@ -221,17 +222,31 @@ test('the panel draws the three sections for a land province', () => {
       owner={land.owner}
       countries={countries}
       economy={economyOf('a')}
+      own
+      tab="buildings"
       onClose={() => {}}
       onCommand={() => {}}
     />,
   )
-  for (const heading of ['Province', 'Produces per month', 'Buildings · 1 of 8 slots']) {
+  expect(screen.getByRole('heading', { name: 'Buildings · 1 of 8 slots' })).toBeTruthy()
+  expect(document.querySelector('.building-list')!.textContent).toBe('Royal palace')
+  cleanup()
+  render(
+    <ProvincePanel
+      province={land}
+      owner={land.owner}
+      countries={countries}
+      economy={economyOf('a')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  for (const heading of ['Province', 'Produces per month']) {
     expect(screen.getByRole('heading', { name: heading })).toBeTruthy()
   }
   expect(screen.getByTestId('province-population').textContent).toBe('Population 150,000')
   expect(screen.getByTestId('province-infrastructure').textContent).toBe('Infrastructure 5 / 5')
   expect(screen.getByTestId('produces-gold').textContent).toBe('Gold +3.4')
-  expect(document.querySelector('.building-list')!.textContent).toBe('Royal palace')
 })
 
 test('unowned land has no Produces section', () => {
@@ -267,7 +282,11 @@ test("hovering the population shows last month's change", () => {
 })
 
 // The test rules' provinces: a is north's capital, e a shore, c south's capital.
-const panelFor = (key: string, game = normal(newGame(testRules(), 1))) => {
+const panelFor = (
+  key: string,
+  game = normal(newGame(testRules(), 1)),
+  tab: ProvinceTab = 'overview',
+) => {
   const onCommand = vi.fn<(command: Command) => void>()
   render(
     <ProvincePanel
@@ -275,6 +294,8 @@ const panelFor = (key: string, game = normal(newGame(testRules(), 1))) => {
       owner={land.owner}
       countries={countries}
       economy={provinceEconomyView(game, testRules(), key, content.text, 'north')}
+      own={game.provinces[key]?.owner === 'north'}
+      tab={tab}
       onClose={() => {}}
       onCommand={onCommand}
     />,
@@ -283,7 +304,7 @@ const panelFor = (key: string, game = normal(newGame(testRules(), 1))) => {
 }
 
 test('Build sends the build command', () => {
-  const onCommand = panelFor('a')
+  const onCommand = panelFor('a', undefined, 'buildings')
   fireEvent.click(screen.getByTestId('build-button-farm'))
   expect(onCommand).toHaveBeenCalledWith({ type: 'build', province: 'a', building: 'farm' })
 })
@@ -292,6 +313,7 @@ test('a greyed Build button does nothing and its tooltip says why', () => {
   const onCommand = panelFor(
     'a',
     setStock(normal(newGame(testRules(), 1)), 'north', 'gold', fixed(10)),
+    'buildings',
   )
   const button = screen.getByTestId('build-button-farm')
   expect(button.getAttribute('aria-disabled')).toBe('true')
@@ -301,7 +323,7 @@ test('a greyed Build button does nothing and its tooltip says why', () => {
 })
 
 test("a building the province can't take shows its reason and no button", () => {
-  panelFor('e')
+  panelFor('e', undefined, 'buildings')
   const row = screen.getByTestId('build-farm')
   expect(row.textContent).toContain('Not on Shore')
   expect(row.classList.contains('unavailable')).toBe(true)
@@ -317,7 +339,7 @@ test('a construction shows a progress bar and the days left', () => {
   if (!r.ok) throw new Error(r.refusal.reason)
   let game = r.state
   for (let i = 0; i < 20; i++) game = runDays(game, 1)
-  panelFor('a', game)
+  panelFor('a', game, 'buildings')
   const construction = screen.getByTestId('construction')
   expect(construction.textContent).toContain('Farm (building, 60 days left)')
   expect(construction.querySelector('[role="progressbar"]')!.getAttribute('aria-valuenow')).toBe(
@@ -334,7 +356,7 @@ test('Raise sends the raise command, and its tooltip shows the cost', () => {
 })
 
 test("another country's province has no Build section or Raise button", () => {
-  panelFor('c')
+  panelFor('c', undefined, 'buildings')
   expect(screen.queryByTestId('raise')).toBeNull()
   expect(screen.queryByTestId('build-farm')).toBeNull()
   expect(screen.queryByText('Build')).toBeNull()
@@ -379,6 +401,8 @@ test("the player's province lists Recruit with each cost on its button; a greyed
       countries={countries}
       economy={provinceEconomyView(game, content.rules, 'leon', content.text, 'leon')}
       recruit={recruit}
+      own
+      tab="army"
       onClose={() => {}}
       onCommand={(c) => commands.push(c)}
     />,
@@ -441,7 +465,9 @@ test("the player's port province shows the shipyard and the military port", () =
   const order = state.navy.orders[0]!
   render(
     <ProvincePanel
-      province={{ ...land, key: 'torvik' }}
+      province={{ ...land, key: 'torvik', features: ['shore'] }}
+      own
+      tab="navy"
       owner="seirone"
       countries={countries}
       economy={provinceEconomyView(state, content.rules, 'torvik', content.text, 'seirone')}
@@ -481,7 +507,9 @@ test('a replacement target at the port capacity greys its + button with why', ()
   if (!set.ok) throw new Error(set.refusal.reason)
   render(
     <ProvincePanel
-      province={{ ...land, key: 'torvik' }}
+      province={{ ...land, key: 'torvik', features: ['shore'] }}
+      own
+      tab="navy"
       owner="seirone"
       countries={countries}
       economy={provinceEconomyView(set.state, content.rules, 'torvik', content.text, 'seirone')}
@@ -505,7 +533,9 @@ test("the shipyard shows the research that shortens its ships, and each order's 
   )
   render(
     <ProvincePanel
-      province={{ ...land, key: 'torvik' }}
+      province={{ ...land, key: 'torvik', features: ['shore'] }}
+      own
+      tab="navy"
       owner="seirone"
       countries={countries}
       economy={provinceEconomyView(game, content.rules, 'torvik', content.text, 'seirone')}
@@ -531,7 +561,9 @@ test('the military port names the research in its capacity', () => {
   )
   render(
     <ProvincePanel
-      province={{ ...land, key: 'torvik' }}
+      province={{ ...land, key: 'torvik', features: ['shore'] }}
+      own
+      tab="navy"
       owner="seirone"
       countries={countries}
       economy={provinceEconomyView(game, content.rules, 'torvik', content.text, 'seirone')}
@@ -668,4 +700,124 @@ test('Cancel asks through onCancelIntegration', () => {
   )
   fireEvent.click(screen.getByTestId('province-cancel-integration'))
   expect(asked).toEqual([['villeas', 'Cancel integrating Villeas? The 75 gold is not refunded.']])
+})
+
+/** Seirone's Torvik, a shore with a shipyard and a military port, on `tab`. */
+function torvikPanel(
+  tab: ProvinceTab,
+  more: Partial<Parameters<typeof ProvincePanel>[0]> = {},
+): { tabs: ProvinceTab[]; armies: string[] } {
+  const game = newGame(content.rules, 1, 'seirone')
+  const tabs: ProvinceTab[] = []
+  const armies: string[] = []
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik', features: ['shore'] }}
+      owner="seirone"
+      countries={countries}
+      economy={provinceEconomyView(game, content.rules, 'torvik', content.text, 'seirone')}
+      recruit={recruitOptions(game, content.rules, 'torvik', 'seirone', content.text)}
+      shipyard={shipyardView(game, content.rules, content.text, 'seirone', 'torvik')}
+      port={militaryPortView(game, content.rules, content.text, 'seirone', 'torvik')}
+      own
+      tab={tab}
+      onTab={(t) => tabs.push(t)}
+      armies={[]}
+      onSelectArmy={(id) => armies.push(id)}
+      onClose={() => {}}
+      onCommand={() => {}}
+      {...more}
+    />,
+  )
+  return { tabs, armies }
+}
+
+const heading = (name: RegExp) => screen.queryByRole('heading', { name })
+
+test('an own coastal province has four tabs, each showing its sections', () => {
+  const { tabs } = torvikPanel('overview')
+  const row = screen.getByTestId('province-tabs')
+  expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual([
+    'Overview',
+    'Buildings',
+    'Army',
+    'Navy',
+  ])
+  expect(screen.getByTestId('province-tab-overview').getAttribute('aria-pressed')).toBe('true')
+  expect(heading(/^Province$/)).toBeTruthy()
+  expect(heading(/^Buildings ·/)).toBeNull()
+  expect(heading(/^Recruit/)).toBeNull()
+  expect(heading(/^Shipyard/)).toBeNull()
+  fireEvent.click(screen.getByTestId('province-tab-navy'))
+  expect(tabs).toEqual(['navy'])
+  cleanup()
+  torvikPanel('buildings')
+  expect(heading(/^Buildings ·/)).toBeTruthy()
+  expect(heading(/^Build$/)).toBeTruthy()
+  expect(heading(/^Province$/)).toBeNull()
+  cleanup()
+  torvikPanel('army')
+  expect(heading(/^Recruit/)).toBeTruthy()
+  expect(heading(/^Armies here$/)).toBeTruthy()
+  expect(heading(/^Buildings ·/)).toBeNull()
+  cleanup()
+  torvikPanel('navy')
+  expect(heading(/^Shipyard/)).toBeTruthy()
+  expect(heading(/^Military port/)).toBeTruthy()
+  expect(heading(/^Recruit/)).toBeNull()
+})
+
+test('a foreign province shows Overview with no tab row', () => {
+  const game = newGame(content.rules, 1, 'seirone')
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'leon' }}
+      owner="leon"
+      countries={countries}
+      economy={provinceEconomyView(game, content.rules, 'leon', content.text, 'seirone')}
+      tab="buildings"
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.queryByTestId('province-tabs')).toBeNull()
+  expect(heading(/^Province$/)).toBeTruthy()
+  expect(heading(/^Buildings ·/)).toBeNull()
+})
+
+test('a kept tab the province lacks shows Overview without changing the choice', () => {
+  // Inland: no Navy tab.
+  const { tabs } = torvikPanel('navy', { province: { ...land, key: 'torvik', features: [] } })
+  expect(screen.queryByTestId('province-tab-navy')).toBeNull()
+  expect(screen.getByTestId('province-tab-overview').getAttribute('aria-pressed')).toBe('true')
+  expect(heading(/^Province$/)).toBeTruthy()
+  expect(heading(/^Shipyard/)).toBeNull()
+  expect(tabs).toEqual([])
+})
+
+test('the Navy tab says what to build when a building is missing', () => {
+  torvikPanel('navy', { shipyard: null, port: null })
+  expect(screen.getByTestId('shipyard-needed').textContent).toBe(
+    'Needs a shipyard: build one on the Buildings tab',
+  )
+  expect(screen.getByTestId('port-needed').textContent).toBe(
+    'Needs a military port: build one on the Buildings tab',
+  )
+  cleanup()
+  torvikPanel('navy')
+  expect(screen.queryByTestId('shipyard-needed')).toBeNull()
+  expect(screen.queryByTestId('port-needed')).toBeNull()
+})
+
+test('the Army tab lists the armies standing there and selects one', () => {
+  const { armies } = torvikPanel('army', {
+    armies: [{ id: 'army-1', title: 'Army 1 of Seirone', soldiersText: '6,000' }],
+  })
+  const button = screen.getByTestId('province-army-army-1')
+  expect(button.textContent).toBe('Army 1 of Seirone · 6,000')
+  fireEvent.click(button)
+  expect(armies).toEqual(['army-1'])
+  cleanup()
+  torvikPanel('army')
+  expect(screen.getByText('No armies here')).toBeTruthy()
 })

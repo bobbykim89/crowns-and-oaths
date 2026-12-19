@@ -6,6 +6,7 @@ import {
   emptyLedger,
   fixed,
   newGame,
+  editCost,
   openingCost,
   percent,
   routeNeed,
@@ -145,6 +146,42 @@ test('the Open button names the cost and greys with the reason for the draft', (
   )
   const domestic = view(g, { kind: 'domestic', province: 'seirone' }).newRoute.open
   expect(domestic.command).toEqual({ type: 'openDomesticRoute', province: 'seirone' })
+})
+
+test("the route editor names the edit's cost and greys with the reason", () => {
+  const g = opened()
+  // Closed: the row offers Edit with its good and direction to start from.
+  expect(view(g).routes[0]!.edit).toEqual({ good: 'luxuries', direction: 'buy' })
+  expect(view(g).routes[0]!.editor).toBeNull()
+  const editing = (good: 'luxuries' | 'food', direction: 'buy' | 'sell') =>
+    tradeView(g, rules, player, text, buyLuxuries, { route: 'route-1', good, direction }).routes[0]!
+      .editor!
+  const cost = text.number(toNumber(editCost(g, rules, player)), { decimals: 0 })
+  const same = editing('luxuries', 'buy')
+  expect(same.good).toBe('luxuries')
+  expect(same.direction).toBe('buy')
+  expect(same.goods.map((x) => x.id)).toEqual([
+    'food',
+    'goods',
+    'minerals',
+    'equipment',
+    'luxuries',
+    'coal',
+  ])
+  expect(same.apply.label).toBe(`Change: ${cost} gold`)
+  expect(same.apply.testId).toBe('trade-edit-apply-route-1')
+  expect(same.apply.disabled).toBe('No change')
+  const food = editing('food', 'sell')
+  expect(food.apply.disabled).toBeNull()
+  expect(food.apply.command).toEqual({
+    type: 'editRoute',
+    route: 'route-1',
+    good: 'food',
+    direction: 'sell',
+  })
+  // A domestic route has no Edit.
+  const home = act(start(), { type: 'openDomesticRoute', province: 'seirone' })
+  expect(view(home).routes[0]!.edit).toBeNull()
 })
 
 test('the partner list offers every other country awake, then each of our provinces as domestic', () => {

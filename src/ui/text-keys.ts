@@ -232,6 +232,10 @@ export const UI_TEXT = {
   econTax: 'ui.econ.tax',
   econCorruption: 'ui.econ.corruption',
   provinceSectionBuild: 'ui.province.sectionBuild',
+  provinceArmiesHere: 'ui.province.armiesHere',
+  provinceNoArmies: 'ui.province.noArmies',
+  provinceNeedsShipyard: 'ui.province.needsShipyard',
+  provinceNeedsMilitaryPort: 'ui.province.needsMilitaryPort',
   provinceConstructing: 'ui.province.constructing',
   provinceInfrastructureProject: 'ui.province.infrastructureProject',
   buildButton: 'ui.build.button',
@@ -495,6 +499,8 @@ export const UI_TEXT = {
   logOnlyTouching: 'ui.log.onlyTouching',
   logEmpty: 'ui.log.empty',
   noticeWorldTitle: 'ui.notice.world.title',
+  // News cards: world news touching the player, at the lower right.
+  newsClose: 'ui.news.close',
   // Questions another country puts to the player in a war.
   askCallTitle: 'ui.ask.callToArms.title',
   askCallBody: 'ui.ask.callToArms.body',
@@ -604,6 +610,11 @@ export const UI_TEXT = {
   navyAdmiralHeading: 'ui.navy.panelText.admiralHeading',
   navyCostsHeading: 'ui.navy.panelText.costsHeading',
   navySplitTip: 'ui.navy.panelText.splitTip',
+  navySplitNone: 'ui.navy.refusal.splitNone',
+  navySplitAll: 'ui.navy.refusal.splitAll',
+  navySplitSelected: 'ui.navy.panelText.splitSelected',
+  navySplitHalf: 'ui.navy.panelText.splitHalf',
+  navySplitDeep: 'ui.navy.panelText.splitDeep',
   navyDecommission: 'ui.navy.fleet.decommission',
   navyScrap: 'ui.navy.fleet.scrap',
   navyDecommissionTip: 'ui.navy.panelText.decommissionTip',
@@ -919,6 +930,10 @@ export const UI_TEXT = {
   tradeAddMerchant: 'ui.trade.addMerchant',
   tradeRemoveMerchant: 'ui.trade.removeMerchant',
   tradeOpen: 'ui.trade.open',
+  tradeEdit: 'ui.trade.edit',
+  tradeEditApply: 'ui.trade.editApply',
+  tradeEditTooltip: 'ui.trade.editTooltip',
+  tradeEditApplyTooltip: 'ui.trade.editApplyTooltip',
   tradeStopTooltip: 'ui.trade.stopTooltip',
   tradeResumeTooltip: 'ui.trade.resumeTooltip',
   tradeCloseTooltip: 'ui.trade.closeTooltip',
@@ -938,6 +953,8 @@ export const UI_TEXT = {
   tradeAlreadyStopped: 'ui.trade.alreadyStopped',
   tradeNotStopped: 'ui.trade.notStopped',
   tradeLastMerchant: 'ui.trade.lastMerchant',
+  tradeEditDomestic: 'ui.trade.editDomestic',
+  tradeUnchanged: 'ui.trade.unchanged',
   // Refusals of the military commands.
   militaryNotOwned: 'ui.military.refusal.notOwned',
   militaryInRevolt: 'ui.military.refusal.inRevolt',
@@ -1019,6 +1036,9 @@ export const UI_TEXT = {
   militaryNotMoving: 'ui.military.refusal.notMoving',
   militaryNothingToMerge: 'ui.military.refusal.nothingToMerge',
   militaryTooSmallToSplit: 'ui.military.refusal.tooSmallToSplit',
+  militarySplitNone: 'ui.military.refusal.splitNone',
+  militarySplitAll: 'ui.military.refusal.splitAll',
+  militaryNotInArmy: 'ui.military.refusal.notInArmy',
   militaryNoCandidate: 'ui.military.refusal.noCandidate',
   militaryNoCommander: 'ui.military.refusal.noCommander',
   militaryNotAssigned: 'ui.military.refusal.notAssigned',
@@ -1134,6 +1154,10 @@ export const UI_TEXT = {
   militaryWeakAgainst: 'ui.military.recruit.weakAgainst',
   militarySplit: 'ui.military.panel.split',
   militarySplitTip: 'ui.military.panel.splitTip',
+  militaryLeaderIdle: 'ui.military.panel.leaderIdle',
+  militaryLeaderTip: 'ui.military.panel.leaderTip',
+  militarySplitSelected: 'ui.military.panel.splitSelected',
+  militarySplitHalf: 'ui.military.panel.splitHalf',
   militaryMerge: 'ui.military.panel.merge',
   militaryMergeTip: 'ui.military.panel.mergeTip',
   militaryStop: 'ui.military.panel.stop',
@@ -1227,6 +1251,9 @@ export const NAVY_REASON_KEYS = [
     'notMoving',
     'nothingToMerge',
     'tooSmallToSplit',
+    'splitNone',
+    'splitAll',
+    'notInFleet',
     'allOneKind',
     'deepSea',
     'noSeaPath',
@@ -1403,6 +1430,10 @@ export type ResourceId = (typeof RESOURCE_IDS)[number]
 
 /** What an action does, as the Hotkeys table shows it. */
 export const actionNameKey = (action: ActionId) => `action.${action}.name`
+/** A province panel tab's name. */
+export const provinceTabKey = (tab: 'overview' | 'buildings' | 'army' | 'navy'): string =>
+  `ui.province.tab.${tab}`
+
 export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
 /** A group of keys on the Settings screen, e.g. "The map". */
 export const settingsGroupKey = (group: ActionGroupId) => `ui.settings.${group}`

@@ -2,13 +2,14 @@
 title: Armies
 topic: army
 order: 1
-keywords: army, armies, counter, move, march, right-click, shift, path, split, merge, stop, disband, regiment, military panel, retreat, retreating
+keywords: army, armies, counter, move, march, right-click, shift, path, split, merge, stop, disband, regiment, military panel, retreat, retreating, split selected, split in half
 ---
 
 An army is one or more [regiments](wiki:units) of one country standing in one province, with at most one
 [commander](wiki:commanders). Every country starts with standing armies, and every army shows on the map as a
 counter: its country's stripe, its soldiers, and its morale as a bar underneath. Hovering a counter shows the
-army's units, soldiers, morale, commander and what it's doing. Several armies in one province stand side by
+army's units, soldiers, morale, commander and what it's doing. Click the commander line in your army's panel
+to choose who leads it (see [Commanders](wiki:commanders)). Several armies in one province stand side by
 side. Armies are named Army 1, Army 2 and so on, by the lowest free number.
 
 ## Selecting and moving
@@ -44,7 +45,9 @@ takes 5% for each 10% short. A light infantry army crosses plains in 10 days.
 - **Stop** ends the march once the army finishes the step it is on.
 - **Merge** joins your other idle armies in the province into this one. Its commander stays; the others'
   become unassigned.
-- **Split** divides it into two, half the regiments each, alternating by unit.
+- **Split** opens a list of the army's regiments. Tick the ones to take and press **Split selected**: they
+  march off as a new army, at least one and never all. **Split in half** divides it in two instead, half the
+  regiments each, alternating by unit. The commander stays with the old army.
 - **Disband** sends it home: its soldiers go back to the [manpower](wiki:manpower) pool.
 
 An army left standing where it may no longer be, because an alliance ended, goes at once to your nearest

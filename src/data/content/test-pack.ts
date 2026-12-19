@@ -436,7 +436,7 @@ export const TEST_TRADE = {
   values: { food: 0.05, goods: 1, minerals: 0.1, equipment: 0.2, luxuries: 0.1, coal: 0.2 },
   merchantGoldPerMonth: 15,
   tariffPercent: 10,
-  open: { monthsOfTax: 1, minGold: 10, domesticPercent: 50 },
+  open: { monthsOfTax: 1, minGold: 10, domesticPercent: 50, editPercent: 50 },
   relationship: { start: 20, growth: 1, growthPerMore: 0.5, decline: 1, customsUnionPercent: 50 },
   acceptBelow: 30,
   food: { spareAboveDays: 60, wantedUpToDays: 90 },

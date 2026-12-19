@@ -30,7 +30,7 @@ import {
   type ShipType,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
-import { commanderText } from './military-view'
+import { commanderText, type LeaderChoice } from './military-view'
 import { researchNotes } from './research-view'
 import {
   NAVY_DOING_RETREATING,
@@ -74,6 +74,12 @@ export interface FleetView {
    * 'convoy:<route>' and 'join:<operation>' order at once. Each refusal is the greyed reason, or null.
    */
   operationMenu: readonly { id: string; label: string; refusal: string | null }[]
+  /** Every hired admiral, in hiring order, then No admiral; null for another country's fleet. */
+  admirals: LeaderChoice[] | null
+  /** Each ship, in the fleet's order, for Split's list: "Caravel", "Hull 20 / 20". Null for another country's. */
+  splitList: { id: string; text: string; hullText: string }[] | null
+  /** Why the deep-water ships can't split off from the galleys, or null; null for another country's too. */
+  splitDeep: string | null
   /** Empty for another country's fleet. Each refusal is the greyed reason, or null. */
   actions: readonly {
     id: 'split' | 'merge' | 'stop' | 'setHome'
@@ -456,6 +462,18 @@ export function fleetView(
     research: researchNotes(game, rules, fleet.country, ['warship.upkeep'], text),
     operation: op ? operationText(game, text, op) : null,
     operationMenu: own ? operationMenu(game, rules, text, fleet, op) : [],
+    admirals: own ? admiralChoices(game, rules, fleet, text, refusal) : null,
+    splitList: own
+      ? fleet.ships.map((s) => ({
+          id: s.id,
+          text: t(shipNameKey(s.type)),
+          hullText: t(UI_TEXT.navyFleetHull, {
+            hull: whole(text, s.hull),
+            max: whole(text, shipOf(rules, s.type).hull),
+          }),
+        }))
+      : null,
+    splitDeep: own ? refusal({ type: 'splitFleet', fleet: id, deepWater: true }) : null,
     actions: own
       ? [
           {
@@ -482,6 +500,44 @@ export function fleetView(
       : [],
     own,
   }
+}
+
+/** The player's admirals for `fleet`'s list, each with where they lead and what choosing them sends. */
+function admiralChoices(
+  game: GameState,
+  rules: GameRules,
+  fleet: Fleet,
+  text: Text,
+  refusal: (command: Command) => string | null,
+): LeaderChoice[] {
+  const rows = (game.navy.admirals[fleet.country] ?? []).map((a): LeaderChoice => {
+    const leading = Object.values(game.navy.fleets).find((f) => f.admiral === a.id)
+    const current = leading?.id === fleet.id
+    const command: Command | null = current
+      ? null
+      : { type: 'assignAdmiral', admiral: a.id, fleet: fleet.id }
+    return {
+      id: a.id,
+      text: commanderText(text, rules, game, a),
+      where: leading ? fleetTitle(game, text, leading) : text.t(UI_TEXT.militaryLeaderIdle),
+      current,
+      command,
+      refusal: command ? refusal(command) : null,
+    }
+  })
+  const none: Command | null =
+    fleet.admiral === null ? null : { type: 'unassignAdmiral', admiral: fleet.admiral }
+  return [
+    ...rows,
+    {
+      id: null,
+      text: text.t(UI_TEXT.navyNoAdmiral),
+      where: '',
+      current: fleet.admiral === null,
+      command: none,
+      refusal: none ? refusal(none) : null,
+    },
+  ]
 }
 
 /** A fleet counter's tooltip: title, ships, hull, morale, admiral, where and supplies. Empty when gone. */

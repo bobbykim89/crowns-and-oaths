@@ -73,6 +73,8 @@ export function FactionSelect({ content, MapComponent, onPlay, onBack }: Faction
           trade={NO_TRADE}
           selectedProvinceId={null}
           picked={picked}
+          peace={null}
+          highlightProvinceId={null}
           inputBlocked={false}
           cover={NO_COVER}
           onAction={none}

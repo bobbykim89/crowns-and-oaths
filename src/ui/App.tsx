@@ -22,11 +22,14 @@ import {
   cedeProvince,
   dominanceOf,
   fireEvent,
+  hasRegionalMeter,
   relationOf,
   toNumber,
   wholePoints,
   type GameState,
   warById,
+  sideIn,
+  takeable,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
 import { countryColorMap } from '../render/map-modes'
@@ -55,6 +58,7 @@ import {
   militaryPanelView,
   militaryRefusalText,
   armyOrder,
+  provinceArmies,
   recruitOptions,
 } from './military-view'
 import { buildLibrary } from '../wiki/library'
@@ -101,6 +105,7 @@ import {
   withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
+import { NewsStack } from './NewsCards'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -221,6 +226,10 @@ export function App({
   const owedRef = useRef(owed)
   owedRef.current = owed
   const peaceWar = owed?.id ?? state.peaceWar
+  // A capitulated enemy's dialog opens by itself: the UI state follows it, so its ticks start empty.
+  useEffect(() => {
+    if (owed !== null && state.peaceWar !== owed.id) dispatch({ type: 'openPeace', war: owed.id })
+  }, [owed, state.peaceWar])
   const countryColors = useMemo(() => countryColorMap(content.map.countries), [content.map])
   const warBox = warBoxView(game, content.rules, countryColors, player, content.text)
   // e2e builds only: a test fires an event for the player on demand.
@@ -272,6 +281,28 @@ export function App({
   )
   // The map's stability shades change only on a 1st or when a building stands: keyed on what they read.
   const provinceIds = useMemo(() => new Map(map.provinces.map((p) => [p.key, p.id])), [map])
+  // The open peace dialog's takeable provinces, by key, or null with none open: the map outlines them, fills
+  // the ticked ones in the player's color, and a click on one ticks it.
+  const peaceOpen = peaceWar === null ? undefined : warById(game, peaceWar)
+  const peaceSide = peaceOpen ? sideIn(peaceOpen, player) : null
+  const peaceKeys = useMemo(
+    () => (peaceOpen && peaceSide ? takeable(game, content.rules, peaceOpen, peaceSide) : null),
+    [game, content, peaceOpen, peaceSide],
+  )
+  const peaceRef = useRef(peaceKeys)
+  peaceRef.current = peaceKeys
+  const peaceColor = countryColors.get(player) ?? 0xffffff
+  const peaceOnMap = useMemo(() => {
+    if (peaceKeys === null) return null
+    const ids = (keys: readonly string[]) => new Set(keys.flatMap((k) => provinceIds.get(k) ?? []))
+    const filled = state.peaceTicked.filter((k) => peaceKeys.includes(k))
+    return { outlined: ids(peaceKeys), filled: ids(filled), color: peaceColor }
+  }, [peaceKeys, state.peaceTicked, provinceIds, peaceColor])
+  // The peace dialog's row under the pointer, lit on the map.
+  const [peaceHover, setPeaceHover] = useState<number | null>(null)
+  useEffect(() => {
+    if (peaceWar === null) setPeaceHover(null)
+  }, [peaceWar])
   const shadesKey = stabilitySignature(game)
   const gameRef = useRef(game)
   gameRef.current = game
@@ -393,6 +424,8 @@ export function App({
   const mapAreaRef = useRef<HTMLElement>(null)
   const mapCover = useMapCover(mapAreaRef)
 
+  // Only a faction with a regional meter (Aidmir) has a Legitimacy map mode: its button and F7.
+  const regionalMeter = hasRegionalMeter(content.rules, player)
   // The one entry point for actions, from the keyboard and from every button alike.
   const handleAction = useCallback(
     (action: ActionId) => {
@@ -400,6 +433,7 @@ export function App({
         if (action === 'menu.escape') setCancelling(null)
         return
       }
+      if (action === 'mapMode.legitimacy' && !regionalMeter) return
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
       if (action === 'speed.pause' && heldRef.current) return
@@ -414,7 +448,7 @@ export function App({
       }
       dispatch({ type: 'action', action })
     },
-    [windowApi, content],
+    [windowApi, content, regionalMeter],
   )
   // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
@@ -430,10 +464,17 @@ export function App({
     if (noticeTimer.current !== null) clearTimeout(noticeTimer.current)
     noticeTimer.current = setTimeout(() => setNotice(null), NOTICE_MS)
   }, [])
-  // While picking zones, a click on a sea zone picks it (a raid or landing support starts at once) and selects
-  // nothing.
+  // While the peace dialog is open, a click on a province it can take ticks it, and selects nothing. While
+  // picking zones, a click on a sea zone picks it (a raid or landing support starts at once) and selects nothing.
   const handleProvinceClick = useCallback(
     (provinceId: number | null) => {
+      if (peaceRef.current !== null) {
+        const key = map.provinces.find((p) => p.id === provinceId)?.key
+        if (key !== undefined && peaceRef.current.includes(key)) {
+          dispatch({ type: 'peaceToggle', province: key })
+        }
+        return
+      }
       const picking = stateRef.current.picking
       if (!picking) return dispatch({ type: 'select', provinceId })
       const zone = map.provinces.find((p) => p.id === provinceId && p.kind === 'sea')
@@ -619,29 +660,46 @@ export function App({
   )
   const mapFleetClick = useCallback(
     (fleet: string) =>
-      stateRef.current.picking
-        ? pickUnder(gameRef.current.navy.fleets[fleet]?.place)
-        : handleFleetClick(fleet),
+      peaceRef.current !== null
+        ? undefined
+        : stateRef.current.picking
+          ? pickUnder(gameRef.current.navy.fleets[fleet]?.place)
+          : handleFleetClick(fleet),
     [pickUnder, handleFleetClick],
   )
   const mapNavalBattleClick = useCallback(
     (battle: string) =>
-      stateRef.current.picking
-        ? pickUnder(gameRef.current.navy.battles[battle]?.zone)
-        : handleNavalBattleClick(battle),
+      peaceRef.current !== null
+        ? undefined
+        : stateRef.current.picking
+          ? pickUnder(gameRef.current.navy.battles[battle]?.zone)
+          : handleNavalBattleClick(battle),
     [pickUnder, handleNavalBattleClick],
   )
+  // While the peace dialog is open, a counter on a province that can be taken ticks it, as the province would:
+  // the army that took it stands where the player clicks.
+  const peaceTickUnder = useCallback((province: string | undefined) => {
+    if (province !== undefined && peaceRef.current?.includes(province)) {
+      dispatch({ type: 'peaceToggle', province })
+    }
+  }, [])
   const mapArmyClick = useCallback(
     (army: string) => {
+      if (peaceRef.current !== null) {
+        return peaceTickUnder(gameRef.current.military.armies[army]?.province)
+      }
       if (!stateRef.current.picking) handleArmyClick(army)
     },
-    [handleArmyClick],
+    [handleArmyClick, peaceTickUnder],
   )
   const mapBattleClick = useCallback(
     (battle: string) => {
+      if (peaceRef.current !== null) {
+        return peaceTickUnder(gameRef.current.military.battles[battle]?.province)
+      }
       if (!stateRef.current.picking) handleBattleClick(battle)
     },
-    [handleBattleClick],
+    [handleBattleClick, peaceTickUnder],
   )
   // The counter under the mouse, and the window point under it where its tooltip shows.
   const [counterHover, setCounterHover] = useState<{ id: string; x: number; y: number } | null>(
@@ -687,6 +745,7 @@ export function App({
             : counterTooltip(game, content.rules, counterHover.id, content.text)
   const handleRightClick = useCallback(
     (provinceId: number | null, shift: boolean) => {
+      if (peaceRef.current !== null) return
       const to = map.provinces.find((p) => p.id === provinceId)
       const fleetId = stateRef.current.selectedFleet
       const fleet = fleetId === null ? undefined : gameRef.current.navy.fleets[fleetId]
@@ -767,7 +826,7 @@ export function App({
               held={held}
               onAction={handleAction}
             />
-            <main className="map-area" ref={mapAreaRef}>
+            <main className="map-area" ref={mapAreaRef} data-drag-area>
               <MapComponent
                 map={map}
                 home={home}
@@ -777,11 +836,13 @@ export function App({
                 dominance={dominance}
                 legitimacy={legitimacy}
                 picked={picked}
+                peace={peaceOnMap}
+                highlightProvinceId={peaceHover}
                 owners={owners}
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || peaceWar !== null || asking || cancelling !== null}
+                inputBlocked={state.menuOpen || asking || cancelling !== null}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -877,9 +938,18 @@ export function App({
                   shipyard={shipyardView(game, content.rules, content.text, player, selected.key)}
                   port={militaryPortView(game, content.rules, content.text, player, selected.key)}
                   colony={colonyView(game, content.rules, content.text, player, selected.key)}
-                  onClose={() => handleProvinceClick(null)}
+                  onClose={() => dispatch({ type: 'select', provinceId: null })}
                   onCommand={(command) => apply(player, command)}
                   onCancelIntegration={(province, confirm) => setCancelling({ province, confirm })}
+                  own={selectedOwner === player && selected.kind === 'land'}
+                  tab={state.provinceTab}
+                  onTab={(tab) => dispatch({ type: 'provinceTab', tab })}
+                  armies={
+                    selected.kind === 'land'
+                      ? provinceArmies(game, content.rules, selected.key, content.text, player)
+                      : null
+                  }
+                  onSelectArmy={handleArmyClick}
                 />
               )}
               {state.openPanel === 'wiki' ? (
@@ -915,9 +985,23 @@ export function App({
                 />
               ) : state.openPanel === 'trade' ? (
                 <TradePanel
-                  view={tradeView(game, content.rules, player, content.text, state.tradeDraft)}
+                  view={tradeView(
+                    game,
+                    content.rules,
+                    player,
+                    content.text,
+                    state.tradeDraft,
+                    state.routeEdit,
+                  )}
                   onDraft={(draft) => dispatch({ type: 'tradeDraft', draft })}
-                  onCommand={(command) => apply(player, command)}
+                  onEdit={(edit) => dispatch({ type: 'routeEdit', edit })}
+                  onCommand={(command) => {
+                    // A change made closes its editor.
+                    const done = apply(player, command).ok
+                    if (done && command.type === 'editRoute') {
+                      dispatch({ type: 'routeEdit', edit: null })
+                    }
+                  }}
                   onClose={() => handleAction('panel.trade')}
                 />
               ) : state.openPanel === 'military' ? (
@@ -1020,6 +1104,11 @@ export function App({
                   player={player}
                   war={peaceWar}
                   locked={owed !== null && owed.id === peaceWar}
+                  ticked={state.peaceTicked}
+                  onToggle={(province) => dispatch({ type: 'peaceToggle', province })}
+                  onHover={(province) =>
+                    setPeaceHover(province === null ? null : (provinceIds.get(province) ?? null))
+                  }
                   onOffer={(offer) => {
                     if (apply(player, { type: 'offerPeace', ...offer }).ok) {
                       dispatch({ type: 'closePeace' })
@@ -1030,13 +1119,22 @@ export function App({
               )}
               {popup && (
                 <EventPopup
+                  key={popup.instance}
                   view={popup}
                   onCommand={(command) => apply(player, command)}
                   onSelectProvince={selectProvinceByKey}
                 />
               )}
+              <NewsStack
+                game={game}
+                frames={frames}
+                running={!state.paused && !state.menuOpen}
+                onOpenLog={() => {
+                  if (stateRef.current.openPanel !== 'worldLog') handleAction('panel.worldLog')
+                }}
+              />
             </main>
-            <BottomBar state={state} onAction={handleAction} />
+            <BottomBar state={state} regionalMeter={regionalMeter} onAction={handleAction} />
           </div>
           {state.menuOpen && state.menuScreen === 'save' && (
             <SaveDialog

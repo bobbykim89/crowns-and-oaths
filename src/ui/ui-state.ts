@@ -26,6 +26,16 @@ export type TradeDraft =
   | { kind: 'international'; partner: string | null; good: TradeGood; direction: 'buy' | 'sell' }
   | { kind: 'domestic'; province: string }
 
+/** The province panel's tabs; Overview is the only one for a province not the player's. */
+export type ProvinceTab = 'overview' | 'buildings' | 'army' | 'navy'
+
+/** An international route's good and direction as its editor has them, before Change. */
+export interface RouteEdit {
+  route: string
+  good: TradeGood
+  direction: 'buy' | 'sell'
+}
+
 export interface UiState {
   /** The side panel on the right, if one is open. */
   openPanel: PanelId | null
@@ -51,8 +61,14 @@ export interface UiState {
   diplomacyTarget: string | null
   /** The Trade panel's new route; kept while it is closed. */
   tradeDraft: TradeDraft
+  /** The province panel's chosen tab, kept from one province to the next. */
+  provinceTab: ProvinceTab
+  /** The Trade panel's open route editor, or null. */
+  routeEdit: RouteEdit | null
   /** The war whose peace dialog is open over the map, or null. */
   peaceWar: string | null
+  /** The provinces ticked in the open peace dialog, from its rows or the map; empty while it's closed. */
+  peaceTicked: readonly string[]
   /** Picking sea zones on the map for a fleet's patrol (any number), raid or landing support (one), or null. */
   picking: Picking | null
 }
@@ -83,7 +99,10 @@ export function createInitialUiState(wikiStart: string): UiState {
     wiki: initialWikiNav(wikiStart),
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
+    routeEdit: null,
+    provinceTab: 'overview',
     peaceWar: null,
+    peaceTicked: [],
     picking: null,
   }
 }
@@ -108,11 +127,17 @@ export type UiEvent =
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
   | { type: 'tradeDraft'; draft: TradeDraft }
+  /** Shows a tab of the province panel. */
+  | { type: 'provinceTab'; tab: ProvinceTab }
+  /** Opens the route editor, changes what it has, or (null) closes it. */
+  | { type: 'routeEdit'; edit: RouteEdit | null }
   /** Opens the peace dialog for one war, pausing the game; and closes it. */
   | { type: 'openPeace'; war: string }
   /** Pauses the game, as the year 500 does. */
   | { type: 'pause' }
   | { type: 'closePeace' }
+  /** Ticks a province in the open peace dialog, or unticks it. */
+  | { type: 'peaceToggle'; province: string }
   /** Starts picking sea zones for `fleet`'s patrol or raid. */
   | { type: 'pickStart'; kind: 'patrol' | 'raid' | 'support'; fleet: string }
   /** A sea zone clicked while picking: a patrol toggles it; a raid's or landing support's one zone ends picking. */
@@ -175,12 +200,28 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (event.type === 'tradeDraft') {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
   }
+  if (event.type === 'provinceTab') {
+    return state.menuOpen || state.provinceTab === event.tab
+      ? state
+      : { ...state, provinceTab: event.tab }
+  }
+  if (event.type === 'routeEdit') {
+    return state.menuOpen ? state : { ...state, routeEdit: event.edit }
+  }
   if (event.type === 'openPeace') {
-    return state.menuOpen ? state : { ...state, peaceWar: event.war, paused: true }
+    return state.menuOpen ? state : { ...state, peaceWar: event.war, peaceTicked: [], paused: true }
   }
   if (event.type === 'pause') return state.paused ? state : { ...state, paused: true }
   if (event.type === 'closePeace') {
-    return state.peaceWar !== null ? { ...state, peaceWar: null } : state
+    return state.peaceWar !== null ? { ...state, peaceWar: null, peaceTicked: [] } : state
+  }
+  if (event.type === 'peaceToggle') {
+    if (state.menuOpen || state.peaceWar === null) return state
+    const ticked = state.peaceTicked
+    const peaceTicked = ticked.includes(event.province)
+      ? ticked.filter((p) => p !== event.province)
+      : [...ticked, event.province]
+    return { ...state, peaceTicked }
   }
   if (event.type === 'pickStart') {
     return state.menuOpen
@@ -232,7 +273,10 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (speed) return withSpeed(state, speed)
   if (action === 'speed.up') return withSpeed(state, Math.min(5, state.speed + 1) as Speed)
   if (action === 'speed.down') return withSpeed(state, Math.max(1, state.speed - 1) as Speed)
-  if (action === 'speed.pause') return { ...state, paused: !state.paused }
+  // The peace dialog keeps the clock stopped: Space and Play wait until it closes.
+  if (action === 'speed.pause') {
+    return state.peaceWar !== null ? state : { ...state, paused: !state.paused }
+  }
 
   return state
 }
@@ -273,7 +317,7 @@ export function openDiplomacy(state: UiState, country: string): UiState {
  */
 function escape(state: UiState): UiState {
   if (state.picking !== null) return { ...state, picking: null }
-  if (state.peaceWar !== null) return { ...state, peaceWar: null }
+  if (state.peaceWar !== null) return { ...state, peaceWar: null, peaceTicked: [] }
   if (state.openPanel !== null) return { ...state, openPanel: null }
   if (state.selectedNavalBattle !== null) return { ...state, selectedNavalBattle: null }
   if (state.selectedFleet !== null) return { ...state, selectedFleet: null }

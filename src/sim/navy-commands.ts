@@ -49,8 +49,11 @@ export type NavyCommand =
   | { type: 'stopFleet'; fleet: string }
   /** Every other idle fleet of the country in the same place joins this one. */
   | { type: 'mergeFleets'; fleet: string }
-  /** Halves the fleet; with `deepWater`, its ships that cross deep water split off from its galleys. */
-  | { type: 'splitFleet'; fleet: string; deepWater?: boolean }
+  /**
+   * Halves the fleet; with `deepWater`, its ships that cross deep water split off from its galleys; with
+   * `ships`, those split off and the rest stay.
+   */
+  | { type: 'splitFleet'; fleet: string; deepWater?: boolean; ships?: readonly string[] }
   | { type: 'hireAdmiral'; candidate: string }
   /** Puts an admiral on a fleet; a fleet that has one swaps them. */
   | { type: 'assignAdmiral'; admiral: string; fleet: string }
@@ -246,6 +249,15 @@ function fleetProblem(
     case 'mergeFleets':
       return mergeable(state, fleet).length > 0 ? null : refuse('ui.navy.refusal.nothingToMerge')
     case 'splitFleet': {
+      const listed = command.ships
+      if (listed !== undefined) {
+        if (command.deepWater) return refuse('ui.navy.refusal.notInFleet')
+        if (fleet.ships.length <= 1) return refuse('ui.navy.refusal.tooSmallToSplit')
+        if (listed.length === 0) return refuse('ui.navy.refusal.splitNone')
+        const ids = new Set(fleet.ships.map((s) => s.id))
+        if (!listed.every((id) => ids.has(id))) return refuse('ui.navy.refusal.notInFleet')
+        return new Set(listed).size >= ids.size ? refuse('ui.navy.refusal.splitAll') : null
+      }
       if (command.deepWater) {
         const deep = fleet.ships.filter((s) => shipOf(rules, s.type).deepWater).length
         return deep > 0 && deep < fleet.ships.length ? null : refuse('ui.navy.refusal.allOneKind')
@@ -565,12 +577,13 @@ export function applyNavyCommand(
       const sorted = [...fleet.ships].sort((a, b) => order(a.type) - order(b.type))
       const share = moraleShare(rules, [fleet])
       const deep = (ship: (typeof sorted)[number]) => shipOf(rules, ship.type).deepWater
-      const keptShips = command.deepWater
-        ? fleet.ships.filter((s) => !deep(s))
-        : sorted.filter((_, i) => i % 2 === 0)
-      const splitShips = command.deepWater
-        ? fleet.ships.filter(deep)
-        : sorted.filter((_, i) => i % 2 === 1)
+      const listed = command.ships
+      const leaves = (ship: (typeof sorted)[number], i: number) =>
+        listed ? listed.includes(ship.id) : command.deepWater ? deep(ship) : i % 2 === 1
+      // A list or a deep-water split keeps the fleet's order; halving goes by type.
+      const ships = listed || command.deepWater ? fleet.ships : sorted
+      const keptShips = ships.filter((s, i) => !leaves(s, i))
+      const splitShips = ships.filter(leaves)
       const kept: Fleet = {
         ...fleet,
         ships: keptShips,

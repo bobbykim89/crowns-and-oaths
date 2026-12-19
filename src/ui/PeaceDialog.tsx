@@ -14,6 +14,7 @@ import { GameButton } from './GameButton'
 import { UI_TEXT } from './text-keys'
 import { peaceDialogView } from './war-view'
 import { WikiLink } from './wiki-link'
+import { useDrag } from './use-drag'
 
 interface PeaceDialogProps {
   game: GameState
@@ -26,6 +27,12 @@ interface PeaceDialogProps {
   onClose: () => void
   /** The enemy capitulated and the player owes terms: no close button. */
   locked?: boolean
+  /** The provinces ticked, held by the caller so a map click can tick one too. */
+  ticked: readonly string[]
+  /** A province's row pressed: tick it or untick it. */
+  onToggle: (province: string) => void
+  /** The pointer entered a province's row, or left it (null), so the map can light it. */
+  onHover: (province: string | null) => void
 }
 
 /** Adds `item` to `list`, or takes it off when it's there. */
@@ -46,22 +53,30 @@ export function PeaceDialog({
   onOffer,
   onClose,
   locked = false,
+  ticked,
+  onToggle,
+  onHover,
 }: PeaceDialogProps) {
   const text = useText()
   const tooltipFor = useButtonTooltip()
   const { t } = text
-  const [provinces, setProvinces] = useState<readonly string[]>([])
   const [terms, setTerms] = useState<readonly PeaceTermId[]>([])
+  const { offset, handle } = useDrag()
   // Only what is still takeable counts: a province retaken since it was ticked drops out.
   const current = warById(game, war)
   const side = current ? sideIn(current, player) : null
   const open = current && side ? takeable(game, rules, current, side) : []
-  const offer: PeaceOffer = { war, provinces: provinces.filter((p) => open.includes(p)), terms }
+  const offer: PeaceOffer = { war, provinces: ticked.filter((p) => open.includes(p)), terms }
   const shown = peaceDialogView(game, rules, player, offer, text)
 
   return (
-    <div className="panel peace-dialog" role="dialog" data-testid="peace-dialog">
-      <div className="panel-header">
+    <div
+      className="panel peace-dialog"
+      role="dialog"
+      data-testid="peace-dialog"
+      style={{ translate: `${offset.x}px ${offset.y}px` }}
+    >
+      <div className="panel-header drag-handle" {...handle}>
         <h2>
           {t(UI_TEXT.warDialogTitle)} <WikiLink article="peace" />
         </h2>
@@ -86,13 +101,17 @@ export function PeaceDialog({
         {shown.provinces.length === 0 && <p className="muted">{t(UI_TEXT.warNoProvinces)}</p>}
         <ul className="peace-list">
           {shown.provinces.map((p) => (
-            <li key={p.key}>
+            <li
+              key={p.key}
+              onPointerEnter={() => onHover(p.key)}
+              onPointerLeave={() => onHover(null)}
+            >
               <GameButton
                 label={`${p.name} · ${p.costText}`}
                 tooltip={p.costText}
                 pressed={offer.provinces.includes(p.key)}
                 testId={`peace-province-${p.key}`}
-                onPress={() => setProvinces(toggled(offer.provinces, p.key))}
+                onPress={() => onToggle(p.key)}
               />
             </li>
           ))}

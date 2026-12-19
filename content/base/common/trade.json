@@ -9,7 +9,7 @@
   },
   "merchantGoldPerMonth": 15,
   "tariffPercent": 10,
-  "open": { "monthsOfTax": 1, "minGold": 10, "domesticPercent": 50 },
+  "open": { "monthsOfTax": 1, "minGold": 10, "domesticPercent": 50, "editPercent": 50 },
   "relationship": {
     "start": 20,
     "growth": 1,

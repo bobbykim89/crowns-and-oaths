@@ -2,6 +2,7 @@ import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import {
+  editCost,
   EMPTY_MONTH,
   merchantsOf,
   openingCost,
@@ -18,6 +19,8 @@ import { targetProblem } from './treaties'
 export type TradeCommand =
   | { type: 'openRoute'; partner: string; good: TradeGood; direction: 'buy' | 'sell' }
   | { type: 'openDomesticRoute'; province: string }
+  /** Changes an international route's good or direction, keeping its merchants and relationship. */
+  | { type: 'editRoute'; route: string; good: TradeGood; direction: 'buy' | 'sell' }
   | {
       type: 'routeAction'
       route: string
@@ -27,6 +30,7 @@ export type TradeCommand =
 export const TRADE_COMMANDS: readonly TradeCommand['type'][] = [
   'openRoute',
   'openDomesticRoute',
+  'editRoute',
   'routeAction',
 ]
 
@@ -99,6 +103,25 @@ export function tradeRefusal(
   }
   const route = mine.find((r) => r.id === command.route)
   if (!route) return refuse('ui.trade.noRoute')
+  if (command.type === 'editRoute') {
+    if (route.kind === 'domestic') return refuse('ui.trade.editDomestic')
+    if (!(TRADE_GOODS as readonly string[]).includes(command.good)) {
+      return refuse('ui.trade.unknownGood')
+    }
+    if (route.good === command.good && route.direction === command.direction) {
+      return refuse('ui.trade.unchanged')
+    }
+    const open = mine.some(
+      (r) =>
+        r.kind === 'international' &&
+        r.id !== route.id &&
+        r.partner === route.partner &&
+        r.good === command.good &&
+        r.direction === command.direction,
+    )
+    if (open) return refuse('ui.trade.alreadyOpen')
+    return here.stock.gold < editCost(state, rules, country) ? refuse('ui.trade.needGold') : null
+  }
   switch (command.action) {
     case 'stop':
       return route.stopped ? refuse('ui.trade.alreadyStopped') : null
@@ -121,6 +144,15 @@ export function applyTradeCommand(
   command: TradeCommand,
 ): GameState {
   const { trade } = state
+  if (command.type === 'editRoute') {
+    // Its merchants, relationship and month stay; the limit is worked out again tomorrow.
+    const routes = trade.routes.map((r) =>
+      r.id === command.route && r.kind === 'international'
+        ? { ...r, good: command.good, direction: command.direction, limit: null }
+        : r,
+    )
+    return { ...pay(state, country, editCost(state, rules, country)), trade: { ...trade, routes } }
+  }
   if (command.type === 'routeAction') {
     const routes = trade.routes.flatMap((r): Route[] => {
       if (r.id !== command.route) return [r]
@@ -160,16 +192,19 @@ export function applyTradeCommand(
           direction: command.direction,
         }
       : { ...base, kind: 'domestic', province: command.province }
-  const cost = openingCost(state, rules, country, route.kind)
+  return {
+    ...pay(state, country, openingCost(state, rules, country, route.kind)),
+    trade: { routes: [...trade.routes, route], next: trade.next + 1 },
+  }
+}
+
+/** `country` pays `cost` gold for a route, on its routes gold line. */
+function pay(state: GameState, country: string, cost: number): GameState {
   const here = state.countries[country]!
   const paid: CountryState = {
     ...here,
     stock: { ...here.stock, gold: here.stock.gold - cost },
     month: { ...here.month, gold: { ...here.month.gold, routes: here.month.gold.routes - cost } },
   }
-  return {
-    ...state,
-    countries: { ...state.countries, [country]: paid },
-    trade: { routes: [...trade.routes, route], next: trade.next + 1 },
-  }
+  return { ...state, countries: { ...state.countries, [country]: paid } }
 }

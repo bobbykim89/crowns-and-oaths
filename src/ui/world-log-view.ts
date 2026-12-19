@@ -1,5 +1,12 @@
 import { formatGameDate, type Text } from '../data/localization'
-import { fromDayNumber, touchesPlayer, type GameRules, type GameState, type LogEntry } from '../sim'
+import {
+  entryCountries,
+  fromDayNumber,
+  touchesPlayer,
+  type GameRules,
+  type GameState,
+  type LogEntry,
+} from '../sim'
 import { countryName } from './country-name'
 import { provinceNameKey, UI_TEXT } from './text-keys'
 
@@ -16,35 +23,6 @@ export interface WorldLogRow {
 
 export interface WorldLogView {
   rows: readonly WorldLogRow[]
-}
-
-/** The countries an entry is about, the first first. */
-function countriesOf(entry: LogEntry): readonly string[] {
-  switch (entry.kind) {
-    case 'warDeclared':
-      return [...entry.attackers, ...entry.defenders]
-    case 'peace': {
-      const { attacker, defender } = entry.war
-      const rest = [...entry.sides.attackers, ...entry.sides.defenders]
-      return [attacker, defender, ...rest.filter((c) => c !== attacker && c !== defender)]
-    }
-    case 'separatePeace':
-      return [entry.leaver, entry.with]
-    case 'coalition':
-      return [entry.against]
-    case 'treatySigned':
-      return [entry.a, entry.b]
-    case 'treatyBroken':
-      return [entry.breaker, entry.partner]
-    case 'raid':
-      return [entry.raider, entry.victim]
-    case 'leftFederation':
-      return [entry.member]
-    case 'greatRevolt':
-    case 'colonySettled':
-    case 'decision':
-      return [entry.country]
-  }
 }
 
 /** An entry's line: "Aidmir declared war on Seirone, Dagoria". */
@@ -130,7 +108,7 @@ export function worldLogView(
   const rows: WorldLogRow[] = []
   for (let i = game.log.length - 1; i >= 0; i--) {
     const entry = game.log[i]!
-    const countries = countriesOf(entry)
+    const countries = entryCountries(entry)
     const touches = touchesPlayer(as, rules, countries)
     if (onlyTouching && !touches) continue
     rows.push({

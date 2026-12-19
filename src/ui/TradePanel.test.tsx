@@ -8,7 +8,7 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { TradePanel } from './TradePanel'
 import { tradeView } from './trade-view'
-import type { TradeDraft } from './ui-state'
+import type { RouteEdit, TradeDraft } from './ui-state'
 import { WikiLinksProvider } from './wiki-link'
 
 afterEach(cleanup)
@@ -34,19 +34,21 @@ const buyFood: TradeDraft = {
   direction: 'buy',
 }
 
-function renderPanel(game: GameState, draft: TradeDraft) {
+function renderPanel(game: GameState, draft: TradeDraft, edit: RouteEdit | null = null) {
   const drafts: TradeDraft[] = []
   const commands: Command[] = []
+  const edits: (RouteEdit | null)[] = []
   let closed = 0
   render(
     <TradePanel
-      view={tradeView(game, content.rules, player, content.text, draft)}
+      view={tradeView(game, content.rules, player, content.text, draft, edit)}
       onDraft={(d) => drafts.push(d)}
+      onEdit={(e) => edits.push(e)}
       onCommand={(command) => commands.push(command)}
       onClose={() => closed++}
     />,
   )
-  return { drafts, commands, closed: () => closed }
+  return { drafts, commands, edits, closed: () => closed }
 }
 
 test('choosing a partner, good and direction sends the draft', () => {
@@ -152,9 +154,61 @@ test("Mercia's panel shows the Merchant Council's hold on its income", () => {
     <TradePanel
       view={tradeView(mercia, content.rules, 'mercia', content.text, buyFood)}
       onDraft={() => {}}
+      onEdit={() => {}}
       onCommand={() => {}}
       onClose={() => {}}
     />,
   )
   expect(screen.getByTestId('trade-faction').textContent).toBe('Merchant Council -20%')
+})
+
+/** Seirone buying luxuries from Leon. */
+function withRoute(): GameState {
+  const result = applyCommand(start, content.rules, player, {
+    type: 'openRoute',
+    partner: 'leon',
+    good: 'luxuries',
+    direction: 'buy',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+test('Edit opens the editor; changing the good and direction sends routeEdit, and Change sends editRoute', () => {
+  const g = withRoute()
+  const closedEditor = renderPanel(g, buyFood)
+  expect(screen.queryByTestId('trade-edit-good-route-1')).toBeNull()
+  fireEvent.click(screen.getByTestId('trade-edit-route-1'))
+  expect(closedEditor.edits).toEqual([{ route: 'route-1', good: 'luxuries', direction: 'buy' }])
+  cleanup()
+  const edit: RouteEdit = { route: 'route-1', good: 'luxuries', direction: 'buy' }
+  const { edits, commands } = renderPanel(g, buyFood, edit)
+  const good = screen.getByTestId('trade-edit-good-route-1') as HTMLSelectElement
+  expect(good.value).toBe('luxuries')
+  expect(screen.getByTestId('trade-edit-buy-route-1').getAttribute('aria-pressed')).toBe('true')
+  // Unchanged: Change is greyed.
+  expect(screen.getByTestId('trade-edit-apply-route-1').getAttribute('aria-disabled')).toBe('true')
+  fireEvent.change(good, { target: { value: 'food' } })
+  fireEvent.click(screen.getByTestId('trade-edit-sell-route-1'))
+  // Edit again closes it.
+  fireEvent.click(screen.getByTestId('trade-edit-route-1'))
+  expect(edits).toEqual([{ ...edit, good: 'food' }, { ...edit, direction: 'sell' }, null])
+  cleanup()
+  const changed = renderPanel(g, buyFood, { ...edit, good: 'food', direction: 'sell' })
+  fireEvent.click(screen.getByTestId('trade-edit-apply-route-1'))
+  expect(changed.commands).toEqual([
+    { type: 'editRoute', route: 'route-1', good: 'food', direction: 'sell' },
+  ])
+  expect(commands).toEqual([])
+})
+
+test('a domestic route has no Edit', () => {
+  const result = applyCommand(start, content.rules, player, {
+    type: 'openDomesticRoute',
+    province: 'seirone',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  renderPanel(result.state, buyFood)
+  expect(screen.getByTestId('trade-route-route-1')).toBeTruthy()
+  expect(screen.queryByTestId('trade-edit-route-1')).toBeNull()
 })
