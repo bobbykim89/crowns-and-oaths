@@ -27,6 +27,7 @@ top shows only the entries that touch you.
 
 ## Notices
 
-An entry that **touches you** also comes as a notice: one that names you, your allies or defensive-pact
-partners, or a country that borders you. Everything else goes only to the log, so the world's wars don't
-bury your own news. The log keeps the last **500** entries.
+An entry that **names you** also comes as a notice that holds the clock. One that only **touches you**, naming
+your allies or defensive-pact partners or a country that borders you, comes as a **news card** at the lower
+right that closes by itself; click the card to open the World log. Everything else goes only to the log, so
+the world's wars don't bury your own news. The log keeps the last **500** entries.

@@ -29,6 +29,9 @@ In the terrain mode each kind of land has its own color:
 In the stability mode land runs from red (0) through yellow (50) to green (100) by its local
 [stability](wiki:stability); a province in revolt is dark red, and unowned land grey.
 
+The Legitimacy button and key work only for a country with legitimacy, Aidmir today; for any other the button
+is hidden.
+
 In the legitimacy mode, played as Aidmir, each of your provinces outside your homeland runs from red (0)
 through yellow (50) to green (100) by your legitimacy in its region (see [Faction meters](wiki:faction-meters));
 the homeland, other countries' land and every country without legitimacy are grey.

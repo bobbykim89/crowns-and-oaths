@@ -15,6 +15,10 @@ In the Military panel ({key:panel.military}):
   Unassigned takes them off.
 - **Dismiss** lets them go.
 
+Or click the commander line in an army's panel: it lists every commander you've hired, with their offense,
+defense and the army they lead ("Idle" when free). Click one to put them on this army (swapping as above), or
+**No commander** to take its commander off. Neither army may be in battle.
+
 A commander's salary is **0.5 gold a month for each point** of offense and defense, paid a little each day as
 the gold line Commanders. In [battle](wiki:battles) the side's best commander adds 10% to its power for each
 point of offense when attacking, or of defense when defending. A commander whose army is annihilated falls

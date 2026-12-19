@@ -16,6 +16,8 @@ In the Navy panel ({key:panel.navy}):
   swaps them; choosing none takes them off.
 - **Dismiss** lets them go.
 
+Or click the admiral line in a fleet's panel to choose from every admiral you've hired, or **No admiral**.
+
 An admiral's salary is **0.5 gold a month for each point** of offense and defense, the gold line Admirals. In
 a [naval battle](wiki:naval-battles) the side's best admiral adds 10% to its power for each point of offense
 when attacking, or of defense when defending.

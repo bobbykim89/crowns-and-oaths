@@ -145,6 +145,17 @@ water to the partner's, and the Trade routes map mode draws it port, zones, port
 zones where the player's naval dominance is below 50 and sink the cargo ships that carry it, each with a week
 of its route's trade (the Pirates lines); a convoy guards a route. See [Navy](12-navy.md#as-built-in-phase-10b).
 
+## As built in Phase 15c
+
+- **Editing a route:** `editRoute { route, good, direction }` changes an international route's good, its
+  direction or both, for **half** an opening's price (`trade.json` `open.editPercent: 50`, read as
+  `open.editShare`), paid on the routes gold line. The route keeps its id, merchants, trade relationship and
+  month; its run-time limit is worked out again the next day, so an edited sea route meets the same cargo limit
+  as a new one (opening has no cargo refusal, so editing has none either). It is refused with no change of good
+  or direction ("No change"), when the same partner, good and direction already has a route, when the gold is
+  short, or on a domestic route, which has no good. The Trade panel's **Edit** opens the route's good and
+  Buy/Sell choice with **Change: {cost} gold**, which closes the editor once it succeeds.
+
 ## How the AI trades (Phase 13b)
 
 At each think, outside its monthly actions, an AI country with a free merchant opens at most one route: the

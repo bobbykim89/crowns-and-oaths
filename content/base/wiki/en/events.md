@@ -2,7 +2,7 @@
 title: Events
 topic: government
 order: 6
-keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage, pirate invasion, pirates, task, tasks, deadline, yearly
+keywords: event, events, pop-up, popup, dilemma, choice, option, famine, plague, unrest, gamble, odds, modifier, notice, coronation, marriage, pirate invasion, pirates, task, tasks, deadline, yearly, drag, news card
 ---
 
 Every few months something happens in your country: a famine, a plague, nobles who won't pay, a merchant
@@ -12,7 +12,8 @@ with a gift. Each event asks you to choose, and most choices cost something. Som
 
 An event opens a pop-up over the map. Under each option, one line per effect gives its real amounts, so you
 know what you are paying before you choose. An option you can't pay is greyed, and its tooltip says why;
-every event has at least one option you can always take.
+every event has at least one option you can always take. Drag a pop-up by its title to see the map behind it;
+the next one opens in the middle again.
 
 While an event waits, **the clock stops**: the speed shows paused and {key:speed.pause} does nothing until
 you answer. The pop-up doesn't block anything else, so you can move the map, open panels and read the wiki
@@ -67,6 +68,10 @@ Some pop-ups come from your family rather than at random: a **marriage offer** t
 heir's **nature showing** at 13 (see [Rulers and traits](wiki:rulers-and-traits) and [Plots](wiki:plots)).
 A birth, a death, a coronation, a succession crisis or a plot's result pops up as a **notice** with one
 button. Notices hold the clock too, until you have read them.
+
+News from abroad that only touches you, such as a war between your neighbour and a far-off country, comes as a
+**news card** at the lower right instead: it doesn't stop the clock and closes by itself after 10 seconds (see
+[Panels and the game menu](wiki:panels-and-menu)). News that names you is still a notice.
 
 ## Tasks
 
