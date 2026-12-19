@@ -364,6 +364,7 @@ Built 2026-12-18. War support and capitulation, and a province's value by its pe
   (the three with the most points either way, then "+N more"): the enemy leader's color and name, the points
   (green or red) and both supports. A line opens the peace dialog when an offer is possible, else the Military
   panel. It steps left of an open side panel.
-- **Measured** (50-year soak, seeds 1/2/3): the longest war 2.6, 4.7 and 2.6 years (before: 5.0, 5.1, 5.0);
-  3 of 32, 8 of 55 and 6 of 61 ended wars ended with a leader at 0; wars in the first 20 years 15, 21 and 32
-  (before: 18, 18, 35).
+- **Measured** (50-year soak, seeds 1/2/3, with the reset and war fatigue): the longest war 9.5, 3.2 and 4.0
+  years (before 15a: 5.0, 5.1, 5.0; with support carried over between wars: 2.6, 4.7, 2.6); 5 of 28, 6 of 50 and
+  2 of 40 ended wars ended with a leader at 0; wars in the first 20 years 11, 23 and 23 (before 15a: 18, 18, 35).
+  Every war now starts at full support, so a war between two countries that never break can run longer.

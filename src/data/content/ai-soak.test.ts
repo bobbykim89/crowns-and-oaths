@@ -42,7 +42,7 @@ interface WarSeen {
   defender: string
   since: number
   end: number | null
-  /** It ended with a leader's war support at 0: a capitulation (or, both at 0, a white peace). */
+  /** It ended on a 1st that took a leader's war support to 0: a capitulation (or, both at 0, a white peace). */
   capitulated: boolean
 }
 
@@ -143,7 +143,15 @@ function run(seed: number, years: number): Run {
     for (const seen of wars.values())
       if (seen.end === null && !live.has(seen.id)) {
         seen.end = state.day
-        const spent = (c: string) => (state.countries[c]?.support.value ?? 1) <= 0
+        // Support is back at 100 once a country's last war ends, so a capitulation (on a 1st) shows as the
+        // 1st's change taking it from yesterday's value to 0 or below.
+        const first = fromDayNumber(rules.calendar, state.day).day === 1
+        const spent = (c: string) => {
+          const last = state.countries[c]?.support.last
+          const was = before.countries[c]?.support.value
+          if (!first || !last || was === undefined) return false
+          return was + last.time + last.casualties + last.occupation + last.battles <= 0
+        }
         seen.capitulated = spent(seen.attacker) || spent(seen.defender)
       }
     for (const route of state.trade.routes) {
