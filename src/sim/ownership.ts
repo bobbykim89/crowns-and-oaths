@@ -161,8 +161,9 @@ function withoutPortTargets(navy: GameState['navy'], port: string): GameState['n
 /**
  * `province` handed to `to` (null: unowned land), as a peace or a breakaway does. Its construction stops
  * with no refund; its old owner's domestic route there closes; its revolt, occupier and siege end, and so do the old owner's
- * modifiers on it, and so do its ship targets. Going back to the country whose core it was makes it a core; otherwise it is non-core
- * until `coresOn` (today + cores.years), unless `to` then holds a whole Kush region. An old owner left
+ * modifiers on it, and so do its ship targets. Going back to the country whose core it was makes it a core; otherwise it is non-core,
+ * any integration ended with no refund, and it may start integrating on `integrateOn` (today + the new owner's
+ * region wait, else cores.integration.afterYears), unless `to` then holds a whole Kush region. An old owner left
  * without its capital gets a new one.
  */
 export function cedeProvince(
@@ -177,20 +178,17 @@ export function cedeProvince(
   // The country whose core it was: its owner before the first conquest.
   const coreOf = here.conquest ? here.conquest.from : from
   const region = rules.provinces.find((p) => p.key === province)?.region
-  // A country's own core time for the region, where an effect shortened it.
+  // A country's own wait for the region, where an effect set it.
   const years =
     (to !== null && region ? state.countries[to]?.coreTimes[region] : undefined) ??
-    rules.military.war.cores.years
-  const coresOn = state.day + monthsToDays(rules, years * 12)
+    rules.military.war.cores.integration.afterYears
+  const fresh = {
+    from: coreOf,
+    integrateOn: state.day + monthsToDays(rules, years * 12),
+    integration: null,
+  }
   // Unowned land is no one's to hold as non-core, but remembers whose core it was.
-  const conquest =
-    to === null
-      ? coreOf === null
-        ? null
-        : { from: coreOf, coresOn }
-      : to === coreOf
-        ? null
-        : { from: coreOf, coresOn }
+  const conquest = to === null ? (coreOf === null ? null : fresh) : to === coreOf ? null : fresh
   // A settled colony is a colony of its settler only: anyone else's is ordinary land.
   const rest: ProvinceState = { ...here }
   delete rest.colony
@@ -231,15 +229,7 @@ export function cedeProvince(
     : s
 }
 
-/** On a 1st: each province whose coresOn has come becomes a core, and so does each whole Kush region with one owner. */
+/** On a 1st: each whole Kush region with one owner becomes its core. (Other conquests become cores by integrating.) */
 export function coresDay(state: GameState, rules: GameRules): GameState {
-  let provinces: Record<string, ProvinceState> | null = null
-  for (const p of rules.provinces) {
-    const conquest = state.provinces[p.key]?.conquest
-    if (!conquest || conquest.coresOn > state.day) continue
-    provinces ??= { ...state.provinces }
-    provinces[p.key] = { ...provinces[p.key]!, conquest: null }
-  }
-  const s = provinces ? { ...state, provinces } : state
-  return coreWholeRegions(s, rules, rules.military.war.cores.wholeRegions)
+  return coreWholeRegions(state, rules, rules.military.war.cores.wholeRegions)
 }

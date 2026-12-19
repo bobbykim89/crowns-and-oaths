@@ -324,7 +324,13 @@ export const militarySchema = z.strictObject({
     }),
     capturePercent: share,
     cores: z.strictObject({
-      years: months,
+      integration: z.strictObject({
+        afterYears: z.number().int().min(0),
+        peoplePerGold: z.number().int().min(1),
+        minGold: z.number().int().min(0),
+        baseMonths: months,
+        peoplePerMonth: z.number().int().min(1),
+      }),
       taxPercent: change,
       manpowerPercent: change,
       localStability: change,
@@ -745,7 +751,7 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
     },
     capture: percent(w.capturePercent),
     cores: {
-      years: w.cores.years,
+      integration: w.cores.integration,
       tax: percent(w.cores.taxPercent),
       manpower: percent(w.cores.manpowerPercent),
       localStability: fixed(w.cores.localStability),

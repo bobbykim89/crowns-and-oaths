@@ -779,7 +779,9 @@ test('merge leaves out armies in battle or retreating', () => {
 
 test('recruiting in a non-core province is refused', () => {
   const g = rich()
-  const taken = withProvince(g, 'b', { conquest: { from: 'south', coresOn: g.day + 1000 } })
+  const taken = withProvince(g, 'b', {
+    conquest: { from: 'south', integrateOn: g.day + 1000, integration: null },
+  })
   const result = applyCommand(taken, rules, 'north', recruit('levy', 'b'))
   expect(result.ok ? null : result.refusal.reason).toBe('ui.military.refusal.notCore')
   expect(applyCommand(g, rules, 'north', recruit('levy', 'b')).ok).toBe(true)

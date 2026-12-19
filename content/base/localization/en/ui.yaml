@@ -60,6 +60,7 @@ ui:
     raids: Raids
     pirates: Pirates
     colonies: Colonies
+    integration: Integration
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -225,7 +226,6 @@ ui:
   province:
     id: 'ID {id}'
     meter: '{meter} {value}'
-    notCore: 'Not a core: {left} left'
     coreYears:
       one: '{count} year'
       other: '{count} years'
@@ -440,7 +440,8 @@ ui:
       relationAmong: 'Relations among the federation {amount}'
       treatyAmong: '{treaty} among the federation'
       regionModifier: "{country}'s provinces in {region}: {effect}"
-      coreTime: 'Our conquests in {region} become cores in {years} years'
+      coreTime: 'Our conquests in {region} can start integrating in {years} years'
+      coreTimeNow: 'Our conquests in {region} can start integrating at once'
       cores: 'Our provinces in {region} become cores at once'
       meterDrift: '{name} drifts at {percent}% from now on'
       leaveFederation: Leaves the federation
@@ -503,7 +504,7 @@ ui:
       nothing: This choice changes nothing.
       meter: "Moves your faction's meter at once; its bands change your numbers. A lean keeps moving it each month until it ends or a newer one replaces it."
       relation: 'Changes at once, within 0 to 100.'
-      coreTime: 'For good: a province we take there stops being a new conquest sooner.'
+      coreTime: 'For good: a province we take there can start integrating sooner.'
       cores: 'A core pays its full tax, gives all its manpower, lets you recruit and loses the non-core −10 local stability.'
       meterDrift: 'For good: its monthly drift is scaled, and nothing else about it changes.'
       coalition: 'Once only: each of them thinks less of us, and those that border each other sign defensive pacts, so a war on one brings in its neighbors.'
@@ -697,6 +698,9 @@ ui:
     shipFinished:
       title: '{ship} finished'
       text: 'A {ship} was launched at {province}.'
+    integrated:
+      title: Integration complete
+      body: 'Integration of {province} is complete: it is a core now.'
     piratesAppeared:
       title: 'Pirates near {zone}'
       text: 'Pirates have appeared near {zone}: {ships}, on our sea trade.'
@@ -1287,6 +1291,32 @@ ui:
     notExplored: Explore the land first
     natives: 'The natives resist: beat their army first'
     needManpower: Not enough manpower
+  economy:
+    nonCores: Not cores
+    noNonCores: Every province is a core.
+    canIntegrate: Can integrate now
+  integration:
+    notCore: Not a core
+    tax: 'Tax {percent}%'
+    manpower: Half its people count toward manpower
+    stability: 'Local stability {change}'
+    noRecruiting: No recruiting
+    integrate: 'Integrate: {gold} gold, {months} months'
+    progress: 'Integrating: {done} of {months} months'
+    paused: 'Paused: {reason}'
+    pausedOccupied: occupied
+    pausedRevolt: in revolt
+    cancel: Cancel
+    cancelConfirm: 'Cancel integrating {province}? The {gold} gold is not refunded.'
+    keep: Keep integrating
+    refusal:
+      notYours: Not your province
+      core: Already a core
+      tooSoon: 'Can start in {left}'
+      occupied: Occupied
+      inRevolt: In revolt
+      running: Already integrating
+      notRunning: Not integrating
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     tasks: Tasks

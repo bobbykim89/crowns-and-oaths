@@ -57,7 +57,9 @@ test('the share is kept to hundredths of a percent', () => {
 
 test('a non-core province gives half its manpower', () => {
   const s = normal(newGame(rules, 1))
-  const taken = withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } })
+  const taken = withProvince(s, 'b', {
+    conquest: { from: 'south', integrateOn: s.day + 1000, integration: null },
+  })
   const share = draftableShare(rules, s.countries.north!.stability)
   // North's people: a 150,000, b 100,000 (half counts), e 105,000.
   expect(manpowerOf(taken, rules, 'north')).toBe(

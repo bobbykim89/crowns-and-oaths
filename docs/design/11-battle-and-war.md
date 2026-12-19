@@ -368,3 +368,37 @@ Built 2026-12-18. War support and capitulation, and a province's value by its pe
   years (before 15a: 5.0, 5.1, 5.0; with support carried over between wars: 2.6, 4.7, 2.6); 5 of 28, 6 of 50 and
   2 of 40 ended wars ended with a leader at 0; wars in the first 20 years 11, 23 and 23 (before 15a: 18, 18, 35).
   Every war now starts at full support, so a war between two countries that never break can run longer.
+
+## As built in Phase 15b
+
+Built 2026-12-18. Cores and integration (see [Update 1](20-update-1.md#cores-and-integration)). Tuning values in
+`common/military.json` under `war.cores.integration`; `war.cores.years` is gone.
+
+- **No automatic core.** A ceded province is a non-core (the Phase 9c penalties, unchanged) until its owner
+  integrates it. Integration may start 5 years (`afterYears`) after the province changed hands; a country's region
+  wait (`coreTimes`, set by the `coreTime` effect) replaces the 5 years there, and Seirone's Exiles event now sets
+  Aravell's to 0. The names `coreTimes` and `coreTime` are kept; they now mean that wait.
+- **Cost and time.** 1 gold per 2,000 people (the province's `population`), at least 25, paid at the start on a new
+  gold ledger line, "Integration"; 12 months plus 1 per 25,000 people. Villeas (150,000) costs 75 gold and takes
+  18 months.
+- **Progress.** Each day the province is neither occupied nor in revolt counts one day; it completes on the day
+  its days reach the months in days, with the notice "Integration of {province} is complete: it is a core now."
+  (the player's own, nothing in the World log). One due on a day it is occupied waits for the first free day.
+  Months done are whole months of those days, at most the total.
+- **Refusals,** in this order: not your province, already a core, already integrating, too soon ("Can start in 3
+  years"), occupied, in revolt, not enough gold. Cancelling one that isn't running is refused.
+- **Ending early.** The player cancels with no refund, after a confirm. A province that changes hands loses its
+  integration with no refund and starts a fresh 5-year wait (or becomes its old owner's core again). One made a
+  core another way (the `cores` effect, a whole Kush region) simply ends, with no notice or refund.
+- **On screen.** The province panel says "Not a core" with the penalties in its tooltip, and for the player's own
+  an Integrate button with its cost and months, greyed with the reason; while one runs, "Integrating: 7 of 18
+  months", "Paused: occupied" (or "in revolt") while paused, and Cancel, which asks "Cancel integrating Villeas?
+  The 75 gold is not refunded." (Cancel / Keep integrating). Another country's non-core shows only "Not a core"
+  and its penalties. The Economy panel, empty until now, lists the player's non-cores, the most populous first,
+  with each one's status (its progress, "Can integrate now", or why it can't start); a row selects its province.
+  With none it says "Every province is a core."
+- **The AI** starts at most one integration a think, its most populous non-core it may start (see
+  [AI](16-ai.md#as-built-in-phase-15b)).
+- **Measured** (50-year soak, seeds 1/2/3): the AIs started 11, 4 and 8 integrations and completed 11, 4 and 7
+  (one still running at the end); the longest war 4.2, 3.5 and 4.0 years; wars in the first 20 years 8, 20 and
+  21. Every soak check passes.

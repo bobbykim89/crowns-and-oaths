@@ -122,6 +122,8 @@ export type Notice =
     }
   /** A ship finished at a shipyard: at most one a month per shipyard. */
   | { notice: 'shipFinished'; country: string; province: string; ship: ShipType }
+  /** A province's integration finished: it is a core of its owner now. */
+  | { notice: 'integrated'; country: string; province: string }
   /** A pirate fleet appeared on one of the player's sea routes. */
   | { notice: 'piratesAppeared'; country: string; zone: string; ships: number }
   /** Pirates sank the player's cargo ships this week, named by the zone where most sank. */

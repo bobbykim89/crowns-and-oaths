@@ -1214,18 +1214,26 @@ test("regionModifier lands on the other country's provinces there", () => {
 
 test("cores makes the region's provinces cores at once", () => {
   const s = withProvince(
-    withProvince(g(), 'b', { conquest: { from: 'south', coresOn: 99999 } }),
+    withProvince(g(), 'b', { conquest: { from: 'south', integrateOn: 99999, integration: null } }),
     'c',
     {
-      conquest: { from: 'north', coresOn: 99999 },
+      conquest: { from: 'north', integrateOn: 99999, integration: null },
     },
   )
   const { state } = apply(s, [{ kind: 'cores', region: 'west' }])
   expect(state.provinces.b!.conquest).toBeNull()
   // Not another region, nor another country's.
-  expect(state.provinces.c!.conquest).toEqual({ from: 'north', coresOn: 99999 })
+  expect(state.provinces.c!.conquest).toEqual({
+    from: 'north',
+    integrateOn: 99999,
+    integration: null,
+  })
   const south = apply(s, [{ kind: 'cores', region: 'west' }], none, 'south').state
-  expect(south.provinces.b!.conquest).toEqual({ from: 'south', coresOn: 99999 })
+  expect(south.provinces.b!.conquest).toEqual({
+    from: 'south',
+    integrateOn: 99999,
+    integration: null,
+  })
 })
 
 test('coreTime sets how fast the country cores its conquests in a region', () => {

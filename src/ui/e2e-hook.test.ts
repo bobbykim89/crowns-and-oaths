@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  cedeProvince,
   declareWar,
   fixed,
   percent,
@@ -49,6 +50,8 @@ import {
   withPirates,
   withoutLand,
   atYearEnd,
+  integrableNow,
+  integrationDue,
 } from './e2e-hook'
 
 const camera = () => ({ zoom: 1, centerX: 2, centerY: 3 })
@@ -105,6 +108,9 @@ test('the game hook is installed in e2e builds only', () => {
     propose: () => {},
     fall: () => {},
     yearEnd: () => {},
+    cede: () => {},
+    integrableNow: () => {},
+    finishIntegration: () => {},
   }
   const remove = installE2EGameHook(hook, 'e2e')
   ;(globalThis as { __e2eGame?: E2EGameHook }).__e2eGame!.fireEvent('famine', 'kivela')
@@ -358,4 +364,21 @@ test('the year-end hook sets the day to 31 December 499, and the next day asks',
   const rules = testRules()
   const eve = atYearEnd(newGame(rules, 1, 'north'), rules)
   expect(advanceDay(eve, rules).campaign.yearEnd).toBe('asking')
+})
+
+test('the integration hooks make a ceded province integrable today, and a running one due tomorrow', () => {
+  const rules = testRules()
+  const taken = cedeProvince(newGame(rules, 1, 'north'), rules, 'c', 'north')
+  const now = integrableNow(taken, 'c')
+  expect(now.provinces.c!.conquest!.integrateOn).toBe(taken.day)
+  expect(integrableNow(taken, 'a')).toEqual(taken)
+  const result = applyCommand(setStock(now, 'north', 'gold', fixed(500)), rules, 'north', {
+    type: 'integrateProvince',
+    province: 'c',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const due = integrationDue(result.state, rules, 'c')
+  expect(due.provinces.c!.conquest).not.toBeNull()
+  expect(advanceDay(due, rules).provinces.c!.conquest).toBeNull()
+  expect(integrationDue(taken, rules, 'c')).toEqual(taken)
 })

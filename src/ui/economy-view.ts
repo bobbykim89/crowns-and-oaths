@@ -7,6 +7,10 @@ import {
   draftableShare,
   draftablePeople,
   isCore,
+  integrationCost,
+  integrationMonthsDone,
+  integrationPaused,
+  monthsUntil,
   foodDemand,
   foodUnmetShare,
   ledgerChange,
@@ -27,7 +31,6 @@ import {
   type Ledger,
   type Refusal,
   type StockId,
-  monthsUntil,
   outsideEconomy,
   siegeDays,
   slaveShare,
@@ -48,9 +51,9 @@ import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
 import {
+  BUILD_DAYS,
   CORE_MONTHS,
   CORE_YEARS,
-  BUILD_DAYS,
   featureNameKey,
   RESOURCE_IDS,
   resourceNameKey,
@@ -170,6 +173,7 @@ export function topBarView(
           [t(UI_TEXT.econRaids), l.gold.raids],
           [t(UI_TEXT.econPirates), l.gold.pirates],
           [t(UI_TEXT.econColonies), l.gold.colonies],
+          [t(UI_TEXT.econIntegration), l.gold.integration],
         ]
       case 'food':
         return [
@@ -431,6 +435,22 @@ export function topBarView(
   })
 }
 
+/** A non-core as its province panel shows it; the controls and progress only for the player's own. */
+export interface CoreView {
+  /** "Not a core". */
+  text: string
+  /** What being a non-core costs: "Tax -50%", "No recruiting". */
+  penalties: string[]
+  /** "Integrate: 75 gold, 18 months" and why it can't start now; null while one runs, or not the player's. */
+  integrate: { label: string; refusal: string | null } | null
+  /** "Integrating: 7 of 18 months" while one runs, else null. */
+  progress: string | null
+  /** "Paused: occupied" while a running one makes no progress, else null. */
+  paused: string | null
+  /** The question asked before cancelling a running one, else null. */
+  cancel: { confirm: string } | null
+}
+
 /** A province's economy as its panel shows it. */
 export interface ProvinceEconomyView {
   /** Its population, and last month's change and why. */
@@ -441,8 +461,8 @@ export interface ProvinceEconomyView {
   revolt: string | null
   /** "Legitimacy 58": the player's regional meters in its region, for the player's own province. */
   meters: string[]
-  /** "Not a core: 1 year, 2 months left" while it isn't its owner's core, else null. */
-  core: string | null
+  /** "Not a core", its penalties and the owner's integration while it isn't its owner's core, else null. */
+  core: CoreView | null
   /** "Occupied by Aidmir", else null. */
   occupied: string | null
   /** "Siege 12/60" while one runs here, else null. */
@@ -807,15 +827,7 @@ export function provinceEconomyView(
       })
     : null
 
-  let core: string | null = null
-  if (here.owner !== null && here.conquest !== null) {
-    const months = Math.max(1, monthsUntil(rules, game.day, here.conquest.coresOn))
-    const years = Math.floor(months / 12)
-    const parts: string[] = []
-    if (years > 0) parts.push(text.plural(CORE_YEARS, years, {}))
-    if (months % 12 > 0) parts.push(text.plural(CORE_MONTHS, months % 12, {}))
-    core = t(UI_TEXT.provinceNotCore, { left: parts.join(t(UI_TEXT.listSeparator)) })
-  }
+  const core = coreView(game, rules, key, player, text)
   const siege = here.siege
   return {
     population,
@@ -851,4 +863,122 @@ export function provinceEconomyView(
       names: here.buildings.map((id) => t(`building.${id}.name`)),
     },
   }
+}
+
+/** `key`'s non-core view for `player`, or null when it is a core or unowned. */
+function coreView(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+  player: string,
+  text: Text,
+): CoreView | null {
+  const { t } = text
+  const here = game.provinces[key]!
+  const conquest = here.conquest
+  if (here.owner === null || conquest === null) return null
+  const cores = rules.military.war.cores
+  const whole = (n: number) => text.number(n, { decimals: 0, signed: true })
+  const penalties = [
+    t(UI_TEXT.integrationTax, { percent: whole(toNumber(cores.tax) * 100) }),
+    t(UI_TEXT.integrationManpower),
+    t(UI_TEXT.integrationStability, { change: whole(toNumber(cores.localStability)) }),
+    t(UI_TEXT.integrationNoRecruiting),
+  ]
+  const view: CoreView = {
+    text: t(UI_TEXT.integrationNotCore),
+    penalties,
+    integrate: null,
+    progress: null,
+    paused: null,
+    cancel: null,
+  }
+  if (here.owner !== player) return view
+  // `?? null`: a save from before integration holds no `integration` at all.
+  const running = conquest.integration ?? null
+  const name = textProvinceName(text)(key)
+  if (running !== null) {
+    const paused = integrationPaused(game, key)
+    return {
+      ...view,
+      progress: t(UI_TEXT.integrationProgress, {
+        done: integrationMonthsDone(rules, running),
+        months: running.months,
+      }),
+      paused:
+        paused === null
+          ? null
+          : t(UI_TEXT.integrationPaused, {
+              reason: t(
+                paused === 'occupied'
+                  ? UI_TEXT.integrationPausedOccupied
+                  : UI_TEXT.integrationPausedRevolt,
+              ),
+            }),
+      cancel: {
+        confirm: t(UI_TEXT.integrationCancelConfirm, { province: name, gold: running.gold }),
+      },
+    }
+  }
+  const cost = integrationCost(game, rules, key)
+  const refusal = commandRefusal(game, rules, player, { type: 'integrateProvince', province: key })
+  let refusalText: string | null = null
+  if (refusal?.reason === 'ui.integration.refusal.tooSoon') {
+    const months = Math.max(1, monthsUntil(rules, game.day, conquest.integrateOn))
+    const parts: string[] = []
+    if (months >= 12) parts.push(text.plural(CORE_YEARS, Math.floor(months / 12), {}))
+    if (months % 12 > 0) parts.push(text.plural(CORE_MONTHS, months % 12, {}))
+    refusalText = t(refusal.reason, { left: parts.join(t(UI_TEXT.listSeparator)) })
+  } else if (refusal !== null) {
+    refusalText = t(refusal.reason, refusal.params)
+  }
+  return {
+    ...view,
+    integrate: {
+      label: t(UI_TEXT.integrationIntegrate, { gold: cost.gold, months: cost.months }),
+      refusal: refusalText,
+    },
+  }
+}
+
+/** One of the player's non-cores as the Economy panel lists it. */
+export interface NonCoreRow {
+  key: string
+  name: string
+  /** Its population: "150,000". */
+  people: string
+  /** "Integrating: 7 of 18 months", "Can integrate now", or why it can't start: "Can start in 3 years". */
+  status: string
+}
+
+/** The player's non-cores, most populous first (ties to map order), each with its integration's status. */
+export function nonCoresView(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+): NonCoreRow[] {
+  const { t } = text
+  const rows: { row: NonCoreRow; population: number }[] = []
+  for (const p of rules.provinces) {
+    const here = game.provinces[p.key]
+    if (here?.owner !== player || here.conquest === null) continue
+    const core = coreView(game, rules, p.key, player, text)!
+    const status =
+      core.progress !== null
+        ? [core.progress, ...(core.paused === null ? [] : [core.paused])].join(
+            t(UI_TEXT.listSeparator),
+          )
+        : (core.integrate?.refusal ?? t(UI_TEXT.economyCanIntegrate))
+    rows.push({
+      row: {
+        key: p.key,
+        name: textProvinceName(text)(p.key),
+        people: text.number(here.population, { decimals: 0 }),
+        status,
+      },
+      population: here.population,
+    })
+  }
+  return rows.sort((a, b) => b.population - a.population).map((r) => r.row)
 }

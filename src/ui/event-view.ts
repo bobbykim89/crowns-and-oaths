@@ -308,8 +308,12 @@ export function effectLines(
             amount: modifierAmount(text, e.modifier, e.amount),
           }),
         })
-      case 'coreTime':
-        return t(UI_TEXT.effectCoreTime, { region: t(regionNameKey(e.region)), years: e.years })
+      case 'coreTime': {
+        const region = t(regionNameKey(e.region))
+        return e.years === 0
+          ? t(UI_TEXT.effectCoreTimeNow, { region })
+          : t(UI_TEXT.effectCoreTime, { region, years: e.years })
+      }
       case 'cores':
         return t(UI_TEXT.effectCores, { region: t(regionNameKey(e.region)) })
       case 'notice':
@@ -728,6 +732,16 @@ function noticePopup(
         province: notice.province,
         title: t(UI_TEXT.noticeShipFinishedTitle, { ship }),
         body: t(UI_TEXT.noticeShipFinishedText, { ship: t(shipLowerKey(notice.ship)), province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
+    case 'integrated': {
+      const province = textProvinceName(text)(notice.province)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeIntegratedTitle),
+        body: t(UI_TEXT.noticeIntegratedBody, { province }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }

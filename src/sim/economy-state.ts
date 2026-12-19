@@ -67,6 +67,8 @@ export interface Ledger {
     research: Fixed
     /** Paid to explore and settle colonies (≤ 0), and natives' trade (≥ 0). */
     colonies: Fixed
+    /** Paid to integrate non-cores (≤ 0). */
+    integration: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -202,6 +204,7 @@ export function emptyLedger(): Ledger {
       pirates: 0,
       research: 0,
       colonies: 0,
+      integration: 0,
     },
     food: {
       farming: 0,
@@ -374,6 +377,13 @@ export interface Modifier {
   holdsRevolt?: true
 }
 
+/** A non-core being made a core: the gold paid, the months it takes, and the days of progress so far. */
+export interface Integration {
+  gold: number
+  months: number
+  days: number
+}
+
 /** What a province is building: a building, or its next infrastructure level. Progress runs 0 to ONE. */
 export type Construction =
   | { kind: 'building'; building: string; progress: Fixed }
@@ -403,9 +413,15 @@ export interface ProvinceState {
   revolt: boolean
   /**
    * Null for a core of its owner. A province that changed owner holds the country whose core it was (null:
-   * unowned) and the day it becomes a core.
+   * unowned), the day integrating it may start, and the integration running.
    */
-  conquest: { from: string | null; coresOn: number } | null
+  conquest: {
+    from: string | null
+    /** The day integrating it may start. */
+    integrateOn: number
+    /** The integration running, if any. */
+    integration: Integration | null
+  } | null
   /** The country occupying it in a war; null when its owner controls it. The controller is `occupier ?? owner`. */
   occupier: string | null
   /** A siege running: the besieging side's first army's country and the days counted so far. */
@@ -469,7 +485,7 @@ export interface CountryState {
   tasks: readonly OpenTask[]
   /** The player's yearly events → the day each fires this year. */
   yearly: Readonly<Record<string, number>>
-  /** Region → the years its conquests take to become cores, where an effect shortened them. */
+  /** Region → the years before its conquests there may start integrating, where an effect set them. */
   coreTimes: Readonly<Record<string, number>>
   /** Its war support, one value for all its wars. */
   support: WarSupport

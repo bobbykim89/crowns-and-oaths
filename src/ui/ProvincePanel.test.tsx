@@ -4,7 +4,15 @@ import type { ReactElement, ReactNode } from 'react'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { Country, Province } from '../data/content/game-map'
-import { applyCommand, fixed, monthsToDays, newGame, type Command } from '../sim'
+import {
+  applyCommand,
+  cedeProvince,
+  fixed,
+  monthsToDays,
+  newGame,
+  type Command,
+  type GameState,
+} from '../sim'
 import {
   normal,
   runDays,
@@ -391,12 +399,12 @@ test("the player's province lists Recruit with each cost on its button; a greyed
   expect(commands).toHaveLength(1)
 })
 
-test('a non-core, occupied province shows its core years, occupier and siege', () => {
+test('a non-core, occupied province shows it, its occupier and siege', () => {
   // The base game: Seirone's Koskenmaa, taken from Aidmir, held by Aidmir, and Seirone besieging it back.
   const base = content.rules
   let g = newGame(base, 1, 'seirone')
   g = withProvince(g, 'koskenmaa', {
-    conquest: { from: 'aidmir', coresOn: g.day + monthsToDays(base, 14) },
+    conquest: { from: 'aidmir', integrateOn: g.day + monthsToDays(base, 14), integration: null },
     occupier: 'aidmir',
     siege: { country: 'seirone', days: 3 },
   })
@@ -410,9 +418,7 @@ test('a non-core, occupied province shows its core years, occupier and siege', (
       onCommand={() => {}}
     />,
   )
-  expect(screen.getByTestId('province-core').firstChild!.textContent!.trim()).toBe(
-    'Not a core: 1 year, 2 months left',
-  )
+  expect(screen.getByTestId('province-core').firstChild!.textContent!.trim()).toBe('Not a core')
   expect(screen.getByTestId('province-occupied').textContent).toBe(
     `Occupied by ${content.text.t('country.aidmir.name')}`,
   )
@@ -613,4 +619,53 @@ test('the province panel shows the colony line and its action button, and the bu
   )
   expect(screen.getByText('Colony · Bond with Colonies 60')).toBeTruthy()
   expect(screen.queryByTestId('colony-action')).toBe(null)
+})
+
+/** Seirone holding Aidmir's Villeas as a non-core, `early` days before it may start integrating, with 500 gold. */
+function villeasGame(early = 0): GameState {
+  const base = content.rules
+  const g = cedeProvince(newGame(base, 1, 'seirone'), base, 'villeas', 'seirone')
+  const day = g.provinces.villeas!.conquest!.integrateOn - early
+  return setStock({ ...g, day }, 'seirone', 'gold', fixed(500))
+}
+const villeasPanel = (g: GameState, more: Partial<Parameters<typeof ProvincePanel>[0]> = {}) => (
+  <ProvincePanel
+    province={{ ...land, key: 'villeas' }}
+    owner="seirone"
+    countries={countries}
+    economy={provinceEconomyView(g, content.rules, 'villeas', content.text, 'seirone')}
+    onClose={() => {}}
+    onCommand={() => {}}
+    {...more}
+  />
+)
+
+test('Integrate sends integrateProvince; a refused one is greyed with its reason', () => {
+  const commands: Command[] = []
+  render(villeasPanel(villeasGame(), { onCommand: (c) => commands.push(c) }))
+  expect(screen.getByTestId('province-core').title).toContain('Tax -50%')
+  fireEvent.click(screen.getByTestId('province-integrate'))
+  expect(commands).toEqual([{ type: 'integrateProvince', province: 'villeas' }])
+  cleanup()
+  render(villeasPanel(villeasGame(monthsToDays(content.rules, 36))))
+  const refused = screen.getByTestId('province-integrate')
+  expect(refused.getAttribute('aria-disabled')).toBe('true')
+  expect(refused.title).toContain('Can start in 3 years')
+})
+
+test('Cancel asks through onCancelIntegration', () => {
+  const result = applyCommand(villeasGame(), content.rules, 'seirone', {
+    type: 'integrateProvince',
+    province: 'villeas',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  const asked: [string, string][] = []
+  render(
+    villeasPanel(result.state, { onCancelIntegration: (p, confirm) => asked.push([p, confirm]) }),
+  )
+  expect(screen.getByTestId('province-integration').textContent).toContain(
+    'Integrating: 0 of 18 months',
+  )
+  fireEvent.click(screen.getByTestId('province-cancel-integration'))
+  expect(asked).toEqual([['villeas', 'Cancel integrating Villeas? The 75 gold is not refunded.']])
 })

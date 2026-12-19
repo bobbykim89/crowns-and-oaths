@@ -37,9 +37,9 @@ test('rebind a panel key, restart, and find it kept', async () => {
 
     await startNewGame(page)
     await page.keyboard.press('e')
-    await expect(page.getByTestId('side-panel')).toHaveCount(0)
+    await expect(page.getByTestId('economy-panel')).toHaveCount(0)
     await page.keyboard.press('k')
-    await expect(page.getByTestId('side-panel')).toContainText('Economy')
+    await expect(page.getByTestId('economy-panel')).toContainText('Economy')
     // The tooltip follows the player's key.
     await expect(page.getByTitle('Economy (K)')).toHaveCount(1)
     await app.close()
@@ -47,7 +47,7 @@ test('rebind a panel key, restart, and find it kept', async () => {
     await launch(userData)
     await startNewGame(page)
     await page.keyboard.press('k')
-    await expect(page.getByTestId('side-panel')).toContainText('Economy')
+    await expect(page.getByTestId('economy-panel')).toContainText('Economy')
   } finally {
     await app.close()
     rmSync(userData, { recursive: true, force: true })

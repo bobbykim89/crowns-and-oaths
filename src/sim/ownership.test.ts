@@ -142,17 +142,25 @@ test('every starting province is a core', () => {
   }
 })
 
-test('a ceded province is non-core for 10 years, then a core on the next 1st', () => {
+test('a ceded province may start integrating 5 years after it changed hands', () => {
   const s = cedeProvince(start(), rules, 'b', 'south')
   expect(s.provinces.b!.owner).toBe('south')
   expect(isCore(s, 'b')).toBe(false)
-  const coresOn = start().day + monthsToDays(rules, 10 * 12)
-  expect(s.provinces.b!.conquest).toEqual({ from: 'north', coresOn })
-  const early = advanceDay({ ...s, day: eveOfFirstFrom(coresOn - 40) }, rules)
-  expect(isCore(early, 'b')).toBe(false)
-  const due = advanceDay({ ...s, day: eveOfFirstFrom(coresOn) }, rules)
-  expect(isCore(due, 'b')).toBe(true)
-  expect(due.provinces.b!.conquest).toBeNull()
+  expect(s.provinces.b!.conquest).toEqual({
+    from: 'north',
+    integrateOn: start().day + monthsToDays(rules, 5 * 12),
+    integration: null,
+  })
+})
+
+test('a non-core no longer becomes a core by itself', () => {
+  const s = cedeProvince(start(), rules, 'b', 'south')
+  const later = advanceDay(
+    { ...s, day: eveOfFirstFrom(s.day + monthsToDays(rules, 11 * 12)) },
+    rules,
+  )
+  expect(isCore(later, 'b')).toBe(false)
+  expect(later.provinces.b!.conquest).not.toBeNull()
 })
 
 test('holding a whole Kush region cores it at once', () => {
@@ -209,7 +217,9 @@ test('a country that loses its capital gets the best province left', () => {
   expect(lost.countries.north!.capital).toBe('b')
   expect(isCapital(lost, 'b')).toBe(true)
   // Non-core, b gives way to e, a core.
-  const nonCore = withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } })
+  const nonCore = withProvince(s, 'b', {
+    conquest: { from: 'south', integrateOn: s.day + 1000, integration: null },
+  })
   expect(cedeProvince(nonCore, rules, 'a', 'south').countries.north!.capital).toBe('e')
   // South keeps its own capital.
   expect(lost.countries.south!.capital).toBe('c')
@@ -255,24 +265,25 @@ test('a province ceded to a country that keeps no slaves frees them', () => {
   expect(cedeProvince(s, r, 'b', null).provinces.b!.slaves).toBe(0)
 })
 
-test('a coreTime shortens conquests there', () => {
-  // North cores its conquests in region east (c, d) in 5 years.
+test("a country's region wait replaces the 5 years, 0 meaning at once", () => {
+  // North's wait in region east (c, d) is 2 years.
   const s0 = start()
-  const s: GameState = {
+  const waiting = (years: number): GameState => ({
     ...s0,
-    countries: { ...s0.countries, north: { ...s0.countries.north!, coreTimes: { east: 5 } } },
-  }
-  const took = cedeProvince(s, rules, 'c', 'north')
+    countries: { ...s0.countries, north: { ...s0.countries.north!, coreTimes: { east: years } } },
+  })
+  const took = cedeProvince(waiting(2), rules, 'c', 'north')
   expect(took.provinces.c!.conquest).toEqual({
     from: 'south',
-    coresOn: s.day + monthsToDays(rules, 5 * 12),
+    integrateOn: s0.day + monthsToDays(rules, 2 * 12),
+    integration: null,
   })
-  // Elsewhere, and for anyone else, the usual 10.
-  const lost = cedeProvince(s, rules, 'b', 'south')
-  expect(lost.provinces.b!.conquest).toEqual({
-    from: 'north',
-    coresOn: s.day + monthsToDays(rules, 10 * 12),
-  })
+  expect(cedeProvince(waiting(0), rules, 'c', 'north').provinces.c!.conquest?.integrateOn).toBe(
+    s0.day,
+  )
+  // Elsewhere, and for anyone else, the usual 5.
+  const lost = cedeProvince(waiting(2), rules, 'b', 'south')
+  expect(lost.provinces.b!.conquest?.integrateOn).toBe(s0.day + monthsToDays(rules, 5 * 12))
 })
 
 test('a ceded port drops its ship targets and their wait', () => {

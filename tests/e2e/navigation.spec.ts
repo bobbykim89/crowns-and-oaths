@@ -15,12 +15,12 @@ test.afterEach(async () => {
 })
 
 test('E opens and closes the Economy panel', async () => {
-  await expect(page.getByTestId('side-panel')).toHaveCount(0)
+  await expect(page.getByTestId('economy-panel')).toHaveCount(0)
   await page.keyboard.press('e')
-  await expect(page.getByTestId('side-panel')).toContainText('Economy')
-  await expect(page.getByTestId('side-panel')).toContainText('Coming in Phase 5')
+  await expect(page.getByTestId('economy-panel')).toContainText('Economy')
+  await expect(page.getByTestId('economy-panel')).toContainText('Every province is a core.')
   await page.keyboard.press('e')
-  await expect(page.getByTestId('side-panel')).toHaveCount(0)
+  await expect(page.getByTestId('economy-panel')).toHaveCount(0)
 })
 
 test('the wheel zooms the map', async () => {

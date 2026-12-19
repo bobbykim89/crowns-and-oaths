@@ -64,6 +64,7 @@ import { supportMonth } from './war-support'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
 import type { ChronicleEntry } from './succession'
 import { colonizationDay, type ColonySite } from './colonization'
+import { integrationDay } from './integration'
 
 /** The game data the rules need. Passed in, never imported, so tests can hand in small rules. */
 export interface GameRules {
@@ -309,7 +310,10 @@ function dayOf(state: GameState, rules: GameRules): GameState {
     rules,
   )
   // Sites finish on their day, like the day's construction.
-  let next: GameState = colonizationDay({ ...worked, day: state.day + 1 }, rules)
+  let next: GameState = integrationDay(
+    colonizationDay({ ...worked, day: state.day + 1 }, rules),
+    rules,
+  )
   const date = fromDayNumber(rules.calendar, next.day)
   const events = (s: GameState) => rollEvents(yearlyDay(s, rules), rules)
   if (date.day !== 1) {

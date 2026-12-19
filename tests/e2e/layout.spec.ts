@@ -29,11 +29,11 @@ test('Esc opens the game menu and Resume closes it', async () => {
 test('the game menu blocks hotkeys: E does nothing until it closes', async () => {
   await page.keyboard.press('Escape')
   await page.keyboard.press('e')
-  await expect(page.getByTestId('side-panel')).toHaveCount(0)
+  await expect(page.getByTestId('economy-panel')).toHaveCount(0)
   await page.keyboard.press('Escape')
   await expect(menu()).toHaveCount(0)
   await page.keyboard.press('e')
-  await expect(page.getByTestId('side-panel')).toBeVisible()
+  await expect(page.getByTestId('economy-panel')).toBeVisible()
 })
 
 test('Exit Game quits the app', async () => {
@@ -60,16 +60,16 @@ test('F11 toggles window fullscreen', async () => {
 
 test('after clicking a bar button, Space only toggles pause', async () => {
   await page.getByTitle('Economy (E)').click()
-  await expect(page.getByTestId('side-panel')).toBeVisible()
+  await expect(page.getByTestId('economy-panel')).toBeVisible()
   await page.keyboard.press('Space')
   await expect(page.getByTestId('speed-display')).toHaveText('x1')
-  await expect(page.getByTestId('side-panel')).toBeVisible()
+  await expect(page.getByTestId('economy-panel')).toBeVisible()
 })
 
 test('a click inside the side panel does not change the selection', async () => {
   await selectCapital(page)
   await page.keyboard.press('e')
-  const panel = await page.getByTestId('side-panel').boundingBox()
+  const panel = await page.getByTestId('economy-panel').boundingBox()
   await page.mouse.click(panel!.x + panel!.width / 2, panel!.y + panel!.height / 2)
   await expect(page.getByTestId('province-panel').locator('h2')).toHaveText(capitalName)
 })

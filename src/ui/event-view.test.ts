@@ -584,6 +584,15 @@ test('a ship notice names the ship and the shipyard', () => {
   expect(v.province).toBe('koskenmaa')
 })
 
+test('the integration notice names the province', () => {
+  const v = noticeView(
+    notify(start(), { notice: 'integrated', country: player, province: 'koskenmaa' }),
+  )
+  expect(v.title).toBe('Integration complete')
+  expect(v.body).toBe('Integration of Koskenmaa is complete: it is a core now.')
+  expect(v.province).toBe('koskenmaa')
+})
+
 test('a war notice names who joins each side and who refused, from our side', () => {
   const g = start()
   const war = (
@@ -1292,11 +1301,26 @@ test("Reclaim Aravell's lines: a region's modifier, core times, cores, drift and
   )
   expect(lines.map((l) => l.text)).toEqual([
     "Aidmir's provinces in Aravell: Local stability -15 for 60 months",
-    'Our conquests in Aravell become cores in 5 years',
+    'Our conquests in Aravell can start integrating in 5 years',
     'Our provinces in Aravell become cores at once',
     'Federation Dominance drifts at 50% from now on',
     'Leaves the federation',
   ])
+})
+
+test('the region wait reads as when integration can start, at once for 0', () => {
+  const line = (years: number) =>
+    effectLines(
+      start(),
+      rules,
+      player,
+      NO_TARGETS,
+      [{ kind: 'coreTime', region: 'aravell', years }],
+      text,
+      name,
+    )[0]!.text
+  expect(line(3)).toBe('Our conquests in Aravell can start integrating in 3 years')
+  expect(line(0)).toBe('Our conquests in Aravell can start integrating at once')
 })
 
 test("an event's own notice shows its text", () => {

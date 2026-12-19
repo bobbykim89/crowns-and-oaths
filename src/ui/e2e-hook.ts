@@ -125,6 +125,12 @@ export interface E2EGameHook {
   fall(): void
   /** The day set to 31 December 499: the next day asks the year-500 question. */
   yearEnd(): void
+  /** `province` handed to the player as a fresh conquest. */
+  cede(province: string): void
+  /** The player's non-core `province` may start integrating today. */
+  integrableNow(province: string): void
+  /** The running integration in `province` completes tomorrow. */
+  finishIntegration(province: string): void
 }
 
 /** `state` with every province `player` owns ceded to nobody, as `fall`. */
@@ -137,6 +143,34 @@ export function withoutLand(state: GameState, rules: GameRules, player: string):
 /** `state` on 31 December 499, as `yearEnd`. */
 export function atYearEnd(state: GameState, rules: GameRules): GameState {
   return { ...state, day: toDayNumber(rules.calendar, { year: 499, month: 12, day: 31 }) }
+}
+
+/** `state` with `province`'s conquest free to start integrating today, as `integrableNow`; unchanged for a core. */
+export function integrableNow(state: GameState, province: string): GameState {
+  const here = state.provinces[province]
+  if (!here?.conquest) return state
+  return {
+    ...state,
+    provinces: {
+      ...state.provinces,
+      [province]: { ...here, conquest: { ...here.conquest, integrateOn: state.day } },
+    },
+  }
+}
+
+/** `state` with the integration running in `province` due tomorrow, as `finishIntegration`; unchanged for none. */
+export function integrationDue(state: GameState, rules: GameRules, province: string): GameState {
+  const here = state.provinces[province]
+  const running = here?.conquest?.integration
+  if (!here?.conquest || !running) return state
+  const days = monthsToDays(rules, running.months) - 1
+  return {
+    ...state,
+    provinces: {
+      ...state.provinces,
+      [province]: { ...here, conquest: { ...here.conquest, integration: { ...running, days } } },
+    },
+  }
 }
 
 /** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */

@@ -288,7 +288,9 @@ test('a non-core province pays half its tax', () => {
   const s = start()
   const core = provinceOutput(s, testRules(), 'b')
   const taken = provinceOutput(
-    withProvince(s, 'b', { conquest: { from: 'south', coresOn: s.day + 1000 } }),
+    withProvince(s, 'b', {
+      conquest: { from: 'south', integrateOn: s.day + 1000, integration: null },
+    }),
     testRules(),
     'b',
   )
