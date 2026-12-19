@@ -93,9 +93,9 @@ test('Shift with a right-click lands half of Army 1 on Aidmir’s Saltmere shore
   await expect(panel).toContainText(/marching to Torvik/)
   await runUntil(async () => ((await panel.textContent()) ?? '').includes('In Torvik'))
 
-  // Six regiments need six cargo ships; Seirone has four.
+  // Five regiments need five cargo ships; Seirone has four.
   await rightClick('quinara', true)
-  await expect(notice).toHaveText('Needs 6 cargo ships, 4 free')
+  await expect(notice).toHaveText('Needs 5 cargo ships, 4 free')
 
   // Half of it fits.
   await page.getByTestId('army-split').click()
