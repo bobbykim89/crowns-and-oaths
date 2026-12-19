@@ -26,6 +26,12 @@ Some answer only to a faction meter: Seirone's Knights of the White Mountain and
 [legitimacy](wiki:legitimacy) of 50. At home (the Order of the White Mountain, Dagoria and Eccitia) they are
 ordinary units with no such condition.
 
+The Recruit buttons in a province show each unit's cost, and their tooltips its stats, training time and what
+it is **strong** or **weak against**: in [battle](wiki:battles) a regiment gains 25% for the share of the enemy
+it is strong against and loses 25% for the share it is weak against. Terrain changes how hard some units hit
+and hold, and **elite** units lose 20% fewer soldiers in battle. Mercia's Pirate Mercenaries take no penalty
+when they [land](wiki:landings) from the sea.
+
 ## Unit stats
 
 These units hit and hold differently from their class:
@@ -66,11 +72,6 @@ Minor nations recruit levies, spearmen and horsemen, and some add their own:
 **Forest Rangers** are the Black Forest's special light infantry: mobility 6, 12 months to train, and elite.
 They hit and hold twice as hard in **forest** and half again as hard in **jungle**. Aidmir recruits
 **Footmen** as its light infantry.
-The Recruit buttons in a province show each unit's cost, and their tooltips its stats, training time and what
-it is **strong** or **weak against**: in [battle](wiki:battles) a regiment gains 25% for the share of the enemy
-it is strong against and loses 25% for the share it is weak against. Terrain changes how hard some units hit
-and hold, and **elite** units lose 20% fewer soldiers in battle. Mercia's Pirate Mercenaries take no penalty
-when they [land](wiki:landings) from the sea.
 
 ## Auxiliaries
 

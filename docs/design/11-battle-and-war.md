@@ -414,7 +414,8 @@ Built 2026-12-19: mobilization (Update 1's [Mobilization](20-update-1.md#mobiliz
 - **Recruiting a base unit** when not mobilized is refused: "Only in a war or a great revolt", greyed with that
   reason. The check comes after the unit's gate and before its route and cost.
 - **Going home** runs daily in the military step, after battles, sieges and great revolts and before attrition
-  and upkeep, keeping a list of mobilized countries (`military.mobilized`). On the first day a listed country is
+  and upkeep, keeping a list of mobilized countries (`military.mobilized`); recruiting a base unit also lists its country, so a war
+  ended before the next step still sends its levies home. On the first day a listed country is
   no longer mobilized, its base regiments in training are cancelled with Cancel's full refund (gold and
   equipment, manpower up to the pool's maximum, slaves back to the province if still held), and its base
   regiments are disbanded: their manpower back to the pool, capped at the maximum (slave infantry's never came
@@ -432,4 +433,6 @@ Built 2026-12-19: mobilization (Update 1's [Mobilization](20-update-1.md#mobiliz
 - **Measured** (50-year soak, seeds 1/2/3), majors' regiments at the start: Seirone 5, Aidmir 27, Leon 18, Mercia
   3, Muberk 21 (before: 6, 36, 24, 4, 28); at year 20, seed 1: 9, 117, 27, 0, 42 (before: 17, 83, 22, 24, 168).
   Every soak check passes; the navy check counts only seagoing fleets, since in seed 1 Leon keeps only a galley for
-  years after an early war (left to the economy pass).
+  years after an early war (left to the economy pass). Mercia, in seed 1, has no regiments from year 15: as an island its peacetime
+  rival threat (rivals it can reach by land) is always 0, so it recruits nothing at peace, and its wartime levies
+  no longer stay to hide it (left to the AI or economy pass).
