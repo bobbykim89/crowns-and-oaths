@@ -29,7 +29,7 @@ test('H opens the wiki with the cursor in the search box and pauses', async () =
 test('typing in the search box never fires hotkeys', async () => {
   await page.keyboard.press('h')
   await page.keyboard.type('economy')
-  await expect(page.getByTestId('side-panel')).toHaveCount(0)
+  await expect(page.getByTestId('economy-panel')).toHaveCount(0)
   await expect(wiki().getByRole('listitem').first()).toBeVisible()
   await expect(page.getByRole('searchbox')).toHaveValue('economy')
 })
@@ -65,5 +65,5 @@ test('clicking the map takes the cursor out of the search box, so hotkeys work a
   const box = await mapViewBox(page)
   await page.mouse.click(box.x + 50, box.y + box.height / 2)
   await page.keyboard.press('e')
-  await expect(page.getByTestId('side-panel')).toBeVisible()
+  await expect(page.getByTestId('economy-panel')).toBeVisible()
 })
