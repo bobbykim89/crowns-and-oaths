@@ -409,7 +409,13 @@ export const TEST_MILITARY = {
     acceptance: { armiesStand: -10, armiesStandPercent: 50, capitalHeld: 10 },
     capturePercent: 50,
     cores: {
-      years: 10,
+      integration: {
+        afterYears: 5,
+        peoplePerGold: 2000,
+        minGold: 25,
+        baseMonths: 12,
+        peoplePerMonth: 25000,
+      },
       taxPercent: -50,
       manpowerPercent: -50,
       localStability: -10,

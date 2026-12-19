@@ -2104,7 +2104,13 @@ test('war rules load from military.json', () => {
   })
   expect(war.capture).toBe(percent(50))
   expect(war.cores).toEqual({
-    years: 10,
+    integration: {
+      afterYears: 5,
+      peoplePerGold: 2000,
+      minGold: 25,
+      baseMonths: 12,
+      peoplePerMonth: 25000,
+    },
     tax: percent(-50),
     manpower: percent(-50),
     localStability: fixed(-10),

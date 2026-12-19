@@ -666,12 +666,14 @@ test("the farming tooltip has a Ruler line for an engineer, and the gold tooltip
   )
 })
 
-test('a non-core province shows its years left, its tax cut and its stability cause', () => {
+test('a non-core province shows it, its tax cut and its stability cause', () => {
   const start = normal(newGame(testRules(), 1))
-  const coresOn = start.day + monthsToDays(testRules(), 14)
-  const s = withProvince(start, 'b', { conquest: { from: 'south', coresOn } })
+  const integrateOn = start.day + monthsToDays(testRules(), 14)
+  const s = withProvince(start, 'b', {
+    conquest: { from: 'south', integrateOn, integration: null },
+  })
   const v = province(s, 'b')!
-  expect(v.core).toBe('Not a core: 1 year, 2 months left')
+  expect(v.core).toBe('Not a core')
   expect(province(start, 'b')!.core).toBeNull()
   const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
   expect(gold.notes).toContain('Not a core -50%')
@@ -712,11 +714,15 @@ test('reparations, ransom and claims show as gold lines', () => {
 
 test("manpower's tooltip counts a non-core province's people at half and an occupied one's not at all", () => {
   const start = normal(newGame(testRules(), 1))
-  const coresOn = start.day + monthsToDays(testRules(), 14)
+  const integrateOn = start.day + monthsToDays(testRules(), 14)
   const s = withManpower(
-    withProvince(withProvince(start, 'b', { conquest: { from: 'south', coresOn } }), 'a', {
-      occupier: 'south',
-    }),
+    withProvince(
+      withProvince(start, 'b', { conquest: { from: 'south', integrateOn, integration: null } }),
+      'a',
+      {
+        occupier: 'south',
+      },
+    ),
     testRules(),
   )
   const people = s.provinces.e!.population + Math.floor(s.provinces.b!.population / 2)

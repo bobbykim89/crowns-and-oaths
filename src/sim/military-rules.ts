@@ -222,7 +222,18 @@ export interface WarRules {
   /** The chance a beaten army's commander is captured rather than killed. */
   capture: Fixed
   cores: {
-    years: number
+    /**
+     * Integrating a non-core: it may start `afterYears` after the province changed hands (a country's region
+     * wait, `coreTimes`, replacing it there); it costs a gold per `peoplePerGold` people, at least `minGold`, and
+     * takes `baseMonths` plus a month per `peoplePerMonth` people.
+     */
+    integration: {
+      afterYears: number
+      peoplePerGold: number
+      minGold: number
+      baseMonths: number
+      peoplePerMonth: number
+    }
     tax: Fixed
     manpower: Fixed
     localStability: Fixed

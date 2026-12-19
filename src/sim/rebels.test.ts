@@ -133,7 +133,9 @@ test('rebels unbeaten for 6 months take a core province as unowned land', () => 
 })
 
 test('a conquered province breaks back to the country it was taken from, as its core', () => {
-  const taken = withProvince(empty(), 'b', { conquest: { from: 'south', coresOn: 99_999 } })
+  const taken = withProvince(empty(), 'b', {
+    conquest: { from: 'south', integrateOn: 99_999, integration: null },
+  })
   const s = breakawayDay(risenFor(taken, 'b', 6), rules)
   expect(s.provinces.b!.owner).toBe('south')
   expect(s.provinces.b!.conquest).toBeNull()

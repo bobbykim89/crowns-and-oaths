@@ -27,7 +27,6 @@ import {
   type Ledger,
   type Refusal,
   type StockId,
-  monthsUntil,
   outsideEconomy,
   siegeDays,
   slaveShare,
@@ -48,8 +47,6 @@ import { roundToTotal } from './round-to-total'
 import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
 import {
-  CORE_MONTHS,
-  CORE_YEARS,
   BUILD_DAYS,
   featureNameKey,
   RESOURCE_IDS,
@@ -807,15 +804,7 @@ export function provinceEconomyView(
       })
     : null
 
-  let core: string | null = null
-  if (here.owner !== null && here.conquest !== null) {
-    const months = Math.max(1, monthsUntil(rules, game.day, here.conquest.coresOn))
-    const years = Math.floor(months / 12)
-    const parts: string[] = []
-    if (years > 0) parts.push(text.plural(CORE_YEARS, years, {}))
-    if (months % 12 > 0) parts.push(text.plural(CORE_MONTHS, months % 12, {}))
-    core = t(UI_TEXT.provinceNotCore, { left: parts.join(t(UI_TEXT.listSeparator)) })
-  }
+  const core = here.owner !== null && here.conquest !== null ? t(UI_TEXT.stabilityNotCore) : null
   const siege = here.siege
   return {
     population,

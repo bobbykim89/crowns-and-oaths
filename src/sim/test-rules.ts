@@ -926,7 +926,13 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     acceptance: { armiesStand: fixed(-10), armiesStandShare: percent(50), capitalHeld: fixed(10) },
     capture: percent(50),
     cores: {
-      years: 10,
+      integration: {
+        afterYears: 5,
+        peoplePerGold: 2000,
+        minGold: 25,
+        baseMonths: 12,
+        peoplePerMonth: 25000,
+      },
       tax: percent(-50),
       manpower: percent(-50),
       localStability: fixed(-10),

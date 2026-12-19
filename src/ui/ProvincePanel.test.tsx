@@ -391,12 +391,12 @@ test("the player's province lists Recruit with each cost on its button; a greyed
   expect(commands).toHaveLength(1)
 })
 
-test('a non-core, occupied province shows its core years, occupier and siege', () => {
+test('a non-core, occupied province shows it, its occupier and siege', () => {
   // The base game: Seirone's Koskenmaa, taken from Aidmir, held by Aidmir, and Seirone besieging it back.
   const base = content.rules
   let g = newGame(base, 1, 'seirone')
   g = withProvince(g, 'koskenmaa', {
-    conquest: { from: 'aidmir', coresOn: g.day + monthsToDays(base, 14) },
+    conquest: { from: 'aidmir', integrateOn: g.day + monthsToDays(base, 14), integration: null },
     occupier: 'aidmir',
     siege: { country: 'seirone', days: 3 },
   })
@@ -410,9 +410,7 @@ test('a non-core, occupied province shows its core years, occupier and siege', (
       onCommand={() => {}}
     />,
   )
-  expect(screen.getByTestId('province-core').firstChild!.textContent!.trim()).toBe(
-    'Not a core: 1 year, 2 months left',
-  )
+  expect(screen.getByTestId('province-core').firstChild!.textContent!.trim()).toBe('Not a core')
   expect(screen.getByTestId('province-occupied').textContent).toBe(
     `Occupied by ${content.text.t('country.aidmir.name')}`,
   )
