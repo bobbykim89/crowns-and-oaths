@@ -49,8 +49,13 @@ the country's provinces are occupied (faster the more are occupied), and slower 
 the country capitulates and a peace is made at once. A longer war and war fatigue push both sides toward a treaty,
 either a white peace or ceding provinces.
 
-- **One value per country**, not per war: a country in two wars tires of both. It starts the game at 100,
-  carries over from one war to the next, and recovers **+5 a month** while the country is at peace, up to 100.
+- **One value per country**, not per war: a country in two wars tires of both. It starts the game at 100.
+- **Reset and war fatigue** (from the developer, 2026-12-18; tuning values): when a country's last war ends, its
+  support goes back to **100** at once, and what it had lost (100 − its support) becomes **war fatigue**, added
+  to any it still has, at most 100. Fatigue costs **−0.2 stability target** and **−0.2% tax** per point (up to
+  −20 and −20%), standing for demobilization and a tired people, and fades **5 a month**. A beaten country is
+  not defenceless in its next war, only poorer and less stable for a while; and a country just beaten to 0
+  can't be declared on and made to capitulate again with no fighting.
 - **Monthly change while at war** (tuning values):
   - time: **−0.5**;
   - casualties: **−1 per 1% of the country's maximum manpower** lost that month in battle or attrition;

@@ -61,8 +61,8 @@ All numbers are tuning values in `content/base/common/military.json` under `war.
 
 ### War support
 
-- **One value per country**, from 0 to 100. Every country starts the game at 100. It is not reset when a war
-  starts: a country that ends one war at 40 and starts another a month later starts it at 45.
+- **One value per country**, from 0 to 100. Every country starts the game at 100. A country in two wars tires
+  of both.
 - **On each 1st, a country at war** changes by the sum of:
   - **time:** −0.5;
   - **casualties:** −1 per 1% of its maximum manpower lost the month before, in land battles and outside them
@@ -72,7 +72,14 @@ All numbers are tuning values in `content/base/common/military.json` under `war.
   - **winning:** while it is on a side holding +25 points or more in every war it fights, each loss above is
     halved;
   - **battles:** +1 for each land or naval battle it won that month, −1 for each it lost.
-- **On each 1st, a country at peace** gains +5, up to 100.
+- **When a country's last war ends** (a peace, a separate peace or a capitulation), its support goes back to 100
+  at once, and what it had lost becomes **war fatigue**: fatigue = 100 − its support, added to any fatigue it
+  still has, at most 100. (Developer's ruling, 2026-12-18: this replaced carrying support over between wars and
+  the +5 a month at peace, which let a country just beaten to 0 be declared on and capitulate again with no
+  fighting.)
+- **War fatigue** costs **−0.2 stability target** and **−0.2% tax** per point (−20 and −20% at 100), as timed
+  modifiers named "War fatigue", and fades by **5 a month** on each 1st, at war or at peace. It doesn't lower
+  the support of a new war.
 - Shown, rounded to a whole number, in the war-points box, the Military panel's war list (each side's leader) and
   the peace dialog (the enemy leader's). Its tooltip lists last month's changes by cause.
 
