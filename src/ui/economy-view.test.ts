@@ -1147,3 +1147,16 @@ test("the non-cores list, most populous first, with each one's status", () => {
   ])
   expect(nonCoresView(newGame(base, 1, 'seirone'), base, 'seirone', text)).toEqual([])
 })
+
+test('a non-core from a save made before integration shows Integrate, not a crash', () => {
+  // Saves from before Phase 15b held `{ from, coresOn }`: no `integration` field at all.
+  const g = villeas()
+  const { from, integrateOn } = g.provinces.villeas!.conquest!
+  const old = withProvince(g, 'villeas', {
+    conquest: { from, integrateOn } as unknown as NonNullable<
+      GameState['provinces'][string]['conquest']
+    >,
+  })
+  expect(coreOf(old).integrate).toEqual({ label: 'Integrate: 75 gold, 18 months', refusal: null })
+  expect(coreOf(old).progress).toBeNull()
+})

@@ -894,7 +894,8 @@ function coreView(
     cancel: null,
   }
   if (here.owner !== player) return view
-  const running = conquest.integration
+  // `?? null`: a save from before integration holds no `integration` at all.
+  const running = conquest.integration ?? null
   const name = textProvinceName(text)(key)
   if (running !== null) {
     const paused = integrationPaused(game, key)

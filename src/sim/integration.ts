@@ -72,7 +72,8 @@ export function integrationRefusal(
     return conquest?.integration ? null : refuse('notRunning')
   }
   if (conquest === null) return refuse('core')
-  if (conquest.integration !== null) return refuse('running')
+  // `?? null`: a save from before integration holds no `integration` at all.
+  if ((conquest.integration ?? null) !== null) return refuse('running')
   if (state.day < conquest.integrateOn) {
     return refuse('tooSoon', { days: String(conquest.integrateOn - state.day) })
   }
