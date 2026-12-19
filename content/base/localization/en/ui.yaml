@@ -1047,6 +1047,9 @@ ui:
       notMoving: The army is not moving
       nothingToMerge: No other idle army here to merge
       tooSmallToSplit: An army of one regiment can't split
+      splitNone: Tick at least one regiment
+      splitAll: Leave at least one regiment
+      notInArmy: Not in this army
       noCandidate: That candidate is no longer available
       noCommander: Not one of your commanders
       notAssigned: That commander leads no army
@@ -1127,6 +1130,8 @@ ui:
     panel:
       split: Split
       splitTip: Split the army in two
+      splitSelected: Split selected
+      splitHalf: Split in half
       merge: Merge
       mergeTip: Merge the other idle armies here into this one
       stop: Stop

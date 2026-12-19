@@ -65,17 +65,58 @@ test('the army panel shows the army and gives its orders; a greyed one says why'
   expect(panel.textContent).toContain('Army 1 of Leon')
   expect(panel.textContent).toContain('20,000 / 20,000')
   expect(panel.textContent).toContain('Pikemen ×8')
+  // Split opens the list of regiments rather than splitting.
   fireEvent.click(screen.getByTestId('army-split'))
-  expect(commands).toEqual([{ type: 'splitArmy', army: army.id }])
+  expect(commands).toEqual([])
+  expect(screen.getByTestId('army-split-list')).toBeTruthy()
   const merge = screen.getByTestId('army-merge')
   expect(merge.getAttribute('aria-disabled')).toBe('true')
   expect(merge.getAttribute('title')).toBe('No other idle army here to merge')
   fireEvent.click(merge)
-  expect(commands).toHaveLength(1)
+  expect(commands).toHaveLength(0)
   fireEvent.click(screen.getByTestId('army-where'))
   expect(provinces).toEqual(['leon'])
   fireEvent.click(screen.getByText('×'))
   expect(closed()).toBe(1)
+})
+
+test('Split opens the regiment list; Split selected sends the ticks, Split in half sends none', () => {
+  const { commands } = renderPanel(army.id)
+  expect(screen.queryByTestId('army-split-list')).toBeNull()
+  fireEvent.click(screen.getByTestId('army-split'))
+  const list = screen.getByTestId('army-split-list')
+  const [first, second] = army.regiments
+  // One row per regiment, its unit and soldiers.
+  expect(list.querySelectorAll('li')).toHaveLength(army.regiments.length)
+  const row = screen.getByTestId(`army-split-${first!.id}`)
+  expect(row.textContent).toBe('Levy Farmers · 1,000')
+  fireEvent.click(row)
+  fireEvent.click(screen.getByTestId(`army-split-${second!.id}`))
+  expect(row.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByTestId('army-split-selected'))
+  fireEvent.click(screen.getByTestId('army-split-half'))
+  expect(commands).toEqual([
+    { type: 'splitArmy', army: army.id, regiments: [first!.id, second!.id] },
+    { type: 'splitArmy', army: army.id },
+  ])
+  // Split again closes the list.
+  fireEvent.click(screen.getByTestId('army-split'))
+  expect(screen.queryByTestId('army-split-list')).toBeNull()
+})
+
+test('Split selected is greyed with none or all ticked', () => {
+  const { commands } = renderPanel(army.id)
+  fireEvent.click(screen.getByTestId('army-split'))
+  const selected = screen.getByTestId('army-split-selected')
+  expect(selected.getAttribute('aria-disabled')).toBe('true')
+  expect(selected.title).toBe('Tick at least one regiment')
+  for (const r of army.regiments) {
+    fireEvent.click(screen.getByTestId(`army-split-${r.id}`))
+  }
+  expect(selected.getAttribute('aria-disabled')).toBe('true')
+  expect(selected.title).toBe('Leave at least one regiment')
+  fireEvent.click(selected)
+  expect(commands).toEqual([])
 })
 
 test("another country's army shows no orders", () => {

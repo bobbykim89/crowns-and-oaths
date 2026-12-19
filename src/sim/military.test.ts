@@ -6,6 +6,7 @@ import {
   armiesOf,
   foodShort,
   maxMorale,
+  moraleShare,
   recruitCost,
   soldierFood,
   soldiersOf,
@@ -440,6 +441,50 @@ test('split alternates regiments by unit into a new army', () => {
   expect(
     refusal(withArmy(game(), 'army-1', ['levy']), { type: 'splitArmy', army: 'army-1' })?.reason,
   ).toBe('ui.military.refusal.tooSmallToSplit')
+})
+
+test('a split with a list takes exactly those regiments, the commander staying', () => {
+  let g = addCommander(game(), 'north', 'cmd-1', 2, 2)
+  g = withArmy(g, 'army-1', ['knight', 'levy', 'spear', 'levy'], 'a', { commander: 'cmd-1' })
+  // Two-thirds morale, shared by both halves.
+  const army = armyIn(g, 'army-1')
+  g = {
+    ...g,
+    military: {
+      ...g.military,
+      armies: {
+        ...g.military.armies,
+        'army-1': { ...army, morale: Math.floor((army.morale * 2) / 3) },
+      },
+    },
+  }
+  const before = armyIn(g, 'army-1')
+  const [r0, r1, r2, r3] = before.regiments.map((r) => r.id)
+  const split = ok(g, { type: 'splitArmy', army: 'army-1', regiments: [r3!, r1!] })
+  const [kept, made] = armiesOf(split, 'north')
+  expect(kept!.regiments.map((r) => r.id)).toEqual([r0, r2])
+  expect(kept!.commander).toBe('cmd-1')
+  // In the army's order, whatever order they were ticked in.
+  expect(made!.regiments.map((r) => r.id)).toEqual([r1, r3])
+  expect(made).toMatchObject({ province: 'a', commander: null, path: [] })
+  expect(moraleShare(rules, kept!)).toBe(moraleShare(rules, before))
+  expect(moraleShare(rules, made!)).toBe(moraleShare(rules, before))
+})
+
+test('a split list is refused when empty, whole, or naming a stranger', () => {
+  const g = withArmy(withArmy(game(), 'army-1', ['levy', 'spear']), 'army-2', ['knight'])
+  const ids = armyIn(g, 'army-1').regiments.map((r) => r.id)
+  const stranger = armyIn(g, 'army-2').regiments[0]!.id
+  const cases: [readonly string[], string][] = [
+    [[], 'ui.military.refusal.splitNone'],
+    [ids, 'ui.military.refusal.splitAll'],
+    [[ids[0]!, stranger], 'ui.military.refusal.notInArmy'],
+    [[ids[0]!, 'regiment-nowhere'], 'ui.military.refusal.notInArmy'],
+  ]
+  for (const [regiments, reason] of cases) {
+    const result = applyCommand(g, rules, 'north', { type: 'splitArmy', army: 'army-1', regiments })
+    expect(result.ok ? null : result.refusal.reason).toBe(reason)
+  }
 })
 
 test('disband returns soldiers to the pool and frees the commander', () => {

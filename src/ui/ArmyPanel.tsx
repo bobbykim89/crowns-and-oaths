@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import type { Command } from '../sim'
 import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import type { ArmyView } from './military-view'
+import { SplitList } from './SplitList'
 import { UI_TEXT } from './text-keys'
 import { WikiLink } from './wiki-link'
 
@@ -43,6 +45,7 @@ export function ArmyPanel({
   onClose,
 }: ArmyPanelProps) {
   const { t } = useText()
+  const [splitting, setSplitting] = useState(false)
   return (
     <aside className="panel army-panel" data-testid="army-panel" data-map-cover="left">
       <div className="panel-header">
@@ -122,18 +125,45 @@ export function ArmyPanel({
         <div className="army-orders">
           {ORDERS.map((order) => {
             const refusal = view.actions![order.id]
+            // Split opens the list of regiments to choose from.
+            const split = order.id === 'split'
             return (
               <GameButton
                 key={order.id}
                 label={t(order.label)}
                 tooltip={refusal ?? t(order.tip)}
                 disabled={refusal !== null}
+                pressed={split ? splitting : undefined}
                 testId={`army-${order.id}`}
-                onPress={() => onCommand({ type: order.type, army: view.id })}
+                onPress={() =>
+                  split ? setSplitting(!splitting) : onCommand({ type: order.type, army: view.id })
+                }
               />
             )
           })}
         </div>
+      )}
+      {view.actions && view.splitList && splitting && (
+        <SplitList
+          prefix="army-split"
+          rows={view.splitList.map((r) => ({
+            id: r.id,
+            label: `${r.text} · ${r.soldiersText}`,
+          }))}
+          refusal={view.actions.split}
+          noneText={t(UI_TEXT.militarySplitNone)}
+          allText={t(UI_TEXT.militarySplitAll)}
+          selectedLabel={t(UI_TEXT.militarySplitSelected)}
+          halfLabel={t(UI_TEXT.militarySplitHalf)}
+          halfTip={t(UI_TEXT.militarySplitTip)}
+          onSplit={(regiments) =>
+            onCommand(
+              regiments === null
+                ? { type: 'splitArmy', army: view.id }
+                : { type: 'splitArmy', army: view.id, regiments },
+            )
+          }
+        />
       )}
     </aside>
   )

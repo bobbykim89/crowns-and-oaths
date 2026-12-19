@@ -74,6 +74,10 @@ export interface FleetView {
    * 'convoy:<route>' and 'join:<operation>' order at once. Each refusal is the greyed reason, or null.
    */
   operationMenu: readonly { id: string; label: string; refusal: string | null }[]
+  /** Each ship, in the fleet's order, for Split's list: "Caravel", "Hull 20 / 20". Null for another country's. */
+  splitList: { id: string; text: string; hullText: string }[] | null
+  /** Why the deep-water ships can't split off from the galleys, or null; null for another country's too. */
+  splitDeep: string | null
   /** Empty for another country's fleet. Each refusal is the greyed reason, or null. */
   actions: readonly {
     id: 'split' | 'merge' | 'stop' | 'setHome'
@@ -456,6 +460,17 @@ export function fleetView(
     research: researchNotes(game, rules, fleet.country, ['warship.upkeep'], text),
     operation: op ? operationText(game, text, op) : null,
     operationMenu: own ? operationMenu(game, rules, text, fleet, op) : [],
+    splitList: own
+      ? fleet.ships.map((s) => ({
+          id: s.id,
+          text: t(shipNameKey(s.type)),
+          hullText: t(UI_TEXT.navyFleetHull, {
+            hull: whole(text, s.hull),
+            max: whole(text, shipOf(rules, s.type).hull),
+          }),
+        }))
+      : null,
+    splitDeep: own ? refusal({ type: 'splitFleet', fleet: id, deepWater: true }) : null,
     actions: own
       ? [
           {

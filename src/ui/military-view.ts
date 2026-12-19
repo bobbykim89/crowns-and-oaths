@@ -85,6 +85,8 @@ export interface ArmyView {
   supplyText: string | null
   /** The research that raises its country's supply limits: "Logistics: Supply limit +25%". */
   supplyNotes: readonly string[]
+  /** Each regiment, in the army's order, for Split's list: "Pikemen", "2,500". Null for another country's. */
+  splitList: { id: string; text: string; soldiersText: string }[] | null
   /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
   actions: {
     split: string | null
@@ -290,6 +292,14 @@ export function armyView(
       rebels || landingOf(game, id) !== null
         ? []
         : researchNotes(game, rules, army.country, ['army.supplyLimit'], text),
+    splitList:
+      army.country === player
+        ? army.regiments.map((r) => ({
+            id: r.id,
+            text: unitName(text, r.unit),
+            soldiersText: whole(text, r.soldiers),
+          }))
+        : null,
     actions:
       army.country === player
         ? {
