@@ -584,6 +584,15 @@ test('a ship notice names the ship and the shipyard', () => {
   expect(v.province).toBe('koskenmaa')
 })
 
+test('the integration notice names the province', () => {
+  const v = noticeView(
+    notify(start(), { notice: 'integrated', country: player, province: 'koskenmaa' }),
+  )
+  expect(v.title).toBe('Integration complete')
+  expect(v.body).toBe('Integration of Koskenmaa is complete: it is a core now.')
+  expect(v.province).toBe('koskenmaa')
+})
+
 test('a war notice names who joins each side and who refused, from our side', () => {
   const g = start()
   const war = (

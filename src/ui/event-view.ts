@@ -731,6 +731,16 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'integrated': {
+      const province = textProvinceName(text)(notice.province)
+      return {
+        ...common,
+        province: notice.province,
+        title: t(UI_TEXT.noticeIntegratedTitle),
+        body: t(UI_TEXT.noticeIntegratedBody, { province }),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'piratesAppeared': {
       const zone = textProvinceName(text)(notice.zone)
       return {

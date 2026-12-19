@@ -67,6 +67,8 @@ export interface Ledger {
     research: Fixed
     /** Paid to explore and settle colonies (≤ 0), and natives' trade (≥ 0). */
     colonies: Fixed
+    /** Paid to integrate non-cores (≤ 0). */
+    integration: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -202,6 +204,7 @@ export function emptyLedger(): Ledger {
       pirates: 0,
       research: 0,
       colonies: 0,
+      integration: 0,
     },
     food: {
       farming: 0,

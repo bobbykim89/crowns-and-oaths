@@ -167,6 +167,7 @@ export function topBarView(
           [t(UI_TEXT.econRaids), l.gold.raids],
           [t(UI_TEXT.econPirates), l.gold.pirates],
           [t(UI_TEXT.econColonies), l.gold.colonies],
+          [t(UI_TEXT.econIntegration), l.gold.integration],
         ]
       case 'food':
         return [

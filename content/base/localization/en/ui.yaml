@@ -60,6 +60,7 @@ ui:
     raids: Raids
     pirates: Pirates
     colonies: Colonies
+    integration: Integration
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -697,6 +698,9 @@ ui:
     shipFinished:
       title: '{ship} finished'
       text: 'A {ship} was launched at {province}.'
+    integrated:
+      title: Integration complete
+      body: 'Integration of {province} is complete: it is a core now.'
     piratesAppeared:
       title: 'Pirates near {zone}'
       text: 'Pirates have appeared near {zone}: {ships}, on our sea trade.'
