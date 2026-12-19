@@ -1003,3 +1003,27 @@ test('the federation cavalry needs dominance 30', () => {
   expect(refusal(left, recruit('knight'), r)?.reason).toBe('unit.knight.gated')
   expect(refusal(left, hire, r)?.reason).toBe('unit.sellsword.gated')
 })
+
+test('a unit is ordinary for its home country: no contract, no gate', () => {
+  const base = cavalry()
+  const r: GameRules = {
+    ...base,
+    military: {
+      ...base.military,
+      units: base.military.units.map((u) => (u.id === 'sellsword' ? { ...u, home: ['north'] } : u)),
+    },
+  }
+  // Below the gate: the home's sellswords are recruited like any unit, its knights still gated.
+  const s = withMeter(rich(game(r)), 'north', 'federationDominance', fixed(29.9))
+  expect(refusal(s, recruit('sellsword'), r)).toBeNull()
+  expect(refusal(s, hire, r)?.reason).toBe('ui.military.refusal.notMercenary')
+  expect(refusal(s, recruit('knight'), r)?.reason).toBe('unit.knight.gated')
+  const done = ok(s, recruit('sellsword'), r)
+  expect(done.military.training.map((t) => t.unit)).toEqual(['sellsword'])
+  expect(north(s).stock.gold - north(done).stock.gold).toBe(fixed(20))
+  // Elsewhere it is a mercenary still.
+  const south = rich(game(r), 'south')
+  expect(refusal(south, recruit('sellsword', 'c'), r, 'south')?.reason).toBe(
+    'ui.military.refusal.mercenary',
+  )
+})

@@ -1932,6 +1932,33 @@ test('a roster extends only a known roster that extends none', () => {
   )
 })
 
+test("a unit's home is a known country whose roster has the unit", () => {
+  const unknown = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(
+      u.units.find((x) => x.id === 'spear')!,
+      { home: ['atlantis'] },
+    )
+  })
+  expect(problems(loadContent(unknown))).toContain(
+    `${UNITS}: units.1.home: unknown country "atlantis"`,
+  )
+  const outside = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    r.rosters[0]!.units = ['levy', 'rider']
+  })
+  const homed = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(
+      u.units.find((x) => x.id === 'spear')!,
+      { home: ['north'] },
+    )
+  })
+  expect(problems(loadContent({ ...homed, [ROSTERS]: outside[ROSTERS]! }))).toContain(
+    `${UNITS}: units.1.home: not in the roster of its home "north"`,
+  )
+  const { military } = loaded(loadContent(homed)).rules
+  expect(military.units.find((u) => u.id === 'spear')!.home).toEqual(['north'])
+  expect(military.units.find((u) => u.id === 'levy')!.home).toEqual([])
+})
+
 test('an unknown tag in a matchup is reported', () => {
   const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
     u.units[1]!.strongAgainst = ['dragons']

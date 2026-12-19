@@ -11,6 +11,7 @@ import {
   landingOf,
   maxMorale,
   mercenaryCost,
+  mercenaryFor,
   mercenaryProblem,
   militaryCommandRefusal,
   moraleShare,
@@ -594,7 +595,7 @@ export function militaryPanelView(
 
   const mercenaryUnits = roster
     .map((id) => rules.military.units.find((u) => u.id === id))
-    .filter((u): u is UnitRules => u !== undefined && u.mercenary !== null)
+    .filter((u): u is UnitRules => u !== undefined && mercenaryFor(player, u))
 
   const contracts: MilitaryPanelView['contracts'] = []
   for (const army of armies) {
@@ -713,7 +714,7 @@ export function recruitOptions(
     list.map((tag) => t(unitTagNameKey(tag))).join(separator)
   return roster
     .map((id) => rules.military.units.find((u) => u.id === id))
-    .filter((u): u is UnitRules => u !== undefined && u.mercenary === null)
+    .filter((u): u is UnitRules => u !== undefined && !mercenaryFor(player, u))
     .map((u) => {
       const cost = recruitCost(rules, u.id)
       const gold = short(text, toNumber(cost.gold))

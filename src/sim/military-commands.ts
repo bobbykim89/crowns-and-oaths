@@ -12,6 +12,7 @@ import {
   atMoraleShare,
   freeArmyNumber,
   inBattle,
+  mercenaryFor,
   moraleShare,
   placeRegiment,
   unitOf,
@@ -125,7 +126,7 @@ export function mercenaryProblem(
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
-  if (!type.mercenary) return refuse('ui.military.refusal.notMercenary')
+  if (!mercenaryFor(country, type)) return refuse('ui.military.refusal.notMercenary')
   const gated = unitGateProblem(state, rules, country, unit)
   if (gated) return gated
   if (state.provinces[capital]!.revolt) return refuse('ui.military.refusal.inRevolt')

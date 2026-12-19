@@ -218,6 +218,7 @@
     },
     {
       "id": "dagorian_nomads",
+      "home": ["dagoria"],
       "gate": {
         "meter": "federationDominance",
         "atLeast": 30
@@ -268,6 +269,7 @@
     },
     {
       "id": "knights_of_the_white_mountain",
+      "home": ["white_mountain"],
       "gate": {
         "meter": "federationDominance",
         "atLeast": 30
@@ -291,6 +293,7 @@
     },
     {
       "id": "eccitian_legionary",
+      "home": ["eccitia"],
       "gate": {
         "meter": "legitimacy",
         "region": "aidmirian_eccitia",

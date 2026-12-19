@@ -44,6 +44,7 @@ import {
   TREATY_KINDS,
   meterValue,
   recruitCost,
+  recruitProblem,
   unitOf,
   stabilityTarget,
   coloniesOf,
@@ -1573,6 +1574,27 @@ test('Forest Rangers fight best in forest and jungle', () => {
   expect(u.terrain.forest).toEqual({ attack: ONE, defense: ONE, mobility: 0 })
   expect(u.terrain.jungle).toEqual({ attack: ONE / 2, defense: ONE / 2, mobility: 0 })
   expect(u.terrain.mountains!.attack).toBe(-percent(15))
+})
+
+test('home units are ordinary at home and mercenaries elsewhere', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1)
+  for (const c of ['dagoria', 'white_mountain', 'eccitia', 'seirone']) {
+    g = setStock(setStock(g, c, 'gold', fixed(1_000)), c, 'equipment', fixed(100))
+  }
+  expect(recruitProblem(g, rules, 'dagoria', 'dagor', 'dagorian_nomads')).toBeNull()
+  expect(recruitProblem(g, rules, 'seirone', 'seirone', 'dagorian_nomads')?.reason).toBe(
+    'ui.military.refusal.mercenary',
+  )
+  expect(
+    recruitProblem(g, rules, 'white_mountain', 'white_mountain', 'knights_of_the_white_mountain'),
+  ).toBeNull()
+  expect(recruitProblem(g, rules, 'eccitia', 'eccitum', 'eccitian_legionary')).toBeNull()
+  // A special unit keeps its special cost at home: heavy infantry's 40 gold, +20%.
+  expect(recruitCost(rules, 'eccitian_legionary').gold).toBe(fixed(48))
+  expect(recruitProblem(g, rules, 'aidmir', 'aidmir', 'eccitian_legionary')?.reason).toBe(
+    'ui.military.refusal.mercenary',
+  )
 })
 
 /** Countries whose standing armies were cut below one regiment per 10,000 manpower to keep upkeep under a quarter of tax. */

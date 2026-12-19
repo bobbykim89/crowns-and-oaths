@@ -90,6 +90,8 @@ export const unitsSchema = z
         landsFreely: z.boolean().optional(),
         /** Recruited from the province's slaves instead of the manpower pool (Slave Infantry). */
         fromSlaves: z.boolean().optional(),
+        /** Countries it is ordinary for: recruited there with no mercenary contract and no gate. */
+        home: z.array(textId).optional(),
         /** Taken only while the country's meter (a regional one's in `region`) is at least `atLeast`. */
         gate: z
           .strictObject({ meter: meterId, region: textId.optional(), atLeast: z.number() })
@@ -383,7 +385,21 @@ export function checkMilitary(
   const unitIds = new Set(units.units.map((u) => u.id))
   const tags = new Set(units.units.flatMap((u) => u.tags))
   const rosterIds = new Set(rosters.rosters.map((r) => r.id))
+  const rosterOf = new Map(countries.map((c) => [c.id, c.roster]))
+  const resolved = rosterUnits(rosters)
   units.units.forEach((u, i) => {
+    for (const country of u.home ?? []) {
+      const roster = rosterOf.get(country)
+      if (roster === undefined) {
+        report(MILITARY_FILES.units, `units.${i}.home`, `unknown country "${country}"`)
+      } else if (!(resolved.get(roster) ?? []).includes(u.id)) {
+        report(
+          MILITARY_FILES.units,
+          `units.${i}.home`,
+          `not in the roster of its home "${country}"`,
+        )
+      }
+    }
     for (const side of ['strongAgainst', 'weakAgainst'] as const) {
       for (const tag of u[side] ?? []) {
         if (!tags.has(tag)) {
@@ -595,6 +611,7 @@ function toUnitRules(file: UnitsFile, unit: UnitsFile['units'][number]): UnitRul
       ? { meter: unit.onRecruit.meter, amount: fixed(unit.onRecruit.amount) }
       : null,
     shape: unit.shape ?? null,
+    home: unit.home ?? [],
   }
 }
 

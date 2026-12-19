@@ -741,6 +741,7 @@ function testUnit(
     gate: null,
     onRecruit: null,
     shape: null,
+    home: [],
     ...extra,
   }
 }

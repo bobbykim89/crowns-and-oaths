@@ -54,6 +54,8 @@ export interface UnitRules {
   landsFreely: boolean
   /** Recruited from a regiment of the province's slaves, not the manpower pool (Slave Infantry). */
   fromSlaves: boolean
+  /** Countries it is ordinary for: recruited there with no mercenary contract and no gate. */
+  home: readonly string[]
   /** Its stats' lean, a label only; null for none. */
   shape: UnitShape | null
   /** Hired or recruited only while the country's meter (in `region`, for a regional one) is at least `atLeast`. */
