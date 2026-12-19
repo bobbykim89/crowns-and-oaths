@@ -27,11 +27,13 @@ const MAP_MODE_BUTTONS: readonly { action: ActionId; mode?: MapModeId }[] = [
 
 interface BottomBarProps {
   state: UiState
+  /** Whether the player's faction has a regional meter: only then is there a Legitimacy map mode. */
+  regionalMeter?: boolean
   onAction: (action: ActionId) => void
 }
 
 /** One button per side panel on the left; the map-mode buttons on the right. */
-export function BottomBar({ state, onAction }: BottomBarProps) {
+export function BottomBar({ state, regionalMeter = false, onAction }: BottomBarProps) {
   const text = useText()
   const tooltipFor = useButtonTooltip()
   const { t } = text
@@ -53,7 +55,7 @@ export function BottomBar({ state, onAction }: BottomBarProps) {
       </nav>
       <nav className="bottom-bar-modes" aria-label={t(UI_TEXT.mapModesNav)}>
         <span>{t(UI_TEXT.mapModesLabel)}</span>
-        {MAP_MODE_BUTTONS.map((b) => {
+        {MAP_MODE_BUTTONS.filter((b) => regionalMeter || b.mode !== 'legitimacy').map((b) => {
           const name = t(mapModeNameKey(b.action))
           const note = LEGENDS[b.action] ?? comingNote(b.action)
           return (

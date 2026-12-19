@@ -1785,3 +1785,17 @@ test('a card closed from under the pointer leaves the next card ticking', () => 
     vi.unstubAllEnvs()
   }
 })
+
+test('F7 does nothing for a country without a regional meter; for Aidmir it shows Legitimacy', () => {
+  renderApp()
+  press('mapMode.legitimacy')
+  expect(mapProps.mapMode).toBe('political')
+  expect(screen.queryByRole('button', { name: 'Legitimacy' })).toBeNull()
+  cleanup()
+  renderApp({ startGame: newGame(content.rules, 1, 'aidmir') })
+  press('mapMode.legitimacy')
+  expect(mapProps.mapMode).toBe('legitimacy')
+  expect(screen.getByRole('button', { name: 'Legitimacy' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
+})

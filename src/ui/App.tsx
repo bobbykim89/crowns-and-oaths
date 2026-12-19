@@ -22,6 +22,7 @@ import {
   cedeProvince,
   dominanceOf,
   fireEvent,
+  hasRegionalMeter,
   relationOf,
   toNumber,
   wholePoints,
@@ -423,6 +424,8 @@ export function App({
   const mapAreaRef = useRef<HTMLElement>(null)
   const mapCover = useMapCover(mapAreaRef)
 
+  // Only a faction with a regional meter (Aidmir) has a Legitimacy map mode: its button and F7.
+  const regionalMeter = hasRegionalMeter(content.rules, player)
   // The one entry point for actions, from the keyboard and from every button alike.
   const handleAction = useCallback(
     (action: ActionId) => {
@@ -430,6 +433,7 @@ export function App({
         if (action === 'menu.escape') setCancelling(null)
         return
       }
+      if (action === 'mapMode.legitimacy' && !regionalMeter) return
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
       if (action === 'speed.pause' && heldRef.current) return
@@ -444,7 +448,7 @@ export function App({
       }
       dispatch({ type: 'action', action })
     },
-    [windowApi, content],
+    [windowApi, content, regionalMeter],
   )
   // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
@@ -1117,7 +1121,7 @@ export function App({
                 }}
               />
             </main>
-            <BottomBar state={state} onAction={handleAction} />
+            <BottomBar state={state} regionalMeter={regionalMeter} onAction={handleAction} />
           </div>
           {state.menuOpen && state.menuScreen === 'save' && (
             <SaveDialog
