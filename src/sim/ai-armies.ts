@@ -524,16 +524,37 @@ function recruitProvince(state: GameState, rules: GameRules, country: string, un
  * when it has none.
  */
 export function rivalThreat(state: GameState, rules: GameRules, country: string): Fixed {
+  return strongest(state, rules, rivalsByLand(state, rules, country))
+}
+
+/**
+ * The strength `country` arms against in peace: its strongest rival holding land it can reach by land, or, when
+ * it reaches none (an island), its strongest rival anywhere, which would come by sea.
+ */
+export function peaceThreat(state: GameState, rules: GameRules, country: string): Fixed {
+  const near = rivalsByLand(state, rules, country)
+  if (near.length > 0) return strongest(state, rules, near)
+  return strongest(
+    state,
+    rules,
+    rules.countries.filter((c) => rivalOf(state, rules, country, c)),
+  )
+}
+
+/** `country`'s rivals holding land it can reach by land (through anyone's land). */
+function rivalsByLand(state: GameState, rules: GameRules, country: string): string[] {
   const own = ownedBy(state, rules, country).map((p) => p.key)
-  if (own.length === 0) return 0
+  if (own.length === 0) return []
   const reached = stepsFrom(rules, own, () => true)
-  let threat = 0
-  for (const c of rules.countries) {
-    if (!rivalOf(state, rules, country, c)) continue
-    if (!ownedBy(state, rules, c).some((p) => reached.has(p.key))) continue
-    threat = Math.max(threat, strengthOf(state, rules, [c]))
-  }
-  return threat
+  return rules.countries.filter(
+    (c) =>
+      rivalOf(state, rules, country, c) && ownedBy(state, rules, c).some((p) => reached.has(p.key)),
+  )
+}
+
+/** The strength of the strongest of `countries`; 0 for none. */
+function strongest(state: GameState, rules: GameRules, countries: readonly string[]): Fixed {
+  return countries.reduce((most, c) => Math.max(most, strengthOf(state, rules, [c])), 0)
 }
 
 /**
@@ -569,8 +590,9 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     if (!places.has(unit)) places.set(unit, recruitProvince(planned, rules, country, unit))
     return places.get(unit)!
   }
-  // In peace it recruits to match its strongest rival within reach by land; at war, up to its budget.
-  const threat = inAnyWar(state, country) ? Infinity : rivalThreat(state, rules, country)
+  // In peace it recruits to match its strongest rival within reach by land (by sea for an island); at war, up to
+  // its budget.
+  const threat = inAnyWar(state, country) ? Infinity : peaceThreat(state, rules, country)
   const full = (unit: string) =>
     regimentStrength(rules, { unit, soldiers: rules.military.regimentSize })
   let mine = strengthOf(state, rules, [country])

@@ -431,8 +431,8 @@ Built 2026-12-19: mobilization (Update 1's [Mobilization](20-update-1.md#mobiliz
   The Order of the White Mountain's upkeep (1.00 gold) is now over a quarter of its tax (0.86), as its one levy
   rounds up to a spearman; the test names it as the one exception.
 - **Measured** (50-year soak, seeds 1/2/3), majors' regiments at the start: Seirone 5, Aidmir 27, Leon 18, Mercia
-  3, Muberk 21 (before: 6, 36, 24, 4, 28); at year 20, seed 1: 9, 117, 27, 0, 42 (before: 17, 83, 22, 24, 168).
-  Every soak check passes; the navy check counts only seagoing fleets, since in seed 1 Leon keeps only a galley for
-  years after an early war (left to the economy pass). Mercia, in seed 1, has no regiments from year 15: as an island its peacetime
-  rival threat (rivals it can reach by land) is always 0, so it recruits nothing at peace, and its wartime levies
-  no longer stay to hide it (left to the AI or economy pass).
+  3, Muberk 21 (before: 6, 36, 24, 4, 28); at year 20: seed 1 19, 111, 30, 5, 65 (before: 17, 83, 22, 24, 168);
+  Mercia 6 in seed 2 and 13 in seed 3. Every soak check passes; the navy check counts only seagoing fleets, since in
+  seed 1 Leon keeps only a galley for years after an early war (left to the economy pass). An island AI now
+  recruits in peace against rivals across the sea (see [AI](16-ai.md#as-built-in-phase-16a)); without it Mercia had
+  no army from year 15 in seed 1.

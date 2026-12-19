@@ -328,7 +328,14 @@ test('in peace the AI recruits only while a rival it can reach by land is strong
   expect(recruits(training)).toEqual([])
   // At war it recruits up to its budget, threat or not.
   expect(recruits(withWar(rich(), ['south'], ['north']))).toEqual(['spear', 'spear', 'spear'])
-  // A rival it can't reach by land is no threat: c cut off from d.
+})
+
+test('in peace an AI that reaches no rival by land arms against its strongest rival, who comes by sea', () => {
+  const rich = (r: GameRules) =>
+    manned(setStock(earning(empty(r), 'south', 10), 'south', 'gold', fixed(1000)), 'south')
+  const recruits = (s: GameState, r: GameRules) =>
+    recruitMoves(s, r, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  // South on an island: c cut off from d.
   const island = withRules((r) => {
     r.provinces = r.provinces.map((p) =>
       p.key === 'c' || p.key === 'd'
@@ -336,8 +343,29 @@ test('in peace the AI recruits only while a rival it can reach by land is strong
         : p,
     )
   })
+  // North, its rival, has no army: nothing to match.
+  expect(recruits(rich(island), island)).toEqual([])
+  // North has a levy across the sea: one spear outmatches it.
   const far = addArmy(rich(island), island, 'army-1', 'north', 'a', ['levy'])
-  expect(recruits(far, island)).toEqual([])
+  expect(recruits(far, island)).toEqual(['spear'])
+  // A rival within reach by land, however weak, keeps a far one out of it: east, also south's rival, holds e,
+  // cut off from b, with a levy; north, reached by land, has none.
+  const both = withEast((r) => {
+    r.start.owners.e = 'east'
+    r.provinces = r.provinces.map((p) =>
+      p.key === 'b' || p.key === 'e'
+        ? { ...p, neighbors: p.neighbors.filter((n) => n !== 'b' && n !== 'e') }
+        : p,
+    )
+    r.ai = {
+      ...r.ai,
+      profiles: r.ai.profiles.map((p) =>
+        p.id === 'southern' ? { ...p, rivals: ['north', 'east'] } : p,
+      ),
+    }
+  })
+  const eastArmed = addArmy(rich(both), both, 'army-1', 'east', 'e', ['levy'])
+  expect(recruits(eastArmed, both)).toEqual([])
 })
 
 test('the AI recruits only what keeps its upkeep within the budget; at peace no base unit', () => {
