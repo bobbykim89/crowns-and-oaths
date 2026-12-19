@@ -1131,6 +1131,8 @@ ui:
       split: Split
       splitTip: Split the army in two
       splitSelected: Split selected
+      leaderIdle: Idle
+      leaderTip: Choose who leads it
       splitHalf: Split in half
       merge: Merge
       mergeTip: Merge the other idle armies here into this one

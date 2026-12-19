@@ -250,3 +250,22 @@ test("the fleet's costs name the research in its upkeep", () => {
     'Gunpowder Weapons: Warship upkeep +25%',
   )
 })
+
+test('the leader line opens the list and a row sends its command', () => {
+  const adm = { id: 'adm-b', given: 'mira', family: 'venn', offense: 2, defense: 1, born: 0 }
+  const state = { ...game, navy: { ...game.navy, admirals: { seirone: [adm] } } }
+  const { commands } = renderPanel(fleet.id, state)
+  const line = screen.getByTestId('fleet-admiral')
+  expect(line.textContent).toBe('No admiral')
+  fireEvent.click(line)
+  expect(screen.getByTestId('fleet-admirals').textContent).toContain('Idle')
+  expect(screen.getByTestId('fleet-admiral-none').getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByTestId('fleet-admiral-none'))
+  fireEvent.click(screen.getByTestId('fleet-admiral-adm-b'))
+  expect(commands).toEqual([{ type: 'assignAdmiral', admiral: 'adm-b', fleet: fleet.id }])
+  fireEvent.click(line)
+  expect(screen.queryByTestId('fleet-admirals')).toBeNull()
+  cleanup()
+  renderPanel(fleetsOf(game, 'leon')[0]!.id, state)
+  expect(screen.queryByTestId('fleet-admiral')).toBeNull()
+})

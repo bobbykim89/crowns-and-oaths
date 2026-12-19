@@ -4,6 +4,7 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { FleetView } from './fleet-view'
 import { GameButton } from './GameButton'
+import { LeaderList } from './LeaderList'
 import { SplitList } from './SplitList'
 import { UI_TEXT } from './text-keys'
 import { WikiLink } from './wiki-link'
@@ -104,9 +105,19 @@ export function FleetPanel({
         <h3>
           {t(UI_TEXT.navyAdmiralHeading)} <WikiLink article="admirals" />
         </h3>
-        <p className={view.admiral ? undefined : 'muted'}>
-          {view.admiral ?? t(UI_TEXT.navyNoAdmiral)}
-        </p>
+        {view.admirals ? (
+          <LeaderList
+            prefix="fleet-admiral"
+            listId="fleet-admirals"
+            line={view.admiral ?? t(UI_TEXT.navyNoAdmiral)}
+            leaders={view.admirals}
+            onCommand={onCommand}
+          />
+        ) : (
+          <p className={view.admiral ? undefined : 'muted'}>
+            {view.admiral ?? t(UI_TEXT.navyNoAdmiral)}
+          </p>
+        )}
       </section>
       <section className="province-section">
         <h3>

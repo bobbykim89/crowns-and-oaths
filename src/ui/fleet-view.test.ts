@@ -304,3 +304,55 @@ test('the naval power tooltip has a Research line', () => {
     ),
   ).toBe(false)
 })
+
+const admiral = (id: string) => ({
+  id,
+  given: 'mira',
+  family: 'venn',
+  offense: 2,
+  defense: 1,
+  born: 0,
+})
+
+/** Seirone's admirals: adm-b idle, then adm-a leading fleet-901 (fighting, when `fighting`). */
+function withAdmirals(fighting: boolean): GameState {
+  let g = fighting
+    ? battle()
+    : addFleet(start(), rules, 'fleet-901', player, 'torvik', ['caravel'], 'torvik')
+  const led = { ...g.navy.fleets['fleet-901']!, admiral: 'adm-a' }
+  g = {
+    ...g,
+    navy: {
+      ...g.navy,
+      fleets: { ...g.navy.fleets, [led.id]: led },
+      admirals: { ...g.navy.admirals, [player]: [admiral('adm-b'), admiral('adm-a')] },
+    },
+  }
+  return g
+}
+
+test('the admiral list: every admiral with where they are, then No admiral', () => {
+  const g = withAdmirals(false)
+  const fleet = ours(g)
+  const led = g.navy.fleets['fleet-901']!
+  const admirals = fleetView(g, rules, fleet.id, text, player)!.admirals!
+  expect(admirals.map((a) => [a.id, a.where, a.current, a.refusal])).toEqual([
+    ['adm-b', 'Idle', false, null],
+    ['adm-a', fleetTitle(g, text, led), false, null],
+    [null, '', true, null],
+  ])
+  expect(admirals[0]!.command).toEqual({ type: 'assignAdmiral', admiral: 'adm-b', fleet: fleet.id })
+  expect(admirals[1]!.command).toEqual({ type: 'assignAdmiral', admiral: 'adm-a', fleet: fleet.id })
+  expect(admirals[2]!.command).toBeNull()
+  const theirs = fleetView(g, rules, led.id, text, player)!.admirals!
+  expect(theirs[1]).toMatchObject({ id: 'adm-a', current: true, command: null })
+  expect(theirs[2]!.command).toEqual({ type: 'unassignAdmiral', admiral: 'adm-a' })
+  const leon = fleetsOf(g, 'leon')[0]!
+  expect(fleetView(g, rules, leon.id, text, player)!.admirals).toBeNull()
+})
+
+test('an admiral whose fleet is in battle is greyed with the reason', () => {
+  const g = withAdmirals(true)
+  const admirals = fleetView(g, rules, ours(g).id, text, player)!.admirals!
+  expect(admirals.map((a) => a.refusal)).toEqual([null, 'In battle', null])
+})

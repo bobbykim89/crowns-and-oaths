@@ -1142,6 +1142,8 @@ export const UI_TEXT = {
   militaryWeakAgainst: 'ui.military.recruit.weakAgainst',
   militarySplit: 'ui.military.panel.split',
   militarySplitTip: 'ui.military.panel.splitTip',
+  militaryLeaderIdle: 'ui.military.panel.leaderIdle',
+  militaryLeaderTip: 'ui.military.panel.leaderTip',
   militarySplitSelected: 'ui.military.panel.splitSelected',
   militarySplitHalf: 'ui.military.panel.splitHalf',
   militaryMerge: 'ui.military.panel.merge',

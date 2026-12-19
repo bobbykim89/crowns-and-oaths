@@ -4,6 +4,7 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import type { ArmyView } from './military-view'
+import { LeaderList } from './LeaderList'
 import { SplitList } from './SplitList'
 import { UI_TEXT } from './text-keys'
 import { WikiLink } from './wiki-link'
@@ -90,9 +91,19 @@ export function ArmyPanel({
         <h3>
           {t(UI_TEXT.militaryCommanderHeading)} <WikiLink article="commanders" />
         </h3>
-        <p className={view.commander ? undefined : 'muted'}>
-          {view.commander?.text ?? t(UI_TEXT.militaryPanelNoCommander)}
-        </p>
+        {view.leaders ? (
+          <LeaderList
+            prefix="army-leader"
+            listId="army-leaders"
+            line={view.commander?.text ?? t(UI_TEXT.militaryPanelNoCommander)}
+            leaders={view.leaders}
+            onCommand={onCommand}
+          />
+        ) : (
+          <p className={view.commander ? undefined : 'muted'}>
+            {view.commander?.text ?? t(UI_TEXT.militaryPanelNoCommander)}
+          </p>
+        )}
       </section>
       <section className="province-section">
         <h3>

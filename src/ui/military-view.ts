@@ -26,6 +26,7 @@ import {
   type Fixed,
   type GameRules,
   type GameState,
+  type Command,
   type MilitaryCommand,
   type Refusal,
   type UnitRules,
@@ -53,6 +54,22 @@ import { countryName } from './country-name'
 
 // The military as the map, the army panel, the Military panel and the province's Recruit list show it:
 // plain strings worked out from the game state.
+
+/** One row of an army's commander list or a fleet's admiral list. */
+export interface LeaderChoice {
+  /** The commander or admiral, or null for the "No commander" / "No admiral" row. */
+  id: string | null
+  /** "Aldric Venn, 30 · Offense 2 · Defense 1", or "No commander". */
+  text: string
+  /** The army or fleet they lead now, by its title, or "Idle"; empty for the none row. */
+  where: string
+  /** They lead this army or fleet now; for the none row, it has none. */
+  current: boolean
+  /** What choosing the row sends, or null when it changes nothing. */
+  command: Command | null
+  /** Why the command is refused, or null. */
+  refusal: string | null
+}
 
 export interface ArmyView {
   id: string
@@ -85,6 +102,8 @@ export interface ArmyView {
   supplyText: string | null
   /** The research that raises its country's supply limits: "Logistics: Supply limit +25%". */
   supplyNotes: readonly string[]
+  /** Every hired commander, in hiring order, then No commander; null for another country's army. */
+  leaders: LeaderChoice[] | null
   /** Each regiment, in the army's order, for Split's list: "Pikemen", "2,500". Null for another country's. */
   splitList: { id: string; text: string; soldiersText: string }[] | null
   /** Null for another country's army: it shows no buttons. Each is the greyed reason, or null. */
@@ -197,6 +216,44 @@ export function armyOrder(
   return refusal?.reason === 'ui.military.refusal.noLandPath' ? land : move
 }
 
+/** The player's commanders for `army`'s list, each with where they lead and what choosing them sends. */
+function leaderChoices(
+  game: GameState,
+  rules: GameRules,
+  army: Army,
+  text: Text,
+  refusal: (command: MilitaryCommand) => string | null,
+): LeaderChoice[] {
+  const rows = (game.military.commanders[army.country] ?? []).map((c): LeaderChoice => {
+    const leading = Object.values(game.military.armies).find((a) => a.commander === c.id)
+    const current = leading?.id === army.id
+    const command: MilitaryCommand | null = current
+      ? null
+      : { type: 'assignCommander', commander: c.id, army: army.id }
+    return {
+      id: c.id,
+      text: commanderText(text, rules, game, c),
+      where: leading ? armyTitle(game, text, leading) : text.t(UI_TEXT.militaryLeaderIdle),
+      current,
+      command,
+      refusal: command ? refusal(command) : null,
+    }
+  })
+  const none: MilitaryCommand | null =
+    army.commander === null ? null : { type: 'unassignCommander', commander: army.commander }
+  return [
+    ...rows,
+    {
+      id: null,
+      text: text.t(UI_TEXT.militaryPanelNoCommander),
+      where: '',
+      current: army.commander === null,
+      command: none,
+      refusal: none ? refusal(none) : null,
+    },
+  ]
+}
+
 /** "Army 1 of Leon", or "Rebels in Koskenmaa". */
 export function armyTitle(game: GameState, text: Text, army: Army): string {
   const { t } = text
@@ -292,6 +349,7 @@ export function armyView(
       rebels || landingOf(game, id) !== null
         ? []
         : researchNotes(game, rules, army.country, ['army.supplyLimit'], text),
+    leaders: army.country === player ? leaderChoices(game, rules, army, text, refusal) : null,
     splitList:
       army.country === player
         ? army.regiments.map((r) => ({

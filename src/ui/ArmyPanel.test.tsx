@@ -14,6 +14,7 @@ import {
 import {
   addArmy,
   addBattle,
+  addCommander,
   onlyArmies,
   withFinishedResearch,
   withProvince,
@@ -214,4 +215,34 @@ test("a fortress siege's research shows under the where line", () => {
   expect(screen.getByTestId('army-siege-research').textContent).toBe(
     'Fortification I: Fortress efficiency +15%',
   )
+})
+
+test('the leader line opens the list and a row sends its command', () => {
+  const hired = addCommander(game, 'leon', 'cmd-b', 1, 1)
+  // A name the base game has.
+  const named = hired.military.commanders.leon!.map((c) => ({ ...c, given: 'mira' }))
+  const state = {
+    ...hired,
+    military: { ...hired.military, commanders: { ...hired.military.commanders, leon: named } },
+  }
+  const { commands } = renderPanel(army.id, state)
+  expect(screen.queryByTestId('army-leaders')).toBeNull()
+  const line = screen.getByTestId('army-leader')
+  expect(line.textContent).toBe('No commander')
+  fireEvent.click(line)
+  const list = screen.getByTestId('army-leaders')
+  expect(list.textContent).toContain('Idle')
+  const none = screen.getByTestId('army-leader-none')
+  // No commander is the current choice: pressed and greyed.
+  expect(none.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(none)
+  fireEvent.click(screen.getByTestId('army-leader-cmd-b'))
+  expect(commands).toEqual([{ type: 'assignCommander', commander: 'cmd-b', army: army.id }])
+  fireEvent.click(line)
+  expect(screen.queryByTestId('army-leaders')).toBeNull()
+  // Another country's army keeps the plain line.
+  cleanup()
+  renderPanel(armiesOf(game, 'seirone')[0]!.id, state)
+  expect(screen.queryByTestId('army-leader')).toBeNull()
+  expect(screen.getByTestId('army-panel').textContent).toContain('No commander')
 })
