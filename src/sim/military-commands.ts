@@ -376,6 +376,10 @@ export function applyMilitaryCommand(
         ? moveMeter(state, rules, country, moves.meter, moves.amount, region)
         : state
       const s = addSlaves(moved, command.province, -cost.slaves)
+      // A base unit is raised for a war: its country is on the list sent home at peace, even when the war ends
+      // before the next day's step would list it.
+      const called =
+        unitOf(rules, command.unit).class === 'base' && !s.military.mobilized.includes(country)
       return {
         ...s,
         countries: {
@@ -384,6 +388,7 @@ export function applyMilitaryCommand(
         },
         military: {
           ...s.military,
+          mobilized: called ? [...s.military.mobilized, country] : s.military.mobilized,
           training: [
             ...s.military.training,
             {

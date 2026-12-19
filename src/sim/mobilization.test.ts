@@ -144,6 +144,20 @@ test('still at war, or facing a great revolt, nothing goes home', () => {
   expect(demobilizeDay(s, rules).military.armies['army-1']).toBeDefined()
 })
 
+test('levies raised in a war that ends before the next day still go home', () => {
+  // At war while paused: recruit a levy, then make peace, with no military step in between.
+  const atWar = withWar(start(), ['north'], ['south'])
+  const raised = applyMilitaryCommand(atWar, rules, 'north', {
+    type: 'recruit',
+    province: 'a',
+    unit: 'levy',
+  })
+  const peace = withoutWar(raised, raised.war.wars[0]!.id)
+  const home = demobilizeDay(peace, rules)
+  expect(home.military.training.filter((t) => t.country === 'north')).toEqual([])
+  expect(home.military.mobilized).not.toContain('north')
+})
+
 test('the player hears how many regiments went home; the AI does not', () => {
   const atWar = withWar(start(), ['north'], ['south'])
   let s = addArmy(atWar, rules, 'army-1', 'north', 'a', ['levy', 'levy'])
