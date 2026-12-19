@@ -225,6 +225,15 @@ ui:
     comingInPhase: 'Coming in Phase {phase}'
   province:
     id: 'ID {id}'
+    tab:
+      overview: Overview
+      buildings: Buildings
+      army: Army
+      navy: Navy
+    armiesHere: Armies here
+    noArmies: No armies here
+    needsShipyard: 'Needs a shipyard: build one on the Buildings tab'
+    needsMilitaryPort: 'Needs a military port: build one on the Buildings tab'
     meter: '{meter} {value}'
     coreYears:
       one: '{count} year'

@@ -33,6 +33,7 @@ import {
   counterTooltip,
   counterViews,
   militaryPanelView,
+  provinceArmies,
   recruitOptions,
 } from './military-view'
 
@@ -587,4 +588,16 @@ test('a commander whose army is in battle is greyed with the reason', () => {
   g = addBattle(g, ['army-90'], [second.id])
   const leaders = armyView(g, rules, first(g).id, text, player)!.leaders!
   expect(leaders.map((l) => l.refusal)).toEqual([null, 'In battle', null])
+})
+
+test("provinceArmies lists the armies there, the player's first", () => {
+  let g = start()
+  const own = first(g)
+  g = addArmy(g, rules, 'army-90', REBELS, own.province, ['rebels'])
+  g = addArmy(g, rules, 'army-91', 'seirone', own.province, ['levy_farmers'])
+  const rows = provinceArmies(g, rules, own.province, text, player)
+  // Leon's first, then by country: the rebels before Seirone.
+  expect(rows.map((r) => r.id)).toEqual([own.id, 'army-90', 'army-91'])
+  expect(rows[0]).toEqual({ id: own.id, title: 'Army 1 of Leon', soldiersText: '20,000' })
+  expect(provinceArmies(g, rules, 'nowhere', text, player)).toEqual([])
 })

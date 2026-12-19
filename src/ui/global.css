@@ -305,6 +305,14 @@ body {
   margin: 2px 0;
 }
 
+/* The province panel's tabs, under its title. */
+.province-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 8px;
+}
+
 /* The province panel's economy sections (layout A). */
 .province-section h3 {
   margin: 14px 0 4px;

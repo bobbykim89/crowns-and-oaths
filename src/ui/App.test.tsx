@@ -446,6 +446,9 @@ test('building in the capital while paused takes the gold at once', () => {
     content: { ...content, map: { ...map, provinces: [{ ...land!, key: capital.key }, sea!] } },
   })
   clickProvince(content.map.capitalProvinceId)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-buildings'))
+  })
   expect(screen.getByTestId('stat-gold').textContent).toMatch(/^Gold 100 /)
   act(() => {
     fireEvent.click(screen.getByTestId('build-button-farm'))
@@ -777,6 +780,26 @@ const click = (testId: string) =>
     fireEvent.click(screen.getByTestId(testId))
   })
 
+test('the chosen province tab survives selecting another province', () => {
+  renderApp({ content: armyContent })
+  clickProvince(16)
+  expect(screen.getByTestId('province-tab-overview').getAttribute('aria-pressed')).toBe('true')
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-army'))
+  })
+  // Army 1 stands in Seirone.
+  expect(screen.getByTestId('province-army-army-1').textContent).toContain('Army 1 of Seirone')
+  clickProvince(17)
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Koskenmaa')
+  expect(screen.getByTestId('province-tab-army').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByText('No armies here')).toBeTruthy()
+  clickProvince(16)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-army-army-1'))
+  })
+  expect(screen.getByTestId('army-panel')).toBeTruthy()
+})
+
 test('clicking a counter opens the army on the left; a right click orders the move', () => {
   renderApp({ content: armyContent })
   const counter = () => mapProps.counters.find((c) => c.id === 'army-1')!
@@ -919,6 +942,9 @@ test('M opens the Military panel; hiring a commander lists them', () => {
 test('Recruit in the province panel starts training and shows in the Military panel', () => {
   renderApp({ content: armyContent })
   clickProvince(16)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-army'))
+  })
   const militia = screen.getByTestId('recruit-militia')
   expect(militia.textContent).toContain('Militia')
   const gold = () => screen.getByTestId('stat-gold').textContent

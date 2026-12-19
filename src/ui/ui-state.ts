@@ -26,6 +26,9 @@ export type TradeDraft =
   | { kind: 'international'; partner: string | null; good: TradeGood; direction: 'buy' | 'sell' }
   | { kind: 'domestic'; province: string }
 
+/** The province panel's tabs; Overview is the only one for a province not the player's. */
+export type ProvinceTab = 'overview' | 'buildings' | 'army' | 'navy'
+
 /** An international route's good and direction as its editor has them, before Change. */
 export interface RouteEdit {
   route: string
@@ -58,6 +61,8 @@ export interface UiState {
   diplomacyTarget: string | null
   /** The Trade panel's new route; kept while it is closed. */
   tradeDraft: TradeDraft
+  /** The province panel's chosen tab, kept from one province to the next. */
+  provinceTab: ProvinceTab
   /** The Trade panel's open route editor, or null. */
   routeEdit: RouteEdit | null
   /** The war whose peace dialog is open over the map, or null. */
@@ -95,6 +100,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
     routeEdit: null,
+    provinceTab: 'overview',
     peaceWar: null,
     peaceTicked: [],
     picking: null,
@@ -121,6 +127,8 @@ export type UiEvent =
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
   | { type: 'tradeDraft'; draft: TradeDraft }
+  /** Shows a tab of the province panel. */
+  | { type: 'provinceTab'; tab: ProvinceTab }
   /** Opens the route editor, changes what it has, or (null) closes it. */
   | { type: 'routeEdit'; edit: RouteEdit | null }
   /** Opens the peace dialog for one war, pausing the game; and closes it. */
@@ -191,6 +199,11 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   }
   if (event.type === 'tradeDraft') {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
+  }
+  if (event.type === 'provinceTab') {
+    return state.menuOpen || state.provinceTab === event.tab
+      ? state
+      : { ...state, provinceTab: event.tab }
   }
   if (event.type === 'routeEdit') {
     return state.menuOpen ? state : { ...state, routeEdit: event.edit }

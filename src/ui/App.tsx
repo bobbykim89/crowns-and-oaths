@@ -57,6 +57,7 @@ import {
   militaryPanelView,
   militaryRefusalText,
   armyOrder,
+  provinceArmies,
   recruitOptions,
 } from './military-view'
 import { buildLibrary } from '../wiki/library'
@@ -922,6 +923,15 @@ export function App({
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(player, command)}
                   onCancelIntegration={(province, confirm) => setCancelling({ province, confirm })}
+                  own={selectedOwner === player && selected.kind === 'land'}
+                  tab={state.provinceTab}
+                  onTab={(tab) => dispatch({ type: 'provinceTab', tab })}
+                  armies={
+                    selected.kind === 'land'
+                      ? provinceArmies(game, content.rules, selected.key, content.text, player)
+                      : null
+                  }
+                  onSelectArmy={handleArmyClick}
                 />
               )}
               {state.openPanel === 'wiki' ? (

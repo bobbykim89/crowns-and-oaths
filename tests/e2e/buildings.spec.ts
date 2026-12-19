@@ -30,6 +30,7 @@ test('building a farm in the capital pays for it, finishes, and raises its food'
   await expect(page.getByTestId('stat-gold')).toHaveText(/^Gold 100 /)
 
   // The game starts paused: the build is paid for at once all the same.
+  await page.getByTestId('province-tab-buildings').click()
   await page.getByTestId('build-button-farm').click()
   await expect(page.getByTestId('stat-gold')).toHaveText(/^Gold 50 /)
   await expect(page.getByTestId('construction')).toContainText('Farm')
@@ -40,11 +41,13 @@ test('building a farm in the capital pays for it, finishes, and raises its food'
   await expect(page.getByTestId('construction')).toHaveCount(0, { timeout: 60_000 })
   await page.keyboard.press('Space')
   await expect(panel.locator('.building-list')).toContainText('Farm')
+  await page.getByTestId('province-tab-overview').click()
   expect(firstNumber(await page.getByTestId('produces-food').textContent())).toBeGreaterThan(food)
 })
 
 test('the capital offers a farm, but not a second royal palace', async () => {
   await selectCapital(page)
+  await page.getByTestId('province-tab-buildings').click()
   await expect(page.getByTestId('build-button-farm')).toBeVisible()
   await expect(page.getByTestId('build-royal_palace')).toContainText('Already built here')
   await expect(page.getByTestId('build-button-royal_palace')).toHaveCount(0)

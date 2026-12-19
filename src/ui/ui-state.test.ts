@@ -352,3 +352,17 @@ test('the route editor opens on a route, follows its changes and closes', () => 
   const menu = { ...start, menuOpen: true }
   expect(uiReducer(menu, { type: 'routeEdit', edit })).toBe(menu)
 })
+
+test('the province tab is kept when another province is selected', () => {
+  const start = createInitialUiState('known-world')
+  expect(start.provinceTab).toBe('overview')
+  const navy = uiReducer(uiReducer(start, { type: 'select', provinceId: 16 }), {
+    type: 'provinceTab',
+    tab: 'navy',
+  })
+  expect(navy.provinceTab).toBe('navy')
+  expect(uiReducer(navy, { type: 'select', provinceId: 17 }).provinceTab).toBe('navy')
+  expect(uiReducer(navy, { type: 'select', provinceId: null }).provinceTab).toBe('navy')
+  const menu = { ...navy, menuOpen: true }
+  expect(uiReducer(menu, { type: 'provinceTab', tab: 'army' })).toBe(menu)
+})

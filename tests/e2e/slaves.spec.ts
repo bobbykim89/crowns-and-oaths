@@ -57,7 +57,9 @@ test('Slave Infantry raised in Villeas costs its slaves and Aravell two points o
   const population = page.getByTestId('province-population')
   const before = slavesIn((await population.textContent())!)
   // The game starts paused, and recruiting is paid at once.
+  await page.getByTestId('province-tab-army').click()
   await page.getByTestId('recruit-slave_infantry').click()
+  await page.getByTestId('province-tab-overview').click()
   await expect.poll(async () => slavesIn((await population.textContent())!)).toBe(before - 1000)
 
   await page.keyboard.press('b')

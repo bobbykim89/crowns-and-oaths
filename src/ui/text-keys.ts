@@ -232,6 +232,10 @@ export const UI_TEXT = {
   econTax: 'ui.econ.tax',
   econCorruption: 'ui.econ.corruption',
   provinceSectionBuild: 'ui.province.sectionBuild',
+  provinceArmiesHere: 'ui.province.armiesHere',
+  provinceNoArmies: 'ui.province.noArmies',
+  provinceNeedsShipyard: 'ui.province.needsShipyard',
+  provinceNeedsMilitaryPort: 'ui.province.needsMilitaryPort',
   provinceConstructing: 'ui.province.constructing',
   provinceInfrastructureProject: 'ui.province.infrastructureProject',
   buildButton: 'ui.build.button',
@@ -1424,6 +1428,10 @@ export type ResourceId = (typeof RESOURCE_IDS)[number]
 
 /** What an action does, as the Hotkeys table shows it. */
 export const actionNameKey = (action: ActionId) => `action.${action}.name`
+/** A province panel tab's name. */
+export const provinceTabKey = (tab: 'overview' | 'buildings' | 'army' | 'navy'): string =>
+  `ui.province.tab.${tab}`
+
 export const panelTitleKey = (panel: PanelId) => `panel.${panel}.title`
 /** A group of keys on the Settings screen, e.g. "The map". */
 export const settingsGroupKey = (group: ActionGroupId) => `ui.settings.${group}`

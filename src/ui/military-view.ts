@@ -216,6 +216,25 @@ export function armyOrder(
   return refusal?.reason === 'ui.military.refusal.noLandPath' ? land : move
 }
 
+/** Every army standing in `province`: `player`'s first, then by country and number. */
+export function provinceArmies(
+  game: GameState,
+  rules: GameRules,
+  province: string,
+  text: Text,
+  player: string,
+): { id: string; title: string; soldiersText: string }[] {
+  const rank = (a: Army) => (a.country === player ? 0 : 1)
+  return Object.values(game.military.armies)
+    .filter((a) => a.province === province)
+    .sort((a, b) => rank(a) - rank(b) || a.country.localeCompare(b.country) || a.number - b.number)
+    .map((a) => ({
+      id: a.id,
+      title: armyTitle(game, text, a),
+      soldiersText: whole(text, armySoldiers(a)),
+    }))
+}
+
 /** The player's commanders for `army`'s list, each with where they lead and what choosing them sends. */
 function leaderChoices(
   game: GameState,

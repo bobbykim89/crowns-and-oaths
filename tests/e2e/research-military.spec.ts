@@ -33,6 +33,7 @@ test("Naval Docks I lets Torvik's military port hold 30 warships, and says so", 
   const torvik = await reveal(page, 'torvik', false)
   await page.mouse.click(torvik.x, torvik.y)
   await expect(page.getByTestId('province-panel').locator('h2')).toHaveText('Torvik')
+  await page.getByTestId('province-tab-navy').click()
   await expect(page.getByTestId('port-warships')).toHaveText(/^Warships \d+ of 25$/)
   await expect(page.getByTestId('port-research')).toHaveCount(0)
 

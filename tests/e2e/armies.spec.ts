@@ -38,6 +38,7 @@ async function spot(
 test('recruiting a regiment shows it training in the Military panel', async () => {
   await selectCapital(page)
   // Seirone's cheapest unit; the game starts paused, and recruiting is paid at once.
+  await page.getByTestId('province-tab-army').click()
   await page.getByTestId('recruit-militia').click()
   await page.keyboard.press('m')
   const panel = page.getByTestId('military-panel')
