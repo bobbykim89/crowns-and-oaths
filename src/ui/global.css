@@ -1315,3 +1315,9 @@ kbd {
 .war-points-line .negative {
   color: #e07a6a;
 }
+
+/* A dialog's or pop-up's title bar: it drags the dialog. */
+.drag-handle {
+  cursor: move;
+  touch-action: none;
+}

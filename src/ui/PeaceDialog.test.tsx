@@ -146,3 +146,13 @@ test("the dialog shows the enemy's war support, and a locked one has no close bu
   show(atWar(0), true)
   expect(screen.queryByTestId('peace-close')).toBeNull()
 })
+
+test('the dialog drags by its title bar', () => {
+  show(atWar(0))
+  const dialog = screen.getByTestId('peace-dialog')
+  const header = dialog.querySelector('.panel-header')!
+  fireEvent.pointerDown(header, { button: 0, clientX: 300, clientY: 100 })
+  fireEvent.pointerMove(window, { clientX: 100, clientY: 100 })
+  fireEvent.pointerUp(window, { clientX: 100, clientY: 100 })
+  expect(dialog.style.translate).toMatch(/^-200px( 0px)?$/)
+})

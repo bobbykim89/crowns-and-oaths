@@ -14,6 +14,7 @@ import { GameButton } from './GameButton'
 import { UI_TEXT } from './text-keys'
 import { peaceDialogView } from './war-view'
 import { WikiLink } from './wiki-link'
+import { useDrag } from './use-drag'
 
 interface PeaceDialogProps {
   game: GameState
@@ -52,6 +53,7 @@ export function PeaceDialog({
   const { t } = text
   const [provinces, setProvinces] = useState<readonly string[]>([])
   const [terms, setTerms] = useState<readonly PeaceTermId[]>([])
+  const { offset, handle } = useDrag()
   // Only what is still takeable counts: a province retaken since it was ticked drops out.
   const current = warById(game, war)
   const side = current ? sideIn(current, player) : null
@@ -60,8 +62,13 @@ export function PeaceDialog({
   const shown = peaceDialogView(game, rules, player, offer, text)
 
   return (
-    <div className="panel peace-dialog" role="dialog" data-testid="peace-dialog">
-      <div className="panel-header">
+    <div
+      className="panel peace-dialog"
+      role="dialog"
+      data-testid="peace-dialog"
+      style={{ translate: `${offset.x}px ${offset.y}px` }}
+    >
+      <div className="panel-header drag-handle" {...handle}>
         <h2>
           {t(UI_TEXT.warDialogTitle)} <WikiLink article="peace" />
         </h2>

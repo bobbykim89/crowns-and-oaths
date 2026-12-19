@@ -1030,6 +1030,7 @@ export function App({
               )}
               {popup && (
                 <EventPopup
+                  key={popup.instance}
                   view={popup}
                   onCommand={(command) => apply(player, command)}
                   onSelectProvince={selectProvinceByKey}
