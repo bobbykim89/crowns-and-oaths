@@ -19,6 +19,7 @@ import {
   campaignHeld,
   owedPeace,
   capitalOf,
+  cedeProvince,
   dominanceOf,
   fireEvent,
   relationOf,
@@ -59,7 +60,7 @@ import {
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
-import { provinceEconomyView, topBarView } from './economy-view'
+import { nonCoresView, provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { usePlayerSettings } from './settings-context'
 import { DecisionsPanel } from './DecisionsPanel'
@@ -79,6 +80,8 @@ import {
   installE2EGameHook,
   withoutLand,
   atYearEnd,
+  integrableNow,
+  integrationDue,
   routeZonesTo,
   withBuilding,
   withResearchPool,
@@ -101,6 +104,7 @@ import { EventPopup } from './EventPopup'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { ConfirmDialog } from './ConfirmDialog'
+import { EconomyPanel } from './EconomyPanel'
 import { GameMenu } from './GameMenu'
 import { YearEndDialog } from './YearEndDialog'
 import { PeaceDialog } from './PeaceDialog'
@@ -246,6 +250,10 @@ export function App({
           transform((s) => withProposal(s, content.rules, player, from, treaty)),
         fall: () => transform((s) => withoutLand(s, content.rules, player)),
         yearEnd: () => transform((s) => atYearEnd(s, content.rules)),
+        cede: (province) => transform((s) => cedeProvince(s, content.rules, province, player)),
+        integrableNow: (province) => transform((s) => integrableNow(s, province)),
+        finishIntegration: (province) =>
+          transform((s) => integrationDue(s, content.rules, province)),
       }),
     [transform, content, player],
   )
@@ -947,6 +955,12 @@ export function App({
                   }
                   onSelectCountry={openDiplomacyOn}
                   onClose={() => handleAction('panel.worldLog')}
+                />
+              ) : state.openPanel === 'economy' ? (
+                <EconomyPanel
+                  nonCores={nonCoresView(game, content.rules, player, content.text)}
+                  onSelectProvince={selectProvinceByKey}
+                  onClose={() => handleAction('panel.economy')}
                 />
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel

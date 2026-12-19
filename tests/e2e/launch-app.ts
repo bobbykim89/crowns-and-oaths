@@ -206,3 +206,29 @@ export async function toYearEnd(page: Page): Promise<void> {
     (globalThis as unknown as { __e2eGame: { yearEnd(): void } }).__e2eGame.yearEnd(),
   )
 }
+
+/** `province` handed to the player as a fresh conquest, free to start integrating today, through the e2e build's hook. */
+export async function cedeIntegrable(page: Page, province: string): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate((key) => {
+    const hook = (
+      globalThis as unknown as {
+        __e2eGame: { cede(p: string): void; integrableNow(p: string): void }
+      }
+    ).__e2eGame
+    hook.cede(key)
+    hook.integrableNow(key)
+  }, province)
+}
+
+/** The running integration in `province` due tomorrow, through the e2e build's hook. */
+export async function finishIntegration(page: Page, province: string): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    (key) =>
+      (
+        globalThis as unknown as { __e2eGame: { finishIntegration(p: string): void } }
+      ).__e2eGame.finishIntegration(key),
+    province,
+  )
+}

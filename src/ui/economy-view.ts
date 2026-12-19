@@ -939,3 +939,45 @@ function coreView(
     },
   }
 }
+
+/** One of the player's non-cores as the Economy panel lists it. */
+export interface NonCoreRow {
+  key: string
+  name: string
+  /** Its population: "150,000". */
+  people: string
+  /** "Integrating: 7 of 18 months", "Can integrate now", or why it can't start: "Can start in 3 years". */
+  status: string
+}
+
+/** The player's non-cores, most populous first (ties to map order), each with its integration's status. */
+export function nonCoresView(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+): NonCoreRow[] {
+  const { t } = text
+  const rows: { row: NonCoreRow; population: number }[] = []
+  for (const p of rules.provinces) {
+    const here = game.provinces[p.key]
+    if (here?.owner !== player || here.conquest === null) continue
+    const core = coreView(game, rules, p.key, player, text)!
+    const status =
+      core.progress !== null
+        ? [core.progress, ...(core.paused === null ? [] : [core.paused])].join(
+            t(UI_TEXT.listSeparator),
+          )
+        : (core.integrate?.refusal ?? t(UI_TEXT.economyCanIntegrate))
+    rows.push({
+      row: {
+        key: p.key,
+        name: textProvinceName(text)(p.key),
+        people: text.number(here.population, { decimals: 0 }),
+        status,
+      },
+      population: here.population,
+    })
+  }
+  return rows.sort((a, b) => b.population - a.population).map((r) => r.row)
+}

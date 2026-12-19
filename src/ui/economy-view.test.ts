@@ -34,7 +34,13 @@ import {
   withRegionValue,
   seironeRules,
 } from '../sim/test-rules'
-import { provinceEconomyView, topBarView, type StatView, type TooltipRow } from './economy-view'
+import {
+  nonCoresView,
+  provinceEconomyView,
+  topBarView,
+  type StatView,
+  type TooltipRow,
+} from './economy-view'
 
 const { rules: base, text } = await loadBaseContent()
 
@@ -1125,4 +1131,19 @@ test('a running integration shows its progress and pause, and asks before cancel
     null,
     null,
   ])
+})
+
+test("the non-cores list, most populous first, with each one's status", () => {
+  // Seirone holds Villeas (150,000, integrating), Castra Shen (60,000, just taken) and Licinum (40,000, free to start).
+  let g = integrating()
+  g = cedeProvince(g, base, 'castra_shen', 'seirone')
+  g = cedeProvince(g, base, 'licinum', 'seirone')
+  const licinum = g.provinces.licinum!.conquest!
+  g = withProvince(g, 'licinum', { conquest: { ...licinum, integrateOn: g.day } })
+  expect(nonCoresView(g, base, 'seirone', text)).toEqual([
+    { key: 'villeas', name: 'Villeas', people: '150,000', status: 'Integrating: 0 of 18 months' },
+    { key: 'castra_shen', name: 'Castra Shen', people: '60,000', status: 'Can start in 5 years' },
+    { key: 'licinum', name: 'Licinum', people: '40,000', status: 'Can integrate now' },
+  ])
+  expect(nonCoresView(newGame(base, 1, 'seirone'), base, 'seirone', text)).toEqual([])
 })

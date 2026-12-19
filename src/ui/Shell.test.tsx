@@ -66,7 +66,7 @@ test('a second game is fresh', () => {
   f.advance(0.2)
   expect(date()).not.toBe('1 January 149')
   press('panel.economy')
-  expect(screen.getByTestId('side-panel')).toBeTruthy()
+  expect(screen.getByTestId('economy-panel')).toBeTruthy()
   press('menu.escape') // closes the panel
   press('menu.escape') // opens the menu
   fireEvent.click(screen.getByRole('button', { name: 'Exit to title' }))
@@ -77,7 +77,7 @@ test('a second game is fresh', () => {
   expect(screen.getByTestId('faction-summary')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Play' }))
   expect(date()).toBe('1 January 149')
-  expect(screen.queryByTestId('side-panel')).toBeNull()
+  expect(screen.queryByTestId('economy-panel')).toBeNull()
   expect(screen.queryByRole('dialog')).toBeNull()
   // Paused, as every new game starts.
   f.advance(0.2)

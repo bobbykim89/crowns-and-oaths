@@ -1291,6 +1291,10 @@ ui:
     notExplored: Explore the land first
     natives: 'The natives resist: beat their army first'
     needManpower: Not enough manpower
+  economy:
+    nonCores: Not cores
+    noNonCores: Every province is a core.
+    canIntegrate: Can integrate now
   integration:
     notCore: Not a core
     tax: 'Tax {percent}%'
