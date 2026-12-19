@@ -104,6 +104,7 @@ import {
   withStock,
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
+import { NewsStack } from './NewsCards'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -1107,6 +1108,14 @@ export function App({
                   onSelectProvince={selectProvinceByKey}
                 />
               )}
+              <NewsStack
+                game={game}
+                frames={frames}
+                running={!state.paused && !state.menuOpen}
+                onOpenLog={() => {
+                  if (stateRef.current.openPanel !== 'worldLog') handleAction('panel.worldLog')
+                }}
+              />
             </main>
             <BottomBar state={state} onAction={handleAction} />
           </div>

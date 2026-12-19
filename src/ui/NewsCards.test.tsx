@@ -1,0 +1,72 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render as renderBare, screen, within } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
+import { afterEach, expect, test, vi } from 'vitest'
+import { loadBaseContent } from '../../tests/support/base-content'
+import { formatGameDate } from '../data/localization'
+import { fromDayNumber, newGame, type LogEntry } from '../sim'
+import { ContentProvider } from './content-context'
+import { withNewCards } from './news-cards'
+import { NewsCards } from './NewsCards'
+
+afterEach(cleanup)
+
+const content = await loadBaseContent()
+const { rules, text } = content
+const render = (ui: ReactElement) =>
+  renderBare(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ContentProvider content={content}>{children}</ContentProvider>
+    ),
+  })
+const game = newGame(rules, 1, 'seirone')
+const entry: LogEntry = {
+  day: game.day + 3,
+  kind: 'warDeclared',
+  attackers: ['aidmir'],
+  defenders: ['dagoria'],
+}
+
+test('a card shows its news; clicking opens, × closes, hovering reports', () => {
+  const onOpen = vi.fn()
+  const onClose = vi.fn()
+  const onHover = vi.fn()
+  const cards = withNewCards([], [entry], 7)
+  render(
+    <NewsCards cards={cards} game={game} onOpen={onOpen} onClose={onClose} onHover={onHover} />,
+  )
+  const card = screen.getByTestId('news-card')
+  const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, entry.day))
+  expect(card.textContent).toContain(date)
+  expect(card.textContent).toContain(
+    `${text.t('country.aidmir.name')} declared war on ${text.t('country.dagoria.name')}`,
+  )
+  const close = within(card).getByTestId('news-card-close')
+  expect(close.getAttribute('title')).toBe('Close')
+  fireEvent.click(close)
+  expect(onClose).toHaveBeenCalledWith(7)
+  expect(onOpen).not.toHaveBeenCalled()
+  fireEvent.click(card)
+  expect(onOpen).toHaveBeenCalledWith(7)
+  const stack = screen.getByTestId('news-cards')
+  fireEvent.pointerEnter(stack)
+  expect(onHover).toHaveBeenLastCalledWith(true)
+  fireEvent.pointerLeave(stack)
+  expect(onHover).toHaveBeenLastCalledWith(false)
+})
+
+test('the stack drags as one and stays where it was dragged, hidden while empty', () => {
+  const props = { game, onOpen: () => {}, onClose: () => {}, onHover: () => {} }
+  const { rerender } = render(<NewsCards cards={withNewCards([], [entry, entry], 1)} {...props} />)
+  expect(screen.getAllByTestId('news-card')).toHaveLength(2)
+  const stack = screen.getByTestId('news-cards')
+  expect(stack.hidden).toBe(false)
+  fireEvent.pointerDown(stack, { button: 0, clientX: 300, clientY: 300 })
+  fireEvent.pointerMove(window, { clientX: 250, clientY: 280 })
+  fireEvent.pointerUp(window, { clientX: 250, clientY: 280 })
+  expect(stack.style.translate).toBe('-50px -20px')
+  rerender(<NewsCards cards={[]} {...props} />)
+  expect(screen.getByTestId('news-cards').hidden).toBe(true)
+  rerender(<NewsCards cards={withNewCards([], [entry], 5)} {...props} />)
+  expect(screen.getByTestId('news-cards').style.translate).toBe('-50px -20px')
+})

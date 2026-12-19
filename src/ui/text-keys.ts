@@ -499,6 +499,8 @@ export const UI_TEXT = {
   logOnlyTouching: 'ui.log.onlyTouching',
   logEmpty: 'ui.log.empty',
   noticeWorldTitle: 'ui.notice.world.title',
+  // News cards: world news touching the player, at the lower right.
+  newsClose: 'ui.news.close',
   // Questions another country puts to the player in a war.
   askCallTitle: 'ui.ask.callToArms.title',
   askCallBody: 'ui.ask.callToArms.body',

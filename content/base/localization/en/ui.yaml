@@ -578,6 +578,9 @@ ui:
       attack: Attack
       defense: Defense
   # The World log (L): what happened between countries, one line each.
+  # News cards: world news that touches the player without naming them.
+  news:
+    close: Close
   log:
     warDeclared: '{attackers} declared war on {defenders}'
     peaceWon: '{winner} won the war on {loser}'

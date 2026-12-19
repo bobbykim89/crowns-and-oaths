@@ -4,7 +4,7 @@ import { makePeace, separatePeace } from './peace'
 import { treaty, withHarbour, withTreaty, withWar } from './test-rules'
 import { declareWar } from './war-sides'
 import { breakTreaty, setEmbargo, signTreaty } from './treaties'
-import { touchesPlayer, withLog } from './world-log'
+import { entryCountries, touchesPlayer, withLog, withNews } from './world-log'
 
 /** North (the player); south holds c and d, d bordering north's a; east holds f, an island; west holds nothing. */
 const r = withHarbour((x) => {
@@ -27,7 +27,7 @@ test('a war between two far-off AIs is logged but gives the player no notice', (
   expect(pending(s)).toEqual(pending(g))
 })
 
-test("a war on the player's neighbour, ally or pact partner gives a notice with the log's line", () => {
+test("news of the player's neighbour, ally or pact partner touches the player", () => {
   const g = start()
   expect(touchesPlayer(g, r, ['north'])).toBe(true)
   expect(touchesPlayer(g, r, ['east', 'west'])).toBe(false)
@@ -38,12 +38,44 @@ test("a war on the player's neighbour, ally or pact partner gives a notice with 
   expect(
     touchesPlayer(withTreaty(g, treaty('defensivePact', 'east', 'north', 0)), r, ['east']),
   ).toBe(true)
-  const s = declareWar(g, r, 'east', 'south')
+})
+
+test('news that touches but does not name the player is logged, not a notice', () => {
+  // South borders north, the player: the war touches north but doesn't name it, so it's a card, not a pop-up.
+  const g = start()
+  const s = declareWar(g, r, 'south', 'east')
+  expect(s.log.at(-1)).toMatchObject({
+    kind: 'warDeclared',
+    attackers: ['south'],
+    defenders: ['east'],
+  })
+  expect(pending(s)).toEqual(pending(g))
+})
+
+test('news naming the player is still a world notice', () => {
+  const g = start()
+  const entry = { kind: 'raid', raider: 'south', victim: 'north', zone: 'north_sea' } as const
+  const s = withNews(g, r, entry, ['south', 'north'])
   expect(pending(s).at(-1)).toMatchObject({
     kind: 'notice',
     notice: 'world',
-    entry: { kind: 'warDeclared', attackers: ['east'], defenders: ['south'] },
+    entry: { kind: 'raid', raider: 'south', victim: 'north' },
   })
+  expect(pending(withNews(g, r, entry, ['south']))).toEqual(pending(g))
+})
+
+test('the countries an entry names, leaders first', () => {
+  expect(
+    entryCountries({
+      day: 0,
+      kind: 'peace',
+      war: { attacker: 'east', defender: 'west' },
+      sides: { attackers: ['south', 'east'], defenders: ['west'] },
+      winner: null,
+      provinces: [],
+    }),
+  ).toEqual(['east', 'west', 'south'])
+  expect(entryCountries({ day: 0, kind: 'coalition', against: 'east' })).toEqual(['east'])
 })
 
 test("a war on the player gives its own notice, told from the player's side", () => {
@@ -58,7 +90,7 @@ test("a war on the player gives its own notice, told from the player's side", ()
   expect(s.log.at(-1)).toMatchObject({ kind: 'warDeclared', attackers: ['east'] })
 })
 
-test('peace and separate peace are logged; one far off gives no notice', () => {
+test('peace and separate peace between others are logged without a notice', () => {
   const far = withWar(start(), ['east'], ['west'])
   const p = makePeace(far, r, 'east', { war: 'war-1', provinces: [], terms: [] })
   expect(p.log.at(-1)).toEqual({
@@ -80,7 +112,8 @@ test('peace and separate peace are logged; one far off gives no notice', () => {
     leaver: 'south',
     with: 'west',
   })
-  expect(pending(left).at(-1)).toMatchObject({ notice: 'world', entry: { kind: 'separatePeace' } })
+  // South borders north, but the news doesn't name north: a card, not a notice.
+  expect(pending(left)).toEqual(pending(near))
 })
 
 test('the log keeps the last 500 entries, newest last', () => {
@@ -92,7 +125,7 @@ test('the log keeps the last 500 entries, newest last', () => {
   expect(s.log.at(-1)!.day).toBe(501)
 })
 
-test('a treaty signed between AIs is logged; a notice only when it touches the player and the player is no party', () => {
+test('a treaty signed between AIs is logged without a notice, even one that touches the player', () => {
   const g = start()
   const far = signTreaty(g, r, 'east', 'west', 'alliance')
   expect(far.log.at(-1)).toEqual({
@@ -103,13 +136,10 @@ test('a treaty signed between AIs is logged; a notice only when it touches the p
     b: 'west',
   })
   expect(pending(far)).toEqual(pending(g))
-  // South borders north, the player: the news reaches it.
+  // South borders north, the player: logged, and shown as a card rather than a notice.
   const near = signTreaty(g, r, 'south', 'east', 'nonAggression')
-  expect(pending(near).at(-1)).toMatchObject({
-    kind: 'notice',
-    notice: 'world',
-    entry: { kind: 'treatySigned', treaty: 'nonAggression', a: 'south', b: 'east' },
-  })
+  expect(near.log.at(-1)).toMatchObject({ kind: 'treatySigned', a: 'south', b: 'east' })
+  expect(pending(near)).toEqual(pending(g))
   // Embassies and embargoes are not logged.
   expect(signTreaty(g, r, 'east', 'west', 'embassy').log).toEqual(g.log)
   expect(setEmbargo(g, r, 'east', 'west', true).log).toEqual(g.log)

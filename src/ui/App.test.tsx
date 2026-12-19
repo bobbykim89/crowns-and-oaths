@@ -42,6 +42,7 @@ import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
 import { withWar } from '../sim/test-rules'
 import type { FrameSource } from './use-game-clock'
+import type { E2EGameHook } from './e2e-hook'
 
 afterEach(() => {
   cleanup()
@@ -1686,4 +1687,101 @@ test('the cancel-integration confirm holds the clock and the screen until answer
   fireEvent.click(within(ask()!).getByRole('button', { name: 'Cancel' }))
   expect(ask()).toBeNull()
   expect(screen.getByTestId('province-integrate')).toBeTruthy()
+})
+
+// News cards: world news that touches the player without naming them. The tests make news through the e2e
+// game hook, which only an e2e build installs.
+function newsHook(): E2EGameHook {
+  const hook = (globalThis as { __e2eGame?: E2EGameHook }).__e2eGame
+  if (!hook) throw new Error('no e2e game hook')
+  return hook
+}
+const cards = () => screen.queryAllByTestId('news-card')
+
+test('world news shows a card that closes by itself and never holds the clock', () => {
+  vi.stubEnv('MODE', 'e2e')
+  try {
+    const f = manualFrames()
+    renderApp({ frames: f.source })
+    act(() => newsHook().setAi(false))
+    press('speed.pause')
+    press('speed.set5')
+    act(() => newsHook().declare('aidmir', 'mercia'))
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0]!.textContent).toContain('Aidmir declared war on Mercia')
+    expect(screen.queryByTestId('event-popup')).toBeNull()
+    f.advance(0.2)
+    expect(date()).toBe('3 January 149')
+    for (let i = 0; i < 9; i++) f.advance(1)
+    expect(cards()).toHaveLength(1)
+    f.advance(1)
+    expect(cards()).toHaveLength(0)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+test('the card waits while the player has paused or the pointer is over it; clicking opens the World log', () => {
+  vi.stubEnv('MODE', 'e2e')
+  try {
+    const f = manualFrames()
+    renderApp({ frames: f.source })
+    act(() => newsHook().setAi(false))
+    act(() => newsHook().declare('aidmir', 'mercia'))
+    // Paused (the game starts paused): the card waits.
+    for (let i = 0; i < 20; i++) f.advance(1)
+    expect(cards()).toHaveLength(1)
+    press('speed.pause')
+    fireEvent.pointerEnter(screen.getByTestId('news-cards'))
+    for (let i = 0; i < 20; i++) f.advance(1)
+    expect(cards()).toHaveLength(1)
+    fireEvent.pointerLeave(screen.getByTestId('news-cards'))
+    f.advance(5)
+    expect(cards()).toHaveLength(1)
+    fireEvent.click(cards()[0]!)
+    expect(cards()).toHaveLength(0)
+    expect(screen.getByTestId('world-log-panel')).toBeTruthy()
+    // A second card's click leaves the open World log open.
+    act(() => newsHook().declare('aidmir', 'leon'))
+    fireEvent.click(cards()[0]!)
+    expect(screen.getByTestId('world-log-panel')).toBeTruthy()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+test('a game loaded with news in its log shows no cards', () => {
+  const g = newGame(content.rules, 1, 'seirone')
+  const startGame: GameState = {
+    ...g,
+    log: [
+      { day: g.day, kind: 'warDeclared', attackers: ['aidmir'], defenders: ['mercia'] },
+      { day: g.day, kind: 'treatySigned', treaty: 'alliance', a: 'aidmir', b: 'leon' },
+    ],
+  }
+  const f = manualFrames()
+  renderApp({ frames: f.source, startGame })
+  press('speed.pause')
+  f.advance(0.2)
+  expect(cards()).toHaveLength(0)
+})
+
+test('a card closed from under the pointer leaves the next card ticking', () => {
+  vi.stubEnv('MODE', 'e2e')
+  try {
+    const f = manualFrames()
+    renderApp({ frames: f.source })
+    act(() => newsHook().setAi(false))
+    press('speed.pause')
+    act(() => newsHook().declare('aidmir', 'mercia'))
+    fireEvent.pointerEnter(screen.getByTestId('news-cards'))
+    fireEvent.click(screen.getByTestId('news-card-close'))
+    expect(cards()).toHaveLength(0)
+    act(() => newsHook().declare('aidmir', 'leon'))
+    expect(cards()).toHaveLength(1)
+    for (let i = 0; i < 10; i++) f.advance(1)
+    expect(cards()).toHaveLength(0)
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
