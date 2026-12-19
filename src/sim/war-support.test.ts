@@ -15,6 +15,8 @@ import {
 import { applyCommand } from './commands'
 import { peaceAnswer, peacePoints } from './peace'
 import { owedPeace, recordWarBattle, supportChangeOf, supportMonth } from './war-support'
+import { separatePeace } from './peace'
+import { stabilityTarget } from './stability'
 
 const rules = testRules()
 /**
@@ -37,7 +39,7 @@ const editCountry = (s: GameState, id: string, edit: Partial<GameState['countrie
 const support = (s: GameState, id: string) => s.countries[id]!.support
 const withSupport = (s: GameState, id: string, value: number) =>
   editCountry(s, id, { support: { ...support(s, id), value: fixed(value) } })
-const NONE = { time: 0, casualties: 0, occupation: 0, battles: 0, peace: 0 }
+const NONE = { time: 0, casualties: 0, occupation: 0, battles: 0 }
 
 test('every country starts at 100', () => {
   const s = newGame(rules, 1, 'north')
@@ -170,11 +172,9 @@ test('a land battle in a war counts for support; one against rebels counts nothi
   expect(support(rebels, 'north')).toMatchObject({ won: 0, lost: 0 })
 })
 
-test('at peace a country gains 5 a month, up to 100', () => {
-  const peace = withSupport(onlyArmies(newGame(rules, 1, 'north'), []), 'north', 97)
-  expect(supportChangeOf(peace, rules, 'north')).toEqual({ ...NONE, peace: fixed(3) })
-  const low = withSupport(peace, 'north', 50)
-  expect(supportChangeOf(low, rules, 'north')).toEqual({ ...NONE, peace: fixed(5) })
+test('at peace support stays at 100 and changes by nothing', () => {
+  const peace = onlyArmies(newGame(rules, 1, 'north'), [])
+  expect(supportChangeOf(peace, rules, 'north')).toEqual(NONE)
   expect(support(supportMonth(peace, rules), 'north').value).toBe(fixed(100))
 })
 
@@ -195,7 +195,8 @@ test('supportMonth applies the change, clamps at 0, resets the counters and move
   }
   const change = supportChangeOf(s, rules, 'north')
   const after = support(supportMonth(s, rules), 'north')
-  expect(after.value).toBe(0)
+  // At 0 it capitulates, and with the war over it is back at 100, all 100 of it lost now fatigue.
+  expect(after).toMatchObject({ value: fixed(100), fatigue: fixed(100) })
   expect(after).toMatchObject({ won: 0, lost: 0, last: change })
   expect(after.lostMark).toBe(
     s.records.north!.soldiers.lostInBattle + s.records.north!.soldiers.lostOutside,
@@ -289,4 +290,73 @@ test('a country leading one war and following in another capitulates in the firs
   s = supportMonth(withSupport(s, 'south', 0), r)
   expect(s.war.wars.map((w) => w.id)).toEqual(['war-2'])
   expect(s.war.wars[0]!.sides).toEqual({ attackers: ['north'], defenders: ['east'] })
+})
+
+/** `id`'s War fatigue modifiers, by kind. */
+const fatigueOf = (s: GameState, id: string) =>
+  Object.fromEntries(
+    s.countries[id]!.modifiers.filter((m) => m.source === 'warFatigue').map((m) => [
+      m.kind,
+      m.amount,
+    ]),
+  )
+const withFatigue = (s: GameState, id: string, value: number) =>
+  editCountry(s, id, { support: { ...support(s, id), fatigue: fixed(value) } })
+
+test("when its last war ends, a country's support is back at 100 and what it lost is war fatigue", () => {
+  // South capitulates at 0; north, the winner holding d (+25 or more), lost half of 0.5 to time.
+  const s = supportMonth(withSupport(landWar(null), 'south', 0.5), landRules)
+  expect(s.war.wars).toEqual([])
+  expect(support(s, 'south')).toMatchObject({ value: fixed(100), fatigue: fixed(100) })
+  expect(support(s, 'north')).toMatchObject({ value: fixed(100), fatigue: fixed(0.25) })
+  // −0.2 stability target and −0.2% tax per point of fatigue.
+  expect(fatigueOf(s, 'south')).toEqual({ stabilityTarget: fixed(-20), tax: fixed(-0.2) })
+  expect(fatigueOf(s, 'north')).toEqual({ stabilityTarget: fixed(-0.05), tax: fixed(-0.0005) })
+})
+
+test('war fatigue lowers the stability target as a modifier', () => {
+  const s = supportMonth(withSupport(landWar(null), 'south', 0.5), landRules)
+  const { causes } = stabilityTarget(s, landRules, 'south', null)
+  expect(causes.modifiers).toBe(fixed(-20))
+})
+
+test('a separate peace resets a country with no war left, and leaves one still at war as it was', () => {
+  const r = withEast()
+  let s = withWar(onlyArmies(newGame(r, 1, null), []), ['north', 'east'], ['south'])
+  s = withSupport(s, 'east', 60)
+  const left = separatePeace(s, r, 'east', s.war.wars[0]!.id)
+  expect(support(left, 'east')).toMatchObject({ value: fixed(100), fatigue: fixed(40) })
+  // In a second war, it keeps its support and has no fatigue yet.
+  const twice = withWar(s, ['east'], ['north'])
+  const still = separatePeace(twice, r, 'east', twice.war.wars[0]!.id)
+  expect(support(still, 'east')).toMatchObject({ value: fixed(60), fatigue: 0 })
+})
+
+test('war fatigue adds up, at most 100', () => {
+  const s = withFatigue(withSupport(landWar(null), 'south', 0.5), 'south', 70)
+  // The 1st fades 70 to 65 before the capitulation adds 100.
+  expect(support(supportMonth(s, landRules), 'south').fatigue).toBe(fixed(100))
+})
+
+test('war fatigue fades 5 a month, at peace or at war, and its modifiers follow', () => {
+  const peace = withFatigue(onlyArmies(newGame(rules, 1, 'north'), []), 'north', 40)
+  const next = supportMonth(peace, rules)
+  expect(support(next, 'north').fatigue).toBe(fixed(35))
+  expect(fatigueOf(next, 'north')).toEqual({ stabilityTarget: fixed(-7), tax: fixed(-0.07) })
+  expect(support(supportMonth(withFatigue(atWar(), 'north', 40), rules), 'north').fatigue).toBe(
+    fixed(35),
+  )
+  // The last 5 fade away, and the modifiers with them.
+  const gone = supportMonth(withFatigue(peace, 'north', 5), rules)
+  expect(support(gone, 'north').fatigue).toBe(0)
+  expect(fatigueOf(gone, 'north')).toEqual({})
+})
+
+test('a country beaten to 0 and declared on again before the next 1st does not capitulate on it', () => {
+  // South capitulates, then north declares again at once: on the next 1st south is at 99.5, not 0.
+  let s = supportMonth(withSupport(landWar(null), 'south', 0.5), landRules)
+  s = withWar(s, ['north'], ['south'])
+  s = supportMonth(s, landRules)
+  expect(s.war.wars).toHaveLength(1)
+  expect(support(s, 'south').value).toBe(fixed(99.5))
 })

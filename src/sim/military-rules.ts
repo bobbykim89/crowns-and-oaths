@@ -183,12 +183,14 @@ export interface WarRules {
    * War support: a country's will to fight, 0 to `start`. Each 1st at war it loses `timeLoss`,
    * `casualtyLossPerPercent` per 1% of its maximum manpower lost, and `occupationLossPerPercent` per 1% of its
    * war weight occupied (twice that above `occupationDoubleAbove`), each loss × `winningLoss` while its side
-   * holds `winningAt` points or more in every war; `battle` per war battle won, minus per one lost. At peace it
-   * gains `peaceRecovery`. Peace terms open when the enemy leader's support is `termsAt` or lower.
+   * holds `winningAt` points or more in every war; `battle` per war battle won, minus per one lost. When its
+   * last war ends it is back at `start`, and what it had lost becomes war fatigue (at most 100): −`stability`
+   * stability target and −`tax` tax (a ratio) per point, fading `fade` each 1st. Peace terms open when the
+   * enemy leader's support is `termsAt` or lower.
    */
   support: {
     start: Fixed
-    peaceRecovery: Fixed
+    fatigue: { stability: Fixed; tax: Fixed; fade: Fixed }
     timeLoss: Fixed
     casualtyLossPerPercent: Fixed
     occupationLossPerPercent: Fixed

@@ -1,3 +1,4 @@
+import { supportAtPeace } from './war-fatigue'
 import { conquestShare, enslave } from './slaves'
 import { recordWarEnd } from './records'
 import { addGold } from './economy-state'
@@ -353,12 +354,14 @@ export function endWar(state: GameState, rules: GameRules, id: string): GameStat
   const war = warById(state, id)
   if (!war) return state
   const s = withoutWar(state, id)
-  return withFightingEnded(s, rules, (a, b) => {
+  const ended = withFightingEnded(s, rules, (a, b) => {
     if (a === null || b === null) return false
     const sa = sideIn(war, a)
     const sb = sideIn(war, b)
     return sa !== null && sb !== null && sa !== sb && !atWar(s, a, b)
   })
+  // Those with no war left are back at full support, what they lost now war fatigue.
+  return supportAtPeace(ended, rules, [...war.sides.attackers, ...war.sides.defenders])
 }
 
 /** Claims between a country of `a` and one of `b`, either way, gone. */
@@ -397,6 +400,7 @@ export function separatePeace(
   })
   s = withoutClaimsAcross(s, [leaver], enemies)
   s = withTruces(s, rules, [leaver], enemies)
+  s = supportAtPeace(s, rules, [leaver])
   const entry = { kind: 'separatePeace' as const, leaver, with: leaderOf(war, otherSideOf(side)) }
   // The player hears of it unless they left, or let the leaver go themselves.
   if (s.player === leaver || s.player === entry.with) return withLog(s, rules, entry)

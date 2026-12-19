@@ -2,11 +2,11 @@
 title: War support
 topic: army
 order: 8
-keywords: war support, support, capitulate, capitulation, exhaustion, casualties, occupation, 0, separate peace
+keywords: war support, support, war fatigue, fatigue, capitulate, capitulation, exhaustion, casualties, occupation, 0, separate peace
 ---
 
 War support is how long a country's people will bear a war, from 0 to 100. Every country starts the game at 100.
-It wears down while the country is at war and comes back at peace. The war-points box under the date, the
+It wears down while the country is at war, one value for all its wars. The war-points box under the date, the
 Military panel's war list (each side's leader) and the [peace](wiki:peace) dialog (the enemy leader's) show
 it. Its tooltip in the Military panel lists last month's changes by cause.
 
@@ -22,12 +22,13 @@ On each 1st, a country at war changes by:
 - **Winning:** while its side holds +25 war points or more in every war it fights, each loss above is halved.
 - **Battles:** +1 for each land or naval battle it won that month, −1 for each it lost.
 
-Support carries over from one war to the next: a country that ends a war at 40 and starts another a month later
-starts it at 45.
+## War fatigue
 
-## At peace
-
-On each 1st, a country at peace gains **+5**, up to 100.
+When a country's last war ends, by a peace, a separate peace or a capitulation, its support is back at **100**
+at once. What it had lost becomes **war fatigue**: a country that ends its wars at 40 has 60 fatigue, added to
+any it still has, at most 100. Each point of fatigue costs **−0.2** to the
+[stability](wiki:stability) target and **−0.2%** tax, so 60 fatigue is −12 and −12%. Fatigue fades by **5** on
+each 1st, at war or at peace; the tooltips name it as War fatigue. It doesn't lower the support of a new war.
 
 ## Low support
 

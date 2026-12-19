@@ -287,7 +287,11 @@ export const militarySchema = z.strictObject({
     }),
     support: z.strictObject({
       start: share,
-      peaceRecovery: share,
+      fatigue: z.strictObject({
+        stabilityPerPoint: amount,
+        taxPercentPerPoint: amount,
+        fadePerMonth: z.number().gt(0).max(100),
+      }),
       timeLoss: share,
       casualtyLossPerPercent: amount,
       occupationLossPerPercent: amount,
@@ -695,7 +699,11 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
     },
     support: {
       start: fixed(w.support.start),
-      peaceRecovery: fixed(w.support.peaceRecovery),
+      fatigue: {
+        stability: fixed(w.support.fatigue.stabilityPerPoint),
+        tax: percent(w.support.fatigue.taxPercentPerPoint),
+        fade: fixed(w.support.fatigue.fadePerMonth),
+      },
       timeLoss: fixed(w.support.timeLoss),
       casualtyLossPerPercent: fixed(w.support.casualtyLossPerPercent),
       occupationLossPerPercent: fixed(w.support.occupationLossPerPercent),

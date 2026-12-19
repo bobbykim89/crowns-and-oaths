@@ -897,7 +897,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     },
     support: {
       start: fixed(100),
-      peaceRecovery: fixed(5),
+      fatigue: { stability: fixed(0.2), tax: percent(0.2), fade: fixed(5) },
       timeLoss: fixed(0.5),
       casualtyLossPerPercent: fixed(1),
       occupationLossPerPercent: fixed(0.1),

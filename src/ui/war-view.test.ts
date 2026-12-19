@@ -236,7 +236,6 @@ test("a war's row shows both leaders' support, ours first, and last month's chan
     casualties: fixed(-2),
     occupation: 0,
     battles: fixed(1),
-    peace: 0,
   })
   g = withSupportOf(g, 'aidmir', 45)
   const r = row(g)

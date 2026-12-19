@@ -1014,6 +1014,7 @@ ui:
       rebelsBeaten: 'Rebels beaten in {province}'
       warNoClaim: War without a claim
       humiliated: Humiliated in a peace
+      warFatigue: War fatigue
     refusal:
       notOwned: Not your province
       inRevolt: Province in revolt
@@ -1167,7 +1168,6 @@ ui:
       casualties: 'Casualties {change}'
       occupation: 'Occupation {change}'
       battles: 'Battles {change}'
-      peace: 'Peace {change}'
     refusal:
       atWarWith: At war with them
       otherWar: Fighting beside them in another war

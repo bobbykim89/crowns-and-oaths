@@ -380,7 +380,7 @@ export const TEST_MILITARY = {
     },
     support: {
       start: 100,
-      peaceRecovery: 5,
+      fatigue: { stabilityPerPoint: 0.2, taxPercentPerPoint: 0.2, fadePerMonth: 5 },
       timeLoss: 0.5,
       casualtyLossPerPercent: 1,
       occupationLossPerPercent: 0.1,

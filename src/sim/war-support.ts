@@ -11,10 +11,12 @@ import {
   type PeaceOffer,
 } from './peace'
 import { notify } from './succession'
+import { withFatigueModifiers } from './war-fatigue'
 import { sideIn, warById, warsOf, withWar, type War } from './war'
 
 // War support: each country's will to fight, one value for all its wars. It wears down on each 1st at war (with
-// time, casualties and occupied land, less while winning) and with battles lost, and recovers at peace.
+// time, casualties and occupied land, less while winning) and with battles lost. When its last war ends it is
+// full again, and what it lost becomes war fatigue (see war-fatigue.ts).
 
 /** One 1st's change to a country's support, by cause (Fixed points; losses negative). */
 export interface SupportChange {
@@ -22,7 +24,6 @@ export interface SupportChange {
   casualties: Fixed
   occupation: Fixed
   battles: Fixed
-  peace: Fixed
 }
 
 export interface WarSupport {
@@ -34,11 +35,20 @@ export interface WarSupport {
   lost: number
   /** The last 1st's change by cause; null before the first 1st. */
   last: SupportChange | null
+  /** War fatigue (Fixed, 0 to 100): what its last wars cost it, fading each 1st. */
+  fatigue: Fixed
 }
 
 /** A country's support on the first day: full, nothing lost or fought yet. */
 export function startingSupport(rules: GameRules): WarSupport {
-  return { value: rules.military.war.support.start, lostMark: 0, won: 0, lost: 0, last: null }
+  return {
+    value: rules.military.war.support.start,
+    lostMark: 0,
+    won: 0,
+    lost: 0,
+    last: null,
+    fatigue: 0,
+  }
 }
 
 /** Soldiers `country` has lost by the campaign tally, in battle and outside it; 0 without a record. */
@@ -100,11 +110,9 @@ export function supportChangeOf(
 ): SupportChange {
   const rule = rules.military.war.support
   const here = state.countries[country]!.support
-  const none: SupportChange = { time: 0, casualties: 0, occupation: 0, battles: 0, peace: 0 }
+  const none: SupportChange = { time: 0, casualties: 0, occupation: 0, battles: 0 }
   const wars = warsOf(state, country)
-  if (wars.length === 0) {
-    return { ...none, peace: Math.max(0, Math.min(rule.peaceRecovery, rule.start - here.value)) }
-  }
+  if (wars.length === 0) return none
   const lost = Math.max(0, soldiersLost(state, country) - here.lostMark)
   const manpower = Math.max(1, state.countries[country]!.manpower)
   // At most all of it: a country with no manpower that lost a whole army loses 100%, not 257,001%.
@@ -193,22 +201,30 @@ function resolveCapitulations(state: GameState, rules: GameRules): GameState {
 
 /**
  * The 1st's support: each country's change worked out from the same state, then applied (0 to `start`), its
- * battle counts cleared, its casualty mark moved to the tally, and the change kept as `last`. Then each war
- * where a side's support is spent is settled.
+ * battle counts cleared, its casualty mark moved to the tally, the change kept as `last`, and its war fatigue
+ * faded by `fade` with its modifiers to match. Then each war where a side's support is spent is settled.
  */
 export function supportMonth(state: GameState, rules: GameRules): GameState {
-  const { start } = rules.military.war.support
+  const { start, fatigue } = rules.military.war.support
   const changes = rules.countries.map((c) => [c, supportChangeOf(state, rules, c)] as const)
   let s = state
   for (const [c, change] of changes) {
-    const sum = change.time + change.casualties + change.occupation + change.battles + change.peace
+    const sum = change.time + change.casualties + change.occupation + change.battles
     s = withSupport(s, c, (w) => ({
       value: Math.max(0, Math.min(start, w.value + sum)),
       lostMark: soldiersLost(state, c),
       won: 0,
       lost: 0,
       last: change,
+      fatigue: Math.max(0, w.fatigue - fatigue.fade),
     }))
+    const here = s.countries[c]
+    if (here && (here.support.fatigue > 0 || state.countries[c]!.support.fatigue > 0)) {
+      s = {
+        ...s,
+        countries: { ...s.countries, [c]: withFatigueModifiers(here, rules, s.day) },
+      }
+    }
   }
   return resolveCapitulations(s, rules)
 }

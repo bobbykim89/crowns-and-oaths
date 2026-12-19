@@ -98,7 +98,6 @@ function supportCauses(game: GameState, text: Text, player: string): string[] {
     [UI_TEXT.warSupportCasualties, last.casualties],
     [UI_TEXT.warSupportOccupation, last.occupation],
     [UI_TEXT.warSupportBattles, last.battles],
-    [UI_TEXT.warSupportPeace, last.peace],
   ] as const
   return causes
     .filter(([, value]) => value !== 0)

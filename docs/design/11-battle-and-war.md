@@ -333,14 +333,19 @@ Built 2026-12-18. War support and capitulation, and a province's value by its pe
 [Update 1](20-update-1.md#war-support-and-capitulation)). Tuning values in `common/military.json` under
 `war.support`, `war.weights` and `war.peace.provinceCostTimes`; `war.weariness` is gone.
 
-- **War support** is one value per country, 0 to 100, starting the game at 100 and carried from war to war. On
+- **War support** is one value per country, 0 to 100, starting the game at 100. On
   each 1st a country at war loses 0.5 for time, 1 per 1% of its maximum manpower lost since the last 1st
   (battles and attrition, as the campaign tally counts them; at most 100%, and a country with no manpower
   counts against 1 person), 0.1 per 1% of its own war weight that enemies hold and 0.2 per 1% above 50%; each
   loss is halved while its side holds +25 points or more in every war it fights. It gains 1 for each war battle
   it won that month and loses 1 for each it lost (land and sea, counted once per battle; battles with rebels or
-  pirates don't count). At peace it gains 5 a month up to 100. Every country's change is worked out from the
-  same state, then applied.
+  pirates don't count). Every country's change is worked out from the same state, then applied.
+- **Reset and war fatigue** (the developer's ruling after review, 2026-12-18). When a country's last war ends
+  (`endWar` or a separate peace), its support is back at 100 and what it had lost is added to its war fatigue,
+  at most 100. Fatigue costs −0.2 stability target and −0.2% tax per point, as two "War fatigue" timed
+  modifiers that last until it would have faded, and fades 5 each 1st, at war or at peace. A country just beaten
+  to 0 is back at 100, so a new war can't make it capitulate again with no fighting. Tuning values under
+  `war.support.fatigue`.
 - **Capitulation.** After support changes on a 1st, each war in the order it began: both leaders at 0 make a
   white peace; one leader at 0 capitulates, and the other leader makes peace as if it held 100 points (an AI
   makes its usual demand, or a white peace if it can take nothing; the player gets the peace dialog, which can't

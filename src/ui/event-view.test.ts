@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { withFatigueModifiers } from '../sim/war-fatigue'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
@@ -831,6 +832,23 @@ test("the war's modifiers are named in the stability tooltip", () => {
   expect(modifierNotes(g, rules, player, ['stabilityTarget'], [null], text, name)).toEqual([
     'War without a claim -20 · until the peace',
     'Humiliated in a peace -20 · 48 months left',
+  ])
+})
+
+test('war fatigue is named in the stability and tax tooltips, with the months it takes to fade', () => {
+  const s = start()
+  const here = s.countries[player]!
+  const tired = withFatigueModifiers(
+    { ...here, support: { ...here.support, fatigue: fixed(40) } },
+    rules,
+    s.day,
+  )
+  const g = { ...s, countries: { ...s.countries, [player]: tired } }
+  expect(modifierNotes(g, rules, player, ['stabilityTarget'], [null], text, name)).toEqual([
+    'War fatigue -8 · 8 months left',
+  ])
+  expect(modifierNotes(g, rules, player, ['tax'], [null], text, name)).toEqual([
+    'War fatigue -8% · 8 months left',
   ])
 })
 
