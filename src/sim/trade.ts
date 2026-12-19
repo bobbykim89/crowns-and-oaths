@@ -242,6 +242,11 @@ export function openingCost(
   return kind === 'domestic' ? mul(abroad, open.domesticShare) : abroad
 }
 
+/** Gold changing an international route's good or direction costs: a share of opening one. */
+export function editCost(state: GameState, rules: GameRules, country: string): Fixed {
+  return mul(openingCost(state, rules, country, 'international'), rules.trade.open.editShare)
+}
+
 /**
  * Merchants over each country's total come off its newest routes first; a route left with none is
  * closed. Returns `state` itself when every country has merchants enough.

@@ -4,13 +4,15 @@ import { useText } from './content-context'
 import { GameButton } from './GameButton'
 import { panelTitleKey, UI_TEXT } from './text-keys'
 import type { TradeView } from './trade-view'
-import type { TradeDraft } from './ui-state'
+import type { RouteEdit, TradeDraft } from './ui-state'
 import { WikiLink } from './wiki-link'
 
 interface TradePanelProps {
   view: TradeView
   /** The new route as chosen so far. */
   onDraft: (draft: TradeDraft) => void
+  /** Opens a route's editor, changes its choice, or (null) closes it. */
+  onEdit: (edit: RouteEdit | null) => void
   /** Opens a route, or stops, resumes, closes or staffs one. */
   onCommand: (command: Command) => void
   onClose: () => void
@@ -27,11 +29,67 @@ function withPartner(draft: TradeDraft, value: string): TradeDraft {
     : { kind: 'international', partner: value, good: 'food', direction: 'buy' }
 }
 
+/** A route's editor: the good, buy or sell, and Change with its cost, greyed with why. */
+function RouteEditorView({
+  id,
+  editor,
+  onEdit,
+  onCommand,
+}: {
+  id: string
+  editor: NonNullable<TradeView['routes'][number]['editor']>
+  onEdit: (edit: RouteEdit) => void
+  onCommand: (command: Command) => void
+}) {
+  const { t } = useText()
+  const { good, direction, apply } = editor
+  return (
+    <div className="trade-edit" data-testid={`trade-editor-${id}`}>
+      <label className="trade-field">
+        <span>{t(UI_TEXT.tradeGood)}</span>
+        <select
+          data-testid={`trade-edit-good-${id}`}
+          value={good}
+          onChange={(e) => {
+            e.currentTarget.blur()
+            onEdit({ route: id, good: e.target.value as TradeGood, direction })
+          }}
+        >
+          {editor.goods.map((g) => (
+            <option key={g.id} value={g.id}>
+              {g.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="trade-direction">
+        {(['buy', 'sell'] as const).map((d) => (
+          <GameButton
+            key={d}
+            label={t(d === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
+            tooltip={t(d === 'buy' ? UI_TEXT.tradeBuy : UI_TEXT.tradeSell)}
+            pressed={direction === d}
+            testId={`trade-edit-${d}-${id}`}
+            onPress={() => onEdit({ route: id, good, direction: d })}
+          />
+        ))}
+      </div>
+      <GameButton
+        label={apply.label}
+        tooltip={apply.tooltip}
+        disabled={apply.disabled !== null}
+        testId={apply.testId}
+        onPress={() => onCommand(apply.command)}
+      />
+    </div>
+  )
+}
+
 /**
  * The Trade panel (T): merchants at work, each route with what it moved last month and why it moved less,
  * and a new route to open, each button greyed with why when it can't be used.
  */
-export function TradePanel({ view, onDraft, onCommand, onClose }: TradePanelProps) {
+export function TradePanel({ view, onDraft, onEdit, onCommand, onClose }: TradePanelProps) {
   const { t } = useText()
   const { draft, open } = view.newRoute
   const partner = draft.kind === 'domestic' ? `${DOMESTIC}${draft.province}` : (draft.partner ?? '')
@@ -89,7 +147,26 @@ export function TradePanel({ view, onDraft, onCommand, onClose }: TradePanelProp
                     onPress={() => onCommand(action.command)}
                   />
                 ))}
+                {route.edit !== null && (
+                  <GameButton
+                    label={t(UI_TEXT.tradeEdit)}
+                    tooltip={t(UI_TEXT.tradeEditTooltip)}
+                    pressed={route.editor !== null}
+                    testId={`trade-edit-${route.id}`}
+                    onPress={() =>
+                      onEdit(route.editor !== null ? null : { route: route.id, ...route.edit! })
+                    }
+                  />
+                )}
               </div>
+              {route.editor !== null && (
+                <RouteEditorView
+                  id={route.id}
+                  editor={route.editor}
+                  onEdit={onEdit}
+                  onCommand={onCommand}
+                />
+              )}
             </li>
           ))}
         </ul>

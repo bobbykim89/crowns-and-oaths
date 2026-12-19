@@ -1737,7 +1737,12 @@ test('the rules carry trade', () => {
   expect(trade.values.goods).toBe(fixed(1))
   expect(trade.tariff).toBe(percent(10))
   expect(trade.merchantGoldPerMonth).toBe(fixed(15))
-  expect(trade.open).toEqual({ monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50) })
+  expect(trade.open).toEqual({
+    monthsOfTax: 1,
+    minGold: fixed(10),
+    domesticShare: percent(50),
+    editShare: percent(50),
+  })
   expect(trade.relationship).toEqual({
     start: fixed(20),
     growth: fixed(1),

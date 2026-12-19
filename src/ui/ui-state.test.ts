@@ -340,3 +340,15 @@ test('opening the menu shows its main screen', () => {
   // The menu's screens change only while it's open.
   expect(uiReducer(initialUiState, { type: 'menuScreen', screen: 'save' })).toBe(initialUiState)
 })
+
+test('the route editor opens on a route, follows its changes and closes', () => {
+  const start = createInitialUiState('known-world')
+  expect(start.routeEdit).toBeNull()
+  const edit = { route: 'route-1', good: 'food', direction: 'sell' } as const
+  const open = uiReducer(start, { type: 'routeEdit', edit })
+  expect(open.routeEdit).toEqual(edit)
+  expect(uiReducer(open, { type: 'routeEdit', edit: null }).routeEdit).toBeNull()
+  // Not over the game menu.
+  const menu = { ...start, menuOpen: true }
+  expect(uiReducer(menu, { type: 'routeEdit', edit })).toBe(menu)
+})

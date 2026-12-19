@@ -991,6 +991,10 @@ ui:
     addMerchant: '+ Merchant'
     removeMerchant: '- Merchant'
     open: 'Open (-{cost} gold)'
+    edit: Edit
+    editApply: 'Change: {cost} gold'
+    editTooltip: Change what the route trades. Its merchants and relationship stay.
+    editApplyTooltip: The route keeps its merchants and relationship and trades this from tomorrow.
     stopTooltip: A stopped route keeps its merchants but moves nothing, and its relationship declines.
     resumeTooltip: The route runs again from its relationship.
     closeTooltip: Closing frees its merchants. Opening it again costs gold again.
@@ -1010,6 +1014,8 @@ ui:
     alreadyStopped: Already stopped
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
+    editDomestic: A domestic route trades no good
+    unchanged: No change
   military:
     # The rebels' armies, as a side's name and on their counters.
     rebels: Rebels

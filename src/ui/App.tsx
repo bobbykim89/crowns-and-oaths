@@ -957,9 +957,23 @@ export function App({
                 />
               ) : state.openPanel === 'trade' ? (
                 <TradePanel
-                  view={tradeView(game, content.rules, player, content.text, state.tradeDraft)}
+                  view={tradeView(
+                    game,
+                    content.rules,
+                    player,
+                    content.text,
+                    state.tradeDraft,
+                    state.routeEdit,
+                  )}
                   onDraft={(draft) => dispatch({ type: 'tradeDraft', draft })}
-                  onCommand={(command) => apply(player, command)}
+                  onEdit={(edit) => dispatch({ type: 'routeEdit', edit })}
+                  onCommand={(command) => {
+                    // A change made closes its editor.
+                    const done = apply(player, command).ok
+                    if (done && command.type === 'editRoute') {
+                      dispatch({ type: 'routeEdit', edit: null })
+                    }
+                  }}
                   onClose={() => handleAction('panel.trade')}
                 />
               ) : state.openPanel === 'military' ? (

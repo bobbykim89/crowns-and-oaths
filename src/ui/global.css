@@ -796,6 +796,12 @@ kbd {
   margin: 4px 0;
 }
 
+.trade-edit {
+  margin: 4px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid #3a3f48;
+}
+
 .trade-field {
   display: flex;
   align-items: center;

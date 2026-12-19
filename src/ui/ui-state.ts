@@ -26,6 +26,13 @@ export type TradeDraft =
   | { kind: 'international'; partner: string | null; good: TradeGood; direction: 'buy' | 'sell' }
   | { kind: 'domestic'; province: string }
 
+/** An international route's good and direction as its editor has them, before Change. */
+export interface RouteEdit {
+  route: string
+  good: TradeGood
+  direction: 'buy' | 'sell'
+}
+
 export interface UiState {
   /** The side panel on the right, if one is open. */
   openPanel: PanelId | null
@@ -51,6 +58,8 @@ export interface UiState {
   diplomacyTarget: string | null
   /** The Trade panel's new route; kept while it is closed. */
   tradeDraft: TradeDraft
+  /** The Trade panel's open route editor, or null. */
+  routeEdit: RouteEdit | null
   /** The war whose peace dialog is open over the map, or null. */
   peaceWar: string | null
   /** The provinces ticked in the open peace dialog, from its rows or the map; empty while it's closed. */
@@ -85,6 +94,7 @@ export function createInitialUiState(wikiStart: string): UiState {
     wiki: initialWikiNav(wikiStart),
     diplomacyTarget: null,
     tradeDraft: { kind: 'international', partner: null, good: 'food', direction: 'buy' },
+    routeEdit: null,
     peaceWar: null,
     peaceTicked: [],
     picking: null,
@@ -111,6 +121,8 @@ export type UiEvent =
   | { type: 'diplomacyOpen'; country: string }
   /** Replaces the Trade panel's new route. */
   | { type: 'tradeDraft'; draft: TradeDraft }
+  /** Opens the route editor, changes what it has, or (null) closes it. */
+  | { type: 'routeEdit'; edit: RouteEdit | null }
   /** Opens the peace dialog for one war, pausing the game; and closes it. */
   | { type: 'openPeace'; war: string }
   /** Pauses the game, as the year 500 does. */
@@ -179,6 +191,9 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   }
   if (event.type === 'tradeDraft') {
     return state.menuOpen ? state : { ...state, tradeDraft: event.draft }
+  }
+  if (event.type === 'routeEdit') {
+    return state.menuOpen ? state : { ...state, routeEdit: event.edit }
   }
   if (event.type === 'openPeace') {
     return state.menuOpen ? state : { ...state, peaceWar: event.war, peaceTicked: [], paused: true }
