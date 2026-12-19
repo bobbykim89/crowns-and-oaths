@@ -402,3 +402,34 @@ Built 2026-12-18. Cores and integration (see [Update 1](20-update-1.md#cores-and
 - **Measured** (50-year soak, seeds 1/2/3): the AIs started 11, 4 and 8 integrations and completed 11, 4 and 7
   (one still running at the end); the longest war 4.2, 3.5 and 4.0 years; wars in the first 20 years 8, 20 and
   21. Every soak check passes.
+
+## As built in Phase 16a
+
+Built 2026-12-19: mobilization (Update 1's [Mobilization](20-update-1.md#mobilization)).
+
+- **Base units** are the recruitable units of class `base`: militia, conscripts, levy farmers, levies and slave
+  infantry (rebels aren't recruited). Mercenaries are never base units.
+- **Mobilized** means in at least one war, or with a great revolt against the country under way (a civil war, a
+  slave rebellion, colonies rising). Ordinary rebels don't count.
+- **Recruiting a base unit** when not mobilized is refused: "Only in a war or a great revolt", greyed with that
+  reason. The check comes after the unit's gate and before its route and cost.
+- **Going home** runs daily in the military step, after battles, sieges and great revolts and before attrition
+  and upkeep, keeping a list of mobilized countries (`military.mobilized`). On the first day a listed country is
+  no longer mobilized, its base regiments in training are cancelled with Cancel's full refund (gold and
+  equipment, manpower up to the pool's maximum, slaves back to the province if still held), and its base
+  regiments are disbanded: their manpower back to the pool, capped at the maximum (slave infantry's never came
+  from it). An army that loses some regiments keeps its morale share, as a split does; one left empty is removed
+  and its commander unassigned. A regiment whose army is in a battle or at sea waits until the army is free, and
+  the country stays listed until none are left, so a war ended any way (peace, leaving, a revolt beaten or broken
+  away) is covered. A war ends after the military step, so its base units go home the next day.
+- **The notice** goes to the player only, once a day: "Our levies go home", "{count} levy regiment(s) went home:
+  we have no war left to fight.", counting regiments disbanded and training cancelled.
+- **Starting armies.** In the 149 scenario every two base regiments in an army entry became one regiment of the
+  country's cheapest non-special light infantry on its roster (rounded up per entry); Muberk's Conscripts became
+  Legionaries, one for two. The base-pack test pins every country's starting regiments, and none is a base unit.
+  The Order of the White Mountain's upkeep (1.00 gold) is now over a quarter of its tax (0.86), as its one levy
+  rounds up to a spearman; the test names it as the one exception.
+- **Measured** (50-year soak, seeds 1/2/3), majors' regiments at the start: Seirone 5, Aidmir 27, Leon 18, Mercia
+  3, Muberk 21 (before: 6, 36, 24, 4, 28); at year 20, seed 1: 9, 117, 27, 0, 42 (before: 17, 83, 22, 24, 168).
+  Every soak check passes; the navy check counts only seagoing fleets, since in seed 1 Leon keeps only a galley for
+  years after an early war (left to the economy pass).

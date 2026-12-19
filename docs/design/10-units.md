@@ -223,3 +223,31 @@ values in `common/military.json`; standing armies in `scenarios/149/armies.json`
 - Not yet: the AI's own recruiting (Phase 13); Federation Dominance, legitimacy and slaves for the units that need them
   (Phase 12).
 
+
+## As built in Phase 16a
+
+Built 2026-12-19 (Update 1's [unit stats and rosters](20-update-1.md#unit-stats)).
+
+- **Unit stats** as Update 1's table: Pikemen 5 / 5, Heavy Pikemen 6 / 10, Arquebusiers 10 / 6, Scouts and
+  Dagorian Nomads 5 / 4, Pistolier 6 / 3, Questing Knights 8 / 9, Knights of the Realm 9 / 8, Cataphracts 9 / 6
+  for 50 gold with their halved terrain penalties. The rest are unchanged.
+- **Shapes.** A unit may carry `shape` (`aggressive`, `defensive` or `balanced`), shown as its own line in the
+  recruit tooltip ("Defensive", key `unitShape.<shape>.name`) and in the wiki. It changes no rule; a unit without
+  one shows none. Pikemen and Heavy Pikemen and Questing Knights are defensive; Legionary, Halberdiers and Knights
+  of the Realm balanced; Arquebusiers, Pistolier, Imperial Knights, Knights of the White Mountain and Cataphracts
+  aggressive.
+- **Rosters extend the minor roster.** A roster may name `extends: "minor"`: its units are that roster's
+  followed by its own, one level only (a roster extending one that extends is a load problem). Seven rosters do:
+  the Order of the White Mountain (Knights of the White Mountain), the Black Forest (Forest Rangers), Eccitia
+  (Eccitian Legionary), Dagoria (Dagorian Nomads, Scouts), the Steppe (Cataphracts, Scouts), Ipiron and Sarga
+  (Pikemen, Heavy Pikemen). Aidmir's roster adds Footman.
+- **Home units.** A unit's `home` lists the countries it is ordinary for: Dagorian Nomads (Dagoria), Eccitian
+  Legionaries (Eccitia), Knights of the White Mountain (the Order). At home its gate and mercenary contract are
+  skipped: recruited with manpower and training, listed under Recruit, and hiring it as a mercenary is refused
+  ("Not a mercenary"). A special unit keeps its special cost and stats at home. A home must be a country with the
+  unit on its roster.
+- **Forest Rangers** (`forest_rangers`): special light infantry, 6 / 4, mobility 6, 12 months to train, elite,
+  24 gold; +100% attack and defense in forest and +50% in jungle, and the Rangers' tags otherwise.
+- Units have no description key: Forest Rangers have a name and their wiki text.
+- Base units at war only, going home at peace and the converted starting armies: see
+  [Battle and War](11-battle-and-war.md#as-built-in-phase-16a).

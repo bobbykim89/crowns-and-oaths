@@ -17,10 +17,55 @@ unit belongs to a class:
 | Light cavalry  | 5      | 3       | 8        | 2      | 35   | 0         | 0.8            | 4 months |
 | Heavy cavalry  | 10     | 7       | 5        | 3      | 60   | 15        | 1.5            | 8 months |
 
+Base units (militia, conscripts, levy farmers, levies and slave infantry) are raised only for a war: see
+[Recruiting](wiki:recruiting).
+
 Many units differ from their class: a country's special units hit and hold 15% harder and cost 20% more.
 Some answer only to a faction meter: Seirone's Knights of the White Mountain and Dagorian Nomads need
 [Federation Dominance](wiki:federation-dominance) of 30, and Aidmir's Eccitian Legionaries Eccitia's
-[legitimacy](wiki:legitimacy) of 50.
+[legitimacy](wiki:legitimacy) of 50. At home (the Order of the White Mountain, Dagoria and Eccitia) they are
+ordinary units with no such condition.
+
+## Unit stats
+
+These units hit and hold differently from their class:
+
+| Unit                                            | Class          | Attack | Defense | Shape      |
+| ----------------------------------------------- | -------------- | ------ | ------- | ---------- |
+| Pikemen                                         | Light infantry | 5      | 5       | Defensive  |
+| Forest Rangers                                  | Light infantry | 6      | 4       | —          |
+| Heavy Pikemen                                   | Heavy infantry | 6      | 10      | Defensive  |
+| Arquebusiers                                    | Heavy infantry | 10     | 6       | Aggressive |
+| Legionary, Halberdiers                          | Heavy infantry | 8      | 8       | Balanced   |
+| Scouts, Dagorian Nomads                         | Light cavalry  | 5      | 4       | —          |
+| Pistolier                                       | Light cavalry  | 6      | 3       | Aggressive |
+| Questing Knights                                | Heavy cavalry  | 8      | 9       | Defensive  |
+| Knights of the Realm                            | Heavy cavalry  | 9      | 8       | Balanced   |
+| Cataphracts                                     | Heavy cavalry  | 9      | 6       | Aggressive |
+| Imperial Knights, Knights of the White Mountain | Heavy cavalry  | 10     | 7       | Aggressive |
+
+Cataphracts cost 50 gold, not 60, and suffer only half of heavy cavalry's terrain penalties.
+
+**Shapes.** A unit's tooltip names its shape: **aggressive** units hit harder than they hold, **defensive**
+units hold better than they hit, and **balanced** units do both alike. The shape is a label to help you choose;
+it changes no rule. A unit without one shows none.
+
+## The minors' own units
+
+Minor nations recruit levies, spearmen and horsemen, and some add their own:
+
+| Country                     | Adds                          |
+| --------------------------- | ----------------------------- |
+| Order of the White Mountain | Knights of the White Mountain |
+| Black Forest tribes         | Forest Rangers                |
+| Eccitia                     | Eccitian Legionary            |
+| Dagoria                     | Dagorian Nomads, Scouts       |
+| Steppe                      | Cataphracts, Scouts           |
+| Ipiron and Sarga            | Pikemen, Heavy Pikemen        |
+
+**Forest Rangers** are the Black Forest's special light infantry: mobility 6, 12 months to train, and elite.
+They hit and hold twice as hard in **forest** and half again as hard in **jungle**. Aidmir recruits
+**Footmen** as its light infantry.
 The Recruit buttons in a province show each unit's cost, and their tooltips its stats, training time and what
 it is **strong** or **weak against**: in [battle](wiki:battles) a regiment gains 25% for the share of the enemy
 it is strong against and loses 25% for the share it is weak against. Terrain changes how hard some units hit

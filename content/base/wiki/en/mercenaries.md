@@ -16,6 +16,9 @@ below that their button says "Eccitia's loyalty is too low". The Dagorian Nomads
 [Federation Dominance](wiki:federation-dominance) is 30 or more, and never once Seirone has left the
 federation: "The federation won't send its riders".
 
+At home they are no mercenaries: Dagoria recruits its Nomads and Eccitia its Legionaries like any other unit,
+with manpower and training, and with no condition. See [Recruiting](wiki:recruiting).
+
 ## Contracts
 
 A contract lasts **a year**. **Extend** adds another year for the same gold, up to three years in all. Pirate
