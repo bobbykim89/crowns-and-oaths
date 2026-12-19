@@ -226,7 +226,6 @@ ui:
   province:
     id: 'ID {id}'
     meter: '{meter} {value}'
-    notCore: 'Not a core: {left} left'
     coreYears:
       one: '{count} year'
       other: '{count} years'
@@ -1292,6 +1291,28 @@ ui:
     notExplored: Explore the land first
     natives: 'The natives resist: beat their army first'
     needManpower: Not enough manpower
+  integration:
+    notCore: Not a core
+    tax: 'Tax {percent}%'
+    manpower: Half its people count toward manpower
+    stability: 'Local stability {change}'
+    noRecruiting: No recruiting
+    integrate: 'Integrate: {gold} gold, {months} months'
+    progress: 'Integrating: {done} of {months} months'
+    paused: 'Paused: {reason}'
+    pausedOccupied: occupied
+    pausedRevolt: in revolt
+    cancel: Cancel
+    cancelConfirm: 'Cancel integrating {province}? The {gold} gold is not refunded.'
+    keep: Keep integrating
+    refusal:
+      notYours: Not your province
+      core: Already a core
+      tooSoon: 'Can start in {left}'
+      occupied: Occupied
+      inRevolt: In revolt
+      running: Already integrating
+      notRunning: Not integrating
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     tasks: Tasks

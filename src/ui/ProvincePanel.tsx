@@ -43,6 +43,8 @@ interface ProvincePanelProps {
   onClose: () => void
   /** Gives the player's command: build, raise infrastructure or recruit, here. */
   onCommand: (command: Command) => void
+  /** Asks the player, with `confirm`, before cancelling the integration of `province`. */
+  onCancelIntegration?: (province: string, confirm: string) => void
 }
 
 /**
@@ -63,6 +65,7 @@ export function ProvincePanel({
   colony = null,
   onClose,
   onCommand,
+  onCancelIntegration = () => {},
 }: ProvincePanelProps) {
   const { t } = useText()
   const terrain = t(UI_TEXT.provinceTerrain, { terrain: t(terrainNameKey(province.terrain)) })
@@ -104,7 +107,12 @@ export function ProvincePanel({
         </p>
       )}
       {economy && (
-        <EconomySections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+        <EconomySections
+          economy={economy}
+          provinceKey={province.key}
+          onCommand={onCommand}
+          onCancelIntegration={onCancelIntegration}
+        />
       )}
       {colony && (
         <section className="province-section" data-testid="colony-section">
@@ -263,10 +271,12 @@ function EconomySections({
   economy,
   provinceKey,
   onCommand,
+  onCancelIntegration,
 }: {
   economy: ProvinceEconomyView
   provinceKey: string
   onCommand: (command: Command) => void
+  onCancelIntegration: (province: string, confirm: string) => void
 }) {
   const { t } = useText()
   return (
@@ -299,8 +309,31 @@ function EconomySections({
           </p>
         ))}
         {economy.core && (
-          <p data-testid="province-core">
-            {economy.core} <WikiLink article="cores" />
+          <p data-testid="province-core" title={economy.core.penalties.join('\n')}>
+            {economy.core.text} <WikiLink article="cores" />
+          </p>
+        )}
+        {economy.core && (economy.core.integrate || economy.core.progress) && (
+          <p data-testid="province-integration">
+            {economy.core.progress && <span>{economy.core.progress} </span>}
+            {economy.core.paused && <span className="occupied">{economy.core.paused} </span>}
+            {economy.core.integrate && (
+              <GameButton
+                label={economy.core.integrate.label}
+                tooltip={economy.core.integrate.refusal ?? economy.core.integrate.label}
+                disabled={economy.core.integrate.refusal !== null}
+                testId="province-integrate"
+                onPress={() => onCommand({ type: 'integrateProvince', province: provinceKey })}
+              />
+            )}
+            {economy.core.cancel && (
+              <GameButton
+                label={t(UI_TEXT.integrationCancel)}
+                tooltip={economy.core.cancel.confirm}
+                testId="province-cancel-integration"
+                onPress={() => onCancelIntegration(provinceKey, economy.core!.cancel!.confirm)}
+              />
+            )}
           </p>
         )}
         {economy.occupied && (

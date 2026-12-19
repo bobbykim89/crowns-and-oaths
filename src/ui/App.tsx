@@ -100,6 +100,7 @@ import {
 import { EventPopup } from './EventPopup'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
+import { ConfirmDialog } from './ConfirmDialog'
 import { GameMenu } from './GameMenu'
 import { YearEndDialog } from './YearEndDialog'
 import { PeaceDialog } from './PeaceDialog'
@@ -398,6 +399,8 @@ export function App({
     },
     [windowApi, content],
   )
+  // Cancelling an integration asks first: its province and the question, while asked.
+  const [cancelling, setCancelling] = useState<{ province: string; confirm: string } | null>(null)
   // A refused order with no button to grey: its reason shows above the bottom bar for a few seconds.
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -857,6 +860,19 @@ export function App({
                   colony={colonyView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => handleProvinceClick(null)}
                   onCommand={(command) => apply(player, command)}
+                  onCancelIntegration={(province, confirm) => setCancelling({ province, confirm })}
+                />
+              )}
+              {cancelling && (
+                <ConfirmDialog
+                  question={cancelling.confirm}
+                  yes={content.text.t(UI_TEXT.integrationCancel)}
+                  no={content.text.t(UI_TEXT.integrationKeep)}
+                  onYes={() => {
+                    apply(player, { type: 'cancelIntegration', province: cancelling.province })
+                    setCancelling(null)
+                  }}
+                  onNo={() => setCancelling(null)}
                 />
               )}
               {state.openPanel === 'wiki' ? (

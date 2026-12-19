@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
+  cedeProvince,
   emptyLedger,
   fixed,
   ledgerChange,
@@ -673,7 +674,7 @@ test('a non-core province shows it, its tax cut and its stability cause', () => 
     conquest: { from: 'south', integrateOn, integration: null },
   })
   const v = province(s, 'b')!
-  expect(v.core).toBe('Not a core')
+  expect(v.core!.text).toBe('Not a core')
   expect(province(start, 'b')!.core).toBeNull()
   const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
   expect(gold.notes).toContain('Not a core -50%')
@@ -1059,4 +1060,69 @@ test("the player's difficulty shows on its production, and Journeyman shows noth
   const even = view('journeyman', 'a').produces.find((p) => p.id === 'food')!
   expect(even.breakdown!.rows.map((r) => r.label)).not.toContain('Difficulty')
   expect(view('journeyman', 'b').produces.find((p) => p.id === 'minerals')!.breakdown).toBeNull()
+})
+
+/** Seirone holding Aidmir's Villeas (150,000 people) as a non-core on the day it may start integrating, with 500 gold. */
+function villeas(): GameState {
+  const g = cedeProvince(newGame(base, 1, 'seirone'), base, 'villeas', 'seirone')
+  const day = g.provinces.villeas!.conquest!.integrateOn
+  return setStock({ ...g, day }, 'seirone', 'gold', fixed(500))
+}
+const coreOf = (g: GameState, player = 'seirone') =>
+  provinceEconomyView(g, base, 'villeas', text, player)!.core!
+const integrating = (): GameState => {
+  const result = applyCommand(villeas(), base, 'seirone', {
+    type: 'integrateProvince',
+    province: 'villeas',
+  })
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+
+test("a non-core's view: penalties, the Integrate cost, or why not", () => {
+  const v = coreOf(villeas())
+  expect(v.text).toBe('Not a core')
+  expect(v.penalties).toEqual([
+    'Tax -50%',
+    'Half its people count toward manpower',
+    'Local stability -10',
+    'No recruiting',
+  ])
+  expect(v.integrate).toEqual({ label: 'Integrate: 75 gold, 18 months', refusal: null })
+  expect(v.progress).toBeNull()
+  expect(v.cancel).toBeNull()
+  const early = { ...villeas(), day: villeas().day - monthsToDays(base, 36) }
+  expect(coreOf(early).integrate!.refusal).toBe('Can start in 3 years')
+  expect(coreOf(setStock(villeas(), 'seirone', 'gold', fixed(10))).integrate!.refusal).toBe(
+    text.t('ui.event.needGold'),
+  )
+})
+
+test('a running integration shows its progress and pause, and asks before cancelling', () => {
+  const g = integrating()
+  const conquest = g.provinces.villeas!.conquest!
+  const seven = withProvince(g, 'villeas', {
+    conquest: {
+      ...conquest,
+      integration: { ...conquest.integration!, days: monthsToDays(base, 7) },
+    },
+  })
+  const v = coreOf(seven)
+  expect(v.integrate).toBeNull()
+  expect(v.progress).toBe('Integrating: 7 of 18 months')
+  expect(v.paused).toBeNull()
+  expect(v.cancel).toEqual({ confirm: 'Cancel integrating Villeas? The 75 gold is not refunded.' })
+  expect(coreOf(withProvince(seven, 'villeas', { occupier: 'aidmir' })).paused).toBe(
+    'Paused: occupied',
+  )
+  expect(coreOf(setRevolt(seven, 'villeas')).paused).toBe('Paused: in revolt')
+  // Another country's non-core: what it is, without the controls.
+  const theirs = coreOf(seven, 'aidmir')
+  expect(theirs.text).toBe('Not a core')
+  expect([theirs.integrate, theirs.progress, theirs.paused, theirs.cancel]).toEqual([
+    null,
+    null,
+    null,
+    null,
+  ])
 })
