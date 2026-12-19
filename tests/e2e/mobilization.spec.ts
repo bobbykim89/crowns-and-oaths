@@ -62,7 +62,7 @@ test('militia raised for a war go home at the peace', async () => {
 
   // The next day they go home.
   await play()
-  await expect(popup).toContainText(/\d+ levy regiments? went home/, { timeout: 10_000 })
+  await expect(popup).toContainText('1 levy regiment went home', { timeout: 10_000 })
   await page.getByTestId('event-option-ok').click()
   await pause()
 

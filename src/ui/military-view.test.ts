@@ -37,8 +37,8 @@ import {
   recruitOptions,
 } from './military-view'
 
-// The base game as Leon: Army 1 (10 Levy Farmers, 8 Pikemen, 2 Knights of the Realm) in Leon, Army 2
-// (2 Levy Farmers, 2 Pikemen) in Santa Clemencia.
+// The base game as Leon: Army 1 (13 Pikemen, 2 Knights of the Realm) in Leon, Army 2 (3 Pikemen) in Santa
+// Clemencia.
 const { rules, text } = await loadBaseContent()
 const player = 'leon'
 const start = () => newGame(rules, 1, player)
@@ -73,16 +73,15 @@ test('an army view shows where it is, where it goes and in how many days', () =>
   const idle = armyView(g, rules, army.id, text, player)!
   expect(idle.title).toBe('Army 1 of Leon')
   expect(idle.whereText).toBe('In Leon')
-  expect(idle.soldiersText).toBe('20,000 / 20,000')
+  expect(idle.soldiersText).toBe('15,000 / 15,000')
   expect(idle.morale.share).toBe(1)
   expect(idle.commander).toBeNull()
   expect(idle.regiments).toEqual([
-    { text: 'Levy Farmers ×10', soldiersText: '10,000' },
-    { text: 'Pikemen ×8', soldiersText: '8,000' },
+    { text: 'Pikemen ×13', soldiersText: '13,000' },
     { text: 'Knights of the Realm ×2', soldiersText: '2,000' },
   ])
   expect(idle.upkeepText).toMatch(/^Upkeep [\d.]+ gold a month$/)
-  expect(idle.supplyText).toMatch(/^Supply: 20 of \d+ regiments$/)
+  expect(idle.supplyText).toMatch(/^Supply: 15 of \d+ regiments$/)
   expect(idle.actions).toEqual({
     split: null,
     merge: 'No other idle army here to merge',
@@ -134,7 +133,7 @@ test('counters show soldiers and morale; the selected one is marked', () => {
     id: army.id,
     province: 'leon',
     country: 'leon',
-    soldiersText: '20,000',
+    soldiersText: '15,000',
     morale: 1,
     siege: null,
     atSea: false,
@@ -146,7 +145,7 @@ test('counters show soldiers and morale; the selected one is marked', () => {
   )
   const second = armiesOf(g, player)[1]!
   const counter = counters.find((c) => c.id === second.id)!
-  expect(counter.kind === 'army' && counter.soldiersText).toBe('4,000')
+  expect(counter.kind === 'army' && counter.soldiersText).toBe('3,000')
 })
 
 test('the Military panel lists armies, training, commanders, candidates and costs', () => {
@@ -160,8 +159,8 @@ test('the Military panel lists armies, training, commanders, candidates and cost
 
   const panel = militaryPanelView(g, rules, player, text)
   expect(panel.armies.map((a) => [a.title, a.strengthText, a.whereText])).toEqual([
-    ['Army 1', '20,000 · 100%', 'Leon'],
-    ['Army 2', '4,000 · 100%', 'Santa Clemencia'],
+    ['Army 1', '15,000 · 100%', 'Leon'],
+    ['Army 2', '3,000 · 100%', 'Santa Clemencia'],
   ])
   expect(panel.armies[0]!.doingText).toBe('Idle')
   expect(panel.training).toHaveLength(1)
@@ -283,11 +282,10 @@ test("a counter's tooltip: units, soldiers, morale, commander and what it's doin
   const army = first(g)
   expect(counterTooltip(g, rules, army.id, text)).toEqual([
     'Army 1 of Leon',
-    'Levy Farmers ×10',
-    'Pikemen ×8',
+    'Pikemen ×13',
     'Knights of the Realm ×2',
-    'Soldiers 20,000 / 20,000',
-    'Morale 16.0 / 16.0',
+    'Soldiers 15,000 / 15,000',
+    'Morale 21.3 / 21.3',
     'No commander',
     'In Leon',
   ])
@@ -615,6 +613,6 @@ test("provinceArmies lists the armies there, the player's first", () => {
   const rows = provinceArmies(g, rules, own.province, text, player)
   // Leon's first, then by country: the rebels before Seirone.
   expect(rows.map((r) => r.id)).toEqual([own.id, 'army-90', 'army-91'])
-  expect(rows[0]).toEqual({ id: own.id, title: 'Army 1 of Leon', soldiersText: '20,000' })
+  expect(rows[0]).toEqual({ id: own.id, title: 'Army 1 of Leon', soldiersText: '15,000' })
   expect(provinceArmies(g, rules, 'nowhere', text, player)).toEqual([])
 })

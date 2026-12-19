@@ -15,7 +15,7 @@ import {
 import { addArmy, addBattle, addCommander, onlyArmies } from '../sim/test-rules'
 import { battleTooltip, battleView } from './battle-view'
 
-// The base game as Leon: Army 1 (20 regiments, 20,000 soldiers) in Leon, facing two regiments of rebels.
+// The base game as Leon: Army 1 (15 regiments, 15,000 soldiers) in Leon, facing two regiments of rebels.
 const { rules, text } = await loadBaseContent()
 const player = 'leon'
 
@@ -86,7 +86,7 @@ test("a battle shows both sides' soldiers, morale, dice and power", () => {
     name: 'Leon',
     roleText: 'Attacking',
     armies: [{ id: mine, title: 'Army 1 of Leon' }],
-    soldiersText: '20,000',
+    soldiersText: '15,000',
     lostText: 'Lost 600 today, 1,200 in all',
     diceText: 'Rolled 4: ×1',
     powerText: 'Power 4',
@@ -168,7 +168,7 @@ test("the marker's tooltip names the battle, its day and both sides", () => {
   expect(battleTooltip(g, rules, 'battle-1', text)).toEqual([
     'Battle of Leon',
     'Day 3',
-    'Leon: 20,000 soldiers · morale 100%',
+    'Leon: 15,000 soldiers · morale 100%',
     'Rebels: 2,000 soldiers · morale 100%',
   ])
   expect(battleTooltip(g, rules, 'battle-9', text)).toBeNull()

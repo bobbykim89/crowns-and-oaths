@@ -83,7 +83,7 @@ test('the battle panel shows both sides and links each army', () => {
   const attacker = screen.getByTestId('battle-attacker')
   expect(attacker.textContent).toContain('Attacking')
   expect(attacker.textContent).toContain('Leon')
-  expect(attacker.textContent).toContain('20,000')
+  expect(attacker.textContent).toContain('15,000')
   expect(attacker.textContent).toContain('Lost 600 today, 0 in all')
   expect(attacker.textContent).toContain('Rolled 5: ×1.15')
   expect(attacker.textContent).toContain('No commander')

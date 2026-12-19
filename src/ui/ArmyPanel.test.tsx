@@ -64,8 +64,8 @@ test('the army panel shows the army and gives its orders; a greyed one says why'
   const { commands, provinces, closed } = renderPanel(army.id)
   const panel = screen.getByTestId('army-panel')
   expect(panel.textContent).toContain('Army 1 of Leon')
-  expect(panel.textContent).toContain('20,000 / 20,000')
-  expect(panel.textContent).toContain('Pikemen ×8')
+  expect(panel.textContent).toContain('15,000 / 15,000')
+  expect(panel.textContent).toContain('Pikemen ×13')
   // Split opens the list of regiments rather than splitting.
   fireEvent.click(screen.getByTestId('army-split'))
   expect(commands).toEqual([])
@@ -90,7 +90,7 @@ test('Split opens the regiment list; Split selected sends the ticks, Split in ha
   // One row per regiment, its unit and soldiers.
   expect(list.querySelectorAll('li')).toHaveLength(army.regiments.length)
   const row = screen.getByTestId(`army-split-${first!.id}`)
-  expect(row.textContent).toBe('Levy Farmers · 1,000')
+  expect(row.textContent).toBe('Pikemen · 1,000')
   fireEvent.click(row)
   fireEvent.click(screen.getByTestId(`army-split-${second!.id}`))
   expect(row.getAttribute('aria-pressed')).toBe('true')
