@@ -138,11 +138,11 @@ From the notes: provinces in the peace dialog are only names, so they are hard t
 clicking a province on the map ticks it in the dialog and the other way round; the dialog can be dragged so the
 map can be seen.
 
-- **(Proposed)** While the dialog is open, every province that can be taken is outlined on the map in the
+- While the dialog is open, every province that can be taken is outlined on the map in the
   player's color, and ticked ones are filled with it. Hovering a row in the list highlights its province, and
   clicking a takeable province on the map ticks or unticks it instead of opening the province panel. Other map
   clicks do nothing. The camera moves as usual; the clock stays paused.
-- **(Proposed)** The dialog is dragged by its title bar. It opens centered every time; the position isn't kept.
+- The dialog is dragged by its title bar. It opens centered every time; the position isn't kept.
   The event and notice pop-ups can be dragged the same way.
 
 ### Splitting armies and fleets
@@ -152,7 +152,7 @@ games that allow it). The same for fleets.
 
 - Today a split alternates regiments by type, so each half has a similar mix; fleets can also split off their
   deep-water ships.
-- **(Proposed)** **Split** opens a list of the army's regiments with a tick box each and the buttons **Split
+- **Split** opens a list of the army's regiments with a tick box each and the buttons **Split
   selected** and **Split in half** (today's rule). The new army takes the ticked regiments, at least one, and not
   all. The commander stays with the old army. An army in battle or retreating can't split, as today. Fleets get
   the same list, and keep the deep-water split as a third button.
@@ -164,7 +164,7 @@ them, or moves them from the army they lead.
 
 - The rules already exist: assigning a commander who leads another army swaps the two, and neither army may be in
   battle. This is interface only.
-- **(Proposed)** The leader line in the army and fleet panels becomes a button. Its list shows every hired
+- The leader line in the army and fleet panels becomes a button. Its list shows every hired
   commander (or admiral) with their stats and their army ("Idle" when free); clicking one assigns them. Hiring new
   candidates stays in the Military and Navy panels.
 
@@ -172,7 +172,7 @@ them, or moves them from the army they lead.
 
 From the notes: an existing route can switch the good it trades, or switch between buying and selling.
 
-- **(Proposed)** An **Edit** button on a route changes its good, its direction or both. The route keeps its trade
+- An **Edit** button on a route changes its good, its direction or both. The route keeps its trade
   relationship (editing beats closing and reopening, which starts again at 20) and costs **half** an opening's
   price. It is refused when the same partner, good and direction already has a route. Domestic routes can change
   their good only. A sea route's cargo needs are checked again as for a new route.
@@ -181,7 +181,7 @@ From the notes: an existing route can switch the good it trades, or switch betwe
 
 From the notes: the Legitimacy map mode only matters to Aidmir.
 
-- **(Proposed)** The Legitimacy button shows only for a country whose faction has a regional meter (Aidmir today).
+- The Legitimacy button shows only for a country whose faction has a regional meter (Aidmir today).
 - The note's line about the trade routes map mode stops mid-sentence ("Map mode trade routes are"). It is put off
   until later (developer, 2026-12-18) and kept in [Open Questions](open-questions.md#7-the-trade-routes-map-mode).
 
@@ -191,11 +191,11 @@ From the notes: the overview, population, buildings, army and navy sections are 
 mid-sentence; this reading is inferred). Split them into tabs: Overview, Buildings, Army, and Navy for a coastal
 province.
 
-- **(Proposed)** **Overview:** the header, foreign relationship and Diplomacy, population (and its classes after
+- **Overview:** the header, foreign relationship and Diplomacy, population (and its classes after
   Project 17), infrastructure, stability, revolt risk, legitimacy, production, colonization. **Buildings:** slots,
   buildings and Build. **Army:** Recruit and the armies standing in the province. **Navy** (coastal provinces only):
   Shipyard and Military port, each saying what it needs when the building is missing.
-- **(Proposed)** A foreign province shows Overview only. The chosen tab is kept when another province is selected.
+- A foreign province shows Overview only. The chosen tab is kept when another province is selected.
   Sea zones and wasteland are unchanged.
 
 ### News from abroad
@@ -205,10 +205,12 @@ lower right of the screen instead of the center, and can be dragged.
 
 - This changes a decided rule ("Notices pop up with one button and hold the clock like events") for world news
   only.
-- **(Proposed)** Only world news (wars, peaces, alliances and the like between other countries) changes. Events,
+- Only world news (wars, peaces, alliances and the like between other countries) changes. Events,
   battles, the player's own news and anything with a choice still hold the clock in the center.
-- **(Proposed)** A news card stays **10 seconds** (real time, paused while the pointer is over it), stacks with up
-  to three others, newest on top, and is dragged as one stack. Clicking it opens the World log.
+- A news card stays **10 seconds** (real time, paused while the pointer is over it), stacks with up
+  to three others, newest on top, and is dragged as one stack. Clicking it opens the World log. Built in Phase
+  15c: see [UI and Controls](17-ui-controls.md#as-built-in-phase-15c) and
+  [Trade](09-trade.md#as-built-in-phase-15c).
 
 ---
 

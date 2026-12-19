@@ -512,6 +512,37 @@ test('a deep-water split sends the ships that cross deep water off from the gall
   }
 })
 
+test('a split with a list takes exactly those ships, the admiral staying', () => {
+  let s = fleetGame(['caravel', 'galley', 'carrack', 'galley'])
+  s = moved(s, fleet1(s), { morale: fleet1(s).morale / 2, admiral: 'admiral-1' })
+  const [x0, x1, x2, x3] = fleet1(s).ships.map((x) => x.id)
+  s = sapply(s, { type: 'splitFleet', fleet: fleet1(s).id, ships: [x3!, x1!] })
+  const [a, b] = fleetsOf(s, 'north')
+  expect(a!.ships.map((x) => x.id)).toEqual([x0, x2])
+  expect(a!.admiral).toBe('admiral-1')
+  // In the fleet's order, whatever order they were ticked in.
+  expect(b!.ships.map((x) => x.id)).toEqual([x1, x3])
+  expect(b!).toMatchObject({ number: 2, place: 'e', admiral: null, path: [] })
+  expect(a!.morale).toBe(maxFleetMorale(south, a!) / 2)
+  expect(b!.morale).toBe(maxFleetMorale(south, b!) / 2)
+})
+
+test('a split list is refused when empty, whole, naming a stranger, or with deepWater', () => {
+  const s = fleetGame(['caravel', 'galley', 'carrack'])
+  const id = fleet1(s).id
+  const ids = fleet1(s).ships.map((x) => x.id)
+  const cases: [Command, string][] = [
+    [{ type: 'splitFleet', fleet: id, ships: [] }, 'ui.navy.refusal.splitNone'],
+    [{ type: 'splitFleet', fleet: id, ships: ids }, 'ui.navy.refusal.splitAll'],
+    [{ type: 'splitFleet', fleet: id, ships: [ids[0]!, 'ship-999'] }, 'ui.navy.refusal.notInFleet'],
+    [
+      { type: 'splitFleet', fleet: id, ships: [ids[0]!], deepWater: true },
+      'ui.navy.refusal.notInFleet',
+    ],
+  ]
+  for (const [command, reason] of cases) expect(srefusal(s, command)).toBe(reason)
+})
+
 test('merging keeps one admiral and unassigns the other', () => {
   let s = fleetGame(['caravel'])
   s = dockWarship(s, south, 'north', 'e', 'carrack')

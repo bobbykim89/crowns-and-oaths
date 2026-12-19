@@ -5,6 +5,7 @@ import type { EventPopupView } from './event-view'
 import { GameButton } from './GameButton'
 import { UI_TEXT } from './text-keys'
 import { Tooltip } from './Tooltip'
+import { useDrag } from './use-drag'
 
 interface EventPopupProps {
   view: EventPopupView
@@ -16,10 +17,12 @@ interface EventPopupProps {
 
 /**
  * The oldest event waiting for the player, in the middle of the map. It isn't modal: the map, the panels and
- * the wiki stay usable while the player weighs the choice. Esc doesn't close it; only an answer does.
+ * the wiki stay usable while the player weighs the choice. Esc doesn't close it; only an answer does. It drags by
+ * its title; keyed by its instance, each opens centered.
  */
 export function EventPopup({ view, onCommand, onSelectProvince }: EventPopupProps) {
   const { t } = useText()
+  const { offset, handle } = useDrag()
   const province = view.province
   const command = (option: string): Command =>
     view.kind === 'event'
@@ -28,8 +31,13 @@ export function EventPopup({ view, onCommand, onSelectProvince }: EventPopupProp
         ? { type: 'answerAsk', instance: view.instance, accept: option === 'accept' }
         : { type: 'dismissEvent', instance: view.instance }
   return (
-    <section className="panel event-popup" data-testid="event-popup" aria-label={view.title}>
-      <h2>
+    <section
+      className="panel event-popup"
+      data-testid="event-popup"
+      aria-label={view.title}
+      style={{ translate: `${offset.x}px ${offset.y}px` }}
+    >
+      <h2 className="drag-handle" {...handle}>
         {province === null ? (
           view.title
         ) : (

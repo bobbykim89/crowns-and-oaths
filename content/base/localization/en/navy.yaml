@@ -29,6 +29,9 @@ ui:
       notMoving: The fleet is not moving
       nothingToMerge: No other idle fleet here to merge
       tooSmallToSplit: A fleet of one ship can't split
+      splitNone: Tick at least one ship
+      splitAll: Leave at least one ship
+      notInFleet: Not in this fleet
       allOneKind: Its ships all sail the same waters
       deepSea: Galleys can't sail the deep sea
       noSeaPath: No sea path
@@ -156,6 +159,9 @@ ui:
       admiralHeading: Admiral
       costsHeading: Costs
       splitTip: Split off half the ships as a new fleet
+      splitSelected: Split selected
+      splitHalf: Split in half
+      splitDeep: Split off deep-water ships
       mergeTip: Merge every other idle fleet here into this one
       stopTip: Stop sailing
       setHomeTip: "Make this port the ships' home, where their replacements are built"

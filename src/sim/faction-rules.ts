@@ -272,6 +272,11 @@ export function metersOf(rules: GameRules, country: string): readonly MeterRules
   return faction === null ? [] : (rules.factions.meters[faction] ?? [])
 }
 
+/** Whether `country`'s faction has a regional meter (Aidmir's legitimacy): what the Legitimacy map mode shows. */
+export function hasRegionalMeter(rules: GameRules, country: string): boolean {
+  return metersOf(rules, country).some((m) => m.regional !== undefined)
+}
+
 /** `country`'s covering meter (Leon's bond), if its faction has one. */
 export function coveringMeter(rules: GameRules, country: string): MeterRules | undefined {
   return metersOf(rules, country).find((m) => m.covers !== undefined)

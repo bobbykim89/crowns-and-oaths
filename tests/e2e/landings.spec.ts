@@ -99,6 +99,7 @@ test('Shift with a right-click lands half of Army 1 on Aidmir’s Saltmere shore
 
   // Half of it fits.
   await page.getByTestId('army-split').click()
+  await page.getByTestId('army-split-half').click()
   await rightClick('quinara', true)
   await expect(panel).toContainText('At sea near Whale Road')
   await expect(page.getByTestId('army-split')).toHaveAttribute('title', 'At sea')

@@ -42,6 +42,7 @@ import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
 import { withWar } from '../sim/test-rules'
 import type { FrameSource } from './use-game-clock'
+import type { E2EGameHook } from './e2e-hook'
 
 afterEach(() => {
   cleanup()
@@ -446,6 +447,9 @@ test('building in the capital while paused takes the gold at once', () => {
     content: { ...content, map: { ...map, provinces: [{ ...land!, key: capital.key }, sea!] } },
   })
   clickProvince(content.map.capitalProvinceId)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-buildings'))
+  })
   expect(screen.getByTestId('stat-gold').textContent).toMatch(/^Gold 100 /)
   act(() => {
     fireEvent.click(screen.getByTestId('build-button-farm'))
@@ -777,6 +781,26 @@ const click = (testId: string) =>
     fireEvent.click(screen.getByTestId(testId))
   })
 
+test('the chosen province tab survives selecting another province', () => {
+  renderApp({ content: armyContent })
+  clickProvince(16)
+  expect(screen.getByTestId('province-tab-overview').getAttribute('aria-pressed')).toBe('true')
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-army'))
+  })
+  // Army 1 stands in Seirone.
+  expect(screen.getByTestId('province-army-army-1').textContent).toContain('Army 1 of Seirone')
+  clickProvince(17)
+  expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Koskenmaa')
+  expect(screen.getByTestId('province-tab-army').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.getByText('No armies here')).toBeTruthy()
+  clickProvince(16)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-army-army-1'))
+  })
+  expect(screen.getByTestId('army-panel')).toBeTruthy()
+})
+
 test('clicking a counter opens the army on the left; a right click orders the move', () => {
   renderApp({ content: armyContent })
   const counter = () => mapProps.counters.find((c) => c.id === 'army-1')!
@@ -919,6 +943,9 @@ test('M opens the Military panel; hiring a commander lists them', () => {
 test('Recruit in the province panel starts training and shows in the Military panel', () => {
   renderApp({ content: armyContent })
   clickProvince(16)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-army'))
+  })
   const militia = screen.getByTestId('recruit-militia')
   expect(militia.textContent).toContain('Militia')
   const gold = () => screen.getByTestId('stat-gold').textContent
@@ -953,16 +980,27 @@ test('declaring war from the Diplomacy panel shows the war in the Military panel
   )
 })
 
-test('a peace taking a province recolors it on the map', () => {
-  // The map's land province stands for Aidmir's Hengara, held by the player.
+/** The map's land province stands for Aidmir's Hengara, held by the player. */
+const warMap: GameMap = {
+  ...map,
+  countries: [
+    ...map.countries,
+    { id: 'seirone', name: 'Seirone', color: '#3b6fc4', playable: true, capital: null },
+  ],
+  provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
+}
+
+/** At war with Aidmir, holding Hengara, with 60 war points from battles. */
+function holdingHengara(): GameState {
   const player = content.defaultCountry
-  const warMap: GameMap = {
-    ...map,
-    provinces: [{ ...map.provinces[0]!, key: 'hengara', owner: 'aidmir' }, map.provinces[1]!],
-  }
   let g = declareWar(readyForWar(), content.rules, player, 'aidmir')
   g = withProvince(g, 'hengara', { occupier: player })
-  g = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
+  return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(60) }] } }
+}
+
+test('a peace taking a province recolors it on the map', () => {
+  const player = content.defaultCountry
+  const g = holdingHengara()
   renderApp({ content: { ...content, map: warMap }, startGame: g })
   expect(mapProps.owners.get(16)).toBe('aidmir')
   expect(mapProps.occupied.get(16)).toBe(player)
@@ -970,7 +1008,8 @@ test('a peace taking a province recolors it on the map', () => {
   act(() => {
     fireEvent.click(screen.getByTestId('military-make-peace'))
   })
-  expect(mapProps.inputBlocked).toBe(true)
+  // The map stays live: a click on it ticks a province.
+  expect(mapProps.inputBlocked).toBe(false)
   act(() => {
     fireEvent.click(screen.getByTestId('peace-province-hengara'))
   })
@@ -980,6 +1019,111 @@ test('a peace taking a province recolors it on the map', () => {
   expect(screen.queryByTestId('peace-dialog')).toBeNull()
   expect(mapProps.owners.get(16)).toBe(player)
   expect(mapProps.occupied.size).toBe(0)
+})
+
+test('while the peace dialog is open, the map shows the takeable provinces and a click ticks one', () => {
+  renderApp({ content: { ...content, map: warMap }, startGame: holdingHengara() })
+  expect(mapProps.peace).toBeNull()
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  expect([...mapProps.peace!.outlined]).toEqual([16])
+  expect(mapProps.peace!.filled.size).toBe(0)
+  // In the player's color.
+  expect(mapProps.peace!.color).toBe(0x3b6fc4)
+  clickProvince(16)
+  expect(screen.getByTestId('peace-province-hengara').getAttribute('aria-pressed')).toBe('true')
+  expect([...mapProps.peace!.filled]).toEqual([16])
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  // A second click unticks it.
+  clickProvince(16)
+  expect(mapProps.peace!.filled.size).toBe(0)
+  // Hovering the row lights the province on the map.
+  expect(mapProps.highlightProvinceId).toBeNull()
+  act(() => {
+    fireEvent.pointerEnter(screen.getByTestId('peace-province-hengara'))
+  })
+  expect(mapProps.highlightProvinceId).toBe(16)
+  act(() => {
+    fireEvent.pointerLeave(screen.getByTestId('peace-province-hengara'))
+  })
+  expect(mapProps.highlightProvinceId).toBeNull()
+  press('menu.escape')
+  expect(mapProps.peace).toBeNull()
+})
+
+test('while the peace dialog is open, other map clicks and counters do nothing', () => {
+  const player = content.defaultCountry
+  // The army stands at home, which can't be taken.
+  const home = Object.entries(holdingHengara().provinces).find(([, p]) => p.owner === player)![0]
+  const g = addArmy(holdingHengara(), content.rules, 'army-1', player, home, ['militia'])
+  renderApp({ content: { ...content, map: warMap }, startGame: g })
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  clickProvince(41)
+  clickProvince(null)
+  act(() => mapProps.onArmyClick('army-1'))
+  act(() => mapProps.onRightClick(16, false))
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  expect(screen.getByTestId('peace-dialog')).toBeTruthy()
+  press('menu.escape')
+  expect(screen.queryByTestId('peace-dialog')).toBeNull()
+})
+
+test('while the peace dialog is open, a counter on a takeable province ticks it, and Space keeps time stopped', () => {
+  const player = content.defaultCountry
+  const armed = addArmy(holdingHengara(), content.rules, 'army-1', player, 'hengara', ['militia'])
+  // No notice waiting, so only the dialog could hold the clock.
+  const here = armed.countries[player]!
+  const g = { ...armed, countries: { ...armed.countries, [player]: { ...here, pending: [] } } }
+  const f = manualFrames()
+  renderApp({ content: { ...content, map: warMap }, startGame: g, frames: f.source })
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  act(() => mapProps.onArmyClick('army-1'))
+  expect(screen.getByTestId('peace-province-hengara').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  const before = date()
+  press('speed.pause')
+  for (let i = 0; i < 12; i++) f.advance(0.25) // three days at x1, were the clock running
+  expect(date()).toBe(before)
+})
+
+test("while the peace dialog is open, the province panel's close button still closes it", () => {
+  renderApp({ content: { ...content, map: warMap }, startGame: holdingHengara() })
+  clickProvince(16)
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  act(() => {
+    fireEvent.click(within(screen.getByTestId('province-panel')).getByText('×'))
+  })
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(screen.getByTestId('peace-dialog')).toBeTruthy()
+})
+
+test("a capitulated enemy's peace dialog ticks provinces from its rows and the map", () => {
+  const g = holdingHengara()
+  const owed = {
+    ...g,
+    war: { ...g.war, wars: [{ ...g.war.wars[0]!, capitulated: 'defenders' as const }] },
+  }
+  renderApp({ content: { ...content, map: warMap }, startGame: owed })
+  const row = () => screen.getByTestId('peace-province-hengara')
+  act(() => {
+    fireEvent.click(row())
+  })
+  expect(row().getAttribute('aria-pressed')).toBe('true')
+  clickProvince(16)
+  expect(row().getAttribute('aria-pressed')).toBe('false')
+  expect([...mapProps.peace!.outlined]).toEqual([16])
 })
 
 test('an enemy that capitulated holds the peace dialog open, and the clock, until terms are sent', () => {
@@ -1566,4 +1710,115 @@ test('the cancel-integration confirm holds the clock and the screen until answer
   fireEvent.click(within(ask()!).getByRole('button', { name: 'Cancel' }))
   expect(ask()).toBeNull()
   expect(screen.getByTestId('province-integrate')).toBeTruthy()
+})
+
+// News cards: world news that touches the player without naming them. The tests make news through the e2e
+// game hook, which only an e2e build installs.
+function newsHook(): E2EGameHook {
+  const hook = (globalThis as { __e2eGame?: E2EGameHook }).__e2eGame
+  if (!hook) throw new Error('no e2e game hook')
+  return hook
+}
+const cards = () => screen.queryAllByTestId('news-card')
+
+test('world news shows a card that closes by itself and never holds the clock', () => {
+  vi.stubEnv('MODE', 'e2e')
+  try {
+    const f = manualFrames()
+    renderApp({ frames: f.source })
+    act(() => newsHook().setAi(false))
+    press('speed.pause')
+    press('speed.set5')
+    act(() => newsHook().declare('aidmir', 'mercia'))
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0]!.textContent).toContain('Aidmir declared war on Mercia')
+    expect(screen.queryByTestId('event-popup')).toBeNull()
+    f.advance(0.2)
+    expect(date()).toBe('3 January 149')
+    for (let i = 0; i < 9; i++) f.advance(1)
+    expect(cards()).toHaveLength(1)
+    f.advance(1)
+    expect(cards()).toHaveLength(0)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+test('the card waits while the player has paused or the pointer is over it; clicking opens the World log', () => {
+  vi.stubEnv('MODE', 'e2e')
+  try {
+    const f = manualFrames()
+    renderApp({ frames: f.source })
+    act(() => newsHook().setAi(false))
+    act(() => newsHook().declare('aidmir', 'mercia'))
+    // Paused (the game starts paused): the card waits.
+    for (let i = 0; i < 20; i++) f.advance(1)
+    expect(cards()).toHaveLength(1)
+    press('speed.pause')
+    fireEvent.pointerEnter(screen.getByTestId('news-cards'))
+    for (let i = 0; i < 20; i++) f.advance(1)
+    expect(cards()).toHaveLength(1)
+    fireEvent.pointerLeave(screen.getByTestId('news-cards'))
+    f.advance(5)
+    expect(cards()).toHaveLength(1)
+    fireEvent.click(cards()[0]!)
+    expect(cards()).toHaveLength(0)
+    expect(screen.getByTestId('world-log-panel')).toBeTruthy()
+    // A second card's click leaves the open World log open.
+    act(() => newsHook().declare('aidmir', 'leon'))
+    fireEvent.click(cards()[0]!)
+    expect(screen.getByTestId('world-log-panel')).toBeTruthy()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+test('a game loaded with news in its log shows no cards', () => {
+  const g = newGame(content.rules, 1, 'seirone')
+  const startGame: GameState = {
+    ...g,
+    log: [
+      { day: g.day, kind: 'warDeclared', attackers: ['aidmir'], defenders: ['mercia'] },
+      { day: g.day, kind: 'treatySigned', treaty: 'alliance', a: 'aidmir', b: 'leon' },
+    ],
+  }
+  const f = manualFrames()
+  renderApp({ frames: f.source, startGame })
+  press('speed.pause')
+  f.advance(0.2)
+  expect(cards()).toHaveLength(0)
+})
+
+test('a card closed from under the pointer leaves the next card ticking', () => {
+  vi.stubEnv('MODE', 'e2e')
+  try {
+    const f = manualFrames()
+    renderApp({ frames: f.source })
+    act(() => newsHook().setAi(false))
+    press('speed.pause')
+    act(() => newsHook().declare('aidmir', 'mercia'))
+    fireEvent.pointerEnter(screen.getByTestId('news-cards'))
+    fireEvent.click(screen.getByTestId('news-card-close'))
+    expect(cards()).toHaveLength(0)
+    act(() => newsHook().declare('aidmir', 'leon'))
+    expect(cards()).toHaveLength(1)
+    for (let i = 0; i < 10; i++) f.advance(1)
+    expect(cards()).toHaveLength(0)
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
+test('F7 does nothing for a country without a regional meter; for Aidmir it shows Legitimacy', () => {
+  renderApp()
+  press('mapMode.legitimacy')
+  expect(mapProps.mapMode).toBe('political')
+  expect(screen.queryByRole('button', { name: 'Legitimacy' })).toBeNull()
+  cleanup()
+  renderApp({ startGame: newGame(content.rules, 1, 'aidmir') })
+  press('mapMode.legitimacy')
+  expect(mapProps.mapMode).toBe('legitimacy')
+  expect(screen.getByRole('button', { name: 'Legitimacy' }).getAttribute('aria-pressed')).toBe(
+    'true',
+  )
 })

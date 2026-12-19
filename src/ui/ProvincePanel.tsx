@@ -12,12 +12,14 @@ import {
   featureNameKey,
   shipNameKey,
   panelTitleKey,
+  provinceTabKey,
   regionNameKey,
   resourceNameKey,
   terrainNameKey,
   UI_TEXT,
 } from './text-keys'
 import { Tooltip } from './Tooltip'
+import type { ProvinceTab } from './ui-state'
 import { WikiLink } from './wiki-link'
 
 interface ProvincePanelProps {
@@ -45,12 +47,21 @@ interface ProvincePanelProps {
   onCommand: (command: Command) => void
   /** Asks the player, with `confirm`, before cancelling the integration of `province`. */
   onCancelIntegration?: (province: string, confirm: string) => void
+  /** The player's own land: it shows the tab row. */
+  own?: boolean
+  /** The tab chosen; a tab this province lacks shows Overview. */
+  tab?: ProvinceTab
+  onTab?: (tab: ProvinceTab) => void
+  /** The armies standing here, for the Army tab. */
+  armies?: readonly { id: string; title: string; soldiersText: string }[] | null
+  /** Shows an army from the Army tab. */
+  onSelectArmy?: (army: string) => void
 }
 
 /**
  * The selected province, sea zone or wasteland, on the left over the map. Land shows its terrain,
  * features, region and owner, then its economy (layout A); a sea zone its terrain; wasteland only that it
- * is wasteland.
+ * is wasteland. The player's own land is in tabs: Overview, Buildings, Army and (on a shore) Navy.
  */
 export function ProvincePanel({
   province,
@@ -66,8 +77,23 @@ export function ProvincePanel({
   onClose,
   onCommand,
   onCancelIntegration = () => {},
+  own = false,
+  tab = 'overview',
+  onTab = () => {},
+  armies = null,
+  onSelectArmy = () => {},
 }: ProvincePanelProps) {
   const { t } = useText()
+  const tabs: ProvinceTab[] = own
+    ? [
+        'overview',
+        'buildings',
+        'army',
+        ...(province.features.includes('shore') ? ['navy' as const] : []),
+      ]
+    : ['overview']
+  // A tab this province lacks falls back to Overview, and the choice stays for the next province.
+  const shown = tabs.includes(tab) ? tab : 'overview'
   const terrain = t(UI_TEXT.provinceTerrain, { terrain: t(terrainNameKey(province.terrain)) })
   const lines: string[] = [t(UI_TEXT.provinceId, { id: province.id })]
   if (province.kind === 'wasteland') {
@@ -92,6 +118,71 @@ export function ProvincePanel({
         <h2>{province.name}</h2>
         <CloseButton onClose={onClose} />
       </div>
+      {own && (
+        <div className="province-tabs" role="tablist" data-testid="province-tabs">
+          {tabs.map((id) => (
+            <GameButton
+              key={id}
+              label={t(provinceTabKey(id))}
+              tooltip={t(provinceTabKey(id))}
+              pressed={shown === id}
+              testId={`province-tab-${id}`}
+              onPress={() => onTab(id)}
+            />
+          ))}
+        </div>
+      )}
+      {shown === 'overview' && (
+        <OverviewTab
+          lines={lines}
+          foreign={foreign}
+          economy={economy}
+          colony={colony}
+          provinceKey={province.key}
+          onCommand={onCommand}
+          onCancelIntegration={onCancelIntegration}
+        />
+      )}
+      {shown === 'buildings' && economy && (
+        <BuildingSections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+      )}
+      {shown === 'army' && (
+        <ArmyTab
+          recruit={recruit}
+          armies={armies ?? []}
+          provinceKey={province.key}
+          onCommand={onCommand}
+          onSelectArmy={onSelectArmy}
+        />
+      )}
+      {shown === 'navy' && (
+        <NavyTab shipyard={shipyard} port={port} provinceKey={province.key} onCommand={onCommand} />
+      )}
+    </aside>
+  )
+}
+
+/** Overview: the header lines, the relation and Diplomacy, the Province section, Produces and the colony. */
+function OverviewTab({
+  lines,
+  foreign,
+  economy,
+  colony,
+  provinceKey,
+  onCommand,
+  onCancelIntegration,
+}: {
+  lines: readonly string[]
+  foreign: ProvincePanelProps['foreign']
+  economy: ProvinceEconomyView | null
+  colony: ColonyView | null
+  provinceKey: string
+  onCommand: (command: Command) => void
+  onCancelIntegration: (province: string, confirm: string) => void
+}) {
+  const { t } = useText()
+  return (
+    <>
       {lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
@@ -107,9 +198,9 @@ export function ProvincePanel({
         </p>
       )}
       {economy && (
-        <EconomySections
+        <ProvinceSections
           economy={economy}
-          provinceKey={province.key}
+          provinceKey={provinceKey}
           onCommand={onCommand}
           onCancelIntegration={onCancelIntegration}
         />
@@ -139,6 +230,30 @@ export function ProvincePanel({
           )}
         </section>
       )}
+    </>
+  )
+}
+
+/** Navy: the shipyard and the military port, or what to build for each. */
+function NavyTab({
+  shipyard,
+  port,
+  provinceKey,
+  onCommand,
+}: {
+  shipyard: ShipyardView | null
+  port: MilitaryPortView | null
+  provinceKey: string
+  onCommand: (command: Command) => void
+}) {
+  const { t } = useText()
+  return (
+    <>
+      {!shipyard && (
+        <p className="muted" data-testid="shipyard-needed">
+          {t(UI_TEXT.provinceNeedsShipyard)}
+        </p>
+      )}
       {shipyard && (
         <section className="province-section">
           <h3>
@@ -153,7 +268,7 @@ export function ProvincePanel({
                 disabled={option.refusal !== null}
                 testId={`build-ship-${option.ship}`}
                 onPress={() =>
-                  onCommand({ type: 'buildShip', province: province.key, ship: option.ship })
+                  onCommand({ type: 'buildShip', province: provinceKey, ship: option.ship })
                 }
               />
             ))}
@@ -199,7 +314,7 @@ export function ProvincePanel({
                 disabled={option.refusal !== null}
                 testId={`refit-${option.ship}`}
                 onPress={() =>
-                  onCommand({ type: 'refitShip', province: province.key, ship: option.ship })
+                  onCommand({ type: 'refitShip', province: provinceKey, ship: option.ship })
                 }
               />
             ))}
@@ -207,7 +322,7 @@ export function ProvincePanel({
           <ul className="military-list">
             {port.targets.map((target) => {
               const set = (count: number) =>
-                onCommand({ type: 'setShipTarget', port: province.key, ship: target.ship, count })
+                onCommand({ type: 'setShipTarget', port: provinceKey, ship: target.ship, count })
               return (
                 <li key={target.ship} className="military-row">
                   <span>
@@ -236,6 +351,32 @@ export function ProvincePanel({
           </ul>
         </section>
       )}
+      {!port && (
+        <p className="muted" data-testid="port-needed">
+          {t(UI_TEXT.provinceNeedsMilitaryPort)}
+        </p>
+      )}
+    </>
+  )
+}
+
+/** Army: Recruit, and the armies standing here. */
+function ArmyTab({
+  recruit,
+  armies,
+  provinceKey,
+  onCommand,
+  onSelectArmy,
+}: {
+  recruit: RecruitOption[] | null
+  armies: readonly { id: string; title: string; soldiersText: string }[]
+  provinceKey: string
+  onCommand: (command: Command) => void
+  onSelectArmy: (army: string) => void
+}) {
+  const { t } = useText()
+  return (
+    <>
       {recruit && (
         <section className="province-section">
           <h3>
@@ -255,19 +396,38 @@ export function ProvincePanel({
                 disabled={option.refusal !== null}
                 testId={`recruit-${option.unit}`}
                 onPress={() =>
-                  onCommand({ type: 'recruit', province: province.key, unit: option.unit })
+                  onCommand({ type: 'recruit', province: provinceKey, unit: option.unit })
                 }
               />
             ))}
           </div>
         </section>
       )}
-    </aside>
+      <section className="province-section">
+        <h3>{t(UI_TEXT.provinceArmiesHere)}</h3>
+        {armies.length === 0 ? (
+          <p className="muted">{t(UI_TEXT.provinceNoArmies)}</p>
+        ) : (
+          <ul className="military-list">
+            {armies.map((a) => (
+              <li key={a.id}>
+                <GameButton
+                  label={`${a.title} · ${a.soldiersText}`}
+                  tooltip={a.title}
+                  testId={`province-army-${a.id}`}
+                  onPress={() => onSelectArmy(a.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   )
 }
 
-/** Province, Produces per month, Buildings and (in the player's provinces) Build, each under a small heading. */
-function EconomySections({
+/** The Province section and Produces per month, each under a small heading. */
+function ProvinceSections({
   economy,
   provinceKey,
   onCommand,
@@ -383,6 +543,23 @@ function EconomySections({
           ))}
         </section>
       )}
+    </>
+  )
+}
+
+/** The buildings in their slots, the construction, and (in the player's provinces) Build. */
+function BuildingSections({
+  economy,
+  provinceKey,
+  onCommand,
+}: {
+  economy: ProvinceEconomyView
+  provinceKey: string
+  onCommand: (command: Command) => void
+}) {
+  const { t } = useText()
+  return (
+    <>
       <section className="province-section">
         <h3>{economy.buildings.slotsText}</h3>
         <ul className="building-list">

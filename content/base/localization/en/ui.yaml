@@ -225,6 +225,15 @@ ui:
     comingInPhase: 'Coming in Phase {phase}'
   province:
     id: 'ID {id}'
+    tab:
+      overview: Overview
+      buildings: Buildings
+      army: Army
+      navy: Navy
+    armiesHere: Armies here
+    noArmies: No armies here
+    needsShipyard: 'Needs a shipyard: build one on the Buildings tab'
+    needsMilitaryPort: 'Needs a military port: build one on the Buildings tab'
     meter: '{meter} {value}'
     coreYears:
       one: '{count} year'
@@ -569,6 +578,9 @@ ui:
       attack: Attack
       defense: Defense
   # The World log (L): what happened between countries, one line each.
+  # News cards: world news that touches the player without naming them.
+  news:
+    close: Close
   log:
     warDeclared: '{attackers} declared war on {defenders}'
     peaceWon: '{winner} won the war on {loser}'
@@ -991,6 +1003,10 @@ ui:
     addMerchant: '+ Merchant'
     removeMerchant: '- Merchant'
     open: 'Open (-{cost} gold)'
+    edit: Edit
+    editApply: 'Change: {cost} gold'
+    editTooltip: Change what the route trades. Its merchants and relationship stay.
+    editApplyTooltip: The route keeps its merchants and relationship and trades this from tomorrow.
     stopTooltip: A stopped route keeps its merchants but moves nothing, and its relationship declines.
     resumeTooltip: The route runs again from its relationship.
     closeTooltip: Closing frees its merchants. Opening it again costs gold again.
@@ -1010,6 +1026,8 @@ ui:
     alreadyStopped: Already stopped
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
+    editDomestic: A domestic route trades no good
+    unchanged: No change
   military:
     # The rebels' armies, as a side's name and on their counters.
     rebels: Rebels
@@ -1047,6 +1065,9 @@ ui:
       notMoving: The army is not moving
       nothingToMerge: No other idle army here to merge
       tooSmallToSplit: An army of one regiment can't split
+      splitNone: Tick at least one regiment
+      splitAll: Leave at least one regiment
+      notInArmy: Not in this army
       noCandidate: That candidate is no longer available
       noCommander: Not one of your commanders
       notAssigned: That commander leads no army
@@ -1127,6 +1148,10 @@ ui:
     panel:
       split: Split
       splitTip: Split the army in two
+      splitSelected: Split selected
+      leaderIdle: Idle
+      leaderTip: Choose who leads it
+      splitHalf: Split in half
       merge: Merge
       mergeTip: Merge the other idle armies here into this one
       stop: Stop

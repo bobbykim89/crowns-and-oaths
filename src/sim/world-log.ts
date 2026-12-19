@@ -5,7 +5,8 @@ import type { GameRules, GameState } from './game'
 import { notify } from './succession'
 
 // The world log: what happened between countries anywhere (wars, peaces, coalitions), newest last, the last
-// `rules.world.logEntries` kept. The player hears of an entry as a notice only when it touches them.
+// `rules.world.logEntries` kept. The player hears of an entry naming them as a notice; of one that only
+// touches them (a neighbour's, ally's or partner's), as a news card.
 
 export type LogEntry =
   | { day: number; kind: 'warDeclared'; attackers: readonly string[]; defenders: readonly string[] }
@@ -80,7 +81,39 @@ export function touchesPlayer(
   )
 }
 
-/** `entry` logged, and told to the player as a notice when news of `countries` touches them. */
+/** The countries `entry` names, its leaders first: whom its news is about. */
+export function entryCountries(entry: LogEntry): readonly string[] {
+  switch (entry.kind) {
+    case 'warDeclared':
+      return [...entry.attackers, ...entry.defenders]
+    case 'peace': {
+      const { attacker, defender } = entry.war
+      const rest = [...entry.sides.attackers, ...entry.sides.defenders]
+      return [attacker, defender, ...rest.filter((c) => c !== attacker && c !== defender)]
+    }
+    case 'separatePeace':
+      return [entry.leaver, entry.with]
+    case 'coalition':
+      return [entry.against]
+    case 'treatySigned':
+      return [entry.a, entry.b]
+    case 'treatyBroken':
+      return [entry.breaker, entry.partner]
+    case 'raid':
+      return [entry.raider, entry.victim]
+    case 'leftFederation':
+      return [entry.member]
+    case 'greatRevolt':
+    case 'colonySettled':
+    case 'decision':
+      return [entry.country]
+  }
+}
+
+/**
+ * `entry` logged, and told to the player as a notice (a pop-up) when it names them among `countries`. News
+ * that touches the player without naming them shows as a card (the interface's), read from the log.
+ */
 export function withNews(
   state: GameState,
   rules: GameRules,
@@ -88,6 +121,6 @@ export function withNews(
   countries: readonly string[],
 ): GameState {
   const s = withLog(state, rules, entry)
-  if (s.player === null || !touchesPlayer(s, rules, countries)) return s
+  if (s.player === null || !countries.includes(s.player)) return s
   return notify(s, { notice: 'world', country: s.player, entry: s.log.at(-1)! })
 }

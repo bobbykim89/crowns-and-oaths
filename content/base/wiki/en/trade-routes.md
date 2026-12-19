@@ -2,7 +2,7 @@
 title: Trade routes
 topic: trade
 order: 2
-keywords: route, routes, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode
+keywords: route, routes, cargo, cargo ships, trade route, path, land, sea, port, open, opening cost, capacity, trade relationship, growth, stop, resume, close, blocked, domestic, map mode, edit, change good
 ---
 
 ## Opening a route
@@ -46,6 +46,11 @@ that is stopped or blocked loses 1 a month instead.
 
 **Stop** keeps a route and its merchants but moves nothing, and its relationship declines. **Resume** starts
 it again. **Close** ends it and frees its merchants; opening it again costs gold again and starts from 20.
+
+**Edit** on a route abroad changes its good, whether it buys or sells, or both, for **half** an opening's price.
+The route keeps its merchants and its trade relationship, so editing beats closing and opening again. It is
+refused when nothing changes, or when you already trade that good that way with the same partner. A sea route
+still needs its cargo ships. Domestic routes have no good to change.
 
 ## Domestic routes
 

@@ -4,6 +4,8 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { FleetView } from './fleet-view'
 import { GameButton } from './GameButton'
+import { LeaderList } from './LeaderList'
+import { SplitList } from './SplitList'
 import { UI_TEXT } from './text-keys'
 import { WikiLink } from './wiki-link'
 
@@ -43,6 +45,7 @@ export function FleetPanel({
 }: FleetPanelProps) {
   const { t } = useText()
   const [menuOpen, setMenuOpen] = useState(false)
+  const [splitting, setSplitting] = useState(false)
   /** An Operation menu item chosen: patrol, raid and landing support pick zones; a convoy or a join orders at once. */
   const choose = (id: string) => {
     setMenuOpen(false)
@@ -102,9 +105,19 @@ export function FleetPanel({
         <h3>
           {t(UI_TEXT.navyAdmiralHeading)} <WikiLink article="admirals" />
         </h3>
-        <p className={view.admiral ? undefined : 'muted'}>
-          {view.admiral ?? t(UI_TEXT.navyNoAdmiral)}
-        </p>
+        {view.admirals ? (
+          <LeaderList
+            prefix="fleet-admiral"
+            listId="fleet-admirals"
+            line={view.admiral ?? t(UI_TEXT.navyNoAdmiral)}
+            leaders={view.admirals}
+            onCommand={onCommand}
+          />
+        ) : (
+          <p className={view.admiral ? undefined : 'muted'}>
+            {view.admiral ?? t(UI_TEXT.navyNoAdmiral)}
+          </p>
+        )}
       </section>
       <section className="province-section">
         <h3>
@@ -179,18 +192,50 @@ export function FleetPanel({
         <div className="army-orders">
           {view.actions.map((action) => {
             const { type, tip } = COMMANDS[action.id]
+            // Split opens the list of ships to choose from.
+            const split = action.id === 'split'
             return (
               <GameButton
                 key={action.id}
                 label={action.label}
                 tooltip={action.refusal ?? t(tip)}
                 disabled={action.refusal !== null}
+                pressed={split ? splitting : undefined}
                 testId={`fleet-${action.id}`}
-                onPress={() => onCommand({ type, fleet: view.id })}
+                onPress={() =>
+                  split ? setSplitting(!splitting) : onCommand({ type, fleet: view.id })
+                }
               />
             )
           })}
         </div>
+      )}
+      {view.splitList && splitting && (
+        <SplitList
+          prefix="fleet-split"
+          rows={view.splitList.map((s) => ({ id: s.id, label: `${s.text} · ${s.hullText}` }))}
+          refusal={view.actions.find((a) => a.id === 'split')?.refusal ?? null}
+          noneText={t(UI_TEXT.navySplitNone)}
+          allText={t(UI_TEXT.navySplitAll)}
+          selectedLabel={t(UI_TEXT.navySplitSelected)}
+          halfLabel={t(UI_TEXT.navySplitHalf)}
+          halfTip={t(UI_TEXT.navySplitTip)}
+          onSplit={(ships) =>
+            onCommand(
+              ships === null
+                ? { type: 'splitFleet', fleet: view.id }
+                : { type: 'splitFleet', fleet: view.id, ships },
+            )
+          }
+        >
+          <GameButton
+            label={t(UI_TEXT.navySplitDeep)}
+            tooltip={view.splitDeep ?? t(UI_TEXT.navySplitDeep)}
+            disabled={view.splitDeep !== null}
+            testId="fleet-split-deep"
+            onPress={() => onCommand({ type: 'splitFleet', fleet: view.id, deepWater: true })}
+          />
+        </SplitList>
       )}
     </aside>
   )

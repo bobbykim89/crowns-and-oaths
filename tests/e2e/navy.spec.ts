@@ -66,6 +66,7 @@ test('a caravel built at Torvik joins the merchant fleet; a refitted one sails t
   await page.keyboard.press('n')
   const merchant = page.getByTestId('navy-merchant')
   await expect(merchant).toContainText('Caravels 4')
+  await page.getByTestId('province-tab-navy').click()
 
   // Building is paid at once; the hook makes it due tomorrow.
   await page.getByTestId('build-ship-caravel').click()

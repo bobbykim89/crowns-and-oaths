@@ -2,14 +2,18 @@
 title: Peace
 topic: army
 order: 9
-keywords: peace, make peace, peace offer, terms, reparations, guaranteed trade, humiliation, ransom, captives, white peace, accept
+keywords: peace, make peace, peace offer, terms, reparations, guaranteed trade, humiliation, ransom, captives, white peace, accept, map, drag
 ---
 
 Each side's leader, attacker or defender, can offer peace: **Make peace…** beside the war in the Military
 panel opens the peace dialog. **Peace with no terms** may be offered at any time. Provinces and terms need
 50 [war points](wiki:war-points), a stalled war, or the enemy leader's [war support](wiki:war-support) at 50
 or lower. Tick the ones you want; the dialog shows the cost against
-your points and whether they'll accept. If you fight in a war you don't lead, see the separate peace in
+your points and whether they'll accept.
+
+While the dialog is open, every province you may take is outlined on the map in your color, and ticked ones
+are filled. Click one on the map to tick or untick it; hover a row in the list to see its province. Other
+clicks on the map do nothing until the dialog closes. Drag the dialog by its title to see the map behind it. If you fight in a war you don't lead, see the separate peace in
 [Wars between nations](wiki:wars-between-nations).
 
 ## What you can ask

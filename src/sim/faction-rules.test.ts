@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { fixed } from './fixed'
 import { newGame } from './game'
-import { factionOf, isDormant, metersOf, whoMatches } from './faction-rules'
-import { testRules, withFaction } from './test-rules'
+import { factionOf, hasRegionalMeter, isDormant, metersOf, whoMatches } from './faction-rules'
+import { BOND_METER, REGIONAL_METER, testRules, withFaction } from './test-rules'
 
 const mood = {
   id: 'mood',
@@ -66,4 +66,12 @@ test("a sleeping country rolls no advisor candidates, so the start's dice are as
   const game = newGame(rules, 1, 'north')
   expect(Object.values(game.countries.rebelland!.candidates).flat()).toEqual([])
   expect(game.dice).toEqual(newGame(testRules(), 1, 'north').dice)
+})
+
+test('only a faction with a regional meter has one', () => {
+  let rules = withFaction(testRules(), 'north', 'masters', [mood, REGIONAL_METER])
+  rules = withFaction(rules, 'south', 'settlers', [BOND_METER])
+  expect(hasRegionalMeter(rules, 'north')).toBe(true)
+  expect(hasRegionalMeter(rules, 'south')).toBe(false)
+  expect(hasRegionalMeter(rules, 'east')).toBe(false)
 })

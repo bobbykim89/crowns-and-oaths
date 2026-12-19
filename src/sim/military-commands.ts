@@ -36,7 +36,8 @@ export type MilitaryCommand =
   | { type: 'landArmy'; army: string; to: string }
   | { type: 'stopArmy'; army: string }
   | { type: 'mergeArmies'; army: string }
-  | { type: 'splitArmy'; army: string }
+  /** Halves the army by unit; with `regiments`, those split off and the rest stay. */
+  | { type: 'splitArmy'; army: string; regiments?: readonly string[] }
   | { type: 'disbandArmy'; army: string }
   /** One regiment sent home (the AI's way out of debt); its army goes with its last regiment. */
   | { type: 'disbandRegiment'; regiment: string }
@@ -211,8 +212,15 @@ function armyRefusal(
       return army.path.length > 0 ? null : refuse('ui.military.refusal.notMoving')
     case 'mergeArmies':
       return mergeable(state, army).length > 0 ? null : refuse('ui.military.refusal.nothingToMerge')
-    case 'splitArmy':
-      return army.regiments.length > 1 ? null : refuse('ui.military.refusal.tooSmallToSplit')
+    case 'splitArmy': {
+      if (army.regiments.length <= 1) return refuse('ui.military.refusal.tooSmallToSplit')
+      const listed = command.regiments
+      if (listed === undefined) return null
+      if (listed.length === 0) return refuse('ui.military.refusal.splitNone')
+      const ids = new Set(army.regiments.map((r) => r.id))
+      if (!listed.every((id) => ids.has(id))) return refuse('ui.military.refusal.notInArmy')
+      return new Set(listed).size >= ids.size ? refuse('ui.military.refusal.splitAll') : null
+    }
     case 'disbandArmy':
       return null
   }
@@ -454,10 +462,15 @@ export function applyMilitaryCommand(
       const army = state.military.armies[command.army]!
       const order = new Map(rules.military.units.map((u, i) => [u.id, i]))
       const sorted = [...army.regiments].sort((a, b) => order.get(a.unit)! - order.get(b.unit)!)
+      // A list splits off those regiments in the army's order; none halves it by unit.
+      const listed = command.regiments
+      const leaves = (r: (typeof sorted)[number], i: number) =>
+        listed ? listed.includes(r.id) : i % 2 === 1
+      const regiments = listed ? army.regiments : sorted
       const share = moraleShare(rules, army)
       const kept = atMoraleShare(
         rules,
-        { ...army, regiments: sorted.filter((_, i) => i % 2 === 0) },
+        { ...army, regiments: regiments.filter((r, i) => !leaves(r, i)) },
         share,
       )
       const id = `army-${state.military.nextId}`
@@ -468,7 +481,7 @@ export function applyMilitaryCommand(
           country,
           number: freeArmyNumber(state, country),
           province: army.province,
-          regiments: sorted.filter((_, i) => i % 2 === 1),
+          regiments: regiments.filter(leaves),
           commander: null,
           morale: 0,
           path: [],

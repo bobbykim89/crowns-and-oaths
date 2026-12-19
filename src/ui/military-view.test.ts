@@ -19,6 +19,7 @@ import {
 import {
   addArmy,
   addBattle,
+  addCommander,
   onlyArmies,
   withPower,
   withProvince,
@@ -32,6 +33,7 @@ import {
   counterTooltip,
   counterViews,
   militaryPanelView,
+  provinceArmies,
   recruitOptions,
 } from './military-view'
 
@@ -530,4 +532,72 @@ test("the Legionaries' hire row shows why Eccitia won't send them", () => {
   expect(row(low).refusal).toBe("Eccitia's loyalty is too low")
   const high = withRegionValue(g, 'aidmir', 'legitimacy', 'aidmirian_eccitia', fixed(60))
   expect(row(high).refusal).toBeNull()
+})
+
+/** Leon with two commanders hired: Mira Venn (cmd-b, idle) and then cmd-a, leading Army 2. */
+function withCommanders(): GameState {
+  let g = addCommander(addCommander(start(), player, 'cmd-b', 1, 1), player, 'cmd-a', 3, 2)
+  // Names the base game has.
+  const named = g.military.commanders[player]!.map((c) => ({ ...c, given: 'mira' }))
+  g = {
+    ...g,
+    military: { ...g.military, commanders: { ...g.military.commanders, [player]: named } },
+  }
+  const second = armiesOf(g, player)[1]!
+  g = act(g, { type: 'assignCommander', commander: 'cmd-a', army: second.id })
+  return g
+}
+
+test('the leader list: every commander with where they are, then No commander', () => {
+  const g = withCommanders()
+  const army = first(g)
+  const second = armiesOf(g, player)[1]!
+  const leaders = armyView(g, rules, army.id, text, player)!.leaders!
+  expect(leaders.map((l) => [l.id, l.where, l.current, l.refusal])).toEqual([
+    ['cmd-b', 'Idle', false, null],
+    ['cmd-a', 'Army 2 of Leon', false, null],
+    [null, '', true, null],
+  ])
+  expect(leaders[0]!.text).toMatch(/^Mira Venn, \d+ · Offense 1 · Defense 1$/)
+  expect(leaders[0]!.command).toEqual({
+    type: 'assignCommander',
+    commander: 'cmd-b',
+    army: army.id,
+  })
+  // The one leading Army 2 swaps over.
+  expect(leaders[1]!.command).toEqual({
+    type: 'assignCommander',
+    commander: 'cmd-a',
+    army: army.id,
+  })
+  // Army 1 has no commander: nothing to take off.
+  expect(leaders[2]!.command).toBeNull()
+  // Army 2's own list marks its commander, and No commander takes it off.
+  const theirs = armyView(g, rules, second.id, text, player)!.leaders!
+  expect(theirs[1]).toMatchObject({ id: 'cmd-a', current: true, command: null })
+  expect(theirs[2]!.command).toEqual({ type: 'unassignCommander', commander: 'cmd-a' })
+  // Another country's army gets no list.
+  const seirone = armiesOf(g, 'seirone')[0]!
+  expect(armyView(g, rules, seirone.id, text, player)!.leaders).toBeNull()
+})
+
+test('a commander whose army is in battle is greyed with the reason', () => {
+  let g = withCommanders()
+  const second = armiesOf(g, player)[1]!
+  g = addArmy(g, rules, 'army-90', REBELS, second.province, ['rebels'])
+  g = addBattle(g, ['army-90'], [second.id])
+  const leaders = armyView(g, rules, first(g).id, text, player)!.leaders!
+  expect(leaders.map((l) => l.refusal)).toEqual([null, 'In battle', null])
+})
+
+test("provinceArmies lists the armies there, the player's first", () => {
+  let g = start()
+  const own = first(g)
+  g = addArmy(g, rules, 'army-90', REBELS, own.province, ['rebels'])
+  g = addArmy(g, rules, 'army-91', 'seirone', own.province, ['levy_farmers'])
+  const rows = provinceArmies(g, rules, own.province, text, player)
+  // Leon's first, then by country: the rebels before Seirone.
+  expect(rows.map((r) => r.id)).toEqual([own.id, 'army-90', 'army-91'])
+  expect(rows[0]).toEqual({ id: own.id, title: 'Army 1 of Leon', soldiersText: '20,000' })
+  expect(provinceArmies(g, rules, 'nowhere', text, player)).toEqual([])
 })

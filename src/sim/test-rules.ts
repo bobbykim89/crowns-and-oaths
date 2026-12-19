@@ -955,7 +955,7 @@ export const TEST_TRADE_RULES: TradeRules = {
   },
   merchantGoldPerMonth: fixed(15),
   tariff: percent(10),
-  open: { monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50) },
+  open: { monthsOfTax: 1, minGold: fixed(10), domesticShare: percent(50), editShare: percent(50) },
   relationship: {
     start: fixed(20),
     growth: fixed(1),

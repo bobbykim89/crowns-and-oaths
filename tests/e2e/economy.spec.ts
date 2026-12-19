@@ -47,5 +47,6 @@ test('the capital shows its population and royal palace', async () => {
   const panel = page.getByTestId('province-panel')
   await expect(panel).toContainText('Population')
   await expect(panel).toContainText('Produces per month')
+  await page.getByTestId('province-tab-buildings').click()
   await expect(panel).toContainText('Royal palace')
 })

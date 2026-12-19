@@ -20,6 +20,7 @@ import {
 import {
   fitMerchants,
   merchantsOf,
+  editCost,
   monthlyCapacity,
   openingCost,
   routeBlock,
@@ -176,6 +177,51 @@ test('every odd trade command is refused with its reason, and the state is uncha
   expect(reason(stopped, { type: 'routeAction', route: id, action: 'stop' })).toBe(
     'ui.trade.alreadyStopped',
   )
+})
+
+test('editing a route changes its good and direction, keeps its relationship and merchants, and costs half an opening', () => {
+  let g = ok(guilded(), sellFood)
+  const id = routes(g)[0]!.id
+  g = ok(g, { type: 'routeAction', route: id, action: 'addMerchant' })
+  const before = routes(g)[0]!
+  g = {
+    ...g,
+    trade: { ...g.trade, routes: [{ ...before, relationship: fixed(60), limit: 'cargo' }] },
+  }
+  const cost = editCost(g, rules, 'north')
+  expect(cost).toBe(mul(openingCost(g, rules, 'north', 'international'), percent(50)))
+  const after = ok(g, { type: 'editRoute', route: id, good: 'goods', direction: 'buy' })
+  expect(routes(after)).toHaveLength(1)
+  expect(routes(after)[0]).toEqual({
+    ...routes(g)[0]!,
+    good: 'goods',
+    direction: 'buy',
+    limit: null,
+  })
+  expect(after.countries.north!.stock.gold).toBe(g.countries.north!.stock.gold - cost)
+  expect(after.countries.north!.month.gold.routes).toBe(g.countries.north!.month.gold.routes - cost)
+  // The direction alone is a change too.
+  expect(refusal(g, { type: 'editRoute', route: id, good: 'food', direction: 'buy' })).toBeNull()
+})
+
+test('an edit is refused with its reason, and nothing is paid', () => {
+  // Food and Goods sold to South, and (apart) a domestic route.
+  const g = ok(ok(guilded(), sellFood), { ...sellFood, good: 'goods' })
+  const [food, goods] = routes(g)
+  const home = ok(guilded(), { type: 'openDomesticRoute', province: 'b' })
+  const reason = (state: GameState, command: Command, country = 'north') =>
+    refusal(state, command, rules, country)?.reason
+  const edit = (route: string, good = 'minerals', direction: 'buy' | 'sell' = 'sell') =>
+    ({ type: 'editRoute', route, good, direction }) as Command
+  expect(reason(g, edit('route-99'))).toBe('ui.trade.noRoute')
+  expect(reason(g, edit(food!.id), 'south')).toBe('ui.trade.noRoute')
+  expect(reason(home, edit(routes(home)[0]!.id))).toBe('ui.trade.editDomestic')
+  expect(reason(g, edit(food!.id, 'gems'))).toBe('ui.trade.unknownGood')
+  expect(reason(g, edit(food!.id, 'food'))).toBe('ui.trade.unchanged')
+  // Goods to South is open already, the same way.
+  expect(reason(g, edit(food!.id, 'goods'))).toBe('ui.trade.alreadyOpen')
+  expect(reason(g, edit(goods!.id, 'food', 'buy'))).toBeUndefined()
+  expect(reason(setStock(g, 'north', 'gold', fixed(1)), edit(food!.id))).toBe('ui.trade.needGold')
 })
 
 test('merchants are added and removed, never past the total', () => {

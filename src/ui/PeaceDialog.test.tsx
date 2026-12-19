@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render as renderBare, screen } from '@testing-library/react'
-import type { ReactElement, ReactNode } from 'react'
+import { useState, type ReactElement, type ReactNode } from 'react'
 import { afterEach, expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
@@ -42,11 +42,26 @@ function atWar(battles: number): GameState {
   return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(battles) }] } }
 }
 
+/** Holds the ticked provinces as App's UI state does. */
+function Ticking(
+  props: Omit<Parameters<typeof PeaceDialog>[0], 'ticked' | 'onToggle' | 'onHover'>,
+) {
+  const [ticked, setTicked] = useState<readonly string[]>([])
+  return (
+    <PeaceDialog
+      {...props}
+      ticked={ticked}
+      onToggle={(p) => setTicked((t) => (t.includes(p) ? t.filter((x) => x !== p) : [...t, p]))}
+      onHover={() => {}}
+    />
+  )
+}
+
 function show(game: GameState, locked = false) {
   const offers: PeaceOffer[] = []
   let closed = 0
   render(
-    <PeaceDialog
+    <Ticking
       game={game}
       rules={rules}
       war="war-1"
@@ -145,4 +160,41 @@ test("the dialog shows the enemy's war support, and a locked one has no close bu
   cleanup()
   show(atWar(0), true)
   expect(screen.queryByTestId('peace-close')).toBeNull()
+})
+
+test('the dialog drags by its title bar', () => {
+  show(atWar(0))
+  const dialog = screen.getByTestId('peace-dialog')
+  const header = dialog.querySelector('.panel-header')!
+  fireEvent.pointerDown(header, { button: 0, clientX: 300, clientY: 100 })
+  fireEvent.pointerMove(window, { clientX: 100, clientY: 100 })
+  fireEvent.pointerUp(window, { clientX: 100, clientY: 100 })
+  expect(dialog.style.translate).toMatch(/^-200px( 0px)?$/)
+})
+
+test('a row reports hover and its tick goes to onToggle', () => {
+  const toggles: string[] = []
+  const hovers: (string | null)[] = []
+  render(
+    <PeaceDialog
+      game={atWar(50)}
+      rules={rules}
+      war="war-1"
+      player={player}
+      ticked={['hengara']}
+      onToggle={(p) => toggles.push(p)}
+      onHover={(p) => hovers.push(p)}
+      onOffer={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  const row = screen.getByTestId('peace-province-hengara')
+  // The tick comes from the caller.
+  expect(row.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(row)
+  expect(toggles).toEqual(['hengara'])
+  expect(row.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.pointerEnter(row)
+  fireEvent.pointerLeave(row)
+  expect(hovers).toEqual(['hengara', null])
 })

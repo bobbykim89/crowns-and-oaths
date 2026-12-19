@@ -27,6 +27,7 @@ export const tradeSchema = z.strictObject({
     monthsOfTax: z.number().int().min(0),
     minGold: amount,
     domesticPercent: percentage,
+    editPercent: percentage,
   }),
   relationship: z.strictObject({
     start: z.number().min(0).max(100),
@@ -57,6 +58,7 @@ export function toTradeRules(file: TradeFile): TradeRules {
       monthsOfTax: file.open.monthsOfTax,
       minGold: fixed(file.open.minGold),
       domesticShare: percent(file.open.domesticPercent),
+      editShare: percent(file.open.editPercent),
     },
     relationship: {
       start: fixed(file.relationship.start),

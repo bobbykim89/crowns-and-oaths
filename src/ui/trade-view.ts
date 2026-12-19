@@ -10,6 +10,7 @@ import {
   isDormant,
   merchantsOf,
   merchantsStat,
+  editCost,
   monthlyCapacity,
   openingCost,
   routeNeed,
@@ -29,7 +30,7 @@ import { refusalText } from './event-view'
 import { researchNotes } from './research-view'
 import { factionNotes } from './faction-text'
 import { MERCHANT_COUNT, ROUTE_CARGO, routeFullKey, routeWhatKey, UI_TEXT } from './text-keys'
-import type { TradeDraft } from './ui-state'
+import type { RouteEdit, TradeDraft } from './ui-state'
 import { countryName as styledName } from './country-name'
 
 // The Trade panel and the map's trade lines, worked out from the game state as plain strings.
@@ -62,6 +63,18 @@ export interface RouteRow {
   cargo: string | null
   /** Stop or resume, close, add and remove a merchant. */
   actions: readonly TradeAction[]
+  /** What Edit starts the editor from: its good and direction; null for a domestic route. */
+  edit: { good: TradeGood; direction: 'buy' | 'sell' } | null
+  /** The open editor, on this route only. */
+  editor: RouteEditor | null
+}
+
+/** A route's editor: the goods to choose from, the choice so far, and Change with its cost. */
+export interface RouteEditor {
+  goods: readonly { id: TradeGood; name: string }[]
+  good: TradeGood
+  direction: 'buy' | 'sell'
+  apply: TradeAction
 }
 
 export interface TradeView {
@@ -95,13 +108,14 @@ export function tradeRefusalText(game: GameState, text: Text, refusal: Refusal):
   })
 }
 
-/** The Trade panel for `player`, with the new route as `draft` has it so far. */
+/** The Trade panel for `player`, with the new route as `draft` has it so far, and `edit`'s route's editor. */
 export function tradeView(
   game: GameState,
   rules: GameRules,
   player: string,
   text: Text,
   draft: TradeDraft,
+  edit: RouteEdit | null = null,
 ): TradeView {
   if (!game.countries[player]) throw new Error(`no country "${player}"`)
   const { t } = text
@@ -172,6 +186,22 @@ export function tradeView(
     return need === 0 ? null : text.plural(ROUTE_CARGO, need, { count: need })
   }
 
+  const editor = (r: Route): RouteEditor | null => {
+    if (r.kind === 'domestic' || edit === null || edit.route !== r.id) return null
+    const cost = whole(toNumber(editCost(game, rules, player)))
+    return {
+      goods: TRADE_GOODS.map((g) => ({ id: g, name: t(`trade.good.${g}.name`) })),
+      good: edit.good,
+      direction: edit.direction,
+      apply: action(
+        t(UI_TEXT.tradeEditApply, { cost }),
+        { type: 'editRoute', route: r.id, good: edit.good, direction: edit.direction },
+        `trade-edit-apply-${r.id}`,
+        [t(UI_TEXT.tradeEditApplyTooltip)],
+      ),
+    }
+  }
+
   const routes = game.trade.routes
     .filter((r) => r.owner === player)
     .map((r): RouteRow => ({
@@ -186,6 +216,8 @@ export function tradeView(
       lastMonth: lastMonth(r),
       note: note(r),
       cargo: routeCargo(r),
+      edit: r.kind === 'domestic' ? null : { good: r.good, direction: r.direction },
+      editor: editor(r),
       actions: [
         r.stopped
           ? routeAction(

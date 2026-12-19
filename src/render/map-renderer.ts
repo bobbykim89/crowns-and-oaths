@@ -16,6 +16,14 @@ import {
 } from './map-modes'
 import { drawProvinceShape } from './province-shape'
 
+/** What the open peace dialog shows on the map: the provinces it can take, outlined, and the ticked ones filled. */
+export interface MapPeace {
+  outlined: ReadonlySet<number>
+  filled: ReadonlySet<number>
+  /** The player's color, for both. */
+  color: number
+}
+
 /** A trade route's line on the map: through its points in order, solid while the route runs. */
 export interface TradeLine {
   points: readonly Point[]
@@ -57,6 +65,8 @@ export interface MapRenderer {
   setSelection(id: number | null): void
   /** The sea zones picked for an operation, by ID, outlined. */
   setPicked(ids: ReadonlySet<number>): void
+  /** The open peace dialog's provinces, or null with none open. */
+  setPeace(peace: MapPeace | null): void
   /**
    * Every army's counter, at its province's centre: drawn in screen space, the same size at every zoom, its
    * country's stripe, soldiers and morale bar, outlined when selected.
@@ -105,6 +115,8 @@ const SELECTION_COLOR = 0xffffff
 const SELECTION_WIDTH = 3
 /** The sea zones picked for a patrol or raid: a gold outline. */
 const PICKED_COLOR = 0xffd24a
+/** How strongly a province ticked in the peace dialog is filled with the player's color. */
+const PEACE_FILL_ALPHA = 0.45
 const HOVER_BRIGHTEN = 0.25
 const ROUTE_COLOR = 0xffe08a
 /** Route line width, dash and gap in screen pixels, kept the same at every zoom. */
@@ -173,10 +185,13 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   borders.stroke(BORDER)
   const outline = new Graphics()
   const pickedOutline = new Graphics()
+  const peaceFill = new Graphics()
+  const peaceOutline = new Graphics()
   const routes = new Graphics()
   // Occupation stripes sit over the fills and under the borders: one masked graphic per occupied province.
   const stripes = new Container()
-  world.addChild(stripes, borders, routes, pickedOutline, outline)
+  // The peace dialog's fill sits over the stripes, so a ticked occupied province shows; its outline under the selection's.
+  world.addChild(stripes, peaceFill, borders, routes, peaceOutline, pickedOutline, outline)
   // Counters and the path live in screen space, over the world: redrawn when they or the camera change.
   const overlay = new Graphics()
   const labels = new Container()
@@ -197,6 +212,8 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
   let outlineZoom: number | null = null
   let picked: ReadonlySet<number> = new Set()
   let pickedZoom: number | null = null
+  let peace: MapPeace | null = null
+  let peaceZoom: number | null = null
   let tradeLines: readonly TradeLine[] = []
   let domestic: ReadonlySet<number> = new Set()
   let routesZoom: number | null = null
@@ -268,16 +285,34 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
     }
     stripes.visible = STRIPED_MODES.includes(mode)
   }
+  /** Traces every ring of the provinces `ids` into `g`. */
+  const traceAll = (g: Graphics, ids: ReadonlySet<number>) => {
+    for (const id of ids) {
+      for (const piece of byId.get(id)?.pieces ?? []) {
+        for (const ring of [piece.outer, ...piece.holes]) g.poly(ring.flat())
+      }
+    }
+  }
   const drawPicked = () => {
     pickedOutline.clear()
     pickedZoom = zoom
-    for (const id of picked) {
-      for (const piece of byId.get(id)?.pieces ?? []) {
-        for (const ring of [piece.outer, ...piece.holes]) pickedOutline.poly(ring.flat())
-      }
-    }
+    traceAll(pickedOutline, picked)
     if (picked.size > 0) {
       pickedOutline.stroke({ width: SELECTION_WIDTH / zoom, color: PICKED_COLOR, join: 'round' })
+    }
+  }
+  const drawPeace = () => {
+    peaceFill.clear()
+    peaceOutline.clear()
+    peaceZoom = zoom
+    if (!peace) return
+    const fill = { color: peace.color, alpha: PEACE_FILL_ALPHA }
+    for (const id of peace.filled) {
+      drawProvinceShape(peaceFill.context, byId.get(id)?.pieces ?? [], fill)
+    }
+    if (peace.outlined.size > 0) {
+      traceAll(peaceOutline, peace.outlined)
+      peaceOutline.stroke({ width: SELECTION_WIDTH / zoom, color: peace.color, join: 'round' })
     }
   }
   const drawOutline = () => {
@@ -421,6 +456,7 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       zoom = c.zoom
       if (selected !== null && outlineZoom !== zoom) drawOutline()
       if (picked.size > 0 && pickedZoom !== zoom) drawPicked()
+      if (peace !== null && peaceZoom !== zoom) drawPeace()
       if (mode === 'tradeRoutes' && routesZoom !== zoom) drawRoutes()
       const moved =
         !camera ||
@@ -499,6 +535,11 @@ export async function createMapRenderer(host: HTMLElement, map: GameMap): Promis
       if (ids === picked) return
       picked = ids
       drawPicked()
+    },
+    setPeace(next) {
+      if (next === peace) return
+      peace = next
+      drawPeace()
     },
     setCounters(next) {
       if (next === counters) return
