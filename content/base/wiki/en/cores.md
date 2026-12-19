@@ -1,7 +1,7 @@
 ---
 title: Cores
 topic: army
-order: 9
+order: 10
 keywords: core, cores, non-core, conquered, conquest, 10 years, kush, whole region, capital moves
 ---
 

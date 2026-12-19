@@ -139,10 +139,9 @@ export interface AiRules {
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed
-    /** At or below these points, below this stability, or past these years, a leader offers white peace. */
+    /** At or below these points, or below this stability, a leader offers white peace. */
     whiteAt: Fixed
     whiteStability: Fixed
-    whiteYears: number
   }
   economy: AiEconomyRules
   navy: {

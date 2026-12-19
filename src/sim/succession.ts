@@ -140,6 +140,10 @@ export type Notice =
       with: string
       provinces: readonly string[]
       terms: readonly PeaceTermId[]
+      /** Set when the player's side gave the provinces and terms. */
+      lost?: true
+      /** Made because a side's war support was spent: the player's side ('us') or the enemy's ('them'). */
+      capitulated?: 'us' | 'them'
     }
   /** A research project finished; `next` is the project its category moved on to, or null. */
   | { notice: 'researchFinished'; country: string; project: string; next: string | null }

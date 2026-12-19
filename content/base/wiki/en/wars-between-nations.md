@@ -1,8 +1,8 @@
 ---
 title: Wars between nations
 topic: army
-order: 15
-keywords: wars, several wars, other wars, truce, truces, war weariness, weariness, separate peace, call to arms, called to arms, ally, declared on, ai wars
+order: 16
+keywords: wars, several wars, other wars, truce, truces, war support, separate peace, call to arms, called to arms, ally, declared on, ai wars
 ---
 
 Every country can declare war, not just you, and many wars can run at once. You can fight in several, each
@@ -28,11 +28,11 @@ you can't declare war on each other or justify a [claim](wiki:claims). A truce d
 your ally declares war on a country you are under truce with, you are still called in, and joining ends the
 truce.
 
-## War weariness
+## War support
 
-From the third year of a war, both sides grow tired of it: the enemy's acceptance of a peace rises by **5**
-for each full year beyond the second (it shows as **War weariness** in the verdict's tooltip). So even a war
-held to a draw ends in time.
+Every month of war wears down each country's [war support](wiki:war-support), faster with casualties and lost
+land. Low support makes the enemy readier to accept a peace, and a leader at 0 capitulates. So even a war held
+to a draw ends in time. An ally whose support reaches 0 leaves the war by a separate peace.
 
 ## Separate peace
 

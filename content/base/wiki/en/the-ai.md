@@ -119,8 +119,9 @@ admirals go and calls its fleets home.
 
 ## Peace
 
-A leader at **50** [war points](wiki:war-points) or more offers peace for what it can take. One at **−50**
-or worse, with stability under **20**, or after **5** years of war, offers a peace with no terms. An ally
+A leader at **50** [war points](wiki:war-points) or more, or facing an enemy leader whose
+[war support](wiki:war-support) is 50 or lower, offers peace for what it can take. One at **−50** or worse, or
+with stability under **20**, offers a peace with no terms. An ally
 whose side is losing, and which doesn't border the enemy leader, asks to leave by a separate peace. They
 answer offers by the same rule as for yours (see [Peace](wiki:peace)).
 

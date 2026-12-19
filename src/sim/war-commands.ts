@@ -10,7 +10,7 @@ import {
   offerCost,
   otherSideOf,
   peaceAnswer,
-  pointsFor,
+  peacePoints,
   ransomOf,
   separatePeace,
   takeable,
@@ -200,9 +200,19 @@ function offerProblem(
     return refuse('ui.war.refusal.notLeader')
   }
   const { peace } = rules.military.war
-  const points = pointsFor(state, rules, war, side)
-  if (!isWhitePeace(offer) && points < peace.opensAt && !isStalemate(state, rules, war)) {
-    return refuse('ui.war.refusal.notOpen', { points: String(wholePoints(peace.opensAt)) })
+  const points = peacePoints(state, rules, war, side)
+  const { termsAt } = rules.military.war.support
+  const theirs = state.countries[leaderOf(war, otherSideOf(side))]?.support.value ?? 0
+  if (
+    !isWhitePeace(offer) &&
+    points < peace.opensAt &&
+    !isStalemate(state, rules, war) &&
+    theirs > termsAt
+  ) {
+    return refuse('ui.war.refusal.notOpen', {
+      points: String(wholePoints(peace.opensAt)),
+      support: String(wholePoints(termsAt)),
+    })
   }
   const open = takeable(state, rules, war, side)
   const left = new Map<string, number>()

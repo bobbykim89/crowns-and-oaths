@@ -888,7 +888,25 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       minDays: 10,
       cut: { engineer: percent(10), siege: percent(25) },
     },
-    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    weights: {
+      perPeople: 100_000,
+      infrastructure: percent(25),
+      perBuilding: fixed(0.5),
+      capitalTimes: 2,
+      min: fixed(0.5),
+    },
+    support: {
+      start: fixed(100),
+      fatigue: { stability: fixed(0.2), tax: percent(0.2), fade: fixed(5) },
+      timeLoss: fixed(0.5),
+      casualtyLossPerPercent: fixed(1),
+      occupationLossPerPercent: fixed(0.1),
+      occupationDoubleAbove: fixed(50),
+      winningAt: fixed(25),
+      winningLoss: percent(50),
+      battle: fixed(1),
+      termsAt: fixed(50),
+    },
     battlePoints: { won: fixed(1), annihilated: fixed(3) },
     peace: {
       opensAt: fixed(50),
@@ -897,6 +915,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
       capitulateAt: fixed(100),
       termYears: 4,
       askAgainMonths: 6,
+      provinceCostTimes: 2,
     },
     terms: {
       reparations: { cost: fixed(15), tax: percent(10) },
@@ -915,7 +934,6 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
     },
     breakawayMonths: 6,
     truceYears: 5,
-    weariness: { afterYears: 2, perYear: fixed(5) },
   },
 }
 
@@ -1439,7 +1457,7 @@ export const TEST_AI_RULES: AiRules = {
   reserveMonths: 6,
   minStability: fixed(30),
   warManpower: percent(50),
-  peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
+  peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   economy: {
     tax: {
       high: 'high',

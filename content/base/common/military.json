@@ -112,7 +112,25 @@
       "minDays": 10,
       "cutPercent": { "auxiliary_artillery": 10, "siege_artillery": 25 }
     },
-    "weights": { "province": 1, "city": 2, "cityInfrastructure": 3, "capital": 4 },
+    "weights": {
+      "perPeople": 100000,
+      "infrastructurePercent": 25,
+      "perBuilding": 0.5,
+      "capitalTimes": 2,
+      "min": 0.5
+    },
+    "support": {
+      "start": 100,
+      "fatigue": { "stabilityPerPoint": 0.2, "taxPercentPerPoint": 0.2, "fadePerMonth": 5 },
+      "timeLoss": 0.5,
+      "casualtyLossPerPercent": 1,
+      "occupationLossPerPercent": 0.1,
+      "occupationDoubleAbove": 50,
+      "winningAt": 25,
+      "winningLossPercent": 50,
+      "battle": 1,
+      "termsAt": 50
+    },
     "battlePoints": { "won": 1, "annihilated": 3 },
     "peace": {
       "opensAt": 50,
@@ -120,7 +138,8 @@
       "stalemateBand": 10,
       "capitulateAt": 100,
       "termYears": 4,
-      "askAgainMonths": 6
+      "askAgainMonths": 6,
+      "provinceCostTimes": 2
     },
     "terms": {
       "reparations": { "cost": 15, "taxPercent": 10 },
@@ -138,7 +157,6 @@
       "wholeRegions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"]
     },
     "breakawayMonths": 6,
-    "truceYears": 5,
-    "weariness": { "afterYears": 2, "perYear": 5 }
+    "truceYears": 5
   }
 }

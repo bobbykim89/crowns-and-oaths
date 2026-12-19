@@ -371,7 +371,25 @@ export const TEST_MILITARY = {
       minDays: 10,
       cutPercent: { engine: 25 } as Record<string, number>,
     },
-    weights: { province: 1, city: 2, cityInfrastructure: 3, capital: 4 },
+    weights: {
+      perPeople: 100_000,
+      infrastructurePercent: 25,
+      perBuilding: 0.5,
+      capitalTimes: 2,
+      min: 0.5,
+    },
+    support: {
+      start: 100,
+      fatigue: { stabilityPerPoint: 0.2, taxPercentPerPoint: 0.2, fadePerMonth: 5 },
+      timeLoss: 0.5,
+      casualtyLossPerPercent: 1,
+      occupationLossPerPercent: 0.1,
+      occupationDoubleAbove: 50,
+      winningAt: 25,
+      winningLossPercent: 50,
+      battle: 1,
+      termsAt: 50,
+    },
     battlePoints: { won: 1, annihilated: 3 },
     peace: {
       opensAt: 50,
@@ -380,6 +398,7 @@ export const TEST_MILITARY = {
       capitulateAt: 100,
       termYears: 4,
       askAgainMonths: 6,
+      provinceCostTimes: 2,
     },
     terms: {
       reparations: { cost: 15, taxPercent: 10 },
@@ -398,7 +417,6 @@ export const TEST_MILITARY = {
     },
     breakawayMonths: 6,
     truceYears: 5,
-    weariness: { afterYears: 2, perYear: 5 },
   },
 }
 
@@ -1214,7 +1232,7 @@ export const TEST_AI = {
   reserveMonths: 6,
   minStability: 30,
   warManpowerPercent: 50,
-  peace: { demandAt: 50, whiteAt: -50, whiteStability: 20, whiteYears: 5 },
+  peace: { demandAt: 50, whiteAt: -50, whiteStability: 20 },
   economy: {
     tax: { high: 'high', moderate: 'moderate', low: 'low', highFrom: 60, lowBelow: 30 },
     foodShortDays: 30,

@@ -32,7 +32,7 @@ test('the base pack loads ai.json: a profile per faction and the generic ones', 
     reserveMonths: 6,
     minStability: fixed(30),
     warManpower: percent(50),
-    peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20), whiteYears: 5 },
+    peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   })
 })
 

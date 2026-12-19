@@ -131,7 +131,13 @@ test('an army besieges the enemy capital first', () => {
     to: 'a',
   })
   // The capital first even where it weighs no more than plain land and lies further off.
-  const flat = withRules((x) => (x.military.war.weights.capital = 1))
+  const flat = withRules((x) => {
+    // a weighs what b does: as many people, as little built, and no capital doubling.
+    x.military.war.weights.capitalTimes = 1
+    x.start.population.a = 100_000
+    x.start.infrastructure.a = 1
+    x.start.buildings.a = []
+  })
   let far = withWar(empty(flat), ['south'], ['north'])
   far = addArmy(far, flat, 'army-1', 'south', 'e', ['knight', 'knight'])
   expect(armyOrder(far, flat, army(far, 'army-1'))).toEqual({
@@ -144,6 +150,14 @@ test('an army besieges the enemy capital first', () => {
     'knight',
   ])
   expect(armyOrder(there, rules, army(there, 'army-1'))).toBeNull()
+})
+
+test('past the capital, an army weighs a province against its distance: a near one before a slightly heavier far one', () => {
+  // South holds north's capital a; from d, b (1.25) is 2 steps off and e (1.3125) 3.
+  let s = withWar(empty(), ['south'], ['north'])
+  s = { ...s, provinces: { ...s.provinces, a: { ...s.provinces.a!, occupier: 'south' } } }
+  s = addArmy(s, rules, 'army-1', 'south', 'd', ['knight', 'knight'])
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toMatchObject({ type: 'moveArmy', to: 'b' })
 })
 
 test('in peace an army stands near its strongest rival, or else at its capital', () => {

@@ -17,6 +17,7 @@ import {
   daysToArrive,
   daysToSail,
   campaignHeld,
+  owedPeace,
   capitalOf,
   dominanceOf,
   fireEvent,
@@ -27,6 +28,7 @@ import {
   warById,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
+import { countryColorMap } from '../render/map-modes'
 import { MILITARY_DAYS, UI_TEXT } from './text-keys'
 import { ArmyPanel } from './ArmyPanel'
 import { FleetPanel } from './FleetPanel'
@@ -101,6 +103,8 @@ import { GameButton } from './GameButton'
 import { GameMenu } from './GameMenu'
 import { YearEndDialog } from './YearEndDialog'
 import { PeaceDialog } from './PeaceDialog'
+import { WarPointsBox } from './WarPointsBox'
+import { warBoxView } from './war-view'
 import { useMapCover } from './map-cover'
 import { MapView, type MapPath, type MapTrade, type MapViewProps } from './MapView'
 import { ProvincePanel } from './ProvincePanel'
@@ -198,9 +202,17 @@ export function App({
     frames,
   })
   const player = game.player ?? startPlayer
-  const held = (game.countries[player]?.pending.length ?? 0) > 0 || campaignHeld(game)
+  // An enemy that capitulated waits for the player's terms: the peace dialog stays open and the clock held.
+  const owed = owedPeace(game)
+  const held =
+    (game.countries[player]?.pending.length ?? 0) > 0 || campaignHeld(game) || owed !== null
   const heldRef = useRef(held)
   heldRef.current = held
+  const owedRef = useRef(owed)
+  owedRef.current = owed
+  const peaceWar = owed?.id ?? state.peaceWar
+  const countryColors = useMemo(() => countryColorMap(content.map.countries), [content.map])
+  const warBox = warBoxView(game, content.rules, countryColors, player, content.text)
   // e2e builds only: a test fires an event for the player on demand.
   useEffect(
     () =>
@@ -373,6 +385,8 @@ export function App({
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
       if (action === 'speed.pause' && heldRef.current) return
+      // Owed terms can't be put off: Esc neither closes the peace dialog nor opens the menu.
+      if (action === 'menu.escape' && owedRef.current !== null) return
       // Ctrl+S: the quick save, with no question.
       if (action === 'game.quickSave') {
         if (!stateRef.current.menuOpen) {
@@ -745,7 +759,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || state.peaceWar !== null || asking}
+                inputBlocked={state.menuOpen || peaceWar !== null || asking}
                 cover={mapCover}
                 counters={counters}
                 path={path}
@@ -955,17 +969,28 @@ export function App({
                   )}
                 </div>
               )}
+              {warBox !== null && (
+                <WarPointsBox
+                  view={warBox}
+                  onOpenPeace={(war) => dispatch({ type: 'openPeace', war })}
+                  onOpenMilitary={() => {
+                    if (state.openPanel !== 'military') handleAction('panel.military')
+                  }}
+                />
+              )}
               {notice !== null && (
                 <div className="map-notice" data-testid="map-notice" role="status">
                   {notice}
                 </div>
               )}
-              {state.peaceWar !== null && warById(game, state.peaceWar) && (
+              {peaceWar !== null && warById(game, peaceWar) && (
                 <PeaceDialog
+                  key={peaceWar}
                   game={game}
                   rules={content.rules}
                   player={player}
-                  war={state.peaceWar}
+                  war={peaceWar}
+                  locked={owed !== null && owed.id === peaceWar}
                   onOffer={(offer) => {
                     if (apply(player, { type: 'offerPeace', ...offer }).ok) {
                       dispatch({ type: 'closePeace' })

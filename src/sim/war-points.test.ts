@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
-import { fixed } from './fixed'
+import { fixed, ratio } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { provinceWeight } from './ownership'
 import { addArmy, addBattle, onlyArmies, testRules, withProvince, withWar } from './test-rules'
 import { warDay } from './war'
 import { isStalemate, provinceValue, warPoints } from './war-points'
@@ -15,15 +16,37 @@ const withBattles = (s: GameState, battles: number): GameState => ({
   war: { ...s.war, wars: [{ ...s.war.wars[0]!, battles: fixed(battles) }] },
 })
 
-test("a province's value is its weight over its side's total: capital 4, city 2, else 1", () => {
-  // b at infrastructure 3 is a city: north's total is 4 + 2 + 1 = 7.
-  const s = withProvince(atWar(), 'b', { infrastructure: 3 })
-  expect(provinceValue(s, rules, s.war.wars[0]!, 'a')).toBe(Math.round((100_000_000 * 4) / 7))
-  expect(provinceValue(s, rules, s.war.wars[0]!, 'b')).toBe(Math.round((100_000_000 * 2) / 7))
-  expect(provinceValue(s, rules, s.war.wars[0]!, 'e')).toBe(Math.round((100_000_000 * 1) / 7))
+test("a province's weight is its people, infrastructure and buildings, doubled for a capital, at least 0.5", () => {
+  // b: 2 × (1 + 0.5) + 2 × 0.5 = 4.
+  let s = withProvince(atWar(), 'b', {
+    population: 200_000,
+    infrastructure: 2,
+    buildings: ['farm', 'mine'],
+  })
+  expect(provinceWeight(s, rules, 'b')).toBe(fixed(4))
+  // a, north's capital: 1 × 2.
+  s = withProvince(s, 'a', { population: 100_000, infrastructure: 0, buildings: [] })
+  expect(provinceWeight(s, rules, 'a')).toBe(fixed(2))
+  // e: 0.01, raised to the least weight.
+  s = withProvince(s, 'e', { population: 1_000, infrastructure: 0, buildings: [] })
+  expect(provinceWeight(s, rules, 'e')).toBe(fixed(0.5))
+  // A value stays its weight over its side's total: 4 of 6.5.
+  expect(provinceValue(s, rules, s.war.wars[0]!, 'b')).toBe(ratio(fixed(4), fixed(6.5)) * 100)
   expect(provinceValue(s, rules, s.war.wars[0]!, 'c')).toBe(fixed(100))
   // Unowned land, and land of neither side, is worth nothing.
   expect(provinceValue(s, rules, s.war.wars[0]!, 'd')).toBe(0)
+})
+
+test("a populous capital's weight gives exact points, and everything occupied is still 100", () => {
+  // c, south's capital: (20 × 2.25 + 10 × 0.5) × 2 = 100.
+  let s = withProvince(atWar(), 'c', {
+    population: 2_000_000,
+    infrastructure: 5,
+    buildings: Array<string>(10).fill('farm'),
+  })
+  expect(provinceWeight(s, rules, 'c')).toBe(fixed(100))
+  s = withProvince(s, 'c', { occupier: 'north' })
+  expect(warPoints(s, rules, s.war.wars[0]!).total).toBe(fixed(100))
 })
 
 test('occupying every enemy province is 100 war points', () => {

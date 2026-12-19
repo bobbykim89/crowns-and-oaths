@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { withFatigueModifiers } from '../sim/war-fatigue'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
@@ -630,6 +631,49 @@ test('a peace notice names the enemy, the provinces taken and the terms', () => 
   expect(peace([], ['returnCaptives']).body).toBe('Terms: Return captured commanders.')
 })
 
+test('a capitulation is named in the peace notice, and the side that gave the land says so', () => {
+  const g = start()
+  const lost = noticeView(
+    notify(g, {
+      notice: 'peace',
+      country: player,
+      with: 'muberk',
+      provinces: ['koskenmaa'],
+      terms: [],
+      lost: true,
+      capitulated: 'us',
+    }),
+  )
+  expect(lost.title).toBe('You capitulated to Muberk')
+  expect(lost.body).toBe('They take Koskenmaa.')
+  expect(lost.options.map((o) => o.label)).toEqual(['Accept'])
+  const won = noticeView(
+    notify(g, {
+      notice: 'peace',
+      country: player,
+      with: 'muberk',
+      provinces: ['koskenmaa'],
+      terms: [],
+      capitulated: 'them',
+    }),
+  )
+  expect(won.title).toBe('Muberk capitulated')
+  expect(won.body).toBe('We take Koskenmaa.')
+  // A peace the player lost without capitulating still says who took what.
+  const gave = noticeView(
+    notify(g, {
+      notice: 'peace',
+      country: player,
+      with: 'muberk',
+      provinces: ['koskenmaa'],
+      terms: [],
+      lost: true,
+    }),
+  )
+  expect(gave.title).toBe('Peace with Muberk')
+  expect(gave.body).toBe('They take Koskenmaa.')
+})
+
 test('a breakaway notice names the province and where it went', () => {
   const g = start()
   const gone = (to: string | null) =>
@@ -788,6 +832,23 @@ test("the war's modifiers are named in the stability tooltip", () => {
   expect(modifierNotes(g, rules, player, ['stabilityTarget'], [null], text, name)).toEqual([
     'War without a claim -20 · until the peace',
     'Humiliated in a peace -20 · 48 months left',
+  ])
+})
+
+test('war fatigue is named in the stability and tax tooltips, with the months it takes to fade', () => {
+  const s = start()
+  const here = s.countries[player]!
+  const tired = withFatigueModifiers(
+    { ...here, support: { ...here.support, fatigue: fixed(40) } },
+    rules,
+    s.day,
+  )
+  const g = { ...s, countries: { ...s.countries, [player]: tired } }
+  expect(modifierNotes(g, rules, player, ['stabilityTarget'], [null], text, name)).toEqual([
+    'War fatigue -8 · 8 months left',
+  ])
+  expect(modifierNotes(g, rules, player, ['tax'], [null], text, name)).toEqual([
+    'War fatigue -8% · 8 months left',
   ])
 })
 

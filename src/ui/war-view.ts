@@ -2,11 +2,14 @@ import { formatGameDate, type Text } from '../data/localization'
 import {
   commandRefusal,
   fromDayNumber,
+  leaderOf,
   offerCost,
+  peacePoints,
+  owedPeace,
   otherSideOf,
   peaceAnswer,
   pointsFor,
-  provinceValue,
+  provinceCost,
   ransomOf,
   sideIn,
   takeable,
@@ -14,7 +17,6 @@ import {
   warById,
   warPoints,
   warsOf,
-  wearinessOf,
   wholePoints,
   type Fixed,
   type GameRules,
@@ -37,8 +39,10 @@ export interface WarRowView {
   pointsText: string
   /** Occupied, battles, total; one per line. */
   pointsTooltip: string[]
-  /** "War weariness +5" once it counts; null before. */
-  wearinessText: string | null
+  /** "War support: Seirone 72 · Muberk 45": both leaders', ours first. */
+  supportText: string
+  /** The player's last change by cause, the ones that moved it, one per line ("Time -0.5"). */
+  supportTooltip: string[]
   /** Make peace for a side's leader, Separate peace for anyone else. */
   action: 'peace' | 'separate'
   /** Null when the action may be taken, else its greyed reason. */
@@ -54,6 +58,10 @@ export interface WarSectionView {
 
 export interface PeaceDialogView {
   pointsText: string
+  /** "Their war support: 45": the enemy leader's. */
+  supportText: string
+  /** The enemy capitulated and the player owes terms: the dialog can't be closed. */
+  locked: boolean
   provinces: { key: string; name: string; costText: string }[]
   terms: { id: PeaceTermId; name: string; costText: string; refusal: string | null }[]
   /** "Cost 34 of 58". */
@@ -76,6 +84,29 @@ const TERMS: readonly PeaceTermId[] = [
 
 const signedWhole = (text: Text, value: Fixed) =>
   text.number(wholePoints(value), { decimals: 0, signed: true })
+
+/** A support value as shown: whole points, rounded down. */
+const supportOf = (game: GameState, country: string) =>
+  wholePoints(game.countries[country]?.support.value ?? 0)
+
+/** Last 1st's change to `player`'s support, one line per cause that moved it. */
+function supportCauses(game: GameState, text: Text, player: string): string[] {
+  const last = game.countries[player]?.support.last
+  if (!last) return []
+  const causes = [
+    [UI_TEXT.warSupportTime, last.time],
+    [UI_TEXT.warSupportCasualties, last.casualties],
+    [UI_TEXT.warSupportOccupation, last.occupation],
+    [UI_TEXT.warSupportBattles, last.battles],
+  ] as const
+  return causes
+    .filter(([, value]) => value !== 0)
+    .map(([key, value]) => {
+      const points = toNumber(value)
+      const decimals = Number.isInteger(points) ? 0 : 1
+      return text.t(key, { change: text.number(points, { decimals, signed: true }) })
+    })
+}
 
 /** "Leon, Mercia": the countries' names in a list. */
 const namesOf = (game: GameState, text: Text, list: readonly string[]) =>
@@ -122,7 +153,6 @@ export function warSectionView(
     const side = sideIn(war, player)!
     const points = warPoints(game, rules, war)
     const sign = side === 'attackers' ? 1 : -1
-    const weariness = wearinessOf(game, rules, war)
     const leads = player === war.attacker || player === war.defender
     // White peace is always possible, so a side's leader may always open the dialog.
     const refusal = leads
@@ -140,10 +170,13 @@ export function warSectionView(
         t(UI_TEXT.warPointsBattles, { points: signedWhole(text, sign * points.battles) }),
         t(UI_TEXT.warPointsTotal, { points: signedWhole(text, sign * points.total) }),
       ],
-      wearinessText:
-        weariness > 0
-          ? t(UI_TEXT.warFactorWeariness, { change: signedWhole(text, weariness) })
-          : null,
+      supportText: t(UI_TEXT.warSupport, {
+        ours: countryName(game, text, leaderOf(war, side)),
+        ourSupport: supportOf(game, leaderOf(war, side)),
+        theirs: countryName(game, text, leaderOf(war, otherSideOf(side))),
+        theirSupport: supportOf(game, leaderOf(war, otherSideOf(side))),
+      }),
+      supportTooltip: supportCauses(game, text, player),
       action: leads ? 'peace' : 'separate',
       actionRefusal: refusal === null ? null : refusalText(text, refusal, rules.calendar),
     }
@@ -163,14 +196,15 @@ export function peaceDialogView(
   const { terms: termRules } = rules.military.war
   const war = warById(game, offer.war)
   const side = war ? sideIn(war, player) : null
-  const points = war && side ? pointsFor(game, rules, war, side) : 0
+  // A capitulated enemy gives 100 to spend, whatever the war points.
+  const points = war && side ? peacePoints(game, rules, war, side) : 0
   const costPoints = (value: Fixed) => t(UI_TEXT.warCostPoints, { cost: wholePoints(value) })
   const captives = war && side ? war.captives.filter((c) => sideIn(war, c.country) === side) : []
 
   const provinces = (war && side ? takeable(game, rules, war, side) : []).map((key) => ({
     key,
     name: t(`province.${key}.name`),
-    costText: costPoints(war ? provinceValue(game, rules, war, key) : 0),
+    costText: costPoints(war ? provinceCost(game, rules, war, key) : 0),
   }))
 
   const terms = TERMS.map((id) => {
@@ -210,8 +244,8 @@ export function peaceDialogView(
         })
       case 'capitalHeld':
         return t(UI_TEXT.warFactorCapitalHeld, { change })
-      case 'weariness':
-        return t(UI_TEXT.warFactorWeariness, { change })
+      case 'lowSupport':
+        return t(UI_TEXT.warFactorLowSupport, { change })
     }
   })
   if (answer.accepts && answer.how === 'capitulation') {
@@ -225,8 +259,13 @@ export function peaceDialogView(
     return refusal === null ? null : refusalText(text, refusal)
   }
   const noTerms = refusalOf({ war: offer.war, provinces: [], terms: [] })
+  const owed = owedPeace(game)
   return {
     pointsText: t(UI_TEXT.warPoints, { points: signedWhole(text, points) }),
+    supportText: t(UI_TEXT.warTheirSupport, {
+      support: war && side ? supportOf(game, leaderOf(war, otherSideOf(side))) : 0,
+    }),
+    locked: owed !== null && owed.id === offer.war,
     provinces,
     terms,
     costText: t(UI_TEXT.warCostOf, {
@@ -239,5 +278,67 @@ export function peaceDialogView(
     verdictTooltip,
     refusal: refusalOf(offer),
     noTermsRefusal: noTerms,
+  }
+}
+
+export interface WarBoxLine {
+  war: string
+  /** The enemy leader's map color. */
+  color: number
+  /** The enemy leader's name. */
+  name: string
+  /** The player's side's points, signed: "+34". */
+  pointsText: string
+  /** 'up' above 0, 'down' below, 'even' at 0. */
+  trend: 'up' | 'down' | 'even'
+  /** "Support 72 / 45": the player's side's leader, then the enemy's. */
+  supportText: string
+  /** True when clicking opens the peace dialog: the player leads their side. */
+  opensPeace: boolean
+}
+
+export interface WarBoxView {
+  lines: WarBoxLine[]
+  /** "+2 more" past the three shown; null when every war shows. */
+  moreText: string | null
+}
+
+/** How many wars the box shows. */
+const BOX_LINES = 3
+
+/** The war-points box under the date: null at peace; else the player's wars with the most points either way. */
+export function warBoxView(
+  game: GameState,
+  rules: GameRules,
+  colors: ReadonlyMap<string, number>,
+  player: string,
+  text: Text,
+): WarBoxView | null {
+  const wars = warsOf(game, player)
+  if (wars.length === 0) return null
+  const all = wars.map((war) => {
+    const side = sideIn(war, player)!
+    const enemy = leaderOf(war, otherSideOf(side))
+    const points = pointsFor(game, rules, war, side)
+    const line: WarBoxLine = {
+      war: war.id,
+      color: colors.get(enemy) ?? 0,
+      name: countryName(game, text, enemy),
+      pointsText: signedWhole(text, points),
+      trend: points > 0 ? 'up' : points < 0 ? 'down' : 'even',
+      supportText: text.t(UI_TEXT.warBoxSupport, {
+        ours: supportOf(game, leaderOf(war, side)),
+        theirs: supportOf(game, enemy),
+      }),
+      opensPeace: player === war.attacker || player === war.defender,
+    }
+    return { line, size: Math.abs(points) }
+  })
+  // The largest first; the sort keeps the wars' order among equals.
+  const shown = [...all].sort((a, b) => b.size - a.size).slice(0, BOX_LINES)
+  const more = all.length - shown.length
+  return {
+    lines: shown.map((x) => x.line),
+    moreText: more > 0 ? text.t(UI_TEXT.warBoxMore, { count: more }) : null,
   }
 }

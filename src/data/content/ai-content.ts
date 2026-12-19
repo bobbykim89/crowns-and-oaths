@@ -47,7 +47,6 @@ export function toAiRules(file: AiFile): AiRules {
       demandAt: fixed(file.peace.demandAt),
       whiteAt: fixed(file.peace.whiteAt),
       whiteStability: fixed(file.peace.whiteStability),
-      whiteYears: file.peace.whiteYears,
     },
     economy: {
       tax: {

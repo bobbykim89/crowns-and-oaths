@@ -71,6 +71,8 @@ test('justify a claim, declare war, occupy a province and take it in a peace', a
   await expect(popup).toContainText('War with Aidmir', { timeout: 10_000 })
   await page.getByTestId('event-option-ok').click()
   await expect(popup).toHaveCount(0)
+  // The war-points box under the date shows the war while it lasts.
+  await expect(page.getByTestId('war-points-box')).toContainText('Aidmir')
   await page.keyboard.press('f')
 
   // Army 1 marches from Seirone's capital to Villeas and takes it.
@@ -108,6 +110,7 @@ test('justify a claim, declare war, occupy a province and take it in a peace', a
   await expect(popup).toContainText('Peace with Aidmir', { timeout: 10_000 })
   await expect(popup).toContainText('We take Villeas.')
   await page.getByTestId('event-option-ok').click()
+  await expect(page.getByTestId('war-points-box')).toHaveCount(0)
 
   // Villeas is Seirone's now, and not yet a core.
   await page.keyboard.press('m')

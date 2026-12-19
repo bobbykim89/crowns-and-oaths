@@ -980,6 +980,29 @@ test('a peace taking a province recolors it on the map', () => {
   expect(mapProps.occupied.size).toBe(0)
 })
 
+test('an enemy that capitulated holds the peace dialog open, and the clock, until terms are sent', () => {
+  const f = manualFrames()
+  const player = content.defaultCountry
+  let g = declareWar(readyForWar(), content.rules, player, 'aidmir')
+  g = { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, capitulated: 'defenders' }] } }
+  renderApp({ frames: f.source, startGame: g })
+  // Open at once, with no way to close it.
+  expect(screen.getByTestId('peace-dialog')).toBeTruthy()
+  expect(screen.queryByTestId('peace-close')).toBeNull()
+  press('menu.escape')
+  expect(screen.getByTestId('peace-dialog')).toBeTruthy()
+  expect(screen.queryByRole('dialog', { name: 'Game menu' })).toBeNull()
+  // Space does nothing; time holds.
+  press('speed.pause')
+  f.advance(0.5)
+  expect(date()).toBe('1 January 149')
+  // Peace with no terms is accepted, and the dialog goes.
+  act(() => {
+    fireEvent.click(screen.getByTestId('peace-no-terms'))
+  })
+  expect(screen.queryByTestId('peace-dialog')).toBeNull()
+})
+
 /** Seirone's fleet's station as 41, a sea zone next to it as 42, and Seirone's inland capital as 16. */
 const seirone0 = newGame(content.rules, 1, 'seirone')
 const station = fleetsOf(seirone0, 'seirone')[0]!.place

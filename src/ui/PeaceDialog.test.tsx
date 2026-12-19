@@ -7,7 +7,7 @@ import {
   declareWar,
   fixed,
   newGame,
-  provinceValue,
+  provinceCost,
   warPoints,
   wholePoints,
   type GameState,
@@ -42,7 +42,7 @@ function atWar(battles: number): GameState {
   return { ...g, war: { ...g.war, wars: [{ ...g.war.wars[0]!, battles: fixed(battles) }] } }
 }
 
-function show(game: GameState) {
+function show(game: GameState, locked = false) {
   const offers: PeaceOffer[] = []
   let closed = 0
   render(
@@ -51,6 +51,7 @@ function show(game: GameState) {
       rules={rules}
       war="war-1"
       player={player}
+      locked={locked}
       onOffer={(offer) => offers.push(offer)}
       onClose={() => closed++}
     />,
@@ -62,7 +63,8 @@ test('ticking a province and a term updates the cost and the verdict', () => {
   const g = atWar(50)
   show(g)
   const points = wholePoints(warPoints(g, rules, g.war.wars[0]!).total)
-  const value = wholePoints(provinceValue(g, rules, g.war.wars[0]!, 'hengara'))
+  // What taking hengara costs: twice its value.
+  const value = wholePoints(provinceCost(g, rules, g.war.wars[0]!, 'hengara'))
   expect(screen.getByTestId('peace-dialog').textContent).toContain(`Cost 0 of ${points}`)
   const province = screen.getByTestId('peace-province-hengara')
   expect(province.getAttribute('aria-pressed')).toBe('false')
@@ -74,7 +76,12 @@ test('ticking a province and a term updates the cost and the verdict', () => {
   )
   // No armies on either side: theirs "still stand", −10.
   expect(screen.getByTestId('peace-verdict').textContent).toBe(
-    `Will accept (+${points - value - 15 - 10})`,
+    // The verdict sums the exact points and cost, then rounds down.
+    `Will accept (+${wholePoints(
+      warPoints(g, rules, g.war.wars[0]!).total -
+        provinceCost(g, rules, g.war.wars[0]!, 'hengara') -
+        fixed(25),
+    )})`,
   )
   // Unticking takes it off again.
   fireEvent.click(province)
@@ -114,7 +121,9 @@ test('an offer they refuse greys Offer peace with the reason', () => {
   fireEvent.click(screen.getByTestId('peace-term-reparations'))
   const offer = screen.getByTestId('peace-offer')
   expect(offer.getAttribute('aria-disabled')).toBe('true')
-  expect(offer.title.split('\n').at(-1)).toBe('Needs 50 war points or a stalemate')
+  expect(offer.title.split('\n').at(-1)).toBe(
+    'Needs 50 war points, a stalled war, or their war support at 50 or lower',
+  )
   fireEvent.click(offer)
   expect(offers).toEqual([])
   fireEvent.click(screen.getByTestId('peace-close'))
@@ -127,4 +136,13 @@ test('the dialog links the peace and war points articles', () => {
     (l) => l.textContent,
   )
   expect(links).toEqual(expect.arrayContaining(['See peace', 'See war-points']))
+})
+
+test("the dialog shows the enemy's war support, and a locked one has no close button", () => {
+  show(atWar(0))
+  expect(screen.getByTestId('peace-their-support').textContent).toBe('Their war support: 100')
+  expect(screen.getByTestId('peace-close')).toBeTruthy()
+  cleanup()
+  show(atWar(0), true)
+  expect(screen.queryByTestId('peace-close')).toBeNull()
 })

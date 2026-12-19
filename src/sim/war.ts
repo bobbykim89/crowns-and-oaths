@@ -61,6 +61,8 @@ export interface War {
   captives: readonly Captive[]
   /** The day each country may next offer peace in this war, after the player refused it. */
   offerAfter: Readonly<Record<string, number>>
+  /** The side that capitulated, its war support spent: the other side's leader makes peace as if at 100 points. */
+  capitulated?: WarSide
 }
 
 export interface WarState {

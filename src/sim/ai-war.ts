@@ -4,7 +4,6 @@ import { isFriend, profileOf, rivalOf } from './ai-rules'
 import { neighboursOf } from './ai-armies'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
-import { monthsToDays } from './modifiers'
 import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
 import { nextFloat } from './dice'
 import { fixed, mulWide } from './fixed'
@@ -268,7 +267,7 @@ const TRADE_TERMS: readonly PeaceTermId[] = ['reparations', 'guaranteedTrade']
  * first), each added while the offer stays one it may make (to an AI: one the enemy signs; to the player: one
  * its points pay for). Null when nothing could be added.
  */
-function demandOf(
+export function peaceDemand(
   state: GameState,
   rules: GameRules,
   country: string,
@@ -298,13 +297,12 @@ function demandOf(
   return offer.provinces.length + offer.terms.length > 0 ? offer : null
 }
 
-/** Whether `country` would end `war` with nothing: beaten to `whiteAt`, unsteady, or at war too long. */
+/** Whether `country` would end `war` with nothing: beaten to `whiteAt`, or unsteady. */
 function wantsWhitePeace(state: GameState, rules: GameRules, country: string, war: War): boolean {
-  const { whiteAt, whiteStability, whiteYears } = rules.ai.peace
+  const { whiteAt, whiteStability } = rules.ai.peace
   return (
     pointsFor(state, rules, war, sideIn(war, country)!) <= whiteAt ||
-    state.countries[country]!.stability < whiteStability ||
-    state.day - war.since >= whiteYears * monthsToDays(rules, 12)
+    state.countries[country]!.stability < whiteStability
   )
 }
 
@@ -333,14 +331,22 @@ function wantsToLeave(state: GameState, rules: GameRules, country: string, war: 
 export function peaceMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const moves: Command[] = []
   for (const war of warsOf(state, country)) {
+    // A capitulated war waits only for the winner's terms (the player's: an AI winner made peace at once).
+    if (war.capitulated !== undefined) continue
     const leads = country === war.attacker || country === war.defender
     if (!leads) {
       if (wantsToLeave(state, rules, country, war))
         moves.push({ type: 'separatePeace', war: war.id })
       continue
     }
-    const points = pointsFor(state, rules, war, sideIn(war, country)!)
-    const demand = points >= rules.ai.peace.demandAt ? demandOf(state, rules, country, war) : null
+    const side = sideIn(war, country)!
+    const points = pointsFor(state, rules, war, side)
+    // The enemy leader's support at the line where terms open, when points alone don't.
+    const tired =
+      state.countries[leaderOf(war, otherSideOf(side))]!.support.value <=
+      rules.military.war.support.termsAt
+    const demand =
+      points >= rules.ai.peace.demandAt || tired ? peaceDemand(state, rules, country, war) : null
     if (demand !== null) moves.push({ type: 'offerPeace', ...demand })
     else if (wantsWhitePeace(state, rules, country, war)) {
       moves.push({ type: 'offerPeace', war: war.id, provinces: [], terms: [] })

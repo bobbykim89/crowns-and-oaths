@@ -168,7 +168,38 @@ export interface WarRules {
     /** By unit: the share each regiment cuts from a siege's days. */
     cut: Readonly<Record<string, Fixed>>
   }
-  weights: { province: number; city: number; cityInfrastructure: number; capital: number }
+  /**
+   * A province's war-point weight: people ÷ `perPeople` × (1 + `infrastructure` × its infrastructure), plus
+   * `perBuilding` for each building, × `capitalTimes` for its owner's capital, never under `min`.
+   */
+  weights: {
+    perPeople: number
+    infrastructure: Fixed
+    perBuilding: Fixed
+    capitalTimes: number
+    min: Fixed
+  }
+  /**
+   * War support: a country's will to fight, 0 to `start`. Each 1st at war it loses `timeLoss`,
+   * `casualtyLossPerPercent` per 1% of its maximum manpower lost, and `occupationLossPerPercent` per 1% of its
+   * war weight occupied (twice that above `occupationDoubleAbove`), each loss × `winningLoss` while its side
+   * holds `winningAt` points or more in every war; `battle` per war battle won, minus per one lost. When its
+   * last war ends it is back at `start`, and what it had lost becomes war fatigue (at most 100): −`stability`
+   * stability target and −`tax` tax (a ratio) per point, fading `fade` each 1st. Peace terms open when the
+   * enemy leader's support is `termsAt` or lower.
+   */
+  support: {
+    start: Fixed
+    fatigue: { stability: Fixed; tax: Fixed; fade: Fixed }
+    timeLoss: Fixed
+    casualtyLossPerPercent: Fixed
+    occupationLossPerPercent: Fixed
+    occupationDoubleAbove: Fixed
+    winningAt: Fixed
+    winningLoss: Fixed
+    battle: Fixed
+    termsAt: Fixed
+  }
   battlePoints: { won: Fixed; annihilated: Fixed }
   peace: {
     opensAt: Fixed
@@ -178,6 +209,8 @@ export interface WarRules {
     termYears: number
     /** After the player turns down a peace or a separate peace, the asker waits this long to ask again. */
     askAgainMonths: number
+    /** Taking a province in a peace costs this many times the war points it is worth. */
+    provinceCostTimes: number
   }
   terms: {
     reparations: { cost: Fixed; tax: Fixed }
@@ -199,6 +232,4 @@ export interface WarRules {
   breakawayMonths: number
   /** Years of truce after a peace between the countries across its sides. */
   truceYears: number
-  /** War weariness: `perYear` points toward peace for each full year of war beyond `afterYears`. */
-  weariness: { afterYears: number; perYear: Fixed }
 }

@@ -279,10 +279,27 @@ export const militarySchema = z.strictObject({
       cutPercent: z.record(textId, share),
     }),
     weights: z.strictObject({
-      province: count,
-      city: count,
-      cityInfrastructure: count,
-      capital: count,
+      perPeople: z.number().int().min(1),
+      infrastructurePercent: amount,
+      perBuilding: amount,
+      capitalTimes: z.number().int().min(1),
+      min: z.number().gt(0),
+    }),
+    support: z.strictObject({
+      start: share,
+      fatigue: z.strictObject({
+        stabilityPerPoint: amount,
+        taxPercentPerPoint: amount,
+        fadePerMonth: z.number().gt(0).max(100),
+      }),
+      timeLoss: share,
+      casualtyLossPerPercent: amount,
+      occupationLossPerPercent: amount,
+      occupationDoubleAbove: share,
+      winningAt: share,
+      winningLossPercent: share,
+      battle: share,
+      termsAt: share,
     }),
     battlePoints: z.strictObject({ won: amount, annihilated: amount }),
     peace: z.strictObject({
@@ -292,6 +309,7 @@ export const militarySchema = z.strictObject({
       capitulateAt: share,
       termYears: months,
       askAgainMonths: months,
+      provinceCostTimes: z.number().int().min(1),
     }),
     terms: z.strictObject({
       reparations: z.strictObject({ cost: share, taxPercent: share }),
@@ -314,7 +332,6 @@ export const militarySchema = z.strictObject({
     }),
     breakawayMonths: months,
     truceYears: months,
-    weariness: z.strictObject({ afterYears: z.number().int().min(0), perYear: amount }),
   }),
 })
 export type MilitaryFile = z.infer<typeof militarySchema>
@@ -673,7 +690,29 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
         Object.entries(w.siege.cutPercent).map(([unit, pct]) => [unit, percent(pct)]),
       ),
     },
-    weights: { ...w.weights },
+    weights: {
+      perPeople: w.weights.perPeople,
+      infrastructure: percent(w.weights.infrastructurePercent),
+      perBuilding: fixed(w.weights.perBuilding),
+      capitalTimes: w.weights.capitalTimes,
+      min: fixed(w.weights.min),
+    },
+    support: {
+      start: fixed(w.support.start),
+      fatigue: {
+        stability: fixed(w.support.fatigue.stabilityPerPoint),
+        tax: percent(w.support.fatigue.taxPercentPerPoint),
+        fade: fixed(w.support.fatigue.fadePerMonth),
+      },
+      timeLoss: fixed(w.support.timeLoss),
+      casualtyLossPerPercent: fixed(w.support.casualtyLossPerPercent),
+      occupationLossPerPercent: fixed(w.support.occupationLossPerPercent),
+      occupationDoubleAbove: fixed(w.support.occupationDoubleAbove),
+      winningAt: fixed(w.support.winningAt),
+      winningLoss: percent(w.support.winningLossPercent),
+      battle: fixed(w.support.battle),
+      termsAt: fixed(w.support.termsAt),
+    },
     battlePoints: {
       won: fixed(w.battlePoints.won),
       annihilated: fixed(w.battlePoints.annihilated),
@@ -685,6 +724,7 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
       capitulateAt: fixed(w.peace.capitulateAt),
       termYears: w.peace.termYears,
       askAgainMonths: w.peace.askAgainMonths,
+      provinceCostTimes: w.peace.provinceCostTimes,
     },
     terms: {
       reparations: {
@@ -713,6 +753,5 @@ function toWarRules(w: MilitaryFile['war']): MilitaryRules['war'] {
     },
     breakawayMonths: w.breakawayMonths,
     truceYears: w.truceYears,
-    weariness: { afterYears: w.weariness.afterYears, perYear: fixed(w.weariness.perYear) },
   }
 }

@@ -37,9 +37,9 @@ const oneRegimentCargo = (rules: GameRules, army: Army) =>
 
 /**
  * Where `army` sails at war with nothing to besiege by land. The target is the enemy shore province it would
- * most like to besiege (capital first, then weight, then the shortest voyage, then map order) that it may
- * enter and no stronger hostile army holds, reached from the nearest of its country's own shore provinces it
- * can march to (`steps`) by a voyage no hostile fleet stands in. An army too big for the merchant fleet splits
+ * most like to besiege (capital first, then weight per zone of voyage, then the shortest voyage, then map
+ * order) that it may enter and no stronger hostile army holds, reached from the nearest of its country's own
+ * shore provinces it can march to (`steps`) by a voyage no hostile fleet stands in. An army too big for the merchant fleet splits
  * (unless not one regiment would fit); one away from the voyage's start marches there; one on it lands.
  * Undefined: no landing (it stands). Null: on its way to the voyage's start.
  */
@@ -75,17 +75,26 @@ export function landingOrder(
       weight: provinceWeight(state, rules, p.key),
     })
   }
-  targets.sort((a, b) => Number(b.capital) - Number(a.capital) || b.weight - a.weight)
+  targets.sort((a, b) => Number(b.capital) - Number(a.capital))
 
-  let best: { target: Target; from: string; zones: number } | null = null
+  type Landing = { target: Target; from: string; zones: number }
+  // Weight per zone of voyage (weight ÷ (zones + 1), compared crosswise), so a near shore beats a slightly
+  // heavier far one: with weights that follow people, ties are rare and the voyage would otherwise never count.
+  const worth = (a: Landing, b: Landing) =>
+    a.target.weight * (b.zones + 1) - b.target.weight * (a.zones + 1)
+  let best: Landing | null = null
   for (const target of targets) {
-    // Only a target as wanted as the best so far can beat it, by a shorter voyage.
-    if (best && (best.target.capital !== target.capital || best.target.weight !== target.weight))
-      break
+    // A capital first: once one is reachable, no other province can beat it.
+    if (best && best.target.capital && !target.capital) break
     for (const from of starts) {
       const path = landingPath(state, rules, country, from, target.key)
       if (path === null || hostileIn(state, country, path)) continue
-      if (best === null || path.length < best.zones) best = { target, from, zones: path.length }
+      const here = { target, from, zones: path.length }
+      const better =
+        best === null ||
+        worth(here, best) > 0 ||
+        (worth(here, best) === 0 && here.zones < best.zones)
+      if (better) best = here
       break
     }
   }

@@ -45,6 +45,7 @@ Suggested reading order: overview, world, factions, then whatever subject you ne
 | 17 | [UI and Controls](17-ui-controls.md) | Screens, faction select, map navigation, hotkeys, in-game wiki |
 | 18 | [Tech and Workflow](18-tech-workflow.md) | Tech stack (TypeScript, PixiJS, React, Electron), agentic development workflow, CI, branch rules |
 | 19 | [Modding, Content and Localization](19-modding-content-localization.md) | Content packs for the base game, expansions, scenarios and mods; localization |
+| 20 | [Update 1](20-update-1.md) | (Proposed) Play-test feedback, armies, heritage and the economy: Phases 15-17 |
 | — | [Roadmap](roadmap.md) | Development phases and what each one delivers |
 | — | [Glossary](glossary.md) | Terms used across the docs |
 | — | [Open Questions](open-questions.md) | Everything still undecided |

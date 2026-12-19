@@ -2062,7 +2062,25 @@ test('war rules load from military.json', () => {
     minDays: 10,
     cut: { engine: percent(25) },
   })
-  expect(war.weights).toEqual({ province: 1, city: 2, cityInfrastructure: 3, capital: 4 })
+  expect(war.weights).toEqual({
+    perPeople: 100_000,
+    infrastructure: percent(25),
+    perBuilding: fixed(0.5),
+    capitalTimes: 2,
+    min: fixed(0.5),
+  })
+  expect(war.support).toEqual({
+    start: fixed(100),
+    fatigue: { stability: fixed(0.2), tax: percent(0.2), fade: fixed(5) },
+    timeLoss: fixed(0.5),
+    casualtyLossPerPercent: fixed(1),
+    occupationLossPerPercent: fixed(0.1),
+    occupationDoubleAbove: fixed(50),
+    winningAt: fixed(25),
+    winningLoss: percent(50),
+    battle: fixed(1),
+    termsAt: fixed(50),
+  })
   expect(war.battlePoints).toEqual({ won: fixed(1), annihilated: fixed(3) })
   expect(war.peace).toEqual({
     opensAt: fixed(50),
@@ -2071,6 +2089,7 @@ test('war rules load from military.json', () => {
     capitulateAt: fixed(100),
     termYears: 4,
     askAgainMonths: 6,
+    provinceCostTimes: 2,
   })
   expect(war.terms).toEqual({
     reparations: { cost: fixed(15), tax: percent(10) },
@@ -2093,7 +2112,6 @@ test('war rules load from military.json', () => {
   })
   expect(war.breakawayMonths).toBe(6)
   expect(war.truceYears).toBe(5)
-  expect(war.weariness).toEqual({ afterYears: 2, perYear: fixed(5) })
 })
 
 test('historical claims load from claims.json', () => {

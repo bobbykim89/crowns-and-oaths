@@ -32,6 +32,42 @@ test("at war with no land path, an army on its own shore lands at the enemy's be
   expect(commandRefusal(s, rules, 'north', landing!)).toBeNull()
 })
 
+test('past the capital, a landing weighs a province against its voyage: a near one before a slightly heavier far one', () => {
+  // South's capital d is held by north; c is 3 zones off, g (a little heavier) 4, by far_sea beyond south_sea.
+  const r = withSeaLane((x) => {
+    for (const p of x.provinces) p.neighbors = p.neighbors.filter((n) => n !== 'd')
+    x.provinces.find((p) => p.key === 'd')!.neighbors = []
+    x.provinces.push({
+      key: 'g',
+      terrain: 'plains',
+      features: ['shore'],
+      region: 'east',
+      neighbors: [],
+      waters: ['north_sea'],
+      seaZones: ['far_sea'],
+    })
+    x.seas.push({
+      key: 'far_sea',
+      kind: 'coastal',
+      neighbors: ['south_sea'],
+      touches: ['g'],
+      water: 'north_sea',
+    })
+    const south = x.seas.find((z) => z.key === 'south_sea')!
+    south.neighbors = [...south.neighbors, 'far_sea']
+    x.start.owners.d = 'south'
+    x.start.owners.g = 'south'
+    x.start.capitals.south = 'd'
+    x.start.population.d = 10_000
+    x.start.population.g = Math.round(x.start.population.c! * 1.05)
+    x.start.infrastructure.g = x.start.infrastructure.c!
+    x.start.buildings.g = [...(x.start.buildings.c ?? [])]
+  })
+  let s = war('e', 3, r)
+  s = { ...s, provinces: { ...s.provinces, d: { ...s.provinces.d!, occupier: 'north' } } }
+  expect(landing(s, r)).toEqual({ type: 'landArmy', army: 'army-1', to: 'c' })
+})
+
 test('an army off its shore marches to its nearest shore province first', () => {
   expect(order(war('a'))).toEqual({ type: 'moveArmy', army: 'army-1', to: 'e' })
 })

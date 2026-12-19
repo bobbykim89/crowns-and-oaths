@@ -80,7 +80,6 @@ export const aiSchema = z.strictObject({
     demandAt: z.number(),
     whiteAt: z.number(),
     whiteStability: z.number(),
-    whiteYears: z.number().int().min(1),
   }),
   economy: z.strictObject({
     tax: z.strictObject({

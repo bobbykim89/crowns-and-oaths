@@ -790,7 +790,11 @@ ui:
       returns: 'Rebels left unbeaten for {months} months took {province}. It returns to {country}.'
     peace:
       title: 'Peace with {country}'
+      capitulatedTitle: '{country} capitulated'
+      youCapitulatedTitle: 'You capitulated to {country}'
+      accept: Accept
       provinces: 'We take {provinces}.'
+      theyTake: 'They take {provinces}.'
       terms: 'Terms: {terms}.'
       white: 'A white peace: nothing changes hands.'
   chronicle:
@@ -1010,6 +1014,7 @@ ui:
       rebelsBeaten: 'Rebels beaten in {province}'
       warNoClaim: War without a claim
       humiliated: Humiliated in a peace
+      warFatigue: War fatigue
     refusal:
       notOwned: Not your province
       inRevolt: Province in revolt
@@ -1149,7 +1154,20 @@ ui:
       extend: Extend
       extendTip: Extend the contract
   # War: claims, declaring war and the peace.
+  # The box under the date: one line per war the player fights.
+  warBox:
+    support: 'Support {ours} / {theirs}'
+    more: '+{count} more'
   war:
+    # War support: both leaders', ours first, in the Military panel; the enemy's in the peace dialog.
+    support: 'War support: {ours} {ourSupport} · {theirs} {theirSupport}'
+    theirSupport: 'Their war support: {support}'
+    # Last 1st's change to the player's war support, one cause per line.
+    supportCause:
+      time: 'Time {change}'
+      casualties: 'Casualties {change}'
+      occupation: 'Occupation {change}'
+      battles: 'Battles {change}'
     refusal:
       atWarWith: At war with them
       otherWar: Fighting beside them in another war
@@ -1167,7 +1185,7 @@ ui:
       leader: A side's leader can't make a separate peace
       holdsOut: The enemy holds some of your land
       wait: 'Waiting on an answer, or until {date} after a refusal'
-      notOpen: 'Needs {points} war points or a stalemate'
+      notOpen: 'Needs {points} war points, a stalled war, or their war support at {support} or lower'
       notTakeable: "{province} can't be taken"
       lastProvince: '{province} is their last province'
       tooDear: Costs more war points than we hold
@@ -1198,7 +1216,7 @@ ui:
       terms: 'Terms {change}'
       armiesStand: 'Their armies still stand {change} ({theirs} against our {ours})'
       capitalHeld: 'Their capital is held {change}'
-      weariness: 'War weariness {change}'
+      lowSupport: 'Their war support is low {change}'
     capitulates: 'War points at 100: they capitulate'
     stalled: 'The war has stalled: they accept peace with no terms'
     # A peace term's name.

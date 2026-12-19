@@ -1,7 +1,8 @@
+import { supportAtPeace } from './war-fatigue'
 import { conquestShare, enslave } from './slaves'
 import { recordWarEnd } from './records'
 import { addGold } from './economy-state'
-import { mul, mulWide, type Fixed } from './fixed'
+import { mul, mulWide, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
 import { sendHome } from './military-day'
@@ -29,6 +30,9 @@ import { isStalemate, provinceValue, warPoints } from './war-points'
 // Peace: what an offer costs, how the enemy answers it (the factors, capitulation, the stalemate), and the
 // peace itself: provinces ceded, terms started, everything the war held ended. Plus the reparations each 1st.
 
+/** 100 war points. */
+const HUNDRED: Fixed = 100_000_000
+
 export interface PeaceOffer {
   /** The war's id. */
   war: string
@@ -36,10 +40,10 @@ export interface PeaceOffer {
   terms: readonly PeaceTermId[]
 }
 
-export type PeaceFactor = 'warPoints' | 'terms' | 'armiesStand' | 'capitalHeld' | 'weariness'
+export type PeaceFactor = 'warPoints' | 'terms' | 'armiesStand' | 'capitalHeld' | 'lowSupport'
 
 export interface PeaceAnswer {
-  /** Each in Fixed points; armiesStand, capitalHeld and weariness only when they apply. */
+  /** Each in Fixed points; armiesStand, capitalHeld and lowSupport only when they apply. */
   factors: readonly { factor: PeaceFactor; value: Fixed }[]
   total: Fixed
   accepts: boolean
@@ -64,11 +68,21 @@ function termCost(rules: GameRules, term: PeaceTermId): Fixed {
   }
 }
 
-/** The war points an offer costs: each province's value plus each term's cost (return captives costs 0). */
+/** The war points taking `province` costs in a peace: `provinceCostTimes` × its value. */
+export function provinceCost(
+  state: GameState,
+  rules: GameRules,
+  war: War,
+  province: string,
+): Fixed {
+  return provinceValue(state, rules, war, province) * rules.military.war.peace.provinceCostTimes
+}
+
+/** The war points an offer costs: each province's cost plus each term's cost (return captives costs 0). */
 export function offerCost(state: GameState, rules: GameRules, offer: PeaceOffer): Fixed {
   const war = warById(state, offer.war)
   let cost = 0
-  if (war) for (const p of offer.provinces) cost += provinceValue(state, rules, war, p)
+  if (war) for (const p of offer.provinces) cost += provinceCost(state, rules, war, p)
   for (const t of offer.terms) cost += termCost(rules, t)
   return cost
 }
@@ -97,11 +111,15 @@ export function pointsFor(state: GameState, rules: GameRules, war: War, side: Wa
   return side === 'attackers' ? total : -total
 }
 
-/** War weariness: `perYear` for each full year `war` has run beyond `afterYears`. */
-export function wearinessOf(state: GameState, rules: GameRules, war: War): Fixed {
-  const { afterYears, perYear } = rules.military.war.weariness
-  const years = Math.floor((state.day - war.since) / monthsToDays(rules, 12))
-  return perYear * Math.max(0, years - afterYears)
+/** `side`'s points in `war` for a peace: 100 against a side that capitulated, otherwise its war points. */
+export function peacePoints(state: GameState, rules: GameRules, war: War, side: WarSide): Fixed {
+  return war.capitulated === otherSideOf(side) ? HUNDRED : pointsFor(state, rules, war, side)
+}
+
+/** How much the asked side's leader wants peace: (100 − its war support) ÷ 4, so 0 at full support. */
+export function lowSupportOf(state: GameState, war: War, asked: WarSide): Fixed {
+  const support = state.countries[leaderOf(war, asked)]?.support.value ?? HUNDRED
+  return roundDiv(HUNDRED - support, 4)
 }
 
 /** An offer of peace with no provinces and no terms: always offerable. */
@@ -128,7 +146,7 @@ export function peaceAnswer(
   const side = war ? sideIn(war, offerer) : null
   if (!war || side === null) return NO_ANSWER
   const other = otherSideOf(side)
-  const points = pointsFor(state, rules, war, side)
+  const points = peacePoints(state, rules, war, side)
   const cost = offerCost(state, rules, offer)
   const ours = sideSoldiers(state, war, side)
   const theirs = sideSoldiers(state, war, other)
@@ -144,8 +162,8 @@ export function peaceAnswer(
   if (holder != null && sideIn(war, holder) === side) {
     factors.push({ factor: 'capitalHeld', value: acceptance.capitalHeld })
   }
-  const weariness = wearinessOf(state, rules, war)
-  if (weariness > 0) factors.push({ factor: 'weariness', value: weariness })
+  const lowSupport = lowSupportOf(state, war, other)
+  if (lowSupport > 0) factors.push({ factor: 'lowSupport', value: lowSupport })
   const total = factors.reduce((sum, f) => sum + f.value, 0)
   const soldiers = { ours, theirs }
   if (total >= 0) return { factors, total, accepts: true, how: 'factors', soldiers }
@@ -336,12 +354,14 @@ export function endWar(state: GameState, rules: GameRules, id: string): GameStat
   const war = warById(state, id)
   if (!war) return state
   const s = withoutWar(state, id)
-  return withFightingEnded(s, rules, (a, b) => {
+  const ended = withFightingEnded(s, rules, (a, b) => {
     if (a === null || b === null) return false
     const sa = sideIn(war, a)
     const sb = sideIn(war, b)
     return sa !== null && sb !== null && sa !== sb && !atWar(s, a, b)
   })
+  // Those with no war left are back at full support, what they lost now war fatigue.
+  return supportAtPeace(ended, rules, [...war.sides.attackers, ...war.sides.defenders])
 }
 
 /** Claims between a country of `a` and one of `b`, either way, gone. */
@@ -380,6 +400,7 @@ export function separatePeace(
   })
   s = withoutClaimsAcross(s, [leaver], enemies)
   s = withTruces(s, rules, [leaver], enemies)
+  s = supportAtPeace(s, rules, [leaver])
   const entry = { kind: 'separatePeace' as const, leaver, with: leaderOf(war, otherSideOf(side)) }
   // The player hears of it unless they left, or let the leaver go themselves.
   if (s.player === leaver || s.player === entry.with) return withLog(s, rules, entry)
@@ -492,6 +513,10 @@ export function makePeace(
     with: leaderOf(war, otherSideOf(mine)),
     provinces: [...offer.provinces],
     terms: [...offer.terms],
+    ...(mine !== side && !isWhitePeace(offer) ? { lost: true as const } : {}),
+    ...(war.capitulated !== undefined
+      ? { capitulated: war.capitulated === mine ? ('us' as const) : ('them' as const) }
+      : {}),
   })
 }
 
