@@ -1,6 +1,7 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { colonyMove } from './ai-colonies'
+import { integrationMove } from './ai-integration'
 import { diplomacyMove } from './ai-diplomacy'
 import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
@@ -151,6 +152,7 @@ const ONE_EACH: readonly OneStep[] = [
   diplomacyMove,
   decisionMove,
   colonyMove,
+  integrationMove,
   routeMove,
   buildMove,
   advisorMove,
