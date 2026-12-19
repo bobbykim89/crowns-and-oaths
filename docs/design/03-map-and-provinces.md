@@ -152,6 +152,10 @@ stability and no recruiting. A country that loses its capital moves it to its be
 core first, then infrastructure 3+, then the most people). See
 [Battle and War](11-battle-and-war.md#as-built-in-phase-9c).
 
+**As built in Phase 15b:** a non-core no longer becomes a core by itself. 5 years after it changed hands its
+owner can integrate it for gold and months by its people (a province of 150,000: 75 gold, 18 months), paused
+while it is occupied or in revolt. See [Battle and War](11-battle-and-war.md#as-built-in-phase-15b).
+
 ## The New World
 
 A land something like Australia, across the sea from Leon.

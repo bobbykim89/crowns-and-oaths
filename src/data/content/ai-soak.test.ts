@@ -84,6 +84,9 @@ interface Run {
   meterActed: Set<string>
   /** The first day Leon had a colony site of its own (exploring or later). */
   leonExplored: number | null
+  /** Integrations started, and those completed (a core with the same owner), over the run. */
+  integrationsStarted: number
+  integrationsDone: number
 }
 
 /** `years` of the base game from `seed`, every war's start and end noted. */
@@ -122,9 +125,18 @@ function run(seed: number, years: number): Run {
     return rules.decisions.some((d) => whoMatches(rules, d.who, c) && steers(c, d.id))
   })
   let leonExplored: number | null = null
+  let integrationsStarted = 0
+  let integrationsDone = 0
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
+    for (const [key, was] of Object.entries(before.provinces)) {
+      const now = state.provinces[key]!
+      if (!was.conquest?.integration && now.conquest?.integration) integrationsStarted++
+      if (was.conquest?.integration && now.conquest === null && now.owner === was.owner) {
+        integrationsDone++
+      }
+    }
     for (const war of state.war.wars) {
       if (wars.has(war.id)) continue
       wars.set(war.id, {
@@ -250,6 +262,9 @@ function run(seed: number, years: number): Run {
   console.log(
     `seed ${seed}: ${early.length} wars in ${Math.min(20, years)} years, ${kushOnKush} Kush on Kush`,
   )
+  console.log(
+    `seed ${seed}: ${integrationsStarted} integrations started, ${integrationsDone} completed`,
+  )
   return {
     start,
     state,
@@ -268,6 +283,8 @@ function run(seed: number, years: number): Run {
     meterDanger,
     meterActed,
     leonExplored,
+    integrationsStarted,
+    integrationsDone,
   }
 }
 

@@ -101,24 +101,24 @@ for setting up a new government there and trying to assimilate its people.
 
 - A **core** fully belongs to its owner. Every starting province is a core, and so is a colony when it is settled.
   A province taken in a peace, or one that breaks away to a new owner, is a **non-core**.
-- **(Proposed)** **Non-core penalties** stay as built in Phase 9c (tuning values): **−50% tax**, **half** its people
+- **Non-core penalties** stay as built in Phase 9c (tuning values): **−50% tax**, **half** its people
   count toward manpower, **−10 local stability**, and **no recruiting**.
-- **(Proposed)** **When:** integration can start **5 years** after the province was taken (tuning value). The
+- **When:** integration can start **5 years** after the province was taken (tuning value). The
   automatic core after 10 years is removed.
-- **(Proposed)** **Cost and time:** **1 gold per 2,000 people**, at least 25, paid when it starts; it takes **12
+- **Cost and time:** **1 gold per 2,000 people**, at least 25, paid when it starts; it takes **12
   months + 1 month per 25,000 people** (a province of 150,000: 75 gold and 18 months). The penalties last until
   it completes.
-- **(Proposed)** **Interruptions:** it pauses while the province is occupied by an enemy or held by rebels, and is
+- **Interruptions:** it pauses while the province is occupied by an enemy or held by rebels, and is
   cancelled with no refund if the province is lost. The player can cancel it, also with no refund. There is no
   limit on how many run at once beyond the gold.
 - **Shortcuts stay as built:** a province returned to the country it was taken from becomes a core at once; so do
-  the provinces of a Kush region its owner holds whole, and Aravell after Reclaim Aravell. **(Proposed)** Seirone's
+  the provinces of a Kush region its owner holds whole, and Aravell after Reclaim Aravell. Seirone's
   Exiles event ("Aravell conquests core in 5 years") becomes: Aravell provinces can start integrating at once.
-- **(Proposed)** **On screen:** the province's Overview tab says "Not a core" with the penalties in its tooltip,
+- **On screen:** the province's Overview tab says "Not a core" with the penalties in its tooltip,
   and an **Integrate** button with its cost and time, greyed with the reason ("Can start in 3 years", "Not
   enough gold", "Occupied"). While it runs: "Integrating: 7 of 18 months" and a Cancel button. The Economy panel
   lists the country's non-cores. The wiki's "Cores" article is rewritten.
-- **(Proposed)** **The AI** integrates its non-cores when it can afford the gold above its reserve, the most
+- **The AI** integrates its non-cores when it can afford the gold above its reserve, the most
   populous first.
 
 ### The war-points box
