@@ -1071,6 +1071,20 @@ test('while the peace dialog is open, other map clicks and counters do nothing',
   expect(screen.queryByTestId('peace-dialog')).toBeNull()
 })
 
+test("while the peace dialog is open, the province panel's close button still closes it", () => {
+  renderApp({ content: { ...content, map: warMap }, startGame: holdingHengara() })
+  clickProvince(16)
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  act(() => {
+    fireEvent.click(within(screen.getByTestId('province-panel')).getByText('×'))
+  })
+  expect(screen.queryByTestId('province-panel')).toBeNull()
+  expect(screen.getByTestId('peace-dialog')).toBeTruthy()
+})
+
 test("a capitulated enemy's peace dialog ticks provinces from its rows and the map", () => {
   const g = holdingHengara()
   const owed = {

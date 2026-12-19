@@ -920,7 +920,7 @@ export function App({
                   shipyard={shipyardView(game, content.rules, content.text, player, selected.key)}
                   port={militaryPortView(game, content.rules, content.text, player, selected.key)}
                   colony={colonyView(game, content.rules, content.text, player, selected.key)}
-                  onClose={() => handleProvinceClick(null)}
+                  onClose={() => dispatch({ type: 'select', provinceId: null })}
                   onCommand={(command) => apply(player, command)}
                   onCancelIntegration={(province, confirm) => setCancelling({ province, confirm })}
                   own={selectedOwner === player && selected.kind === 'land'}
