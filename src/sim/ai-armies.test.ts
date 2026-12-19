@@ -340,23 +340,27 @@ test('in peace the AI recruits only while a rival it can reach by land is strong
   expect(recruits(far, island)).toEqual([])
 })
 
-test('the AI recruits only what keeps its upkeep within the budget', () => {
-  // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit.
+test('the AI recruits only what keeps its upkeep within the budget; at peace no base unit', () => {
+  // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit, but only at war.
   const s = menaced(
     manned(setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100)), 'south'),
   )
-  const units = recruitMoves(s, rules, 'south')
-    .filter((m) => m.type === 'recruit')
-    .map((m) => (m.type === 'recruit' ? m.unit : ''))
-  expect(units).toEqual(['levy', 'levy'])
+  const units = (state: GameState) =>
+    recruitMoves(state, rules, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  expect(units(s)).toEqual([])
+  // At war: with 21 gold a spear would leave less than 6 months of its upkeep; one levy fits.
+  const poor = setStock(withWar(s, ['south'], ['north']), 'south', 'gold', fixed(21))
+  expect(units(poor)).toEqual(['levy'])
 })
 
 test('the AI plans each recruit against what the ones before it used up', () => {
   // Thralls give the most strength for their gold, but c holds slaves for one regiment only.
   const thrallRules = withRules((r) => {
+    // A standing unit, so it is raised at peace too.
     r.military.units.push({
       ...r.military.units[0]!,
       id: 'thrall',
+      class: 'lightInfantry',
       attack: fixed(10),
       defense: fixed(10),
       fromSlaves: true,
@@ -497,7 +501,12 @@ function masters(grip: number): { r: GameRules; s: GameState } {
 test('Aidmir recruits no Slave Infantry while its legitimacy is low', () => {
   const units = (grip: number, lowest = grip) => {
     const { r, s } = masters(grip)
-    const low = withRegionValue(s, 'north', 'grip', 'r1', fixed(lowest))
+    // At war, so its base units (thralls) may be raised at all.
+    const low = withWar(
+      withRegionValue(s, 'north', 'grip', 'r1', fixed(lowest)),
+      ['north'],
+      ['south'],
+    )
     return recruitMoves(low, r, 'north').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
   }
   // At 60 thralls give the most strength for their gold, as before.

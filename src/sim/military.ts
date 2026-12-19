@@ -9,6 +9,7 @@ import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
 import { researchBonus } from './research'
 import { isActive } from './trade'
+import { inAnyWar } from './war'
 
 // Armies, the regiments training for them, and commanders: the military's state, and the rules every
 // military command and day asks about.
@@ -263,6 +264,14 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
   params,
 })
 
+/**
+ * Whether `country`'s base units are called up: it fights a war, or a great revolt against it is under way.
+ * Rebels in a province of its own are no war.
+ */
+export function mobilized(state: GameState, country: string): boolean {
+  return inAnyWar(state, country) || state.greatRevolts.some((r) => r.country === country)
+}
+
 /** Whether `unit` is a mercenary for `country`: hired on a contract, unless the country is its home. */
 export function mercenaryFor(country: string, unit: UnitRules): boolean {
   return unit.mercenary !== null && !unit.home.includes(country)
@@ -311,6 +320,9 @@ export function recruitProblem(
   if (mercenaryFor(country, type)) return refuse('ui.military.refusal.mercenary')
   const gated = unitGateProblem(state, rules, country, unit)
   if (gated) return gated
+  if (type.class === 'base' && !mobilized(state, country)) {
+    return refuse('ui.military.refusal.peace')
+  }
   const needs = type.needsRouteWithRoster
   if (needs !== null && !hasRouteWithRoster(state, rules, country, needs)) {
     return refuse('ui.military.refusal.needsRoute', { roster: needs })

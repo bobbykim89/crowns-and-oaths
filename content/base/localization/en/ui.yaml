@@ -1041,6 +1041,7 @@ ui:
       notOwned: Not your province
       inRevolt: Province in revolt
       notCore: 'Not a core: recruits only come from cores'
+      peace: Only in a war or a great revolt
       occupied: Occupied by the enemy
       inBattle: In battle
       retreating: Retreating

@@ -248,6 +248,14 @@ test('Recruit lists the roster with costs; a greyed unit says why', () => {
   expect(recruitOptions(g, rules, 'seirone', player, text)).toBeNull()
 })
 
+test('at peace the Recruit list greys base units: only in a war or a great revolt', () => {
+  const options = recruitOptions(rich(start()), rules, 'leon', player, text)!
+  expect(options.find((o) => o.unit === 'levy_farmers')!.refusal).toBe(
+    'Only in a war or a great revolt',
+  )
+  expect(options.find((o) => o.unit === 'pikemen')!.refusal).toBeNull()
+})
+
 test("a recruit option's tooltip names the unit's shape", () => {
   const options = recruitOptions(start(), rules, 'leon', player, text)!
   const lines = (unit: string) => options.find((o) => o.unit === unit)!.tooltip.split('\n')

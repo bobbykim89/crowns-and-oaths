@@ -1018,6 +1018,7 @@ export const UI_TEXT = {
   warStalled: 'ui.war.stalled',
   militaryNotInRoster: 'ui.military.refusal.notInRoster',
   militaryMercenary: 'ui.military.refusal.mercenary',
+  militaryRefusalPeace: 'ui.military.refusal.peace',
   militaryGold: 'ui.military.refusal.gold',
   militaryEquipment: 'ui.military.refusal.equipment',
   militaryManpower: 'ui.military.refusal.manpower',
