@@ -939,6 +939,15 @@ kbd {
   display: none;
 }
 
+/* A side panel covers the right edge (its width, padding and border), so the cards step left of it. */
+.side-panel ~ .news-cards {
+  right: 405px;
+}
+
+.side-panel.wiki-panel ~ .news-cards {
+  right: 805px;
+}
+
 .news-card {
   padding: 8px 10px;
   border-width: 1px;

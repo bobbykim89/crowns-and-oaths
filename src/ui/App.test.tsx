@@ -1055,7 +1055,9 @@ test('while the peace dialog is open, the map shows the takeable provinces and a
 
 test('while the peace dialog is open, other map clicks and counters do nothing', () => {
   const player = content.defaultCountry
-  const g = addArmy(holdingHengara(), content.rules, 'army-1', player, 'hengara', ['militia'])
+  // The army stands at home, which can't be taken.
+  const home = Object.entries(holdingHengara().provinces).find(([, p]) => p.owner === player)![0]
+  const g = addArmy(holdingHengara(), content.rules, 'army-1', player, home, ['militia'])
   renderApp({ content: { ...content, map: warMap }, startGame: g })
   press('panel.military')
   act(() => {
@@ -1070,6 +1072,27 @@ test('while the peace dialog is open, other map clicks and counters do nothing',
   expect(screen.getByTestId('peace-dialog')).toBeTruthy()
   press('menu.escape')
   expect(screen.queryByTestId('peace-dialog')).toBeNull()
+})
+
+test('while the peace dialog is open, a counter on a takeable province ticks it, and Space keeps time stopped', () => {
+  const player = content.defaultCountry
+  const armed = addArmy(holdingHengara(), content.rules, 'army-1', player, 'hengara', ['militia'])
+  // No notice waiting, so only the dialog could hold the clock.
+  const here = armed.countries[player]!
+  const g = { ...armed, countries: { ...armed.countries, [player]: { ...here, pending: [] } } }
+  const f = manualFrames()
+  renderApp({ content: { ...content, map: warMap }, startGame: g, frames: f.source })
+  press('panel.military')
+  act(() => {
+    fireEvent.click(screen.getByTestId('military-make-peace'))
+  })
+  act(() => mapProps.onArmyClick('army-1'))
+  expect(screen.getByTestId('peace-province-hengara').getAttribute('aria-pressed')).toBe('true')
+  expect(screen.queryByTestId('army-panel')).toBeNull()
+  const before = date()
+  press('speed.pause')
+  for (let i = 0; i < 12; i++) f.advance(0.25) // three days at x1, were the clock running
+  expect(date()).toBe(before)
 })
 
 test("while the peace dialog is open, the province panel's close button still closes it", () => {

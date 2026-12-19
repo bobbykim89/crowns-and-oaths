@@ -273,7 +273,10 @@ export function uiReducer(state: UiState, event: UiEvent): UiState {
   if (speed) return withSpeed(state, speed)
   if (action === 'speed.up') return withSpeed(state, Math.min(5, state.speed + 1) as Speed)
   if (action === 'speed.down') return withSpeed(state, Math.max(1, state.speed - 1) as Speed)
-  if (action === 'speed.pause') return { ...state, paused: !state.paused }
+  // The peace dialog keeps the clock stopped: Space and Play wait until it closes.
+  if (action === 'speed.pause') {
+    return state.peaceWar !== null ? state : { ...state, paused: !state.paused }
+  }
 
   return state
 }

@@ -676,17 +676,30 @@ export function App({
           : handleNavalBattleClick(battle),
     [pickUnder, handleNavalBattleClick],
   )
+  // While the peace dialog is open, a counter on a province that can be taken ticks it, as the province would:
+  // the army that took it stands where the player clicks.
+  const peaceTickUnder = useCallback((province: string | undefined) => {
+    if (province !== undefined && peaceRef.current?.includes(province)) {
+      dispatch({ type: 'peaceToggle', province })
+    }
+  }, [])
   const mapArmyClick = useCallback(
     (army: string) => {
-      if (!stateRef.current.picking && peaceRef.current === null) handleArmyClick(army)
+      if (peaceRef.current !== null) {
+        return peaceTickUnder(gameRef.current.military.armies[army]?.province)
+      }
+      if (!stateRef.current.picking) handleArmyClick(army)
     },
-    [handleArmyClick],
+    [handleArmyClick, peaceTickUnder],
   )
   const mapBattleClick = useCallback(
     (battle: string) => {
-      if (!stateRef.current.picking && peaceRef.current === null) handleBattleClick(battle)
+      if (peaceRef.current !== null) {
+        return peaceTickUnder(gameRef.current.military.battles[battle]?.province)
+      }
+      if (!stateRef.current.picking) handleBattleClick(battle)
     },
-    [handleBattleClick],
+    [handleBattleClick, peaceTickUnder],
   )
   // The counter under the mouse, and the window point under it where its tooltip shows.
   const [counterHover, setCounterHover] = useState<{ id: string; x: number; y: number } | null>(
@@ -813,7 +826,7 @@ export function App({
               held={held}
               onAction={handleAction}
             />
-            <main className="map-area" ref={mapAreaRef}>
+            <main className="map-area" ref={mapAreaRef} data-drag-area>
               <MapComponent
                 map={map}
                 home={home}

@@ -50,3 +50,16 @@ test('news from abroad is a card that closes by itself without stopping the cloc
   await expect(card).toBeVisible()
   await expect(card).toHaveCount(0, { timeout: 15_000 })
 })
+
+test('news cards step left of an open side panel', async () => {
+  await hook('setAi', false)
+  await page.keyboard.press('t')
+  const panel = page.locator('.side-panel')
+  await expect(panel).toBeVisible()
+  await hook('declare', 'aidmir', 'mercia')
+  const stack = page.getByTestId('news-cards')
+  await expect(page.getByTestId('news-card')).toBeVisible()
+  const panelBox = (await panel.boundingBox())!
+  const stackBox = (await stack.boundingBox())!
+  expect(stackBox.x + stackBox.width).toBeLessThanOrEqual(panelBox.x)
+})

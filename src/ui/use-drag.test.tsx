@@ -46,3 +46,35 @@ test('a button in the handle still clicks, unless the press dragged', () => {
   expect(clicks).toBe(1)
   expect(screen.getByTestId('box').style.translate).toMatch(/^40px( 0px)?$/)
 })
+
+// The map area is 400 × 300 at the window's corner; the handle starts at (100, 100), 50 × 20.
+const rect = (left: number, top: number, width: number, height: number) =>
+  ({
+    left,
+    top,
+    width,
+    height,
+    right: left + width,
+    bottom: top + height,
+    x: left,
+    y: top,
+  }) as DOMRect
+function renderInArea() {
+  render(
+    <div data-testid="area" data-drag-area>
+      <Box />
+    </div>,
+  )
+  screen.getByTestId('area').getBoundingClientRect = () => rect(0, 0, 400, 300)
+  screen.getByTestId('handle').getBoundingClientRect = () => rect(100, 100, 50, 20)
+}
+
+test('the handle stays inside its drag area, so nothing is dragged out of reach', () => {
+  renderInArea()
+  drag(screen.getByTestId('handle'), 900, 900)
+  expect(screen.getByTestId('box').style.translate).toBe('250px 180px')
+  cleanup()
+  renderInArea()
+  drag(screen.getByTestId('handle'), -900, -900)
+  expect(screen.getByTestId('box').style.translate).toBe('-100px -100px')
+})
