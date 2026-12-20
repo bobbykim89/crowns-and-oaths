@@ -750,6 +750,24 @@ test('replacements of a locked ship wait for research', () => {
   expect(replacements(days(researched, 1)).map((o) => o.type)).toEqual(['galleon'])
 })
 
+test('a locked target taken over can be stepped down, never up', () => {
+  const s0 = port()
+  const targets = { e: { caravel: 0, carrack: 0, galley: 0, galleon: 3 } }
+  const locked = { ...s0, navy: { ...s0.navy, targets } }
+  const target = (count: number): Command => ({
+    type: 'setShipTarget',
+    port: 'e',
+    ship: 'galleon',
+    count,
+  })
+  expect(commandRefusal(locked, rules, 'north', target(2))).toBeNull()
+  expect(commandRefusal(locked, rules, 'north', target(3))).toBeNull()
+  expect(commandRefusal(locked, rules, 'north', target(4))).toEqual({
+    reason: 'ui.navy.refusal.needsResearch',
+    params: { project: 'galleons' },
+  })
+})
+
 test('no shipyard here: the port waits with its reason', () => {
   let s = withCargo(withMilitaryPort(newGame(rules, 1, 'north'), 'e'), 'north', 4)
   s = setStock(s, 'north', 'gold', fixed(1000))

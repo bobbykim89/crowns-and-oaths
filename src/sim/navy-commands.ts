@@ -465,7 +465,9 @@ export function navyCommandRefusal(
       const fits =
         Number.isInteger(count) && count >= 0 && count <= portCapacity(state, rules, country)
       if (!fits || !SHIP_TYPES.includes(command.ship)) return refuse('ui.navy.refusal.badTarget')
-      return count > 0 ? lockedProblem(state, rules, country, command.ship) : null
+      // A locked type's target may only fall (one taken with a port steps down to 0); raising it needs research.
+      const was = state.navy.targets[command.port]?.[command.ship] ?? 0
+      return count > was ? lockedProblem(state, rules, country, command.ship) : null
     }
     case 'setHomePort': {
       const fleet = state.navy.fleets[command.fleet]
