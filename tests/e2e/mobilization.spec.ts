@@ -29,6 +29,8 @@ async function pause(): Promise<void> {
 }
 
 test('militia raised for a war go home at the peace', async () => {
+  // A month at x5 runs slowly on CI's software-rendered screen.
+  test.setTimeout(90_000)
   // Seirone at war with Aidmir, through the e2e build's hook.
   await page.waitForFunction(() => '__e2eGame' in globalThis)
   await page.evaluate(() =>
