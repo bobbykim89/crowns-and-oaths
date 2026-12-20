@@ -4,6 +4,7 @@ import { outsideEconomy } from './economy-state'
 import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { factionBonus } from './meters'
+import { heritageBonus } from './heritage-rules'
 import { shipOf, type ShipType } from './navy-rules'
 import { buildingWorks, controllerOf, ownedBy } from './ownership'
 import {
@@ -158,7 +159,10 @@ export function fortressIn(
   return best
 }
 
-/** The days a ship of `type` takes `country`'s shipyards: its days ÷ (1 + shipyard speed), rounded up. */
+/**
+ * The days a ship of `type` takes `country`'s shipyards: its days × (1 + its heritage's `ship.days`) ÷ (1 +
+ * shipyard speed), rounded up.
+ */
 export function shipDays(
   state: GameState,
   rules: GameRules,
@@ -166,7 +170,8 @@ export function shipDays(
   type: ShipType,
 ): number {
   const speed = researchBonus(state, rules, country, 'shipyard.speed')
-  return Math.ceil((shipOf(rules, type).cost.days * ONE) / (ONE + speed))
+  const days = shipOf(rules, type).cost.days * (ONE + heritageBonus(rules, country, 'ship.days'))
+  return Math.ceil(days / (ONE + speed))
 }
 
 /** `amounts` summed with each after the first worth `further` of the one before. */

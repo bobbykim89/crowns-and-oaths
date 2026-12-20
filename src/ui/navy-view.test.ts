@@ -18,6 +18,7 @@ import {
   setStock,
   withBuildings,
   withFinishedResearch,
+  withHeritage,
   withResearchBonuses,
 } from '../sim/test-rules'
 import { militaryPortView, navyPanelView, shipyardView } from './navy-view'
@@ -220,4 +221,18 @@ test('a raid on a shore at peace says what it costs in relations', () => {
   const theirs = { ...op, country: 'seirone' }
   const seirone = { ...g, player: 'seirone', navy: { ...g.navy, operations: { [op.id]: theirs } } }
   expect(navyPanelView(seirone, rules, text, 'seirone').operations[0]!.note).toBe(null)
+})
+
+test('Island Nation: the shipyard and the military port show the cut price and days', () => {
+  const island = withHeritage(rules, player, [
+    { stat: 'ship.cost', amount: percent(-10), regions: null },
+    { stat: 'ship.days', amount: percent(-10), regions: null },
+  ])
+  const g = start()
+  expect(shipyardView(g, island, text, player, 'torvik')!.build[0]!.label).toBe(
+    'Caravel: 18 gold, 9 goods, 81 days',
+  )
+  expect(militaryPortView(g, island, text, player, 'torvik')!.refit[0]!.label).toBe(
+    'Refit a cargo caravel as a warship: 100 crew, 5 equipment, 27 days',
+  )
 })

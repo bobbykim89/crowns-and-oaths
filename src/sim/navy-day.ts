@@ -373,7 +373,7 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
         waiting = 'ui.navy.waiting.noShipyard'
         break
       }
-      const cost = orderCost(rules, type, true)
+      const cost = orderCost(rules, owner, type, true)
       const problem = fullProblem(s, rules, port) ?? costProblem(s, owner, cost)
       if (problem) {
         waiting ??= problem.reason.replace('ui.navy.refusal.', 'ui.navy.waiting.')
