@@ -716,7 +716,7 @@ export function recruitOptions(
     .map((id) => rules.military.units.find((u) => u.id === id))
     .filter((u): u is UnitRules => u !== undefined && !mercenaryFor(player, u))
     .map((u) => {
-      const cost = recruitCost(rules, u.id)
+      const cost = recruitCost(rules, player, u.id)
       const gold = short(text, toNumber(cost.gold))
       const lines = [
         t(UI_TEXT.militaryStats, {

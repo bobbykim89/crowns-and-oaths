@@ -5,6 +5,7 @@ import { mul, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { foodShort, unitOf, type Army } from './military'
 import { capitalOf, controllerOf, ownedBy } from './ownership'
+import { heritageBonus } from './heritage-rules'
 import { atWar } from './war'
 
 // Where armies may go and how long it takes: each province's days from the army's slowest regiment there,
@@ -100,10 +101,17 @@ export function armyMobility(
   return Math.max(SLOWEST, mul(mul(mul(slowest, ONE + bonus), ONE - shortage), ONE + coal))
 }
 
-/** Whole days to enter `province`: ceil(daysBase × terrain cost ÷ mobility). */
+/**
+ * Whole days to enter `province`: ceil(daysBase × terrain cost ÷ mobility), the cost × (1 + the army's
+ * heritage's `army.terrainCost`) but never cut below plains'.
+ */
 export function stepDays(state: GameState, rules: GameRules, army: Army, province: string): number {
   const here = indexOf(rules).get(province)?.province
-  const cost = (here && rules.military.movement.terrainCost[here.terrain]) ?? ONE
+  const table = rules.military.movement.terrainCost
+  const listed = (here && table[here.terrain]) ?? ONE
+  const floor = Math.min(listed, table.plains ?? ONE)
+  const cut = mul(listed, ONE + heritageBonus(rules, army.country, 'army.terrainCost'))
+  const cost = Math.max(floor, cut)
   const work = rules.military.movement.daysBase * cost
   const mobility = armyMobility(state, rules, army, province)
   return Math.floor((work + mobility - 1) / mobility)

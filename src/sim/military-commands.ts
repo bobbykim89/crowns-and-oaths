@@ -368,7 +368,7 @@ export function applyMilitaryCommand(
   switch (command.type) {
     case 'recruit': {
       const id = `training-${state.military.nextId}`
-      const cost = recruitCost(rules, command.unit)
+      const cost = recruitCost(rules, country, command.unit)
       // Raising it moves a meter at once: Slave Infantry costs its region's legitimacy.
       const moves = unitOf(rules, command.unit).onRecruit
       const region = rules.provinces.find((p) => p.key === command.province)?.region ?? null
@@ -406,14 +406,18 @@ export function applyMilitaryCommand(
     case 'cancelTraining': {
       const training = state.military.training.find((t) => t.id === command.training)!
       // Its slaves go back to its province only while the country still holds it.
-      const slaves = recruitCost(rules, training.unit).slaves
+      const slaves = recruitCost(rules, country, training.unit).slaves
       const held = state.provinces[training.province]?.owner === country
       const s = held ? addSlaves(state, training.province, slaves) : state
       return {
         ...s,
         countries: {
           ...s.countries,
-          [country]: payRecruit(here, refundCost(here, recruitCost(rules, training.unit)), -1),
+          [country]: payRecruit(
+            here,
+            refundCost(here, recruitCost(rules, country, training.unit)),
+            -1,
+          ),
         },
         military: {
           ...s.military,

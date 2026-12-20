@@ -1082,6 +1082,7 @@ export const UI_TEXT = {
   battleCauseUnits: 'ui.battle.cause.units',
   battleCauseTerrain: 'ui.battle.cause.terrain',
   battleCauseMatchups: 'ui.battle.cause.matchups',
+  battleCauseHeritage: 'ui.battle.cause.heritage',
   battleCauseLanding: 'ui.battle.cause.landing',
   battleCauseMorale: 'ui.battle.cause.morale',
   battleCauseArchers: 'ui.battle.cause.archers',

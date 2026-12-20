@@ -9,6 +9,7 @@ import {
   testRules,
   treaty,
   withProvince,
+  withHeritage,
   withRules,
   withTreaty,
   withWar,
@@ -184,4 +185,31 @@ test('a beaten army retreats to land its side holds, not to an occupied province
   expect(retreatTarget(s, rules, army, 'd')).toBe('a')
   // a held by south: the nearest land north holds is b, through a.
   expect(retreatTarget(withProvince(s, 'a', { occupier: 'south' }), rules, army, 'd')).toBe('b')
+})
+
+test('Explorers: terrain movement costs 10% less, never below plains', () => {
+  // A spear at mobility 1, so the days are 50 × the terrain cost.
+  const slow = (edit: (r: GameRules) => void = () => {}) =>
+    withRules((r) => {
+      r.military.units.find((u) => u.id === 'spear')!.mobility = fixed(1)
+      edit(r)
+    })
+  const explorers = (r: GameRules) =>
+    withHeritage(r, 'north', [{ stat: 'army.terrainCost', amount: percent(-10), regions: null }])
+  const days = (r: GameRules, to: string) => stepDays(game(r), r, army(['spear']), to)
+  // Hills 1.5: 75 days, and 1.35: ⌈67.5⌉ = 68.
+  expect(days(slow(), 'b')).toBe(75)
+  expect(days(explorers(slow()), 'b')).toBe(68)
+  // Mountains 2: 100, and 1.8: 90.
+  const mountains = slow((r) => {
+    r.provinces.find((p) => p.key === 'b')!.terrain = 'mountains'
+  })
+  expect(days(mountains, 'b')).toBe(100)
+  expect(days(explorers(mountains), 'b')).toBe(90)
+  // Plains never go below plains; a terrain with no cost listed stays at 50 too.
+  expect(days(explorers(slow()), 'a')).toBe(50)
+  const unlisted = slow((r) => {
+    r.provinces.find((p) => p.key === 'a')!.terrain = 'swamp'
+  })
+  expect(days(explorers(unlisted), 'a')).toBe(50)
 })

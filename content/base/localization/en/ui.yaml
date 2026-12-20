@@ -1281,6 +1281,7 @@ ui:
       units: 'Units {value}'
       terrain: 'Terrain {percent}'
       matchups: 'Matchups {percent}'
+      heritage: 'Heritage {percent}'
       landing: 'Landing {percent}'
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'

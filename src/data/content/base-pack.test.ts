@@ -1598,7 +1598,7 @@ test('home units are ordinary at home and mercenaries elsewhere', () => {
   ).toBeNull()
   expect(recruitProblem(g, rules, 'eccitia', 'eccitum', 'eccitian_legionary')).toBeNull()
   // A special unit keeps its special cost at home: heavy infantry's 40 gold, +20%.
-  expect(recruitCost(rules, 'eccitian_legionary').gold).toBe(fixed(48))
+  expect(recruitCost(rules, 'eccitia', 'eccitian_legionary').gold).toBe(fixed(48))
   expect(recruitProblem(g, rules, 'aidmir', 'aidmir', 'eccitian_legionary')?.reason).toBe(
     'ui.military.refusal.mercenary',
   )
@@ -2863,7 +2863,7 @@ test('five years as Aidmir with a reasonable player starts no great revolt', () 
   // On the first day it buys the equipment for and raises two Auxiliary Archers in Villeas (Aravell)
   // and two in Midland.
   const garrison = (s: GameState, rules: GameRules) => {
-    const { equipment } = recruitCost(rules, 'auxiliary_archers')
+    const { equipment } = recruitCost(rules, 'aidmir', 'auxiliary_archers')
     s = setStock(s, 'aidmir', 'equipment', s.countries.aidmir!.stock.equipment + 4 * equipment)
     const midland = rules.provinces.find(
       (p) => p.region === 'midland' && s.provinces[p.key]?.owner === 'aidmir',

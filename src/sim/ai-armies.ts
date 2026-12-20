@@ -13,6 +13,7 @@ import {
   armyUpkeep,
   inBattle,
   recruitCost,
+  unitUpkeep,
   recruitProblem,
   supplyLimit,
   unitOf,
@@ -471,7 +472,7 @@ export function upkeepOf(state: GameState, rules: GameRules, country: string): F
     if (a.country === country) total += armyUpkeep(rules, a)
   }
   for (const t of state.military.training) {
-    if (t.country === country) total += unitOf(rules, t.unit).upkeepPerMonth
+    if (t.country === country) total += unitUpkeep(rules, country, t.unit)
   }
   return total
 }
@@ -601,9 +602,9 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     const pick = choices
       .filter(
         (u) =>
-          upkeep + u.upkeepPerMonth <= cap &&
-          gold - recruitCost(rules, u.id).gold >=
-            rules.ai.reserveMonths * (upkeep + u.upkeepPerMonth),
+          upkeep + unitUpkeep(rules, country, u.id) <= cap &&
+          gold - recruitCost(rules, country, u.id).gold >=
+            rules.ai.reserveMonths * (upkeep + unitUpkeep(rules, country, u.id)),
       )
       .map((u) => ({ u, province: placeOf(u.id) }))
       .find(({ province }) => province !== null)
@@ -612,8 +613,8 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     moves.push(move)
     planned = applyMilitaryCommand(planned, rules, country, move)
     places.clear()
-    upkeep += pick.u.upkeepPerMonth
-    gold -= recruitCost(rules, pick.u.id).gold
+    upkeep += unitUpkeep(rules, country, pick.u.id)
+    gold -= recruitCost(rules, country, pick.u.id).gold
     mine += full(pick.u.id)
   }
   return [...moves, ...commanderMoves(state, rules, country, gold, upkeep, cap)]

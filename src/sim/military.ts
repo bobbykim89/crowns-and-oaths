@@ -7,6 +7,7 @@ import type { Landing } from './landings'
 import { metersOf } from './faction-rules'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
+import { heritageBonus, unitTagStat } from './heritage-rules'
 import { researchBonus } from './research'
 import { isActive } from './trade'
 import { inAnyWar } from './war'
@@ -88,6 +89,8 @@ export interface PowerBreakdown {
   terrain: Fixed
   matchups: Fixed
   morale: Fixed
+  /** The country's heritage on the regiments' tags and the battle's terrain. */
+  heritage: Fixed
   /**
    * Ratios weighted by each army's share: archers (attack only), the ruler's trait, its country's attack or
    * defense research, its faction's attack or defense (the player's meters and held bonuses), food
@@ -227,19 +230,34 @@ export function trainingDays(
   return Math.ceil((type.trainDays * kept) / ONE)
 }
 
+/** What `country`'s heritage multiplies a regiment of `type`'s gold by: 1 + its tags' `units.<tag>.gold`. */
+function goldFactor(rules: GameRules, country: string, type: UnitRules): Fixed {
+  let bonus = 0
+  for (const tag of type.tags) bonus += heritageBonus(rules, country, unitTagStat(tag, 'gold'))
+  return ONE + bonus
+}
+
 /**
- * What one regiment of `unit` costs to recruit: its gold, its equipment and a regiment of manpower, or for a
- * unit drawn from slaves a regiment of the province's slaves (in people) instead.
+ * What one regiment of `unit` costs `country` to recruit: its gold (× its heritage's), its equipment and a
+ * regiment of manpower, or for a unit drawn from slaves a regiment of the province's slaves (in people) instead.
  */
 export function recruitCost(
   rules: GameRules,
+  country: string,
   unit: string,
 ): { gold: Fixed; equipment: Fixed; manpower: Fixed; slaves: number } {
   const type = unitOf(rules, unit)
   const regiment = rules.military.regimentSize
+  const gold = mul(type.gold, goldFactor(rules, country, type))
   return type.fromSlaves
-    ? { gold: type.gold, equipment: type.equipment, manpower: 0, slaves: toPeople(regiment) }
-    : { gold: type.gold, equipment: type.equipment, manpower: regiment, slaves: 0 }
+    ? { gold, equipment: type.equipment, manpower: 0, slaves: toPeople(regiment) }
+    : { gold, equipment: type.equipment, manpower: regiment, slaves: 0 }
+}
+
+/** A regiment of `unit`'s upkeep a month for `country`: the unit's × its heritage's gold. */
+export function unitUpkeep(rules: GameRules, country: string, unit: string): Fixed {
+  const type = unitOf(rules, unit)
+  return mul(type.upkeepPerMonth, goldFactor(rules, country, type))
 }
 
 /** Soldiers (Fixed) as whole people. */
@@ -330,7 +348,7 @@ export function recruitProblem(
   if (needs !== null && !hasRouteWithRoster(state, rules, country, needs)) {
     return refuse('ui.military.refusal.needsRoute', { roster: needs })
   }
-  const cost = recruitCost(rules, unit)
+  const cost = recruitCost(rules, country, unit)
   if (treasury.stock.gold < cost.gold) return refuse('ui.military.refusal.gold')
   if (treasury.stock.equipment < cost.equipment) return refuse('ui.military.refusal.equipment')
   if (treasury.manpowerPool < cost.manpower) return refuse('ui.military.refusal.manpower')
@@ -400,11 +418,11 @@ export function atMoraleShare(rules: GameRules, army: Army, share: Fixed): Army 
   return { ...army, morale: mul(share, maxMorale(rules, army)) }
 }
 
-/** The army's upkeep a month: each regiment's, a mercenary's × the mercenary multiplier. */
+/** The army's upkeep a month: each regiment's (with its country's heritage), a mercenary's × the mercenary multiplier. */
 export function armyUpkeep(rules: GameRules, army: Army): Fixed {
   let total = 0
   for (const r of army.regiments) {
-    const upkeep = unitOf(rules, r.unit).upkeepPerMonth
+    const upkeep = unitUpkeep(rules, army.country, r.unit)
     total += r.mercenary ? mul(upkeep, rules.military.mercenaries.upkeepMultiplier) : upkeep
   }
   return total

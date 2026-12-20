@@ -4,6 +4,7 @@ import { fixed, ONE, roundDiv } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import {
   armiesOf,
+  armyUpkeep,
   foodShort,
   maxMorale,
   moraleShare,
@@ -41,6 +42,7 @@ import {
   federationRules,
   withMeter,
   withWar,
+  withHeritage,
 } from './test-rules'
 
 const rules = testRules()
@@ -869,13 +871,13 @@ const thrallRules = withRules((r) => {
 const enslaved = (slaves: number) => war(withProvince(rich(game(thrallRules)), 'a', { slaves }))
 
 test('Slave Infantry costs a regiment of slaves, not manpower', () => {
-  expect(recruitCost(thrallRules, 'thrall')).toEqual({
+  expect(recruitCost(thrallRules, 'north', 'thrall')).toEqual({
     gold: fixed(10),
     equipment: 0,
     manpower: 0,
     slaves: 1000,
   })
-  expect(recruitCost(thrallRules, 'knight').slaves).toBe(0)
+  expect(recruitCost(thrallRules, 'north', 'knight').slaves).toBe(0)
 })
 
 test("Slave Infantry can't be recruited without 1,000 slaves there", () => {
@@ -1044,4 +1046,24 @@ test('a base unit is raised only in a war or a great revolt', () => {
   // Rebels in a province of its own are no war.
   const rebels = addArmy(peace, rules, 'army-r', REBELS, 'b', ['rebels'])
   expect(refusal(rebels, recruit('levy'))?.reason).toBe('ui.military.refusal.peace')
+})
+
+test('Knightly State: heavy cavalry costs 10% more gold to recruit and keep', () => {
+  const knightly = withHeritage(rules, 'north', [
+    { stat: 'units.heavy_cavalry.gold', amount: percent(10), regions: null },
+  ])
+  expect(recruitCost(knightly, 'north', 'knight').gold).toBe(fixed(66))
+  expect(recruitCost(knightly, 'south', 'knight').gold).toBe(fixed(60))
+  expect(recruitCost(knightly, 'north', 'levy').gold).toBe(fixed(10))
+  const s = addArmy(onlyArmies(game(knightly), []), knightly, 'army-1', 'north', 'a', [
+    'knight',
+    'levy',
+  ])
+  const t = addArmy(onlyArmies(game(knightly), []), knightly, 'army-1', 'south', 'c', [
+    'knight',
+    'levy',
+  ])
+  // A knight's 1.5 a month is 1.65; a levy's 0.2 stays.
+  expect(armyUpkeep(knightly, s.military.armies['army-1']!)).toBe(fixed(1.85))
+  expect(armyUpkeep(knightly, t.military.armies['army-1']!)).toBe(fixed(1.7))
 })
