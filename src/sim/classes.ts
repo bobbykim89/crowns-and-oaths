@@ -117,18 +117,28 @@ export function workingBuildings(
 ): readonly { building: BuildingRules; index: number; staffing: Fixed }[] {
   const here = state.provinces[province]
   if (!here) return []
+  const byId = buildingsById(rules)
   const working: { building: BuildingRules; index: number; staffing: Fixed }[] = []
-  here.buildings.forEach((id, index) => {
-    const building = rules.buildings.find((b) => b.id === id)
-    if (!building || !buildingWorks(state, building, province)) return
-    // The building's own jobs, found already: no second look-up on this daily path.
+  // Read for many provinces every day: a plain loop, each building's jobs read from it once.
+  for (let index = 0; index < here.buildings.length; index++) {
+    const building = byId.get(here.buildings[index]!)
+    if (!building || !buildingWorks(state, building, province)) continue
     const { lowWage, middle, elites } = building.jobs
     const jobs = lowWage + middle + elites
     const s = staffAt(here, index)
     const filled = Math.min(jobs, s.lowWage + s.slaves + s.middle + s.elites)
     working.push({ building, index, staffing: jobs === 0 ? ONE : ratio(filled, jobs) })
-  })
+  }
   return working
+}
+
+/** Per rules, its buildings by id: the rules never change in a game. */
+const BY_ID = new WeakMap<GameRules, ReadonlyMap<string, BuildingRules>>()
+
+function buildingsById(rules: GameRules): ReadonlyMap<string, BuildingRules> {
+  let byId = BY_ID.get(rules)
+  if (!byId) BY_ID.set(rules, (byId = new Map(rules.buildings.map((b) => [b.id, b]))))
+  return byId
 }
 
 /** Whether a working building in `province` with any staff is a trading port, a shipyard or a military port. */
@@ -141,8 +151,9 @@ export function worksAs(
   // Called often by the navy: the effect first, then where it works and its staff.
   const here = state.provinces[province]
   if (!here) return false
+  const byId = buildingsById(rules)
   return here.buildings.some((id, index) => {
-    const building = rules.buildings.find((b) => b.id === id)
+    const building = byId.get(id)
     return (
       building?.effects[effect] === true &&
       buildingWorks(state, building, province) &&
