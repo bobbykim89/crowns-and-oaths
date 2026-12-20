@@ -11,6 +11,7 @@ import {
   landingOf,
   maxMorale,
   mercenaryCost,
+  mercenaryFor,
   mercenaryProblem,
   militaryCommandRefusal,
   moraleShare,
@@ -48,6 +49,7 @@ import {
   MILITARY_TRAINING,
   MILITARY_TRAINS_IN,
   UI_TEXT,
+  unitShapeNameKey,
   unitTagNameKey,
 } from './text-keys'
 import { countryName } from './country-name'
@@ -593,7 +595,7 @@ export function militaryPanelView(
 
   const mercenaryUnits = roster
     .map((id) => rules.military.units.find((u) => u.id === id))
-    .filter((u): u is UnitRules => u !== undefined && u.mercenary !== null)
+    .filter((u): u is UnitRules => u !== undefined && mercenaryFor(player, u))
 
   const contracts: MilitaryPanelView['contracts'] = []
   for (const army of armies) {
@@ -712,7 +714,7 @@ export function recruitOptions(
     list.map((tag) => t(unitTagNameKey(tag))).join(separator)
   return roster
     .map((id) => rules.military.units.find((u) => u.id === id))
-    .filter((u): u is UnitRules => u !== undefined && u.mercenary === null)
+    .filter((u): u is UnitRules => u !== undefined && !mercenaryFor(player, u))
     .map((u) => {
       const cost = recruitCost(rules, u.id)
       const gold = short(text, toNumber(cost.gold))
@@ -723,6 +725,7 @@ export function recruitOptions(
           mobility: short(text, toNumber(u.mobility)),
           morale: short(text, toNumber(u.morale)),
         }),
+        ...(u.shape === null ? [] : [t(unitShapeNameKey(u.shape))]),
         text.plural(MILITARY_TRAINS_IN, trainingDays(game, rules, key, u.id)),
       ]
       if (u.strongAgainst.length > 0) {

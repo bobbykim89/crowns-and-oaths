@@ -35,6 +35,7 @@ unit:
 
   battle_engines: { name: Battle Engines }
   rangers: { name: Rangers }
+  forest_rangers: { name: Forest Rangers }
   hussar: { name: Hussars }
   pirate_mercenary: { name: Pirate Mercenaries }
   war_elephants: { name: War Elephants }
@@ -50,7 +51,20 @@ roster:
   muberk: { name: Muberk }
   kush: { name: Kush }
   minor: { name: Minor countries }
+  white_mountain: { name: Order of the White Mountain }
+  black_forest: { name: Black Forest }
+  eccitia: { name: Eccitia }
+  dagoria: { name: Dagoria }
+  steppe: { name: Steppe }
+  ipiron: { name: Ipiron }
+  sarga: { name: Sarga }
   rebels: { name: Rebels }
+
+# What a unit's stats lean toward, a line of its recruit tooltip.
+unitShape:
+  aggressive: { name: Aggressive }
+  defensive: { name: Defensive }
+  balanced: { name: Balanced }
 
 # Unit tags, as a unit's matchups name them: "Strong against cavalry".
 unitTag:

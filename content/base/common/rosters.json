@@ -21,6 +21,7 @@
       "id": "aidmir",
       "units": [
         "slave_infantry",
+        "footman",
         "auxiliary_archers",
         "auxiliary_engineers",
         "auxiliary_artillery",
@@ -90,6 +91,13 @@
       "id": "minor",
       "units": ["levies", "spearmen", "horsemen"]
     },
+    { "id": "white_mountain", "extends": "minor", "units": ["knights_of_the_white_mountain"] },
+    { "id": "black_forest", "extends": "minor", "units": ["forest_rangers"] },
+    { "id": "eccitia", "extends": "minor", "units": ["eccitian_legionary"] },
+    { "id": "dagoria", "extends": "minor", "units": ["dagorian_nomads", "scouts"] },
+    { "id": "steppe", "extends": "minor", "units": ["cataphracts", "scouts"] },
+    { "id": "ipiron", "extends": "minor", "units": ["pikemen", "heavy_pikemen"] },
+    { "id": "sarga", "extends": "minor", "units": ["pikemen", "heavy_pikemen"] },
     {
       "id": "rebels",
       "units": ["rebels"]

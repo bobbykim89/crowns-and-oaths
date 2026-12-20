@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import {
   advanceDay,
+  armiesOf,
+  armyUpkeep,
   belowMeterTarget,
   cedeProvince,
   coalitionDay,
@@ -19,7 +21,9 @@ import {
   pirateWaters,
   profileOf,
   relationOf,
+  shipOf,
   suppressors,
+  toNumber,
   truceBetween,
   upkeepOf,
   whoMatches,
@@ -87,6 +91,19 @@ interface Run {
   /** Integrations started, and those completed (a core with the same owner), over the run. */
   integrationsStarted: number
   integrationsDone: number
+  /** Each major country's regiments and army upkeep a month, on the first day and in year 20. */
+  armies: Map<string, { start: [regiments: number, upkeep: number]; year20: [number, number] }>
+}
+
+const MAJORS = ['seirone', 'aidmir', 'leon', 'mercia', 'muberk']
+
+/** `country`'s regiments and its armies' upkeep a month, in gold. */
+function armyFigures(state: GameState, country: string): [number, number] {
+  const armies = armiesOf(state, country)
+  return [
+    armies.reduce((n, a) => n + a.regiments.length, 0),
+    toNumber(armies.reduce((sum, a) => sum + armyUpkeep(rules, a), 0)),
+  ]
 }
 
 /** `years` of the base game from `seed`, every war's start and end noted. */
@@ -127,9 +144,13 @@ function run(seed: number, years: number): Run {
   let leonExplored: number | null = null
   let integrationsStarted = 0
   let integrationsDone = 0
+  const armyStart = new Map(MAJORS.map((c) => [c, armyFigures(state, c)]))
+  const armyYear20 = new Map<string, [number, number]>()
+  const year20 = Math.min(20, years) * 365
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
+    if (day + 1 === year20) for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
     for (const [key, was] of Object.entries(before.provinces)) {
       const now = state.provinces[key]!
       if (!was.conquest?.integration && now.conquest?.integration) integrationsStarted++
@@ -178,7 +199,10 @@ function run(seed: number, years: number): Run {
     }
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
       const fleets = Object.values(state.navy.fleets)
-      for (const country of new Set(fleets.map((f) => f.country)))
+      // A navy is a fleet that can sail the open sea: the AI's lanes cross deep water, so a fleet of galleys stays
+      // in port.
+      const seagoing = fleets.filter((f) => f.ships.some((s) => shipOf(rules, s.type).deepWater))
+      for (const country of new Set(seagoing.map((f) => f.country)))
         armed.set(country, [...(armed.get(country) ?? []), state.day])
       for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
         fleetsOut.set(country, [...(fleetsOut.get(country) ?? []), state.day])
@@ -265,6 +289,18 @@ function run(seed: number, years: number): Run {
   console.log(
     `seed ${seed}: ${integrationsStarted} integrations started, ${integrationsDone} completed`,
   )
+  const armies = new Map(
+    MAJORS.map((c) => [c, { start: armyStart.get(c)!, year20: armyYear20.get(c)! }]),
+  )
+  const figures = (pick: (f: { start: [number, number]; year20: [number, number] }) => number[]) =>
+    MAJORS.map((c) => {
+      const [regiments, upkeep] = pick(armies.get(c)!)
+      return `${c} ${regiments} regiments ${upkeep!.toFixed(1)} gold`
+    }).join(', ')
+  console.log(
+    `seed ${seed}: armies at start: ${figures((f) => f.start)}; ` +
+      `year ${Math.min(20, years)}: ${figures((f) => f.year20)}`,
+  )
   return {
     start,
     state,
@@ -285,6 +321,7 @@ function run(seed: number, years: number): Run {
     leonExplored,
     integrationsStarted,
     integrationsDone,
+    armies,
   }
 }
 
@@ -342,8 +379,10 @@ test.each(SEEDS)(
   'seed %i: AI navies sail, Mercia raids and pirates find AI routes',
   (seed) => {
     const r = soak(seed)
-    // Leon and Mercia keep a navy a year or more, and while they have one a fleet is out of port on at least
-    // half of the 1sts of the month. (A navy lost isn't always rebuilt: ships need equipment.) Mercia is held
+    // Leon and Mercia keep a seagoing navy a year or more, and while they have one a fleet is out of port on at
+    // least half of the 1sts of the month. (A navy lost isn't always rebuilt: ships need equipment. Since 16a
+    // Leon, in seed 1, loses its carracks and caravels in an early war and keeps only a galley for years; that is
+    // left to the economy pass.) Mercia is held
     // to it for the first 20 years only: later its treasury, and with it its fleet, dwindle, which is left to a
     // later economy pass.
     const MERCIA_YEARS = Math.min(20, YEARS)

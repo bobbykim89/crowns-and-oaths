@@ -40,6 +40,7 @@ import {
   withRegionValue,
   federationRules,
   withMeter,
+  withWar,
 } from './test-rules'
 
 const rules = testRules()
@@ -70,6 +71,8 @@ const refusal = (state: GameState, command: Command, r: GameRules = rules, count
   return result.ok ? null : result.refusal
 }
 const recruit = (unit: string, province = 'a'): Command => ({ type: 'recruit', province, unit })
+/** North at war with south: base units (levies) can be raised. */
+const war = (state: GameState) => withWar(state, ['north'], ['south'])
 const north = (state: GameState) => state.countries.north!
 /** The last day of the month, so the next day is a 1st. */
 const eveOfFirst = (state: GameState) => {
@@ -115,7 +118,7 @@ test('recruiting with exactly enough leaves nothing; a millionth short is refuse
 })
 
 test('a refused recruit says why and changes nothing', () => {
-  const g = rich()
+  const g = war(rich())
   const reason = (state: GameState, command: Command) => {
     const result = applyCommand(state, rules, 'north', command)
     if (result.ok) throw new Error('expected a refusal')
@@ -146,7 +149,7 @@ test('a barrack cuts infantry training by 20%, a stable cavalry', () => {
   expect(trainingDays(withBuildings(g, 'a', ['stable']), rules, 'a', 'knight')).toBe(192)
   expect(trainingDays(withBuildings(g, 'a', ['stable']), rules, 'a', 'levy')).toBe(30)
   // 30 days less 20% is 24; the training that starts takes the cut days.
-  const after = ok(rich(withBuildings(g, 'a', ['barrack'])), recruit('levy'))
+  const after = ok(war(rich(withBuildings(g, 'a', ['barrack']))), recruit('levy'))
   expect(after.military.training[0]!.daysLeft).toBe(24)
 })
 
@@ -165,7 +168,7 @@ test('siege needs an active route with a country of its roster', () => {
 })
 
 test('a trained regiment joins the idle army there, or forms Army N', () => {
-  const g = ok(rich(), recruit('levy'))
+  const g = ok(war(rich()), recruit('levy'))
   expect(armiesOf(runDays(g, 29), 'north')).toEqual([])
   const formed = runDays(g, 30)
   const [first] = armiesOf(formed, 'north')
@@ -208,7 +211,7 @@ test('a trained regiment never joins an army on the move', () => {
     path: ['b'],
     progress: 1,
   })
-  const after = runDays(ok(marching, recruit('levy'), slow), 30, slow)
+  const after = runDays(ok(war(marching), recruit('levy'), slow), 30, slow)
   expect(armyIn(after, 'army-1')).toMatchObject({ province: 'a', path: ['b'] })
   expect(armyIn(after, 'army-1').regiments).toHaveLength(1)
   const formed = armiesOf(after, 'north').filter((a) => a.id !== 'army-1')
@@ -823,7 +826,7 @@ test('merge leaves out armies in battle or retreating', () => {
 })
 
 test('recruiting in a non-core province is refused', () => {
-  const g = rich()
+  const g = war(rich())
   const taken = withProvince(g, 'b', {
     conquest: { from: 'south', integrateOn: g.day + 1000, integration: null },
   })
@@ -862,8 +865,8 @@ const thrallRules = withRules((r) => {
   r.military.units.push({ ...r.military.units[0]!, id: 'thrall', fromSlaves: true })
   r.military.rosters.test = [...r.military.rosters.test!, 'thrall']
 })
-/** North rich, with `slaves` of a's 150,000 people slaves. */
-const enslaved = (slaves: number) => withProvince(rich(game(thrallRules)), 'a', { slaves })
+/** North rich and at war (so it may raise base units), with `slaves` of a's 150,000 people slaves. */
+const enslaved = (slaves: number) => war(withProvince(rich(game(thrallRules)), 'a', { slaves }))
 
 test('Slave Infantry costs a regiment of slaves, not manpower', () => {
   expect(recruitCost(thrallRules, 'thrall')).toEqual({
@@ -1002,4 +1005,43 @@ test('the federation cavalry needs dominance 30', () => {
   const left = { ...s, factions: { ...s.factions, north: { ...north, meters } } }
   expect(refusal(left, recruit('knight'), r)?.reason).toBe('unit.knight.gated')
   expect(refusal(left, hire, r)?.reason).toBe('unit.sellsword.gated')
+})
+
+test('a unit is ordinary for its home country: no contract, no gate', () => {
+  const base = cavalry()
+  const r: GameRules = {
+    ...base,
+    military: {
+      ...base.military,
+      units: base.military.units.map((u) => (u.id === 'sellsword' ? { ...u, home: ['north'] } : u)),
+    },
+  }
+  // Below the gate: the home's sellswords are recruited like any unit, its knights still gated.
+  const s = withMeter(rich(game(r)), 'north', 'federationDominance', fixed(29.9))
+  expect(refusal(s, recruit('sellsword'), r)).toBeNull()
+  expect(refusal(s, hire, r)?.reason).toBe('ui.military.refusal.notMercenary')
+  expect(refusal(s, recruit('knight'), r)?.reason).toBe('unit.knight.gated')
+  const done = ok(s, recruit('sellsword'), r)
+  expect(done.military.training.map((t) => t.unit)).toEqual(['sellsword'])
+  expect(north(s).stock.gold - north(done).stock.gold).toBe(fixed(20))
+  // Elsewhere it is a mercenary still.
+  const south = rich(game(r), 'south')
+  expect(refusal(south, recruit('sellsword', 'c'), r, 'south')?.reason).toBe(
+    'ui.military.refusal.mercenary',
+  )
+})
+
+test('a base unit is raised only in a war or a great revolt', () => {
+  const peace = rich()
+  expect(refusal(peace, recruit('levy'))?.reason).toBe('ui.military.refusal.peace')
+  expect(refusal(peace, recruit('spear'))).toBeNull()
+  expect(refusal(withWar(peace, ['north'], ['south']), recruit('levy'))).toBeNull()
+  const revolt: GameState = {
+    ...peace,
+    greatRevolts: [{ cause: 'x', country: 'north', provinces: ['b'], since: 0, waiting: [] }],
+  }
+  expect(refusal(revolt, recruit('levy'))).toBeNull()
+  // Rebels in a province of its own are no war.
+  const rebels = addArmy(peace, rules, 'army-r', REBELS, 'b', ['rebels'])
+  expect(refusal(rebels, recruit('levy'))?.reason).toBe('ui.military.refusal.peace')
 })

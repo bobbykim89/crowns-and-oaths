@@ -37,13 +37,13 @@ async function spot(
 
 test('recruiting a regiment shows it training in the Military panel', async () => {
   await selectCapital(page)
-  // Seirone's cheapest unit; the game starts paused, and recruiting is paid at once.
+  // Seirone's Pikemen (Militia wait for a war); the game starts paused, and recruiting is paid at once.
   await page.getByTestId('province-tab-army').click()
-  await page.getByTestId('recruit-militia').click()
+  await page.getByTestId('recruit-pikemen').click()
   await page.keyboard.press('m')
   const panel = page.getByTestId('military-panel')
   await expect(panel).toBeVisible()
-  await expect(panel).toContainText(/Seirone: Militia ×1, \d+ days/)
+  await expect(panel).toContainText(/Seirone: Pikemen ×1, \d+ days/)
 })
 
 test('selecting an army and right-clicking moves it, showing the path and days', async () => {

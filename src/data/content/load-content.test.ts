@@ -1866,11 +1866,97 @@ test('a special unit takes its class stats +15% and its costs +20%, unless it na
   expect(ranger.gold).toBe(fixed(24))
 })
 
+test('a unit with an unknown shape is a load problem', () => {
+  const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(u.units[1]!, { shape: 'sneaky' })
+  })
+  expect(problems(loadContent(pack)).some((p) => p.startsWith(`${UNITS}: units.1.shape`))).toBe(
+    true,
+  )
+})
+
+test('a unit loads its shape, or none; a shape needs its name in English', () => {
+  const pack = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(
+      u.units.find((x) => x.id === 'spear')!,
+      { shape: 'defensive' },
+    )
+  })
+  expect(problems(loadContent(pack))).toEqual([
+    'localization/en: unitShape.defensive.name: missing',
+  ])
+  const english = `${pack['localization/en/test.yaml'] as string}unitShape:\n  defensive: { name: Defensive }\n`
+  const { military } = loaded(loadContent({ ...pack, 'localization/en/test.yaml': english })).rules
+  expect(military.units.find((u) => u.id === 'spear')!.shape).toBe('defensive')
+  expect(military.units.find((u) => u.id === 'levy')!.shape).toBeNull()
+})
+
 test('an unknown unit in a roster is reported by name', () => {
   const pack = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
     r.rosters[0]!.units.push('nope')
   })
   expect(problems(loadContent(pack))).toContain(`${ROSTERS}: rosters.0.units: unknown unit "nope"`)
+})
+
+test('a roster that extends another takes its units first, and armies may use them', () => {
+  const rosters = structuredClone(TEST_ROSTERS)
+  rosters.rosters.splice(1, 0, { id: 'test_minor', units: ['levy', 'spear'] })
+  rosters.rosters[0] = { id: 'test', extends: 'test_minor', units: ['rider'] } as never
+  const english = `${testPack()['localization/en/test.yaml'] as string}`.replace(
+    /^roster:\n/m,
+    'roster:\n    test_minor: { name: Test minor }\n',
+  )
+  const result = loadContent(
+    testPack({ [ROSTERS]: JSON.stringify(rosters), 'localization/en/test.yaml': english }),
+  )
+  const { military } = loaded(result).rules
+  expect(military.rosters.test).toEqual(['levy', 'spear', 'rider'])
+  expect(military.rosters.test_minor).toEqual(['levy', 'spear'])
+})
+
+test('a roster extends only a known roster that extends none', () => {
+  const unknown = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    Object.assign(r.rosters[0]!, { extends: 'nowhere' })
+  })
+  expect(problems(loadContent(unknown))).toContain(
+    `${ROSTERS}: rosters.0.extends: unknown roster "nowhere"`,
+  )
+  const chained = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    r.rosters.push(
+      { id: 'middle', extends: 'test', units: [] } as never,
+      { id: 'top', extends: 'middle', units: [] } as never,
+    )
+  })
+  expect(problems(loadContent(chained))).toContain(
+    `${ROSTERS}: rosters.3.extends: "middle" extends another roster`,
+  )
+})
+
+test("a unit's home is a known country whose roster has the unit", () => {
+  const unknown = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(
+      u.units.find((x) => x.id === 'spear')!,
+      { home: ['atlantis'] },
+    )
+  })
+  expect(problems(loadContent(unknown))).toContain(
+    `${UNITS}: units.1.home: unknown country "atlantis"`,
+  )
+  const outside = testPackWith(ROSTERS, TEST_ROSTERS, (r) => {
+    r.rosters[0]!.units = ['levy', 'rider']
+  })
+  const homed = testPackWith(UNITS, TEST_UNITS, (u) => {
+    Object.assign(
+      u.units.find((x) => x.id === 'spear')!,
+      { home: ['north'] },
+    )
+  })
+  expect(problems(loadContent({ ...homed, [ROSTERS]: outside[ROSTERS]! }))).toContain(
+    `${UNITS}: units.1.home: not in the roster of its home "north"`,
+  )
+  const { military } = loaded(loadContent(homed)).rules
+  expect(military.units.find((u) => u.id === 'spear')!.home).toEqual(['north'])
+  expect(military.units.find((u) => u.id === 'levy')!.home).toEqual([])
 })
 
 test('an unknown tag in a matchup is reported', () => {

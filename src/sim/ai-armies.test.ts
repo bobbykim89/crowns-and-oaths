@@ -328,7 +328,14 @@ test('in peace the AI recruits only while a rival it can reach by land is strong
   expect(recruits(training)).toEqual([])
   // At war it recruits up to its budget, threat or not.
   expect(recruits(withWar(rich(), ['south'], ['north']))).toEqual(['spear', 'spear', 'spear'])
-  // A rival it can't reach by land is no threat: c cut off from d.
+})
+
+test('in peace an AI that reaches no rival by land arms against its strongest rival, who comes by sea', () => {
+  const rich = (r: GameRules) =>
+    manned(setStock(earning(empty(r), 'south', 10), 'south', 'gold', fixed(1000)), 'south')
+  const recruits = (s: GameState, r: GameRules) =>
+    recruitMoves(s, r, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  // South on an island: c cut off from d.
   const island = withRules((r) => {
     r.provinces = r.provinces.map((p) =>
       p.key === 'c' || p.key === 'd'
@@ -336,27 +343,52 @@ test('in peace the AI recruits only while a rival it can reach by land is strong
         : p,
     )
   })
+  // North, its rival, has no army: nothing to match.
+  expect(recruits(rich(island), island)).toEqual([])
+  // North has a levy across the sea: one spear outmatches it.
   const far = addArmy(rich(island), island, 'army-1', 'north', 'a', ['levy'])
-  expect(recruits(far, island)).toEqual([])
+  expect(recruits(far, island)).toEqual(['spear'])
+  // A rival within reach by land, however weak, keeps a far one out of it: east, also south's rival, holds e,
+  // cut off from b, with a levy; north, reached by land, has none.
+  const both = withEast((r) => {
+    r.start.owners.e = 'east'
+    r.provinces = r.provinces.map((p) =>
+      p.key === 'b' || p.key === 'e'
+        ? { ...p, neighbors: p.neighbors.filter((n) => n !== 'b' && n !== 'e') }
+        : p,
+    )
+    r.ai = {
+      ...r.ai,
+      profiles: r.ai.profiles.map((p) =>
+        p.id === 'southern' ? { ...p, rivals: ['north', 'east'] } : p,
+      ),
+    }
+  })
+  const eastArmed = addArmy(rich(both), both, 'army-1', 'east', 'e', ['levy'])
+  expect(recruits(eastArmed, both)).toEqual([])
 })
 
-test('the AI recruits only what keeps its upkeep within the budget', () => {
-  // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit.
+test('the AI recruits only what keeps its upkeep within the budget; at peace no base unit', () => {
+  // Income 1: a budget of 0.4. A spear (0.5 a month) would pass it; two levies (0.2 each) fit, but only at war.
   const s = menaced(
     manned(setStock(earning(empty(), 'south', 1), 'south', 'gold', fixed(100)), 'south'),
   )
-  const units = recruitMoves(s, rules, 'south')
-    .filter((m) => m.type === 'recruit')
-    .map((m) => (m.type === 'recruit' ? m.unit : ''))
-  expect(units).toEqual(['levy', 'levy'])
+  const units = (state: GameState) =>
+    recruitMoves(state, rules, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  expect(units(s)).toEqual([])
+  // At war: with 21 gold a spear would leave less than 6 months of its upkeep; one levy fits.
+  const poor = setStock(withWar(s, ['south'], ['north']), 'south', 'gold', fixed(21))
+  expect(units(poor)).toEqual(['levy'])
 })
 
 test('the AI plans each recruit against what the ones before it used up', () => {
   // Thralls give the most strength for their gold, but c holds slaves for one regiment only.
   const thrallRules = withRules((r) => {
+    // A standing unit, so it is raised at peace too.
     r.military.units.push({
       ...r.military.units[0]!,
       id: 'thrall',
+      class: 'lightInfantry',
       attack: fixed(10),
       defense: fixed(10),
       fromSlaves: true,
@@ -497,7 +529,12 @@ function masters(grip: number): { r: GameRules; s: GameState } {
 test('Aidmir recruits no Slave Infantry while its legitimacy is low', () => {
   const units = (grip: number, lowest = grip) => {
     const { r, s } = masters(grip)
-    const low = withRegionValue(s, 'north', 'grip', 'r1', fixed(lowest))
+    // At war, so its base units (thralls) may be raised at all.
+    const low = withWar(
+      withRegionValue(s, 'north', 'grip', 'r1', fixed(lowest)),
+      ['north'],
+      ['south'],
+    )
     return recruitMoves(low, r, 'north').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
   }
   // At 60 thralls give the most strength for their gold, as before.

@@ -14,6 +14,10 @@ export const UNIT_CLASSES = [
 export type UnitClass = (typeof UNIT_CLASSES)[number]
 
 /** Classes a stable speeds up; the rest are infantry, which a barrack speeds up. */
+/** What a unit's stats lean toward: a label for its tooltip and the wiki, changing no rule. */
+export const UNIT_SHAPES = ['aggressive', 'defensive', 'balanced'] as const
+export type UnitShape = (typeof UNIT_SHAPES)[number]
+
 export const CAVALRY_CLASSES: readonly UnitClass[] = ['lightCavalry', 'heavyCavalry']
 
 export interface TerrainEffect {
@@ -50,6 +54,10 @@ export interface UnitRules {
   landsFreely: boolean
   /** Recruited from a regiment of the province's slaves, not the manpower pool (Slave Infantry). */
   fromSlaves: boolean
+  /** Countries it is ordinary for: recruited there with no mercenary contract and no gate. */
+  home: readonly string[]
+  /** Its stats' lean, a label only; null for none. */
+  shape: UnitShape | null
   /** Hired or recruited only while the country's meter (in `region`, for a regional one) is at least `atLeast`. */
   gate: { meter: string; region: string | null; atLeast: Fixed } | null
   /** The country's meter moves by `amount` at the order, a regional one in the recruiting province's region. */

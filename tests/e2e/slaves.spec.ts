@@ -35,6 +35,13 @@ test('Slave Infantry raised in Villeas costs its slaves and Aravell two points o
   const app = await launchApp({ env: { CROWNS_CONTENT_DIR: root } })
   const page = await app.firstWindow()
   await startNewGame(page)
+  // Slave Infantry is a base unit, raised only at war: Aidmir declares on the Steppe, which has no allies.
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(() =>
+    (globalThis as unknown as { __e2eGame: { war(country: string): void } }).__e2eGame.war(
+      'steppe',
+    ),
+  )
 
   // Home centres on Aidmir's capital; zoom out until Villeas is on the map, then click it.
   await page.keyboard.press('Home')

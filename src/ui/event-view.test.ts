@@ -1545,3 +1545,17 @@ test('a treaty proposal shows who proposes what, with Sign and Decline', () => {
   ])
   expect(lineTexts(v)).toEqual([[], ['Declining costs nothing.']])
 })
+
+test('the going-home notice counts the levy regiments sent home', () => {
+  const popup = (regiments: number) =>
+    eventPopupView(
+      notify(start(), { notice: 'wentHome', country: player, regiments }),
+      rules,
+      player,
+      text,
+      name,
+    )!
+  expect(popup(12).title).toBe('Our levies go home')
+  expect(popup(12).body).toBe('12 levy regiments went home: we have no war left to fight.')
+  expect(popup(1).body).toBe('1 levy regiment went home: we have no war left to fight.')
+})

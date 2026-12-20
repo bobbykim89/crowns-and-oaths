@@ -946,16 +946,17 @@ test('Recruit in the province panel starts training and shows in the Military pa
   act(() => {
     fireEvent.click(screen.getByTestId('province-tab-army'))
   })
-  const militia = screen.getByTestId('recruit-militia')
-  expect(militia.textContent).toContain('Militia')
+  // Pikemen, a standing unit: Militia, a base unit, waits for a war.
+  const pikemen = screen.getByTestId('recruit-pikemen')
+  expect(pikemen.textContent).toContain('Pikemen')
   const gold = () => screen.getByTestId('stat-gold').textContent
   const before = gold()
   act(() => {
-    fireEvent.click(militia)
+    fireEvent.click(pikemen)
   })
   expect(gold()).not.toBe(before)
   press('panel.military')
-  expect(screen.getByTestId('military-panel').textContent).toMatch(/Militia ×1, \d+ days/)
+  expect(screen.getByTestId('military-panel').textContent).toMatch(/Pikemen ×1, \d+ days/)
 })
 
 /** The player ready for war with Aidmir: relationship 20, 100 diplomatic power, no armies. */

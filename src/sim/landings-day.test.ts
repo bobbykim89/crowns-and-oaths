@@ -97,8 +97,18 @@ test('an army at sea is not sent home by a peace and does not march', () => {
   expect(landingOf(s, 'army-1')).toMatchObject({ at: 0, days: 1 })
 })
 
-test('a landing whose target closed lands in the nearest own province', () => {
+test('levies at sea when peace comes stay aboard, then go home once ashore', () => {
   const s0 = landed(start())
+  const atPeace = peace(days(s0, 10))
+  const aboard = days(atPeace, 1)
+  expect(landingOf(aboard, 'army-1')).not.toBeNull()
+  expect(army(aboard)!.regiments).toHaveLength(3)
+  expect(army(days(atPeace, 11))).toBeUndefined()
+})
+
+test('a landing whose target closed lands in the nearest own province', () => {
+  // Spears, a standing unit: levies would go home on landing, the war being over.
+  const s0 = landed(start(['spear', 'spear', 'spear']))
   const s = days(peace(days(s0, 10)), 11)
   expect(landingOf(s, 'army-1')).toBeNull()
   expect(army(s)!.province).toBe(nearestOwnProvince(s, rules, 'north', 'c'))

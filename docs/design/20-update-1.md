@@ -242,11 +242,12 @@ From the notes (attack / defense):
 | Heavy cavalry | Cataphracts | 10 / 7 | **9 / 6**, a little cheaper | Shock, weaker than Imperial Knights |
 
 - Auxiliary units are unchanged.
-- **(Proposed)** "Aggressive", "Defensive" and "Balanced" describe the stats and appear in the unit's tooltip and
+- "Aggressive", "Defensive" and "Balanced" describe the stats and appear in the unit's tooltip and
   wiki entry; they are not a rule of their own.
-- **(Proposed)** Cataphracts cost **50 gold** (heavy cavalry 60) and keep halved terrain penalties.
-- **(Proposed)** Units the notes don't name (militia, conscripts, levy farmers, levies, slave infantry, spearmen,
+- Cataphracts cost **50 gold** (heavy cavalry 60) and keep halved terrain penalties.
+- Units the notes don't name (militia, conscripts, levy farmers, levies, slave infantry, spearmen,
   horsemen and the special units) are unchanged.
+- Built in Phase 16a: see [Units](10-units.md#as-built-in-phase-16a).
 
 ### Rosters
 
@@ -261,30 +262,33 @@ From the notes: Aidmir can train Footmen. Some minor nations have their own unit
 | Steppe | Cataphracts, Scouts |
 | Ipiron, Sarga | Pikemen, Heavy Pikemen |
 
-- **(Proposed)** Dagorian Nomads and Eccitian Legionaries are mercenaries for the factions that hire them today
+- Dagorian Nomads and Eccitian Legionaries are mercenaries for the factions that hire them today
   (Seirone, Aidmir). For Dagoria and Eccitia they are ordinary units, recruited with manpower at normal cost.
-- **(Proposed)** **Forest Rangers** are a new special unit with the Rangers' stats (light infantry, 6 / 4, mobility
+- **Forest Rangers** are a new special unit with the Rangers' stats (light infantry, 6 / 4, mobility
   6, 12 months to train), +100% attack and defense in forest and +50% in jungle, instead of the Rangers' mountain
   and hill bonuses.
+- Built in Phase 16a: see [Units](10-units.md#as-built-in-phase-16a).
 
 ### Mobilization
 
 From the notes: base units can only be trained during a war and are disbanded automatically when the war ends. A
 standing army (light infantry and above) can be trained and kept in war and peace alike.
 
-- **(Proposed)** Base units are militia, conscripts, levy farmers, levies and slave infantry. Auxiliaries count as
-  standing units. "During a war" means while the country is in at least one war; the last peace disbands its base
-  regiments on the next day, giving back their manpower as an ordinary disband, and cancels base regiments still in
+- Base units are militia, conscripts, levy farmers, levies and slave infantry. Auxiliaries count as
+  standing units. "During a war" means while the country is in at least one war or a great revolt against it is
+  under way (decided 2026-12-19); the last peace disbands its base regiments on the next day, giving back their manpower as an ordinary disband, and cancels base regiments still in
   training with a full refund.
-- **(Proposed)** **Starting armies** are at peace on day one, and about half their regiments are base units today.
+- **Starting armies** are at peace on day one, and about half their regiments are base units today.
   In the 149 scenario every two starting base regiments become one regiment of the country's cheapest light
   infantry (rounded up), so the starting forces stay comparable (upkeep 0.4 becomes 0.5 a pair). Rebels are
   unaffected.
 - **Muberk** has no light infantry and gets none: its starting Conscripts become **Legionaries**, one for every two
   (14 become 7), keeping its lore of conscripts raised for war beside elite infantry (developer, 2026-12-18). Its
   peacetime army costs about 7 gold a month in upkeep instead of 2.
-- **(Proposed)** The AI recruits base units only at war and its crisis rules (shedding regiments when broke) skip
+- The AI recruits base units only at war and its crisis rules (shedding regiments when broke) skip
   them at peace, since they are gone.
+- Built in Phase 16a: see [Battle and War](11-battle-and-war.md#as-built-in-phase-16a) and
+  [AI](16-ai.md#as-built-in-phase-16a).
 
 ### Navy
 

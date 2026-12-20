@@ -12,6 +12,7 @@ import {
   rebellionRules,
   setStock,
   withProvince,
+  withWar,
 } from './test-rules'
 
 // Suppression and Slave Infantry's cost in north's grip: b is r1's one province, e r2's; a (home) is not
@@ -120,7 +121,8 @@ function withThralls(): GameRules {
 
 test('Slave Infantry recruited in a region costs it 2 at once', () => {
   const rules = withThralls()
-  const s = setStock(start(rules), 'north', 'gold', fixed(1000))
+  // At war, so a base unit may be raised.
+  const s = withWar(setStock(start(rules), 'north', 'gold', fixed(1000)), ['north'], ['south'])
   const result = applyCommand(s, rules, 'north', { type: 'recruit', province: 'b', unit: 'thrall' })
   if (!result.ok) throw new Error(result.refusal.reason)
   expect(r1(result.state, rules)).toBe(fixed(58))

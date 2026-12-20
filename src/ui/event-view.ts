@@ -43,6 +43,7 @@ import {
   treatyEndedTitleKey,
   NAVAL_SHIPS,
   PIRATES_SANK,
+  WENT_HOME,
   TRANSPORTS_SUNK,
   UI_TEXT,
   shipLowerKey,
@@ -735,6 +736,13 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'wentHome':
+      return {
+        ...common,
+        title: t(UI_TEXT.noticeWentHomeTitle),
+        body: text.plural(WENT_HOME, notice.regiments),
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
     case 'integrated': {
       const province = textProvinceName(text)(notice.province)
       return {

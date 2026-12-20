@@ -44,6 +44,8 @@ import {
   TREATY_KINDS,
   meterValue,
   recruitCost,
+  recruitProblem,
+  unitOf,
   stabilityTarget,
   coloniesOf,
   exploreProblem,
@@ -1342,7 +1344,9 @@ test('every faction recruits its own roster', () => {
     'taluvar',
   ]
   for (const id of kush) expect(military.countryRoster[id]).toBe('kush')
-  const minor = [
+  // Since Phase 16 six minors have rosters of their own on top of the minor roster.
+  expect(military.countryRoster.archipelago_natives).toBe('minor')
+  for (const id of [
     'dagoria',
     'white_mountain',
     'ipiron',
@@ -1350,9 +1354,9 @@ test('every faction recruits its own roster', () => {
     'black_forest',
     'eccitia',
     'steppe',
-    'archipelago_natives',
-  ]
-  for (const id of minor) expect(military.countryRoster[id]).toBe('minor')
+  ]) {
+    expect(military.countryRoster[id]).toBe(id)
+  }
   expect(military.minorRoster).toBe('minor')
   for (const id of ['seirone', 'aidmir', 'mercia', 'muberk']) {
     expect(military.countryRoster[id]).toBe(id)
@@ -1362,7 +1366,8 @@ test('every faction recruits its own roster', () => {
 test('units carry the class stats of the Units doc', () => {
   const { military } = content().rules
   const unit = (id: string) => military.units.find((u) => u.id === id)!
-  expect(unit('pikemen')).toMatchObject({
+  // Units that keep their class's stats (Phase 16 gave Pikemen, Heavy Pikemen and Knights of the Realm their own).
+  expect(unit('spearmen')).toMatchObject({
     attack: fixed(6),
     defense: fixed(4),
     mobility: fixed(5),
@@ -1372,14 +1377,14 @@ test('units carry the class stats of the Units doc', () => {
     upkeepPerMonth: fixed(0.5),
     trainDays: 90,
   })
-  expect(unit('heavy_pikemen')).toMatchObject({
+  expect(unit('legionary')).toMatchObject({
     attack: fixed(8),
     defense: fixed(8),
     gold: fixed(40),
     equipment: fixed(10),
     trainDays: 180,
   })
-  expect(unit('knights_of_the_realm')).toMatchObject({
+  expect(unit('imperial_knights')).toMatchObject({
     attack: fixed(10),
     defense: fixed(7),
     gold: fixed(60),
@@ -1505,32 +1510,134 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
   expect(s.countries.aidmir!.lastMonth!.equipment.refilling).toBeLessThan(0)
 })
 
-/** Countries whose standing armies were cut below one regiment per 10,000 manpower to keep upkeep under a quarter of tax. */
-const SHRUNK_FOR_UPKEEP: string[] = []
-
-test('every country starts with about one regiment per 10,000 manpower, at least 2', () => {
+test('units have their Phase 16 stats and shapes', () => {
   const { rules } = content()
-  // Armies stand for the whole people: Slave Infantry is drawn from the slaves, so they count as if free,
-  // and the faction meters' bands (Leon's colonies by its bond, stability's push on manpower) are left out.
-  const g = newGame(
-    {
-      ...rules,
-      start: { ...rules.start, slaves: {} },
-      factions: { ...rules.factions, meters: {} },
-    },
-    1,
-  )
-  const shrunk = new Set(SHRUNK_FOR_UPKEEP)
-  for (const country of rules.countries) {
-    if (!rules.provinces.some((p) => rules.start.owners[p.key] === country)) continue
-    const regiments = rules.start.armies
-      .filter((a) => a.country === country)
-      .reduce((n, a) => n + Object.values(a.regiments).reduce((x, y) => x + y, 0), 0)
-    const wanted = Math.max(2, Math.round(g.countries[country]!.manpower / 10_000))
-    if (shrunk.has(country)) expect(regiments, country).toBeLessThan(wanted)
-    else expect(Math.abs(regiments - wanted), country).toBeLessThanOrEqual(1)
-    expect(regiments, country).toBeGreaterThanOrEqual(2)
+  const stat = (id: string) => {
+    const u = unitOf(rules, id)
+    return [toNumber(u.attack), toNumber(u.defense), u.shape]
   }
+  expect(stat('pikemen')).toEqual([5, 5, 'defensive'])
+  expect(stat('heavy_pikemen')).toEqual([6, 10, 'defensive'])
+  expect(stat('arquebusiers')).toEqual([10, 6, 'aggressive'])
+  expect(stat('scouts')).toEqual([5, 4, null])
+  expect(stat('pistolier')).toEqual([6, 3, 'aggressive'])
+  expect(stat('dagorian_nomads')).toEqual([5, 4, null])
+  expect(stat('questing_knights')).toEqual([8, 9, 'defensive'])
+  expect(stat('knights_of_the_realm')).toEqual([9, 8, 'balanced'])
+  expect(stat('cataphracts')).toEqual([9, 6, 'aggressive'])
+  expect(stat('legionary')).toEqual([8, 8, 'balanced'])
+  expect(stat('halberdiers')).toEqual([8, 8, 'balanced'])
+  expect(stat('imperial_knights')).toEqual([10, 7, 'aggressive'])
+  expect(stat('knights_of_the_white_mountain')).toEqual([10, 7, 'aggressive'])
+  expect(stat('footman')).toEqual([6, 4, null])
+  expect(stat('levies')).toEqual([2, 2, null])
+  const cataphracts = unitOf(rules, 'cataphracts')
+  expect(toNumber(cataphracts.gold)).toBe(50)
+  // Heavy cavalry's −50% in mountains, halved.
+  expect(cataphracts.terrain.mountains!.attack).toBe(-percent(25))
+})
+
+test('each country recruits its Phase 16 roster', () => {
+  const { rules } = content()
+  const roster = (c: string) => rules.military.rosters[rules.military.countryRoster[c]!]
+  expect(roster('aidmir')).toEqual([
+    'slave_infantry',
+    'footman',
+    'auxiliary_archers',
+    'auxiliary_engineers',
+    'auxiliary_artillery',
+    'scouts',
+    'imperial_knights',
+    'questing_knights',
+    'eccitian_legionary',
+  ])
+  const minor = ['levies', 'spearmen', 'horsemen']
+  expect(roster('white_mountain')).toEqual([...minor, 'knights_of_the_white_mountain'])
+  expect(roster('black_forest')).toEqual([...minor, 'forest_rangers'])
+  expect(roster('eccitia')).toEqual([...minor, 'eccitian_legionary'])
+  expect(roster('dagoria')).toEqual([...minor, 'dagorian_nomads', 'scouts'])
+  expect(roster('steppe')).toEqual([...minor, 'cataphracts', 'scouts'])
+  expect(roster('ipiron')).toEqual([...minor, 'pikemen', 'heavy_pikemen'])
+  expect(roster('sarga')).toEqual([...minor, 'pikemen', 'heavy_pikemen'])
+  for (const c of ['archipelago_natives', 'free_aravell', 'free_midland']) {
+    expect(roster(c), c).toEqual(minor)
+  }
+})
+
+test('Forest Rangers fight best in forest and jungle', () => {
+  const { rules } = content()
+  const u = unitOf(rules, 'forest_rangers')
+  expect([u.attack, u.defense, u.mobility]).toEqual([fixed(6), fixed(4), fixed(6)])
+  expect(u.trainDays).toBe(360)
+  expect(u.gold).toBe(fixed(24))
+  expect(u.elite).toBe(true)
+  expect(u.terrain.forest).toEqual({ attack: ONE, defense: ONE, mobility: 0 })
+  expect(u.terrain.jungle).toEqual({ attack: ONE / 2, defense: ONE / 2, mobility: 0 })
+  expect(u.terrain.mountains!.attack).toBe(-percent(15))
+})
+
+test('home units are ordinary at home and mercenaries elsewhere', () => {
+  const { rules } = content()
+  let g = newGame(rules, 1)
+  for (const c of ['dagoria', 'white_mountain', 'eccitia', 'seirone']) {
+    g = setStock(setStock(g, c, 'gold', fixed(1_000)), c, 'equipment', fixed(100))
+  }
+  expect(recruitProblem(g, rules, 'dagoria', 'dagor', 'dagorian_nomads')).toBeNull()
+  expect(recruitProblem(g, rules, 'seirone', 'seirone', 'dagorian_nomads')?.reason).toBe(
+    'ui.military.refusal.mercenary',
+  )
+  expect(
+    recruitProblem(g, rules, 'white_mountain', 'white_mountain', 'knights_of_the_white_mountain'),
+  ).toBeNull()
+  expect(recruitProblem(g, rules, 'eccitia', 'eccitum', 'eccitian_legionary')).toBeNull()
+  // A special unit keeps its special cost at home: heavy infantry's 40 gold, +20%.
+  expect(recruitCost(rules, 'eccitian_legionary').gold).toBe(fixed(48))
+  expect(recruitProblem(g, rules, 'aidmir', 'aidmir', 'eccitian_legionary')?.reason).toBe(
+    'ui.military.refusal.mercenary',
+  )
+})
+
+test("every country's starting regiments after the Phase 16 conversion", () => {
+  const { rules } = content()
+  // Every two base regiments of an army became one of the roster's cheapest light infantry, rounded up;
+  // Muberk's Conscripts became Legionaries.
+  const kush4 = { footman: 4 }
+  const expected: Record<string, Record<string, number>> = {
+    seirone: { pikemen: 5 },
+    aidmir: { footman: 9, auxiliary_archers: 15, imperial_knights: 3 },
+    leon: { pikemen: 16, knights_of_the_realm: 2 },
+    mercia: { footman: 3 },
+    muberk: { legionary: 7, auxiliary_archers: 12, cataphracts: 2 },
+    tavrakand: { footman: 3 },
+    devakshi: { footman: 3 },
+    himesh: { footman: 7, cataphracts: 1 },
+    shvetapur: { footman: 7, cataphracts: 1 },
+    ambaral: { footman: 7 },
+    madhyavar: { footman: 7 },
+    kanthira: kush4,
+    rajavanti: kush4,
+    gorvana: kush4,
+    dakshavan: kush4,
+    taluvar: kush4,
+    paschimar: { footman: 5 },
+    dagoria: { spearmen: 4 },
+    sarga: { spearmen: 4 },
+    eccitia: { spearmen: 4 },
+    archipelago_natives: { spearmen: 4 },
+    white_mountain: { spearmen: 2 },
+    ipiron: { spearmen: 2 },
+    black_forest: { spearmen: 5 },
+    steppe: { spearmen: 8 },
+  }
+  const actual: Record<string, Record<string, number>> = {}
+  for (const army of rules.start.armies) {
+    const country = (actual[army.country] ??= {})
+    for (const [unit, n] of Object.entries(army.regiments)) {
+      country[unit] = (country[unit] ?? 0) + n
+      expect(unitOf(rules, unit).class, `${army.country} ${unit}`).not.toBe('base')
+    }
+  }
+  expect(actual).toEqual(expected)
 })
 
 test("no standing army starts over its province's supply limit", () => {
@@ -1547,6 +1654,12 @@ test("no standing army starts over its province's supply limit", () => {
   }
 })
 
+/**
+ * Countries whose standing army costs over a quarter of their tax: White Mountain's single levy became a
+ * spearman (rounded up), 1.00 gold against 0.86 (Phase 16a, flagged to the developer).
+ */
+const OVER_QUARTER_TAX = ['white_mountain']
+
 test("standing armies cost under a quarter of each country's tax", () => {
   const { rules } = content()
   let g = newGame(rules, 1)
@@ -1554,7 +1667,9 @@ test("standing armies cost under a quarter of each country's tax", () => {
   for (const country of rules.countries) {
     const month = g.countries[country]!.month
     if (month.gold.armies === 0) continue
-    expect(-month.gold.armies, country).toBeLessThan(month.gold.tax / 4)
+    if (OVER_QUARTER_TAX.includes(country)) {
+      expect(-month.gold.armies, country).toBeGreaterThanOrEqual(month.gold.tax / 4)
+    } else expect(-month.gold.armies, country).toBeLessThan(month.gold.tax / 4)
   }
 })
 
@@ -2290,11 +2405,12 @@ test("Seirone lands half of Army 1 on Aidmir's Saltmere shore in a war", () => {
 
 test('a landing on the Saltmere is refused for the whole Army 1 with what it needs', () => {
   const { rules } = content()
-  const s = saltmereStart(6)
+  // Seirone's whole Army 1: 5 regiments of Pikemen.
+  const s = saltmereStart(5)
   const army = armiesOf(s, 'seirone')[0]!.id
   expect(commandRefusal(s, rules, 'seirone', { type: 'landArmy', army, to: 'quinara' })).toEqual({
     reason: 'ui.military.refusal.transports',
-    params: { need: '6', free: '4' },
+    params: { need: '5', free: '4' },
   })
 })
 

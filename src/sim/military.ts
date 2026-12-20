@@ -9,6 +9,7 @@ import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
 import { researchBonus } from './research'
 import { isActive } from './trade'
+import { inAnyWar } from './war'
 
 // Armies, the regiments training for them, and commanders: the military's state, and the rules every
 // military command and day asks about.
@@ -149,6 +150,8 @@ export interface MilitaryState {
   nextId: number
   /** Armies the AI reconsiders today out of turn: those that arrived, formed or left a battle today. */
   due: readonly string[]
+  /** Countries whose base units are called up: at war or facing a great revolt, or still sending them home. */
+  mobilized: readonly string[]
 }
 
 export function emptyMilitary(): MilitaryState {
@@ -161,6 +164,7 @@ export function emptyMilitary(): MilitaryState {
     landings: {},
     nextId: 1,
     due: [],
+    mobilized: [],
   }
 }
 
@@ -263,7 +267,19 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
   params,
 })
 
-/** Why `country` can't recruit a regiment of `unit` in `province` now, or null when it can. */
+/**
+ * Whether `country`'s base units are called up: it fights a war, or a great revolt against it is under way.
+ * Rebels in a province of its own are no war.
+ */
+export function mobilized(state: GameState, country: string): boolean {
+  return inAnyWar(state, country) || state.greatRevolts.some((r) => r.country === country)
+}
+
+/** Whether `unit` is a mercenary for `country`: hired on a contract, unless the country is its home. */
+export function mercenaryFor(country: string, unit: UnitRules): boolean {
+  return unit.mercenary !== null && !unit.home.includes(country)
+}
+
 /**
  * Why `country` can't take `unit` for its gate: its meter (in the gate's region, for a regional one) below
  * the gate, or the region not held at all. A country whose faction has no such meter passes; one whose
@@ -275,8 +291,10 @@ export function unitGateProblem(
   country: string,
   unit: string,
 ): Refusal | null {
-  const gate = rules.military.units.find((u) => u.id === unit)?.gate
-  if (!gate) return null
+  const type = rules.military.units.find((u) => u.id === unit)
+  const gate = type?.gate
+  // A unit's home country takes it ungated.
+  if (!gate || type.home.includes(country)) return null
   const m = metersOf(rules, country).find((x) => x.id === gate.meter)
   const current = state.factions[country]?.meters[gate.meter]
   if (!m) return null
@@ -285,6 +303,7 @@ export function unitGateProblem(
   return value === undefined || value < gate.atLeast ? refuse(`unit.${unit}.gated`) : null
 }
 
+/** Why `country` can't recruit a regiment of `unit` in `province` now, or null when it can. */
 export function recruitProblem(
   state: GameState,
   rules: GameRules,
@@ -301,9 +320,12 @@ export function recruitProblem(
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   const type = rules.military.units.find((u) => u.id === unit)
   if (!type || !roster.includes(unit)) return refuse('ui.military.refusal.notInRoster')
-  if (type.mercenary) return refuse('ui.military.refusal.mercenary')
+  if (mercenaryFor(country, type)) return refuse('ui.military.refusal.mercenary')
   const gated = unitGateProblem(state, rules, country, unit)
   if (gated) return gated
+  if (type.class === 'base' && !mobilized(state, country)) {
+    return refuse('ui.military.refusal.peace')
+  }
   const needs = type.needsRouteWithRoster
   if (needs !== null && !hasRouteWithRoster(state, rules, country, needs)) {
     return refuse('ui.military.refusal.needsRoute', { roster: needs })

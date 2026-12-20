@@ -141,9 +141,11 @@ test('an assigned commander can be taken off; a greyed mercenary says why', () =
 
 test('a training row names its province; Cancel takes back one regiment', () => {
   const roster = rules.military.rosters[rules.military.countryRoster[player]!]!
-  const unit = roster.find(
-    (id) => rules.military.units.find((u) => u.id === id)?.mercenary === null,
-  )!
+  // The first standing unit that isn't a mercenary: base units wait for a war.
+  const unit = roster.find((id) => {
+    const u = rules.military.units.find((x) => x.id === id)
+    return u?.mercenary === null && u.class !== 'base'
+  })!
   let g = setup()
   g = act(g, { type: 'recruit', province: 'seirone', unit })
   g = act(g, { type: 'recruit', province: 'seirone', unit })
