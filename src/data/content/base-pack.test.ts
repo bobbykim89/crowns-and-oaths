@@ -61,6 +61,7 @@ import {
 } from '../../sim'
 import { fullyStaffed, outsideEconomy } from '../../sim/economy-state'
 import { provinceOutput } from '../../sim/province-output'
+import { classNeeds } from '../../sim/needs'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -3698,11 +3699,6 @@ const STABILITY_TARGET_BEFORE_NEEDS: Record<string, number> = {
   taluvar: 54_968_200,
 }
 
-test("today's luxury demand and first-month stability targets are pinned before needs", () => {
-  expect(worldLuxuryDemand(content().rules)).toBe(LUXURY_DEMAND_BEFORE_NEEDS)
-  expect(firstMonthTargets()).toEqual(STABILITY_TARGET_BEFORE_NEEDS)
-})
-
 test("the base pack's needs are the spec's rows scaled ×0.7 and ×6.3", () => {
   const { needs } = content().rules.economy.classes
   expect(needs.goods).toEqual({
@@ -3760,4 +3756,55 @@ test("the base pack's governor's office, market and infirmary", () => {
     percent(50),
     percent(0.25),
   ])
+})
+
+/** Each country's goods made and its people's goods needs on day 1, a day's worth (workshops at a full share). */
+function goodsAtStart(rules: GameRules): Map<string, { made: number; needed: number }> {
+  const s = newGame(rules, 1)
+  const out = new Map<string, { made: number; needed: number }>()
+  for (const id of rules.countries) {
+    let made = 0
+    let needed = 0
+    for (const p of ownedBy(s, rules, id)) {
+      if (outsideEconomy(s.provinces[p.key]!)) continue
+      const o = provinceOutput(s, rules, p.key)
+      made += o.goods + o.workshop.goods
+      needed += classNeeds(rules, s.provinces[p.key]!).goods
+    }
+    out.set(id, { made, needed })
+  }
+  return out
+}
+
+test('needs at the start are 40-60% of the goods made, and every playable country makes more than its people need', () => {
+  const { rules, map } = content()
+  const goods = goodsAtStart(rules)
+  const made = [...goods.values()].reduce((sum, g) => sum + g.made, 0)
+  const needed = [...goods.values()].reduce((sum, g) => sum + g.needed, 0)
+  console.log(`goods at the start: ${toNumber(needed)} needed of ${toNumber(made)} made a day`)
+  expect(needed / made).toBeGreaterThanOrEqual(0.4)
+  expect(needed / made).toBeLessThanOrEqual(0.6)
+  for (const c of map.countries.filter((c) => c.playable)) {
+    const g = goods.get(c.id)!
+    expect(g.needed, c.id).toBeLessThan(g.made)
+  }
+})
+
+test("the start's luxury demand is within a tenth of before needs", () => {
+  const demand = worldLuxuryDemand(content().rules)
+  console.log(`luxury demand at the start: ${toNumber(demand)} a day`)
+  expect(Math.abs(demand - LUXURY_DEMAND_BEFORE_NEEDS)).toBeLessThanOrEqual(
+    LUXURY_DEMAND_BEFORE_NEEDS / 10,
+  )
+})
+
+test("every playable country's first-month stability target is within 2 points of before needs", () => {
+  const targets = firstMonthTargets()
+  for (const [country, before] of Object.entries(STABILITY_TARGET_BEFORE_NEEDS)) {
+    const after = targets[country]!
+    expect(
+      Math.abs(after - before),
+      `${country}: ${toNumber(after)} against ${toNumber(before)}`,
+    ).toBeLessThanOrEqual(fixed(2))
+  }
 })

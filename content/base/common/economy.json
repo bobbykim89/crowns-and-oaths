@@ -33,7 +33,6 @@
   ],
   "minerals": { "perInfrastructure": 1 },
   "goods": { "perInfrastructure": 0.05 },
-  "luxuries": { "wantedPerDay": 0.5, "perPopulation": 50000 },
   "population": {
     "growthPercent": 1,
     "surplusBonusPercent": 0.5,

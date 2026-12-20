@@ -757,7 +757,7 @@ test("a market's, an infirmary's and a growth effect load", () => {
       testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
         // The palace: research scales no farm's market.
         b.buildings[0]!.effects = {
-          ...b.buildings[0]!.effects,
+          ...(b.buildings[0]!.effects as Record<string, unknown>),
           marketSharePercent: 100,
           plagueCutPercent: 50,
           growthPercentPerYear: 0.25,

@@ -47,8 +47,6 @@ export interface EconomyRules {
   harvests: readonly Harvest[]
   minerals: { perInfrastructure: Fixed }
   goods: { perInfrastructure: Fixed }
-  /** Every `perPopulation` people want `wanted` luxuries a day. */
-  luxuries: { wanted: Fixed; perPopulation: number }
   /** Yearly rates. */
   population: { growth: Fixed; surplusBonus: Fixed; moveAway: Fixed; deaths: Fixed }
   start: { gold: Fixed; goods: Fixed; minerals: Fixed; equipment: Fixed; foodDays: number }

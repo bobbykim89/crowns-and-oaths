@@ -113,7 +113,8 @@ test('no minerals feature, no minerals', () => {
 
 test('eating, goods and luxury demand scale with population and infrastructure', () => {
   const o = provinceOutput(start(), testRules(), 'a')
-  expect([o.eaten, o.goods, o.luxuriesWanted]).toEqual([fixed(3), fixed(5), fixed(1.5)])
+  // Its 4,500 nobles want 0.33 luxuries per 1,000 a day; the test world's serfs want none.
+  expect([o.eaten, o.goods, o.luxuriesWanted]).toEqual([fixed(3), fixed(5), fixed(1.485)])
   expect([o.luxuries, o.workshops]).toEqual([0, 0])
 })
 

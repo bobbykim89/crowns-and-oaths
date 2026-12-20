@@ -10,6 +10,7 @@ import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { heritageBonus } from './heritage-rules'
 import { buildingWorks } from './ownership'
+import { effectsIn } from './research'
 
 // Social classes (Phase 17a). A province keeps its people, its slaves and each building's staff; the classes
 // are worked out from them, never stored: nobles are a share of the free people, low-wage, middle and elite
@@ -108,6 +109,22 @@ export function staffedEffects(effects: BuildingEffects, staffing: Fixed): Build
     plagueCut: s(effects.plagueCut),
     growth: s(effects.growth),
   }
+}
+
+/** One staffed effect of `province`'s working buildings, summed (research's efficiency included). */
+export function provinceEffectTotal(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  pick: (effects: BuildingEffects) => Fixed,
+): Fixed {
+  const place = rules.provinces.find((p) => p.key === province)
+  if (!place) return 0
+  let total = 0
+  for (const { building, staffing } of workingBuildings(state, rules, province)) {
+    total += pick(staffedEffects(effectsIn(state, rules, building, place), staffing))
+  }
+  return total
 }
 
 /**

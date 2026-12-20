@@ -256,7 +256,6 @@ export const economySchema = z.strictObject({
     }),
   minerals: z.strictObject({ perInfrastructure: amount }),
   goods: z.strictObject({ perInfrastructure: amount }),
-  luxuries: z.strictObject({ wantedPerDay: amount, perPopulation: positiveWhole }),
   population: z.strictObject({
     growthPercent: amount,
     surplusBonusPercent: amount,

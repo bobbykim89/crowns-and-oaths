@@ -1,12 +1,14 @@
 import { EMPTY_STAFF, type Staff } from './classes'
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import { fromDayNumber, type Calendar } from './calendar'
-import type {
-  BuildingEffects,
-  BuildingRules,
-  JobClass,
-  ProvinceRules,
-  StockId,
+import {
+  CLASS_IDS,
+  type BuildingEffects,
+  type BuildingRules,
+  type ClassId,
+  type JobClass,
+  type ProvinceRules,
+  type StockId,
 } from './economy-rules'
 import type {
   Construction,
@@ -507,7 +509,6 @@ export function testRules(): GameRules {
       ],
       minerals: { perInfrastructure: fixed(1) },
       goods: { perInfrastructure: fixed(1) },
-      luxuries: { wanted: fixed(0.5), perPopulation: 50_000 },
       population: {
         growth: percent(1),
         surplusBonus: percent(0.5),
@@ -2334,4 +2335,28 @@ export function withHeritage(
     ...rules,
     heritage: { of: { ...rules.heritage.of, [country]: { id: 'test', effects } } },
   }
+}
+
+/**
+ * The test world with these needs a day per 1,000 people (classes left out want none), and a `market` building
+ * (2,000 middle jobs, its province's needs served first).
+ */
+export function withNeeds(
+  goods: Partial<Record<ClassId, number>>,
+  luxuries: Partial<Record<ClassId, number>> = {},
+): GameRules {
+  const of = (needs: Partial<Record<ClassId, number>>) =>
+    Object.fromEntries(CLASS_IDS.map((id) => [id, fixed(needs[id] ?? 0)])) as Record<ClassId, Fixed>
+  return withRules((r) => {
+    r.economy.classes.needs = { goods: of(goods), luxuries: of(luxuries) }
+    r.buildings = [
+      ...r.buildings,
+      building('market', {
+        effects: { marketShare: ONE },
+        cost: [100, 50, 180],
+        upkeep: 0.5,
+        jobs: { middle: 2000 },
+      }) as Mutable<BuildingRules>,
+    ]
+  })
 }

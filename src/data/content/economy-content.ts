@@ -60,10 +60,6 @@ export function toEconomyRules(file: EconomyFile): EconomyRules {
     harvests: file.harvests.map((h) => ({ id: h.id, bonus: percent(h.percent), chance: h.chance })),
     minerals: { perInfrastructure: fixed(file.minerals.perInfrastructure) },
     goods: { perInfrastructure: fixed(file.goods.perInfrastructure) },
-    luxuries: {
-      wanted: fixed(file.luxuries.wantedPerDay),
-      perPopulation: file.luxuries.perPopulation,
-    },
     population: {
       growth: percent(file.population.growthPercent),
       surplusBonus: percent(file.population.surplusBonusPercent),

@@ -99,6 +99,8 @@ export interface Ledger {
   goods: {
     made: Fixed
     workshops: Fixed
+    /** What the people's needs took (≤ 0). */
+    needs: Fixed
     construction: Fixed
     trade: Fixed
     shipbuilding: Fixed
@@ -142,6 +144,17 @@ export interface Ledger {
    * sale before a purchase on the trade line). A refund is no income. The campaign's gold earned.
    */
   goldIn: Fixed
+  /**
+   * Not stock changes: the people's goods needs and what the stock met, and of those (and of the luxuries
+   * wanted) the markets' first claims.
+   */
+  needs: {
+    goodsWanted: Fixed
+    goodsMet: Fixed
+    goodsFirstWanted: Fixed
+    goodsFirstMet: Fixed
+    luxuriesFirstWanted: Fixed
+  }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
@@ -233,6 +246,7 @@ export function emptyLedger(): Ledger {
     goods: {
       made: 0,
       workshops: 0,
+      needs: 0,
       construction: 0,
       trade: 0,
       shipbuilding: 0,
@@ -258,6 +272,13 @@ export function emptyLedger(): Ledger {
       cut: 0,
       crews: 0,
       colonies: 0,
+    },
+    needs: {
+      goodsWanted: 0,
+      goodsMet: 0,
+      goodsFirstWanted: 0,
+      goodsFirstMet: 0,
+      luxuriesFirstWanted: 0,
     },
     goldIn: 0,
     foodUnmet: 0,
