@@ -1,3 +1,4 @@
+import { removeBuilding } from './classes'
 import { fromDayNumber } from './calendar'
 import { recordAdd } from './records'
 import { addSlaves, countrySlaveShare, freeSlaves, slaveShare, withPopulation } from './slaves'
@@ -594,10 +595,7 @@ export function applyEffects(
         if (province === null || targets.building === null) break
         const at = s.provinces[province]!.buildings.indexOf(targets.building)
         if (at < 0) break
-        editProvince(province, (p) => ({
-          ...p,
-          buildings: p.buildings.filter((_, i) => i !== at),
-        }))
+        editProvince(province, (p) => removeBuilding(p, at))
         break
       }
       case 'spread': {

@@ -1,3 +1,4 @@
+import { EMPTY_STAFF } from './classes'
 import type { BuildingRules, ProvinceRules } from './economy-rules'
 import { recordCede } from './records'
 import { withoutLostRegion } from './faction-rules'
@@ -205,6 +206,8 @@ export function cedeProvince(
         owner: to,
         // A country whose faction keeps no slaves frees them all; unowned land keeps none.
         slaves: keepsSlaves(rules, to) ? here.slaves : 0,
+        // Its workers leave their jobs; its buildings hire again under the new owner.
+        staff: here.buildings.map(() => EMPTY_STAFF),
         conquest,
         construction: null,
         revolt: false,

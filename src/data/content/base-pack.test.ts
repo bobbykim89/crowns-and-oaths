@@ -1,6 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import {
   addPirateFleet,
+  classesOf,
+  staffingOf,
   advanceDay,
   applyCommand,
   armiesOf,
@@ -2754,6 +2756,16 @@ test("the base pack lists every building's jobs", () => {
     fortress: middle(2000),
     school: middle(1000),
   })
+})
+
+test('the 149 start staffs every building fully', () => {
+  const { rules } = content()
+  const game = newGame(rules, 1)
+  for (const [key, here] of Object.entries(game.provinces)) {
+    expect(here.staff.length, key).toBe(here.buildings.length)
+    here.buildings.forEach((_, i) => expect(staffingOf(rules, here, i), `${key} ${i}`).toBe(ONE))
+    expect(classesOf(rules, here).serfs, key).toBeGreaterThanOrEqual(0)
+  }
 })
 
 test("the base pack's school costs 80 gold, 40 goods and 180 days and doubles hiring", () => {

@@ -10,6 +10,7 @@ import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
 import { keepsSlaves } from './slaves'
+import { fitStaff, fullStaff, type Staff } from './classes'
 import type { ProposedTreaty } from './treaties'
 
 // What the economy keeps in the game state: each land province's people and buildings, and each country's
@@ -407,6 +408,8 @@ export interface ProvinceState {
   slaves: number
   infrastructure: number
   buildings: readonly string[]
+  /** Each building's staff, in the same order as `buildings` (Phase 17a's classes are worked out from it). */
+  staff: readonly Staff[]
   /** This month so far: what its own farming made and what its people ate. */
   foodMade: Fixed
   foodEaten: Fixed
@@ -533,12 +536,13 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
   return Object.fromEntries(
     rules.provinces.map((p) => [
       p.key,
-      {
+      fullyStaffed(rules, {
         owner: rules.start.owners[p.key] ?? null,
         population: rules.start.population[p.key] ?? 0,
         slaves: startingSlaves(rules, p.key, p.region),
         infrastructure: rules.start.infrastructure[p.key] ?? 1,
         buildings: rules.start.buildings[p.key] ?? [],
+        staff: [],
         foodMade: 0,
         foodEaten: 0,
         lastChange: null,
@@ -549,9 +553,20 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
         conquest: null,
         occupier: null,
         siege: null,
-      },
+      }),
     ]),
   )
+}
+
+/** The province with every building's jobs filled from its people, slaves first for low-wage jobs. */
+function fullyStaffed(rules: GameRules, here: ProvinceState): ProvinceState {
+  let slaves = here.slaves
+  const staff = here.buildings.map((id) => {
+    const s = fullStaff(rules, id, slaves)
+    slaves -= s.slaves
+    return s
+  })
+  return fitStaff(rules, { ...here, staff })
 }
 
 function startingSlaves(rules: GameRules, key: string, region: string): number {

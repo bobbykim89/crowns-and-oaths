@@ -1,3 +1,4 @@
+import { EMPTY_STAFF } from './classes'
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import { fromDayNumber, type Calendar } from './calendar'
 import type {
@@ -1339,8 +1340,9 @@ export function normal(state: GameState): GameState {
   return Object.keys(state.countries).reduce((s, id) => withHarvest(s, id, 'normal'), state)
 }
 
+/** `key` with these buildings, each with no staff (the test world's buildings need none unless given jobs). */
 export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
-  return editProvince(state, key, { buildings })
+  return editProvince(state, key, { buildings, staff: buildings.map(() => EMPTY_STAFF) })
 }
 
 /** `key` with a shipyard added to its buildings. */

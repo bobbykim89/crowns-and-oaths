@@ -366,6 +366,26 @@ test('losing a building removes one of it; a building already gone changes nothi
   expect(gone.provinces.b!.buildings).toEqual(['farm', 'farm', 'mine'])
 })
 
+test('losing a building takes its staff with it, so buildings and staff stay in step', () => {
+  const s = withBuildings(g(), 'b', ['farm', 'mine'])
+  const staffed = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      b: {
+        ...s.provinces.b!,
+        staff: [
+          { lowWage: 1, middle: 0, elites: 0, slaves: 0 },
+          { lowWage: 2, middle: 0, elites: 0, slaves: 0 },
+        ],
+      },
+    },
+  }
+  const after = apply(staffed, [{ kind: 'loseBuilding' }], at('b', { building: 'farm' })).state
+  expect(after.provinces.b!.buildings).toEqual(['mine'])
+  expect(after.provinces.b!.staff).toEqual([{ lowWage: 2, middle: 0, elites: 0, slaves: 0 }])
+})
+
 test('an advisor leaving empties the post; an empty post changes nothing', () => {
   const s = withAdvisor(g(), 'north', 'treasury', 3)
   const targets = {
