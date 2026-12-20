@@ -7,6 +7,10 @@ import {
   cedeProvince,
   coalitionDay,
   factionOf,
+  fixed,
+  mul,
+  ratio,
+  roundDiv,
   fleetsOf,
   fromDayNumber,
   hasUnlock,
@@ -32,6 +36,7 @@ import {
   truceBetween,
   upkeepOf,
   whoMatches,
+  type Fleet,
   type GameState,
   fleetReady,
 } from '../../sim'
@@ -72,6 +77,7 @@ interface Run {
   /** On how many 1sts of the month each country had a fleet, and on how many of those one was out of port. */
   armed: Map<string, number[]>
   fleetsOut: Map<string, number[]>
+  stuckInPort: Map<string, number>
   /** The days on which a Mercian raid had taken from someone this month. */
   merciaRaids: number[]
   /** Pirate fleets that appeared in a zone of an AI country's sea route. */
@@ -126,6 +132,34 @@ function galleonsOf(state: GameState, country: string): number {
   return warships + (state.navy.merchant[country]?.galleon ?? 0)
 }
 
+/**
+ * Whether `fleet` counts as a navy in the soak: it has a deep-water ship (the AI's lanes cross deep water, so a
+ * fleet of galleys stays in port), and isn't stuck in port, docked unfit to sail with no repair its owner can pay.
+ */
+function countsAsNavy(state: GameState, fleet: Fleet): boolean {
+  if (!fleet.ships.some((s) => shipOf(rules, s.type).deepWater)) return false
+  if (!fleet.docked || fleetReady(state, rules, fleet)) return true
+  // Unfit in port: it counts while some damaged ship's next day of repair is one its owner can pay (gold, crew
+  // and equipment, as repairDay charges them), or while only its morale is low.
+  const here = state.countries[fleet.country]
+  const damaged = fleet.ships.filter((ship) => ship.hull < shipOf(rules, ship.type).hull)
+  if (damaged.length === 0) return true
+  return damaged.some((ship) => {
+    const type = shipOf(rules, ship.type)
+    const repaired = Math.min(
+      type.hull - ship.hull,
+      roundDiv(mul(type.hull, rules.navy.repair.perMonth), 30),
+    )
+    const share = ratio(repaired, type.hull)
+    return (
+      here !== undefined &&
+      here.stock.gold >= mul(type.cost.gold, share) &&
+      here.manpowerPool >= mul(type.crew, share) &&
+      here.stock.equipment >= roundDiv(repaired, 5)
+    )
+  })
+}
+
 /** `years` of the base game from `seed`, every war's start and end noted. */
 function run(seed: number, years: number): Run {
   let state = newGame(rules, seed, null, { ai: true })
@@ -142,6 +176,8 @@ function run(seed: number, years: number): Run {
   const seenTreaties = new Set(state.diplomacy.treaties.map(treatyKey))
   const armed = new Map<string, number[]>()
   const fleetsOut = new Map<string, number[]>()
+  // The months a country's only deep-water fleets sat damaged in port with no repair it could pay.
+  const stuckInPort = new Map<string, number>()
   const merciaRaids: number[] = []
   let piratesOnRoutes = 0
   const seenPirates = new Set<string>()
@@ -243,14 +279,13 @@ function run(seed: number, years: number): Run {
     }
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
       const fleets = Object.values(state.navy.fleets)
-      // A navy is a fleet that can sail the open sea: the AI's lanes cross deep water, so a fleet of galleys stays
-      // in port. It counts while it is out or fit to sail: a damaged fleet docked with no equipment to repair it
-      // can't put to sea (Mercia's, since 16b's repairs cost equipment; left to the economy pass).
-      const seagoing = fleets.filter(
-        (f) =>
-          f.ships.some((s) => shipOf(rules, s.type).deepWater) &&
-          (!f.docked || fleetReady(state, rules, f)),
-      )
+      // A navy counts unless it is stuck in port: damaged with no repair its owner can pay (Mercia's, with no
+      // equipment since 16b's repairs cost it; left to the economy pass). The months stuck are printed.
+      const seagoing = fleets.filter((f) => countsAsNavy(state, f))
+      const deep = (f: Fleet) => f.ships.some((x) => shipOf(rules, x.type).deepWater)
+      const stuck = fleets.filter((f) => deep(f) && !countsAsNavy(state, f)).map((f) => f.country)
+      for (const country of new Set(stuck.filter((c) => !seagoing.some((f) => f.country === c))))
+        stuckInPort.set(country, (stuckInPort.get(country) ?? 0) + 1)
       for (const country of new Set(seagoing.map((f) => f.country)))
         armed.set(country, [...(armed.get(country) ?? []), state.day])
       for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
@@ -374,6 +409,7 @@ function run(seed: number, years: number): Run {
     treatiesSigned,
     armed,
     fleetsOut,
+    stuckInPort,
     merciaRaids,
     piratesOnRoutes,
     meterMonths,
@@ -460,7 +496,10 @@ test.each(SEEDS)(
     for (const c of ['leon', 'mercia']) {
       const months = (r.armed.get(c) ?? []).filter((day) => day <= until(c)).length
       const out = (r.fleetsOut.get(c) ?? []).filter((day) => day <= until(c)).length
-      console.log(`seed ${seed}: ${c} has a navy fit to sail ${months} months, out ${out}`)
+      console.log(
+        `seed ${seed}: ${c} has a navy fit to sail ${months} months, out ${out}; ` +
+          `stuck in port unrepairable ${r.stuckInPort.get(c) ?? 0} months over the whole run`,
+      )
     }
     expect(rare).toEqual([])
     // Mercia raids someone in its first 5 years. Every 5 years of its first 20 is only printed: since 15a's wars,
@@ -543,4 +582,25 @@ test('the coalition forms against Aidmir when it takes Kush land', () => {
   expect(after.factions.aidmir!.coalition).toBe(true)
   const loser = rules.start.owners[taken[2]!]!
   expect(relationOf(after, loser, 'aidmir')).toBeLessThan(relationOf(three, loser, 'aidmir'))
+})
+
+test('a fleet docked under repair its owner can pay counts as a navy; one it cannot repair does not', () => {
+  const g = newGame(rules, 1, null, { ai: true })
+  // Mercia's standing fleet, docked at its home port.
+  const standing = fleetsOf(g, 'mercia').find((f) =>
+    f.ships.some((s) => shipOf(rules, s.type).deepWater),
+  )!
+  const fleet = { ...standing, docked: true, place: standing.ships[0]!.home, path: [] }
+  const damaged = { ...fleet, ships: fleet.ships.map((s) => ({ ...s, hull: fixed(1) })) }
+  const at = (equipment: number): GameState => {
+    const here = g.countries.mercia!
+    return {
+      ...g,
+      navy: { ...g.navy, fleets: { ...g.navy.fleets, [fleet.id]: damaged } },
+      countries: { ...g.countries, mercia: { ...here, stock: { ...here.stock, equipment } } },
+    }
+  }
+  expect(countsAsNavy(at(fixed(100)), damaged)).toBe(true)
+  expect(countsAsNavy(at(0), damaged)).toBe(false)
+  expect(countsAsNavy(at(0), fleet)).toBe(true)
 })
