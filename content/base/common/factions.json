@@ -286,7 +286,6 @@
   ],
   "slaves": {
     "factions": ["aidmir", "kush"],
-    "mastersTaxPercent": 80,
     "laborPercent": 50,
     "conquest": [
       { "faction": "aidmir", "percent": 50 },

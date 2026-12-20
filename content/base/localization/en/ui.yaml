@@ -284,7 +284,6 @@ ui:
     coal: 'Coal {percent}%'
     coalShort: 'Coal shortage {percent}%'
     populationSlaves: '{people} (Slaves {slaves} · {share}%)'
-    mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -1363,6 +1362,7 @@ ui:
       integrationMonths: 'Integration months {amount}'
       integrationGold: 'Integration gold {amount}'
       growth: 'Population growth {amount}'
+      slaveTax: "Slaves' tax {amount}"
       terrainPenalty: 'Combat terrain penalties {amount}'
       terrainCost: 'Movement terrain cost {amount}'
       tagAttack: 'Attack {amount} for {tag}'

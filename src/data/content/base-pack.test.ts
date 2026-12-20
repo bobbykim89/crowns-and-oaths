@@ -1666,10 +1666,11 @@ test("no standing army starts over its province's supply limit", () => {
 })
 
 /**
- * Countries whose standing army costs over a quarter of their tax: White Mountain's single levy became a
- * spearman (rounded up), 1.00 gold against 0.86 (Phase 16a, flagged to the developer).
+ * Countries whose standing army costs over a quarter of their tax: none. White Mountain's single spearman
+ * (Phase 16a) cost 1.00 gold against 0.86; Phase 17a's classes raised its tax (its fortress's 2,000 middle
+ * class pay ten times a serf), so it is under a quarter again.
  */
-const OVER_QUARTER_TAX = ['white_mountain']
+const OVER_QUARTER_TAX: readonly string[] = []
 
 test("standing armies cost under a quarter of each country's tax", () => {
   const { rules } = content()
@@ -2680,55 +2681,12 @@ test('after Gunpowder Weapons a caravel out-attacks a galley at open sea', () =>
   expect(attack('caravel')).toBeGreaterThan(attack('galley'))
 })
 
-/** The same rules with no faction meters: the game before Phase 12. */
-function withoutMeters(rules: GameRules): GameRules {
-  return { ...rules, factions: { ...rules.factions, meters: {} } }
-}
-
-/** The same rules with no slaves at the start. */
-function withNoSlaves(rules: GameRules): GameRules {
-  return { ...rules, start: { ...rules.start, slaves: {} } }
-}
-
-/** The same rules with no faction meters and no slaves at the start: the game before Phase 12. */
-function withoutSlaves(rules: GameRules): GameRules {
-  return withNoSlaves(withoutMeters(rules))
-}
-
 /** One month played as `player`, from the start. */
 function firstMonth(rules: GameRules, player: string): GameState {
   let s = newGame(rules, 1, player)
   for (let d = 0; d < rules.calendar.months[0]!.days; d++) s = advanceDay(s, rules)
   return s
 }
-
-test("every faction's starting gold holds", () => {
-  const { rules, map } = content()
-  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
-    const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
-    const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
-    // Aidmir's and the Kush kingdoms' tax stays within a tenth of the game before Phase 12: their slaves
-    // pay their masters' share, and a Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4%
-    // and moves its stability target by -2 to +6. The rule is on tax: net gold moves further, since costs
-    // stay (the developer's ruling of 2026-12-13).
-    const faction = rules.factions.of[country]
-    if (faction === 'kush' || faction === 'aidmir') {
-      expect(Math.abs(now.tax - before.tax), country).toBeLessThanOrEqual(before.tax / 10)
-      if (faction !== 'kush') continue
-      const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
-      expect(now.tax, country).toBeGreaterThan(noMeters.tax)
-      continue
-    }
-    if (country !== 'muberk') {
-      expect(now, country).toEqual(before)
-      continue
-    }
-    // Muberk starts Balanced, +5 stability: its tax and corruption follow stability, both for the better.
-    expect({ ...now, tax: 0, corruption: 0 }).toEqual({ ...before, tax: 0, corruption: 0 })
-    expect(now.tax).toBeGreaterThan(before.tax)
-    expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
-  }
-})
 
 test("the base pack lists every building's jobs", () => {
   const { buildings } = content().rules
@@ -2813,20 +2771,40 @@ const TAX_BEFORE_CLASSES: Record<string, number> = {
   tavrakand: 20_150_031,
 }
 
-test("every playable country's first-month tax is pinned before classes", () => {
-  const { rules, map } = content()
-  const taxes = Object.fromEntries(
-    map.countries
-      .filter((c) => c.playable)
-      .map((c) => [c.id, firstMonth(rules, c.id).countries[c.id]!.lastMonth!.gold.tax]),
+/** The rules without Aidmir's Slave Economy cut to its slaves' tax. */
+function withoutSlaveTaxCut(rules: GameRules): GameRules {
+  const of = Object.fromEntries(
+    Object.entries(rules.heritage.of).map(([country, h]) => [
+      country,
+      { ...h, effects: h.effects.filter((e) => e.stat !== 'tax.slaves') },
+    ]),
   )
-  expect(taxes).toEqual(TAX_BEFORE_CLASSES)
+  return { ...rules, heritage: { of } }
+}
+
+test("every playable country's first-month tax is within a tenth of before classes", () => {
+  const { rules, map } = content()
+  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
+    // Aidmir is measured without its heritage's cut: that cut is Slave Economy's designed cost.
+    const measured = country === 'aidmir' ? withoutSlaveTaxCut(rules) : rules
+    const tax = firstMonth(measured, country).countries[country]!.lastMonth!.gold.tax
+    const before = TAX_BEFORE_CLASSES[country]!
+    expect(Math.abs(tax - before), `${country}: ${tax} against ${before}`).toBeLessThanOrEqual(
+      before / 10,
+    )
+  }
 })
 
-test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
+test("Slave Economy's slave tax costs Aidmir gold", () => {
   const { rules } = content()
-  // 26.16028 gold before the Exiles' 15% more people.
-  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(30_084_322)
+  const tax = (r: GameRules) => firstMonth(r, 'aidmir').countries.aidmir!.lastMonth!.gold.tax
+  expect(tax(rules)).toBeLessThan(tax(withoutSlaveTaxCut(rules)))
+})
+
+test("Seirone's first-month tax: coal touches production, not tax", () => {
+  const { rules } = content()
+  // 30.084322 gold before Phase 17a's classes; its palace's, ports' and guild's staff now pay more.
+  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(31_483_724)
 })
 
 /**
@@ -3584,7 +3562,10 @@ test("each heritage's effects are the spec's", () => {
     all('ship.days', percent(-10)),
   ])
   expect(effects('seirone')).toEqual([])
-  expect(effects('aidmir')).toEqual([all('slaves.conquestGold', fixed(1))])
+  expect(effects('aidmir')).toEqual([
+    all('slaves.conquestGold', fixed(1)),
+    all('tax.slaves', percent(-25)),
+  ])
   expect(effects('muberk')).toEqual([
     all('integration.wait', percent(-10)),
     all('integration.months', percent(-10)),

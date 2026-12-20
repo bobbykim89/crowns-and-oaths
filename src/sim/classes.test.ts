@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   addBuilding,
   classesOf,
+  classTax,
   EMPTY_STAFF,
   fitStaff,
   fullStaff,
@@ -11,7 +12,7 @@ import {
   type Staff,
 } from './classes'
 import type { ProvinceState } from './economy-state'
-import { ONE, percent, ratio } from './fixed'
+import { fixed, ONE, percent, ratio } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import type { BuildingRules } from './economy-rules'
 import { cedeProvince } from './ownership'
@@ -317,4 +318,56 @@ test('unowned land and a province in revolt hire nobody', () => {
   expect(unowned.staff).toEqual([EMPTY_STAFF])
   const revolt = hireMonth(stateWith({ ...empty, revolt: true }), r).provinces.b!
   expect(revolt.staff).toEqual([EMPTY_STAFF])
+})
+
+/** `base` with the base game's class tax rates (and Aidmir-style −25% slave tax for north if `cut`). */
+function withClassTax(base: GameRules, cut = false): GameRules {
+  return {
+    ...base,
+    economy: {
+      ...base.economy,
+      classes: {
+        ...base.economy.classes,
+        tax: {
+          slaves: fixed(0.008),
+          serfs: fixed(0.01),
+          lowWage: fixed(0.025),
+          middle: fixed(0.1),
+          elites: fixed(0.3),
+          nobles: fixed(0.3),
+        },
+      },
+    },
+    heritage: cut
+      ? {
+          of: {
+            north: {
+              id: 'slave_economy',
+              effects: [{ stat: 'tax.slaves', amount: percent(-25), regions: null }],
+            },
+          },
+        }
+      : base.heritage,
+  }
+}
+
+test("a province's tax is its classes' tax", () => {
+  // 3,000 nobles at 0.3 and 97,000 serfs at 0.01 a month for each 1,000.
+  expect(classTax(withClassTax(rules()), province(100_000))).toBe(fixed(1.87))
+})
+
+test('a middle-class worker pays ten times a serf', () => {
+  const r = withClassTax(rules())
+  const serfs = classTax(r, province(100_000, 0, ['workshop'], [EMPTY_STAFF]))
+  const crafted = classTax(r, province(100_000, 0, ['workshop'], [staff({ middle: 5000 })]))
+  // 5,000 serfs (0.05 gold) become craftsmen (0.5 gold).
+  expect(crafted - serfs).toBe(fixed(0.45))
+})
+
+test("Aidmir's slaves pay a quarter less than another slave country's", () => {
+  const here = province(100_000, 20_000)
+  const full = classTax(withClassTax(rules()), here)
+  const cut = classTax(withClassTax(rules(), true), here)
+  // 20,000 slaves pay 0.16 gold; a quarter less is 0.12.
+  expect(full - cut).toBe(fixed(0.04))
 })

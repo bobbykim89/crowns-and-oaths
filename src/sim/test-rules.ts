@@ -489,7 +489,6 @@ export function testRules(): GameRules {
       minerals: 0,
     },
     economy: {
-      tax: { gold: fixed(0.1), perPopulation: 5000 },
       corruption: { base: percent(20), cutPerInfrastructure: percent(10), max: percent(90) },
       food: {
         base: fixed(2),
@@ -515,13 +514,15 @@ export function testRules(): GameRules {
       classes: {
         noblesShare: percent(3),
         perPopulation: 1000,
+        // Today's flat 0.02 for everyone and the masters' 80% of it for slaves, so the test world's taxes stay
+        // as they were before classes; class tests set their own rates.
         tax: {
-          slaves: fixed(0.008),
-          serfs: fixed(0.01),
-          lowWage: fixed(0.025),
-          middle: fixed(0.1),
-          elites: fixed(0.3),
-          nobles: fixed(0.3),
+          slaves: fixed(0.016),
+          serfs: fixed(0.02),
+          lowWage: fixed(0.02),
+          middle: fixed(0.02),
+          elites: fixed(0.02),
+          nobles: fixed(0.02),
         },
         hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
       },
@@ -724,7 +725,6 @@ export function testRules(): GameRules {
       ...emptyFactionRules(),
       slaves: {
         factions: [],
-        mastersTax: percent(80),
         labor: percent(50),
         conquest: [],
         stability: [],

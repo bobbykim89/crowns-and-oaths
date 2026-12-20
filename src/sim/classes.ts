@@ -2,6 +2,7 @@ import { JOB_CLASSES, type ClassId, type JobClass } from './economy-rules'
 import { outsideEconomy, type ProvinceState } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { heritageBonus } from './heritage-rules'
 
 // Social classes (Phase 17a). A province keeps its people, its slaves and each building's staff; the classes
 // are worked out from them, never stored: nobles are a share of the free people, low-wage, middle and elite
@@ -180,4 +181,21 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
     provinces[p.key] = { ...here, staff }
   }
   return provinces === null ? state : { ...state, provinces }
+}
+
+/**
+ * The province's tax for a month before any modifier: each class's people × its rate ÷ `perPopulation`, its
+ * slaves' part × (1 + the owner's heritage `tax.slaves`).
+ */
+export function classTax(rules: GameRules, here: ProvinceState): Fixed {
+  const { tax, perPopulation } = rules.economy.classes
+  const c = classesOf(rules, here)
+  const free =
+    c.serfs * tax.serfs +
+    c.lowWage * tax.lowWage +
+    c.middle * tax.middle +
+    c.elites * tax.elites +
+    c.nobles * tax.nobles
+  const slaves = mul(c.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves'))
+  return roundDiv(free + slaves, perPopulation)
 }

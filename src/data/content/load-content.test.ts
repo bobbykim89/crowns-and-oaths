@@ -488,7 +488,8 @@ test('a broken image is reported, not traced', () => {
 
 test('the economy loads into the rules as millionths', () => {
   const { rules } = loaded(loadContent(testPack()))
-  expect(rules.economy.tax).toEqual({ gold: 100_000, perPopulation: 5000 })
+  expect(rules.economy.classes.tax.serfs).toBe(10_000)
+  expect(rules.economy.classes.noblesShare).toBe(30_000)
   expect(rules.economy.corruption).toEqual({
     base: 200_000,
     cutPerInfrastructure: 100_000,

@@ -878,11 +878,9 @@ test('a fortress only its terrain gives still names its research on the siege li
   expect(view.siegeResearch).toEqual(['Fortification I: Fortress efficiency +15%'])
 })
 
-test('a province with slaves shows them, their masters paying tax and their labor', () => {
+test('a province with slaves shows them and their labor', () => {
   const v = province(withProvince(normal(newGame(testRules(), 1)), 'b', { slaves: 30_000 }), 'b')!
   expect(v.population.text).toBe('100,000 (Slaves 30,000 · 30%)')
-  const gold = v.produces.find((p) => p.id === 'gold')!.breakdown!
-  expect(gold.notes).toContain('Slaves pay tax through their masters: 80% each.')
   const food = v.produces.find((p) => p.id === 'food')!.breakdown!
   expect(food.rows.map((r) => r.label)).toContain('Slave labor')
 })

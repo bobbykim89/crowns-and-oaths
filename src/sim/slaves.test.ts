@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { percent } from './fixed'
 import { newGame } from './game'
-import { freePeople, slaveShare, taxPeople, withPopulation } from './slaves'
+import { freePeople, slaveShare, withPopulation } from './slaves'
 import { normal, testRules } from './test-rules'
 
 const province = (population: number, slaves: number) => ({
@@ -26,9 +26,4 @@ test('freePeople and slaveShare', () => {
   expect(freePeople(province(100_000, 30_000))).toBe(70_000)
   expect(slaveShare(province(100_000, 30_000))).toBe(percent(30))
   expect(slaveShare(province(100_000, 0))).toBe(0)
-})
-
-test('taxPeople counts 0.8 of each slave', () => {
-  expect(taxPeople(testRules(), province(100_000, 30_000))).toBe(94_000)
-  expect(taxPeople(testRules(), province(100_000, 0))).toBe(100_000)
 })

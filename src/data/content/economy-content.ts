@@ -44,7 +44,6 @@ export const ECONOMY_FILES = {
 
 export function toEconomyRules(file: EconomyFile): EconomyRules {
   return {
-    tax: { gold: fixed(file.tax.goldPerMonth), perPopulation: file.tax.perPopulation },
     corruption: {
       base: percent(file.corruption.basePercent),
       cutPerInfrastructure: percent(file.corruption.cutPercentPerInfrastructure),

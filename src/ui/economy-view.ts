@@ -666,13 +666,6 @@ export function provinceEconomyView(
             ? [t(UI_TEXT.provinceDomesticTrade, { value: whole(toNumber(o.domesticTax) * 100) })]
             : []),
           ...rulerCorruption(ownerId),
-          ...(here.slaves > 0
-            ? [
-                t(UI_TEXT.provinceMastersTax, {
-                  percent: whole(toNumber(rules.factions.slaves.mastersTax) * 100),
-                }),
-              ]
-            : []),
           ...(o.taxNonCore !== 0
             ? [
                 t(UI_TEXT.provinceNotCoreTax, {

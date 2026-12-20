@@ -1,5 +1,4 @@
 {
-  "tax": { "goldPerMonth": 0.1, "perPopulation": 5000 },
   "classes": {
     "noblesPercent": 3,
     "perPopulation": 1000,

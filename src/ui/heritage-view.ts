@@ -19,6 +19,7 @@ const STAT_TEXT: Readonly<Record<string, string>> = {
   'integration.months': UI_TEXT.heritageIntegrationMonths,
   'integration.gold': UI_TEXT.heritageIntegrationGold,
   'population.growth': UI_TEXT.heritageGrowth,
+  'tax.slaves': UI_TEXT.heritageSlaveTax,
   'army.terrainPenalty': UI_TEXT.heritageTerrainPenalty,
   'army.terrainCost': UI_TEXT.heritageTerrainCost,
 }

@@ -40,8 +40,6 @@ export interface Harvest {
 }
 
 export interface EconomyRules {
-  /** `gold` a month for every `perPopulation` people. */
-  tax: { gold: Fixed; perPopulation: number }
   corruption: { base: Fixed; cutPerInfrastructure: Fixed; max: Fixed }
   /** Farming makes `base + perInfrastructure × level` a day; every `eatenPerPopulation` people eat 1 a day. */
   food: { base: Fixed; perInfrastructure: Fixed; eatenPerPopulation: number; storeDays: number }

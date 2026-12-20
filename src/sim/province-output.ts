@@ -12,7 +12,8 @@ import { factionBonus, provinceFactionBonus } from './meters'
 import { luxuryTaxBonus, stabilityModifier } from './stability'
 import { buildingWorks, isCore } from './ownership'
 import { effectsIn } from './research'
-import { freePeople, slaveShare, taxPeople } from './slaves'
+import { freePeople, slaveShare } from './slaves'
+import { classTax } from './classes'
 import { isActive } from './trade'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
@@ -137,7 +138,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     if (e.corruptionCut !== 0) cuts.push(e.corruptionCut)
   }
 
-  const monthlyTax = roundDiv(taxPeople(rules, here) * economy.tax.gold, economy.tax.perPopulation)
+  const monthlyTax = classTax(rules, here)
   const luxuriesBonus = owner ? luxuryTaxBonus(rules, owner.lastMonth) : 0
   const domesticTax = state.trade.routes.some(
     (r) =>

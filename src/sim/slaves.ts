@@ -38,11 +38,6 @@ export function countrySlaveShare(state: GameState, rules: GameRules, country: s
   return people > 0 ? ratio(slaves, people) : 0
 }
 
-/** The people tax counts: the free, and each slave at the masters' share. */
-export function taxPeople(rules: GameRules, here: ProvinceState): number {
-  return freePeople(here) + roundDiv(here.slaves * rules.factions.slaves.mastersTax, ONE)
-}
-
 /**
  * The province at `population` people, its slaves kept at their share (rounded), always fewer than its people.
  * A province that shrinks loses each building's workers in proportion (rounded down); one that grows keeps

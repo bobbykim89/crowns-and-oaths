@@ -12,7 +12,10 @@
     {
       "id": "slave_economy",
       "countries": ["aidmir"],
-      "effects": [{ "stat": "slaves.conquestGold", "add": 1 }]
+      "effects": [
+        { "stat": "slaves.conquestGold", "add": 1 },
+        { "stat": "tax.slaves", "percent": -25 }
+      ]
     },
     {
       "id": "imperial_pluralism",

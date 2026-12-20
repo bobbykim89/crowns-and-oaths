@@ -125,7 +125,6 @@ export const TEST_TERRAIN = {
 }
 
 export const TEST_ECONOMY = {
-  tax: { goldPerMonth: 0.1, perPopulation: 5000 },
   classes: {
     noblesPercent: 3,
     perPopulation: 1000,
@@ -1181,7 +1180,6 @@ export const TEST_FACTIONS: FactionsFile = {
   ],
   slaves: {
     factions: ['testers'],
-    mastersTaxPercent: 80,
     laborPercent: 50,
     conquest: [],
     stability: [],

@@ -28,7 +28,10 @@ test('every heritage has a name, a description and a line per effect', () => {
     'Integration months -10%',
     'Integration gold -10%',
   ])
-  expect(view('aidmir')!.effects).toEqual(['1 gold for each 1,000 people enslaved in a conquest'])
+  expect(view('aidmir')!.effects).toEqual([
+    '1 gold for each 1,000 people enslaved in a conquest',
+    "Slaves' tax -25%",
+  ])
   expect(view('seirone')!.effects).toEqual([])
   expect(view('seirone')!.description).not.toBe('')
   expect(view('ipiron')).toBeNull()

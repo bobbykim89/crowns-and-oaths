@@ -198,7 +198,6 @@ const classTax = z.strictObject({
 })
 
 export const economySchema = z.strictObject({
-  tax: z.strictObject({ goldPerMonth: amount, perPopulation: positiveWhole }),
   classes: z.strictObject({
     noblesPercent: z.number().min(0).max(100),
     perPopulation: positiveWhole,

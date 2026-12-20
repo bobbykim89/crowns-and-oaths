@@ -151,8 +151,6 @@ export type SlaveConquest =
 export interface SlaveRules {
   /** The factions whose provinces keep slaves; a province passing to any other country frees them. */
   factions: readonly string[]
-  /** The share of a free person's tax each slave's masters pay. */
-  mastersTax: Fixed
   /** Production gained per share of slaves (0.5: +1% per 2%). */
   labor: Fixed
   conquest: readonly SlaveConquest[]
@@ -245,7 +243,7 @@ export function emptyFactionRules(): FactionRules {
     peaceRaidRelation: 0,
     causes: [],
     dormant: [],
-    slaves: { factions: [], mastersTax: 0, labor: 0, conquest: [], stability: [] },
+    slaves: { factions: [], labor: 0, conquest: [], stability: [] },
     coal: {
       burners: [],
       perRegiment: 0,
