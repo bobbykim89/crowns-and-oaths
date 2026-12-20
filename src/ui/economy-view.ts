@@ -220,6 +220,7 @@ export function topBarView(
           [t(UI_TEXT.econRefilling), l.equipment.refilling],
           [t(UI_TEXT.econShipbuilding), l.equipment.shipbuilding],
           [t(UI_TEXT.econRefits), l.equipment.refits],
+          [t(UI_TEXT.econRepairs), l.equipment.repairs],
           [t(UI_TEXT.econPirates), l.equipment.pirates],
           [t(UI_TEXT.econEvents), l.equipment.events],
         ]

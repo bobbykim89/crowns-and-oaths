@@ -24,7 +24,7 @@ import {
 import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
-import { navyDay } from './navy-day'
+import { navyDay, repairDay } from './navy-day'
 import { buildProblem, refitCost } from './navy-commands'
 import { shipOf } from './navy-rules'
 import {
@@ -446,6 +446,7 @@ const south = withSouthPort()
 function fleetGame(ships: ('caravel' | 'carrack' | 'galley')[]): GameState {
   let s = withMilitaryPort(newGame(south, 1, 'north'), 'e')
   s = setStock(setStock(s, 'north', 'gold', fixed(1000)), 'north', 'food', fixed(1000))
+  s = setStock(s, 'north', 'equipment', fixed(1000))
   for (const ship of ships) s = dockWarship(s, south, 'north', 'e', ship)
   return s
 }
@@ -617,6 +618,34 @@ test('a docked ship repairs a 30th of 10% of its hull a day for that share of it
   expect(north(s).month.gold.repairs).toBe(-30 * mul(fixed(20), ratio(perDay, fixed(20))))
   expect(north(s).month.manpower.crews).toBe(-30 * mul(fixed(100), ratio(perDay, fixed(20))))
   expect(north(s).manpowerPool).toBeLessThan(pool)
+})
+
+test('repair pays a fifth of the hull it mends in equipment', () => {
+  let s = setStock(fleetGame(['caravel']), 'north', 'equipment', fixed(10))
+  const f = fleet1(s)
+  s = moved(s, f, { ships: [{ ...f.ships[0]!, hull: fixed(10) }] })
+  const perDay = roundDiv(2 * ONE, 30)
+  const after = repairDay(s, south)
+  expect(fleet1(after).ships[0]!.hull).toBe(fixed(10) + perDay)
+  expect(north(after).month.equipment.repairs).toBe(-roundDiv(perDay, 5))
+  expect(north(after).stock.equipment).toBe(fixed(10) - roundDiv(perDay, 5))
+  expect(north(after).month.gold.repairs).toBe(-mul(fixed(20), ratio(perDay, fixed(20))))
+  expect(north(after).month.manpower.crews).toBe(-mul(fixed(100), ratio(perDay, fixed(20))))
+})
+
+test('without the equipment a ship is not repaired that day', () => {
+  let s = fleetGame(['caravel', 'caravel'])
+  const f = fleet1(s)
+  s = moved(s, f, { ships: f.ships.map((ship) => ({ ...ship, hull: fixed(10) })) })
+  const none = setStock(s, 'north', 'equipment', 0)
+  const unrepaired = repairDay(none, south)
+  expect(fleet1(unrepaired).ships.map((x) => x.hull)).toEqual([fixed(10), fixed(10)])
+  expect(north(unrepaired).stock.gold).toBe(north(none).stock.gold)
+  expect(north(unrepaired).manpowerPool).toBe(north(none).manpowerPool)
+  const perDay = roundDiv(2 * ONE, 30)
+  const one = repairDay(setStock(s, 'north', 'equipment', roundDiv(perDay, 5)), south)
+  expect(fleet1(one).ships.map((x) => x.hull)).toEqual([fixed(10) + perDay, fixed(10)])
+  expect(north(one).stock.equipment).toBe(0)
 })
 
 test('morale recovers 10% a day in port and 5% at sea', () => {
@@ -799,6 +828,7 @@ test("the player's standing fleet has no station", () => {
 
 test('a beaten standing fleet sails back to its station once repaired and at full morale', () => {
   let s = setStock(newGame(standing, 1, 'north'), 'south', 'gold', fixed(1000))
+  s = setStock(s, 'south', 'equipment', fixed(1000))
   const beaten = southFleet(s)
   s = moved(s, beaten, {
     place: 'c',

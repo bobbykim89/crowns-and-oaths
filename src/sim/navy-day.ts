@@ -228,7 +228,8 @@ export function rangeDay(state: GameState, rules: GameRules): GameState {
 
 /**
  * Each ship docked in a port its country holds, not fighting, regains a 30th of its monthly repair share of
- * full hull, paying that share of its gold cost and of its crew, when the country can pay both.
+ * full hull, paying that share of its gold cost and of its crew, and a fifth of the hull it mends in
+ * equipment, when the country can pay all three.
  */
 export function repairDay(state: GameState, rules: GameRules): GameState {
   let s = state
@@ -246,15 +247,18 @@ export function repairDay(state: GameState, rules: GameRules): GameState {
       const share = ratio(repaired, type.hull)
       const gold = mul(type.cost.gold, share)
       const crew = mul(type.crew, share)
+      const equipment = roundDiv(repaired, 5)
       const here = s.countries[fleet.country]
-      if (!here || here.stock.gold < gold || here.manpowerPool < crew) return ship
-      s = charge(
-        charge(s, fleet.country, 'gold', 'repairs', gold),
-        fleet.country,
-        'manpower',
-        'crews',
-        crew,
+      if (
+        !here ||
+        here.stock.gold < gold ||
+        here.manpowerPool < crew ||
+        here.stock.equipment < equipment
       )
+        return ship
+      s = charge(s, fleet.country, 'gold', 'repairs', gold)
+      s = charge(s, fleet.country, 'manpower', 'crews', crew)
+      s = charge(s, fleet.country, 'equipment', 'repairs', equipment)
       changed = true
       return { ...ship, hull: ship.hull + repaired }
     })
