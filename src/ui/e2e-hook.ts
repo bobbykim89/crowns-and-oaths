@@ -1,6 +1,7 @@
 import {
   answerSite,
   addBuilding,
+  fullStaff,
   applyCommand,
   bonusesOf,
   hasTreaty,
@@ -107,8 +108,8 @@ export interface E2EGameHook {
   researchPool(amount: number): void
   /** `project` finished at once for the player, its bonuses and all. */
   finishResearch(project: string): void
-  /** A finished `building` added to `province`. */
-  building(province: string, building: string): void
+  /** A finished `building` added to `province`, fully staffed if `staffed`. */
+  building(province: string, building: string, staffed?: boolean): void
   /**
    * The player's site in `province` moved on: an exploration answered `response` at once; with null, a
    * running stage (exploring or settling) finishes tomorrow.
@@ -269,15 +270,24 @@ export function withProjectFinished(
   }
 }
 
-/** `state` with a finished `building` in `province`. */
-export function withBuilding(state: GameState, province: string, building: string): GameState {
+/** `state` with a finished `building` in `province`: fully staffed by `rules` if given, else empty. */
+export function withBuilding(
+  state: GameState,
+  province: string,
+  building: string,
+  rules?: GameRules,
+): GameState {
   const here = state.provinces[province]
   if (!here) return state
+  const built = addBuilding(here, building)
+  const free = here.slaves - here.staff.reduce((sum, s) => sum + s.slaves, 0)
   return {
     ...state,
     provinces: {
       ...state.provinces,
-      [province]: addBuilding(here, building),
+      [province]: rules
+        ? { ...built, staff: [...here.staff, fullStaff(rules, building, free)] }
+        : built,
     },
   }
 }

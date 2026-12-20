@@ -249,7 +249,10 @@ export function App({
         researchPool: (amount) => transform((s) => withResearchPool(s, player, amount)),
         finishResearch: (project) =>
           transform((s) => withProjectFinished(s, content.rules, player, project)),
-        building: (province, building) => transform((s) => withBuilding(s, province, building)),
+        building: (province, building, staffed) =>
+          transform((s) =>
+            withBuilding(s, province, building, staffed ? content.rules : undefined),
+          ),
         pirates: (zone, ships) => transform((s) => withPirates(s, content.rules, zone, ships)),
         clearZone: (zone) => transform((s) => withoutOthersIn(s, zone, player)),
         routeZones: (partner) => routeZonesTo(gameRef.current, content.rules, player, partner),

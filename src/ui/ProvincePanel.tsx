@@ -536,8 +536,17 @@ function ProvinceSections({
               share: c.populationShare,
               taxShare: c.taxShare,
             })}
+            {c.mood && t(UI_TEXT.provinceClassMood, { parts: moodParts(c.mood, t) })}
           </p>
         ))}
+        {economy.classes.some((c) => c.mood) && (
+          <p data-testid="province-needs">
+            {t(UI_TEXT.provinceNeeds, {
+              goods: String(economy.needs.goods),
+              luxuries: String(economy.needs.luxuries),
+            })}
+          </p>
+        )}
       </section>
       {economy.produces.length > 0 && (
         <section className="province-section">
@@ -653,4 +662,16 @@ function raiseTooltip(
   if (raise.refusal === null) return raise.costText ?? ''
   if (raise.costText === null) return raise.refusal
   return t(UI_TEXT.buildRefusedCost, { reason: raise.refusal, cost: raise.costText })
+}
+
+/** "60% happy, 40% content": a class's mood, its parts at 0% left out. */
+function moodParts(
+  mood: { happy: number; content: number; unhappy: number },
+  t: ReturnType<typeof useText>['t'],
+): string {
+  const parts: string[] = []
+  if (mood.happy > 0) parts.push(t(UI_TEXT.provinceMoodHappy, { share: String(mood.happy) }))
+  if (mood.content > 0) parts.push(t(UI_TEXT.provinceMoodContent, { share: String(mood.content) }))
+  if (mood.unhappy > 0) parts.push(t(UI_TEXT.provinceMoodUnhappy, { share: String(mood.unhappy) }))
+  return parts.join(t(UI_TEXT.listSeparator))
 }

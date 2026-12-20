@@ -36,7 +36,8 @@ ui:
     workshops: Workshops
     made: Made
     luxuriesMade: Made
-    luxuriesWanted: Wanted
+    needs: "People's needs"
+    markets: Markets
     luxuriesBought: 'Bought abroad (counts {weight}x)'
     luxuriesSold: Sold abroad
     routesOpened: Routes opened
@@ -259,6 +260,12 @@ ui:
     sectionClasses: Classes
     # A class in a province: "Serfs: 70,750 (71% of people, 74% of tax)".
     classLine: '{name}: {people} ({share}% of people, {taxShare}% of tax)'
+    classMood: ' — {parts}'
+    mood:
+      happy: '{share}% happy'
+      content: '{share}% content'
+      unhappy: '{share}% unhappy'
+    needs: 'Needs met: goods {goods}%, luxuries {luxuries}%'
     # A building's staff beside its name: "7,500 / 10,000 jobs".
     staffing: '{filled} / {jobs} jobs'
     domesticTrade: 'Domestic trade: tax +{value}%'
@@ -373,7 +380,9 @@ ui:
     heading: 'Heading to {target}'
     base: 'Base {value}'
     taxLevel: 'Tax level ({name}) {change}'
-    luxuries: 'Luxuries ({share}% met) {change}'
+    happy: 'Happy people ({share}% of those who can be): {change}'
+    unhappy: 'Unhappy people ({share}%): {change}'
+    contentment: Contentment here against the country
     treasury: 'Negative treasury {change}'
     advisor: 'Chief of interior {change}'
     slaves: 'Slaves {change}'
@@ -384,7 +393,6 @@ ui:
       other: 'Foreign luxuries from {count} countries: {change}'
     noMonthYet: No month has ended yet.
     moved: Moved toward target
-    food: Food shortage
     harvest: Harvest
     national: National
     buildings: Buildings

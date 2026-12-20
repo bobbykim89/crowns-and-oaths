@@ -50,6 +50,8 @@ import {
   jobsFilled,
   ownedBy,
   type ClassId,
+  provinceMood,
+  type Mood,
 } from '../sim'
 import { factionNotes, provinceFactionNotes } from './faction-text'
 import { provinceMeters } from './faction-view'
@@ -182,6 +184,7 @@ export function topBarView(
           [t(UI_TEXT.econColonies), l.gold.colonies],
           [t(UI_TEXT.econIntegration), l.gold.integration],
           [t(UI_TEXT.econNewSlaves), l.gold.newSlaves],
+          [t(UI_TEXT.econMarkets), l.gold.markets],
         ]
       case 'food':
         return [
@@ -207,6 +210,7 @@ export function topBarView(
         return [
           [t(UI_TEXT.econMade), l.goods.made],
           [t(UI_TEXT.econWorkshops), l.goods.workshops],
+          [t(UI_TEXT.econNeeds), l.goods.needs],
           [t(UI_TEXT.econConstruction), l.goods.construction],
           [t(UI_TEXT.econTrade), l.goods.trade],
           [t(UI_TEXT.econShipbuilding), l.goods.shipbuilding],
@@ -352,7 +356,7 @@ export function topBarView(
         rows: [
           { label: t(UI_TEXT.econLuxuriesMade), value: plain(made) },
           ...traded,
-          { label: t(UI_TEXT.econLuxuriesWanted), value: plain(wanted) },
+          { label: t(UI_TEXT.econNeeds), value: plain(wanted) },
         ],
         notes: [],
         article: ARTICLES.luxuries,
@@ -487,6 +491,8 @@ export interface ProvinceEconomyView {
   produces: { id: ResourceId; text: string; breakdown: Breakdown | null }[]
   /** Its people by class, lowest tax first; slaves only where there are some. */
   classes: readonly ClassLine[]
+  /** Its people's goods and luxuries met last month, whole percents (its market's first claim counted). */
+  needs: { goods: number; luxuries: number }
   /**
    * e.g. "Buildings · 3 of 5 slots", then each building's name and its staff: "7,500 / 10,000 jobs", or null
    * for a building with no jobs.
@@ -512,15 +518,19 @@ export interface ClassLine {
   populationShare: string
   /** Its share of the province's tax, a whole percent: "74". */
   taxShare: string
+  /**
+   * Its people's mood last month, whole percents adding up to 100: happy only for a class that wants luxuries.
+   * Null on unowned land.
+   */
+  mood: { happy: number; content: number; unhappy: number } | null
 }
 
 /** The province's people by class, with their shares of its people and of its tax. */
-function classLines(
-  rules: GameRules,
-  here: GameState['provinces'][string],
-  text: Text,
-): ClassLine[] {
+function classLines(game: GameState, rules: GameRules, key: string, text: Text): ClassLine[] {
+  const here = game.provinces[key]!
   const classes = classesOf(rules, here)
+  const mood = here.owner === null ? null : provinceMood(game, rules, key)
+  const percentOf = (f: Fixed) => Math.round(toNumber(f) * 100)
   const parts = classTaxParts(rules, here)
   const taxTotal = CLASS_IDS.reduce((sum, id) => sum + parts[id], 0)
   const whole = (n: number) => text.number(n, { decimals: 0 })
@@ -531,7 +541,32 @@ function classLines(
     people: whole(classes[id]),
     populationShare: share(classes[id], here.population),
     taxShare: share(parts[id], taxTotal),
+    mood: mood && classMood(mood, rules.economy.classes.needs.luxuries[id] > 0, percentOf),
   }))
+}
+
+/** A class's mood: unhappy as the province's, happy only if it wants luxuries, the rest content. */
+function classMood(
+  mood: Mood,
+  wantsLuxuries: boolean,
+  percentOf: (f: Fixed) => number,
+): { happy: number; content: number; unhappy: number } {
+  const unhappy = percentOf(mood.unhappy)
+  const happy = wantsLuxuries ? Math.min(100 - unhappy, percentOf(mood.happy)) : 0
+  return { happy, content: 100 - happy - unhappy, unhappy }
+}
+
+/** The province's goods and luxuries met last month, as its people had them, in whole percents. */
+function provinceNeeds(
+  game: GameState,
+  rules: GameRules,
+  key: string,
+): { goods: number; luxuries: number } {
+  const mood = provinceMood(game, rules, key)
+  return {
+    goods: Math.round(toNumber(mood.goods) * 100),
+    luxuries: Math.round(toNumber(mood.luxuries) * 100),
+  }
 }
 
 /** One row of the Build list. */
@@ -909,7 +944,8 @@ export function provinceEconomyView(
             })
       }),
     },
-    classes: classLines(rules, here, text),
+    classes: classLines(game, rules, key, text),
+    needs: provinceNeeds(game, rules, key),
   }
 }
 
