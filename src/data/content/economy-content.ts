@@ -69,6 +69,23 @@ export function toEconomyRules(file: EconomyFile): EconomyRules {
       moveAway: percent(file.population.moveAwayPercent),
       deaths: percent(file.population.deathsPercent),
     },
+    classes: {
+      noblesShare: percent(file.classes.noblesPercent),
+      perPopulation: file.classes.perPopulation,
+      tax: {
+        slaves: fixed(file.classes.taxPerMonth.slaves),
+        serfs: fixed(file.classes.taxPerMonth.serfs),
+        lowWage: fixed(file.classes.taxPerMonth.lowWage),
+        middle: fixed(file.classes.taxPerMonth.middle),
+        elites: fixed(file.classes.taxPerMonth.elites),
+        nobles: fixed(file.classes.taxPerMonth.nobles),
+      },
+      hiring: {
+        lowWage: percent(file.classes.hiringPercent.lowWage),
+        middle: percent(file.classes.hiringPercent.middle),
+        elites: percent(file.classes.hiringPercent.elites),
+      },
+    },
     start: {
       gold: fixed(file.start.gold),
       goods: fixed(file.start.goods),
@@ -107,6 +124,7 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
     }
   }
   if (file.fortress !== undefined) out.fortress = { defense: percent(file.fortress.defensePercent) }
+  if (file.hiringPercent !== undefined) out.hiringBonus = percent(file.hiringPercent)
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -137,6 +155,7 @@ const NO_EFFECTS: BuildingEffects = {
   militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
+  hiringBonus: 0,
 }
 
 export function toBuildingRules(file: BuildingsFile): {
@@ -164,6 +183,11 @@ export function toBuildingRules(file: BuildingsFile): {
         notFeatures: b.where?.notFeatures ?? [],
       },
       stackable: b.stackable ?? false,
+      jobs: {
+        lowWage: b.jobs?.lowWage ?? 0,
+        middle: b.jobs?.middle ?? 0,
+        elites: b.jobs?.elites ?? 0,
+      },
       effects: { ...NO_EFFECTS, ...toPartialEffects(b.effects) },
       inTerrain: Object.fromEntries(
         Object.entries(b.inTerrain ?? {}).map(([terrain, e]) => [terrain, toPartialEffects(e)]),

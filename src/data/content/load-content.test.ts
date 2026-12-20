@@ -685,6 +685,22 @@ test("construction's goods per speed is a positive number", () => {
   expect(missing.some((p) => p.startsWith('common/buildings.json: construction'))).toBe(true)
 })
 
+test("a building's jobs must be whole and not negative", () => {
+  for (const bad of [-1, 1.5]) {
+    const found = problems(
+      loadContent(
+        testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+          ;(b.buildings[1] as Record<string, unknown>).jobs = { lowWage: bad }
+        }),
+      ),
+    )
+    expect(
+      found.some((p) => p.startsWith('common/buildings.json: buildings.1.jobs.lowWage')),
+      String(bad),
+    ).toBe(true)
+  }
+})
+
 test("a building's effect and where it stands must exist in English", () => {
   const found = problems(
     loadContent(

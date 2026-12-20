@@ -510,7 +510,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the seventeen working buildings are defined, with the spec's costs", () => {
+test("the eighteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -524,6 +524,7 @@ test("the seventeen working buildings are defined, with the spec's costs", () =>
     'mine',
     'patrol_office',
     'royal_palace',
+    'school',
     'shipyard',
     'stable',
     'tax_office',
@@ -2725,6 +2726,58 @@ test("every faction's starting gold holds", () => {
     expect(now.tax).toBeGreaterThan(before.tax)
     expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
   }
+})
+
+test("the base pack lists every building's jobs", () => {
+  const { buildings } = content().rules
+  const jobs = Object.fromEntries(buildings.map((b) => [b.id, b.jobs]))
+  const low = (n: number) => ({ lowWage: n, middle: 0, elites: 0 })
+  const middle = (n: number) => ({ lowWage: 0, middle: n, elites: 0 })
+  const elites = (n: number) => ({ lowWage: 0, middle: 0, elites: n })
+  expect(jobs).toEqual({
+    royal_palace: { lowWage: 0, middle: 2000, elites: 1000 },
+    tax_office: elites(2000),
+    farm: low(10_000),
+    irrigation: low(10_000),
+    fishing_port: low(6000),
+    mine: low(10_000),
+    workshop: middle(5000),
+    artisan_guild: middle(4000),
+    university: elites(2000),
+    patrol_office: middle(2000),
+    merchant_guild: middle(2000),
+    trading_port: middle(2000),
+    shipyard: middle(3000),
+    military_port: middle(1000),
+    barrack: middle(1000),
+    stable: middle(1000),
+    fortress: middle(2000),
+    school: middle(1000),
+  })
+})
+
+test("the base pack's school costs 80 gold, 40 goods and 180 days and doubles hiring", () => {
+  const school = content().rules.buildings.find((b) => b.id === 'school')!
+  expect(school.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 180 })
+  expect(school.effects.hiringBonus).toBe(ONE)
+  expect(school.stackable).toBe(false)
+  expect(school.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test("the base pack's classes: 3% nobles, each class's tax and the hiring shares", () => {
+  expect(content().rules.economy.classes).toEqual({
+    noblesShare: percent(3),
+    perPopulation: 1000,
+    tax: {
+      slaves: fixed(0.0095),
+      serfs: fixed(0.01),
+      lowWage: fixed(0.025),
+      middle: fixed(0.1),
+      elites: fixed(0.3),
+      nobles: fixed(0.34),
+    },
+    hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
+  })
 })
 
 /** Every playable country's first-month tax before Phase 17a's classes: the ±10% target's base. */

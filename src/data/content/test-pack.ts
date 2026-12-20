@@ -126,6 +126,19 @@ export const TEST_TERRAIN = {
 
 export const TEST_ECONOMY = {
   tax: { goldPerMonth: 0.1, perPopulation: 5000 },
+  classes: {
+    noblesPercent: 3,
+    perPopulation: 1000,
+    taxPerMonth: {
+      slaves: 0.008,
+      serfs: 0.01,
+      lowWage: 0.025,
+      middle: 0.1,
+      elites: 0.3,
+      nobles: 0.3,
+    },
+    hiringPercent: { lowWage: 25, middle: 10, elites: 5 },
+  },
   corruption: { basePercent: 20, cutPercentPerInfrastructure: 10, maxPercent: 90 },
   food: { base: 2, perInfrastructure: 1, eatenPerPopulation: 50000, storeDays: 180 },
   harvests: [

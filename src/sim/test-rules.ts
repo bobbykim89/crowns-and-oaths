@@ -1,6 +1,12 @@
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import { fromDayNumber, type Calendar } from './calendar'
-import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
+import type {
+  BuildingEffects,
+  BuildingRules,
+  JobClass,
+  ProvinceRules,
+  StockId,
+} from './economy-rules'
 import type {
   Construction,
   CountryState,
@@ -51,6 +57,7 @@ const NONE: BuildingEffects = {
   militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
+  hiringBonus: 0,
 }
 
 function building(
@@ -62,6 +69,8 @@ function building(
     inTerrain?: Record<string, Partial<BuildingEffects>>
     cost: [gold: number, goods: number, days: number]
     upkeep?: number
+    /** None by default: the test world's buildings need no staff unless a test gives them jobs. */
+    jobs?: Partial<Record<JobClass, number>>
   },
 ): BuildingRules {
   return {
@@ -75,6 +84,7 @@ function building(
       ...options.where,
     },
     stackable: options.stackable ?? false,
+    jobs: { lowWage: 0, middle: 0, elites: 0, ...options.jobs },
     effects: { ...NONE, ...options.effects },
     inTerrain: options.inTerrain ?? {},
     cost: { gold: fixed(options.cost[0]), goods: fixed(options.cost[1]), days: options.cost[2] },
@@ -501,6 +511,19 @@ export function testRules(): GameRules {
         deaths: percent(2),
       },
       start: { gold: fixed(100), goods: fixed(100), minerals: 0, equipment: 0, foodDays: 90 },
+      classes: {
+        noblesShare: percent(3),
+        perPopulation: 1000,
+        tax: {
+          slaves: fixed(0.008),
+          serfs: fixed(0.01),
+          lowWage: fixed(0.025),
+          middle: fixed(0.1),
+          elites: fixed(0.3),
+          nobles: fixed(0.3),
+        },
+        hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
+      },
     },
     buildings: TEST_BUILDINGS,
     infrastructure: {

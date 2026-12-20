@@ -26,6 +26,7 @@ const effects = {
   militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
+  hiringBonus: 0,
 }
 
 const building = (id: string, where: Partial<BuildingRules['where']>): BuildingRules => ({
@@ -39,6 +40,7 @@ const building = (id: string, where: Partial<BuildingRules['where']>): BuildingR
     ...where,
   },
   stackable: false,
+  jobs: { lowWage: 0, middle: 0, elites: 0 },
   effects,
   inTerrain: {},
   cost: { gold: 0, goods: 0, days: 1 },

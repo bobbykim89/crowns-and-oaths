@@ -188,8 +188,27 @@ export const scenarioSchema = z.strictObject({
   colonialLanes: z.array(textId).default([]),
 })
 
+const classTax = z.strictObject({
+  slaves: amount,
+  serfs: amount,
+  lowWage: amount,
+  middle: amount,
+  elites: amount,
+  nobles: amount,
+})
+
 export const economySchema = z.strictObject({
   tax: z.strictObject({ goldPerMonth: amount, perPopulation: positiveWhole }),
+  classes: z.strictObject({
+    noblesPercent: z.number().min(0).max(100),
+    perPopulation: positiveWhole,
+    taxPerMonth: classTax,
+    hiringPercent: z.strictObject({
+      lowWage: z.number().min(0).max(100),
+      middle: z.number().min(0).max(100),
+      elites: z.number().min(0).max(100),
+    }),
+  }),
   corruption: z.strictObject({
     basePercent: z.number().min(0).max(100),
     cutPercentPerInfrastructure: z.number().min(0).max(100),
@@ -273,6 +292,8 @@ const effectsSchema = z.strictObject({
     .optional(),
   /** A fortress: its defense in battle for the province's controller. */
   fortress: z.strictObject({ defensePercent: z.number().min(0).max(100) }).optional(),
+  /** Its province's buildings hire this many percent faster: a school's is 100. */
+  hiringPercent: amount.optional(),
 })
 export type EffectsFile = z.infer<typeof effectsSchema>
 
@@ -301,6 +322,14 @@ export const buildingsSchema = z
           })
           .optional(),
         stackable: z.boolean().optional(),
+        /** The people it hires for each kind of job; a building listing none needs no staff. */
+        jobs: z
+          .strictObject({
+            lowWage: whole.min(0).optional(),
+            middle: whole.min(0).optional(),
+            elites: whole.min(0).optional(),
+          })
+          .optional(),
         effects: effectsSchema,
         /** Terrain ID → effects that replace the base ones there. */
         inTerrain: z.record(textId, effectsSchema).optional(),
