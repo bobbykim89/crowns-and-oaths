@@ -176,3 +176,10 @@ Decisions made in the 11b plan:
 Also fixed in 11b, from 11a's review: the boost pays only when the treasury covers the whole day, and otherwise
 switches off without taking gold; a line's "needs" skips its own earlier levels; the content check reports a
 start project its country can't see and a requirement its countries can't see.
+
+## As built in Phase 16b
+
+Built 2026-12-19. **Galleons** is a single military project costing 15,000, after Gunpowder Weapons, that unlocks
+the Galleon (see [Navy](12-navy.md#as-built-in-phase-16b)); Military research totals 384,875. Naval Gunnery
+gains `ship.galleon.attack` +10% a level. A project's `unlock` effect may now name a ship (`ship.galleon`), its
+tooltip reading "Build Galleons", beside the heir unlock (`heir.daughter`).
