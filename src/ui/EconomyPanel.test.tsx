@@ -33,6 +33,7 @@ test('a row selects its province', () => {
   render(
     <EconomyPanel
       nonCores={[villeas]}
+      classes={[]}
       onSelectProvince={(key) => selected.push(key)}
       onClose={() => {}}
     />,
@@ -46,7 +47,24 @@ test('a row selects its province', () => {
 })
 
 test('with no non-cores it says every province is a core', () => {
-  render(<EconomyPanel nonCores={[]} onSelectProvince={() => {}} onClose={() => {}} />)
+  render(<EconomyPanel nonCores={[]} classes={[]} onSelectProvince={() => {}} onClose={() => {}} />)
   expect(screen.getByTestId('economy-panel').textContent).toContain('Every province is a core.')
   expect(screen.queryByTestId('economy-non-core')).toBeNull()
+})
+
+test('the Economy panel shows a line per class across the country', () => {
+  const classes = [
+    { id: 'serfs' as const, name: 'Serfs', people: '1,200,000', tax: '54.3' },
+    { id: 'nobles' as const, name: 'Nobles', people: '37,000', tax: '12.6' },
+  ]
+  render(
+    <EconomyPanel nonCores={[]} classes={classes} onSelectProvince={() => {}} onClose={() => {}} />,
+  )
+  expect(screen.getByRole('heading', { name: 'Classes' })).toBeTruthy()
+  expect(screen.getByTestId('economy-class-serfs').textContent).toBe(
+    'Serfs: 1,200,000 people, 54.3 gold a month',
+  )
+  expect(screen.getByTestId('economy-class-nobles').textContent).toBe(
+    'Nobles: 37,000 people, 12.6 gold a month',
+  )
 })

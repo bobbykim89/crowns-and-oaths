@@ -64,7 +64,7 @@ import {
 import { buildLibrary } from '../wiki/library'
 import { createWiki } from '../wiki/search'
 import { BottomBar } from './BottomBar'
-import { nonCoresView, provinceEconomyView, topBarView } from './economy-view'
+import { countryClassesView, nonCoresView, provinceEconomyView, topBarView } from './economy-view'
 import { ContentProvider } from './content-context'
 import { usePlayerSettings } from './settings-context'
 import { DecisionsPanel } from './DecisionsPanel'
@@ -1042,6 +1042,7 @@ export function App({
               ) : state.openPanel === 'economy' ? (
                 <EconomyPanel
                   nonCores={nonCoresView(game, content.rules, player, content.text)}
+                  classes={countryClassesView(game, content.rules, player, content.text)}
                   onSelectProvince={selectProvinceByKey}
                   onClose={() => handleAction('panel.economy')}
                 />

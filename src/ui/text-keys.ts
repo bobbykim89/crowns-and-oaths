@@ -1,10 +1,12 @@
 import { defaultKeyBindings, type ActionId } from '../data/key-bindings'
 import { ACTION_GROUPS, type ActionGroupId } from '../input/rebinding'
 import {
+  CLASS_IDS,
   MODIFIER_KINDS,
   TRADE_GOODS,
   TREATY_KINDS,
   type AcceptanceFactor,
+  type ClassId,
   type Attitude,
   type GovernmentKind,
   type ModifierKind,
@@ -170,6 +172,9 @@ export const UI_TEXT = {
   provinceFeatures: 'ui.province.features',
   provinceSectionProvince: 'ui.province.sectionProvince',
   provinceSectionProduces: 'ui.province.sectionProduces',
+  provinceSectionClasses: 'ui.province.sectionClasses',
+  provinceClassLine: 'ui.province.classLine',
+  provinceStaffing: 'ui.province.staffing',
   provinceSectionBuildings: 'ui.province.sectionBuildings',
   provincePopulation: 'ui.province.population',
   provinceInfrastructure: 'ui.province.infrastructure',
@@ -663,6 +668,8 @@ export const UI_TEXT = {
   integrationNotCore: 'ui.integration.notCore',
   economyNonCores: 'ui.economy.nonCores',
   economyNoNonCores: 'ui.economy.noNonCores',
+  economyClasses: 'ui.economy.classes',
+  economyClassLine: 'ui.economy.classLine',
   economyCanIntegrate: 'ui.economy.canIntegrate',
   integrationTax: 'ui.integration.tax',
   integrationManpower: 'ui.integration.manpower',
@@ -1467,6 +1474,8 @@ export const settingsGroupKey = (group: ActionGroupId) => `ui.settings.${group}`
 /** A map-mode button's name, from its action, e.g. `mapMode.tradeRoutes` → "Trade routes". */
 export const mapModeNameKey = (action: ActionId) => `ui.mapMode.${action.slice('mapMode.'.length)}`
 export const resourceNameKey = (resource: ResourceId) => `resource.${resource}.name`
+/** A social class's name: "Serfs". */
+export const classNameKey = (id: ClassId) => `class.${id}.name`
 /** A ship type's name, capitalised ("Caravel") and inside a sentence ("caravel"). */
 export const shipNameKey = (ship: ShipType) => `ship.${ship}.name`
 export const shipLowerKey = (ship: ShipType) => `ship.${ship}.lower`
@@ -1543,6 +1552,7 @@ export function allCodeKeys(): string[] {
     ...PANELS.map((p) => panelTitleKey(p.id)),
     ...ACTION_GROUPS.map((g) => settingsGroupKey(g.id)),
     ...RESOURCE_IDS.map(resourceNameKey),
+    ...CLASS_IDS.map(classNameKey),
     ...SHIP_TYPES.flatMap((ship) => [shipNameKey(ship), shipLowerKey(ship)]),
     ...TITLE_KEYS,
     ...TRAIT_EFFECTS.map(traitEffectKey),

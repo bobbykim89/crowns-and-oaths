@@ -22,6 +22,8 @@ import {
   withBuildings,
   withFinishedResearch,
   withProvince,
+  withJobs,
+  withStaffed,
 } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
 import type { ProvinceTab } from './ui-state'
@@ -820,4 +822,35 @@ test('the Army tab lists the armies standing there and selects one', () => {
   cleanup()
   torvikPanel('army')
   expect(screen.getByText('No armies here')).toBeTruthy()
+})
+
+test("the province panel lists its classes and each building's staff", () => {
+  const rules = withJobs({ mine: { lowWage: 10_000 } })
+  const g = withStaffed(normal(newGame(rules, 1)), 'b', ['mine'], [{ lowWage: 7000 }])
+  const economy = provinceEconomyView(g, rules, 'b', content.text, 'north')
+  const panel = (tab: 'overview' | 'buildings') => (
+    <ProvincePanel
+      province={land}
+      owner={land.owner}
+      countries={countries}
+      economy={economy}
+      own
+      tab={tab}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />
+  )
+  render(panel('overview'))
+  expect(screen.getByRole('heading', { name: 'Classes' })).toBeTruthy()
+  // 100,000 free: 3% nobles, 7,000 at the mine, the rest serfs.
+  expect(screen.getByTestId('province-class-serfs').textContent).toBe(
+    'Serfs: 90,000 (90% of people, 90% of tax)',
+  )
+  expect(screen.getByTestId('province-class-lowWage').textContent).toBe(
+    'Low-wage workers: 7,000 (7% of people, 7% of tax)',
+  )
+  expect(screen.queryByTestId('province-class-slaves')).toBeNull()
+  cleanup()
+  render(panel('buildings'))
+  expect(document.querySelector('.building-list')!.textContent).toBe('Mine 7,000 / 10,000 jobs')
 })

@@ -3,12 +3,14 @@ import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
   cedeProvince,
+  classesOf,
   emptyLedger,
   fixed,
   ledgerChange,
   monthsToDays,
   newGame,
   percent,
+  provinceOutput,
   toNumber,
   withManpower,
   type GameRules,
@@ -26,6 +28,8 @@ import {
   withWorkingBuildings,
   withModifier,
   withProvince,
+  withJobs,
+  withStaffed,
   withRules,
   withRulerTrait,
   withFinishedResearch,
@@ -38,6 +42,7 @@ import {
 import {
   nonCoresView,
   provinceEconomyView,
+  countryClassesView,
   topBarView,
   type StatView,
   type TooltipRow,
@@ -290,7 +295,11 @@ test('a capital shows its population, infrastructure, monthly output and palace'
   expect(v.population.text).toBe('150,000')
   expect(v.infrastructure).toBe('5 / 5')
   expect(v.produces.find((p) => p.id === 'gold')!.text).toBe('+3.4') // (0.12 − 0.0072) × 30
-  expect(v.buildings).toEqual({ slotsText: 'Buildings · 1 of 8 slots', names: ['Royal palace'] })
+  expect(v.buildings).toEqual({
+    slotsText: 'Buildings · 1 of 8 slots',
+    names: ['Royal palace'],
+    staffing: [null],
+  })
 })
 
 test("gold's tooltip lists tax and corruption, adding up, with the corruption rate", () => {
@@ -1181,4 +1190,53 @@ test('the gold tooltip lists New slaves when a conquest paid for them', () => {
     'Tax (3 provinces)',
     'New slaves',
   ])
+})
+
+// Classes and staffing (Phase 17a).
+
+test('a province view lists each class with its share of people and of tax', () => {
+  const rules = withJobs({ tax_office: { elites: 2000 } })
+  const slaves = withProvince(normal(newGame(rules, 1)), 'b', { slaves: 25_000 })
+  const g = withStaffed(slaves, 'b', ['tax_office'], [{ elites: 2000 }])
+  // 75,000 free pay 0.02 each and 25,000 slaves 0.016: 1,500 and 400 of 1,900.
+  expect(provinceEconomyView(g, rules, 'b', text, 'north')!.classes).toEqual([
+    { id: 'slaves', name: 'Slaves', people: '25,000', populationShare: '25', taxShare: '21' },
+    { id: 'serfs', name: 'Serfs', people: '70,750', populationShare: '71', taxShare: '74' },
+    { id: 'lowWage', name: 'Low-wage workers', people: '0', populationShare: '0', taxShare: '0' },
+    { id: 'middle', name: 'Middle class', people: '0', populationShare: '0', taxShare: '0' },
+    { id: 'elites', name: 'Elites', people: '2,000', populationShare: '2', taxShare: '2' },
+    { id: 'nobles', name: 'Nobles', people: '2,250', populationShare: '2', taxShare: '2' },
+  ])
+  // A province without slaves leaves them out.
+  const free = province(normal(newGame(testRules(), 1)), 'b')!
+  expect(free.classes.map((c) => c.id)).toEqual(['serfs', 'lowWage', 'middle', 'elites', 'nobles'])
+})
+
+test('a building shows its staff and jobs', () => {
+  const rules = withJobs({ mine: { lowWage: 10_000 } })
+  // Slaves on its staff fill its low-wage jobs too.
+  const staff = [{ lowWage: 5000, slaves: 2500 }]
+  const g = withStaffed(normal(newGame(rules, 1)), 'b', ['mine', 'farm'], staff)
+  const v = provinceEconomyView(g, rules, 'b', text, 'north')!
+  expect(v.buildings.names).toEqual(['Mine', 'Farm'])
+  // The test world's farm has no jobs: nothing to show.
+  expect(v.buildings.staffing).toEqual(['7,500 / 10,000 jobs', null])
+})
+
+test("the country's classes add up its provinces' people and tax", () => {
+  const rules = testRules()
+  const g = normal(newGame(rules, 1))
+  const rows = countryClassesView(g, rules, 'north', text)
+  expect(rows.map((r) => r.id)).toEqual(['serfs', 'lowWage', 'middle', 'elites', 'nobles'])
+  const owned = Object.entries(g.provinces).filter(([, p]) => p.owner === 'north')
+  const nobles = owned.reduce((sum, [, p]) => sum + classesOf(rules, p).nobles, 0)
+  expect(rows.find((r) => r.id === 'nobles')!.people).toBe(text.number(nobles, { decimals: 0 }))
+  // Every class pays 0.02 in the test world: each class's share of a province's tax is its share of the free.
+  const tax = owned.reduce((sum, [key, p]) => {
+    const free = p.population - p.slaves
+    return sum + (provinceOutput(g, rules, key).tax * 30 * classesOf(rules, p).nobles) / free
+  }, 0)
+  expect(rows.find((r) => r.id === 'nobles')!.tax).toBe(
+    text.number(toNumber(Math.round(tax)), { decimals: 1 }),
+  )
 })

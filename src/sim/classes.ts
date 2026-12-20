@@ -1,4 +1,5 @@
 import {
+  CLASS_IDS,
   JOB_CLASSES,
   type BuildingEffects,
   type BuildingRules,
@@ -155,13 +156,23 @@ export function fullStaff(rules: GameRules, building: string, slavesFree: number
 
 /** The share of the building at `index`'s jobs filled, 0..ONE; ONE for a building with no jobs. */
 export function staffingOf(rules: GameRules, here: ProvinceState, index: number): Fixed {
+  if (here.buildings[index] === undefined) return 0
+  const { filled, jobs } = jobsFilled(rules, here, index)
+  return jobs === 0 ? ONE : ratio(filled, jobs)
+}
+
+/** The building at `index`'s jobs, and how many of them its staff fills (slaves included). */
+export function jobsFilled(
+  rules: GameRules,
+  here: ProvinceState,
+  index: number,
+): { filled: number; jobs: number } {
   const id = here.buildings[index]
-  if (id === undefined) return 0
-  const jobs = jobsOf(rules, id)
-  const total = jobs.lowWage + jobs.middle + jobs.elites
-  if (total === 0) return ONE
+  if (id === undefined) return { filled: 0, jobs: 0 }
+  const j = jobsOf(rules, id)
+  const jobs = j.lowWage + j.middle + j.elites
   const s = staffAt(here, index)
-  return ratio(Math.min(total, s.lowWage + s.slaves + s.middle + s.elites), total)
+  return { filled: Math.min(jobs, s.lowWage + s.slaves + s.middle + s.elites), jobs }
 }
 
 /** The province with `building` built, and its staff (empty unless given) beside it. */
@@ -274,14 +285,27 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
  * slaves' part × (1 + the owner's heritage `tax.slaves`).
  */
 export function classTax(rules: GameRules, here: ProvinceState): Fixed {
-  const { tax, perPopulation } = rules.economy.classes
+  const parts = classTaxParts(rules, here)
+  const total = CLASS_IDS.reduce((sum, id) => sum + parts[id], 0)
+  return roundDiv(total, rules.economy.classes.perPopulation)
+}
+
+/**
+ * What each class of the province pays, before dividing by `perPopulation`: its people × its rate, the
+ * slaves' × (1 + the owner's heritage `tax.slaves`). Their shares are each class's share of its tax.
+ */
+export function classTaxParts(
+  rules: GameRules,
+  here: ProvinceState,
+): Readonly<Record<ClassId, number>> {
+  const { tax } = rules.economy.classes
   const c = classesOf(rules, here)
-  const free =
-    c.serfs * tax.serfs +
-    c.lowWage * tax.lowWage +
-    c.middle * tax.middle +
-    c.elites * tax.elites +
-    c.nobles * tax.nobles
-  const slaves = mul(c.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves'))
-  return roundDiv(free + slaves, perPopulation)
+  return {
+    slaves: mul(c.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves')),
+    serfs: c.serfs * tax.serfs,
+    lowWage: c.lowWage * tax.lowWage,
+    middle: c.middle * tax.middle,
+    elites: c.elites * tax.elites,
+    nobles: c.nobles * tax.nobles,
+  }
 }
