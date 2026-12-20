@@ -356,19 +356,20 @@ differently:
 Having more middle class and elites raises a province's tax, but they need more goods and luxuries to stay
 content.
 
-- **(Proposed)** **Nobles** are 3% of a province's free people, kept as the population grows or shrinks; they
+- **Nobles** are 3% of a province's free people, kept as the population grows or shrinks; they
   never come from serfs. Everyone else free is a serf until hired.
-- **(Proposed)** **Tax per 1,000 people a month** (tuning values; today everyone pays 0.02):
+- **Tax per 1,000 people a month** (tuning values; today everyone pays 0.02):
 
   | Slaves | Serfs | Low-wage | Middle | Elites | Nobles |
   |---|---|---|---|---|---|
-  | 0.008 (Aidmir 0.006) | 0.01 | 0.025 | 0.1 | 0.3 | 0.3 |
+  | 0.0095 (Aidmir 0.007125) | 0.01 | 0.025 | 0.1 | 0.3 | 0.34 |
 
   These are then multiplied by today's modifiers (buildings, tax level, stability, cores). The target for tuning:
   every faction's tax at the 149 start within ±10% of today's, so the start plays as it does now and growth comes
-  from building.
-- **(Proposed)** The slave tax replaces today's "masters pay 80% of a free person's tax". Aidmir's lower rate is
-  the cost side of its Slave Economy heritage.
+  from building. As tuned in Phase 17a (slaves from 0.008 and nobles from 0.3), every playable country's
+  first-month tax is within ±10%, Aidmir's measured without its heritage cut (with it, about 13% lower).
+- The slave tax replaces today's "masters pay 80% of a free person's tax". Aidmir's lower rate (−25%, the
+  heritage stat `tax.slaves`) is the cost side of its Slave Economy heritage.
 
 ### Jobs and staffing
 
@@ -377,7 +378,7 @@ of its jobs filled. A mine hiring 1,000 serfs as miners works at 100%; with only
 Hired workers earn their job's wage and pay more tax. Some jobs need education and take longer to fill. The royal
 palace is fully staffed at the start.
 
-- **(Proposed)** **Jobs per building** (tuning values):
+- **Jobs per building** (tuning values):
 
   | Building | Jobs |
   |---|---|
@@ -395,21 +396,28 @@ palace is fully staffed at the start.
   | University | 2,000 elites |
   | Infirmary | 1,000 elites |
 
-- **(Proposed)** **Hiring** happens on the 1st of each month from the province's serfs (and, in a slave faction,
+- **Hiring** happens on the 1st of each month from the province's serfs (and, in a slave faction,
   its slaves first for low-wage jobs; they stay slaves and pay slave tax). Each building fills up to a share of its
   jobs a month: **25%** for low-wage jobs, **10%** for middle, **5%** for elites (tuning values). A school in the
   province doubles these. When serfs run out, buildings stay partly staffed; buildings hire in the order they were
   built.
-- **(Proposed)** **Staffing scales the building's effect**: output, bonuses and capacities (a half-staffed fortress
+- **Staffing scales the building's effect**: output, bonuses and capacities (a half-staffed fortress
   gives +10% defense and a 35-day siege, half its extra 50 days; a half-staffed military port holds half its
   ships). It multiplies with research efficiency.
-- **(Proposed)** Today's base output (farming and infrastructure) needs no staff. Slave labor's bonus (+1%
+- Today's base output (farming and infrastructure) needs no staff. Slave labor's bonus (+1%
   production per 2% slaves) now applies to that base output only, since slaves working in buildings already count
   as their staff.
-- **(Proposed)** Every building in the 149 scenario starts fully staffed, drawn from its province's serfs.
-- **(Proposed)** **People lost** (plague, famine, war) come from every class in proportion, and buildings rehire.
+- Every building in the 149 scenario starts fully staffed, drawn from its province's serfs.
+- **People lost** (plague, famine, war) come from every class in proportion, and buildings rehire.
   A building destroyed or a province lost returns its workers to serfs. **Conquest enslaves** serfs first, then
-  low-wage workers. A new colony is all serfs and its 3% nobles; emigrants and settlers are serfs.
+  low-wage workers. A new colony is all serfs and its 3% nobles; emigrants leave from every class, like any
+  loss, and emigrants and settlers arrive as serfs.
+
+Built in Phase 17a (2026-12-20); see [Resources and Economy](04-resources-economy.md#as-built-in-phase-17a) and
+[Buildings](05-buildings.md#as-built-in-phase-17a). The market, governor's office and infirmary in the jobs table
+come with their buildings in 17b.
+
+
 
 ### Needs and contentment
 

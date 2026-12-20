@@ -154,7 +154,8 @@ refill, recruited, refilled, disbanded and cut. Soldiers eat 0.15 food a day per
 Armies (see [Units](10-units.md#as-built-in-phase-9a)).
 
 Built in Phase 12b: slaves give no manpower; Slave Infantry costs 1,000 slaves instead, and the masters of
-each slave pay 80% of a free person's tax (see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b)).
+each slave pay 80% of a free person's tax (see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-12b));
+since Phase 17a slaves pay their own class's tax instead (see [below](#as-built-in-phase-17a)).
 
 ## Faction-specific resources
 
@@ -170,3 +171,25 @@ each slave pay 80% of a free person's tax (see [Faction Mechanics](15-faction-me
 | Kush | **Caste rigidity** (0-100) | Strict castes mean production, slaves and stability. Loose castes mean tax, at a cost in stability. |
 
 All of these are explained in [Faction Mechanics](15-faction-mechanics.md).
+
+## As built in Phase 17a
+
+Built 2026-12-20, from [Update 1](20-update-1.md#social-classes). A province's people are split into **social
+classes**, worked out from what it stores: its population, its slaves and each building's staff
+(`ProvinceState.staff`, one entry per building: low-wage, middle, elite and slave workers). Nobles are 3% of the
+free people (`classes.noblesPercent` in `common/economy.json`), the buildings' staff are the low-wage workers,
+middle class and elites, and every other free person is a serf.
+
+- **Tax** is each class's people × its rate a month for each 1,000 (`classes.taxPerMonth`): slaves 0.0095,
+  serfs 0.01, low-wage 0.025, middle 0.1, elites 0.3, nobles 0.34. It replaces the flat 0.02 a person and the
+  masters' 80% for slaves. Every modifier then applies as before. Aidmir's Slave Economy cuts its slaves' rate by
+  25% (the heritage stat `tax.slaves`).
+- At the 149 start every playable country's first-month tax is within ±10% of before (Aidmir measured without its
+  heritage cut; with it, about 13% lower). The province view shows each class with its share of people and of
+  tax; the Economy panel adds up each class across the country.
+- **Slave labor** now raises only the province's base output (farming before buildings, infrastructure minerals
+  and goods); slaves working in buildings are their staff.
+- Growth adds serfs and nobles; losses (and emigrants) come from every class in proportion; freed slaves,
+  colonists and arrivals are serfs; conquest enslaves serfs first, then low-wage workers.
+
+Jobs, hiring and staffing are in [Buildings](05-buildings.md#as-built-in-phase-17a).

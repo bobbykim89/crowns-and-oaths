@@ -2,7 +2,10 @@ import { buildingRows } from '../../wiki/placeholders'
 import { useContent } from '../content-context'
 import { UI_TEXT } from '../text-keys'
 
-/** Every building with its effect, where it stands and its costs, from the data, then raising infrastructure. */
+/**
+ * Every building with its effect, where it stands, its costs and its jobs, from the data, then raising
+ * infrastructure.
+ */
 export function BuildingsTable() {
   const content = useContent()
   const { t } = content.text
@@ -18,6 +21,7 @@ export function BuildingsTable() {
           <th>{t(UI_TEXT.buildingsGoods)}</th>
           <th>{t(UI_TEXT.buildingsDays)}</th>
           <th>{t(UI_TEXT.buildingsUpkeep)}</th>
+          <th>{t(UI_TEXT.buildingsJobs)}</th>
         </tr>
       </thead>
       <tbody>
@@ -42,6 +46,7 @@ export function BuildingsTable() {
                       value: content.text.number(row.upkeep, { decimals: 1 }),
                     })}
               </td>
+              <td>{row.jobs}</td>
             </tr>
           )
         })}

@@ -1532,6 +1532,12 @@ ui:
       days: Days
       upkeep: Upkeep
       upkeepValue: '{value} a month'
+      jobs: Jobs
+      # One kind of job in a building's Jobs cell: "2,000 middle class, 1,000 elites".
+      job:
+        lowWage: '{count} low-wage'
+        middle: '{count} middle class'
+        elites: '{count} elites'
       infrastructure: Raise infrastructure
       infrastructureEffect: One more building slot
       infrastructureWhere: 'Any province, up to level {max}'

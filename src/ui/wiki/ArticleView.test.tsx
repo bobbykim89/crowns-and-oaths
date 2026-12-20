@@ -141,6 +141,7 @@ test("the buildings table shows each building's costs from the data", () => {
     'Goods',
     'Days',
     'Upkeep',
+    'Jobs',
   ])
   const rows = [...document.querySelectorAll('.buildings-table tbody tr')]
   expect(rows).toHaveLength(content.rules.buildings.length + 1)
@@ -154,8 +155,19 @@ test("the buildings table shows each building's costs from the data", () => {
     '50',
     '180',
     '0.5 a month',
+    '2,000 elites',
   ])
-  expect(cells(rows.length - 1).slice(3)).toEqual(['50 × new level', '20 × new level', '180', ''])
+  const palace = content.rules.buildings.findIndex((b) => b.id === 'royal_palace')
+  expect(cells(palace)[7]).toBe('2,000 middle class, 1,000 elites')
+  const mine = content.rules.buildings.findIndex((b) => b.id === 'mine')
+  expect(cells(mine)[7]).toBe('10,000 low-wage')
+  expect(cells(rows.length - 1).slice(3)).toEqual([
+    '50 × new level',
+    '20 × new level',
+    '180',
+    '',
+    '',
+  ])
 })
 
 test("the Hotkeys table and {key:} show the player's keys", () => {

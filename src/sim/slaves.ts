@@ -145,18 +145,24 @@ export function freeSlaves(state: GameState, province: string, share: Fixed): Ga
   if (freed === 0) return state
   return {
     ...state,
-    provinces: {
-      ...state.provinces,
-      [province]: {
-        ...here,
-        slaves: here.slaves - freed,
-        // Freed slaves leave their jobs, in proportion: the buildings hire again.
-        staff: here.staff.map((st) => ({
-          ...st,
-          slaves: Math.floor((st.slaves * (here.slaves - freed)) / here.slaves),
-        })),
-      },
-    },
+    provinces: { ...state.provinces, [province]: withFewerSlaves(here, here.slaves - freed) },
+  }
+}
+
+/**
+ * The province with `slaves` slaves (no more than it has), the rest freed among its people: they leave their
+ * jobs in proportion, and the buildings hire again.
+ */
+export function withFewerSlaves(here: ProvinceState, slaves: number): ProvinceState {
+  if (slaves >= here.slaves) return here
+  const kept = Math.max(0, slaves)
+  return {
+    ...here,
+    slaves: kept,
+    staff: here.staff.map((st) => ({
+      ...st,
+      slaves: Math.floor((st.slaves * kept) / here.slaves),
+    })),
   }
 }
 

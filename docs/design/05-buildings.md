@@ -149,3 +149,25 @@ infrastructure level in its own land that it may start now.
   merchant fleet, armies, commanders and reparations paid.
 
 The numbers are `economy` in `common/ai.json`.
+
+## As built in Phase 17a
+
+Built 2026-12-20, from [Update 1](20-update-1.md#jobs-and-staffing).
+
+- **Jobs** are data on each building (`jobs` in `common/buildings.json`: low-wage, middle, elites), as in Update
+  1's table. The wiki's buildings table lists them. A new **school** (1,000 middle jobs; 80 gold, 40 goods, 180
+  days; 0.5 gold a month) doubles its province's hiring (`hiringPercent` 100).
+- **Hiring** runs on the 1st, after the month closes and the new year's emigration: each building in an owned
+  province outside revolt and occupation, in build order, takes up to ⌈jobs × share⌉ of each job kind from the
+  serfs left (25% low-wage, 10% middle, 5% elites, `classes.hiringPercent` in `common/economy.json`), times 1 +
+  its province's schools. Low-wage jobs take the province's slaves first.
+- **Staffing** (filled ÷ jobs; a building with no jobs counts as full) multiplies every numeric effect after
+  research efficiency: tax, corruption cut, food, minerals, coal, luxuries, local stability, research, the
+  workshop's recipe, tariff and route growth, training cuts and a fortress's defense. A fortress's extra siege
+  days over the 10-day occupation scale too (half-staffed: 35 days); merchants are rounded down; a military
+  port holds 25 × staffing warships, rounded down; a trading port, a shipyard or a military port works at any
+  staffing above none. Upkeep is paid in full. The AI still values a building it might build as fully staffed;
+  17c changes that.
+- A finished building starts with no staff; a building destroyed, or a province changing hands, returns its
+  workers to serfs. Every building in the 149 scenario starts fully staffed, slaves first for low-wage jobs.
+- The province panel shows each building's staff beside its name ("7,500 / 10,000 jobs").

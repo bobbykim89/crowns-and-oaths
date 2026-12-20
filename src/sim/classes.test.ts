@@ -3,6 +3,7 @@ import {
   addBuilding,
   classesOf,
   classTax,
+  classTaxParts,
   EMPTY_STAFF,
   fitStaff,
   fullStaff,
@@ -12,7 +13,7 @@ import {
   type Staff,
 } from './classes'
 import type { ProvinceState } from './economy-state'
-import { fixed, ONE, percent, ratio } from './fixed'
+import { fixed, ONE, percent, ratio, roundDiv } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import type { BuildingRules } from './economy-rules'
 import { cedeProvince } from './ownership'
@@ -370,4 +371,17 @@ test("Aidmir's slaves pay a quarter less than another slave country's", () => {
   const cut = classTax(withClassTax(rules(), true), here)
   // 20,000 slaves pay 0.16 gold; a quarter less is 0.12.
   expect(full - cut).toBe(fixed(0.04))
+})
+
+test("a province's tax is its classes' parts summed, slaves and heritage included", () => {
+  const r = withClassTax(rules(), true)
+  const here = province(
+    100_000,
+    25_000,
+    ['mine', 'workshop'],
+    [staff({ lowWage: 4000, slaves: 6000 }), staff({ middle: 5000 })],
+  )
+  const parts = classTaxParts(r, here)
+  const sum = Object.values(parts).reduce((a, b) => a + b, 0)
+  expect(classTax(r, here)).toBe(roundDiv(sum, r.economy.classes.perPopulation))
 })

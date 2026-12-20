@@ -2,7 +2,7 @@ import type { Token } from 'marked'
 import type { GameContent, SpeedTable } from '../data/content/load-content'
 import type { ActionId, KeyBindings } from '../data/key-bindings'
 import { formatGameDate, type Text } from '../data/localization'
-import { toNumber } from '../sim'
+import { JOB_CLASSES, toNumber } from '../sim'
 import { comingNote } from '../ui/action-info'
 import { keyLabels, type Keys } from '../ui/hotkey-label'
 import { actionNameKey, SPEED_PER_DAY, terrainNameKey, UI_TEXT } from '../ui/text-keys'
@@ -159,7 +159,15 @@ export interface BuildingRow {
   days: number
   /** Gold a month. */
   upkeep: number
+  /** "2,000 middle class, 1,000 elites"; empty for none. */
+  jobs: string
 }
+
+const JOB_TEXT = {
+  lowWage: UI_TEXT.buildingsJobLowWage,
+  middle: UI_TEXT.buildingsJobMiddle,
+  elites: UI_TEXT.buildingsJobElites,
+} as const
 
 /**
  * Every building in the data, in file order, then raising infrastructure (id "infrastructure"), whose gold
@@ -178,6 +186,9 @@ export function buildingRows(data: Pick<PlaceholderData, 'rules' | 'text'>): Bui
       goods: toNumber(b.cost.goods),
       days: b.cost.days,
       upkeep: toNumber(b.upkeepPerMonth),
+      jobs: JOB_CLASSES.filter((job) => b.jobs[job] > 0)
+        .map((job) => t(JOB_TEXT[job], { count: data.text.number(b.jobs[job], { decimals: 0 }) }))
+        .join(t(UI_TEXT.listSeparator)),
     })),
     {
       id: 'infrastructure',
@@ -188,6 +199,7 @@ export function buildingRows(data: Pick<PlaceholderData, 'rules' | 'text'>): Bui
       goods: toNumber(infrastructure.goodsPerLevel),
       days: infrastructure.days,
       upkeep: 0,
+      jobs: '',
     },
   ]
 }

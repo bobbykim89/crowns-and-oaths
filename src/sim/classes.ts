@@ -1,5 +1,4 @@
 import {
-  CLASS_IDS,
   JOB_CLASSES,
   type BuildingEffects,
   type BuildingRules,
@@ -122,7 +121,12 @@ export function workingBuildings(
   here.buildings.forEach((id, index) => {
     const building = rules.buildings.find((b) => b.id === id)
     if (!building || !buildingWorks(state, building, province)) return
-    working.push({ building, index, staffing: staffingOf(rules, here, index) })
+    // The building's own jobs, found already: no second look-up on this daily path.
+    const { lowWage, middle, elites } = building.jobs
+    const jobs = lowWage + middle + elites
+    const s = staffAt(here, index)
+    const filled = Math.min(jobs, s.lowWage + s.slaves + s.middle + s.elites)
+    working.push({ building, index, staffing: jobs === 0 ? ONE : ratio(filled, jobs) })
   })
   return working
 }
@@ -285,9 +289,31 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
  * slaves' part × (1 + the owner's heritage `tax.slaves`).
  */
 export function classTax(rules: GameRules, here: ProvinceState): Fixed {
-  const parts = classTaxParts(rules, here)
-  const total = CLASS_IDS.reduce((sum, id) => sum + parts[id], 0)
-  return roundDiv(total, rules.economy.classes.perPopulation)
+  // Read for every province every day: summed here without the objects classTaxParts builds.
+  const { tax, perPopulation } = rules.economy.classes
+  const free = here.population - here.slaves
+  const nobles = noblesOf(rules, free)
+  let lowWage = 0
+  let middle = 0
+  let elites = 0
+  for (const s of here.staff) {
+    lowWage += s.lowWage
+    middle += s.middle
+    elites += s.elites
+  }
+  const serfs = free - nobles - lowWage - middle - elites
+  const slaves =
+    here.slaves === 0
+      ? 0
+      : mul(here.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves'))
+  const total =
+    serfs * tax.serfs +
+    lowWage * tax.lowWage +
+    middle * tax.middle +
+    elites * tax.elites +
+    nobles * tax.nobles +
+    slaves
+  return roundDiv(total, perPopulation)
 }
 
 /**

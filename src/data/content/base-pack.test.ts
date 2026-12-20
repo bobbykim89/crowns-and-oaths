@@ -181,6 +181,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
     ['known-world'],
     [
       'population',
+      'social-classes',
       'gold-and-tax',
       'food',
       'minerals-and-goods',

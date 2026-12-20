@@ -508,6 +508,20 @@ test('loosening frees slaves down to the cap', () => {
   expect(metersMonth(onNextFirst(set, rules), rules).provinces.b!.slaves).toBe(10_000)
 })
 
+test('slaves freed to the cap leave their jobs, in proportion', () => {
+  const rules = casteRules()
+  // b at 12%, every slave working the farm (the test world's farm needs no staff, so this is the record alone).
+  const s = withProvince(start(rules), 'b', {
+    population: 100_000,
+    slaves: 12_000,
+    buildings: ['farm'],
+    staff: [{ lowWage: 0, middle: 0, elites: 0, slaves: 12_000 }],
+  })
+  const looser = moveMeter(s, rules, 'north', 'casteRigidity', fixed(-10), null)
+  expect(looser.provinces.b!.slaves).toBe(10_000)
+  expect(looser.provinces.b!.staff[0]!.slaves).toBe(10_000)
+})
+
 test('rising enslaves nobody', () => {
   const rules = casteRules()
   const s = withProvince(start(rules), 'b', { population: 100_000, slaves: 12_000 })
