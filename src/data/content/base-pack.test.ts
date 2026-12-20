@@ -2727,6 +2727,37 @@ test("every faction's starting gold holds", () => {
   }
 })
 
+/** Every playable country's first-month tax before Phase 17a's classes: the ±10% target's base. */
+const TAX_BEFORE_CLASSES: Record<string, number> = {
+  aidmir: 168_584_448,
+  ambaral: 36_537_189,
+  dakshavan: 25_623_360,
+  devakshi: 17_125_206,
+  gorvana: 23_359_120,
+  himesh: 39_372_883,
+  kanthira: 22_124_731,
+  leon: 91_698_000,
+  madhyavar: 38_342_784,
+  mercia: 16_740_000,
+  muberk: 111_013_356,
+  paschimar: 33_084_316,
+  rajavanti: 21_352_800,
+  seirone: 30_084_322,
+  shvetapur: 37_832_772,
+  taluvar: 25_739_703,
+  tavrakand: 20_150_031,
+}
+
+test("every playable country's first-month tax is pinned before classes", () => {
+  const { rules, map } = content()
+  const taxes = Object.fromEntries(
+    map.countries
+      .filter((c) => c.playable)
+      .map((c) => [c.id, firstMonth(rules, c.id).countries[c.id]!.lastMonth!.gold.tax]),
+  )
+  expect(taxes).toEqual(TAX_BEFORE_CLASSES)
+})
+
 test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
   const { rules } = content()
   // 26.16028 gold before the Exiles' 15% more people.
