@@ -7,6 +7,7 @@ import type { Landing } from './landings'
 import { metersOf } from './faction-rules'
 import { CAVALRY_CLASSES, type UnitRules } from './military-rules'
 import { isCore } from './ownership'
+import { staffedEffects, workingBuildings } from './classes'
 import { heritageBonus, unitTagStat } from './heritage-rules'
 import { researchBonus } from './research'
 import { isActive } from './trade'
@@ -220,10 +221,9 @@ export function trainingDays(
   const type = unitOf(rules, unit)
   const cavalry = CAVALRY_CLASSES.includes(type.class)
   let cut = 0
-  for (const id of state.provinces[province]?.buildings ?? []) {
-    const building = rules.buildings.find((b) => b.id === id)
-    if (!building) continue
-    cut += cavalry ? building.effects.trainingCut.cavalry : building.effects.trainingCut.infantry
+  for (const { building, staffing } of workingBuildings(state, rules, province)) {
+    const { trainingCut } = staffedEffects(building.effects, staffing)
+    cut += cavalry ? trainingCut.cavalry : trainingCut.infantry
   }
   cut -= researchBonus(state, rules, state.provinces[province]?.owner ?? null, 'army.trainingTime')
   const kept = ONE - Math.min(ONE, Math.max(0, cut))

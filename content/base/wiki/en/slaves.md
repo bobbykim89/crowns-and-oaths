@@ -1,8 +1,8 @@
 ---
 title: Slaves
 topic: economy
-order: 7
-keywords: slaves, slave, slavery, free, freemen, slave share, masters, slave labor, slave infantry, pardon, aidmir, kush
+order: 8
+keywords: slaves, slave, slavery, free, freemen, slave share, slave tax, slave labor, slave infantry, pardon, aidmir, kush
 ---
 
 In Aidmir and the Kush kingdoms a province's [population](wiki:population) has two parts: the free and the
@@ -12,10 +12,12 @@ provinces hold free people only; a province that passes to one of them frees its
 ## What slaves do
 
 - They **eat** [food](wiki:food) like anyone else, and grow and move with the free in proportion.
-- Their masters pay **80% of a free person's [tax](wiki:gold-and-tax)** for each of them.
+- They pay **slave tax**, the lowest of the [social classes](wiki:social-classes): 0.0095 gold a month for each
+  1,000, against a serf's 0.01. Aidmir's [Slave Economy](wiki:heritage) cuts it by a quarter.
+- They work **low-wage jobs** in their province's buildings before the free do, and stay slaves.
 - They give no [manpower](wiki:manpower) and want no [luxuries](wiki:luxuries).
-- They add **slave labor**: the province's farms, mines and workshops make 1% more for each 2% of its people
-  who are slaves.
+- They add **slave labor**: the province's own farming, mining and goods, before its buildings, rise 1% for
+  each 2% of its people who are slaves. Slaves working in buildings count as their staff instead.
 
 ## Slave Infantry
 

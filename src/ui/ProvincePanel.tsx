@@ -526,6 +526,19 @@ function ProvinceSections({
           )}
         </div>
       </section>
+      <section className="province-section">
+        <h3>{t(UI_TEXT.provinceSectionClasses)}</h3>
+        {economy.classes.map((c) => (
+          <p key={c.id} data-testid={`province-class-${c.id}`}>
+            {t(UI_TEXT.provinceClassLine, {
+              name: c.name,
+              people: c.people,
+              share: c.populationShare,
+              taxShare: c.taxShare,
+            })}
+          </p>
+        ))}
+      </section>
       {economy.produces.length > 0 && (
         <section className="province-section">
           <h3>{t(UI_TEXT.provinceSectionProduces)}</h3>
@@ -564,7 +577,15 @@ function BuildingSections({
         <h3>{economy.buildings.slotsText}</h3>
         <ul className="building-list">
           {economy.buildings.names.map((name, i) => (
-            <li key={`${i}-${name}`}>{name}</li>
+            <li key={`${i}-${name}`}>
+              {name}
+              {economy.buildings.staffing[i] && (
+                <>
+                  {' '}
+                  <span className="muted">{economy.buildings.staffing[i]}</span>
+                </>
+              )}
+            </li>
           ))}
         </ul>
         {economy.construction && (

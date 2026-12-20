@@ -16,7 +16,7 @@ import {
 } from '../sim'
 import {
   setStock,
-  withBuildings,
+  withWorkingBuildings,
   withFinishedResearch,
   withHeritage,
   withResearchBonuses,
@@ -87,7 +87,7 @@ test("the Navy panel lists the fleets, what's building, the admirals and the cos
 })
 
 test('the shipyard greys a galley without a military port', () => {
-  const g = withBuildings(start(), 'torvik', ['trading_port', 'shipyard'])
+  const g = withWorkingBuildings(start(), rules, 'torvik', ['trading_port', 'shipyard'])
   const view = shipyardView(g, rules, text, player, 'torvik')!
   expect(view.build.map((b) => [b.ship, b.refusal])).toEqual([
     ['caravel', null],
@@ -147,7 +147,7 @@ test('the merchant fleet line counts the cargo away as transports', () => {
 
 test("the shipyard's days count Shipwright Guilds", () => {
   const g = withResearchBonuses(
-    withBuildings(start(), 'torvik', ['trading_port', 'shipyard']),
+    withWorkingBuildings(start(), rules, 'torvik', ['trading_port', 'shipyard']),
     player,
     { 'shipyard.speed': percent(10) },
   )
@@ -156,7 +156,7 @@ test("the shipyard's days count Shipwright Guilds", () => {
 })
 
 test('the shipyard names the research that shortens its ships', () => {
-  const built = withBuildings(start(), 'torvik', ['trading_port', 'shipyard'])
+  const built = withWorkingBuildings(start(), rules, 'torvik', ['trading_port', 'shipyard'])
   expect(shipyardView(built, rules, text, player, 'torvik')!.research).toEqual([])
   const g = withFinishedResearch(built, rules, player, ['shipwright_guilds_1'])
   const view = shipyardView(g, rules, text, player, 'torvik')!

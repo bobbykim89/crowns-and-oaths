@@ -88,6 +88,10 @@ building:
     name: Fortress
     effect: Defense +20% for whoever holds the province; sieges take 60 days
     where: Anywhere
+  school:
+    name: School
+    effect: Its province's buildings hire twice as fast
+    where: Anywhere
 
 harvest:
   bountiful: { name: Bountiful }

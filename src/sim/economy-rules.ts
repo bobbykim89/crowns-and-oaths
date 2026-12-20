@@ -14,6 +14,23 @@ export const STOCK_IDS: readonly StockId[] = [
   'coal',
 ]
 
+/** The jobs a building offers: low-wage, middle-class and elite. */
+export type JobClass = 'lowWage' | 'middle' | 'elites'
+
+export const JOB_CLASSES: readonly JobClass[] = ['lowWage', 'middle', 'elites']
+
+/** A province's classes, lowest tax first: slaves exist only where the owner's faction keeps them. */
+export type ClassId = 'slaves' | 'serfs' | 'lowWage' | 'middle' | 'elites' | 'nobles'
+
+export const CLASS_IDS: readonly ClassId[] = [
+  'slaves',
+  'serfs',
+  'lowWage',
+  'middle',
+  'elites',
+  'nobles',
+]
+
 export interface Harvest {
   id: string
   /** Added to farming for the year: bountiful +20% is 200_000. */
@@ -23,8 +40,6 @@ export interface Harvest {
 }
 
 export interface EconomyRules {
-  /** `gold` a month for every `perPopulation` people. */
-  tax: { gold: Fixed; perPopulation: number }
   corruption: { base: Fixed; cutPerInfrastructure: Fixed; max: Fixed }
   /** Farming makes `base + perInfrastructure × level` a day; every `eatenPerPopulation` people eat 1 a day. */
   food: { base: Fixed; perInfrastructure: Fixed; eatenPerPopulation: number; storeDays: number }
@@ -37,6 +52,16 @@ export interface EconomyRules {
   /** Yearly rates. */
   population: { growth: Fixed; surplusBonus: Fixed; moveAway: Fixed; deaths: Fixed }
   start: { gold: Fixed; goods: Fixed; minerals: Fixed; equipment: Fixed; foodDays: number }
+  /**
+   * Classes: nobles are `noblesShare` of the free people; each class pays `tax[class]` gold a month for every
+   * `perPopulation` people; each building fills `hiring[job]` of its jobs a month.
+   */
+  classes: {
+    noblesShare: Fixed
+    perPopulation: number
+    tax: Readonly<Record<ClassId, Fixed>>
+    hiring: Readonly<Record<JobClass, Fixed>>
+  }
 }
 
 export interface BuildingEffects {
@@ -69,6 +94,8 @@ export interface BuildingEffects {
   trainingCut: { infantry: Fixed; cavalry: Fixed }
   /** A fortress: the defense its province's controller gets in battle there, and slower sieges. */
   fortress: { defense: Fixed } | null
+  /** Its province's buildings hire × (1 + this) a month: a school's is ONE. */
+  hiringBonus: Fixed
 }
 
 export interface BuildingRules {
@@ -83,6 +110,8 @@ export interface BuildingRules {
     notFeatures: readonly string[]
   }
   stackable: boolean
+  /** The people it hires for each kind of job; zero for none (a building with no jobs needs no staff). */
+  jobs: Readonly<Record<JobClass, number>>
   effects: BuildingEffects
   /** Effects that replace the base ones in a province of that terrain (farm and mine in mountains). */
   inTerrain: Readonly<Record<string, Partial<BuildingEffects>>>

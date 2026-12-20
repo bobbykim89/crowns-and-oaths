@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { applyCommand, newGame, percent, type Command, type GameState } from '../sim'
 import { setStock, withFinishedResearch } from '../sim/test-rules'
+import { fullyStaffed } from '../sim/economy-state'
 import { researchNotes, researchPanelView, researchStat } from './research-view'
 
 // The base game as Seirone: a royal palace (2 research a day), no university, a wise ruler with no research
@@ -168,7 +169,7 @@ test('the top bar lists each university and the boost', () => {
       ...g,
       provinces: {
         ...g.provinces,
-        [key]: { ...here, buildings: [...here.buildings, 'university'] },
+        [key]: fullyStaffed(rules, { ...here, buildings: [...here.buildings, 'university'] }),
       },
     }
   }

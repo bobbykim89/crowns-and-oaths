@@ -44,6 +44,12 @@ import {
   coalProduction,
   coalShort,
   difficultyProduction,
+  CLASS_IDS,
+  classesOf,
+  classTaxParts,
+  jobsFilled,
+  ownedBy,
+  type ClassId,
 } from '../sim'
 import { factionNotes, provinceFactionNotes } from './faction-text'
 import { provinceMeters } from './faction-view'
@@ -52,6 +58,7 @@ import { modifierNotes, textProvinceName } from './event-view'
 import { provinceStabilityView, revoltText, type ProvinceStabilityView } from './stability-view'
 import {
   BUILD_DAYS,
+  classNameKey,
   CORE_MONTHS,
   CORE_YEARS,
   featureNameKey,
@@ -478,8 +485,13 @@ export interface ProvinceEconomyView {
    * for a province in revolt.
    */
   produces: { id: ResourceId; text: string; breakdown: Breakdown | null }[]
-  /** e.g. "Buildings · 3 of 5 slots", then each building's name. */
-  buildings: { slotsText: string; names: string[] }
+  /** Its people by class, lowest tax first; slaves only where there are some. */
+  classes: readonly ClassLine[]
+  /**
+   * e.g. "Buildings · 3 of 5 slots", then each building's name and its staff: "7,500 / 10,000 jobs", or null
+   * for a building with no jobs.
+   */
+  buildings: { slotsText: string; names: string[]; staffing: (string | null)[] }
   /** What is being built here, if anything. */
   construction: { name: string; daysLeftText: string; progress: number } | null
   /**
@@ -489,6 +501,37 @@ export interface ProvinceEconomyView {
   raise: { costText: string | null; refusal: string | null } | null
   /** Every building, in rules order; null unless it is the player's province. */
   build: BuildOption[] | null
+}
+
+/** A class in a province: "Serfs: 70,750 (71% of people, 74% of tax)". */
+export interface ClassLine {
+  id: ClassId
+  name: string
+  people: string
+  /** Its share of the province's people, a whole percent: "71". */
+  populationShare: string
+  /** Its share of the province's tax, a whole percent: "74". */
+  taxShare: string
+}
+
+/** The province's people by class, with their shares of its people and of its tax. */
+function classLines(
+  rules: GameRules,
+  here: GameState['provinces'][string],
+  text: Text,
+): ClassLine[] {
+  const classes = classesOf(rules, here)
+  const parts = classTaxParts(rules, here)
+  const taxTotal = CLASS_IDS.reduce((sum, id) => sum + parts[id], 0)
+  const whole = (n: number) => text.number(n, { decimals: 0 })
+  const share = (part: number, total: number) => whole(total === 0 ? 0 : (part * 100) / total)
+  return CLASS_IDS.filter((id) => id !== 'slaves' || classes.slaves > 0).map((id) => ({
+    id,
+    name: text.t(classNameKey(id)),
+    people: whole(classes[id]),
+    populationShare: share(classes[id], here.population),
+    taxShare: share(parts[id], taxTotal),
+  }))
 }
 
 /** One row of the Build list. */
@@ -666,13 +709,6 @@ export function provinceEconomyView(
             ? [t(UI_TEXT.provinceDomesticTrade, { value: whole(toNumber(o.domesticTax) * 100) })]
             : []),
           ...rulerCorruption(ownerId),
-          ...(here.slaves > 0
-            ? [
-                t(UI_TEXT.provinceMastersTax, {
-                  percent: whole(toNumber(rules.factions.slaves.mastersTax) * 100),
-                }),
-              ]
-            : []),
           ...(o.taxNonCore !== 0
             ? [
                 t(UI_TEXT.provinceNotCoreTax, {
@@ -863,7 +899,17 @@ export function provinceEconomyView(
         slots: slotsAt(rules.infrastructure, here.infrastructure),
       }),
       names: here.buildings.map((id) => t(`building.${id}.name`)),
+      staffing: here.buildings.map((_, i) => {
+        const { filled, jobs } = jobsFilled(rules, here, i)
+        return jobs === 0
+          ? null
+          : t(UI_TEXT.provinceStaffing, {
+              filled: text.number(filled, { decimals: 0 }),
+              jobs: text.number(jobs, { decimals: 0 }),
+            })
+      }),
     },
+    classes: classLines(rules, here, text),
   }
 }
 
@@ -944,6 +990,55 @@ function coreView(
 }
 
 /** One of the player's non-cores as the Economy panel lists it. */
+/** A class across a country: its people and what it pays a month. */
+export interface CountryClassRow {
+  id: ClassId
+  name: string
+  /** "1,200,000" */
+  people: string
+  /** Its share of each province's tax, a month, summed: "54.3". */
+  tax: string
+}
+
+/**
+ * `country`'s people by class across its provinces, lowest tax first (slaves only where it has some), each
+ * with its share of each province's tax, a month: the provinces it collects from, outside revolt and
+ * occupation.
+ */
+export function countryClassesView(
+  game: GameState,
+  rules: GameRules,
+  country: string,
+  text: Text,
+): CountryClassRow[] {
+  const people: Record<ClassId, number> = {
+    slaves: 0,
+    serfs: 0,
+    lowWage: 0,
+    middle: 0,
+    elites: 0,
+    nobles: 0,
+  }
+  const tax: Record<ClassId, number> = { ...people }
+  for (const p of ownedBy(game, rules, country)) {
+    const here = game.provinces[p.key]!
+    const classes = classesOf(rules, here)
+    for (const id of CLASS_IDS) people[id] += classes[id]
+    if (outsideEconomy(here)) continue
+    const parts = classTaxParts(rules, here)
+    const total = CLASS_IDS.reduce((sum, id) => sum + parts[id], 0)
+    if (total === 0) continue
+    const month = provinceOutput(game, rules, p.key).tax * MONTH_DAYS
+    for (const id of CLASS_IDS) tax[id] += (month * parts[id]) / total
+  }
+  return CLASS_IDS.filter((id) => id !== 'slaves' || people.slaves > 0).map((id) => ({
+    id,
+    name: text.t(classNameKey(id)),
+    people: text.number(people[id], { decimals: 0 }),
+    tax: text.number(toNumber(Math.round(tax[id])), { decimals: 1 }),
+  }))
+}
+
 export interface NonCoreRow {
   key: string
   name: string

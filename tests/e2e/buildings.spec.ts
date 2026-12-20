@@ -19,7 +19,7 @@ test.afterEach(async () => {
 const firstNumber = (text: string | null) =>
   Number(/[+-]?[\d,.]+/.exec(text ?? '')![0].replace(/,/g, ''))
 
-test('building a farm in the capital pays for it, finishes, and raises its food', async () => {
+test('building a farm in the capital pays for it, finishes, hires, and raises its food', async () => {
   // Each frame counts at most a quarter second of game time (MAX_FRAME_SECONDS), so where the map is
   // drawn in software, as on CI, x5 runs about 3 to 4 days a second rather than 10. The 80 days take
   // under half a minute there; the waits allow twice that.
@@ -39,8 +39,11 @@ test('building a farm in the capital pays for it, finishes, and raises its food'
   await page.keyboard.press('5')
   await page.keyboard.press('Space')
   await expect(page.getByTestId('construction')).toHaveCount(0, { timeout: 60_000 })
+  // Finished, it hires on the next 1st, and works once it has staff.
+  await expect(panel.locator('.building-list')).toContainText(/Farm [1-9][\d,]* \/ [\d,]+ jobs/, {
+    timeout: 60_000,
+  })
   await page.keyboard.press('Space')
-  await expect(panel.locator('.building-list')).toContainText('Farm')
   await page.getByTestId('province-tab-overview').click()
   expect(firstNumber(await page.getByTestId('produces-food').textContent())).toBeGreaterThan(food)
 })

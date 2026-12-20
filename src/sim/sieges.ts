@@ -44,7 +44,9 @@ export function siegeDays(
     }
   }
   if (cut >= ONE) return siege.minDays
-  const days = mul(siege.fortressDays * ONE, ONE + fortress.efficiency)
+  // The days a full fortress adds over none, × its staffing.
+  const full = mul(siege.fortressDays * ONE, ONE + fortress.efficiency)
+  const days = siege.occupyDays * ONE + mul(full - siege.occupyDays * ONE, fortress.staffing)
   return Math.max(siege.minDays, Math.ceil(mul(days, ONE - cut) / ONE))
 }
 

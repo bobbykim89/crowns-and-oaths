@@ -1,3 +1,4 @@
+import { addBuilding } from './classes'
 import type { Construction, ProvinceState } from './economy-state'
 import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
@@ -70,11 +71,7 @@ export function advanceConstruction(state: GameState, rules: GameRules): GameSta
     }
     finished.push({ owner: here.owner, province: p.key })
     if (construction.kind === 'building') {
-      provinces[p.key] = {
-        ...here,
-        buildings: [...here.buildings, construction.building],
-        construction: null,
-      }
+      provinces[p.key] = { ...addBuilding(here, construction.building), construction: null }
     } else {
       provinces[p.key] = { ...here, infrastructure: here.infrastructure + 1, construction: null }
     }

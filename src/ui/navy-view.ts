@@ -324,7 +324,7 @@ export function militaryPortView(
     })),
     warships: t(UI_TEXT.navyWarships, {
       count: portWarships(game, province),
-      capacity: portCapacity(game, rules, player),
+      capacity: portCapacity(game, rules, player, province),
     }),
     research: researchNotes(
       game,

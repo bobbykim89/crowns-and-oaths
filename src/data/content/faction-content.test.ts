@@ -162,7 +162,6 @@ test("the base pack's slaves load", async () => {
   const { rules } = await loadBaseContent()
   expect(rules.factions.slaves).toMatchObject({
     factions: ['aidmir', 'kush'],
-    mastersTax: percent(80),
     labor: percent(50),
   })
   const game = newGame(rules, 1)

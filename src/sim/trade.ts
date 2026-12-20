@@ -2,7 +2,8 @@ import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { monthOfTax } from './event-effects'
 import { mul, mulWide, ONE, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { buildingWorks, ownedBy } from './ownership'
+import { ownedBy } from './ownership'
+import { staffedEffects, workingBuildings, worksAs } from './classes'
 import { researchBonus } from './research'
 import { merchantsStat } from './research-rules'
 import { atWar, guaranteedTrade } from './war'
@@ -74,13 +75,13 @@ export function merchantsOf(
 ): { total: number; working: number } {
   let total = 0
   for (const p of ownedBy(state, rules, country)) {
-    for (const id of state.provinces[p.key]?.buildings ?? []) {
-      const building = rules.buildings.find((b) => b.id === id)
-      if (!building || !buildingWorks(state, building, p.key)) continue
+    for (const { building, staffing } of workingBuildings(state, rules, p.key)) {
       const merchants = building.inTerrain[p.terrain]?.merchants ?? building.effects.merchants
       if (merchants > 0) {
+        // Its Merchant Charters' merchants are its own: staffing scales them with the rest.
         const research = researchBonus(state, rules, country, merchantsStat(building.id))
-        total += merchants + Math.floor(research / ONE)
+        const all = merchants + Math.floor(research / ONE)
+        total += staffedEffects({ ...building.effects, merchants: all }, staffing).merchants
       }
     }
   }
@@ -110,9 +111,7 @@ function mapKey(state: GameState, rules: GameRules): string {
     for (const p of rules.provinces) {
       const here = state.provinces[p.key]
       if (!here?.owner) continue
-      const port = here.buildings.some(
-        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
-      )
+      const port = worksAs(state, rules, p.key, 'port')
       parts.push(`${p.key}=${here.owner}${port ? '+' : ''}`)
     }
     key = parts.join(',')
@@ -158,11 +157,7 @@ export function routePath(state: GameState, rules: GameRules, from: string, to: 
 function searchPath(state: GameState, rules: GameRules, from: string, to: string): Path {
   // Port to port goes by sea, even when a land path exists.
   const ports = (country: string) =>
-    ownedBy(state, rules, country).filter((p) =>
-      (state.provinces[p.key]?.buildings ?? []).some(
-        (id) => rules.buildings.find((b) => b.id === id)?.effects.port,
-      ),
-    )
+    ownedBy(state, rules, country).filter((p) => worksAs(state, rules, p.key, 'port'))
   const waters = new Set(ports(from).flatMap((p) => p.waters))
   if (ports(to).some((p) => p.waters.some((w) => waters.has(w)))) return 'sea'
   const byKey = new Map(rules.provinces.map((p) => [p.key, p]))

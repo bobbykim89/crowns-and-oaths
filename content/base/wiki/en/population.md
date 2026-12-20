@@ -10,7 +10,9 @@ Every land province has people. They pay [tax](wiki:gold-and-tax), eat [food](wi
 changed last month.
 
 In Aidmir and the Kush kingdoms part of a province's people are [slaves](wiki:slaves), shown beside the
-total; they grow and move with the free in proportion.
+total; they grow and move with the free in proportion. A province's people are split into
+[social classes](wiki:social-classes), each paying its own tax: serfs, workers in its buildings, nobles and
+slaves. Growth adds serfs and nobles; losses come from every class.
 
 ## How many people
 

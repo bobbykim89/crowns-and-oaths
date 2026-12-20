@@ -186,7 +186,11 @@ test('fortress efficiency scales its defense', () => {
   const s = withResearchBonuses(withBuildings(start(), 'a', ['fortress']), 'north', {
     'building.fortress.efficiency': percent(15),
   })
-  expect(fortressIn(s, rules, 'a')).toEqual({ defense: percent(23), efficiency: percent(15) })
+  expect(fortressIn(s, rules, 'a')).toEqual({
+    defense: percent(23),
+    efficiency: percent(15),
+    staffing: ONE,
+  })
   expect(fortressIn(start(), rules, 'a')).toBeNull()
 })
 

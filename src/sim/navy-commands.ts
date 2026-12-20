@@ -140,7 +140,8 @@ export function fullProblem(
 ): Refusal | null {
   const count = portWarships(state, port)
   const owner = state.provinces[port]?.owner ?? null
-  const capacity = owner === null ? rules.navy.portCapacity : portCapacity(state, rules, owner)
+  const capacity =
+    owner === null ? rules.navy.portCapacity : portCapacity(state, rules, owner, port)
   return count + adding > capacity
     ? refuse('ui.navy.refusal.portFull', { count: String(count), capacity: String(capacity) })
     : null
@@ -479,7 +480,9 @@ export function navyCommandRefusal(
       }
       const { count } = command
       const fits =
-        Number.isInteger(count) && count >= 0 && count <= portCapacity(state, rules, country)
+        Number.isInteger(count) &&
+        count >= 0 &&
+        count <= portCapacity(state, rules, country, command.port)
       if (!fits || !SHIP_TYPES.includes(command.ship)) return refuse('ui.navy.refusal.badTarget')
       // A locked type's target may only fall (one taken with a port steps down to 0); raising it needs research.
       const was = state.navy.targets[command.port]?.[command.ship] ?? 0

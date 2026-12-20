@@ -1,3 +1,4 @@
+import { removeBuilding } from './classes'
 import { fromDayNumber } from './calendar'
 import { recordAdd } from './records'
 import { addSlaves, countrySlaveShare, freeSlaves, slaveShare, withPopulation } from './slaves'
@@ -527,7 +528,11 @@ export function applyEffects(
         if (province === null) break
         const before = s.provinces[province]!.population
         editProvince(province, (p) =>
-          withPopulation(p, Math.max(1, p.population + roundDiv(p.population * effect.share, ONE))),
+          withPopulation(
+            rules,
+            p,
+            Math.max(1, p.population + roundDiv(p.population * effect.share, ONE)),
+          ),
         )
         const lost = before - s.provinces[province]!.population
         const owner = s.provinces[province]!.owner
@@ -594,10 +599,7 @@ export function applyEffects(
         if (province === null || targets.building === null) break
         const at = s.provinces[province]!.buildings.indexOf(targets.building)
         if (at < 0) break
-        editProvince(province, (p) => ({
-          ...p,
-          buildings: p.buildings.filter((_, i) => i !== at),
-        }))
+        editProvince(province, (p) => removeBuilding(p, at))
         break
       }
       case 'spread': {

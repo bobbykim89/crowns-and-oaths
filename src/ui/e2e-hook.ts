@@ -1,5 +1,6 @@
 import {
   answerSite,
+  addBuilding,
   applyCommand,
   bonusesOf,
   hasTreaty,
@@ -276,7 +277,7 @@ export function withBuilding(state: GameState, province: string, building: strin
     ...state,
     provinces: {
       ...state.provinces,
-      [province]: { ...here, buildings: [...here.buildings, building] },
+      [province]: addBuilding(here, building),
     },
   }
 }

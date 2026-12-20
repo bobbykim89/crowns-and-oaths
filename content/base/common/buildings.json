@@ -10,18 +10,21 @@
   "buildings": [
     {
       "id": "royal_palace",
+      "jobs": { "middle": 2000, "elites": 1000 },
       "where": { "capital": true },
       "effects": { "taxPercent": 20, "corruptionCutPercent": 50, "researchPerDay": 2 },
       "cost": { "gold": 200, "goods": 100, "days": 365 }
     },
     {
       "id": "tax_office",
+      "jobs": { "elites": 2000 },
       "effects": { "taxPercent": 20, "corruptionCutPercent": 10 },
       "cost": { "gold": 100, "goods": 50, "days": 180 },
       "upkeepGoldPerMonth": 0.5
     },
     {
       "id": "farm",
+      "jobs": { "lowWage": 10000 },
       "where": { "notTerrains": ["desert"], "notFeatures": ["shore"] },
       "stackable": true,
       "effects": { "foodPercent": 50 },
@@ -30,18 +33,21 @@
     },
     {
       "id": "irrigation",
+      "jobs": { "lowWage": 10000 },
       "where": { "features": ["river"] },
       "effects": { "foodPercent": 50 },
       "cost": { "gold": 80, "goods": 60, "days": 180 }
     },
     {
       "id": "fishing_port",
+      "jobs": { "lowWage": 6000 },
       "where": { "features": ["shore"] },
       "effects": { "foodPerDay": 5, "foodPercent": 30 },
       "cost": { "gold": 60, "goods": 40, "days": 120 }
     },
     {
       "id": "mine",
+      "jobs": { "lowWage": 10000 },
       "where": { "anyFeatures": ["minerals", "coal"] },
       "stackable": true,
       "effects": { "mineralsPerDay": 5, "mineralsPercent": 50, "coalPerDay": 1 },
@@ -50,29 +56,34 @@
     },
     {
       "id": "workshop",
+      "jobs": { "middle": 5000 },
       "stackable": true,
       "effects": { "workshop": { "mineralsPerDay": 5, "goodsPerDay": 0.25, "equipmentPerDay": 5 } },
       "cost": { "gold": 80, "goods": 60, "days": 180 }
     },
     {
       "id": "artisan_guild",
+      "jobs": { "middle": 4000 },
       "effects": { "luxuriesPerDay": 5 },
       "cost": { "gold": 100, "goods": 60, "days": 240 }
     },
     {
       "id": "university",
+      "jobs": { "elites": 2000 },
       "effects": { "researchPerDay": 5 },
       "cost": { "gold": 150, "goods": 75, "days": 365 },
       "upkeepGoldPerMonth": 0.5
     },
     {
       "id": "patrol_office",
+      "jobs": { "middle": 2000 },
       "effects": { "localStability": 20 },
       "cost": { "gold": 80, "goods": 40, "days": 180 },
       "upkeepGoldPerMonth": 0.5
     },
     {
       "id": "merchant_guild",
+      "jobs": { "middle": 2000 },
       "where": { "capital": true },
       "effects": { "merchants": 2, "tariffPercent": 20, "tradeGrowthPercent": 20 },
       "cost": { "gold": 100, "goods": 50, "days": 180 },
@@ -80,6 +91,7 @@
     },
     {
       "id": "trading_port",
+      "jobs": { "middle": 2000 },
       "where": { "features": ["shore"] },
       "effects": { "merchants": 1, "port": true },
       "cost": { "gold": 80, "goods": 40, "days": 150 },
@@ -87,6 +99,7 @@
     },
     {
       "id": "shipyard",
+      "jobs": { "middle": 3000 },
       "where": { "features": ["shore"] },
       "effects": { "shipyard": true },
       "cost": { "gold": 100, "goods": 50, "days": 180 },
@@ -94,6 +107,7 @@
     },
     {
       "id": "military_port",
+      "jobs": { "middle": 1000 },
       "where": { "features": ["shore"] },
       "effects": { "militaryPort": true },
       "cost": { "gold": 120, "goods": 60, "days": 240 },
@@ -101,21 +115,31 @@
     },
     {
       "id": "barrack",
+      "jobs": { "middle": 1000 },
       "effects": { "trainingCutPercent": { "infantry": 20 } },
       "cost": { "gold": 60, "goods": 30, "days": 120 },
       "upkeepGoldPerMonth": 0.5
     },
     {
       "id": "stable",
+      "jobs": { "middle": 1000 },
       "effects": { "trainingCutPercent": { "cavalry": 20 } },
       "cost": { "gold": 60, "goods": 30, "days": 120 },
       "upkeepGoldPerMonth": 0.5
     },
     {
       "id": "fortress",
+      "jobs": { "middle": 2000 },
       "effects": { "fortress": { "defensePercent": 20 } },
       "cost": { "gold": 150, "goods": 60, "days": 360 },
       "upkeepGoldPerMonth": 2
+    },
+    {
+      "id": "school",
+      "jobs": { "middle": 1000 },
+      "effects": { "hiringPercent": 100 },
+      "cost": { "gold": 80, "goods": 40, "days": 180 },
+      "upkeepGoldPerMonth": 0.5
     }
   ]
 }

@@ -1,7 +1,7 @@
 ---
 title: Minerals and goods
 topic: economy
-order: 4
+order: 5
 keywords: minerals, ore, mine, goods, workshop, equipment, industry, infrastructure
 ---
 

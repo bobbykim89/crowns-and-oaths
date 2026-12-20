@@ -1,7 +1,7 @@
 ---
 title: Coal
 topic: economy
-order: 8
+order: 9
 keywords: coal, mine, coal mine, fuel, seirone, battle engines
 ---
 

@@ -12,6 +12,7 @@ import {
   ratio,
   roundDiv,
   fleetsOf,
+  classesOf,
   fromDayNumber,
   hasUnlock,
   inBattle,
@@ -110,6 +111,24 @@ interface Run {
   /** Provinces that became Aidmir's from another owner, and those it lost to its slave rebellions. */
   aidmirConquered: number
   aidmirLostToSlaves: number
+  /** Provinces found once a year with staff out of step with their buildings or a class not whole. */
+  classProblems: string[]
+}
+
+/** What is wrong with `key`'s classes: staff out of step with its buildings, a class below 0, or a gap. */
+function classProblem(state: GameState, key: string): string | null {
+  const here = state.provinces[key]!
+  if (here.staff.length !== here.buildings.length) {
+    return `${key}: ${here.staff.length} staff for ${here.buildings.length} buildings`
+  }
+  const classes = classesOf(rules, here)
+  const values = Object.values(classes)
+  if (values.some((n) => n < 0 || !Number.isInteger(n))) return `${key}: ${JSON.stringify(classes)}`
+  const sum = values.reduce((a, b) => a + b, 0)
+  if (sum !== here.population) return `${key}: classes sum to ${sum} of ${here.population}`
+  const staffSlaves = here.staff.reduce((n, s) => n + s.slaves, 0)
+  if (staffSlaves > here.slaves) return `${key}: ${staffSlaves} slaves on staff of ${here.slaves}`
+  return null
 }
 
 const MAJORS = ['seirone', 'aidmir', 'leon', 'mercia', 'muberk']
@@ -211,9 +230,16 @@ function run(seed: number, years: number): Run {
   )
   let aidmirConquered = 0
   let aidmirLostToSlaves = 0
+  const classProblems: string[] = []
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
+    if ((day + 1) % 365 === 0) {
+      for (const key of Object.keys(state.provinces)) {
+        const problem = classProblem(state, key)
+        if (problem !== null) classProblems.push(`year ${(day + 1) / 365}: ${problem}`)
+      }
+    }
     for (const [key, was] of Object.entries(before.provinces)) {
       const owner = state.provinces[key]!.owner
       if (owner === was.owner) continue
@@ -423,6 +449,7 @@ function run(seed: number, years: number): Run {
     galleons,
     aidmirConquered,
     aidmirLostToSlaves,
+    classProblems,
   }
 }
 
@@ -604,3 +631,12 @@ test('a fleet docked under repair its owner can pay counts as a navy; one it can
   expect(countsAsNavy(at(0), damaged)).toBe(false)
   expect(countsAsNavy(at(0), fleet)).toBe(true)
 })
+
+test.each(SEEDS)(
+  'seed %i: every province keeps its classes whole',
+  (seed) => {
+    // Once a year: each building has its staff, no class is below 0, and the classes add up to the people.
+    expect(soak(seed).classProblems.slice(0, 5)).toEqual([])
+  },
+  600_000,
+)

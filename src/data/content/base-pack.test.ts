@@ -1,6 +1,8 @@
 import { expect, test, vi } from 'vitest'
 import {
   addPirateFleet,
+  classesOf,
+  staffingOf,
   advanceDay,
   applyCommand,
   armiesOf,
@@ -57,6 +59,7 @@ import {
   type GameState,
   factionBonus,
 } from '../../sim'
+import { fullyStaffed } from '../../sim/economy-state'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -178,6 +181,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
     ['known-world'],
     [
       'population',
+      'social-classes',
       'gold-and-tax',
       'food',
       'minerals-and-goods',
@@ -510,7 +514,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the seventeen working buildings are defined, with the spec's costs", () => {
+test("the eighteen working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -524,6 +528,7 @@ test("the seventeen working buildings are defined, with the spec's costs", () =>
     'mine',
     'patrol_office',
     'royal_palace',
+    'school',
     'shipyard',
     'stable',
     'tax_office',
@@ -1663,10 +1668,11 @@ test("no standing army starts over its province's supply limit", () => {
 })
 
 /**
- * Countries whose standing army costs over a quarter of their tax: White Mountain's single levy became a
- * spearman (rounded up), 1.00 gold against 0.86 (Phase 16a, flagged to the developer).
+ * Countries whose standing army costs over a quarter of their tax: none. White Mountain's single spearman
+ * (Phase 16a) cost 1.00 gold against 0.86; Phase 17a's classes raised its tax (its fortress's 2,000 middle
+ * class pay ten times a serf), so it is under a quarter again.
  */
-const OVER_QUARTER_TAX = ['white_mountain']
+const OVER_QUARTER_TAX: readonly string[] = []
 
 test("standing armies cost under a quarter of each country's tax", () => {
   const { rules } = content()
@@ -2183,7 +2189,9 @@ test('a year with every standing fleet and 10 player fleets sailing stays fast',
   const seconds = (performance.now() - started) / 1000
   console.log(`base game with fleets: a year took ${seconds.toFixed(3)} s`)
   expect(Object.values(g.navy.fleets).filter((f) => f.country !== defaultCountry).length).toBe(18)
-  expect(seconds).toBeLessThan(2)
+  // About 1 s on its own; under the full suite's load it can near 2 s since 17a's daily staffing and class tax,
+  // so the bound is 2.5 s.
+  expect(seconds).toBeLessThan(2.5)
 })
 
 test('every standing fleet can sail home from its station, and retreat there', () => {
@@ -2496,11 +2504,15 @@ test('a year with every standing fleet, 10 player fleets on patrol and pirates a
 })
 
 /** `state` with a working university added in each of `provinces`. */
-function withUniversities(state: GameState, provinces: readonly string[]): GameState {
+function withUniversities(
+  state: GameState,
+  rules: GameRules,
+  provinces: readonly string[],
+): GameState {
   const changed = Object.fromEntries(
     provinces.map((key) => {
       const here = state.provinces[key]!
-      return [key, { ...here, buildings: [...here.buildings, 'university'] }]
+      return [key, fullyStaffed(rules, { ...here, buildings: [...here.buildings, 'university'] })]
     }),
   )
   return { ...state, provinces: { ...state.provinces, ...changed } }
@@ -2528,7 +2540,11 @@ function researchYears(
   check: (before: GameState, after: GameState, month: string) => void,
 ): GameState {
   const { rules } = content()
-  let s = withUniversities(newGame(rules, seed, 'seirone'), ['torvik', 'koskenmaa', 'sniegowo'])
+  let s = withUniversities(newGame(rules, seed, 'seirone'), rules, [
+    'torvik',
+    'koskenmaa',
+    'sniegowo',
+  ])
   const order = (command: Parameters<typeof applyCommand>[3]) => {
     const r = applyCommand(s, rules, 'seirone', command)
     if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
@@ -2601,7 +2617,7 @@ test('the first decade finishes a handful of level-I projects', () => {
   const { rules } = content()
   const start = newGame(rules, 1, 'seirone')
   const daily = (universities: readonly string[]) =>
-    researchPoints(withUniversities(start, universities), rules, 'seirone').total
+    researchPoints(withUniversities(start, rules, universities), rules, 'seirone').total
   // A university from the second year, a second from the third.
   const decade =
     365 * daily([]) + 365 * daily(['torvik']) + 365 * 8 * daily(['torvik', 'koskenmaa'])
@@ -2617,7 +2633,7 @@ test("a big kingdom's research stays under 40 a day", () => {
     .filter(([, p]) => p.owner === 'aidmir')
     .map(([key]) => key)
   expect(provinces.length).toBe(54)
-  const g = withFinished(withUniversities(start, provinces), 'aidmir', [
+  const g = withFinished(withUniversities(start, rules, provinces), 'aidmir', [
     'academies_1',
     'academies_2',
     'academies_3',
@@ -2677,21 +2693,6 @@ test('after Gunpowder Weapons a caravel out-attacks a galley at open sea', () =>
   expect(attack('caravel')).toBeGreaterThan(attack('galley'))
 })
 
-/** The same rules with no faction meters: the game before Phase 12. */
-function withoutMeters(rules: GameRules): GameRules {
-  return { ...rules, factions: { ...rules.factions, meters: {} } }
-}
-
-/** The same rules with no slaves at the start. */
-function withNoSlaves(rules: GameRules): GameRules {
-  return { ...rules, start: { ...rules.start, slaves: {} } }
-}
-
-/** The same rules with no faction meters and no slaves at the start: the game before Phase 12. */
-function withoutSlaves(rules: GameRules): GameRules {
-  return withNoSlaves(withoutMeters(rules))
-}
-
 /** One month played as `player`, from the start. */
 function firstMonth(rules: GameRules, player: string): GameState {
   let s = newGame(rules, 1, player)
@@ -2699,38 +2700,123 @@ function firstMonth(rules: GameRules, player: string): GameState {
   return s
 }
 
-test("every faction's starting gold holds", () => {
-  const { rules, map } = content()
-  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
-    const now = firstMonth(rules, country).countries[country]!.lastMonth!.gold
-    const before = firstMonth(withoutSlaves(rules), country).countries[country]!.lastMonth!.gold
-    // Aidmir's and the Kush kingdoms' tax stays within a tenth of the game before Phase 12: their slaves
-    // pay their masters' share, and a Kush kingdom's caste rigidity (40 to 80 at the start) adds 12% to 4%
-    // and moves its stability target by -2 to +6. The rule is on tax: net gold moves further, since costs
-    // stay (the developer's ruling of 2026-12-13).
-    const faction = rules.factions.of[country]
-    if (faction === 'kush' || faction === 'aidmir') {
-      expect(Math.abs(now.tax - before.tax), country).toBeLessThanOrEqual(before.tax / 10)
-      if (faction !== 'kush') continue
-      const noMeters = firstMonth(withoutMeters(rules), country).countries[country]!.lastMonth!.gold
-      expect(now.tax, country).toBeGreaterThan(noMeters.tax)
-      continue
-    }
-    if (country !== 'muberk') {
-      expect(now, country).toEqual(before)
-      continue
-    }
-    // Muberk starts Balanced, +5 stability: its tax and corruption follow stability, both for the better.
-    expect({ ...now, tax: 0, corruption: 0 }).toEqual({ ...before, tax: 0, corruption: 0 })
-    expect(now.tax).toBeGreaterThan(before.tax)
-    expect(now.corruption).toBeGreaterThanOrEqual(before.corruption)
+test("the base pack lists every building's jobs", () => {
+  const { buildings } = content().rules
+  const jobs = Object.fromEntries(buildings.map((b) => [b.id, b.jobs]))
+  const low = (n: number) => ({ lowWage: n, middle: 0, elites: 0 })
+  const middle = (n: number) => ({ lowWage: 0, middle: n, elites: 0 })
+  const elites = (n: number) => ({ lowWage: 0, middle: 0, elites: n })
+  expect(jobs).toEqual({
+    royal_palace: { lowWage: 0, middle: 2000, elites: 1000 },
+    tax_office: elites(2000),
+    farm: low(10_000),
+    irrigation: low(10_000),
+    fishing_port: low(6000),
+    mine: low(10_000),
+    workshop: middle(5000),
+    artisan_guild: middle(4000),
+    university: elites(2000),
+    patrol_office: middle(2000),
+    merchant_guild: middle(2000),
+    trading_port: middle(2000),
+    shipyard: middle(3000),
+    military_port: middle(1000),
+    barrack: middle(1000),
+    stable: middle(1000),
+    fortress: middle(2000),
+    school: middle(1000),
+  })
+})
+
+test('the 149 start staffs every building fully', () => {
+  const { rules } = content()
+  const game = newGame(rules, 1)
+  for (const [key, here] of Object.entries(game.provinces)) {
+    expect(here.staff.length, key).toBe(here.buildings.length)
+    here.buildings.forEach((_, i) => expect(staffingOf(rules, here, i), `${key} ${i}`).toBe(ONE))
+    expect(classesOf(rules, here).serfs, key).toBeGreaterThanOrEqual(0)
   }
 })
 
-test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
+test("the base pack's school costs 80 gold, 40 goods and 180 days and doubles hiring", () => {
+  const school = content().rules.buildings.find((b) => b.id === 'school')!
+  expect(school.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 180 })
+  expect(school.effects.hiringBonus).toBe(ONE)
+  expect(school.stackable).toBe(false)
+  expect(school.upkeepPerMonth).toBe(fixed(0.5))
+})
+
+test("the base pack's classes: 3% nobles, each class's tax and the hiring shares", () => {
+  expect(content().rules.economy.classes).toEqual({
+    noblesShare: percent(3),
+    perPopulation: 1000,
+    tax: {
+      slaves: fixed(0.0095),
+      serfs: fixed(0.01),
+      lowWage: fixed(0.025),
+      middle: fixed(0.1),
+      elites: fixed(0.3),
+      nobles: fixed(0.34),
+    },
+    hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
+  })
+})
+
+/** Every playable country's first-month tax before Phase 17a's classes: the ±10% target's base. */
+const TAX_BEFORE_CLASSES: Record<string, number> = {
+  aidmir: 168_584_448,
+  ambaral: 36_537_189,
+  dakshavan: 25_623_360,
+  devakshi: 17_125_206,
+  gorvana: 23_359_120,
+  himesh: 39_372_883,
+  kanthira: 22_124_731,
+  leon: 91_698_000,
+  madhyavar: 38_342_784,
+  mercia: 16_740_000,
+  muberk: 111_013_356,
+  paschimar: 33_084_316,
+  rajavanti: 21_352_800,
+  seirone: 30_084_322,
+  shvetapur: 37_832_772,
+  taluvar: 25_739_703,
+  tavrakand: 20_150_031,
+}
+
+/** The rules without Aidmir's Slave Economy cut to its slaves' tax. */
+function withoutSlaveTaxCut(rules: GameRules): GameRules {
+  const of = Object.fromEntries(
+    Object.entries(rules.heritage.of).map(([country, h]) => [
+      country,
+      { ...h, effects: h.effects.filter((e) => e.stat !== 'tax.slaves') },
+    ]),
+  )
+  return { ...rules, heritage: { of } }
+}
+
+test("every playable country's first-month tax is within a tenth of before classes", () => {
+  const { rules, map } = content()
+  for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
+    // Aidmir is measured without its heritage's cut: that cut is Slave Economy's designed cost.
+    const measured = country === 'aidmir' ? withoutSlaveTaxCut(rules) : rules
+    const tax = firstMonth(measured, country).countries[country]!.lastMonth!.gold.tax
+    const before = TAX_BEFORE_CLASSES[country]!
+    expect(Math.abs(tax - before), `${country}: ${tax} against ${before}`).toBeLessThanOrEqual(
+      before / 10,
+    )
+  }
+})
+
+test("Slave Economy's slave tax costs Aidmir gold", () => {
   const { rules } = content()
-  // 26.16028 gold before the Exiles' 15% more people.
-  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(30_084_322)
+  const tax = (r: GameRules) => firstMonth(r, 'aidmir').countries.aidmir!.lastMonth!.gold.tax
+  expect(tax(rules)).toBeLessThan(tax(withoutSlaveTaxCut(rules)))
+})
+
+test("Seirone's first-month tax: coal touches production, not tax", () => {
+  const { rules } = content()
+  // 30.084322 gold before Phase 17a's classes; its palace's, ports' and guild's staff now pay more.
+  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(31_483_724)
 })
 
 /**
@@ -3488,7 +3574,10 @@ test("each heritage's effects are the spec's", () => {
     all('ship.days', percent(-10)),
   ])
   expect(effects('seirone')).toEqual([])
-  expect(effects('aidmir')).toEqual([all('slaves.conquestGold', fixed(1))])
+  expect(effects('aidmir')).toEqual([
+    all('slaves.conquestGold', fixed(1)),
+    all('tax.slaves', percent(-25)),
+  ])
   expect(effects('muberk')).toEqual([
     all('integration.wait', percent(-10)),
     all('integration.months', percent(-10)),

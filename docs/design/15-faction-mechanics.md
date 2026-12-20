@@ -594,3 +594,11 @@ descriptions are in `localization/en/heritage.yaml`.
   The wiki's Heritage article lists them all.
 - **The Aidmir soak check** prints, for each seed, the provinces AI Aidmir conquered and those it lost to slave
   rebellions. Before 16c (50 years): seed 1 conquered 0, lost 0; seed 2 0, 0; seed 3 1, 0. After: seed 1 conquered 1, lost 0; seed 2 1, 0; seed 3 0, 0. AI Aidmir rarely conquers in 50 years, so the soak exercises the 50% and its gold little.
+
+## As built in Phase 17a
+
+Built 2026-12-20. Slaves are a [social class](04-resources-economy.md#as-built-in-phase-17a): they pay their own
+tax (0.0095 gold a month for each 1,000) instead of their masters paying 80% of a free person's. Aidmir's Slave
+Economy heritage adds `tax.slaves` −25%, shown as "Slaves' tax −25%". Low-wage jobs in a slave country's
+buildings take slaves first, and they stay slaves; slave labor now raises only a province's base output.
+Conquest enslaves serfs first, then low-wage workers, who keep their jobs as slaves.

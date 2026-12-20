@@ -52,11 +52,11 @@ function countryEmigration(state: GameState, rules: GameRules, country: string):
   const provinces = { ...state.provinces }
   mainland.forEach((key, i) => {
     const p = provinces[key]!
-    provinces[key] = withPopulation(p, p.population - Math.max(0, leaving[i]!))
+    provinces[key] = withPopulation(rules, p, p.population - Math.max(0, leaving[i]!))
   })
   colonies.forEach((key, i) => {
     const p = provinces[key]!
-    provinces[key] = withPopulation(p, p.population + arriving[i]!)
+    provinces[key] = withPopulation(rules, p, p.population + arriving[i]!)
   })
   const moved = { ...state, provinces }
   return country === moved.player

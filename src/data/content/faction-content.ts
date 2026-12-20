@@ -144,8 +144,6 @@ const share = z.number().min(0).max(100)
 const slavesSchema = z.strictObject({
   /** The factions whose provinces keep slaves. */
   factions: z.array(id),
-  /** The share of a free person's tax each slave's masters pay. */
-  mastersTaxPercent: share,
   /** Production gained per share of slaves, in percent (50: +1% per 2%). */
   laborPercent: z.number().min(0),
   conquest: z.array(
@@ -428,7 +426,6 @@ export function toFactionRules(
     dormant: countries.filter((c) => c.dormant).map((c) => c.id),
     slaves: {
       factions: file.slaves.factions,
-      mastersTax: percent(file.slaves.mastersTaxPercent),
       labor: percent(file.slaves.laborPercent),
       conquest: file.slaves.conquest.map((c) =>
         'percent' in c

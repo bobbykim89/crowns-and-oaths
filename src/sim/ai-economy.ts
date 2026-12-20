@@ -1,3 +1,4 @@
+import { addBuilding, fullStaff } from './classes'
 import { neighboursOf, rivalThreat } from './ai-armies'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
@@ -115,11 +116,12 @@ function dayWorth(rules: GameRules, out: ProvinceOutput, short: boolean): Fixed 
 }
 
 /** `state` with `command`'s project finished. */
-function built(state: GameState, command: BuildCommand): GameState {
+function built(state: GameState, rules: GameRules, command: BuildCommand): GameState {
   const here = state.provinces[command.province]!
   const changed =
     command.type === 'build'
-      ? { ...here, buildings: [...here.buildings, command.building] }
+      ? // Valued as if fully staffed: the AI expects it to hire (17c values its workers properly).
+        addBuilding(here, command.building, fullStaff(rules, command.building, 0))
       : { ...here, infrastructure: here.infrastructure + 1 }
   return { ...state, provinces: { ...state.provinces, [command.province]: changed } }
 }
@@ -146,7 +148,7 @@ export function projectValue(
   short = shortOfFood(state, rules, country),
 ): Fixed {
   const was = before ?? provinceOutput(state, rules, command.province)
-  const now = provinceOutput(built(state, command), rules, command.province)
+  const now = provinceOutput(built(state, rules, command), rules, command.province)
   let value = 30 * (dayWorth(rules, now, short) - dayWorth(rules, was, short))
   if (command.type !== 'build') return value
   const building = rules.buildings.find((b) => b.id === command.building)!

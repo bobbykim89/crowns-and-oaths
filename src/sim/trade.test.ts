@@ -16,6 +16,8 @@ import {
   withResearchBonuses,
   withRules,
   withTreaty,
+  withJobs,
+  withStaffed,
 } from './test-rules'
 import {
   fitMerchants,
@@ -400,4 +402,38 @@ test("Trade Contracts raise a route's capacity", () => {
   // The partner's research doesn't count.
   const theirs = withResearchBonuses(g, 'south', { 'trade.capacity': percent(10) })
   expect(monthlyCapacity(theirs, rules, route)).toBe(monthlyCapacity(g, rules, route))
+})
+
+test("a merchant guild's merchants scale with its staff, rounded up", () => {
+  const r = withJobs({ merchant_guild: { middle: 1000 }, trading_port: { lowWage: 1000 } })
+  const s = withStaffed(game(r), 'a', ['royal_palace', 'merchant_guild'], [{}, { middle: 250 }])
+  // The guild's 2 at a quarter: 1 (0.5 rounded up); an empty port: none.
+  expect(merchantsOf(withStaffed(s, 'e', ['trading_port'], []), r, 'north').total).toBe(1)
+  // The port's 1 at half: 1.
+  expect(
+    merchantsOf(withStaffed(s, 'e', ['trading_port'], [{ lowWage: 500 }]), r, 'north').total,
+  ).toBe(2)
+})
+
+test('a port that loses a few of its workers keeps its merchants and its routes', () => {
+  const r = withJobs({ merchant_guild: { middle: 1000 }, trading_port: { lowWage: 1000 } })
+  const full = withStaffed(
+    withStaffed(game(r), 'a', ['royal_palace', 'merchant_guild'], [{}, { middle: 1000 }]),
+    'e',
+    ['trading_port'],
+    [{ lowWage: 1000 }],
+  )
+  let g = ok(full, sellFood, r)
+  g = ok(g, { ...sellFood, good: 'goods' }, r)
+  g = ok(g, { type: 'openDomesticRoute', province: 'b' }, r)
+  expect(routes(g)).toHaveLength(3)
+  // A plague takes 2% of each staff: every route stays open.
+  const plague = withStaffed(
+    withStaffed(g, 'a', ['royal_palace', 'merchant_guild'], [{}, { middle: 980 }]),
+    'e',
+    ['trading_port'],
+    [{ lowWage: 980 }],
+  )
+  expect(merchantsOf(plague, r, 'north').total).toBe(3)
+  expect(routes(fitMerchants(plague, r))).toHaveLength(3)
 })

@@ -1,6 +1,13 @@
+import { EMPTY_STAFF, type Staff } from './classes'
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import { fromDayNumber, type Calendar } from './calendar'
-import type { BuildingEffects, BuildingRules, ProvinceRules, StockId } from './economy-rules'
+import type {
+  BuildingEffects,
+  BuildingRules,
+  JobClass,
+  ProvinceRules,
+  StockId,
+} from './economy-rules'
 import type {
   Construction,
   CountryState,
@@ -8,6 +15,7 @@ import type {
   PendingEvent,
   ProvinceState,
 } from './economy-state'
+import { fullyStaffed } from './economy-state'
 import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
@@ -51,6 +59,7 @@ const NONE: BuildingEffects = {
   militaryPort: false,
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
+  hiringBonus: 0,
 }
 
 function building(
@@ -62,6 +71,8 @@ function building(
     inTerrain?: Record<string, Partial<BuildingEffects>>
     cost: [gold: number, goods: number, days: number]
     upkeep?: number
+    /** None by default: the test world's buildings need no staff unless a test gives them jobs. */
+    jobs?: Partial<Record<JobClass, number>>
   },
 ): BuildingRules {
   return {
@@ -75,6 +86,7 @@ function building(
       ...options.where,
     },
     stackable: options.stackable ?? false,
+    jobs: { lowWage: 0, middle: 0, elites: 0, ...options.jobs },
     effects: { ...NONE, ...options.effects },
     inTerrain: options.inTerrain ?? {},
     cost: { gold: fixed(options.cost[0]), goods: fixed(options.cost[1]), days: options.cost[2] },
@@ -478,7 +490,6 @@ export function testRules(): GameRules {
       minerals: 0,
     },
     economy: {
-      tax: { gold: fixed(0.1), perPopulation: 5000 },
       corruption: { base: percent(20), cutPerInfrastructure: percent(10), max: percent(90) },
       food: {
         base: fixed(2),
@@ -501,6 +512,21 @@ export function testRules(): GameRules {
         deaths: percent(2),
       },
       start: { gold: fixed(100), goods: fixed(100), minerals: 0, equipment: 0, foodDays: 90 },
+      classes: {
+        noblesShare: percent(3),
+        perPopulation: 1000,
+        // Today's flat 0.02 for everyone and the masters' 80% of it for slaves, so the test world's taxes stay
+        // as they were before classes; class tests set their own rates.
+        tax: {
+          slaves: fixed(0.016),
+          serfs: fixed(0.02),
+          lowWage: fixed(0.02),
+          middle: fixed(0.02),
+          elites: fixed(0.02),
+          nobles: fixed(0.02),
+        },
+        hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
+      },
     },
     buildings: TEST_BUILDINGS,
     infrastructure: {
@@ -700,7 +726,6 @@ export function testRules(): GameRules {
       ...emptyFactionRules(),
       slaves: {
         factions: [],
-        mastersTax: percent(80),
         labor: percent(50),
         conquest: [],
         stability: [],
@@ -1316,8 +1341,43 @@ export function normal(state: GameState): GameState {
   return Object.keys(state.countries).reduce((s, id) => withHarvest(s, id, 'normal'), state)
 }
 
+/** `key` with these buildings, each with no staff (the test world's buildings need none unless given jobs). */
 export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
-  return editProvince(state, key, { buildings })
+  return editProvince(state, key, { buildings, staff: buildings.map(() => EMPTY_STAFF) })
+}
+
+/** The test world with `jobs` given to the buildings named (the rest keep none). */
+export function withJobs(
+  jobs: Readonly<Record<string, Partial<Record<JobClass, number>>>>,
+): GameRules {
+  return withRules((r) => {
+    r.buildings = r.buildings.map((b) =>
+      jobs[b.id] ? { ...b, jobs: { lowWage: 0, middle: 0, elites: 0, ...jobs[b.id] } } : b,
+    )
+  })
+}
+
+/** `key` with these buildings, each with the staff given (none where the list is short). */
+export function withStaffed(
+  state: GameState,
+  key: string,
+  buildings: string[],
+  staff: readonly Partial<Staff>[],
+): GameState {
+  return editProvince(state, key, {
+    buildings,
+    staff: buildings.map((_, i) => ({ ...EMPTY_STAFF, ...staff[i] })),
+  })
+}
+
+/** `key` with these buildings, every job filled as far as its people go (low-wage by its slaves first). */
+export function withWorkingBuildings(
+  state: GameState,
+  rules: GameRules,
+  key: string,
+  buildings: string[],
+): GameState {
+  return editProvince(state, key, fullyStaffed(rules, { ...state.provinces[key]!, buildings }))
 }
 
 /** `key` with a shipyard added to its buildings. */

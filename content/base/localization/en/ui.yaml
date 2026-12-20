@@ -256,6 +256,11 @@ ui:
     features: 'Features: {features}'
     sectionProvince: Province
     sectionProduces: Produces per month
+    sectionClasses: Classes
+    # A class in a province: "Serfs: 70,750 (71% of people, 74% of tax)".
+    classLine: '{name}: {people} ({share}% of people, {taxShare}% of tax)'
+    # A building's staff beside its name: "7,500 / 10,000 jobs".
+    staffing: '{filled} / {jobs} jobs'
     domesticTrade: 'Domestic trade: tax +{value}%'
     sectionBuildings: 'Buildings · {used} of {slots} slots'
     population: Population
@@ -284,7 +289,6 @@ ui:
     coal: 'Coal {percent}%'
     coalShort: 'Coal shortage {percent}%'
     populationSlaves: '{people} (Slaves {slaves} · {share}%)'
-    mastersTax: 'Slaves pay tax through their masters: {percent}% each.'
     grew: Grew
     movedAway: Moved away
     movedIn: Moved in
@@ -1327,6 +1331,9 @@ ui:
   economy:
     nonCores: Not cores
     noNonCores: Every province is a core.
+    classes: Classes
+    # A class across the country: "Serfs: 1,200,000 people, 54.3 gold a month".
+    classLine: '{name}: {people} people, {tax} gold a month'
     canIntegrate: Can integrate now
   integration:
     notCore: Not a core
@@ -1363,6 +1370,7 @@ ui:
       integrationMonths: 'Integration months {amount}'
       integrationGold: 'Integration gold {amount}'
       growth: 'Population growth {amount}'
+      slaveTax: "Slaves' tax {amount}"
       terrainPenalty: 'Combat terrain penalties {amount}'
       terrainCost: 'Movement terrain cost {amount}'
       tagAttack: 'Attack {amount} for {tag}'
@@ -1524,6 +1532,12 @@ ui:
       days: Days
       upkeep: Upkeep
       upkeepValue: '{value} a month'
+      jobs: Jobs
+      # One kind of job in a building's Jobs cell: "2,000 middle class, 1,000 elites".
+      job:
+        lowWage: '{count} low-wage'
+        middle: '{count} middle class'
+        elites: '{count} elites'
       infrastructure: Raise infrastructure
       infrastructureEffect: One more building slot
       infrastructureWhere: 'Any province, up to level {max}'
@@ -1542,6 +1556,13 @@ panel:
   worldLog: { title: World log }
   wiki: { title: Wiki }
 
+class:
+  slaves: { name: Slaves }
+  serfs: { name: Serfs }
+  lowWage: { name: Low-wage workers }
+  middle: { name: Middle class }
+  elites: { name: Elites }
+  nobles: { name: Nobles }
 resource:
   gold: { name: Gold }
   food: { name: Food }

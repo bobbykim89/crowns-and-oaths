@@ -20,6 +20,8 @@ import {
   withMeter,
   seironeRules,
   withColonies,
+  withJobs,
+  withStaffed,
 } from './test-rules'
 
 const start = () => normal(newGame(testRules(), 1))
@@ -464,4 +466,73 @@ test("a colony's production and luxuries carry the bond's band, its mainland's n
   expect(provinceOutput(at(100), rules, 'a').farming).toBe(
     provinceOutput(at(40), rules, 'a').farming,
   )
+})
+
+// Staffing (Phase 17a): a building works in proportion to its jobs filled.
+
+test('a half-staffed tax office gives +10% tax', () => {
+  const rules = withJobs({ tax_office: { elites: 2000 } })
+  const plain = provinceOutput(start(), rules, 'b')
+  const o = provinceOutput(
+    withStaffed(start(), 'b', ['tax_office'], [{ elites: 1000 }]),
+    rules,
+    'b',
+  )
+  expect(o.tax).toBe(mul(plain.tax, ONE + percent(10)))
+  // Half its corruption cut too: 20% x (1 - 5%).
+  expect(o.corruptionRate).toBe(percent(19))
+})
+
+test('a half-staffed farm gives half its food bonus', () => {
+  const rules = withJobs({ farm: { lowWage: 2000 } })
+  const o = provinceOutput(withStaffed(start(), 'b', ['farm'], [{ lowWage: 1000 }]), rules, 'b')
+  const p = o.farmingParts
+  expect(p.buildings).toBe(mul(p.base + p.terrain, percent(25)))
+})
+
+test('a half-staffed workshop needs and makes half', () => {
+  const rules = withJobs({ workshop: { middle: 1000 } })
+  const full = provinceOutput(
+    withStaffed(start(), 'b', ['workshop'], [{ middle: 1000 }]),
+    rules,
+    'b',
+  )
+  const half = provinceOutput(
+    withStaffed(start(), 'b', ['workshop'], [{ middle: 500 }]),
+    rules,
+    'b',
+  )
+  expect(full.workshop).toEqual({ minerals: fixed(5), goods: fixed(5), equipment: fixed(5) })
+  expect(half.workshop).toEqual({ minerals: fixed(2.5), goods: fixed(2.5), equipment: fixed(2.5) })
+})
+
+test('an unstaffed building gives nothing until it hires', () => {
+  const rules = withJobs({ tax_office: { elites: 2000 } })
+  const plain = provinceOutput(start(), rules, 'b')
+  const o = provinceOutput(withStaffed(start(), 'b', ['tax_office'], []), rules, 'b')
+  expect([o.tax, o.corruptionRate]).toEqual([plain.tax, plain.corruptionRate])
+  // Its upkeep is paid in full all the same.
+  expect(o.upkeep).toBe(roundDiv(fixed(0.5), 30))
+})
+
+test('slave labor raises base output only', () => {
+  const rules = testRules()
+  const bare = provinceOutput(start(), rules, 'b')
+  const farmed = provinceOutput(withBuildings(start(), 'b', ['farm']), rules, 'b')
+  // Half the people slaves: labor 25%, on the farming the province does without its farm.
+  const slaves = withProvince(withBuildings(start(), 'b', ['farm']), 'b', { slaves: 50_000 })
+  const o = provinceOutput(slaves, rules, 'b')
+  expect(o.labor).toBe(percent(25))
+  expect(o.farmingParts.slaves).toBe(mul(bare.farming, percent(25)))
+  expect(o.farming).toBe(farmed.farming + mul(bare.farming, percent(25)))
+  // Goods are all base output: raised in full.
+  expect(o.goods).toBe(mul(bare.goods, ONE + percent(25)))
+})
+
+test('a palace outside the capital gives nothing, staffed or not', () => {
+  const rules = withJobs({ royal_palace: { middle: 2000, elites: 1000 } })
+  const plain = provinceOutput(start(), rules, 'b')
+  const staffed = withStaffed(start(), 'b', ['royal_palace'], [{ middle: 2000, elites: 1000 }])
+  const o = provinceOutput(staffed, rules, 'b')
+  expect([o.tax, o.corruptionRate]).toEqual([plain.tax, plain.corruptionRate])
 })

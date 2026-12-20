@@ -1,8 +1,8 @@
 ---
 title: Buildings
 topic: economy
-order: 6
-keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port, university, efficiency
+order: 7
+keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port, university, efficiency, school, jobs, staff, staffing, hiring
 ---
 
 Buildings stand in your provinces and change what they make. The province panel lists each province's
@@ -22,7 +22,7 @@ building takes one slot.
 {table:buildings}
 
 Gold and goods are paid when you order the building; days are at base speed. Every capital starts with a
-royal palace, and some provinces start with other buildings. [Research](wiki:research) raises most buildings'
+royal palace, and some provinces start with other buildings, fully staffed. [Research](wiki:research) raises most buildings'
 efficiency, and the [university](wiki:university) gives research.
 
 ## Building
@@ -33,7 +33,8 @@ days it would take there.
 - Gold and goods leave your treasury the moment you press **Build**.
 - A province builds one thing at a time, a building or an infrastructure level. The panel shows it with a
   bar and the days left.
-- A building starts working the day after it is finished.
+- A finished building hires its staff on the 1st of each month, and works in proportion to its jobs filled
+  (see Jobs and staffing below).
 - A building the province can't take is greyed with the reason, such as a farm on the shore. When **Build**
   itself is greyed, hover it to see why: not enough gold or goods, no free slot, something already being
   built there, or the province is in [revolt](wiki:revolts).
@@ -46,6 +47,20 @@ workshop there adds half the base speed again. A running domestic [trade route](
 province counts its capacity as goods too. Low [stability](wiki:stability) cuts the goods a province makes,
 and so its speed; a province in revolt doesn't build at all.
 
+## Jobs and staffing
+
+Every building offers **jobs**, listed in the table: low-wage jobs on the land, middle-class jobs in the
+workshops, ports and fortresses, and elite jobs in the offices, universities and the palace. On the 1st of each
+month it hires from its province's serfs: a quarter of its low-wage jobs, a tenth of its middle-class jobs and a
+twentieth of its elite jobs. A building works in proportion to its jobs filled: a half-staffed tax office gives
++10% tax. The province panel shows each building's staff, as "7,500 / 10,000 jobs". See
+[Social classes](wiki:social-classes).
+
+## School
+
+A **school** doubles its province's hiring once it's fully staffed, so new buildings there fill twice as fast. A
+half-staffed school speeds hiring by half; a new one helps only after it hires its own teachers.
+
 ## Raising infrastructure
 
 **Raise**, beside a province's infrastructure level, builds the next level. It costs 50 gold and 20 goods
@@ -54,8 +69,9 @@ has one more slot. While it is being raised, nothing else is built there.
 
 ## Upkeep
 
-A tax office, a patrol office, a barrack and a stable each cost 0.5 gold a month to keep, and a military port
-1 gold (see [Gold and tax](wiki:gold-and-tax)). The other buildings cost nothing.
+Some buildings cost gold a month to keep, as the table's Upkeep column shows: most of them 0.5 gold, a military
+port 1 and a fortress 2 (see [Gold and tax](wiki:gold-and-tax)). Upkeep is paid in full however many work
+there. The other buildings cost nothing.
 
 ## Barrack and stable
 

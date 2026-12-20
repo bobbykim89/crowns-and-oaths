@@ -1,8 +1,8 @@
 ---
 title: Gold and tax
 topic: economy
-order: 2
-keywords: gold, tax, taxes, income, money, corruption, treasury, palace, tax office, upkeep, spending, trade, tariffs, domestic trade
+order: 3
+keywords: gold, tax, taxes, classes, class tax, income, money, corruption, treasury, palace, tax office, upkeep, spending, trade, tariffs, domestic trade
 ---
 
 Gold pays for [buildings](wiki:buildings) and, later, for armies and diplomacy. Every country starts with
@@ -10,10 +10,11 @@ Gold pays for [buildings](wiki:buildings) and, later, for armies and diplomacy. 
 
 ## Tax
 
-Each province you own pays tax every day. Over a month, every 5,000 people pay 0.1 gold, so a province of
-100,000 people pays 2 gold a month. Tax comes from [population](wiki:population): more people, more gold. In Aidmir and the Kush kingdoms the
-masters of each [slave](wiki:slaves) pay 80% of a free person's tax, and a Kush kingdom's
-[caste rigidity](wiki:caste-rigidity) adds up to 20%.
+Each province you own pays tax every day. Tax comes from its [population](wiki:population), and each
+[social class](wiki:social-classes) pays its own rate: over a month, every 1,000 serfs pay 0.01 gold, every
+1,000 middle-class workers 0.1 and every 1,000 nobles 0.34. A province of 100,000 serfs and nobles pays about
+2 gold a month, and more as its buildings hire workers. [Slaves](wiki:slaves) pay the least, and a Kush
+kingdom's [caste rigidity](wiki:caste-rigidity) adds up to 20%.
 
 Buildings raise a province's tax: the royal palace by 20% in your capital, and a tax office by 20%.
 Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more, and their variety a little
@@ -38,8 +39,8 @@ The province panel shows each province's tax, what corruption takes, and its cor
 
 - **Building:** a building or a new infrastructure level is paid for in gold and goods the moment you order
   it (see [Buildings](wiki:buildings)). You can't order one without the gold.
-- **Upkeep:** each tax office, patrol office, barrack and stable costs 0.5 gold a month, taken a little each
-  day. Other buildings cost nothing to keep. Upkeep is taken even when your treasury is empty, so gold can fall
+- **Upkeep:** some buildings cost gold a month to keep, taken a little each day, as the
+  [buildings](wiki:buildings) table's Upkeep column shows. Other buildings cost nothing to keep. Upkeep is taken even when your treasury is empty, so gold can fall
   below zero.
 - **Advisors:** each costs 1 gold a month for each star, taken a little each day, empty treasury or not
   (see [Advisors](wiki:advisors)).

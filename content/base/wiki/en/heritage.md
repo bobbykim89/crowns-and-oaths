@@ -27,8 +27,9 @@ scenario; after that the heritage has no effect.
 
 **Aidmir.** A province ceded to Aidmir at a [peace](wiki:peace) has **50%** of its free people enslaved, and
 Aidmir is paid **1 gold for each 1,000 people enslaved**, at once, on the "New slaves" line of the gold
-tooltip. A province of 40,000 free people gives 20,000 [slaves](wiki:slaves) and 20 gold. The cost is the usual
-one: a region with many slaves loses [legitimacy](wiki:legitimacy) faster.
+tooltip. A province of 40,000 free people gives 20,000 [slaves](wiki:slaves) and 20 gold. Its slaves pay a
+quarter less [slave tax](wiki:social-classes) than another country's. The cost is the usual one: a region with
+many slaves loses [legitimacy](wiki:legitimacy) faster.
 
 ## Imperial Pluralism
 

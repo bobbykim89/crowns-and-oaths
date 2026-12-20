@@ -24,6 +24,7 @@ import { suppressionCost, suppressors } from './legitimacy'
 import { notify } from './succession'
 import { isActive } from './trade'
 import { withLog, withNews } from './world-log'
+import { withFewerSlaves } from './slaves'
 import { atWar, inAnyWar } from './war'
 
 // The meters' month and what their bands give. Every country holding land runs its meters: on each 1st they
@@ -187,7 +188,7 @@ export const METER_TRIGGERS: {
       const most = roundDiv(here.population * cap, ONE)
       // Freed, they stay as free people: the population is unchanged.
       if (here.slaves > most) {
-        s = { ...s, provinces: { ...s.provinces, [p.key]: { ...here, slaves: most } } }
+        s = { ...s, provinces: { ...s.provinces, [p.key]: withFewerSlaves(here, most) } }
       }
     }
     return s

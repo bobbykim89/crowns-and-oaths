@@ -1,7 +1,7 @@
 ---
 title: Luxuries
 topic: economy
-order: 5
+order: 6
 keywords: luxuries, luxury, artisan, guild, demand, wants, foreign, variety, bought, sold
 ---
 

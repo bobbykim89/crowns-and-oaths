@@ -11,6 +11,8 @@ export const HERITAGE_STATS: Readonly<Record<string, StatKind>> = {
   'ship.cost': 'percent',
   /** A ship order's days and a refit's days × (1 + this), rounded up. */
   'ship.days': 'percent',
+  /** A province's slaves' tax × (1 + this). */
+  'tax.slaves': 'percent',
   /** Gold for each 1,000 people enslaved in a province ceded at peace. */
   'slaves.conquestGold': 'add',
   /** The wait before integrating a conquest × (1 + this), rounded up in days. */
