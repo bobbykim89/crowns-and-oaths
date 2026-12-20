@@ -27,6 +27,9 @@ const effects = {
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
   hiringBonus: 0,
+  marketShare: 0,
+  plagueCut: 0,
+  growth: 0,
 }
 
 const building = (id: string, where: Partial<BuildingRules['where']>): BuildingRules => ({

@@ -92,6 +92,18 @@ building:
     name: School
     effect: Its province's buildings hire twice as fast
     where: Anywhere
+  governors_office:
+    name: Governor's office
+    effect: +10% tax, +5 local stability
+    where: Anywhere
+  market:
+    name: Market
+    effect: Its people's goods and luxuries are served first; earns gold from what they buy
+    where: Anywhere
+  infirmary:
+    name: Infirmary
+    effect: Plague deaths halved; +0.25% population growth a year
+    where: Anywhere
 
 harvest:
   bountiful: { name: Bountiful }

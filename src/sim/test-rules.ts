@@ -60,6 +60,9 @@ const NONE: BuildingEffects = {
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
   hiringBonus: 0,
+  marketShare: 0,
+  plagueCut: 0,
+  growth: 0,
 }
 
 function building(
@@ -526,7 +529,21 @@ export function testRules(): GameRules {
           nobles: fixed(0.02),
         },
         hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
+        // No goods, so tests keep their goods stocks; luxuries close to today's 0.01 per 1,000 free people,
+        // as nobles are 3% of them. Needs tests set their own (`withNeeds`).
+        needs: {
+          goods: { slaves: 0, serfs: 0, lowWage: 0, middle: 0, elites: 0, nobles: 0 },
+          luxuries: {
+            slaves: 0,
+            serfs: 0,
+            lowWage: 0,
+            middle: fixed(0.1),
+            elites: fixed(0.2),
+            nobles: fixed(0.33),
+          },
+        },
       },
+      market: { goldShare: percent(20), goodsValue: fixed(2.7), luxuriesValue: fixed(0.025) },
     },
     buildings: TEST_BUILDINGS,
     infrastructure: {
@@ -558,6 +575,7 @@ export function testRules(): GameRules {
       local: { foodShortfall: fixed(-20) },
       revolt: { threshold: fixed(30), riskPerPoint: percent(0.5) },
       luxuriesTax: percent(10),
+      contentment: { happy: fixed(10), unhappy: fixed(-20), happyTax: percent(10) },
       manpower: {
         base: percent(5),
         perPoint: percent(0.1),

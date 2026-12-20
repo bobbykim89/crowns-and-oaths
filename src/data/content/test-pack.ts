@@ -137,7 +137,12 @@ export const TEST_ECONOMY = {
       nobles: 0.3,
     },
     hiringPercent: { lowWage: 25, middle: 10, elites: 5 },
+    needsPerDay: {
+      goods: {} as Record<string, number>,
+      luxuries: { middle: 0.1, elites: 0.2, nobles: 0.33 } as Record<string, number>,
+    },
   },
+  market: { goldPercent: 20, goodsValue: 2.7, luxuriesValue: 0.025 },
   corruption: { basePercent: 20, cutPercentPerInfrastructure: 10, maxPercent: 90 },
   food: { base: 2, perInfrastructure: 1, eatenPerPopulation: 50000, storeDays: 180 },
   harvests: [
@@ -479,6 +484,7 @@ export const TEST_GOVERNMENT = {
   localStability: { foodShortfall: -20 },
   revolt: { threshold: 30, riskPercentPerPoint: 0.5 },
   luxuries: { taxPercent: 10 },
+  contentment: { happy: 10, unhappy: -20, happyTaxPercent: 10 },
   manpower: {
     basePercent: 5,
     percentPerPoint: 0.1,

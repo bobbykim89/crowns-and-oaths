@@ -10,8 +10,20 @@
       "elites": 0.3,
       "nobles": 0.34
     },
-    "hiringPercent": { "lowWage": 25, "middle": 10, "elites": 5 }
+    "hiringPercent": { "lowWage": 25, "middle": 10, "elites": 5 },
+    "needsPerDay": {
+      "goods": {
+        "slaves": 0.00007,
+        "serfs": 0.00014,
+        "lowWage": 0.00035,
+        "middle": 0.0014,
+        "elites": 0.0028,
+        "nobles": 0.0035
+      },
+      "luxuries": { "middle": 0.063, "elites": 0.189, "nobles": 0.315 }
+    }
   },
+  "market": { "goldPercent": 20, "goodsValue": 2.7, "luxuriesValue": 0.025 },
   "corruption": { "basePercent": 20, "cutPercentPerInfrastructure": 10, "maxPercent": 90 },
   "food": { "base": 2, "perInfrastructure": 1, "eatenPerPopulation": 50000, "storeDays": 180 },
   "harvests": [

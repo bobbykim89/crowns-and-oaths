@@ -135,6 +135,27 @@
       "upkeepGoldPerMonth": 2
     },
     {
+      "id": "governors_office",
+      "jobs": { "elites": 2000 },
+      "effects": { "taxPercent": 10, "localStability": 5 },
+      "cost": { "gold": 120, "goods": 60, "days": 240 },
+      "upkeepGoldPerMonth": 1
+    },
+    {
+      "id": "market",
+      "jobs": { "middle": 2000 },
+      "effects": { "marketSharePercent": 100 },
+      "cost": { "gold": 100, "goods": 50, "days": 180 },
+      "upkeepGoldPerMonth": 0.5
+    },
+    {
+      "id": "infirmary",
+      "jobs": { "elites": 1000 },
+      "effects": { "plagueCutPercent": 50, "growthPercentPerYear": 0.25 },
+      "cost": { "gold": 100, "goods": 50, "days": 240 },
+      "upkeepGoldPerMonth": 0.5
+    },
+    {
       "id": "school",
       "jobs": { "middle": 1000 },
       "effects": { "hiringPercent": 100 },

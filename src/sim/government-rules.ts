@@ -46,6 +46,11 @@ export interface GovernmentRules {
   /** Tax bonus at full luxury demand met, added to the buildings' tax bonus. */
   luxuriesTax: Fixed
   /**
+   * Stability points at every person who can be happy happy, and at every person unhappy; a happy class's
+   * tax bonus, as a ratio.
+   */
+  contentment: { happy: Fixed; unhappy: Fixed; happyTax: Fixed }
+  /**
    * The share of the people a country could draft, as ratios: base at base stability, changing by perPoint
    * for each point of stability away from it, kept within min and max.
    */

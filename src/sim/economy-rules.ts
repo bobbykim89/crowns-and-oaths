@@ -61,7 +61,11 @@ export interface EconomyRules {
     perPopulation: number
     tax: Readonly<Record<ClassId, Fixed>>
     hiring: Readonly<Record<JobClass, Fixed>>
+    /** What each class wants a day per `perPopulation` people. */
+    needs: { goods: Readonly<Record<ClassId, Fixed>>; luxuries: Readonly<Record<ClassId, Fixed>> }
   }
+  /** A market earns `goldShare` of the value of what its province consumed, at these values a unit. */
+  market: { goldShare: Fixed; goodsValue: Fixed; luxuriesValue: Fixed }
 }
 
 export interface BuildingEffects {
@@ -96,6 +100,12 @@ export interface BuildingEffects {
   fortress: { defense: Fixed } | null
   /** Its province's buildings hire × (1 + this) a month: a school's is ONE. */
   hiringBonus: Fixed
+  /** The share of its province's needs served first from the national stocks: a market's is ONE. */
+  marketShare: Fixed
+  /** The share of plague deaths it spares in its province. */
+  plagueCut: Fixed
+  /** A yearly rate added to its province's population growth. */
+  growth: Fixed
 }
 
 export interface BuildingRules {

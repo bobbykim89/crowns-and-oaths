@@ -104,6 +104,9 @@ export function staffedEffects(effects: BuildingEffects, staffing: Fixed): Build
     },
     fortress: effects.fortress && { defense: s(effects.fortress.defense) },
     hiringBonus: s(effects.hiringBonus),
+    marketShare: s(effects.marketShare),
+    plagueCut: s(effects.plagueCut),
+    growth: s(effects.growth),
   }
 }
 

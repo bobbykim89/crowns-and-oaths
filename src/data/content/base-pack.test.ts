@@ -515,7 +515,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the eighteen working buildings are defined, with the spec's costs", () => {
+test("the twenty-one working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -523,7 +523,10 @@ test("the eighteen working buildings are defined, with the spec's costs", () => 
     'farm',
     'fishing_port',
     'fortress',
+    'governors_office',
+    'infirmary',
     'irrigation',
+    'market',
     'merchant_guild',
     'military_port',
     'mine',
@@ -2726,6 +2729,9 @@ test("the base pack lists every building's jobs", () => {
     stable: middle(1000),
     fortress: middle(2000),
     school: middle(1000),
+    governors_office: elites(2000),
+    market: middle(2000),
+    infirmary: elites(1000),
   })
 })
 
@@ -2748,7 +2754,9 @@ test("the base pack's school costs 80 gold, 40 goods and 180 days and doubles hi
 })
 
 test("the base pack's classes: 3% nobles, each class's tax and the hiring shares", () => {
-  expect(content().rules.economy.classes).toEqual({
+  // Their needs are pinned with the needs.
+  expect({ ...content().rules.economy.classes, needs: null }).toEqual({
+    needs: null,
     noblesShare: percent(3),
     perPopulation: 1000,
     tax: {
@@ -3693,4 +3701,63 @@ const STABILITY_TARGET_BEFORE_NEEDS: Record<string, number> = {
 test("today's luxury demand and first-month stability targets are pinned before needs", () => {
   expect(worldLuxuryDemand(content().rules)).toBe(LUXURY_DEMAND_BEFORE_NEEDS)
   expect(firstMonthTargets()).toEqual(STABILITY_TARGET_BEFORE_NEEDS)
+})
+
+test("the base pack's needs are the spec's rows scaled ×0.7 and ×6.3", () => {
+  const { needs } = content().rules.economy.classes
+  expect(needs.goods).toEqual({
+    slaves: fixed(0.00007),
+    serfs: fixed(0.00014),
+    lowWage: fixed(0.00035),
+    middle: fixed(0.0014),
+    elites: fixed(0.0028),
+    nobles: fixed(0.0035),
+  })
+  expect(needs.luxuries).toEqual({
+    slaves: 0,
+    serfs: 0,
+    lowWage: 0,
+    middle: fixed(0.063),
+    elites: fixed(0.189),
+    nobles: fixed(0.315),
+  })
+  expect(content().rules.economy.market).toEqual({
+    goldShare: percent(20),
+    goodsValue: fixed(2.7),
+    luxuriesValue: fixed(0.025),
+  })
+  expect(content().rules.government.contentment).toEqual({
+    happy: fixed(10),
+    unhappy: fixed(-20),
+    happyTax: percent(10),
+  })
+})
+
+test("the base pack's governor's office, market and infirmary", () => {
+  const { buildings } = content().rules
+  const of = (id: string) => buildings.find((b) => b.id === id)!
+  const office = of('governors_office')
+  expect([office.cost, office.upkeepPerMonth, office.stackable]).toEqual([
+    { gold: fixed(120), goods: fixed(60), days: 240 },
+    fixed(1),
+    false,
+  ])
+  expect([office.effects.taxBonus, office.effects.localStability]).toEqual([percent(10), fixed(5)])
+  const market = of('market')
+  expect([market.cost, market.upkeepPerMonth, market.stackable]).toEqual([
+    { gold: fixed(100), goods: fixed(50), days: 180 },
+    fixed(0.5),
+    false,
+  ])
+  expect(market.effects.marketShare).toBe(ONE)
+  const infirmary = of('infirmary')
+  expect([infirmary.cost, infirmary.upkeepPerMonth, infirmary.stackable]).toEqual([
+    { gold: fixed(100), goods: fixed(50), days: 240 },
+    fixed(0.5),
+    false,
+  ])
+  expect([infirmary.effects.plagueCut, infirmary.effects.growth]).toEqual([
+    percent(50),
+    percent(0.25),
+  ])
 })
