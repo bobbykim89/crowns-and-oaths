@@ -261,3 +261,22 @@ colony rises together; unbeaten for 6 months they break away to the Free Colonie
   again later, to the same country.
 - **The Government panel** lists each great revolt with its provinces, its rebels and the months left.
 - Only the player's provinces have great revolts.
+
+## As built in Phase 17b
+
+Built 2026-12-20, from [Update 1](20-update-1.md#needs-and-contentment). Stability's luxury cause and the
+monthly food push give way to the people's contentment (see
+[Resources](04-resources-economy.md#as-built-in-phase-17b) for needs and moods). Tuning values are
+`contentment` in `common/government.json`.
+
+- **National target:** **happy people** + 10 × the country's happy share, each province's weighed by the tax
+  of its classes that want luxuries; **unhappy people** − 20 × the unhappy share, weighed by every class's tax.
+  Both read last month's record. They replace luxuries (+10 × share met) and the food push (−20 × unmet share
+  at once): a famine now lowers the target, and stability walks toward it at the usual 2 points a month. The
+  variety cause stays. At the 149 start every playable country's first-month target is within 2 points of
+  before.
+- **Local stability** gains a contentment cause: the province's own points (+10 × its happy share where any of
+  its people want luxuries, − 20 × its unhappy share) less its country's. A governor's office adds +5. The
+  province's own food shortfall (−20) stays.
+- The stability tooltip names happy and unhappy people with their shares; the province's tooltip shows its
+  contentment against the country's as a row, so the rows still add up.

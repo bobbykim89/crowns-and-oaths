@@ -2,7 +2,7 @@
 title: Buildings
 topic: economy
 order: 7
-keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port, university, efficiency, school, jobs, staff, staffing, hiring
+keywords: buildings, build, slots, infrastructure, raise, construction, upkeep, palace, farm, mine, workshop, guild, port, irrigation, merchant guild, trading port, merchants, shipyard, military port, university, efficiency, school, jobs, staff, staffing, hiring, governor's office, governor, market, infirmary, plague
 ---
 
 Buildings stand in your provinces and change what they make. The province panel lists each province's
@@ -70,8 +70,26 @@ has one more slot. While it is being raised, nothing else is built there.
 ## Upkeep
 
 Some buildings cost gold a month to keep, as the table's Upkeep column shows: most of them 0.5 gold, a military
-port 1 and a fortress 2 (see [Gold and tax](wiki:gold-and-tax)). Upkeep is paid in full however many work
+port and a governor's office 1 and a fortress 2 (see [Gold and tax](wiki:gold-and-tax)). Upkeep is paid in full however many work
 there. The other buildings cost nothing.
+
+## Governor's office
+
+A **governor's office** raises its province's tax by 10% and its local [stability](wiki:stability) by 5. It
+stands anywhere, needs 2,000 elites and costs 1 gold a month.
+
+## Market
+
+A **market** serves its province's people first: their [goods](wiki:minerals-and-goods) and
+[luxuries](wiki:luxuries) come out of the store and the day's luxuries before anyone else's, so they stay
+content, or happy, when your country runs short. It earns a fifth of what they buy as
+[gold](wiki:gold-and-tax), paid on the 1st. It needs 2,000 middle-class workers, and serves first in
+proportion to its staff.
+
+## Infirmary
+
+An **infirmary** halves the deaths a plague takes in its province and adds 0.25% a year to its
+[population](wiki:population)'s growth. It needs 1,000 elites.
 
 ## Barrack and stable
 

@@ -193,3 +193,30 @@ middle class and elites, and every other free person is a serf.
   colonists and arrivals are serfs; conquest enslaves serfs first, then low-wage workers.
 
 Jobs, hiring and staffing are in [Buildings](05-buildings.md#as-built-in-phase-17a).
+
+## As built in Phase 17b
+
+Built 2026-12-20, from [Update 1](20-update-1.md#needs-and-contentment).
+
+- **Needs** a day for each 1,000 people (`classes.needsPerDay` in `common/economy.json`): goods slaves 0.00007,
+  serfs 0.00014, low-wage 0.00035, middle 0.0014, elites 0.0028, nobles 0.0035; luxuries middle 0.063, elites
+  0.189, nobles 0.315. These are Update 1's rows × 0.7 (goods) and × 6.3 (luxuries), tuned so that at the 149
+  start the world's goods needs are 49% of the goods made (target 40-60%, every playable country making more
+  than its people need) and its luxury demand is within 0.4% of before. Food is unchanged.
+- **Goods** needs are taken from the national goods stock each day after production and workshops, never below
+  0, on the goods line People's needs. **Luxuries** stay a daily flow (made − sold + 1.5 × bought) against the
+  classes' demand. When either falls short every class gets the same share, except that a market's province is
+  served first, in proportion to its market's staffing.
+- **Moods** come from last month's record: in each province, unhappy = 1 − min(food met, goods met) for every
+  class; happy = min(food, goods, luxuries met) for the classes that want luxuries; the rest are content. Food
+  met is the country's. Before a month has closed, food and goods count as met and luxuries as none.
+- **Tax:** a province's happy classes add `contentment.happyTaxPercent` (10%) × the happy share × the luxury
+  classes' share of its class tax. This replaces the luxury tax (+10% × share met); the variety bonus stays
+  (+1% a foreign country, × the share met).
+- **Market gold**, paid on the 1st from the month just closed as the gold line Markets: 20% × (goods its
+  province's first claim consumed × 2.7 + luxuries × 0.025) (`market` in `common/economy.json`). A market in
+  each playable capital at the start earns 16-24% of that province's tax. A luxury's market value × 20% stays
+  below the 0.1 gold a luxury costs abroad, so buying luxuries to feed a market never pays.
+
+Stability's new causes are in [Government](06-government.md#as-built-in-phase-17b), the new buildings in
+[Buildings](05-buildings.md#as-built-in-phase-17b).

@@ -6,6 +6,7 @@ import {
   belowMeterTarget,
   cedeProvince,
   coalitionDay,
+  countryContentment,
   factionOf,
   fixed,
   mul,
@@ -231,6 +232,8 @@ function run(seed: number, years: number): Run {
   let aidmirConquered = 0
   let aidmirLostToSlaves = 0
   const classProblems: string[] = []
+  // Each great faction's country-months (of countries with land) with more than 10% unhappy, of all of them.
+  const unhappyMonths = new Map<string, [number, number]>()
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
@@ -304,6 +307,14 @@ function run(seed: number, years: number): Run {
       if (t.kind !== 'embassy' && t.kind !== 'embargo') treatiesSigned.push(state.day)
     }
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
+      for (const country of rules.countries) {
+        const faction = factionOf(rules, country)
+        const month = state.countries[country]?.lastMonth
+        if (!faction || !month || ownedBy(state, rules, country).length === 0) continue
+        const [over, total] = unhappyMonths.get(faction) ?? [0, 0]
+        const unhappy = countryContentment(state, rules, country, month).unhappy
+        unhappyMonths.set(faction, [over + (unhappy > fixed(0.1) ? 1 : 0), total + 1])
+      }
       const fleets = Object.values(state.navy.fleets)
       // A navy counts unless it is stuck in port: damaged with no repair its owner can pay (Mercia's, with no
       // equipment since 16b's repairs cost it; left to the economy pass). The months stuck are printed.
@@ -423,6 +434,11 @@ function run(seed: number, years: number): Run {
   )
   console.log(
     `seed ${seed}: Aidmir conquered ${aidmirConquered} provinces, lost ${aidmirLostToSlaves} to slave rebellions`,
+  )
+  // Printed only, for the economy pass: how often a faction's people go short of food or goods.
+  const unhappy = [...unhappyMonths].map(([f, [over, total]]) => `${f} ${over}/${total}`)
+  console.log(
+    `seed ${seed}: country-months with more than 10% unhappy, by great faction: ${unhappy.join(', ')}`,
   )
   return {
     start,

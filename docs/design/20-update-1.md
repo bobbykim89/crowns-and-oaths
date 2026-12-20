@@ -426,8 +426,8 @@ gives a stability bonus (serfs and low-wage workers want no luxuries, so they ar
 class with food and goods but not luxuries is **content**: no bonus, no penalty. A class short of food or goods is
 **unhappy** and gives a stability penalty.
 
-- **(Proposed)** **Needs per 1,000 people a day** (tuning values; today 0.02 food, 0.01 luxuries for every free
-  person, and no goods):
+- **Needs per 1,000 people a day** (as proposed, before Phase 17b's tuning; before then 0.02 food, 0.01 luxuries
+  for every free person, and no goods):
 
   | | Slaves | Serfs | Low-wage | Middle | Elites | Nobles |
   |---|---|---|---|---|---|---|
@@ -437,15 +437,20 @@ class with food and goods but not luxuries is **content**: no bonus, no penalty.
   Food stays as today for everyone. The target for tuning: at the 149 start every playable country makes more
   goods than its people need (about 20% to spare) and meets about as much luxury demand as today, so the start
   plays as it does now and a growing middle class is what pushes the player to build workshops and artisan guilds.
-- **(Proposed)** Construction pays its goods when ordered, as today; needs take from what is left each day. A
+  Built in Phase 17b with goods × 0.7 and luxuries × 6.3, which meet the target: goods needs are 49% of the goods
+  made at the start and luxury demand is within 0.4% of before (see
+  [Resources](04-resources-economy.md#as-built-in-phase-17b)).
+- Construction pays its goods when ordered, as today; needs take from what is left each day. A
   class short of part of a need is unhappy in that proportion (meeting 70% of its goods leaves 30% of it unhappy).
-- **(Proposed)** Needs come from the **national stockpiles**, as luxuries do today; when a stock can't meet the
+- Needs come from the **national stockpiles**, as luxuries do today; when a stock can't meet the
   whole demand, every class gets the same share, except in a province with a Market (below).
-- **(Proposed)** **Stability**: the province's local target gains up to **+10** in proportion to the share of its
+- **Stability**: the province's local target gains up to **+10** in proportion to the share of its
   people who are happy and loses up to **−20** in proportion to the share who are unhappy, each class weighted by
   the tax it pays (so a province's nobles and elites count for more than its serfs); the national target
   takes the same from the whole country's people. This replaces today's luxury bonus and food penalty. A happy
-  class also pays **+10%** tax, as satisfied luxury demand does today.
+  class also pays **+10%** tax, as satisfied luxury demand does today. Built in Phase 17b: the happy share counts
+  only the classes that want luxuries, and a province's local cause is its contentment against its country's
+  (see [Government](06-government.md#as-built-in-phase-17b)).
 
 ### New buildings
 
@@ -461,15 +466,18 @@ From the notes:
 - **Infirmary:** improves public health. It halves plague deaths and raises population growth by lowering deaths
   and lengthening lives.
 
-| Building (Proposed) | Cost | Effect | Limit |
+| Building | Cost | Effect | Limit |
 |---|---|---|---|
 | School | 80 gold, 40 goods, 180 days | Doubles its province's hiring speed | One per province |
 | Governor's office | 120 gold, 60 goods, 240 days | +10% tax, +5 local stability | One per province |
-| Market | 100 gold, 50 goods, 180 days | Its province's needs are met first from the national stocks; earns gold equal to 20% of the value of the goods and luxuries its province consumes (goods 1 gold, luxuries 3 gold a unit, tuning values) | One per province |
+| Market | 100 gold, 50 goods, 180 days | Its province's needs are met first from the national stocks; earns gold equal to 20% of the value of the goods and luxuries its province consumes (goods 2.7 gold, luxuries 0.025 gold a unit, as tuned in Phase 17b) | One per province |
 | Infirmary | 100 gold, 50 goods, 240 days | Plague deaths in its province halved; +0.25% population growth a year | One per province |
 
-- **(Proposed)** The governor's office's jobs are elite (the note's "nobles" already pay noble tax, so hiring them
-  would change nothing). The market doesn't replace domestic trade routes, which keep working as today.
+- The governor's office's jobs are elite (the note's "nobles" already pay noble tax, so hiring them
+  would change nothing). The market doesn't replace domestic trade routes, which keep working as today. Built in
+  Phase 17b with 2,000 elites for the governor's office (1 gold a month), 2,000 middle for the market and 1,000
+  elites for the infirmary (0.5 gold a month each); each effect scales with staffing (see
+  [Buildings](05-buildings.md#as-built-in-phase-17b)).
 
 ### The province's classes on screen
 

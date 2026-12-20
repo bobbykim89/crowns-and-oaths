@@ -27,7 +27,7 @@ food" means what its own farms made, against what its own people ate.
 
 - **Growth.** A province that fed itself grows by 1% a year. One that made more than it ate grows faster,
   up to 1.5% a year when it made twice what it ate. A Kush kingdom's [Land of Abundance](wiki:heritage)
-  raises the rate by 5% (×1.05) in the Kush regions.
+  raises the rate by 5% (×1.05) in the Kush regions. An [infirmary](wiki:buildings) adds 0.25% a year on top.
 - **Moving away.** A province that made less than it ate loses people to your provinces that made more,
   up to 2% a year when it made nothing at all. They go to each surplus province in proportion to its
   surplus. If none of your provinces made a surplus, nobody moves.
