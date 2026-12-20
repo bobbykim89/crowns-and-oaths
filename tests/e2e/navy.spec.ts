@@ -22,6 +22,7 @@ test.afterEach(async () => {
 
 interface NavyHook {
   finishShips(): void
+  finishResearch(project: string): void
   stock(stock: string, amount: number): void
 }
 
@@ -35,6 +36,15 @@ async function finishShips(): Promise<void> {
   await page.waitForFunction(() => '__e2eGame' in globalThis)
   await page.evaluate(() =>
     (globalThis as unknown as { __e2eGame: NavyHook }).__e2eGame.finishShips(),
+  )
+}
+
+/** `project` finished at once for the player, through the e2e build's hook. */
+async function finishResearch(project: string): Promise<void> {
+  await page.waitForFunction(() => '__e2eGame' in globalThis)
+  await page.evaluate(
+    (id) => (globalThis as unknown as { __e2eGame: NavyHook }).__e2eGame.finishResearch(id),
+    project,
   )
 }
 
@@ -103,4 +113,46 @@ test('a caravel built at Torvik joins the merchant fleet; a refitted one sails t
   const to = await reveal('whale_road', true)
   await page.mouse.click(to.x, to.y, { button: 'right' })
   await expect(panel).toContainText(/sailing to Whale Road, \d+ days?/)
+})
+
+test('Galleons researched, a galleon is built at Torvik and refitted', async () => {
+  test.slow()
+  await page.keyboard.press('Home')
+  const torvik = await reveal('torvik', false)
+  await page.mouse.click(torvik.x, torvik.y)
+  await expect(page.getByTestId('province-panel').locator('h2')).toHaveText('Torvik')
+  await page.keyboard.press('n')
+  const merchant = page.getByTestId('navy-merchant')
+  await expect(merchant).toContainText('Galleons 0')
+  await page.getByTestId('province-tab-navy').click()
+
+  // Locked until the Galleons research is done.
+  const build = page.getByTestId('build-ship-galleon')
+  await expect(build).toBeDisabled()
+  await expect(build).toHaveAttribute('title', /Needs the Galleons research/)
+  await finishResearch('galleons')
+  await setStock('gold', 500)
+  await setStock('goods', 100)
+  await expect(build).toBeEnabled()
+
+  await build.click()
+  await finishShips()
+  await nextDay()
+  const popup = page.getByTestId('event-popup')
+  await expect(popup).toContainText('Galleon finished')
+  await page.getByTestId('event-option-ok').click()
+  await expect(popup).toHaveCount(0)
+  await pause()
+  await expect(merchant).toContainText('Galleons 1')
+
+  // Refitted, it docks at Torvik as a warship and stays a galleon.
+  await setStock('equipment', 50)
+  await page.getByTestId('refit-galleon').click()
+  await expect(merchant).toContainText('Galleons 0')
+  await finishShips()
+  await nextDay()
+  const docked = page.locator('[data-testid^="navy-fleet-"]', { hasText: 'Docked at Torvik' })
+  await expect(docked).toHaveCount(1)
+  await docked.click()
+  await expect(page.getByTestId('fleet-panel')).toContainText('Galleon')
 })
