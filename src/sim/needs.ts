@@ -1,6 +1,6 @@
 import { CLASS_IDS } from './economy-rules'
-import type { Ledger, ProvinceState } from './economy-state'
-import { classesOf, provinceEffectTotal } from './classes'
+import { foodUnmetShare, outsideEconomy, type Ledger, type ProvinceState } from './economy-state'
+import { classesOf, classTax, luxuryClassTax, provinceEffectTotal } from './classes'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 
@@ -42,14 +42,15 @@ export function serveNeeds(
   return { first: firstMet, rest: Math.min(rest, left - firstMet) }
 }
 
-/** The share met of `wanted`, 0..ONE; a demand of 0 counts as met. */
-const shareOf = (met: Fixed, wanted: Fixed): Fixed =>
-  wanted <= 0 ? ONE : Math.min(ONE, ratio(Math.max(0, met), wanted))
+/** The share met of `wanted`, 0..ONE; a demand of 0 counts as `none`. */
+const shareOf = (met: Fixed, wanted: Fixed, none: Fixed = ONE): Fixed =>
+  wanted <= 0 ? none : Math.min(ONE, ratio(Math.max(0, met), wanted))
 
 /**
  * A month's needs met, from its ledger: goods and luxuries, each for the markets' first claims and for the
- * rest. Luxuries met are made − sold + `foreignWeight` × bought, the first claims served first. With no
- * ledger (no month closed yet) goods count as met and luxuries as none.
+ * rest. Luxuries met are made − sold + `foreignWeight` × bought, the first claims served first. Goods nobody
+ * wanted count as met; luxuries nobody wanted as none, like no ledger at all (no month closed yet, or a
+ * projection from a month with no day run): only people who want luxuries can be happy.
  */
 export function needsMet(
   ledger: Ledger | null,
@@ -82,8 +83,116 @@ export function needsMet(
       needs.goodsMet - needs.goodsFirstMet,
       needs.goodsWanted - needs.goodsFirstWanted,
     ),
-    luxuriesFirst: shareOf(served.first, needs.luxuriesFirstWanted),
-    luxuriesRest: shareOf(served.rest, restWanted),
+    luxuriesFirst: shareOf(served.first, needs.luxuriesFirstWanted, 0),
+    luxuriesRest: shareOf(served.rest, restWanted, 0),
     luxuriesFirstMet: served.first,
   }
+}
+
+/**
+ * How a province's people fare, as shares 0..ONE: food met (its country's), goods and luxuries met (its
+ * markets' first claim, then the rest), its classes' unhappy share, and the happy share of those that want
+ * luxuries.
+ */
+export interface Mood {
+  food: Fixed
+  goods: Fixed
+  luxuries: Fixed
+  happy: Fixed
+  unhappy: Fixed
+}
+
+const UNOWNED: Mood = { food: ONE, goods: ONE, luxuries: 0, happy: 0, unhappy: 0 }
+
+/**
+ * `key`'s mood from `ledger` (by default its owner's last month): unhappy is 1 − min(food, goods), happy
+ * min(food, goods, luxuries). With no month closed, food and goods count as met and luxuries as none.
+ */
+export function provinceMood(
+  state: GameState,
+  rules: GameRules,
+  key: string,
+  ledger?: Ledger | null,
+): Mood {
+  const owner = state.provinces[key]?.owner
+  if (!owner) return UNOWNED
+  const month = ledger === undefined ? state.countries[owner]!.lastMonth : ledger
+  const met = needsMet(month, rules.trade.luxuries.foreignWeight)
+  const food = month ? ONE - foodUnmetShare(month) : ONE
+  const market = marketShare(state, rules, key)
+  const mix = (first: Fixed, rest: Fixed) => mul(market, first) + mul(ONE - market, rest)
+  const goods = mix(met.goodsFirst, met.goodsRest)
+  const luxuries = mix(met.luxuriesFirst, met.luxuriesRest)
+  const fed = Math.min(food, goods)
+  return { food, goods, luxuries, happy: Math.min(fed, luxuries), unhappy: ONE - fed }
+}
+
+/**
+ * `key`'s contentment in stability points: the happy share × `happy` (where any of its people want
+ * luxuries), and the unhappy share × `unhappy`.
+ */
+export function contentmentPoints(
+  rules: GameRules,
+  state: GameState,
+  key: string,
+  mood: Mood,
+): Fixed {
+  const { happy, unhappy } = rules.government.contentment
+  const here = state.provinces[key]!
+  const canBeHappy = luxuryClassTax(rules, here) > 0
+  return (canBeHappy ? mul(happy, mood.happy) : 0) + mul(unhappy, mood.unhappy)
+}
+
+/** Σ weight × share ÷ Σ weight, exactly (in BigInt), 0 with no weight. */
+function weightedShare(parts: readonly (readonly [Fixed, Fixed])[]): Fixed {
+  let sum = 0n
+  let weights = 0n
+  for (const [weight, share] of parts) {
+    sum += BigInt(weight) * BigInt(share)
+    weights += BigInt(weight)
+  }
+  return weights === 0n ? 0 : Number((sum * 2n + weights) / (2n * weights))
+}
+
+/**
+ * The country's happy and unhappy shares from `ledger`, over its provinces in its economy: the happy share
+ * weighted by the tax of the classes that want luxuries, the unhappy share by every class's tax.
+ */
+export function countryContentment(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  ledger: Ledger | null,
+): { happy: Fixed; unhappy: Fixed } {
+  const happy: [Fixed, Fixed][] = []
+  const unhappy: [Fixed, Fixed][] = []
+  for (const p of rules.provinces) {
+    const here = state.provinces[p.key]
+    if (!here || here.owner !== country || outsideEconomy(here)) continue
+    const mood = provinceMood(state, rules, p.key, ledger)
+    happy.push([luxuryClassTax(rules, here), mood.happy])
+    unhappy.push([classTax(rules, here), mood.unhappy])
+  }
+  return { happy: weightedShare(happy), unhappy: weightedShare(unhappy) }
+}
+
+/** The country's contentment as stability points: happy × `happy` + unhappy × `unhappy`. */
+export function countryContentmentPoints(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  ledger: Ledger | null,
+): Fixed {
+  const c = countryContentment(state, rules, country, ledger)
+  const { contentment } = rules.government
+  return mul(contentment.happy, c.happy) + mul(contentment.unhappy, c.unhappy)
+}
+
+/** `key`'s tax bonus from its happy classes: `happyTax` × their happy share × their share of its class tax. */
+export function happyTaxBonus(state: GameState, rules: GameRules, key: string): Fixed {
+  const here = state.provinces[key]!
+  const total = classTax(rules, here)
+  if (total <= 0 || !here.owner) return 0
+  const happy = mul(luxuryClassTax(rules, here), provinceMood(state, rules, key).happy)
+  return mul(rules.government.contentment.happyTax, ratio(happy, total))
 }

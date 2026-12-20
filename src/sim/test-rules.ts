@@ -13,6 +13,7 @@ import {
 import type {
   Construction,
   CountryState,
+  Ledger,
   Modifier,
   PendingEvent,
   ProvinceState,
@@ -567,15 +568,12 @@ export function testRules(): GameRules {
       stability: {
         base: fixed(50),
         movePerMonth: fixed(2),
-        luxuries: fixed(10),
         negativeTreasury: fixed(-10),
-        foodShortage: fixed(-20),
         harvests: { bountiful: fixed(5), poor: fixed(-5) },
         effectPerPoint: percent(0.4),
       },
       local: { foodShortfall: fixed(-20) },
       revolt: { threshold: fixed(30), riskPerPoint: percent(0.5) },
-      luxuriesTax: percent(10),
       contentment: { happy: fixed(10), unhappy: fixed(-20), happyTax: percent(10) },
       manpower: {
         base: percent(5),
@@ -2359,4 +2357,9 @@ export function withNeeds(
       }) as Mutable<BuildingRules>,
     ]
   })
+}
+
+/** `country` with `ledger` as its last month: what moods, stability and tax read. */
+export function withLastMonth(state: GameState, country: string, ledger: Ledger): GameState {
+  return editCountry(state, country, { lastMonth: ledger })
 }

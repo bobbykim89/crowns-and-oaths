@@ -3,8 +3,17 @@ import { runEconomyDay } from './economy-day'
 import { emptyLedger, ledgerChange, type Ledger } from './economy-state'
 import { fixed, ONE } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
-import { classNeeds, marketShare, needsMet, serveNeeds } from './needs'
-import { normal, setStock, withNeeds, withStaffed } from './test-rules'
+import {
+  classNeeds,
+  contentmentPoints,
+  countryContentment,
+  marketShare,
+  needsMet,
+  provinceMood,
+  serveNeeds,
+} from './needs'
+import { cedeProvince } from './ownership'
+import { normal, setStock, withLastMonth, withNeeds, withStaffed } from './test-rules'
 
 const BASE_GOODS = {
   slaves: 0.00007,
@@ -124,13 +133,13 @@ test('goods met split between the first claims and the rest', () => {
   expect([met.goodsFirst, met.goodsRest]).toEqual([ONE, ONE / 2])
 })
 
-test('no demand counts as met; no record means goods met and no luxuries', () => {
+test('goods nobody wanted count as met, luxuries nobody wanted as none; so does no record', () => {
   const none = needsMet(ledger({}), fixed(1.5))
   expect([none.goodsFirst, none.goodsRest, none.luxuriesFirst, none.luxuriesRest]).toEqual([
     ONE,
     ONE,
-    ONE,
-    ONE,
+    0,
+    0,
   ])
   const unrecorded = needsMet(null, fixed(1.5))
   expect([
@@ -139,4 +148,87 @@ test('no demand counts as met; no record means goods met and no luxuries', () =>
     unrecorded.luxuriesFirst,
     unrecorded.luxuriesRest,
   ]).toEqual([ONE, ONE, 0, 0])
+})
+
+// Moods
+
+/** North's month: its goods and luxuries, and food unmet, as given. */
+function month(
+  goods: { wanted: number; met: number; firstWanted?: number; firstMet?: number },
+  luxuries: { made: number; wanted: number },
+  foodUnmetShare = 0,
+): Ledger {
+  const l = emptyLedger()
+  return {
+    ...l,
+    luxuriesMade: fixed(luxuries.made),
+    luxuriesWanted: fixed(luxuries.wanted),
+    // Unmet ÷ (eaten + unmet): 1 eaten for each share left.
+    foodUnmet: foodUnmetShare === 0 ? 0 : fixed(foodUnmetShare),
+    food: { ...l.food, eaten: foodUnmetShare === 0 ? 0 : -fixed(1 - foodUnmetShare) },
+    needs: {
+      ...l.needs,
+      goodsWanted: fixed(goods.wanted),
+      goodsMet: fixed(goods.met),
+      goodsFirstWanted: fixed(goods.firstWanted ?? 0),
+      goodsFirstMet: fixed(goods.firstMet ?? 0),
+    },
+  }
+}
+
+test('a class short of goods is unhappy in that share', () => {
+  const r = withNeeds({ serfs: 0.01 })
+  const s = withLastMonth(start(r), 'north', month({ wanted: 10, met: 7 }, { made: 0, wanted: 4 }))
+  const mood = provinceMood(s, r, 'b')
+  expect([mood.goods, mood.unhappy, mood.happy]).toEqual([fixed(0.7), fixed(0.3), 0])
+})
+
+test('partial luxuries make that share happy; serfs are never happy', () => {
+  const r = withNeeds({ serfs: 0.01 }, { nobles: 0.33 })
+  const s = withLastMonth(
+    start(r),
+    'north',
+    month({ wanted: 10, met: 10 }, { made: 6, wanted: 10 }),
+  )
+  const mood = provinceMood(s, r, 'b')
+  expect([mood.luxuries, mood.happy, mood.unhappy]).toEqual([fixed(0.6), fixed(0.6), 0])
+  // The happy share is of those who can be happy (its nobles), so it counts in full: +6.
+  expect(contentmentPoints(r, s, 'b', mood)).toBe(fixed(6))
+})
+
+test("short of food, every class is unhappy by the country's unmet share", () => {
+  const r = withNeeds({ serfs: 0.01 })
+  const s = withLastMonth(
+    start(r),
+    'north',
+    month({ wanted: 10, met: 10 }, { made: 10, wanted: 10 }, 0.5),
+  )
+  const mood = provinceMood(s, r, 'b')
+  expect([mood.food, mood.unhappy, mood.happy]).toEqual([fixed(0.5), fixed(0.5), fixed(0.5)])
+})
+
+test("a province ceded mid-month reads its new owner's last month and has no first claim", () => {
+  const r = withNeeds({ serfs: 0.01 })
+  let s = withStaffed(start(r), 'b', ['market'], [{ middle: 2000 }])
+  s = withLastMonth(
+    s,
+    'north',
+    month({ wanted: 10, met: 5, firstWanted: 5, firstMet: 5 }, { made: 0, wanted: 0 }),
+  )
+  expect(provinceMood(s, r, 'b').goods).toBe(ONE)
+  s = withLastMonth(s, 'south', month({ wanted: 10, met: 4 }, { made: 0, wanted: 0 }))
+  const ceded = cedeProvince(s, r, 'b', 'south')
+  expect(marketShare(ceded, r, 'b')).toBe(0)
+  expect(provinceMood(ceded, r, 'b').goods).toBe(fixed(0.4))
+})
+
+test("a million-person province's mood weighting doesn't overflow", () => {
+  const r = withNeeds(BASE_GOODS, { middle: 0.063, elites: 0.189, nobles: 0.315 })
+  let s = start(r)
+  s = { ...s, provinces: { ...s.provinces, b: { ...s.provinces.b!, population: 1_000_000 } } }
+  s = withLastMonth(s, 'north', month({ wanted: 10, met: 7 }, { made: 6, wanted: 10 }))
+  expect(countryContentment(s, r, 'north', s.countries.north!.lastMonth)).toEqual({
+    happy: fixed(0.6),
+    unhappy: fixed(0.3),
+  })
 })

@@ -66,11 +66,11 @@ export function stabilityView(
     t(UI_TEXT.stabilityLuxuries, {
       // The share behind the cause, so the two always agree.
       share: whole(
-        rules.government.stability.luxuries === 0
+        rules.government.contentment.happy === 0
           ? 0
-          : (causes.luxuries / rules.government.stability.luxuries) * 100,
+          : (causes.happy / rules.government.contentment.happy) * 100,
       ),
-      change: signedWhole(points(causes.luxuries)),
+      change: signedWhole(points(causes.happy)),
     }),
   ]
   // The kinds behind the cause, from the month `projectedTarget` reads.
@@ -145,7 +145,6 @@ export function stabilityView(
       title: t(UI_TEXT.econLastMonth, { name, change }),
       rows: wholeRows(text, [
         [t(UI_TEXT.stabilityMoved), record.moved],
-        [t(UI_TEXT.stabilityFood), record.food],
         [t(UI_TEXT.stabilityHarvest), record.harvest],
         [t(UI_TEXT.stabilityEvents), record.events],
       ]),

@@ -2,10 +2,10 @@ import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
 import { constructionSpeed } from './construction'
 import { emptyLedger, type Ledger } from './economy-state'
-import { fixed, mul, percent, ratio } from './fixed'
+import { fixed, percent, ratio } from './fixed'
 import { newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
-import { luxuriesShare, luxuryTaxBonus, luxuryVariety, stabilityTarget } from './stability'
+import { luxuriesShare, luxuryVariety, stabilityTarget, varietyTaxBonus } from './stability'
 import { testRules, withBuildings } from './test-rules'
 import { dailyCapacity, domesticGoods, tradeDay } from './trade-day'
 
@@ -110,23 +110,24 @@ test('each foreign country bought from adds +1 to the target and +1% to the tax 
   expect(luxuriesShare(half, WEIGHT)).toBe(percent(50))
   expect(luxuryVariety(half)).toBe(2)
   const { causes } = stabilityTarget(g, rules, 'north', half)
-  expect(causes.luxuries).toBe(fixed(5))
+  // Half the luxuries met: half its nobles happy.
+  expect(causes.happy).toBe(fixed(5))
   expect(causes.variety).toBe(fixed(1))
-  // 10% × 50% + 2 × 1% × 50%.
-  expect(luxuryTaxBonus(rules, half)).toBe(percent(6))
-  // The luxury cause stays at its cap; variety comes on top.
+  // 2 × 1% × 50%; happy classes pay their own bonus.
+  expect(varietyTaxBonus(rules, half)).toBe(percent(1))
+  // The happy cause stays at its cap; variety comes on top.
   const full = ledger({
     luxuriesBought: fixed(100),
     luxuriesWanted: fixed(30),
     luxuriesFrom: ['east', 'south', 'west'],
   })
   const capped = stabilityTarget(g, rules, 'north', full).causes
-  expect(capped.luxuries).toBe(fixed(10))
+  expect(capped.happy).toBe(fixed(10))
   expect(capped.variety).toBe(fixed(3))
-  expect(luxuryTaxBonus(rules, full)).toBe(percent(13))
+  expect(varietyTaxBonus(rules, full)).toBe(percent(3))
   // Domestic luxuries add no variety.
   const home = ledger({ luxuriesMade: fixed(30), luxuriesWanted: fixed(30) })
   expect(luxuryVariety(home)).toBe(0)
   expect(stabilityTarget(g, rules, 'north', home).causes.variety).toBe(0)
-  expect(luxuryTaxBonus(rules, home)).toBe(mul(percent(10), percent(100)))
+  expect(varietyTaxBonus(rules, home)).toBe(0)
 })

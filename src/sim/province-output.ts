@@ -9,13 +9,13 @@ import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
 import { factionBonus, provinceFactionBonus } from './meters'
-import { luxuryTaxBonus, stabilityModifier } from './stability'
+import { stabilityModifier, varietyTaxBonus } from './stability'
 import { isCore } from './ownership'
 import { effectsIn } from './research'
 import { slaveShare } from './slaves'
 import { classTax, staffedEffects, workingBuildings } from './classes'
 import { isActive } from './trade'
-import { classNeeds, marketShare } from './needs'
+import { classNeeds, happyTaxBonus, marketShare } from './needs'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
 // Each step rounds as it goes, in the order the spec writes the formulas.
@@ -149,7 +149,9 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
 
   const monthlyTax = classTax(rules, here)
   const needs = classNeeds(rules, here)
-  const luxuriesBonus = owner ? luxuryTaxBonus(rules, owner.lastMonth) : 0
+  const luxuriesBonus = owner
+    ? varietyTaxBonus(rules, owner.lastMonth) + happyTaxBonus(state, rules, key)
+    : 0
   const domesticTax = state.trade.routes.some(
     (r) =>
       r.kind === 'domestic' &&

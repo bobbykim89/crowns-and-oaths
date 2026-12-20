@@ -325,7 +325,9 @@ export interface StabilityRecord {
   target: Fixed
   causes: {
     taxLevel: Fixed
-    luxuries: Fixed
+    /** Happy people (≥ 0) and unhappy people (≤ 0), each weighted by their tax. */
+    happy: Fixed
+    unhappy: Fixed
     /** Foreign luxuries from more than one country: on top of the luxury cause's cap. */
     variety: Fixed
     treasury: Fixed
@@ -339,7 +341,6 @@ export interface StabilityRecord {
     slaves: Fixed
   }
   moved: Fixed
-  food: Fixed
   harvest: Fixed
   events: Fixed
 }

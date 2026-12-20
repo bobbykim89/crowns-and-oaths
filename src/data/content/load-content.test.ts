@@ -812,15 +812,17 @@ test('the government loads into the rules as millionths', () => {
   expect(government.stability).toEqual({
     base: 50_000_000,
     movePerMonth: 2_000_000,
-    luxuries: 10_000_000,
     negativeTreasury: -10_000_000,
-    foodShortage: -20_000_000,
     harvests: { bountiful: 5_000_000, poor: -5_000_000 },
     effectPerPoint: 4_000,
   })
   expect(government.local).toEqual({ foodShortfall: -20_000_000 })
   expect(government.revolt).toEqual({ threshold: 30_000_000, riskPerPoint: 5_000 })
-  expect(government.luxuriesTax).toBe(100_000)
+  expect(government.contentment).toEqual({
+    happy: 10_000_000,
+    unhappy: -20_000_000,
+    happyTax: 100_000,
+  })
 })
 
 test("a start tax level that isn't a level is a problem", () => {

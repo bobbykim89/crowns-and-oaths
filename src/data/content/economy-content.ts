@@ -230,9 +230,7 @@ export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
     stability: {
       base: fixed(stability.base),
       movePerMonth: fixed(stability.movePerMonth),
-      luxuries: fixed(stability.luxuries),
       negativeTreasury: fixed(stability.negativeTreasury),
-      foodShortage: fixed(stability.foodShortage),
       harvests: Object.fromEntries(
         Object.entries(stability.harvests).map(([id, points]) => [id, fixed(points)]),
       ),
@@ -243,7 +241,6 @@ export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
       threshold: fixed(file.revolt.threshold),
       riskPerPoint: percent(file.revolt.riskPercentPerPoint),
     },
-    luxuriesTax: percent(file.luxuries.taxPercent),
     contentment: {
       happy: fixed(file.contentment.happy),
       unhappy: fixed(file.contentment.unhappy),

@@ -69,11 +69,9 @@ test('the rows add up to the change with a food shortage and a negative treasury
   let s = setStock(setStock(g(), 'south', 'food', 0), 'south', 'gold', -1_000_000_000)
   s = runDays(s, 31)
   const v = stabilityView(s, testRules(), 'south', text)
-  expect(v.text).toBe('Stability 28 -22')
-  expect(v.breakdown.rows).toEqual([
-    { label: 'Moved toward target', value: '-2' },
-    { label: 'Food shortage', value: '-20' },
-  ])
+  // A famine lowers the target; stability walks toward it, with no push of its own.
+  expect(v.text).toBe('Stability 48 -2')
+  expect(v.breakdown.rows).toEqual([{ label: 'Moved toward target', value: '-2' }])
   expect(v.breakdown.notes).toContain('Negative treasury -10')
 })
 

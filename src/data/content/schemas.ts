@@ -371,16 +371,13 @@ export const governmentSchema = z
     stability: z.strictObject({
       base: points,
       movePerMonth: amount,
-      luxuries: pointChange,
       negativeTreasury: pointChange,
-      foodShortage: pointChange,
       /** Harvest ID → points on 1 January. */
       harvests: z.record(textId, pointChange),
       effectPercentPerPoint: amount,
     }),
     localStability: z.strictObject({ foodShortfall: pointChange }),
     revolt: z.strictObject({ threshold: points, riskPercentPerPoint: amount }),
-    luxuries: z.strictObject({ taxPercent: percent }),
     /** Happy and unhappy people's stability at all of them, and a happy class's extra tax. */
     contentment: z.strictObject({
       happy: pointChange,

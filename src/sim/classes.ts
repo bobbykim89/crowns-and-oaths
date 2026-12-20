@@ -1,4 +1,5 @@
 import {
+  CLASS_IDS,
   JOB_CLASSES,
   type BuildingEffects,
   type BuildingRules,
@@ -350,6 +351,20 @@ export function classTax(rules: GameRules, here: ProvinceState): Fixed {
     elites * tax.elites +
     nobles * tax.nobles +
     slaves
+  return roundDiv(total, perPopulation)
+}
+
+/**
+ * The province's tax a month from the classes that want luxuries (those that can be happy), before any
+ * modifier: each one's people × its rate ÷ `perPopulation`.
+ */
+export function luxuryClassTax(rules: GameRules, here: ProvinceState): Fixed {
+  const { tax, perPopulation, needs } = rules.economy.classes
+  const c = classesOf(rules, here)
+  let total = 0
+  for (const id of CLASS_IDS) {
+    if (needs.luxuries[id] > 0 && id !== 'slaves') total += c[id] * tax[id]
+  }
   return roundDiv(total, perPopulation)
 }
 
