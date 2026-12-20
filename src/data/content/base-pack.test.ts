@@ -2189,7 +2189,9 @@ test('a year with every standing fleet and 10 player fleets sailing stays fast',
   const seconds = (performance.now() - started) / 1000
   console.log(`base game with fleets: a year took ${seconds.toFixed(3)} s`)
   expect(Object.values(g.navy.fleets).filter((f) => f.country !== defaultCountry).length).toBe(18)
-  expect(seconds).toBeLessThan(2)
+  // About 1 s on its own; under the full suite's load it can near 2 s since 17a's daily staffing and class tax,
+  // so the bound is 2.5 s.
+  expect(seconds).toBeLessThan(2.5)
 })
 
 test('every standing fleet can sail home from its station, and retreat there', () => {
