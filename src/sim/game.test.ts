@@ -7,7 +7,8 @@ import { runEconomyDay } from './economy-day'
 import { rollEvents } from './event-firing'
 import { advanceDay, currentDate, newGame } from './game'
 import { researchDay } from './research-day'
-import { testRules } from './test-rules'
+import { testRules, withRules } from './test-rules'
+import { addBuilding } from './classes'
 
 const RULES = testRules()
 
@@ -43,4 +44,20 @@ test("advanceDay runs the family, then diplomacy, after the day's economy and be
   const expected = rollEvents(diplomacyDay(family, RULES), RULES)
   expect(advanceDay(g, RULES)).toEqual(expected)
   expect(g.chronicle).toEqual([])
+})
+
+test("hiring runs on the 1st, after the month's growth", () => {
+  const rules = withRules((r) => {
+    r.buildings = r.buildings.map((b) =>
+      b.id === 'mine' ? { ...b, jobs: { lowWage: 10_000, middle: 0, elites: 0 } } : b,
+    )
+  })
+  let s = newGame(rules, 1)
+  for (let d = 0; d < 14; d++) s = advanceDay(s, rules)
+  s = { ...s, provinces: { ...s.provinces, b: addBuilding(s.provinces.b!, 'mine') } }
+  while (currentDate(s, rules).day !== 1) {
+    s = advanceDay(s, rules)
+    if (currentDate(s, rules).day !== 1) expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(0)
+  }
+  expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(2500)
 })

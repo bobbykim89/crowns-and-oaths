@@ -39,6 +39,7 @@ import { seedDice, type DiceState } from './dice'
 import { withDynasties } from './dynasty'
 import { dynastyDay } from './dynasty-day'
 import { advanceConstruction } from './construction'
+import { hireMonth } from './classes'
 import { runEconomyDay } from './economy-day'
 import { rollEvents, scheduleYearly, yearlyDay } from './event-firing'
 import { rollTemperaments } from './ai-factions'
@@ -331,6 +332,8 @@ function dayOf(state: GameState, rules: GameRules): GameState {
   const newYear = date.month === 1
   next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
   if (newYear) next = emigrationYear(rollCandidates(rollHarvests(next, rules), rules), rules)
+  // Buildings hire from the month's people, the new year's emigrants and settlers included.
+  next = hireMonth(next, rules)
   next = closeRaids(metersMonth(coresDay(expireModifiers(next, rules), rules), rules), rules)
   next = coalitionDay(next, rules)
   next = withManpower(rollRevolts(closeStability(next, rules, newYear), rules), rules, {

@@ -5,13 +5,15 @@ import {
   EMPTY_STAFF,
   fitStaff,
   fullStaff,
+  hireMonth,
   removeBuilding,
   staffingOf,
   type Staff,
 } from './classes'
 import type { ProvinceState } from './economy-state'
 import { ONE, percent, ratio } from './fixed'
-import { newGame, type GameRules } from './game'
+import { newGame, type GameRules, type GameState } from './game'
+import type { BuildingRules } from './economy-rules'
 import { cedeProvince } from './ownership'
 import { advanceConstruction } from './construction'
 import { addSlaves, enslave, freeSlaves, withPopulation } from './slaves'
@@ -33,6 +35,11 @@ function rules(): GameRules {
 }
 
 const staff = (s: Partial<Staff>): Staff => ({ ...EMPTY_STAFF, ...s })
+
+/** `base` with each building passed through `edit`. */
+function withJobs(base: GameRules, edit: (b: BuildingRules) => BuildingRules): GameRules {
+  return { ...base, buildings: base.buildings.map(edit) }
+}
 
 /** Province b of the test world with `population` people, `slaves` of them slaves, and these buildings. */
 function province(
@@ -172,7 +179,7 @@ test('fitStaff trims the last-built building first', () => {
 })
 
 /** The test world's state with province b as given. */
-function stateWith(here: ProvinceState) {
+function stateWith(here: ProvinceState): GameState {
   const s = normal(newGame(rules(), 1))
   return { ...s, provinces: { ...s.provinces, b: here } }
 }
@@ -250,4 +257,64 @@ test('recruits drawn from slaves leave staffed slaves no more than the slaves', 
   const after = addSlaves(stateWith(here), 'b', -4000).provinces.b!
   expect(after.slaves).toBe(6000)
   expect(after.staff).toEqual([staff({ slaves: 6000 })])
+})
+
+/** Province b with `population` people, `slaves` slaves and these empty buildings, owned by north. */
+function hiring(population: number, slaves: number, buildings: readonly string[], r = rules()) {
+  return hireMonth(stateWith(province(population, slaves, buildings)), r).provinces.b!
+}
+
+test('an empty mine hires a quarter of its jobs a month', () => {
+  const r = rules()
+  let s = stateWith(province(100_000, 0, ['mine']))
+  s = hireMonth(s, r)
+  expect(s.provinces.b!.staff).toEqual([staff({ lowWage: 2500 })])
+  for (let i = 0; i < 3; i++) s = hireMonth(s, r)
+  expect(s.provinces.b!.staff).toEqual([staff({ lowWage: 10_000 })])
+  // A full building hires no more.
+  expect(hireMonth(s, r).provinces.b!.staff).toEqual([staff({ lowWage: 10_000 })])
+})
+
+test('an empty workshop hires a tenth of its jobs, a university a twentieth', () => {
+  const r = withJobs(rules(), (b) =>
+    b.id === 'university' ? { ...b, jobs: { lowWage: 0, middle: 0, elites: 2000 } } : b,
+  )
+  expect(hiring(100_000, 0, ['workshop', 'university'], r).staff).toEqual([
+    staff({ middle: 500 }),
+    staff({ elites: 100 }),
+  ])
+})
+
+test("a school doubles its province's hiring", () => {
+  const office = rules().buildings.find((b) => b.id === 'tax_office')!
+  const school = { ...office, id: 'school', effects: { ...office.effects, hiringBonus: ONE } }
+  const r = { ...rules(), buildings: [...rules().buildings, school] }
+  expect(hiring(100_000, 0, ['school', 'mine'], r).staff[1]).toEqual(staff({ lowWage: 5000 }))
+})
+
+test('buildings hire in the order they were built', () => {
+  // 12,371 free people: 371 nobles and 12,000 serfs, plenty for two mines' first month.
+  expect(hiring(12_371, 0, ['mine', 'mine']).staff).toEqual([
+    staff({ lowWage: 2500 }),
+    staff({ lowWage: 2500 }),
+  ])
+  // 3,093 free people: 93 nobles and 3,000 serfs; the first mine takes 2,500, the second the rest.
+  expect(hiring(3093, 0, ['mine', 'mine']).staff).toEqual([
+    staff({ lowWage: 2500 }),
+    staff({ lowWage: 500 }),
+  ])
+})
+
+test('low-wage jobs hire slaves first in a slave country, never middle jobs', () => {
+  const here = hiring(100_000, 1000, ['mine', 'workshop'])
+  expect(here.staff).toEqual([staff({ lowWage: 1500, slaves: 1000 }), staff({ middle: 500 })])
+})
+
+test('unowned land and a province in revolt hire nobody', () => {
+  const r = rules()
+  const empty = province(100_000, 0, ['mine'])
+  const unowned = hireMonth(stateWith({ ...empty, owner: null }), r).provinces.b!
+  expect(unowned.staff).toEqual([EMPTY_STAFF])
+  const revolt = hireMonth(stateWith({ ...empty, revolt: true }), r).provinces.b!
+  expect(revolt.staff).toEqual([EMPTY_STAFF])
 })
