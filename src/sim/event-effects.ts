@@ -528,7 +528,11 @@ export function applyEffects(
         if (province === null) break
         const before = s.provinces[province]!.population
         editProvince(province, (p) =>
-          withPopulation(p, Math.max(1, p.population + roundDiv(p.population * effect.share, ONE))),
+          withPopulation(
+            rules,
+            p,
+            Math.max(1, p.population + roundDiv(p.population * effect.share, ONE)),
+          ),
         )
         const lost = before - s.provinces[province]!.population
         const owner = s.provinces[province]!.owner

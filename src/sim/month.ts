@@ -121,7 +121,11 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
       const movedIn = arriving[i]!
       provinces[c.key] = {
         // Slaves and the free change together, each by its share.
-        ...withPopulation(p, Math.max(1, p.population + c.grew - movedAway + movedIn - c.died)),
+        ...withPopulation(
+          rules,
+          p,
+          Math.max(1, p.population + c.grew - movedAway + movedIn - c.died),
+        ),
         foodMade: 0,
         foodEaten: 0,
         // Its own farming's shortfall as a share of what it ate: a local cause of stability.

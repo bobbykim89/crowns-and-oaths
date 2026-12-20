@@ -245,7 +245,7 @@ function settled(
     provinces: {
       ...s.provinces,
       [province]: {
-        ...withPopulation(here, here.population + settlers),
+        ...withPopulation(rules, here, here.population + settlers),
         colony: true,
         conquest: null,
       },

@@ -14,6 +14,7 @@ import { ONE, percent, ratio } from './fixed'
 import { newGame, type GameRules } from './game'
 import { cedeProvince } from './ownership'
 import { advanceConstruction } from './construction'
+import { addSlaves, enslave, freeSlaves, withPopulation } from './slaves'
 import { normal, setConstruction, withRules } from './test-rules'
 
 /** The test world with the base game's jobs on its mine, workshop and palace. */
@@ -168,4 +169,86 @@ test('fitStaff trims the last-built building first', () => {
   // Staffed slaves never outnumber the slaves.
   const slaves = fitStaff(r, province(12_000, 3000, ['mine'], [staff({ slaves: 5000 })]))
   expect(slaves.staff).toEqual([staff({ slaves: 3000 })])
+})
+
+/** The test world's state with province b as given. */
+function stateWith(here: ProvinceState) {
+  const s = normal(newGame(rules(), 1))
+  return { ...s, provinces: { ...s.provinces, b: here } }
+}
+
+test('growth adds serfs and nobles, keeping staff', () => {
+  const r = rules()
+  const here = province(100_000, 0, ['mine'], [fullStaff(r, 'mine', 0)])
+  const grown = withPopulation(r, here, 110_000)
+  expect(grown.staff).toEqual([staff({ lowWage: 10_000 })])
+  expect(classesOf(r, grown)).toMatchObject({ nobles: 3300, lowWage: 10_000, serfs: 96_700 })
+})
+
+test('a loss takes from every class in proportion', () => {
+  const r = rules()
+  const here = province(100_000, 0, ['mine'], [fullStaff(r, 'mine', 0)])
+  const halved = classesOf(r, withPopulation(r, here, 50_000))
+  expect(halved).toEqual({
+    slaves: 0,
+    serfs: 43_500,
+    lowWage: 5000,
+    middle: 0,
+    elites: 0,
+    nobles: 1500,
+  })
+})
+
+test('a province shrunk below its staff keeps every class at zero or above', () => {
+  const r = rules()
+  const here = province(
+    20_000,
+    5000,
+    ['mine', 'workshop'],
+    [staff({ lowWage: 5000, slaves: 5000 }), staff({ middle: 5000 })],
+  )
+  const shrunk = withPopulation(r, here, 1000)
+  for (const [id, n] of Object.entries(classesOf(r, shrunk))) {
+    expect(n, id).toBeGreaterThanOrEqual(0)
+  }
+  for (const s of shrunk.staff)
+    for (const n of Object.values(s)) expect(n).toBeGreaterThanOrEqual(0)
+  expect(Object.values(classesOf(r, shrunk)).reduce((a, b) => a + b, 0)).toBe(1000)
+})
+
+test('conquest enslaves serfs first, then low-wage workers', () => {
+  const r = rules()
+  // 100,000 free: 3,000 nobles, 10,000 miners, 5,000 craftsmen, 82,000 serfs.
+  const here = province(
+    100_000,
+    0,
+    ['mine', 'workshop'],
+    [fullStaff(r, 'mine', 0), staff({ middle: 5000 })],
+  )
+  const some = enslave(stateWith(here), r, 'b', percent(50)).provinces.b!
+  expect(some.slaves).toBe(50_000)
+  expect(some.staff).toEqual([staff({ lowWage: 10_000 }), staff({ middle: 5000 })])
+  // 90% of the free: past the serfs, the miners become slaves and keep working.
+  const most = enslave(stateWith(here), r, 'b', percent(90)).provinces.b!
+  expect(most.slaves).toBe(90_000)
+  const mine = most.staff[0]!
+  expect(mine.slaves).toBeGreaterThan(0)
+  expect(mine.lowWage + mine.slaves).toBe(10_000)
+  expect(most.staff[1]).toEqual(staff({ middle: 5000 }))
+  for (const n of Object.values(classesOf(r, most))) expect(n).toBeGreaterThanOrEqual(0)
+})
+
+test('freed slaves become serfs and leave their jobs', () => {
+  const r = rules()
+  const here = province(100_000, 20_000, ['mine'], [staff({ slaves: 10_000 })])
+  const freed = freeSlaves(stateWith(here), 'b', percent(50)).provinces.b!
+  expect(freed.slaves).toBe(10_000)
+  expect(freed.staff).toEqual([staff({ slaves: 5000 })])
+})
+
+test('recruits drawn from slaves leave staffed slaves no more than the slaves', () => {
+  const here = province(100_000, 10_000, ['mine'], [staff({ slaves: 10_000 })])
+  const after = addSlaves(stateWith(here), 'b', -4000).provinces.b!
+  expect(after.slaves).toBe(6000)
+  expect(after.staff).toEqual([staff({ slaves: 6000 })])
 })

@@ -444,7 +444,7 @@ export function makePeace(
   for (const p of offer.provinces) {
     s = cedeProvince(s, rules, p, player)
     const before = s.provinces[p]?.slaves ?? 0
-    s = enslave(s, p, enslaved)
+    s = enslave(s, rules, p, enslaved)
     taken += (s.provinces[p]?.slaves ?? 0) - before
   }
   // A heritage may pay for the new slaves, at once.
