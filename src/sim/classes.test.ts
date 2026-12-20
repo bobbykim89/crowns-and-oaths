@@ -239,7 +239,6 @@ test('conquest enslaves serfs first, then low-wage workers', () => {
 })
 
 test('freed slaves become serfs and leave their jobs', () => {
-  const r = rules()
   const here = province(100_000, 20_000, ['mine'], [staff({ slaves: 10_000 })])
   const freed = freeSlaves(stateWith(here), 'b', percent(50)).provinces.b!
   expect(freed.slaves).toBe(10_000)
