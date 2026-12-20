@@ -1018,11 +1018,17 @@ test('Island Nation: replacements pay the cut price and a cancelled order refund
   expect(north(cancelled).stock.gold - gold).toBe(fixed(18))
 })
 
-test('a half-staffed military port holds 12 warships', () => {
+test('a half-staffed military port holds 13 warships', () => {
   const r = withJobs({ military_port: { middle: 1000 } })
   const s = withStaffed(start(r), 'e', ['shipyard', 'military_port'], [{}, { middle: 500 }])
-  // 25 x 1/2, rounded down.
-  expect(portCapacity(s, r, 'north', 'e')).toBe(12)
+  // 25 x 1/2, rounded up.
+  expect(portCapacity(s, r, 'north', 'e')).toBe(13)
+})
+
+test('a port with 98% of its staff holds its full 25 warships', () => {
+  const r = withJobs({ military_port: { middle: 1000 } })
+  const s = withStaffed(start(r), 'e', ['shipyard', 'military_port'], [{}, { middle: 980 }])
+  expect(portCapacity(s, r, 'north', 'e')).toBe(25)
 })
 
 test("an unstaffed shipyard can't build; one with a single worker can", () => {

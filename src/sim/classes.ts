@@ -289,12 +289,25 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
     const here = state.provinces[p.key]
     if (!here || here.owner === null || outsideEconomy(here) || here.buildings.length === 0)
       continue
-    const factor = hiringFactor(rules, here)
-    let serfs = Math.max(0, classesOf(rules, here).serfs)
-    let slaves = here.slaves - here.staff.reduce((sum, s) => sum + s.slaves, 0)
-    let changed = false
-    const staff = here.buildings.map((id, i) => {
-      const s = { ...(here.staff[i] ?? EMPTY_STAFF) }
+    // A building that doesn't work here (a palace outside the capital) lets its staff go and hires nobody.
+    const byId = buildingsById(rules)
+    const works = here.buildings.map((id) => {
+      const building = byId.get(id)
+      return !building || buildingWorks(state, building, p.key)
+    })
+    let changed = here.buildings.some((_, i) => {
+      const s = here.staff[i]
+      return !works[i] && s !== undefined && s.lowWage + s.middle + s.elites + s.slaves > 0
+    })
+    const released: ProvinceState = changed
+      ? { ...here, staff: here.buildings.map((_, i) => (works[i] ? here.staff[i]! : EMPTY_STAFF)) }
+      : here
+    const factor = hiringFactor(rules, released)
+    let serfs = Math.max(0, classesOf(rules, released).serfs)
+    let slaves = released.slaves - released.staff.reduce((sum, s) => sum + s.slaves, 0)
+    const staff = released.buildings.map((id, i) => {
+      const s = { ...(released.staff[i] ?? EMPTY_STAFF) }
+      if (!works[i]) return s
       const jobs = jobsOf(rules, id)
       for (const job of JOB_CLASSES) {
         const filled = job === 'lowWage' ? s.lowWage + s.slaves : s[job]
@@ -317,7 +330,7 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
     })
     if (!changed) continue
     provinces ??= { ...state.provinces }
-    provinces[p.key] = { ...here, staff }
+    provinces[p.key] = { ...released, staff }
   }
   return provinces === null ? state : { ...state, provinces }
 }

@@ -546,7 +546,8 @@ export function portCapacity(
   const staffing = workingBuildings(state, rules, port)
     .filter((w) => w.building.effects.militaryPort)
     .reduce((best, w) => Math.max(best, w.staffing), -1)
-  return staffing < 0 ? full : Math.floor((full * staffing) / ONE)
+  // Rounded up, as merchants are: a port a worker short still holds its fleet.
+  return staffing < 0 ? full : Math.ceil((full * staffing) / ONE)
 }
 
 /** A warship of `type`'s monthly gold for `country`: its upkeep × (1 + Gunpowder's warship upkeep). */
