@@ -103,7 +103,8 @@ big splits first) and no hostile fleet stands in the way.
 
 A country with a military port and a shipyard keeps a navy, paid from its own share of its income (Leon and
 Mercia spend the most on theirs). Each month it may order one warship at its home port, caravels and carracks
-by turns, and it hires [admirals](wiki:admirals) for its largest fleets.
+(galleons once it has the Galleons research) by turns, and it hires [admirals](wiki:admirals) for its largest
+fleets.
 
 Its fleets go to work by themselves, on [operations](wiki:operations) as yours do: a raid on an enemy's shore in
 a war, a convoy along its busiest sea route, and a patrol of its routes' zones, which keeps
