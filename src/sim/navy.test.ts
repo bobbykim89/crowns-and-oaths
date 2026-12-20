@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyCommand, type Command } from './commands'
+import { applyCommand, commandRefusal, type Command } from './commands'
 import { fixed } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { foodDemand } from './economy-state'
@@ -25,7 +25,7 @@ import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
 import type { Route } from './trade'
 import { navyDay } from './navy-day'
-import { refitCost } from './navy-commands'
+import { buildProblem, refitCost } from './navy-commands'
 import { shipOf } from './navy-rules'
 import {
   addArmy,
@@ -687,6 +687,38 @@ test('a replacement caravel is paid in full at the order and docks as a warship'
   expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1, galleon: 0 })
   // At its target now: no more orders.
   expect(replacements(days(s, 5))).toHaveLength(0)
+})
+
+test('a galleon needs the Galleons research to be built or targeted', () => {
+  const needs = { reason: 'ui.navy.refusal.needsResearch', params: { project: 'galleons' } }
+  const ported = port()
+  const build: Command = { type: 'buildShip', province: 'e', ship: 'galleon' }
+  const target = (count: number): Command => ({
+    type: 'setShipTarget',
+    port: 'e',
+    ship: 'galleon',
+    count,
+  })
+  expect(buildProblem(ported, rules, 'north', 'e', 'galleon')).toEqual(needs)
+  expect(commandRefusal(ported, rules, 'north', target(1))).toEqual(needs)
+  expect(commandRefusal(ported, rules, 'north', target(0))).toBeNull()
+  const researched = withResearchBonuses(ported, 'north', {}, ['ship.galleon'])
+  expect(buildProblem(researched, rules, 'north', 'e', 'galleon')).toBeNull()
+  expect(commandRefusal(researched, rules, 'north', build)).toBeNull()
+  expect(commandRefusal(researched, rules, 'north', target(1))).toBeNull()
+})
+
+test('replacements of a locked ship wait for research', () => {
+  // A galleon target its owner can't build (a port taken from a country that could).
+  const s0 = port()
+  const targets = { e: { caravel: 0, carrack: 0, galley: 0, galleon: 1 } }
+  const locked = { ...s0, navy: { ...s0.navy, targets } }
+  const s = days(locked, 1)
+  expect(replacements(s)).toHaveLength(0)
+  expect(north(s).month.gold.shipbuilding).toBe(0)
+  expect(s.navy.waiting.e).toBe('ui.navy.waiting.needsResearch')
+  const researched = withResearchBonuses(locked, 'north', {}, ['ship.galleon'])
+  expect(replacements(days(researched, 1)).map((o) => o.type)).toEqual(['galleon'])
 })
 
 test('no shipyard here: the port waits with its reason', () => {

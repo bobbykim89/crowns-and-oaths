@@ -33,6 +33,7 @@ import {
   cancelOrder,
   costProblem,
   fullProblem,
+  lockedProblem,
   orderCost,
   placeOrder,
   portProblem,
@@ -360,6 +361,10 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
         (o) => o.province === port && o.type === type && o.replacement,
       )
       if (ordered) continue
+      if (lockedProblem(s, rules, owner, type)) {
+        waiting ??= 'ui.navy.waiting.needsResearch'
+        continue
+      }
       if (!hasBuilding(s, rules, port, 'shipyard')) {
         waiting = 'ui.navy.waiting.noShipyard'
         break

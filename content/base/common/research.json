@@ -309,6 +309,17 @@
       ]
     },
     {
+      "id": "galleons",
+      "category": "military",
+      "cost": 15000,
+      "effects": [
+        {
+          "unlock": "ship.galleon"
+        }
+      ],
+      "requires": ["gunpowder_weapons"]
+    },
+    {
       "id": "battle_engine_siege_rig",
       "category": "military",
       "cost": 13500,

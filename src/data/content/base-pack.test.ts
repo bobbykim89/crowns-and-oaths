@@ -46,6 +46,7 @@ import {
   recruitCost,
   recruitProblem,
   unitOf,
+  unlockedBy,
   stabilityTarget,
   coloniesOf,
   exploreProblem,
@@ -129,13 +130,13 @@ test('the research tree costs 285,750 in Production', () => {
   expect(total('production')).toBe(285_750)
 })
 
-test('the research tree costs 369,875 in Military and 99,000 in Commerce', () => {
+test('the research tree costs 384,875 in Military and 99,000 in Commerce', () => {
   const { research } = content().rules
   const total = (category: string) =>
     toNumber(
       research.projects.filter((p) => p.category === category).reduce((sum, p) => sum + p.cost, 0),
     )
-  expect(total('military')).toBe(369_875)
+  expect(total('military')).toBe(384_875)
   expect(total('commerce')).toBe(99_000)
 })
 
@@ -3418,13 +3419,25 @@ test('the Galleon has its Phase 16 stats', () => {
 test('Naval Gunnery arms galleons; Gunpowder Weapons leaves them as built', () => {
   const { rules } = content()
   const effects = (id: string) =>
-    rules.research.projects.find((p) => p.id === id)!.effects.filter(
-      (e) => e.kind === 'stat' && e.stat === 'ship.galleon.attack',
-    )
+    rules.research.projects
+      .find((p) => p.id === id)!
+      .effects.filter((e) => e.kind === 'stat' && e.stat === 'ship.galleon.attack')
   for (const level of [1, 2, 3]) {
     expect(effects(`naval_gunnery_${level}`)).toEqual([
       { kind: 'stat', stat: 'ship.galleon.attack', amount: percent(10) },
     ])
   }
   expect(effects('gunpowder_weapons')).toEqual([])
+})
+
+test('Galleons research, after Gunpowder Weapons, unlocks the Galleon', () => {
+  const { rules } = content()
+  const galleons = rules.research.projects.find((p) => p.id === 'galleons')!
+  expect([galleons.category, galleons.cost, galleons.requires]).toEqual([
+    'military',
+    fixed(15_000),
+    ['gunpowder_weapons'],
+  ])
+  expect(galleons.effects).toEqual([{ kind: 'unlock', unlock: 'ship.galleon' }])
+  expect(unlockedBy(rules, 'ship.galleon')).toBe('galleons')
 })

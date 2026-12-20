@@ -218,6 +218,16 @@ export const TEST_RESEARCH_RULES: ResearchRules = {
       countries: null,
     },
     {
+      id: 'galleons',
+      category: 'military',
+      line: null,
+      level: 1,
+      cost: fixed(15000),
+      effects: [{ kind: 'unlock', unlock: 'ship.galleon' }],
+      requires: [],
+      countries: null,
+    },
+    {
       id: 'irrigation_works',
       category: 'production',
       line: null,

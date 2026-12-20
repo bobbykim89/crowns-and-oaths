@@ -28,7 +28,7 @@ import {
   portCapacity,
 } from './navy'
 import { noCargo, shipOf, SHIP_TYPES, type CargoShipType, type ShipType } from './navy-rules'
-import { researchBonus, shipDays } from './research'
+import { hasUnlock, researchBonus, shipDays, unlockedBy } from './research'
 
 // The player's navy as commands: build ships at shipyards, refit, decommission and scrap them, and set
 // home ports. Checked, then applied at once, even while paused.
@@ -311,6 +311,18 @@ function admiralProblem(
   return null
 }
 
+/** Why `country` can't build `type` yet: it needs the research that unlocks it; null when it may. */
+export function lockedProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  type: ShipType,
+): Refusal | null {
+  const unlock = shipOf(rules, type).unlock
+  if (unlock === null || hasUnlock(state, country, unlock)) return null
+  return refuse('ui.navy.refusal.needsResearch', { project: unlockedBy(rules, unlock) ?? '' })
+}
+
 /** Why `country` can't order a ship of `type` at `province`'s shipyard, or null. */
 export function buildProblem(
   state: GameState,
@@ -320,6 +332,8 @@ export function buildProblem(
   type: ShipType,
 ): Refusal | null {
   if (!SHIP_TYPES.includes(type)) return refuse('ui.navy.refusal.noShip')
+  const locked = lockedProblem(state, rules, country, type)
+  if (locked) return locked
   const place = portProblem(state, country, province)
   if (place) return place
   if (!hasBuilding(state, rules, province, 'shipyard')) return refuse('ui.navy.refusal.noShipyard')
@@ -450,7 +464,8 @@ export function navyCommandRefusal(
       const { count } = command
       const fits =
         Number.isInteger(count) && count >= 0 && count <= portCapacity(state, rules, country)
-      return fits && SHIP_TYPES.includes(command.ship) ? null : refuse('ui.navy.refusal.badTarget')
+      if (!fits || !SHIP_TYPES.includes(command.ship)) return refuse('ui.navy.refusal.badTarget')
+      return count > 0 ? lockedProblem(state, rules, country, command.ship) : null
     }
     case 'setHomePort': {
       const fleet = state.navy.fleets[command.fleet]

@@ -22,6 +22,7 @@ ui:
       noCargoCaravel: No cargo caravel to refit
       noCargoCarrack: No cargo carrack to refit
       noCargoGalleon: No cargo galleon to refit
+      needsResearch: 'Needs the {project} research'
       noFleet: Not your fleet
       retreating: Retreating
       notInPort: The fleet is not in port
@@ -58,6 +59,7 @@ ui:
       manpower: Waiting for manpower
       equipment: Waiting for equipment
       portFull: Waiting for room in the port
+      needsResearch: Waiting for research
     # Pirate fleets have no number or country.
     pirates:
       title: Pirates

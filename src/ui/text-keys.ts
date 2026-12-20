@@ -1246,6 +1246,7 @@ export const NAVY_REASON_KEYS = [
     'noCargoCaravel',
     'noCargoCarrack',
     'noCargoGalleon',
+    'needsResearch',
     'noFleet',
     'retreating',
     'notInPort',
@@ -1275,7 +1276,7 @@ export const NAVY_REASON_KEYS = [
     'noOperation',
     'noShore',
   ].map((k) => `ui.navy.refusal.${k}`),
-  ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull'].map(
+  ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull', 'needsResearch'].map(
     (k) => `ui.navy.waiting.${k}`,
   ),
 ]

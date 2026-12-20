@@ -6,7 +6,12 @@ import type { GameRules, GameState } from './game'
 import { factionBonus } from './meters'
 import { shipOf, type ShipType } from './navy-rules'
 import { buildingWorks, controllerOf, ownedBy } from './ownership'
-import { efficiencyStat, EFFICIENCY_EFFECTS, type ResearchCategory } from './research-rules'
+import {
+  efficiencyStat,
+  EFFICIENCY_EFFECTS,
+  type ResearchCategory,
+  type ResearchUnlock,
+} from './research-rules'
 
 // Each country's research: what it has finished, what it works on, and the research it earns a day.
 
@@ -78,6 +83,14 @@ export function researchBonus(
   const total = state.research[country]?.bonuses[stat] ?? 0
   const cap = rules.research.caps[stat]
   return cap === undefined ? total : Math.min(total, cap)
+}
+
+/** The first project, in data order, whose effects grant `unlock`; null when none does. */
+export function unlockedBy(rules: GameRules, unlock: ResearchUnlock): string | null {
+  const project = rules.research.projects.find((p) =>
+    p.effects.some((e) => e.kind === 'unlock' && e.unlock === unlock),
+  )
+  return project?.id ?? null
 }
 
 /** Whether `country`'s finished projects unlocked `unlock`. */

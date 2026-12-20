@@ -92,7 +92,7 @@ test('the shipyard greys a galley without a military port', () => {
     ['caravel', null],
     ['carrack', null],
     ['galley', 'Needs a military port here'],
-    ['galleon', null],
+    ['galleon', 'Needs the Galleons research'],
   ])
   expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 90 days')
   // A galley is a warship from the start: its crew and equipment are paid with the order.
@@ -119,7 +119,7 @@ test('the military port counts its warships and greys a refit when full', () => 
     { ship: 'caravel', count: 0, more: null },
     { ship: 'carrack', count: 0, more: null },
     { ship: 'galley', count: 0, more: null },
-    { ship: 'galleon', count: 0, more: null },
+    { ship: 'galleon', count: 0, more: 'Needs the Galleons research' },
   ])
   expect(view.waiting).toBeNull()
   expect(militaryPortView(g, rules, text, player, 'leon')).toBeNull()
