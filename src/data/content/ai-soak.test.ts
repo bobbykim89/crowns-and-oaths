@@ -16,6 +16,7 @@ import {
   inMeterDanger,
   lowestMeterValue,
   meterRegions,
+  metersOf,
   navySpending,
   nearestFriendlyPort,
   newGame,
@@ -99,6 +100,9 @@ interface Run {
   armies: Map<string, { start: [regiments: number, upkeep: number]; year20: [number, number] }>
   /** The majors with the Galleons research in year 20, and the galleons each had afloat then. */
   galleons: Map<string, number>
+  /** Provinces that became Aidmir's from another owner, and those it lost to its slave rebellions. */
+  aidmirConquered: number
+  aidmirLostToSlaves: number
 }
 
 const MAJORS = ['seirone', 'aidmir', 'leon', 'mercia', 'muberk']
@@ -162,9 +166,28 @@ function run(seed: number, years: number): Run {
   const armyYear20 = new Map<string, [number, number]>()
   const galleons = new Map<string, number>()
   const year20 = Math.min(20, years) * 365
+  // Aidmir's slave rebellions: the great revolts its meters' slaveRebellion triggers start.
+  const slaveCauses = new Set(
+    metersOf(rules, 'aidmir').flatMap((m) =>
+      m.triggers.flatMap((t) => (t.kind === 'slaveRebellion' ? Object.values(t.causes) : [])),
+    ),
+  )
+  let aidmirConquered = 0
+  let aidmirLostToSlaves = 0
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
+    for (const [key, was] of Object.entries(before.provinces)) {
+      const owner = state.provinces[key]!.owner
+      if (owner === was.owner) continue
+      if (owner === 'aidmir') aidmirConquered++
+      else if (was.owner === 'aidmir') {
+        const rebelled = before.greatRevolts.some(
+          (r) => r.country === 'aidmir' && slaveCauses.has(r.cause) && r.provinces.includes(key),
+        )
+        if (rebelled) aidmirLostToSlaves++
+      }
+    }
     if (day + 1 === year20) {
       for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
       for (const c of MAJORS) {
@@ -331,6 +354,9 @@ function run(seed: number, years: number): Run {
     `seed ${seed}: Galleons researched by year ${Math.min(20, years)}: ${researched || 'none'}; ` +
       `year ${years}: ${atEnd || 'none'}`,
   )
+  console.log(
+    `seed ${seed}: Aidmir conquered ${aidmirConquered} provinces, lost ${aidmirLostToSlaves} to slave rebellions`,
+  )
   return {
     start,
     state,
@@ -353,6 +379,8 @@ function run(seed: number, years: number): Run {
     integrationsDone,
     armies,
     galleons,
+    aidmirConquered,
+    aidmirLostToSlaves,
   }
 }
 
