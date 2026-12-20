@@ -3,6 +3,7 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { DiplomacyView } from './diplomacy-view'
 import { GameButton } from './GameButton'
+import { HeritageSection } from './HeritageSection'
 import { panelTitleKey } from './text-keys'
 import { WikiLink } from './wiki-link'
 
@@ -65,6 +66,9 @@ export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: Diplomacy
           <h3>{selected.name}</h3>
           <p data-testid="diplomacy-relation">{selected.relation}</p>
           {selected.drift !== '' && <p className="muted">{selected.drift}</p>}
+          {selected.heritage !== null && (
+            <HeritageSection view={selected.heritage} testId="diplomacy-heritage" />
+          )}
           {selected.wars.map((line) => (
             <p key={line} data-testid="diplomacy-war">
               {line}

@@ -122,3 +122,13 @@ test("the selected country's wars and truces show under its relationship", () =>
   expect(screen.getAllByTestId('diplomacy-war').map((p) => p.textContent)).toEqual(shown.wars)
   expect(screen.getAllByTestId('diplomacy-truce').map((p) => p.textContent)).toEqual(shown.truces)
 })
+
+test("the selected country's heritage shows after its relationship; none without one", () => {
+  renderPanel('mercia')
+  const section = screen.getByTestId('diplomacy-heritage')
+  expect(section.textContent).toContain('Island Nation')
+  expect(section.textContent).toContain("Ships' gold and goods -10%")
+  cleanup()
+  renderPanel('ipiron')
+  expect(screen.queryByTestId('diplomacy-heritage')).toBeNull()
+})

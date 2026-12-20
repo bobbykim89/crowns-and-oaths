@@ -17,6 +17,7 @@ import {
   type MeterRules,
 } from '../sim'
 import { textProvinceName } from './event-view'
+import { heritageView, type HeritageView } from './heritage-view'
 import { decisionsView, type DecisionRowView } from './decisions-view'
 import type { StatView } from './economy-view'
 import { factionStatText, signedPoints } from './faction-text'
@@ -67,6 +68,8 @@ export interface FactionView {
   decisions: DecisionRowView[]
   /** The player's open tasks, with the months left: "Pirate problems: 7 months left". */
   tasks: string[]
+  /** The player's heritage, or null for none. */
+  heritage: HeritageView | null
 }
 
 /** The name of each thing that moves a meter, but a lean (named by its source). */
@@ -182,7 +185,8 @@ export function factionView(
   player: string,
   text: Text,
 ): FactionView | null {
-  if (metersOf(rules, player).length === 0) return null
+  const heritage = heritageView(rules, player, text)
+  if (metersOf(rules, player).length === 0 && heritage === null) return null
   // A meter its state no longer holds (Federation Dominance after leaving) is gone from the panel.
   const meters = metersOf(rules, player).filter(
     (m) => game.factions[player]?.meters[m.id] !== undefined,
@@ -233,6 +237,7 @@ export function factionView(
               }),
       }),
     ),
+    heritage,
   }
 }
 
