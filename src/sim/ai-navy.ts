@@ -15,7 +15,7 @@ import {
   warshipGold,
   type Fleet,
 } from './navy'
-import { costProblem, orderCost, portProblem } from './navy-commands'
+import { costProblem, lockedProblem, orderCost, portProblem } from './navy-commands'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
 import { hasUnlock } from './research'
 import { nearestFriendlyPort } from './sea-paths'
@@ -108,7 +108,11 @@ export function navySettingMoves(state: GameState, rules: GameRules, country: st
 export function shipMove(state: GameState, rules: GameRules, country: string): Command | null {
   const port = homePort(state, rules, country)
   if (port === null) return null
-  if (SHIP_TYPES.some((t) => portWarships(state, port, t) < targetOf(state, port, t))) return null
+  // A target it can't build (taken with the port, before its research) never fills, so it doesn't wait on one.
+  const unmet = (t: ShipType) =>
+    portWarships(state, port, t) < targetOf(state, port, t) &&
+    lockedProblem(state, rules, country, t) === null
+  if (SHIP_TYPES.some(unmet)) return null
   const caravels = targetOf(state, port, 'caravel')
   const heavies = targetOf(state, port, 'carrack') + targetOf(state, port, 'galleon')
   const heavy: ShipType = hasUnlock(state, country, 'ship.galleon') ? 'galleon' : 'carrack'

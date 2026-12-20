@@ -140,6 +140,13 @@ test('with the Galleons research the AI builds galleons where it built carracks'
   expect(navySettingMoves(mixed, rules, 'south')).toEqual([])
 })
 
+test('a galleon target it cannot build, taken with the port, does not stop its shipbuilding', () => {
+  const two = apply(navy(['caravel', 'caravel']), target('caravel', 2))
+  const targets = { ...two.navy.targets, c: { ...two.navy.targets.c!, galleon: 1 } }
+  const inherited = { ...two, navy: { ...two.navy, targets } }
+  expect(shipMove(inherited, rules, 'south')).toEqual(target('carrack', 1))
+})
+
 test('over its budget, or short of its reserve, it orders no ship', () => {
   // Income 20: a budget of 2, spent 1 on two caravels; a carrack's 1.5 would pass it.
   const poor = apply(navy(['caravel', 'caravel'], 20), target('caravel', 2))
