@@ -340,6 +340,7 @@ export const UI_TEXT = {
   econPirates: 'ui.econ.pirates',
   econColonies: 'ui.econ.colonies',
   econIntegration: 'ui.econ.integration',
+  econNewSlaves: 'ui.econ.newSlaves',
   econAdmirals: 'ui.econ.admirals',
   econMerchantFleet: 'ui.econ.merchantFleet',
   econShipbuilding: 'ui.econ.shipbuilding',

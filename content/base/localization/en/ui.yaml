@@ -61,6 +61,7 @@ ui:
     pirates: Pirates
     colonies: Colonies
     integration: Integration
+    newSlaves: New slaves
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding

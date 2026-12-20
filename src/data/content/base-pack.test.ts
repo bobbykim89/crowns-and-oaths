@@ -38,6 +38,7 @@ import {
   siegeDays,
   researchBonus,
   heritageOf,
+  conquestShare,
   factionOf,
   shipAttackStat,
   mul,
@@ -3512,4 +3513,16 @@ test("each heritage's effects are the spec's", () => {
     all('units.light_cavalry.attack', percent(10)),
     all('units.light_cavalry.defense', percent(10)),
   ])
+})
+
+test("Slave Economy: Aidmir's conquest enslaves half; the Kush castes' rule is unchanged", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'aidmir')
+  expect(conquestShare(g, rules, 'aidmir')).toBe(percent(50))
+  expect(rules.factions.slaves.conquest).toContainEqual({ faction: 'aidmir', share: percent(50) })
+  expect(rules.factions.slaves.conquest).toContainEqual({
+    faction: 'kush',
+    meter: 'casteRigidity',
+    perPoint: percent(0.2),
+  })
 })

@@ -2,7 +2,8 @@ import { supportAtPeace } from './war-fatigue'
 import { conquestShare, enslave } from './slaves'
 import { recordWarEnd } from './records'
 import { addGold } from './economy-state'
-import { mul, mulWide, roundDiv, type Fixed } from './fixed'
+import { mul, mulWide, ratio, roundDiv, type Fixed } from './fixed'
+import { heritageBonus } from './heritage-rules'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, REBELS, type Battle, type BattleSideId, type Commander } from './military'
 import { sendHome } from './military-day'
@@ -439,7 +440,15 @@ export function makePeace(
   else s = recordWarEnd(recordWarEnd(s, sideCountries, 'won'), enemies, 'lost')
   // A faction that keeps slaves enslaves its share of each conquered province's free people.
   const enslaved = conquestShare(state, rules, player)
-  for (const p of offer.provinces) s = enslave(cedeProvince(s, rules, p, player), p, enslaved)
+  let taken = 0
+  for (const p of offer.provinces) {
+    s = cedeProvince(s, rules, p, player)
+    const before = s.provinces[p]?.slaves ?? 0
+    s = enslave(s, p, enslaved)
+    taken += (s.provinces[p]?.slaves ?? 0) - before
+  }
+  // A heritage may pay for the new slaves, at once.
+  s = paidForSlaves(s, rules, player, taken)
   // The offering side's captives come home for the offerer's ransom, or are lost.
   const until = s.day + monthsToDays(rules, rules.military.war.peace.termYears * 12)
   const freed: readonly Captive[] = offer.terms.includes('returnCaptives')
@@ -582,4 +591,27 @@ export function payReparations(state: GameState, rules: GameRules): GameState {
     }
   }
   return { ...state, countries, war: { ...state.war, terms } }
+}
+
+/** `country` paid its heritage's gold for each 1,000 of `slaves` newly enslaved, on its New slaves line. */
+function paidForSlaves(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  slaves: number,
+): GameState {
+  const gold = mul(heritageBonus(rules, country, 'slaves.conquestGold'), ratio(slaves, 1000))
+  const here = state.countries[country]
+  if (!here || gold <= 0) return state
+  return {
+    ...state,
+    countries: {
+      ...state.countries,
+      [country]: {
+        ...here,
+        stock: { ...here.stock, gold: here.stock.gold + gold },
+        month: addGold(here.month, 'newSlaves', gold),
+      },
+    },
+  }
 }
