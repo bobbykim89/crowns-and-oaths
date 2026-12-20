@@ -37,6 +37,8 @@ import {
   fortressIn,
   siegeDays,
   researchBonus,
+  heritageOf,
+  factionOf,
   shipAttackStat,
   mul,
   ONE,
@@ -3440,4 +3442,74 @@ test('Galleons research, after Gunpowder Weapons, unlocks the Galleon', () => {
   ])
   expect(galleons.effects).toEqual([{ kind: 'unlock', unlock: 'ship.galleon' }])
   expect(unlockedBy(rules, 'ship.galleon')).toBe('galleons')
+})
+
+test('the heritages: who has each', () => {
+  const { rules, text } = content()
+  const whose: Readonly<Record<string, string>> = {
+    mercia: 'island_nation',
+    seirone: 'exiles',
+    aidmir: 'slave_economy',
+    muberk: 'imperial_pluralism',
+    leon: 'explorers',
+    white_mountain: 'knightly_state',
+    black_forest: 'forest_folk',
+    dagoria: 'nomadic_tribes',
+    steppe: 'nomadic_tribes',
+  }
+  for (const [country, id] of Object.entries(whose))
+    expect([country, heritageOf(rules, country)?.id]).toEqual([country, id])
+  const kush = content().map.countries.filter((c) => factionOf(rules, c.id) === 'kush')
+  expect(kush.map((c) => c.id).sort()).toEqual([...KUSH].sort())
+  for (const c of kush)
+    expect([c.id, heritageOf(rules, c.id)?.id]).toEqual([c.id, 'land_of_abundance'])
+  expect(heritageOf(rules, 'ipiron')).toBeNull()
+  expect(heritageOf(rules, 'eccitia')).toBeNull()
+  const ids = new Set(Object.values(rules.heritage.of).map((h) => h.id))
+  expect(ids.size).toBe(9)
+  for (const id of ids) {
+    expect(text.has(`heritage.${id}.name`)).toBe(true)
+    expect(text.has(`heritage.${id}.description`)).toBe(true)
+  }
+})
+
+test("each heritage's effects are the spec's", () => {
+  const { rules } = content()
+  const effects = (country: string) => heritageOf(rules, country)?.effects
+  const all = (stat: string, amount: number) => ({ stat, amount, regions: null })
+  expect(effects('mercia')).toEqual([
+    all('ship.cost', percent(-10)),
+    all('ship.days', percent(-10)),
+  ])
+  expect(effects('seirone')).toEqual([])
+  expect(effects('aidmir')).toEqual([all('slaves.conquestGold', fixed(1))])
+  expect(effects('muberk')).toEqual([
+    all('integration.wait', percent(-10)),
+    all('integration.months', percent(-10)),
+    all('integration.gold', percent(-10)),
+  ])
+  expect(effects('tavrakand')).toEqual([
+    {
+      stat: 'population.growth',
+      amount: percent(5),
+      regions: ['north_kush', 'white_kush', 'central_kush', 'west_kush', 'southern_kush'],
+    },
+  ])
+  expect(effects('leon')).toEqual([
+    all('army.terrainPenalty', percent(-10)),
+    all('army.terrainCost', percent(-10)),
+  ])
+  expect(effects('white_mountain')).toEqual([
+    all('units.heavy_cavalry.attack', percent(10)),
+    all('units.heavy_cavalry.defense', percent(10)),
+    all('units.heavy_cavalry.gold', percent(10)),
+  ])
+  expect(effects('black_forest')).toEqual([
+    all('army.attack.forest', percent(10)),
+    all('army.defense.forest', percent(10)),
+  ])
+  expect(effects('dagoria')).toEqual([
+    all('units.light_cavalry.attack', percent(10)),
+    all('units.light_cavalry.defense', percent(10)),
+  ])
 })

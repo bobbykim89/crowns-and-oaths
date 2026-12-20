@@ -37,6 +37,7 @@ import {
   TEST_COUNTRIES,
   TEST_FACTIONS,
   TEST_SHIPS,
+  TEST_HERITAGE,
 } from './test-pack'
 
 const SCENARIO = 'scenarios/149/scenario.json'
@@ -2539,4 +2540,49 @@ test('a cargo ship type needs cargo and a cargo upkeep; a ship unlock must be kn
       Object.assign(f.ships.galleon, { unlock: 'ship.nothing' })
     }),
   ).toContain('common/ships.json: ships.galleon.unlock: unknown unlock "ship.nothing"')
+})
+
+test("a heritage's unknown stat, country or region, a region on a country-wide stat, or a country in two heritages is a load error", () => {
+  const FILE = 'common/heritage.json'
+  const heritage = (edit: (f: typeof TEST_HERITAGE) => void) =>
+    problems(loadContent(testPackWith(FILE, TEST_HERITAGE, edit))).join('\n')
+  const effect = (stat: string, regions?: string[]) =>
+    ({ stat, percent: 5, ...(regions ? { regions } : {}) }) as never
+  expect(heritage((f) => f.heritages[0]!.effects.push(effect('ship.speed')))).toContain(
+    'unknown stat "ship.speed"',
+  )
+  expect(
+    heritage((f) => f.heritages[0]!.effects.push({ stat: 'ship.cost', add: 1 } as never)),
+  ).toContain('ship.cost takes percent')
+  expect(heritage((f) => f.heritages[0]!.countries.push('atlantis'))).toContain(
+    'unknown country "atlantis"',
+  )
+  expect(
+    heritage((f) => f.heritages[0]!.effects.push(effect('population.growth', ['nowhere']))),
+  ).toContain('unknown region "nowhere"')
+  expect(heritage((f) => f.heritages[0]!.effects.push(effect('ship.cost', ['west'])))).toContain(
+    '"ship.cost" can\'t name regions',
+  )
+  expect(
+    heritage((f) => f.heritages.push({ id: 'again', countries: ['south'], effects: [] })),
+  ).toContain('"south" has two heritages')
+})
+
+test('the test pack gives south its heritage; a region-limited heritage loads', () => {
+  const content = loaded(
+    loadContent(
+      testPackWith('common/heritage.json', TEST_HERITAGE, (f) => {
+        f.heritages[0]!.effects.push({
+          stat: 'population.growth',
+          percent: 5,
+          regions: ['west'],
+        } as never)
+      }),
+    ),
+  )
+  expect(content.rules.heritage.of['south']).toEqual({
+    id: 'exiles',
+    effects: [{ stat: 'population.growth', amount: percent(5), regions: ['west'] }],
+  })
+  expect(content.rules.heritage.of['north']).toBeUndefined()
 })

@@ -22,6 +22,7 @@ import {
 } from './navy-rules'
 import type { ResearchRules } from './research-rules'
 import { startingFactions, type FactionRules, type FactionState } from './faction-rules'
+import type { HeritagesRules } from './heritage-rules'
 import type { GreatRevolt } from './great-revolts'
 import { startingResearch, type ResearchState } from './research'
 import { emptyMilitary, freeArmyNumber, maxMorale, type Army, type MilitaryState } from './military'
@@ -100,6 +101,8 @@ export interface GameRules {
   navy: NavyRules
   research: ResearchRules
   factions: FactionRules
+  /** Each country's heritage. */
+  heritage: HeritagesRules
   world: WorldRules
   ai: AiRules
   /** The scenario's starting provinces. Infrastructure absent from the list is 1. */

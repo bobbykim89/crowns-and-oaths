@@ -20,6 +20,7 @@ import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
 import { fixed, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
+import { emptyHeritageRules, type HeritageEffect } from './heritage-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
 import { addModifier } from './modifiers'
 import type { AiProfile, AiRules, AiWeights, Temperament } from './ai-rules'
@@ -694,6 +695,7 @@ export function testRules(): GameRules {
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
+    heritage: emptyHeritageRules(),
     factions: {
       ...emptyFactionRules(),
       slaves: {
@@ -2242,4 +2244,16 @@ export function withColonies(edit: (rules: Mutable<GameRules>) => void = () => {
   r.factions.causes = [COLONIES_RISING]
   edit(r)
   return r as GameRules
+}
+
+/** `rules` with `country`'s heritage set to `effects` (its id `test`). */
+export function withHeritage(
+  rules: GameRules,
+  country: string,
+  effects: readonly HeritageEffect[],
+): GameRules {
+  return {
+    ...rules,
+    heritage: { of: { ...rules.heritage.of, [country]: { id: 'test', effects } } },
+  }
 }
