@@ -59,7 +59,8 @@ import {
   type GameState,
   factionBonus,
 } from '../../sim'
-import { fullyStaffed } from '../../sim/economy-state'
+import { fullyStaffed, outsideEconomy } from '../../sim/economy-state'
+import { provinceOutput } from '../../sim/province-output'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -3639,4 +3640,57 @@ test('Exiles: Seirone starts with 15% more people', () => {
   expect(mine.sort()).toEqual(Object.keys(start).sort())
   for (const key of mine) expect([key, rules.start.population[key]]).toEqual([key, start[key]])
   expect(mine.reduce((sum, k) => sum + rules.start.population[k]!, 0)).toBe(1_354_700)
+})
+
+/** The world's luxury demand on day 1, summed over every owned province inside the economy. */
+function worldLuxuryDemand(rules: GameRules): number {
+  const s = newGame(rules, 1)
+  let wanted = 0
+  for (const id of rules.countries) {
+    for (const p of ownedBy(s, rules, id)) {
+      if (outsideEconomy(s.provinces[p.key]!)) continue
+      wanted += provinceOutput(s, rules, p.key).luxuriesWanted
+    }
+  }
+  return wanted
+}
+
+/** Each playable country's stability target after its first month. */
+function firstMonthTargets(): Record<string, number> {
+  const { rules, map } = content()
+  const s = firstMonth(rules, map.countries.find((c) => c.playable)!.id)
+  return Object.fromEntries(
+    map.countries
+      .filter((c) => c.playable)
+      .map((c) => [c.id, s.countries[c.id]!.lastStability!.target]),
+  )
+}
+
+/** The world's luxury demand a day before Phase 17b's needs: the ±10% target's base. */
+const LUXURY_DEMAND_BEFORE_NEEDS = 387_812_500
+
+/** Each playable country's first-month stability target before Phase 17b's needs: the ±2 points target's base. */
+const STABILITY_TARGET_BEFORE_NEEDS: Record<string, number> = {
+  seirone: 55_000_000,
+  aidmir: 40_752_940,
+  leon: 56_188_810,
+  mercia: 56_666_670,
+  muberk: 61_018_610,
+  tavrakand: 48_868_690,
+  himesh: 67_070_250,
+  shvetapur: 69_302_680,
+  ambaral: 68_515_250,
+  kanthira: 56_200_530,
+  madhyavar: 64_965_740,
+  rajavanti: 56_642_510,
+  devakshi: 66_953_300,
+  paschimar: 56_450_760,
+  gorvana: 57_321_640,
+  dakshavan: 55_535_430,
+  taluvar: 54_968_200,
+}
+
+test("today's luxury demand and first-month stability targets are pinned before needs", () => {
+  expect(worldLuxuryDemand(content().rules)).toBe(LUXURY_DEMAND_BEFORE_NEEDS)
+  expect(firstMonthTargets()).toEqual(STABILITY_TARGET_BEFORE_NEEDS)
 })
