@@ -4,6 +4,7 @@ import { emptyLedger, foodUnmetShare, outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { recordMonth } from './records'
+import { heritageBonus } from './heritage-rules'
 import { withPopulation } from './slaves'
 
 // What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
@@ -63,6 +64,7 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
   const { population: rates } = rules.economy
   const provinces = { ...state.provinces }
   const countries = { ...state.countries }
+  const regionOf = new Map(rules.provinces.map((p) => [p.key, p.region ?? undefined]))
   for (const id of rules.countries) {
     const country = countries[id]!
     const last = country.month
@@ -93,8 +95,13 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
       // Its own food's surplus or shortfall as a share of what it ate.
       const ofEaten = (amount: Fixed) => (p.foodEaten === 0 ? ONE : ratio(amount, p.foodEaten))
       const bonus = Math.min(rates.surplusBonus, mul(rates.surplusBonus, ofEaten(Math.max(0, own))))
-      const grew =
-        !shortage && own >= 0 ? roundDiv(p.population * (rates.growth + bonus), ONE * 12) : 0
+      // The owner's heritage may raise the rate in the province's region.
+      const region = regionOf.get(key)
+      const rate = mul(
+        rates.growth + bonus,
+        ONE + heritageBonus(rules, id, 'population.growth', region),
+      )
+      const grew = !shortage && own >= 0 ? roundDiv(p.population * rate, ONE * 12) : 0
       const movedAway =
         own < 0
           ? roundDiv(p.population * mul(rates.moveAway, Math.min(ONE, ofEaten(-own))), ONE * 12)

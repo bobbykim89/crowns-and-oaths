@@ -5,6 +5,7 @@ import { keepsSlaves } from './slaves'
 import type { ProvinceState } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
+import { heritageBonus } from './heritage-rules'
 import { mul, ONE, roundDiv, type Fixed } from './fixed'
 
 // Who owns each province and where each country's capital is: game state, starting from the scenario, so
@@ -182,9 +183,12 @@ export function cedeProvince(
   const years =
     (to !== null && region ? state.countries[to]?.coreTimes[region] : undefined) ??
     rules.military.war.cores.integration.afterYears
+  // The new owner's heritage may shorten the wait, rounded up to whole days.
+  const wait =
+    monthsToDays(rules, years * 12) * (ONE + heritageBonus(rules, to, 'integration.wait'))
   const fresh = {
     from: coreOf,
-    integrateOn: state.day + monthsToDays(rules, years * 12),
+    integrateOn: state.day + Math.ceil(wait / ONE),
     integration: null,
   }
   // Unowned land is no one's to hold as non-core, but remembers whose core it was.

@@ -1,7 +1,15 @@
 import { expect, test } from 'vitest'
 import { fixed, ONE, percent, roundDiv } from './fixed'
 import { advanceDay, currentDate, newGame } from './game'
-import { normal, runDays, setStock, testRules, withProvince, withRules } from './test-rules'
+import {
+  normal,
+  runDays,
+  setStock,
+  testRules,
+  withHeritage,
+  withProvince,
+  withRules,
+} from './test-rules'
 
 // From 1 January, 31 days reach 1 February: January's month closes.
 const afterJanuary = () => runDays(normal(newGame(testRules(), 1)), 31)
@@ -119,4 +127,19 @@ test("growth and movement keep each province's slave share", () => {
   expect(e!.population).not.toBe(105_000)
   expect(b!.slaves).toBe(Math.round((30_000 * b!.population) / 100_000))
   expect(e!.slaves).toBe(Math.round((21_000 * e!.population) / 105_000))
+})
+
+test('Land of Abundance: growth ×1.05 in its regions, for its owner only', () => {
+  const abundance = (country: string, region: string) =>
+    withHeritage(testRules(), country, [
+      { stat: 'population.growth', amount: percent(5), regions: [region] },
+    ])
+  const grew = (r: ReturnType<typeof testRules>) =>
+    runDays(normal(newGame(r, 1)), 31, r).provinces.a!.lastChange!.grew
+  // The capital grows at the cap, 1.5% a year: 188 a month; ×1.05 is 1.575%, 196.875.
+  expect(grew(testRules())).toBe(188)
+  expect(grew(abundance('north', 'west'))).toBe(197)
+  // North's capital is in the west: an effect limited to the east leaves it, and south's doesn't reach it.
+  expect(grew(abundance('north', 'east'))).toBe(188)
+  expect(grew(abundance('south', 'west'))).toBe(188)
 })

@@ -33,6 +33,7 @@ import {
   upkeepOf,
   whoMatches,
   type GameState,
+  fleetReady,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
 
@@ -243,8 +244,13 @@ function run(seed: number, years: number): Run {
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
       const fleets = Object.values(state.navy.fleets)
       // A navy is a fleet that can sail the open sea: the AI's lanes cross deep water, so a fleet of galleys stays
-      // in port.
-      const seagoing = fleets.filter((f) => f.ships.some((s) => shipOf(rules, s.type).deepWater))
+      // in port. It counts while it is out or fit to sail: a damaged fleet docked with no equipment to repair it
+      // can't put to sea (Mercia's, since 16b's repairs cost equipment; left to the economy pass).
+      const seagoing = fleets.filter(
+        (f) =>
+          f.ships.some((s) => shipOf(rules, s.type).deepWater) &&
+          (!f.docked || fleetReady(state, rules, f)),
+      )
       for (const country of new Set(seagoing.map((f) => f.country)))
         armed.set(country, [...(armed.get(country) ?? []), state.day])
       for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
@@ -451,6 +457,11 @@ test.each(SEEDS)(
       const out = (r.fleetsOut.get(c) ?? []).filter((day) => day <= until(c)).length
       return months < 12 || out * 2 < months
     })
+    for (const c of ['leon', 'mercia']) {
+      const months = (r.armed.get(c) ?? []).filter((day) => day <= until(c)).length
+      const out = (r.fleetsOut.get(c) ?? []).filter((day) => day <= until(c)).length
+      console.log(`seed ${seed}: ${c} has a navy fit to sail ${months} months, out ${out}`)
+    }
     expect(rare).toEqual([])
     // Mercia raids someone in its first 5 years. Every 5 years of its first 20 is only printed: since 15a's wars,
     // a fleet it loses goes unrebuilt on its thin treasury and its raids stop (seed 2 from year 5). Left to the

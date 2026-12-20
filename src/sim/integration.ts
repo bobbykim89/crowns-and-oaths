@@ -1,7 +1,8 @@
 import type { Refusal } from './commands'
 import type { Integration } from './economy-state'
 import { addGold } from './economy-state'
-import { fixed } from './fixed'
+import { fixed, ONE } from './fixed'
+import { heritageBonus } from './heritage-rules'
 import type { GameRules, GameState } from './game'
 import { daysInYear } from './calendar'
 import { monthsToDays } from './modifiers'
@@ -25,17 +26,25 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
   params,
 })
 
-/** What integrating `province` costs now: gold paid at the start, and the months it takes. */
+/**
+ * What integrating `province` costs its owner now: gold paid at the start, and the months it takes, each ×
+ * (1 + the owner's heritage on it), the gold rounded down and the months up.
+ */
 export function integrationCost(
   state: GameState,
   rules: GameRules,
   province: string,
 ): { gold: number; months: number } {
   const rule = rules.military.war.cores.integration
-  const people = state.provinces[province]?.population ?? 0
+  const here = state.provinces[province]
+  const people = here?.population ?? 0
+  const owner = here?.owner ?? null
+  const gold = Math.max(rule.minGold, Math.floor(people / rule.peoplePerGold))
+  const months = rule.baseMonths + Math.floor(people / rule.peoplePerMonth)
+  const factor = (stat: string) => ONE + heritageBonus(rules, owner, stat)
   return {
-    gold: Math.max(rule.minGold, Math.floor(people / rule.peoplePerGold)),
-    months: rule.baseMonths + Math.floor(people / rule.peoplePerMonth),
+    gold: Math.floor((gold * factor('integration.gold')) / ONE),
+    months: Math.ceil((months * factor('integration.months')) / ONE),
   }
 }
 

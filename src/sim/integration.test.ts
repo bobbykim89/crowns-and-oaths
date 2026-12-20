@@ -13,7 +13,8 @@ import {
 } from './integration'
 import { monthsToDays } from './modifiers'
 import { cedeProvince } from './ownership'
-import { setRevolt, setStock, testRules, withProvince } from './test-rules'
+import { setRevolt, setStock, testRules, withHeritage, withProvince } from './test-rules'
+import { percent } from './fixed'
 
 const rules = testRules()
 const start = (): GameState => newGame(rules, 1, 'north')
@@ -186,4 +187,29 @@ test('with the Exiles wait at 0, a conquest there can start integrating the day 
   }
   s = setStock(cedeProvince(s, rules, 'c', 'north'), 'north', 'gold', fixed(100))
   expect(commandRefusal(s, rules, 'north', integrate)).toBeNull()
+})
+
+test('Imperial Pluralism: integration waits, takes and costs 10% less', () => {
+  const pluralist = withHeritage(rules, 'north', [
+    { stat: 'integration.wait', amount: percent(-10), regions: null },
+    { stat: 'integration.months', amount: percent(-10), regions: null },
+    { stat: 'integration.gold', amount: percent(-10), regions: null },
+  ])
+  const big = withProvince(start(), 'b', { population: 150_000 })
+  expect(integrationCost(big, rules, 'b')).toEqual({ gold: 75, months: 18 })
+  // ⌊75 × 0.9⌋ gold, ⌈18 × 0.9⌉ months.
+  expect(integrationCost(big, pluralist, 'b')).toEqual({ gold: 67, months: 17 })
+  const years = rules.military.war.cores.integration.afterYears
+  const wait = (r: typeof rules, s: GameState) =>
+    cedeProvince(s, r, 'c', 'north').provinces.c!.conquest!.integrateOn - s.day
+  expect(wait(rules, start())).toBe(monthsToDays(rules, years * 12))
+  expect(wait(pluralist, start())).toBe(Math.ceil(monthsToDays(rules, years * 12) * 0.9))
+  // A region's own wait is cut the same way.
+  const s = start()
+  const timed: GameState = {
+    ...s,
+    countries: { ...s.countries, north: { ...s.countries.north!, coreTimes: { east: 2 } } },
+  }
+  expect(wait(rules, timed)).toBe(monthsToDays(rules, 24))
+  expect(wait(pluralist, timed)).toBe(Math.ceil(monthsToDays(rules, 24) * 0.9))
 })
