@@ -187,6 +187,10 @@
         {
           "stat": "ship.galley.attack",
           "percent": 10
+        },
+        {
+          "stat": "ship.galleon.attack",
+          "percent": 10
         }
       ],
       "requires": ["gunpowder_weapons"]

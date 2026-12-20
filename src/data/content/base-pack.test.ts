@@ -3414,3 +3414,17 @@ test('the Galleon has its Phase 16 stats', () => {
     expect([shipOf(rules, type).attackBonus, shipOf(rules, type).unlock]).toEqual([0, null])
   }
 })
+
+test('Naval Gunnery arms galleons; Gunpowder Weapons leaves them as built', () => {
+  const { rules } = content()
+  const effects = (id: string) =>
+    rules.research.projects.find((p) => p.id === id)!.effects.filter(
+      (e) => e.kind === 'stat' && e.stat === 'ship.galleon.attack',
+    )
+  for (const level of [1, 2, 3]) {
+    expect(effects(`naval_gunnery_${level}`)).toEqual([
+      { kind: 'stat', stat: 'ship.galleon.attack', amount: percent(10) },
+    ])
+  }
+  expect(effects('gunpowder_weapons')).toEqual([])
+})

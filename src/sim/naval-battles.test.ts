@@ -522,6 +522,42 @@ test('defense is unchanged', () => {
   expect(power.total).toBe(gunpowder('defender', {}).total)
 })
 
+/** North's one `type` attacking (or defending against) south's caravel in north_sea, on a die of 3. */
+function armed(type: ShipType, side: 'attacker' | 'defender', bonuses: Record<string, number>) {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', [type])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = withResearchBonuses(s, 'north', bonuses)
+  s =
+    side === 'attacker'
+      ? withBattle(s, 'north_sea', ['fleet-1'], ['fleet-2'])
+      : withBattle(s, 'north_sea', ['fleet-2'], ['fleet-1'])
+  return navalSidePower(s, rules, theBattle(s), side, 3)
+}
+
+test('a galleon attacks as a carrack after Gunpowder Weapons, with or without Naval Gunnery', () => {
+  const galleon = armed('galleon', 'attacker', {})
+  const carrack = armed('carrack', 'attacker', { 'ship.carrack.attack': percent(100) })
+  expect(galleon.research).toBe(percent(100))
+  expect([galleon.research, galleon.total]).toEqual([carrack.research, carrack.total])
+  // Naval Gunnery I, then I to III: +10% a level, as for carracks.
+  const gunnery = (level: number) =>
+    armed('galleon', 'attacker', { 'ship.galleon.attack': percent(10 * level) })
+  expect(gunnery(1).research).toBe(percent(110))
+  expect(gunnery(3).research).toBe(percent(130))
+  expect(gunnery(3).total).toBe(
+    armed('carrack', 'attacker', { 'ship.carrack.attack': percent(130) }).total,
+  )
+  // Its defense takes none of it.
+  expect(armed('galleon', 'defender', {}).research).toBe(0)
+})
+
+test('the carrack rule counts carracks only; a galleon matches no carrack', () => {
+  expect(carrackExtra(rules, [ship('carrack'), ship('galleon')], [ship('galley')])).toBe(
+    percent(50),
+  )
+  expect(carrackExtra(rules, [ship('galleon')], [ship('galley')])).toBe(0)
+})
+
 test('pirates take no research', () => {
   let s = addFleet(peaceful(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
   s = addPirateFleet(s, rules, 'north_sea', 2)
