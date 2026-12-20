@@ -22,6 +22,7 @@ import {
   withBuildings,
   withSeaLane,
   withSouthPort,
+  withResearchBonuses,
   withTreaty,
 } from './test-rules'
 
@@ -118,6 +119,25 @@ test('within its budget and reserve it orders a carrack once it has a caravel pe
   expect(shipMove(even, rules, 'south')).toEqual(target('caravel', 2))
   // A target not yet met: it waits for the ship before raising another.
   expect(shipMove(apply(two, target('carrack', 1)), rules, 'south')).toBeNull()
+})
+
+test('with the Galleons research the AI builds galleons where it built carracks', () => {
+  const researched = (s: GameState) => withResearchBonuses(s, 'south', {}, ['ship.galleon'])
+  const two = apply(researched(navy(['caravel', 'caravel'])), target('caravel', 2))
+  expect(shipMove(two, rules, 'south')).toEqual(target('galleon', 1))
+  let even = apply(researched(navy(['caravel', 'galleon'])), target('caravel', 1))
+  even = apply(even, target('galleon', 1))
+  expect(shipMove(even, rules, 'south')).toEqual(target('caravel', 2))
+  // A carrack already targeted stays, and counts against the caravels like a galleon.
+  let mixed = apply(researched(navy(['caravel', 'carrack'])), target('caravel', 1))
+  mixed = apply(mixed, target('carrack', 1))
+  expect(shipMove(mixed, rules, 'south')).toEqual(target('caravel', 2))
+  mixed = apply(
+    apply(researched(navy(['caravel', 'caravel', 'carrack'])), target('caravel', 2)),
+    target('carrack', 1),
+  )
+  expect(shipMove(mixed, rules, 'south')).toEqual(target('galleon', 1))
+  expect(navySettingMoves(mixed, rules, 'south')).toEqual([])
 })
 
 test('over its budget, or short of its reserve, it orders no ship', () => {
