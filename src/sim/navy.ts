@@ -4,6 +4,7 @@ import type { BattleSideId, Commander } from './military'
 import { cargoIn, shipOf, SHIP_TYPES, type CargoFleet, type ShipType } from './navy-rules'
 import { goldReceived, type CountryState } from './economy-state'
 import { isActive, monthlyCapacity, routePath, type Route } from './trade'
+import { workingBuildings, worksAs } from './classes'
 import { isFriendlyLand } from './army-paths'
 import { hasTreaty } from './diplomacy'
 import { controllerOf } from './ownership'
@@ -240,9 +241,7 @@ export function hasBuilding(
   province: string,
   effect: 'shipyard' | 'militaryPort' | 'port',
 ): boolean {
-  return (state.provinces[province]?.buildings ?? []).some(
-    (id) => rules.buildings.find((b) => b.id === id)?.effects[effect] === true,
-  )
+  return worksAs(state, rules, province, effect)
 }
 
 /**
@@ -531,10 +530,23 @@ export function rangeFactor(rules: GameRules, fleet: Pick<Fleet, 'daysAway'>): F
   return fleet.daysAway > rules.navy.range.days ? rules.navy.range.penalty : ONE
 }
 
-/** The warships one of `country`'s military ports holds: the rules' capacity + its Naval Docks, whole ships. */
-export function portCapacity(state: GameState, rules: GameRules, country: string): number {
+/**
+ * The warships `country`'s military port at `port` holds: the rules' capacity + its Naval Docks, × the port's
+ * staffing, whole ships.
+ */
+export function portCapacity(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  port: string,
+): number {
   const extra = researchBonus(state, rules, country, 'militaryPort.capacity')
-  return rules.navy.portCapacity + Math.floor(extra / ONE)
+  const full = rules.navy.portCapacity + Math.floor(extra / ONE)
+  // Its military port's staffing; a province without one is never asked about its room.
+  const staffing = workingBuildings(state, rules, port)
+    .filter((w) => w.building.effects.militaryPort)
+    .reduce((best, w) => Math.max(best, w.staffing), -1)
+  return staffing < 0 ? full : Math.floor((full * staffing) / ONE)
 }
 
 /** A warship of `type`'s monthly gold for `country`: its upkeep × (1 + Gunpowder's warship upkeep). */

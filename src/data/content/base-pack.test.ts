@@ -59,6 +59,7 @@ import {
   type GameState,
   factionBonus,
 } from '../../sim'
+import { fullyStaffed } from '../../sim/economy-state'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -2500,11 +2501,15 @@ test('a year with every standing fleet, 10 player fleets on patrol and pirates a
 })
 
 /** `state` with a working university added in each of `provinces`. */
-function withUniversities(state: GameState, provinces: readonly string[]): GameState {
+function withUniversities(
+  state: GameState,
+  rules: GameRules,
+  provinces: readonly string[],
+): GameState {
   const changed = Object.fromEntries(
     provinces.map((key) => {
       const here = state.provinces[key]!
-      return [key, { ...here, buildings: [...here.buildings, 'university'] }]
+      return [key, fullyStaffed(rules, { ...here, buildings: [...here.buildings, 'university'] })]
     }),
   )
   return { ...state, provinces: { ...state.provinces, ...changed } }
@@ -2532,7 +2537,11 @@ function researchYears(
   check: (before: GameState, after: GameState, month: string) => void,
 ): GameState {
   const { rules } = content()
-  let s = withUniversities(newGame(rules, seed, 'seirone'), ['torvik', 'koskenmaa', 'sniegowo'])
+  let s = withUniversities(newGame(rules, seed, 'seirone'), rules, [
+    'torvik',
+    'koskenmaa',
+    'sniegowo',
+  ])
   const order = (command: Parameters<typeof applyCommand>[3]) => {
     const r = applyCommand(s, rules, 'seirone', command)
     if (!r.ok) throw new Error(`${command.type}: ${r.refusal.reason}`)
@@ -2605,7 +2614,7 @@ test('the first decade finishes a handful of level-I projects', () => {
   const { rules } = content()
   const start = newGame(rules, 1, 'seirone')
   const daily = (universities: readonly string[]) =>
-    researchPoints(withUniversities(start, universities), rules, 'seirone').total
+    researchPoints(withUniversities(start, rules, universities), rules, 'seirone').total
   // A university from the second year, a second from the third.
   const decade =
     365 * daily([]) + 365 * daily(['torvik']) + 365 * 8 * daily(['torvik', 'koskenmaa'])
@@ -2621,7 +2630,7 @@ test("a big kingdom's research stays under 40 a day", () => {
     .filter(([, p]) => p.owner === 'aidmir')
     .map(([key]) => key)
   expect(provinces.length).toBe(54)
-  const g = withFinished(withUniversities(start, provinces), 'aidmir', [
+  const g = withFinished(withUniversities(start, rules, provinces), 'aidmir', [
     'academies_1',
     'academies_2',
     'academies_3',

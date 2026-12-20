@@ -18,6 +18,8 @@ import {
   withEast,
   withRules,
   withWar,
+  withJobs,
+  withStaffed,
 } from './test-rules'
 import { declareWar } from './war-sides'
 
@@ -225,4 +227,16 @@ test("an occupied fortress defends and holds out with its occupier's research", 
     'building.fortress.efficiency': percent(30),
   })
   expect(siegeDays(ownersOnly, rules, 'c', 'south')).toBe(60)
+})
+
+test('a half-staffed fortress gives +10% defense and a siege halfway between none and a full fortress', () => {
+  const r = withJobs({ fortress: { lowWage: 2000 } })
+  const half = withStaffed(atWar(), 'c', ['royal_palace', 'fortress'], [{}, { lowWage: 1000 }])
+  expect(fortressIn(half, r, 'c')?.defense).toBe(percent(10))
+  // 10 days with no fortress, 60 with a full one: 10 + 50 x 1/2.
+  expect(siegeDays(addArmy(half, r, 'army-1', 'north', 'c', ['levy']), r, 'c', 'north')).toBe(35)
+  const full = withStaffed(atWar(), 'c', ['royal_palace', 'fortress'], [{}, { lowWage: 2000 }])
+  expect(siegeDays(addArmy(full, r, 'army-1', 'north', 'c', ['levy']), r, 'c', 'north')).toBe(60)
+  const empty = withStaffed(atWar(), 'c', ['royal_palace', 'fortress'], [])
+  expect(siegeDays(addArmy(empty, r, 'army-1', 'north', 'c', ['levy']), r, 'c', 'north')).toBe(10)
 })

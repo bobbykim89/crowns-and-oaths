@@ -118,7 +118,7 @@ export function shipMove(state: GameState, rules: GameRules, country: string): C
   const heavy: ShipType = hasUnlock(state, country, 'ship.galleon') ? 'galleon' : 'carrack'
   const type: ShipType = caravels >= heavies + 1 ? heavy : 'caravel'
   const total = SHIP_TYPES.reduce((sum, t) => sum + targetOf(state, port, t), 0)
-  if (total >= portCapacity(state, rules, country)) return null
+  if (total >= portCapacity(state, rules, country, port)) return null
   const upkeep = navySpending(state, rules, country) + warshipGold(state, rules, country, type)
   if (upkeep > navyBudget(state, rules, country)) return null
   const cost = orderCost(rules, country, type, true)

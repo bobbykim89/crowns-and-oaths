@@ -1,8 +1,15 @@
-import { JOB_CLASSES, type ClassId, type JobClass } from './economy-rules'
+import {
+  JOB_CLASSES,
+  type BuildingEffects,
+  type BuildingRules,
+  type ClassId,
+  type JobClass,
+} from './economy-rules'
 import { outsideEconomy, type ProvinceState } from './economy-state'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { heritageBonus } from './heritage-rules'
+import { buildingWorks } from './ownership'
 
 // Social classes (Phase 17a). A province keeps its people, its slaves and each building's staff; the classes
 // are worked out from them, never stored: nobles are a share of the free people, low-wage, middle and elite
@@ -58,6 +65,85 @@ export function classesOf(rules: GameRules, here: ProvinceState): Classes {
     elites,
     nobles,
   }
+}
+
+/**
+ * `effects` at `staffing`: every amount × staffing, merchants rounded down, and a port, a shipyard or a
+ * military port working at any staffing above none.
+ */
+export function staffedEffects(effects: BuildingEffects, staffing: Fixed): BuildingEffects {
+  if (staffing >= ONE) return effects
+  const s = (n: Fixed) => mul(n, staffing)
+  const on = staffing > 0
+  return {
+    taxBonus: s(effects.taxBonus),
+    corruptionCut: s(effects.corruptionCut),
+    foodBonus: s(effects.foodBonus),
+    foodPerDay: s(effects.foodPerDay),
+    mineralsBonus: s(effects.mineralsBonus),
+    mineralsPerDay: s(effects.mineralsPerDay),
+    coalPerDay: s(effects.coalPerDay),
+    luxuriesPerDay: s(effects.luxuriesPerDay),
+    localStability: s(effects.localStability),
+    researchPerDay: s(effects.researchPerDay),
+    workshop: effects.workshop && {
+      mineralsPerDay: s(effects.workshop.mineralsPerDay),
+      goodsPerDay: s(effects.workshop.goodsPerDay),
+      equipmentPerDay: s(effects.workshop.equipmentPerDay),
+    },
+    merchants: Math.floor((effects.merchants * Math.max(0, staffing)) / ONE),
+    tariffBonus: s(effects.tariffBonus),
+    growthBonus: s(effects.growthBonus),
+    port: effects.port && on,
+    shipyard: effects.shipyard && on,
+    militaryPort: effects.militaryPort && on,
+    trainingCut: {
+      infantry: s(effects.trainingCut.infantry),
+      cavalry: s(effects.trainingCut.cavalry),
+    },
+    fortress: effects.fortress && { defense: s(effects.fortress.defense) },
+    hiringBonus: s(effects.hiringBonus),
+  }
+}
+
+/**
+ * The buildings in `province` whose effects apply there (a capital-only one only in the capital), in build
+ * order, each with its index and staffing.
+ */
+export function workingBuildings(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+): readonly { building: BuildingRules; index: number; staffing: Fixed }[] {
+  const here = state.provinces[province]
+  if (!here) return []
+  const working: { building: BuildingRules; index: number; staffing: Fixed }[] = []
+  here.buildings.forEach((id, index) => {
+    const building = rules.buildings.find((b) => b.id === id)
+    if (!building || !buildingWorks(state, building, province)) return
+    working.push({ building, index, staffing: staffingOf(rules, here, index) })
+  })
+  return working
+}
+
+/** Whether a working building in `province` with any staff is a trading port, a shipyard or a military port. */
+export function worksAs(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  effect: 'port' | 'shipyard' | 'militaryPort',
+): boolean {
+  // Called often by the navy: the effect first, then where it works and its staff.
+  const here = state.provinces[province]
+  if (!here) return false
+  return here.buildings.some((id, index) => {
+    const building = rules.buildings.find((b) => b.id === id)
+    return (
+      building?.effects[effect] === true &&
+      buildingWorks(state, building, province) &&
+      staffingOf(rules, here, index) > 0
+    )
+  })
 }
 
 /** `building`'s every job filled: its low-wage jobs by up to `slavesFree` slaves first, then free people. */

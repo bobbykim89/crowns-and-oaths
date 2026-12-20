@@ -558,8 +558,8 @@ export function startingProvinces(rules: GameRules): Record<string, ProvinceStat
   )
 }
 
-/** The province with every building's jobs filled from its people, slaves first for low-wage jobs. */
-function fullyStaffed(rules: GameRules, here: ProvinceState): ProvinceState {
+/** `here` with every building's jobs filled (low-wage by its slaves first), as far as its people go. */
+export function fullyStaffed(rules: GameRules, here: ProvinceState): ProvinceState {
   let slaves = here.slaves
   const staff = here.buildings.map((id) => {
     const s = fullStaff(rules, id, slaves)

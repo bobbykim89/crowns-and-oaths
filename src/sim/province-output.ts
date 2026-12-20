@@ -10,10 +10,10 @@ import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
 import { factionBonus, provinceFactionBonus } from './meters'
 import { luxuryTaxBonus, stabilityModifier } from './stability'
-import { buildingWorks, isCore } from './ownership'
+import { isCore } from './ownership'
 import { effectsIn } from './research'
 import { freePeople, slaveShare } from './slaves'
-import { classTax } from './classes'
+import { classTax, staffedEffects, workingBuildings } from './classes'
 import { isActive } from './trade'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
@@ -97,12 +97,17 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const factionTax = factionBonus(state, rules, ownerId, 'tax')
   const coal = coalProduction(state, rules, ownerId)
   const difficulty = difficultyProduction(state, rules, ownerId)
-  /** Production x (1 + stability's modifier + the ruler's bonus + slave labor + the faction's + coal), the last step. */
+  /** Production x (1 + stability's modifier + the ruler's bonus + the faction's + coal), the last step. */
   const throughput = (amount: Fixed) =>
-    mul(amount, ONE + mod + ruler.production + labor + factionProduction + coal)
+    mul(amount, ONE + mod + ruler.production + factionProduction + coal)
   /** What it makes: the throughput, with the difficulty's change for the player. */
   const worked = (amount: Fixed) =>
-    mul(amount, ONE + mod + ruler.production + labor + factionProduction + coal + difficulty)
+    mul(amount, ONE + mod + ruler.production + factionProduction + coal + difficulty)
+  /**
+   * What it makes of its base output (what it makes with no building's help): `worked`, and its slaves' labor
+   * on top. Slaves in its buildings are their staff, so labor raises only this.
+   */
+  const workedBase = (amount: Fixed) => worked(amount) + mul(amount, labor)
 
   // Building effects, each overlaid with its terrain's replacements, summed by kind.
   let taxBonus = 0
@@ -117,11 +122,10 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const workshop = { minerals: 0, goods: 0, equipment: 0 }
   const cuts: Fixed[] = []
   for (const id of here.buildings) {
-    const building = rules.buildings.find((b) => b.id === id)
-    if (!building) continue
-    upkeepPerMonth += building.upkeepPerMonth
-    if (!buildingWorks(state, building, key)) continue
-    const e: BuildingEffects = effectsIn(state, rules, building, province)
+    upkeepPerMonth += rules.buildings.find((b) => b.id === id)?.upkeepPerMonth ?? 0
+  }
+  for (const { building, staffing } of workingBuildings(state, rules, key)) {
+    const e: BuildingEffects = staffedEffects(effectsIn(state, rules, building, province), staffing)
     taxBonus += e.taxBonus
     foodBonus += e.foodBonus
     foodPerDay += e.foodPerDay
@@ -195,15 +199,18 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const afterBuildings = mul(afterTerrain, ONE + foodBonus)
   const afterHarvest = mul(afterBuildings, ONE + harvestBonus)
   const afterEvents = mul(afterHarvest, ONE + modifier('farming'))
-  const farming = worked(afterEvents + foodPerDay)
+  // Farming with no building's bonus or food: the base output slaves' labor raises.
+  const baseFarming = mul(mul(afterTerrain, ONE + harvestBonus), ONE + modifier('farming'))
+  const slaveFarming = mul(baseFarming, labor)
+  const farming = worked(afterEvents + foodPerDay) + slaveFarming
   const rulerFarming = mul(afterEvents + foodPerDay, ruler.production)
-  const slaveFarming = mul(afterEvents + foodPerDay, labor)
   const factionFarming = mul(afterEvents + foodPerDay, factionProduction)
   const coalFarming = mul(afterEvents + foodPerDay, coal)
   const difficultyFarming = mul(afterEvents + foodPerDay, difficulty)
 
+  const baseMinerals = economy.minerals.perInfrastructure * level
   const minerals = province.features.includes('minerals')
-    ? worked(mul(economy.minerals.perInfrastructure * level, ONE + mineralsBonus) + mineralsPerDay)
+    ? worked(mul(baseMinerals, ONE + mineralsBonus) + mineralsPerDay) + mul(baseMinerals, labor)
     : 0
 
   return {
@@ -214,7 +221,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     eaten: eatenBy(here.population, rules),
     minerals,
     coal: province.features.includes('coal') ? worked(coalPerDay) : 0,
-    goods: worked(economy.goods.perInfrastructure * level),
+    goods: workedBase(economy.goods.perInfrastructure * level),
     workshops,
     workshop: {
       // What the workshops use: difficulty changes what they make, not what they need.

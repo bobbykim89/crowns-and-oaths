@@ -1,4 +1,4 @@
-import { EMPTY_STAFF } from './classes'
+import { EMPTY_STAFF, type Staff } from './classes'
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import { fromDayNumber, type Calendar } from './calendar'
 import type {
@@ -15,6 +15,7 @@ import type {
   PendingEvent,
   ProvinceState,
 } from './economy-state'
+import { fullyStaffed } from './economy-state'
 import type { Treaty } from './diplomacy'
 import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
@@ -1343,6 +1344,40 @@ export function normal(state: GameState): GameState {
 /** `key` with these buildings, each with no staff (the test world's buildings need none unless given jobs). */
 export function withBuildings(state: GameState, key: string, buildings: string[]): GameState {
   return editProvince(state, key, { buildings, staff: buildings.map(() => EMPTY_STAFF) })
+}
+
+/** The test world with `jobs` given to the buildings named (the rest keep none). */
+export function withJobs(
+  jobs: Readonly<Record<string, Partial<Record<JobClass, number>>>>,
+): GameRules {
+  return withRules((r) => {
+    r.buildings = r.buildings.map((b) =>
+      jobs[b.id] ? { ...b, jobs: { lowWage: 0, middle: 0, elites: 0, ...jobs[b.id] } } : b,
+    )
+  })
+}
+
+/** `key` with these buildings, each with the staff given (none where the list is short). */
+export function withStaffed(
+  state: GameState,
+  key: string,
+  buildings: string[],
+  staff: readonly Partial<Staff>[],
+): GameState {
+  return editProvince(state, key, {
+    buildings,
+    staff: buildings.map((_, i) => ({ ...EMPTY_STAFF, ...staff[i] })),
+  })
+}
+
+/** `key` with these buildings, every job filled as far as its people go (low-wage by its slaves first). */
+export function withWorkingBuildings(
+  state: GameState,
+  rules: GameRules,
+  key: string,
+  buildings: string[],
+): GameState {
+  return editProvince(state, key, fullyStaffed(rules, { ...state.provinces[key]!, buildings }))
 }
 
 /** `key` with a shipyard added to its buildings. */

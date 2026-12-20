@@ -16,6 +16,8 @@ import {
   withResearchBonuses,
   withRules,
   withTreaty,
+  withJobs,
+  withStaffed,
 } from './test-rules'
 import {
   fitMerchants,
@@ -400,4 +402,12 @@ test("Trade Contracts raise a route's capacity", () => {
   // The partner's research doesn't count.
   const theirs = withResearchBonuses(g, 'south', { 'trade.capacity': percent(10) })
   expect(monthlyCapacity(theirs, rules, route)).toBe(monthlyCapacity(g, rules, route))
+})
+
+test("half a merchant guild's merchants, rounded down", () => {
+  const r = withJobs({ merchant_guild: { middle: 1000 }, trading_port: { lowWage: 1000 } })
+  const s = withStaffed(game(r), 'a', ['royal_palace', 'merchant_guild'], [{}, { middle: 500 }])
+  const both = withStaffed(s, 'e', ['trading_port'], [{ lowWage: 500 }])
+  // The guild's 2 at half: 1; the port's 1 at half: 0.
+  expect(merchantsOf(both, r, 'north').total).toBe(1)
 })

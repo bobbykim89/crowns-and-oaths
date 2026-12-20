@@ -23,6 +23,7 @@ import {
   testRules,
   withAdvisor,
   withBuildings,
+  withWorkingBuildings,
   withModifier,
   withProvince,
   withRules,
@@ -779,7 +780,7 @@ test('the gold tooltip shows Raids and Pirates', () => {
 const seirone = (key: string, buildings: string[], finished: string[] = []) => {
   const start = newGame(base, 1)
   const here = start.provinces[key]!
-  const built = withProvince(start, key, { buildings: [...here.buildings, ...buildings] })
+  const built = withWorkingBuildings(start, base, key, [...here.buildings, ...buildings])
   return withFinishedResearch(built, base, 'seirone', finished)
 }
 const produced = (g: GameState, key: string, id: string) =>
@@ -845,7 +846,7 @@ test("the gold tooltip's month has a Research boost line", () => {
 
 test("a fortress siege's line names the research that sets its days", () => {
   // Aidmir besieges Seirone's Koskenmaa, given a fortress; Seirone has Fortification I.
-  const start = withBuildings(newGame(base, 1, 'seirone'), 'koskenmaa', ['fortress'])
+  const start = withWorkingBuildings(newGame(base, 1, 'seirone'), base, 'koskenmaa', ['fortress'])
   const view = (g: GameState) => provinceEconomyView(g, base, 'koskenmaa', text, 'seirone')!
   const besieged = withProvince(start, 'koskenmaa', { siege: { country: 'aidmir', days: 3 } })
   expect(view(besieged).siegeResearch).toEqual([])
@@ -870,7 +871,9 @@ test('a fortress only its terrain gives still names its research on the siege li
         : b,
     ),
   }
-  const start = withBuildings(newGame(modded, 1, 'seirone'), 'koskenmaa', ['fortress'])
+  const start = withWorkingBuildings(newGame(modded, 1, 'seirone'), modded, 'koskenmaa', [
+    'fortress',
+  ])
   const besieged = withProvince(start, 'koskenmaa', { siege: { country: 'aidmir', days: 3 } })
   const walls = withFinishedResearch(besieged, modded, 'seirone', ['fortification_1'])
   const view = provinceEconomyView(walls, modded, 'koskenmaa', text, 'seirone')!

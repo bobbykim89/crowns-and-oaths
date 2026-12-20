@@ -20,6 +20,7 @@ import {
   routeNeed,
   withFleets,
   type Fleet,
+  hasBuilding,
 } from './navy'
 import { mul, ONE, percent, ratio, roundDiv } from './fixed'
 import { treaty, withHarbour, withResearchBonuses, withSouthPort, withTreaty } from './test-rules'
@@ -37,6 +38,8 @@ import {
   withProvince,
   withHeritage,
   withShipyard,
+  withJobs,
+  withStaffed,
 } from './test-rules'
 
 const rules = testRules()
@@ -939,8 +942,8 @@ test('Shipwright Guilds shorten a new order, and a cancelled one refunds by its 
 
 test("Naval Docks raise the port's capacity", () => {
   const s = withResearchBonuses(port(), 'north', { 'militaryPort.capacity': fixed(5) })
-  expect(portCapacity(s, rules, 'north')).toBe(30)
-  expect(portCapacity(s, rules, 'south')).toBe(25)
+  expect(portCapacity(s, rules, 'north', 'e')).toBe(30)
+  expect(portCapacity(s, rules, 'south', 'e')).toBe(25)
   // The warship target may go to 30 now, and no further.
   const target = (count: number): Command => ({
     type: 'setShipTarget',
@@ -1013,4 +1016,19 @@ test('Island Nation: replacements pay the cut price and a cancelled order refund
   const gold = north(queued).stock.gold
   const cancelled = apply(queued, { type: 'cancelShip', order: queued.navy.orders[1]!.id }, island)
   expect(north(cancelled).stock.gold - gold).toBe(fixed(18))
+})
+
+test('a half-staffed military port holds 12 warships', () => {
+  const r = withJobs({ military_port: { middle: 1000 } })
+  const s = withStaffed(start(r), 'e', ['shipyard', 'military_port'], [{}, { middle: 500 }])
+  // 25 x 1/2, rounded down.
+  expect(portCapacity(s, r, 'north', 'e')).toBe(12)
+})
+
+test("an unstaffed shipyard can't build; one with a single worker can", () => {
+  const r = withJobs({ shipyard: { lowWage: 1000 } })
+  const empty = withStaffed(start(r), 'e', ['shipyard'], [])
+  expect(hasBuilding(empty, r, 'e', 'shipyard')).toBe(false)
+  const one = withStaffed(start(r), 'e', ['shipyard'], [{ lowWage: 1 }])
+  expect(hasBuilding(one, r, 'e', 'shipyard')).toBe(true)
 })

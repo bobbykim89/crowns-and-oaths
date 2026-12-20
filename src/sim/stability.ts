@@ -11,7 +11,8 @@ import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { factionBonus, provinceFactionBonus } from './meters'
 import { modifierTotal, nextFirst } from './modifiers'
-import { buildingWorks, isCore } from './ownership'
+import { isCore } from './ownership'
+import { staffedEffects, workingBuildings } from './classes'
 import { effectsIn } from './research'
 
 // Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
@@ -132,10 +133,11 @@ export function localCauses(
   const province = rules.provinces.find((p) => p.key === key)!
   const here = state.provinces[key]!
   let buildings = 0
-  for (const id of here.buildings) {
-    const building = rules.buildings.find((b) => b.id === id)
-    if (!building || !buildingWorks(state, building, key)) continue
-    buildings += effectsIn(state, rules, building, province).localStability
+  for (const { building, staffing } of workingBuildings(state, rules, key)) {
+    buildings += staffedEffects(
+      effectsIn(state, rules, building, province),
+      staffing,
+    ).localStability
   }
   const owner = here.owner === null ? undefined : state.countries[here.owner]
   return {

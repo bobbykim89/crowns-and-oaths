@@ -6,7 +6,8 @@ import type { GameRules, GameState } from './game'
 import { factionBonus } from './meters'
 import { heritageBonus } from './heritage-rules'
 import { shipOf, type ShipType } from './navy-rules'
-import { buildingWorks, controllerOf, ownedBy } from './ownership'
+import { controllerOf, ownedBy } from './ownership'
+import { staffedEffects, staffingOf, workingBuildings } from './classes'
 import {
   efficiencyStat,
   EFFICIENCY_EFFECTS,
@@ -137,24 +138,26 @@ export function effectsIn(
 
 /**
  * The fortress in `province` (its best, by defense, through its terrain's overlay) with its controller's
- * efficiency: the occupier's when occupied, else the owner's. Null without one.
+ * efficiency (the occupier's when occupied, else the owner's) and its staffing. Null without one.
  */
 export function fortressIn(
   state: GameState,
   rules: GameRules,
   province: string,
-): { defense: Fixed; efficiency: Fixed } | null {
-  let best: { defense: Fixed; efficiency: Fixed } | null = null
+): { defense: Fixed; efficiency: Fixed; staffing: Fixed } | null {
+  let best: { defense: Fixed; efficiency: Fixed; staffing: Fixed } | null = null
   const controller = controllerOf(state, province)
+  const here = state.provinces[province]
   const terrain = rules.provinces.find((p) => p.key === province)?.terrain
-  for (const id of state.provinces[province]?.buildings ?? []) {
+  for (const [index, id] of (here?.buildings ?? []).entries()) {
     const building = rules.buildings.find((b) => b.id === id)
     if (!building) continue
     const effects = { ...building.effects, ...(terrain ? building.inTerrain[terrain] : undefined) }
     if (!effects.fortress) continue
     const efficiency = researchBonus(state, rules, controller, efficiencyStat(building.id))
-    const defense = withEfficiency(effects, efficiency).fortress!.defense
-    if (best === null || defense > best.defense) best = { defense, efficiency }
+    const staffing = staffingOf(rules, here!, index)
+    const defense = staffedEffects(withEfficiency(effects, efficiency), staffing).fortress!.defense
+    if (best === null || defense > best.defense) best = { defense, efficiency, staffing }
   }
   return best
 }
@@ -208,14 +211,15 @@ export function researchPoints(
   for (const province of ownedBy(state, rules, country)) {
     const here = state.provinces[province.key]!
     if (outsideEconomy(here)) continue
-    for (const id of here.buildings) {
-      const building = rules.buildings.find((b) => b.id === id)
-      if (!building) continue
+    for (const { building, staffing } of workingBuildings(state, rules, province.key)) {
       // Only a building whose data gives research can: efficiency scales what is there.
       const own =
         building.inTerrain[province.terrain]?.researchPerDay ?? building.effects.researchPerDay
-      if (!own || !buildingWorks(state, building, province.key)) continue
-      const amount = effectsIn(state, rules, building, province).researchPerDay
+      if (!own) continue
+      const amount = staffedEffects(
+        effectsIn(state, rules, building, province),
+        staffing,
+      ).researchPerDay
       if (!amount) continue
       if (building.where.capital) palace += amount
       else raw.push({ province: province.key, amount })
