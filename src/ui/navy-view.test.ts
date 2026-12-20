@@ -55,11 +55,11 @@ test("the Navy panel's merchant line says how much sea trade the cargo moves", (
       ...g.trade,
       routes: [route, { ...route, id: 'route-8' }, { ...route, id: 'route-9' }],
     },
-    navy: { ...g.navy, merchant: { [player]: { caravel: 2 * need, carrack: 0 } } },
+    navy: { ...g.navy, merchant: { [player]: { caravel: 2 * need, carrack: 0, galleon: 0 } } },
   }
   expect(navyPanelView(three, rules, text, player).merchant).toEqual({
     cargo: `Cargo ${2 * need} of ${3 * need} needed · trade 67%`,
-    ships: `Caravels ${2 * need} · Carracks 0`,
+    ships: `Caravels ${2 * need} · Carracks 0 · Galleons 0`,
     transports: null,
   })
   expect(navyPanelView(start(), rules, text, player).merchant.cargo).toBe(
@@ -92,6 +92,7 @@ test('the shipyard greys a galley without a military port', () => {
     ['caravel', null],
     ['carrack', null],
     ['galley', 'Needs a military port here'],
+    ['galleon', null],
   ])
   expect(view.build[0]!.label).toBe('Caravel: 20 gold, 10 goods, 90 days')
   // A galley is a warship from the start: its crew and equipment are paid with the order.
@@ -107,15 +108,18 @@ test('the military port counts its warships and greys a refit when full', () => 
   expect(view.refit.map((r) => r.label)).toEqual([
     'Refit a cargo caravel as a warship: 100 crew, 5 equipment, 30 days',
     'Refit a cargo carrack as a warship: 250 crew, 15 equipment, 30 days',
+    'Refit a cargo galleon as a warship: 200 crew, 10 equipment, 30 days',
   ])
   expect(view.refit.map((r) => [r.ship, r.refusal])).toEqual([
     ['caravel', 'The port is full (25 of 25)'],
     ['carrack', 'No cargo carrack to refit'],
+    ['galleon', 'No cargo galleon to refit'],
   ])
   expect(view.targets).toEqual([
     { ship: 'caravel', count: 0, more: null },
     { ship: 'carrack', count: 0, more: null },
     { ship: 'galley', count: 0, more: null },
+    { ship: 'galleon', count: 0, more: null },
   ])
   expect(view.waiting).toBeNull()
   expect(militaryPortView(g, rules, text, player, 'leon')).toBeNull()

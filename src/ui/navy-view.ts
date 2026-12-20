@@ -14,6 +14,10 @@ import {
   portWarships,
   refitCost,
   SHIP_TYPES,
+  CARGO_SHIP_TYPES,
+  cargoUpkeepIn,
+  noCargo,
+  type CargoShipType,
   shipOf,
   toNumber,
   warshipGold,
@@ -82,7 +86,7 @@ export interface ShipyardView {
 }
 
 export interface MilitaryPortView {
-  refit: readonly { ship: 'caravel' | 'carrack'; label: string; refusal: string | null }[]
+  refit: readonly { ship: CargoShipType; label: string; refusal: string | null }[]
   /** "Warships 4 of 25" */
   warships: string
   /** The research in its capacity and refits: "Naval Docks I: Military port capacity +5". */
@@ -173,7 +177,7 @@ export function navyPanelView(
   player: string,
 ): NavyPanelView {
   const { t } = text
-  const merchant = game.navy.merchant[player] ?? { caravel: 0, carrack: 0 }
+  const merchant = game.navy.merchant[player] ?? noCargo()
   const need = cargoNeed(game, rules, player)
   const cargo = cargoOf(game, rules, player)
   const away = cargoAway(game, rules, player)
@@ -186,9 +190,7 @@ export function navyPanelView(
       food += shipOf(rules, ship.type).upkeep.food
     }
   }
-  const cargoGold =
-    merchant.caravel * (shipOf(rules, 'caravel').cargoUpkeep ?? 0) +
-    merchant.carrack * (shipOf(rules, 'carrack').cargoUpkeep ?? 0)
+  const cargoGold = cargoUpkeepIn(rules, merchant)
   const hired = game.navy.admirals[player] ?? []
   const salaries = hired.reduce((sum, a) => sum + admiralSalary(rules, a), 0)
   const costs = {
@@ -210,6 +212,7 @@ export function navyPanelView(
       ships: t(UI_TEXT.navyMerchantShips, {
         caravels: merchant.caravel,
         carracks: merchant.carrack,
+        galleons: merchant.galleon,
       }),
       transports: away === 0 ? null : t(UI_TEXT.navyTransportsAway, { cargo: away }),
     },
@@ -307,7 +310,7 @@ export function militaryPortView(
   const targets = game.navy.targets[province]
   const waiting = game.navy.waiting[province] ?? null
   return {
-    refit: (['caravel', 'carrack'] as const).map((ship) => ({
+    refit: CARGO_SHIP_TYPES.map((ship) => ({
       ship,
       label: t(UI_TEXT.navyRefit, {
         ship: t(shipLowerKey(ship)),

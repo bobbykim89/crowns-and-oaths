@@ -59,6 +59,7 @@ const STAT_TEXT: Readonly<Record<string, string>> = {
 /** The text of each unlock. */
 const UNLOCK_TEXT: Readonly<Record<ResearchUnlock, string>> = {
   'heir.daughter': UI_TEXT.researchUnlockHeirDaughter,
+  'ship.galleon': UI_TEXT.researchUnlockShipGalleon,
 }
 
 /** A project's name: a line's level as "Crop Rotation II", a single project's own name. */

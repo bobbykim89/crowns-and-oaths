@@ -2055,7 +2055,7 @@ test("from the default start Seirone's routes to the Saltmere's ports go by sea"
   for (const partner of ['dagoria', 'sarga', 'white_mountain', 'ipiron']) {
     expect([partner, routePath(g, rules, 'seirone', partner)]).toEqual([partner, 'sea'])
   }
-  expect(g.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+  expect(g.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
 })
 
 test("Seirone's route to Dagoria sails Saltmere zones", () => {
@@ -2134,7 +2134,7 @@ test('ledgers add up with ships building and fleets sailing', () => {
   // The refitted caravel formed a second fleet, the new one replaced it in the merchant fleet, and both
   // fleets sailed.
   expect(fleetsOf(s, 'seirone')).toHaveLength(2)
-  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
   expect(sailed.size).toBe(2)
   expect(s.countries.seirone!.lastMonth!.gold.navy).toBeLessThan(0)
 })
@@ -2300,7 +2300,7 @@ function missionYears(
   }
   if (landings) {
     // Cargo enough for the pirates to sink and still carry the army.
-    const merchant = { ...s.navy.merchant, seirone: { caravel: 30, carrack: 0 } }
+    const merchant = { ...s.navy.merchant, seirone: { caravel: 30, carrack: 0, galleon: 0 } }
     s = { ...s, navy: { ...s.navy, merchant } }
     land()
   }
@@ -2396,11 +2396,11 @@ test("Seirone lands half of Army 1 on Aidmir's Saltmere shore in a war", () => {
   const r = applyCommand(s, rules, 'seirone', { type: 'landArmy', army, to: 'quinara' })
   if (!r.ok) throw new Error(r.refusal.reason)
   s = r.state
-  expect(s.navy.merchant.seirone).toEqual({ caravel: 1, carrack: 0 })
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 1, carrack: 0, galleon: 0 })
   for (let d = 0; d < 14; d++) s = advanceDay(s, rules)
   expect(s.military.armies[army]!.province).toBe('quinara')
   for (let d = 0; d < 14; d++) s = advanceDay(s, rules)
-  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0 })
+  expect(s.navy.merchant.seirone).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
 })
 
 test('a landing on the Saltmere is refused for the whole Army 1 with what it needs', () => {
@@ -3390,4 +3390,27 @@ test('Seirone can buy coal from Dagoria: a federation neighbour mines coal to se
   const bought =
     s.countries.seirone!.month.coal.trade + (s.countries.seirone!.lastMonth?.coal.trade ?? 0)
   expect(bought).toBeGreaterThan(0)
+})
+
+test('the Galleon has its Phase 16 stats', () => {
+  const { rules } = content()
+  const galleon = shipOf(rules, 'galleon')
+  expect([galleon.attack, galleon.defense, galleon.hull, galleon.speed, galleon.morale]).toEqual([
+    fixed(8),
+    fixed(4),
+    fixed(35),
+    6,
+    fixed(3),
+  ])
+  expect([galleon.cost, galleon.crew, galleon.equipment, galleon.upkeep]).toEqual([
+    { gold: fixed(40), goods: fixed(20), days: 120 },
+    fixed(200),
+    fixed(10),
+    { gold: fixed(1), food: fixed(0.4) },
+  ])
+  expect([galleon.cargoUpkeep, galleon.cargo, galleon.deepWater]).toEqual([fixed(0.2), 1, true])
+  expect([galleon.attackBonus, galleon.unlock]).toEqual([percent(100), 'ship.galleon'])
+  for (const type of ['caravel', 'carrack', 'galley'] as const) {
+    expect([shipOf(rules, type).attackBonus, shipOf(rules, type).unlock]).toEqual([0, null])
+  }
 })

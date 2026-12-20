@@ -78,7 +78,10 @@ test('an army too big for its transports splits', () => {
 
 test('a one-regiment army too big stands', () => {
   const s = war('e', 1)
-  const bare = { ...s, navy: { ...s.navy, merchant: { north: { caravel: 0, carrack: 0 } } } }
+  const bare = {
+    ...s,
+    navy: { ...s.navy, merchant: { north: { caravel: 0, carrack: 0, galleon: 0 } } },
+  }
   expect(landing(bare)).toBeUndefined()
   // Nor does a bigger one split when not one regiment would fit.
   const big = { ...bare, military: war('e', 3).military }

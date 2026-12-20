@@ -21,7 +21,14 @@ import {
 import { transportsHomeDay } from './landings-day'
 import { controllerOf } from './ownership'
 import { findSeaPath, zoneDays } from './sea-paths'
-import { shipOf, SHIP_TYPES } from './navy-rules'
+import {
+  cargoUpkeepIn,
+  isCargoType,
+  noCargo,
+  shipOf,
+  SHIP_TYPES,
+  type CargoShipType,
+} from './navy-rules'
 import {
   cancelOrder,
   costProblem,
@@ -51,10 +58,11 @@ function finish(state: GameState, rules: GameRules, order: ShipOrder): GameState
     ...state,
     navy: { ...state.navy, orders: state.navy.orders.filter((o) => o.id !== order.id) },
   }
-  const cargo = order.type !== 'galley' && !order.replacement
+  const cargo = isCargoType(order.type) && !order.replacement
   if (cargo) {
-    const fleet = s.navy.merchant[order.country] ?? { caravel: 0, carrack: 0 }
-    const merchant = { ...fleet, [order.type]: fleet[order.type as 'caravel' | 'carrack'] + 1 }
+    const fleet = s.navy.merchant[order.country] ?? noCargo()
+    const type = order.type as CargoShipType
+    const merchant = { ...fleet, [type]: fleet[type] + 1 }
     s = { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [order.country]: merchant } } }
   } else {
     s = dockWarship(s, rules, order.country, order.province, order.type)
@@ -115,8 +123,8 @@ export function refitDay(state: GameState, rules: GameRules): GameState {
     if (here?.owner !== refit.country) {
       s = charge(s, refit.country, 'manpower', 'crews', -refit.paid.manpower)
       s = charge(s, refit.country, 'equipment', 'refits', -refit.paid.equipment)
-      const fleet = s.navy.merchant[refit.country] ?? { caravel: 0, carrack: 0 }
-      const type = refit.type as 'caravel' | 'carrack'
+      const fleet = s.navy.merchant[refit.country] ?? noCargo()
+      const type = refit.type as CargoShipType
       const merchant = {
         ...s.navy.merchant,
         [refit.country]: { ...fleet, [type]: fleet[type] + 1 },
@@ -146,9 +154,7 @@ export function refitDay(state: GameState, rules: GameRules): GameState {
 export function merchantUpkeepDay(state: GameState, rules: GameRules): GameState {
   let s = state
   for (const [country, fleet] of Object.entries(state.navy.merchant)) {
-    const monthly =
-      fleet.caravel * (shipOf(rules, 'caravel').cargoUpkeep ?? 0) +
-      fleet.carrack * (shipOf(rules, 'carrack').cargoUpkeep ?? 0)
+    const monthly = cargoUpkeepIn(rules, fleet)
     s = charge(s, country, 'gold', 'merchantFleet', roundDiv(monthly, 30))
   }
   return s

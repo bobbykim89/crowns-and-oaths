@@ -212,14 +212,17 @@ function seaRoute(relationship = 20): GameState {
 }
 const withCargo = (s: GameState, country: string, caravel: number, carrack = 0): GameState => ({
   ...s,
-  navy: { ...s.navy, merchant: { ...s.navy.merchant, [country]: { caravel, carrack } } },
+  navy: {
+    ...s.navy,
+    merchant: { ...s.navy.merchant, [country]: { caravel, carrack, galleon: 0 } },
+  },
 })
 const first = (s: GameState): Route => s.trade.routes[0]!
 
 test('every country with a trading port starts with 4 cargo caravels', () => {
   const s = newGame(harbour, 1, 'north')
-  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 0 })
-  expect(s.navy.merchant.east).toEqual({ caravel: 4, carrack: 0 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
+  expect(s.navy.merchant.east).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
   expect(s.navy.merchant.south).toBeUndefined()
   expect(cargoOf(withCargo(s, 'north', 3, 2), harbour, 'north')).toBe(7)
 })
@@ -286,7 +289,7 @@ test('a refit takes a cargo caravel, pays crew and equipment, and docks a warshi
   const s0 = port()
   const pool = north(s0).manpowerPool
   let s = apply(s0, { type: 'refitShip', province: 'e', ship: 'caravel' })
-  expect(s.navy.merchant.north).toEqual({ caravel: 3, carrack: 1 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 3, carrack: 1, galleon: 0 })
   expect(north(s).manpowerPool).toBe(pool - fixed(100))
   expect(north(s).month.manpower.crews).toBe(-fixed(100))
   expect(north(s).month.equipment.refits).toBe(-fixed(5))
@@ -346,11 +349,30 @@ test('decommissioning returns the ship to the merchant fleet and its crew to man
   const pool = north(s0).manpowerPool
   const carrack = fleet1(s0).ships[1]!
   const s = apply(s0, { type: 'decommissionShip', fleet: fleet1(s0).id, ship: carrack.id })
-  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 2 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 2, galleon: 0 })
   expect(north(s).manpowerPool).toBe(pool + fixed(250))
   expect(north(s).month.manpower.crews).toBe(fixed(250))
   expect(north(s).month.equipment.refits).toBe(0)
   expect(fleet1(s).ships.map((x) => x.type)).toEqual(['caravel'])
+})
+
+test('a galleon refitted, decommissioned or its refit cancelled stays a galleon', () => {
+  const s0 = port()
+  const withGalleon = {
+    ...s0,
+    navy: { ...s0.navy, merchant: { north: { caravel: 4, carrack: 1, galleon: 1 } } },
+  }
+  let s = apply(withGalleon, { type: 'refitShip', province: 'e', ship: 'galleon' })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1, galleon: 0 })
+  expect(s.navy.refits.map((r) => r.type)).toEqual(['galleon'])
+  // Its port lost before it is done: the cargo galleon comes back.
+  const lost = { ...s, provinces: { ...s.provinces, e: { ...s.provinces.e!, owner: 'south' } } }
+  expect(days(lost, 1).navy.merchant.north).toEqual({ caravel: 4, carrack: 1, galleon: 1 })
+  s = days(s, 30)
+  expect(fleet1(s).ships.map((x) => x.type)).toEqual(['galleon'])
+  const galleon = fleet1(s).ships[0]!
+  s = apply(s, { type: 'decommissionShip', fleet: fleet1(s).id, ship: galleon.id })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1, galleon: 1 })
 })
 
 test('a damaged ship decommissioned returns its crew in the share of its hull left', () => {
@@ -382,7 +404,7 @@ test('decommission needs a friendly port; a galley is scrapped instead', () => {
   const s = apply(s0, { type: 'scrapShip', fleet: f.id, ship: f.ships[1]!.id })
   expect(fleet1(s).ships.map((x) => x.type)).toEqual(['caravel'])
   expect(north(s).manpowerPool).toBe(pool + fixed(200))
-  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1, galleon: 0 })
   expect(refusal(atSea, { type: 'scrapShip', fleet: f.id, ship: f.ships[1]!.id })).toBe(
     'ui.navy.refusal.notInPort',
   )
@@ -644,7 +666,7 @@ const replacements = (s: GameState) => s.navy.orders.filter((o) => o.replacement
 
 test('a port below its target orders a replacement at its shipyard', () => {
   const s0 = targeted('galley', 1)
-  expect(s0.navy.targets.e).toEqual({ caravel: 0, carrack: 0, galley: 1 })
+  expect(s0.navy.targets.e).toEqual({ caravel: 0, carrack: 0, galley: 1, galleon: 0 })
   const pool = north(s0).manpowerPool
   const s = days(s0, 1)
   expect(replacements(s)).toHaveLength(1)
@@ -662,7 +684,7 @@ test('a replacement caravel is paid in full at the order and docks as a warship'
   expect(north(s).month.equipment.shipbuilding).toBe(-fixed(5))
   s = days(s, 90)
   expect(fleet1(s).ships.map((x) => [x.type, x.home])).toEqual([['caravel', 'e']])
-  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 4, carrack: 1, galleon: 0 })
   // At its target now: no more orders.
   expect(replacements(days(s, 5))).toHaveLength(0)
 })
@@ -713,7 +735,9 @@ test('a target is set only on the player own military port, within its room', ()
 
 /** The south-port map where south starts with a standing fleet of 2 caravels at c, played as north. */
 const standing = withSouthPort((r) => {
-  r.start.fleets = [{ country: 'south', port: 'c', ships: { caravel: 2, carrack: 0, galley: 0 } }]
+  r.start.fleets = [
+    { country: 'south', port: 'c', ships: { caravel: 2, carrack: 0, galley: 0, galleon: 0 } },
+  ]
 })
 const southFleet = (s: GameState) => fleetsOf(s, 'south')[0]!
 const stdays = (s: GameState, n: number) => days(s, n, standing)

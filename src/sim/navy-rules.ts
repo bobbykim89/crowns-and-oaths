@@ -1,5 +1,6 @@
 // The navy's rules: the sea zones fleets sail.
 import type { Fixed } from './fixed'
+import type { ResearchUnlock } from './research-rules'
 
 /** A sea zone as the rules see it. */
 export interface SeaZoneRules {
@@ -14,8 +15,25 @@ export interface SeaZoneRules {
   water: string
 }
 
-export const SHIP_TYPES = ['caravel', 'carrack', 'galley'] as const
+export const SHIP_TYPES = ['caravel', 'carrack', 'galley', 'galleon'] as const
 export type ShipType = (typeof SHIP_TYPES)[number]
+
+/** The ship types that sail as cargo in a merchant fleet, in the order cargo is borrowed and lost. */
+export const CARGO_SHIP_TYPES = ['caravel', 'carrack', 'galleon'] as const
+export type CargoShipType = (typeof CARGO_SHIP_TYPES)[number]
+
+/** How many cargo ships of each type: a merchant fleet, a landing's transports, ships sailing home. */
+export type CargoFleet = Readonly<Record<CargoShipType, number>>
+
+/** No cargo ships. */
+export function noCargo(): CargoFleet {
+  return { caravel: 0, carrack: 0, galleon: 0 }
+}
+
+/** Whether `type` is a cargo ship type. */
+export function isCargoType(type: string): type is CargoShipType {
+  return (CARGO_SHIP_TYPES as readonly string[]).includes(type)
+}
 
 /** A modifier to attack and defense, as ratios: +10% is 100_000. */
 export interface ShipTerrain {
@@ -48,6 +66,10 @@ export interface ShipRules {
   terrain: { coastal: ShipTerrain; deep: ShipTerrain }
   /** False: it can't enter deep zones. */
   deepWater: boolean
+  /** Added to its attack in battle, in the sum research percents join (the Galleon's gunpowder). */
+  attackBonus: Fixed
+  /** The research unlock it needs to be built, or null. */
+  unlock: ResearchUnlock | null
 }
 
 export interface NavyRules {
@@ -140,4 +162,26 @@ export function shipOf(rules: { navy: NavyRules }, type: ShipType): ShipRules {
   const ship = rules.navy.ships.find((s) => s.id === type)
   if (!ship) throw new Error(`no ship "${type}"`)
   return ship
+}
+
+/** The cargo `fleet` carries: each ship counted as many as its type carries. */
+export function cargoIn(rules: { navy: NavyRules }, fleet: CargoFleet): number {
+  return CARGO_SHIP_TYPES.reduce((sum, t) => sum + fleet[t] * shipOf(rules, t).cargo, 0)
+}
+
+/** A month's gold for `fleet` as cargo ships. */
+export function cargoUpkeepIn(rules: { navy: NavyRules }, fleet: CargoFleet): Fixed {
+  return CARGO_SHIP_TYPES.reduce(
+    (sum, t) => sum + fleet[t] * (shipOf(rules, t).cargoUpkeep ?? 0),
+    0,
+  )
+}
+
+/** `a` and `b` added, type by type. */
+export function addCargo(a: CargoFleet, b: CargoFleet): CargoFleet {
+  return {
+    caravel: a.caravel + b.caravel,
+    carrack: a.carrack + b.carrack,
+    galleon: a.galleon + b.galleon,
+  }
 }

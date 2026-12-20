@@ -42,6 +42,22 @@
       "cargo": 0,
       "terrain": { "coastal": { "attackPercent": 50 } },
       "deepWater": false
+    },
+    "galleon": {
+      "attack": 8,
+      "defense": 4,
+      "hull": 35,
+      "speed": 6,
+      "morale": 3,
+      "cost": { "gold": 40, "goods": 20, "days": 120 },
+      "crew": 200,
+      "equipment": 10,
+      "upkeep": { "gold": 1, "food": 0.4 },
+      "cargoUpkeep": 0.2,
+      "cargo": 1,
+      "deepWater": true,
+      "attackPercent": 100,
+      "unlock": "ship.galleon"
     }
   },
   "carrackRule": { "extraDamagePercent": 50 }

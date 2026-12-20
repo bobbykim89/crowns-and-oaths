@@ -71,13 +71,13 @@ test('a landing notice tells the player where the army landed', () => {
 test('the transports come home 21 days after landing', () => {
   const s0 = landed(start())
   const ashore = days(s0, 21)
-  expect(ashore.navy.merchant.north).toEqual({ caravel: 1, carrack: 0 })
+  expect(ashore.navy.merchant.north).toEqual({ caravel: 1, carrack: 0, galleon: 0 })
   expect(ashore.navy.returning).toEqual([
-    { country: 'north', caravel: 3, carrack: 0, day: s0.day + 41 },
+    { country: 'north', caravel: 3, carrack: 0, galleon: 0, day: s0.day + 41 },
   ])
-  expect(days(ashore, 20).navy.merchant.north).toEqual({ caravel: 1, carrack: 0 })
+  expect(days(ashore, 20).navy.merchant.north).toEqual({ caravel: 1, carrack: 0, galleon: 0 })
   const home = days(ashore, 21)
-  expect(home.navy.merchant.north).toEqual({ caravel: 4, carrack: 0 })
+  expect(home.navy.merchant.north).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
   expect(home.navy.returning).toEqual([])
 })
 
@@ -135,7 +135,7 @@ test('an army emptied at sea ends its landing and its transports come home', () 
   const s = days(hired, 6)
   expect(army(s)).toBeUndefined()
   expect(s.military.landings).toEqual({})
-  expect(days(s, 10).navy.merchant.north).toEqual({ caravel: 4, carrack: 0 })
+  expect(days(s, 10).navy.merchant.north).toEqual({ caravel: 4, carrack: 0, galleon: 0 })
 })
 
 test('an army that lands where a hostile army stands attacks it that day', () => {
@@ -160,9 +160,9 @@ function noPirates(state: GameState): GameState {
 test('each hostile ship in the zone sinks a transport a day, each taking 1,000 soldiers', () => {
   // The army enters north_deep on day 7; the pirates there strike the next day.
   const s0 = addPirateFleet(landed(start()), rules, 'north_deep', 2)
-  expect(transports(days(s0, 7))).toEqual({ caravel: 3, carrack: 0 })
+  expect(transports(days(s0, 7))).toEqual({ caravel: 3, carrack: 0, galleon: 0 })
   const s = days(s0, 8)
-  expect(transports(s)).toEqual({ caravel: 1, carrack: 0 })
+  expect(transports(s)).toEqual({ caravel: 1, carrack: 0, galleon: 0 })
   expect(soldiers(s).reduce((a, b) => a + b, 0)).toBe(fixed(1000))
 })
 
@@ -188,17 +188,29 @@ test('soldiers lost at sea are spread over the regiments by headcount', () => {
 
 test('caravels sink before carracks, a carrack taking 2,000 soldiers', () => {
   const s1 = start()
-  const s2 = { ...s1, navy: { ...s1.navy, merchant: { north: { caravel: 1, carrack: 1 } } } }
+  const s2 = {
+    ...s1,
+    navy: { ...s1.navy, merchant: { north: { caravel: 1, carrack: 1, galleon: 0 } } },
+  }
   const s0 = addPirateFleet(landed(s2), rules, 'north_deep', 1)
   const s = days(s0, 8)
-  expect(transports(s)).toEqual({ caravel: 0, carrack: 1 })
+  expect(transports(s)).toEqual({ caravel: 0, carrack: 1, galleon: 0 })
   expect(soldiers(s).reduce((a, b) => a + b, 0)).toBe(fixed(2000))
   expect(army(days(s, 1))).toBeUndefined()
 })
 
+test('sunk transports go caravels first and galleons last; galleons afloat sail home', () => {
+  const s1 = start()
+  const merchant = { north: { caravel: 0, carrack: 1, galleon: 1 } }
+  const s2 = { ...s1, navy: { ...s1.navy, merchant } }
+  const s8 = noPirates(days(addPirateFleet(landed(s2), rules, 'north_deep', 1), 8))
+  expect(transports(s8)).toEqual({ caravel: 0, carrack: 0, galleon: 1 })
+  expect(days(s8, 34).navy.merchant.north).toEqual({ caravel: 0, carrack: 0, galleon: 1 })
+})
+
 test('an enemy fleet at war intercepts too', () => {
   const s0 = addFleet(landed(start()), rules, 'fleet-9', 'south', 'north_deep', ['caravel'], 'c')
-  expect(transports(days(s0, 8))).toEqual({ caravel: 2, carrack: 0 })
+  expect(transports(days(s0, 8))).toEqual({ caravel: 2, carrack: 0, galleon: 0 })
 })
 
 test('an escort in the zone makes the transports wait for its battle', () => {
@@ -206,14 +218,14 @@ test('an escort in the zone makes the transports wait for its battle', () => {
   s = addPirateFleet(s, rules, 'north_deep', 2)
   s = addFleet(s, rules, 'fleet-5', 'north', 'north_deep', Array(5).fill('caravel'))
   s = day(s)
-  expect(transports(s)).toEqual({ caravel: 3, carrack: 0 })
+  expect(transports(s)).toEqual({ caravel: 3, carrack: 0, galleon: 0 })
   expect(landingOf(s, 'army-1')).toMatchObject({ at: 1, days: 0 })
   for (let i = 0; i < 30 && Object.values(s.navy.battles).length > 0; i++) {
     s = day(s)
     expect(landingOf(s, 'army-1')).toMatchObject({ at: 1, days: 0 })
   }
   expect(Object.values(s.navy.fleets).filter((f) => f.country === PIRATES)).toEqual([])
-  expect(transports(s)).toEqual({ caravel: 3, carrack: 0 })
+  expect(transports(s)).toEqual({ caravel: 3, carrack: 0, galleon: 0 })
   expect(army(days(s, 7))!.province).toBe('south_sea')
 })
 
@@ -240,8 +252,8 @@ test('an army whose transports are all sunk is lost with its commander', () => {
 
 test('only the transports afloat come home', () => {
   const s8 = noPirates(days(addPirateFleet(landed(start()), rules, 'north_deep', 1), 8))
-  expect(transports(s8)).toEqual({ caravel: 2, carrack: 0 })
-  expect(days(s8, 34).navy.merchant.north).toEqual({ caravel: 3, carrack: 0 })
+  expect(transports(s8)).toEqual({ caravel: 2, carrack: 0, galleon: 0 })
+  expect(days(s8, 34).navy.merchant.north).toEqual({ caravel: 3, carrack: 0, galleon: 0 })
 })
 
 test('the player hears how many transports sank and the soldiers lost', () => {
@@ -266,7 +278,7 @@ test('a retreating hostile fleet sinks nothing', () => {
       fleets: { ...s.navy.fleets, [pirates.id]: { ...pirates, retreating: true } },
     },
   }
-  expect(transports(days(s, 8))).toEqual({ caravel: 3, carrack: 0 })
+  expect(transports(days(s, 8))).toEqual({ caravel: 3, carrack: 0, galleon: 0 })
 })
 
 // The landing penalty.

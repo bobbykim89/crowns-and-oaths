@@ -109,7 +109,7 @@ test('a sea route says the cargo ships it needs, and the panel how much sea trad
       ...g.trade,
       routes: [route, { ...route, id: 'route-8' }, { ...route, id: 'route-9' }],
     },
-    navy: { ...g.navy, merchant: { [player]: { caravel: 2 * need, carrack: 0 } } },
+    navy: { ...g.navy, merchant: { [player]: { caravel: 2 * need, carrack: 0, galleon: 0 } } },
   }
   expect(view(three).cargo).toBe(`Cargo ${2 * need} of ${3 * need} needed: 67% of sea trade moves`)
 })

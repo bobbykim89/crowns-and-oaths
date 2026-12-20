@@ -41,7 +41,7 @@ export const RESEARCH_STATS: Readonly<Record<string, StatKind>> = {
 }
 
 /** Everything research can unlock. */
-export const RESEARCH_UNLOCKS = ['heir.daughter'] as const
+export const RESEARCH_UNLOCKS = ['heir.daughter', 'ship.galleon'] as const
 export type ResearchUnlock = (typeof RESEARCH_UNLOCKS)[number]
 
 /**

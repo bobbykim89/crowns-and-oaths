@@ -6,7 +6,7 @@ import type { GameRules, GameState } from './game'
 import { landingPenalty, type Landing } from './landings'
 import { armySoldiers, type Army } from './military'
 import { inNavalBattle } from './navy'
-import { shipOf } from './navy-rules'
+import { addCargo, CARGO_SHIP_TYPES, noCargo, shipOf, type CargoShipType } from './navy-rules'
 import { navalHostile } from './pirates'
 import { notify } from './succession'
 
@@ -20,11 +20,10 @@ const byNumber = (a: string, b: string) =>
 function endLanding(state: GameState, landing: Landing, day: number): GameState {
   const landings = { ...state.military.landings }
   delete landings[landing.id]
-  const { caravel, carrack } = landing.transports
-  const returning =
-    caravel + carrack > 0
-      ? [...state.navy.returning, { country: landing.country, caravel, carrack, day }]
-      : state.navy.returning
+  const afloat = CARGO_SHIP_TYPES.some((t) => landing.transports[t] > 0)
+  const returning = afloat
+    ? [...state.navy.returning, { country: landing.country, ...landing.transports, day }]
+    : state.navy.returning
   return {
     ...state,
     military: { ...state.military, landings },
@@ -103,7 +102,7 @@ function spreadLoss(army: Army, lost: Fixed, total: Fixed): Army['regiments'] {
 }
 
 /**
- * `count` of the landing's transports sunk, caravels first, each taking `soldiersPerCargo` soldiers per cargo
+ * `count` of the landing's transports sunk, in cargo order (caravels, then carracks, then galleons), each taking `soldiersPerCargo` soldiers per cargo
  * it carried, spread over the regiments by headcount. With no transport or no soldier left the army is lost,
  * its commander killed; transports still afloat sail home.
  */
@@ -115,17 +114,14 @@ function sinkTransports(
   count: number,
 ): GameState {
   const zone = landing.zones[landing.at]!
-  let { caravel, carrack } = landing.transports
+  const left: Record<CargoShipType, number> = { ...landing.transports }
   let cargo = 0
   let sunk = 0
-  for (; sunk < count && caravel + carrack > 0; sunk++) {
-    if (caravel > 0) {
-      caravel--
-      cargo += shipOf(rules, 'caravel').cargo
-    } else {
-      carrack--
-      cargo += shipOf(rules, 'carrack').cargo
-    }
+  for (; sunk < count; sunk++) {
+    const type = CARGO_SHIP_TYPES.find((t) => left[t] > 0)
+    if (type === undefined) break
+    left[type]--
+    cargo += shipOf(rules, type).cargo
   }
   const total = armySoldiers(army)
   const lost = Math.min(total, cargo * rules.navy.landings.soldiersPerCargo)
@@ -141,8 +137,8 @@ function sinkTransports(
       soldiers: lost,
     })
   }
-  const afloat: Landing = { ...landing, transports: { caravel, carrack } }
-  if (caravel + carrack > 0 && lost < total) {
+  const afloat: Landing = { ...landing, transports: left }
+  if (CARGO_SHIP_TYPES.some((t) => left[t] > 0) && lost < total) {
     return {
       ...s,
       military: {
@@ -222,8 +218,7 @@ export function transportsHomeDay(state: GameState): GameState {
   if (due.length === 0) return state
   const merchant = { ...state.navy.merchant }
   for (const r of due) {
-    const fleet = merchant[r.country] ?? { caravel: 0, carrack: 0 }
-    merchant[r.country] = { caravel: fleet.caravel + r.caravel, carrack: fleet.carrack + r.carrack }
+    merchant[r.country] = addCargo(merchant[r.country] ?? noCargo(), r)
   }
   return {
     ...state,
