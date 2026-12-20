@@ -9,6 +9,10 @@ import {
   factionOf,
   fleetsOf,
   fromDayNumber,
+  hasUnlock,
+  inBattle,
+  landingOf,
+  thinksToday,
   inMeterDanger,
   lowestMeterValue,
   meterRegions,
@@ -74,7 +78,7 @@ interface Run {
   firstRoute: Map<string, number>
   /** Treaties signed among the AIs (no embassies or embargoes), with the day each appeared. */
   treatiesSigned: number[]
-  /** Countries in debt with no income still paying for regiments or commanders after a month (a think). */
+  /** Countries in debt with no income that ended a think still paying for an army it could have disbanded. */
   spendingBroke: Set<string>
   /**
    * For each country whose profile steers a meter it has a lever on (a decision moving it, or suppression): on
@@ -93,6 +97,8 @@ interface Run {
   integrationsDone: number
   /** Each major country's regiments and army upkeep a month, on the first day and in year 20. */
   armies: Map<string, { start: [regiments: number, upkeep: number]; year20: [number, number] }>
+  /** The majors with the Galleons research in year 20, and the galleons each had afloat then. */
+  galleons: Map<string, number>
 }
 
 const MAJORS = ['seirone', 'aidmir', 'leon', 'mercia', 'muberk']
@@ -106,6 +112,15 @@ function armyFigures(state: GameState, country: string): [number, number] {
   ]
 }
 
+/** `country`'s galleons afloat: its warships and its cargo ships. */
+function galleonsOf(state: GameState, country: string): number {
+  const warships = fleetsOf(state, country).reduce(
+    (n, f) => n + f.ships.filter((x) => x.type === 'galleon').length,
+    0,
+  )
+  return warships + (state.navy.merchant[country]?.galleon ?? 0)
+}
+
 /** `years` of the base game from `seed`, every war's start and end noted. */
 function run(seed: number, years: number): Run {
   let state = newGame(rules, seed, null, { ai: true })
@@ -114,7 +129,6 @@ function run(seed: number, years: number): Run {
   let underTruce = 0
   const debtDays = new Map<string, number>()
   const spendingBroke = new Set<string>()
-  const paying = new Map<string, number>()
   const inDebt = new Map<string, number>()
   const firstRoute = new Map<string, number>()
   const treatiesSigned: number[] = []
@@ -146,11 +160,17 @@ function run(seed: number, years: number): Run {
   let integrationsDone = 0
   const armyStart = new Map(MAJORS.map((c) => [c, armyFigures(state, c)]))
   const armyYear20 = new Map<string, [number, number]>()
+  const galleons = new Map<string, number>()
   const year20 = Math.min(20, years) * 365
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
-    if (day + 1 === year20) for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
+    if (day + 1 === year20) {
+      for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
+      for (const c of MAJORS) {
+        if (hasUnlock(state, c, 'ship.galleon')) galleons.set(c, galleonsOf(state, c))
+      }
+    }
     for (const [key, was] of Object.entries(before.provinces)) {
       const now = state.provinces[key]!
       if (!was.conquest?.integration && now.conquest?.integration) integrationsStarted++
@@ -258,17 +278,19 @@ function run(seed: number, years: number): Run {
       const earning = ownedBy(state, rules, country).some(
         (p) => !outsideEconomy(state.provinces[p.key]!),
       )
-      // An army retreating can't be shed (the AI orders only armies that stand), so a month spent with every army
-      // retreating doesn't count: since 15a, seed 1's free colonies retreat for weeks across native land while
-      // broke. Left to the economy pass.
-      const retreating = Object.values(state.military.armies)
-        .filter((a) => a.country === country)
-        .every((a) => a.retreating)
-      if (c.stock.gold >= 0 || !army) paying.set(country, 0)
-      else if (!retreating) {
-        const broke = earning ? 0 : (paying.get(country) ?? 0) + 1
-        paying.set(country, broke)
-        if (broke > 31) spendingBroke.add(country)
+      // An army retreating, fighting or at sea can't be shed (disbanding it is refused), so only a think that
+      // leaves a country in debt with no income and an army free to disband has failed to shed it. (Since 15a,
+      // seed 1's free colonies retreat for weeks across native land while broke; since 16b, seed 3's Ipiron
+      // loses all its land to a revolt and thinks only while its army fights the rebels and then retreats.)
+      const free = Object.values(state.military.armies).some(
+        (a) =>
+          a.country === country &&
+          !a.retreating &&
+          !inBattle(state, a.id) &&
+          landingOf(state, a.id) === null,
+      )
+      if (c.stock.gold < 0 && army && !earning && free && thinksToday(state, rules, country)) {
+        spendingBroke.add(country)
       }
       if (c.stock.gold >= 0 || !earning || !(army || advisors || navy())) {
         inDebt.set(country, 0)
@@ -301,6 +323,14 @@ function run(seed: number, years: number): Run {
     `seed ${seed}: armies at start: ${figures((f) => f.start)}; ` +
       `year ${Math.min(20, years)}: ${figures((f) => f.year20)}`,
   )
+  const researched = [...galleons].map(([c, n]) => `${c} (${n} afloat)`).join(', ')
+  const atEnd = MAJORS.filter((c) => hasUnlock(state, c, 'ship.galleon'))
+    .map((c) => `${c} (${galleonsOf(state, c)} afloat)`)
+    .join(', ')
+  console.log(
+    `seed ${seed}: Galleons researched by year ${Math.min(20, years)}: ${researched || 'none'}; ` +
+      `year ${years}: ${atEnd || 'none'}`,
+  )
   return {
     start,
     state,
@@ -322,6 +352,7 @@ function run(seed: number, years: number): Run {
     integrationsStarted,
     integrationsDone,
     armies,
+    galleons,
   }
 }
 

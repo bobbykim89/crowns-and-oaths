@@ -1421,6 +1421,7 @@ ui:
       seaGrowth: 'Sea route growth {amount}'
     unlock:
       heirDaughter: Name a daughter as heir
+      shipGalleon: Build Galleons
     # The top bar and the panel's research a day.
     topBar: 'Research {value} a day'
     perDay: '{value} a day'

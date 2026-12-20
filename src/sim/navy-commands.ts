@@ -27,8 +27,8 @@ import {
   type ShipOrder,
   portCapacity,
 } from './navy'
-import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
-import { researchBonus, shipDays } from './research'
+import { noCargo, shipOf, SHIP_TYPES, type CargoShipType, type ShipType } from './navy-rules'
+import { hasUnlock, researchBonus, shipDays, unlockedBy } from './research'
 
 // The player's navy as commands: build ships at shipyards, refit, decommission and scrap them, and set
 // home ports. Checked, then applied at once, even while paused.
@@ -37,7 +37,7 @@ export type NavyCommand =
   | { type: 'buildShip'; province: string; ship: ShipType }
   | { type: 'cancelShip'; order: string }
   /** A cargo ship of the merchant fleet refitted as a warship at a military port. */
-  | { type: 'refitShip'; province: string; ship: 'caravel' | 'carrack' }
+  | { type: 'refitShip'; province: string; ship: CargoShipType }
   /** A warship back to the merchant fleet, in a friendly port. */
   | { type: 'decommissionShip'; fleet: string; ship: string }
   /** A warship removed, its crew back to manpower, in a friendly port. */
@@ -151,13 +151,20 @@ export function refitCost(
   return { gold: 0, goods: 0, manpower: ship.crew, equipment }
 }
 
+/** The refusal for a refit with no cargo ship of its type. */
+const NO_CARGO: Readonly<Record<CargoShipType, string>> = {
+  caravel: 'ui.navy.refusal.noCargoCaravel',
+  carrack: 'ui.navy.refusal.noCargoCarrack',
+  galleon: 'ui.navy.refusal.noCargoGalleon',
+}
+
 /** Why `country` can't refit a cargo ship of `type` at `province`, or null. */
 export function refitProblem(
   state: GameState,
   rules: GameRules,
   country: string,
   province: string,
-  type: 'caravel' | 'carrack',
+  type: CargoShipType,
 ): Refusal | null {
   const place = portProblem(state, country, province)
   if (place) return place
@@ -165,9 +172,7 @@ export function refitProblem(
     return refuse('ui.navy.refusal.noMilitaryPort')
   }
   if ((state.navy.merchant[country]?.[type] ?? 0) < 1) {
-    return refuse(
-      type === 'caravel' ? 'ui.navy.refusal.noCargoCaravel' : 'ui.navy.refusal.noCargoCarrack',
-    )
+    return refuse(NO_CARGO[type])
   }
   return (
     fullProblem(state, rules, province) ??
@@ -306,6 +311,18 @@ function admiralProblem(
   return null
 }
 
+/** Why `country` can't build `type` yet: it needs the research that unlocks it; null when it may. */
+export function lockedProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  type: ShipType,
+): Refusal | null {
+  const unlock = shipOf(rules, type).unlock
+  if (unlock === null || hasUnlock(state, country, unlock)) return null
+  return refuse('ui.navy.refusal.needsResearch', { project: unlockedBy(rules, unlock) ?? '' })
+}
+
 /** Why `country` can't order a ship of `type` at `province`'s shipyard, or null. */
 export function buildProblem(
   state: GameState,
@@ -315,6 +332,8 @@ export function buildProblem(
   type: ShipType,
 ): Refusal | null {
   if (!SHIP_TYPES.includes(type)) return refuse('ui.navy.refusal.noShip')
+  const locked = lockedProblem(state, rules, country, type)
+  if (locked) return locked
   const place = portProblem(state, country, province)
   if (place) return place
   if (!hasBuilding(state, rules, province, 'shipyard')) return refuse('ui.navy.refusal.noShipyard')
@@ -445,7 +464,10 @@ export function navyCommandRefusal(
       const { count } = command
       const fits =
         Number.isInteger(count) && count >= 0 && count <= portCapacity(state, rules, country)
-      return fits && SHIP_TYPES.includes(command.ship) ? null : refuse('ui.navy.refusal.badTarget')
+      if (!fits || !SHIP_TYPES.includes(command.ship)) return refuse('ui.navy.refusal.badTarget')
+      // A locked type's target may only fall (one taken with a port steps down to 0); raising it needs research.
+      const was = state.navy.targets[command.port]?.[command.ship] ?? 0
+      return count > was ? lockedProblem(state, rules, country, command.ship) : null
     }
     case 'setHomePort': {
       const fleet = state.navy.fleets[command.fleet]
@@ -510,8 +532,8 @@ export function applyNavyCommand(
       const fleet = state.navy.fleets[command.fleet]!
       const ship = fleet.ships.find((x) => x.id === command.ship)!
       const s = withoutShip(state, rules, fleet, ship)
-      const merchant = s.navy.merchant[country] ?? { caravel: 0, carrack: 0 }
-      const type = ship.type as 'caravel' | 'carrack'
+      const merchant = s.navy.merchant[country] ?? noCargo()
+      const type = ship.type as CargoShipType
       const back = { ...merchant, [type]: merchant[type] + 1 }
       return { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [country]: back } } }
     }
@@ -638,7 +660,9 @@ export function applyNavyCommand(
     case 'dismissAdmiral':
       return withoutAdmiral(state, country, command.admiral)
     case 'setShipTarget': {
-      const current = state.navy.targets[command.port] ?? { caravel: 0, carrack: 0, galley: 0 }
+      const current =
+        state.navy.targets[command.port] ??
+        (Object.fromEntries(SHIP_TYPES.map((t) => [t, 0])) as Record<ShipType, number>)
       const next = { ...current, [command.ship]: command.count }
       return {
         ...state,

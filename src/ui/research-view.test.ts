@@ -101,8 +101,12 @@ test('the Military tab is open, its lines in data order, Formations waiting on D
     'Naval Gunnery',
     'Logistics',
     'Gunpowder Weapons',
+    'Galleons',
     'Battle Engine Siege Rig',
   ])
+  const galleons = military.lines.find((l) => l.name === 'Galleons')!
+  expect(galleons.cells[0]!.tooltip).toContain('Build Galleons')
+  expect(galleons.needs).toBe('needs Gunpowder Weapons')
   const formations = military.lines[1]!
   expect(formations.cells[0]!.state).toBe('locked')
   expect(formations.needs).toBe('needs Drill I')

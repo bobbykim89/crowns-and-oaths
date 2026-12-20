@@ -2,6 +2,7 @@ ship:
   caravel: { name: Caravel, lower: caravel }
   carrack: { name: Carrack, lower: carrack }
   galley: { name: Galley, lower: galley }
+  galleon: { name: Galleon, lower: galleon }
 ui:
   navy:
     # Why a navy command can't be given, from the simulation's refusals.
@@ -20,6 +21,8 @@ ui:
       noMilitaryPort: Needs a military port here
       noCargoCaravel: No cargo caravel to refit
       noCargoCarrack: No cargo carrack to refit
+      noCargoGalleon: No cargo galleon to refit
+      needsResearch: 'Needs the {project} research'
       noFleet: Not your fleet
       retreating: Retreating
       notInPort: The fleet is not in port
@@ -56,6 +59,7 @@ ui:
       manpower: Waiting for manpower
       equipment: Waiting for equipment
       portFull: Waiting for room in the port
+      needsResearch: Waiting for research
     # Pirate fleets have no number or country.
     pirates:
       title: Pirates
@@ -137,7 +141,7 @@ ui:
     panel:
       cargo: 'Cargo {cargo} of {need} needed · trade {share}%'
       cargoIdle: 'Cargo {cargo}: no sea route needs it'
-      merchantShips: 'Caravels {caravels} · Carracks {carracks}'
+      merchantShips: 'Caravels {caravels} · Carracks {carracks} · Galleons {galleons}'
       transportsAway: '{cargo} away as transports'
       summary:
         one: '{count} ship · Hull {hull}% · Morale {morale}%'

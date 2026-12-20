@@ -5,7 +5,15 @@ import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armySoldiers, type Army } from './military'
 import { cargoOf } from './navy'
-import { shipOf, type SeaZoneRules } from './navy-rules'
+import {
+  cargoIn,
+  CARGO_SHIP_TYPES,
+  noCargo,
+  shipOf,
+  type CargoFleet,
+  type CargoShipType,
+  type SeaZoneRules,
+} from './navy-rules'
 
 // Landings: an army carried across the sea by cargo ships borrowed from its country's merchant fleet. While
 // at sea the army stands on the sea zone its transports are in, and can't be ordered.
@@ -23,7 +31,7 @@ export interface Landing {
   at: number
   days: number
   /** The cargo ships borrowed, still afloat. */
-  transports: { caravel: number; carrack: number }
+  transports: CargoFleet
 }
 
 const refuse = (reason: string, params: Record<string, string> = {}): Refusal => ({
@@ -46,15 +54,12 @@ export function daysToLand(rules: GameRules, landing: Landing): number {
 
 /** The cargo `country`'s merchant fleet has away as transports: at sea on landings, or sailing home. */
 export function cargoAway(state: GameState, rules: GameRules, country: string): number {
-  const caravel = shipOf(rules, 'caravel').cargo
-  const carrack = shipOf(rules, 'carrack').cargo
   let away = 0
   for (const landing of Object.values(state.military.landings)) {
-    if (landing.country !== country) continue
-    away += landing.transports.caravel * caravel + landing.transports.carrack * carrack
+    if (landing.country === country) away += cargoIn(rules, landing.transports)
   }
   for (const back of state.navy.returning) {
-    if (back.country === country) away += back.caravel * caravel + back.carrack * carrack
+    if (back.country === country) away += cargoIn(rules, back)
   }
   return away
 }
@@ -177,7 +182,10 @@ export function landingProblem(
   return null
 }
 
-/** `army` put to sea for `to`: its transports borrowed (caravels first), it stands on the voyage's first zone. */
+/**
+ * `army` put to sea for `to`: its transports borrowed in cargo order (caravels, then carracks, then galleons), it
+ * stands on the voyage's first zone.
+ */
 export function applyLanding(
   state: GameState,
   rules: GameRules,
@@ -186,11 +194,14 @@ export function applyLanding(
 ): GameState {
   const zones = landingPath(state, rules, army.country, army.province, to)!
   const need = cargoNeeded(rules, army)
-  const fleet = state.navy.merchant[army.country] ?? { caravel: 0, carrack: 0 }
-  const caravelCargo = shipOf(rules, 'caravel').cargo
-  const carrackCargo = shipOf(rules, 'carrack').cargo
-  const caravel = Math.min(fleet.caravel, Math.ceil(need / caravelCargo))
-  const carrack = Math.ceil(Math.max(0, need - caravel * caravelCargo) / carrackCargo)
+  const fleet = state.navy.merchant[army.country] ?? noCargo()
+  const transports: Record<CargoShipType, number> = { ...noCargo() }
+  let rest = need
+  for (const type of CARGO_SHIP_TYPES) {
+    const cargo = shipOf(rules, type).cargo
+    transports[type] = Math.min(fleet[type], Math.ceil(Math.max(0, rest) / cargo))
+    rest -= transports[type] * cargo
+  }
   const id = `landing-${state.military.nextId}`
   const landing: Landing = {
     id,
@@ -201,7 +212,7 @@ export function applyLanding(
     zones,
     at: 0,
     days: 0,
-    transports: { caravel, carrack },
+    transports,
   }
   const atSea: Army = { ...army, province: zones[0]!, path: [], progress: 0 }
   return {
@@ -216,7 +227,11 @@ export function applyLanding(
       ...state.navy,
       merchant: {
         ...state.navy.merchant,
-        [army.country]: { caravel: fleet.caravel - caravel, carrack: fleet.carrack - carrack },
+        [army.country]: {
+          caravel: fleet.caravel - transports.caravel,
+          carrack: fleet.carrack - transports.carrack,
+          galleon: fleet.galleon - transports.galleon,
+        },
       },
     },
   }

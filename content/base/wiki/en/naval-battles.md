@@ -20,10 +20,11 @@ The fleets that sailed in attack with their ships' **attack**; those already the
 ## Each day
 
 Each side rolls a die, as on land. A side's **power** is each ship's stat × its share of full hull, multiplied when
-attacking by its kingdom's Gunpowder Weapons and Naval Gunnery ([Military research](wiki:military-research)),
-then raised by its terrain (a galley's +50% in coastal zones, a carrack's +10% in deep ones) and lowered by low
-[morale](wiki:morale), then by its best [admiral](wiki:admirals), by half for a fleet past its 60 days of
-supplies (see [Fleets](wiki:fleets)), and by the die.
+attacking by its kingdom's Gunpowder Weapons and Naval Gunnery ([Military research](wiki:military-research)) and
+a galleon's built-in +100% (see [Ships](wiki:ships)), then raised by its terrain (a galley's +50% in coastal
+zones, a carrack's +10% in deep ones) and lowered by low [morale](wiki:morale), then by its best
+[admiral](wiki:admirals), by half for a fleet past its 60 days of supplies (see [Fleets](wiki:fleets)), and by
+the die.
 
 The defender loses **3% of its side's hull** × the power ratio, the attacker 3% ÷ the ratio, the ratio held
 between 1/3 and 3. A side's carracks take up to 50% more when the enemy has galleys, by the enemy's share of

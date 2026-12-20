@@ -13,7 +13,13 @@ import { startingTrade, type TradeState } from './trade'
 import { closeTrade, tradeDay } from './trade-day'
 import type { TradeRules } from './trade-rules'
 import type { MilitaryRules } from './military-rules'
-import type { NavyRules, SeaZoneRules, ShipType } from './navy-rules'
+import {
+  noCargo,
+  type CargoFleet,
+  type NavyRules,
+  type SeaZoneRules,
+  type ShipType,
+} from './navy-rules'
 import type { ResearchRules } from './research-rules'
 import { startingFactions, type FactionRules, type FactionState } from './faction-rules'
 import type { GreatRevolt } from './great-revolts'
@@ -235,12 +241,12 @@ export function newGame(
 
 /** Every country with a trading port starts with the navy's starting cargo ships. */
 function withStartingCargo(state: GameState, rules: GameRules): GameState {
-  const merchant: Record<string, { caravel: number; carrack: number }> = {}
+  const merchant: Record<string, CargoFleet> = {}
   for (const country of rules.countries) {
     const ported = ownedBy(state, rules, country).some((p) =>
       hasBuilding(state, rules, p.key, 'port'),
     )
-    if (ported) merchant[country] = { ...rules.navy.startingCargo }
+    if (ported) merchant[country] = { ...noCargo(), ...rules.navy.startingCargo }
   }
   return { ...state, navy: { ...state.navy, merchant } }
 }

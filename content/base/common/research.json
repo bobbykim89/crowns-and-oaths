@@ -187,6 +187,10 @@
         {
           "stat": "ship.galley.attack",
           "percent": 10
+        },
+        {
+          "stat": "ship.galleon.attack",
+          "percent": 10
         }
       ],
       "requires": ["gunpowder_weapons"]
@@ -303,6 +307,17 @@
           "percent": 50
         }
       ]
+    },
+    {
+      "id": "galleons",
+      "category": "military",
+      "cost": 15000,
+      "effects": [
+        {
+          "unlock": "ship.galleon"
+        }
+      ],
+      "requires": ["gunpowder_weapons"]
     },
     {
       "id": "battle_engine_siege_rig",

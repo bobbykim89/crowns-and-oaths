@@ -89,10 +89,14 @@ export function navalSidePower(
       if (ship.hull <= 0) continue
       const strength = mul(type[stat], ratio(ship.hull, type.hull))
       const terrain = type.terrain[kind][stat]
+      // A ship's own attack bonus (the Galleon's gunpowder) joins research; pirates research nothing.
       const research =
-        stat === 'attack' && fleet.country !== PIRATES
-          ? researchBonus(state, rules, fleet.country, shipAttackStat(ship.type))
-          : 0
+        stat !== 'attack'
+          ? 0
+          : type.attackBonus +
+            (fleet.country === PIRATES
+              ? 0
+              : researchBonus(state, rules, fleet.country, shipAttackStat(ship.type)))
       ships += strength
       terrainSum += mul(strength, terrain)
       researchSum += mul(strength, research)

@@ -234,7 +234,7 @@ test('a think runs the navy setting, then ships and admirals one each', () => {
   while (fromDayNumber(r.calendar, day).day !== 2) day++
   s = aiDay({ ...s, day }, r)
   // Kept its two caravels, then raised a carrack; hired an admiral.
-  expect(s.navy.targets.c).toEqual({ caravel: 2, carrack: 1, galley: 0 })
+  expect(s.navy.targets.c).toEqual({ caravel: 2, carrack: 1, galley: 0, galleon: 0 })
   expect(s.navy.admirals.south).toHaveLength(1)
 })
 

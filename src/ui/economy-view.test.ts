@@ -208,7 +208,13 @@ test('the tooltips gain the navy lines', () => {
     },
     food: { ...l.food, farming: fixed(90), navy: fixed(-2) },
     goods: { ...l.goods, made: fixed(10), shipbuilding: fixed(-10), events: fixed(-20) },
-    equipment: { ...l.equipment, workshops: fixed(8), shipbuilding: fixed(-5), refits: fixed(-3) },
+    equipment: {
+      ...l.equipment,
+      workshops: fixed(8),
+      shipbuilding: fixed(-5),
+      refits: fixed(-3),
+      repairs: fixed(-1),
+    },
     manpower: { ...l.manpower, refill: fixed(150), crews: fixed(-100) },
   }
   const s: GameState = {
@@ -226,7 +232,7 @@ test('the tooltips gain the navy lines', () => {
   ])
   expect(labels('food')).toEqual(['Farming (3 provinces)', 'Navy'])
   expect(labels('goods')).toEqual(['Made', 'Shipbuilding', 'Events'])
-  expect(labels('equipment')).toEqual(['Workshops', 'Shipbuilding', 'Refits'])
+  expect(labels('equipment')).toEqual(['Workshops', 'Shipbuilding', 'Refits', 'Repairs'])
   expect(stat(s, 'manpower').breakdown!.rows).toContainEqual({ label: 'Ship crews', value: '-100' })
 })
 

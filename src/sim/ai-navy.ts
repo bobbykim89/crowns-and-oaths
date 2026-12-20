@@ -15,8 +15,9 @@ import {
   warshipGold,
   type Fleet,
 } from './navy'
-import { costProblem, orderCost, portProblem } from './navy-commands'
+import { costProblem, lockedProblem, orderCost, portProblem } from './navy-commands'
 import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
+import { hasUnlock } from './research'
 import { nearestFriendlyPort } from './sea-paths'
 
 // The AI's navy: a budget (its profile's share of income) its warships and admirals stay within, the ships it
@@ -100,17 +101,22 @@ export function navySettingMoves(state: GameState, rules: GameRules, country: st
 }
 
 /**
- * One more warship at the home port, by raising its target: a carrack while it keeps a caravel per carrack,
- * else a caravel. Only with every target met, room in the port, the ship's upkeep within the budget, and gold
+ * One more warship at the home port, by raising its target: a heavy ship (a galleon once researched, else a
+ * carrack) while it keeps a caravel per carrack and galleon, else a caravel. Only with every target met, room in the port, the ship's upkeep within the budget, and gold
  * for `reserveMonths` of expenses plus the order.
  */
 export function shipMove(state: GameState, rules: GameRules, country: string): Command | null {
   const port = homePort(state, rules, country)
   if (port === null) return null
-  if (SHIP_TYPES.some((t) => portWarships(state, port, t) < targetOf(state, port, t))) return null
+  // A target it can't build (taken with the port, before its research) never fills, so it doesn't wait on one.
+  const unmet = (t: ShipType) =>
+    portWarships(state, port, t) < targetOf(state, port, t) &&
+    lockedProblem(state, rules, country, t) === null
+  if (SHIP_TYPES.some(unmet)) return null
   const caravels = targetOf(state, port, 'caravel')
-  const carracks = targetOf(state, port, 'carrack')
-  const type: ShipType = caravels >= carracks + 1 ? 'carrack' : 'caravel'
+  const heavies = targetOf(state, port, 'carrack') + targetOf(state, port, 'galleon')
+  const heavy: ShipType = hasUnlock(state, country, 'ship.galleon') ? 'galleon' : 'carrack'
+  const type: ShipType = caravels >= heavies + 1 ? heavy : 'caravel'
   const total = SHIP_TYPES.reduce((sum, t) => sum + targetOf(state, port, t), 0)
   if (total >= portCapacity(state, rules, country)) return null
   const upkeep = navySpending(state, rules, country) + warshipGold(state, rules, country, type)

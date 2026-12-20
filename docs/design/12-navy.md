@@ -304,3 +304,28 @@ countries' fleets is in [AI](16-ai.md#as-built-in-phase-13c).
 - **Raids in the world log.** A raid is logged once for each victim, on the day it first takes something
   from them. It is news by the world log's rule (a notice when it touches the player); the player's own raids
   are logged without a notice.
+
+## As built in Phase 16b
+
+Built 2026-12-19, from [Update 1](20-update-1.md#navy). The ships are in `common/ships.json`, the Galleons
+project in `common/research.json`.
+
+- **The Galleon**, a fourth ship type after the galley: attack 8, defense 4, hull 35, speed 6, morale 3; 40 gold,
+  20 goods and 120 days; crew 200 and 10 equipment to refit; upkeep 1 gold and 0.4 food a month as a warship,
+  0.2 gold as cargo (its gold cost ÷ 200, as for caravels and carracks); 1 cargo; sails deep water. It is built
+  as a cargo ship and refitted as a warship, like a caravel or carrack.
+- **Built-in gunpowder:** a ship may carry `attackPercent` in its data, added to its research when it attacks in
+  a naval battle, for every owner, pirates included. The Galleon's +100% matches a carrack after Gunpowder
+  Weapons, which doesn't arm the Galleon further. Naval Gunnery adds +10% a level to it as to every type.
+  Naval dominance counts no research, so a Galleon counts its base 8 there.
+- **The carrack rule** counts carracks only: a Galleon neither takes the extra damage nor counts as a caravel.
+- **Unlocked by research:** a ship may name an `unlock`. Without it, building one and raising its replacement
+  target above 0 are refused with "Needs the Galleons research" (the first project granting it), and a port's
+  replacements of that type wait with "Waiting for research" (a port taken by a country without it, too).
+  Refitting, decommissioning and Galleons you already have need no research.
+- **Cargo order:** a landing borrows caravels, then carracks, then Galleons; sunk transports and pirates take
+  them in the same order, so the Galleons, the ships worth refitting, go last.
+- **Repair costs equipment:** a docked ship pays one equipment for each 5 hull it mends, with its share of gold
+  and crew, all or nothing for each ship each day (a day it can't pay all three, that ship waits). The
+  equipment tooltip shows it as Repairs.
+- The AI's Galleons are in [AI](16-ai.md#as-built-in-phase-16b).

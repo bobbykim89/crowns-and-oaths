@@ -714,6 +714,7 @@ export const UI_TEXT = {
   researchStatSeaTariffs: 'ui.research.stat.seaTariffs',
   researchStatSeaGrowth: 'ui.research.stat.seaGrowth',
   researchUnlockHeirDaughter: 'ui.research.unlock.heirDaughter',
+  researchUnlockShipGalleon: 'ui.research.unlock.shipGalleon',
   researchTopBar: 'ui.research.topBar',
   researchPerDay: 'ui.research.perDay',
   researchPerDayTitle: 'ui.research.perDayTitle',
@@ -1244,6 +1245,8 @@ export const NAVY_REASON_KEYS = [
     'noMilitaryPort',
     'noCargoCaravel',
     'noCargoCarrack',
+    'noCargoGalleon',
+    'needsResearch',
     'noFleet',
     'retreating',
     'notInPort',
@@ -1273,7 +1276,7 @@ export const NAVY_REASON_KEYS = [
     'noOperation',
     'noShore',
   ].map((k) => `ui.navy.refusal.${k}`),
-  ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull'].map(
+  ...['noShipyard', 'gold', 'goods', 'manpower', 'equipment', 'portFull', 'needsResearch'].map(
     (k) => `ui.navy.waiting.${k}`,
   ),
 ]

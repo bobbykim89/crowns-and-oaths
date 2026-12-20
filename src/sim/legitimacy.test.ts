@@ -74,7 +74,7 @@ test('only an idle, slave-free army ashore suppresses; two give +2 once, each lo
           zones: ['north_sea'],
           at: 0,
           days: 0,
-          transports: { caravel: 1, carrack: 0 },
+          transports: { caravel: 1, carrack: 0, galleon: 0 },
         },
       },
     },

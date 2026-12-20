@@ -23,11 +23,11 @@ After **6 months** they leave on their own.
 ## What they do
 
 Every 7 days, each pirate fleet not in a battle sinks one cargo ship for each 2 of its ships, caravels first,
-from the most valuable route crossing its zone, whoever owns it. Each sunk ship leaves its owner's
-[merchant fleet](wiki:merchant-fleet) and takes its cargo: a week of the route's trade for its share of the
-cargo, lost as gold on a buy route and as the good itself on a sell route. Your losses show as the Pirates
-line of each stock's tooltip, and a notice tells you ("Pirates sank 2 cargo ships near Grey Reach"). Other
-countries' losses are theirs alone.
+then carracks, then galleons, from the most valuable route crossing its zone, whoever owns it. Each sunk ship
+leaves its owner's [merchant fleet](wiki:merchant-fleet) and takes its cargo: a week of the route's trade for
+its share of the cargo, lost as gold on a buy route and as the good itself on a sell route. Your losses show
+as the Pirates line of each stock's tooltip, and a notice tells you ("Pirates sank 2 cargo ships near Grey
+Reach"). Other countries' losses are theirs alone.
 
 ## Fighting them
 

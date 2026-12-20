@@ -91,7 +91,10 @@ test("a sea route's value is cut to the owner's cargo share", () => {
   s = { ...s, navy: { ...s.navy, merchant: {} } }
   const route = sell('east', 'food')
   expect(routeValue(s, harbour, 'north', route)).toBe(0)
-  const shipped = { ...s, navy: { ...s.navy, merchant: { north: { caravel: 3, carrack: 0 } } } }
+  const shipped = {
+    ...s,
+    navy: { ...s.navy, merchant: { north: { caravel: 3, carrack: 0, galleon: 0 } } },
+  }
   // Fully shipped: the whole value, east's unmet want (below the capacity) at 0.05 gold a food, plus the tariff.
   const want = foodDemand(s, harbour, 'east') * harbour.trade.food.wantedUpToDays
   expect(routeValue(shipped, harbour, 'north', route)).toBe(

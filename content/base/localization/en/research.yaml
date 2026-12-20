@@ -20,6 +20,7 @@ research:
   battle_engine_siege_rig: { name: Battle Engine Siege Rig }
   naval_docks: { name: Naval Docks }
   gunpowder_weapons: { name: Gunpowder Weapons }
+  galleons: { name: Galleons }
   naval_gunnery: { name: Naval Gunnery }
   merchant_charters: { name: Merchant Charters }
   trade_contracts: { name: Trade Contracts }

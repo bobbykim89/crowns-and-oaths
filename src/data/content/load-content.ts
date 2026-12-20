@@ -70,6 +70,7 @@ import type { Country, GameMap, Province } from './game-map'
 import { checkProvinceList, MAP_FILES, traceImage } from './load-map'
 import {
   checkFleets,
+  checkShips,
   fleetsSchema,
   NAVY_FILES,
   navySchema,
@@ -507,6 +508,7 @@ export function loadContent(
   if (armiesFile && rostersFile && countries && scenario) {
     checkArmies(armiesFile, rostersFile, countries, scenario.owners, report)
   }
+  if (shipsFile) checkShips(shipsFile, report)
   if (fleetsFile && countries && provinces && scenario) {
     checkFleets(
       fleetsFile,

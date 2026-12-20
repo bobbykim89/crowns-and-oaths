@@ -15,7 +15,7 @@ import {
   type Fleet,
   type Ship,
 } from './navy'
-import { shipOf } from './navy-rules'
+import { CARGO_SHIP_TYPES, noCargo, shipOf } from './navy-rules'
 import { seaRouteZones } from './sea-paths'
 import { notify } from './succession'
 import { isActive, monthlyCapacity, type Route } from './trade'
@@ -233,9 +233,9 @@ export function sinkCargoDay(state: GameState, rules: GameRules): GameState {
     if (!route) continue
     const owner = route.owner
     for (let i = 0; i < Math.ceil(fleet.ships.length / shipsPerSinking); i++) {
-      const held = s.navy.merchant[owner] ?? { caravel: 0, carrack: 0 }
-      const type = held.caravel > 0 ? 'caravel' : held.carrack > 0 ? 'carrack' : null
-      if (type === null) break
+      const held = s.navy.merchant[owner] ?? noCargo()
+      const type = CARGO_SHIP_TYPES.find((t) => held[t] > 0)
+      if (type === undefined) break
       const loss = cargoLoss(s, rules, route, shipOf(rules, type).cargo)
       const merchant = { ...held, [type]: held[type] - 1 }
       s = { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [owner]: merchant } } }

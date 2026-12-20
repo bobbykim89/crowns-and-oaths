@@ -28,14 +28,14 @@ never take it.
 
 - **Stop** ends its voyage where it is.
 - **Split** opens a list of its ships. Tick the ones to take and press **Split selected**, or **Split in half**
-  to take half its ships, or **Split off deep-water ships** to take its caravels and carracks. Click the admiral
-  line in your fleet's panel to choose who leads it (see [Admirals](wiki:admirals)).
+  to take half its ships, or **Split off deep-water ships** to take its caravels, carracks and galleons. Click
+  the admiral line in your fleet's panel to choose who leads it (see [Admirals](wiki:admirals)).
 - **Merge** joins your other idle fleets in the same place into it.
 - **Set home port** makes the port it is docked in home to its ships (see [Ships](wiki:ships)).
-- **Decommission**, beside a caravel or carrack row, turns the most damaged ship of that type back into a cargo
-  ship for your [merchant fleet](wiki:merchant-fleet); **Scrap**, beside the galleys, breaks one up. Both need
-  the fleet docked in a friendly port, and both return the ship's crew to [manpower](wiki:manpower), fewer the
-  more it was damaged. The refit's equipment is not returned.
+- **Decommission**, beside a caravel, carrack or galleon row, turns the most damaged ship of that type back
+  into a cargo ship for your [merchant fleet](wiki:merchant-fleet); **Scrap**, beside the galleys, breaks one
+  up. Both need the fleet docked in a friendly port, and both return the ship's crew to
+  [manpower](wiki:manpower), fewer the more it was damaged. The refit's equipment is not returned.
 
 A fleet can't be ordered while in a battle or retreating. **Operation ▾** puts it on a patrol, convoy or raid
 that it carries out by itself (see [Operations](wiki:operations)).
@@ -49,7 +49,9 @@ restocks. The fleet panel shows "Supplies 41 of 60 days".
 ## Repair, morale and upkeep
 
 - Docked in one of your own ports, a damaged warship regains **10% of its hull a month**, paying that share
-  of its gold cost and its lost crew from [manpower](wiki:manpower) (the gold line Repairs).
+  of its gold cost and its lost crew from [manpower](wiki:manpower) (the gold line Repairs), and one
+  [equipment](wiki:minerals-and-goods) for each 5 hull it mends (the equipment line Repairs). A day you can't
+  pay all three, the ship waits.
 - Morale recovers 10% of its maximum a day docked in a friendly port, 5% at sea.
 - Each warship costs its upkeep in gold and food a little each day (the gold and food lines Navy). Ships being
   built or refitted cost nothing. When your [food](wiki:food) runs short, your sailors go short with your people

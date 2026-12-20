@@ -21,11 +21,19 @@ import {
 import { transportsHomeDay } from './landings-day'
 import { controllerOf } from './ownership'
 import { findSeaPath, zoneDays } from './sea-paths'
-import { shipOf, SHIP_TYPES } from './navy-rules'
+import {
+  cargoUpkeepIn,
+  isCargoType,
+  noCargo,
+  shipOf,
+  SHIP_TYPES,
+  type CargoShipType,
+} from './navy-rules'
 import {
   cancelOrder,
   costProblem,
   fullProblem,
+  lockedProblem,
   orderCost,
   placeOrder,
   portProblem,
@@ -51,10 +59,11 @@ function finish(state: GameState, rules: GameRules, order: ShipOrder): GameState
     ...state,
     navy: { ...state.navy, orders: state.navy.orders.filter((o) => o.id !== order.id) },
   }
-  const cargo = order.type !== 'galley' && !order.replacement
+  const cargo = isCargoType(order.type) && !order.replacement
   if (cargo) {
-    const fleet = s.navy.merchant[order.country] ?? { caravel: 0, carrack: 0 }
-    const merchant = { ...fleet, [order.type]: fleet[order.type as 'caravel' | 'carrack'] + 1 }
+    const fleet = s.navy.merchant[order.country] ?? noCargo()
+    const type = order.type as CargoShipType
+    const merchant = { ...fleet, [type]: fleet[type] + 1 }
     s = { ...s, navy: { ...s.navy, merchant: { ...s.navy.merchant, [order.country]: merchant } } }
   } else {
     s = dockWarship(s, rules, order.country, order.province, order.type)
@@ -115,8 +124,8 @@ export function refitDay(state: GameState, rules: GameRules): GameState {
     if (here?.owner !== refit.country) {
       s = charge(s, refit.country, 'manpower', 'crews', -refit.paid.manpower)
       s = charge(s, refit.country, 'equipment', 'refits', -refit.paid.equipment)
-      const fleet = s.navy.merchant[refit.country] ?? { caravel: 0, carrack: 0 }
-      const type = refit.type as 'caravel' | 'carrack'
+      const fleet = s.navy.merchant[refit.country] ?? noCargo()
+      const type = refit.type as CargoShipType
       const merchant = {
         ...s.navy.merchant,
         [refit.country]: { ...fleet, [type]: fleet[type] + 1 },
@@ -146,9 +155,7 @@ export function refitDay(state: GameState, rules: GameRules): GameState {
 export function merchantUpkeepDay(state: GameState, rules: GameRules): GameState {
   let s = state
   for (const [country, fleet] of Object.entries(state.navy.merchant)) {
-    const monthly =
-      fleet.caravel * (shipOf(rules, 'caravel').cargoUpkeep ?? 0) +
-      fleet.carrack * (shipOf(rules, 'carrack').cargoUpkeep ?? 0)
+    const monthly = cargoUpkeepIn(rules, fleet)
     s = charge(s, country, 'gold', 'merchantFleet', roundDiv(monthly, 30))
   }
   return s
@@ -221,7 +228,8 @@ export function rangeDay(state: GameState, rules: GameRules): GameState {
 
 /**
  * Each ship docked in a port its country holds, not fighting, regains a 30th of its monthly repair share of
- * full hull, paying that share of its gold cost and of its crew, when the country can pay both.
+ * full hull, paying that share of its gold cost and of its crew, and a fifth of the hull it mends in
+ * equipment, when the country can pay all three.
  */
 export function repairDay(state: GameState, rules: GameRules): GameState {
   let s = state
@@ -239,15 +247,18 @@ export function repairDay(state: GameState, rules: GameRules): GameState {
       const share = ratio(repaired, type.hull)
       const gold = mul(type.cost.gold, share)
       const crew = mul(type.crew, share)
+      const equipment = roundDiv(repaired, 5)
       const here = s.countries[fleet.country]
-      if (!here || here.stock.gold < gold || here.manpowerPool < crew) return ship
-      s = charge(
-        charge(s, fleet.country, 'gold', 'repairs', gold),
-        fleet.country,
-        'manpower',
-        'crews',
-        crew,
+      if (
+        !here ||
+        here.stock.gold < gold ||
+        here.manpowerPool < crew ||
+        here.stock.equipment < equipment
       )
+        return ship
+      s = charge(s, fleet.country, 'gold', 'repairs', gold)
+      s = charge(s, fleet.country, 'manpower', 'crews', crew)
+      s = charge(s, fleet.country, 'equipment', 'repairs', equipment)
       changed = true
       return { ...ship, hull: ship.hull + repaired }
     })
@@ -354,6 +365,10 @@ export function replacementsDay(state: GameState, rules: GameRules): GameState {
         (o) => o.province === port && o.type === type && o.replacement,
       )
       if (ordered) continue
+      if (lockedProblem(s, rules, owner, type)) {
+        waiting ??= 'ui.navy.waiting.needsResearch'
+        continue
+      }
       if (!hasBuilding(s, rules, port, 'shipyard')) {
         waiting = 'ui.navy.waiting.noShipyard'
         break

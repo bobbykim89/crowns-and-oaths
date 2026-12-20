@@ -2106,7 +2106,7 @@ const FLEETS = 'scenarios/149/fleets.json'
 test('standing fleets load into the start, every ship type counted', () => {
   const { rules } = loaded(loadContent(testPack()))
   expect(rules.start.fleets).toEqual([
-    { country: 'north', port: 'a', ships: { caravel: 2, carrack: 0, galley: 0 } },
+    { country: 'north', port: 'a', ships: { caravel: 2, carrack: 0, galley: 0, galleon: 0 } },
   ])
 })
 
@@ -2292,7 +2292,7 @@ test("a navy file's landings load as Fixed", () => {
 
 test('the test pack loads its ships and navy values', () => {
   const { rules } = loaded(loadContent(testPack()))
-  expect(rules.navy.ships.map((s) => s.id)).toEqual(['caravel', 'carrack', 'galley'])
+  expect(rules.navy.ships.map((s) => s.id)).toEqual(['caravel', 'carrack', 'galley', 'galleon'])
   expect(rules.navy.portCapacity).toBe(25)
 })
 
@@ -2524,4 +2524,19 @@ test("the rules and the map's shapes are shared in every language, and its names
   expect(content.map.countries.find((c) => c.id === 'south')?.name).toBe('Southvale')
   expect(xx.map.provinces.map((p) => p.name)).toEqual(content.map.provinces.map((p) => p.name))
   expect(contentInLanguage(xx, 'en').text.t('date.format')).toBe('{day} {month} {year}')
+})
+
+test('a cargo ship type needs cargo and a cargo upkeep; a ship unlock must be known', () => {
+  const ships = (edit: (f: typeof TEST_SHIPS) => void) =>
+    problems(loadContent(testPackWith('common/ships.json', TEST_SHIPS, edit)))
+  expect(
+    ships((f) => {
+      Object.assign(f.ships.galleon, { cargo: 0 })
+    }).some((p) => p.startsWith('common/ships.json: ships.galleon.cargo')),
+  ).toBe(true)
+  expect(
+    ships((f) => {
+      Object.assign(f.ships.galleon, { unlock: 'ship.nothing' })
+    }),
+  ).toContain('common/ships.json: ships.galleon.unlock: unknown unlock "ship.nothing"')
 })

@@ -165,6 +165,7 @@ const signedPercent = (text: Text, f: Fixed) =>
 export function navyRefusalText(text: Text, refusal: Refusal): string {
   const params = { ...refusal.params }
   if (params.province !== undefined) params.province = textProvinceName(text)(params.province)
+  if (params.project !== undefined) params.project = text.t(`research.${params.project}.name`)
   return refusalText(text, { ...refusal, params })
 }
 

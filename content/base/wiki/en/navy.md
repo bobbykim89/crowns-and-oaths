@@ -8,8 +8,8 @@ keywords: navy, sea, ships, fleet, fleets, naval, navy panel, shipyard, military
 Your navy is two things: a **merchant fleet** of cargo ships that carries your sea trade, and **fleets** of
 warships that sail the sea zones and fight.
 
-- [Ships](wiki:ships): the caravel, the carrack and the galley, built at a shipyard and refitted as warships
-  at a military port.
+- [Ships](wiki:ships): the caravel, the carrack, the galley and the galleon, built at a shipyard and refitted
+  as warships at a military port.
 - [Merchant fleet](wiki:merchant-fleet): the cargo ships your sea [trade routes](wiki:trade-routes) need.
 - [Fleets](wiki:fleets): warships on the map, moving, docking, supplies and repair.
 - [Admirals](wiki:admirals): who leads your fleets.

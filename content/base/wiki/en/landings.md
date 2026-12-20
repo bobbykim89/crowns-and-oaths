@@ -16,8 +16,8 @@ Select an army standing in one of your own shore provinces, then right-click a s
 - A right-click lands the army when no land path reaches the province. Hold **Shift** with the right-click to
   go by sea even when one does.
 - The army needs **one cargo ship per 1,000 soldiers**, rounded up, and a carrack counts as two. Caravels are
-  borrowed first. If you don't have enough, the order is refused with what it needs, for example "Needs 6
-  cargo ships, 4 free". [Split](wiki:armies) the army to send part of it.
+  borrowed first, then carracks, then galleons. If you don't have enough, the order is refused with what it
+  needs, for example "Needs 6 cargo ships, 4 free". [Split](wiki:armies) the army to send part of it.
 - The voyage takes the path whose weakest sea zone has your highest [naval dominance](wiki:naval-dominance),
   with the fewest zones on a tie. The transports spend **7 days** in each zone.
 
@@ -37,9 +37,9 @@ war:
 
 - If one of your [fleets](wiki:fleets) is there too, a [naval battle](wiki:naval-battles) is fought and the
   transports wait for it to end.
-- With none of yours there, each hostile ship sinks **one transport a day**, caravels first, and each
-  transport takes **1,000 soldiers** down with it for each cargo it carries (2,000 for a carrack), spread over
-  the army's regiments. If every transport sinks, the army and its
+- With none of yours there, each hostile ship sinks **one transport a day**, caravels first and galleons
+  last, and each transport takes **1,000 soldiers** down with it for each cargo it carries (2,000 for a
+  carrack), spread over the army's regiments. If every transport sinks, the army and its
   [commander](wiki:commanders) are lost at sea.
 
 A notice tells you of transports sunk, of an army lost at sea, and of every army that lands.

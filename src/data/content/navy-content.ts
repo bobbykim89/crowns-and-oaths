@@ -1,8 +1,11 @@
 import {
   fixed,
   percent,
+  CARGO_SHIP_TYPES,
+  RESEARCH_UNLOCKS,
   SHIP_TYPES,
   type NavyRules,
+  type ResearchUnlock,
   type ShipRules,
   type ShipTerrain,
   type ShipType,
@@ -47,6 +50,10 @@ const shipSchema = z.strictObject({
     .optional(),
   /** False: it can't enter deep zones. */
   deepWater: z.boolean(),
+  /** Added to its attack in battle, beside research (the Galleon's gunpowder). */
+  attackPercent: z.number().min(0).optional(),
+  /** The research unlock it needs to be built. */
+  unlock: z.string().optional(),
 })
 
 export const shipsSchema = z.strictObject({
@@ -135,6 +142,8 @@ export function toNavyRules(files: { ships: ShipsFile; navy: NavyFile }): NavyRu
       cargo: f.cargo,
       terrain: { coastal: toTerrain(f.terrain?.coastal), deep: toTerrain(f.terrain?.deep) },
       deepWater: f.deepWater,
+      attackBonus: percent(f.attackPercent ?? 0),
+      unlock: (f.unlock as ResearchUnlock | undefined) ?? null,
     }
   })
   return {
@@ -250,4 +259,26 @@ export function toStartFleets(
       number
     >,
   }))
+}
+
+/** Every cargo ship type carries cargo and has a cargo upkeep, and no other does; every unlock is known. */
+export function checkShips(file: ShipsFile, report: Report): void {
+  for (const type of SHIP_TYPES) {
+    const ship = file.ships[type]
+    const field = `ships.${type}`
+    if ((CARGO_SHIP_TYPES as readonly string[]).includes(type)) {
+      if (ship.cargo < 1) report(NAVY_FILES.ships, `${field}.cargo`, 'a cargo ship carries cargo')
+      if (ship.cargoUpkeep === undefined) {
+        report(NAVY_FILES.ships, `${field}.cargoUpkeep`, 'a cargo ship needs a cargo upkeep')
+      }
+    } else if (ship.cargo !== 0) {
+      report(NAVY_FILES.ships, `${field}.cargo`, 'only a cargo ship type carries cargo')
+    }
+    if (
+      ship.unlock !== undefined &&
+      !(RESEARCH_UNLOCKS as readonly string[]).includes(ship.unlock)
+    ) {
+      report(NAVY_FILES.ships, `${field}.unlock`, `unknown unlock "${ship.unlock}"`)
+    }
+  }
 }

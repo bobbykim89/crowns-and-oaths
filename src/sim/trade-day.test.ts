@@ -288,7 +288,10 @@ function cargoRoute(caravels: number, player = 'north'): GameState {
   const routes = s.trade.routes.map((r) => ({ ...r, relationship: fixed(100) }))
   s = { ...s, trade: { ...s.trade, routes } }
   s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
-  return { ...s, navy: { ...s.navy, merchant: { north: { caravel: caravels, carrack: 0 } } } }
+  return {
+    ...s,
+    navy: { ...s.navy, merchant: { north: { caravel: caravels, carrack: 0, galleon: 0 } } },
+  }
 }
 
 test('below need every sea route moves cargo ÷ need of its units', () => {

@@ -297,14 +297,16 @@ smaller than a carrack but bigger than a caravel, faster than a carrack but slow
 with cannons: attack like a carrack's, defense weaker than a carrack's, and it can sail the deep sea. Repairing a
 damaged ship costs equipment.
 
-- **(Proposed)** Galleon: attack 8, defense 4, hull 35, speed 6, morale 3, 40 gold, 20 goods, 120 days, crew 200,
+- Galleon: attack 8, defense 4, hull 35, speed 6, morale 3, 40 gold, 20 goods, 120 days, crew 200,
   10 equipment, upkeep 1 gold and 0.4 food, cargo 1, deep water. It doesn't count for the carrack rule (the
   carrack's extra damage to galleys). Naval Gunnery applies to it as to carracks.
-- **(Proposed)** **Galleons** is a new military research project costing 15,000, requiring Gunpowder Weapons.
+- **Galleons** is a new military research project costing 15,000, requiring Gunpowder Weapons.
   Research can now unlock a ship type.
-- **(Proposed)** Repair costs **1 equipment per 5 hull** repaired, with gold and crew as today. Without the
-  equipment the ship isn't repaired that month.
-- **(Proposed)** The AI builds Galleons instead of carracks for its deep-water fleets once it has them.
+- Repair costs **1 equipment per 5 hull** repaired, with gold and crew as today. Without the
+  equipment the ship isn't repaired that day.
+- The AI builds Galleons instead of carracks for its deep-water fleets once it has them.
+- Built in Phase 16b: see [Navy](12-navy.md#as-built-in-phase-16b), [Research](13-research.md#as-built-in-phase-16b)
+  and [AI](16-ai.md#as-built-in-phase-16b).
 
 ### Heritage
 

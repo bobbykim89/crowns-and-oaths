@@ -1,7 +1,7 @@
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { BattleSideId, Commander } from './military'
-import { shipOf, SHIP_TYPES, type ShipType } from './navy-rules'
+import { cargoIn, shipOf, SHIP_TYPES, type CargoFleet, type ShipType } from './navy-rules'
 import { goldReceived, type CountryState } from './economy-state'
 import { isActive, monthlyCapacity, routePath, type Route } from './trade'
 import { isFriendlyLand } from './army-paths'
@@ -166,7 +166,7 @@ export interface NavyState {
   orders: readonly ShipOrder[]
   refits: readonly Refit[]
   /** Each country's cargo ships. */
-  merchant: Readonly<Record<string, { caravel: number; carrack: number }>>
+  merchant: Readonly<Record<string, CargoFleet>>
   /** Hired admirals by country. */
   admirals: Readonly<Record<string, readonly Commander[]>>
   /** Each landed country's admiral candidates, by country. */
@@ -191,7 +191,7 @@ export interface NavyState {
   /** Each fleet on an operation, by fleet ID. */
   duties: Readonly<Record<string, Duty>>
   /** Transports sailing home from a landing: they rejoin `country`'s merchant fleet on `day`. */
-  returning: readonly { country: string; caravel: number; carrack: number; day: number }[]
+  returning: readonly ({ country: string; day: number } & CargoFleet)[]
   /** The next number for ship, fleet, order, refit, admiral and battle IDs. */
   nextId: number
 }
@@ -426,13 +426,10 @@ export function withStandingFleets(state: GameState, rules: GameRules): GameStat
   return s
 }
 
-/** `country`'s cargo: its cargo caravels and carracks, each counted as many as its type carries. */
+/** `country`'s cargo: its cargo ships, each counted as many as its type carries. */
 export function cargoOf(state: GameState, rules: GameRules, country: string): number {
   const fleet = state.navy.merchant[country]
-  if (!fleet) return 0
-  return (
-    fleet.caravel * shipOf(rules, 'caravel').cargo + fleet.carrack * shipOf(rules, 'carrack').cargo
-  )
+  return fleet ? cargoIn(rules, fleet) : 0
 }
 
 /** `country`'s running sea routes that move something, with their zones. */

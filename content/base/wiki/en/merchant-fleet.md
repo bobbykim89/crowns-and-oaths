@@ -2,12 +2,12 @@
 title: Merchant fleet
 topic: navy
 order: 3
-keywords: merchant fleet, cargo, cargo ship, cargo ships, sea route, need, needs, shortfall, caravel, carrack, trade
+keywords: merchant fleet, cargo, cargo ship, cargo ships, sea route, need, needs, shortfall, caravel, carrack, galleon, trade
 ---
 
-Your merchant fleet is your cargo ships: caravels and carracks with no place on the map. Its **cargo** is one
-for each caravel and two for each carrack. Every country with a trading port starts with **4 cargo
-caravels**.
+Your merchant fleet is your cargo ships: caravels, carracks and galleons with no place on the map. Its
+**cargo** is one for each caravel or galleon and two for each carrack. Every country with a trading port
+starts with **4 cargo caravels**.
 
 ## What sea routes need
 
@@ -21,17 +21,17 @@ what it needs, and a route held back by it says "Not enough cargo ships".
 
 ## Losing them
 
-[Pirates](wiki:pirates) on a sea route's zones sink cargo ships every week, with the cargo they carry. A
-[patrol or convoy](wiki:operations) keeps them away.
+[Pirates](wiki:pirates) on a sea route's zones sink cargo ships every week, with the cargo they carry:
+caravels first, then carracks, then galleons. A [patrol or convoy](wiki:operations) keeps them away.
 
-A [landing](wiki:landings) borrows cargo ships as transports, caravels first. While they are away they are
-missing from the merchant fleet, and the Navy panel says how many are "away as transports"; transports sunk at
-sea are gone for good.
+A [landing](wiki:landings) borrows cargo ships as transports, caravels first, then carracks, then galleons.
+While they are away they are missing from the merchant fleet, and the Navy panel says how many are "away as
+transports"; transports sunk at sea are gone for good.
 
 ## Getting more
 
-Build caravels and carracks at a shipyard (see [Ships](wiki:ships)). Refitting one as a warship takes it out
-of the merchant fleet.
+Build caravels and carracks, and galleons after the Galleons research, at a shipyard (see
+[Ships](wiki:ships)). Refitting one as a warship takes it out of the merchant fleet.
 
-Each cargo ship costs a little gold a month (0.1 for a caravel, 0.3 for a carrack), the gold line Merchant
-fleet.
+Each cargo ship costs a little gold a month (0.1 for a caravel, 0.3 for a carrack, 0.2 for a galleon), the
+gold line Merchant fleet.

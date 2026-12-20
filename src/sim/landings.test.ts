@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { applyCommand, commandRefusal, type Command } from './commands'
 import { fixed, type Fixed } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
-import { cargoNeeded, daysToLand, landingOf, landingPath } from './landings'
+import { cargoAway, cargoNeeded, daysToLand, landingOf, landingPath } from './landings'
 import { addArmy, withSeaLane, withWar } from './test-rules'
 
 // North (e, on north_sea) and south (c, on south_sea) at war; north's merchant fleet starts with 4 caravels.
@@ -114,7 +114,7 @@ test('a landing needs one cargo per 1,000 soldiers, rounded up', () => {
 
 test('landing borrows caravels from the merchant fleet and puts the army at sea', () => {
   const s = apply(start(), land('c'))
-  expect(s.navy.merchant.north).toEqual({ caravel: 1, carrack: 0 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 1, carrack: 0, galleon: 0 })
   expect(s.military.armies['army-1']).toMatchObject({ province: 'north_sea', path: [] })
   expect(landingOf(s, 'army-1')).toMatchObject({
     country: 'north',
@@ -123,7 +123,7 @@ test('landing borrows caravels from the merchant fleet and puts the army at sea'
     at: 0,
     days: 0,
     zones: ['north_sea', 'north_deep', 'south_sea'],
-    transports: { caravel: 3, carrack: 0 },
+    transports: { caravel: 3, carrack: 0, galleon: 0 },
   })
 })
 
@@ -136,10 +136,22 @@ test('a landing short of cargo is refused with what it needs and what is free', 
 
 test('carracks make up what the caravels lack', () => {
   const s0 = start()
-  const s1 = { ...s0, navy: { ...s0.navy, merchant: { north: { caravel: 1, carrack: 2 } } } }
+  const s1 = {
+    ...s0,
+    navy: { ...s0.navy, merchant: { north: { caravel: 1, carrack: 2, galleon: 0 } } },
+  }
   const s = apply(s1, land('c'))
-  expect(s.navy.merchant.north).toEqual({ caravel: 0, carrack: 1 })
-  expect(landingOf(s, 'army-1')!.transports).toEqual({ caravel: 1, carrack: 1 })
+  expect(s.navy.merchant.north).toEqual({ caravel: 0, carrack: 1, galleon: 0 })
+  expect(landingOf(s, 'army-1')!.transports).toEqual({ caravel: 1, carrack: 1, galleon: 0 })
+})
+
+test('a landing borrows caravels, then carracks, then galleons', () => {
+  const s0 = start(Array(4).fill('levy'))
+  const merchant = { north: { caravel: 1, carrack: 1, galleon: 2 } }
+  const s = apply({ ...s0, navy: { ...s0.navy, merchant } }, land('c'))
+  expect(s.navy.merchant.north).toEqual({ caravel: 0, carrack: 0, galleon: 1 })
+  expect(landingOf(s, 'army-1')!.transports).toEqual({ caravel: 1, carrack: 1, galleon: 1 })
+  expect(cargoAway(s, rules, 'north')).toBe(4)
 })
 
 test('a landing must start from its own shore, to a shore it may enter, across the same water', () => {
@@ -193,7 +205,7 @@ test('a landing lands after the days left in its zone and every zone after it', 
     zones: ['north_sea', 'north_deep', 'south_sea'],
     at: 1,
     days: 5,
-    transports: { caravel: 1, carrack: 0 },
+    transports: { caravel: 1, carrack: 0, galleon: 0 },
   }
   expect(daysToLand(rules, landing)).toBe(9)
   expect(daysToLand(rules, { ...landing, at: 0, days: 0 })).toBe(21)
