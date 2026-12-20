@@ -164,7 +164,7 @@ Built 2026-12-20, from [Update 1](20-update-1.md#jobs-and-staffing).
 - **Staffing** (filled ÷ jobs; a building with no jobs counts as full) multiplies every numeric effect after
   research efficiency: tax, corruption cut, food, minerals, coal, luxuries, local stability, research, the
   workshop's recipe, tariff and route growth, training cuts and a fortress's defense. A fortress's extra siege
-  days over the 10-day occupation scale too (half-staffed: 35 days); merchants are rounded down; a military
+  days over the 10-day occupation scale too (half-staffed: 35 days); merchants are rounded up (a port that loses a few workers keeps its merchant and its routes); a military
   port holds 25 × staffing warships, rounded down; a trading port, a shipyard or a military port works at any
   staffing above none. Upkeep is paid in full. The AI still values a building it might build as fully staffed;
   17c changes that.

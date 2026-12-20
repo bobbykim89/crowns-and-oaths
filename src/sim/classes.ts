@@ -68,7 +68,7 @@ export function classesOf(rules: GameRules, here: ProvinceState): Classes {
 }
 
 /**
- * `effects` at `staffing`: every amount × staffing, merchants rounded down, and a port, a shipyard or a
+ * `effects` at `staffing`: every amount × staffing, merchants rounded up, and a port, a shipyard or a
  * military port working at any staffing above none.
  */
 export function staffedEffects(effects: BuildingEffects, staffing: Fixed): BuildingEffects {
@@ -91,7 +91,8 @@ export function staffedEffects(effects: BuildingEffects, staffing: Fixed): Build
       goodsPerDay: s(effects.workshop.goodsPerDay),
       equipmentPerDay: s(effects.workshop.equipmentPerDay),
     },
-    merchants: Math.floor((effects.merchants * Math.max(0, staffing)) / ONE),
+    // Rounded up: a port that loses a few workers keeps its merchant, and its routes stay open.
+    merchants: Math.ceil((effects.merchants * Math.max(0, staffing)) / ONE),
     tariffBonus: s(effects.tariffBonus),
     growthBonus: s(effects.growthBonus),
     port: effects.port && on,
