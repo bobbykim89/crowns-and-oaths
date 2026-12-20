@@ -52,6 +52,10 @@ These units hit and hold differently from their class:
 
 Cataphracts cost 50 gold, not 60, and suffer only half of heavy cavalry's terrain penalties.
 
+Some countries' [heritage](wiki:heritage) changes their units: the Order of the White Mountain's heavy cavalry
+and Dagoria's and the Steppe's light cavalry fight 10% harder, and the Order's heavy cavalry costs 10% more
+gold.
+
 **Shapes.** A unit's tooltip names its shape: **aggressive** units hit harder than they hold, **defensive**
 units hold better than they hit, and **balanced** units do both alike. The shape is a label to help you choose;
 it changes no rule. A unit without one shows none.

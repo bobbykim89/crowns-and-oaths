@@ -39,7 +39,8 @@ Entering a province takes **50 ÷ the army's mobility** days, times the province
 
 An army moves at its **slowest regiment's** mobility. Each infrastructure level above 1 in the province
 entered adds 5%, auxiliary engineers add theirs (up to 25%), and a [food shortage](wiki:supply-and-attrition)
-takes 5% for each 10% short. A light infantry army crosses plains in 10 days.
+takes 5% for each 10% short. A light infantry army crosses plains in 10 days. Leon's
+[Explorers](wiki:heritage) heritage cuts every terrain cost but plains' by 10%, never below plains.
 
 ## Orders
 

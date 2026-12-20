@@ -21,7 +21,8 @@ hover it for the penalties.
 
 A non-core doesn't become a core by itself. **5 years** after it changed hands, its owner can start
 integrating it with the province panel's **Integrate** button. Some events change that wait for a region:
-Seirone's Exiles let its conquests in Aravell start at once.
+Seirone's Exiles let its conquests in Aravell start at once. Muberk's
+[Imperial Pluralism](wiki:heritage) heritage makes the wait, the months and the gold each 10% less.
 
 - **Cost:** 1 gold per 2,000 people, at least 25, paid when it starts.
 - **Time:** 12 months, plus 1 month per 25,000 people.

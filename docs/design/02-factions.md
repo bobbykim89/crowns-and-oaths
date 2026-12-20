@@ -156,6 +156,14 @@ the summary says whether the goal was achieved. The stars are proposed values fo
 
 The Northern Federation members, the Black Forest Tribes and Eccitia can't be played, and have no goal.
 
+## Heritage
+
+Built in Phase 16c. Many countries have a **heritage**, a small permanent passive: Island Nation (Mercia),
+Exiles (Seirone), Slave Economy (Aidmir), Imperial Pluralism (Muberk), Land of Abundance (every Kush kingdom),
+Explorers (Leon), Knightly State (the Order of the White Mountain), Forest Folk (the Black Forest tribes) and
+Nomadic Tribes (Dagoria and the Steppe). The effects are in
+[Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-16c).
+
 ## Starting rulers
 
 See [Leaders and Succession](07-leaders-succession.md#starting-rulers).
