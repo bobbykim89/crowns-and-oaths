@@ -6,7 +6,7 @@ import {
   type JobClass,
 } from './economy-rules'
 import { outsideEconomy, type ProvinceState } from './economy-state'
-import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
+import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { heritageBonus } from './heritage-rules'
 import { buildingWorks } from './ownership'
@@ -241,11 +241,16 @@ export function fitStaff(rules: GameRules, here: ProvinceState): ProvinceState {
   return { ...here, staff }
 }
 
-/** Each owned province's hiring speed: 1 + its buildings' hiring bonuses (a school doubles it). */
+/**
+ * Each owned province's hiring speed: 1 + its buildings' hiring bonuses, each × its building's staffing as the
+ * 1st begins (a full school doubles it).
+ */
 function hiringFactor(rules: GameRules, here: ProvinceState): Fixed {
+  const byId = buildingsById(rules)
   let bonus = 0
-  for (const id of here.buildings) {
-    bonus += rules.buildings.find((b) => b.id === id)?.effects.hiringBonus ?? 0
+  for (let i = 0; i < here.buildings.length; i++) {
+    const hiringBonus = byId.get(here.buildings[i]!)?.effects.hiringBonus ?? 0
+    if (hiringBonus !== 0) bonus += mul(hiringBonus, staffingOf(rules, here, i))
   }
   return ONE + bonus
 }
@@ -317,7 +322,7 @@ export function classTax(rules: GameRules, here: ProvinceState): Fixed {
   const slaves =
     here.slaves === 0
       ? 0
-      : mul(here.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves'))
+      : mulWide(here.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves'))
   const total =
     serfs * tax.serfs +
     lowWage * tax.lowWage +
@@ -339,7 +344,7 @@ export function classTaxParts(
   const { tax } = rules.economy.classes
   const c = classesOf(rules, here)
   return {
-    slaves: mul(c.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves')),
+    slaves: mulWide(c.slaves * tax.slaves, ONE + heritageBonus(rules, here.owner, 'tax.slaves')),
     serfs: c.serfs * tax.serfs,
     lowWage: c.lowWage * tax.lowWage,
     middle: c.middle * tax.middle,

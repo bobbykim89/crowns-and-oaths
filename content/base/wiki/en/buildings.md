@@ -58,7 +58,8 @@ twentieth of its elite jobs. A building works in proportion to its jobs filled: 
 
 ## School
 
-A **school** doubles its province's hiring, so new buildings there fill twice as fast.
+A **school** doubles its province's hiring once it's fully staffed, so new buildings there fill twice as fast. A
+half-staffed school speeds hiring by half; a new one helps only after it hires its own teachers.
 
 ## Raising infrastructure
 

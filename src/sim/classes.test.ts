@@ -294,6 +294,24 @@ test("a school doubles its province's hiring", () => {
   expect(hiring(100_000, 0, ['school', 'mine'], r).staff[1]).toEqual(staff({ lowWage: 5000 }))
 })
 
+test('a school speeds hiring in proportion to its own staff', () => {
+  const office = rules().buildings.find((b) => b.id === 'tax_office')!
+  const school = {
+    ...office,
+    id: 'school',
+    jobs: { lowWage: 0, middle: 1000, elites: 0 },
+    effects: { ...office.effects, hiringBonus: ONE },
+  }
+  const r = { ...rules(), buildings: [...rules().buildings, school] }
+  const mine = (schoolStaff: Staff) =>
+    hireMonth(stateWith(province(100_000, 0, ['school', 'mine'], [schoolStaff, EMPTY_STAFF])), r)
+      .provinces.b!.staff[1]
+  // Staffing as the 1st begins: an empty school adds nothing, a half-staffed one half, a full one doubles.
+  expect(mine(EMPTY_STAFF)).toEqual(staff({ lowWage: 2500 }))
+  expect(mine(staff({ middle: 500 }))).toEqual(staff({ lowWage: 3750 }))
+  expect(mine(staff({ middle: 1000 }))).toEqual(staff({ lowWage: 5000 }))
+})
+
 test('buildings hire in the order they were built', () => {
   // 12,371 free people: 371 nobles and 12,000 serfs, plenty for two mines' first month.
   expect(hiring(12_371, 0, ['mine', 'mine']).staff).toEqual([
@@ -384,4 +402,12 @@ test("a province's tax is its classes' parts summed, slaves and heritage include
   const parts = classTaxParts(r, here)
   const sum = Object.values(parts).reduce((a, b) => a + b, 0)
   expect(classTax(r, here)).toBe(roundDiv(sum, r.economy.classes.perPopulation))
+})
+
+test('a province of a million slaves pays their tax', () => {
+  // 1,000,000 slaves at 0.008 a month for each 1,000: 8 gold, 6 with Slave Economy's quarter off.
+  const here = province(1_000_000, 1_000_000)
+  expect(classTax(withClassTax(rules()), here)).toBe(fixed(8))
+  expect(classTax(withClassTax(rules(), true), here)).toBe(fixed(6))
+  expect(classTaxParts(withClassTax(rules()), here).slaves).toBe(1_000_000 * fixed(0.008))
 })

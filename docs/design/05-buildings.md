@@ -160,7 +160,8 @@ Built 2026-12-20, from [Update 1](20-update-1.md#jobs-and-staffing).
 - **Hiring** runs on the 1st, after the month closes and the new year's emigration: each building in an owned
   province outside revolt and occupation, in build order, takes up to ⌈jobs × share⌉ of each job kind from the
   serfs left (25% low-wage, 10% middle, 5% elites, `classes.hiringPercent` in `common/economy.json`), times 1 +
-  its province's schools. Low-wage jobs take the province's slaves first.
+  its province's schools, each × its own staffing as the 1st begins. Low-wage jobs take the province's slaves
+  first.
 - **Staffing** (filled ÷ jobs; a building with no jobs counts as full) multiplies every numeric effect after
   research efficiency: tax, corruption cut, food, minerals, coal, luxuries, local stability, research, the
   workshop's recipe, tariff and route growth, training cuts and a fortress's defense. A fortress's extra siege

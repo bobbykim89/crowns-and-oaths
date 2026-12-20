@@ -49,7 +49,8 @@ occupied by an enemy hires nobody. Every building in the 1 January 149 start beg
 ### The school
 
 A **school** doubles the hiring of every building in its province: 50% of low-wage jobs a month, 20% of
-middle-class jobs and 10% of elite jobs. It offers 1,000 middle-class jobs of its own.
+middle-class jobs and 10% of elite jobs. It offers 1,000 middle-class jobs of its own, and like any building it
+works only as well as it's staffed: a half-staffed school speeds hiring by half.
 
 ## Staffing
 
