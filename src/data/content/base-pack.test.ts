@@ -3808,3 +3808,36 @@ test("every playable country's first-month stability target is within 2 points o
     ).toBeLessThanOrEqual(fixed(2))
   }
 })
+
+test('a market in each playable capital at the start earns 15-25% of its tax', () => {
+  const { rules, map } = content()
+  let s = newGame(rules, 1, map.countries.find((c) => c.playable)!.id)
+  const playable = map.countries.filter((c) => c.playable).map((c) => c.id)
+  for (const id of playable) {
+    const capital = rules.start.capitals[id]!
+    const here = s.provinces[capital]!
+    s = {
+      ...s,
+      provinces: {
+        ...s.provinces,
+        [capital]: fullyStaffed(rules, { ...here, buildings: [...here.buildings, 'market'] }),
+      },
+    }
+  }
+  const days = rules.calendar.months[0]!.days
+  const tax = new Map(
+    playable.map((id) => [id, provinceOutput(s, rules, rules.start.capitals[id]!).tax * days]),
+  )
+  for (let d = 0; d < days; d++) s = advanceDay(s, rules)
+  const shares = playable.map((id) => {
+    const share = s.countries[id]!.lastMonth!.gold.markets / tax.get(id)!
+    return [id, Math.round(share * 1000) / 10] as const
+  })
+  console.log(
+    `markets' share of their capital's tax: ${shares.map(([id, p]) => `${id} ${p}%`).join(', ')}`,
+  )
+  for (const [id, percent] of shares) {
+    expect(percent, id).toBeGreaterThanOrEqual(15)
+    expect(percent, id).toBeLessThanOrEqual(25)
+  }
+})

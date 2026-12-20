@@ -72,6 +72,8 @@ export interface Ledger {
     integration: Fixed
     /** Paid by a heritage for the slaves a peace's conquests took (≥ 0). */
     newSlaves: Fixed
+    /** Earned by markets from what their provinces consumed (≥ 0). */
+    markets: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -181,6 +183,7 @@ const INCOME_LINES: ReadonlySet<string> = new Set([
   'raids',
   'colonies',
   'newSlaves',
+  'markets',
 ])
 
 /** The part of `amount` added to gold line `line` that is income: a receipt (> 0) on an income line. */
@@ -227,6 +230,7 @@ export function emptyLedger(): Ledger {
       colonies: 0,
       integration: 0,
       newSlaves: 0,
+      markets: 0,
     },
     food: {
       farming: 0,
