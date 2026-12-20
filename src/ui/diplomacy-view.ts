@@ -37,6 +37,7 @@ import {
   proposeKey,
   UI_TEXT,
 } from './text-keys'
+import { heritageView, type HeritageView } from './heritage-view'
 import { countryName as styledName } from './country-name'
 import { truceLines, warLines } from './war-view'
 
@@ -79,6 +80,8 @@ export interface DiplomacyDetail {
   truces: readonly string[]
   /** "Alliance with Muberk", one per treaty it holds with a country other than the player; no embassies or embargoes. */
   treaties: readonly string[]
+  /** The country's heritage, or null for none. */
+  heritage: HeritageView | null
   actions: readonly DiplomacyAction[]
 }
 
@@ -410,6 +413,7 @@ function detail(
           country: styledName(game, text, tr.from === country ? tr.to : tr.from),
         }),
       ),
+    heritage: heritageView(rules, country, text),
     actions,
   }
 }

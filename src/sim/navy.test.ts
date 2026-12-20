@@ -35,6 +35,7 @@ import {
   testRules,
   withMilitaryPort,
   withProvince,
+  withHeritage,
   withShipyard,
 } from './test-rules'
 
@@ -274,8 +275,8 @@ test('cargo ships cost upkeep on the Merchant fleet line', () => {
 // Refits, decommissioning, scrapping and home ports.
 
 /** North with a shipyard and a military port at e, plenty of everything, and 4 cargo caravels. */
-function port(): GameState {
-  return withCargo(withMilitaryPort(start(), 'e'), 'north', 4, 1)
+function port(r: GameRules = rules): GameState {
+  return withCargo(withMilitaryPort(start(r), 'e'), 'north', 4, 1)
 }
 /** `port()` with a docked fleet at e of `ships`. */
 function docked(ships: ('caravel' | 'carrack' | 'galley')[], s: GameState = port()): GameState {
@@ -969,4 +970,47 @@ test('Gunpowder makes warships and refits dearer', () => {
   })
   for (let i = 0; i < 30; i++) fleet = advanceDay(fleet, south)
   expect(north(fleet).month.gold.navy).toBe(-30 * roundDiv(fixed(1.875), 30))
+})
+
+// Island Nation: the heritage's ship cost and days.
+
+const island = withHeritage(rules, 'north', [
+  { stat: 'ship.cost', amount: percent(-10), regions: null },
+  { stat: 'ship.days', amount: percent(-10), regions: null },
+])
+
+test('Island Nation: a ship costs 10% less gold and goods and takes 10% fewer days', () => {
+  const s = apply(start(island), { type: 'buildShip', province: 'e', ship: 'caravel' }, island)
+  expect(north(s).month.gold.shipbuilding).toBe(-fixed(18))
+  expect(north(s).month.goods.shipbuilding).toBe(-fixed(9))
+  expect(s.navy.orders[0]).toMatchObject({ daysLeft: 81, days: 81 })
+  const refit = apply(port(island), { type: 'refitShip', province: 'e', ship: 'caravel' }, island)
+  expect(refit.navy.refits[0]!.daysLeft).toBe(27)
+  const plain = apply(start(), { type: 'buildShip', province: 'e', ship: 'caravel' })
+  expect(north(plain).month.gold.shipbuilding).toBe(-fixed(20))
+  expect(north(plain).month.goods.shipbuilding).toBe(-fixed(10))
+  expect(plain.navy.orders[0]).toMatchObject({ daysLeft: 90, days: 90 })
+  expect(
+    apply(port(), { type: 'refitShip', province: 'e', ship: 'caravel' }).navy.refits[0]!.daysLeft,
+  ).toBe(30)
+})
+
+test('Island Nation: replacements pay the cut price and a cancelled order refunds what was paid', () => {
+  const s0 = apply(
+    port(island),
+    { type: 'setShipTarget', port: 'e', ship: 'caravel', count: 1 },
+    island,
+  )
+  const s = days(s0, 1, island)
+  const order = replacements(s)[0]!
+  expect(order.paid.gold).toBe(fixed(18))
+  expect(order.days).toBe(81)
+  const queued = apply(
+    apply(start(island), { type: 'buildShip', province: 'e', ship: 'caravel' }, island),
+    { type: 'buildShip', province: 'e', ship: 'caravel' },
+    island,
+  )
+  const gold = north(queued).stock.gold
+  const cancelled = apply(queued, { type: 'cancelShip', order: queued.navy.orders[1]!.id }, island)
+  expect(north(cancelled).stock.gold - gold).toBe(fixed(18))
 })

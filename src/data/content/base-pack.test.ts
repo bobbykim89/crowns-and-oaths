@@ -37,6 +37,9 @@ import {
   fortressIn,
   siegeDays,
   researchBonus,
+  heritageOf,
+  conquestShare,
+  factionOf,
   shipAttackStat,
   mul,
   ONE,
@@ -205,6 +208,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'kush-unification',
       'bond-with-colonies',
       'colonization',
+      'heritage',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation', 'the-ai'],
     ['trade', 'trade-routes', 'merchants'],
@@ -427,7 +431,10 @@ test('every land province has a population; sea and wasteland none', () => {
   const { rules, map } = content()
   const land = map.provinces.filter((p) => p.kind === 'land').map((p) => p.key)
   expect(Object.keys(rules.start.population).sort()).toEqual([...land].sort())
-  expect(Object.values(rules.start.population).every((n) => n % 1000 === 0)).toBe(true)
+  // Whole thousands, but for Seirone's Exiles: 15% more people, a multiple of 50.
+  for (const [key, n] of Object.entries(rules.start.population)) {
+    expect([key, n % (rules.start.owners[key] === 'seirone' ? 50 : 1000)]).toEqual([key, 0])
+  }
 })
 
 test('the world holds about 45 million people', () => {
@@ -1592,7 +1599,7 @@ test('home units are ordinary at home and mercenaries elsewhere', () => {
   ).toBeNull()
   expect(recruitProblem(g, rules, 'eccitia', 'eccitum', 'eccitian_legionary')).toBeNull()
   // A special unit keeps its special cost at home: heavy infantry's 40 gold, +20%.
-  expect(recruitCost(rules, 'eccitian_legionary').gold).toBe(fixed(48))
+  expect(recruitCost(rules, 'eccitia', 'eccitian_legionary').gold).toBe(fixed(48))
   expect(recruitProblem(g, rules, 'aidmir', 'aidmir', 'eccitian_legionary')?.reason).toBe(
     'ui.military.refusal.mercenary',
   )
@@ -2722,7 +2729,8 @@ test("every faction's starting gold holds", () => {
 
 test("Seirone's first-month tax is master's: coal touches production, not tax", () => {
   const { rules } = content()
-  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(26_160_280)
+  // 26.16028 gold before the Exiles' 15% more people.
+  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(30_084_322)
 })
 
 /**
@@ -2856,7 +2864,7 @@ test('five years as Aidmir with a reasonable player starts no great revolt', () 
   // On the first day it buys the equipment for and raises two Auxiliary Archers in Villeas (Aravell)
   // and two in Midland.
   const garrison = (s: GameState, rules: GameRules) => {
-    const { equipment } = recruitCost(rules, 'auxiliary_archers')
+    const { equipment } = recruitCost(rules, 'aidmir', 'auxiliary_archers')
     s = setStock(s, 'aidmir', 'equipment', s.countries.aidmir!.stock.equipment + 4 * equipment)
     const midland = rules.provinces.find(
       (p) => p.region === 'midland' && s.provinces[p.key]?.owner === 'aidmir',
@@ -3440,4 +3448,106 @@ test('Galleons research, after Gunpowder Weapons, unlocks the Galleon', () => {
   ])
   expect(galleons.effects).toEqual([{ kind: 'unlock', unlock: 'ship.galleon' }])
   expect(unlockedBy(rules, 'ship.galleon')).toBe('galleons')
+})
+
+test('the heritages: who has each', () => {
+  const { rules, text } = content()
+  const whose: Readonly<Record<string, string>> = {
+    mercia: 'island_nation',
+    seirone: 'exiles',
+    aidmir: 'slave_economy',
+    muberk: 'imperial_pluralism',
+    leon: 'explorers',
+    white_mountain: 'knightly_state',
+    black_forest: 'forest_folk',
+    dagoria: 'nomadic_tribes',
+    steppe: 'nomadic_tribes',
+  }
+  for (const [country, id] of Object.entries(whose))
+    expect([country, heritageOf(rules, country)?.id]).toEqual([country, id])
+  const kush = content().map.countries.filter((c) => factionOf(rules, c.id) === 'kush')
+  expect(kush.map((c) => c.id).sort()).toEqual([...KUSH].sort())
+  for (const c of kush)
+    expect([c.id, heritageOf(rules, c.id)?.id]).toEqual([c.id, 'land_of_abundance'])
+  expect(heritageOf(rules, 'ipiron')).toBeNull()
+  expect(heritageOf(rules, 'eccitia')).toBeNull()
+  const ids = new Set(Object.values(rules.heritage.of).map((h) => h.id))
+  expect(ids.size).toBe(9)
+  for (const id of ids) {
+    expect(text.has(`heritage.${id}.name`)).toBe(true)
+    expect(text.has(`heritage.${id}.description`)).toBe(true)
+  }
+})
+
+test("each heritage's effects are the spec's", () => {
+  const { rules } = content()
+  const effects = (country: string) => heritageOf(rules, country)?.effects
+  const all = (stat: string, amount: number) => ({ stat, amount, regions: null })
+  expect(effects('mercia')).toEqual([
+    all('ship.cost', percent(-10)),
+    all('ship.days', percent(-10)),
+  ])
+  expect(effects('seirone')).toEqual([])
+  expect(effects('aidmir')).toEqual([all('slaves.conquestGold', fixed(1))])
+  expect(effects('muberk')).toEqual([
+    all('integration.wait', percent(-10)),
+    all('integration.months', percent(-10)),
+    all('integration.gold', percent(-10)),
+  ])
+  expect(effects('tavrakand')).toEqual([
+    {
+      stat: 'population.growth',
+      amount: percent(5),
+      regions: ['north_kush', 'white_kush', 'central_kush', 'west_kush', 'southern_kush'],
+    },
+  ])
+  expect(effects('leon')).toEqual([
+    all('army.terrainPenalty', percent(-10)),
+    all('army.terrainCost', percent(-10)),
+  ])
+  expect(effects('white_mountain')).toEqual([
+    all('units.heavy_cavalry.attack', percent(10)),
+    all('units.heavy_cavalry.defense', percent(10)),
+    all('units.heavy_cavalry.gold', percent(10)),
+  ])
+  expect(effects('black_forest')).toEqual([
+    all('army.attack.forest', percent(10)),
+    all('army.defense.forest', percent(10)),
+  ])
+  expect(effects('dagoria')).toEqual([
+    all('units.light_cavalry.attack', percent(10)),
+    all('units.light_cavalry.defense', percent(10)),
+  ])
+})
+
+test("Slave Economy: Aidmir's conquest enslaves half; the Kush castes' rule is unchanged", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, 'aidmir')
+  expect(conquestShare(g, rules, 'aidmir')).toBe(percent(50))
+  expect(rules.factions.slaves.conquest).toContainEqual({ faction: 'aidmir', share: percent(50) })
+  expect(rules.factions.slaves.conquest).toContainEqual({
+    faction: 'kush',
+    meter: 'casteRigidity',
+    perPoint: percent(0.2),
+  })
+})
+
+test('Exiles: Seirone starts with 15% more people', () => {
+  const { rules } = content()
+  const start: Record<string, number> = {
+    seirone: 362_250,
+    gate_of_seiranii: 32_200,
+    koskenmaa: 32_200,
+    sniegowo: 181_700,
+    marienhald: 48_300,
+    torvik: 181_700,
+    rautala: 181_700,
+    kaskimaa: 120_750,
+    drewnowo: 32_200,
+    vilnoja: 181_700,
+  }
+  const mine = Object.keys(rules.start.owners).filter((k) => rules.start.owners[k] === 'seirone')
+  expect(mine.sort()).toEqual(Object.keys(start).sort())
+  for (const key of mine) expect([key, rules.start.population[key]]).toEqual([key, start[key]])
+  expect(mine.reduce((sum, k) => sum + rules.start.population[k]!, 0)).toBe(1_354_700)
 })

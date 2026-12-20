@@ -26,7 +26,8 @@ come back. In Aidmir each regiment raised costs 2 [legitimacy](wiki:legitimacy) 
 
 ## Gaining and freeing slaves
 
-- **Conquest:** Aidmir enslaves 30% of a conquered province's free people; a Kush kingdom enslaves its
+- **Conquest:** Aidmir enslaves 50% of a conquered province's free people, and its
+  [Slave Economy](wiki:heritage) pays 1 gold for each 1,000 enslaved; a Kush kingdom enslaves its
   [caste rigidity](wiki:caste-rigidity) × 0.2% (up to 20%).
 - **[Events](wiki:events)** may bring slave traders, or ask you to pardon slaves: a pardon frees a share of
   a province's slaves, who join its free people.

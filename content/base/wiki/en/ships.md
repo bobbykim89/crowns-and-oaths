@@ -33,7 +33,8 @@ a Military port section for each.
 
 In the Shipyard section, press a ship to order it. Its gold and goods are paid at once. A shipyard builds
 **one ship at a time**; the rest wait in its queue. **Cancel** gives back everything for a ship still waiting,
-and the share of the days left for the one being built.
+and the share of the days left for the one being built. Mercia's [Island Nation](wiki:heritage) heritage
+cuts a ship's gold, goods and days, and a refit's days, by 10%.
 
 A finished caravel, carrack or galleon joins your [merchant fleet](wiki:merchant-fleet) as a cargo ship. A
 galley is a warship only: it can be ordered only where the province also has a military port, pays its crew

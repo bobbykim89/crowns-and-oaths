@@ -14,6 +14,7 @@ import {
   type Regiment,
 } from './military'
 import { controllerOf } from './ownership'
+import { heritageBonus, terrainStat, unitTagStat } from './heritage-rules'
 import { factionBonus } from './meters'
 import { fortressIn, researchBonus } from './research'
 import { atWar, onSameSide } from './war'
@@ -142,6 +143,7 @@ export function sidePower(
   let units = 0
   let terrainSum = 0
   let matchupSum = 0
+  let heritageSum = 0
   let moraleSum = 0
   let landingSum = 0
   let inner = 0
@@ -158,6 +160,10 @@ export function sidePower(
     const landed = battle.landing?.[army.id] ?? 0
     // A burner short of coal: its weak units (Battle Engines) attack at half.
     const coalOut = attacking && army.country !== REBELS && coalShort(state, rules, army.country)
+    // The army's heritage: its terrain penalties cut, its tags' and the ground's bonuses.
+    const owner = army.country === REBELS ? null : army.country
+    const penaltyFactor = ONE + heritageBonus(rules, owner, 'army.terrainPenalty')
+    const ground = here ? heritageBonus(rules, owner, terrainStat(stat, here.terrain)) : 0
     for (const r of army.regiments) {
       const unit = unitOf(rules, r.unit)
       archers += unit.auxiliary.attack
@@ -167,7 +173,12 @@ export function sidePower(
       const full = mul(unit[stat], ratio(r.soldiers, regimentSize))
       const strength = halved ? Math.floor(full / 2) : full
       let terrain = 0
-      for (const place of places) terrain += unit.terrain[place]?.[stat] ?? 0
+      for (const place of places) {
+        const effect = unit.terrain[place]?.[stat] ?? 0
+        terrain += effect < 0 ? mul(effect, penaltyFactor) : effect
+      }
+      let heritage = ground
+      for (const tag of unit.tags) heritage += heritageBonus(rules, owner, unitTagStat(tag, stat))
       const matchups =
         mul(b.matchup.strong, tagShare(rules, enemy, unit.strongAgainst)) -
         mul(b.matchup.weak, tagShare(rules, enemy, unit.weakAgainst))
@@ -175,9 +186,13 @@ export function sidePower(
       units += strength
       terrainSum += mul(strength, terrain)
       matchupSum += mul(strength, matchups)
+      heritageSum += mul(strength, heritage)
       moraleSum += mul(strength, penalty)
       landingSum += mul(strength, landing)
-      armyInner += mul(strength, Math.max(0, ONE + terrain + matchups + penalty + landing))
+      armyInner += mul(
+        strength,
+        Math.max(0, ONE + terrain + matchups + heritage + penalty + landing),
+      )
     }
     const archerBonus = attacking ? Math.min(archers, rules.military.auxiliaryCaps.attack) : 0
     const rebel = army.country === REBELS
@@ -206,6 +221,7 @@ export function sidePower(
     units,
     terrain: weighted(terrainSum, units),
     matchups: weighted(matchupSum, units),
+    heritage: weighted(heritageSum, units),
     morale: weighted(moraleSum, units),
     landing: weighted(landingSum, units),
     archers: weighted(archersSum, inner),

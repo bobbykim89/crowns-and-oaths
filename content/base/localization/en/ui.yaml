@@ -61,6 +61,7 @@ ui:
     pirates: Pirates
     colonies: Colonies
     integration: Integration
+    newSlaves: New slaves
     admirals: Admirals
     merchantFleet: Merchant fleet
     shipbuilding: Shipbuilding
@@ -1280,6 +1281,7 @@ ui:
       units: 'Units {value}'
       terrain: 'Terrain {percent}'
       matchups: 'Matchups {percent}'
+      heritage: 'Heritage {percent}'
       landing: 'Landing {percent}'
       morale: 'Low morale {percent}'
       archers: 'Archers {percent}'
@@ -1348,6 +1350,26 @@ ui:
       inRevolt: In revolt
       running: Already integrating
       notRunning: Not integrating
+  heritage:
+    # A country's heritage in the Faction panel and the Diplomacy view: "Heritage: Island Nation".
+    title: 'Heritage: {name}'
+    # An effect limited to regions: "Population growth +5% in North Kush, White Kush".
+    inRegions: '{effect} in {regions}'
+    stat:
+      shipCost: "Ships' gold and goods {amount}"
+      shipDays: 'Ship build and refit days {amount}'
+      conquestGold: '{amount} gold for each 1,000 people enslaved in a conquest'
+      integrationWait: 'Wait before integrating {amount}'
+      integrationMonths: 'Integration months {amount}'
+      integrationGold: 'Integration gold {amount}'
+      growth: 'Population growth {amount}'
+      terrainPenalty: 'Combat terrain penalties {amount}'
+      terrainCost: 'Movement terrain cost {amount}'
+      tagAttack: 'Attack {amount} for {tag}'
+      tagDefense: 'Defense {amount} for {tag}'
+      tagGold: 'Recruiting and upkeep gold {amount} for {tag}'
+      terrainAttack: 'Attack {amount} in {terrain}'
+      terrainDefense: 'Defense {amount} in {terrain}'
   faction:
     notSuppressing: 'Not suppressing: an army here has Slave Infantry'
     tasks: Tasks

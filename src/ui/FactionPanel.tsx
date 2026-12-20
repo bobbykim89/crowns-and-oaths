@@ -3,6 +3,7 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { FactionView } from './faction-view'
 import { GameButton } from './GameButton'
+import { HeritageSection } from './HeritageSection'
 import { panelTitleKey, UI_TEXT } from './text-keys'
 
 interface FactionPanelProps {
@@ -33,6 +34,11 @@ export function FactionPanel({ view, onCommand, onClose }: FactionPanelProps) {
         <p className="muted">{t(UI_TEXT.factionNone)}</p>
       ) : (
         <>
+          {view.heritage !== null && (
+            <section className="province-section">
+              <HeritageSection view={view.heritage} testId="faction-heritage" />
+            </section>
+          )}
           {view.meters.map((m) => {
             return (
               <section key={m.id} className="province-section meter" data-testid={`meter-${m.id}`}>

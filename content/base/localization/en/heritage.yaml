@@ -1,0 +1,28 @@
+heritage:
+  island_nation:
+    name: 'Island Nation'
+    description: 'An island people raised on the sea: their shipwrights build and refit faster and cheaper than anyone.'
+  exiles:
+    name: 'Exiles'
+    description: 'Driven out of Aravell, the exiles came north in great numbers: their lands began with 15% more people.'
+  slave_economy:
+    name: 'Slave Economy'
+    description: 'The empire runs on captive labour: a conquest enslaves half its people, and the new slaves pay at once.'
+  imperial_pluralism:
+    name: 'Imperial Pluralism'
+    description: 'An empire of many peoples: new lands are brought in sooner, faster and for less gold.'
+  land_of_abundance:
+    name: 'Land of Abundance'
+    description: 'The blessed land feeds its people well: they grow faster in the Kush regions.'
+  explorers:
+    name: 'Explorers'
+    description: 'Seasoned by far voyages and strange shores: rough ground slows and hinders their armies less.'
+  knightly_state:
+    name: 'Knightly State'
+    description: 'An order of knights: its heavy cavalry fights harder, and costs more to keep.'
+  forest_folk:
+    name: 'Forest Folk'
+    description: 'Born among the trees: every unit fights better in forest.'
+  nomadic_tribes:
+    name: 'Nomadic Tribes'
+    description: 'Riders of the open plains: their light cavalry fights harder.'

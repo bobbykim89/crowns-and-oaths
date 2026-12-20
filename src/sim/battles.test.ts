@@ -12,7 +12,7 @@ import { emptyLedger } from './economy-state'
 import { fixed, mul, ONE, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { REBELS, type Battle } from './military'
-import { withMeter, BALANCE_METER, withFaction, seironeRules } from './test-rules'
+import { withMeter, BALANCE_METER, withFaction, seironeRules, withHeritage } from './test-rules'
 import {
   withBuildings,
   addArmy,
@@ -487,4 +487,96 @@ test('Battle Engines fight at half attack in a coal shortage', () => {
   // Defending, the engines' defense stands.
   const defending = sidePower(short, seirone, battle(short), 'defender', 3)
   expect(defending.coalShort).toBe(false)
+})
+
+// The army heritages.
+
+const effect = (stat: string, amount: number) => ({ stat, amount, regions: null })
+
+/** Rebels' army-1 attacking north's army-2 of `units` in d (plains, no one's fortress). */
+function defend(units: string[], r: GameRules): GameState {
+  let s = empty(r)
+  s = addArmy(s, r, 'army-1', REBELS, 'd', ['rebels'])
+  s = addArmy(s, r, 'army-2', 'north', 'd', units)
+  return addBattle(s, ['army-1'], ['army-2'], { day: 1 })
+}
+
+test('Knightly State and Nomadic Tribes: their cavalry fights 10% harder', () => {
+  const knightly = withHeritage(rules, 'north', [
+    effect('units.heavy_cavalry.attack', percent(10)),
+    effect('units.heavy_cavalry.defense', percent(10)),
+  ])
+  const attack = (r: GameRules, units: string[]) => {
+    const s = fight(units, ['rebels'], r)
+    return sidePower(s, r, battle(s), 'attacker', 3)
+  }
+  expect(attack(rules, ['knight']).total).toBe(fixed(10))
+  expect(attack(knightly, ['knight']).total).toBe(fixed(11))
+  expect(attack(knightly, ['knight']).heritage).toBe(percent(10))
+  // Infantry gets nothing.
+  expect(attack(knightly, ['levy']).heritage).toBe(0)
+  expect(attack(knightly, ['levy']).total).toBe(fixed(2))
+  // Defending likewise: a knight's 7 is 7.7.
+  const held = (r: GameRules) =>
+    sidePower(defend(['knight'], r), r, battle(defend(['knight'], r)), 'defender', 3)
+  expect(held(rules).total).toBe(fixed(7))
+  expect(held(knightly).total).toBe(fixed(7.7))
+  expect(held(knightly).heritage).toBe(percent(10))
+  // Light cavalry, here a levy so tagged, under Nomadic Tribes.
+  const tagged = withRules((x) => {
+    x.military.units.find((u) => u.id === 'levy')!.tags.push('light_cavalry')
+  })
+  const nomads = withHeritage(tagged, 'north', [
+    effect('units.light_cavalry.attack', percent(10)),
+    effect('units.light_cavalry.defense', percent(10)),
+  ])
+  expect(attack(nomads, ['levy']).total).toBe(fixed(2.2))
+  expect(held(nomads).heritage).toBe(0)
+  expect(
+    sidePower(defend(['levy'], nomads), nomads, battle(defend(['levy'], nomads)), 'defender', 3)
+      .total,
+  ).toBe(fixed(2.2))
+})
+
+test('Forest Folk: every unit +10% in forest, nowhere else', () => {
+  const forest = withRules((x) => {
+    x.provinces.find((p) => p.key === 'a')!.terrain = 'forest'
+  })
+  const folk = (r: GameRules) =>
+    withHeritage(r, 'north', [
+      effect('army.attack.forest', percent(10)),
+      effect('army.defense.forest', percent(10)),
+    ])
+  const attack = (r: GameRules) => {
+    const s = fight(['levy', 'levy'], ['rebels'], r)
+    return sidePower(s, r, battle(s), 'attacker', 3)
+  }
+  expect(attack(folk(forest)).heritage).toBe(percent(10))
+  expect(attack(folk(forest)).total).toBe(fixed(4.4))
+  expect(attack(folk(rules)).heritage).toBe(0)
+  expect(attack(folk(rules)).total).toBe(fixed(4))
+  // Rebels in the forest have no heritage.
+  const s = fight(['levy'], ['rebels'], folk(forest))
+  expect(sidePower(s, folk(forest), battle(s), 'defender', 3).heritage).toBe(0)
+})
+
+test('Explorers: terrain penalties are 10% smaller, bonuses unchanged', () => {
+  const ground = (terrain: string) =>
+    withRules((x) => {
+      x.provinces.find((p) => p.key === 'a')!.terrain = terrain
+      x.military.units.find((u) => u.id === 'levy')!.terrain = {
+        hills: { attack: percent(-20), defense: percent(-20), mobility: 0 },
+        forest: { attack: percent(25), defense: percent(25), mobility: 0 },
+      }
+    })
+  const explorers = (r: GameRules) =>
+    withHeritage(r, 'north', [effect('army.terrainPenalty', percent(-10))])
+  const attack = (r: GameRules) => {
+    const s = fight(['levy'], ['rebels'], r)
+    return sidePower(s, r, battle(s), 'attacker', 3)
+  }
+  expect(attack(ground('hills')).terrain).toBe(-percent(20))
+  expect(attack(explorers(ground('hills'))).terrain).toBe(-percent(18))
+  expect(attack(explorers(ground('hills'))).total).toBe(fixed(1.64))
+  expect(attack(explorers(ground('forest'))).terrain).toBe(percent(25))
 })

@@ -27,6 +27,7 @@ import {
   withFaction,
   MOOD_METER,
   withPower,
+  withHeritage,
   withProvince,
   withRelation,
   withEast,
@@ -568,4 +569,26 @@ test("a country's captured commander comes home to it when ransomed", () => {
   const after = makePeace(s, rules, 'south', offer([], ['returnCaptives']))
   expect(after.military.commanders.south?.map((c) => c.id)).toEqual([captive.id])
   expect(after.countries.south!.stock.gold).toBe(fixed(500) - fixed(40))
+})
+
+test('Slave Economy: a conquest pays 1 gold per 1,000 people enslaved', () => {
+  const masters = slaveKeeping([{ faction: 'masters', share: percent(50) }])
+  const r = withHeritage(masters, 'north', [
+    { stat: 'slaves.conquestGold', amount: fixed(1), regions: null },
+  ])
+  const free = withProvince(occupy(atWar(r), 'd'), 'd', { population: 40_000, slaves: 0 })
+  const gold = free.countries.north!.stock.gold
+  const after = makePeace(free, r, 'north', offer(['d']))
+  expect(after.provinces.d).toMatchObject({ population: 40_000, slaves: 20_000 })
+  expect(after.countries.north!.stock.gold - gold).toBe(fixed(20))
+  expect(after.countries.north!.month.gold.newSlaves).toBe(fixed(20))
+  // A province already all slaves takes no new ones, and pays nothing.
+  const enslaved = withProvince(occupy(atWar(r), 'd'), 'd', { population: 40_000, slaves: 40_000 })
+  const none = makePeace(enslaved, r, 'north', offer(['d']))
+  expect(none.countries.north!.month.gold.newSlaves).toBe(0)
+  // Without the heritage the slaves come, but no gold.
+  const plain = makePeace(free, masters, 'north', offer(['d']))
+  expect(plain.provinces.d!.slaves).toBe(20_000)
+  expect(plain.countries.north!.month.gold.newSlaves).toBe(0)
+  expect(plain.countries.north!.stock.gold).toBe(gold)
 })

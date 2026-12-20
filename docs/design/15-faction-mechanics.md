@@ -351,8 +351,9 @@ Aidmir's legitimacy and the Kush kingdoms' caste rigidity. Tuning values are in 
 - **Slave Infantry:** 5 gold and 1,000 slaves from the province instead of manpower; "Not enough slaves here"
   without them. At home it refills from the slaves of the province it stands in (one per whole soldier), not
   manpower. Disbanding or losing it returns nothing.
-- **Conquest:** Aidmir enslaves 30% of a conquered province's free people, a Kush kingdom rigidity × 0.2%. A
-  province passing to any other country frees its slaves.
+- **Conquest:** Aidmir enslaves 30% of a conquered province's free people (50% since Phase 16c, with its Slave
+  Economy's gold: see below), a Kush kingdom rigidity × 0.2%. A province passing to any other country frees its
+  slaves.
 - **Stability:** Aidmir's national target -1 per whole 5% of slaves above 30% ("Slaves -4"). Kush pays none.
 
 ### Aidmir: Legitimacy
@@ -566,3 +567,30 @@ is in [AI](16-ai.md#as-built-in-phase-13d).
   revolt, colony settled, member leaving the federation and committing decision (a `once` decision) go to the
   [world log](17-ui-controls.md#hotkeys), and become news when they touch the player.
 - **Estrangement** is Mercia's: see [Events and Decisions](14-events-decisions.md#as-built-in-phase-13d).
+
+## As built in Phase 16c
+
+Built 2026-12-19, from [Update 1](20-update-1.md#heritage). Each heritage is data in `common/heritage.json`: its
+countries and its effects, each a stat and a `percent` (or an `add`), checked at load (an unknown stat, country
+or region, a region on a stat that can't take one, or a country in two heritages is a load error). Names and
+descriptions are in `localization/en/heritage.yaml`.
+
+| Heritage | Who | Effects as built |
+|---|---|---|
+| Island Nation | Mercia | `ship.cost` −10% (an order's gold and goods), `ship.days` −10% (build and refit days, rounded up): a caravel 18 gold, 9 goods, 81 days; a refit 27 days |
+| Exiles | Seirone | No effect: Seirone's ten starting provinces have 15% more people in the scenario (1,178,000 → 1,354,700) |
+| Slave Economy | Aidmir | Aidmir's conquest share in `common/factions.json` is 50% (from 30%); `slaves.conquestGold` 1: a peace pays the receiving leader 1 gold per 1,000 people its cessions actually enslaved, on the gold line "New slaves" (income) |
+| Imperial Pluralism | Muberk | `integration.wait`, `.months`, `.gold` −10%: the wait in days and the months rounded up, the gold down (a 150,000-people province: 67 gold, 17 months). A region wait set by an effect is cut too |
+| Land of Abundance | The twelve Kush kingdoms | `population.growth` +5% in North, White, Central, West and Southern Kush: the province's growth rate × 1.05, for its owner's heritage |
+| Explorers | Leon | `army.terrainPenalty` −10% (each negative combat terrain modifier × 0.9); `army.terrainCost` −10% (movement cost × 0.9, never below plains': hills 1.35, mountains 1.8) |
+| Knightly State | Order of the White Mountain | `units.heavy_cavalry.attack`, `.defense`, `.gold` +10%: the gold raises recruiting and upkeep |
+| Forest Folk | Black Forest tribes | `army.attack.forest`, `army.defense.forest` +10%: every regiment, in a province of forest terrain |
+| Nomadic Tribes | Dagoria, Steppe | `units.light_cavalry.attack`, `.defense` +10% |
+
+- **In battle**, a regiment's tag and terrain bonuses are one **Heritage** term inside the regiment, beside
+  terrain and matchups, shown as "Heritage +10%" in the power tooltip. Rebels have none.
+- **On screen:** the Faction panel shows the player's heritage above the meters (a country with a heritage and
+  no meters gets a panel with just it); the Diplomacy view shows a selected country's after its relationship.
+  The wiki's Heritage article lists them all.
+- **The Aidmir soak check** prints, for each seed, the provinces AI Aidmir conquered and those it lost to slave
+  rebellions. Before 16c (50 years): seed 1 conquered 0, lost 0; seed 2 0, 0; seed 3 1, 0. After: seed 1 conquered 1, lost 0; seed 2 1, 0; seed 3 0, 0. AI Aidmir rarely conquers in 50 years, so the soak exercises the 50% and its gold little.

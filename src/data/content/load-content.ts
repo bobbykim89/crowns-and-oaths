@@ -79,6 +79,13 @@ import {
   toStartFleets,
 } from './navy-content'
 import {
+  checkHeritage,
+  HERITAGE_FILE,
+  heritageSchema,
+  heritageTextKeys,
+  toHeritageRules,
+} from './heritage-content'
+import {
   checkResearch,
   RESEARCH_FILES,
   researchSchema,
@@ -236,6 +243,7 @@ export function loadContent(
   const fleetsFile = read(NAVY_FILES.fleets, fleetsSchema)
   const researchFile = read(RESEARCH_FILES.research, researchSchema)
   const researchStart = read(RESEARCH_FILES.start, researchStartSchema)
+  const heritageFile = read(HERITAGE_FILE, heritageSchema)
   const factionsFile = read(FACTION_FILE, factionsSchema)
   const aiFile = read(AI_FILE, aiSchema)
   // Every file in common/events/, in path order; event IDs are unique across them.
@@ -480,6 +488,18 @@ export function loadContent(
       report,
     )
   }
+  if (countries && regions && terrain && unitsFile && heritageFile) {
+    checkHeritage(
+      heritageFile,
+      {
+        countries: new Set(countries.map((c) => c.id)),
+        regions: new Set(regions.regions.map((r) => r.id)),
+        tags: [...new Set(unitsFile.units.flatMap((u) => u.tags))],
+        terrains: terrain.terrains.map((t) => t.id),
+      },
+      report,
+    )
+  }
   if (countries && dynastyFile && traitsFile && dynastiesFile) {
     checkDynasties(countries, dynastyFile, traitsFile, dynastiesFile, report)
   }
@@ -628,6 +648,7 @@ export function loadContent(
       ...tradeTextKeys(),
       ...militaryTextKeys(unitsFile, rostersFile),
       ...researchTextKeys(researchFile),
+      ...heritageTextKeys(heritageFile),
       ...factionTextKeys(factionsFile),
       ...(difficultyFile?.levels.map((l) => `difficulty.${l.id}.name`) ?? []),
     ]
@@ -652,7 +673,7 @@ export function loadContent(
     return { ok: false, problems }
   }
   if (!shipsFile || !navyFile || !fleetsFile) return { ok: false, problems }
-  if (!researchFile || !researchStart) return { ok: false, problems }
+  if (!researchFile || !researchStart || !heritageFile) return { ok: false, problems }
   if (!factionsFile || !aiFile || !difficultyFile) return { ok: false, problems }
 
   const text = createText(english.table, { onMissing: options.onMissingText })
@@ -744,6 +765,7 @@ export function loadContent(
           units: unitsFile.units.map((u) => u.id),
         }),
         factions: toFactionRules(factionsFile, countries, scenario.meters),
+        heritage: toHeritageRules(heritageFile),
         world: toWorldRules(aiFile),
         ai: toAiRules(aiFile),
         start: {

@@ -35,6 +35,8 @@ Each side rolls a die:
 A side's **power** is each regiment's stat × its share of a full regiment's soldiers, raised or lowered by:
 
 - **terrain:** some units fight better or worse in hills, forests, marshes and so on (see [Units](wiki:units));
+- **heritage:** a country's [heritage](wiki:heritage) may add to some regiments, such as heavy cavalry or
+  every regiment in forest;
 - **matchups:** a regiment gains 25% for the share of the enemy's regiments it is strong against, and loses
   25% for the share it is weak against;
 - **low morale:** up to −50%, at half the share of morale the side has lost;

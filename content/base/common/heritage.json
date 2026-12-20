@@ -1,0 +1,84 @@
+{
+  "heritages": [
+    {
+      "id": "island_nation",
+      "countries": ["mercia"],
+      "effects": [
+        { "stat": "ship.cost", "percent": -10 },
+        { "stat": "ship.days", "percent": -10 }
+      ]
+    },
+    { "id": "exiles", "countries": ["seirone"], "effects": [] },
+    {
+      "id": "slave_economy",
+      "countries": ["aidmir"],
+      "effects": [{ "stat": "slaves.conquestGold", "add": 1 }]
+    },
+    {
+      "id": "imperial_pluralism",
+      "countries": ["muberk"],
+      "effects": [
+        { "stat": "integration.wait", "percent": -10 },
+        { "stat": "integration.months", "percent": -10 },
+        { "stat": "integration.gold", "percent": -10 }
+      ]
+    },
+    {
+      "id": "land_of_abundance",
+      "countries": [
+        "tavrakand",
+        "himesh",
+        "shvetapur",
+        "ambaral",
+        "kanthira",
+        "madhyavar",
+        "rajavanti",
+        "devakshi",
+        "paschimar",
+        "gorvana",
+        "dakshavan",
+        "taluvar"
+      ],
+      "effects": [
+        {
+          "stat": "population.growth",
+          "percent": 5,
+          "regions": ["north_kush", "white_kush", "central_kush", "west_kush", "southern_kush"]
+        }
+      ]
+    },
+    {
+      "id": "explorers",
+      "countries": ["leon"],
+      "effects": [
+        { "stat": "army.terrainPenalty", "percent": -10 },
+        { "stat": "army.terrainCost", "percent": -10 }
+      ]
+    },
+    {
+      "id": "knightly_state",
+      "countries": ["white_mountain"],
+      "effects": [
+        { "stat": "units.heavy_cavalry.attack", "percent": 10 },
+        { "stat": "units.heavy_cavalry.defense", "percent": 10 },
+        { "stat": "units.heavy_cavalry.gold", "percent": 10 }
+      ]
+    },
+    {
+      "id": "forest_folk",
+      "countries": ["black_forest"],
+      "effects": [
+        { "stat": "army.attack.forest", "percent": 10 },
+        { "stat": "army.defense.forest", "percent": 10 }
+      ]
+    },
+    {
+      "id": "nomadic_tribes",
+      "countries": ["dagoria", "steppe"],
+      "effects": [
+        { "stat": "units.light_cavalry.attack", "percent": 10 },
+        { "stat": "units.light_cavalry.defense", "percent": 10 }
+      ]
+    }
+  ]
+}

@@ -35,6 +35,7 @@ const day: BattleDay = {
     units: fixed(70),
     terrain: fixed(-0.15),
     matchups: 0,
+    heritage: 0,
     morale: 0,
     landing: 0,
     archers: 0,

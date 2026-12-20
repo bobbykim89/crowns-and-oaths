@@ -55,6 +55,7 @@ const balance: FactionView = {
     },
   ],
   tasks: [],
+  heritage: null,
 }
 
 const panel = (view: FactionView | null) => {
@@ -139,6 +140,7 @@ test('a regional meter lists each region with its value, change, band and causes
     ],
     decisions: [],
     tasks: [],
+    heritage: null,
   })
   const aravell = screen.getByTestId('meter-region-aravell')
   expect(aravell.textContent).toContain('Aravell 58 (-1)')
@@ -160,4 +162,27 @@ test('the Faction panel lists the open tasks', () => {
   // None open: no list.
   panel(balance)
   expect(screen.getAllByTestId('faction-tasks')).toHaveLength(1)
+})
+
+test("the panel shows the country's heritage: its name, description and effects", () => {
+  panel({
+    ...balance,
+    heritage: {
+      name: 'Island Nation',
+      description: 'An island people raised on the sea.',
+      effects: ["Ships' gold and goods -10%", 'Ship build and refit days -10%'],
+    },
+  })
+  const section = screen.getByTestId('faction-heritage')
+  expect(section.textContent).toContain('Island Nation')
+  expect(section.textContent).toContain('An island people raised on the sea.')
+  expect([...section.querySelectorAll('li')].map((li) => li.textContent)).toEqual([
+    "Ships' gold and goods -10%",
+    'Ship build and refit days -10%',
+  ])
+})
+
+test('a country without a heritage shows no heritage section', () => {
+  panel(balance)
+  expect(screen.queryByTestId('faction-heritage')).toBeNull()
 })

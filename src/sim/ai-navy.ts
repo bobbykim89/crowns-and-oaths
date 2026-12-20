@@ -121,7 +121,7 @@ export function shipMove(state: GameState, rules: GameRules, country: string): C
   if (total >= portCapacity(state, rules, country)) return null
   const upkeep = navySpending(state, rules, country) + warshipGold(state, rules, country, type)
   if (upkeep > navyBudget(state, rules, country)) return null
-  const cost = orderCost(rules, type, true)
+  const cost = orderCost(rules, country, type, true)
   if (costProblem(state, country, cost) !== null) return null
   const gold = state.countries[country]!.stock.gold
   if (gold < expensesOf(state, country) * rules.ai.reserveMonths + cost.gold) return null

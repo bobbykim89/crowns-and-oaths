@@ -12,7 +12,9 @@ import {
   mayRaid,
   portCapacity,
   portWarships,
+  orderCost,
   refitCost,
+  refitDays,
   SHIP_TYPES,
   CARGO_SHIP_TYPES,
   cargoUpkeepIn,
@@ -272,7 +274,7 @@ export function shipyardView(
   return {
     build: SHIP_TYPES.map((ship) => {
       const type = shipOf(rules, ship)
-      const { cost } = type
+      const cost = orderCost(rules, player, ship, type.cargo === 0)
       // A warship-only type (a galley) pays its crew and equipment with the order.
       return {
         ship,
@@ -316,7 +318,7 @@ export function militaryPortView(
         ship: t(shipLowerKey(ship)),
         crew: whole(text, toNumber(shipOf(rules, ship).crew)),
         equipment: whole(text, toNumber(refitCost(game, rules, player, ship).equipment)),
-        days: rules.navy.refitDays,
+        days: refitDays(rules, player),
       }),
       refusal: refusalOf(game, rules, text, player, { type: 'refitShip', province, ship }),
     })),

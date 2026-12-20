@@ -3,6 +3,7 @@ import { outsideEconomy } from './economy-state'
 import { mul, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { withoutAdmiral } from './admirals'
+import { heritageBonus } from './heritage-rules'
 import { findSeaPath } from './sea-paths'
 import {
   applyOperationCommand,
@@ -91,12 +92,21 @@ const refuse = (reason: string, params: Record<string, string> = {}): Refusal =>
   params,
 })
 
-/** What ordering a ship of `type` pays: its gold and goods, and a galley's crew and equipment too. */
-export function orderCost(rules: GameRules, type: ShipType, warship: boolean): Paid {
+/**
+ * What `country` ordering a ship of `type` pays: its gold and goods × (1 + its heritage's `ship.cost`), and a
+ * galley's crew and equipment too.
+ */
+export function orderCost(
+  rules: GameRules,
+  country: string,
+  type: ShipType,
+  warship: boolean,
+): Paid {
   const ship = shipOf(rules, type)
+  const factor = ONE + heritageBonus(rules, country, 'ship.cost')
   return {
-    gold: ship.cost.gold,
-    goods: ship.cost.goods,
+    gold: mul(ship.cost.gold, factor),
+    goods: mul(ship.cost.goods, factor),
     manpower: warship ? ship.crew : 0,
     equipment: warship ? ship.equipment : 0,
   }
@@ -134,6 +144,12 @@ export function fullProblem(
   return count + adding > capacity
     ? refuse('ui.navy.refusal.portFull', { count: String(count), capacity: String(capacity) })
     : null
+}
+
+/** The days `country`'s refit takes: the navy's refit days × (1 + its heritage's `ship.days`), rounded up. */
+export function refitDays(rules: GameRules, country: string): number {
+  const factor = ONE + heritageBonus(rules, country, 'ship.days')
+  return Math.ceil((rules.navy.refitDays * factor) / ONE)
 }
 
 /** What `country`'s refit of `type` pays: the ship's crew, and its equipment × (1 + Gunpowder's refit equipment). */
@@ -345,7 +361,7 @@ export function buildProblem(
     const full = fullProblem(state, rules, province)
     if (full) return full
   }
-  return costProblem(state, country, orderCost(rules, type, warship))
+  return costProblem(state, country, orderCost(rules, country, type, warship))
 }
 
 /** `country` paying `cost` for ships (or, `sign` −1, getting `cost` back), each on its line. */
@@ -495,7 +511,7 @@ export function applyNavyCommand(
   switch (command.type) {
     case 'buildShip': {
       const warship = shipOf(rules, command.ship).cargo === 0
-      const cost = orderCost(rules, command.ship, warship)
+      const cost = orderCost(rules, country, command.ship, warship)
       return placeOrder(state, rules, country, command.province, command.ship, cost, false)
     }
     case 'cancelShip':
@@ -514,7 +530,7 @@ export function applyNavyCommand(
         country,
         province: command.province,
         type: command.ship,
-        daysLeft: rules.navy.refitDays,
+        daysLeft: refitDays(rules, country),
         paid: cost,
       }
       const merchant = { ...fleet, [command.ship]: fleet[command.ship] - 1 }

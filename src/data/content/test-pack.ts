@@ -1,6 +1,7 @@
 import { encode } from 'fast-png'
 import type { PackFiles } from './pack-files'
 import type { ResearchFile, ResearchStartFile } from './research-content'
+import type { HeritageFile } from './heritage-content'
 import type { FactionsFile } from './faction-content'
 
 // A tiny, valid content pack for tests: two countries, three land provinces in a row above one sea zone with
@@ -953,6 +954,8 @@ const ENGLISH = [
   'wiki:',
   '  topic:',
   '    basics: Basics',
+  'heritage:',
+  '  exiles: { name: Exiles, description: They came from afar. }',
   '',
 ].join('\n')
 
@@ -1184,6 +1187,11 @@ export const TEST_FACTIONS: FactionsFile = {
 
 export const TEST_RESEARCH_START: ResearchStartFile = { finished: { north: [] } }
 
+/** One heritage with no effects, so the pack's rules stay the plain ones. */
+export const TEST_HERITAGE: HeritageFile = {
+  heritages: [{ id: 'exiles', countries: ['south'], effects: [] }],
+}
+
 /** The base game's navy values. */
 export const TEST_NAVY = {
   movement: 50,
@@ -1327,6 +1335,7 @@ export function testPack(
     'common/navy.json': json(TEST_NAVY),
     'common/research.json': json(TEST_RESEARCH),
     'scenarios/149/research.json': json(TEST_RESEARCH_START),
+    'common/heritage.json': json(TEST_HERITAGE),
     'scenarios/149/armies.json': json(TEST_ARMIES),
     'scenarios/149/fleets.json': json(TEST_FLEETS),
     'scenarios/149/claims.json': json(TEST_CLAIMS),

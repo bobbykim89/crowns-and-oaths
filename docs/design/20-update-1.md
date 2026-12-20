@@ -314,7 +314,7 @@ From the notes: each country can have a small passive, sometimes with a cost, si
 other grand strategy games. The game calls it **Heritage** (decided 2026-12-18), since `culture` already names
 the dynasty name lists in the country data.
 
-| Heritage | Who | From the notes | Filled in (Proposed) |
+| Heritage | Who | From the notes | Filled in |
 |---|---|---|---|
 | Island Nation | Mercia | Ships cost 10% less; build and refit 10% faster | Gold and goods cost −10%; build and refit days −10% |
 | Exiles | Seirone | Starting provinces have 15% more population at the start | Applied once to the 149 scenario; shown as a description only after |
@@ -326,12 +326,13 @@ the dynasty name lists in the country data.
 | Forest Folk | Black Forest tribes | +10% attack and defense in forest | As written; name is a proposal |
 | Nomadic Tribes | Dagoria, Steppe | Light cavalry 10% stronger | +10% attack and defense |
 
-- **(Proposed)** A heritage belongs to a country (so minor nations without a faction can have one); every Kush
-  kingdom has Land of Abundance. Countries not listed have none.
-- **(Proposed)** The Faction panel (or, for a minor, the Diplomacy view) shows the heritage's name, a line of
-  description and its effects. A wiki article, "Heritage", lists them all.
-- **(Proposed)** The 50% enslavement and its gold need a soak check that AI Aidmir garrisons its conquests often
-  enough not to lose them all to slave rebellions.
+- A heritage belongs to a country (so minor nations without a faction can have one); every Kush kingdom has Land
+  of Abundance. Countries not listed have none.
+- The Faction panel (or, for a minor, the Diplomacy view) shows the heritage's name, a line of description and
+  its effects. A wiki article, "Heritage", lists them all.
+- The 50% enslavement and its gold need a soak check that AI Aidmir garrisons its conquests often enough not to
+  lose them all to slave rebellions.
+- Built in Phase 16c: see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-16c).
 
 ---
 

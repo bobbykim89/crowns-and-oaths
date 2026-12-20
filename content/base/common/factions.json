@@ -289,7 +289,7 @@
     "mastersTaxPercent": 80,
     "laborPercent": 50,
     "conquest": [
-      { "faction": "aidmir", "percent": 30 },
+      { "faction": "aidmir", "percent": 50 },
       { "faction": "kush", "meter": "casteRigidity", "percentPerPoint": 0.2 }
     ],
     "stability": [{ "faction": "aidmir", "abovePercent": 30, "stepPercent": 5, "points": -1 }]

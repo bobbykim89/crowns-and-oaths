@@ -29,6 +29,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   trait: 0,
   research: 0,
   faction: 0,
+  heritage: 0,
   fortress: 0,
   food: 0,
   coalShort: false,
@@ -250,6 +251,19 @@ test("the power tooltip names the faction's meter beside research", () => {
     'Units 4',
     'Research +10%',
     'Balance of Power +10%',
+    '= 4',
+  ])
+})
+
+test('the power tooltip has a Heritage line', () => {
+  const { g: before, mine } = facing()
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: day({ heritage: percent(10) }), defender: day() },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+    'Units 4',
+    'Heritage +10%',
     '= 4',
   ])
 })

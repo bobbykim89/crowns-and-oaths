@@ -1166,3 +1166,18 @@ test('a non-core from a save made before integration shows Integrate, not a cras
   expect(coreOf(old).integrate).toEqual({ label: 'Integrate: 75 gold, 18 months', refusal: null })
   expect(coreOf(old).progress).toBeNull()
 })
+
+test('the gold tooltip lists New slaves when a conquest paid for them', () => {
+  const g = newGame(testRules(), 1)
+  const north = g.countries.north!
+  const l = emptyLedger()
+  const month = { ...l, gold: { ...l.gold, tax: fixed(40), newSlaves: fixed(20) } }
+  const s: GameState = {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: month } },
+  }
+  expect(stat(s, 'gold').breakdown!.rows.map((r) => r.label)).toEqual([
+    'Tax (3 provinces)',
+    'New slaves',
+  ])
+})
