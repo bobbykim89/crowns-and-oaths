@@ -23,8 +23,30 @@ export function classNeeds(
   return { goods: roundDiv(goods, perPopulation), luxuries: roundDiv(luxuries, perPopulation) }
 }
 
+/** The buildings with a market's first claim, in their base effects or a terrain's: no others can have one. */
+const MARKETS = new WeakMap<GameRules['buildings'], ReadonlySet<string>>()
+function marketBuildings(rules: GameRules): ReadonlySet<string> {
+  let ids = MARKETS.get(rules.buildings)
+  if (!ids) {
+    ids = new Set(
+      rules.buildings
+        .filter(
+          (b) =>
+            b.effects.marketShare !== 0 ||
+            Object.values(b.inTerrain).some((e) => (e?.marketShare ?? 0) !== 0),
+        )
+        .map((b) => b.id),
+    )
+    MARKETS.set(rules.buildings, ids)
+  }
+  return ids
+}
+
 /** The share of `key`'s needs its working markets claim first: their staffed share, at most ONE. */
 export function marketShare(state: GameState, rules: GameRules, key: string): Fixed {
+  // Read for every province every day: a province with no market building skips its buildings' effects.
+  const markets = marketBuildings(rules)
+  if (!state.provinces[key]?.buildings.some((id) => markets.has(id))) return 0
   return Math.min(
     ONE,
     provinceEffectTotal(state, rules, key, (e) => e.marketShare),
@@ -52,38 +74,52 @@ const shareOf = (met: Fixed, wanted: Fixed, none: Fixed = ONE): Fixed =>
  * wanted count as met; luxuries nobody wanted as none, like no ledger at all (no month closed yet, or a
  * projection from a month with no day run): only people who want luxuries can be happy.
  */
-export function needsMet(
-  ledger: Ledger | null,
-  foreignWeight: Fixed,
-): {
+export function needsMet(ledger: Ledger | null, foreignWeight: Fixed): NeedsMet {
+  if (!ledger) return NO_RECORD
+  // Read for every province every day from a record that changes once a month: worked out once per record.
+  const known = MET.get(ledger)
+  if (known?.weight === foreignWeight) return known.met
+  const met = needsMetOf(ledger, foreignWeight)
+  MET.set(ledger, { weight: foreignWeight, met })
+  return met
+}
+
+interface NeedsMet {
   goodsFirst: Fixed
   goodsRest: Fixed
   luxuriesFirst: Fixed
   luxuriesRest: Fixed
   /** The luxuries the first claims consumed. */
   luxuriesFirstMet: Fixed
-} {
-  if (!ledger) {
-    return {
-      goodsFirst: ONE,
-      goodsRest: ONE,
-      luxuriesFirst: 0,
-      luxuriesRest: 0,
-      luxuriesFirstMet: 0,
-    }
-  }
+}
+
+const NO_RECORD: NeedsMet = {
+  goodsFirst: ONE,
+  goodsRest: ONE,
+  luxuriesFirst: 0,
+  luxuriesRest: 0,
+  luxuriesFirstMet: 0,
+}
+
+const MET = new WeakMap<Ledger, { weight: Fixed; met: NeedsMet }>()
+
+function needsMetOf(ledger: Ledger, foreignWeight: Fixed): NeedsMet {
   const { needs } = ledger
   const luxuries =
     ledger.luxuriesMade - ledger.luxuriesSold + mul(ledger.luxuriesBought, foreignWeight)
   const restWanted = ledger.luxuriesWanted - needs.luxuriesFirstWanted
   const served = serveNeeds(luxuries, needs.luxuriesFirstWanted, restWanted)
+  // A first claim nobody made (no market had staff last month) reads the share the whole country had, so a
+  // market's first month neither empties its province's luxuries nor fills its goods.
+  const goodsAll = shareOf(needs.goodsMet, needs.goodsWanted)
+  const luxuriesAll = shareOf(served.first + served.rest, ledger.luxuriesWanted, 0)
   return {
-    goodsFirst: shareOf(needs.goodsFirstMet, needs.goodsFirstWanted),
+    goodsFirst: shareOf(needs.goodsFirstMet, needs.goodsFirstWanted, goodsAll),
     goodsRest: shareOf(
       needs.goodsMet - needs.goodsFirstMet,
       needs.goodsWanted - needs.goodsFirstWanted,
     ),
-    luxuriesFirst: shareOf(served.first, needs.luxuriesFirstWanted, 0),
+    luxuriesFirst: shareOf(served.first, needs.luxuriesFirstWanted, luxuriesAll),
     luxuriesRest: shareOf(served.rest, restWanted, 0),
     luxuriesFirstMet: served.first,
   }
@@ -189,10 +225,20 @@ export function countryContentmentPoints(
 }
 
 /** `key`'s tax bonus from its happy classes: `happyTax` × their happy share × their share of its class tax. */
-export function happyTaxBonus(state: GameState, rules: GameRules, key: string): Fixed {
+export function happyTaxBonus(
+  state: GameState,
+  rules: GameRules,
+  key: string,
+  total: Fixed = classTax(rules, state.provinces[key]!),
+): Fixed {
   const here = state.provinces[key]!
-  const total = classTax(rules, here)
-  if (total <= 0 || !here.owner) return 0
-  const happy = mul(luxuryClassTax(rules, here), provinceMood(state, rules, key).happy)
+  if (!here.owner) return 0
+  // Nobody happy (no luxuries last month, or a first month): no tax to weigh.
+  const met = needsMet(state.countries[here.owner]!.lastMonth, rules.trade.luxuries.foreignWeight)
+  if (met.luxuriesFirst === 0 && met.luxuriesRest === 0) return 0
+  const share = provinceMood(state, rules, key).happy
+  if (share === 0) return 0
+  if (total <= 0) return 0
+  const happy = mul(luxuryClassTax(rules, here), share)
   return mul(rules.government.contentment.happyTax, ratio(happy, total))
 }

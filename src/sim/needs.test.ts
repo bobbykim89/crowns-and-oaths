@@ -232,3 +232,62 @@ test("a million-person province's mood weighting doesn't overflow", () => {
     unhappy: fixed(0.3),
   })
 })
+
+// The final review's fixes.
+
+test("a month's needs met are worked out once per record", () => {
+  const l = { ...emptyLedger(), luxuriesWanted: fixed(10), luxuriesMade: fixed(6) }
+  // Read for every province every day: the same record gives the same answer, not a new one.
+  expect(needsMet(l, fixed(1.5))).toBe(needsMet(l, fixed(1.5)))
+  expect(needsMet(l, fixed(1.5)).luxuriesRest).toBe(fixed(0.6))
+  // Another weight is another answer.
+  expect(needsMet(l, ONE)).not.toBe(needsMet(l, fixed(1.5)))
+})
+
+test('a province without a market reads no building effects for its market share', () => {
+  const rules = withNeeds({}, { nobles: 0.33 })
+  // Every building but the market counts the reads of its effects.
+  let reads = 0
+  const counted: GameRules = {
+    ...rules,
+    buildings: rules.buildings.map((b) =>
+      b.id === 'market'
+        ? b
+        : Object.defineProperty({ ...b }, 'effects', {
+            get() {
+              reads++
+              return b.effects
+            },
+          }),
+    ),
+  }
+  const s = withStaffed(start(rules), 'b', ['farm'], [{}])
+  // The first call learns which buildings are markets, once for these rules.
+  expect(marketShare(s, counted, 'b')).toBe(0)
+  reads = 0
+  for (let i = 0; i < 10; i++) expect(marketShare(s, counted, 'b')).toBe(0)
+  expect(reads).toBe(0)
+  const market = withStaffed(start(rules), 'b', ['market'], [{ middle: 2000 }])
+  expect(marketShare(market, rules, 'b')).toBe(ONE)
+})
+
+test("a province's first market doesn't lower its luxuries or raise its goods met", () => {
+  const rules = withNeeds({ nobles: 0.0035 }, { nobles: 0.33 })
+  const l = emptyLedger()
+  // Last month no province had a market: no first claims. Its country met 60% of luxuries, 50% of goods.
+  const month: Ledger = {
+    ...l,
+    luxuriesWanted: fixed(10),
+    luxuriesMade: fixed(6),
+    needs: { ...l.needs, goodsWanted: fixed(10), goodsMet: fixed(5) },
+  }
+  const s = withLastMonth(
+    withStaffed(start(rules), 'b', ['market'], [{ middle: 2000 }]),
+    'north',
+    month,
+  )
+  const mood = provinceMood(s, rules, 'b')
+  // Its market claims first from the 1st it hires, but last month's record had no first claim to read.
+  expect(mood.luxuries).toBe(fixed(0.6))
+  expect(mood.goods).toBe(fixed(0.5))
+})

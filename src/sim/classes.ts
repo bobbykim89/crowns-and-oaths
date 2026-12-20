@@ -1,5 +1,4 @@
 import {
-  CLASS_IDS,
   JOB_CLASSES,
   type BuildingEffects,
   type BuildingRules,
@@ -119,7 +118,7 @@ export function provinceEffectTotal(
   province: string,
   pick: (effects: BuildingEffects) => Fixed,
 ): Fixed {
-  const place = rules.provinces.find((p) => p.key === province)
+  const place = provinceByKey(rules, province)
   if (!place) return 0
   let total = 0
   for (const { building, staffing } of workingBuildings(state, rules, province)) {
@@ -155,6 +154,20 @@ export function workingBuildings(
 }
 
 /** Per rules, its buildings by id: the rules never change in a game. */
+/** The map's provinces by key, once per map. */
+const PLACES = new WeakMap<
+  GameRules['provinces'],
+  ReadonlyMap<string, GameRules['provinces'][number]>
+>()
+function provinceByKey(rules: GameRules, key: string): GameRules['provinces'][number] | undefined {
+  let byKey = PLACES.get(rules.provinces)
+  if (!byKey) {
+    byKey = new Map(rules.provinces.map((p) => [p.key, p]))
+    PLACES.set(rules.provinces, byKey)
+  }
+  return byKey.get(key)
+}
+
 const BY_ID = new WeakMap<GameRules, ReadonlyMap<string, BuildingRules>>()
 
 function buildingsById(rules: GameRules): ReadonlyMap<string, BuildingRules> {
@@ -372,12 +385,26 @@ export function classTax(rules: GameRules, here: ProvinceState): Fixed {
  * modifier: each one's people × its rate ÷ `perPopulation`.
  */
 export function luxuryClassTax(rules: GameRules, here: ProvinceState): Fixed {
+  // Read for every province every day: summed here, as classTax does, without the classes' object.
   const { tax, perPopulation, needs } = rules.economy.classes
-  const c = classesOf(rules, here)
-  let total = 0
-  for (const id of CLASS_IDS) {
-    if (needs.luxuries[id] > 0 && id !== 'slaves') total += c[id] * tax[id]
+  const wants = needs.luxuries
+  const free = here.population - here.slaves
+  const nobles = noblesOf(rules, free)
+  let lowWage = 0
+  let middle = 0
+  let elites = 0
+  for (const s of here.staff) {
+    lowWage += s.lowWage
+    middle += s.middle
+    elites += s.elites
   }
+  const serfs = free - nobles - lowWage - middle - elites
+  const total =
+    (wants.serfs > 0 ? serfs * tax.serfs : 0) +
+    (wants.lowWage > 0 ? lowWage * tax.lowWage : 0) +
+    (wants.middle > 0 ? middle * tax.middle : 0) +
+    (wants.elites > 0 ? elites * tax.elites : 0) +
+    (wants.nobles > 0 ? nobles * tax.nobles : 0)
   return roundDiv(total, perPopulation)
 }
 

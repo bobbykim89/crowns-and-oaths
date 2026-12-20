@@ -150,7 +150,7 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   const monthlyTax = classTax(rules, here)
   const needs = classNeeds(rules, here)
   const luxuriesBonus = owner
-    ? varietyTaxBonus(rules, owner.lastMonth) + happyTaxBonus(state, rules, key)
+    ? varietyTaxBonus(rules, owner.lastMonth) + happyTaxBonus(state, rules, key, monthlyTax)
     : 0
   const domesticTax = state.trade.routes.some(
     (r) =>
