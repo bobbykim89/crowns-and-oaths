@@ -61,6 +61,7 @@ import {
 } from '../../sim'
 import { fullyStaffed, outsideEconomy } from '../../sim/economy-state'
 import { provinceOutput } from '../../sim/province-output'
+import { localCauses } from '../../sim/stability'
 import { classNeeds } from '../../sim/needs'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
@@ -3840,4 +3841,40 @@ test('a market in each playable capital at the start earns 15-25% of its tax', (
     expect(percent, id).toBeGreaterThanOrEqual(15)
     expect(percent, id).toBeLessThanOrEqual(25)
   }
+})
+
+test("a staffed governor's office adds 10% tax and 5 local stability", () => {
+  const { rules } = content()
+  const capital = rules.start.capitals.seirone!
+  let s = newGame(rules, 1, 'seirone')
+  const here = s.provinces[capital]!
+  s = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      [capital]: fullyStaffed(rules, {
+        ...here,
+        buildings: [...here.buildings, 'governors_office'],
+      }),
+    },
+  }
+  // The same staffed office with its effects taken away: only the effects differ.
+  const idle: GameRules = {
+    ...rules,
+    buildings: rules.buildings.map((b) =>
+      b.id === 'governors_office'
+        ? { ...b, effects: { ...b.effects, taxBonus: 0, localStability: 0 } }
+        : b,
+    ),
+  }
+  expect(localCauses(s, rules, capital).buildings - localCauses(s, idle, capital).buildings).toBe(
+    fixed(5),
+  )
+  const withOffice = provinceOutput(s, rules, capital).tax
+  const without = provinceOutput(s, idle, capital).tax
+  const rise = (withOffice - without) / without
+  console.log(`a governor's office raises Seirone's capital's tax ${Math.round(rise * 1000) / 10}%`)
+  // +10% on top of the province's other tax bonuses: a little under 10% of its tax without it.
+  expect(rise).toBeGreaterThan(0.08)
+  expect(rise).toBeLessThanOrEqual(0.1)
 })

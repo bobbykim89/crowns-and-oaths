@@ -9,6 +9,8 @@ import {
   withHeritage,
   withProvince,
   withRules,
+  withInfirmary,
+  withStaffed,
 } from './test-rules'
 
 // From 1 January, 31 days reach 1 February: January's month closes.
@@ -142,4 +144,33 @@ test('Land of Abundance: growth ×1.05 in its regions, for its owner only', () =
   // North's capital is in the west: an effect limited to the east leaves it, and south's doesn't reach it.
   expect(grew(abundance('north', 'east'))).toBe(188)
   expect(grew(abundance('south', 'west'))).toBe(188)
+})
+
+test("an infirmary adds 0.25% a year to its province's growth", () => {
+  const r = withInfirmary(testRules())
+  const g = runDays(
+    withStaffed(normal(newGame(r, 1)), 'b', ['infirmary'], [{ elites: 1000 }]),
+    31,
+    r,
+  )
+  // 95 a month without it; 0.25% of 100,000 a year is about 21 more a month.
+  expect(g.provinces.b!.lastChange!.grew).toBe(116)
+})
+
+test("a growing province with an infirmary but a famine doesn't grow", () => {
+  // e swells to 2 million people: north runs short, though b feeds itself.
+  const rules = withInfirmary(
+    withRules((x) => {
+      x.start.population.e = 2_000_000
+    }),
+  )
+  const s = withStaffed(
+    setStock(normal(newGame(rules, 1)), 'north', 'food', 0),
+    'b',
+    ['infirmary'],
+    [{ elites: 1000 }],
+  )
+  const g = runDays(s, 31, rules)
+  expect(g.countries.north!.lastMonth!.foodUnmet).toBeGreaterThan(0)
+  expect(g.provinces.b!.lastChange!.grew).toBe(0)
 })

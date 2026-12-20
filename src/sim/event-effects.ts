@@ -1,4 +1,4 @@
-import { removeBuilding } from './classes'
+import { provinceEffectTotal, removeBuilding } from './classes'
 import { fromDayNumber } from './calendar'
 import { recordAdd } from './records'
 import { addSlaves, countrySlaveShare, freeSlaves, slaveShare, withPopulation } from './slaves'
@@ -527,12 +527,17 @@ export function applyEffects(
       case 'population': {
         if (province === null) break
         const before = s.provinces[province]!.population
+        // An infirmary spares a share of a plague's deaths.
+        const cut =
+          counts === 'plague' && effect.share < 0
+            ? Math.min(
+                ONE,
+                provinceEffectTotal(s, rules, province, (e) => e.plagueCut),
+              )
+            : 0
+        const share = mul(effect.share, ONE - cut)
         editProvince(province, (p) =>
-          withPopulation(
-            rules,
-            p,
-            Math.max(1, p.population + roundDiv(p.population * effect.share, ONE)),
-          ),
+          withPopulation(rules, p, Math.max(1, p.population + roundDiv(p.population * share, ONE))),
         )
         const lost = before - s.provinces[province]!.population
         const owner = s.provinces[province]!.owner

@@ -2363,3 +2363,27 @@ export function withNeeds(
 export function withLastMonth(state: GameState, country: string, ledger: Ledger): GameState {
   return editCountry(state, country, { lastMonth: ledger })
 }
+
+/** A building of the test world's kind, for a test's own rules. */
+export function testBuilding(
+  id: string,
+  effects: Partial<BuildingEffects>,
+  jobs: Partial<Record<JobClass, number>> = {},
+): BuildingRules {
+  return building(id, { effects, cost: [100, 50, 240], jobs })
+}
+
+/** `rules` with an infirmary (1,000 elites): plague deaths halved, +0.25% growth a year. */
+export function withInfirmary(rules: GameRules): GameRules {
+  return {
+    ...rules,
+    buildings: [
+      ...rules.buildings,
+      testBuilding(
+        'infirmary',
+        { plagueCut: percent(50), growth: percent(0.25) },
+        { elites: 1000 },
+      ),
+    ],
+  }
+}
