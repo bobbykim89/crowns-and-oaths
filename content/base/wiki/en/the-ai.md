@@ -95,8 +95,8 @@ Every few days each army picks the first of: merge with its country's armies bes
 stronger enemy army nearby; fight rebels or an enemy army in its own land it clearly outmatches; retake its own
 occupied land; for a small army, join a bigger army of its own a few steps away; besiege the enemy's capital,
 then its most valuable land; in peace, stand on the border nearest its strongest rival. It keeps its armies
-within the [supply limit](wiki:supply-and-attrition): an army too big for its province splits when somewhere
-it can reach would feed the half that leaves, armies merge and gather only while the province can feed them
+within the [supply limit](wiki:supply-and-attrition): an army too big for its province splits when its own
+land it can reach would feed the half that leaves (else it stays), armies merge and gather only while the province can feed them
 (a small army joins its own beside it all the same, as it adds no one there), and an army looks for a place with
 supply to spare. It raises its recruits in the province nearest its largest army that can still feed them, so
 they join it instead of standing apart, and raises none its land can't feed. In peace it recruits only to
