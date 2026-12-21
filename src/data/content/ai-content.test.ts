@@ -71,7 +71,7 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     foodShortWeight: fixed(3),
     fortressGoldPerMonth: fixed(2),
     proposeToPlayerMonths: 12,
-    growthYears: 20,
+    growthYears: 40,
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
   })

@@ -63,6 +63,7 @@ import { fullyStaffed, outsideEconomy } from '../../sim/economy-state'
 import { provinceOutput } from '../../sim/province-output'
 import { localCauses } from '../../sim/stability'
 import { classNeeds } from '../../sim/needs'
+import { projectValue } from '../../sim/ai-economy'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -3682,6 +3683,24 @@ test("Mercia's capital mines, and a mine and a workshop can be built there", () 
       building,
       commandRefusal(s, rules, 'mercia', { type: 'build', province: 'mercia', building }),
     ]).toEqual([building, null])
+})
+
+test("an infirmary is worth building in the start's largest capitals and not in a small province", () => {
+  // Update 1: the AI builds infirmaries in its largest provinces. At growthYears 40 the growth they add outweighs
+  // their elites' luxuries less tax and the upkeep in the 18 largest provinces, Leon's capital first (17c review).
+  const { rules } = content()
+  const s = newGame(rules, 1)
+  const value = (province: string) =>
+    toNumber(
+      projectValue(s, rules, s.provinces[province]!.owner!, {
+        type: 'build',
+        province,
+        building: 'infirmary',
+      }),
+    )
+  for (const capital of ['leon', 'madhyavar', 'kanthira', 'himeshpur', 'ambaral', 'bolganiye'])
+    expect([capital, value(capital) > 0]).toEqual([capital, true])
+  expect(value('gate_of_seiranii')).toBeLessThan(0)
 })
 
 test('Exiles: Seirone starts with 15% more people', () => {
