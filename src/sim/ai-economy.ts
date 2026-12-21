@@ -3,9 +3,12 @@ import { neighboursOf, rivalThreat } from './ai-armies'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { foodDemand, ledgerChange } from './economy-state'
-import { mul, mulWide, roundDiv, type Fixed } from './fixed'
+import { foodDemand, ledgerChange, outsideEconomy } from './economy-state'
+import { mul, mulWide, ratio, roundDiv, type Fixed } from './fixed'
 import { needsMet } from './needs'
+import { unitOf } from './military'
+import { repairEquipment } from './navy-day'
+import { shipOf } from './navy-rules'
 import type { GameRules, GameState } from './game'
 import { isDormant } from './faction-rules'
 import { ownedBy } from './ownership'
@@ -82,6 +85,32 @@ export function shortOfFood(state: GameState, rules: GameRules, country: string)
 }
 
 /**
+ * The equipment `country`'s waiting repairs and refills need: each of its ships' missing hull at repair's
+ * rate, and each of its regiments below strength (not mercenaries) its unit's equipment for the soldiers it
+ * lacks.
+ */
+export function equipmentWanted(state: GameState, rules: GameRules, country: string): Fixed {
+  let wanted = 0
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.country !== country) continue
+    for (const ship of fleet.ships) {
+      const missing = shipOf(rules, ship.type).hull - ship.hull
+      if (missing > 0) wanted += repairEquipment(missing)
+    }
+  }
+  const size = rules.military.regimentSize
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== country) continue
+    for (const r of army.regiments) {
+      if (r.mercenary || r.soldiers >= size) continue
+      const { equipment } = unitOf(rules, r.unit)
+      if (equipment > 0) wanted += mul(equipment, ratio(size - r.soldiers, size))
+    }
+  }
+  return wanted
+}
+
+/**
  * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
  * commanders and reparations paid; 0 before the first month ends.
  */
@@ -112,20 +141,29 @@ export interface EconomyOutlook {
   luxuriesMet: Fixed
 }
 
-/** `country`'s outlook at its think. */
+/**
+ * `country`'s outlook at its think. Its minerals are in surplus above `mineralsYears` of what its workshops use
+ * at a full share, summed from `outputs` (its provinces' outputs today, worked out here when not given).
+ */
 export function economyOutlook(
   state: GameState,
   rules: GameRules,
   country: string,
+  outputs?: ReadonlyMap<string, ProvinceOutput>,
 ): EconomyOutlook {
-  const met = needsMet(
-    state.countries[country]?.lastMonth ?? null,
-    rules.trade.luxuries.foreignWeight,
-  )
+  const here = state.countries[country]
+  const met = needsMet(here?.lastMonth ?? null, rules.trade.luxuries.foreignWeight)
+  let used = 0
+  for (const p of ownedBy(state, rules, country)) {
+    if (outsideEconomy(state.provinces[p.key]!)) continue
+    used += (outputs?.get(p.key) ?? provinceOutput(state, rules, p.key)).workshop.minerals
+  }
+  const { mineralsYears } = rules.ai.economy
+  const stock = here?.stock
   return {
     foodShort: shortOfFood(state, rules, country),
-    equipmentShort: false,
-    mineralsSurplus: false,
+    equipmentShort: (stock?.equipment ?? 0) < equipmentWanted(state, rules, country),
+    mineralsSurplus: (stock?.minerals ?? 0) > used * mineralsYears * 365,
     goodsMet: met.goodsRest,
     luxuriesMet: met.luxuriesRest,
   }
@@ -137,7 +175,9 @@ export function economyOutlook(
  */
 function dayWorth(rules: GameRules, out: ProvinceOutput, outlook: EconomyOutlook): Fixed {
   const v = rules.trade.values
+  const { foodShortWeight, equipmentShortWeight } = rules.ai.economy
   const food = mul(out.farming, v.food)
+  const equipment = mul(out.workshop.equipment, v.equipment)
   const { goldShare, goodsValue, luxuriesValue } = rules.economy.market
   const market =
     out.market === 0
@@ -153,11 +193,11 @@ function dayWorth(rules: GameRules, out: ProvinceOutput, outlook: EconomyOutlook
   return (
     out.tax +
     out.corruption +
-    (outlook.foodShort ? mul(food, rules.ai.economy.foodShortWeight) : food) +
-    mul(out.minerals - out.workshop.minerals, v.minerals) +
+    (outlook.foodShort ? mul(food, foodShortWeight) : food) +
+    (outlook.mineralsSurplus ? 0 : mul(out.minerals - out.workshop.minerals, v.minerals)) +
     mul(out.coal, v.coal) +
     mul(out.goods + out.workshop.goods, v.goods) +
-    mul(out.workshop.equipment, v.equipment) +
+    (outlook.equipmentShort ? mul(equipment, equipmentShortWeight) : equipment) +
     mul(out.luxuries, v.luxuries) -
     mul(out.goodsWanted, v.goods) -
     mul(out.luxuriesWanted, v.luxuries) +
@@ -254,9 +294,12 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
     ...rules.buildings.map((b) => b.cost.gold),
   )
   if (here.stock.gold < reserve + cheapest) return null
-  const outlook = economyOutlook(state, rules, country)
+  // Every province's output today: the outlook's workshops and each project's "before".
+  const owned = ownedBy(state, rules, country)
+  const outputs = new Map(owned.map((p) => [p.key, provinceOutput(state, rules, p.key)]))
+  const outlook = economyOutlook(state, rules, country, outputs)
   let best: { command: BuildCommand; payback: number } | null = null
-  for (const province of ownedBy(state, rules, country)) {
+  for (const province of owned) {
     const options: BuildCommand[] = [
       ...rules.buildings.map((b): BuildCommand => ({
         type: 'build',
@@ -265,13 +308,12 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
       })),
       { type: 'raiseInfrastructure', province: province.key },
     ]
-    let before: ProvinceOutput | undefined
+    const before = outputs.get(province.key)!
     for (const command of options) {
       if (commandRefusal(state, rules, country, command) !== null) continue
       const cost = commandCost(state, rules, command)
       const price = cost.gold + mul(cost.goods, rules.trade.values.goods)
       if (price <= 0) continue
-      before ??= provinceOutput(state, rules, province.key)
       const payback = projectValue(state, rules, country, command, before, outlook) / price
       if (payback > 0 && (best === null || payback > best.payback)) best = { command, payback }
     }

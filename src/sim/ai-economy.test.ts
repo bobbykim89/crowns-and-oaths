@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import {
   advisorMove,
   buildMove,
+  equipmentWanted,
   expensesOf,
   projectValue,
   settingMoves,
@@ -11,7 +12,9 @@ import { commandCost, commandRefusal, type BuildCommand, type Command } from './
 import { emptyLedger, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
-import { fixed, mul, ONE, percent } from './fixed'
+import { fixed, mul, ONE, percent, ratio } from './fixed'
+import { repairEquipment } from './navy-day'
+import { shipOf } from './navy-rules'
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
 import type { GameRules } from './game'
 import { classNeeds } from './needs'
@@ -19,6 +22,7 @@ import { newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import {
   addArmy,
+  addFleet,
   setStock,
   testBuilding,
   testRules,
@@ -262,6 +266,104 @@ test('a school where no jobs wait, or no serfs are free, adds nothing for its hi
   expect(schoolGain(withProvince(s, 'a', fullyStaffed(r, t0(s))))).toBe(0)
   // 1,031 people: 31 nobles, and the school's 1,000 staff take every serf.
   expect(schoolGain(withProvince(s, 'a', { population: 1031 }))).toBe(0)
+})
+
+test("equipment wanted is its damaged ships' repairs and its regiments' refills", () => {
+  const s = game()
+  expect(equipmentWanted(s, rules, 'north')).toBe(0)
+  // A caravel 10 hull short.
+  const fleet = addFleet(s, rules, 'fleet-1', 'north', 'e', ['caravel'])
+  const ship = fleet.navy.fleets['fleet-1']!.ships[0]!
+  const damaged: GameState = {
+    ...fleet,
+    navy: {
+      ...fleet.navy,
+      fleets: {
+        ...fleet.navy.fleets,
+        'fleet-1': {
+          ...fleet.navy.fleets['fleet-1']!,
+          ships: [{ ...ship, hull: shipOf(rules, 'caravel').hull - fixed(10) }],
+        },
+      },
+    },
+  }
+  expect(equipmentWanted(damaged, rules, 'north')).toBe(repairEquipment(fixed(10)))
+  // A knight regiment (15 equipment) at half strength, and a mercenary one that never refills.
+  const half = rules.military.regimentSize / 2
+  const army = addArmy(s, rules, 'army-1', 'north', 'a', ['knight', 'knight'])
+  const regiments = army.military.armies['army-1']!.regiments
+  const halved: GameState = {
+    ...army,
+    military: {
+      ...army.military,
+      armies: {
+        ...army.military.armies,
+        'army-1': {
+          ...army.military.armies['army-1']!,
+          regiments: [
+            { ...regiments[0]!, soldiers: half },
+            { ...regiments[1]!, soldiers: half, mercenary: { ends: 999_999, totalDays: 0 } },
+          ],
+        },
+      },
+    },
+  }
+  expect(equipmentWanted(halved, rules, 'north')).toBe(
+    mul(fixed(15), ratio(rules.military.regimentSize - half, rules.military.regimentSize)),
+  )
+  expect(equipmentWanted(halved, rules, 'north')).toBe(fixed(7.5))
+})
+
+test("equipment counts equipmentShortWeight times while the stock is below what's wanted", () => {
+  const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
+  const s = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight'])
+  const army = s.military.armies['army-1']!
+  const waiting: GameState = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-1': { ...army, regiments: [{ ...army.regiments[0]!, soldiers: 0 }] },
+      },
+    },
+  }
+  const { equipment } = rules.trade.values
+  expect(rules.ai.economy.equipmentShortWeight).toBe(fixed(3))
+  const short = projectValue(waiting, rules, 'north', workshop)
+  const stocked = projectValue(
+    setStock(waiting, 'north', 'equipment', fixed(15)),
+    rules,
+    'north',
+    workshop,
+  )
+  // The workshop makes 5 equipment a day.
+  expect(short - stocked).toBe(
+    30 * (mul(mul(fixed(5), equipment), fixed(3)) - mul(fixed(5), equipment)),
+  )
+  // Nothing waiting: no equipment is no shortage.
+  expect(projectValue(s, rules, 'north', workshop)).toBe(
+    projectValue(setStock(s, 'north', 'equipment', fixed(15)), rules, 'north', workshop),
+  )
+})
+
+test("minerals are worth nothing above two years of the workshops' use", () => {
+  const mine: BuildCommand = { type: 'build', province: 'b', building: 'mine' }
+  const g = game()
+  const s = withBuildings(g, 'a', [...g.provinces.a!.buildings, 'workshop'])
+  expect(rules.ai.economy.mineralsYears).toBe(2)
+  const mined = withBuildings(s, 'b', [...s.provinces.b!.buildings, 'mine'])
+  const { minerals } = rules.trade.values
+  const dug =
+    30 *
+    (mul(provinceOutput(mined, rules, 'b').minerals, minerals) -
+      mul(provinceOutput(s, rules, 'b').minerals, minerals))
+  // The workshop uses 5 a day: two years of it is 3,650.
+  const at = (t: GameState, stock: number) =>
+    projectValue(setStock(t, 'north', 'minerals', stock), rules, 'north', mine)
+  expect(at(s, 730 * fixed(5)) - at(s, 730 * fixed(5) + 1)).toBe(dug)
+  // No workshop: any minerals at all are a surplus.
+  expect(at(g, 0) - at(g, 1)).toBe(dug)
 })
 
 test('food counts foodShortWeight times while food is short', () => {
