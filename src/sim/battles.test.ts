@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  armyPower,
   battleOf,
   hostile,
   lossRatio,
@@ -579,4 +580,86 @@ test('Explorers: terrain penalties are 10% smaller, bonuses unchanged', () => {
   expect(attack(explorers(ground('hills'))).terrain).toBe(-percent(18))
   expect(attack(explorers(ground('hills'))).total).toBe(fixed(1.64))
   expect(attack(explorers(ground('forest'))).terrain).toBe(percent(25))
+})
+
+/** The commander test's fight: north's spears and archers led by a 3/1 commander, a conqueror ruler, 10% short of food. */
+function ledFight(): { s: GameState; r: GameRules } {
+  const r = withRules((x) => {
+    x.dynasty.traits.push({
+      ...x.dynasty.traits[0]!,
+      id: 'conqueror',
+      chance: 0,
+      stability: 0,
+      attack: percent(10),
+      defense: percent(10),
+    })
+  })
+  const lastMonth = {
+    ...emptyLedger(),
+    food: { ...emptyLedger().food, eaten: -fixed(80) },
+    foodUnmet: fixed(20),
+  }
+  const s = fight(['spear', 'spear', 'archer', 'archer'], ['rebels'], r, (g) => {
+    const led = addCommander(withRulerTrait(g, 'north', 'conqueror'), 'north', 'cmd-1', 3, 1)
+    const army = led.military.armies['army-1']!
+    return {
+      ...led,
+      countries: { ...led.countries, north: { ...led.countries.north!, lastMonth } },
+      military: {
+        ...led.military,
+        armies: { ...led.military.armies, 'army-1': { ...army, commander: 'cmd-1' } },
+      },
+    }
+  })
+  return { s, r }
+}
+
+test("an army's power is its regiments' stat × soldiers, its standing bonuses and its commander", () => {
+  const { s, r } = ledFight()
+  const army = s.military.armies['army-1']!
+  const attack = armyPower(s, r, army, 'attack')
+  expect(attack.units).toBe(fixed(16))
+  expect(attack.archers).toBe(percent(10))
+  expect(attack.trait).toBe(percent(10))
+  expect(attack.food).toBe(-percent(10))
+  expect(attack.commander).toBe(fixed(1.3))
+  expect(attack.total).toBe(fixed(22.464))
+  const defense = armyPower(s, r, army, 'defense')
+  expect(defense.archers).toBe(0)
+  expect(defense.commander).toBe(fixed(1.1))
+  expect(defense.total).toBe(fixed(13.068))
+})
+
+test('an army alone in a battle with no terrain, full morale and nothing to match against has the power the panel shows', () => {
+  const { s, r } = ledFight()
+  const army = s.military.armies['army-1']!
+  // Roll 3 is the die's ×1.
+  expect(sidePower(s, r, battle(s), 'attacker', 3).total).toBe(
+    armyPower(s, r, army, 'attack').total,
+  )
+  const swapped = addBattle(s, ['army-2'], ['army-1'], { day: 1 })
+  expect(sidePower(swapped, r, battle(swapped), 'defender', 3).total).toBe(
+    armyPower(swapped, r, army, 'defense').total,
+  )
+})
+
+test('a rebel army has no trait, research or faction, and an army with no soldiers has power 0', () => {
+  const s = fight(['levy', 'levy'], ['rebels'])
+  const rebels = armyPower(s, rules, s.military.armies['army-2']!, 'attack')
+  expect([rebels.trait, rebels.research, rebels.faction, rebels.food]).toEqual([0, 0, 0, 0])
+  expect(rebels.total).toBe(rebels.units)
+  const army = s.military.armies['army-1']!
+  const wiped = { ...army, regiments: army.regiments.map((x) => ({ ...x, soldiers: 0 })) }
+  const none = armyPower(s, rules, wiped, 'attack')
+  expect([none.units, none.total]).toEqual([0, 0])
+})
+
+test('an army without a commander, or one with 0 in the stat, counts ×1', () => {
+  const s = fight(['levy', 'levy'], ['rebels'])
+  const army = s.military.armies['army-1']!
+  expect(armyPower(s, rules, army, 'attack').commander).toBe(ONE)
+  const led = addCommander(s, 'north', 'cmd-1', 0, 2)
+  const withZero = { ...army, commander: 'cmd-1' }
+  expect(armyPower(led, rules, withZero, 'attack').commander).toBe(ONE)
+  expect(armyPower(led, rules, withZero, 'defense').commander).toBe(fixed(1.2))
 })

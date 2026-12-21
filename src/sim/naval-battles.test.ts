@@ -4,7 +4,13 @@ import { fixed, mul, mulWide, ONE, percent, ratio } from './fixed'
 import { newGame, type GameState } from './game'
 import { lossRatio } from './battles'
 import type { Commander } from './military'
-import { carrackExtra, navalBattleDay, navalSidePower, takeHullDamage } from './naval-battles'
+import {
+  carrackExtra,
+  fleetPower,
+  navalBattleDay,
+  navalSidePower,
+  takeHullDamage,
+} from './naval-battles'
 import { maxFleetMorale, PIRATES, withFleets, type NavalBattle, type Ship } from './navy'
 import { navyDay } from './navy-day'
 import { shipOf, type ShipType } from './navy-rules'
@@ -656,4 +662,37 @@ test('beating pirates is piracy stopped, and pirates keep no record', () => {
   expect(s.records.north!.piracyStopped).toBe(1)
   expect(s.records.north!.ships.sunk).toBe(1)
   expect(s.records[PIRATES]).toBeUndefined()
+})
+
+test("a fleet's power is its ships' stat × hull share, its range and its admiral", () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel', 'caravel'])
+  s = hire(s, 'north', 'fleet-1', 3)
+  const fleet = s.navy.fleets['fleet-1']!
+  const attack = fleetPower(s, rules, fleet, 'attack')
+  const caravel = shipOf(rules, 'caravel')
+  expect(attack.ships).toBe(caravel.attack * 2)
+  expect(attack.admiral).toBe(fixed(1.3))
+  expect(attack.range).toBe(ONE)
+  expect(attack.total).toBe(mulWide(caravel.attack * 2, fixed(1.3)))
+  const away = { ...fleet, daysAway: 61 }
+  expect(fleetPower(s, rules, away, 'attack').range).toBe(rules.navy.range.penalty)
+})
+
+test('a fleet alone in a naval battle matches its power when terrain and morale add nothing', () => {
+  let s = addFleet(atWar(), rules, 'fleet-1', 'north', 'north_sea', ['caravel'])
+  s = addFleet(s, rules, 'fleet-2', 'south', 'north_sea', ['caravel'], 'c')
+  s = hire(withBattle(s, 'north_sea', ['fleet-1'], ['fleet-2']), 'north', 'fleet-1', 3)
+  // Roll 3 is the die's ×1.
+  expect(navalSidePower(s, rules, theBattle(s), 'attacker', 3).total).toBe(
+    fleetPower(s, rules, s.navy.fleets['fleet-1']!, 'attack').total,
+  )
+})
+
+test('a pirate fleet has no research, and a fleet with every hull at 0 has power 0', () => {
+  const s = addPirateFleet(atWar(), rules, 'north_sea', 1)
+  const pirate = Object.values(s.navy.fleets).find((f) => f.country === PIRATES)!
+  expect(fleetPower(s, rules, pirate, 'attack').research).toBe(0)
+  const sunk = { ...pirate, ships: pirate.ships.map((x) => ({ ...x, hull: 0 })) }
+  const none = fleetPower(s, rules, sunk, 'attack')
+  expect([none.ships, none.total]).toEqual([0, 0])
 })

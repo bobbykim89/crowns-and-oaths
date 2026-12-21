@@ -118,10 +118,144 @@ function fortressDefense(
   return fortressIn(state, rules, province)?.defense ?? 0
 }
 
+/** What a battle adds around an army: none of it applies outside one (see `armyPower`). */
+interface Ground {
+  /** The battle province's terrain and features; empty outside a battle. */
+  places: readonly string[]
+  /** The battle province's main terrain, for heritage on the ground; null outside a battle. */
+  terrain: string | null
+  /** The enemy's standing regiments, for matchups. */
+  enemy: readonly Regiment[]
+  /** The side's morale penalty (≤ 0). */
+  penalty: Fixed
+  /** The army's landing penalty (≤ 0). */
+  landed: Fixed
+  /** A defended fortress's defense. */
+  fortress: Fixed
+}
+
+const NO_GROUND: Ground = {
+  places: [],
+  terrain: null,
+  enemy: [],
+  penalty: 0,
+  landed: 0,
+  fortress: 0,
+}
+
+/** One army's sums: each modifier weighted by the strength it applies to, and its total before the commander. */
+interface ArmySums {
+  units: Fixed
+  terrain: Fixed
+  matchups: Fixed
+  heritage: Fixed
+  morale: Fixed
+  landing: Fixed
+  inner: Fixed
+  archers: Fixed
+  trait: Fixed
+  research: Fixed
+  faction: Fixed
+  food: Fixed
+  coalHalved: boolean
+  total: Fixed
+}
+
 /**
- * A side's power today with `roll`, and why: each regiment's stat × soldiers ÷ regiment size × (1 +
- * terrain + matchups + morale penalty + a landing penalty, never below 0), a Battle Engine's attack halved in a coal shortage; each army's sum × (1 + archers on attack + its
- * ruler's trait + its country's research + a defended fortress) × (1 − food shortage); the side's sum × the commander bonus × the die.
+ * `army`'s sums for `stat`: each regiment's stat × soldiers ÷ regiment size × (1 + terrain + matchups +
+ * heritage + morale penalty + landing, never below 0), a Battle Engine's attack halved in a coal shortage; the
+ * army's sum × (1 + archers on attack + its ruler's trait + its country's research + faction + a defended
+ * fortress) × (1 − food shortage).
+ */
+function armySums(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  stat: 'attack' | 'defense',
+  ground: Ground,
+): ArmySums {
+  const { battle: b, regimentSize } = rules.military
+  const attacking = stat === 'attack'
+  let units = 0
+  let terrainSum = 0
+  let matchupSum = 0
+  let heritageSum = 0
+  let moraleSum = 0
+  let landingSum = 0
+  let inner = 0
+  let archers = 0
+  let coalHalved = false
+  // A burner short of coal: its weak units (Battle Engines) attack at half.
+  const coalOut = attacking && army.country !== REBELS && coalShort(state, rules, army.country)
+  // The army's heritage: its terrain penalties cut, its tags' and the ground's bonuses.
+  const owner = army.country === REBELS ? null : army.country
+  const penaltyFactor = ONE + heritageBonus(rules, owner, 'army.terrainPenalty')
+  const groundBonus =
+    ground.terrain === null ? 0 : heritageBonus(rules, owner, terrainStat(stat, ground.terrain))
+  for (const r of army.regiments) {
+    const unit = unitOf(rules, r.unit)
+    archers += unit.auxiliary.attack
+    if (r.soldiers <= 0) continue
+    const halved = coalOut && rules.factions.coal.weakUnits.includes(unit.id)
+    if (halved) coalHalved = true
+    const full = mul(unit[stat], ratio(r.soldiers, regimentSize))
+    const strength = halved ? Math.floor(full / 2) : full
+    let terrain = 0
+    for (const place of ground.places) {
+      const effect = unit.terrain[place]?.[stat] ?? 0
+      terrain += effect < 0 ? mul(effect, penaltyFactor) : effect
+    }
+    let heritage = groundBonus
+    for (const tag of unit.tags) heritage += heritageBonus(rules, owner, unitTagStat(tag, stat))
+    const matchups =
+      mul(b.matchup.strong, tagShare(rules, ground.enemy, unit.strongAgainst)) -
+      mul(b.matchup.weak, tagShare(rules, ground.enemy, unit.weakAgainst))
+    const landing = unit.landsFreely ? 0 : ground.landed
+    units += strength
+    terrainSum += mul(strength, terrain)
+    matchupSum += mul(strength, matchups)
+    heritageSum += mul(strength, heritage)
+    moraleSum += mul(strength, ground.penalty)
+    landingSum += mul(strength, landing)
+    inner += mul(
+      strength,
+      Math.max(0, ONE + terrain + matchups + heritage + ground.penalty + landing),
+    )
+  }
+  const archerBonus = attacking ? Math.min(archers, rules.military.auxiliaryCaps.attack) : 0
+  const rebel = army.country === REBELS
+  const trait = rebel ? 0 : rulerEffects(state, rules, army.country)[stat]
+  const research = rebel ? 0 : researchBonus(state, rules, army.country, `army.${stat}`)
+  const faction = rebel ? 0 : factionBonus(state, rules, army.country, `army.${stat}`)
+  const steps = rebel ? 0 : Math.round(foodShort(state, army.country) / (ONE / 10))
+  const food = -Math.min(ONE, steps * rules.military.shortage.perTenPercent)
+  // An army's and a side's sums can be large: their products go through mulWide.
+  return {
+    units,
+    terrain: terrainSum,
+    matchups: matchupSum,
+    heritage: heritageSum,
+    morale: moraleSum,
+    landing: landingSum,
+    inner,
+    archers: mulWide(inner, archerBonus),
+    trait: mulWide(inner, trait),
+    research: mulWide(inner, research),
+    faction: mulWide(inner, faction),
+    food: mulWide(inner, food),
+    coalHalved,
+    total: mulWide(
+      mulWide(inner, Math.max(0, ONE + archerBonus + trait + research + faction + ground.fortress)),
+      ONE + food,
+    ),
+  }
+}
+
+const weighted = (sum: Fixed, of: Fixed) => (of === 0 ? 0 : ratio(sum, of))
+
+/**
+ * A side's power today with `roll`, and why: each army's sums (see `armySums`) on the battle's ground; the
+ * side's sum × the commander bonus × the die.
  */
 export function sidePower(
   state: GameState,
@@ -130,7 +264,7 @@ export function sidePower(
   side: BattleSideId,
   roll: number,
 ): PowerBreakdown {
-  const { battle: b, regimentSize } = rules.military
+  const b = rules.military.battle
   const attacking = side === 'attacker'
   const stat = attacking ? 'attack' : 'defense'
   const armies = sideArmies(state, battle, side)
@@ -140,100 +274,89 @@ export function sidePower(
   const here = rules.provinces.find((p) => p.key === battle.province)
   const places = here ? [here.terrain, ...here.features] : []
   const fortress = attacking ? 0 : fortressDefense(state, rules, battle.province, armies)
-  let units = 0
-  let terrainSum = 0
-  let matchupSum = 0
-  let heritageSum = 0
-  let moraleSum = 0
-  let landingSum = 0
-  let inner = 0
-  let archersSum = 0
-  let traitSum = 0
-  let researchSum = 0
-  let factionSum = 0
-  let foodSum = 0
-  let armyTotal = 0
-  let coalHalved = false
-  for (const army of armies) {
-    let armyInner = 0
-    let archers = 0
-    const landed = battle.landing?.[army.id] ?? 0
-    // A burner short of coal: its weak units (Battle Engines) attack at half.
-    const coalOut = attacking && army.country !== REBELS && coalShort(state, rules, army.country)
-    // The army's heritage: its terrain penalties cut, its tags' and the ground's bonuses.
-    const owner = army.country === REBELS ? null : army.country
-    const penaltyFactor = ONE + heritageBonus(rules, owner, 'army.terrainPenalty')
-    const ground = here ? heritageBonus(rules, owner, terrainStat(stat, here.terrain)) : 0
-    for (const r of army.regiments) {
-      const unit = unitOf(rules, r.unit)
-      archers += unit.auxiliary.attack
-      if (r.soldiers <= 0) continue
-      const halved = coalOut && rules.factions.coal.weakUnits.includes(unit.id)
-      if (halved) coalHalved = true
-      const full = mul(unit[stat], ratio(r.soldiers, regimentSize))
-      const strength = halved ? Math.floor(full / 2) : full
-      let terrain = 0
-      for (const place of places) {
-        const effect = unit.terrain[place]?.[stat] ?? 0
-        terrain += effect < 0 ? mul(effect, penaltyFactor) : effect
-      }
-      let heritage = ground
-      for (const tag of unit.tags) heritage += heritageBonus(rules, owner, unitTagStat(tag, stat))
-      const matchups =
-        mul(b.matchup.strong, tagShare(rules, enemy, unit.strongAgainst)) -
-        mul(b.matchup.weak, tagShare(rules, enemy, unit.weakAgainst))
-      const landing = unit.landsFreely ? 0 : landed
-      units += strength
-      terrainSum += mul(strength, terrain)
-      matchupSum += mul(strength, matchups)
-      heritageSum += mul(strength, heritage)
-      moraleSum += mul(strength, penalty)
-      landingSum += mul(strength, landing)
-      armyInner += mul(
-        strength,
-        Math.max(0, ONE + terrain + matchups + heritage + penalty + landing),
-      )
-    }
-    const archerBonus = attacking ? Math.min(archers, rules.military.auxiliaryCaps.attack) : 0
-    const rebel = army.country === REBELS
-    const trait = rebel ? 0 : rulerEffects(state, rules, army.country)[stat]
-    const research = rebel ? 0 : researchBonus(state, rules, army.country, `army.${stat}`)
-    const faction = rebel ? 0 : factionBonus(state, rules, army.country, `army.${stat}`)
-    const steps = rebel ? 0 : Math.round(foodShort(state, army.country) / (ONE / 10))
-    const food = -Math.min(ONE, steps * rules.military.shortage.perTenPercent)
-    inner += armyInner
-    // An army's and a side's sums can be large: their products go through mulWide.
-    archersSum += mulWide(armyInner, archerBonus)
-    traitSum += mulWide(armyInner, trait)
-    researchSum += mulWide(armyInner, research)
-    factionSum += mulWide(armyInner, faction)
-    foodSum += mulWide(armyInner, food)
-    armyTotal += mulWide(
-      mulWide(armyInner, Math.max(0, ONE + archerBonus + trait + research + faction + fortress)),
-      ONE + food,
-    )
-  }
+  const sums = armies.map((army) =>
+    armySums(state, rules, army, stat, {
+      places,
+      terrain: here?.terrain ?? null,
+      enemy,
+      penalty,
+      landed: battle.landing?.[army.id] ?? 0,
+      fortress,
+    }),
+  )
+  const sum = (key: Exclude<keyof ArmySums, 'coalHalved'>) =>
+    sums.reduce((total, x) => total + x[key], 0)
+  const units = sum('units')
+  const inner = sum('inner')
   const commander =
     ONE + bestCommander(state, armies, attacking ? 'offense' : 'defense') * b.commanderPerPoint
   const dice = b.dice[roll - 1] ?? ONE
-  const weighted = (sum: Fixed, of: Fixed) => (of === 0 ? 0 : ratio(sum, of))
   return {
     units,
-    terrain: weighted(terrainSum, units),
-    matchups: weighted(matchupSum, units),
-    heritage: weighted(heritageSum, units),
-    morale: weighted(moraleSum, units),
-    landing: weighted(landingSum, units),
-    archers: weighted(archersSum, inner),
-    trait: weighted(traitSum, inner),
-    research: weighted(researchSum, inner),
-    faction: weighted(factionSum, inner),
-    food: weighted(foodSum, inner),
+    terrain: weighted(sum('terrain'), units),
+    matchups: weighted(sum('matchups'), units),
+    heritage: weighted(sum('heritage'), units),
+    morale: weighted(sum('morale'), units),
+    landing: weighted(sum('landing'), units),
+    archers: weighted(sum('archers'), inner),
+    trait: weighted(sum('trait'), inner),
+    research: weighted(sum('research'), inner),
+    faction: weighted(sum('faction'), inner),
+    food: weighted(sum('food'), inner),
     fortress,
-    coalShort: coalHalved,
+    coalShort: sums.some((x) => x.coalHalved),
     commander,
     dice,
-    total: mulWide(mulWide(armyTotal, commander), dice),
+    total: mulWide(mulWide(sum('total'), commander), dice),
+  }
+}
+
+/** An army's strength away from any battle, and why: what `sidePower` would give it alone, before the die. */
+export interface ArmyPower {
+  /** Σ stat × soldiers ÷ regiment size. */
+  units: Fixed
+  /** Its heritage on its regiments' tags, weighted like the battle's. */
+  heritage: Fixed
+  archers: Fixed
+  trait: Fixed
+  research: Fixed
+  faction: Fixed
+  /** Food shortage (≤ 0). */
+  food: Fixed
+  /** Whether a coal shortage halved a Battle Engine's attack. */
+  coalShort: boolean
+  /** Its own commander's bonus, a multiplier. */
+  commander: Fixed
+  total: Fixed
+}
+
+/**
+ * `army`'s attack or defense wherever it fights: its regiments, heritage on their tags, archers on attack, its
+ * ruler's trait, research, faction and food shortage, × its own commander. Terrain, matchups, morale, a landing,
+ * a fortress and the die belong to a battle and are left out.
+ */
+export function armyPower(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  stat: 'attack' | 'defense',
+): ArmyPower {
+  const s = armySums(state, rules, army, stat, NO_GROUND)
+  const commander =
+    ONE +
+    bestCommander(state, [army], stat === 'attack' ? 'offense' : 'defense') *
+      rules.military.battle.commanderPerPoint
+  return {
+    units: s.units,
+    heritage: weighted(s.heritage, s.units),
+    archers: weighted(s.archers, s.inner),
+    trait: weighted(s.trait, s.inner),
+    research: weighted(s.research, s.inner),
+    faction: weighted(s.faction, s.inner),
+    food: weighted(s.food, s.inner),
+    coalShort: s.coalHalved,
+    commander,
+    total: mulWide(s.total, commander),
   }
 }
 
