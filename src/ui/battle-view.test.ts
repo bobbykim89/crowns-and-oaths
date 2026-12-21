@@ -267,3 +267,18 @@ test('the power lines has a Heritage line', () => {
     '= 4',
   ])
 })
+
+test("each side's faction line is named by its own country, not the player's", () => {
+  // Leon plays; Muberk's army attacks Leon's.
+  let g = newGame(rules, 1, player)
+  const mine = armiesOf(g, player)[0]!
+  g = addArmy(g, rules, 'army-91', 'muberk', mine.province, ['pikemen'])
+  g = onlyArmies(g, [mine.id, 'army-91'])
+  g = addBattle(g, ['army-91'], [mine.id], {
+    day: 1,
+    last: { attacker: day({ faction: percent(5) }), defender: day() },
+  })
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerLines).toContain(
+    'Balance of Power +5%',
+  )
+})

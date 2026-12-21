@@ -660,3 +660,12 @@ test("without a commander the totals are the units' and no commander line shows"
   expect(attack.lines.some((l) => l.startsWith('Commander'))).toBe(false)
   expect(attack.lines[0]).toBe('Units 83')
 })
+
+test("another country's army names its own faction's line", () => {
+  // Leon plays; Muberk's Balance of Power starts at 50, +5% attack and defense.
+  const g = start()
+  const muberk = armiesOf(g, 'muberk')[0]!
+  const view = armyView(g, rules, muberk.id, text, player)!
+  expect(view.strength.attack.lines).toContain('Balance of Power +5%')
+  expect(view.strength.attack.lines.every((l) => !l.startsWith(' '))).toBe(true)
+})

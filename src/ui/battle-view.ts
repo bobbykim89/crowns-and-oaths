@@ -163,6 +163,29 @@ function bestCommander(game: GameState, battle: Battle, side: BattleSideId): Com
   return best
 }
 
+/**
+ * What the side's faction line goes by: each of its countries' meters or faction ("Balance of Power"), once
+ * each; the rebels have none.
+ */
+function sideFactionName(
+  game: GameState,
+  rules: GameRules,
+  battle: Battle,
+  side: BattleSideId,
+  stat: string,
+  text: Text,
+): string {
+  const countries = new Set(
+    sideArmies(game, battle, side)
+      .map((a) => a.country)
+      .filter((c) => c !== REBELS),
+  )
+  const names = new Set(
+    [...countries].map((c) => factionLineName(rules, c, stat, text)).filter((n) => n !== ''),
+  )
+  return [...names].join(text.t(UI_TEXT.listSeparator))
+}
+
 function sideView(
   game: GameState,
   rules: GameRules,
@@ -213,15 +236,14 @@ function sideView(
         : powerLines(
             text,
             today.power,
-            // Only the player's armies have a faction term.
-            game.player === null
-              ? ''
-              : factionLineName(
-                  rules,
-                  game.player,
-                  side === 'attacker' ? 'army.attack' : 'army.defense',
-                  text,
-                ),
+            sideFactionName(
+              game,
+              rules,
+              battle,
+              side,
+              side === 'attacker' ? 'army.attack' : 'army.defense',
+              text,
+            ),
           ),
     landing: today !== null && today.power.landing !== 0,
     commanderText: commander

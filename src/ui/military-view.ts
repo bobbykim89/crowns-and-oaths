@@ -329,7 +329,7 @@ function regimentStats(rules: GameRules, unit: string, text: Text): string {
   })
 }
 
-/** The army's standing `stat`; only the player's own armies carry a faction line. */
+/** The army's standing `stat`; its faction line goes by its own country's meters or faction. */
 function armyStrength(
   game: GameState,
   rules: GameRules,
@@ -339,9 +339,7 @@ function armyStrength(
 ): StrengthView {
   const power = armyPower(game, rules, army, stat)
   const faction =
-    game.player !== null && army.country === game.player
-      ? factionLineName(rules, game.player, `army.${stat}`, text)
-      : ''
+    army.country === REBELS ? '' : factionLineName(rules, army.country, `army.${stat}`, text)
   return {
     text: text.t(
       stat === 'attack' ? UI_TEXT.militaryStrengthAttack : UI_TEXT.militaryStrengthDefense,
