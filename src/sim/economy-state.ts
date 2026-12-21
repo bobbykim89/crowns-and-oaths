@@ -72,6 +72,8 @@ export interface Ledger {
     integration: Fixed
     /** Paid by a heritage for the slaves a peace's conquests took (≥ 0). */
     newSlaves: Fixed
+    /** Earned by markets from what their provinces consumed (≥ 0). */
+    markets: Fixed
   }
   /** Eaten is the people's meals, armies the soldiers' (both ≤ 0). */
   food: {
@@ -99,6 +101,8 @@ export interface Ledger {
   goods: {
     made: Fixed
     workshops: Fixed
+    /** What the people's needs took (≤ 0). */
+    needs: Fixed
     construction: Fixed
     trade: Fixed
     shipbuilding: Fixed
@@ -142,6 +146,17 @@ export interface Ledger {
    * sale before a purchase on the trade line). A refund is no income. The campaign's gold earned.
    */
   goldIn: Fixed
+  /**
+   * Not stock changes: the people's goods needs and what the stock met, and of those (and of the luxuries
+   * wanted) the markets' first claims.
+   */
+  needs: {
+    goodsWanted: Fixed
+    goodsMet: Fixed
+    goodsFirstWanted: Fixed
+    goodsFirstMet: Fixed
+    luxuriesFirstWanted: Fixed
+  }
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
@@ -168,6 +183,7 @@ const INCOME_LINES: ReadonlySet<string> = new Set([
   'raids',
   'colonies',
   'newSlaves',
+  'markets',
 ])
 
 /** The part of `amount` added to gold line `line` that is income: a receipt (> 0) on an income line. */
@@ -214,6 +230,7 @@ export function emptyLedger(): Ledger {
       colonies: 0,
       integration: 0,
       newSlaves: 0,
+      markets: 0,
     },
     food: {
       farming: 0,
@@ -233,6 +250,7 @@ export function emptyLedger(): Ledger {
     goods: {
       made: 0,
       workshops: 0,
+      needs: 0,
       construction: 0,
       trade: 0,
       shipbuilding: 0,
@@ -258,6 +276,13 @@ export function emptyLedger(): Ledger {
       cut: 0,
       crews: 0,
       colonies: 0,
+    },
+    needs: {
+      goodsWanted: 0,
+      goodsMet: 0,
+      goodsFirstWanted: 0,
+      goodsFirstMet: 0,
+      luxuriesFirstWanted: 0,
     },
     goldIn: 0,
     foodUnmet: 0,
@@ -304,7 +329,9 @@ export interface StabilityRecord {
   target: Fixed
   causes: {
     taxLevel: Fixed
-    luxuries: Fixed
+    /** Happy people (≥ 0) and unhappy people (≤ 0), each weighted by their tax. */
+    happy: Fixed
+    unhappy: Fixed
     /** Foreign luxuries from more than one country: on top of the luxury cause's cap. */
     variety: Fixed
     treasury: Fixed
@@ -318,7 +345,6 @@ export interface StabilityRecord {
     slaves: Fixed
   }
   moved: Fixed
-  food: Fixed
   harvest: Fixed
   events: Fixed
 }

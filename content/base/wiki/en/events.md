@@ -39,7 +39,8 @@ Food is counted in days of eating, for the province or the whole country.
 - **A revolt** makes a province rise at once, and takes 20 from its local stability for 6 months; it lasts
   at least until those months are over, however settled the province is (see [Revolts](wiki:revolts)). A country-wide event names the province most likely to rise before you choose.
 - **A plague** may spread to another of your provinces in the same region a month later. Each level of
-  infrastructure above 1 lowers the chance, and a patrol office halves it.
+  infrastructure above 1 lowers the chance, and a patrol office halves it. An infirmary halves the deaths a
+  plague takes in its province (see [Buildings](wiki:buildings)).
 - **Goods** are paid or received at once, like gold; an option that asks for more than you have is greyed.
 - **Relations** may change with one country, or between every pair of [federation](wiki:federation) members.
   A council may sign a **treaty** between every pair of members that doesn't already hold one, at no cost.

@@ -29,6 +29,7 @@ import {
   withModifier,
   withProvince,
   withJobs,
+  withLastMonth,
   withStaffed,
   withRules,
   withRulerTrait,
@@ -1199,13 +1200,22 @@ test('a province view lists each class with its share of people and of tax', () 
   const slaves = withProvince(normal(newGame(rules, 1)), 'b', { slaves: 25_000 })
   const g = withStaffed(slaves, 'b', ['tax_office'], [{ elites: 2000 }])
   // 75,000 free pay 0.02 each and 25,000 slaves 0.016: 1,500 and 400 of 1,900.
+  // No month has closed: everyone is fed and no one has luxuries yet.
+  const mood = { happy: 0, content: 100, unhappy: 0 }
   expect(provinceEconomyView(g, rules, 'b', text, 'north')!.classes).toEqual([
-    { id: 'slaves', name: 'Slaves', people: '25,000', populationShare: '25', taxShare: '21' },
-    { id: 'serfs', name: 'Serfs', people: '70,750', populationShare: '71', taxShare: '74' },
-    { id: 'lowWage', name: 'Low-wage workers', people: '0', populationShare: '0', taxShare: '0' },
-    { id: 'middle', name: 'Middle class', people: '0', populationShare: '0', taxShare: '0' },
-    { id: 'elites', name: 'Elites', people: '2,000', populationShare: '2', taxShare: '2' },
-    { id: 'nobles', name: 'Nobles', people: '2,250', populationShare: '2', taxShare: '2' },
+    { id: 'slaves', name: 'Slaves', people: '25,000', populationShare: '25', taxShare: '21', mood },
+    { id: 'serfs', name: 'Serfs', people: '70,750', populationShare: '71', taxShare: '74', mood },
+    {
+      id: 'lowWage',
+      name: 'Low-wage workers',
+      people: '0',
+      populationShare: '0',
+      taxShare: '0',
+      mood,
+    },
+    { id: 'middle', name: 'Middle class', people: '0', populationShare: '0', taxShare: '0', mood },
+    { id: 'elites', name: 'Elites', people: '2,000', populationShare: '2', taxShare: '2', mood },
+    { id: 'nobles', name: 'Nobles', people: '2,250', populationShare: '2', taxShare: '2', mood },
   ])
   // A province without slaves leaves them out.
   const free = province(normal(newGame(testRules(), 1)), 'b')!
@@ -1239,4 +1249,78 @@ test("the country's classes add up its provinces' people and tax", () => {
   expect(rows.find((r) => r.id === 'nobles')!.tax).toBe(
     text.number(toNumber(Math.round(tax)), { decimals: 1 }),
   )
+})
+
+// Needs, moods and markets (Phase 17b).
+
+/** North's last month: food met, no goods wanted, 60% of its luxuries met. */
+function luxuriesMet(g: GameState): GameState {
+  const l = emptyLedger()
+  return withLastMonth(g, 'north', { ...l, luxuriesWanted: fixed(10), luxuriesMade: fixed(6) })
+}
+
+test("a province's classes show their mood", () => {
+  const v = province(luxuriesMet(normal(newGame(testRules(), 1))), 'b')!
+  const mood = (id: string) => v.classes.find((c) => c.id === id)!.mood
+  // Nobles want luxuries, so 60% of them are happy; serfs want none and are content.
+  expect(mood('nobles')).toEqual({ happy: 60, content: 40, unhappy: 0 })
+  expect(mood('serfs')).toEqual({ happy: 0, content: 100, unhappy: 0 })
+})
+
+test("a famine's unhappiness shows in every class's mood", () => {
+  const l = emptyLedger()
+  // Half the food wanted went unmet: 5 eaten, 5 short.
+  const g = withLastMonth(normal(newGame(testRules(), 1)), 'north', {
+    ...l,
+    food: { ...l.food, eaten: fixed(-5) },
+    foodUnmet: fixed(5),
+  })
+  const v = province(g, 'b')!
+  expect(v.classes.find((c) => c.id === 'serfs')!.mood).toEqual({
+    happy: 0,
+    content: 50,
+    unhappy: 50,
+  })
+})
+
+test('unowned land shows no mood', () => {
+  const g = cedeProvince(normal(newGame(testRules(), 1)), testRules(), 'b', null)
+  expect(province(g, 'b')!.classes.every((c) => c.mood === null)).toBe(true)
+})
+
+test('a province shows its needs met', () => {
+  expect(province(luxuriesMet(normal(newGame(testRules(), 1))), 'b')!.needs).toEqual({
+    goods: 100,
+    luxuries: 60,
+  })
+})
+
+test("the goods breakdown has a People's needs line", () => {
+  const l = emptyLedger()
+  const g = withLastMonth(normal(newGame(testRules(), 1)), 'north', {
+    ...l,
+    goods: { ...l.goods, made: fixed(10), needs: fixed(-4) },
+  })
+  expect(stat(g, 'goods').breakdown!.rows).toContainEqual({
+    label: "People's needs",
+    value: fmtSigned(fixed(-4), 1),
+  })
+})
+
+test('the gold breakdown has a Markets line', () => {
+  const l = emptyLedger()
+  const g = withLastMonth(normal(newGame(testRules(), 1)), 'north', {
+    ...l,
+    gold: { ...l.gold, tax: fixed(40), markets: fixed(6) },
+  })
+  expect(stat(g, 'gold').breakdown!.rows.map((r) => r.label)).toEqual([
+    'Tax (3 provinces)',
+    'Markets',
+  ])
+})
+
+test("the luxuries breakdown calls demand the people's needs", () => {
+  const g = luxuriesMet(normal(newGame(testRules(), 1)))
+  const rows = stat(g, 'luxuries').breakdown!.rows
+  expect(rows.at(-1)!.label).toBe("People's needs")
 })

@@ -16,6 +16,7 @@ import { soldierFood } from './military'
 import { sailorFood } from './navy'
 import { provinceOutput } from './province-output'
 import { ownedBy } from './ownership'
+import { serveNeeds } from './needs'
 
 // One day of the economy for every country: each owned province's output, recomputed from scratch, then
 // workshops, then food. Countries go in rules order; unowned land and provinces in revolt do nothing.
@@ -32,6 +33,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     let demand = 0
     let luxuriesMade = 0
     let luxuriesWanted = 0
+    let goodsWanted = 0
+    let goodsFirstWanted = 0
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
 
     for (const p of ownedBy(state, rules, id)) {
@@ -53,6 +56,9 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       month.luxuriesWanted += o.luxuriesWanted
       luxuriesMade += o.luxuries
       luxuriesWanted += o.luxuriesWanted
+      month.needs.luxuriesFirstWanted += mul(o.luxuriesWanted, o.market)
+      goodsWanted += o.goodsWanted
+      goodsFirstWanted += mul(o.goodsWanted, o.market)
       farming += o.farming
       demand += o.eaten
       workshop.minerals += o.workshop.minerals
@@ -82,6 +88,16 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.minerals.workshops -= used
     month.goods.workshops += goods
     month.equipment.workshops += equipment
+
+    // Needs: the people's goods from what the stock holds after the day's goods, the markets' claims first.
+    const served = serveNeeds(stock.goods, goodsFirstWanted, goodsWanted - goodsFirstWanted)
+    const taken = served.first + served.rest
+    stock.goods -= taken
+    month.goods.needs -= taken
+    month.needs.goodsWanted += goodsWanted
+    month.needs.goodsMet += taken
+    month.needs.goodsFirstWanted += goodsFirstWanted
+    month.needs.goodsFirstMet += served.first
 
     // Coal: a burner's armies burn what the stock holds, up to the day's want; the want is booked either way.
     const coalWant = coalWanted(state, rules, id)
@@ -146,6 +162,7 @@ function structuredLedger(l: Ledger): Ledger {
     minerals: { ...l.minerals },
     coal: { ...l.coal },
     coalWanted: l.coalWanted,
+    needs: { ...l.needs },
     goods: { ...l.goods },
     equipment: { ...l.equipment },
     manpower: { ...l.manpower },

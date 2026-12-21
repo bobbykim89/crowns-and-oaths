@@ -22,12 +22,8 @@ export interface GovernmentRules {
     base: Fixed
     /** The most stability moves toward its target on a 1st. */
     movePerMonth: Fixed
-    /** Points to the target at full luxury demand met. */
-    luxuries: Fixed
     /** Points to the target while gold is below 0. */
     negativeTreasury: Fixed
-    /** The push at a month with all food demand unmet. */
-    foodShortage: Fixed
     /** Harvest ID → points on 1 January; absent means 0. */
     harvests: Readonly<Record<string, Fixed>>
     /** Tax, production and corruption change per point away from base (0.4% is 4_000). */
@@ -43,8 +39,11 @@ export interface GovernmentRules {
     /** The monthly chance per point below the threshold (0.5% is 5_000). */
     riskPerPoint: Fixed
   }
-  /** Tax bonus at full luxury demand met, added to the buildings' tax bonus. */
-  luxuriesTax: Fixed
+  /**
+   * Stability points at every person who can be happy happy, and at every person unhappy; a happy class's
+   * tax bonus, as a ratio.
+   */
+  contentment: { happy: Fixed; unhappy: Fixed; happyTax: Fixed }
   /**
    * The share of the people a country could draft, as ratios: base at base stability, changing by perPoint
    * for each point of stability away from it, kept within min and max.

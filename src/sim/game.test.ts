@@ -8,7 +8,9 @@ import { rollEvents } from './event-firing'
 import { advanceDay, currentDate, newGame } from './game'
 import { researchDay } from './research-day'
 import { testRules, withRules } from './test-rules'
-import { addBuilding } from './classes'
+import { addBuilding, classesOf, classTax, EMPTY_STAFF, fullStaff } from './classes'
+import { cedeProvince } from './ownership'
+import { fixed } from './fixed'
 
 const RULES = testRules()
 
@@ -59,5 +61,46 @@ test("hiring runs on the 1st, after the month's growth", () => {
     s = advanceDay(s, rules)
     if (currentDate(s, rules).day !== 1) expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(0)
   }
+  expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(2500)
+})
+
+test("a province ceded mid-month pays serfs' and nobles' tax that day and rehires on the 1st", () => {
+  const rules = withRules((r) => {
+    r.buildings = r.buildings.map((b) =>
+      b.id === 'mine' ? { ...b, jobs: { lowWage: 10_000, middle: 0, elites: 0 } } : b,
+    )
+    r.economy.classes.tax.lowWage = fixed(0.05)
+  })
+  let s = newGame(rules, 1)
+  for (let d = 0; d < 14; d++) s = advanceDay(s, rules)
+  const b = s.provinces.b!
+  s = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      b: {
+        ...b,
+        buildings: [...b.buildings, 'mine'],
+        staff: [...b.staff, fullStaff(rules, 'mine', 0)],
+      },
+    },
+  }
+  const staffedTax = classTax(rules, s.provinces.b!)
+  s = advanceDay(cedeProvince(s, rules, 'b', 'south'), rules)
+  // The next day it is south's, its mine's workers serfs again: only serfs and nobles pay.
+  const ceded = s.provinces.b!
+  expect(ceded.owner).toBe('south')
+  expect(ceded.staff.every((x) => x.lowWage === 0 && x.slaves === 0)).toBe(true)
+  expect(classesOf(rules, ceded)).toMatchObject({ lowWage: 0, middle: 0, elites: 0 })
+  expect(classTax(rules, ceded)).toBeLessThan(staffedTax)
+  expect(classTax(rules, ceded)).toBe(
+    classTax(rules, { ...ceded, staff: ceded.staff.map(() => EMPTY_STAFF) }),
+  )
+  while (currentDate(s, rules).day !== 1) {
+    s = advanceDay(s, rules)
+    if (currentDate(s, rules).day !== 1) expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(0)
+  }
+  // On the 1st its mine hires a quarter of its jobs under its new owner.
+  expect(s.provinces.b!.owner).toBe('south')
   expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(2500)
 })

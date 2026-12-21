@@ -6,6 +6,7 @@ import type { GameRules, GameState } from './game'
 import { recordMonth } from './records'
 import { heritageBonus } from './heritage-rules'
 import { withPopulation } from './slaves'
+import { provinceEffectTotal } from './classes'
 
 // What happens when the calendar turns: the month's close on every 1st, the harvest roll each 1 January.
 
@@ -97,10 +98,10 @@ export function closeMonth(state: GameState, rules: GameRules): GameState {
       const bonus = Math.min(rates.surplusBonus, mul(rates.surplusBonus, ofEaten(Math.max(0, own))))
       // The owner's heritage may raise the rate in the province's region.
       const region = regionOf.get(key)
-      const rate = mul(
-        rates.growth + bonus,
-        ONE + heritageBonus(rules, id, 'population.growth', region),
-      )
+      // An infirmary adds its growth after the heritage's.
+      const rate =
+        mul(rates.growth + bonus, ONE + heritageBonus(rules, id, 'population.growth', region)) +
+        provinceEffectTotal(state, rules, key, (e) => e.growth)
       const grew = !shortage && own >= 0 ? roundDiv(p.population * rate, ONE * 12) : 0
       const movedAway =
         own < 0

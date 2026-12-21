@@ -339,6 +339,24 @@ test('unowned land and a province in revolt hire nobody', () => {
   expect(revolt.staff).toEqual([EMPTY_STAFF])
 })
 
+test('a palace outside the capital lets its staff go on the 1st and hires nobody', () => {
+  const r = withClassTax(rules())
+  // Province b isn't north's capital: its palace doesn't work there.
+  const staffed = stateWith(
+    province(100_000, 0, ['mine', 'royal_palace'], [EMPTY_STAFF, fullStaff(r, 'royal_palace', 0)]),
+  )
+  const before = classTax(r, staffed.provinces.b!)
+  const after = hireMonth(staffed, r).provinces.b!
+  // The mine still hires its quarter; the palace's 2,000 middle and 1,000 elites become serfs.
+  expect(after.staff).toEqual([staff({ lowWage: 2500 }), EMPTY_STAFF])
+  expect(classesOf(r, after)).toMatchObject({ middle: 0, elites: 0 })
+  expect(classTax(r, after)).toBeLessThan(before)
+  // An idle palace there stays empty.
+  expect(
+    hireMonth(stateWith(province(100_000, 0, ['royal_palace'])), r).provinces.b!.staff,
+  ).toEqual([EMPTY_STAFF])
+})
+
 /** `base` with the base game's class tax rates (and Aidmir-style −25% slave tax for north if `cut`). */
 function withClassTax(base: GameRules, cut = false): GameRules {
   return {

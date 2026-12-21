@@ -10,15 +10,13 @@
   "stability": {
     "base": 50,
     "movePerMonth": 2,
-    "luxuries": 10,
     "negativeTreasury": -10,
-    "foodShortage": -20,
     "harvests": { "bountiful": 5, "poor": -5 },
     "effectPercentPerPoint": 0.4
   },
   "localStability": { "foodShortfall": -20 },
   "revolt": { "threshold": 30, "riskPercentPerPoint": 0.5 },
-  "luxuries": { "taxPercent": 10 },
+  "contentment": { "happy": 10, "unhappy": -20, "happyTaxPercent": 10 },
   "manpower": {
     "basePercent": 5,
     "percentPerPoint": 0.1,

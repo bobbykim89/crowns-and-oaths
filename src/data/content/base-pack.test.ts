@@ -59,7 +59,10 @@ import {
   type GameState,
   factionBonus,
 } from '../../sim'
-import { fullyStaffed } from '../../sim/economy-state'
+import { fullyStaffed, outsideEconomy } from '../../sim/economy-state'
+import { provinceOutput } from '../../sim/province-output'
+import { localCauses } from '../../sim/stability'
+import { classNeeds } from '../../sim/needs'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
@@ -514,7 +517,7 @@ test('every mountain province and about a third of hill provinces have minerals'
   expect(elsewhere).toEqual([])
 })
 
-test("the eighteen working buildings are defined, with the spec's costs", () => {
+test("the twenty-one working buildings are defined, with the spec's costs", () => {
   const b = Object.fromEntries(content().rules.buildings.map((x) => [x.id, x]))
   expect(Object.keys(b).sort()).toEqual([
     'artisan_guild',
@@ -522,7 +525,10 @@ test("the eighteen working buildings are defined, with the spec's costs", () => 
     'farm',
     'fishing_port',
     'fortress',
+    'governors_office',
+    'infirmary',
     'irrigation',
+    'market',
     'merchant_guild',
     'military_port',
     'mine',
@@ -2725,6 +2731,9 @@ test("the base pack lists every building's jobs", () => {
     stable: middle(1000),
     fortress: middle(2000),
     school: middle(1000),
+    governors_office: elites(2000),
+    market: middle(2000),
+    infirmary: elites(1000),
   })
 })
 
@@ -2747,7 +2756,9 @@ test("the base pack's school costs 80 gold, 40 goods and 180 days and doubles hi
 })
 
 test("the base pack's classes: 3% nobles, each class's tax and the hiring shares", () => {
-  expect(content().rules.economy.classes).toEqual({
+  // Their needs are pinned with the needs.
+  expect({ ...content().rules.economy.classes, needs: null }).toEqual({
+    needs: null,
     noblesShare: percent(3),
     perPopulation: 1000,
     tax: {
@@ -3639,4 +3650,231 @@ test('Exiles: Seirone starts with 15% more people', () => {
   expect(mine.sort()).toEqual(Object.keys(start).sort())
   for (const key of mine) expect([key, rules.start.population[key]]).toEqual([key, start[key]])
   expect(mine.reduce((sum, k) => sum + rules.start.population[k]!, 0)).toBe(1_354_700)
+})
+
+/** The world's luxury demand on day 1, summed over every owned province inside the economy. */
+function worldLuxuryDemand(rules: GameRules): number {
+  const s = newGame(rules, 1)
+  let wanted = 0
+  for (const id of rules.countries) {
+    for (const p of ownedBy(s, rules, id)) {
+      if (outsideEconomy(s.provinces[p.key]!)) continue
+      wanted += provinceOutput(s, rules, p.key).luxuriesWanted
+    }
+  }
+  return wanted
+}
+
+/** Each playable country's stability target after its first month. */
+function firstMonthTargets(): Record<string, number> {
+  const { rules, map } = content()
+  const s = firstMonth(rules, map.countries.find((c) => c.playable)!.id)
+  return Object.fromEntries(
+    map.countries
+      .filter((c) => c.playable)
+      .map((c) => [c.id, s.countries[c.id]!.lastStability!.target]),
+  )
+}
+
+/** The world's luxury demand a day before Phase 17b's needs: the ±10% target's base. */
+const LUXURY_DEMAND_BEFORE_NEEDS = 387_812_500
+
+/** Each playable country's first-month stability target before Phase 17b's needs: the ±2 points target's base. */
+const STABILITY_TARGET_BEFORE_NEEDS: Record<string, number> = {
+  seirone: 55_000_000,
+  aidmir: 40_752_940,
+  leon: 56_188_810,
+  mercia: 56_666_670,
+  muberk: 61_018_610,
+  tavrakand: 48_868_690,
+  himesh: 67_070_250,
+  shvetapur: 69_302_680,
+  ambaral: 68_515_250,
+  kanthira: 56_200_530,
+  madhyavar: 64_965_740,
+  rajavanti: 56_642_510,
+  devakshi: 66_953_300,
+  paschimar: 56_450_760,
+  gorvana: 57_321_640,
+  dakshavan: 55_535_430,
+  taluvar: 54_968_200,
+}
+
+test("the base pack's needs are the spec's rows scaled ×0.7 and ×6.3", () => {
+  const { needs } = content().rules.economy.classes
+  expect(needs.goods).toEqual({
+    slaves: fixed(0.00007),
+    serfs: fixed(0.00014),
+    lowWage: fixed(0.00035),
+    middle: fixed(0.0014),
+    elites: fixed(0.0028),
+    nobles: fixed(0.0035),
+  })
+  expect(needs.luxuries).toEqual({
+    slaves: 0,
+    serfs: 0,
+    lowWage: 0,
+    middle: fixed(0.063),
+    elites: fixed(0.189),
+    nobles: fixed(0.315),
+  })
+  expect(content().rules.economy.market).toEqual({
+    goldShare: percent(20),
+    goodsValue: fixed(2.7),
+    luxuriesValue: fixed(0.025),
+  })
+  expect(content().rules.government.contentment).toEqual({
+    happy: fixed(10),
+    unhappy: fixed(-20),
+    happyTax: percent(10),
+  })
+})
+
+test("the base pack's governor's office, market and infirmary", () => {
+  const { buildings } = content().rules
+  const of = (id: string) => buildings.find((b) => b.id === id)!
+  const office = of('governors_office')
+  expect([office.cost, office.upkeepPerMonth, office.stackable]).toEqual([
+    { gold: fixed(120), goods: fixed(60), days: 240 },
+    fixed(1),
+    false,
+  ])
+  expect([office.effects.taxBonus, office.effects.localStability]).toEqual([percent(10), fixed(5)])
+  const market = of('market')
+  expect([market.cost, market.upkeepPerMonth, market.stackable]).toEqual([
+    { gold: fixed(100), goods: fixed(50), days: 180 },
+    fixed(0.5),
+    false,
+  ])
+  expect(market.effects.marketShare).toBe(ONE)
+  const infirmary = of('infirmary')
+  expect([infirmary.cost, infirmary.upkeepPerMonth, infirmary.stackable]).toEqual([
+    { gold: fixed(100), goods: fixed(50), days: 240 },
+    fixed(0.5),
+    false,
+  ])
+  expect([infirmary.effects.plagueCut, infirmary.effects.growth]).toEqual([
+    percent(50),
+    percent(0.25),
+  ])
+})
+
+/** Each country's goods made and its people's goods needs on day 1, a day's worth (workshops at a full share). */
+function goodsAtStart(rules: GameRules): Map<string, { made: number; needed: number }> {
+  const s = newGame(rules, 1)
+  const out = new Map<string, { made: number; needed: number }>()
+  for (const id of rules.countries) {
+    let made = 0
+    let needed = 0
+    for (const p of ownedBy(s, rules, id)) {
+      if (outsideEconomy(s.provinces[p.key]!)) continue
+      const o = provinceOutput(s, rules, p.key)
+      made += o.goods + o.workshop.goods
+      needed += classNeeds(rules, s.provinces[p.key]!).goods
+    }
+    out.set(id, { made, needed })
+  }
+  return out
+}
+
+test('needs at the start are 40-60% of the goods made, and every playable country makes more than its people need', () => {
+  const { rules, map } = content()
+  const goods = goodsAtStart(rules)
+  const made = [...goods.values()].reduce((sum, g) => sum + g.made, 0)
+  const needed = [...goods.values()].reduce((sum, g) => sum + g.needed, 0)
+  console.log(`goods at the start: ${toNumber(needed)} needed of ${toNumber(made)} made a day`)
+  expect(needed / made).toBeGreaterThanOrEqual(0.4)
+  expect(needed / made).toBeLessThanOrEqual(0.6)
+  for (const c of map.countries.filter((c) => c.playable)) {
+    const g = goods.get(c.id)!
+    expect(g.needed, c.id).toBeLessThan(g.made)
+  }
+})
+
+test("the start's luxury demand is within a tenth of before needs", () => {
+  const demand = worldLuxuryDemand(content().rules)
+  console.log(`luxury demand at the start: ${toNumber(demand)} a day`)
+  expect(Math.abs(demand - LUXURY_DEMAND_BEFORE_NEEDS)).toBeLessThanOrEqual(
+    LUXURY_DEMAND_BEFORE_NEEDS / 10,
+  )
+})
+
+test("every playable country's first-month stability target is within 2 points of before needs", () => {
+  const targets = firstMonthTargets()
+  for (const [country, before] of Object.entries(STABILITY_TARGET_BEFORE_NEEDS)) {
+    const after = targets[country]!
+    expect(
+      Math.abs(after - before),
+      `${country}: ${toNumber(after)} against ${toNumber(before)}`,
+    ).toBeLessThanOrEqual(fixed(2))
+  }
+})
+
+test('a market in each playable capital at the start earns 15-25% of its tax', () => {
+  const { rules, map } = content()
+  let s = newGame(rules, 1, map.countries.find((c) => c.playable)!.id)
+  const playable = map.countries.filter((c) => c.playable).map((c) => c.id)
+  for (const id of playable) {
+    const capital = rules.start.capitals[id]!
+    const here = s.provinces[capital]!
+    s = {
+      ...s,
+      provinces: {
+        ...s.provinces,
+        [capital]: fullyStaffed(rules, { ...here, buildings: [...here.buildings, 'market'] }),
+      },
+    }
+  }
+  const days = rules.calendar.months[0]!.days
+  const tax = new Map(
+    playable.map((id) => [id, provinceOutput(s, rules, rules.start.capitals[id]!).tax * days]),
+  )
+  for (let d = 0; d < days; d++) s = advanceDay(s, rules)
+  const shares = playable.map((id) => {
+    const share = s.countries[id]!.lastMonth!.gold.markets / tax.get(id)!
+    return [id, Math.round(share * 1000) / 10] as const
+  })
+  console.log(
+    `markets' share of their capital's tax: ${shares.map(([id, p]) => `${id} ${p}%`).join(', ')}`,
+  )
+  for (const [id, percent] of shares) {
+    expect(percent, id).toBeGreaterThanOrEqual(15)
+    expect(percent, id).toBeLessThanOrEqual(25)
+  }
+})
+
+test("a staffed governor's office adds 10% tax and 5 local stability", () => {
+  const { rules } = content()
+  const capital = rules.start.capitals.seirone!
+  let s = newGame(rules, 1, 'seirone')
+  const here = s.provinces[capital]!
+  s = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      [capital]: fullyStaffed(rules, {
+        ...here,
+        buildings: [...here.buildings, 'governors_office'],
+      }),
+    },
+  }
+  // The same staffed office with its effects taken away: only the effects differ.
+  const idle: GameRules = {
+    ...rules,
+    buildings: rules.buildings.map((b) =>
+      b.id === 'governors_office'
+        ? { ...b, effects: { ...b.effects, taxBonus: 0, localStability: 0 } }
+        : b,
+    ),
+  }
+  expect(localCauses(s, rules, capital).buildings - localCauses(s, idle, capital).buildings).toBe(
+    fixed(5),
+  )
+  const withOffice = provinceOutput(s, rules, capital).tax
+  const without = provinceOutput(s, idle, capital).tax
+  const rise = (withOffice - without) / without
+  console.log(`a governor's office raises Seirone's capital's tax ${Math.round(rise * 1000) / 10}%`)
+  // +10% on top of the province's other tax bonuses: a little under 10% of its tax without it.
+  expect(rise).toBeGreaterThan(0.08)
+  expect(rise).toBeLessThanOrEqual(0.1)
 })

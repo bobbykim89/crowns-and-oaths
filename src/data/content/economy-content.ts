@@ -1,10 +1,12 @@
 import {
+  CLASS_IDS,
   fixed,
   percent,
   placementProblem,
   slotsAt,
   type BuildingEffects,
   type BuildingRules,
+  type ClassId,
   type ConstructionRules,
   type EconomyRules,
   type Fixed,
@@ -58,10 +60,6 @@ export function toEconomyRules(file: EconomyFile): EconomyRules {
     harvests: file.harvests.map((h) => ({ id: h.id, bonus: percent(h.percent), chance: h.chance })),
     minerals: { perInfrastructure: fixed(file.minerals.perInfrastructure) },
     goods: { perInfrastructure: fixed(file.goods.perInfrastructure) },
-    luxuries: {
-      wanted: fixed(file.luxuries.wantedPerDay),
-      perPopulation: file.luxuries.perPopulation,
-    },
     population: {
       growth: percent(file.population.growthPercent),
       surplusBonus: percent(file.population.surplusBonusPercent),
@@ -84,6 +82,15 @@ export function toEconomyRules(file: EconomyFile): EconomyRules {
         middle: percent(file.classes.hiringPercent.middle),
         elites: percent(file.classes.hiringPercent.elites),
       },
+      needs: {
+        goods: classAmounts(file.classes.needsPerDay.goods),
+        luxuries: classAmounts(file.classes.needsPerDay.luxuries),
+      },
+    },
+    market: {
+      goldShare: percent(file.market.goldPercent),
+      goodsValue: fixed(file.market.goodsValue),
+      luxuriesValue: fixed(file.market.luxuriesValue),
     },
     start: {
       gold: fixed(file.start.gold),
@@ -93,6 +100,14 @@ export function toEconomyRules(file: EconomyFile): EconomyRules {
       foodDays: file.start.foodDays,
     },
   }
+}
+
+/** Each class's amount, 0 for a class the file leaves out. */
+function classAmounts(file: Partial<Record<ClassId, number>>): Record<ClassId, Fixed> {
+  return Object.fromEntries(CLASS_IDS.map((id) => [id, fixed(file[id] ?? 0)])) as Record<
+    ClassId,
+    Fixed
+  >
 }
 
 /** Only the effects the file names, so `inTerrain` replaces just those. */
@@ -124,6 +139,9 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   }
   if (file.fortress !== undefined) out.fortress = { defense: percent(file.fortress.defensePercent) }
   if (file.hiringPercent !== undefined) out.hiringBonus = percent(file.hiringPercent)
+  if (file.marketSharePercent !== undefined) out.marketShare = percent(file.marketSharePercent)
+  if (file.plagueCutPercent !== undefined) out.plagueCut = percent(file.plagueCutPercent)
+  if (file.growthPercentPerYear !== undefined) out.growth = percent(file.growthPercentPerYear)
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -155,6 +173,9 @@ const NO_EFFECTS: BuildingEffects = {
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
   hiringBonus: 0,
+  marketShare: 0,
+  plagueCut: 0,
+  growth: 0,
 }
 
 export function toBuildingRules(file: BuildingsFile): {
@@ -209,9 +230,7 @@ export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
     stability: {
       base: fixed(stability.base),
       movePerMonth: fixed(stability.movePerMonth),
-      luxuries: fixed(stability.luxuries),
       negativeTreasury: fixed(stability.negativeTreasury),
-      foodShortage: fixed(stability.foodShortage),
       harvests: Object.fromEntries(
         Object.entries(stability.harvests).map(([id, points]) => [id, fixed(points)]),
       ),
@@ -222,7 +241,11 @@ export function toGovernmentRules(file: GovernmentFile): GovernmentRules {
       threshold: fixed(file.revolt.threshold),
       riskPerPoint: percent(file.revolt.riskPercentPerPoint),
     },
-    luxuriesTax: percent(file.luxuries.taxPercent),
+    contentment: {
+      happy: fixed(file.contentment.happy),
+      unhappy: fixed(file.contentment.unhappy),
+      happyTax: percent(file.contentment.happyTaxPercent),
+    },
     manpower: {
       base: percent(file.manpower.basePercent),
       perPoint: percent(file.manpower.percentPerPoint),

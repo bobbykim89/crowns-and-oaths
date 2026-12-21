@@ -2,7 +2,7 @@
 title: Gold and tax
 topic: economy
 order: 3
-keywords: gold, tax, taxes, classes, class tax, income, money, corruption, treasury, palace, tax office, upkeep, spending, trade, tariffs, domestic trade
+keywords: gold, tax, taxes, classes, class tax, income, money, corruption, treasury, palace, tax office, upkeep, spending, trade, tariffs, domestic trade, market, markets, governor's office, happy
 ---
 
 Gold pays for [buildings](wiki:buildings) and, later, for armies and diplomacy. Every country starts with
@@ -16,12 +16,19 @@ Each province you own pays tax every day. Tax comes from its [population](wiki:p
 2 gold a month, and more as its buildings hire workers. [Slaves](wiki:slaves) pay the least, and a Kush
 kingdom's [caste rigidity](wiki:caste-rigidity) adds up to 20%.
 
-Buildings raise a province's tax: the royal palace by 20% in your capital, and a tax office by 20%.
-Meeting your people's want for [luxuries](wiki:luxuries) adds up to 10% more, and their variety a little
-more; a chief of treasury adds 2% for each star (see [Advisors](wiki:advisors)), and a running domestic
+Buildings raise a province's tax: the royal palace by 20% in your capital, a tax office by 20% and a
+governor's office by 10%. Happy people add up to 10% of what they pay (see
+[Social classes](wiki:social-classes)), and [luxuries](wiki:luxuries) bought abroad a little more for their
+variety; a chief of treasury adds 2% for each star (see [Advisors](wiki:advisors)), and a running domestic
 [trade route](wiki:trade-routes) 5% in its province. Then the
 [tax level](wiki:tax-level) changes it, from −40% to +40%, and [stability](wiki:stability) by up to 20%
 either way.
+
+## Markets
+
+A **market** earns gold from what its province's people buy, paid on the 1st as the line **Markets**: a fifth
+of what their goods and luxuries were worth last month. A market in a capital earns about a fifth of its
+tax (see [Buildings](wiki:buildings)).
 
 ## Corruption
 
@@ -54,7 +61,7 @@ The province panel shows each province's tax, what corruption takes, and its cor
 ## The top bar
 
 The top bar shows your gold and how it changed last month. Hover it to see the month's tax, what
-corruption took, building upkeep, what construction cost, your advisors' salaries, what
+corruption took, what markets earned, building upkeep, what construction cost, your advisors' salaries, what
 [events](wiki:events) and decisions gave or took, the routes you opened, your trade and your tariffs, and what
 recruiting, mercenaries, your armies' upkeep and your commanders cost.
 

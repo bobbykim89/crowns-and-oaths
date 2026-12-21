@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
-import { crown, fixed, monthsToDays, newGame, percent, startGreatRevolt } from '../sim'
+import { crown, emptyLedger, fixed, monthsToDays, newGame, percent, startGreatRevolt } from '../sim'
 import {
   normal,
   onlyArmies,
@@ -16,6 +16,9 @@ import {
   withRulerTrait,
   editDynasty,
   withFinishedResearch,
+  withLastMonth,
+  withNeeds,
+  withStaffed,
   withProvince,
   withFaction,
   REGIONAL_METER,
@@ -61,7 +64,7 @@ test('after a month at very high tax, it shows 48 -2 and why', () => {
     'Heading to 30',
     'Base 50',
     'Tax level (Very high) -20',
-    'Luxuries (0% met) 0',
+    'Happy people (0% of those who can be): 0',
   ])
 })
 
@@ -69,11 +72,9 @@ test('the rows add up to the change with a food shortage and a negative treasury
   let s = setStock(setStock(g(), 'south', 'food', 0), 'south', 'gold', -1_000_000_000)
   s = runDays(s, 31)
   const v = stabilityView(s, testRules(), 'south', text)
-  expect(v.text).toBe('Stability 28 -22')
-  expect(v.breakdown.rows).toEqual([
-    { label: 'Moved toward target', value: '-2' },
-    { label: 'Food shortage', value: '-20' },
-  ])
+  // A famine lowers the target; stability walks toward it, with no push of its own.
+  expect(v.text).toBe('Stability 48 -2')
+  expect(v.breakdown.rows).toEqual([{ label: 'Moved toward target', value: '-2' }])
   expect(v.breakdown.notes).toContain('Negative treasury -10')
 })
 
@@ -326,4 +327,51 @@ test("a province's stability tooltip names the legitimacy that adds to its revol
   // The risk line counts it: 4 points more a month.
   const chance = (risk: string | null) => Number(/([\d.]+)%/.exec(risk ?? '')?.[1] ?? 0)
   expect(chance(at(12).risk) - chance(at(60).risk)).toBeCloseTo(4)
+})
+
+// Contentment (Phase 17b).
+
+test('the stability breakdown names happy and unhappy people', () => {
+  const l = emptyLedger()
+  // Half the food wanted went unmet; 60% of the luxuries wanted were had.
+  const s = withLastMonth(g(), 'north', {
+    ...l,
+    food: { ...l.food, eaten: fixed(-5) },
+    foodUnmet: fixed(5),
+    luxuriesWanted: fixed(10),
+    luxuriesMade: fixed(6),
+  })
+  const notes = stabilityView(s, testRules(), 'north', text).breakdown.notes
+  // Happy is held to the half that's fed: 50% of those who can be, +5; unhappy 50% of all, -10.
+  expect(notes).toContain('Happy people (50% of those who can be): +5')
+  expect(notes).toContain('Unhappy people (50%): -10')
+  expect(notes.some((n) => n.startsWith('Luxuries'))).toBe(false)
+})
+
+test('no food row is left', () => {
+  let s = setStock(g(), 'south', 'food', 0)
+  s = runDays(s, 31)
+  const labels = stabilityView(s, testRules(), 'south', text).breakdown.rows.map((r) => r.label)
+  expect(labels).not.toContain('Food shortage')
+})
+
+test("a province's breakdown shows its contentment against the country's", () => {
+  const rules = withNeeds({}, { middle: 0.1, elites: 0.2, nobles: 0.33 })
+  const l = emptyLedger()
+  // Province b's market claims its luxuries first: b is fully served, the rest of north a quarter.
+  let s = withStaffed(normal(newGame(rules, 1)), 'b', ['market'], [{ middle: 2000 }])
+  s = withLastMonth(s, 'north', {
+    ...l,
+    luxuriesWanted: fixed(10),
+    luxuriesMade: fixed(4),
+    needs: { ...l.needs, luxuriesFirstWanted: fixed(2) },
+  })
+  const v = provinceStabilityView(s, rules, 'b', text)!
+  const row = v.breakdown.rows.find((r) => r.label === 'Contentment here against the country')
+  expect(row).toBeDefined()
+  expect(Number(row!.value)).toBeGreaterThan(0)
+  // The rows add up to the local stability shown: contentment isn't taken for a cap.
+  expect(v.breakdown.rows.map((r) => r.label)).not.toContain('Kept within 0-100')
+  const sum = v.breakdown.rows.reduce((total, r) => total + Number(r.value), 0)
+  expect(sum).toBe(Number(v.text))
 })

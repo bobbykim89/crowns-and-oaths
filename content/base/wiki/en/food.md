@@ -53,6 +53,7 @@ bar's food tooltip says how short you were.
 
 ## Shortage and stability
 
-A month when your people went hungry pushes [stability](wiki:stability) down by up to 20, for the share
-who went unfed. A province whose own farms fall short of what its people eat also has lower local
-stability, even when the store feeds them.
+People who went hungry last month are **unhappy**, and unhappy people lower [stability](wiki:stability)'s
+target by up to 20, for their share (see [Social classes](wiki:social-classes)): stability then walks down
+toward it. A province whose own farms fall short of what its people eat also has lower local stability, even
+when the store feeds them.

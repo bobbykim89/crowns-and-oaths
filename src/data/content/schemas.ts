@@ -197,6 +197,15 @@ const classTax = z.strictObject({
   nobles: amount,
 })
 
+const classNeeds = z.strictObject({
+  slaves: amount.optional(),
+  serfs: amount.optional(),
+  lowWage: amount.optional(),
+  middle: amount.optional(),
+  elites: amount.optional(),
+  nobles: amount.optional(),
+})
+
 export const economySchema = z.strictObject({
   classes: z.strictObject({
     noblesPercent: z.number().min(0).max(100),
@@ -207,7 +216,11 @@ export const economySchema = z.strictObject({
       middle: z.number().min(0).max(100),
       elites: z.number().min(0).max(100),
     }),
+    /** What each class wants a day per `perPopulation` people; a class left out wants none. */
+    needsPerDay: z.strictObject({ goods: classNeeds, luxuries: classNeeds }),
   }),
+  /** A market's gold: its share of the value of what its province consumed, at these values a unit. */
+  market: z.strictObject({ goldPercent: percent, goodsValue: amount, luxuriesValue: amount }),
   corruption: z.strictObject({
     basePercent: z.number().min(0).max(100),
     cutPercentPerInfrastructure: z.number().min(0).max(100),
@@ -243,7 +256,6 @@ export const economySchema = z.strictObject({
     }),
   minerals: z.strictObject({ perInfrastructure: amount }),
   goods: z.strictObject({ perInfrastructure: amount }),
-  luxuries: z.strictObject({ wantedPerDay: amount, perPopulation: positiveWhole }),
   population: z.strictObject({
     growthPercent: amount,
     surplusBonusPercent: amount,
@@ -293,6 +305,12 @@ const effectsSchema = z.strictObject({
   fortress: z.strictObject({ defensePercent: z.number().min(0).max(100) }).optional(),
   /** Its province's buildings hire this many percent faster: a school's is 100. */
   hiringPercent: amount.optional(),
+  /** The percent of its province's needs served first from the national stocks: a market's is 100. */
+  marketSharePercent: z.number().min(0).max(100).optional(),
+  /** The percent of plague deaths it spares in its province. */
+  plagueCutPercent: z.number().min(0).max(100).optional(),
+  /** Percent a year added to its province's population growth. */
+  growthPercentPerYear: amount.optional(),
 })
 export type EffectsFile = z.infer<typeof effectsSchema>
 
@@ -353,16 +371,19 @@ export const governmentSchema = z
     stability: z.strictObject({
       base: points,
       movePerMonth: amount,
-      luxuries: pointChange,
       negativeTreasury: pointChange,
-      foodShortage: pointChange,
       /** Harvest ID → points on 1 January. */
       harvests: z.record(textId, pointChange),
       effectPercentPerPoint: amount,
     }),
     localStability: z.strictObject({ foodShortfall: pointChange }),
     revolt: z.strictObject({ threshold: points, riskPercentPerPoint: amount }),
-    luxuries: z.strictObject({ taxPercent: percent }),
+    /** Happy and unhappy people's stability at all of them, and a happy class's extra tax. */
+    contentment: z.strictObject({
+      happy: pointChange,
+      unhappy: pointChange,
+      happyTaxPercent: percent,
+    }),
     manpower: z.strictObject({
       basePercent: z.number().min(0).max(100),
       percentPerPoint: amount,

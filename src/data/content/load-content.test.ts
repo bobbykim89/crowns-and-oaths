@@ -702,6 +702,75 @@ test("a building's jobs must be whole and not negative", () => {
   }
 })
 
+test("classes' needs, the market's values and contentment load as millionths", () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/economy.json', TEST_ECONOMY, (e) => {
+        e.classes.needsPerDay = {
+          goods: {
+            slaves: 0.0001,
+            serfs: 0.0002,
+            lowWage: 0.0005,
+            middle: 0.002,
+            elites: 0.004,
+            nobles: 0.005,
+          },
+          luxuries: { middle: 0.01, elites: 0.03, nobles: 0.05 },
+        }
+        e.market = { goldPercent: 20, goodsValue: 2.7, luxuriesValue: 0.025 }
+      }),
+    ),
+  )
+  expect(rules.economy.classes.needs.goods.serfs).toBe(200)
+  expect(rules.economy.classes.needs.goods.nobles).toBe(5000)
+  // A class the data leaves out wants none.
+  expect(rules.economy.classes.needs.luxuries.serfs).toBe(0)
+  expect(rules.economy.classes.needs.luxuries.nobles).toBe(50_000)
+  expect(rules.economy.market).toEqual({
+    goldShare: 200_000,
+    goodsValue: 2_700_000,
+    luxuriesValue: 25_000,
+  })
+  expect(rules.government.contentment).toEqual({
+    happy: 10_000_000,
+    unhappy: -20_000_000,
+    happyTax: 100_000,
+  })
+})
+
+test('a negative need is reported by name', () => {
+  const found = problems(
+    loadContent(
+      testPackWith('common/economy.json', TEST_ECONOMY, (e) => {
+        e.classes.needsPerDay.goods.serfs = -1
+      }),
+    ),
+  )
+  expect(
+    found.some((p) => p.startsWith('common/economy.json: classes.needsPerDay.goods.serfs')),
+  ).toBe(true)
+})
+
+test("a market's, an infirmary's and a growth effect load", () => {
+  const { rules } = loaded(
+    loadContent(
+      testPackWith('common/buildings.json', TEST_BUILDINGS, (b) => {
+        // The palace: research scales no farm's market.
+        b.buildings[0]!.effects = {
+          ...(b.buildings[0]!.effects as Record<string, unknown>),
+          marketSharePercent: 100,
+          plagueCutPercent: 50,
+          growthPercentPerYear: 0.25,
+        }
+      }),
+    ),
+  )
+  const effects = rules.buildings[0]!.effects
+  expect([effects.marketShare, effects.plagueCut, effects.growth]).toEqual([
+    1_000_000, 500_000, 2500,
+  ])
+})
+
 test("a building's effect and where it stands must exist in English", () => {
   const found = problems(
     loadContent(
@@ -743,15 +812,17 @@ test('the government loads into the rules as millionths', () => {
   expect(government.stability).toEqual({
     base: 50_000_000,
     movePerMonth: 2_000_000,
-    luxuries: 10_000_000,
     negativeTreasury: -10_000_000,
-    foodShortage: -20_000_000,
     harvests: { bountiful: 5_000_000, poor: -5_000_000 },
     effectPerPoint: 4_000,
   })
   expect(government.local).toEqual({ foodShortfall: -20_000_000 })
   expect(government.revolt).toEqual({ threshold: 30_000_000, riskPerPoint: 5_000 })
-  expect(government.luxuriesTax).toBe(100_000)
+  expect(government.contentment).toEqual({
+    happy: 10_000_000,
+    unhappy: -20_000_000,
+    happyTax: 100_000,
+  })
 })
 
 test("a start tax level that isn't a level is a problem", () => {

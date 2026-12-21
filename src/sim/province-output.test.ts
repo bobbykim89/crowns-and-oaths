@@ -22,7 +22,10 @@ import {
   withColonies,
   withJobs,
   withStaffed,
+  withLastMonth,
 } from './test-rules'
+import { classTax, luxuryClassTax } from './classes'
+import { ratio } from './fixed'
 
 const start = () => normal(newGame(testRules(), 1))
 
@@ -113,7 +116,8 @@ test('no minerals feature, no minerals', () => {
 
 test('eating, goods and luxury demand scale with population and infrastructure', () => {
   const o = provinceOutput(start(), testRules(), 'a')
-  expect([o.eaten, o.goods, o.luxuriesWanted]).toEqual([fixed(3), fixed(5), fixed(1.5)])
+  // Its 4,500 nobles want 0.33 luxuries per 1,000 a day; the test world's serfs want none.
+  expect([o.eaten, o.goods, o.luxuriesWanted]).toEqual([fixed(3), fixed(5), fixed(1.485)])
   expect([o.luxuries, o.workshops]).toEqual([0, 0])
 })
 
@@ -201,7 +205,7 @@ test("a workshop's whole recipe scales with stability", () => {
   })
 })
 
-test('luxuries met last month add up to 10% tax', () => {
+test("luxuries met last month raise the happy classes' tax by up to 10%", () => {
   const withLuxuries = (made: number): GameState => {
     const g = start()
     const north = g.countries.north!
@@ -209,12 +213,12 @@ test('luxuries met last month add up to 10% tax', () => {
     return { ...g, countries: { ...g.countries, north: { ...north, lastMonth } } }
   }
   const monthly = roundDiv(150_000 * fixed(0.1), 5000)
-  // a has a palace (+20%); all luxuries met add 10%, half of them 5%.
+  // a has a palace (+20%). Its nobles pay 3% of its tax: all of them happy add 10% of that, half of them 5%.
   expect(provinceOutput(withLuxuries(4), testRules(), 'a').tax).toBe(
-    mul(roundDiv(monthly, 30), ONE + percent(20) + percent(10)),
+    mul(roundDiv(monthly, 30), ONE + percent(20) + mul(percent(10), percent(3))),
   )
   expect(provinceOutput(withLuxuries(2), testRules(), 'a').tax).toBe(
-    mul(roundDiv(monthly, 30), ONE + percent(20) + percent(5)),
+    mul(roundDiv(monthly, 30), ONE + percent(20) + mul(percent(5), percent(3))),
   )
 })
 
@@ -535,4 +539,23 @@ test('a palace outside the capital gives nothing, staffed or not', () => {
   const staffed = withStaffed(start(), 'b', ['royal_palace'], [{ middle: 2000, elites: 1000 }])
   const o = provinceOutput(staffed, rules, 'b')
   expect([o.tax, o.corruptionRate]).toEqual([plain.tax, plain.corruptionRate])
+})
+
+test('a happy class pays 10% more tax', () => {
+  const l = emptyLedger()
+  // Goods and luxuries all met: its nobles are happy.
+  const s = withLastMonth(start(), 'north', {
+    ...l,
+    luxuriesMade: fixed(10),
+    luxuriesWanted: fixed(10),
+  })
+  const b = s.provinces.b!
+  const share = ratio(luxuryClassTax(testRules(), b), classTax(testRules(), b))
+  expect(share).toBe(percent(3))
+  expect(provinceOutput(s, testRules(), 'b').tax).toBe(mul(66_667, ONE + mul(percent(10), share)))
+})
+
+test('a country with no record pays no happy bonus', () => {
+  expect(start().countries.north!.lastMonth).toBeNull()
+  expect(provinceOutput(start(), testRules(), 'b').tax).toBe(66_667)
 })

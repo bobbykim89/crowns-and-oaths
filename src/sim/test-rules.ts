@@ -1,16 +1,19 @@
 import { EMPTY_STAFF, type Staff } from './classes'
 // Small hand-made rules and state helpers for the sim's tests. Only tests import this file.
 import { fromDayNumber, type Calendar } from './calendar'
-import type {
-  BuildingEffects,
-  BuildingRules,
-  JobClass,
-  ProvinceRules,
-  StockId,
+import {
+  CLASS_IDS,
+  type BuildingEffects,
+  type BuildingRules,
+  type ClassId,
+  type JobClass,
+  type ProvinceRules,
+  type StockId,
 } from './economy-rules'
 import type {
   Construction,
   CountryState,
+  Ledger,
   Modifier,
   PendingEvent,
   ProvinceState,
@@ -60,6 +63,9 @@ const NONE: BuildingEffects = {
   trainingCut: { infantry: 0, cavalry: 0 },
   fortress: null,
   hiringBonus: 0,
+  marketShare: 0,
+  plagueCut: 0,
+  growth: 0,
 }
 
 function building(
@@ -504,7 +510,6 @@ export function testRules(): GameRules {
       ],
       minerals: { perInfrastructure: fixed(1) },
       goods: { perInfrastructure: fixed(1) },
-      luxuries: { wanted: fixed(0.5), perPopulation: 50_000 },
       population: {
         growth: percent(1),
         surplusBonus: percent(0.5),
@@ -526,7 +531,21 @@ export function testRules(): GameRules {
           nobles: fixed(0.02),
         },
         hiring: { lowWage: percent(25), middle: percent(10), elites: percent(5) },
+        // No goods, so tests keep their goods stocks; luxuries close to today's 0.01 per 1,000 free people,
+        // as nobles are 3% of them. Needs tests set their own (`withNeeds`).
+        needs: {
+          goods: { slaves: 0, serfs: 0, lowWage: 0, middle: 0, elites: 0, nobles: 0 },
+          luxuries: {
+            slaves: 0,
+            serfs: 0,
+            lowWage: 0,
+            middle: fixed(0.1),
+            elites: fixed(0.2),
+            nobles: fixed(0.33),
+          },
+        },
       },
+      market: { goldShare: percent(20), goodsValue: fixed(2.7), luxuriesValue: fixed(0.025) },
     },
     buildings: TEST_BUILDINGS,
     infrastructure: {
@@ -549,15 +568,13 @@ export function testRules(): GameRules {
       stability: {
         base: fixed(50),
         movePerMonth: fixed(2),
-        luxuries: fixed(10),
         negativeTreasury: fixed(-10),
-        foodShortage: fixed(-20),
         harvests: { bountiful: fixed(5), poor: fixed(-5) },
         effectPerPoint: percent(0.4),
       },
       local: { foodShortfall: fixed(-20) },
       revolt: { threshold: fixed(30), riskPerPoint: percent(0.5) },
-      luxuriesTax: percent(10),
+      contentment: { happy: fixed(10), unhappy: fixed(-20), happyTax: percent(10) },
       manpower: {
         base: percent(5),
         perPoint: percent(0.1),
@@ -2315,5 +2332,58 @@ export function withHeritage(
   return {
     ...rules,
     heritage: { of: { ...rules.heritage.of, [country]: { id: 'test', effects } } },
+  }
+}
+
+/**
+ * The test world with these needs a day per 1,000 people (classes left out want none), and a `market` building
+ * (2,000 middle jobs, its province's needs served first).
+ */
+export function withNeeds(
+  goods: Partial<Record<ClassId, number>>,
+  luxuries: Partial<Record<ClassId, number>> = {},
+): GameRules {
+  const of = (needs: Partial<Record<ClassId, number>>) =>
+    Object.fromEntries(CLASS_IDS.map((id) => [id, fixed(needs[id] ?? 0)])) as Record<ClassId, Fixed>
+  return withRules((r) => {
+    r.economy.classes.needs = { goods: of(goods), luxuries: of(luxuries) }
+    r.buildings = [
+      ...r.buildings,
+      building('market', {
+        effects: { marketShare: ONE },
+        cost: [100, 50, 180],
+        upkeep: 0.5,
+        jobs: { middle: 2000 },
+      }) as Mutable<BuildingRules>,
+    ]
+  })
+}
+
+/** `country` with `ledger` as its last month: what moods, stability and tax read. */
+export function withLastMonth(state: GameState, country: string, ledger: Ledger): GameState {
+  return editCountry(state, country, { lastMonth: ledger })
+}
+
+/** A building of the test world's kind, for a test's own rules. */
+export function testBuilding(
+  id: string,
+  effects: Partial<BuildingEffects>,
+  jobs: Partial<Record<JobClass, number>> = {},
+): BuildingRules {
+  return building(id, { effects, cost: [100, 50, 240], jobs })
+}
+
+/** `rules` with an infirmary (1,000 elites): plague deaths halved, +0.25% growth a year. */
+export function withInfirmary(rules: GameRules): GameRules {
+  return {
+    ...rules,
+    buildings: [
+      ...rules.buildings,
+      testBuilding(
+        'infirmary',
+        { plagueCut: percent(50), growth: percent(0.25) },
+        { elites: 1000 },
+      ),
+    ],
   }
 }

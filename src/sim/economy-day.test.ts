@@ -78,7 +78,8 @@ test('minerals, goods and luxuries are made and recorded', () => {
   expect(n.month.minerals.mined).toBe(fixed(1))
   expect(n.month.goods.made).toBe(fixed(5 + 1 + 1))
   expect(n.month.luxuriesMade).toBe(fixed(5))
-  expect(n.month.luxuriesWanted).toBe(fixed(1.5 + 1 + 1.05))
+  // The nobles' wants: 4,500, 3,000 and 3,150 of them at 0.33 per 1,000 a day.
+  expect(n.month.luxuriesWanted).toBe(fixed(1.485 + 0.99 + 1.0395))
 })
 
 test('workshops short of minerals all work at the same share', () => {

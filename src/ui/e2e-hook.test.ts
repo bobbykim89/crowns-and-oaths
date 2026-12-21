@@ -19,6 +19,7 @@ import {
   testRules,
   withColonies,
   withEast,
+  withJobs,
   withSeaLane,
   withShipyard,
 } from '../sim/test-rules'
@@ -308,6 +309,25 @@ test('withBuilding adds a finished building to a province', () => {
   const built = withBuilding(state, 'b', 'university')
   expect(built.provinces.b!.buildings).toEqual([...state.provinces.b!.buildings, 'university'])
   expect(withBuilding(state, 'nowhere', 'university')).toBe(state)
+})
+
+test('building(..., true) adds it fully staffed', () => {
+  const rules = withJobs({ university: { elites: 2000 } })
+  const state = newGame(rules, 1, 'north')
+  const built = withBuilding(state, 'b', 'university', rules)
+  expect(built.provinces.b!.staff.at(-1)).toEqual({
+    lowWage: 0,
+    middle: 0,
+    elites: 2000,
+    slaves: 0,
+  })
+  // Without rules it is built empty, to hire from the 1st.
+  expect(withBuilding(state, 'b', 'university').provinces.b!.staff.at(-1)).toEqual({
+    lowWage: 0,
+    middle: 0,
+    elites: 0,
+    slaves: 0,
+  })
 })
 
 test('withProjectFinished adds the project and its bonuses', () => {

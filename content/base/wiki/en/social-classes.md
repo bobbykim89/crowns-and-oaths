@@ -2,24 +2,25 @@
 title: Social classes
 topic: economy
 order: 2
-keywords: classes, class, social classes, serfs, nobles, low-wage, workers, middle class, elites, slaves, jobs, staff, staffing, hiring, hire, school
+keywords: classes, class, social classes, serfs, nobles, low-wage, workers, middle class, elites, slaves, jobs, staff, staffing, hiring, hire, school, needs, contentment, happy, content, unhappy, mood
 ---
 
 Every province's [population](wiki:population) is split into **classes**. Each class pays its own
 [tax](wiki:gold-and-tax), so who your people are matters as much as how many there are. The province panel
-lists them under **Classes**, each with its share of the province's people and of its tax. The Economy panel
-(E) adds up each class across your country, with the gold it pays a month.
+lists them under **Classes**, each with its share of the province's people and of its tax, and how many of
+them are happy, content or unhappy. The Economy panel (E) adds up each class across your country, with the
+gold it pays a month.
 
 ## The six classes
 
-| Class            | Who they are                                                                           | Tax a month for each 1,000 |
-| ---------------- | -------------------------------------------------------------------------------------- | -------------------------- |
-| Slaves           | [Slaves](wiki:slaves), in Aidmir and the Kush kingdoms                                 | 0.0095 gold                |
-| Serfs            | Free people without a job in a building                                                | 0.01 gold                  |
-| Low-wage workers | Work the farms, mines, irrigation and fishing ports                                    | 0.025 gold                 |
-| Middle class     | Run the workshops, guilds, ports, shipyards, barracks, stables, fortresses and schools | 0.1 gold                   |
-| Elites           | Staff the tax offices, universities and the palace                                     | 0.3 gold                   |
-| Nobles           | 3% of every province's free people                                                     | 0.34 gold                  |
+| Class            | Who they are                                                                                    | Tax a month for each 1,000 |
+| ---------------- | ----------------------------------------------------------------------------------------------- | -------------------------- |
+| Slaves           | [Slaves](wiki:slaves), in Aidmir and the Kush kingdoms                                          | 0.0095 gold                |
+| Serfs            | Free people without a job in a building                                                         | 0.01 gold                  |
+| Low-wage workers | Work the farms, mines, irrigation and fishing ports                                             | 0.025 gold                 |
+| Middle class     | Run the workshops, guilds, markets, ports, shipyards, barracks, stables, fortresses and schools | 0.1 gold                   |
+| Elites           | Staff the tax and governor's offices, universities, infirmaries and the palace                  | 0.3 gold                   |
+| Nobles           | 3% of every province's free people                                                              | 0.34 gold                  |
 
 Nobles are always 3% of a province's free people. Everyone free who isn't a noble or working in a building
 is a serf. Aidmir's [Slave Economy](wiki:heritage) cuts its slaves' tax by a quarter.
@@ -73,3 +74,36 @@ staff. Its slaves' labor raises that output only, since slaves working in buildi
   buildings hire on the next 1st.
 - **Conquest** enslaves serfs first, then low-wage workers, who keep working as slaves.
 - **Freed slaves** become serfs, and emigrants and settlers arrive as serfs.
+
+## Needs
+
+Besides [food](wiki:food), every class wants [goods](wiki:minerals-and-goods) each day, and the middle class,
+elites and nobles want [luxuries](wiki:luxuries) too. For every 100,000 people a day:
+
+| Class            | Goods | Luxuries |
+| ---------------- | ----- | -------- |
+| Slaves           | 0.007 | —        |
+| Serfs            | 0.014 | —        |
+| Low-wage workers | 0.035 | —        |
+| Middle class     | 0.14  | 6.3      |
+| Elites           | 0.28  | 18.9     |
+| Nobles           | 0.35  | 31.5     |
+
+Their goods are taken from your country's store each day, after your provinces and workshops make theirs and
+before anything is built. Luxuries aren't stored: each day's are made and enjoyed. A **market** serves its
+own province's people first, both their goods and their luxuries (see [Buildings](wiki:buildings)). The
+province panel shows how much of its people's goods and luxuries were met last month.
+
+## Contentment
+
+From last month's needs met, each province's people are **happy**, **content** or **unhappy**:
+
+- **Unhappy:** the share that went short of food or goods, whichever was shorter. With 70% of their goods
+  met, 30% are unhappy.
+- **Happy:** the share that had food, goods and luxuries all. Only the classes that want luxuries can be
+  happy.
+- **Content:** everyone else.
+
+Happy people raise your [stability](wiki:stability)'s target by up to 10 and their province's
+[tax](wiki:gold-and-tax) by up to 10% of what they pay; unhappy people lower the target by up to 20. A
+province happier than your country as a whole gains local stability, and an unhappier one loses it.

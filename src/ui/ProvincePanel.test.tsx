@@ -7,6 +7,7 @@ import type { Country, Province } from '../data/content/game-map'
 import {
   applyCommand,
   cedeProvince,
+  emptyLedger,
   fixed,
   monthsToDays,
   newGame,
@@ -23,6 +24,7 @@ import {
   withFinishedResearch,
   withProvince,
   withJobs,
+  withLastMonth,
   withStaffed,
 } from '../sim/test-rules'
 import { ProvincePanel } from './ProvincePanel'
@@ -844,13 +846,46 @@ test("the province panel lists its classes and each building's staff", () => {
   expect(screen.getByRole('heading', { name: 'Classes' })).toBeTruthy()
   // 100,000 free: 3% nobles, 7,000 at the mine, the rest serfs.
   expect(screen.getByTestId('province-class-serfs').textContent).toBe(
-    'Serfs: 90,000 (90% of people, 90% of tax)',
+    'Serfs: 90,000 (90% of people, 90% of tax) — 100% content',
   )
   expect(screen.getByTestId('province-class-lowWage').textContent).toBe(
-    'Low-wage workers: 7,000 (7% of people, 7% of tax)',
+    'Low-wage workers: 7,000 (7% of people, 7% of tax) — 100% content',
   )
   expect(screen.queryByTestId('province-class-slaves')).toBeNull()
   cleanup()
   render(panel('buildings'))
   expect(document.querySelector('.building-list')!.textContent).toBe('Mine 7,000 / 10,000 jobs')
+})
+
+test("a class's mood is shown", () => {
+  const rules = testRules()
+  const l = emptyLedger()
+  // 60% of the luxuries wanted were had: nobles want them, serfs don't.
+  const g = withLastMonth(normal(newGame(rules, 1)), 'north', {
+    ...l,
+    luxuriesWanted: fixed(10),
+    luxuriesMade: fixed(6),
+  })
+  const economy = provinceEconomyView(g, rules, 'b', content.text, 'north')
+  render(
+    <ProvincePanel
+      province={land}
+      owner={land.owner}
+      countries={countries}
+      economy={economy}
+      own
+      tab="overview"
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  expect(screen.getByTestId('province-class-nobles').textContent).toContain(
+    ' — 60% happy, 40% content',
+  )
+  // A 0% part is left out.
+  expect(screen.getByTestId('province-class-nobles').textContent).not.toContain('unhappy')
+  expect(screen.getByTestId('province-class-serfs').textContent).toMatch(/ — 100% content$/)
+  expect(screen.getByTestId('province-needs').textContent).toBe(
+    'Needs met: goods 100%, luxuries 60%',
+  )
 })

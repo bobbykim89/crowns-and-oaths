@@ -45,6 +45,8 @@ import {
   withRegionValue,
   withColonies,
   withSeaLane,
+  withInfirmary,
+  withStaffed,
 } from './test-rules'
 import { cedeProvince } from './ownership'
 import { hasTreaty, isFederation, relationOf } from './diplomacy'
@@ -1580,4 +1582,37 @@ test("gold raiders take counts as plundered in the victim's record", () => {
     return
   }
   throw new Error('no seed plunders')
+})
+
+test("an infirmary halves a plague's deaths", () => {
+  const r = withInfirmary(marked)
+  const s = normal(newGame(r, 1, 'north'))
+  const loss: Effect = { kind: 'population', share: -percent(5) }
+  const lost = (state: GameState) =>
+    state.provinces.b!.population -
+    applyEffects(state, r, 'north', at('b'), [loss], { from: 'event', id: 'sick' }).state.provinces
+      .b!.population
+  expect(s.provinces.b!.population).toBe(100_000)
+  expect(lost(s)).toBe(5000)
+  expect(lost(withStaffed(s, 'b', ['infirmary'], [{ elites: 1000 }]))).toBe(2500)
+})
+
+test('a half-staffed infirmary cuts a quarter', () => {
+  const r = withInfirmary(marked)
+  const s = withStaffed(normal(newGame(r, 1, 'north')), 'b', ['infirmary'], [{ elites: 500 }])
+  const after = applyEffects(s, r, 'north', at('b'), [{ kind: 'population', share: -percent(5) }], {
+    from: 'event',
+    id: 'sick',
+  }).state
+  expect(100_000 - after.provinces.b!.population).toBe(3750)
+})
+
+test("an infirmary doesn't change a loss that isn't plague", () => {
+  const r = withInfirmary(marked)
+  const s = withStaffed(normal(newGame(r, 1, 'north')), 'b', ['infirmary'], [{ elites: 1000 }])
+  const after = applyEffects(s, r, 'north', at('b'), [{ kind: 'population', share: -percent(5) }], {
+    from: 'event',
+    id: 'test_country',
+  }).state
+  expect(100_000 - after.provinces.b!.population).toBe(5000)
 })

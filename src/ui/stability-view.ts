@@ -58,21 +58,27 @@ export function stabilityView(
 
   // Where it is heading: the target the next 1st will set if the tax level, treasury and luxuries hold.
   const { target, causes } = projectedTarget(game, rules, country)
+  const { contentment } = rules.government
+  // The share behind a cause, in percent, so the two always agree.
+  const shareBehind = (cause: Fixed, full: Fixed) => (full === 0 ? 0 : (cause / full) * 100)
   const level = t(`taxLevel.${state.taxLevel}.name`)
   const notes = [
     t(UI_TEXT.stabilityHeading, { target: whole(points(target)) }),
     t(UI_TEXT.stabilityBase, { value: whole(points(rules.government.stability.base)) }),
     t(UI_TEXT.stabilityTaxLevel, { name: level, change: signedWhole(points(causes.taxLevel)) }),
-    t(UI_TEXT.stabilityLuxuries, {
-      // The share behind the cause, so the two always agree.
-      share: whole(
-        rules.government.stability.luxuries === 0
-          ? 0
-          : (causes.luxuries / rules.government.stability.luxuries) * 100,
-      ),
-      change: signedWhole(points(causes.luxuries)),
+    t(UI_TEXT.stabilityHappy, {
+      share: whole(shareBehind(causes.happy, contentment.happy)),
+      change: signedWhole(points(causes.happy)),
     }),
   ]
+  if (causes.unhappy !== 0) {
+    notes.push(
+      t(UI_TEXT.stabilityUnhappy, {
+        share: whole(shareBehind(causes.unhappy, contentment.unhappy)),
+        change: signedWhole(points(causes.unhappy)),
+      }),
+    )
+  }
   // The kinds behind the cause, from the month `projectedTarget` reads.
   const variety = luxuryVariety(state.month.days > 0 ? state.month : state.lastMonth)
   if (causes.variety !== 0) {
@@ -145,7 +151,6 @@ export function stabilityView(
       title: t(UI_TEXT.econLastMonth, { name, change }),
       rows: wholeRows(text, [
         [t(UI_TEXT.stabilityMoved), record.moved],
-        [t(UI_TEXT.stabilityFood), record.food],
         [t(UI_TEXT.stabilityHarvest), record.harvest],
         [t(UI_TEXT.stabilityEvents), record.events],
       ]),
@@ -276,7 +281,13 @@ export function provinceStabilityView(
   const local = localStability(game, rules, key)
   const causes = localCauses(game, rules, key)
   const capped =
-    local - (national + causes.buildings + causes.shortfall + causes.events + causes.nonCore)
+    local -
+    (national +
+      causes.buildings +
+      causes.shortfall +
+      causes.events +
+      causes.nonCore +
+      causes.contentment)
   const value = whole(points(local))
   // The player's regional meters add to its risk: "Legitimacy 12: revolt risk +4%".
   const region = rules.provinces.find((p) => p.key === key)?.region
@@ -299,6 +310,7 @@ export function provinceStabilityView(
         [t(UI_TEXT.stabilityShortfall), causes.shortfall],
         [t(UI_TEXT.stabilityEvents), causes.events],
         [t(UI_TEXT.stabilityNotCore), causes.nonCore],
+        [t(UI_TEXT.stabilityContentment), causes.contentment],
         [t(UI_TEXT.stabilityCapped), capped],
       ]),
       notes: [

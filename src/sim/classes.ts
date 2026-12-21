@@ -10,6 +10,7 @@ import { mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { heritageBonus } from './heritage-rules'
 import { buildingWorks } from './ownership'
+import { effectsIn } from './research'
 
 // Social classes (Phase 17a). A province keeps its people, its slaves and each building's staff; the classes
 // are worked out from them, never stored: nobles are a share of the free people, low-wage, middle and elite
@@ -104,7 +105,26 @@ export function staffedEffects(effects: BuildingEffects, staffing: Fixed): Build
     },
     fortress: effects.fortress && { defense: s(effects.fortress.defense) },
     hiringBonus: s(effects.hiringBonus),
+    marketShare: s(effects.marketShare),
+    plagueCut: s(effects.plagueCut),
+    growth: s(effects.growth),
   }
+}
+
+/** One staffed effect of `province`'s working buildings, summed (research's efficiency included). */
+export function provinceEffectTotal(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  pick: (effects: BuildingEffects) => Fixed,
+): Fixed {
+  const place = provinceByKey(rules, province)
+  if (!place) return 0
+  let total = 0
+  for (const { building, staffing } of workingBuildings(state, rules, province)) {
+    total += pick(staffedEffects(effectsIn(state, rules, building, place), staffing))
+  }
+  return total
 }
 
 /**
@@ -134,6 +154,20 @@ export function workingBuildings(
 }
 
 /** Per rules, its buildings by id: the rules never change in a game. */
+/** The map's provinces by key, once per map. */
+const PLACES = new WeakMap<
+  GameRules['provinces'],
+  ReadonlyMap<string, GameRules['provinces'][number]>
+>()
+function provinceByKey(rules: GameRules, key: string): GameRules['provinces'][number] | undefined {
+  let byKey = PLACES.get(rules.provinces)
+  if (!byKey) {
+    byKey = new Map(rules.provinces.map((p) => [p.key, p]))
+    PLACES.set(rules.provinces, byKey)
+  }
+  return byKey.get(key)
+}
+
 const BY_ID = new WeakMap<GameRules, ReadonlyMap<string, BuildingRules>>()
 
 function buildingsById(rules: GameRules): ReadonlyMap<string, BuildingRules> {
@@ -268,12 +302,25 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
     const here = state.provinces[p.key]
     if (!here || here.owner === null || outsideEconomy(here) || here.buildings.length === 0)
       continue
-    const factor = hiringFactor(rules, here)
-    let serfs = Math.max(0, classesOf(rules, here).serfs)
-    let slaves = here.slaves - here.staff.reduce((sum, s) => sum + s.slaves, 0)
-    let changed = false
-    const staff = here.buildings.map((id, i) => {
-      const s = { ...(here.staff[i] ?? EMPTY_STAFF) }
+    // A building that doesn't work here (a palace outside the capital) lets its staff go and hires nobody.
+    const byId = buildingsById(rules)
+    const works = here.buildings.map((id) => {
+      const building = byId.get(id)
+      return !building || buildingWorks(state, building, p.key)
+    })
+    let changed = here.buildings.some((_, i) => {
+      const s = here.staff[i]
+      return !works[i] && s !== undefined && s.lowWage + s.middle + s.elites + s.slaves > 0
+    })
+    const released: ProvinceState = changed
+      ? { ...here, staff: here.buildings.map((_, i) => (works[i] ? here.staff[i]! : EMPTY_STAFF)) }
+      : here
+    const factor = hiringFactor(rules, released)
+    let serfs = Math.max(0, classesOf(rules, released).serfs)
+    let slaves = released.slaves - released.staff.reduce((sum, s) => sum + s.slaves, 0)
+    const staff = released.buildings.map((id, i) => {
+      const s = { ...(released.staff[i] ?? EMPTY_STAFF) }
+      if (!works[i]) return s
       const jobs = jobsOf(rules, id)
       for (const job of JOB_CLASSES) {
         const filled = job === 'lowWage' ? s.lowWage + s.slaves : s[job]
@@ -296,7 +343,7 @@ export function hireMonth(state: GameState, rules: GameRules): GameState {
     })
     if (!changed) continue
     provinces ??= { ...state.provinces }
-    provinces[p.key] = { ...here, staff }
+    provinces[p.key] = { ...released, staff }
   }
   return provinces === null ? state : { ...state, provinces }
 }
@@ -330,6 +377,34 @@ export function classTax(rules: GameRules, here: ProvinceState): Fixed {
     elites * tax.elites +
     nobles * tax.nobles +
     slaves
+  return roundDiv(total, perPopulation)
+}
+
+/**
+ * The province's tax a month from the classes that want luxuries (those that can be happy), before any
+ * modifier: each one's people × its rate ÷ `perPopulation`.
+ */
+export function luxuryClassTax(rules: GameRules, here: ProvinceState): Fixed {
+  // Read for every province every day: summed here, as classTax does, without the classes' object.
+  const { tax, perPopulation, needs } = rules.economy.classes
+  const wants = needs.luxuries
+  const free = here.population - here.slaves
+  const nobles = noblesOf(rules, free)
+  let lowWage = 0
+  let middle = 0
+  let elites = 0
+  for (const s of here.staff) {
+    lowWage += s.lowWage
+    middle += s.middle
+    elites += s.elites
+  }
+  const serfs = free - nobles - lowWage - middle - elites
+  const total =
+    (wants.serfs > 0 ? serfs * tax.serfs : 0) +
+    (wants.lowWage > 0 ? lowWage * tax.lowWage : 0) +
+    (wants.middle > 0 ? middle * tax.middle : 0) +
+    (wants.elites > 0 ? elites * tax.elites : 0) +
+    (wants.nobles > 0 ? nobles * tax.nobles : 0)
   return roundDiv(total, perPopulation)
 }
 

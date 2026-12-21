@@ -166,9 +166,31 @@ Built 2026-12-20, from [Update 1](20-update-1.md#jobs-and-staffing).
   research efficiency: tax, corruption cut, food, minerals, coal, luxuries, local stability, research, the
   workshop's recipe, tariff and route growth, training cuts and a fortress's defense. A fortress's extra siege
   days over the 10-day occupation scale too (half-staffed: 35 days); merchants are rounded up (a port that loses a few workers keeps its merchant and its routes); a military
-  port holds 25 × staffing warships, rounded down; a trading port, a shipyard or a military port works at any
+  port holds 25 × staffing warships, rounded down (rounded up from Phase 17b); a trading port, a shipyard or a military port works at any
   staffing above none. Upkeep is paid in full. The AI still values a building it might build as fully staffed;
   17c changes that.
 - A finished building starts with no staff; a building destroyed, or a province changing hands, returns its
   workers to serfs. Every building in the 149 scenario starts fully staffed, slaves first for low-wage jobs.
 - The province panel shows each building's staff beside its name ("7,500 / 10,000 jobs").
+
+## As built in Phase 17b
+
+Built 2026-12-20, from [Update 1](20-update-1.md#new-buildings). Each effect scales with staffing; each is one
+per province.
+
+| Building | Cost | Effect | Jobs | Upkeep a month |
+|---|---|---|---|---|
+| Governor's office | 120 gold, 60 goods, 240 days | +10% tax, +5 local stability | 2,000 elites | 1 gold |
+| Market | 100 gold, 50 goods, 180 days | Its province's goods and luxuries are served first (`marketSharePercent` 100); earns gold from what they consume | 2,000 middle | 0.5 gold |
+| Infirmary | 100 gold, 50 goods, 240 days | Plague deaths halved (`plagueCutPercent` 50); +0.25% growth a year (`growthPercentPerYear`) | 1,000 elites | 0.5 gold |
+
+- Upkeep follows the buildings of like cost: the military port's 1 gold, the tax office's 0.5.
+- The **infirmary's** cut applies to population losses from an event that records as plague; other losses are
+  untouched. Its growth is added after the heritage's multiplier, (growth + surplus bonus) × (1 + heritage) +
+  infirmary, and only in a month the province grows. At the start a governor's office raises Seirone's capital's
+  tax by 8% (its +10% adds to the province's other bonuses).
+- A building that doesn't work where it stands (a palace outside the capital) lets its staff go on the 1st and
+  hires nobody; the people let go can fill the province's other jobs that same 1st. A military port's capacity
+  rounds up with staffing, as merchants do: a port a few workers short holds its whole fleet.
+- The AI values the governor's office by the tax and stability it already reads, and the market and infirmary at
+  nothing, until 17c's valuation.

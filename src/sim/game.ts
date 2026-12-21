@@ -67,6 +67,7 @@ import { expireModifiers } from './modifiers'
 import { coresDay, ownedBy } from './ownership'
 import { emptyWar, warDay, type WarState } from './war'
 import { endWarsWithoutLand, payReparations } from './peace'
+import { payMarkets } from './markets'
 import { closeMonth, rollHarvests } from './month'
 import { supportMonth } from './war-support'
 import { closeStability, rollRevolts, stabilityTarget, withLocalStability } from './stability'
@@ -330,7 +331,7 @@ function dayOf(state: GameState, rules: GameRules): GameState {
     return events(aiDay(warDay(diplomacyDay(dynastyDay(next, rules), rules), rules), rules))
   }
   const newYear = date.month === 1
-  next = closeTrade(closeMonth(payReparations(next, rules), rules), rules)
+  next = closeTrade(closeMonth(payMarkets(payReparations(next, rules), rules), rules), rules)
   if (newYear) next = emigrationYear(rollCandidates(rollHarvests(next, rules), rules), rules)
   // Buildings hire from the month's people, the new year's emigrants and settlers included.
   next = hireMonth(next, rules)

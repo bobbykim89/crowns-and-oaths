@@ -9,12 +9,13 @@ import type { GameRules, GameState } from './game'
 import { taxLevelOf } from './government-rules'
 import { modifierTotal } from './modifiers'
 import { factionBonus, provinceFactionBonus } from './meters'
-import { luxuryTaxBonus, stabilityModifier } from './stability'
+import { stabilityModifier, varietyTaxBonus } from './stability'
 import { isCore } from './ownership'
 import { effectsIn } from './research'
-import { freePeople, slaveShare } from './slaves'
+import { slaveShare } from './slaves'
 import { classTax, staffedEffects, workingBuildings } from './classes'
 import { isActive } from './trade'
+import { classNeeds, happyTaxBonus, marketShare } from './needs'
 
 // One province's day: the single source of every economy number, for the daily step and the UI alike.
 // Each step rounds as it goes, in the order the spec writes the formulas.
@@ -37,7 +38,11 @@ export interface ProvinceOutput {
   /** What its workshops need and make in a day at full share, each by its own (terrain) recipe. */
   workshop: { minerals: Fixed; goods: Fixed; equipment: Fixed }
   luxuries: Fixed
+  /** Its people's needs a day. */
   luxuriesWanted: Fixed
+  goodsWanted: Fixed
+  /** The share of its needs its markets claim first (0..ONE). */
+  market: Fixed
   /** An active domestic trade route's tax bonus here, as a ratio; 0 without one. */
   domesticTax: Fixed
   /** A non-core province's tax change, as a ratio (≤ 0); 0 for a core. */
@@ -143,7 +148,10 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   }
 
   const monthlyTax = classTax(rules, here)
-  const luxuriesBonus = owner ? luxuryTaxBonus(rules, owner.lastMonth) : 0
+  const needs = classNeeds(rules, here)
+  const luxuriesBonus = owner
+    ? varietyTaxBonus(rules, owner.lastMonth) + happyTaxBonus(state, rules, key, monthlyTax)
+    : 0
   const domesticTax = state.trade.routes.some(
     (r) =>
       r.kind === 'domestic' &&
@@ -230,10 +238,9 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       equipment: worked(workshop.equipment),
     },
     luxuries: mul(worked(luxuries), ONE + factionLuxuries),
-    luxuriesWanted: roundDiv(
-      freePeople(here) * economy.luxuries.wanted,
-      economy.luxuries.perPopulation,
-    ),
+    luxuriesWanted: needs.luxuries,
+    goodsWanted: needs.goods,
+    market: marketShare(state, rules, key),
     domesticTax,
     taxNonCore,
     upkeep: roundDiv(upkeepPerMonth, 30),

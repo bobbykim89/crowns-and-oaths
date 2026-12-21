@@ -3,7 +3,7 @@ import { slaveStability } from './slaves'
 import type { CountryState, Ledger, ProvinceState, StabilityRecord } from './economy-state'
 import { advisorEffects } from './advisors'
 import { rulerEffects } from './dynasty'
-import { emptyLedger, foodUnmetShare } from './economy-state'
+import { emptyLedger } from './economy-state'
 import { fromDayNumber } from './calendar'
 import { nextFloat } from './dice'
 import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
@@ -14,6 +14,12 @@ import { modifierTotal, nextFirst } from './modifiers'
 import { isCore } from './ownership'
 import { staffedEffects, workingBuildings } from './classes'
 import { effectsIn } from './research'
+import {
+  contentmentPoints,
+  countryContentment,
+  countryContentmentPoints,
+  provinceMood,
+} from './needs'
 
 // Stability: each country's walks toward a target set by how it is run, is pushed by food and the harvest,
 // and sets each owned province's local stability. Points are Fixed (50 is 50_000_000), clamped to 0-100.
@@ -42,11 +48,11 @@ export function luxuryVariety(ledger: Ledger | null): number {
   return ledger?.luxuriesFrom.length ?? 0
 }
 
-/** The luxury part of the tax bonus: the luxury tax × the share met, and variety × the share. */
-export function luxuryTaxBonus(rules: GameRules, ledger: Ledger | null): Fixed {
+/** The variety part of the tax bonus: variety × the luxury share met (happy classes pay their own bonus). */
+export function varietyTaxBonus(rules: GameRules, ledger: Ledger | null): Fixed {
   const share = luxuriesShare(ledger, rules.trade.luxuries.foreignWeight)
   const variety = rules.trade.luxuries.variety.tax * luxuryVariety(ledger)
-  return mul(rules.government.luxuriesTax, share) + mul(variety, share)
+  return mul(variety, share)
 }
 
 /**
@@ -68,9 +74,12 @@ export function stabilityTarget(
       ? roundDiv(ledger.taxStability, ledger.days)
       : taxLevelOf(rules.government, here.taxLevel).stability
   const share = luxuriesShare(ledger, rules.trade.luxuries.foreignWeight)
+  const mood = countryContentment(state, rules, country, ledger)
+  const { contentment } = rules.government
   const causes = {
     taxLevel,
-    luxuries: mul(stability.luxuries, share),
+    happy: mul(contentment.happy, mood.happy),
+    unhappy: mul(contentment.unhappy, mood.unhappy),
     variety: mul(rules.trade.luxuries.variety.stability * luxuryVariety(ledger), share),
     treasury: here.stock.gold < 0 ? stability.negativeTreasury : 0,
     advisor: advisorEffects(rules, here).stability,
@@ -85,7 +94,8 @@ export function stabilityTarget(
     target: clamp(
       stability.base +
         causes.taxLevel +
-        causes.luxuries +
+        causes.happy +
+        causes.unhappy +
         causes.variety +
         causes.treasury +
         causes.advisor +
@@ -124,12 +134,16 @@ export function projectedTarget(
   return stabilityTarget(state, rules, country, projected, nextFirst(rules, state.day))
 }
 
-/** The local causes of an owned province: its buildings', its own food shortfall's and its modifiers'. */
+/**
+ * The local causes of an owned province: its buildings', its own food shortfall's, its modifiers', and its
+ * people's contentment against its country's (`countryPoints`, by default its owner's last month's).
+ */
 export function localCauses(
   state: GameState,
   rules: GameRules,
   key: string,
-): { buildings: Fixed; shortfall: Fixed; events: Fixed; nonCore: Fixed } {
+  countryPoints?: Fixed,
+): { buildings: Fixed; shortfall: Fixed; events: Fixed; nonCore: Fixed; contentment: Fixed } {
   const province = rules.provinces.find((p) => p.key === key)!
   const here = state.provinces[key]!
   let buildings = 0
@@ -140,33 +154,61 @@ export function localCauses(
     ).localStability
   }
   const owner = here.owner === null ? undefined : state.countries[here.owner]
+  const contentment = owner
+    ? contentmentPoints(rules, state, key, provinceMood(state, rules, key)) -
+      (countryPoints ?? countryContentmentPoints(state, rules, here.owner!, owner.lastMonth))
+    : 0
   return {
     buildings,
     shortfall: mul(rules.government.local.foodShortfall, here.shortfall),
     events: owner ? modifierTotal(owner, 'localStability', key) : 0,
     nonCore: isCore(state, key) ? 0 : rules.military.war.cores.localStability,
+    contentment,
   }
 }
 
-/** National + the province's local causes, clamped to 0-100; 0 on unowned land. */
-export function localStability(state: GameState, rules: GameRules, key: string): Fixed {
+/**
+ * National + the province's local causes, clamped to 0-100; 0 on unowned land. `countryPoints` is its owner's
+ * contentment, when the caller has it.
+ */
+export function localStability(
+  state: GameState,
+  rules: GameRules,
+  key: string,
+  countryPoints?: Fixed,
+): Fixed {
   const owner = state.provinces[key]?.owner
   if (!owner) return 0
-  const causes = localCauses(state, rules, key)
+  const causes = localCauses(state, rules, key, countryPoints)
   return clamp(
     state.countries[owner]!.stability +
       causes.buildings +
       causes.shortfall +
       causes.events +
-      causes.nonCore,
+      causes.nonCore +
+      causes.contentment,
   )
 }
 
 /** Every land province's local stability, from today's national stability. */
 export function withLocalStability(state: GameState, rules: GameRules): GameState {
   const provinces: Record<string, ProvinceState> = { ...state.provinces }
+  // Each country's contentment once, not once a province.
+  const points = new Map<string, Fixed>()
+  const pointsOf = (country: string) => {
+    let p = points.get(country)
+    if (p === undefined) {
+      p = countryContentmentPoints(state, rules, country, state.countries[country]!.lastMonth)
+      points.set(country, p)
+    }
+    return p
+  }
   for (const p of rules.provinces) {
-    provinces[p.key] = { ...provinces[p.key]!, stability: localStability(state, rules, p.key) }
+    const owner = provinces[p.key]!.owner
+    provinces[p.key] = {
+      ...provinces[p.key]!,
+      stability: localStability(state, rules, p.key, owner ? pointsOf(owner) : undefined),
+    }
   }
   return { ...state, provinces }
 }
@@ -193,13 +235,12 @@ export function closeStability(state: GameState, rules: GameRules, newYear: bool
       now = after
       return applied
     }
-    const food = push(ledger ? mul(rule.foodShortage, foodUnmetShare(ledger)) : 0)
     const harvest = push(newYear ? (rule.harvests[country.harvest] ?? 0) : 0)
     const events = push(ledger?.stabilityEvents ?? 0)
     countries[id] = {
       ...country,
       stability: now,
-      lastStability: { before, target, causes, moved, food, harvest, events },
+      lastStability: { before, target, causes, moved, harvest, events },
     }
   }
   return withLocalStability({ ...state, countries }, rules)
