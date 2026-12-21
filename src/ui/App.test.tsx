@@ -535,8 +535,23 @@ test('B opens the Faction panel', () => {
   expect(screen.queryByTestId('faction-panel')).toBeNull()
 })
 
+/**
+ * The base content with 1,000 gold at the start: since Phase 17c's populations, Seirone's 3 months of tax (the
+ * festival's and a monastery's price) are just over the starting 100.
+ */
+const withGold = {
+  ...content,
+  rules: {
+    ...content.rules,
+    economy: {
+      ...content.rules.economy,
+      start: { ...content.rules.economy.start, gold: 1_000_000_000 },
+    },
+  },
+}
+
 test('C opens the Decisions panel, and taking the festival puts it on cooldown', () => {
-  renderApp()
+  renderApp({ content: withGold })
   press('panel.decisions')
   expect(screen.getByTestId('decisions-panel')).toBeTruthy()
   expect(screen.queryByTestId('side-panel')).toBeNull()
@@ -578,7 +593,7 @@ test('with gold below zero, a waiting event can still be answered with its free 
 // (seirone-3) and Mindas (seirone-4).
 
 test('a child sent to a monastery leaves the family section', () => {
-  renderApp()
+  renderApp({ content: withGold })
   press('panel.government')
   expect(screen.getByTestId('family-child-seirone-4').textContent).toContain('Prince Mindas')
   act(() => {

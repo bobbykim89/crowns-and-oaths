@@ -700,10 +700,10 @@ test('Cancel asks through onCancelIntegration', () => {
     villeasPanel(result.state, { onCancelIntegration: (p, confirm) => asked.push([p, confirm]) }),
   )
   expect(screen.getByTestId('province-integration').textContent).toContain(
-    'Integrating: 0 of 18 months',
+    'Integrating: 0 of 19 months',
   )
   fireEvent.click(screen.getByTestId('province-cancel-integration'))
-  expect(asked).toEqual([['villeas', 'Cancel integrating Villeas? The 75 gold is not refunded.']])
+  expect(asked).toEqual([['villeas', 'Cancel integrating Villeas? The 97 gold is not refunded.']])
 })
 
 /** Seirone's Torvik, a shore with a shipyard and a military port, on `tab`. */

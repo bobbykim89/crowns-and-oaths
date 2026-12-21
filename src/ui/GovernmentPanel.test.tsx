@@ -102,7 +102,9 @@ test('an empty post says so and lists its candidates', () => {
 })
 
 /** Seirone's family, from the base game: Queen Aldona II, Prince Tadas; Vilius, Rasa and Mindas. */
-const seirone = () => normal(newGame(content.rules, 1, 'seirone'))
+// Gold for 3 months of tax (a monastery's price), just over the starting 100 since Phase 17c's populations.
+const seirone = () =>
+  setStock(normal(newGame(content.rules, 1, 'seirone')), 'seirone', 'gold', 1_000_000_000)
 const family = (game = seirone()) => familyView(game, content.rules, 'seirone', content.text)!
 
 test('the family section shows the ruler, heir and children', () => {

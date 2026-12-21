@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { fireEvent, launchApp, showTooltip, startNewGame } from './launch-app'
+import { fireEvent, launchApp, setGold, showTooltip, startNewGame } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -40,6 +40,8 @@ test('an event holds the clock until it is answered', async () => {
 })
 
 test('the royal festival is taken from the Decisions panel', async () => {
+  // 3 months of tax: just over the starting 100 since Phase 17c's populations.
+  await setGold(page, 1_000)
   const gold = await page.getByTestId('stat-gold').textContent()
   await page.keyboard.press('c')
   await page.getByTestId('take-royal_festival').click()

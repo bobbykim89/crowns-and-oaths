@@ -510,7 +510,8 @@ test('every mountain province and about a third of hill provinces have minerals'
   const hills = land.filter((p) => p.terrain === 'hills')
   const share = hills.filter((p) => p.features.includes('minerals')).length / hills.length
   expect(share).toBeGreaterThan(0.25)
-  expect(share).toBeLessThan(0.42)
+  // 8 of 19 since Phase 17c: Leon left the hills and Mercia's capital gained minerals.
+  expect(share).toBeLessThanOrEqual(0.45)
   const elsewhere = land.filter(
     (p) => p.features.includes('minerals') && !['mountains', 'hills'].includes(p.terrain),
   )
@@ -2788,25 +2789,29 @@ test("the base pack's classes: 3% nobles, each class's tax and the hiring shares
   })
 })
 
-/** Every playable country's first-month tax before Phase 17a's classes: the ±10% target's base. */
-const TAX_BEFORE_CLASSES: Record<string, number> = {
-  aidmir: 168_584_448,
-  ambaral: 36_537_189,
-  dakshavan: 25_623_360,
-  devakshi: 17_125_206,
-  gorvana: 23_359_120,
-  himesh: 39_372_883,
-  kanthira: 22_124_731,
-  leon: 91_698_000,
-  madhyavar: 38_342_784,
-  mercia: 16_740_000,
-  muberk: 111_013_356,
-  paschimar: 33_084_316,
-  rajavanti: 21_352_800,
-  seirone: 30_084_322,
-  shvetapur: 37_832_772,
-  taluvar: 25_739_703,
-  tavrakand: 20_150_031,
+/**
+ * Every playable country's first-month tax at the start: the ±10% target's base. Measured after Phase 17c's
+ * populations, which moved it on purpose from Phase 17a's base (taken before classes): Leon +23% (91.7 gold),
+ * Mercia +23% (16.7), Muberk +16% (111.0), Seirone +15% (30.1), Aidmir +1% (168.6, without its slave-tax cut).
+ */
+const TAX_AT_START: Record<string, number> = {
+  aidmir: 169_992_437,
+  ambaral: 37_284_289,
+  dakshavan: 26_666_944,
+  devakshi: 18_521_105,
+  gorvana: 24_120_387,
+  himesh: 38_767_856,
+  kanthira: 24_943_623,
+  leon: 113_125_820,
+  madhyavar: 38_260_727,
+  mercia: 20_575_940,
+  muberk: 129_193_058,
+  paschimar: 33_439_638,
+  rajavanti: 22_417_557,
+  seirone: 34_522_995,
+  shvetapur: 39_258_338,
+  taluvar: 26_786_325,
+  tavrakand: 20_316_718,
 }
 
 /** The rules without Aidmir's Slave Economy cut to its slaves' tax. */
@@ -2820,13 +2825,13 @@ function withoutSlaveTaxCut(rules: GameRules): GameRules {
   return { ...rules, heritage: { of } }
 }
 
-test("every playable country's first-month tax is within a tenth of before classes", () => {
+test("every playable country's first-month tax is within a tenth of the start's", () => {
   const { rules, map } = content()
   for (const country of map.countries.filter((c) => c.playable).map((c) => c.id)) {
     // Aidmir is measured without its heritage's cut: that cut is Slave Economy's designed cost.
     const measured = country === 'aidmir' ? withoutSlaveTaxCut(rules) : rules
     const tax = firstMonth(measured, country).countries[country]!.lastMonth!.gold.tax
-    const before = TAX_BEFORE_CLASSES[country]!
+    const before = TAX_AT_START[country]!
     expect(Math.abs(tax - before), `${country}: ${tax} against ${before}`).toBeLessThanOrEqual(
       before / 10,
     )
@@ -2841,8 +2846,9 @@ test("Slave Economy's slave tax costs Aidmir gold", () => {
 
 test("Seirone's first-month tax: coal touches production, not tax", () => {
   const { rules } = content()
-  // 30.084322 gold before Phase 17a's classes; its palace's, ports' and guild's staff now pay more.
-  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(31_483_724)
+  // 30.084322 gold before Phase 17a's classes; its palace's, ports' and guild's staff pay more (31.483724), and
+  // Phase 17c's mountains hold twice the people.
+  expect(firstMonth(rules, 'seirone').countries.seirone!.lastMonth!.gold.tax).toBe(34_522_995)
 })
 
 /**
@@ -3647,24 +3653,55 @@ test("Slave Economy: Aidmir's conquest enslaves half; the Kush castes' rule is u
   })
 })
 
+test("Phase 17c: mountains hold twice the people and hills 1.3 times; Leon's heartland is river plains", () => {
+  const { rules, map } = content()
+  const place = (key: string) => map.provinces.find((p) => p.key === key)!
+  for (const [key, people] of [
+    ['leon', 450_000],
+    ['alcarena', 225_000],
+    ['villalumbre', 225_000],
+  ] as const) {
+    expect([key, rules.start.population[key]]).toEqual([key, people])
+    expect([key, place(key).terrain]).toEqual([key, 'plains'])
+    expect(place(key).features, key).toContain('river')
+    expect(place(key).features, key).not.toContain('minerals')
+  }
+  // 105,000 × 1.3 = 136,500: a half rounds up.
+  expect(rules.start.population.hallmar).toBe(137_000)
+  const total = Object.values(rules.start.population).reduce((a, b) => a + b, 0)
+  expect(total).toBe(49_293_600)
+})
+
+test("Mercia's capital mines, and a mine and a workshop can be built there", () => {
+  const { rules, map } = content()
+  expect(map.provinces.find((p) => p.key === 'mercia')!.features).toContain('minerals')
+  let s = newGame(rules, 1, 'mercia')
+  s = setStock(setStock(s, 'mercia', 'gold', fixed(1_000)), 'mercia', 'goods', fixed(1_000))
+  for (const building of ['mine', 'workshop'])
+    expect([
+      building,
+      commandRefusal(s, rules, 'mercia', { type: 'build', province: 'mercia', building }),
+    ]).toEqual([building, null])
+})
+
 test('Exiles: Seirone starts with 15% more people', () => {
   const { rules } = content()
   const start: Record<string, number> = {
     seirone: 362_250,
-    gate_of_seiranii: 32_200,
-    koskenmaa: 32_200,
+    gate_of_seiranii: 64_400,
+    koskenmaa: 64_400,
     sniegowo: 181_700,
-    marienhald: 48_300,
+    marienhald: 96_600,
     torvik: 181_700,
     rautala: 181_700,
     kaskimaa: 120_750,
-    drewnowo: 32_200,
+    drewnowo: 64_400,
     vilnoja: 181_700,
   }
   const mine = Object.keys(rules.start.owners).filter((k) => rules.start.owners[k] === 'seirone')
   expect(mine.sort()).toEqual(Object.keys(start).sort())
   for (const key of mine) expect([key, rules.start.population[key]]).toEqual([key, start[key]])
-  expect(mine.reduce((sum, k) => sum + rules.start.population[k]!, 0)).toBe(1_354_700)
+  expect(mine.reduce((sum, k) => sum + rules.start.population[k]!, 0)).toBe(1_499_600)
 })
 
 /** The world's luxury demand on day 1, summed over every owned province inside the economy. */
@@ -3691,28 +3728,34 @@ function firstMonthTargets(): Record<string, number> {
   )
 }
 
-/** The world's luxury demand a day before Phase 17b's needs: the ±10% target's base. */
-const LUXURY_DEMAND_BEFORE_NEEDS = 387_812_500
+/**
+ * The world's luxury demand a day at the start: the ±10% target's base. Measured after Phase 17c's populations, up
+ * 8% from 387.8125 before Phase 17b's needs.
+ */
+const LUXURY_DEMAND_AT_START = 418_934_565
 
-/** Each playable country's first-month stability target before Phase 17b's needs: the ±2 points target's base. */
-const STABILITY_TARGET_BEFORE_NEEDS: Record<string, number> = {
+/**
+ * Each playable country's first-month stability target at the start: the ±2 points target's base. Measured after
+ * Phase 17c's populations; the largest move from before Phase 17b's needs is Mercia's, −1.0.
+ */
+const STABILITY_TARGET_AT_START: Record<string, number> = {
   seirone: 55_000_000,
-  aidmir: 40_752_940,
-  leon: 56_188_810,
-  mercia: 56_666_670,
-  muberk: 61_018_610,
-  tavrakand: 48_868_690,
-  himesh: 67_070_250,
-  shvetapur: 69_302_680,
-  ambaral: 68_515_250,
-  kanthira: 56_200_530,
-  madhyavar: 64_965_740,
-  rajavanti: 56_642_510,
-  devakshi: 66_953_300,
-  paschimar: 56_450_760,
-  gorvana: 57_321_640,
-  dakshavan: 55_535_430,
-  taluvar: 54_968_200,
+  aidmir: 40_706_020,
+  leon: 56_013_810,
+  mercia: 55_628_730,
+  muberk: 60_918_890,
+  tavrakand: 48_756_590,
+  himesh: 67_136_220,
+  shvetapur: 69_113_410,
+  ambaral: 68_337_840,
+  kanthira: 55_298_020,
+  madhyavar: 65_036_990,
+  rajavanti: 56_271_670,
+  devakshi: 66_160_330,
+  paschimar: 56_365_310,
+  gorvana: 57_007_730,
+  dakshavan: 55_321_970,
+  taluvar: 54_738_050,
 }
 
 test("the base pack's needs are the spec's rows scaled ×0.7 and ×6.3", () => {
@@ -3806,17 +3849,15 @@ test('needs at the start are 40-60% of the goods made, and every playable countr
   }
 })
 
-test("the start's luxury demand is within a tenth of before needs", () => {
+test("the start's luxury demand is within a tenth of its base", () => {
   const demand = worldLuxuryDemand(content().rules)
   console.log(`luxury demand at the start: ${toNumber(demand)} a day`)
-  expect(Math.abs(demand - LUXURY_DEMAND_BEFORE_NEEDS)).toBeLessThanOrEqual(
-    LUXURY_DEMAND_BEFORE_NEEDS / 10,
-  )
+  expect(Math.abs(demand - LUXURY_DEMAND_AT_START)).toBeLessThanOrEqual(LUXURY_DEMAND_AT_START / 10)
 })
 
-test("every playable country's first-month stability target is within 2 points of before needs", () => {
+test("every playable country's first-month stability target is within 2 points of the start's", () => {
   const targets = firstMonthTargets()
-  for (const [country, before] of Object.entries(STABILITY_TARGET_BEFORE_NEEDS)) {
+  for (const [country, before] of Object.entries(STABILITY_TARGET_AT_START)) {
     const after = targets[country]!
     expect(
       Math.abs(after - before),
