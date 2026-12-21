@@ -310,6 +310,18 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   const retake = occupied.length > 0 ? nearest(rules, reached(), occupied) : null
   if (retake !== null) return goTo(army, retake)
 
+  // A small army that runs no siege where it stands and holds no region down joins a bigger army of its own
+  // nearby.
+  const sieging = state.provinces[army.province]?.siege?.country === country
+  if (
+    !sieging &&
+    army.regiments.length * 100 <= rules.ai.gather.percent * limit &&
+    suppressionPlace(state, rules, army, reached, claimed) === null
+  ) {
+    const to = gatherTarget(state, rules, army, reached())
+    if (to !== null) return goTo(army, to)
+  }
+
   // At war with nothing to besiege by land, it sails for an enemy shore, else stands as in peace.
   const siege = target()
   if (atWarNow && siege === null) {
@@ -324,6 +336,42 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
     idle && army.regiments.length > 1 && !fitsIn(state, rules, army, claimed, army.province)
   if ((place === null || !place.fed) && starving) return { type: 'splitArmy', army: army.id }
   return goTo(army, place?.key ?? null)
+}
+
+/**
+ * Where small `army` gathers: the nearest province (by `steps`, ties to map order) within `gather.within` steps
+ * holding an idle army of its country (not retreating, fighting or bound for a landing) with more regiments
+ * (on a tie, a lower number), whose supply feeds the country's regiments there and this army's; null for none.
+ */
+function gatherTarget(
+  state: GameState,
+  rules: GameRules,
+  army: Army,
+  steps: Map<string, number>,
+): string | null {
+  const ours = Object.values(state.military.armies).filter((a) => a.country === army.country)
+  const bigger = (a: Army) =>
+    a.regiments.length > army.regiments.length ||
+    (a.regiments.length === army.regiments.length && a.number < army.number)
+  const places = ours
+    .filter(
+      (a) =>
+        a.id !== army.id &&
+        a.path.length === 0 &&
+        !a.retreating &&
+        !inBattle(state, a.id) &&
+        landingOf(state, a.id) === null &&
+        bigger(a) &&
+        (steps.get(a.province) ?? Infinity) <= rules.ai.gather.within,
+    )
+    .map((a) => a.province)
+    .filter((p) => {
+      const there = ours
+        .filter((a) => a.province === p && a.id !== army.id)
+        .reduce((n, a) => n + a.regiments.length, 0)
+      return there + army.regiments.length <= supplyLimit(state, rules, army.country, p)
+    })
+  return places.length === 0 ? null : nearest(rules, steps, [...new Set(places)])
 }
 
 /**

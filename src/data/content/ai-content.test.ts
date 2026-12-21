@@ -33,7 +33,17 @@ test('the base pack loads ai.json: a profile per faction and the generic ones', 
     minStability: fixed(30),
     warManpower: percent(50),
     peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
+    gather: { percent: 25, within: 3 },
   })
+})
+
+test('ai.json refuses a negative gathering reach', () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  broken.gather = { percent: 25, within: -1 }
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: gather.within: Too small: expected number to be >=0',
+  ])
 })
 
 test('ai.json names only known countries, factions and profiles, and has the generic profiles', () => {

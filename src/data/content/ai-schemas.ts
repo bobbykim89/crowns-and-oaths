@@ -72,6 +72,10 @@ export const aiSchema = z.strictObject({
   countries: z.record(id, id),
   armyEveryDays: z.number().int().min(1),
   retreatWithin: z.number().int().min(0),
+  gather: z.strictObject({
+    percent: z.number().int().min(0).max(100),
+    within: z.number().int().min(0),
+  }),
   attackRatio: ratio,
   reserveMonths: z.number().int().min(0),
   minStability: z.number(),

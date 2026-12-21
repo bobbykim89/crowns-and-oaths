@@ -39,6 +39,7 @@ export function toAiRules(file: AiFile): AiRules {
     countries: file.countries,
     armyEveryDays: file.armyEveryDays,
     retreatWithin: file.retreatWithin,
+    gather: file.gather,
     attackRatio: fixed(file.attackRatio),
     reserveMonths: file.reserveMonths,
     minStability: fixed(file.minStability),
