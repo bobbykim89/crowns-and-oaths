@@ -96,21 +96,24 @@ function Side({
       <p>{side.commanderText}</p>
       {side.diceText !== null && <p>{side.diceText}</p>}
       {side.powerText !== null && (
-        <p>
-          <Tooltip
-            content={side.powerTooltip.map((line) => (
-              <div key={line}>{line}</div>
-            ))}
-          >
+        <>
+          <p>
             <span className="number">{side.powerText}</span>
-          </Tooltip>
-          {side.landing && (
-            <>
-              {' '}
-              <WikiLink article="landings" />
-            </>
+            {side.landing && (
+              <>
+                {' '}
+                <WikiLink article="landings" />
+              </>
+            )}
+          </p>
+          {side.powerLines.length > 0 && (
+            <ul className="power-lines muted" data-testid="battle-power-lines">
+              {side.powerLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
           )}
-        </p>
+        </>
       )}
       <ul className="battle-armies">
         {side.armies.map((a) => (

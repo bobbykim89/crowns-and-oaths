@@ -64,7 +64,7 @@ test("a battle shows both sides' soldiers, morale, dice and power", () => {
   expect(fresh.dayText).toBe('Day 0')
   expect(fresh.attacker.diceText).toBeNull()
   expect(fresh.attacker.powerText).toBeNull()
-  expect(fresh.attacker.powerTooltip).toEqual([])
+  expect(fresh.attacker.powerLines).toEqual([])
 
   const battle = g.military.battles['battle-1']!
   g = {
@@ -121,7 +121,7 @@ test("the side's best commander for the stat it fights with leads it", () => {
   expect(attacking.defender.commanderText).toBe('No commander')
 })
 
-test("the power tooltip lists each cause that isn't zero, ending in the total", () => {
+test("the power lines lists each cause that isn't zero, ending in the total", () => {
   const { g: before, mine } = facing()
   const g = addBattle(before, [mine], ['army-90'], {
     day: 1,
@@ -137,7 +137,7 @@ test("the power tooltip lists each cause that isn't zero, ending in the total", 
     },
   })
   const view = battleView(g, rules, 'battle-1', text)!
-  expect(view.attacker.powerTooltip).toEqual([
+  expect(view.attacker.powerLines).toEqual([
     'Units 70',
     'Terrain -15%',
     'Commander ×1.3',
@@ -145,7 +145,7 @@ test("the power tooltip lists each cause that isn't zero, ending in the total", 
     '= 84.2',
   ])
   expect(view.attacker.powerText).toBe('Power 84.2')
-  expect(view.defender.powerTooltip).toEqual([
+  expect(view.defender.powerLines).toEqual([
     'Units 4',
     "Ruler's traits +5%",
     'Food shortage -20%',
@@ -197,26 +197,26 @@ test('the morale lost today shows what it came from', () => {
   ])
 })
 
-test("a fortress shows in the defender's power tooltip", () => {
+test("a fortress shows in the defender's power lines", () => {
   const { g: before, mine } = facing()
   const g = addBattle(before, [mine], ['army-90'], {
     day: 1,
     last: { attacker: day(), defender: day({ fortress: percent(20) }) },
   })
-  expect(battleView(g, rules, 'battle-1', text)!.defender.powerTooltip).toEqual([
+  expect(battleView(g, rules, 'battle-1', text)!.defender.powerLines).toEqual([
     'Units 4',
     'Fortress +20%',
     '= 4',
   ])
 })
 
-test('the power tooltip shows the landing penalty', () => {
+test('the power lines shows the landing penalty', () => {
   const { g: before, mine } = facing()
   const g = addBattle(before, [mine], ['army-90'], {
     day: 1,
     last: { attacker: day({ matchups: percent(10), landing: percent(-50) }), defender: day() },
   })
-  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerLines).toEqual([
     'Units 4',
     'Matchups +10%',
     'Landing -50%',
@@ -224,13 +224,13 @@ test('the power tooltip shows the landing penalty', () => {
   ])
 })
 
-test('the power tooltip has a Research line', () => {
+test('the power lines has a Research line', () => {
   const { g: before, mine } = facing()
   const g = addBattle(before, [mine], ['army-90'], {
     day: 1,
     last: { attacker: day({ trait: percent(5), research: percent(10) }), defender: day() },
   })
-  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerLines).toEqual([
     'Units 4',
     "Ruler's traits +5%",
     'Research +10%',
@@ -238,7 +238,7 @@ test('the power tooltip has a Research line', () => {
   ])
 })
 
-test("the power tooltip names the faction's meter beside research", () => {
+test("the power lines names the faction's meter beside research", () => {
   let g = newGame(rules, 1, 'muberk')
   const mine = armiesOf(g, 'muberk')[0]!
   g = addArmy(g, rules, 'army-90', REBELS, mine.province, ['rebels', 'rebels'])
@@ -247,7 +247,7 @@ test("the power tooltip names the faction's meter beside research", () => {
     day: 1,
     last: { attacker: day({ research: percent(10), faction: percent(10) }), defender: day() },
   })
-  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerLines).toEqual([
     'Units 4',
     'Research +10%',
     'Balance of Power +10%',
@@ -255,13 +255,13 @@ test("the power tooltip names the faction's meter beside research", () => {
   ])
 })
 
-test('the power tooltip has a Heritage line', () => {
+test('the power lines has a Heritage line', () => {
   const { g: before, mine } = facing()
   const g = addBattle(before, [mine], ['army-90'], {
     day: 1,
     last: { attacker: day({ heritage: percent(10) }), defender: day() },
   })
-  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerTooltip).toEqual([
+  expect(battleView(g, rules, 'battle-1', text)!.attacker.powerLines).toEqual([
     'Units 4',
     'Heritage +10%',
     '= 4',

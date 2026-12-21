@@ -44,7 +44,7 @@ export interface BattleSideView {
   /** "Power 84.2"; null before the first day. */
   powerText: string | null
   /** The power's causes, one per line: units, then each modifier that isn't 0, then the total. */
-  powerTooltip: string[]
+  powerLines: string[]
   /** Whether today's power carried a landing penalty: the power links the Landings article. */
   landing: boolean
   /** The side's best commander for the stat it uses, or "No commander". */
@@ -83,7 +83,7 @@ function sideName(game: GameState, text: Text, country: string | undefined): str
 }
 
 /** A side's power, cause by cause; `faction` names the player's faction line when the side has one. */
-function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] {
+function powerLines(text: Text, p: PowerBreakdown, faction: string): string[] {
   const { t } = text
   const lines = [t(UI_TEXT.battleCauseUnits, { value: trimmed(text, p.units, 1) })]
   const percents: [Fixed, (percent: string) => string][] = [
@@ -118,7 +118,7 @@ function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] 
  * dice, its own commander last before the total.
  */
 export function strengthLines(text: Text, s: ArmyPower, faction: string): string[] {
-  return powerTooltip(
+  return powerLines(
     text,
     {
       ...s,
@@ -207,10 +207,10 @@ function sideView(
       today === null
         ? null
         : t(UI_TEXT.battlePower, { power: trimmed(text, today.power.total, 1) }),
-    powerTooltip:
+    powerLines:
       today === null
         ? []
-        : powerTooltip(
+        : powerLines(
             text,
             today.power,
             // Only the player's armies have a faction term.

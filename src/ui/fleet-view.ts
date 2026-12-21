@@ -143,7 +143,7 @@ export interface NavalBattleSideView {
   diceText: string | null
   powerText: string | null
   /** The power's causes, one per line, then the total. */
-  powerTooltip: readonly string[]
+  powerLines: readonly string[]
   /** The side's best admiral for the stat it uses, or "No admiral". */
   admiralText: string
 }
@@ -461,7 +461,7 @@ export function fleetView(
           value: trimmed(text, power.total, 1),
         },
       ),
-      lines: powerTooltip(text, { ...power, terrain: 0, morale: 0, dice: ONE }),
+      lines: powerLines(text, { ...power, terrain: 0, morale: 0, dice: ONE }),
     }
   }
   return {
@@ -666,7 +666,7 @@ export function fleetCounterViews(
 /** A ship's or unit's stat with as few decimals as it needs: "4", "2.5". */
 const statNumber = (text: Text, f: Fixed) => trimmed(text, f, 1)
 
-function powerTooltip(text: Text, p: NavalPower): string[] {
+function powerLines(text: Text, p: NavalPower): string[] {
   const { t } = text
   const lines = [t(UI_TEXT.navyBattleShips, { value: trimmed(text, p.ships, 1) })]
   if (p.terrain !== 0) {
@@ -750,7 +750,7 @@ function sideView(
       today === null
         ? null
         : t(UI_TEXT.battlePower, { power: trimmed(text, today.power.total, 1) }),
-    powerTooltip: today === null ? [] : powerTooltip(text, today.power),
+    powerLines: today === null ? [] : powerLines(text, today.power),
     admiralText: best ? commanderText(text, rules, game, best) : t(UI_TEXT.navyNoAdmiral),
   }
 }

@@ -139,7 +139,7 @@ test('the naval battle view shows each side with its hull lost and ships sunk', 
   })
   expect(view.defender).toMatchObject({ name: 'Leon', roleText: 'Defending', sunkText: 'Sunk 1' })
   expect(view.defender.lostText).toMatch(/^Lost [\d.]+ hull today, [\d.]+ in all$/)
-  expect(view.attacker.powerTooltip.at(-1)).toMatch(/^= [\d.]+$/)
+  expect(view.attacker.powerLines.at(-1)).toMatch(/^= [\d.]+$/)
   expect(navalBattleView(g, rules, 'naval-battle-9', text)).toBeNull()
 })
 
@@ -295,11 +295,11 @@ test('the naval power tooltip has a Research line', () => {
     rules,
     new Set(),
   )
-  const tooltip = navalBattleView(g, rules, 'naval-battle-1', text)!.attacker.powerTooltip
+  const tooltip = navalBattleView(g, rules, 'naval-battle-1', text)!.attacker.powerLines
   expect(tooltip.some((line) => /^Research \+\d+%$/.test(line))).toBe(true)
   const plain = navalBattleDay(battle(), rules, new Set())
   expect(
-    navalBattleView(plain, rules, 'naval-battle-1', text)!.attacker.powerTooltip.some((l) =>
+    navalBattleView(plain, rules, 'naval-battle-1', text)!.attacker.powerLines.some((l) =>
       l.startsWith('Research'),
     ),
   ).toBe(false)

@@ -870,7 +870,8 @@ kbd {
   margin: 4px 0 0;
 }
 
-.strength-lines {
+.strength-lines,
+.power-lines {
   margin: 0 0 4px;
   padding-left: 12px;
   list-style: none;
