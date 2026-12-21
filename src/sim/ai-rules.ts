@@ -118,6 +118,8 @@ export interface AiEconomyRules {
   fortressGoldPerMonth: Fixed
   /** Months before an AI proposes the same treaty to the player again. */
   proposeToPlayerMonths: number
+  /** An infirmary's growth is worth the tax of the people it adds over this many years. */
+  growthYears: number
 }
 
 export interface AiRules {

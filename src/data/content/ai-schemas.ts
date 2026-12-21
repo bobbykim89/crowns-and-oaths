@@ -93,6 +93,7 @@ export const aiSchema = z.strictObject({
     foodShortWeight: ratio,
     fortressGoldPerMonth: ratio,
     proposeToPlayerMonths: z.number().int().min(0),
+    growthYears: z.number().int().min(0),
   }),
   navy: z.strictObject({
     readyPercent: share,
