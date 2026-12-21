@@ -2,7 +2,7 @@ import { admiralsAge, payAdmirals } from './admirals'
 import { fromDayNumber } from './calendar'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
-import { mul, ratio, roundDiv } from './fixed'
+import { mul, ratio, roundDiv, type Fixed } from './fixed'
 import {
   charge,
   dockWarship,
@@ -226,6 +226,11 @@ export function rangeDay(state: GameState, rules: GameRules): GameState {
   return withFleets(state, fleets)
 }
 
+/** The equipment that mends `hull` of a ship's hull: a fifth of it. */
+export function repairEquipment(hull: Fixed): Fixed {
+  return roundDiv(hull, 5)
+}
+
 /**
  * Each ship docked in a port its country holds, not fighting, regains a 30th of its monthly repair share of
  * full hull, paying that share of its gold cost and of its crew, and a fifth of the hull it mends in
@@ -247,7 +252,7 @@ export function repairDay(state: GameState, rules: GameRules): GameState {
       const share = ratio(repaired, type.hull)
       const gold = mul(type.cost.gold, share)
       const crew = mul(type.crew, share)
-      const equipment = roundDiv(repaired, 5)
+      const equipment = repairEquipment(repaired)
       const here = s.countries[fleet.country]
       if (
         !here ||

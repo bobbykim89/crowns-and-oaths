@@ -13,9 +13,9 @@ unit belongs to a class:
 | Base           | 2      | 2       | 4        | 1      | 10   | 0         | 0.2            | 1 month  |
 | Light infantry | 6      | 4       | 5        | 2      | 20   | 0         | 0.5            | 3 months |
 | Auxiliary      | 2      | 2       | 4        | 1.5    | 25   | 5         | 0.6            | 3 months |
-| Heavy infantry | 8      | 8       | 3        | 3      | 40   | 10        | 1              | 6 months |
+| Heavy infantry | 8      | 8       | 3        | 3      | 40   | 15        | 1              | 6 months |
 | Light cavalry  | 5      | 3       | 8        | 2      | 35   | 0         | 0.8            | 4 months |
-| Heavy cavalry  | 10     | 7       | 5        | 3      | 60   | 15        | 1.5            | 8 months |
+| Heavy cavalry  | 10     | 7       | 5        | 3      | 60   | 25        | 1.5            | 8 months |
 
 Base units (militia, conscripts, levy farmers, levies and slave infantry) are raised only for a war: see
 [Recruiting](wiki:recruiting).

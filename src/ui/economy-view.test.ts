@@ -1111,7 +1111,7 @@ test("a non-core's view: penalties, the Integrate cost, or why not", () => {
     'Local stability -10',
     'No recruiting',
   ])
-  expect(v.integrate).toEqual({ label: 'Integrate: 75 gold, 18 months', refusal: null })
+  expect(v.integrate).toEqual({ label: 'Integrate: 97 gold, 19 months', refusal: null })
   expect(v.progress).toBeNull()
   expect(v.cancel).toBeNull()
   const early = { ...villeas(), day: villeas().day - monthsToDays(base, 36) }
@@ -1132,9 +1132,9 @@ test('a running integration shows its progress and pause, and asks before cancel
   })
   const v = coreOf(seven)
   expect(v.integrate).toBeNull()
-  expect(v.progress).toBe('Integrating: 7 of 18 months')
+  expect(v.progress).toBe('Integrating: 7 of 19 months')
   expect(v.paused).toBeNull()
-  expect(v.cancel).toEqual({ confirm: 'Cancel integrating Villeas? The 75 gold is not refunded.' })
+  expect(v.cancel).toEqual({ confirm: 'Cancel integrating Villeas? The 97 gold is not refunded.' })
   expect(coreOf(withProvince(seven, 'villeas', { occupier: 'aidmir' })).paused).toBe(
     'Paused: occupied',
   )
@@ -1158,9 +1158,9 @@ test("the non-cores list, most populous first, with each one's status", () => {
   const licinum = g.provinces.licinum!.conquest!
   g = withProvince(g, 'licinum', { conquest: { ...licinum, integrateOn: g.day } })
   expect(nonCoresView(g, base, 'seirone', text)).toEqual([
-    { key: 'villeas', name: 'Villeas', people: '150,000', status: 'Integrating: 0 of 18 months' },
-    { key: 'castra_shen', name: 'Castra Shen', people: '60,000', status: 'Can start in 5 years' },
-    { key: 'licinum', name: 'Licinum', people: '40,000', status: 'Can integrate now' },
+    { key: 'villeas', name: 'Villeas', people: '195,000', status: 'Integrating: 0 of 19 months' },
+    { key: 'castra_shen', name: 'Castra Shen', people: '120,000', status: 'Can start in 5 years' },
+    { key: 'licinum', name: 'Licinum', people: '80,000', status: 'Can integrate now' },
   ])
   expect(nonCoresView(newGame(base, 1, 'seirone'), base, 'seirone', text)).toEqual([])
 })
@@ -1174,7 +1174,7 @@ test('a non-core from a save made before integration shows Integrate, not a cras
       GameState['provinces'][string]['conquest']
     >,
   })
-  expect(coreOf(old).integrate).toEqual({ label: 'Integrate: 75 gold, 18 months', refusal: null })
+  expect(coreOf(old).integrate).toEqual({ label: 'Integrate: 97 gold, 19 months', refusal: null })
   expect(coreOf(old).progress).toBeNull()
 })
 

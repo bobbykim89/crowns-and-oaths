@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { cedeIntegrable, finishIntegration, launchApp, startNewGame } from './launch-app'
+import { cedeIntegrable, finishIntegration, launchApp, setGold, startNewGame } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -14,21 +14,10 @@ test.afterEach(async () => {
   await app.close()
 })
 
-/** The player's gold set through the e2e build's hook. */
-async function setGold(amount: number): Promise<void> {
-  await page.evaluate(
-    (value) =>
-      (
-        globalThis as unknown as { __e2eGame: { stock(stock: string, amount: number): void } }
-      ).__e2eGame.stock('gold', value),
-    amount,
-  )
-}
-
 test('integrate a conquered province', async () => {
   // Aidmir's Villeas, beside Seirone, handed to Seirone and free to start integrating today.
   await cedeIntegrable(page, 'villeas')
-  await setGold(500)
+  await setGold(page, 500)
 
   // The Economy panel lists it; its row opens its province.
   await page.keyboard.press('e')
@@ -38,11 +27,11 @@ test('integrate a conquered province', async () => {
   await row.click()
   await expect(page.getByTestId('province-core')).toContainText('Not a core')
   const integrate = page.getByTestId('province-integrate')
-  await expect(integrate).toContainText('Integrate: 75 gold, 18 months')
+  await expect(integrate).toContainText('Integrate: 97 gold, 19 months')
   await expect(integrate).not.toHaveAttribute('aria-disabled', 'true')
   await integrate.click()
   await expect(page.getByTestId('province-integration')).toContainText(
-    'Integrating: 0 of 18 months',
+    'Integrating: 0 of 19 months',
   )
 
   // Months of integrating, done at once: the next day makes it a core, with a notice.

@@ -14,14 +14,17 @@ A province is the smallest piece of land. Each province has:
   province touching a sea zone has automatically (built in Phase 4b)
 - population, with slaves tracked separately in Aidmir and Kush (see [Government](06-government.md#population)).
   Each land province's starting population is set by hand in the scenario (`population` in
-  `scenarios/149/scenario.json`), alongside its starting infrastructure and buildings (built in Phase 5a)
+  `scenarios/149/scenario.json`), alongside its starting infrastructure and buildings (built in Phase 5a).
+  Since Phase 17c more people live high up: every mountain province's 149 population was doubled and every hill
+  province's × 1.3 (to the nearest 1,000, halves up), and the world starts with 49,293,600 people
 - an **infrastructure** level from 1 to 5, and building slots (see [Buildings](05-buildings.md))
 - resources it can produce: food, minerals (and coal for Seirone), consumer goods
 - a **core** status (see below)
 - membership in a **region**
 
 Every province can hold different resources. Only provinces with the **minerals** feature mine minerals
-(built in Phase 5a). In the base map every mountain province has it, and so does every third hill province;
+(built in Phase 5a). In the base map every mountain province has it, and so does about a third of hill provinces (8 of 19 since
+Phase 17c, Mercia's capital among them);
 the feature changes nothing else, so its farming modifier is 0.
 
 ## Terrain and farming
@@ -44,6 +47,11 @@ the feature changes nothing else, so its farming modifier is 0.
 > -30% -30% = -60%. Total farming is capped between -100% and +100%.
 
 Combat effects of terrain are in [Units](10-units.md#terrain-modifiers).
+
+**As built in Phase 17c:** Leon's heartland is river plains. Leon, Alcarena and Villalumbre are plains with the
+river feature (from hills), with Leon 450,000 people and Alcarena and Villalumbre 225,000 each; Alcarena and
+Villalumbre lost their minerals. Mercia's capital, still hills with a river, gained minerals, so a mine and a
+workshop can be built there.
 
 ## Wasteland
 

@@ -1,5 +1,5 @@
 import { expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { launchApp, startNewGame } from './launch-app'
+import { launchApp, setGold, startNewGame } from './launch-app'
 
 let app: ElectronApplication
 let page: Page
@@ -23,6 +23,8 @@ test('the family shows in the Government panel', async () => {
 })
 
 test('a child sent to a monastery leaves the family', async () => {
+  // 3 months of tax: just over the starting 100 since Phase 17c's populations.
+  await setGold(page, 1_000)
   const gold = await page.getByTestId('stat-gold').textContent()
   await page.keyboard.press('g')
   const mindas = page.locator('[data-testid^="family-child-"]', { hasText: 'Prince Mindas' })

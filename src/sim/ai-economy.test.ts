@@ -2,26 +2,36 @@ import { expect, test } from 'vitest'
 import {
   advisorMove,
   buildMove,
+  equipmentWanted,
   expensesOf,
   projectValue,
   settingMoves,
   wantedTaxLevel,
 } from './ai-economy'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { emptyLedger } from './economy-state'
+import { emptyLedger, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
-import { fixed, mul } from './fixed'
+import { fixed, mul, ONE, percent, ratio } from './fixed'
+import { repairEquipment } from './navy-day'
+import { shipOf } from './navy-rules'
+import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
+import type { GameRules } from './game'
+import { classNeeds } from './needs'
 import { newGame, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import {
   addArmy,
+  addFleet,
   setStock,
+  testBuilding,
   testRules,
   withAdvisor,
   withBuildings,
   withEast,
   withProvince,
+  withInfirmary,
+  withNeeds,
   withRules,
 } from './test-rules'
 
@@ -100,6 +110,260 @@ test("a project is worth its province's output gain a month at trade values, les
   expect(projectValue(s, rules, 'north', command)).toBe(
     30 * (taxOf(office) - taxOf(s)) - fixed(0.5),
   )
+})
+
+/** `rules` with the tax office hiring 2,000 elites. */
+function officeWithJobs(rules: GameRules): GameRules {
+  return {
+    ...rules,
+    buildings: rules.buildings.map((b) =>
+      b.id === 'tax_office' ? { ...b, jobs: { ...b.jobs, elites: 2000 } } : b,
+    ),
+  }
+}
+
+/** `key`'s output a day at trade values less its people's needs, as the AI values it with nothing short and no market. */
+function worth(t: GameState, key: string, r: GameRules = rules): number {
+  const out = provinceOutput(t, r, key)
+  const v = r.trade.values
+  return (
+    out.tax +
+    out.corruption +
+    mul(out.farming, v.food) +
+    mul(out.minerals - out.workshop.minerals, v.minerals) +
+    mul(out.coal, v.coal) +
+    mul(out.goods + out.workshop.goods, v.goods) +
+    mul(out.workshop.equipment, v.equipment) +
+    mul(out.luxuries, v.luxuries) -
+    mul(out.goodsWanted, v.goods) -
+    mul(out.luxuriesWanted, v.luxuries)
+  )
+}
+
+test("a project's workers' needs count against it at trade values", () => {
+  // Elites want 1 goods and 10 luxuries a day per 1,000; the tax office hires 2,000 elites, so 2 and 20.
+  const needy = officeWithJobs(withNeeds({ elites: 1 }, { elites: 10 }))
+  const plain = officeWithJobs(withNeeds({}, {}))
+  const s = newGame(needy, 1, 'north', { ai: true })
+  const cmd: BuildCommand = { type: 'build', province: 'a', building: 'tax_office' }
+  const { goods, luxuries } = needy.trade.values
+  expect(projectValue(s, plain, 'north', cmd) - projectValue(s, needy, 'north', cmd)).toBe(
+    30 * (mul(fixed(2), goods) + mul(fixed(20), luxuries)),
+  )
+})
+
+test('a building is valued at the staff its province can hire: slaves first, up to the serfs free', () => {
+  // The farm with the base game's 10,000 low-wage jobs.
+  const r: GameRules = {
+    ...rules,
+    buildings: rules.buildings.map((b) =>
+      b.id === 'farm' ? { ...b, jobs: { ...b.jobs, lowWage: 10000 } } : b,
+    ),
+  }
+  const fed = setStock(newGame(r, 1, 'north', { ai: true }), 'north', 'food', fixed(100000))
+  const farm: BuildCommand = { type: 'build', province: 'a', building: 'farm' }
+  const valuedAs = (t: GameState, slavesFree: number) => {
+    const staffed = fitStaff(r, addBuilding(t0(t), 'farm', fullStaff(r, 'farm', slavesFree)))
+    return 30 * (worth(withProvince(t, 'a', staffed), 'a', r) - worth(t, 'a', r))
+  }
+  // 1,000 people, 200 of them slaves: the farm's 10,000 jobs take the 200 slaves and the 776 serfs.
+  const small = withProvince(fed, 'a', { population: 1000, slaves: 200 })
+  expect(projectValue(small, r, 'north', farm)).toBe(valuedAs(small, 200))
+  expect(projectValue(small, r, 'north', farm)).not.toBe(valuedAs(small, 0))
+  // Slaves already working on another farm aren't counted again.
+  const working = addBuilding(t0(small), 'farm', { lowWage: 0, middle: 0, elites: 0, slaves: 200 })
+  const busy = withProvince(small, 'a', working)
+  expect(projectValue(busy, r, 'north', farm)).toBe(valuedAs(busy, 0))
+})
+
+test("a market is worth its share of its province's needs at market values, more in a bigger province", () => {
+  // Serfs want 1 goods a day per 1,000; nobles want luxuries, none met before a month has closed.
+  const r = withNeeds({ serfs: 1 }, { nobles: 10 })
+  const shareless: GameRules = {
+    ...r,
+    buildings: r.buildings.map((b) =>
+      b.id === 'market' ? { ...b, effects: { ...b.effects, marketShare: 0 } } : b,
+    ),
+  }
+  const s = newGame(r, 1, 'north', { ai: true })
+  const market: BuildCommand = { type: 'build', province: 'a', building: 'market' }
+  const gain = (t: GameState) =>
+    projectValue(t, r, 'north', market) - projectValue(t, shareless, 'north', market)
+  const after = addBuilding(t0(s), 'market', fullStaff(r, 'market', 0))
+  const { goldShare, goodsValue } = r.economy.market
+  expect(gain(s)).toBe(30 * mul(goldShare, mul(classNeeds(r, after).goods, goodsValue)))
+  expect(gain(s)).toBeGreaterThan(0)
+  const bigger = withProvince(s, 'a', { population: 2 * s.provinces.a!.population })
+  expect(gain(bigger)).toBeGreaterThan(gain(s))
+})
+
+/** Province a's state in `s`. */
+const t0 = (s: GameState) => s.provinces.a!
+
+test('an infirmary is worth growthYears of its growth on its province tax, more in a bigger province', () => {
+  const r = withInfirmary(rules)
+  const still: GameRules = {
+    ...r,
+    buildings: r.buildings.map((b) =>
+      b.id === 'infirmary' ? { ...b, effects: { ...b.effects, growth: 0 } } : b,
+    ),
+  }
+  const s = newGame(r, 1, 'north', { ai: true })
+  const infirmary: BuildCommand = { type: 'build', province: 'a', building: 'infirmary' }
+  const gain = (t: GameState) =>
+    projectValue(t, r, 'north', infirmary) - projectValue(t, still, 'north', infirmary)
+  const built = withProvince(s, 'a', addBuilding(t0(s), 'infirmary', fullStaff(r, 'infirmary', 0)))
+  const out = provinceOutput(built, r, 'a')
+  expect(r.ai.economy.growthYears).toBe(20)
+  expect(gain(s)).toBe(30 * mul(out.tax + out.corruption, percent(0.25) * 20))
+  const bigger = withProvince(s, 'a', { population: 2 * s.provinces.a!.population })
+  expect(gain(bigger)).toBeGreaterThan(gain(s))
+})
+
+/** The test world with a school (1,000 middle, its hiring bonus `bonus`) and the workshop's 5,000 middle jobs. */
+function withSchool(bonus: number): GameRules {
+  return {
+    ...rules,
+    buildings: [
+      ...rules.buildings.map((b) =>
+        b.id === 'workshop' ? { ...b, jobs: { ...b.jobs, middle: 5000 } } : b,
+      ),
+      testBuilding('school', { hiringBonus: bonus }, { middle: 1000 }),
+    ],
+  }
+}
+
+/** What a school is worth in province a of `s` over the same building without its hiring bonus. */
+function schoolGain(s: GameState): number {
+  const school: BuildCommand = { type: 'build', province: 'a', building: 'school' }
+  return (
+    projectValue(s, withSchool(ONE), 'north', school) -
+    projectValue(s, withSchool(0), 'north', school)
+  )
+}
+
+test('a school is worth a month of its extra hiring where jobs wait', () => {
+  const r = withSchool(ONE)
+  const s = withBuildings(game(), 'a', [...game().provinces.a!.buildings, 'workshop'])
+  const here = t0(s)
+  const built = withProvince(
+    s,
+    'a',
+    fitStaff(r, addBuilding(here, 'school', fullStaff(r, 'school', 0))),
+  )
+  const after = (factor: number) => withProvince(built, 'a', hiredIn(built, r, 'a', factor))
+  const faster = hiringFactor(r, t0(built))
+  const usual = hiringFactor(r, here)
+  expect(faster).toBe(usual + ONE)
+  expect(schoolGain(s)).toBe(30 * (worth(after(faster), 'a', r) - worth(after(usual), 'a', r)))
+  expect(schoolGain(s)).toBeGreaterThan(0)
+})
+
+test('a school where no jobs wait, or no serfs are free, adds nothing for its hiring', () => {
+  const r = withSchool(ONE)
+  const s = withBuildings(game(), 'a', [...game().provinces.a!.buildings, 'workshop'])
+  // The workshop full: no jobs wait.
+  expect(schoolGain(withProvince(s, 'a', fullyStaffed(r, t0(s))))).toBe(0)
+  // 1,031 people: 31 nobles, and the school's 1,000 staff take every serf.
+  expect(schoolGain(withProvince(s, 'a', { population: 1031 }))).toBe(0)
+})
+
+test("equipment wanted is its damaged ships' repairs and its regiments' refills", () => {
+  const s = game()
+  expect(equipmentWanted(s, rules, 'north')).toBe(0)
+  // A caravel 10 hull short.
+  const fleet = addFleet(s, rules, 'fleet-1', 'north', 'e', ['caravel'])
+  const ship = fleet.navy.fleets['fleet-1']!.ships[0]!
+  const damaged: GameState = {
+    ...fleet,
+    navy: {
+      ...fleet.navy,
+      fleets: {
+        ...fleet.navy.fleets,
+        'fleet-1': {
+          ...fleet.navy.fleets['fleet-1']!,
+          ships: [{ ...ship, hull: shipOf(rules, 'caravel').hull - fixed(10) }],
+        },
+      },
+    },
+  }
+  expect(equipmentWanted(damaged, rules, 'north')).toBe(repairEquipment(fixed(10)))
+  // A knight regiment (15 equipment) at half strength, and a mercenary one that never refills.
+  const half = rules.military.regimentSize / 2
+  const army = addArmy(s, rules, 'army-1', 'north', 'a', ['knight', 'knight'])
+  const regiments = army.military.armies['army-1']!.regiments
+  const halved: GameState = {
+    ...army,
+    military: {
+      ...army.military,
+      armies: {
+        ...army.military.armies,
+        'army-1': {
+          ...army.military.armies['army-1']!,
+          regiments: [
+            { ...regiments[0]!, soldiers: half },
+            { ...regiments[1]!, soldiers: half, mercenary: { ends: 999_999, totalDays: 0 } },
+          ],
+        },
+      },
+    },
+  }
+  expect(equipmentWanted(halved, rules, 'north')).toBe(
+    mul(fixed(15), ratio(rules.military.regimentSize - half, rules.military.regimentSize)),
+  )
+  expect(equipmentWanted(halved, rules, 'north')).toBe(fixed(7.5))
+})
+
+test("equipment counts equipmentShortWeight times while the stock is below what's wanted", () => {
+  const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
+  const s = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight'])
+  const army = s.military.armies['army-1']!
+  const waiting: GameState = {
+    ...s,
+    military: {
+      ...s.military,
+      armies: {
+        ...s.military.armies,
+        'army-1': { ...army, regiments: [{ ...army.regiments[0]!, soldiers: 0 }] },
+      },
+    },
+  }
+  const { equipment } = rules.trade.values
+  expect(rules.ai.economy.equipmentShortWeight).toBe(fixed(3))
+  const short = projectValue(waiting, rules, 'north', workshop)
+  const stocked = projectValue(
+    setStock(waiting, 'north', 'equipment', fixed(15)),
+    rules,
+    'north',
+    workshop,
+  )
+  // The workshop makes 5 equipment a day.
+  expect(short - stocked).toBe(
+    30 * (mul(mul(fixed(5), equipment), fixed(3)) - mul(fixed(5), equipment)),
+  )
+  // Nothing waiting: no equipment is no shortage.
+  expect(projectValue(s, rules, 'north', workshop)).toBe(
+    projectValue(setStock(s, 'north', 'equipment', fixed(15)), rules, 'north', workshop),
+  )
+})
+
+test("minerals are worth nothing above two years of the workshops' use", () => {
+  const mine: BuildCommand = { type: 'build', province: 'b', building: 'mine' }
+  const g = game()
+  const s = withBuildings(g, 'a', [...g.provinces.a!.buildings, 'workshop'])
+  expect(rules.ai.economy.mineralsYears).toBe(2)
+  const mined = withBuildings(s, 'b', [...s.provinces.b!.buildings, 'mine'])
+  const { minerals } = rules.trade.values
+  const dug =
+    30 *
+    (mul(provinceOutput(mined, rules, 'b').minerals, minerals) -
+      mul(provinceOutput(s, rules, 'b').minerals, minerals))
+  // The workshop uses 5 a day: two years of it is 3,650.
+  const at = (t: GameState, stock: number) =>
+    projectValue(setStock(t, 'north', 'minerals', stock), rules, 'north', mine)
+  expect(at(s, 730 * fixed(5)) - at(s, 730 * fixed(5) + 1)).toBe(dug)
+  // No workshop: any minerals at all are a surplus.
+  expect(at(g, 0) - at(g, 1)).toBe(dug)
 })
 
 test('food counts foodShortWeight times while food is short', () => {

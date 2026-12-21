@@ -60,6 +60,9 @@ export function toAiRules(file: AiFile): AiRules {
       foodShortWeight: fixed(file.economy.foodShortWeight),
       fortressGoldPerMonth: fixed(file.economy.fortressGoldPerMonth),
       proposeToPlayerMonths: file.economy.proposeToPlayerMonths,
+      growthYears: file.economy.growthYears,
+      equipmentShortWeight: fixed(file.economy.equipmentShortWeight),
+      mineralsYears: file.economy.mineralsYears,
     },
     navy: { ready: percent(file.navy.readyPercent), splitFrom: file.navy.splitFrom },
     choices: {

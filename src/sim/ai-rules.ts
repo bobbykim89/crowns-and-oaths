@@ -118,6 +118,12 @@ export interface AiEconomyRules {
   fortressGoldPerMonth: Fixed
   /** Months before an AI proposes the same treaty to the player again. */
   proposeToPlayerMonths: number
+  /** An infirmary's growth is worth the tax of the people it adds over this many years. */
+  growthYears: number
+  /** Equipment's worth is multiplied by this while its stock is below what repairs and refills wait on. */
+  equipmentShortWeight: Fixed
+  /** Minerals are worth nothing while the stock is above this many years of the workshops' use. */
+  mineralsYears: number
 }
 
 export interface AiRules {

@@ -50,7 +50,7 @@
       "jobs": { "lowWage": 10000 },
       "where": { "anyFeatures": ["minerals", "coal"] },
       "stackable": true,
-      "effects": { "mineralsPerDay": 5, "mineralsPercent": 50, "coalPerDay": 1 },
+      "effects": { "mineralsPerDay": 3, "mineralsPercent": 50, "coalPerDay": 1 },
       "inTerrain": { "mountains": { "mineralsPercent": 70 } },
       "cost": { "gold": 60, "goods": 40, "days": 150 }
     },
@@ -58,7 +58,7 @@
       "id": "workshop",
       "jobs": { "middle": 5000 },
       "stackable": true,
-      "effects": { "workshop": { "mineralsPerDay": 5, "goodsPerDay": 0.25, "equipmentPerDay": 5 } },
+      "effects": { "workshop": { "mineralsPerDay": 5, "goodsPerDay": 0.25, "equipmentPerDay": 3 } },
       "cost": { "gold": 80, "goods": 60, "days": 180 }
     },
     {

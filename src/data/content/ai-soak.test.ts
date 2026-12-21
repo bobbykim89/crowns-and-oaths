@@ -41,6 +41,10 @@ import {
   type Fleet,
   type GameState,
   fleetReady,
+  foodUnmetShare,
+  needsMet,
+  ONE,
+  repairEquipment,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
 
@@ -114,6 +118,16 @@ interface Run {
   aidmirLostToSlaves: number
   /** Provinces found once a year with staff out of step with their buildings or a class not whole. */
   classProblems: string[]
+  /** How many more of each building stand in the world at the end than at the start. */
+  built: Map<string, number>
+}
+
+/** How many of each building stand in the world. */
+function buildingCounts(state: GameState): Map<string, number> {
+  const counts = new Map<string, number>()
+  for (const here of Object.values(state.provinces))
+    for (const id of here.buildings) counts.set(id, (counts.get(id) ?? 0) + 1)
+  return counts
 }
 
 /** What is wrong with `key`'s classes: staff out of step with its buildings, a class below 0, or a gap. */
@@ -154,17 +168,23 @@ function galleonsOf(state: GameState, country: string): number {
 
 /**
  * Whether `fleet` counts as a navy in the soak: it has a deep-water ship (the AI's lanes cross deep water, so a
- * fleet of galleys stays in port), and isn't stuck in port, docked unfit to sail with no repair its owner can pay.
+ * fleet of galleys stays in port), and it is out of port or fit to sail.
  */
 function countsAsNavy(state: GameState, fleet: Fleet): boolean {
   if (!fleet.ships.some((s) => shipOf(rules, s.type).deepWater)) return false
-  if (!fleet.docked || fleetReady(state, rules, fleet)) return true
-  // Unfit in port: it counts while some damaged ship's next day of repair is one its owner can pay (gold, crew
-  // and equipment, as repairDay charges them), or while only its morale is low.
+  return !fleet.docked || fleetReady(state, rules, fleet)
+}
+
+/**
+ * Whether `fleet` is stuck in port: docked with damaged ships, and none whose next day of repair its owner can
+ * pay (gold, crew and equipment, as repairDay charges them). Only printed.
+ */
+function stuckUnrepairable(state: GameState, fleet: Fleet): boolean {
+  if (!fleet.docked) return false
   const here = state.countries[fleet.country]
   const damaged = fleet.ships.filter((ship) => ship.hull < shipOf(rules, ship.type).hull)
-  if (damaged.length === 0) return true
-  return damaged.some((ship) => {
+  if (damaged.length === 0) return false
+  return !damaged.some((ship) => {
     const type = shipOf(rules, ship.type)
     const repaired = Math.min(
       type.hull - ship.hull,
@@ -175,7 +195,7 @@ function countsAsNavy(state: GameState, fleet: Fleet): boolean {
       here !== undefined &&
       here.stock.gold >= mul(type.cost.gold, share) &&
       here.manpowerPool >= mul(type.crew, share) &&
-      here.stock.equipment >= roundDiv(repaired, 5)
+      here.stock.equipment >= repairEquipment(repaired)
     )
   })
 }
@@ -234,6 +254,9 @@ function run(seed: number, years: number): Run {
   const classProblems: string[] = []
   // Each great faction's country-months (of countries with land) with more than 10% unhappy, of all of them.
   const unhappyMonths = new Map<string, [number, number]>()
+  // Of each faction's months over 10% unhappy, those short of food more than of goods, and the rest.
+  const unhappyCause = new Map<string, [food: number, goods: number]>()
+  const builtAtStart = buildingCounts(state)
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
@@ -314,13 +337,22 @@ function run(seed: number, years: number): Run {
         const [over, total] = unhappyMonths.get(faction) ?? [0, 0]
         const unhappy = countryContentment(state, rules, country, month).unhappy
         unhappyMonths.set(faction, [over + (unhappy > fixed(0.1) ? 1 : 0), total + 1])
+        if (unhappy > fixed(0.1)) {
+          const food = ONE - foodUnmetShare(month)
+          const goods = needsMet(month, rules.trade.luxuries.foreignWeight).goodsRest
+          const [byFood, byGoods] = unhappyCause.get(faction) ?? [0, 0]
+          unhappyCause.set(faction, food < goods ? [byFood + 1, byGoods] : [byFood, byGoods + 1])
+        }
       }
       const fleets = Object.values(state.navy.fleets)
-      // A navy counts unless it is stuck in port: damaged with no repair its owner can pay (Mercia's, with no
-      // equipment since 16b's repairs cost it; left to the economy pass). The months stuck are printed.
+      // A navy counts while it is out of port or fit to sail (strict again since 17c: Mercia can now mine and make
+      // the equipment its repairs cost). The months a country's only deep-water fleets sit stuck in port, damaged
+      // with no repair it can pay, are printed.
       const seagoing = fleets.filter((f) => countsAsNavy(state, f))
       const deep = (f: Fleet) => f.ships.some((x) => shipOf(rules, x.type).deepWater)
-      const stuck = fleets.filter((f) => deep(f) && !countsAsNavy(state, f)).map((f) => f.country)
+      const stuck = fleets
+        .filter((f) => deep(f) && stuckUnrepairable(state, f))
+        .map((f) => f.country)
       for (const country of new Set(stuck.filter((c) => !seagoing.some((f) => f.country === c))))
         stuckInPort.set(country, (stuckInPort.get(country) ?? 0) + 1)
       for (const country of new Set(seagoing.map((f) => f.country)))
@@ -436,7 +468,10 @@ function run(seed: number, years: number): Run {
     `seed ${seed}: Aidmir conquered ${aidmirConquered} provinces, lost ${aidmirLostToSlaves} to slave rebellions`,
   )
   // Printed only, for the economy pass: how often a faction's people go short of food or goods.
-  const unhappy = [...unhappyMonths].map(([f, [over, total]]) => `${f} ${over}/${total}`)
+  const unhappy = [...unhappyMonths].map(([f, [over, total]]) => {
+    const [byFood, byGoods] = unhappyCause.get(f) ?? [0, 0]
+    return `${f} ${over}/${total} (food ${byFood}, goods ${byGoods})`
+  })
   console.log(
     `seed ${seed}: country-months with more than 10% unhappy, by great faction: ${unhappy.join(', ')}`,
   )
@@ -466,6 +501,11 @@ function run(seed: number, years: number): Run {
     aidmirConquered,
     aidmirLostToSlaves,
     classProblems,
+    built: new Map(
+      [...buildingCounts(state)]
+        .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
+        .filter(([, n]) => n !== 0),
+    ),
   }
 }
 
@@ -524,31 +564,28 @@ test.each(SEEDS)(
   (seed) => {
     const r = soak(seed)
     // Leon and Mercia keep a seagoing navy a year or more, and while they have one a fleet is out of port on at
-    // least half of the 1sts of the month. (A navy lost isn't always rebuilt: ships need equipment. Since 16a
-    // Leon, in seed 1, loses its carracks and caravels in an early war and keeps only a galley for years; that is
-    // left to the economy pass.) Mercia is held
-    // to it for the first 20 years only: later its treasury, and with it its fleet, dwindle, which is left to a
-    // later economy pass.
-    const MERCIA_YEARS = Math.min(20, YEARS)
-    const until = (c: string) => r.start + (c === 'mercia' ? MERCIA_YEARS : YEARS) * 365
+    // least half of the 1sts of the month, over the whole run. (A navy lost isn't always rebuilt: ships need
+    // equipment. Since 16a Leon, in seed 1, loses its carracks and caravels in an early war and keeps only a galley
+    // for years.) Mercia was held to it for its first 20 years only from 13d to 17b; strict again since 17c, when an
+    // earthquake no longer ruins its only shipyard for want of a repair (50 years: fit to sail 584, 592 and 585
+    // months, out 525, 562 and 469).
     const rare = ['leon', 'mercia'].filter((c) => {
-      const months = (r.armed.get(c) ?? []).filter((day) => day <= until(c)).length
-      const out = (r.fleetsOut.get(c) ?? []).filter((day) => day <= until(c)).length
+      const months = (r.armed.get(c) ?? []).length
+      const out = (r.fleetsOut.get(c) ?? []).length
       return months < 12 || out * 2 < months
     })
     for (const c of ['leon', 'mercia']) {
-      const months = (r.armed.get(c) ?? []).filter((day) => day <= until(c)).length
-      const out = (r.fleetsOut.get(c) ?? []).filter((day) => day <= until(c)).length
+      const months = (r.armed.get(c) ?? []).length
+      const out = (r.fleetsOut.get(c) ?? []).length
       console.log(
         `seed ${seed}: ${c} has a navy fit to sail ${months} months, out ${out}; ` +
           `stuck in port unrepairable ${r.stuckInPort.get(c) ?? 0} months over the whole run`,
       )
     }
     expect(rare).toEqual([])
-    // Mercia raids someone in its first 5 years. Every 5 years of its first 20 is only printed: since 15a's wars,
-    // a fleet it loses goes unrebuilt on its thin treasury and its raids stop (seed 2 from year 5). Left to the
-    // economy pass.
-    const windows = Math.floor(MERCIA_YEARS / 5)
+    // Mercia raids someone in every 5 years of its first 20 (strict again since 17c; from 15a to 17b only its first
+    // 5 years were held to it).
+    const windows = Math.floor(Math.min(20, YEARS) / 5)
     const quiet = Array.from({ length: windows }, (_, i) => i * 5).filter((year) => {
       const from = r.start + year * 365
       return !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365)
@@ -556,9 +593,24 @@ test.each(SEEDS)(
     console.log(
       `seed ${seed}: Mercia's 5-year windows without a raid: ${quiet.join(', ') || 'none'}`,
     )
-    expect(quiet).not.toContain(0)
+    expect(quiet).toEqual([])
     // Pirates find the AI countries' sea routes.
     expect(r.piratesOnRoutes).toBeGreaterThan(0)
+  },
+  600_000,
+)
+
+test.each(SEEDS)(
+  'seed %i: the AI builds schools, markets and workshops',
+  (seed) => {
+    const r = soak(seed)
+    const built = [...r.built]
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([id, n]) => `${id} ${n > 0 ? '+' : ''}${n}`)
+    console.log(`seed ${seed}: buildings since the start: ${built.join(', ')}`)
+    // Over the 50-year soak (the default 10 years is too short to promise all three).
+    const missing = ['school', 'market', 'workshop'].filter((id) => (r.built.get(id) ?? 0) < 1)
+    if (YEARS >= 50) expect(missing).toEqual([])
   },
   600_000,
 )
@@ -580,11 +632,14 @@ test.each(SEEDS)(
     )
     console.log(`seed ${seed}: the Kush throne ${throne ? 'claimed' : 'unclaimed'}`)
     // Leon sends out an exploration. When it first settles a colony is only printed: since 15a, after its colonies
-    // break away, it can grow too poor to settle again (seed 1). Left to the economy pass.
+    // break away, it can grow too poor to settle again. Re-measured in 17c, it settles within 30 years in seed 3
+    // only (year 1.0; never in seeds 1 and 2), so the strict form stays a print.
     expect(r.leonExplored).not.toBeNull()
     const settled = r.state.log.find((e) => e.kind === 'colonySettled' && e.country === 'leon')
     const year = settled ? ((settled.day - r.start) / 365).toFixed(1) : 'never'
     console.log(`seed ${seed}: Leon first settles a colony in year ${year}`)
+    const by30 = settled !== undefined && settled.day <= r.start + 30 * 365
+    console.log(`seed ${seed}: strict: Leon settles within 30 years: ${by30 ? 'pass' : 'fail'}`)
   },
   600_000,
 )
@@ -627,7 +682,7 @@ test('the coalition forms against Aidmir when it takes Kush land', () => {
   expect(relationOf(after, loser, 'aidmir')).toBeLessThan(relationOf(three, loser, 'aidmir'))
 })
 
-test('a fleet docked under repair its owner can pay counts as a navy; one it cannot repair does not', () => {
+test("a docked fleet counts as a navy only while fit to sail; a damaged one is stuck when its owner can't pay the repair", () => {
   const g = newGame(rules, 1, null, { ai: true })
   // Mercia's standing fleet, docked at its home port.
   const standing = fleetsOf(g, 'mercia').find((f) =>
@@ -643,8 +698,9 @@ test('a fleet docked under repair its owner can pay counts as a navy; one it can
       countries: { ...g.countries, mercia: { ...here, stock: { ...here.stock, equipment } } },
     }
   }
-  expect(countsAsNavy(at(fixed(100)), damaged)).toBe(true)
-  expect(countsAsNavy(at(0), damaged)).toBe(false)
+  expect(countsAsNavy(at(fixed(100)), damaged)).toBe(false)
+  expect(stuckUnrepairable(at(0), damaged)).toBe(true)
+  expect(stuckUnrepairable(at(fixed(100)), damaged)).toBe(false)
   expect(countsAsNavy(at(0), fleet)).toBe(true)
 })
 

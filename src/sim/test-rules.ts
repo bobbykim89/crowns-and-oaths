@@ -1591,6 +1591,9 @@ export const TEST_AI_RULES: AiRules = {
     foodShortWeight: fixed(3),
     fortressGoldPerMonth: fixed(2),
     proposeToPlayerMonths: 12,
+    growthYears: 20,
+    equipmentShortWeight: fixed(3),
+    mineralsYears: 2,
   },
   navy: { ready: percent(50), splitFrom: 6 },
   choices: {

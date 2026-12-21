@@ -24,7 +24,10 @@
     "foodShortDays": 30,
     "foodShortWeight": 3,
     "fortressGoldPerMonth": 2,
-    "proposeToPlayerMonths": 12
+    "proposeToPlayerMonths": 12,
+    "growthYears": 40,
+    "equipmentShortWeight": 3,
+    "mineralsYears": 2
   },
   "navy": {
     "readyPercent": 50,

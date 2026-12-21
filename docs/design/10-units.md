@@ -118,9 +118,9 @@ after leaving, hiring and recruiting are refused with the reason.
 | Base (Slave Infantry 1/1 up to Militia 3/3) | 1-3 | 1-3 | 4 | 1 | 5-15 | 0 | 0.1-0.3 | 1 month |
 | Light infantry | 6 | 4 | 5 | 2 | 20 | 0 | 0.5 | 3 months |
 | Auxiliary | 2 | 2 | 4 | 1.5 | 25 | 5 | 0.6 | 3 months |
-| Heavy infantry | 8 | 8 | 3 | 3 | 40 | 10 | 1.0 | 6 months |
+| Heavy infantry | 8 | 8 | 3 | 3 | 40 | 15 | 1.0 | 6 months |
 | Light cavalry | 5 | 3 | 8 | 2 | 35 | 0 | 0.8 | 4 months |
-| Heavy cavalry | 10 | 7 | 5 | 3 | 60 | 15 | 1.5 | 8 months |
+| Heavy cavalry | 10 | 7 | 5 | 3 | 60 | 25 | 1.5 | 8 months |
 | Special | per unit, about 10-20% stronger than its class (except Rangers, whose strength is the mountain bonus) | | | | | | | |
 
 - Rangers: 6 / 4, mobility 6, train time 12 months.
@@ -251,3 +251,10 @@ Built 2026-12-19 (Update 1's [unit stats and rosters](20-update-1.md#unit-stats)
 - Units have no description key: Forest Rangers have a name and their wiki text.
 - Base units at war only, going home at peace and the converted starting armies: see
   [Battle and War](11-battle-and-war.md#as-built-in-phase-16a).
+
+## As built in Phase 17c
+
+Built 2026-12-20 (Update 1's [minerals and equipment](20-update-1.md#minerals-and-equipment)). Heavy infantry
+need **15** equipment (from 10) and heavy cavalry **25** (from 15), to recruit and, in proportion, to refill.
+Special units keep their own costs. The AI weighs equipment more while its repairs and refills wait on it (see
+[AI](16-ai.md#as-built-in-phase-17c)).

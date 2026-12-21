@@ -208,6 +208,17 @@ export async function toYearEnd(page: Page): Promise<void> {
 }
 
 /** `province` handed to the player as a fresh conquest, free to start integrating today, through the e2e build's hook. */
+/** The player's gold set through the e2e build's hook. */
+export async function setGold(page: Page, amount: number): Promise<void> {
+  await page.evaluate(
+    (value) =>
+      (
+        globalThis as unknown as { __e2eGame: { stock(stock: string, amount: number): void } }
+      ).__e2eGame.stock('gold', value),
+    amount,
+  )
+}
+
 export async function cedeIntegrable(page: Page, province: string): Promise<void> {
   await page.waitForFunction(() => '__e2eGame' in globalThis)
   await page.evaluate((key) => {

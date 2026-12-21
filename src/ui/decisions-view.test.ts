@@ -5,7 +5,8 @@ import { setStock } from '../sim/test-rules'
 import { decisionsView } from './decisions-view'
 
 const { rules, text, defaultCountry: player } = await loadBaseContent()
-const start = () => newGame(rules, 1, player)
+// Gold for the festival's 3 months of tax, just over the starting 100 since Phase 17c's populations.
+const start = () => setStock(newGame(rules, 1, player), player, 'gold', 1_000_000_000)
 const whole = (fixed: number) => text.number(toNumber(fixed), { decimals: 0 })
 
 const onCooldown = (g: GameState, months: number): GameState => ({

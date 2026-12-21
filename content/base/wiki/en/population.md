@@ -16,8 +16,8 @@ slaves. Growth adds serfs and nobles; losses come from every class.
 
 ## How many people
 
-A province's starting population depends on its land: plains hold the most, then hills, forest, marsh and
-jungle, mountains, and desert the fewest. A river makes room for half as many again, cold land holds fewer,
+A province's starting population depends on its land: plains hold the most, then hills, then mountains,
+forest, marsh and jungle, and desert the fewest. A river makes room for half as many again, cold land holds fewer,
 tropical land more, and a capital twice as many.
 
 ## How population changes

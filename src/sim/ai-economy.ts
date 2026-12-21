@@ -1,10 +1,14 @@
-import { addBuilding, fullStaff } from './classes'
+import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
 import { neighboursOf, rivalThreat } from './ai-armies'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { foodDemand, ledgerChange } from './economy-state'
-import { mul, mulWide, roundDiv, type Fixed } from './fixed'
+import { foodDemand, ledgerChange, outsideEconomy } from './economy-state'
+import { mul, mulWide, ratio, roundDiv, type Fixed } from './fixed'
+import { needsMet } from './needs'
+import { unitOf } from './military'
+import { repairEquipment } from './navy-day'
+import { shipOf } from './navy-rules'
 import type { GameRules, GameState } from './game'
 import { isDormant } from './faction-rules'
 import { ownedBy } from './ownership'
@@ -81,6 +85,32 @@ export function shortOfFood(state: GameState, rules: GameRules, country: string)
 }
 
 /**
+ * The equipment `country`'s waiting repairs and refills need: each of its ships' missing hull at repair's
+ * rate, and each of its regiments below strength (not mercenaries) its unit's equipment for the soldiers it
+ * lacks.
+ */
+export function equipmentWanted(state: GameState, rules: GameRules, country: string): Fixed {
+  let wanted = 0
+  for (const fleet of Object.values(state.navy.fleets)) {
+    if (fleet.country !== country) continue
+    for (const ship of fleet.ships) {
+      const missing = shipOf(rules, ship.type).hull - ship.hull
+      if (missing > 0) wanted += repairEquipment(missing)
+    }
+  }
+  const size = rules.military.regimentSize
+  for (const army of Object.values(state.military.armies)) {
+    if (army.country !== country) continue
+    for (const r of army.regiments) {
+      if (r.mercenary || r.soldiers >= size) continue
+      const { equipment } = unitOf(rules, r.unit)
+      if (equipment > 0) wanted += mul(equipment, ratio(size - r.soldiers, size))
+    }
+  }
+  return wanted
+}
+
+/**
  * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
  * commanders and reparations paid; 0 before the first month ends.
  */
@@ -99,30 +129,94 @@ export function expensesOf(state: GameState, country: string): Fixed {
   return Math.max(0, -bills)
 }
 
-/** What a province makes in a day, valued at trade values, food weighted while short. */
-function dayWorth(rules: GameRules, out: ProvinceOutput, short: boolean): Fixed {
+/**
+ * What a country's AI sees as it weighs projects, worked out once a think: whether food or equipment is short,
+ * whether its minerals are in surplus, and last month's needs met (the shares a province without a market gets).
+ */
+export interface EconomyOutlook {
+  foodShort: boolean
+  equipmentShort: boolean
+  mineralsSurplus: boolean
+  goodsMet: Fixed
+  luxuriesMet: Fixed
+}
+
+/**
+ * `country`'s outlook at its think. Its minerals are in surplus above `mineralsYears` of what its workshops use
+ * at a full share, summed from `outputs` (its provinces' outputs today, worked out here when not given).
+ */
+export function economyOutlook(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  outputs?: ReadonlyMap<string, ProvinceOutput>,
+): EconomyOutlook {
+  const here = state.countries[country]
+  const met = needsMet(here?.lastMonth ?? null, rules.trade.luxuries.foreignWeight)
+  let used = 0
+  for (const p of ownedBy(state, rules, country)) {
+    if (outsideEconomy(state.provinces[p.key]!)) continue
+    used += (outputs?.get(p.key) ?? provinceOutput(state, rules, p.key)).workshop.minerals
+  }
+  const { mineralsYears } = rules.ai.economy
+  const stock = here?.stock
+  return {
+    foodShort: shortOfFood(state, rules, country),
+    equipmentShort: (stock?.equipment ?? 0) < equipmentWanted(state, rules, country),
+    mineralsSurplus: (stock?.minerals ?? 0) > used * mineralsYears * 365,
+    goodsMet: met.goodsRest,
+    luxuriesMet: met.luxuriesRest,
+  }
+}
+
+/**
+ * What a province makes in a day, valued at trade values (food weighted while short), less what its people
+ * need at trade values, and with its markets' gold on what they'd consume at market values.
+ */
+function dayWorth(rules: GameRules, out: ProvinceOutput, outlook: EconomyOutlook): Fixed {
   const v = rules.trade.values
+  const { foodShortWeight, equipmentShortWeight } = rules.ai.economy
   const food = mul(out.farming, v.food)
+  const equipment = mul(out.workshop.equipment, v.equipment)
+  const { goldShare, goodsValue, luxuriesValue } = rules.economy.market
+  const market =
+    out.market === 0
+      ? 0
+      : mul(
+          out.market,
+          mul(
+            goldShare,
+            mul(mul(out.goodsWanted, goodsValue), outlook.goodsMet) +
+              mul(mul(out.luxuriesWanted, luxuriesValue), outlook.luxuriesMet),
+          ),
+        )
   return (
     out.tax +
     out.corruption +
-    (short ? mul(food, rules.ai.economy.foodShortWeight) : food) +
-    mul(out.minerals - out.workshop.minerals, v.minerals) +
+    (outlook.foodShort ? mul(food, foodShortWeight) : food) +
+    (outlook.mineralsSurplus ? 0 : mul(out.minerals - out.workshop.minerals, v.minerals)) +
     mul(out.coal, v.coal) +
     mul(out.goods + out.workshop.goods, v.goods) +
-    mul(out.workshop.equipment, v.equipment) +
-    mul(out.luxuries, v.luxuries)
+    (outlook.equipmentShort ? mul(equipment, equipmentShortWeight) : equipment) +
+    mul(out.luxuries, v.luxuries) -
+    mul(out.goodsWanted, v.goods) -
+    mul(out.luxuriesWanted, v.luxuries) +
+    market
   )
 }
 
-/** `state` with `command`'s project finished. */
+/**
+ * `state` with `command`'s project finished. A new building has the staff its province can hire: its jobs, the
+ * low-wage ones by the province's slaves not yet working first, fitted to the people free.
+ */
 function built(state: GameState, rules: GameRules, command: BuildCommand): GameState {
   const here = state.provinces[command.province]!
-  const changed =
-    command.type === 'build'
-      ? // Valued as if fully staffed: the AI expects it to hire (17c values its workers properly).
-        addBuilding(here, command.building, fullStaff(rules, command.building, 0))
-      : { ...here, infrastructure: here.infrastructure + 1 }
+  let changed: typeof here
+  if (command.type === 'build') {
+    const slavesFree = here.slaves - here.staff.reduce((sum, s) => sum + s.slaves, 0)
+    const staff = fullStaff(rules, command.building, slavesFree)
+    changed = fitStaff(rules, addBuilding(here, command.building, staff))
+  } else changed = { ...here, infrastructure: here.infrastructure + 1 }
   return { ...state, provinces: { ...state.provinces, [command.province]: changed } }
 }
 
@@ -136,7 +230,8 @@ function onRivalBorder(state: GameState, rules: GameRules, country: string, key:
 
 /**
  * A month's gold equivalent of `command`'s project for `country`: 30 days of its province's output gain at
- * trade values (food weighted while short), less its upkeep; with its merchants at a new route's gold for a
+ * trade values (as `dayWorth` values it, its new workers' tax and needs included), less its upkeep; with an
+ * infirmary's growth at `growthYears` of its province's tax, its merchants at a new route's gold for a
  * trade-minded profile, and `fortressGoldPerMonth` for a fortress on a rival's border.
  */
 export function projectValue(
@@ -145,16 +240,35 @@ export function projectValue(
   country: string,
   command: BuildCommand,
   before?: ProvinceOutput,
-  short = shortOfFood(state, rules, country),
+  outlook: EconomyOutlook = economyOutlook(state, rules, country),
 ): Fixed {
-  const was = before ?? provinceOutput(state, rules, command.province)
-  const now = provinceOutput(built(state, rules, command), rules, command.province)
-  let value = 30 * (dayWorth(rules, now, short) - dayWorth(rules, was, short))
+  const key = command.province
+  const was = before ?? provinceOutput(state, rules, key)
+  const after = built(state, rules, command)
+  const now = provinceOutput(after, rules, key)
+  let value = 30 * (dayWorth(rules, now, outlook) - dayWorth(rules, was, outlook))
   if (command.type !== 'build') return value
   const building = rules.buildings.find((b) => b.id === command.building)!
   const province = rules.provinces.find((p) => p.key === command.province)!
   const effects = effectsIn(state, rules, building, province)
   value -= building.upkeepPerMonth
+  if (effects.hiringBonus > 0) {
+    // A school: a month of its extra hiring, at the speed it gives against the speed without it.
+    const usual = hiringFactor(rules, state.provinces[key]!)
+    const faster = hiringFactor(rules, after.provinces[key]!)
+    if (faster !== usual) {
+      const hired = (factor: Fixed) => {
+        const t = {
+          ...after,
+          provinces: { ...after.provinces, [key]: hiredIn(after, rules, key, factor) },
+        }
+        return dayWorth(rules, provinceOutput(t, rules, key), outlook)
+      }
+      value += 30 * (hired(faster) - hired(usual))
+    }
+  }
+  if (effects.growth > 0)
+    value += 30 * mul(now.tax + now.corruption, effects.growth * rules.ai.economy.growthYears)
   if (effects.merchants > 0 && profileOf(rules, country).tradeMinded) {
     const { merchantGoldPerMonth, relationship } = rules.trade
     value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
@@ -180,9 +294,12 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
     ...rules.buildings.map((b) => b.cost.gold),
   )
   if (here.stock.gold < reserve + cheapest) return null
-  const short = shortOfFood(state, rules, country)
+  // Every province's output today: the outlook's workshops and each project's "before".
+  const owned = ownedBy(state, rules, country)
+  const outputs = new Map(owned.map((p) => [p.key, provinceOutput(state, rules, p.key)]))
+  const outlook = economyOutlook(state, rules, country, outputs)
   let best: { command: BuildCommand; payback: number } | null = null
-  for (const province of ownedBy(state, rules, country)) {
+  for (const province of owned) {
     const options: BuildCommand[] = [
       ...rules.buildings.map((b): BuildCommand => ({
         type: 'build',
@@ -191,14 +308,13 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
       })),
       { type: 'raiseInfrastructure', province: province.key },
     ]
-    let before: ProvinceOutput | undefined
+    const before = outputs.get(province.key)!
     for (const command of options) {
       if (commandRefusal(state, rules, country, command) !== null) continue
       const cost = commandCost(state, rules, command)
       const price = cost.gold + mul(cost.goods, rules.trade.values.goods)
       if (price <= 0) continue
-      before ??= provinceOutput(state, rules, province.key)
-      const payback = projectValue(state, rules, country, command, before, short) / price
+      const payback = projectValue(state, rules, country, command, before, outlook) / price
       if (payback > 0 && (best === null || payback > best.payback)) best = { command, payback }
     }
   }

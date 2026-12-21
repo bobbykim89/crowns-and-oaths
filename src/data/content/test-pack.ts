@@ -1282,6 +1282,9 @@ export const TEST_AI = {
     foodShortWeight: 3,
     fortressGoldPerMonth: 2,
     proposeToPlayerMonths: 12,
+    growthYears: 20,
+    equipmentShortWeight: 3,
+    mineralsYears: 2,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
   choices: {

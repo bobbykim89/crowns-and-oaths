@@ -82,8 +82,8 @@ merchant cap wait for Phase 11.
 | **Fishing port** | Shore | One per province *(Proposed)* | +5 food and +30% food production | Yes, efficiency |
 | **Farm** | Not desert, not shore | Stackable *(Proposed)* | +50% food production. -20% output in mountain provinces. | Yes, efficiency |
 | **Irrigation** | River only | One per province | +50% food production | — |
-| **Mine** | Provinces with minerals | Stackable *(Proposed)* | +5 minerals (and +5 coal for Seirone), +50% mineral (and coal) production. +20% in mountain provinces. | Yes, efficiency |
-| **Workshop** | Any | Stackable *(Proposed)* | Turns minerals into +0.25 consumer goods and +5 military equipment per day | Yes, up to +50% efficiency |
+| **Mine** | Provinces with minerals | Stackable *(Proposed)* | +3 minerals (+5 before Phase 17c; and +1 coal for Seirone), +50% mineral (and coal) production. +20% in mountain provinces. | Yes, efficiency |
+| **Workshop** | Any | Stackable *(Proposed)* | Turns minerals into +0.25 consumer goods and +3 military equipment per day (+5 before Phase 17c) | Yes, up to +50% efficiency |
 | **Artisan guild** | Any | One per province | +5 luxury goods per day | Yes, up to 100% efficiency |
 | **University** | Any | One per province | +5 research per day; each further one gives 80% of the one before (built in Phase 11a: 150 gold, 75 goods, 365 days, 0.5 gold a month) | Yes, output |
 | **Patrol office** | Any | One per province | +20 local stability (the notes' "+20%" read as points) | Yes, efficiency |
@@ -192,5 +192,6 @@ per province.
 - A building that doesn't work where it stands (a palace outside the capital) lets its staff go on the 1st and
   hires nobody; the people let go can fill the province's other jobs that same 1st. A military port's capacity
   rounds up with staffing, as merchants do: a port a few workers short holds its whole fleet.
-- The AI values the governor's office by the tax and stability it already reads, and the market and infirmary at
-  nothing, until 17c's valuation.
+- The AI values the governor's office by its tax only (its stability is not valued, like the patrol office's;
+  corrected in Phase 17c), and the market and infirmary at nothing, until 17c's valuation (see
+  [AI](16-ai.md#as-built-in-phase-17c)).

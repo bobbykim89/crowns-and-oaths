@@ -36,7 +36,7 @@
       "mobility": 3,
       "morale": 3,
       "gold": 40,
-      "equipment": 10,
+      "equipment": 15,
       "upkeep": 1,
       "trainMonths": 6
     },
@@ -56,7 +56,7 @@
       "mobility": 5,
       "morale": 3,
       "gold": 60,
-      "equipment": 15,
+      "equipment": 25,
       "upkeep": 1.5,
       "trainMonths": 8
     }
