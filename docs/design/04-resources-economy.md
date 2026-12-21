@@ -78,7 +78,7 @@ Built in Phase 5a (tuning values):
 
 - The raw material for army equipment and for the consumer economy.
 - Produced by **mines**. Provinces with the minerals feature get +1 minerals per day per infrastructure
-  level; a mine adds 5 a day and raises that by 50% (70% in mountains). Built in Phase 5a; see
+  level; a mine adds 3 a day (5 before Phase 17c) and raises that by 50% (70% in mountains). Built in Phase 5a; see
   [Map and Provinces](03-map-and-provinces.md#provinces) for which provinces have minerals.
 - For Seirone, mines also produce **coal** (see [Faction Mechanics](15-faction-mechanics.md#seirone)). Built in
   Phase 12c: coal is a stock in the top bar with its own Economy tab entry; see
@@ -87,8 +87,8 @@ Built in Phase 5a (tuning values):
 ## Military equipment
 
 - **Workshops** turn minerals into military equipment and consumer goods: each takes 5 minerals a day from
-  the national stock and makes 0.25 goods and 5 equipment (goods cut from 5 on 2026-12-04, with the
-  provinces' goods). If minerals run short, every workshop works at the same reduced share. Built in
+  the national stock and makes 0.25 goods and 3 equipment (goods cut from 5 on 2026-12-04, with the
+  provinces' goods; equipment cut from 5 in Phase 17c). If minerals run short, every workshop works at the same reduced share. Built in
   Phase 5a. Built in Phase 9a, recruiting spends a unit's equipment at once and refilling a regiment its
   matching share (equipment lines Recruiting and Refilling).
 - Needed to recruit **elite units**: heavy infantry, heavy cavalry, and special units such as siege units and
@@ -220,3 +220,17 @@ Built 2026-12-20, from [Update 1](20-update-1.md#needs-and-contentment).
 
 Stability's new causes are in [Government](06-government.md#as-built-in-phase-17b), the new buildings in
 [Buildings](05-buildings.md#as-built-in-phase-17b).
+
+## As built in Phase 17c
+
+Built 2026-12-20, from [Update 1](20-update-1.md#minerals-and-equipment).
+
+- **Minerals and equipment:** a mine's flat bonus is +3 minerals a day (from +5); a workshop still takes 5
+  minerals a day and now makes 3 equipment (from 5) and 0.25 goods. Heavy infantry need 15 equipment and heavy
+  cavalry 25 (see [Units](10-units.md#as-built-in-phase-17c)).
+- **Population:** mountains hold twice their old people and hills 1.3 times, and Leon's heartland is river
+  plains (see [Map and Provinces](03-map-and-provinces.md#terrain-and-farming)). The world starts with 49,293,600
+  people (from 45,536,700). Tax, luxury demand and stability targets at the start moved with them: Leon's
+  first-month tax rose most, by about a fifth. At the start the world's goods needs are 53% of the goods made,
+  inside the 40-60% target.
+- How the AI values buildings with all this is in [AI](16-ai.md#as-built-in-phase-17c).

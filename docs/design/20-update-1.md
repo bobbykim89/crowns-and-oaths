@@ -493,30 +493,33 @@ From the notes: minerals and equipment pile up while armies can't use them; the 
 for lack of gold, not equipment. Reduce mineral production a little and make equipment cost more minerals.
 
 - Measured on 2026-12-18 in a 20-year all-AI run: Aidmir held 1.4 million minerals and 155,000 equipment.
-- **(Proposed)** A mine's flat bonus drops from +5 to **+3** a day; a workshop turns 5 minerals into **3**
-  equipment (from 5).
-- **(Proposed)** Heavy infantry needs **15** equipment (from 10), heavy cavalry **25** (from 15); refilling uses the
-  same. The AI stops valuing minerals above two years of its workshops' use.
+- A mine's flat bonus drops from +5 to **+3** a day; a workshop turns 5 minerals into **3** equipment (from 5).
+- Heavy infantry needs **15** equipment (from 10), heavy cavalry **25** (from 15); refilling uses the same. The AI
+  stops valuing minerals above two years of its workshops' use.
+- Built in Phase 17c (2026-12-20); see [Resources and Economy](04-resources-economy.md#as-built-in-phase-17c) and
+  [Units](10-units.md#as-built-in-phase-17c).
 
 ### Terrain and population
 
 From the notes: more people live in mountains and hills. Leon, Alcarena and Villalumbre are plains with a river.
 Aidmir's masters pay less tax on slaves (in the classes table above).
 
-- **(Proposed)** Starting population: every mountain province's population is doubled and every hill province's
-  multiplied by 1.3, rounded to the nearest 1,000 (populations are set by hand per province, 28,000-60,000 in
-  mountains and 70,000-300,000 in hills). The world grows from 45.4 to about 48.7 million, inside the 35-55
-  million the base-pack test allows.
-- **(Proposed)** Leon, Alcarena and Villalumbre become plains and gain the river feature, with the populations
+- Starting population: every mountain province's population is doubled and every hill province's multiplied by
+  1.3, rounded to the nearest 1,000 with halves rounding up (populations are set by hand per province,
+  28,000-60,000 in mountains and 70,000-300,000 in hills). As built in Phase 17c, 76 provinces changed and the
+  world grows from 45,536,700 to **49,293,600**, inside the 35-55 million the base-pack test allows.
+- Leon, Alcarena and Villalumbre become plains and gain the river feature, with the populations
   the usual rule gives (plains 150,000, ×1.5 on a river, ×2 for a capital): Leon 450,000 (from 300,000),
   Alcarena and Villalumbre 225,000 each (from 40,000).
 - Alcarena and Villalumbre lose their minerals when they become plains; Leon's mainland is mountains, so the loss
-  is marginal (developer, 2026-12-18).
+  is marginal (developer, 2026-12-18). Built in Phase 17c, with Mercia's capital gaining minerals; see
+  [Map and Provinces](03-map-and-provinces.md#terrain-and-farming).
 
 ### AI
 
-- **(Proposed)** The AI values a building by its output plus the tax its new workers add, minus the goods and
-  luxuries they'll need; it builds schools where jobs wait, and markets and infirmaries in its largest provinces.
+- The AI values a building by its output plus the tax its new workers add, minus the goods and luxuries they'll
+  need; it builds schools where jobs wait, and markets and infirmaries in its largest provinces. Built in Phase
+  17c; see [AI](16-ai.md#as-built-in-phase-17c).
 
 ### Balance follow-ups
 

@@ -2,7 +2,7 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies
+keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
@@ -26,9 +26,13 @@ Each month, besides its other actions, a country:
   Moderate otherwise (see [Tax level](wiki:tax-level)).
 - **Picks research:** the cheapest open project in each field its character favors, and Military too while a
   rival it can reach is stronger (see [Research](wiki:research)).
-- **Starts one building** or infrastructure level: whichever pays back soonest for its cost. It favors farms
-  when its food runs short, merchant buildings if it lives by trade, and fortresses on a rival's border. It
-  waits until its gold covers 6 months of expenses plus the cost.
+- **Starts one building** or infrastructure level: whichever pays back soonest for its cost. It counts what
+  the building makes, the tax of the workers its province can hire for it, less the goods and luxuries those
+  workers will want. It values a market by the gold its province's shoppers bring, an infirmary by the people it
+  adds over the years, and a school by the workers it hires sooner where jobs wait. It favors farms when its
+  food runs short, workshops when its repairs and refills wait on equipment, merchant buildings if it lives by
+  trade, and fortresses on a rival's border; it stops wanting mines once it holds two years of its workshops'
+  minerals. It waits until its gold covers 6 months of expenses plus the cost.
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
 - **Opens one trade route**, if it has a merchant free: a route at home, food or luxuries sold to a country
   that wants them, or food bought when it runs short (see [Trade routes](wiki:trade-routes)). It never
@@ -55,7 +59,8 @@ faction's character:
 
 - **Events:** it answers at once, with the option worth most to it: gold by the months of tax it makes,
   its meter by how far toward the level it wants, relations by whether the other country is a friend or a
-  rival, claims and wars by whether it can use them or must fear them. A gamble counts by its stated odds.
+  rival, claims and wars by whether it can use them or must fear them, a building lost by what it would cost to
+  build. A gamble counts by its stated odds.
 - **Decisions:** one a month, the best worth taking, keeping 6 months of expenses in its treasury. While its
   meter is below the level it wants, it pays what it must, down to its last gold, for a decision that
   raises it.
