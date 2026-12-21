@@ -8,6 +8,7 @@ import {
   coalitionDay,
   countryContentment,
   factionOf,
+  REBELS,
   fixed,
   mul,
   ratio,
@@ -111,6 +112,11 @@ interface Run {
   integrationsDone: number
   /** Each major country's regiments and army upkeep a month, on the first day and in year 20. */
   armies: Map<string, { start: [regiments: number, upkeep: number]; year20: [number, number] }>
+  /**
+   * Each great faction's armies of 1-2 regiments and all its armies, the average of a sample every 30 days from
+   * the start to years 10, 20 and 50 (those within the run).
+   */
+  smallArmies: Map<string, { years: number; small: number; all: number }[]>
   /** The majors with the Galleons research in year 20, and the galleons each had afloat then. */
   galleons: Map<string, number>
   /** Provinces that became Aidmir's from another owner, and those it lost to its slave rebellions. */
@@ -257,6 +263,13 @@ function run(seed: number, years: number): Run {
   // Of each faction's months over 10% unhappy, those short of food more than of goods, and the rest.
   const unhappyCause = new Map<string, [food: number, goods: number]>()
   const builtAtStart = buildingCounts(state)
+  // The great factions (each major's), and the sum of their small and all armies over the samples so far.
+  const greatFactions = [...new Set(MAJORS.map((c) => factionOf(rules, c)!))]
+  const armySums = new Map(greatFactions.map((f) => [f, { small: 0, all: 0 }]))
+  let armySamples = 0
+  const smallArmies = new Map<string, { years: number; small: number; all: number }[]>(
+    greatFactions.map((f) => [f, []]),
+  )
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
@@ -275,6 +288,25 @@ function run(seed: number, years: number): Run {
           (r) => r.country === 'aidmir' && slaveCauses.has(r.cause) && r.provinces.includes(key),
         )
         if (rebelled) aidmirLostToSlaves++
+      }
+    }
+    if ((day + 1) % 30 === 0) {
+      armySamples++
+      for (const a of Object.values(state.military.armies)) {
+        const sums = a.country === REBELS ? undefined : armySums.get(factionOf(rules, a.country)!)
+        if (!sums) continue
+        sums.all++
+        if (a.regiments.length <= 2) sums.small++
+      }
+    }
+    if ([10, 20, 50].includes((day + 1) / 365)) {
+      for (const f of greatFactions) {
+        const sums = armySums.get(f)!
+        smallArmies.get(f)!.push({
+          years: (day + 1) / 365,
+          small: sums.small / armySamples,
+          all: sums.all / armySamples,
+        })
       }
     }
     if (day + 1 === year20) {
@@ -456,6 +488,15 @@ function run(seed: number, years: number): Run {
     `seed ${seed}: armies at start: ${figures((f) => f.start)}; ` +
       `year ${Math.min(20, years)}: ${figures((f) => f.year20)}`,
   )
+  // Printed only, for 18b: the AI's armies of 1-2 regiments, on average, by great faction.
+  for (const y of [10, 20, 50].filter((y) => y <= years)) {
+    const line = greatFactions.map((f) => {
+      const at = smallArmies.get(f)!.find((x) => x.years === y)!
+      const share = at.all === 0 ? 0 : Math.round((100 * at.small) / at.all)
+      return `${f} ${at.small.toFixed(1)}/${at.all.toFixed(1)} (${share}%)`
+    })
+    console.log(`seed ${seed}: small armies to year ${y}: ${line.join(', ')}`)
+  }
   const researched = [...galleons].map(([c, n]) => `${c} (${n} afloat)`).join(', ')
   const atEnd = MAJORS.filter((c) => hasUnlock(state, c, 'ship.galleon'))
     .map((c) => `${c} (${galleonsOf(state, c)} afloat)`)
@@ -497,6 +538,7 @@ function run(seed: number, years: number): Run {
     integrationsStarted,
     integrationsDone,
     armies,
+    smallArmies,
     galleons,
     aidmirConquered,
     aidmirLostToSlaves,
