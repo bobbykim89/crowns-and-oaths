@@ -557,13 +557,30 @@ export function incomeOf(state: GameState, country: string): Fixed {
   return gold ? gold.tax + gold.tariffs + gold.trade + gold.corruption : 0
 }
 
-/** The province `country` recruits `unit` in: its capital, else its nearest own province that accepts it. */
+/**
+ * The province `country` recruits `unit` in: its own province nearest its largest army (most regiments, ties to
+ * the lower number) that accepts it, so recruits join that army instead of standing apart; with no army, its
+ * capital, else its own province nearest the capital that accepts it.
+ */
 function recruitProvince(state: GameState, rules: GameRules, country: string, unit: string) {
+  const largest = Object.values(state.military.armies)
+    .filter((a) => a.country === country)
+    .reduce<Army | null>(
+      (best, a) =>
+        best === null ||
+        a.regiments.length > best.regiments.length ||
+        (a.regiments.length === best.regiments.length && a.number < best.number)
+          ? a
+          : best,
+      null,
+    )
   const capital = capitalOf(state, country)
-  if (capital !== null && recruitProblem(state, rules, country, capital, unit) === null)
-    return capital
-  if (capital === null) return null
-  const steps = stepsFrom(rules, capital, () => true)
+  if (largest === null) {
+    if (capital === null) return null
+    if (recruitProblem(state, rules, country, capital, unit) === null) return capital
+  }
+  const from = largest?.province ?? capital!
+  const steps = stepsFrom(rules, from, () => true)
   const fits = ownedBy(state, rules, country)
     .map((p) => p.key)
     .filter((p) => recruitProblem(state, rules, country, p, unit) === null)

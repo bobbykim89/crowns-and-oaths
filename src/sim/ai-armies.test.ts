@@ -322,6 +322,33 @@ test('the AI recruits under its upkeep share and stops at it', () => {
   expect(recruitMoves(poor, rules, 'south').some((m) => m.type === 'recruit')).toBe(false)
 })
 
+test('the AI recruits in its own province nearest its largest army', () => {
+  // North, rich and manned, is at war with south's ten knights in c, so it recruits.
+  const knights = Array.from({ length: 10 }, () => 'knight')
+  const rich = manned(
+    setStock(earning(empty(), 'north', 10), 'north', 'gold', fixed(1000)),
+    'north',
+  )
+  const threatened = addArmy(
+    withWar(rich, ['north'], ['south']),
+    rules,
+    'army-9',
+    'south',
+    'c',
+    knights,
+  )
+  const where = (s: GameState) =>
+    recruitMoves(s, rules, 'north').find((m) => m.type === 'recruit')?.province
+  // Its largest army stands in e: recruits are raised there, not at the capital.
+  let s = addArmy(threatened, rules, 'army-1', 'north', 'e', levies(3))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', ['levy'])
+  expect(where(s)).toBe('e')
+  // Its largest army stands in unowned d: in a, its own province a step away.
+  expect(where(addArmy(threatened, rules, 'army-1', 'north', 'd', levies(3)))).toBe('a')
+  // With no army, at the capital.
+  expect(where(threatened)).toBe('a')
+})
+
 test('in peace the AI recruits only while a rival it can reach by land is stronger', () => {
   const rich = (r: GameRules = rules) =>
     manned(setStock(earning(empty(r), 'south', 10), 'south', 'gold', fixed(1000)), 'south')
