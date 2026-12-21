@@ -3,10 +3,13 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import type { DecisionRowView } from './decisions-view'
 import { GameButton } from './GameButton'
+import type { OngoingRow } from './ongoing-view'
 import { panelTitleKey, UI_TEXT } from './text-keys'
 
 interface DecisionsPanelProps {
   rows: readonly DecisionRowView[]
+  /** What is under way, soonest done first, from `ongoingView`; the section shows only while there is any. */
+  ongoing: readonly OngoingRow[]
   /** Coronations and elections abroad, newest first, from `chronicleView`. */
   chronicle: readonly string[]
   /** Takes a decision. */
@@ -15,10 +18,17 @@ interface DecisionsPanelProps {
 }
 
 /**
- * The Decisions panel (C): every decision the player's country could take, greyed with why when it can't;
- * then the chronicle of coronations abroad.
+ * The Decisions panel (C): what is under way (open tasks and colony sites, with the months left), then every
+ * decision the player's country could take, greyed with why when it can't; then the chronicle of coronations
+ * abroad.
  */
-export function DecisionsPanel({ rows, chronicle, onCommand, onClose }: DecisionsPanelProps) {
+export function DecisionsPanel({
+  rows,
+  ongoing,
+  chronicle,
+  onCommand,
+  onClose,
+}: DecisionsPanelProps) {
   const { t } = useText()
   return (
     <aside
@@ -30,6 +40,22 @@ export function DecisionsPanel({ rows, chronicle, onCommand, onClose }: Decision
         <h2>{t(panelTitleKey('decisions'))}</h2>
         <CloseButton onClose={onClose} />
       </div>
+      {ongoing.length > 0 && (
+        <section className="province-section" data-testid="ongoing">
+          <h3>{t(UI_TEXT.ongoingHeading)}</h3>
+          <ul className="ongoing-rows">
+            {ongoing.map((row) => (
+              <li key={row.id} data-testid="ongoing-row">
+                <div className="ongoing-head">
+                  <span>{row.title}</span>
+                  <span className="number">{row.leftText}</span>
+                </div>
+                {row.need !== null && <div className="muted">{row.need}</div>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {rows.map((row) => (
         <section
           key={row.id}

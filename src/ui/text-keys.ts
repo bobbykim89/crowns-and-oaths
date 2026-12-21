@@ -466,6 +466,10 @@ export const UI_TEXT = {
   decisionTaken: 'ui.decision.taken',
   decisionCost: 'ui.decision.cost',
   decisionTake: 'ui.decision.take',
+  ongoingHeading: 'ui.ongoing.heading',
+  ongoingExploring: 'ui.ongoing.exploring',
+  ongoingSettling: 'ui.ongoing.settling',
+  ongoingAtEnd: 'ui.ongoing.atEnd',
   decisionUnknown: 'ui.decision.unknown',
   decisionNotYours: 'ui.decision.notYours',
   decisionConditions: 'ui.decision.conditions',
@@ -1152,7 +1156,6 @@ export const UI_TEXT = {
   factionMoves: 'ui.faction.moves',
   factionStill: 'ui.faction.still',
   factionDecisions: 'ui.faction.decisions',
-  factionTasks: 'ui.faction.tasks',
   factionTaskIn: 'ui.faction.taskIn',
   factionTaskInLevel: 'ui.faction.taskInLevel',
   factionStatStability: 'ui.faction.stat.stabilityTarget',
@@ -1392,8 +1395,8 @@ export const TRANSPORTS_SUNK = 'ui.notice.transportsSunk.text'
 export const MODIFIER_LEFT = 'ui.modifier.left'
 /** Plural: a decision's cooldown, e.g. "Cooldown: 41 months left". Also a command's refusal reason. */
 export const DECISION_COOLDOWN = 'ui.decision.cooldown'
-/** Plural: an open task in the Faction panel, e.g. "Pirate problems: 7 months left". */
-export const FACTION_TASK_LEFT = 'ui.faction.task'
+/** Plural: an ongoing mission's time left in the Decisions panel, e.g. "7 months left". */
+export const ONGOING_LEFT = 'ui.ongoing.left'
 /** Plural by years: a plot's person was targeted too recently. */
 export const PLOT_COOLDOWN = 'ui.family.plotCooldown'
 /** Plural by years: how long a regency has left, e.g. "Regency until 16: 6 years left". */
@@ -1527,7 +1530,7 @@ export function allCodeKeys(): string[] {
     ...[
       MODIFIER_LEFT,
       DECISION_COOLDOWN,
-      FACTION_TASK_LEFT,
+      ONGOING_LEFT,
       PLOT_COOLDOWN,
       REGENCY_LEFT,
       MERCHANT_COUNT,

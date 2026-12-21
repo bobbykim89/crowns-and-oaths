@@ -106,6 +106,7 @@ import {
 } from './e2e-hook'
 import { EventPopup } from './EventPopup'
 import { NewsStack } from './NewsCards'
+import { ongoingView } from './ongoing-view'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -1064,6 +1065,7 @@ export function App({
               ) : state.openPanel === 'decisions' ? (
                 <DecisionsPanel
                   rows={decisionsView(game, content.rules, player, content.text)}
+                  ongoing={ongoingView(game, content.rules, player, content.text)}
                   chronicle={chronicleView(game, content.rules, content.text)}
                   onCommand={(command) => apply(player, command)}
                   onClose={() => handleAction('panel.decisions')}

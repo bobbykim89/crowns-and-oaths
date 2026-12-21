@@ -6,6 +6,7 @@ import type { Command } from '../sim'
 import { loadBaseContent } from '../../tests/support/base-content'
 import { ContentProvider } from './content-context'
 import { DecisionsPanel } from './DecisionsPanel'
+import type { OngoingRow } from './ongoing-view'
 import type { DecisionRowView } from './decisions-view'
 import { WikiLinksProvider } from './wiki-link'
 
@@ -32,11 +33,21 @@ const festival: DecisionRowView = {
   reasons: [],
 }
 
-const panel = (rows: DecisionRowView[], chronicle: readonly string[] = []) => {
+const panel = (
+  rows: DecisionRowView[],
+  chronicle: readonly string[] = [],
+  ongoing: readonly OngoingRow[] = [],
+) => {
   const onCommand = vi.fn<(command: Command) => void>()
   const onClose = vi.fn<() => void>()
   render(
-    <DecisionsPanel rows={rows} chronicle={chronicle} onCommand={onCommand} onClose={onClose} />,
+    <DecisionsPanel
+      rows={rows}
+      ongoing={ongoing}
+      chronicle={chronicle}
+      onCommand={onCommand}
+      onClose={onClose}
+    />,
   )
   return { onCommand, onClose }
 }
@@ -100,4 +111,36 @@ test('the chronicle lists its entries, or says nothing has happened yet', () => 
   panel([festival])
   expect(screen.getByTestId('chronicle').textContent).toContain('No coronations abroad yet.')
   expect(screen.queryAllByTestId('chronicle-entry')).toEqual([])
+})
+
+test('Ongoing heads the panel while anything is under way, and is absent otherwise', () => {
+  panel(
+    [festival],
+    [],
+    [
+      {
+        id: 'task-0',
+        title: "Patrol Sarga's shores",
+        need: 'To do: naval dominance 75% in a sea zone off Sarga',
+        leftText: '7 months left',
+      },
+      { id: 'site-yarunai', title: 'Exploring Yarunai', need: null, leftText: '1 month left' },
+    ],
+  )
+  const ongoing = screen.getByTestId('ongoing')
+  expect(ongoing.textContent).toContain('Ongoing')
+  const rows = screen.getAllByTestId('ongoing-row')
+  expect(rows.map((r) => r.textContent)).toEqual([
+    "Patrol Sarga's shores7 months leftTo do: naval dominance 75% in a sea zone off Sarga",
+    'Exploring Yarunai1 month left',
+  ])
+  // Before the decisions.
+  const panelEl = screen.getByTestId('decisions-panel')
+  const order = [...panelEl.querySelectorAll('[data-testid]')].map((e) =>
+    e.getAttribute('data-testid'),
+  )
+  expect(order.indexOf('ongoing')).toBeLessThan(order.indexOf('decision-royal_festival'))
+  cleanup()
+  panel([festival])
+  expect(screen.queryByTestId('ongoing')).toBeNull()
 })

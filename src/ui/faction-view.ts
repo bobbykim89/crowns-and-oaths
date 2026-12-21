@@ -8,7 +8,6 @@ import {
   meterCauses,
   metersOf,
   meterValue,
-  monthsUntil,
   toNumber,
   type Fixed,
   type GameRules,
@@ -16,12 +15,11 @@ import {
   type MeterInput,
   type MeterRules,
 } from '../sim'
-import { textProvinceName } from './event-view'
 import { heritageView, type HeritageView } from './heritage-view'
 import { decisionsView, type DecisionRowView } from './decisions-view'
 import type { StatView } from './economy-view'
 import { factionStatText, signedPoints } from './faction-text'
-import { FACTION_TASK_LEFT, regionNameKey, UI_TEXT } from './text-keys'
+import { regionNameKey, UI_TEXT } from './text-keys'
 
 // The Faction panel and the top bar's meter: each of the player's meters with its value, its band and what
 // the band gives, what moves it each month, and the faction's own decisions.
@@ -66,8 +64,6 @@ export interface FactionView {
   meters: MeterView[]
   /** The decisions only the faction has (Restore the Empire, the Royal Prerogative …). */
   decisions: DecisionRowView[]
-  /** The player's open tasks, with the months left: "Pirate problems: 7 months left". */
-  tasks: string[]
   /** The player's heritage, or null for none. */
   heritage: HeritageView | null
 }
@@ -224,19 +220,6 @@ export function factionView(
       }
     }),
     decisions: decisionsView(game, rules, player, text).filter((row) => own.has(row.id)),
-    tasks: (game.countries[player]?.tasks ?? []).map((task) =>
-      text.plural(FACTION_TASK_LEFT, monthsUntil(rules, game.day, task.until), {
-        task:
-          task.province === undefined
-            ? t(`task.${task.task}.name`)
-            : t(task.level === undefined ? UI_TEXT.factionTaskIn : UI_TEXT.factionTaskInLevel, {
-                task: t(`task.${task.task}.name`),
-                province: textProvinceName(text)(task.province),
-                // Met above the level it started at, so the next level up is the goal.
-                level: text.number((task.level ?? 0) + 1, { decimals: 0 }),
-              }),
-      }),
-    ),
     heritage,
   }
 }

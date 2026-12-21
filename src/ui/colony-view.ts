@@ -80,11 +80,18 @@ export function colonyView(
     }[site.response!]
     return { line: null, status: t(answer), action: action({ type: 'settle', province }) }
   }
-  // The fewest whole months whose days (as an order counts them) cover the days left: an order of 6 months
-  // shows 6, never "0 months" while a day is left.
-  const days = Math.max(0, (site.until ?? game.day) - game.day)
-  let months = 1
-  while (monthsToDays(rules, months) < days) months++
+  const months = siteMonthsLeft(game, rules, site.until ?? game.day)
   const key = site.stage === 'exploring' ? COLONY_EXPLORING : COLONY_SETTLING
   return { line: null, status: text.plural(key, months), action: null }
+}
+
+/**
+ * The fewest whole months whose days (as an order counts them) cover the days until `until`, at least 1: an
+ * order of 6 months shows 6, never "0 months" while a day is left.
+ */
+export function siteMonthsLeft(game: GameState, rules: GameRules, until: number): number {
+  const days = Math.max(0, until - game.day)
+  let months = 1
+  while (monthsToDays(rules, months) < days) months++
+  return months
 }
