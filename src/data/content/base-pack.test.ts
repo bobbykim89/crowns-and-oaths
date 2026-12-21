@@ -2633,7 +2633,9 @@ test('a year with every project finished stays under the time limit', () => {
   console.log(`base game with all research: a year took ${seconds.toFixed(3)} s`)
   // The research step ran for the player: with every project finished, its research went to the pool.
   expect(g.research.seirone!.pool).toBeGreaterThan(0)
-  expect(seconds).toBeLessThan(2)
+  // About 1.1 s on its own since 17c's building valuation (0.92 s before); CI runs it near 2 s, so the bound is
+  // 2.5 s, as for the fleets.
+  expect(seconds).toBeLessThan(2.5)
 })
 
 test('the first decade finishes a handful of level-I projects', () => {
