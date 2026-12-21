@@ -283,11 +283,41 @@ test('a starving army splits only when a place it can reach feeds the half that 
   })
 })
 
+test('a starving army splits only where its own land has room: never on room in land it would not stand on', () => {
+  // In winter a (20) and b (12) are full and e feeds 6; unowned d has room, but an army stands only on its own
+  // land. Seven regiments at e stay whole rather than split, merge back and split again.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
+  s = addArmy(s, rules, 'army-2', 'north', 'b', levies(12))
+  s = addArmy(s, rules, 'army-3', 'north', 'e', levies(supplyLimit(s, rules, 'north', 'e') + 1))
+  expect(armyOrder(s, rules, army(s, 'army-3'))).toBeNull()
+})
+
+test('a small starving army does not split into armies smaller still', () => {
+  // army-3's 18 are bound for a (20); army-4's 4 there don't fit, b has room for 2 only, e none. Halves of 2
+  // would merge straight back.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'b', levies(10))
+  s = addArmy(s, rules, 'army-2', 'north', 'e', levies(supplyLimit(s, rules, 'north', 'e')))
+  s = addArmy(s, rules, 'army-3', 'north', 'd', levies(18), { path: ['a'] })
+  s = addArmy(s, rules, 'army-4', 'north', 'a', levies(4))
+  expect(armyOrder(s, rules, army(s, 'army-4'))).toBeNull()
+})
+
+test('armies merge into the one with a commander, else the largest, so the main army keeps its number', () => {
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(5))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', ['levy'])
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'mergeArmies', army: 'army-1' })
+  const led = addArmy(s, rules, 'army-3', 'north', 'a', ['levy'], { commander: 'commander-1' })
+  expect(armyOrder(led, rules, army(led, 'army-2'))).toEqual({
+    type: 'mergeArmies',
+    army: 'army-3',
+  })
+})
+
 test('a small army merges with its own beside it even over the supply limit, adding no regiment there', () => {
   // a feeds 20: a levy beside 20 joins them; six (over a quarter of 20) look for room elsewhere instead.
   let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
   s = addArmy(s, rules, 'army-2', 'north', 'a', ['levy'])
-  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'mergeArmies', army: 'army-2' })
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'mergeArmies', army: 'army-1' })
   let six = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
   six = addArmy(six, rules, 'army-2', 'north', 'a', levies(6))
   expect(armyOrder(six, rules, army(six, 'army-2'))).not.toEqual({
@@ -403,6 +433,18 @@ test('the AI raises recruits only where supply feeds them', () => {
   let packed = addArmy(s, rules, 'army-2', 'north', 'b', full('b'))
   packed = addArmy(packed, rules, 'army-3', 'north', 'a', full('a'))
   expect(where(packed)).toBeUndefined()
+})
+
+test('with its largest army at sea, the AI recruits at home', () => {
+  // North, at war, has its only army at sea: no land path leads from it, so it recruits by its capital.
+  const knights = Array.from({ length: 10 }, () => 'knight')
+  const rich = manned(
+    setStock(earning(empty(), 'north', 10), 'north', 'gold', fixed(1000)),
+    'north',
+  )
+  let s = addArmy(withWar(rich, ['north'], ['south']), rules, 'army-9', 'south', 'c', knights)
+  s = addArmy(s, rules, 'army-1', 'north', 'north_sea', levies(5))
+  expect(recruitMoves(s, rules, 'north').find((m) => m.type === 'recruit')?.province).toBe('a')
 })
 
 test('in peace the AI recruits only while a rival it can reach by land is stronger', () => {
@@ -683,9 +725,10 @@ test('a small army marches to a bigger army of its own nearby, and merges on arr
   expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual(moveTo('e'))
   let there = addArmy(empty(), rules, 'army-1', 'north', 'e', ['levy'])
   there = addArmy(there, rules, 'army-2', 'north', 'e', levies(3))
+  // Into the bigger army, which keeps its number.
   expect(armyOrder(there, rules, army(there, 'army-1'))).toEqual({
     type: 'mergeArmies',
-    army: 'army-1',
+    army: 'army-2',
   })
 })
 
