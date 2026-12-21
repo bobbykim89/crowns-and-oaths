@@ -10,6 +10,10 @@ Decisions are things you choose to do, when you choose to. Open the Decisions pa
 
 ## The panel
 
+While anything is under way, **Ongoing** heads the panel: your open [tasks](wiki:events), each with what it
+needs (or what comes at its end) and the months left, and the colony sites you are exploring or settling (see
+[Colonization](wiki:colonization)), soonest done first.
+
 Each decision shows what it costs and what it does. Press **Take** and it happens at once, even while the
 game is paused. A decision you can't take now is greyed; its tooltip lists every reason, such as the gold it
 needs or the months left before you may take it again.

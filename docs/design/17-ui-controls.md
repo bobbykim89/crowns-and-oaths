@@ -486,3 +486,18 @@ From Update 1's play-testing notes ([Update 1](20-update-1.md#project-15-war-and
   battles and anything with a choice stay pop-ups that hold the clock.
 - **The Legitimacy map mode:** its button shows, and F7 works, only for a country whose faction has a regional
   meter (Aidmir today).
+
+## As built in Phase 18a
+
+Built 2026-12-21 (the [play-test revisions](../superpowers/specs/2026-12-21-phase-18-playtest-revisions-design.md)).
+
+- **Army and fleet panels:** a Strength section (Attack and Defense with their lines) above Regiments or Ships,
+  and each unit or ship type's own stats under its row. See [Battle and War](11-battle-and-war.md#as-built-in-phase-18a).
+- **Battle panels:** each side's power factors are listed on the panel, not in a tooltip.
+- **Capture cards:** a province taken by the player's side or from the player is a news card, not a pop-up, and
+  the clock keeps running. Clicking it selects the province and slides the map to it (`InputController.focusOn`,
+  over the same half-second as a reveal); a world-news card still opens the World log.
+- **Ongoing:** the Decisions panel opens with **Ongoing** while anything is under way: each open task with what
+  it needs ("To do: naval dominance 75% in a sea zone off Sarga", or a waiting task's "At its end: …") and each
+  colony site being explored or settled, with the months left (at least 1), soonest done first. Tasks left the
+  Faction panel.

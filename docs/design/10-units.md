@@ -258,3 +258,11 @@ Built 2026-12-20 (Update 1's [minerals and equipment](20-update-1.md#minerals-an
 need **15** equipment (from 10) and heavy cavalry **25** (from 15), to recruit and, in proportion, to refill.
 Special units keep their own costs. The AI weighs equipment more while its repairs and refills wait on it (see
 [AI](16-ai.md#as-built-in-phase-17c)).
+
+## As built in Phase 18a
+
+Built 2026-12-21 (the [play-test revisions](../superpowers/specs/2026-12-21-phase-18-playtest-revisions-design.md)).
+The army panel's regiment rows stay grouped by unit ("Pikemen ×13 · 13,000"), each with a line of the unit's own
+stats: "Attack 5 · Defense 5 · Mobility 5 · Morale 2". Regiments of one unit share their stats, so one line per unit
+says it all, and a large army stays short. The army's Strength section is in
+[Battle and War](11-battle-and-war.md#as-built-in-phase-18a).

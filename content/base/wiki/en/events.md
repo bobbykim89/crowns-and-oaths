@@ -78,7 +78,8 @@ News from abroad that only touches you, such as a war between your neighbour and
 
 Some answers set you a **task**: something to do before a deadline, such as holding the seas off a coast or
 marching an army into another country's land. The pop-up's line says so: "Starts a task: Pirate problems (12
-months)". Open tasks are listed in the Faction panel ({key:panel.faction}) with the months left. Meet one in
+months)". Open tasks are listed under **Ongoing** in the Decisions panel ({key:panel.decisions}), with what each
+needs and the months left. Meet one in
 time and its reward comes at once, with a notice; when the deadline passes unmet, its failure comes instead.
 A task that asks only for time is met when the months run out.
 

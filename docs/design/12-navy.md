@@ -329,3 +329,12 @@ project in `common/research.json`.
   and crew, all or nothing for each ship each day (a day it can't pay all three, that ship waits). The
   equipment tooltip shows it as Repairs.
 - The AI's Galleons are in [AI](16-ai.md#as-built-in-phase-16b).
+
+## As built in Phase 18a
+
+Built 2026-12-21 (the [play-test revisions](../superpowers/specs/2026-12-21-phase-18-playtest-revisions-design.md)).
+The fleet panel shows **Attack** and **Defense** above its ships, each with its lines, by the naval battle's own
+arithmetic (`fleetPower` beside `navalSidePower`): the ships' stat × hull share, the attack research, the range
+factor and the fleet's own admiral last. The waters, morale and the die are battle-only. Each ship row adds the
+type's own "Attack 8 · Defense 6". The naval battle panel lists each side's power factors under its power, as on
+land (see [Battle and War](11-battle-and-war.md#as-built-in-phase-18a)).

@@ -24,6 +24,13 @@ sail the deep sea"), and no fleet can reach another body of water ("No sea path"
 A fleet may dock in your own military ports and in your allies' and defensive-pact partners'. Enemy ports
 never take it.
 
+## Strength
+
+The fleet's panel shows its **Attack** and **Defense**: what it brings to a [naval battle](wiki:naval-battles)
+before the waters, its morale and the die. Under each total are its lines: its ships' stat × their hull, then its
+research, how far it is from supplies, and its admiral last. Each ship row shows that type's own attack and
+defense.
+
 ## Orders
 
 - **Stop** ends its voyage where it is.

@@ -436,3 +436,23 @@ Built 2026-12-19: mobilization (Update 1's [Mobilization](20-update-1.md#mobiliz
   seed 1 Leon keeps only a galley for years after an early war (left to the economy pass). An island AI now
   recruits in peace against rivals across the sea (see [AI](16-ai.md#as-built-in-phase-16a)); without it Mercia had
   no army from year 15 in seed 1.
+
+## As built in Phase 18a
+
+Built 2026-12-21 (the [play-test revisions](../superpowers/specs/2026-12-21-phase-18-playtest-revisions-design.md)).
+
+- **An army's standing strength.** The army panel shows **Attack** and **Defense** above its regiments, each with
+  its lines under it. They are worked out by the same arithmetic as a battle's power (`armyPower` beside
+  `sidePower`), so at a die of 3 on open ground they equal the battle's figure. They count the units (stat × share
+  of a full regiment), heritage on the units' tags, archers (attack only), the ruler's trait, research, the
+  faction line, food shortage, a coal shortage's halving, and the army's own commander last. Heritage on terrain,
+  terrain, matchups, morale, landing, the fortress and the die are battle-only. A rebel army has no trait,
+  research or faction terms; an army with no soldiers is 0.
+- **Battle power lines.** Each side's power factors are listed on the battle panel under "Power 84.2", only the
+  non-zero ones, ending in "= 84.2"; the tooltip they were in is gone. None show before the first day.
+- **Captured provinces are cards.** The siege-won pop-up is gone. A province taken by the player's side, or from
+  the player, adds a headline to the player's country (`CountryState.headlines`, the newest **20**), and the
+  interface shows each new one as a news card: "We took Villeas", "We retook Villeas", "Dagoria took Villeas" (an
+  ally), "Dagoria retook Villeas", "Villeas was taken by Aidmir". The clock keeps running. Clicking the card
+  selects the province and slides the map so it sits in the middle of the view the panels leave uncovered. An
+  enemy retaking a province the player had occupied, and an occupation ending at a peace, make no card.

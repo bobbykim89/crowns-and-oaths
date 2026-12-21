@@ -28,7 +28,8 @@ teaches us things. Agreed 2026-12-01.
 | 15 | **War and interface** | Update 1, from the developer's play-testing notes: war support and capitulation, province value in a peace, integrating conquered provinces as cores, the war-points box, the peace dialog on the map, picking regiments to split, assigning commanders from the army, editing trade routes, province tabs, and news from abroad that doesn't stop the clock. Three PRs: 15a war support (built 2026-12-18); 15b integration (built 2026-12-18); 15c interface (built 2026-12-19). | [Update 1](20-update-1.md#project-15-war-and-interface) |
 | 16 | **Armies, navies and heritage** | Update 1: new units and faction rosters, mobilization at war, the galleon, ship repair with equipment, and each faction's heritage. Three PRs: 16a armies (built 2026-12-19); 16b navy (built 2026-12-19); 16c heritage (built 2026-12-19). Done. | [Update 1](20-update-1.md#project-16-armies-navies-and-heritage) |
 | 17 | **Economy** | Update 1: social classes with their own tax and needs, jobs that staff buildings, new buildings, mineral and population tuning, and the AI's valuation of it all. Three PRs: 17a classes and jobs (built 2026-12-20); 17b needs and new buildings (built 2026-12-20); 17c rebalance and the AI (built 2026-12-20). Done. | [Update 1](20-update-1.md#project-17-economy) |
-| 18 | **Art, sound and release** | Real art and music, polish, installers, and a Steam release if wanted, optionally with Steam Workshop for mods. Put off on 2026-12-17 until Update 1 is in. | [Tech and Workflow](18-tech-workflow.md) |
+| 18 | **Play-test revisions** | From the developer's play-testing: armies' and fleets' standing strength and units' stats, battle power on the panel, captured provinces as cards, Ongoing missions, the AI merging its small armies, neighbours settling unowned land, and a Federation held by answering its events. Three PRs: 18a interface (built 2026-12-21); 18b AI armies; 18c settling and the Federation. | [Phase 18 spec](../superpowers/specs/2026-12-21-phase-18-playtest-revisions-design.md) |
+| 19 | **Art, sound and release** | Real art and music, polish, installers, and a Steam release if wanted, optionally with Steam Workshop for mods. Put off on 2026-12-17 until Update 1 is in. | [Tech and Workflow](18-tech-workflow.md) |
 
 ```mermaid
 flowchart LR
@@ -50,7 +51,8 @@ flowchart LR
     P14 --> P15[15 War and interface]
     P15 --> P16[16 Armies, navies and heritage]
     P16 --> P17[17 Economy]
-    P17 --> P18[18 Art and release]
+    P17 --> P18[18 Play-test revisions]
+    P18 --> P19[19 Art and release]
 ```
 
 The game starts to feel like a game around Phase 9. Until Phase 13, other factions don't act on their own,
@@ -75,4 +77,4 @@ A phase is finished when all of these are true:
 - **The Kush Empire name:** needed by Phase 12's Kush unification.
 - **Calendar months:** real month names stand in until the developer names the Second Age's.
 - **Muberk's Patriarch's name:** needed by Muberk's Balance of Power.
-- **Music:** Phase 18.
+- **Music:** Phase 19.

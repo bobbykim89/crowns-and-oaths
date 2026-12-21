@@ -29,5 +29,6 @@ top shows only the entries that touch you.
 
 An entry that **names you** also comes as a notice that holds the clock. One that only **touches you**, naming
 your allies or defensive-pact partners or a country that borders you, comes as a **news card** at the lower
-right that closes by itself; click the card to open the World log. Everything else goes only to the log, so
+right that closes by itself; click the card to open the World log. A province taken by your side or from you
+comes as a card too (see [Sieges](wiki:sieges)); click it to show the province. Everything else goes only to the log, so
 the world's wars don't bury your own news. The log keeps the last **500** entries.
