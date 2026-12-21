@@ -482,6 +482,17 @@ export interface OpenTask {
   level?: number
 }
 
+/**
+ * A province taken that the player hears about as a side card, not a pop-up: `took` and `retook` by the
+ * player's side, `lost` from the player to an enemy. `by` is the country that took it.
+ */
+export interface Headline {
+  day: number
+  kind: 'took' | 'retook' | 'lost'
+  province: string
+  by: string
+}
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -510,6 +521,8 @@ export interface CountryState {
   manpowerPool: Fixed
   /** The player's events and results waiting, oldest first; other countries' never wait. */
   pending: readonly PendingEvent[]
+  /** The player's newest headlines (provinces taken), newest last; other countries' stay empty. */
+  headlines: readonly Headline[]
   modifiers: readonly Modifier[]
   /** `<event>` or `<event>@<province>` → the first day it may fire again. */
   cooldowns: Readonly<Record<string, number>>
@@ -644,6 +657,7 @@ export function startingCountries(
         manpower: 0,
         manpowerPool: 0,
         pending: [],
+        headlines: [],
         modifiers: [],
         cooldowns: {},
         spreads: [],

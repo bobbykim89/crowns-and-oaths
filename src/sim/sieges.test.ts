@@ -141,17 +141,76 @@ test('a besieger at war with the occupier but not the owner hands the province b
   expect(controllerOf(after, 'c')).toBe('south')
 })
 
-test('the player hears a siege won', () => {
-  const s = sieging(addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy']), 10)
-  const notices = s.countries.north!.pending.filter((p) => p.kind === 'notice')
-  expect(notices).toContainEqual(
-    expect.objectContaining({
-      notice: 'siegeWon',
-      country: 'north',
-      province: 'c',
-      occupied: true,
-    }),
-  )
+test("a siege the player's side wins adds a headline and no pop-up", () => {
+  const before = addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy'])
+  const s = sieging(before, 10)
+  expect(s.countries.north!.headlines.at(-1)).toEqual({
+    day: s.day,
+    kind: 'took',
+    province: 'c',
+    by: 'north',
+  })
+  expect(s.countries.north!.pending).toEqual(before.countries.north!.pending)
+})
+
+/** North (the player) and east at war with south, with no armies anywhere. */
+const withAlly = () => {
+  const r = withEast()
+  const s = withWar(onlyArmies(newGame(r, 1, 'north'), []), ['north', 'east'], ['south'])
+  return { r, s }
+}
+
+test("an ally's siege is the ally's headline, and retaking is 'retook'", () => {
+  const { r, s } = withAlly()
+  let took = addArmy(s, r, 'army-1', 'east', 'c', ['levy'])
+  for (let i = 0; i < 10; i++) took = siegeDay(took, r)
+  expect(took.countries.north!.headlines).toEqual([
+    { day: took.day, kind: 'took', province: 'c', by: 'east' },
+  ])
+  let retook = addArmy(withProvince(s, 'b', { occupier: 'south' }), r, 'army-1', 'east', 'b', [
+    'levy',
+  ])
+  for (let i = 0; i < 10; i++) retook = siegeDay(retook, r)
+  expect(retook.countries.north!.headlines).toEqual([
+    { day: retook.day, kind: 'retook', province: 'b', by: 'east' },
+  ])
+})
+
+test("an enemy taking the player's province is a 'lost' headline", () => {
+  const s = sieging(addArmy(atWar(), rules, 'army-1', 'south', 'b', ['levy']), 10)
+  expect(s.provinces.b!.occupier).toBe('south')
+  expect(s.countries.north!.headlines).toEqual([
+    { day: s.day, kind: 'lost', province: 'b', by: 'south' },
+  ])
+})
+
+test('two sieges won on one day add two headlines, and only the newest 20 are kept', () => {
+  let s = addArmy(atWar(), rules, 'army-1', 'north', 'c', ['levy'])
+  s = addArmy(s, rules, 'army-2', 'south', 'b', ['levy'])
+  const old = Array.from({ length: 19 }, (_, i) => ({
+    day: i,
+    kind: 'took' as const,
+    province: 'c',
+    by: 'north',
+  }))
+  s = { ...s, countries: { ...s.countries, north: { ...s.countries.north!, headlines: old } } }
+  const after = sieging(s, 10)
+  const kept = after.countries.north!.headlines
+  expect(kept).toHaveLength(20)
+  expect(kept[0]!.day).toBe(1)
+  expect(kept.slice(-2).map((h) => [h.kind, h.province])).toEqual([
+    ['lost', 'b'],
+    ['took', 'c'],
+  ])
+})
+
+test("another country's siege between strangers adds nothing", () => {
+  const r = withEast()
+  let s = withWar(onlyArmies(newGame(r, 1, 'north'), []), ['east'], ['south'])
+  s = addArmy(s, r, 'army-1', 'east', 'c', ['levy'])
+  for (let i = 0; i < 10; i++) s = siegeDay(s, r)
+  expect(s.provinces.c!.occupier).toBe('east')
+  expect(s.countries.north!.headlines).toEqual([])
 })
 
 test('an army marching through an enemy province neither besieges it nor holds off its own side', () => {

@@ -594,6 +594,12 @@ ui:
   # News cards: world news that touches the player without naming them.
   news:
     close: Close
+    # Headline cards: a province taken by the player's side, or from the player.
+    took: 'We took {province}'
+    retook: 'We retook {province}'
+    allyTook: '{country} took {province}'
+    allyRetook: '{country} retook {province}'
+    lost: '{province} was taken by {country}'
   log:
     warDeclared: '{attackers} declared war on {defenders}'
     peaceWon: '{winner} won the war on {loser}'
@@ -716,10 +722,6 @@ ui:
         other: '{count} ships'
       retreated: The beaten fleets fled to port.
       sunk: The beaten fleets were sunk.
-    siegeWon:
-      title: '{province} taken'
-      occupied: 'Our armies hold {province} until the peace.'
-      retaken: 'Our armies took back {province}.'
     shipFinished:
       title: '{ship} finished'
       text: 'A {ship} was launched at {province}.'

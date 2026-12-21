@@ -518,6 +518,11 @@ export const UI_TEXT = {
   noticeWorldTitle: 'ui.notice.world.title',
   // News cards: world news touching the player, at the lower right.
   newsClose: 'ui.news.close',
+  newsTook: 'ui.news.took',
+  newsRetook: 'ui.news.retook',
+  newsAllyTook: 'ui.news.allyTook',
+  newsAllyRetook: 'ui.news.allyRetook',
+  newsLost: 'ui.news.lost',
   // Questions another country puts to the player in a war.
   askCallTitle: 'ui.ask.callToArms.title',
   askCallBody: 'ui.ask.callToArms.body',
@@ -665,9 +670,6 @@ export const UI_TEXT = {
   noticeNavalBattleSunk: 'ui.notice.navalBattle.sunk',
   noticeContractEndingTitle: 'ui.notice.contractEnding.title',
   noticeContractEndingText: 'ui.notice.contractEnding.text',
-  noticeSiegeWonTitle: 'ui.notice.siegeWon.title',
-  noticeSiegeWonOccupied: 'ui.notice.siegeWon.occupied',
-  noticeSiegeWonRetaken: 'ui.notice.siegeWon.retaken',
   noticeShipFinishedTitle: 'ui.notice.shipFinished.title',
   noticeAdmiralGoneTitle: 'ui.notice.admiralGone.title',
   noticeAdmiralDied: 'ui.notice.admiralGone.died',

@@ -541,6 +541,17 @@ export function App({
     },
     [map],
   )
+  // A headline card's province: selected, and the map slides to it.
+  const [focus, setFocus] = useState<{ provinceId: number; seq: number } | null>(null)
+  const showProvince = useCallback(
+    (key: string) => {
+      const province = map.provinces.find((p) => p.key === key)
+      if (!province) return
+      dispatch({ type: 'select', provinceId: province.id })
+      setFocus((f) => ({ provinceId: province.id, seq: (f?.seq ?? 0) + 1 }))
+    },
+    [map],
+  )
   // Armies on the map: each counter at its province's centre (an army on a province this map lacks has none).
   const centres = useMemo(
     () => new Map(map.provinces.map((p) => [p.key, { x: p.center[0], y: p.center[1] }])),
@@ -847,6 +858,7 @@ export function App({
                 selectedProvinceId={state.selectedProvinceId}
                 inputBlocked={state.menuOpen || asking || cancelling !== null}
                 cover={mapCover}
+                focus={focus}
                 counters={counters}
                 path={path}
                 onAction={handleAction}
@@ -1136,6 +1148,7 @@ export function App({
                 onOpenLog={() => {
                   if (stateRef.current.openPanel !== 'worldLog') handleAction('panel.worldLog')
                 }}
+                onShowProvince={showProvince}
               />
             </main>
             <BottomBar state={state} regionalMeter={regionalMeter} onAction={handleAction} />

@@ -621,3 +621,17 @@ test('setBindings takes effect on the next key', () => {
   c.keyDown(k({ code: 'KeyK', key: 'k' }))
   expect(heard).toEqual(['panel.economy'])
 })
+
+test('focusOn slides a point to the middle of the uncovered view', () => {
+  const c = make(1)
+  c.setCover(400, 0, null)
+  for (let i = 0; i < 60; i++) c.update(1 / 30)
+  const p = { x: 2600, y: 1200 }
+  c.focusOn(p)
+  // Not there at once: it slides.
+  expect(Math.abs(worldToScreen(c.camera, p.x, p.y).x - 1000)).toBeGreaterThan(1)
+  for (let i = 0; i < 60; i++) c.update(1 / 30)
+  const at = worldToScreen(c.camera, p.x, p.y)
+  expect(Math.abs(at.x - (400 + view.width) / 2)).toBeLessThan(1)
+  expect(Math.abs(at.y - view.height / 2)).toBeLessThan(1)
+})

@@ -36,6 +36,9 @@ export interface MapPath {
   daysText: string
 }
 
+/** How long after a focus a change of cover (the province panel opening) centres on it again, in ms. */
+const FOCUS_COVER_MS = 1000
+
 export interface MapViewProps {
   /** Read once, when the map starts. */
   map: GameMap
@@ -67,6 +70,8 @@ export interface MapViewProps {
   inputBlocked: boolean
   /** How much of the view the open panels cover; the map can scroll out from under them. */
   cover: MapCover
+  /** Each new `seq` slides the map so the province's centre is in the middle of the uncovered view. */
+  focus: { provinceId: number; seq: number } | null
   /** Every action from the keyboard. */
   onAction: (action: ActionId) => void
   /** Every army's counter and every battle's marker, at its province's centre. */
@@ -103,7 +108,7 @@ export function MapView(props: MapViewProps) {
   const { mapMode, stability, relations, dominance, trade, selectedProvinceId, inputBlocked } =
     props
   const { legitimacy } = props
-  const { cover, picked, peace } = props
+  const { cover, picked, peace, focus } = props
   const { counters, path, owners, occupied } = props
   const hostRef = useRef<HTMLDivElement>(null)
   const { bindings } = usePlayerSettings().keys
@@ -118,6 +123,8 @@ export function MapView(props: MapViewProps) {
   const lastClick = useRef<Point | null>(null)
   /** The left cover the controller last heard. */
   const coverLeft = useRef(0)
+  /** The point last focused and when: a panel that opens just after it re-centres on it. */
+  const focused = useRef<{ point: Point; at: number } | null>(null)
 
   useEffect(() => {
     const host = hostRef.current
@@ -339,7 +346,19 @@ export function MapView(props: MapViewProps) {
     const reveal = cover.left > coverLeft.current ? lastClick.current : null
     coverLeft.current = cover.left
     controller.setCover(cover.left, cover.right, reveal)
+    // The province panel a focus opened has just covered part of the view: centre again on what's left.
+    const f = focused.current
+    if (f && performance.now() - f.at < FOCUS_COVER_MS) controller.focusOn(f.point)
   }, [cover])
+  useEffect(() => {
+    if (focus === null) return
+    const province = latest.current.map.provinces.find((p) => p.id === focus.provinceId)
+    if (!province) return
+    const point = { x: province.center[0], y: province.center[1] }
+    focused.current = { point, at: performance.now() }
+    lastClick.current = null
+    live.current?.controller.focusOn(point)
+  }, [focus])
 
   return <div ref={hostRef} className="map-view" />
 }

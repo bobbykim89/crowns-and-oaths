@@ -1,6 +1,7 @@
 import { holdActions, type ActionId, type KeyBindings } from '../data/key-bindings'
 import {
   centerOn,
+  clampCamera,
   panByScreen,
   resizeView,
   setCover,
@@ -229,6 +230,22 @@ export class InputController {
     this.cam = { ...target, centerX: from.x, centerY: from.y }
     const to = { x: target.centerX, y: target.centerY }
     this.slide = to.x === from.x && to.y === from.y ? null : { to, seconds: 0 }
+  }
+
+  /**
+   * Slides the camera over SLIDE_SECONDS so `point` (a world point) lands in the middle of the part of the
+   * view no panel covers, as near as the limits allow.
+   */
+  focusOn(point: Point): void {
+    const c = this.cam
+    const middle = (c.coverLeft + c.viewWidth - c.coverRight) / 2
+    const target = clampCamera({
+      ...c,
+      centerX: point.x + (c.viewWidth / 2 - middle) / c.zoom,
+      centerY: point.y,
+    })
+    const to = { x: target.centerX, y: target.centerY }
+    this.slide = to.x === c.centerX && to.y === c.centerY ? null : { to, seconds: 0 }
   }
 
   /** Advances held-key movement, held zoom and edge-scrolling by `dtSeconds`. */

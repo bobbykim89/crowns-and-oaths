@@ -5,7 +5,7 @@ import { REBELS, type Army } from './military'
 import { controllerOf } from './ownership'
 import { fortressIn, researchBonus } from './research'
 import { siegeCutStat } from './research-rules'
-import { notify } from './succession'
+import { headline } from './succession'
 import { atWar, onSameSide, sideIn, warBetween } from './war'
 
 // Occupation and sieges: an army standing in a province controlled by a country it is at war with, with no
@@ -68,7 +68,7 @@ export function siegeDay(state: GameState, rules: GameRules): GameState {
     provinces ??= { ...state.provinces }
     provinces[key] = here
   }
-  const taken: { province: string; country: string; occupied: boolean }[] = []
+  const taken: { province: string; country: string; owner: string | null; occupied: boolean }[] = []
   for (const p of rules.provinces) {
     const here = state.provinces[p.key]
     if (!here) continue
@@ -106,18 +106,21 @@ export function siegeDay(state: GameState, rules: GameRules): GameState {
         !atWar(state, country, here.owner))
     const occupier = retaken ? null : country
     set(p.key, { ...here, occupier, siege: null })
-    taken.push({ province: p.key, country, occupied: occupier !== null })
+    taken.push({ province: p.key, country, owner: here.owner, occupied: occupier !== null })
   }
   if (provinces) s = { ...s, provinces }
   const player = s.player
   for (const t of taken) {
-    if (player === null || !onSameSide(s, player, t.country)) continue
-    s = notify(s, {
-      notice: 'siegeWon',
-      country: player,
-      province: t.province,
-      occupied: t.occupied,
-    })
+    if (player === null) continue
+    if (onSameSide(s, player, t.country)) {
+      s = headline(s, {
+        kind: t.occupied ? 'took' : 'retook',
+        province: t.province,
+        by: t.country,
+      })
+    } else if (t.occupied && t.owner === player) {
+      s = headline(s, { kind: 'lost', province: t.province, by: t.country })
+    }
   }
   return s
 }
