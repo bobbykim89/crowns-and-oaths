@@ -1382,6 +1382,21 @@ test('every faction recruits its own roster', () => {
   }
 })
 
+test("Phase 17c's minerals and equipment: a mine adds 3, a workshop makes 3, heavy units need 15 and 25", () => {
+  const { rules } = content()
+  const of = (id: string) => rules.buildings.find((b) => b.id === id)!
+  expect(of('mine').effects.mineralsPerDay).toBe(fixed(3))
+  expect(of('workshop').effects.workshop).toEqual({
+    mineralsPerDay: fixed(5),
+    goodsPerDay: fixed(0.25),
+    equipmentPerDay: fixed(3),
+  })
+  // Units carry their class's equipment: Legionaries are heavy infantry, Imperial Knights heavy cavalry.
+  const unit = (id: string) => rules.military.units.find((u) => u.id === id)!
+  expect(unit('legionary').equipment).toBe(fixed(15))
+  expect(unit('imperial_knights').equipment).toBe(fixed(25))
+})
+
 test('units carry the class stats of the Units doc', () => {
   const { military } = content().rules
   const unit = (id: string) => military.units.find((u) => u.id === id)!
@@ -1400,14 +1415,14 @@ test('units carry the class stats of the Units doc', () => {
     attack: fixed(8),
     defense: fixed(8),
     gold: fixed(40),
-    equipment: fixed(10),
+    equipment: fixed(15),
     trainDays: 180,
   })
   expect(unit('imperial_knights')).toMatchObject({
     attack: fixed(10),
     defense: fixed(7),
     gold: fixed(60),
-    equipment: fixed(15),
+    equipment: fixed(25),
     trainDays: 240,
   })
   const base = (id: string, a: number, d: number, gold: number, upkeep: number) =>
