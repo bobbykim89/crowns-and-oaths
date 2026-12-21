@@ -1,4 +1,4 @@
-import { addBuilding, fitStaff, fullStaff } from './classes'
+import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
 import { neighboursOf, rivalThreat } from './ai-armies'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
@@ -202,14 +202,31 @@ export function projectValue(
   before?: ProvinceOutput,
   outlook: EconomyOutlook = economyOutlook(state, rules, country),
 ): Fixed {
-  const was = before ?? provinceOutput(state, rules, command.province)
-  const now = provinceOutput(built(state, rules, command), rules, command.province)
+  const key = command.province
+  const was = before ?? provinceOutput(state, rules, key)
+  const after = built(state, rules, command)
+  const now = provinceOutput(after, rules, key)
   let value = 30 * (dayWorth(rules, now, outlook) - dayWorth(rules, was, outlook))
   if (command.type !== 'build') return value
   const building = rules.buildings.find((b) => b.id === command.building)!
   const province = rules.provinces.find((p) => p.key === command.province)!
   const effects = effectsIn(state, rules, building, province)
   value -= building.upkeepPerMonth
+  if (effects.hiringBonus > 0) {
+    // A school: a month of its extra hiring, at the speed it gives against the speed without it.
+    const usual = hiringFactor(rules, state.provinces[key]!)
+    const faster = hiringFactor(rules, after.provinces[key]!)
+    if (faster !== usual) {
+      const hired = (factor: Fixed) => {
+        const t = {
+          ...after,
+          provinces: { ...after.provinces, [key]: hiredIn(after, rules, key, factor) },
+        }
+        return dayWorth(rules, provinceOutput(t, rules, key), outlook)
+      }
+      value += 30 * (hired(faster) - hired(usual))
+    }
+  }
   if (effects.growth > 0)
     value += 30 * mul(now.tax + now.corruption, effects.growth * rules.ai.economy.growthYears)
   if (effects.merchants > 0 && profileOf(rules, country).tradeMinded) {

@@ -8,11 +8,11 @@ import {
   wantedTaxLevel,
 } from './ai-economy'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { emptyLedger } from './economy-state'
+import { emptyLedger, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
-import { fixed, mul, percent } from './fixed'
-import { addBuilding, fitStaff, fullStaff } from './classes'
+import { fixed, mul, ONE, percent } from './fixed'
+import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
 import type { GameRules } from './game'
 import { classNeeds } from './needs'
 import { newGame, type GameState } from './game'
@@ -20,6 +20,7 @@ import { provinceOutput } from './province-output'
 import {
   addArmy,
   setStock,
+  testBuilding,
   testRules,
   withAdvisor,
   withBuildings,
@@ -117,7 +118,7 @@ function officeWithJobs(rules: GameRules): GameRules {
   }
 }
 
-/** `key`'s output a day at trade values, as the AI's valuation reads it with nothing short and no needs. */
+/** `key`'s output a day at trade values less its people's needs, as the AI values it with nothing short and no market. */
 function worth(t: GameState, key: string, r: GameRules = rules): number {
   const out = provinceOutput(t, r, key)
   const v = r.trade.values
@@ -129,7 +130,9 @@ function worth(t: GameState, key: string, r: GameRules = rules): number {
     mul(out.coal, v.coal) +
     mul(out.goods + out.workshop.goods, v.goods) +
     mul(out.workshop.equipment, v.equipment) +
-    mul(out.luxuries, v.luxuries)
+    mul(out.luxuries, v.luxuries) -
+    mul(out.goodsWanted, v.goods) -
+    mul(out.luxuriesWanted, v.luxuries)
   )
 }
 
@@ -211,6 +214,54 @@ test('an infirmary is worth growthYears of its growth on its province tax, more 
   expect(gain(s)).toBe(30 * mul(out.tax + out.corruption, percent(0.25) * 20))
   const bigger = withProvince(s, 'a', { population: 2 * s.provinces.a!.population })
   expect(gain(bigger)).toBeGreaterThan(gain(s))
+})
+
+/** The test world with a school (1,000 middle, its hiring bonus `bonus`) and the workshop's 5,000 middle jobs. */
+function withSchool(bonus: number): GameRules {
+  return {
+    ...rules,
+    buildings: [
+      ...rules.buildings.map((b) =>
+        b.id === 'workshop' ? { ...b, jobs: { ...b.jobs, middle: 5000 } } : b,
+      ),
+      testBuilding('school', { hiringBonus: bonus }, { middle: 1000 }),
+    ],
+  }
+}
+
+/** What a school is worth in province a of `s` over the same building without its hiring bonus. */
+function schoolGain(s: GameState): number {
+  const school: BuildCommand = { type: 'build', province: 'a', building: 'school' }
+  return (
+    projectValue(s, withSchool(ONE), 'north', school) -
+    projectValue(s, withSchool(0), 'north', school)
+  )
+}
+
+test('a school is worth a month of its extra hiring where jobs wait', () => {
+  const r = withSchool(ONE)
+  const s = withBuildings(game(), 'a', [...game().provinces.a!.buildings, 'workshop'])
+  const here = t0(s)
+  const built = withProvince(
+    s,
+    'a',
+    fitStaff(r, addBuilding(here, 'school', fullStaff(r, 'school', 0))),
+  )
+  const after = (factor: number) => withProvince(built, 'a', hiredIn(built, r, 'a', factor))
+  const faster = hiringFactor(r, t0(built))
+  const usual = hiringFactor(r, here)
+  expect(faster).toBe(usual + ONE)
+  expect(schoolGain(s)).toBe(30 * (worth(after(faster), 'a', r) - worth(after(usual), 'a', r)))
+  expect(schoolGain(s)).toBeGreaterThan(0)
+})
+
+test('a school where no jobs wait, or no serfs are free, adds nothing for its hiring', () => {
+  const r = withSchool(ONE)
+  const s = withBuildings(game(), 'a', [...game().provinces.a!.buildings, 'workshop'])
+  // The workshop full: no jobs wait.
+  expect(schoolGain(withProvince(s, 'a', fullyStaffed(r, t0(s))))).toBe(0)
+  // 1,031 people: 31 nobles, and the school's 1,000 staff take every serf.
+  expect(schoolGain(withProvince(s, 'a', { population: 1031 }))).toBe(0)
 })
 
 test('food counts foodShortWeight times while food is short', () => {

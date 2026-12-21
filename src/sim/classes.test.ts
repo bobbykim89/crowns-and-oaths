@@ -8,6 +8,7 @@ import {
   fitStaff,
   fullStaff,
   hireMonth,
+  hiredIn,
   removeBuilding,
   staffingOf,
   type Staff,
@@ -292,6 +293,12 @@ test("a school doubles its province's hiring", () => {
   const school = { ...office, id: 'school', effects: { ...office.effects, hiringBonus: ONE } }
   const r = { ...rules(), buildings: [...rules().buildings, school] }
   expect(hiring(100_000, 0, ['school', 'mine'], r).staff[1]).toEqual(staff({ lowWage: 5000 }))
+})
+
+test("hiredIn at a factor of 2 hires what a full school's province hires", () => {
+  const s = stateWith(province(100_000, 0, ['mine']))
+  expect(hiredIn(s, rules(), 'b', 2 * ONE).staff).toEqual([staff({ lowWage: 5000 })])
+  expect(hiredIn(s, rules(), 'b').staff).toEqual([staff({ lowWage: 2500 })])
 })
 
 test('a school speeds hiring in proportion to its own staff', () => {
