@@ -857,6 +857,27 @@ kbd {
   padding: 2px 0;
 }
 
+.army-regiment {
+  display: flex;
+  flex-direction: column;
+}
+
+.unit-stats {
+  font-size: 0.85em;
+}
+
+.strength-stat p {
+  margin: 4px 0 0;
+}
+
+.strength-lines,
+.power-lines {
+  margin: 0 0 4px;
+  padding-left: 12px;
+  list-style: none;
+  font-size: 0.85em;
+}
+
 .army-orders,
 .recruit-list {
   display: flex;

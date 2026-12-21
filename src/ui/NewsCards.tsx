@@ -2,7 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { formatGameDate } from '../data/localization'
 import { fromDayNumber, type GameState } from '../sim'
 import { useContent } from './content-context'
-import { newsEntries, tickCards, withNewCards, type NewsCard } from './news-cards'
+import {
+  headlineLine,
+  newHeadlines,
+  newsEntries,
+  tickCards,
+  withNewCards,
+  type NewsCard,
+  type NewsItem,
+} from './news-cards'
 import { UI_TEXT } from './text-keys'
 import type { FrameSource } from './use-game-clock'
 import { useDrag } from './use-drag'
@@ -12,18 +20,27 @@ interface NewsCardsProps {
   /** Newest first. */
   cards: readonly NewsCard[]
   game: GameState
-  /** The card was clicked: open the World log. */
+  /** A world-news card was clicked: open the World log. */
   onOpen: (id: number) => void
+  /** A headline card was clicked: show its province. */
+  onShowProvince: (id: number, province: string) => void
   onClose: (id: number) => void
   /** The pointer came over the stack (true) or left it (false): its cards wait meanwhile. */
   onHover: (over: boolean) => void
 }
 
 /**
- * News from abroad at the lower right: one card per entry, newest on top. The stack drags as one, from anywhere
+ * News from abroad and the player's headlines at the lower right: one card per item, newest on top. The stack drags as one, from anywhere
  * on it (a press that didn't drag still clicks), and stays where it was dragged, hidden while empty.
  */
-export function NewsCards({ cards, game, onOpen, onClose, onHover }: NewsCardsProps) {
+export function NewsCards({
+  cards,
+  game,
+  onOpen,
+  onShowProvince,
+  onClose,
+  onHover,
+}: NewsCardsProps) {
   const { text, rules } = useContent()
   const { offset, handle } = useDrag()
   return (
@@ -42,11 +59,19 @@ export function NewsCards({ cards, game, onOpen, onClose, onHover }: NewsCardsPr
           className="panel news-card"
           data-testid="news-card"
           role="button"
-          onClick={() => onOpen(card.id)}
+          onClick={() =>
+            card.item.kind === 'headline'
+              ? onShowProvince(card.id, card.item.headline.province)
+              : onOpen(card.id)
+          }
         >
           <div className="news-card-head">
             <span className="news-card-date">
-              {formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, card.entry.day))}
+              {formatGameDate(
+                text,
+                rules.calendar,
+                fromDayNumber(rules.calendar, dayOf(card.item)),
+              )}
             </span>
             <button
               type="button"
@@ -63,12 +88,18 @@ export function NewsCards({ cards, game, onOpen, onClose, onHover }: NewsCardsPr
               ×
             </button>
           </div>
-          <p className="news-card-line">{logLine(game, text, card.entry)}</p>
+          <p className="news-card-line">
+            {card.item.kind === 'headline'
+              ? headlineLine(game, text, card.item.headline)
+              : logLine(game, text, card.item.entry)}
+          </p>
         </div>
       ))}
     </section>
   )
 }
+
+const dayOf = (item: NewsItem) => (item.kind === 'log' ? item.entry.day : item.headline.day)
 
 interface NewsStackProps {
   game: GameState
@@ -76,29 +107,45 @@ interface NewsStackProps {
   frames: FrameSource
   /** Whether the cards' time runs: not while the player has paused or the game menu is open. */
   running: boolean
-  /** A card was clicked: show the World log. */
+  /** A world-news card was clicked: show the World log. */
   onOpenLog: () => void
+  /** A headline card was clicked: show its province. */
+  onShowProvince: (province: string) => void
 }
 
 /**
- * The news cards and their time: each entry new to the log that touches the player without naming them shows
- * for `CARD_SECONDS` of real time while `running` and the pointer is off the stack. The log the stack first
- * saw is never news, so a game started or loaded shows none. Its own state, so a tick redraws only the stack.
+ * The news cards and their time: each entry new to the log that touches the player without naming them, and
+ * each new headline of the player's, shows for `CARD_SECONDS` of real time while `running` and the pointer is
+ * off the stack. The log and headlines the stack first saw are never news, so a game started or loaded shows
+ * none. Its own state, so a tick redraws only the stack.
  */
-export function NewsStack({ game, frames, running, onOpenLog }: NewsStackProps) {
+export function NewsStack({ game, frames, running, onOpenLog, onShowProvince }: NewsStackProps) {
   const { rules } = useContent()
   const [cards, setCards] = useState<NewsCard[]>([])
   const [hover, setHover] = useState(false)
+  const headlines = (g: GameState) =>
+    g.player === null ? [] : (g.countries[g.player]?.headlines ?? [])
   const seen = useRef(game.log)
+  const seenHeadlines = useRef(headlines(game))
   const nextId = useRef(1)
   useEffect(() => {
-    if (game.log === seen.current) return
-    const entries = newsEntries(game, rules, seen.current)
+    const now = headlines(game)
+    if (game.log === seen.current && now === seenHeadlines.current) return
+    const items: NewsItem[] = [
+      ...(game.log === seen.current ? [] : newsEntries(game, rules, seen.current)).map((entry) => ({
+        kind: 'log' as const,
+        entry,
+      })),
+      ...(now === seenHeadlines.current ? [] : newHeadlines(game, seenHeadlines.current)).map(
+        (headline) => ({ kind: 'headline' as const, headline }),
+      ),
+    ]
     seen.current = game.log
-    if (entries.length === 0) return
+    seenHeadlines.current = now
+    if (items.length === 0) return
     const id = nextId.current
-    nextId.current += entries.length
-    setCards((c) => withNewCards(c, entries, id))
+    nextId.current += items.length
+    setCards((c) => withNewCards(c, items, id))
   }, [game, rules])
   // The last card gone from under the pointer leaves no stack to leave: the next one's time runs.
   useEffect(() => {
@@ -121,6 +168,10 @@ export function NewsStack({ game, frames, running, onOpenLog }: NewsStackProps) 
       onOpen={(id) => {
         close(id)
         onOpenLog()
+      }}
+      onShowProvince={(id, province) => {
+        close(id)
+        onShowProvince(province)
       }}
       onClose={close}
       onHover={setHover}

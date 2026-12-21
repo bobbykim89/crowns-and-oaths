@@ -2,7 +2,6 @@ import { CloseButton } from './CloseButton'
 import { useText } from './content-context'
 import { textProvinceName } from './event-view'
 import type { NavalBattleSideView, NavalBattleView } from './fleet-view'
-import { Tooltip } from './Tooltip'
 import { WikiLink } from './wiki-link'
 
 interface NavalBattlePanelProps {
@@ -85,15 +84,18 @@ function Side({
       <p>{side.admiralText}</p>
       {side.diceText !== null && <p>{side.diceText}</p>}
       {side.powerText !== null && (
-        <p>
-          <Tooltip
-            content={side.powerTooltip.map((line) => (
-              <div key={line}>{line}</div>
-            ))}
-          >
+        <>
+          <p>
             <span className="number">{side.powerText}</span>
-          </Tooltip>
-        </p>
+          </p>
+          {side.powerLines.length > 0 && (
+            <ul className="power-lines muted" data-testid="naval-power-lines">
+              {side.powerLines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
       <ul className="battle-armies">
         {side.fleets.map((f) => (

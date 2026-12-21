@@ -31,9 +31,16 @@ test('a card shows its news; clicking opens, × closes, hovering reports', () =>
   const onOpen = vi.fn()
   const onClose = vi.fn()
   const onHover = vi.fn()
-  const cards = withNewCards([], [entry], 7)
+  const cards = withNewCards([], [{ kind: 'log', entry }], 7)
   render(
-    <NewsCards cards={cards} game={game} onOpen={onOpen} onClose={onClose} onHover={onHover} />,
+    <NewsCards
+      cards={cards}
+      game={game}
+      onOpen={onOpen}
+      onShowProvince={() => {}}
+      onClose={onClose}
+      onHover={onHover}
+    />,
   )
   const card = screen.getByTestId('news-card')
   const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, entry.day))
@@ -56,8 +63,26 @@ test('a card shows its news; clicking opens, × closes, hovering reports', () =>
 })
 
 test('the stack drags as one and stays where it was dragged, hidden while empty', () => {
-  const props = { game, onOpen: () => {}, onClose: () => {}, onHover: () => {} }
-  const { rerender } = render(<NewsCards cards={withNewCards([], [entry, entry], 1)} {...props} />)
+  const props = {
+    game,
+    onOpen: () => {},
+    onShowProvince: () => {},
+    onClose: () => {},
+    onHover: () => {},
+  }
+  const { rerender } = render(
+    <NewsCards
+      cards={withNewCards(
+        [],
+        [
+          { kind: 'log', entry },
+          { kind: 'log', entry },
+        ],
+        1,
+      )}
+      {...props}
+    />,
+  )
   expect(screen.getAllByTestId('news-card')).toHaveLength(2)
   const stack = screen.getByTestId('news-cards')
   expect(stack.hidden).toBe(false)
@@ -67,6 +92,39 @@ test('the stack drags as one and stays where it was dragged, hidden while empty'
   expect(stack.style.translate).toBe('-50px -20px')
   rerender(<NewsCards cards={[]} {...props} />)
   expect(screen.getByTestId('news-cards').hidden).toBe(true)
-  rerender(<NewsCards cards={withNewCards([], [entry], 5)} {...props} />)
+  rerender(<NewsCards cards={withNewCards([], [{ kind: 'log', entry }], 5)} {...props} />)
   expect(screen.getByTestId('news-cards').style.translate).toBe('-50px -20px')
+})
+
+test('clicking a headline card shows its province; a world-news card opens the log', () => {
+  const onOpen = vi.fn()
+  const onShowProvince = vi.fn()
+  const cards = withNewCards(
+    [],
+    [
+      { kind: 'log', entry },
+      {
+        kind: 'headline',
+        headline: { day: game.day, kind: 'took', province: 'koskenmaa', by: 'seirone' },
+      },
+    ],
+    1,
+  )
+  render(
+    <NewsCards
+      cards={cards}
+      game={game}
+      onOpen={onOpen}
+      onShowProvince={onShowProvince}
+      onClose={() => {}}
+      onHover={() => {}}
+    />,
+  )
+  const [headline, news] = screen.getAllByTestId('news-card')
+  expect(headline!.textContent).toContain(`We took ${text.t('province.koskenmaa.name')}`)
+  fireEvent.click(headline!)
+  expect(onShowProvince).toHaveBeenCalledWith(2, 'koskenmaa')
+  expect(onOpen).not.toHaveBeenCalled()
+  fireEvent.click(news!)
+  expect(onOpen).toHaveBeenCalledWith(1)
 })

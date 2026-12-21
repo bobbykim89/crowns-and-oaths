@@ -47,8 +47,9 @@ then each army's total by its **archers** (on attack, up to 25%), its ruler's
 [traits](wiki:rulers-and-traits), its kingdom's Drill or Formations
 [research](wiki:military-research) (up to 25%) and any [food shortage](wiki:supply-and-attrition), and the side's total by
 its best [commander](wiki:commanders) (10% for each point of offense on attack, defense on defense) and the
-die. Hover a side's power in the battle panel to see each cause, and its morale lost today to see how much
-came from the enemy's power and how much from its artillery, battlemages and shock cavalry.
+die. Under a side's power the battle panel lists each cause; hover its morale lost today to see how much came
+from the enemy's power and how much from its artillery, battlemages and shock cavalry. An army's panel shows
+the same lines without the ground, the enemy and the die (see [Armies](wiki:armies)).
 
 Both sides lose **1.5% of their soldiers** a day, times the power ratio for the defender and divided by it for
 the attacker, the ratio held between 1/3 and 3: a close day costs both about the same, a lopsided one costs the
@@ -75,7 +76,7 @@ A notice tells you who won, what each side lost and what became of the loser.
 ## In war
 
 - A [fortress](wiki:buildings) gives its province's defenders **+20%** power, more with its controller's
-  Fortification, shown in the power tooltip, while their side controls it.
+  Fortification, shown in the side's power lines, while their side controls it.
 - When an army is annihilated in a war battle, each of your commanders with it has an even chance of being
   **captured** rather than killed. A peace can ransom them back (see [Peace](wiki:peace)).
 - Each war battle won gives your side [war points](wiki:war-points): +1, or +3 when every losing army was

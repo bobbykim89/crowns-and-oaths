@@ -15,7 +15,7 @@ import {
 } from './dynasty'
 import type { Sex } from './dynasty-rules'
 import type { ColonyResponse } from './faction-rules'
-import type { CountryState } from './economy-state'
+import type { CountryState, Headline } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { endBrokenMarriages } from './diplomacy-day'
@@ -112,7 +112,6 @@ export type Notice =
   /** A mercenary regiment's contract runs out on day `ends`, in army `army`. */
   | { notice: 'contractEnding'; country: string; unit: string; army: string; ends: number }
   /** The player's side took a province by siege; `occupied` is false when it was its own side's, retaken. */
-  | { notice: 'siegeWon'; country: string; province: string; occupied: boolean }
   /** An admiral of the player's gone of sickness or age, or killed or captured with a sunk fleet. */
   | {
       notice: 'admiralGone'
@@ -217,6 +216,19 @@ export function snapshot(
     age: ageOf(rules, person, day),
     role,
   }
+}
+
+/** How many of the player's headlines are kept. */
+export const HEADLINES_KEPT = 20
+
+/** `h` added to the player's headlines on today's date, the oldest dropped past HEADLINES_KEPT. */
+export function headline(state: GameState, h: Omit<Headline, 'day'>): GameState {
+  const player = state.player
+  if (player === null) return state
+  const here = state.countries[player]
+  if (!here) return state
+  const headlines = [...here.headlines, { day: state.day, ...h }].slice(-HEADLINES_KEPT)
+  return { ...state, countries: { ...state.countries, [player]: { ...here, headlines } } }
 }
 
 /**

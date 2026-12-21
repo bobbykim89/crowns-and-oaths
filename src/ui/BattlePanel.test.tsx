@@ -103,16 +103,33 @@ test('the battle panel shows both sides and links each army', () => {
   expect(closed()).toBe(1)
 })
 
-test('the power shows its causes in a tooltip', () => {
-  vi.useFakeTimers()
+test("each side lists its power's factors on the panel", () => {
   renderPanel()
-  fireEvent.pointerEnter(screen.getAllByText('Power 68.4')[0]!)
-  act(() => vi.advanceTimersByTime(300))
-  const tip = screen.getByTestId('tooltip')
-  expect(tip.textContent).toContain('Units 70')
-  expect(tip.textContent).toContain('Terrain -15%')
-  expect(tip.textContent).toContain('Dice ×1.15')
-  expect(tip.textContent).toContain('= 68.4')
+  const [attacker] = screen.getAllByTestId('battle-power-lines')
+  const lines = [...attacker!.querySelectorAll('li')].map((li) => li.textContent)
+  expect(lines).toEqual(['Units 70', 'Terrain -15%', 'Dice ×1.15', '= 68.4'])
+})
+
+test('before the first day no power lines show', () => {
+  const fresh = addBattle(
+    onlyArmies(
+      addArmy(newGame(content.rules, 1, 'leon'), content.rules, 'army-90', REBELS, 'leon', [
+        'rebels',
+      ]),
+      [mine, 'army-90'],
+    ),
+    [mine],
+    ['army-90'],
+  )
+  render(
+    <BattlePanel
+      view={battleView(fresh, content.rules, 'battle-1', content.text)!}
+      onSelectArmy={() => {}}
+      onSelectProvince={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  expect(screen.queryAllByTestId('battle-power-lines')).toEqual([])
 })
 
 test('the morale lost today shows its causes in a tooltip', () => {

@@ -269,3 +269,13 @@ test('the leader line opens the list and a row sends its command', () => {
   renderPanel(fleetsOf(game, 'leon')[0]!.id, state)
   expect(screen.queryByTestId('fleet-admiral')).toBeNull()
 })
+
+test("the fleet panel shows attack and defense with their lines, and each ship type's stats", () => {
+  renderPanel(fleet.id)
+  const view = fleetView(game, content.rules, fleet.id, content.text, 'seirone')!
+  const strength = screen.getByTestId('fleet-strength')
+  expect(strength.textContent).toContain(view.strength.attack.text)
+  expect(strength.textContent).toContain(view.strength.defense.text)
+  expect(strength.textContent).toContain(view.strength.attack.lines[0]!)
+  expect(screen.getByTestId('fleet-panel').textContent).toContain(view.ships[0]!.statsText)
+})

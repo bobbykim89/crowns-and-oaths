@@ -22,6 +22,9 @@ counter shows a siege bar under the morale bar. The province panel shows "Siege 
 
 The days start again from 0 if your side's armies leave or an enemy army arrives.
 
+When your side takes a province, or an enemy takes one of yours, a **card** says so at the lower right ("We
+took Hengara", "Hengara was taken by Aidmir"): the clock keeps running. Click the card to show the province.
+
 ## Occupied land
 
 An occupied province shows **stripes** in its occupier's color on the map, and its panel says "Occupied by

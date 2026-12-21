@@ -713,18 +713,6 @@ function noticePopup(
         }),
         options: ok(t(UI_TEXT.noticeOk)),
       }
-    case 'siegeWon': {
-      const province = textProvinceName(text)(notice.province)
-      return {
-        ...common,
-        province: notice.province,
-        title: t(UI_TEXT.noticeSiegeWonTitle, { province }),
-        body: t(notice.occupied ? UI_TEXT.noticeSiegeWonOccupied : UI_TEXT.noticeSiegeWonRetaken, {
-          province,
-        }),
-        options: ok(t(UI_TEXT.noticeOk)),
-      }
-    }
     case 'shipFinished': {
       const province = textProvinceName(text)(notice.province)
       const ship = t(shipNameKey(notice.ship))

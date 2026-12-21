@@ -7,7 +7,8 @@ keywords: naval battle, naval battles, sea battle, hull, sink, sunk, retreat, at
 
 A naval battle starts when fleets of two sides at [war](wiki:war) are in the same sea zone. Docked fleets never
 fight. A marker stands in the zone: hover it for where and which day it is, or click it to open the battle on the
-left, with each side's fleets, hull, morale, power and ships sunk.
+left, with each side's fleets, hull, morale, power and ships sunk. Under a side's power the panel lists each
+cause, as on land.
 
 It is fought a day at a time, as a land [battle](wiki:battles) is, with ships for regiments and **hull** for
 soldiers.

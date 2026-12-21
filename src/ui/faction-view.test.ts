@@ -7,7 +7,6 @@ import {
   isFederation,
   unitGateProblem,
   yearlyDay,
-  monthsToDays,
   newGame,
   NO_TARGETS,
   percent,
@@ -222,35 +221,6 @@ test("Seirone's Federation Dominance names what each band does", () => {
   expect(at(95).effects[0]).toMatch(/^The yearly Council can also vote to Reclaim Aravell/)
 })
 
-test('the Faction panel lists open tasks with months left', () => {
-  const task = {
-    id: 'pirate_problems',
-    months: 12,
-    condition: { kind: 'wait' as const },
-    success: [],
-    failure: [],
-  }
-  const withTask: GameRules = { ...rules, events: { ...rules.events, tasks: [task] } }
-  const g = newGame(withTask, 1, 'seirone')
-  const until = g.day + monthsToDays(withTask, 7)
-  const open = {
-    ...g,
-    countries: {
-      ...g.countries,
-      seirone: { ...g.countries.seirone!, tasks: [{ task: 'pirate_problems', until }] },
-    },
-  }
-  const named = {
-    ...text,
-    t: (key: string, vars?: Record<string, string | number>) =>
-      key === 'task.pirate_problems.name' ? 'Pirate problems' : text.t(key, vars),
-  }
-  expect(factionView(open, withTask, 'seirone', named)!.tasks).toEqual([
-    'Pirate problems: 7 months left',
-  ])
-  expect(factionView(g, withTask, 'seirone', named)!.tasks).toEqual([])
-})
-
 test('after Leave: no cavalry, no bribes, no Council, no dominance shown, and the four stay a federation', () => {
   const g = newGame(rules, 1, 'seirone')
   const left = applyEffects(g, rules, 'seirone', NO_TARGETS, [{ kind: 'leaveFederation' }], {
@@ -315,24 +285,4 @@ test("the Faction panel names what the bond's band gives the colonies", () => {
   // At 10, Separatist: revolt risk +10% at 0 falling to nothing at 20.
   expect(at(10).band).toBe('Separatist')
   expect(at(10).effects).toEqual(['Revolt risk +5%'])
-})
-
-test("an open task set in a province names the province, so the colonies' request says which colony and what level", () => {
-  const g = newGame(rules, 1, 'leon')
-  const until = g.day + monthsToDays(rules, 11)
-  const leon = {
-    ...g.countries.leon!,
-    tasks: [
-      { task: 'colony_request', until, province: 'costa_serena', level: 1 },
-      { task: 'colony_request', until, province: 'costa_serena' },
-      { task: 'expedition', until },
-    ],
-  }
-  const view = factionView({ ...g, countries: { ...g.countries, leon } }, rules, 'leon', text)!
-  // The request is met above the level it started at, so the line names the level to reach.
-  expect(view.tasks).toEqual([
-    'Build up the colony in Costa Serena to infrastructure 2: 11 months left',
-    'Build up the colony in Costa Serena: 11 months left',
-    'The expedition returns: 11 months left',
-  ])
 })

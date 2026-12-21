@@ -12,6 +12,13 @@ army's units, soldiers, morale, commander and what it's doing. Click the command
 to choose who leads it (see [Commanders](wiki:commanders)). Several armies in one province stand side by
 side. Armies are named Army 1, Army 2 and so on, by the lowest free number.
 
+## Strength
+
+The army's panel shows its **Attack** and **Defense**: what it brings to a [battle](wiki:battles) before the
+ground, the enemy and the die. Under each total are its lines, as a battle counts them: its regiments' stat ×
+their soldiers, then its heritage, archers, ruler's traits, research, faction and food shortage, and its own
+commander last. Each regiment row shows the unit's own stats: attack, defense, mobility and morale.
+
 ## Selecting and moving
 
 Left-click a counter to show its army in the panel on the left; other countries' armies can be read too, but

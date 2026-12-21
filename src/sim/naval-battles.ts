@@ -52,10 +52,70 @@ export function sideFleets(state: GameState, battle: NavalBattle, side: BattleSi
   return battle[side].fleets.flatMap((id) => state.navy.fleets[id] ?? [])
 }
 
+/** One fleet's sums: each modifier weighted by the strength it applies to, and its total before the admiral. */
+interface FleetSums {
+  ships: Fixed
+  terrain: Fixed
+  research: Fixed
+  morale: Fixed
+  inner: Fixed
+  ranged: Fixed
+}
+
 /**
- * A side's power today with `roll`, and why: each ship's stat × hull ÷ full hull × (1 + its country's attack
- * research for its type when attacking) × (1 + the zone's terrain + the morale penalty, never below 0); each fleet's sum × its range factor; the side's sum × its best
- * admiral's bonus × the die. The attacker uses attack, the defender defense.
+ * `fleet`'s sums for `stat`: each ship's stat × hull ÷ full hull × (1 + its country's attack research for its
+ * type when attacking) × (1 + `kind`'s terrain + `penalty`, never below 0); the fleet's sum × its range factor.
+ * Outside a battle `kind` is null and `penalty` 0.
+ */
+function fleetSums(
+  state: GameState,
+  rules: GameRules,
+  fleet: Fleet,
+  stat: 'attack' | 'defense',
+  kind: 'coastal' | 'deep' | null,
+  penalty: Fixed,
+): FleetSums {
+  let ships = 0
+  let terrainSum = 0
+  let researchSum = 0
+  let moraleSum = 0
+  let inner = 0
+  for (const ship of fleet.ships) {
+    const type = shipOf(rules, ship.type)
+    if (ship.hull <= 0) continue
+    const strength = mul(type[stat], ratio(ship.hull, type.hull))
+    const terrain = kind === null ? 0 : type.terrain[kind][stat]
+    // A ship's own attack bonus (the Galleon's gunpowder) joins research; pirates research nothing.
+    const research =
+      stat !== 'attack'
+        ? 0
+        : type.attackBonus +
+          (fleet.country === PIRATES
+            ? 0
+            : researchBonus(state, rules, fleet.country, shipAttackStat(ship.type)))
+    ships += strength
+    terrainSum += mul(strength, terrain)
+    researchSum += mul(strength, research)
+    moraleSum += mul(strength, penalty)
+    // Research multiplies the ship's attack; terrain and morale then work on the whole.
+    inner += mul(mul(strength, ONE + research), Math.max(0, ONE + terrain + penalty))
+  }
+  return {
+    ships,
+    terrain: terrainSum,
+    research: researchSum,
+    morale: moraleSum,
+    inner,
+    ranged: mulWide(inner, rangeFactor(rules, fleet)),
+  }
+}
+
+const weighted = (sum: Fixed, of: Fixed) => (of === 0 ? 0 : ratio(sum, of))
+
+/**
+ * A side's power today with `roll`, and why: each fleet's sums (see `fleetSums`) in the battle's zone at the
+ * side's morale; the side's sum × its best admiral's bonus × the die. The attacker uses attack, the defender
+ * defense.
  */
 export function navalSidePower(
   state: GameState,
@@ -75,50 +135,56 @@ export function navalSidePower(
     max += maxFleetMorale(rules, fleet)
   }
   const penalty = max === 0 ? 0 : -mul(b.moralePenalty, ONE - Math.min(ONE, ratio(morale, max)))
-  let ships = 0
-  let terrainSum = 0
-  let researchSum = 0
-  let moraleSum = 0
-  let inner = 0
-  let ranged = 0
+  const sums = fleets.map((fleet) => fleetSums(state, rules, fleet, stat, kind, penalty))
+  const sum = (key: keyof FleetSums) => sums.reduce((total, x) => total + x[key], 0)
   let admiral = ONE
-  for (const fleet of fleets) {
-    let fleetInner = 0
-    for (const ship of fleet.ships) {
-      const type = shipOf(rules, ship.type)
-      if (ship.hull <= 0) continue
-      const strength = mul(type[stat], ratio(ship.hull, type.hull))
-      const terrain = type.terrain[kind][stat]
-      // A ship's own attack bonus (the Galleon's gunpowder) joins research; pirates research nothing.
-      const research =
-        stat !== 'attack'
-          ? 0
-          : type.attackBonus +
-            (fleet.country === PIRATES
-              ? 0
-              : researchBonus(state, rules, fleet.country, shipAttackStat(ship.type)))
-      ships += strength
-      terrainSum += mul(strength, terrain)
-      researchSum += mul(strength, research)
-      moraleSum += mul(strength, penalty)
-      // Research multiplies the ship's attack; terrain and morale then work on the whole.
-      fleetInner += mul(mul(strength, ONE + research), Math.max(0, ONE + terrain + penalty))
-    }
-    inner += fleetInner
-    ranged += mulWide(fleetInner, rangeFactor(rules, fleet))
-    admiral = Math.max(admiral, admiralFactor(state, rules, fleet, stat))
-  }
+  for (const fleet of fleets) admiral = Math.max(admiral, admiralFactor(state, rules, fleet, stat))
+  const ships = sum('ships')
+  const inner = sum('inner')
+  const ranged = sum('ranged')
   const dice = b.dice[roll - 1] ?? ONE
-  const weighted = (sum: Fixed, of: Fixed) => (of === 0 ? 0 : ratio(sum, of))
   return {
     ships,
-    terrain: weighted(terrainSum, ships),
-    research: weighted(researchSum, ships),
-    morale: weighted(moraleSum, ships),
+    terrain: weighted(sum('terrain'), ships),
+    research: weighted(sum('research'), ships),
+    morale: weighted(sum('morale'), ships),
     admiral,
     range: inner === 0 ? ONE : ratio(ranged, inner),
     dice,
     total: mulWide(mulWide(ranged, admiral), dice),
+  }
+}
+
+/** A fleet's strength away from any battle, and why: what `navalSidePower` would give it alone, before the die. */
+export interface FleetPower {
+  /** Σ over ships of stat × hull ÷ full hull. */
+  ships: Fixed
+  /** Its ships' attack research (attacking only), weighted by their strength; none for pirates. */
+  research: Fixed
+  range: Fixed
+  /** Its own admiral's bonus, a multiplier. */
+  admiral: Fixed
+  total: Fixed
+}
+
+/**
+ * `fleet`'s attack or defense wherever it fights: its ships by their hull, attack research, its range factor,
+ * × its own admiral. A zone's terrain, morale and the die belong to a battle and are left out.
+ */
+export function fleetPower(
+  state: GameState,
+  rules: GameRules,
+  fleet: Fleet,
+  stat: 'attack' | 'defense',
+): FleetPower {
+  const s = fleetSums(state, rules, fleet, stat, null, 0)
+  const admiral = admiralFactor(state, rules, fleet, stat)
+  return {
+    ships: s.ships,
+    research: weighted(s.research, s.ships),
+    range: s.inner === 0 ? ONE : ratio(s.ranged, s.inner),
+    admiral,
+    total: mulWide(s.ranged, admiral),
   }
 }
 

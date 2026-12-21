@@ -14,6 +14,7 @@ import {
   type GameRules,
   type GameState,
   type PowerBreakdown,
+  type ArmyPower,
 } from '../sim'
 import { factionLineName } from './faction-text'
 import { textProvinceName } from './event-view'
@@ -43,7 +44,7 @@ export interface BattleSideView {
   /** "Power 84.2"; null before the first day. */
   powerText: string | null
   /** The power's causes, one per line: units, then each modifier that isn't 0, then the total. */
-  powerTooltip: string[]
+  powerLines: string[]
   /** Whether today's power carried a landing penalty: the power links the Landings article. */
   landing: boolean
   /** The side's best commander for the stat it uses, or "No commander". */
@@ -82,7 +83,7 @@ function sideName(game: GameState, text: Text, country: string | undefined): str
 }
 
 /** A side's power, cause by cause; `faction` names the player's faction line when the side has one. */
-function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] {
+function powerLines(text: Text, p: PowerBreakdown, faction: string): string[] {
   const { t } = text
   const lines = [t(UI_TEXT.battleCauseUnits, { value: trimmed(text, p.units, 1) })]
   const percents: [Fixed, (percent: string) => string][] = [
@@ -112,6 +113,29 @@ function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] 
   return lines
 }
 
+/**
+ * An army's standing attack or defense, factor by factor, in the battle lines' words: no terrain, foe or
+ * dice, its own commander last before the total.
+ */
+export function strengthLines(text: Text, s: ArmyPower, faction: string): string[] {
+  return powerLines(
+    text,
+    {
+      ...s,
+      terrain: 0,
+      matchups: 0,
+      morale: 0,
+      fortress: 0,
+      landing: 0,
+      dice: ONE,
+    },
+    faction,
+  )
+}
+
+/** The standing value shown beside a total: "46.8". */
+export const strengthValue = (text: Text, f: Fixed) => trimmed(text, f, 1)
+
 function moraleTooltip(text: Text, day: BattleDay): string[] {
   const { t } = text
   const lines = [
@@ -137,6 +161,29 @@ function bestCommander(game: GameState, battle: Battle, side: BattleSideId): Com
     if (found && (best === undefined || found[stat] > best[stat])) best = found
   }
   return best
+}
+
+/**
+ * What the side's faction line goes by: each of its countries' meters or faction ("Balance of Power"), once
+ * each; the rebels have none.
+ */
+function sideFactionName(
+  game: GameState,
+  rules: GameRules,
+  battle: Battle,
+  side: BattleSideId,
+  stat: string,
+  text: Text,
+): string {
+  const countries = new Set(
+    sideArmies(game, battle, side)
+      .map((a) => a.country)
+      .filter((c) => c !== REBELS),
+  )
+  const names = new Set(
+    [...countries].map((c) => factionLineName(rules, c, stat, text)).filter((n) => n !== ''),
+  )
+  return [...names].join(text.t(UI_TEXT.listSeparator))
 }
 
 function sideView(
@@ -183,21 +230,20 @@ function sideView(
       today === null
         ? null
         : t(UI_TEXT.battlePower, { power: trimmed(text, today.power.total, 1) }),
-    powerTooltip:
+    powerLines:
       today === null
         ? []
-        : powerTooltip(
+        : powerLines(
             text,
             today.power,
-            // Only the player's armies have a faction term.
-            game.player === null
-              ? ''
-              : factionLineName(
-                  rules,
-                  game.player,
-                  side === 'attacker' ? 'army.attack' : 'army.defense',
-                  text,
-                ),
+            sideFactionName(
+              game,
+              rules,
+              battle,
+              side,
+              side === 'attacker' ? 'army.attack' : 'army.defense',
+              text,
+            ),
           ),
     landing: today !== null && today.power.landing !== 0,
     commanderText: commander

@@ -93,8 +93,14 @@ test('justify a claim, declare war, occupy a province and take it in a peace', a
   await page.mouse.click(villeas.x, villeas.y, { button: 'right' })
   await expect(page.getByTestId('army-panel')).toContainText(/marching to Villeas/)
   await play()
-  await expect(popup).toContainText('Villeas taken', { timeout: 120_000 })
-  await page.getByTestId('event-option-ok').click()
+  // Taking it is a card at the side, not a pop-up: the clock keeps running.
+  const card = page.getByTestId('news-card').filter({ hasText: 'We took Villeas' })
+  await expect(card).toBeVisible({ timeout: 120_000 })
+  const date = await page.getByTestId('date').textContent()
+  await expect(page.getByTestId('date')).not.toHaveText(date!, { timeout: 10_000 })
+  // The card shows the province.
+  await card.click()
+  await expect(page.getByTestId('province-panel')).toContainText('Villeas')
   await pause()
 
   // Months of battles, done at once: the Military panel's Make peace opens.

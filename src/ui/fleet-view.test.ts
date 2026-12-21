@@ -139,7 +139,7 @@ test('the naval battle view shows each side with its hull lost and ships sunk', 
   })
   expect(view.defender).toMatchObject({ name: 'Leon', roleText: 'Defending', sunkText: 'Sunk 1' })
   expect(view.defender.lostText).toMatch(/^Lost [\d.]+ hull today, [\d.]+ in all$/)
-  expect(view.attacker.powerTooltip.at(-1)).toMatch(/^= [\d.]+$/)
+  expect(view.attacker.powerLines.at(-1)).toMatch(/^= [\d.]+$/)
   expect(navalBattleView(g, rules, 'naval-battle-9', text)).toBeNull()
 })
 
@@ -295,11 +295,11 @@ test('the naval power tooltip has a Research line', () => {
     rules,
     new Set(),
   )
-  const tooltip = navalBattleView(g, rules, 'naval-battle-1', text)!.attacker.powerTooltip
+  const tooltip = navalBattleView(g, rules, 'naval-battle-1', text)!.attacker.powerLines
   expect(tooltip.some((line) => /^Research \+\d+%$/.test(line))).toBe(true)
   const plain = navalBattleDay(battle(), rules, new Set())
   expect(
-    navalBattleView(plain, rules, 'naval-battle-1', text)!.attacker.powerTooltip.some((l) =>
+    navalBattleView(plain, rules, 'naval-battle-1', text)!.attacker.powerLines.some((l) =>
       l.startsWith('Research'),
     ),
   ).toBe(false)
@@ -355,4 +355,29 @@ test('an admiral whose fleet is in battle is greyed with the reason', () => {
   const g = withAdmirals(true)
   const admirals = fleetView(g, rules, ours(g).id, text, player)!.admirals!
   expect(admirals.map((a) => a.refusal)).toEqual([null, 'In battle', null])
+})
+
+test('a fleet shows its attack and defense with its admiral, and each ship type its stats', () => {
+  const g = start()
+  const fleet = ours(g)
+  const hired = {
+    ...g,
+    navy: {
+      ...g.navy,
+      admirals: {
+        ...g.navy.admirals,
+        [player]: [admiral('adm-x')],
+      },
+      fleets: { ...g.navy.fleets, [fleet.id]: { ...fleet, admiral: 'adm-x' } },
+    },
+  }
+  const view = fleetView(hired, rules, fleet.id, text, player)!
+  expect(view.strength.attack.lines).toContain('Admiral ×1.2')
+  expect(view.strength.attack.lines.at(-1)).toBe(
+    `= ${view.strength.attack.text.replace('Attack ', '')}`,
+  )
+  const caravel = rules.navy.ships.find((x) => x.id === 'caravel')!
+  expect(view.ships.find((x) => x.type === 'caravel')!.statsText).toBe(
+    `Attack ${caravel.attack / 1e6} · Defense ${caravel.defense / 1e6}`,
+  )
 })

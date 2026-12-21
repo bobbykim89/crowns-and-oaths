@@ -77,6 +77,7 @@ export function FactionSelect({ content, MapComponent, onPlay, onBack }: Faction
           highlightProvinceId={null}
           inputBlocked={false}
           cover={NO_COVER}
+          focus={null}
           onAction={none}
           counters={[]}
           path={null}

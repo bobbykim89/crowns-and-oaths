@@ -77,8 +77,16 @@ test('an army view shows where it is, where it goes and in how many days', () =>
   expect(idle.morale.share).toBe(1)
   expect(idle.commander).toBeNull()
   expect(idle.regiments).toEqual([
-    { text: 'Pikemen ×13', soldiersText: '13,000' },
-    { text: 'Knights of the Realm ×2', soldiersText: '2,000' },
+    {
+      text: 'Pikemen ×13',
+      soldiersText: '13,000',
+      statsText: 'Attack 5 · Defense 5 · Mobility 5 · Morale 2',
+    },
+    {
+      text: 'Knights of the Realm ×2',
+      soldiersText: '2,000',
+      statsText: 'Attack 9 · Defense 8 · Mobility 5 · Morale 3',
+    },
   ])
   expect(idle.upkeepText).toMatch(/^Upkeep [\d.]+ gold a month$/)
   expect(idle.supplyText).toMatch(/^Supply: 15 of \d+ regiments$/)
@@ -615,4 +623,49 @@ test("provinceArmies lists the armies there, the player's first", () => {
   expect(rows.map((r) => r.id)).toEqual([own.id, 'army-90', 'army-91'])
   expect(rows[0]).toEqual({ id: own.id, title: 'Army 1 of Leon', soldiersText: '15,000' })
   expect(provinceArmies(g, rules, 'nowhere', text, player)).toEqual([])
+})
+
+/** `g` with Leon's first army led by a new commander of `offense` and `defense`. */
+function led(g: GameState, offense: number, defense: number): GameState {
+  const hired = addCommander(g, player, 'cmd-x', offense, defense)
+  const army = first(hired)
+  const named = hired.military.commanders[player]!.map((c) => ({ ...c, given: 'mira' }))
+  return {
+    ...hired,
+    military: {
+      ...hired.military,
+      commanders: { ...hired.military.commanders, [player]: named },
+      armies: { ...hired.military.armies, [army.id]: { ...army, commander: 'cmd-x' } },
+    },
+  }
+}
+
+test('an army shows its attack and defense with each factor, its commander last', () => {
+  const g = led(start(), 3, 2)
+  const view = armyView(g, rules, first(g).id, text, player)!
+  const { attack, defense } = view.strength
+  // 13 Pikemen at 5 and 2 Knights of the Realm at 9.
+  expect(attack.lines[0]).toBe('Units 83')
+  expect(attack.lines).toContain('Commander ×1.3')
+  expect(defense.lines).toContain('Commander ×1.2')
+  // The total line is the shown value.
+  expect(attack.lines.at(-1)).toBe(`= ${attack.text.replace('Attack ', '')}`)
+  expect(defense.lines.at(-1)).toBe(`= ${defense.text.replace('Defense ', '')}`)
+  expect(attack.lines.at(-2)).toBe('Commander ×1.3')
+})
+
+test("without a commander the totals are the units' and no commander line shows", () => {
+  const g = start()
+  const { attack } = armyView(g, rules, first(g).id, text, player)!.strength
+  expect(attack.lines.some((l) => l.startsWith('Commander'))).toBe(false)
+  expect(attack.lines[0]).toBe('Units 83')
+})
+
+test("another country's army names its own faction's line", () => {
+  // Leon plays; Muberk's Balance of Power starts at 50, +5% attack and defense.
+  const g = start()
+  const muberk = armiesOf(g, 'muberk')[0]!
+  const view = armyView(g, rules, muberk.id, text, player)!
+  expect(view.strength.attack.lines).toContain('Balance of Power +5%')
+  expect(view.strength.attack.lines.every((l) => !l.startsWith(' '))).toBe(true)
 })

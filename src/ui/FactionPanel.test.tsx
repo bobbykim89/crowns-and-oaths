@@ -54,7 +54,6 @@ const balance: FactionView = {
       reasons: [],
     },
   ],
-  tasks: [],
   heritage: null,
 }
 
@@ -139,7 +138,6 @@ test('a regional meter lists each region with its value, change, band and causes
       },
     ],
     decisions: [],
-    tasks: [],
     heritage: null,
   })
   const aravell = screen.getByTestId('meter-region-aravell')
@@ -153,15 +151,10 @@ test('a regional meter lists each region with its value, change, band and causes
   expect(screen.queryByTestId('meter-region-note-midland')).toBeNull()
 })
 
-test('the Faction panel lists the open tasks', () => {
-  panel({ ...balance, tasks: ['Pirate problems: 7 months left'] })
-  expect(screen.getByTestId('faction-tasks').textContent).toContain('Tasks')
-  expect(screen.getByTestId('faction-tasks').textContent).toContain(
-    'Pirate problems: 7 months left',
-  )
-  // None open: no list.
+test('the Faction panel no longer lists tasks', () => {
   panel(balance)
-  expect(screen.getAllByTestId('faction-tasks')).toHaveLength(1)
+  expect(screen.queryByTestId('faction-tasks')).toBeNull()
+  expect(screen.getByTestId('faction-panel').textContent).not.toContain('Tasks')
 })
 
 test("the panel shows the country's heritage: its name, description and effects", () => {

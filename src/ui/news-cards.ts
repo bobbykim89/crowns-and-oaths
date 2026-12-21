@@ -1,23 +1,31 @@
+import type { Text } from '../data/localization'
 import {
   entryCountries,
   touchesPlayer,
   type GameRules,
   type GameState,
+  type Headline,
   type LogEntry,
 } from '../sim'
+import { countryName } from './country-name'
+import { textProvinceName } from './event-view'
+import { UI_TEXT } from './text-keys'
 
-// News cards: world news that touches the player without naming them (a neighbour's war, an ally's treaty)
-// shows at the lower right for a while instead of as a pop-up, and never holds the clock. Cards live in the
-// interface only: a save keeps none.
+// News cards: world news that touches the player without naming them (a neighbour's war, an ally's treaty),
+// and the player's headlines (provinces taken by their side or from them), show at the lower right for a
+// while instead of as a pop-up, and never hold the clock. Cards live in the interface only: a save keeps none.
 
 /** How long a card shows, in real seconds. */
 export const CARD_SECONDS = 10
 /** How many cards show at once; older ones close early to make room. */
 export const MAX_CARDS = 4
 
+/** What a card shows: an entry of the world log, or one of the player's headlines. */
+export type NewsItem = { kind: 'log'; entry: LogEntry } | { kind: 'headline'; headline: Headline }
+
 export interface NewsCard {
   id: number
-  entry: LogEntry
+  item: NewsItem
   /** Real seconds left before it closes. */
   left: number
 }
@@ -47,13 +55,43 @@ export function newsEntries(
   })
 }
 
-/** `entries` (oldest first) as cards on top of `cards`, newest first, at most `MAX_CARDS`; ids from `nextId`. */
+/**
+ * The player's headlines that weren't in `before` (the same objects: a headline already seen is never news
+ * again), oldest first.
+ */
+export function newHeadlines(game: GameState, before: readonly Headline[]): Headline[] {
+  const player = game.player
+  if (player === null) return []
+  const seen = new Set(before)
+  return (game.countries[player]?.headlines ?? []).filter((h) => !seen.has(h))
+}
+
+/**
+ * A headline's line: "We took Valdren", "Aidmir retook Valdren" (an ally), "Valdren was taken by Aidmir".
+ */
+export function headlineLine(game: GameState, text: Text, h: Headline): string {
+  const province = textProvinceName(text)(h.province)
+  const country = countryName(game, text, h.by)
+  if (h.kind === 'lost') return text.t(UI_TEXT.newsLost, { province, country })
+  const ours = h.by === game.player
+  const key =
+    h.kind === 'took'
+      ? ours
+        ? UI_TEXT.newsTook
+        : UI_TEXT.newsAllyTook
+      : ours
+        ? UI_TEXT.newsRetook
+        : UI_TEXT.newsAllyRetook
+  return text.t(key, { province, country })
+}
+
+/** `items` (oldest first) as cards on top of `cards`, newest first, at most `MAX_CARDS`; ids from `nextId`. */
 export function withNewCards(
   cards: readonly NewsCard[],
-  entries: readonly LogEntry[],
+  items: readonly NewsItem[],
   nextId: number,
 ): NewsCard[] {
-  const added = entries.map((entry, i) => ({ id: nextId + i, entry, left: CARD_SECONDS }))
+  const added = items.map((item, i) => ({ id: nextId + i, item, left: CARD_SECONDS }))
   return [...added.reverse(), ...cards].slice(0, MAX_CARDS)
 }
 
