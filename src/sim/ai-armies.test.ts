@@ -187,6 +187,22 @@ test('two idle armies of a country in one province merge', () => {
 
 const levies = (n: number) => Array.from({ length: n }, () => 'levy')
 
+test('idle armies beside each other merge even with a stronger enemy near', () => {
+  // North's two levies stand in a, its own; south's five knights wait in d, a step away.
+  let s = withWar(empty(), ['north'], ['south'])
+  s = addArmy(s, rules, 'army-1', 'north', 'a', ['levy'])
+  s = addArmy(s, rules, 'army-2', 'north', 'a', ['levy'])
+  s = addArmy(
+    s,
+    rules,
+    'army-3',
+    'south',
+    'd',
+    levies(5).map(() => 'knight'),
+  )
+  expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual({ type: 'mergeArmies', army: 'army-1' })
+})
+
 test('an idle army over the supply limit where it stands splits', () => {
   // a feeds 20 of north's regiments.
   const over = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(21))

@@ -242,9 +242,9 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
 }
 
 /**
- * The order `army` takes now, by the first rule that applies: retreat from a stronger enemy nearby (to a safe
- * province with supply to spare, if any); merge with idle armies of its country where it stands while the
- * merged army fits the supply there; fight rebels or an enemy in its own land it is at least
+ * The order `army` takes now, by the first rule that applies: merge with idle armies of its country where it
+ * stands while the merged army fits the supply there (even with an enemy near); retreat from a stronger enemy
+ * nearby (to a safe province with supply to spare, if any); fight rebels or an enemy in its own land it is at least
  * `attackRatio` times as strong as; retake its own occupied land, nearest first; besiege the most valuable
  * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; at
  * war with nothing to besiege by land, sail for an enemy shore (`landingOrder`); in peace, or at war with
@@ -256,8 +256,6 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
 export function armyOrder(state: GameState, rules: GameRules, army: Army): Command | null {
   if (army.retreating || inBattle(state, army.id) || landingOf(state, army.id)) return null
   const country = army.country
-  const fled = retreat(state, rules, army)
-  if (fled !== undefined) return fled
   const idle = army.path.length === 0
   const limit = supplyLimit(state, rules, country, army.province)
   const companions = Object.values(state.military.armies).filter(
@@ -285,6 +283,8 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
       ? besiege
       : (besiege = atWarNow ? siegeTarget(state, rules, army, reached(), claimed, threat) : null)
 
+  // Merging comes first: a small army beside its own under a stronger enemy's threat would otherwise hold
+  // where it stands (the retreat rule) and never merge.
   if (idle && companions.length > 0 && merged <= limit) {
     // It doesn't merge back into an army too big for the transports when it is bound for a landing.
     const all = [army, ...companions].flatMap((a) => a.regiments)
@@ -294,6 +294,8 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
       tooBig && target() === null && landingOrder(state, rules, army, reached()) !== undefined
     if (!sails) return { type: 'mergeArmies', army: army.id }
   }
+  const fled = retreat(state, rules, army)
+  if (fled !== undefined) return fled
   const beatable = own.filter((p) => {
     const theirs = threat.get(p) ?? 0
     return theirs > 0 && ours >= mulWide(rules.ai.attackRatio, theirs)
