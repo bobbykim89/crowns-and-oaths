@@ -178,7 +178,19 @@ A throwaway run of 20 all-AI years (seed 1) sampled the great factions' armies e
 
 - [ ] **Step 1: Run** `pnpm vitest run src/data/content/base-pack.test.ts` alone. Expected: PASS, the timing tests included.
 - [ ] **Step 2: Run** `pnpm test:soak`. Expected: PASS.
-- [ ] **Step 3: Compare** each faction's small-army share at years 10, 20 and 50 against the baseline: *(Task 1 Step 3 fills in the figures here)*.
+- [ ] **Step 3: Compare** each faction's small-army share at years 10, 20 and 50 against the baseline (master at 504ac3a, small/all armies averaged to each year):
+
+  | Seed | Year | Seirone | Aidmir | Leon | Mercia | Muberk |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | 1 | 10 | 0.1/1.1 (6%) | 1.0/10.0 (9%) | 1.6/5.9 (28%) | 0.0/1.0 (0%) | 3.2/8.9 (36%) |
+  | 1 | 20 | 0.1/1.2 (6%) | 0.9/9.6 (9%) | 1.0/4.8 (20%) | 0.0/1.1 (2%) | 2.0/7.6 (26%) |
+  | 1 | 50 | 0.2/1.4 (15%) | 1.7/14.7 (11%) | 0.6/3.6 (16%) | 0.5/1.6 (32%) | 1.7/9.0 (19%) |
+  | 2 | 10 | 0.0/1.0 (5%) | 2.1/11.6 (18%) | 1.0/5.7 (18%) | 0.0/1.0 (0%) | 2.3/8.1 (28%) |
+  | 2 | 20 | 0.2/1.0 (17%) | 1.3/12.8 (10%) | 0.6/4.0 (15%) | 0.5/1.5 (29%) | 1.8/9.1 (19%) |
+  | 2 | 50 | 0.2/1.0 (20%) | 0.9/16.8 (5%) | 0.5/2.2 (25%) | 2.3/3.6 (63%) | 2.5/10.3 (24%) |
+  | 3 | 10 | 0.2/1.3 (14%) | 2.2/14.4 (16%) | 0.8/5.4 (15%) | 0.1/0.8 (18%) | 3.9/9.7 (40%) |
+  | 3 | 20 | 0.1/1.7 (6%) | 1.6/14.7 (11%) | 0.5/4.2 (13%) | 0.1/0.9 (8%) | 2.0/7.9 (25%) |
+  | 3 | 50 | 0.1/1.4 (5%) | 0.9/17.5 (5%) | 0.4/2.9 (14%) | 0.0/1.0 (3%) | 1.0/7.2 (15%) |
   - **Expected:** the share falls for the factions that had small armies, and no faction rises by more than a few points.
   - **If a faction doesn't fall:** tune `gather.percent` (up to 35) or `gather.within` (up to 4) in `ai.json`, rerun, and ledger each value tried. Then update the content test's values to match.
 - [ ] **Step 4: Update the docs:**
