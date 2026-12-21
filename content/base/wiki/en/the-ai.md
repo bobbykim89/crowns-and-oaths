@@ -91,12 +91,16 @@ It improves its relationship with its friends when it isn't busy souring one.
 
 ## Armies
 
-Every few days each army picks the first of: retreat from a stronger enemy army nearby; fight rebels or an
-enemy army in its own land it clearly outmatches; retake its own occupied land; besiege the enemy's capital,
+Every few days each army picks the first of: merge with its country's armies beside it; retreat from a
+stronger enemy army nearby; fight rebels or an enemy army in its own land it clearly outmatches; retake its own
+occupied land; for a small army, join a bigger army of its own a few steps away; besiege the enemy's capital,
 then its most valuable land; in peace, stand on the border nearest its strongest rival. It keeps its armies
-within the [supply limit](wiki:supply-and-attrition): an army too big for its province splits, armies merge
-only while the province can feed them, and an army looks for a place with supply to spare. In peace it recruits
-only to match its strongest rival within reach by land; at war it recruits as it can. Either way its upkeep,
+within the [supply limit](wiki:supply-and-attrition): an army too big for its province splits when somewhere
+it can reach would feed the half that leaves, armies merge and gather only while the province can feed them
+(a small army joins its own beside it all the same, as it adds no one there), and an army looks for a place with
+supply to spare. It raises its recruits in the province nearest its largest army that can still feed them, so
+they join it instead of standing apart, and raises none its land can't feed. In peace it recruits only to
+match its strongest rival within reach by land; at war it recruits as it can. Either way its upkeep,
 commanders' pay included, stays under its share of its income, and it hires commanders for its largest armies
 when their pay fits in that share too.
 
