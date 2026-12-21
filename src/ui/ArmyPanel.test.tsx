@@ -246,3 +246,15 @@ test('the leader line opens the list and a row sends its command', () => {
   expect(screen.queryByTestId('army-leader')).toBeNull()
   expect(screen.getByTestId('army-panel').textContent).toContain('No commander')
 })
+
+test("the army panel shows attack and defense with their lines, and each unit's stats", () => {
+  renderPanel(army.id)
+  const view = armyView(game, content.rules, army.id, content.text, 'leon')!
+  const strength = screen.getByTestId('army-strength')
+  expect(strength.textContent).toContain(view.strength.attack.text)
+  expect(strength.textContent).toContain(view.strength.defense.text)
+  expect(strength.textContent).toContain('Units 83')
+  expect(screen.getByTestId('army-panel').textContent).toContain(
+    'Attack 5 · Defense 5 · Mobility 5 · Morale 2',
+  )
+})

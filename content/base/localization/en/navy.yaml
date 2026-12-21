@@ -82,6 +82,8 @@ ui:
       morale: 'Morale {value} / {max}'
       supplies: 'Supplies {left} of {days} days'
       ships: '{ship} ×{count} {hull}/{max}'
+      # A ship type's own stats under its row.
+      shipStats: 'Attack {attack} · Defense {defense}'
       upkeep: 'Upkeep {gold} gold, {food} food a month'
       noAdmiral: No admiral
       split: Split

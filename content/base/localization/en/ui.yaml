@@ -1131,6 +1131,11 @@ ui:
       tooltipMorale: 'Morale {morale}'
       commander: '{name}, {age} · Offense {offense} · Defense {defense}'
       regiments: '{unit} ×{count}'
+      # An army's or a fleet's standing attack and defense, with its lines below.
+      strengthAttack: 'Attack {value}'
+      strengthDefense: 'Defense {value}'
+      # A unit's own stats under its regiments' row.
+      regimentStats: 'Attack {attack} · Defense {defense} · Mobility {mobility} · Morale {morale}'
       upkeep: 'Upkeep {gold} gold a month'
       supply: 'Supply: {count} of {limit} regiments'
     days:
@@ -1181,6 +1186,7 @@ ui:
       morale: Morale
       commander: Commander
       noCommander: No commander
+      strength: Strength
       regiments: Regiments
       costs: Costs
       armies: Armies

@@ -2,6 +2,7 @@ import type { Text } from '../data/localization'
 import {
   ageOf,
   armiesOf,
+  armyPower,
   armySoldiers,
   armyUpkeep,
   battleOf,
@@ -22,6 +23,7 @@ import {
   supplyLimit,
   toNumber,
   trainingDays,
+  unitOf,
   type Army,
   type Commander,
   type Fixed,
@@ -35,7 +37,9 @@ import {
   onSameSide,
   siegeDays,
 } from '../sim'
+import { strengthLines, strengthValue } from './battle-view'
 import { refusalText, textProvinceName } from './event-view'
+import { factionLineName } from './faction-text'
 import { researchNotes, siegeResearchNotes } from './research-view'
 import { warSectionView, type WarSectionView } from './war-view'
 import {
@@ -73,6 +77,12 @@ export interface LeaderChoice {
   refusal: string | null
 }
 
+/** A standing total ("Attack 46.8") and the lines that make it. */
+export interface StrengthView {
+  text: string
+  lines: string[]
+}
+
 export interface ArmyView {
   id: string
   /** "Army 1 of Leon", or "Rebels in Koskenmaa" */
@@ -89,8 +99,13 @@ export interface ArmyView {
   soldiersText: string
   morale: { text: string; share: number }
   commander: { text: string; id: string } | null
-  /** Grouped by unit: "Pikemen ×4", "4,000". */
-  regiments: { text: string; soldiersText: string }[]
+  /**
+   * Its standing attack and defense with each factor (no terrain, foe or dice), its own commander last:
+   * "Attack 46.8" over "Units 83", "Archers +10%", …, "= 46.8".
+   */
+  strength: { attack: StrengthView; defense: StrengthView }
+  /** Grouped by unit: "Pikemen ×4", "4,000", "Attack 5 · Defense 5 · Mobility 5 · Morale 2". */
+  regiments: { text: string; soldiersText: string; statsText: string }[]
   /** The share done of the siege its side runs where it stands (0..1), or null. */
   siege: number | null
   /**
@@ -302,6 +317,42 @@ export function commanderText(text: Text, rules: GameRules, game: GameState, c: 
 const goldAMonth = (text: Text, f: Fixed) =>
   text.t(UI_TEXT.militaryUpkeep, { gold: oneDecimal(text, f) })
 
+/** A unit's own stats: "Attack 5 · Defense 5 · Mobility 5 · Morale 2". */
+function regimentStats(rules: GameRules, unit: string, text: Text): string {
+  const u = unitOf(rules, unit)
+  const n = (f: Fixed) => strengthValue(text, f)
+  return text.t(UI_TEXT.militaryRegimentStats, {
+    attack: n(u.attack),
+    defense: n(u.defense),
+    mobility: n(u.mobility),
+    morale: n(u.morale),
+  })
+}
+
+/** The army's standing `stat`; only the player's own armies carry a faction line. */
+function armyStrength(
+  game: GameState,
+  rules: GameRules,
+  army: Army,
+  stat: 'attack' | 'defense',
+  text: Text,
+): StrengthView {
+  const power = armyPower(game, rules, army, stat)
+  const faction =
+    game.player !== null && army.country === game.player
+      ? factionLineName(rules, game.player, `army.${stat}`, text)
+      : ''
+  return {
+    text: text.t(
+      stat === 'attack' ? UI_TEXT.militaryStrengthAttack : UI_TEXT.militaryStrengthDefense,
+      {
+        value: strengthValue(text, power.total),
+      },
+    ),
+    lines: strengthLines(text, power, faction),
+  }
+}
+
 /** The army's view, or null when it is gone. `player` is the country whose armies show buttons. */
 export function armyView(
   game: GameState,
@@ -352,9 +403,14 @@ export function armyView(
     commander: commander
       ? { id: commander.id, text: commanderText(text, rules, game, commander) }
       : null,
+    strength: {
+      attack: armyStrength(game, rules, army, 'attack', text),
+      defense: armyStrength(game, rules, army, 'defense', text),
+    },
     regiments: [...grouped].map(([unit, g]) => ({
       text: t(UI_TEXT.militaryRegiments, { unit: unitName(text, unit), count: g.count }),
       soldiersText: whole(text, g.soldiers),
+      statsText: regimentStats(rules, unit, text),
     })),
     siege: armySiege(game, rules, army)?.share ?? null,
     siegeNotes: siegeNotes(game, rules, army, text),

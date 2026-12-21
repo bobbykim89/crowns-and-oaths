@@ -14,6 +14,7 @@ import {
   type GameRules,
   type GameState,
   type PowerBreakdown,
+  type ArmyPower,
 } from '../sim'
 import { factionLineName } from './faction-text'
 import { textProvinceName } from './event-view'
@@ -111,6 +112,29 @@ function powerTooltip(text: Text, p: PowerBreakdown, faction: string): string[] 
   lines.push(t(UI_TEXT.battleCauseTotal, { value: trimmed(text, p.total, 1) }))
   return lines
 }
+
+/**
+ * An army's standing attack or defense, factor by factor, in the battle lines' words: no terrain, foe or
+ * dice, its own commander last before the total.
+ */
+export function strengthLines(text: Text, s: ArmyPower, faction: string): string[] {
+  return powerTooltip(
+    text,
+    {
+      ...s,
+      terrain: 0,
+      matchups: 0,
+      morale: 0,
+      fortress: 0,
+      landing: 0,
+      dice: ONE,
+    },
+    faction,
+  )
+}
+
+/** The standing value shown beside a total: "46.8". */
+export const strengthValue = (text: Text, f: Fixed) => trimmed(text, f, 1)
 
 function moraleTooltip(text: Text, day: BattleDay): string[] {
   const { t } = text

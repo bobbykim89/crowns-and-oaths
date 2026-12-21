@@ -6,6 +6,7 @@ import type { FleetView } from './fleet-view'
 import { GameButton } from './GameButton'
 import { LeaderList } from './LeaderList'
 import { SplitList } from './SplitList'
+import { StrengthSection } from './StrengthSection'
 import { UI_TEXT } from './text-keys'
 import { WikiLink } from './wiki-link'
 
@@ -119,6 +120,12 @@ export function FleetPanel({
           </p>
         )}
       </section>
+      <StrengthSection
+        attack={view.strength.attack}
+        defense={view.strength.defense}
+        article="naval-battles"
+        testId="fleet-strength"
+      />
       <section className="province-section">
         <h3>
           {t(UI_TEXT.navyShipsHeading)} <WikiLink article="ships" />
@@ -126,7 +133,10 @@ export function FleetPanel({
         <ul className="army-regiments">
           {view.ships.map((s) => (
             <li key={s.id}>
-              {s.text}
+              <div className="army-regiment">
+                <span>{s.text}</span>
+                <span className="muted unit-stats">{s.statsText}</span>
+              </div>
               {s.order && (
                 <>
                   {' '}

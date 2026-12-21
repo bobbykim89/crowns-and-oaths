@@ -356,3 +356,28 @@ test('an admiral whose fleet is in battle is greyed with the reason', () => {
   const admirals = fleetView(g, rules, ours(g).id, text, player)!.admirals!
   expect(admirals.map((a) => a.refusal)).toEqual([null, 'In battle', null])
 })
+
+test('a fleet shows its attack and defense with its admiral, and each ship type its stats', () => {
+  const g = start()
+  const fleet = ours(g)
+  const hired = {
+    ...g,
+    navy: {
+      ...g.navy,
+      admirals: {
+        ...g.navy.admirals,
+        [player]: [admiral('adm-x')],
+      },
+      fleets: { ...g.navy.fleets, [fleet.id]: { ...fleet, admiral: 'adm-x' } },
+    },
+  }
+  const view = fleetView(hired, rules, fleet.id, text, player)!
+  expect(view.strength.attack.lines).toContain('Admiral ×1.2')
+  expect(view.strength.attack.lines.at(-1)).toBe(
+    `= ${view.strength.attack.text.replace('Attack ', '')}`,
+  )
+  const caravel = rules.navy.ships.find((x) => x.id === 'caravel')!
+  expect(view.ships.find((x) => x.type === 'caravel')!.statsText).toBe(
+    `Attack ${caravel.attack / 1e6} · Defense ${caravel.defense / 1e6}`,
+  )
+})

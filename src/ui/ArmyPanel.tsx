@@ -6,6 +6,7 @@ import { GameButton } from './GameButton'
 import type { ArmyView } from './military-view'
 import { LeaderList } from './LeaderList'
 import { SplitList } from './SplitList'
+import { StrengthSection } from './StrengthSection'
 import { UI_TEXT } from './text-keys'
 import { WikiLink } from './wiki-link'
 
@@ -105,6 +106,12 @@ export function ArmyPanel({
           </p>
         )}
       </section>
+      <StrengthSection
+        attack={view.strength.attack}
+        defense={view.strength.defense}
+        article="battles"
+        testId="army-strength"
+      />
       <section className="province-section">
         <h3>
           {t(UI_TEXT.militaryRegimentsHeading)} <WikiLink article="units" />
@@ -112,7 +119,10 @@ export function ArmyPanel({
         <ul className="army-regiments">
           {view.regiments.map((r) => (
             <li key={r.text}>
-              <span>{r.text}</span>
+              <div className="army-regiment">
+                <span>{r.text}</span>
+                <span className="muted unit-stats">{r.statsText}</span>
+              </div>
               <span className="number">{r.soldiersText}</span>
             </li>
           ))}

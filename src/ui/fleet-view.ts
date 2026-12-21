@@ -3,6 +3,7 @@ import {
   commandRefusal,
   daysToSail,
   dominanceOf,
+  fleetPower,
   maxFleetMorale,
   mul,
   operationOf,
@@ -30,7 +31,7 @@ import {
   type ShipType,
 } from '../sim'
 import { refusalText, textProvinceName } from './event-view'
-import { commanderText, type LeaderChoice } from './military-view'
+import { commanderText, type LeaderChoice, type StrengthView } from './military-view'
 import { researchNotes } from './research-view'
 import {
   NAVY_DOING_RETREATING,
@@ -61,8 +62,19 @@ export interface FleetView {
   /** "Supplies 41 of 60 days" */
   supplies: string
   admiral: string | null
-  /** Grouped by type: "Caravel ×3 60/60", with its order for the player's own fleet. */
-  ships: readonly { type: ShipType; text: string; id: string; order: FleetShipOrder | null }[]
+  /** Its standing attack and defense with each factor (no terrain, morale or dice), its admiral last. */
+  strength: { attack: StrengthView; defense: StrengthView }
+  /**
+   * Grouped by type: "Caravel ×3 60/60" and the type's own "Attack 4 · Defense 3", with its order for the
+   * player's own fleet.
+   */
+  ships: readonly {
+    type: ShipType
+    text: string
+    statsText: string
+    id: string
+    order: FleetShipOrder | null
+  }[]
   /** "Upkeep -3.0 gold, -1.1 food a month" */
   costs: string
   /** The research in its upkeep: "Gunpowder Weapons: Warship upkeep +25%". */
@@ -429,6 +441,10 @@ export function fleetView(
           ),
           max: whole(text, of.length * shipOf(rules, type).hull),
         }),
+        statsText: t(UI_TEXT.fleetShipStats, {
+          attack: statNumber(text, shipOf(rules, type).attack),
+          defense: statNumber(text, shipOf(rules, type).defense),
+        }),
         order: own ? shipOrder(type, of) : null,
       },
     ]
@@ -436,8 +452,21 @@ export function fleetView(
   const admiral = admiralOf(game, fleet)
   const days = rules.navy.range.days
   const op = operationOf(game, id)
+  const strength = (stat: 'attack' | 'defense'): StrengthView => {
+    const power = fleetPower(game, rules, fleet, stat)
+    return {
+      text: t(
+        stat === 'attack' ? UI_TEXT.militaryStrengthAttack : UI_TEXT.militaryStrengthDefense,
+        {
+          value: trimmed(text, power.total, 1),
+        },
+      ),
+      lines: powerTooltip(text, { ...power, terrain: 0, morale: 0, dice: ONE }),
+    }
+  }
   return {
     id,
+    strength: { attack: strength('attack'), defense: strength('defense') },
     title: fleetTitle(game, text, fleet),
     where: whereText(game, rules, fleet, text),
     place: fleet.place,
@@ -633,6 +662,9 @@ export function fleetCounterViews(
     .map(counter)
   return [...others, ...battleCounters]
 }
+
+/** A ship's or unit's stat with as few decimals as it needs: "4", "2.5". */
+const statNumber = (text: Text, f: Fixed) => trimmed(text, f, 1)
 
 function powerTooltip(text: Text, p: NavalPower): string[] {
   const { t } = text
