@@ -258,13 +258,42 @@ test("an army no place can feed beside its country's other armies splits", () =>
   expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'splitArmy', army: 'army-2' })
 })
 
-test('an army stands only where it can march: cut off from room, it splits', () => {
-  // East holds b, so north's e (6 in winter) is cut off from a (20); eight regiments at e can only split.
+test('an army stands only where it can march: cut off from room, it stays whole', () => {
+  // East holds b, so north's e (6 in winter) is cut off from a (20). Eight regiments at e split only into halves
+  // that starve at e all the same: it stays whole.
   const r = withEast()
   let s = empty(r)
   s = { ...s, provinces: { ...s.provinces, b: { ...s.provinces.b!, owner: 'east' } } }
   s = addArmy(s, r, 'army-1', 'north', 'e', levies(8))
-  expect(armyOrder(s, r, army(s, 'army-1'))).toEqual({ type: 'splitArmy', army: 'army-1' })
+  expect(armyOrder(s, r, army(s, 'army-1'))).toBeNull()
+})
+
+test('a starving army splits only when a place it can reach feeds the half that leaves', () => {
+  // b (12) and e (6) are full with armies numbered before it: 22 regiments at a (20) have nowhere to send 11.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'b', levies(12))
+  s = addArmy(s, rules, 'army-2', 'north', 'e', levies(supplyLimit(s, rules, 'north', 'e')))
+  s = addArmy(s, rules, 'army-3', 'north', 'a', levies(22))
+  expect(armyOrder(s, rules, army(s, 'army-3'))).toBeNull()
+  // With b empty, its 12 feed the 11 that leave.
+  const room = { ...s, military: { ...s.military, armies: { ...s.military.armies } } }
+  delete room.military.armies['army-1']
+  expect(armyOrder(room, rules, army(room, 'army-3'))).toEqual({
+    type: 'splitArmy',
+    army: 'army-3',
+  })
+})
+
+test('a small army merges with its own beside it even over the supply limit, adding no regiment there', () => {
+  // a feeds 20: a levy beside 20 joins them; six (over a quarter of 20) look for room elsewhere instead.
+  let s = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
+  s = addArmy(s, rules, 'army-2', 'north', 'a', ['levy'])
+  expect(armyOrder(s, rules, army(s, 'army-2'))).toEqual({ type: 'mergeArmies', army: 'army-2' })
+  let six = addArmy(empty(), rules, 'army-1', 'north', 'a', levies(20))
+  six = addArmy(six, rules, 'army-2', 'north', 'a', levies(6))
+  expect(armyOrder(six, rules, army(six, 'army-2'))).not.toEqual({
+    type: 'mergeArmies',
+    army: 'army-2',
+  })
 })
 
 test('at war with nothing to besiege, an army stands where its country has supply to spare', () => {
@@ -347,6 +376,33 @@ test('the AI recruits in its own province nearest its largest army', () => {
   expect(where(addArmy(threatened, rules, 'army-1', 'north', 'd', levies(3)))).toBe('a')
   // With no army, at the capital.
   expect(where(threatened)).toBe('a')
+})
+
+test('the AI raises recruits only where supply feeds them', () => {
+  // North, rich and manned, is at war with south's ten knights in c, so it recruits.
+  const knights = Array.from({ length: 10 }, () => 'knight')
+  const rich = manned(
+    setStock(earning(empty(), 'north', 10), 'north', 'gold', fixed(1000)),
+    'north',
+  )
+  const threatened = addArmy(
+    withWar(rich, ['north'], ['south']),
+    rules,
+    'army-9',
+    'south',
+    'c',
+    knights,
+  )
+  const where = (s: GameState) =>
+    recruitMoves(s, rules, 'north').find((m) => m.type === 'recruit')?.province
+  const full = (p: string) => levies(supplyLimit(threatened, rules, 'north', p))
+  // Its largest army fills e: the recruit is raised a step away in b, where it is fed.
+  const s = addArmy(threatened, rules, 'army-1', 'north', 'e', full('e'))
+  expect(where(s)).toBe('b')
+  // With every province it holds full, it raises none.
+  let packed = addArmy(s, rules, 'army-2', 'north', 'b', full('b'))
+  packed = addArmy(packed, rules, 'army-3', 'north', 'a', full('a'))
+  expect(where(packed)).toBeUndefined()
 })
 
 test('in peace the AI recruits only while a rival it can reach by land is stronger', () => {

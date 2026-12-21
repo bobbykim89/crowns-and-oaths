@@ -243,15 +243,15 @@ function retreat(state: GameState, rules: GameRules, army: Army): Command | null
 
 /**
  * The order `army` takes now, by the first rule that applies: merge with idle armies of its country where it
- * stands while the merged army fits the supply there (even with an enemy near); retreat from a stronger enemy
+ * stands while the merged army fits the supply there, or, for a small army, past it (even with an enemy near); retreat from a stronger enemy
  * nearby (to a safe province with supply to spare, if any); fight rebels or an enemy in its own land it is at least
  * `attackRatio` times as strong as; retake its own occupied land, nearest first; besiege the most valuable
  * enemy province it can reach (capital first, then weight, then the nearest) not held by a stronger army; at
  * war with nothing to besiege by land, sail for an enemy shore (`landingOrder`); in peace, or at war with
  * neither, stand at its own province nearest its strongest rival, or at its
  * capital. Besieging and standing, it takes the best place whose supply feeds it beside the armies of its
- * country numbered before it; when none does and it doesn't fit where it stands idle, it splits, else it takes
- * the best place. Null: as it is.
+ * country numbered before it; when none does and it doesn't fit where it stands idle, it splits if a place it
+ * can reach feeds the half that leaves, else it takes the best place. Null: as it is.
  */
 export function armyOrder(state: GameState, rules: GameRules, army: Army): Command | null {
   if (army.retreating || inBattle(state, army.id) || landingOf(state, army.id)) return null
@@ -284,8 +284,10 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
       : (besiege = atWarNow ? siegeTarget(state, rules, army, reached(), claimed, threat) : null)
 
   // Merging comes first: a small army beside its own under a stronger enemy's threat would otherwise hold
-  // where it stands (the retreat rule) and never merge.
-  if (idle && companions.length > 0 && merged <= limit) {
+  // where it stands (the retreat rule) and never merge. A small army merges even past the supply limit: it adds
+  // no regiment to the province.
+  const small = army.regiments.length * 100 <= rules.ai.gather.percent * limit
+  if (idle && companions.length > 0 && (merged <= limit || small)) {
     // It doesn't merge back into an army too big for the transports when it is bound for a landing.
     const all = [army, ...companions].flatMap((a) => a.regiments)
     const tooBig =
@@ -313,11 +315,7 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   // A small army that runs no siege where it stands and holds no region down joins a bigger army of its own
   // nearby.
   const sieging = state.provinces[army.province]?.siege?.country === country
-  if (
-    !sieging &&
-    army.regiments.length * 100 <= rules.ai.gather.percent * limit &&
-    suppressionPlace(state, rules, army, reached, claimed) === null
-  ) {
+  if (!sieging && small && suppressionPlace(state, rules, army, reached, claimed) === null) {
     const to = gatherTarget(state, rules, army, reached())
     if (to !== null) return goTo(army, to)
   }
@@ -331,10 +329,20 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
   // With nothing to besiege, at peace or at war, it may hold a restless region down.
   const held = siege === null ? suppressionPlace(state, rules, army, reached, claimed) : null
   const place = siege ?? held ?? station(state, rules, army, reached(), claimed)
-  // Where no place it can reach feeds it and it doesn't fit where it stands, it splits.
+  // Where no place it can reach feeds it and it doesn't fit where it stands, it splits, so long as a place it can
+  // reach feeds the half that leaves: else both halves would starve where it stands.
   const starving =
     idle && army.regiments.length > 1 && !fitsIn(state, rules, army, claimed, army.province)
-  if ((place === null || !place.fed) && starving) return { type: 'splitArmy', army: army.id }
+  if ((place === null || !place.fed) && starving) {
+    const half = {
+      ...army,
+      regiments: army.regiments.slice(0, Math.floor(army.regiments.length / 2)),
+    }
+    const room = [...reached().keys()].some(
+      (p) => p !== army.province && fitsIn(state, rules, half, claimed, p),
+    )
+    if (room) return { type: 'splitArmy', army: army.id }
+  }
   return goTo(army, place?.key ?? null)
 }
 
@@ -558,9 +566,10 @@ export function incomeOf(state: GameState, country: string): Fixed {
 }
 
 /**
- * The province `country` recruits `unit` in: its own province nearest its largest army (most regiments, ties to
- * the lower number) that accepts it, so recruits join that army instead of standing apart; with no army, its
- * capital, else its own province nearest the capital that accepts it.
+ * The province `country` recruits `unit` in: of its own provinces that accept it and whose supply feeds its
+ * regiments standing and training there and the recruit, the one nearest its largest army (most regiments, ties
+ * to the lower number), so recruits join that army instead of standing apart; with no army, the one nearest its
+ * capital (the capital first). Null when none does: it raises no regiment its land can't feed.
  */
 function recruitProvince(state: GameState, rules: GameRules, country: string, unit: string) {
   const largest = Object.values(state.military.armies)
@@ -575,15 +584,19 @@ function recruitProvince(state: GameState, rules: GameRules, country: string, un
       null,
     )
   const capital = capitalOf(state, country)
-  if (largest === null) {
-    if (capital === null) return null
-    if (recruitProblem(state, rules, country, capital, unit) === null) return capital
-  }
+  if (largest === null && capital === null) return null
   const from = largest?.province ?? capital!
   const steps = stepsFrom(rules, from, () => true)
+  // Its regiments standing or training in each province: a recruit is raised only where supply feeds it too.
+  const standing = new Map<string, number>()
+  const add = (p: string, n: number) => standing.set(p, (standing.get(p) ?? 0) + n)
+  for (const a of Object.values(state.military.armies))
+    if (a.country === country) add(a.province, a.regiments.length)
+  for (const t of state.military.training) if (t.country === country) add(t.province, 1)
   const fits = ownedBy(state, rules, country)
     .map((p) => p.key)
     .filter((p) => recruitProblem(state, rules, country, p, unit) === null)
+    .filter((p) => (standing.get(p) ?? 0) + 1 <= supplyLimit(state, rules, country, p))
   return nearest(rules, steps, fits)
 }
 
