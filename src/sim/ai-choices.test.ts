@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { aiChoice, effectsScore } from './ai-choices'
 import type { EventTargets } from './economy-state'
 import type { Effect, GameEvent } from './event-rules'
-import { fixed, percent } from './fixed'
+import { fixed, mul, percent } from './fixed'
 import { applyCommand } from './commands'
 import { pairKey } from './diplomacy-rules'
 import { newGame, type GameState } from './game'
@@ -32,6 +32,23 @@ test('gold counts in months of tax, times the gold weight', () => {
   // The unit events and decisions price in; before the first month ends, a month at today's rate.
   expect(score([{ kind: 'gold', months: fixed(2) }])).toBeCloseTo(6)
   expect(score([{ kind: 'gold', months: fixed(-1) }])).toBeCloseTo(-3)
+})
+
+test('a building lost counts as its price, so the AI repairs one it can pay for', () => {
+  // An earthquake in south's capital: repair for half the office's gold, or lose it.
+  const at: EventTargets = { ...none, province: 'c', building: 'tax_office' }
+  const office = rules.buildings.find((b) => b.id === 'tax_office')!
+  const price = office.cost.gold + mul(office.cost.goods, rules.trade.values.goods)
+  const lose = effectsScore(s, rules, 'south', [{ kind: 'loseBuilding' }], at)
+  expect(lose).toBeCloseTo(effectsScore(s, rules, 'south', [{ kind: 'gold', amount: -price }], at))
+  const repair = effectsScore(
+    s,
+    rules,
+    'south',
+    [{ kind: 'gold', buildingShare: -percent(50) }],
+    at,
+  )
+  expect(repair).toBeGreaterThan(lose)
 })
 
 test("a gamble's outcomes count by their stated chances", () => {

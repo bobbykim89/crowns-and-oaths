@@ -91,6 +91,13 @@ function effectScore(
       return goldScore(state, rules, country, mul(effect.amount, rules.trade.values.goods))
     case 'equipment':
       return goldScore(state, rules, country, mul(effect.amount, rules.trade.values.equipment))
+    case 'loseBuilding': {
+      // What it would cost to build again: its gold, and its goods at their trade value.
+      const building = rules.buildings.find((b) => b.id === targets.building)
+      if (!building) return 0
+      const price = building.cost.gold + mul(building.cost.goods, rules.trade.values.goods)
+      return goldScore(state, rules, country, -price)
+    }
     case 'stability':
       return n(effect.points) * n(weights.stability)
     case 'modifier': {
