@@ -35,6 +35,14 @@ export function demolishRefusal(
   if (outsideEconomy(here)) return refuse('ui.build.occupied')
   // A stale order, after the list changed, names a building no longer at its place.
   if (here.buildings[command.index] !== command.building) return refuse('ui.demolish.gone')
+  // An event waiting on this building (an earthquake's repair or ruin) is answered first.
+  const waiting = state.countries[country]?.pending.some(
+    (p) =>
+      p.kind === 'event' &&
+      p.targets.province === command.province &&
+      p.targets.building === command.building,
+  )
+  if (waiting) return refuse('ui.demolish.eventWaiting')
   return null
 }
 

@@ -204,7 +204,9 @@ Built 2026-12-22 (the [Phase 18d spec](../superpowers/specs/2026-12-22-phase-18d
   building, so a stale order is refused). It is free and instant, even while paused: nothing is paid or refunded,
   and the slot frees at once. A construction under way is untouched.
 - Refused, as building is, outside the player's own province or in one in revolt or occupied; also when that place
-  no longer holds that building.
+  no longer holds that building, or while one of the player's waiting events names the building (an earthquake's
+  repair or ruin would otherwise act on a building that is gone). Demolishing a province's last shipyard cancels its
+  ship orders with a full refund, and its last military port its refits, as a change of owner does.
 - **Its workers move** to the open jobs of their own kind (low-wage, middle, elite) in the province's other buildings
   that work where they stand, oldest first; slaves take open low-wage jobs before free workers and stay slaves.
   Those left become serfs, and left-over slaves stay slaves without work. Population and slaves never change.

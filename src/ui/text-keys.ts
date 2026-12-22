@@ -700,6 +700,7 @@ export const UI_TEXT = {
   integrationPausedOccupied: 'ui.integration.pausedOccupied',
   integrationPausedRevolt: 'ui.integration.pausedRevolt',
   demolishGone: 'ui.demolish.gone',
+  demolishEventWaiting: 'ui.demolish.eventWaiting',
   demolishButton: 'ui.demolish.button',
   demolishConfirm: 'ui.demolish.confirm',
   demolishMoved: 'ui.demolish.moved',

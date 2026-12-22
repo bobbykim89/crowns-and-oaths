@@ -70,7 +70,8 @@ at once, so you can start a new building straight away.
 Its workers take the open jobs of their own kind in the province's other buildings, oldest building first:
 low-wage workers to low-wage jobs, middle to middle, elites to elites, with slaves first into low-wage work. Those
 who find no opening become serfs; slaves stay slaves, without work (see [Social classes](wiki:social-classes)).
-You can't demolish in a province in revolt or occupied, and the AI never demolishes.
+You can't demolish in a province in revolt or occupied, or a building an event is waiting on you to answer about,
+and the AI never demolishes.
 
 ## Raising infrastructure
 

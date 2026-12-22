@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { classesOf, demolition, type Staff } from './classes'
 import { applyCommand, commandRefusal, type Command } from './commands'
 import { newGame, type GameState } from './game'
+import { NO_TARGETS } from './decisions'
 import { setConstruction, setRevolt, withJobs, withStaffed } from './test-rules'
 
 // The test map: north (the player) holds a, its capital, and b; south holds c.
@@ -123,4 +124,26 @@ test('a construction under way is untouched', () => {
   if (!result.ok) throw new Error(result.refusal.reason)
   expect(result.state.provinces.a!.construction).toEqual(building)
   expect(staff(result.state, 'a')).toHaveLength(3)
+})
+
+test('a building a waiting event names cannot be demolished until it is answered', () => {
+  const s = middleCase()
+  const waiting = {
+    kind: 'event' as const,
+    instance: 'event-1',
+    event: 'earthquake',
+    day: s.day,
+    targets: { ...NO_TARGETS, province: 'a', building: 'tax_office' },
+  }
+  const asked: GameState = {
+    ...s,
+    countries: {
+      ...s.countries,
+      north: { ...s.countries.north!, pending: [...s.countries.north!.pending, waiting] },
+    },
+  }
+  const reason = (command: Command) => commandRefusal(asked, middleRules, 'north', command)?.reason
+  expect(reason(demolish('a', 1, 'tax_office'))).toBe('ui.demolish.eventWaiting')
+  // Its other buildings stay free to demolish.
+  expect(reason(demolish('a', 3, 'workshop'))).toBeUndefined()
 })

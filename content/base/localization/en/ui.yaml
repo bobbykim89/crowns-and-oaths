@@ -1374,6 +1374,7 @@ ui:
     canIntegrate: Can integrate now
   demolish:
     gone: That building is no longer there.
+    eventWaiting: An event about this building awaits your answer
     button: Demolish
     confirm: 'Demolish the {building} in {province}? It is free, and nothing is refunded.'
     moved: '{count} workers move to other jobs here'
