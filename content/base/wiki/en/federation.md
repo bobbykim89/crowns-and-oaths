@@ -33,12 +33,14 @@ and Federation Dominance falls by **5** for each member who refuses.
 ## The federation's events
 
 When you play Seirone, the members come to you for help: about once every **3 months**, on a roll of their own
-apart from the kingdom's other [events](wiki:events). The same request comes back at most every 3 months, or 6
-for one that sets a task, and only while the member who asks is still in.
+apart from the kingdom's other [events](wiki:events). The same request comes back at most every 3 months (6 for
+pirate problems, the serf rebellion and the overseas slave trade), never while the task it set is still open, and
+only while the member who asks is still in.
 
-Helping wins **+5** Federation Dominance at once and **+15** relation with the member who asked; refusing costs
-the same. Some help is also a [task](wiki:events): done in time, it wins another +5 and its reward; run out, it
-costs 5, so a failed task takes back what helping gave.
+Helping wins **+5** Federation Dominance at once; refusing costs 5 and **15** relation with the member who asked.
+Help paid on the spot also wins +15 relation at once. Help that is only a [task](wiki:events) wins the relation
+with the task: done in time, it wins another +5 Dominance, +15 relation and its reward; run out, it costs 5
+Dominance and 15 relation, so a failed task takes back what helping gave.
 
 Answering holds the Federation. Helping every member and meeting their tasks raises Federation Dominance year on
 year. Helping but failing the tasks holds it for some years before it slips. Refusing them all brings it below 30

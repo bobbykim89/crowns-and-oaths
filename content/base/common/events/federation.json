@@ -73,6 +73,11 @@
         {
           "kind": "federation",
           "country": "sarga"
+        },
+        {
+          "kind": "flag",
+          "id": "sarga_pirates",
+          "is": false
         }
       ],
       "default": "refuse",
@@ -84,6 +89,11 @@
               "kind": "meter",
               "meter": "federationDominance",
               "amount": 5
+            },
+            {
+              "kind": "flag",
+              "id": "sarga_pirates",
+              "set": true
             },
             {
               "kind": "task",
@@ -201,6 +211,11 @@
         {
           "kind": "months",
           "in": [12, 1, 2]
+        },
+        {
+          "kind": "flag",
+          "id": "dagoria_repays",
+          "is": false
         }
       ],
       "default": "refuse",
@@ -226,6 +241,11 @@
               "kind": "relation",
               "with": "dagoria",
               "amount": 15
+            },
+            {
+              "kind": "flag",
+              "id": "dagoria_repays",
+              "set": true
             },
             {
               "kind": "task",
@@ -264,6 +284,11 @@
         {
           "kind": "federation",
           "country": "white_mountain"
+        },
+        {
+          "kind": "flag",
+          "id": "serf_rebellion",
+          "is": false
         }
       ],
       "default": "refuse",
@@ -275,6 +300,11 @@
               "kind": "meter",
               "meter": "federationDominance",
               "amount": 5
+            },
+            {
+              "kind": "flag",
+              "id": "serf_rebellion",
+              "set": true
             },
             {
               "kind": "task",
@@ -317,6 +347,11 @@
         {
           "kind": "flag",
           "id": "slave_trade_banned"
+        },
+        {
+          "kind": "flag",
+          "id": "overseas_raid",
+          "is": false
         }
       ],
       "default": "refuse",
@@ -328,6 +363,11 @@
               "kind": "meter",
               "meter": "federationDominance",
               "amount": 5
+            },
+            {
+              "kind": "flag",
+              "id": "overseas_raid",
+              "set": true
             },
             {
               "kind": "task",

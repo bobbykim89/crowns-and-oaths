@@ -65,6 +65,8 @@ import { localCauses } from '../../sim/stability'
 import { classNeeds } from '../../sim/needs'
 import { projectValue } from '../../sim/ai-economy'
 import { readPackFiles } from '../../app/main/pack-reader'
+import { applyEffects } from '../../sim/event-effects'
+import { NO_TARGETS } from '../../sim/decisions'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
 import { researchPanelView } from '../../ui/research-view'
@@ -3986,5 +3988,37 @@ test("the Federation's six events roll on their own, every help counting at once
   }
   for (const id of ['federation_council', 'seirone_aravell_exiles']) {
     expect(events.events.find((e) => e.id === id)!.roll).toBeUndefined()
+  }
+})
+
+test("a Federation request that starts a task can't come back while that task is open", () => {
+  const { rules } = content()
+  const asks: Record<string, string> = {
+    federation_pirate_problems: 'sarga_pirates',
+    federation_harsh_winter: 'dagoria_repays',
+    federation_serf_rebellion: 'serf_rebellion',
+    federation_overseas_slave_trade: 'overseas_raid',
+  }
+  const start = newGame(rules, 1, 'seirone')
+  for (const [id, taskId] of Object.entries(asks)) {
+    const event = rules.events.events.find((e) => e.id === id)!
+    const task = rules.events.tasks.find((t) => t.id === taskId)!
+    const apply = (s: GameState, effects: typeof task.success) =>
+      applyEffects(s, rules, 'seirone', NO_TARGETS, effects, { from: 'event', id }).state
+    const held = (s: GameState) =>
+      event.conditions.map((c) => conditionHolds(s, rules, 'seirone', null, c))
+    const helped = apply(start, event.options.find((o) => o.id === 'help')!.effects)
+    expect(
+      helped.countries.seirone!.tasks.map((t) => t.task),
+      id,
+    ).toContain(taskId)
+    // Some condition that held before helping no longer does: the request waits on its task.
+    expect(
+      held(start).some((was, i) => was && !held(helped)[i]),
+      id,
+    ).toBe(true)
+    // Met or failed, the task's end lets it come again.
+    expect(held(apply(helped, task.success)), id).toEqual(held(start))
+    expect(held(apply(helped, task.failure)), id).toEqual(held(start))
   }
 })
