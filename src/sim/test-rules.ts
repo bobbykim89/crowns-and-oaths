@@ -1574,6 +1574,7 @@ export const TEST_AI_RULES: AiRules = {
   countries: { south: 'southern' },
   armyEveryDays: 5,
   retreatWithin: 2,
+  gather: { percent: 25, within: 3 },
   attackRatio: fixed(1.2),
   reserveMonths: 6,
   minStability: fixed(30),

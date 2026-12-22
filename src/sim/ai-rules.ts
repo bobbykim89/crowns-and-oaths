@@ -134,6 +134,11 @@ export interface AiRules {
   armyEveryDays: number
   /** An army retreats from a stronger enemy army this many provinces away or nearer. */
   retreatWithin: number
+  /**
+   * A small army (no more regiments than `percent`% of the supply limit where it stands) gathers to a bigger
+   * army of its country this many steps away or nearer.
+   */
+  gather: { percent: number; within: number }
   /** An army attacks an enemy army it is at least this times as strong as. */
   attackRatio: Fixed
   /** Months of its army's upkeep its gold must cover before it declares war. */

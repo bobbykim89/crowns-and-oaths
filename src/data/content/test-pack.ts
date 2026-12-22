@@ -1271,6 +1271,7 @@ export const TEST_AI = {
   world: { logEntries: 500 },
   armyEveryDays: 5,
   retreatWithin: 2,
+  gather: { percent: 25, within: 3 },
   attackRatio: 1.2,
   reserveMonths: 6,
   minStability: 30,
