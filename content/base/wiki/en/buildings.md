@@ -61,6 +61,17 @@ twentieth of its elite jobs. A building works in proportion to its jobs filled: 
 A **school** doubles its province's hiring once it's fully staffed, so new buildings there fill twice as fast. A
 half-staffed school speeds hiring by half; a new one helps only after it hires its own teachers.
 
+## Demolishing
+
+In your own province, **Demolish** beside a finished building tears it down. It asks first and says where the
+building's people go. Demolishing is free and instant, even while paused, and nothing is refunded. Its slot is free
+at once, so you can start a new building straight away.
+
+Its workers take the open jobs of their own kind in the province's other buildings, oldest building first:
+low-wage workers to low-wage jobs, middle to middle, elites to elites, with slaves first into low-wage work. Those
+who find no opening become serfs; slaves stay slaves, without work (see [Social classes](wiki:social-classes)).
+You can't demolish in a province in revolt or occupied, and the AI never demolishes.
+
 ## Raising infrastructure
 
 **Raise**, beside a province's infrastructure level, builds the next level. It costs 50 gold and 20 goods
