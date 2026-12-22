@@ -220,6 +220,8 @@ export function App({
     speed: state.speed,
     frames,
   })
+  const failureRef = useRef(failure)
+  failureRef.current = failure
   const player = game.player ?? startPlayer
   // An enemy that capitulated waits for the player's terms: the peace dialog stays open and the clock held.
   const owed = owedPeace(game)
@@ -441,6 +443,9 @@ export function App({
         if (action === 'menu.escape') setConfirming(null)
         return
       }
+      // The error that stopped the clock lets nothing behind it act, but Esc opens the game menu to save.
+      if (failureRef.current !== null && !stateRef.current.menuOpen && action !== 'menu.escape')
+        return
       if (action === 'mapMode.legitimacy' && !regionalMeter) return
       if (action === 'window.fullscreen' && !stateRef.current.menuOpen) windowApi.toggleFullscreen()
       // While an event waits the clock is held, and Space does nothing: only an answer starts it.
@@ -825,7 +830,7 @@ export function App({
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
           <div
             className="screen"
-            inert={state.menuOpen || asking || confirming !== null}
+            inert={state.menuOpen || asking || confirming !== null || failure !== null}
             data-tooltip-layer
           >
             <TopBar
@@ -861,7 +866,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || asking || confirming !== null}
+                inputBlocked={state.menuOpen || asking || confirming !== null || failure !== null}
                 cover={mapCover}
                 focus={focus}
                 counters={counters}

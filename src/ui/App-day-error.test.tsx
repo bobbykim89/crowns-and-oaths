@@ -113,3 +113,28 @@ test('a day that throws stops the clock and shows the error, and the game waits 
   advance(0.1)
   expect(date()).toBe('2 January 149')
 })
+
+test('while the error shows, nothing behind it acts but Esc for the game menu', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  const advance = renderApp()
+  press('speed.pause')
+  press('speed.set5')
+  broken.days = 1
+  advance(0.1)
+  const title = content.text.t('ui.dayError.title')
+  expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+  // Nothing behind it can be focused or clicked, and the map takes no input.
+  expect(screen.getByTestId('date').closest('[inert]')).not.toBeNull()
+  expect(mapProps.inputBlocked).toBe(true)
+  // Hotkeys don't reach the game behind it.
+  press('speed.set1')
+  expect(screen.getByTestId('speed-display').textContent).toBe('x5')
+  press('panel.government')
+  expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+  // Esc opens the game menu, where the game can be saved; the error waits behind it.
+  press('menu.escape')
+  expect(screen.getByRole('dialog', { name: 'Game menu' })).toBeTruthy()
+  expect(screen.queryByRole('dialog', { name: title })).toBeNull()
+  press('menu.escape')
+  expect(screen.getByRole('dialog', { name: title })).toBeTruthy()
+})
