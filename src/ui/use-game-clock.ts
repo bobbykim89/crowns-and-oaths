@@ -24,10 +24,14 @@ export const animationFrames: FrameSource = (onFrame) => {
   let last: number | null = null
   const restart = () => (last = null)
   document.addEventListener('visibilitychange', restart)
+  // The next frame is booked even when this one throws, so one broken frame can't stop the loop for good.
   let id = requestAnimationFrame(function frame(now) {
-    onFrame(last === null ? 0 : (now - last) / 1000)
-    last = now
-    id = requestAnimationFrame(frame)
+    try {
+      onFrame(last === null ? 0 : (now - last) / 1000)
+    } finally {
+      last = now
+      id = requestAnimationFrame(frame)
+    }
   })
   return () => {
     cancelAnimationFrame(id)
@@ -64,6 +68,10 @@ export interface GameClockControls extends ClockView {
   apply(country: string, command: Command): CommandResult
   /** Replaces the game with `edit` of it and shows the result. Only the e2e hook uses it. */
   transform(edit: (state: GameState) => GameState): void
+  /** The error a day threw, or null. While set, no day runs. */
+  failure: Error | null
+  /** Lets days run again once the player has seen the failure. */
+  dismissFailure(): void
 }
 
 /**
@@ -92,13 +100,31 @@ export function useGameClock({
   live.current = { running, speed }
   const [game, setGame] = useState(() => clockRef.current!.state)
 
+  // A day that threw: the clock stops there until the player has seen it, so the day isn't tried again on
+  // every frame behind the message.
+  const [failure, setFailure] = useState<Error | null>(null)
+  const failed = useRef(false)
+
   useEffect(() => {
     const clock = clockRef.current!
     // One subscription per mount; the cleanup ends it, so StrictMode's remount can't leave two running.
     return frames((seconds) => {
-      if (clock.tick(seconds, live.current.running, live.current.speed) > 0) setGame(clock.state)
+      if (failed.current) return
+      try {
+        if (clock.tick(seconds, live.current.running, live.current.speed) > 0) setGame(clock.state)
+      } catch (error) {
+        failed.current = true
+        console.error(error)
+        // The days of this frame that did run still show.
+        setGame(clock.state)
+        setFailure(error instanceof Error ? error : new Error(String(error)))
+      }
     })
   }, [frames])
+  const dismissFailure = useCallback(() => {
+    failed.current = false
+    setFailure(null)
+  }, [])
 
   const apply = useCallback((country: string, command: Command) => {
     const clock = clockRef.current!
@@ -113,7 +139,7 @@ export function useGameClock({
   }, [])
   // The date follows the text at once, so a language changed mid-game shows on the next render, not the next day.
   const date = formatGameDate(text, rules.calendar, currentDate(game, rules))
-  return { date, game, apply, transform }
+  return { date, game, apply, transform, failure, dismissFailure }
 }
 
 /** Whether the page is visible: not minimised, and not switched away from on the desktop. */

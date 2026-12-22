@@ -61,3 +61,15 @@ test('time spent hidden is never reported when the page comes back', () => {
   stop()
   expect(seen.map((s) => Math.round(s * 1000))).toEqual([0, 0, 16])
 })
+
+test('a frame that throws does not end the loop', () => {
+  const seen: number[] = []
+  const stop = animationFrames((s) => {
+    seen.push(s)
+    if (seen.length === 1) throw new Error('a broken day')
+  })
+  expect(() => frameAt(1000)).toThrow('a broken day')
+  frameAt(1016)
+  stop()
+  expect(seen.map((s) => Math.round(s * 1000))).toEqual([0, 16])
+})

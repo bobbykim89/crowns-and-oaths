@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
-import { advanceDay, fireEvent, newGame, type GameState } from '../../sim'
+import { advanceDay, fireEvent, headline, newGame, type GameState } from '../../sim'
 import {
   decodeSave,
   encodeState,
@@ -95,4 +95,26 @@ test('a damaged header or state is reported, not thrown', () => {
   expect(decodeSave(header, '[]', stamp)).toEqual(damaged)
   // The state's player must be the header's country.
   expect(decodeSave({ ...header, country: 'leon' }, encodeState(game), stamp)).toEqual(damaged)
+  // A country that isn't an object.
+  for (const country of [null, 3, 'leon']) {
+    const broken = JSON.stringify({ ...game, countries: { ...game.countries, aidmir: country } })
+    expect(decodeSave(header, broken, stamp)).toEqual(damaged)
+  }
+})
+
+test('a save from before headlines (Phase 18a) loads with none, and the next taken province is headlined', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const countries = Object.fromEntries(
+    Object.entries(game.countries).map(([id, c]) => {
+      const older: Partial<typeof c> = { ...c }
+      delete older.headlines
+      return [id, older]
+    }),
+  )
+  const header = newSaveHeader(game, stamp, 'manual', 'An old save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  for (const c of Object.values(loaded.game.countries)) expect(c.headlines).toEqual([])
+  const taken = headline(loaded.game, { kind: 'took', province: 'koskenmaa', by: 'seirone' })
+  expect(taken.countries.seirone!.headlines).toHaveLength(1)
 })

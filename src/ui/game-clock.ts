@@ -72,7 +72,13 @@ export class GameClock {
     const due = Math.floor(this.pendingDays + EPSILON)
     let days = 0
     while (days < due) {
-      this.current = advanceDay(this.current, this.rules)
+      try {
+        this.current = advanceDay(this.current, this.rules)
+      } catch (error) {
+        // A day that throws loses the rest of the frame, so trying again later runs one day, not a backlog.
+        this.pendingDays = 0
+        throw error
+      }
       days++
       if (this.held) {
         this.pendingDays = 0

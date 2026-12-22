@@ -1385,6 +1385,11 @@ ui:
     separator: '; '
     'yes': Demolish
     'no': Keep it
+  # Shown when a day of the game fails to run (a bug): the game stops there, paused, and can still be saved.
+  dayError:
+    title: The game stopped on an error
+    help: 'A day could not be run, so time is paused. Save your game, and report the error below.'
+    close: Close
   integration:
     notCore: Not a core
     tax: 'Tax {percent}%'

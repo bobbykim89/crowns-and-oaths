@@ -60,7 +60,8 @@ const stateSchema = z
   .object({
     day: z.number().int(),
     player: z.string(),
-    countries: z.record(z.string(), z.unknown()),
+    // Objects, so filling in fields added since (withFieldsAdded) can read them.
+    countries: z.record(z.string(), z.object({}).passthrough()),
     records: z.record(z.string(), z.unknown()),
     campaign: z.object({}).passthrough(),
   })
@@ -126,5 +127,21 @@ export function decodeSave(
   }
   const checked = stateSchema.safeParse(parsed)
   if (!checked.success || checked.data.player !== readHeader(header)!.country) return damaged
-  return { ok: true, game: parsed as GameState }
+  return { ok: true, game: withFieldsAdded(parsed as GameState) }
+}
+
+/**
+ * `game` with the fields added since it was saved filled in empty. Only dev builds load saves from another
+ * build (they all stamp "test"), so this is what keeps a play-test's saves playing across phases.
+ */
+function withFieldsAdded(game: GameState): GameState {
+  // Phase 18a gave every country its headlines (provinces taken); a day that takes one fails without them.
+  if (Object.values(game.countries).every((c) => Array.isArray(c.headlines))) return game
+  const countries = Object.fromEntries(
+    Object.entries(game.countries).map(([id, c]) => [
+      id,
+      Array.isArray(c.headlines) ? c : { ...c, headlines: [] },
+    ]),
+  )
+  return { ...game, countries }
 }

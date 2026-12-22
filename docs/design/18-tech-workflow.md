@@ -140,7 +140,13 @@ decodes its state. Each renderer build is stamped with the game version from `pa
 first 12 characters of the git commit in production builds (or `CROWNS_BUILD_ID` when set), and `test` in
 development, test and e2e builds. A save records both and the base pack's version, and loads only in a game that
 matches all three. e2e launches point the user-data folder at a new temporary folder through
-`CROWNS_USER_DATA_DIR`.
+`CROWNS_USER_DATA_DIR`. Because development builds all stamp `test`, a play-test's saves load across phases, so
+loading fills in empty any field added to the state since the save was made (so far, each country's
+`headlines`, from Phase 18a).
+
+Should a day ever throw while playing (a bug), the clock stops on that day, logs the error to the console and
+shows it with its stack in a dialog. Closing the dialog leaves the game paused, and it can still be saved;
+unpausing tries the day again.
 
 Settings (Phase 14c) live in `settings.json` in the same user-data folder, kept by the main process
 (`src/app/main/settings-store.ts`). The window reaches the file through the preload bridge
