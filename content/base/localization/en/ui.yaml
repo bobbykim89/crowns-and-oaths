@@ -1374,6 +1374,13 @@ ui:
     canIntegrate: Can integrate now
   demolish:
     gone: That building is no longer there.
+    button: Demolish
+    confirm: 'Demolish the {building} in {province}? It is free, and nothing is refunded.'
+    moved: '{count} workers move to other jobs here'
+    serfs: '{count} become serfs'
+    slavesIdle: '{count} slaves are left without work'
+    'yes': Demolish
+    'no': Keep it
   integration:
     notCore: Not a core
     tax: 'Tax {percent}%'
