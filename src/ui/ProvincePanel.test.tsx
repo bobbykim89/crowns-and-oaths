@@ -709,21 +709,24 @@ test('Integrate sends integrateProvince; a refused one is greyed with its reason
   expect(refused.title).toContain('Can start in 3 years')
 })
 
-test('Cancel asks through onCancelIntegration', () => {
+test('Cancel asks through onConfirm', () => {
   const result = applyCommand(villeasGame(), content.rules, 'seirone', {
     type: 'integrateProvince',
     province: 'villeas',
   })
   if (!result.ok) throw new Error(result.refusal.reason)
-  const asked: [string, string][] = []
-  render(
-    villeasPanel(result.state, { onCancelIntegration: (p, confirm) => asked.push([p, confirm]) }),
-  )
+  const asked: [string, Command][] = []
+  render(villeasPanel(result.state, { onConfirm: (question, c) => asked.push([question, c]) }))
   expect(screen.getByTestId('province-integration').textContent).toContain(
     'Integrating: 0 of 19 months',
   )
   fireEvent.click(screen.getByTestId('province-cancel-integration'))
-  expect(asked).toEqual([['villeas', 'Cancel integrating Villeas? The 97 gold is not refunded.']])
+  expect(asked).toEqual([
+    [
+      'Cancel integrating Villeas? The 97 gold is not refunded.',
+      { type: 'cancelIntegration', province: 'villeas' },
+    ],
+  ])
 })
 
 /** Seirone's Torvik, a shore with a shipyard and a military port, on `tab`. */

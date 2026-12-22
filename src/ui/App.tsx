@@ -30,6 +30,7 @@ import {
   warById,
   sideIn,
   takeable,
+  type Command,
 } from '../sim'
 import type { MapCounter } from '../render/map-renderer'
 import { countryColorMap } from '../render/map-modes'
@@ -202,11 +203,11 @@ export function App({
   // waiting for an answer holds it too; the clock itself stops on the day one arrives.
   // e2e builds roll no events of their own; their tests fire them through the hook.
   const clockRules = useMemo(() => e2eRules(content.rules), [content])
-  // Cancelling an integration asks first: its province and the question, while asked. The question holds the
-  // clock and the screen behind it, as the menu does; Esc answers "keep".
-  const [cancelling, setCancelling] = useState<{ province: string; confirm: string } | null>(null)
-  const cancellingRef = useRef(cancelling)
-  cancellingRef.current = cancelling
+  // A command that asks first (cancelling an integration, demolishing): the question and the command, while
+  // asked. The question holds the clock and the screen behind it, as the menu does; Esc answers "keep".
+  const [confirming, setConfirming] = useState<{ question: string; command: Command } | null>(null)
+  const confirmingRef = useRef(confirming)
+  confirmingRef.current = confirming
   const { date, game, apply, transform } = useGameClock({
     rules: clockRules,
     speeds: content.speeds,
@@ -214,7 +215,7 @@ export function App({
     seed: gameSeed,
     player: startPlayer,
     start: startGame,
-    running: !state.paused && !state.menuOpen && cancelling === null && pageVisible,
+    running: !state.paused && !state.menuOpen && confirming === null && pageVisible,
     speed: state.speed,
     frames,
   })
@@ -435,8 +436,8 @@ export function App({
   // The one entry point for actions, from the keyboard and from every button alike.
   const handleAction = useCallback(
     (action: ActionId) => {
-      if (cancellingRef.current !== null) {
-        if (action === 'menu.escape') setCancelling(null)
+      if (confirmingRef.current !== null) {
+        if (action === 'menu.escape') setConfirming(null)
         return
       }
       if (action === 'mapMode.legitimacy' && !regionalMeter) return
@@ -823,7 +824,7 @@ export function App({
           {/* inert while the menu is open: nothing behind it can be clicked or focused */}
           <div
             className="screen"
-            inert={state.menuOpen || asking || cancelling !== null}
+            inert={state.menuOpen || asking || confirming !== null}
             data-tooltip-layer
           >
             <TopBar
@@ -859,7 +860,7 @@ export function App({
                 occupied={occupied}
                 trade={trade}
                 selectedProvinceId={state.selectedProvinceId}
-                inputBlocked={state.menuOpen || asking || cancelling !== null}
+                inputBlocked={state.menuOpen || asking || confirming !== null}
                 cover={mapCover}
                 focus={focus}
                 counters={counters}
@@ -958,7 +959,7 @@ export function App({
                   colony={colonyView(game, content.rules, content.text, player, selected.key)}
                   onClose={() => dispatch({ type: 'select', provinceId: null })}
                   onCommand={(command) => apply(player, command)}
-                  onCancelIntegration={(province, confirm) => setCancelling({ province, confirm })}
+                  onConfirm={(question, command) => setConfirming({ question, command })}
                   own={selectedOwner === player && selected.kind === 'land'}
                   tab={state.provinceTab}
                   onTab={(tab) => dispatch({ type: 'provinceTab', tab })}
@@ -1193,16 +1194,24 @@ export function App({
               }
             />
           )}
-          {cancelling && !state.menuOpen && (
+          {confirming && !state.menuOpen && (
             <ConfirmDialog
-              question={cancelling.confirm}
-              yes={content.text.t(UI_TEXT.integrationCancel)}
-              no={content.text.t(UI_TEXT.integrationKeep)}
+              question={confirming.question}
+              yes={content.text.t(
+                confirming.command.type === 'demolish'
+                  ? UI_TEXT.demolishYes
+                  : UI_TEXT.integrationCancel,
+              )}
+              no={content.text.t(
+                confirming.command.type === 'demolish'
+                  ? UI_TEXT.demolishNo
+                  : UI_TEXT.integrationKeep,
+              )}
               onYes={() => {
-                apply(player, { type: 'cancelIntegration', province: cancelling.province })
-                setCancelling(null)
+                apply(player, confirming.command)
+                setConfirming(null)
               }}
-              onNo={() => setCancelling(null)}
+              onNo={() => setConfirming(null)}
             />
           )}
           {asking && !state.menuOpen && (

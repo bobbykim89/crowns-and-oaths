@@ -1839,3 +1839,63 @@ test('F7 does nothing for a country without a regional meter; for Aidmir it show
     'true',
   )
 })
+
+/** The App on the default country's capital with its Buildings tab open, and the index of a building not its palace. */
+function capitalBuildings(frames?: FrameSource): { index: number; name: string } {
+  const capital = content.rules.provinces.find(
+    (p) => p.key === content.rules.start.capitals[content.defaultCountry],
+  )!
+  const [land, sea] = map.provinces
+  renderApp({
+    content: { ...content, map: { ...map, provinces: [{ ...land!, key: capital.key }, sea!] } },
+    ...(frames ? { frames } : {}),
+  })
+  clickProvince(content.map.capitalProvinceId)
+  act(() => {
+    fireEvent.click(screen.getByTestId('province-tab-buildings'))
+  })
+  const labels = [...document.querySelectorAll('.building-list .building-label')].map(
+    (l) => l.textContent ?? '',
+  )
+  const index = labels.findIndex((l) => !l.startsWith('Royal palace'))
+  return { index, name: labels[index]!.split(' ')[0]! }
+}
+
+const buildingNames = () =>
+  [...document.querySelectorAll('.building-list .building-label')].map((l) => l.textContent)
+
+test('demolishing asks first, holds the clock while it asks, and Keep it changes nothing', () => {
+  const f = manualFrames()
+  const { index, name } = capitalBuildings(f.source)
+  const before = buildingNames()
+  press('speed.set5')
+  press('speed.pause') // running
+  const ask = () => screen.queryByRole('dialog', { name: new RegExp(`^Demolish the ${name}`) })
+  fireEvent.click(screen.getByTestId(`demolish-${index}`))
+  expect(ask()).not.toBeNull()
+  const day = date()
+  f.advance(0.2)
+  f.advance(0.2)
+  expect(date()).toBe(day)
+  fireEvent.click(within(ask()!).getByRole('button', { name: 'Keep it' }))
+  expect(ask()).toBeNull()
+  expect(buildingNames()).toEqual(before)
+  // Esc keeps it too.
+  fireEvent.click(screen.getByTestId(`demolish-${index}`))
+  press('menu.escape')
+  expect(ask()).toBeNull()
+  expect(buildingNames()).toEqual(before)
+})
+
+test('confirming Demolish removes the building at once', () => {
+  const { index, name } = capitalBuildings()
+  const before = buildingNames()
+  const slots = (text: string) => Number(/(\d+) of/.exec(text)![1])
+  const used = slots(screen.getByRole('heading', { name: /^Buildings · / }).textContent!)
+  fireEvent.click(screen.getByTestId(`demolish-${index}`))
+  const ask = screen.getByRole('dialog', { name: new RegExp(`^Demolish the ${name}`) })
+  fireEvent.click(within(ask).getByRole('button', { name: 'Demolish' }))
+  expect(buildingNames()).toEqual(before.filter((_, i) => i !== index))
+  expect(slots(screen.getByRole('heading', { name: /^Buildings · / }).textContent!)).toBe(used - 1)
+  expect(date()).toBe('1 January 149')
+})

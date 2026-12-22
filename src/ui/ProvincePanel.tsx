@@ -45,9 +45,7 @@ interface ProvincePanelProps {
   onClose: () => void
   /** Gives the player's command: build, raise infrastructure or recruit, here. */
   onCommand: (command: Command) => void
-  /** Asks the player, with `confirm`, before cancelling the integration of `province`. */
-  onCancelIntegration?: (province: string, confirm: string) => void
-  /** Asks the player `question` before giving `command` (a demolish). */
+  /** Asks the player `question` before giving `command` (cancelling an integration, demolishing). */
   onConfirm?: (question: string, command: Command) => void
   /** The player's own land: it shows the tab row. */
   own?: boolean
@@ -78,7 +76,6 @@ export function ProvincePanel({
   colony = null,
   onClose,
   onCommand,
-  onCancelIntegration = () => {},
   onConfirm = () => {},
   own = false,
   tab = 'overview',
@@ -143,7 +140,7 @@ export function ProvincePanel({
           colony={colony}
           provinceKey={province.key}
           onCommand={onCommand}
-          onCancelIntegration={onCancelIntegration}
+          onConfirm={onConfirm}
         />
       )}
       {shown === 'buildings' && economy && (
@@ -178,7 +175,7 @@ function OverviewTab({
   colony,
   provinceKey,
   onCommand,
-  onCancelIntegration,
+  onConfirm,
 }: {
   lines: readonly string[]
   foreign: ProvincePanelProps['foreign']
@@ -186,7 +183,7 @@ function OverviewTab({
   colony: ColonyView | null
   provinceKey: string
   onCommand: (command: Command) => void
-  onCancelIntegration: (province: string, confirm: string) => void
+  onConfirm: (question: string, command: Command) => void
 }) {
   const { t } = useText()
   return (
@@ -210,7 +207,7 @@ function OverviewTab({
           economy={economy}
           provinceKey={provinceKey}
           onCommand={onCommand}
-          onCancelIntegration={onCancelIntegration}
+          onConfirm={onConfirm}
         />
       )}
       {colony && (
@@ -445,12 +442,12 @@ function ProvinceSections({
   economy,
   provinceKey,
   onCommand,
-  onCancelIntegration,
+  onConfirm,
 }: {
   economy: ProvinceEconomyView
   provinceKey: string
   onCommand: (command: Command) => void
-  onCancelIntegration: (province: string, confirm: string) => void
+  onConfirm: (question: string, command: Command) => void
 }) {
   const { t } = useText()
   return (
@@ -505,7 +502,12 @@ function ProvinceSections({
                 label={t(UI_TEXT.integrationCancel)}
                 tooltip={economy.core.cancel.confirm}
                 testId="province-cancel-integration"
-                onPress={() => onCancelIntegration(provinceKey, economy.core!.cancel!.confirm)}
+                onPress={() =>
+                  onConfirm(economy.core!.cancel!.confirm, {
+                    type: 'cancelIntegration',
+                    province: provinceKey,
+                  })
+                }
               />
             )}
           </p>
