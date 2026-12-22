@@ -1,12 +1,13 @@
 import { expensesOf } from './ai-economy'
 import { profileOf } from './ai-rules'
-import { exploreProblem, siteCost } from './colonization'
+import { exploreProblem, nativeLand, settleProblem, siteCost } from './colonization'
 import { colonyCommandCost, colonyCommandRefusal, type ColonyCommand } from './colony-commands'
 import type { Command } from './commands'
 import type { GameRules, GameState } from './game'
 
 // The AI's colonization (Leon's `colonizes` habit): settle what it has explored, else explore the cheapest
-// native land next to its colonies, keeping its gold reserve.
+// native land next to its colonies, keeping its gold reserve. Any AI country settles land beside it that broke
+// away, one at a time, keeping its reserve too.
 
 /** The refusals that mean only that it can't pay yet. */
 const SHORT_OF = new Set(['ui.event.needGold', 'ui.event.needFood', 'ui.colony.needManpower'])
@@ -29,7 +30,8 @@ export function colonyMove(state: GameState, rules: GameRules, country: string):
   let mine = 0
   for (const p of rules.provinces) {
     const site = state.colonization[p.key]
-    if (site?.country !== country) continue
+    // Only native land counts toward `sites`: land that broke away is settled one at a time, apart.
+    if (site?.country !== country || !nativeLand(rules, p.key)) continue
     if (site.stage !== 'explored') {
       mine++
       continue
@@ -53,4 +55,30 @@ export function colonyMove(state: GameState, rules: GameRules, country: string):
   if (colonyCommandRefusal(state, rules, country, explore) !== null || !covered(explore))
     return null
   return explore
+}
+
+/**
+ * `country`'s settling of land that broke away this think, or null: with no such site of its own under way, the
+ * unowned province outside the native regions bordering its land whose settling costs least (ties to map order),
+ * only when its gold covers `reserveMonths` of last month's expenses plus the cost.
+ */
+export function settleMove(state: GameState, rules: GameRules, country: string): Command | null {
+  const here = state.countries[country]
+  if (!here || !rules.factions.colonization) return null
+  for (const [province, site] of Object.entries(state.colonization)) {
+    if (site.country === country && !nativeLand(rules, province)) return null
+  }
+  let cheapest: { province: string; gold: number } | null = null
+  for (const p of rules.provinces) {
+    // Owned land is most of the map: it is passed over before the fuller check.
+    if (state.provinces[p.key]?.owner !== null) continue
+    if (settleProblem(state, rules, country, p.key) !== null) continue
+    const gold = siteCost(rules, p.key, 'settle', null).gold
+    if (cheapest === null || gold < cheapest.gold) cheapest = { province: p.key, gold }
+  }
+  if (cheapest === null) return null
+  const settle: ColonyCommand = { type: 'settle', province: cheapest.province }
+  if (colonyCommandRefusal(state, rules, country, settle) !== null) return null
+  const floor = rules.ai.reserveMonths * expensesOf(state, country)
+  return here.stock.gold >= floor + colonyCommandCost(state, rules, settle).gold ? settle : null
 }
