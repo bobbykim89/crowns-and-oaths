@@ -114,7 +114,8 @@ test('a patrol over a Saltmere zone raises dominance on F4', async () => {
 })
 
 test('pirates sink cargo on the Dagoria route and a convoy sinks them', async () => {
-  test.slow()
+  // Sails and waits on two notices at x5: on a slow CI runner that runs past test.slow()'s 90 seconds.
+  test.setTimeout(180_000)
   // Seirone's food goes to Dagoria by sea.
   await page.keyboard.press('t')
   await page.getByTestId('trade-partner').selectOption('dagoria')
