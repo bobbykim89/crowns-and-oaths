@@ -238,6 +238,43 @@ export function addBuilding(
   }
 }
 
+/**
+ * `province` once the building at `index` is demolished (Phase 18d), with who of its staff moved and who didn't.
+ * Its workers take the open jobs of their own kind in the province's other buildings that work where they stand,
+ * oldest first: slaves before free workers in low-wage jobs. The rest are left: free workers become serfs, slaves
+ * stay slaves without work.
+ */
+export function demolition(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  index: number,
+): { here: ProvinceState; moved: Staff; idle: Staff } {
+  const before = state.provinces[province]!
+  if (before.buildings[index] === undefined) throw new Error(`no building at ${province}[${index}]`)
+  const idle = { ...staffAt(before, index) }
+  const moved: Staff = { ...EMPTY_STAFF }
+  const byId = buildingsById(rules)
+  const staff = before.buildings.map((id, i) => {
+    const s = { ...staffAt(before, i) }
+    const building = byId.get(id)
+    if (i === index || !building || !buildingWorks(state, building, province)) return s
+    const jobs = jobsOf(rules, id)
+    const take = (job: keyof Staff, open: number) => {
+      const n = Math.max(0, Math.min(idle[job], open))
+      s[job] += n
+      idle[job] -= n
+      moved[job] += n
+    }
+    take('slaves', jobs.lowWage - s.lowWage - s.slaves)
+    take('lowWage', jobs.lowWage - s.lowWage - s.slaves)
+    take('middle', jobs.middle - s.middle)
+    take('elites', jobs.elites - s.elites)
+    return s
+  })
+  return { here: removeBuilding({ ...before, staff }, index), moved, idle }
+}
+
 /** The province without the building at `index`: its workers become serfs (its slaves stay slaves). */
 export function removeBuilding(here: ProvinceState, index: number): ProvinceState {
   return {

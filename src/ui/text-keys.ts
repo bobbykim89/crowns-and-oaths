@@ -699,6 +699,7 @@ export const UI_TEXT = {
   integrationPaused: 'ui.integration.paused',
   integrationPausedOccupied: 'ui.integration.pausedOccupied',
   integrationPausedRevolt: 'ui.integration.pausedRevolt',
+  demolishGone: 'ui.demolish.gone',
   integrationCancel: 'ui.integration.cancel',
   integrationCancelConfirm: 'ui.integration.cancelConfirm',
   integrationKeep: 'ui.integration.keep',

@@ -1,0 +1,48 @@
+import { demolition } from './classes'
+import type { Refusal } from './commands'
+import { outsideEconomy } from './economy-state'
+import type { GameRules, GameState } from './game'
+
+// Demolishing (Phase 18d): a player's finished building torn down, free and at once. Its workers take open jobs
+// of their own kind in the province (see `demolition`); the AI never demolishes.
+
+/** Tear down the building at `index` in `province`, which must still be `building`. */
+export type DemolishCommand = {
+  type: 'demolish'
+  province: string
+  index: number
+  building: string
+}
+
+export function isDemolishCommand(command: { type: string }): command is DemolishCommand {
+  return command.type === 'demolish'
+}
+
+const refuse = (reason: string): Refusal => ({ reason, params: {} })
+
+/** Why `country` can't demolish now, or null: as building, its own province outside revolt and occupation. */
+export function demolishRefusal(
+  state: GameState,
+  _rules: GameRules,
+  country: string,
+  command: DemolishCommand,
+): Refusal | null {
+  const here = state.provinces[command.province]
+  if (!here || here.owner !== country) return refuse('ui.build.notYours')
+  if (here.revolt) return refuse('ui.build.inRevolt')
+  if (outsideEconomy(here)) return refuse('ui.build.occupied')
+  // A stale order, after the list changed, names a building no longer at its place.
+  if (here.buildings[command.index] !== command.building) return refuse('ui.demolish.gone')
+  return null
+}
+
+/** The game with the building gone and its workers moved; `demolishRefusal` has passed it. */
+export function applyDemolish(
+  state: GameState,
+  rules: GameRules,
+  _country: string,
+  command: DemolishCommand,
+): GameState {
+  const { here } = demolition(state, rules, command.province, command.index)
+  return { ...state, provinces: { ...state.provinces, [command.province]: here } }
+}

@@ -1372,6 +1372,8 @@ ui:
     # A class across the country: "Serfs: 1,200,000 people, 54.3 gold a month".
     classLine: '{name}: {people} people, {tax} gold a month'
     canIntegrate: Can integrate now
+  demolish:
+    gone: That building is no longer there.
   integration:
     notCore: Not a core
     tax: 'Tax {percent}%'
