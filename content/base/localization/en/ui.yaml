@@ -623,6 +623,7 @@ ui:
     greatRevoltBeaten: '{cause} was put down in {country}'
     greatRevoltBrokeAway: '{cause} broke away from {country}'
     colonySettled: '{country} settled {province}'
+    landSettled: '{country} settled {province}'
     decision: '{country} decided: {decision}'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
@@ -812,6 +813,13 @@ ui:
     siteLost:
       title: '{province} lost'
       text: 'Our colony at {province} is lost: the land was taken, or none of our colonies borders it now.'
+    landSettled:
+      title: '{province} settled'
+      text: '{province} is ours. It is not yet a core of the realm: integrate it as conquered land.'
+      core: '{province} is ours again, a core of the realm as before.'
+    landSiteLost:
+      title: 'Settling {province} given up'
+      text: 'Our settlers bound for {province} turned back: the land was taken, or none of our land borders it now.'
     raided:
       title: 'Pirates raided {province}'
       text: 'Pirates came ashore at {province} and carried off its tax. No one knows who sent them.'
@@ -1352,6 +1360,8 @@ ui:
     site: Already explored or being settled
     notNext: None of our colonies borders this land
     notExplored: Explore the land first
+    native: 'Native land: only Leon settles it, after exploring'
+    notBorder: None of our land borders this land
     natives: 'The natives resist: beat their army first'
     needManpower: Not enough manpower
   economy:

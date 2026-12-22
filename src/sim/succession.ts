@@ -173,6 +173,10 @@ export type Notice =
   | { notice: 'settled'; country: string; province: string }
   /** A site lost: its land was taken, or no colony borders it any more. */
   | { notice: 'siteLost'; country: string; province: string }
+  /** Land that broke away settled: `core` when it came back as the settler's core, else a non-core. */
+  | { notice: 'landSettled'; country: string; province: string; core: boolean }
+  /** A settling of land that broke away lost: the land was taken, or none of the country's land borders it. */
+  | { notice: 'landSiteLost'; country: string; province: string }
   /** An event's or decision's own notice: its text under `notice.<id>`. */
   | { notice: 'message'; country: string; id: string }
   /** The coalition formed against the player: the faction's other countries turned on it. */
