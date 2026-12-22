@@ -5,7 +5,8 @@ order: 21
 keywords: colonization, colonize, colony, colonies, explore, exploring, settle, settling, settlers, natives, native land, welcome, trade, resist, jungle, unknown land, leon
 ---
 
-Only Leon settles new land, whoever plays it (see [The AI](wiki:the-ai) for the computer's Leon). Unowned provinces of the Jungle and the Unknown Land next to one of your colonies
+Only Leon settles native land, whoever plays it (see [The AI](wiki:the-ai) for the computer's Leon); land that
+broke away is [settled](wiki:settling) by any neighbour. Unowned provinces of the Jungle and the Unknown Land next to one of your colonies
 are **native land**: select one, and the province panel's **Colonization** section shows what you can do
 there.
 

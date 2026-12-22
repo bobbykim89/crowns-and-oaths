@@ -38,6 +38,7 @@ import {
   withRelationTo,
   withShipsDue,
   withSiteDue,
+  withBrokenAway,
   withStock,
   withResearchPool,
   withProjectFinished,
@@ -110,6 +111,7 @@ test('the game hook is installed in e2e builds only', () => {
     fall: () => {},
     yearEnd: () => {},
     cede: () => {},
+    breakAway: () => {},
     integrableNow: () => {},
     finishIntegration: () => {},
   }
@@ -340,6 +342,13 @@ test('withProjectFinished adds the project and its bonuses', () => {
   expect(withProjectFinished(done, rules, 'north', 'crop_rotation_1')).toBe(done)
   expect(withProjectFinished(state, rules, 'north', 'no_such_project')).toBe(state)
   expect(withProjectFinished(state, rules, 'nobody', 'crop_rotation_1')).toBe(state)
+})
+
+test('breakAway leaves the province unowned, remembering its owner', () => {
+  const rules = testRules()
+  const game = withBrokenAway(newGame(rules, 1, 'north'), rules, 'b')
+  expect(game.provinces.b!.owner).toBeNull()
+  expect(game.provinces.b!.conquest?.from).toBe('north')
 })
 
 test("withSiteDue answers an exploration at once, and brings a settling's day to tomorrow", () => {

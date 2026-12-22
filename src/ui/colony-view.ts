@@ -1,11 +1,13 @@
 import type { Text } from '../data/localization'
 import {
+  bordersLand,
   colonyCommandCost,
   colonyCommandRefusal,
   coveringMeter,
   exploreProblem,
   isColony,
   monthsToDays,
+  nativeLand,
   toNumber,
   type ColonyCommand,
   type GameRules,
@@ -14,10 +16,13 @@ import {
 import { refusalText } from './event-view'
 import { COLONY_EXPLORING, COLONY_MONTHS, COLONY_SETTLING, UI_TEXT } from './text-keys'
 
-// The province panel's colony part, for the player whose faction colonizes (Leon): a colony's line with its
-// bond, or native land's Explore or Settle with its cost, and how far a site has come.
+// The province panel's colony part: for the player whose faction colonizes (Leon), a colony's line with its
+// bond, or native land's Explore or Settle with its cost; for any player, Settle on land beside it that broke
+// away; and how far a site has come.
 
 export interface ColonyView {
+  /** Which heading the section takes: Colonization, or Settling for land that broke away. */
+  heading: 'colony' | 'settle'
   /** "Colony · Bond with Colonies 60" for one of the player's colonies; else null. */
   line: string | null
   /** Explore or Settle, with its cost and why it can't be given now (null when it can). */
@@ -42,6 +47,7 @@ export function colonyView(
     if (!meter || !isColony(game, rules, province)) return null
     const value = game.factions[player]?.meters[meter.id]?.value ?? 0
     return {
+      heading: 'colony',
       line: t(UI_TEXT.colonyLine, {
         meter: t(`meter.${meter.id}.name`),
         value: text.number(Math.round(toNumber(value)), { decimals: 0 }),
@@ -51,7 +57,6 @@ export function colonyView(
     }
   }
   const site = game.colonization[province]
-  if (site && site.country !== player) return null
   const action = (command: ColonyCommand): NonNullable<ColonyView['action']> => {
     const cost = colonyCommandCost(game, rules, command)
     const refusal = colonyCommandRefusal(game, rules, player, command)
@@ -68,9 +73,34 @@ export function colonyView(
       refusal: refusal === null ? null : refusalText(text, refusal),
     }
   }
+  // Land that broke away: Settle for a neighbour (refused while another settles it), else how far its own has come.
+  if (here.owner === null && rules.factions.colonization && !nativeLand(rules, province)) {
+    if (site?.country === player) {
+      const months = siteMonthsLeft(game, rules, site.until ?? game.day)
+      return {
+        heading: 'settle',
+        line: null,
+        status: text.plural(COLONY_SETTLING, months),
+        action: null,
+      }
+    }
+    if (!bordersLand(game, rules, player, province)) return null
+    return {
+      heading: 'settle',
+      line: null,
+      status: null,
+      action: action({ type: 'settle', province }),
+    }
+  }
+  if (site && site.country !== player) return null
   if (!site) {
     if (exploreProblem(game, rules, player, province) !== null) return null
-    return { line: null, status: null, action: action({ type: 'explore', province }) }
+    return {
+      heading: 'colony',
+      line: null,
+      status: null,
+      action: action({ type: 'explore', province }),
+    }
   }
   if (site.stage === 'explored') {
     const answer = {
@@ -78,11 +108,16 @@ export function colonyView(
       trade: UI_TEXT.colonyTrade,
       resist: UI_TEXT.colonyResist,
     }[site.response!]
-    return { line: null, status: t(answer), action: action({ type: 'settle', province }) }
+    return {
+      heading: 'colony',
+      line: null,
+      status: t(answer),
+      action: action({ type: 'settle', province }),
+    }
   }
   const months = siteMonthsLeft(game, rules, site.until ?? game.day)
   const key = site.stage === 'exploring' ? COLONY_EXPLORING : COLONY_SETTLING
-  return { line: null, status: text.plural(key, months), action: null }
+  return { heading: 'colony', line: null, status: text.plural(key, months), action: null }
 }
 
 /**

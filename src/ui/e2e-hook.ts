@@ -129,6 +129,8 @@ export interface E2EGameHook {
   yearEnd(): void
   /** `province` handed to the player as a fresh conquest. */
   cede(province: string): void
+  /** `province` broken away: ceded to nobody, remembering whose core it was. */
+  breakAway(province: string): void
   /** The player's non-core `province` may start integrating today. */
   integrableNow(province: string): void
   /** The running integration in `province` completes tomorrow. */
@@ -173,6 +175,11 @@ export function integrationDue(state: GameState, rules: GameRules, province: str
       [province]: { ...here, conquest: { ...here.conquest, integration: { ...running, days } } },
     },
   }
+}
+
+/** `state` with `province` ceded to nobody, as `breakAway`: unowned land that remembers whose core it was. */
+export function withBrokenAway(state: GameState, rules: GameRules, province: string): GameState {
+  return cedeProvince(state, rules, province, null)
 }
 
 /** `state` with `player`'s site in `province` moved on, as `finishSite`; unchanged for another's or none. */

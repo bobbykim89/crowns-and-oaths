@@ -1336,6 +1336,7 @@ ui:
     separator: ', '
   colony:
     heading: Colonization
+    settleHeading: Settling
     line: 'Colony · {meter} {value}'
     explore: Explore
     settle: Settle

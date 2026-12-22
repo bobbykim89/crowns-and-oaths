@@ -802,6 +802,7 @@ export const UI_TEXT = {
   colonyTrade: 'ui.colony.trade',
   colonyResist: 'ui.colony.resist',
   colonyHeading: 'ui.colony.heading',
+  settleHeading: 'ui.colony.settleHeading',
   colonyNotLeon: 'ui.colony.notLeon',
   colonyNotNative: 'ui.colony.notNative',
   colonyOwned: 'ui.colony.owned',

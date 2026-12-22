@@ -216,6 +216,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'kush-unification',
       'bond-with-colonies',
       'colonization',
+      'settling',
       'heritage',
     ],
     ['diplomacy', 'relationships', 'treaties', 'federation', 'the-ai'],
