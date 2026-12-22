@@ -81,13 +81,13 @@
           "id": "help",
           "effects": [
             {
-              "kind": "task",
-              "task": "sarga_pirates"
-            },
-            {
               "kind": "meter",
               "meter": "federationDominance",
               "amount": 5
+            },
+            {
+              "kind": "task",
+              "task": "sarga_pirates"
             }
           ]
         },
@@ -272,13 +272,13 @@
           "id": "help",
           "effects": [
             {
-              "kind": "task",
-              "task": "serf_rebellion"
-            },
-            {
               "kind": "meter",
               "meter": "federationDominance",
               "amount": 5
+            },
+            {
+              "kind": "task",
+              "task": "serf_rebellion"
             }
           ]
         },
@@ -325,13 +325,13 @@
           "id": "help",
           "effects": [
             {
-              "kind": "task",
-              "task": "overseas_raid"
-            },
-            {
               "kind": "meter",
               "meter": "federationDominance",
               "amount": 5
+            },
+            {
+              "kind": "task",
+              "task": "overseas_raid"
             }
           ]
         },

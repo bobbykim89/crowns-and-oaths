@@ -42,7 +42,7 @@ import { textProvinceName } from './event-view'
 import type { MapViewProps } from './MapView'
 import { withWar } from '../sim/test-rules'
 import type { FrameSource } from './use-game-clock'
-import type { E2EGameHook } from './e2e-hook'
+import { e2eRules, type E2EGameHook } from './e2e-hook'
 
 afterEach(() => {
   cleanup()
@@ -90,8 +90,12 @@ const map: GameMap = {
   grid: new Uint16Array([16, 41, 16, 41]),
 }
 
-/** The real base content, with a two-province map so tests can name provinces. */
-const content = { ...(await loadBaseContent()), map }
+/**
+ * The real base content, with a two-province map so tests can name provinces, and no event rolled at random
+ * (as in the e2e build), so the clock runs without an event pausing it.
+ */
+const base = await loadBaseContent()
+const content = { ...base, rules: e2eRules(base.rules, 'e2e'), map }
 
 let mapProps: MapViewProps
 function StubMap(props: MapViewProps) {
@@ -1637,13 +1641,10 @@ test('a save that finishes after the player left the menu leaves the game as it 
 })
 
 test('changing the language mid-game keeps the game, and the date follows at once', async () => {
-  const withTest = {
-    ...(await loadBaseContentWith({
-      'localization/xx/ui.yaml':
-        'language:\n  name: Test\ndate:\n  format: "{year}/{month}/{day}"\n',
-    })),
-    map,
-  }
+  const loaded = await loadBaseContentWith({
+    'localization/xx/ui.yaml': 'language:\n  name: Test\ndate:\n  format: "{year}/{month}/{day}"\n',
+  })
+  const withTest = { ...loaded, rules: e2eRules(loaded.rules, 'e2e'), map }
   const f = manualFrames()
   const props = {
     windowApi: {
