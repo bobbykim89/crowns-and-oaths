@@ -2,6 +2,8 @@ import { demolition } from './classes'
 import type { Refusal } from './commands'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
+import { cancelOrder } from './navy-commands'
+import { cancelRefit } from './navy-day'
 
 // Demolishing (Phase 18d): a player's finished building torn down, free and at once. Its workers take open jobs
 // of their own kind in the province (see `demolition`); the AI never demolishes.
@@ -36,13 +38,28 @@ export function demolishRefusal(
   return null
 }
 
-/** The game with the building gone and its workers moved; `demolishRefusal` has passed it. */
+/**
+ * The game with the building gone and its workers moved; `demolishRefusal` has passed it. With its province's
+ * last shipyard gone, its ship orders are cancelled with a full refund; with its last military port, its refits:
+ * as when the province changes owner.
+ */
 export function applyDemolish(
   state: GameState,
   rules: GameRules,
   _country: string,
   command: DemolishCommand,
 ): GameState {
-  const { here } = demolition(state, rules, command.province, command.index)
-  return { ...state, provinces: { ...state.provinces, [command.province]: here } }
+  const key = command.province
+  const { here } = demolition(state, rules, key, command.index)
+  let s: GameState = { ...state, provinces: { ...state.provinces, [key]: here } }
+  const still = (effect: 'shipyard' | 'militaryPort') =>
+    here.buildings.some((id) => rules.buildings.find((b) => b.id === id)?.effects[effect] === true)
+  if (!still('shipyard')) {
+    for (const order of s.navy.orders.filter((o) => o.province === key))
+      s = cancelOrder(s, rules, order, true)
+  }
+  if (!still('militaryPort')) {
+    for (const refit of s.navy.refits.filter((r) => r.province === key)) s = cancelRefit(s, refit)
+  }
+  return s
 }

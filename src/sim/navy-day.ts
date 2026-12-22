@@ -14,6 +14,7 @@ import {
   portWarships,
   withFleets,
   type Fleet,
+  type Refit,
   type Ship,
   type ShipOrder,
   warshipGold,
@@ -112,6 +113,17 @@ export function shipyardDay(state: GameState, rules: GameRules): GameState {
   return s
 }
 
+/** `refit` cancelled: its crew, equipment and cargo ship come back. */
+export function cancelRefit(state: GameState, refit: Refit): GameState {
+  let s = charge(state, refit.country, 'manpower', 'crews', -refit.paid.manpower)
+  s = charge(s, refit.country, 'equipment', 'refits', -refit.paid.equipment)
+  const fleet = s.navy.merchant[refit.country] ?? noCargo()
+  const type = refit.type as CargoShipType
+  const merchant = { ...s.navy.merchant, [refit.country]: { ...fleet, [type]: fleet[type] + 1 } }
+  const refits = s.navy.refits.filter((r) => r.id !== refit.id)
+  return { ...s, navy: { ...s.navy, refits, merchant } }
+}
+
 /**
  * Each refit works a day, unless its port is in revolt or occupied, and docks its warship when done; one
  * whose port changed owner is cancelled: its crew, equipment and cargo ship come back.
@@ -122,15 +134,7 @@ export function refitDay(state: GameState, rules: GameRules): GameState {
     const here = s.provinces[refit.province]
     const others = s.navy.refits.filter((r) => r.id !== refit.id)
     if (here?.owner !== refit.country) {
-      s = charge(s, refit.country, 'manpower', 'crews', -refit.paid.manpower)
-      s = charge(s, refit.country, 'equipment', 'refits', -refit.paid.equipment)
-      const fleet = s.navy.merchant[refit.country] ?? noCargo()
-      const type = refit.type as CargoShipType
-      const merchant = {
-        ...s.navy.merchant,
-        [refit.country]: { ...fleet, [type]: fleet[type] + 1 },
-      }
-      s = { ...s, navy: { ...s.navy, refits: others, merchant } }
+      s = cancelRefit(s, refit)
     } else if (outsideEconomy(here)) {
       continue
     } else if (refit.daysLeft > 1) {

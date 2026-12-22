@@ -1038,3 +1038,36 @@ test("an unstaffed shipyard can't build; one with a single worker can", () => {
   const one = withStaffed(start(r), 'e', ['shipyard'], [{ lowWage: 1 }])
   expect(hasBuilding(one, r, 'e', 'shipyard')).toBe(true)
 })
+
+const demolishAt = (s: GameState, building: string): Command => ({
+  type: 'demolish',
+  province: 'e',
+  index: s.provinces.e!.buildings.indexOf(building),
+  building,
+})
+
+test("demolishing a shipyard cancels its province's ship orders with a full refund", () => {
+  let s = apply(start(), { type: 'buildShip', province: 'e', ship: 'caravel' })
+  s = apply(s, { type: 'buildShip', province: 'e', ship: 'caravel' })
+  s = days(s, 30)
+  s = apply(s, demolishAt(s, 'shipyard'))
+  expect(s.navy.orders).toHaveLength(0)
+  expect(north(s).stock.gold).toBe(fixed(1000))
+  expect(north(s).stock.goods).toBe(fixed(1000))
+  // No ship comes of it.
+  s = days(s, 200)
+  expect(fleetsOf(s, 'north')).toEqual([])
+})
+
+test('demolishing a military port cancels its refits: crew, equipment and the cargo ship come back', () => {
+  const s0 = port()
+  const pool = north(s0).manpowerPool
+  let s = apply(s0, { type: 'refitShip', province: 'e', ship: 'caravel' })
+  s = apply(s, demolishAt(s, 'military_port'))
+  expect(s.navy.refits).toHaveLength(0)
+  expect(s.navy.merchant.north).toEqual(s0.navy.merchant.north)
+  expect(north(s).manpowerPool).toBe(pool)
+  expect(north(s).stock.equipment).toBe(north(s0).stock.equipment)
+  s = days(s, 40)
+  expect(fleetsOf(s, 'north')).toEqual([])
+})
