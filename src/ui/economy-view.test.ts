@@ -1,4 +1,7 @@
 import { expect, test } from 'vitest'
+import { textProvinceName } from './event-view'
+import { contentInLanguage } from '../data/content/load-content'
+import { loadBaseContentWith } from '../../tests/support/base-content'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
@@ -300,6 +303,13 @@ test('a capital shows its population, infrastructure, monthly output and palace'
     slotsText: 'Buildings · 1 of 8 slots',
     names: ['Royal palace'],
     staffing: [null],
+    demolish: [
+      {
+        command: { type: 'demolish', province: 'a', index: 0, building: 'royal_palace' },
+        confirm: expect.stringMatching(/^Demolish the Royal palace in /),
+        unavailable: null,
+      },
+    ],
   })
 })
 
@@ -1323,4 +1333,79 @@ test("the luxuries breakdown calls demand the people's needs", () => {
   const g = luxuriesMet(normal(newGame(testRules(), 1)))
   const rows = stat(g, 'luxuries').breakdown!.rows
   expect(rows.at(-1)!.label).toBe("People's needs")
+})
+
+test("each building in the player's province offers Demolish, its pop-up saying where its people go", () => {
+  const rules = withJobs({
+    workshop: { middle: 1000 },
+    artisan_guild: { middle: 1000 },
+    tax_office: { middle: 500 },
+    farm: { lowWage: 1000 },
+    mine: { lowWage: 1000 },
+  })
+  const g = withStaffed(
+    normal(newGame(rules, 1, 'north')),
+    'a',
+    ['royal_palace', 'tax_office', 'artisan_guild', 'workshop'],
+    [{}, { middle: 200 }, { middle: 900 }, { middle: 1000 }],
+  )
+  const name = textProvinceName(text)('a')
+  const demolish = provinceEconomyView(g, rules, 'a', text, 'north')!.buildings.demolish
+  expect(demolish[3]!.command).toEqual({
+    type: 'demolish',
+    province: 'a',
+    index: 3,
+    building: 'workshop',
+  })
+  expect(demolish[3]!.confirm).toBe(
+    `Demolish the Workshop in ${name}? It is free, and nothing is refunded. 400 workers move to other jobs here; 600 become serfs.`,
+  )
+  expect(demolish[3]!.unavailable).toBeNull()
+  // A building with no workers says only the first sentence.
+  expect(demolish[0]!.confirm).toBe(
+    `Demolish the Royal palace in ${name}? It is free, and nothing is refunded.`,
+  )
+  // Slaves left without work are told apart.
+  let slaved: GameState = {
+    ...g,
+    provinces: { ...g.provinces, b: { ...g.provinces.b!, slaves: 300 } },
+  }
+  slaved = withStaffed(slaved, 'b', ['farm', 'mine'], [{ lowWage: 1000 }, { slaves: 300 }])
+  expect(
+    provinceEconomyView(slaved, rules, 'b', text, 'north')!.buildings.demolish[1]!.confirm,
+  ).toBe(
+    `Demolish the Mine in ${textProvinceName(text)('b')}? It is free, and nothing is refunded. 300 slaves are left without work.`,
+  )
+  // In south's province there is nothing to demolish; in revolt, it says why.
+  expect(provinceEconomyView(g, rules, 'c', text, 'north')!.buildings.demolish).toEqual([null])
+  const revolt = provinceEconomyView(setRevolt(g, 'a'), rules, 'a', text, 'north')!
+  expect(revolt.buildings.demolish.map((d) => d!.unavailable)).toEqual(
+    Array(4).fill(text.t('ui.build.inRevolt')),
+  )
+})
+
+test("the Demolish pop-up's sentence is put together by the language's text, not by code", async () => {
+  const loaded = await loadBaseContentWith({
+    'localization/xx/ui.yaml': [
+      'language:',
+      '  name: Test',
+      'ui:',
+      '  demolish:',
+      "    separator: ' / '",
+      "    details: '{question} [{clauses}]'",
+      '',
+    ].join('\n'),
+  })
+  const xx = contentInLanguage(loaded, 'xx').text
+  const rules = withJobs({ workshop: { middle: 1000 }, tax_office: { middle: 500 } })
+  const g = withStaffed(
+    normal(newGame(rules, 1, 'north')),
+    'a',
+    ['royal_palace', 'tax_office', 'workshop'],
+    [{}, { middle: 200 }, { middle: 1000 }],
+  )
+  const confirm = provinceEconomyView(g, rules, 'a', xx, 'north')!.buildings.demolish[2]!.confirm
+  expect(confirm).toMatch(
+    /\? It is free, and nothing is refunded\. \[300 workers move to other jobs here \/ 700 become serfs\]$/,
+  )
 })

@@ -1372,6 +1372,19 @@ ui:
     # A class across the country: "Serfs: 1,200,000 people, 54.3 gold a month".
     classLine: '{name}: {people} people, {tax} gold a month'
     canIntegrate: Can integrate now
+  demolish:
+    gone: That building is no longer there.
+    eventWaiting: An event about this building awaits your answer
+    button: Demolish
+    confirm: 'Demolish the {building} in {province}? It is free, and nothing is refunded.'
+    moved: '{count} workers move to other jobs here'
+    serfs: '{count} become serfs'
+    slavesIdle: '{count} slaves are left without work'
+    # The question, then where the people go, the clauses joined by the separator.
+    details: '{question} {clauses}.'
+    separator: '; '
+    'yes': Demolish
+    'no': Keep it
   integration:
     notCore: Not a core
     tax: 'Tax {percent}%'

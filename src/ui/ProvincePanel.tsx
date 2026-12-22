@@ -45,8 +45,8 @@ interface ProvincePanelProps {
   onClose: () => void
   /** Gives the player's command: build, raise infrastructure or recruit, here. */
   onCommand: (command: Command) => void
-  /** Asks the player, with `confirm`, before cancelling the integration of `province`. */
-  onCancelIntegration?: (province: string, confirm: string) => void
+  /** Asks the player `question` before giving `command` (cancelling an integration, demolishing). */
+  onConfirm?: (question: string, command: Command) => void
   /** The player's own land: it shows the tab row. */
   own?: boolean
   /** The tab chosen; a tab this province lacks shows Overview. */
@@ -76,7 +76,7 @@ export function ProvincePanel({
   colony = null,
   onClose,
   onCommand,
-  onCancelIntegration = () => {},
+  onConfirm = () => {},
   own = false,
   tab = 'overview',
   onTab = () => {},
@@ -140,11 +140,16 @@ export function ProvincePanel({
           colony={colony}
           provinceKey={province.key}
           onCommand={onCommand}
-          onCancelIntegration={onCancelIntegration}
+          onConfirm={onConfirm}
         />
       )}
       {shown === 'buildings' && economy && (
-        <BuildingSections economy={economy} provinceKey={province.key} onCommand={onCommand} />
+        <BuildingSections
+          economy={economy}
+          provinceKey={province.key}
+          onCommand={onCommand}
+          onConfirm={onConfirm}
+        />
       )}
       {shown === 'army' && (
         <ArmyTab
@@ -170,7 +175,7 @@ function OverviewTab({
   colony,
   provinceKey,
   onCommand,
-  onCancelIntegration,
+  onConfirm,
 }: {
   lines: readonly string[]
   foreign: ProvincePanelProps['foreign']
@@ -178,7 +183,7 @@ function OverviewTab({
   colony: ColonyView | null
   provinceKey: string
   onCommand: (command: Command) => void
-  onCancelIntegration: (province: string, confirm: string) => void
+  onConfirm: (question: string, command: Command) => void
 }) {
   const { t } = useText()
   return (
@@ -202,7 +207,7 @@ function OverviewTab({
           economy={economy}
           provinceKey={provinceKey}
           onCommand={onCommand}
-          onCancelIntegration={onCancelIntegration}
+          onConfirm={onConfirm}
         />
       )}
       {colony && (
@@ -437,12 +442,12 @@ function ProvinceSections({
   economy,
   provinceKey,
   onCommand,
-  onCancelIntegration,
+  onConfirm,
 }: {
   economy: ProvinceEconomyView
   provinceKey: string
   onCommand: (command: Command) => void
-  onCancelIntegration: (province: string, confirm: string) => void
+  onConfirm: (question: string, command: Command) => void
 }) {
   const { t } = useText()
   return (
@@ -497,7 +502,12 @@ function ProvinceSections({
                 label={t(UI_TEXT.integrationCancel)}
                 tooltip={economy.core.cancel.confirm}
                 testId="province-cancel-integration"
-                onPress={() => onCancelIntegration(provinceKey, economy.core!.cancel!.confirm)}
+                onPress={() =>
+                  onConfirm(economy.core!.cancel!.confirm, {
+                    type: 'cancelIntegration',
+                    province: provinceKey,
+                  })
+                }
               />
             )}
           </p>
@@ -575,15 +585,17 @@ function ProvinceSections({
   )
 }
 
-/** The buildings in their slots, the construction, and (in the player's provinces) Build. */
+/** The buildings in their slots with Demolish, the construction, and (in the player's provinces) Build. */
 function BuildingSections({
   economy,
   provinceKey,
   onCommand,
+  onConfirm,
 }: {
   economy: ProvinceEconomyView
   provinceKey: string
   onCommand: (command: Command) => void
+  onConfirm: (question: string, command: Command) => void
 }) {
   const { t } = useText()
   return (
@@ -593,11 +605,30 @@ function BuildingSections({
         <ul className="building-list">
           {economy.buildings.names.map((name, i) => (
             <li key={`${i}-${name}`}>
-              {name}
-              {economy.buildings.staffing[i] && (
+              <span className="building-label">
+                {name}
+                {economy.buildings.staffing[i] && (
+                  <>
+                    {' '}
+                    <span className="muted">{economy.buildings.staffing[i]}</span>
+                  </>
+                )}
+              </span>
+              {economy.buildings.demolish[i] && (
                 <>
                   {' '}
-                  <span className="muted">{economy.buildings.staffing[i]}</span>
+                  <GameButton
+                    label={t(UI_TEXT.demolishButton)}
+                    tooltip={economy.buildings.demolish[i].unavailable ?? t(UI_TEXT.demolishButton)}
+                    disabled={economy.buildings.demolish[i].unavailable !== null}
+                    testId={`demolish-${i}`}
+                    onPress={() =>
+                      onConfirm(
+                        economy.buildings.demolish[i]!.confirm,
+                        economy.buildings.demolish[i]!.command,
+                      )
+                    }
+                  />
                 </>
               )}
             </li>

@@ -3,6 +3,8 @@ import {
   baseDaysOf,
   commandCost,
   commandRefusal,
+  demolition,
+  type DemolishCommand,
   daysToFinish,
   draftableShare,
   draftablePeople,
@@ -464,6 +466,16 @@ export interface CoreView {
   cancel: { confirm: string } | null
 }
 
+/**
+ * A building's Demolish: its command, the pop-up's question (where its people go), and why it is refused, if it is
+ * (in revolt or occupied).
+ */
+export interface DemolishView {
+  command: DemolishCommand
+  confirm: string
+  unavailable: string | null
+}
+
 /** A province's economy as its panel shows it. */
 export interface ProvinceEconomyView {
   /** Its population, and last month's change and why. */
@@ -497,7 +509,13 @@ export interface ProvinceEconomyView {
    * e.g. "Buildings · 3 of 5 slots", then each building's name and its staff: "7,500 / 10,000 jobs", or null
    * for a building with no jobs.
    */
-  buildings: { slotsText: string; names: string[]; staffing: (string | null)[] }
+  buildings: {
+    slotsText: string
+    names: string[]
+    staffing: (string | null)[]
+    /** Each building's Demolish, in the player's provinces only. */
+    demolish: (DemolishView | null)[]
+  }
   /** What is being built here, if anything. */
   construction: { name: string; daysLeftText: string; progress: number } | null
   /**
@@ -900,6 +918,35 @@ export function provinceEconomyView(
       })
     : null
 
+  const demolish = here.buildings.map((id, index): DemolishView | null => {
+    if (!mine) return null
+    const command: DemolishCommand = { type: 'demolish', province: key, index, building: id }
+    const { moved, idle } = demolition(game, rules, key, index)
+    const count = (n: number) => text.number(n, { decimals: 0 })
+    const serfs = idle.lowWage + idle.middle + idle.elites
+    const workers = moved.lowWage + moved.middle + moved.elites + moved.slaves
+    const clauses = [
+      workers > 0 ? t(UI_TEXT.demolishMoved, { count: count(workers) }) : null,
+      serfs > 0 ? t(UI_TEXT.demolishSerfs, { count: count(serfs) }) : null,
+      idle.slaves > 0 ? t(UI_TEXT.demolishSlavesIdle, { count: count(idle.slaves) }) : null,
+    ].filter((c) => c !== null)
+    const question = t(UI_TEXT.demolishConfirm, {
+      building: t(`building.${id}.name`),
+      province: textProvinceName(text)(key),
+    })
+    return {
+      command,
+      confirm:
+        clauses.length === 0
+          ? question
+          : t(UI_TEXT.demolishDetails, {
+              question,
+              clauses: clauses.join(t(UI_TEXT.demolishSeparator)),
+            }),
+      unavailable: refusalText(command),
+    }
+  })
+
   const core = coreView(game, rules, key, player, text)
   const siege = here.siege
   return {
@@ -943,6 +990,7 @@ export function provinceEconomyView(
               jobs: text.number(jobs, { decimals: 0 }),
             })
       }),
+      demolish,
     },
     classes: classLines(game, rules, key, text),
     needs: provinceNeeds(game, rules, key),

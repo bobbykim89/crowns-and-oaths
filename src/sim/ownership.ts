@@ -151,7 +151,7 @@ function coreWholeRegions(
 }
 
 /** `navy` without `port`'s ship targets and their wait: a port's targets are its owner's, never the next one's. */
-function withoutPortTargets(navy: GameState['navy'], port: string): GameState['navy'] {
+export function withoutPortTargets(navy: GameState['navy'], port: string): GameState['navy'] {
   if (!(port in navy.targets) && !(port in navy.waiting)) return navy
   const targets = { ...navy.targets }
   const waiting = { ...navy.waiting }

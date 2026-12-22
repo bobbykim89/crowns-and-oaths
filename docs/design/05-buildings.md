@@ -43,7 +43,7 @@ Built in Phase 5b:
   province, for build speed only (see [Trade](09-trade.md#as-built-in-phase-8b)).
 - Building is a player **command**: checked and applied at once, even while paused. A refused command says
   why (not your province, can't stand there, already built, already building, no free slot, not enough gold
-  or goods). Cancelling, demolishing and other countries building wait for later phases (the AI builds from
+  or goods). Cancelling and other countries building wait for later phases (demolishing came in Phase 18d) (the AI builds from
   Phase 13).
 
 | Building | Gold | Goods | Days |
@@ -195,3 +195,23 @@ per province.
 - The AI values the governor's office by its tax only (its stability is not valued, like the patrol office's;
   corrected in Phase 17c), and the market and infirmary at nothing, until 17c's valuation (see
   [AI](16-ai.md#as-built-in-phase-17c)).
+
+## As built in Phase 18d
+
+Built 2026-12-22 (the [Phase 18d spec](../superpowers/specs/2026-12-22-phase-18d-demolish-design.md)).
+
+- **Demolishing** is a player command (`demolish`, naming the province, the building's place in its list and the
+  building, so a stale order is refused). It is free and instant, even while paused: nothing is paid or refunded,
+  and the slot frees at once. A construction under way is untouched.
+- Refused, as building is, outside the player's own province or in one in revolt or occupied; also when that place
+  no longer holds that building, or while one of the player's waiting events names the building (an earthquake's
+  repair or ruin would otherwise act on a building that is gone). Demolishing a province's last shipyard cancels its
+  ship orders with a full refund, and its last military port its refits, its warship orders (refunded) and
+  its ship targets, as a change of owner does.
+- **Its workers move** to the open jobs of their own kind (low-wage, middle, elite) in the province's other buildings
+  that work where they stand, oldest first; slaves take open low-wage jobs before free workers and stay slaves.
+  Those left become serfs, and left-over slaves stay slaves without work. Population and slaves never change.
+- The province panel shows **Demolish** beside each building in the player's provinces. It opens a pop-up that
+  holds the clock and says how many workers move and how many become serfs; Esc or "Keep it" backs out. Cancelling
+  an integration shares the same pop-up.
+- The AI never demolishes. Cancelling a construction is still not possible.

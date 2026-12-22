@@ -233,7 +233,7 @@ test('the panel draws the three sections for a land province', () => {
     />,
   )
   expect(screen.getByRole('heading', { name: 'Buildings · 1 of 8 slots' })).toBeTruthy()
-  expect(document.querySelector('.building-list')!.textContent).toBe('Royal palace')
+  expect(document.querySelector('.building-list .building-label')!.textContent).toBe('Royal palace')
   cleanup()
   render(
     <ProvincePanel
@@ -709,21 +709,24 @@ test('Integrate sends integrateProvince; a refused one is greyed with its reason
   expect(refused.title).toContain('Can start in 3 years')
 })
 
-test('Cancel asks through onCancelIntegration', () => {
+test('Cancel asks through onConfirm', () => {
   const result = applyCommand(villeasGame(), content.rules, 'seirone', {
     type: 'integrateProvince',
     province: 'villeas',
   })
   if (!result.ok) throw new Error(result.refusal.reason)
-  const asked: [string, string][] = []
-  render(
-    villeasPanel(result.state, { onCancelIntegration: (p, confirm) => asked.push([p, confirm]) }),
-  )
+  const asked: [string, Command][] = []
+  render(villeasPanel(result.state, { onConfirm: (question, c) => asked.push([question, c]) }))
   expect(screen.getByTestId('province-integration').textContent).toContain(
     'Integrating: 0 of 19 months',
   )
   fireEvent.click(screen.getByTestId('province-cancel-integration'))
-  expect(asked).toEqual([['villeas', 'Cancel integrating Villeas? The 97 gold is not refunded.']])
+  expect(asked).toEqual([
+    [
+      'Cancel integrating Villeas? The 97 gold is not refunded.',
+      { type: 'cancelIntegration', province: 'villeas' },
+    ],
+  ])
 })
 
 /** Seirone's Torvik, a shore with a shipyard and a military port, on `tab`. */
@@ -874,7 +877,9 @@ test("the province panel lists its classes and each building's staff", () => {
   expect(screen.queryByTestId('province-class-slaves')).toBeNull()
   cleanup()
   render(panel('buildings'))
-  expect(document.querySelector('.building-list')!.textContent).toBe('Mine 7,000 / 10,000 jobs')
+  expect(document.querySelector('.building-list .building-label')!.textContent).toBe(
+    'Mine 7,000 / 10,000 jobs',
+  )
 })
 
 test("a class's mood is shown", () => {
@@ -908,4 +913,47 @@ test("a class's mood is shown", () => {
   expect(screen.getByTestId('province-needs').textContent).toBe(
     'Needs met: goods 100%, luxuries 60%',
   )
+})
+
+test("a building's Demolish button asks before demolishing", () => {
+  const asked: [string, Command][] = []
+  torvikPanel('buildings', { onConfirm: (question, command) => asked.push([question, command]) })
+  const economy = provinceEconomyView(
+    newGame(content.rules, 1, 'seirone'),
+    content.rules,
+    'torvik',
+    content.text,
+    'seirone',
+  )!
+  const first = economy.buildings.demolish[0]!
+  fireEvent.click(screen.getByTestId('demolish-0'))
+  expect(asked).toEqual([[first.confirm, first.command]])
+})
+
+test('a refused Demolish is greyed with its reason, and none shows where there is nothing to demolish', () => {
+  const economy = provinceEconomyView(
+    newGame(content.rules, 1, 'seirone'),
+    content.rules,
+    'torvik',
+    content.text,
+    'seirone',
+  )!
+  const refused = {
+    ...economy,
+    buildings: {
+      ...economy.buildings,
+      demolish: economy.buildings.demolish.map((d) => ({ ...d!, unavailable: 'In revolt' })),
+    },
+  }
+  torvikPanel('buildings', { economy: refused })
+  const button = screen.getByTestId('demolish-0')
+  expect(button.getAttribute('aria-disabled')).toBe('true')
+  expect(button.title).toBe('In revolt')
+  cleanup()
+  const none = {
+    ...economy,
+    buildings: { ...economy.buildings, demolish: economy.buildings.demolish.map(() => null) },
+  }
+  torvikPanel('buildings', { economy: none })
+  expect(screen.queryByTestId('demolish-0')).toBeNull()
 })

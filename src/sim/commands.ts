@@ -51,6 +51,7 @@ import {
   isIntegrationCommand,
   type IntegrationCommand,
 } from './integration'
+import { applyDemolish, demolishRefusal, isDemolishCommand, type DemolishCommand } from './demolish'
 import {
   applyResearchCommand,
   isResearchCommand,
@@ -92,6 +93,7 @@ export type Command =
   | ResearchCommand
   | ColonyCommand
   | IntegrationCommand
+  | DemolishCommand
 
 /** A localization key and the IDs its text names (a feature or terrain ID, never a number). */
 export interface Refusal {
@@ -162,6 +164,7 @@ export function commandRefusal(
   if (isResearchCommand(command)) return researchCommandRefusal(state, rules, country, command)
   if (isColonyCommand(command)) return colonyCommandRefusal(state, rules, country, command)
   if (isIntegrationCommand(command)) return integrationRefusal(state, rules, country, command)
+  if (isDemolishCommand(command)) return demolishRefusal(state, rules, country, command)
   if (command.type === 'nameHeir') {
     if (!state.countries[country]) return refuse('ui.build.notYours')
     const dynasty = state.countries[country].dynasty
@@ -298,6 +301,9 @@ function applyChecked(
   }
   if (isIntegrationCommand(command)) {
     return { ok: true, state: applyIntegrationCommand(state, rules, country, command) }
+  }
+  if (isDemolishCommand(command)) {
+    return { ok: true, state: applyDemolish(state, rules, country, command) }
   }
   if (command.type === 'keepPlaying') {
     return { ok: true, state: { ...state, campaign: { ...state.campaign, yearEnd: 'kept' } } }
