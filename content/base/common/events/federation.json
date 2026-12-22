@@ -5,7 +5,8 @@
       "scope": "country",
       "who": ["seirone"],
       "weight": 4,
-      "cooldownMonths": 36,
+      "cooldownMonths": 3,
+      "roll": "federation",
       "conditions": [
         {
           "kind": "federation"
@@ -63,7 +64,8 @@
       "scope": "country",
       "who": ["seirone"],
       "weight": 4,
-      "cooldownMonths": 36,
+      "cooldownMonths": 6,
+      "roll": "federation",
       "conditions": [
         {
           "kind": "federation"
@@ -81,6 +83,11 @@
             {
               "kind": "task",
               "task": "sarga_pirates"
+            },
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": 5
             }
           ]
         },
@@ -106,7 +113,8 @@
       "scope": "country",
       "who": ["seirone"],
       "weight": 4,
-      "cooldownMonths": 36,
+      "cooldownMonths": 3,
+      "roll": "federation",
       "conditions": [
         {
           "kind": "federation"
@@ -180,7 +188,8 @@
       "scope": "country",
       "who": ["seirone"],
       "weight": 4,
-      "cooldownMonths": 36,
+      "cooldownMonths": 3,
+      "roll": "federation",
       "conditions": [
         {
           "kind": "federation"
@@ -246,7 +255,8 @@
       "scope": "country",
       "who": ["seirone"],
       "weight": 4,
-      "cooldownMonths": 36,
+      "cooldownMonths": 6,
+      "roll": "federation",
       "conditions": [
         {
           "kind": "federation"
@@ -264,6 +274,11 @@
             {
               "kind": "task",
               "task": "serf_rebellion"
+            },
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": 5
             }
           ]
         },
@@ -289,7 +304,8 @@
       "scope": "country",
       "who": ["seirone"],
       "weight": 4,
-      "cooldownMonths": 36,
+      "cooldownMonths": 6,
+      "roll": "federation",
       "conditions": [
         {
           "kind": "federation"
@@ -311,6 +327,11 @@
             {
               "kind": "task",
               "task": "overseas_raid"
+            },
+            {
+              "kind": "meter",
+              "meter": "federationDominance",
+              "amount": 5
             }
           ]
         },

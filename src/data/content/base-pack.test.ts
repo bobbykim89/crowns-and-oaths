@@ -3404,10 +3404,8 @@ test('the federation events load', () => {
     kind: 'months',
     in: [12, 1, 2],
   })
-  for (const e of federation.filter((x) => x !== council)) {
-    expect(e.weight, e.id).toBe(4)
-    expect(e.cooldownMonths, e.id).toBe(36)
-  }
+  // Their roll and cooldowns are pinned by "the Federation's six events roll on their own".
+  for (const e of federation.filter((x) => x !== council)) expect(e.weight, e.id).toBe(4)
   // The pledge rides on Seirone's refusal rule.
   const meter = content().rules.factions.meters.seirone!.find(
     (m) => m.id === 'federationDominance',
@@ -3741,7 +3739,12 @@ function worldLuxuryDemand(rules: GameRules): number {
 
 /** Each playable country's stability target after its first month. */
 function firstMonthTargets(): Record<string, number> {
-  const { rules, map } = content()
+  const { rules: base, map } = content()
+  // With no random events: the target pins the start's balance, not which events the dice bring in the month.
+  const silent = Object.fromEntries(
+    Object.keys(base.events.rolls).map((name) => [name, { oneInDays: 1e15 }]),
+  )
+  const rules = { ...base, events: { ...base.events, oneInDays: 1e15, rolls: silent } }
   const s = firstMonth(rules, map.countries.find((c) => c.playable)!.id)
   return Object.fromEntries(
     map.countries
@@ -3955,4 +3958,33 @@ test("a staffed governor's office adds 10% tax and 5 local stability", () => {
   // +10% on top of the province's other tax bonuses: a little under 10% of its tax without it.
   expect(rise).toBeGreaterThan(0.08)
   expect(rise).toBeLessThanOrEqual(0.1)
+})
+
+test("the Federation's six events roll on their own, every help counting at once", () => {
+  const { events } = content().rules
+  const six = [
+    'federation_financial_problem',
+    'federation_pirate_problems',
+    'federation_stop_slave_trade',
+    'federation_harsh_winter',
+    'federation_serf_rebellion',
+    'federation_overseas_slave_trade',
+  ]
+  const oneInDays = events.rolls.federation!.oneInDays
+  // About one every 3-4 months.
+  expect(oneInDays).toBeGreaterThanOrEqual(90)
+  expect(oneInDays).toBeLessThanOrEqual(120)
+  for (const id of six) {
+    const event = events.events.find((e) => e.id === id)!
+    expect(event.roll).toBe('federation')
+    expect(event.cooldownMonths).toBeGreaterThanOrEqual(3)
+    expect(event.cooldownMonths).toBeLessThanOrEqual(9)
+    const help = event.options.find((o) => o.id === 'help' || o.id === 'ban')!
+    expect(help.effects).toContainEqual(
+      expect.objectContaining({ kind: 'meter', meter: 'federationDominance', amount: fixed(5) }),
+    )
+  }
+  for (const id of ['federation_council', 'seirone_aravell_exiles']) {
+    expect(events.events.find((e) => e.id === id)!.roll).toBeUndefined()
+  }
 })
