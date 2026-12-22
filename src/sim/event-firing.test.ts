@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { fromDayNumber } from './calendar'
-import { seedDice } from './dice'
+import { nextFloat, seedDice } from './dice'
 import { ledgerChange } from './economy-state'
 import type { GameEvent } from './event-rules'
 import { conditionHolds } from './event-effects'
@@ -470,4 +470,66 @@ test('with the AI off, others take the default', () => {
   const after = fireEvent(s, rules, 'south', 'choosing', null)
   expect(after.countries.south!.pending).toEqual([])
   expect(after.countries.south!.stock.gold).toBe(s.countries.south!.stock.gold - fixed(10))
+})
+
+// A named roll: events that name it leave the shared roll and roll on their own, at their own odds, for the
+// countries they name.
+
+/** North's `club_event` (no conditions, 6-month cooldown) on the roll `club`; the shared roll and `club`'s odds. */
+function clubRules(shared: number, club: number, conditions: GameEvent['conditions'] = []) {
+  const event = {
+    ...countryEvent,
+    id: 'club_event',
+    who: ['north'],
+    weight: 4,
+    cooldownMonths: 6,
+    conditions,
+    roll: 'club',
+  }
+  return withRules((r) => {
+    r.events.oneInDays = shared
+    r.events.rolls = { club: { oneInDays: club } }
+    r.events.events = [event] as never
+  })
+}
+
+/** `days` of the event roll alone, from `s`. */
+function rollDays(s: GameState, rules: GameRules, days: number): GameState {
+  let g = s
+  for (let i = 0; i < days; i++) g = { ...rollEvents(g, rules), day: g.day + 1 }
+  return g
+}
+
+test('a rolled event never comes from the shared roll', () => {
+  const rules = clubRules(1, 1e15)
+  const s = rollDays(game(rules), rules, 365)
+  expect(s.countries.north!.cooldowns.club_event).toBeUndefined()
+})
+
+test('it comes from its own roll', () => {
+  const rules = clubRules(1e15, 1)
+  const s = game(rules)
+  const first = rollEvents(s, rules)
+  const cooldown = s.day + monthsToDays(rules, 6)
+  expect(first.countries.north!.cooldowns.club_event).toBe(cooldown)
+  // Not again until its cooldown ends; then at once.
+  const waited = rollDays({ ...first, day: s.day + 1 }, rules, cooldown - s.day - 1)
+  expect(waited.countries.north!.cooldowns.club_event).toBe(cooldown)
+  const again = rollEvents({ ...waited, day: cooldown }, rules)
+  expect(again.countries.north!.cooldowns.club_event).toBe(cooldown + monthsToDays(rules, 6))
+})
+
+test('a roll draws only for a country its events name', () => {
+  const rules = clubRules(1e15, 1e15)
+  const s = game(rules)
+  // One draw for each country's shared roll, and one for north's club roll.
+  let dice = s.dice
+  for (let i = 0; i < rules.countries.length + 1; i++) dice = nextFloat(dice)[1]
+  expect(rollEvents(s, rules).dice).toEqual(dice)
+})
+
+test('its conditions still hold it', () => {
+  const rules = clubRules(1e15, 1, [{ kind: 'stabilityBelow', points: fixed(-1) }])
+  const s = rollDays(game(rules), rules, 60)
+  expect(s.countries.north!.cooldowns.club_event).toBeUndefined()
 })

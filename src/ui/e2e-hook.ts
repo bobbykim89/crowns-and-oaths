@@ -64,6 +64,9 @@ export function e2eRules(rules: GameRules, mode: string = import.meta.env.MODE):
     events: {
       ...rules.events,
       oneInDays: 1e15,
+      rolls: Object.fromEntries(
+        Object.keys(rules.events.rolls).map((name) => [name, { oneInDays: 1e15 }]),
+      ),
       events: rules.events.events.map((event) => {
         const unscheduled = { ...event }
         delete unscheduled.yearly

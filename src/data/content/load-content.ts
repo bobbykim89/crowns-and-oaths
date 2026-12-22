@@ -433,6 +433,7 @@ export function loadContent(
       regions: new Set(regions?.regions.map((r) => r.id) ?? []),
       decisions: new Set(decisionsFile?.decisions.map((d) => d.id) ?? []),
       tasks: new Set(tasksFile?.tasks.map((t) => t.id) ?? []),
+      rolls: new Set(Object.keys(eventsConfig?.rolls ?? {})),
     }
     for (const { path, file } of eventFiles) {
       if (file) checkEvents(path, file.events, known, report)

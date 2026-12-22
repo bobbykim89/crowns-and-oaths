@@ -215,7 +215,48 @@ export function fireEvent(
     .state
 }
 
-/** The day's due spreads, then each country's roll, in country order. */
+/**
+ * One roll for `country`: 1 in `oneInDays`, an event of weight above 0 among those `among` keeps that can happen now
+ * fires, drawn by weight (a province event in one of its eligible provinces).
+ */
+function rollOne(
+  state: GameState,
+  rules: GameRules,
+  id: string,
+  oneInDays: number,
+  among: (e: GameEvent) => boolean,
+): GameState {
+  const [roll, dice] = nextFloat(state.dice)
+  let s = { ...state, dice }
+  if (roll * oneInDays >= 1) return s
+  // Weight 0: only the rules that own the event fire it.
+  const possible = rules.events.events.filter(
+    (e) =>
+      e.weight > 0 &&
+      among(e) &&
+      (e.scope === 'country'
+        ? canFire(s, rules, id, e, null)
+        : provincesFor(s, rules, id, e).length > 0),
+  )
+  if (possible.length === 0) return s
+  const [draw, afterDraw] = nextFloat(s.dice)
+  s = { ...s, dice: afterDraw }
+  const total = possible.reduce((sum, e) => sum + e.weight, 0)
+  let running = 0
+  let chosen = possible[possible.length - 1]!
+  for (const e of possible) {
+    running += e.weight
+    if (draw * total < running) {
+      chosen = e
+      break
+    }
+  }
+  let province: string | null = null
+  if (chosen.scope === 'province') [province, s] = pick(s, provincesFor(s, rules, id, chosen))
+  return fireEvent(s, rules, id, chosen.id, province)
+}
+
+/** The day's due spreads, then each country's shared roll and its named rolls, in country order. */
 export function rollEvents(state: GameState, rules: GameRules): GameState {
   let s = state
   for (const id of rules.countries) {
@@ -237,33 +278,14 @@ export function rollEvents(state: GameState, rules: GameRules): GameState {
       }
     }
 
-    const [roll, dice] = nextFloat(s.dice)
-    s = { ...s, dice }
-    if (roll * rules.events.oneInDays >= 1) continue
-    // Weight 0: only the rules that own the event fire it.
-    const possible = rules.events.events.filter(
-      (e) =>
-        e.weight > 0 &&
-        (e.scope === 'country'
-          ? canFire(s, rules, id, e, null)
-          : provincesFor(s, rules, id, e).length > 0),
-    )
-    if (possible.length === 0) continue
-    const [draw, afterDraw] = nextFloat(s.dice)
-    s = { ...s, dice: afterDraw }
-    const total = possible.reduce((sum, e) => sum + e.weight, 0)
-    let running = 0
-    let chosen = possible[possible.length - 1]!
-    for (const e of possible) {
-      running += e.weight
-      if (draw * total < running) {
-        chosen = e
-        break
-      }
+    // The shared roll, among the events that roll on no roll of their own; then each named roll its events name it
+    // for.
+    s = rollOne(s, rules, id, rules.events.oneInDays, (e) => e.roll === undefined)
+    for (const [name, roll] of Object.entries(rules.events.rolls)) {
+      const named = (e: GameEvent) => e.roll === name
+      if (!rules.events.events.some((e) => named(e) && whoMatches(rules, e.who, id))) continue
+      s = rollOne(s, rules, id, roll.oneInDays, named)
     }
-    let province: string | null = null
-    if (chosen.scope === 'province') [province, s] = pick(s, provincesFor(s, rules, id, chosen))
-    s = fireEvent(s, rules, id, chosen.id, province)
   }
   return s
 }

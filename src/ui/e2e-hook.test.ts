@@ -22,6 +22,7 @@ import {
   withJobs,
   withSeaLane,
   withShipyard,
+  withRules,
 } from '../sim/test-rules'
 import { advanceDay, applyCommand } from '../sim'
 import {
@@ -143,6 +144,15 @@ test('e2e builds roll no events of their own, so a test meets only the events it
   expect(e2eRules(rules, 'e2e').events.events).toEqual(rules.events.events)
   expect(e2eRules(rules, 'production')).toBe(rules)
   expect(e2eRules(rules)).toBe(rules)
+})
+
+test('e2e rules silence every named roll', () => {
+  const rules = withRules((r) => {
+    r.events.rolls = { club: { oneInDays: 100 }, guild: { oneInDays: 50 } }
+  })
+  const rolls = e2eRules(rules, 'e2e').events.rolls
+  expect(Object.keys(rolls)).toEqual(['club', 'guild'])
+  for (const roll of Object.values(rolls)) expect(roll.oneInDays).toBeGreaterThanOrEqual(1e15)
 })
 
 test('e2e builds schedule no yearly events: the Council never holds a test that runs the clock', () => {
