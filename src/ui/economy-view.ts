@@ -936,7 +936,13 @@ export function provinceEconomyView(
     })
     return {
       command,
-      confirm: clauses.length === 0 ? question : `${question} ${clauses.join('; ')}.`,
+      confirm:
+        clauses.length === 0
+          ? question
+          : t(UI_TEXT.demolishDetails, {
+              question,
+              clauses: clauses.join(t(UI_TEXT.demolishSeparator)),
+            }),
       unavailable: refusalText(command),
     }
   })

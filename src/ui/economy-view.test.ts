@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest'
 import { textProvinceName } from './event-view'
+import { contentInLanguage } from '../data/content/load-content'
+import { loadBaseContentWith } from '../../tests/support/base-content'
 import { loadBaseContent } from '../../tests/support/base-content'
 import {
   applyCommand,
@@ -1379,5 +1381,31 @@ test("each building in the player's province offers Demolish, its pop-up saying 
   const revolt = provinceEconomyView(setRevolt(g, 'a'), rules, 'a', text, 'north')!
   expect(revolt.buildings.demolish.map((d) => d!.unavailable)).toEqual(
     Array(4).fill(text.t('ui.build.inRevolt')),
+  )
+})
+
+test("the Demolish pop-up's sentence is put together by the language's text, not by code", async () => {
+  const loaded = await loadBaseContentWith({
+    'localization/xx/ui.yaml': [
+      'language:',
+      '  name: Test',
+      'ui:',
+      '  demolish:',
+      "    separator: ' / '",
+      "    details: '{question} [{clauses}]'",
+      '',
+    ].join('\n'),
+  })
+  const xx = contentInLanguage(loaded, 'xx').text
+  const rules = withJobs({ workshop: { middle: 1000 }, tax_office: { middle: 500 } })
+  const g = withStaffed(
+    normal(newGame(rules, 1, 'north')),
+    'a',
+    ['royal_palace', 'tax_office', 'workshop'],
+    [{}, { middle: 200 }, { middle: 1000 }],
+  )
+  const confirm = provinceEconomyView(g, rules, 'a', xx, 'north')!.buildings.demolish[2]!.confirm
+  expect(confirm).toMatch(
+    /\? It is free, and nothing is refunded\. \[300 workers move to other jobs here \/ 700 become serfs\]$/,
   )
 })

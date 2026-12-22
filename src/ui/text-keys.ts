@@ -706,6 +706,8 @@ export const UI_TEXT = {
   demolishMoved: 'ui.demolish.moved',
   demolishSerfs: 'ui.demolish.serfs',
   demolishSlavesIdle: 'ui.demolish.slavesIdle',
+  demolishDetails: 'ui.demolish.details',
+  demolishSeparator: 'ui.demolish.separator',
   demolishYes: 'ui.demolish.yes',
   demolishNo: 'ui.demolish.no',
   integrationCancel: 'ui.integration.cancel',

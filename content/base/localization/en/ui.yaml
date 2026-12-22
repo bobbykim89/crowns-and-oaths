@@ -1380,6 +1380,9 @@ ui:
     moved: '{count} workers move to other jobs here'
     serfs: '{count} become serfs'
     slavesIdle: '{count} slaves are left without work'
+    # The question, then where the people go, the clauses joined by the separator.
+    details: '{question} {clauses}.'
+    separator: '; '
     'yes': Demolish
     'no': Keep it
   integration:
