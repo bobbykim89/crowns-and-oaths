@@ -7,7 +7,8 @@ keywords: federation dominance, dominance, federation, seirone, bribe, bribes, c
 
 When you play Seirone, **Federation Dominance** measures how firmly you lead the
 [Northern Federation](wiki:federation). It runs from 0 to 100 and starts at 50. It falls by **1** each month
-on its own: the members drift apart unless you hold them.
+on its own: the members drift apart unless you hold them. Answering their requests is what holds them (see
+[the federation's events](wiki:federation)); bribes help now and then.
 
 | Dominance | Band      | What it does                                                                       |
 | --------- | --------- | ---------------------------------------------------------------------------------- |

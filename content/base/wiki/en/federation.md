@@ -32,9 +32,17 @@ and Federation Dominance falls by **5** for each member who refuses.
 
 ## The federation's events
 
-When you play Seirone, the members come to you for help. Helping wins **+5** Federation Dominance and
-**+15** relation with the member who asked; refusing costs the same. Some help is a [task](wiki:events): it
-pays only once it is done in time, and a task that runs out costs what refusing would have.
+When you play Seirone, the members come to you for help: about once every **3 months**, on a roll of their own
+apart from the kingdom's other [events](wiki:events). The same request comes back at most every 3 months, or 6
+for one that sets a task, and only while the member who asks is still in.
+
+Helping wins **+5** Federation Dominance at once and **+15** relation with the member who asked; refusing costs
+the same. Some help is also a [task](wiki:events): done in time, it wins another +5 and its reward; run out, it
+costs 5, so a failed task takes back what helping gave.
+
+Answering holds the Federation. Helping every member and meeting their tasks raises Federation Dominance year on
+year. Helping but failing the tasks holds it for some years before it slips. Refusing them all brings it below 30
+within a year or two, and members start to leave.
 
 - **Financial problem:** Ipiron needs money for its works. Paying costs two months of tax and also adds
   **+5** to your trade routes with Ipiron.
