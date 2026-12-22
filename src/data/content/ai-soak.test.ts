@@ -669,6 +669,15 @@ test.each(SEEDS)(
       ([c, months]) => `${c} ${r.meterDanger.get(c) ?? 0}/${months}`,
     )
     console.log(`seed ${seed}: months with the meter in danger: ${danger.join(', ')}`)
+    // Seirone's Federation Dominance, held by answering its own events since Phase 18c: printed against 17c's.
+    const before = { 1: 174, 2: 452, 3: 175 }[seed]
+    console.log(
+      `seed ${seed}: Seirone's Federation Dominance in danger ${r.meterDanger.get('seirone') ?? 0} months (17c: ${before ?? '-'})`,
+    )
+    const resettled = r.state.log.filter((e) => e.kind === 'landSettled')
+    console.log(
+      `seed ${seed}: land that broke away settled ${resettled.length} times (${resettled.map((e) => (e.kind === 'landSettled' ? `${e.country}: ${e.province}` : '')).join(', ')})`,
+    )
     const throne = r.state.log.find(
       (e) => e.kind === 'decision' && e.decision === 'claim_kush_throne',
     )

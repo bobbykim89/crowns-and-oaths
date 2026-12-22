@@ -602,3 +602,40 @@ tax (0.0095 gold a month for each 1,000) instead of their masters paying 80% of 
 Economy heritage adds `tax.slaves` −25%, shown as "Slaves' tax −25%". Low-wage jobs in a slave country's
 buildings take slaves first, and they stay slaves; slave labor now raises only a province's base output.
 Conquest enslaves serfs first, then low-wage workers, who keep their jobs as slaves.
+
+## As built in Phase 18c
+
+Built 2026-12-21.
+
+**Settling.** Leon's Settle order is open to any country, without exploring, on unowned land outside the native
+regions (`jungle`, `unknown_land`): land freed by rebels or a great revolt, Leon's broken-away colonies included.
+The settler's land must border it. It costs what Leon's settling does (50 gold, 20 food, 1,000 manpower, 12
+months; jungle and mountains half again), and only one country settles a province at a time. Settled, the
+province is the settler's with its buildings, its people joined by the settlers: a core for the country whose core
+it was, else a non-core integrated as a conquest. It is a colony only where the settler's colonies lie: settled by
+Leon in its colonial regions it counts for the Bond again; settled by anyone else it is ordinary land. A site is
+lost, with no refund, when the land gains an owner or none of the settler's land borders it. Native land stays
+Leon's: it explores, then settles, as before. The province panel's **Settling** section offers it, and the
+Decisions panel's Ongoing section follows it.
+
+**The Federation's events** roll on their own (`rolls.federation` in `events.json`, `roll` on each event) instead
+of in Seirone's shared roll: 1 in 90 days, about one event every 3.2 months as measured. Their cooldowns are 3
+months for financial problem, stop the slave trade and harsh winter, and 6 for pirate problems, serf rebellion and
+overseas slave trade. A request that sets a task doesn't come back while that task is open (a flag named for the
+task, set by helping and cleared by the task's success or failure). Every help now gives +5 Dominance when
+chosen, the task-starting ones included; a task's success and failure keep their ±5, so a failed task takes back
+what helping gave. Help paid on the spot gives its +15 relation at once; help that is only a task (pirate
+problems, serf rebellion, overseas slave trade) gives it on success. The Council stays yearly; the Aravell exiles
+stay in the shared roll. Bribes are unchanged.
+
+Measured by `src/data/content/federation-tuning.test.ts` (Seirone headless, the AI off, all four members kept,
+no bribes), Dominance from its start of 50:
+
+| Policy | Seed 1 | Seed 2 | Seed 3 |
+| --- | --- | --- | --- |
+| Help, tasks met: year 10 | 99 | 99 | 97 |
+| Help, tasks failed: lowest in 4 years / year 10 | 46 / 15 | 34 / 40 | 27 / 15 |
+| Refuse every request: first day below 30 | 333 | 180 | 333 |
+
+At this pace, helping but failing every task holds the Federation for some years, not for good (at least 25 over
+the first 4 years): holding it for 10 years took an event about every 2.5 months, past the spec's one every 3-4.

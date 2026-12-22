@@ -618,6 +618,7 @@ export function testRules(): GameRules {
     events: {
       // Events never fire in tests unless a test sets its own rate.
       oneInDays: 1_000_000_000,
+      rolls: {},
       minMonthOfTax: fixed(10),
       revolt: { localStability: fixed(-20), months: 6 },
       spreadDelayDays: 30,

@@ -96,6 +96,7 @@ import {
   withRelationTo,
   withShipsDue,
   withSiteDue,
+  withBrokenAway,
   withAi,
   withAllianceTo,
   withDeclared,
@@ -269,6 +270,7 @@ export function App({
         fall: () => transform((s) => withoutLand(s, content.rules, player)),
         yearEnd: () => transform((s) => atYearEnd(s, content.rules)),
         cede: (province) => transform((s) => cedeProvince(s, content.rules, province, player)),
+        breakAway: (province) => transform((s) => withBrokenAway(s, content.rules, province)),
         integrableNow: (province) => transform((s) => integrableNow(s, province)),
         finishIntegration: (province) =>
           transform((s) => integrationDue(s, content.rules, province)),

@@ -1,12 +1,12 @@
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
-import { colonyMove } from './ai-colonies'
+import { colonyMove, settleMove } from './ai-colonies'
 import { integrationMove } from './ai-integration'
 import { diplomacyMove } from './ai-diplomacy'
 import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
-import { admiralMove, navyCrisisMoves, navySettingMoves, shipMove } from './ai-navy'
+import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
 import { foodRouteMove, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
@@ -152,8 +152,10 @@ const ONE_EACH: readonly OneStep[] = [
   diplomacyMove,
   decisionMove,
   colonyMove,
+  settleMove,
   integrationMove,
   routeMove,
+  portMove,
   buildMove,
   advisorMove,
   shipMove,

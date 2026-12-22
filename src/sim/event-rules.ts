@@ -257,6 +257,8 @@ export interface GameEvent {
    * people taken by pirates, and its repels are piracy stopped.
    */
   records?: 'plague' | 'piracy'
+  /** The named roll it rolls on, apart from the shared roll. */
+  roll?: string
 }
 
 /**
@@ -294,6 +296,8 @@ export interface Decision {
 export interface EventRules {
   /** Each country's daily chance of an event is 1 in this. */
   oneInDays: number
+  /** Rolls of their own, by name: each country an event of one names rolls it daily, 1 in its `oneInDays`. */
+  rolls: Readonly<Record<string, { oneInDays: number }>>
   /** A month of tax is never less than this. */
   minMonthOfTax: Fixed
   /** What a `revolt` effect adds to the province's local stability, and for how long. */

@@ -39,6 +39,8 @@ export type LogEntry =
     }
   /** A colony `country` settled. */
   | { day: number; kind: 'colonySettled'; country: string; province: string }
+  /** Land that broke away `country` settled. */
+  | { day: number; kind: 'landSettled'; country: string; province: string }
   /** A committing (once-only) decision `country` took. */
   | { day: number; kind: 'decision'; country: string; decision: string }
 
@@ -105,6 +107,7 @@ export function entryCountries(entry: LogEntry): readonly string[] {
       return [entry.member]
     case 'greatRevolt':
     case 'colonySettled':
+    case 'landSettled':
     case 'decision':
       return [entry.country]
   }

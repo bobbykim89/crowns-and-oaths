@@ -207,6 +207,7 @@ function toEvent(e: EventFile): GameEvent {
     defaultOption: e.default,
     ...(e.yearly ? { yearly: true as const } : {}),
     ...(e.records ? { records: e.records } : {}),
+    ...(e.roll ? { roll: e.roll } : {}),
   }
 }
 
@@ -230,6 +231,7 @@ export function toEventRules(
 ): EventRules {
   return {
     oneInDays: config.oneInDays,
+    rolls: config.rolls ?? {},
     minMonthOfTax: fixed(config.minMonthOfTaxGold),
     revolt: {
       localStability: fixed(config.revolt.localStability),
@@ -263,6 +265,8 @@ export interface KnownIds {
   regions: ReadonlySet<string>
   decisions: ReadonlySet<string>
   tasks: ReadonlySet<string>
+  /** The events config's named rolls. */
+  rolls: ReadonlySet<string>
   taxLevels: ReadonlySet<string>
   harvests: ReadonlySet<string>
   buildings: ReadonlySet<string>
@@ -441,6 +445,9 @@ export function checkEvents(
   report: Report,
 ): void {
   events.forEach((e, i) => {
+    if (e.roll !== undefined && !known.rolls.has(e.roll)) {
+      report(file, `events.${i}`, `unknown roll "${e.roll}"`)
+    }
     checkWho(e.who, known, file, `events.${i}.who`, report)
     checkConditions(e.conditions, known, file, `events.${i}.conditions`, report)
     e.options.forEach((o, j) => {

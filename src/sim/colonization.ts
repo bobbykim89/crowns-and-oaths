@@ -6,7 +6,7 @@ import { ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { countColonyWork } from './meters'
 import { REBELS } from './military'
-import { cedeProvince } from './ownership'
+import { cedeProvince, isCore } from './ownership'
 import { raiseRebels } from './rebels'
 import { withPopulation } from './slaves'
 import { localStability } from './stability'
@@ -14,7 +14,9 @@ import { notify } from './succession'
 import { withLog, withNews } from './world-log'
 
 // Colonization: Leon explores unowned native land next to one of its colonies, the natives answer by the
-// dice, and Leon settles it as a new colony. Each stage is paid at its order and runs by the days.
+// dice, and Leon settles it as a new colony. Each stage is paid at its order and runs by the days. Settling:
+// unowned land outside the native regions (land that broke away) is settled by any country whose land borders
+// it, without exploring.
 
 /** A colony in the making on one province: explored or being explored, or being settled. */
 export interface ColonySite {
@@ -78,6 +80,51 @@ export function bordersColony(
   return neighbors.some((n) => state.provinces[n]?.owner === country && isColony(state, rules, n))
 }
 
+/** Whether `province` is native land: in one of the colonization regions (none without colonization rules). */
+export function nativeLand(rules: GameRules, province: string): boolean {
+  const regions = rules.factions.colonization?.regions ?? []
+  const region = rules.provinces.find((p) => p.key === province)?.region
+  return region !== undefined && regions.includes(region)
+}
+
+/** Whether `province` borders a land province `country` owns. */
+export function bordersLand(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): boolean {
+  const neighbors = rules.provinces.find((p) => p.key === province)?.neighbors ?? []
+  return neighbors.some((n) => state.provinces[n]?.owner === country)
+}
+
+/**
+ * Why `country` can't settle `province`, land outside the native regions, straight away, or null: there are
+ * colonization rules, the land isn't native, it is unowned, no one's site is there, and it borders the country's
+ * land.
+ */
+export function settleProblem(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  province: string,
+): string | null {
+  if (!rules.factions.colonization) return 'ui.colony.notLeon'
+  if (nativeLand(rules, province)) return 'ui.colony.native'
+  const here = state.provinces[province]
+  if (!here || here.owner !== null) return 'ui.colony.owned'
+  if (state.colonization[province]) return 'ui.colony.site'
+  if (!bordersLand(state, rules, country, province)) return 'ui.colony.notBorder'
+  return null
+}
+
+/** Whether `country` still reaches its site on `province`: by a colony on native land, else by its land. */
+function reaches(state: GameState, rules: GameRules, country: string, province: string): boolean {
+  return nativeLand(rules, province)
+    ? bordersColony(state, rules, country, province)
+    : bordersLand(state, rules, country, province)
+}
+
 /**
  * Why `country` can't explore `province`, or null: it colonizes, the land is native (of a colonization
  * region), unowned, not already a site, and borders one of its colonies.
@@ -123,9 +170,10 @@ export function resisting(state: GameState, province: string): boolean {
 }
 
 /**
- * A day of colonization: each site whose land gained an owner, or no longer borders a colony of its
- * country, is lost (no refund); each exploration due is answered by the natives; each settling due makes
- * the land a core colony of its country, its people joined by the settlers.
+ * A day of colonization: each site whose land gained an owner, or that its country no longer reaches (by a colony
+ * on native land, else by its land), is lost (no refund); each exploration due is answered by the natives; each
+ * settling due makes native land a core colony of its country, and other land its country's, its people joined by
+ * the settlers.
  */
 export function colonizationDay(state: GameState, rules: GameRules): GameState {
   const rule = rules.factions.colonization
@@ -135,16 +183,18 @@ export function colonizationDay(state: GameState, rules: GameRules): GameState {
     const site = s.colonization[p.key]
     if (!site) continue
     const here = s.provinces[p.key]
-    if (!here || here.owner !== null || !bordersColony(s, rules, site.country, p.key)) {
+    if (!here || here.owner !== null || !reaches(s, rules, site.country, p.key)) {
       s = withoutSite(s, p.key)
       if (site.country === s.player) {
-        s = notify(s, { notice: 'siteLost', country: site.country, province: p.key })
+        const notice = nativeLand(rules, p.key) ? 'siteLost' : 'landSiteLost'
+        s = notify(s, { notice, country: site.country, province: p.key })
       }
       continue
     }
     if (site.until === null || s.day < site.until) continue
-    s =
-      site.stage === 'exploring' ? explored(s, rules, p.key, site) : settled(s, rules, p.key, site)
+    if (site.stage === 'exploring') s = explored(s, rules, p.key, site)
+    else if (nativeLand(rules, p.key)) s = settled(s, rules, p.key, site)
+    else s = settledLand(s, rules, p.key, site)
   }
   return s
 }
@@ -265,6 +315,53 @@ function settled(
   const entry = { kind: 'colonySettled', country: site.country, province } as const
   if (site.country === s.player) {
     return notify(withLog(s, rules, entry), { notice: 'settled', country: site.country, province })
+  }
+  return withNews(s, rules, entry, [site.country])
+}
+
+/**
+ * Land that broke away becomes the settler's, its people joined by the settlers and its buildings kept: a core
+ * when it was the settler's core, else a non-core to integrate (`cedeProvince` decides). It is a colony only where
+ * the settler's colonies lie (Leon's colonial regions), and only then counts as one.
+ */
+function settledLand(
+  state: GameState,
+  rules: GameRules,
+  province: string,
+  site: ColonySite,
+): GameState {
+  const settlers = siteCost(rules, province, 'settle', null).manpower
+  let s = cedeProvince(withoutSite(state, province), rules, province, site.country)
+  const here = s.provinces[province]!
+  s = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      [province]: withPopulation(rules, here, here.population + settlers),
+    },
+  }
+  // Unowned land held stability 0: its own counts at once, not only from the next 1st.
+  const land = s.provinces[province]!
+  s = {
+    ...s,
+    provinces: {
+      ...s.provinces,
+      [province]: { ...land, stability: localStability(s, rules, province) },
+    },
+  }
+  if (isColony(s, rules, province)) {
+    s = recordAdd(s, site.country, 'coloniesFounded')
+    s = countColonyWork(s, rules, site.country, 'settled')
+  }
+  const entry = { kind: 'landSettled', country: site.country, province } as const
+  if (site.country === s.player) {
+    const core = isCore(s, province)
+    return notify(withLog(s, rules, entry), {
+      notice: 'landSettled',
+      country: site.country,
+      province,
+      core,
+    })
   }
   return withNews(s, rules, entry, [site.country])
 }

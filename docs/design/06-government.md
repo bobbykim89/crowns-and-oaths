@@ -280,3 +280,10 @@ monthly food push give way to the people's contentment (see
   province's own food shortfall (−20) stays.
 - The stability tooltip names happy and unhappy people with their shares; the province's tooltip shows its
   contentment against the country's as a row, so the rows still add up.
+
+## As built in Phase 18c
+
+Built 2026-12-21. Land that breaks away to nobody is no longer lost for good: any country whose land borders it
+may **settle** it (see [Faction Mechanics](15-faction-mechanics.md#as-built-in-phase-18c)). The country whose core
+it was gets it back as a core at once; anyone else gets a non-core to integrate. Unowned land remembers whose core
+it was (`conquest.from`), as it already did for a retaking.

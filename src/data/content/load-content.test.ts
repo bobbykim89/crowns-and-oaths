@@ -26,6 +26,7 @@ import {
   TEST_CLAIMS,
   TEST_COLORS,
   TEST_ECONOMY,
+  TEST_EVENTS_CONFIG,
   TEST_GOVERNMENT,
   TEST_PROVINCES,
   TEST_REGIONS,
@@ -968,6 +969,50 @@ test('a building may add local stability', () => {
 const EVENTS = 'common/events/test.json'
 const eventsWith = (edit: (e: typeof TEST_EVENTS) => void) =>
   loadContent(testPackWith(EVENTS, TEST_EVENTS, edit))
+
+const EVENTS_CONFIG = 'common/events.json'
+
+/** The test pack with `test_country` on the roll `roll`, and the events config naming `rolls`. */
+function withRoll(
+  roll: string,
+  rolls: unknown,
+  edit: (e: Record<string, unknown>) => void = () => {},
+) {
+  const events = structuredClone(TEST_EVENTS)
+  const event = events.events[0] as Record<string, unknown>
+  event.roll = roll
+  edit(event)
+  return loadContent(
+    testPack({
+      [EVENTS]: JSON.stringify(events),
+      [EVENTS_CONFIG]: JSON.stringify({ ...TEST_EVENTS_CONFIG, rolls }),
+    }),
+  )
+}
+
+test('an event may roll on a named roll of its own', () => {
+  const { rules } = loaded(withRoll('club', { club: { oneInDays: 100 } }))
+  expect(rules.events.rolls).toEqual({ club: { oneInDays: 100 } })
+  expect(rules.events.events[0]!.roll).toBe('club')
+  expect(loaded(loadContent(testPack())).rules.events.rolls).toEqual({})
+})
+
+test('an event naming an unknown roll is reported', () => {
+  expect(problems(withRoll('club', {}))).toContain(`${EVENTS}: events.0: unknown roll "club"`)
+})
+
+test("a rolled event can't be yearly or weight 0", () => {
+  const rolls = { club: { oneInDays: 100 } }
+  const message = 'a rolled event is drawn at random: it needs a weight above 0 and no yearly'
+  for (const edit of [
+    (e: Record<string, unknown>) => (e.yearly = true),
+    (e: Record<string, unknown>) => (e.weight = 0),
+  ]) {
+    expect(problems(withRoll('club', rolls, edit))).toEqual(
+      expect.arrayContaining([expect.stringContaining(message)]),
+    )
+  }
+})
 
 test('the rules carry events and decisions', () => {
   const { rules } = loaded(loadContent(testPack()))

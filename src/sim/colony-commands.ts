@@ -1,12 +1,21 @@
-import { bordersColony, exploreProblem, nativesIn, siteCost, type SiteCost } from './colonization'
+import {
+  bordersColony,
+  colonizes,
+  exploreProblem,
+  nativeLand,
+  nativesIn,
+  settleProblem,
+  siteCost,
+  type SiteCost,
+} from './colonization'
 import type { Refusal } from './commands'
 import type { CountryState } from './economy-state'
 import { fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 
-// The player's colonization orders: explore native land next to a colony, then settle it once explored.
-// Each is paid at once and runs by the days.
+// The player's colonization orders: explore native land next to a colony, then settle it once explored; land
+// that broke away is settled straight away by a neighbour. Each is paid at once and runs by the days.
 
 export type ColonyCommand =
   { type: 'explore'; province: string } | { type: 'settle'; province: string }
@@ -42,9 +51,14 @@ export function colonyCommandRefusal(
   if (command.type === 'explore') {
     const problem = exploreProblem(state, rules, country, command.province)
     if (problem !== null) return refuse(problem)
+  } else if (rules.factions.colonization && !nativeLand(rules, command.province)) {
+    const problem = settleProblem(state, rules, country, command.province)
+    if (problem !== null) return refuse(problem)
   } else {
     const site = state.colonization[command.province]
     if (!rules.factions.colonization) return refuse('ui.colony.notLeon')
+    // Native land is Leon's alone to settle, after exploring it.
+    if (!colonizes(rules, country)) return refuse('ui.colony.native')
     if (!site || site.country !== country || site.stage !== 'explored') {
       return refuse('ui.colony.notExplored')
     }

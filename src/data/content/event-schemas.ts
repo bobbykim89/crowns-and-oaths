@@ -352,6 +352,8 @@ const eventSchema = z
     cooldownMonths: whole.min(0),
     /** Fired once a year for the player, on a rolled day (with weight 0). */
     yearly: z.literal(true).optional(),
+    /** A named roll of the events config it rolls on, apart from the shared roll. */
+    roll: textId.optional(),
     /** What the campaign record counts its losses and repels as. */
     records: z.enum(['plague', 'piracy']).optional(),
     default: textId,
@@ -381,6 +383,13 @@ const eventSchema = z
         message: `default option "${event.default}" is not one of its options`,
       })
     }
+    if (event.roll !== undefined && (event.weight === 0 || event.yearly)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['roll'],
+        message: 'a rolled event is drawn at random: it needs a weight above 0 and no yearly',
+      })
+    }
     if (event.options.every((o) => o.effects.some(takesUpFront))) {
       ctx.addIssue({
         code: 'custom',
@@ -397,6 +406,8 @@ export const eventsFileSchema = z.strictObject({ events: z.array(eventSchema) })
 
 export const eventsConfigSchema = z.strictObject({
   oneInDays: whole.min(1),
+  /** Rolls of their own, by name: the events naming one roll on it at its odds, not on the shared roll. */
+  rolls: z.record(textId, z.strictObject({ oneInDays: whole.min(1) })).optional(),
   minMonthOfTaxGold: z.number().min(0),
   revolt: z.strictObject({ localStability: pointChange, months: whole.min(1) }),
   spreadDelayDays: whole.min(1),

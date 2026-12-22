@@ -1,7 +1,7 @@
 ---
 title: Heritage
 topic: government
-order: 22
+order: 23
 keywords: heritage, heritages, passive, island nation, exiles, slave economy, imperial pluralism, land of abundance, explorers, knightly state, forest folk, nomadic tribes
 ---
 

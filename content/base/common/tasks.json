@@ -18,6 +18,11 @@
           "kind": "relation",
           "with": "sarga",
           "amount": 15
+        },
+        {
+          "kind": "flag",
+          "id": "sarga_pirates",
+          "set": false
         }
       ],
       "failure": [
@@ -30,6 +35,11 @@
           "kind": "relation",
           "with": "sarga",
           "amount": -15
+        },
+        {
+          "kind": "flag",
+          "id": "sarga_pirates",
+          "set": false
         }
       ]
     },
@@ -43,9 +53,20 @@
         {
           "kind": "gold",
           "months": 2
+        },
+        {
+          "kind": "flag",
+          "id": "dagoria_repays",
+          "set": false
         }
       ],
-      "failure": []
+      "failure": [
+        {
+          "kind": "flag",
+          "id": "dagoria_repays",
+          "set": false
+        }
+      ]
     },
     {
       "id": "serf_rebellion",
@@ -68,6 +89,11 @@
           "kind": "relation",
           "with": "white_mountain",
           "amount": 15
+        },
+        {
+          "kind": "flag",
+          "id": "serf_rebellion",
+          "set": false
         }
       ],
       "failure": [
@@ -80,6 +106,11 @@
           "kind": "relation",
           "with": "white_mountain",
           "amount": -15
+        },
+        {
+          "kind": "flag",
+          "id": "serf_rebellion",
+          "set": false
         }
       ]
     },
@@ -105,6 +136,11 @@
           "kind": "relation",
           "with": "white_mountain",
           "amount": 15
+        },
+        {
+          "kind": "flag",
+          "id": "overseas_raid",
+          "set": false
         }
       ],
       "failure": [
@@ -117,6 +153,11 @@
           "kind": "relation",
           "with": "white_mountain",
           "amount": -15
+        },
+        {
+          "kind": "flag",
+          "id": "overseas_raid",
+          "set": false
         }
       ]
     },

@@ -1068,6 +1068,25 @@ function noticePopup(
         options: ok(t(UI_TEXT.noticeOk)),
       }
     }
+    case 'landSettled':
+    case 'landSiteLost': {
+      const province = textProvinceName(text)(notice.province)
+      const settled = notice.notice === 'landSettled'
+      const body = settled
+        ? t(notice.core ? UI_TEXT.noticeLandSettledCore : UI_TEXT.noticeLandSettledText, {
+            province,
+          })
+        : t(UI_TEXT.noticeLandSiteLostText, { province })
+      return {
+        ...common,
+        province: notice.province,
+        title: t(settled ? UI_TEXT.noticeLandSettledTitle : UI_TEXT.noticeLandSiteLostTitle, {
+          province,
+        }),
+        body,
+        options: ok(t(UI_TEXT.noticeOk)),
+      }
+    }
     case 'rebelsRose': {
       const province = textProvinceName(text)(notice.province)
       return {

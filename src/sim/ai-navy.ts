@@ -2,7 +2,7 @@ import { admiralSalary } from './admirals'
 import { incomeOf } from './ai-armies'
 import { expensesOf } from './ai-economy'
 import { profileOf } from './ai-rules'
-import type { Command } from './commands'
+import { commandRefusal, type Command } from './commands'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -67,6 +67,31 @@ export function homePort(state: GameState, rules: GameRules, country: string): s
     }
   }
   return best
+}
+
+/**
+ * The home port's lost half rebuilt: with no home port, in the first province `country` owns that holds a shipyard or a
+ * military port but not the other, the building that gives the one missing, whenever it may build there.
+ */
+export function portMove(state: GameState, rules: GameRules, country: string): Command | null {
+  if (homePort(state, rules, country) !== null) return null
+  const giving = (effect: 'shipyard' | 'militaryPort') =>
+    rules.buildings.filter((b) => b.effects[effect] === true).map((b) => b.id)
+  const shipyards = giving('shipyard')
+  const militaryPorts = giving('militaryPort')
+  for (const p of rules.provinces) {
+    const here = state.provinces[p.key]
+    if (here?.owner !== country) continue
+    const yard = here.buildings.some((id) => shipyards.includes(id))
+    const military = here.buildings.some((id) => militaryPorts.includes(id))
+    if (yard === military) continue
+    const building = (yard ? militaryPorts : shipyards)[0]
+    if (building === undefined) continue
+    const command: Command = { type: 'build', province: p.key, building }
+    // Its gold and goods for the cost are enough, past its reserve: its navy is idle without the port.
+    if (commandRefusal(state, rules, country, command) === null) return command
+  }
+  return null
 }
 
 const targetOf = (state: GameState, port: string, type: ShipType) =>

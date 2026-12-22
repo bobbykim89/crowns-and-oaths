@@ -82,7 +82,8 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
       return t(key, { cause: t(`greatRevolt.${entry.cause}.name`), country: name(entry.country) })
     }
     case 'colonySettled':
-      return t(UI_TEXT.logColonySettled, {
+    case 'landSettled':
+      return t(entry.kind === 'colonySettled' ? UI_TEXT.logColonySettled : UI_TEXT.logLandSettled, {
         country: name(entry.country),
         province: text.has(provinceNameKey(entry.province))
           ? t(provinceNameKey(entry.province))

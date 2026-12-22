@@ -1,11 +1,13 @@
 import { expect, test } from 'vitest'
 import { think } from './ai'
-import { colonyMove } from './ai-colonies'
+import { colonyMove, settleMove } from './ai-colonies'
+import { settleProblem } from './colonization'
+import { cedeProvince } from './ownership'
 import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { REBELS } from './military'
-import { setStock, testProfile, TEST_AI_RULES, withColonies } from './test-rules'
+import { setStock, testProfile, TEST_AI_RULES, withColonies, withRules } from './test-rules'
 
 // The AI's colonization: Leon settles what it has explored, else explores the cheapest native land next to
 // its colonies, a few sites at a time, keeping its gold reserve.
@@ -156,4 +158,69 @@ test("Leon's think explores", () => {
   const r = leonRules()
   const after = think(leon(r), r, 'north')
   expect(after.colonization.h).toMatchObject({ country: 'north', stage: 'exploring' })
+})
+
+// Settling land that broke away: any AI country whose land borders it settles it, one at a time, keeping its
+// reserve. The test map's d is unowned (east), between north's a and south's c.
+
+const settling: GameRules = withRules((r) => {
+  r.factions.colonization = COLONIZATION
+})
+
+/** North and south each with `gold`, 500 food and 5,000 manpower, last month's bills `bills` gold; the AI on. */
+function neighbours(r: GameRules = settling, gold = 500, bills = 0): GameState {
+  let s = newGame(r, 1, null, { ai: true })
+  const ledger = emptyLedger()
+  const lastMonth = { ...ledger, gold: { ...ledger.gold, upkeep: -fixed(bills) } }
+  for (const c of ['north', 'south']) {
+    s = setStock(setStock(s, c, 'gold', fixed(gold)), c, 'food', fixed(500))
+    s = {
+      ...s,
+      countries: {
+        ...s.countries,
+        [c]: { ...s.countries[c]!, manpowerPool: fixed(5_000), lastMonth },
+      },
+    }
+  }
+  return s
+}
+
+test('the AI settles land beside it that broke away', () => {
+  expect(settleMove(neighbours(), settling, 'south')).toEqual({ type: 'settle', province: 'd' })
+})
+
+test('it keeps its reserve', () => {
+  const short = neighbours(settling, 100, 100)
+  const floor = TEST_AI_RULES.reserveMonths * 100
+  expect(floor + 50).toBeGreaterThan(100)
+  expect(settleMove(short, settling, 'south')).toBeNull()
+})
+
+test('one at a time', () => {
+  let s = neighbours()
+  s = { ...s, colonization: { d: { ...site('settling'), country: 'north' } } }
+  s = cedeProvince(s, settling, 'b', null)
+  expect(settleProblem(s, settling, 'north', 'b')).toBeNull()
+  expect(settleMove(s, settling, 'north')).toBeNull()
+})
+
+test('never native land, unless it is Leon exploring', () => {
+  const r = withColonies((x) => {
+    x.factions.colonization = COLONIZATION
+    x.provinces.find((p) => p.key === 'c')!.neighbors.push('g')
+    x.provinces.find((p) => p.key === 'g')!.neighbors.push('c')
+  })
+  expect(settleMove(neighbours(r), r, 'south')).toBeNull()
+})
+
+test("a broken-away site does not count against Leon's native sites", () => {
+  const r = leonRules(1)
+  let s = cedeProvince(leon(r), r, 'b', null)
+  s = { ...s, colonization: { b: { ...site('settling'), country: 'north' } } }
+  expect(colonyMove(s, r, 'north')).toMatchObject({ type: 'explore' })
+})
+
+test('a think issues the settle', () => {
+  const s = think(neighbours(), settling, 'south')
+  expect(s.colonization.d?.country).toBe('south')
 })

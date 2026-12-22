@@ -6,8 +6,10 @@ import {
   navyCrisisMoves,
   navySettingMoves,
   navySpending,
+  portMove,
   shipMove,
 } from './ai-navy'
+import { think } from './ai'
 import { applyCommand, type Command } from './commands'
 import { emptyLedger } from './economy-state'
 import { fixed, percent } from './fixed'
@@ -235,4 +237,34 @@ test('in the crisis a fleet whose port is lost sails for the nearest port it may
 
 test('the budget is a share of income', () => {
   expect(navyBudget(navy([], 50), rules, 'south')).toBe(percent(10) * 50)
+})
+
+test('a port that lost its military port or shipyard rebuilds it, gold allowing', () => {
+  const lost = (kept: string[], gold = 1000) =>
+    withBuildings(navy([], 100, gold), 'c', ['trading_port', ...kept])
+  expect(homePort(lost(['shipyard']), rules, 'south')).toBeNull()
+  expect(portMove(lost(['shipyard']), rules, 'south')).toEqual({
+    type: 'build',
+    province: 'c',
+    building: 'military_port',
+  })
+  expect(portMove(lost(['military_port']), rules, 'south')).toEqual({
+    type: 'build',
+    province: 'c',
+    building: 'shipyard',
+  })
+  // With its home port whole, or neither half left, nothing.
+  expect(portMove(navy([]), rules, 'south')).toBeNull()
+  expect(portMove(lost([]), rules, 'south')).toBeNull()
+  // Its reserve doesn't hold it back: its navy is idle without the port. Short of the 120 it costs, nothing.
+  const billed = (s: GameState): GameState => {
+    const last = s.countries.south!.lastMonth!
+    const lastMonth = { ...last, gold: { ...last.gold, upkeep: -fixed(10) } }
+    return { ...s, countries: { ...s.countries, south: { ...s.countries.south!, lastMonth } } }
+  }
+  expect(portMove(billed(lost(['shipyard'], 150)), rules, 'south')).not.toBeNull()
+  expect(portMove(billed(lost(['shipyard'], 110)), rules, 'south')).toBeNull()
+  // Its think starts the rebuilding.
+  const after = think(lost(['shipyard']), rules, 'south')
+  expect(after.provinces.c!.construction).toMatchObject({ building: 'military_port' })
 })

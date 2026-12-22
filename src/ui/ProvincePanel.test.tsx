@@ -657,6 +657,26 @@ test('the province panel shows the colony line and its action button, and the bu
   expect(screen.queryByTestId('colony-action')).toBe(null)
 })
 
+test('the settle heading names Settling and links the settling article', () => {
+  const game = cedeProvince(newGame(content.rules, 1, 'seirone'), content.rules, 'torvik', null)
+  render(
+    <ProvincePanel
+      province={{ ...land, key: 'torvik' }}
+      owner={null}
+      countries={countries}
+      economy={null}
+      colony={colonyView(game, content.rules, content.text, 'seirone', 'torvik')}
+      onClose={() => {}}
+      onCommand={() => {}}
+    />,
+  )
+  const heading = screen.getByRole('heading', { name: /^Settling/ })
+  expect(heading.querySelector('.wiki-link')!.textContent).toBe('See settling')
+  expect(screen.getByTestId('colony-action').textContent).toBe(
+    'Settle 50 gold · 20 food · 1,000 manpower · 12 months',
+  )
+})
+
 /** Seirone holding Aidmir's Villeas as a non-core, `early` days before it may start integrating, with 500 gold. */
 function villeasGame(early = 0): GameState {
   const base = content.rules

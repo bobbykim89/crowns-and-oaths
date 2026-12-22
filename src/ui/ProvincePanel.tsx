@@ -207,9 +207,15 @@ function OverviewTab({
       )}
       {colony && (
         <section className="province-section" data-testid="colony-section">
-          <h3>
-            {t(UI_TEXT.colonyHeading)} <WikiLink article="colonization" />
-          </h3>
+          {colony.heading === 'settle' ? (
+            <h3>
+              {t(UI_TEXT.settleHeading)} <WikiLink article="settling" />
+            </h3>
+          ) : (
+            <h3>
+              {t(UI_TEXT.colonyHeading)} <WikiLink article="colonization" />
+            </h3>
+          )}
           {colony.line !== null && <p>{colony.line}</p>}
           {colony.status !== null && <p>{colony.status}</p>}
           {colony.action && (

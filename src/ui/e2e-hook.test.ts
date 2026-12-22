@@ -22,6 +22,7 @@ import {
   withJobs,
   withSeaLane,
   withShipyard,
+  withRules,
 } from '../sim/test-rules'
 import { advanceDay, applyCommand } from '../sim'
 import {
@@ -38,6 +39,7 @@ import {
   withRelationTo,
   withShipsDue,
   withSiteDue,
+  withBrokenAway,
   withStock,
   withResearchPool,
   withProjectFinished,
@@ -110,6 +112,7 @@ test('the game hook is installed in e2e builds only', () => {
     fall: () => {},
     yearEnd: () => {},
     cede: () => {},
+    breakAway: () => {},
     integrableNow: () => {},
     finishIntegration: () => {},
   }
@@ -141,6 +144,15 @@ test('e2e builds roll no events of their own, so a test meets only the events it
   expect(e2eRules(rules, 'e2e').events.events).toEqual(rules.events.events)
   expect(e2eRules(rules, 'production')).toBe(rules)
   expect(e2eRules(rules)).toBe(rules)
+})
+
+test('e2e rules silence every named roll', () => {
+  const rules = withRules((r) => {
+    r.events.rolls = { club: { oneInDays: 100 }, guild: { oneInDays: 50 } }
+  })
+  const rolls = e2eRules(rules, 'e2e').events.rolls
+  expect(Object.keys(rolls)).toEqual(['club', 'guild'])
+  for (const roll of Object.values(rolls)) expect(roll.oneInDays).toBeGreaterThanOrEqual(1e15)
 })
 
 test('e2e builds schedule no yearly events: the Council never holds a test that runs the clock', () => {
@@ -340,6 +352,13 @@ test('withProjectFinished adds the project and its bonuses', () => {
   expect(withProjectFinished(done, rules, 'north', 'crop_rotation_1')).toBe(done)
   expect(withProjectFinished(state, rules, 'north', 'no_such_project')).toBe(state)
   expect(withProjectFinished(state, rules, 'nobody', 'crop_rotation_1')).toBe(state)
+})
+
+test('breakAway leaves the province unowned, remembering its owner', () => {
+  const rules = testRules()
+  const game = withBrokenAway(newGame(rules, 1, 'north'), rules, 'b')
+  expect(game.provinces.b!.owner).toBeNull()
+  expect(game.provinces.b!.conquest?.from).toBe('north')
 })
 
 test("withSiteDue answers an exploration at once, and brings a settling's day to tomorrow", () => {

@@ -34,6 +34,8 @@ Each month, besides its other actions, a country:
   trade, and fortresses on a rival's border; it stops wanting mines once it holds two years of its workshops'
   minerals. It waits until its gold covers 6 months of expenses plus the cost.
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
+- **Settles land beside it** that broke away, one province at a time, while its gold covers 6 months of
+  expenses plus the cost (see [Settling](wiki:settling)).
 - **Opens one trade route**, if it has a merchant free: a route at home, food or luxuries sold to a country
   that wants them, or food bought when it runs short (see [Trade routes](wiki:trade-routes)). It never
   trades with a rival. With every merchant busy, it closes a route abroad that moved nothing last month.
