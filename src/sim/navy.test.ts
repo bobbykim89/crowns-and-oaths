@@ -1088,3 +1088,17 @@ test('demolishing a military port ends its ship targets and cancels its replacem
   s = days(s, 30)
   expect(s.navy.orders).toHaveLength(0)
 })
+
+test('demolishing a military port cancels its warship orders, refunded, and keeps its cargo ships', () => {
+  let s = apply(port(), { type: 'buildShip', province: 'e', ship: 'galley' })
+  s = apply(s, { type: 'buildShip', province: 'e', ship: 'caravel' })
+  const galley = s.navy.orders.find((o) => o.type === 'galley')!
+  const gold = north(s).stock.gold
+  s = apply(s, demolishAt(s, 'military_port'))
+  expect(s.navy.orders.map((o) => o.type)).toEqual(['caravel'])
+  expect(north(s).stock.gold).toBe(gold + galley.paid.gold)
+  // The cargo caravel is still built; no warship docks.
+  s = days(s, 200)
+  expect(fleetsOf(s, 'north')).toEqual([])
+  expect(s.navy.orders).toHaveLength(0)
+})

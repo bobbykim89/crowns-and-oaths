@@ -3,7 +3,9 @@ import type { Refusal } from './commands'
 import { outsideEconomy } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { cancelOrder } from './navy-commands'
+import type { ShipOrder } from './navy'
 import { cancelRefit } from './navy-day'
+import { isCargoType } from './navy-rules'
 import { withoutPortTargets } from './ownership'
 
 // Demolishing (Phase 18d): a player's finished building torn down, free and at once. Its workers take open jobs
@@ -50,7 +52,7 @@ export function demolishRefusal(
 /**
  * The game with the building gone and its workers moved; `demolishRefusal` has passed it. With its province's
  * last shipyard gone, its ship orders are cancelled with a full refund; with its last military port, its refits,
- * its replacement orders (refunded) and its ship targets: as when the province changes owner.
+ * its warship orders (refunded) and its ship targets: as when the province changes owner.
  */
 export function applyDemolish(
   state: GameState,
@@ -69,7 +71,9 @@ export function applyDemolish(
   }
   if (!still('militaryPort')) {
     for (const refit of s.navy.refits.filter((r) => r.province === key)) s = cancelRefit(s, refit)
-    for (const order of s.navy.orders.filter((o) => o.province === key && o.replacement))
+    // Every order that would dock a warship there (a replacement, or a warship ordered by hand); cargo ships stay.
+    const warship = (o: ShipOrder) => o.replacement || !isCargoType(o.type)
+    for (const order of s.navy.orders.filter((o) => o.province === key && warship(o)))
       s = cancelOrder(s, rules, order, true)
     s = { ...s, navy: withoutPortTargets(s.navy, key) }
   }
