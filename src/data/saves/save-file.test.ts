@@ -95,6 +95,11 @@ test('a damaged header or state is reported, not thrown', () => {
   expect(decodeSave(header, '[]', stamp)).toEqual(damaged)
   // The state's player must be the header's country.
   expect(decodeSave({ ...header, country: 'leon' }, encodeState(game), stamp)).toEqual(damaged)
+  // A country that isn't an object.
+  for (const country of [null, 3, 'leon']) {
+    const broken = JSON.stringify({ ...game, countries: { ...game.countries, aidmir: country } })
+    expect(decodeSave(header, broken, stamp)).toEqual(damaged)
+  }
 })
 
 test('a save from before headlines (Phase 18a) loads with none, and the next taken province is headlined', () => {

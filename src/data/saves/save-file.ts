@@ -60,7 +60,8 @@ const stateSchema = z
   .object({
     day: z.number().int(),
     player: z.string(),
-    countries: z.record(z.string(), z.unknown()),
+    // Objects, so filling in fields added since (withFieldsAdded) can read them.
+    countries: z.record(z.string(), z.object({}).passthrough()),
     records: z.record(z.string(), z.unknown()),
     campaign: z.object({}).passthrough(),
   })
