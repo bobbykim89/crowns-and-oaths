@@ -761,6 +761,22 @@ test("it doesn't gather where the merged army would pass the supply limit", () =
   expect(armyOrder(s, rules, army(s, 'army-1'))).not.toEqual(moveTo('e'))
 })
 
+test('it counts its armies already marching to the bigger army, and not those marching away', () => {
+  const full = supplyLimit(empty(), rules, 'north', 'e')
+  let s = addArmy(empty(), rules, 'army-2', 'north', 'e', levies(full - 1))
+  s = addArmy(s, rules, 'army-3', 'north', 'a', ['levy'])
+  // Room for one more regiment at e: with nothing else bound there, it gathers.
+  expect(armyOrder(s, rules, army(s, 'army-3'))).toEqual(moveTo('e', 'army-3'))
+  // Another small army already on its way takes that room.
+  const incoming = addArmy(s, rules, 'army-1', 'north', 'b', ['levy'], { path: ['e'] })
+  expect(armyOrder(incoming, rules, army(incoming, 'army-3'))).not.toEqual(moveTo('e', 'army-3'))
+  // An army marching away from e frees its room.
+  let leaving = addArmy(empty(), rules, 'army-2', 'north', 'e', levies(full - 1))
+  leaving = addArmy(leaving, rules, 'army-1', 'north', 'e', ['levy'], { path: ['b'] })
+  leaving = addArmy(leaving, rules, 'army-3', 'north', 'a', ['levy'])
+  expect(armyOrder(leaving, rules, army(leaving, 'army-3'))).toEqual(moveTo('e', 'army-3'))
+})
+
 test('it never leaves a siege it runs, a battle or a retreat', () => {
   let s = withWar(empty(), ['north'], ['south'])
   s = addArmy(s, rules, 'army-2', 'north', 'a', levies(5))

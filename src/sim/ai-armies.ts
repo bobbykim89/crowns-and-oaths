@@ -368,7 +368,8 @@ export function armyOrder(state: GameState, rules: GameRules, army: Army): Comma
 /**
  * Where small `army` gathers: the nearest province (by `steps`, ties to map order) within `gather.within` steps
  * holding an idle army of its country (not retreating, fighting or bound for a landing) with more regiments
- * (on a tie, a lower number), whose supply feeds the country's regiments there and this army's; null for none.
+ * (on a tie, a lower number), whose supply feeds this army beside the country's regiments bound there (or standing
+ * there with nowhere to go); null for none.
  */
 function gatherTarget(
   state: GameState,
@@ -393,8 +394,9 @@ function gatherTarget(
     )
     .map((a) => a.province)
     .filter((p) => {
+      // Its armies bound there (or standing there idle) have first call on the room; those leaving don't.
       const there = ours
-        .filter((a) => a.province === p && a.id !== army.id)
+        .filter((a) => (a.path.at(-1) ?? a.province) === p && a.id !== army.id)
         .reduce((n, a) => n + a.regiments.length, 0)
       return there + army.regiments.length <= supplyLimit(state, rules, army.country, p)
     })
