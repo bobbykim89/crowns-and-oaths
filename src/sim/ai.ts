@@ -6,7 +6,7 @@ import { diplomacyMove } from './ai-diplomacy'
 import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
-import { admiralMove, navyCrisisMoves, navySettingMoves, shipMove } from './ai-navy'
+import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
 import { foodRouteMove, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
@@ -155,6 +155,7 @@ const ONE_EACH: readonly OneStep[] = [
   settleMove,
   integrationMove,
   routeMove,
+  portMove,
   buildMove,
   advisorMove,
   shipMove,
