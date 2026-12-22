@@ -1159,6 +1159,29 @@ kbd {
   flex: 1;
 }
 
+/* The error that stopped the clock: its stack scrolls, so a long one can't push the button off screen. */
+.day-error-dialog {
+  width: 560px;
+}
+
+.day-error-dialog h2 {
+  margin: 0;
+}
+
+.day-error-dialog p {
+  margin: 0;
+}
+
+.day-error-text {
+  max-height: 40vh;
+  overflow: auto;
+  margin: 0;
+  padding: 6px;
+  font-size: 12px;
+  white-space: pre-wrap;
+  user-select: text;
+}
+
 /* Faction select: the map on the left, the chosen country's summary on the right. */
 .faction-select {
   height: 100%;

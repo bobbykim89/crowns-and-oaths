@@ -112,6 +112,7 @@ import { ongoingView } from './ongoing-view'
 import { eventPopupView, textProvinceName } from './event-view'
 import { GameButton } from './GameButton'
 import { ConfirmDialog } from './ConfirmDialog'
+import { DayErrorDialog } from './DayErrorDialog'
 import { EconomyPanel } from './EconomyPanel'
 import { GameMenu } from './GameMenu'
 import { YearEndDialog } from './YearEndDialog'
@@ -208,7 +209,7 @@ export function App({
   const [confirming, setConfirming] = useState<{ question: string; command: Command } | null>(null)
   const confirmingRef = useRef(confirming)
   confirmingRef.current = confirming
-  const { date, game, apply, transform } = useGameClock({
+  const { date, game, apply, transform, failure, dismissFailure } = useGameClock({
     rules: clockRules,
     speeds: content.speeds,
     text: content.text,
@@ -1212,6 +1213,19 @@ export function App({
                 setConfirming(null)
               }}
               onNo={() => setConfirming(null)}
+            />
+          )}
+          {failure && !state.menuOpen && (
+            <DayErrorDialog
+              title={content.text.t(UI_TEXT.dayErrorTitle)}
+              help={content.text.t(UI_TEXT.dayErrorHelp)}
+              close={content.text.t(UI_TEXT.dayErrorClose)}
+              error={failure}
+              onClose={() => {
+                // Closed paused: unpausing tries the day again.
+                dispatch({ type: 'pause' })
+                dismissFailure()
+              }}
             />
           )}
           {asking && !state.menuOpen && (
