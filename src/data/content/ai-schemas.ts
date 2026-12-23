@@ -37,6 +37,7 @@ const stageConditionSchema = z.union([
       kind: z.literal('of'),
       country: id,
       conditions: z.array(conditionSchema).min(1),
+      ifGone: z.boolean().default(false),
     }),
     z.strictObject({ kind: z.literal('goldMonths'), months }),
     z.strictObject({ kind: z.literal('lostWar'), months }),

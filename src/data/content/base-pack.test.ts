@@ -4069,6 +4069,9 @@ test("every faction's stages are the spec's, and each has an English name and de
   expect(exits('kush')).toEqual({ temperament: [['unifier', 6]], unifier: [] })
   const aidmir = stages('aidmir').find((s) => s.id === 'hold')!.next[0]!.when
   expect(aidmir).toEqual([{ kind: 'meter', meter: 'legitimacy', atLeast: fixed(45) }])
+  // A mainland power that is gone counts as at peace, so Mercia can still go back to raiding.
+  const back = stages('mercia').find((s) => s.id === 'opportunist')!.next[0]!.when
+  expect(back.map((c) => (c.kind === 'of' ? c.ifGone : null))).toEqual([true, true, true, true])
   const muberk = stages('muberk').find((s) => s.id === 'repair')!.next[0]!.when
   expect(muberk).toContainEqual({ kind: 'goldMonths', months: 6 })
   const seirone = Object.fromEntries(stages('seirone').map((s) => [s.id, s]))

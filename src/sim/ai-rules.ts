@@ -65,7 +65,8 @@ export interface AiProfile {
  */
 export type StageCondition =
   | Condition
-  | { kind: 'of'; country: string; conditions: readonly Condition[] }
+  /** `ifGone` is what it reads when the country is gone or holds no land (false when left out). */
+  | { kind: 'of'; country: string; conditions: readonly Condition[]; ifGone?: boolean }
   | { kind: 'goldMonths'; months: number }
   | { kind: 'lostWar'; months: number }
   | { kind: 'federationAtWar'; is: boolean }

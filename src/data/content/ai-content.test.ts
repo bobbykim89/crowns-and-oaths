@@ -122,6 +122,30 @@ test('stage numbers are read as fixed, and what a stage leaves out stays unset',
   })
 })
 
+test("an of condition's ifGone is read, false when left out", () => {
+  const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  const peace = [{ kind: 'atWar', is: false }]
+  ;(file.profiles[0] as Record<string, unknown>).stages = [
+    {
+      id: 'calm',
+      next: [
+        {
+          to: 'calm',
+          months: 1,
+          when: [
+            { kind: 'of', country: 'north', conditions: peace },
+            { kind: 'of', country: 'north', conditions: peace, ifGone: true },
+          ],
+        },
+      ],
+    },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(file) }))
+  if (!result.ok) throw new Error(result.problems.join('\n'))
+  const when = result.content.rules.ai.profiles[0]!.stages[0]!.next[0]!.when
+  expect(when.map((c) => (c.kind === 'of' ? c.ifGone : null))).toEqual([false, true])
+})
+
 test('ai.json names only known countries, factions and profiles, and has the generic profiles', () => {
   const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
   broken.profiles[0]!.rivals = ['atlantis']

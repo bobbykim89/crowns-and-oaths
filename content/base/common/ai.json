@@ -510,7 +510,8 @@
                       "kind": "atWar",
                       "is": false
                     }
-                  ]
+                  ],
+                  "ifGone": true
                 },
                 {
                   "kind": "of",
@@ -520,7 +521,8 @@
                       "kind": "atWar",
                       "is": false
                     }
-                  ]
+                  ],
+                  "ifGone": true
                 },
                 {
                   "kind": "of",
@@ -530,7 +532,8 @@
                       "kind": "atWar",
                       "is": false
                     }
-                  ]
+                  ],
+                  "ifGone": true
                 },
                 {
                   "kind": "of",
@@ -540,7 +543,8 @@
                       "kind": "atWar",
                       "is": false
                     }
-                  ]
+                  ],
+                  "ifGone": true
                 }
               ]
             }

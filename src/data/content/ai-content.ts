@@ -137,7 +137,12 @@ type StageFile = ProfileFile['stages'][number]
 function toStageCondition(c: StageFile['next'][number]['when'][number]): StageCondition {
   switch (c.kind) {
     case 'of':
-      return { kind: 'of', country: c.country, conditions: c.conditions.map(toCondition) }
+      return {
+        kind: 'of',
+        country: c.country,
+        conditions: c.conditions.map(toCondition),
+        ifGone: c.ifGone,
+      }
     case 'goldMonths':
     case 'lostWar':
       return { kind: c.kind, months: c.months }

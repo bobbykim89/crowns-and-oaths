@@ -19,11 +19,13 @@ export function stageConditionHolds(
 ): boolean {
   switch (c.kind) {
     case 'of':
-      return (
-        state.countries[c.country] !== undefined &&
-        ownedBy(state, rules, c.country).length > 0 &&
-        c.conditions.every((inner) => conditionHolds(state, rules, c.country, null, inner))
-      )
+      if (
+        state.countries[c.country] === undefined ||
+        ownedBy(state, rules, c.country).length === 0
+      ) {
+        return c.ifGone ?? false
+      }
+      return c.conditions.every((inner) => conditionHolds(state, rules, c.country, null, inner))
     case 'goldMonths':
       return (
         (state.countries[country]?.stock.gold ?? 0) >= c.months * upkeepOf(state, rules, country)

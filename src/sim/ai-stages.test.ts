@@ -105,6 +105,22 @@ test('of: a named country’s conditions; a country gone or landless never meets
   expect(holds(war, r, gone)).toBe(false)
 })
 
+test('of with ifGone: a country gone or landless reads as that value', () => {
+  const s = newGame(r, 1, null)
+  const northAtPeace: StageCondition = {
+    kind: 'of',
+    country: 'north',
+    conditions: [{ kind: 'atWar', is: false }],
+    ifGone: true,
+  }
+  expect(holds(s, r, northAtPeace)).toBe(true)
+  expect(holds(withWar(s, ['north'], ['south']), r, northAtPeace)).toBe(false)
+  let landless = withWar(s, ['north'], ['south'])
+  for (const p of ['a', 'b', 'e']) landless = withProvince(landless, p, { owner: 'south' })
+  expect(holds(landless, r, northAtPeace)).toBe(true)
+  expect(holds(s, r, { ...northAtPeace, country: 'atlantis' })).toBe(true)
+})
+
 test('goldMonths: gold for that many months of the army’s upkeep', () => {
   let s = onlyArmies(newGame(r, 1, null), [])
   s = addArmy(s, r, 'army-1', 'south', 'c', ['knight'])
