@@ -2,7 +2,7 @@
 title: The AI
 topic: diplomacy
 order: 5
-keywords: ai, computer, other countries, rivals, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
+keywords: ai, computer, other countries, rivals, within reach, old claims, busy rival, lead, friends, how they decide, aggression, think, profile, navy, fleets, raids, landings, events, decisions, faction meter, temperament, colonies, building, build, school, market, infirmary, equipment, minerals
 ---
 
 Every country you don't play is run by the AI. It uses the same actions you do, by the same rules: it builds,
@@ -77,9 +77,13 @@ faction's character:
 
 ## Going to war
 
-The AI fights only a rival (or, for some, a neighbor) it can reach by land. First it **damages its
-relationship** with the target until a [claim](wiki:claims) is possible, then **justifies a claim**, and
-then **declares war** when all of these hold:
+The AI fights only a rival (or, for some, a neighbor) it can reach by land. A country holding land another
+held at the start counts as that one's rival too: an [old claim](wiki:claims) never lapses, and the AI goes
+back for its lost land as you can. It aims only at a target **within reach**: one its side holds at least
+three quarters of the strength it needs against. It keeps the target it holds or is justifying a claim on,
+and otherwise picks the best one within reach; with none, it plans no war. First it **damages its
+relationship** with the target until a [claim](wiki:claims) is possible, then **justifies a claim** (unless it
+holds one), and then **declares war** when all of these hold:
 
 - its side (with the allies who would join) is at least about **1.3** times as strong as the target's (each
   faction has its own ratio);
@@ -88,6 +92,9 @@ then **declares war** when all of these hold:
 - its [stability](wiki:stability) is at least **30**;
 - its [manpower](wiki:manpower) pool holds at least **half** its maximum;
 - no [truce](wiki:wars-between-nations) stands.
+
+A target already fighting someone else is easier: the AI needs only three quarters of its usual lead over it,
+and strikes while that rival's armies are busy elsewhere.
 
 It improves its relationship with its friends when it isn't busy souring one.
 
@@ -101,9 +108,10 @@ within the [supply limit](wiki:supply-and-attrition): an army too big for its pr
 land it can reach would feed the half that leaves (else it stays), armies merge and gather only while the province can feed them
 (a small army joins its own beside it all the same, as it adds no one there), and an army looks for a place with
 supply to spare. It raises its recruits in the province nearest its largest army that can still feed them, so
-they join it instead of standing apart, and raises none its land can't feed. In peace it recruits only to
-match its strongest rival within reach by land; at war it recruits as it can. Either way its upkeep,
-commanders' pay included, stays under its share of its income, and it hires commanders for its largest armies
+they join it instead of standing apart, and raises none its land can't feed. In peace it recruits to
+match its strongest rival within reach by land or, with a target, toward the lead it needs to declare; at war it
+recruits as it can. Either way its upkeep, commanders' pay included, stays under its share of its income
+(plus a little of any gold piled up past two years of its bills), and it hires commanders for its largest armies
 when their pay fits in that share too.
 
 At war with nothing it can besiege by land, an army crosses the sea: it marches to its country's nearest shore
