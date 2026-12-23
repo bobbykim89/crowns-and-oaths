@@ -47,6 +47,15 @@ import {
   ONE,
   repairEquipment,
   stageOf,
+  equipmentMetShare,
+  percent,
+  provinceOutput,
+  merchantsOf,
+  rivalOf,
+  equipmentInSurplus,
+  equipmentUpkeepOf,
+  mulWide,
+  researchBonus,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
 
@@ -140,6 +149,14 @@ interface Run {
   stalled: Map<string, number>
   /** How many insults each country made. */
   insults: Map<string, number>
+  /**
+   * From year 2, on each 1st of the month: for each country whose regiments wanted equipment upkeep last month,
+   * on how many 1sts it met at least 90% of it, and on how many it was counted. `equipmentMonths` counts only the
+   * months it could supply itself (it mines minerals, or its merchants at full relationship could carry its upkeep and
+   * a partner has equipment in surplus to buy from); `equipmentAll` every month.
+   */
+  equipmentMonths: Map<string, [met: number, counted: number]>
+  equipmentAll: Map<string, [met: number, counted: number]>
 }
 
 /** How many of each building stand in the world. */
@@ -275,6 +292,8 @@ function run(seed: number, years: number): Run {
   const classProblems: string[] = []
   // Each great faction's country-months (of countries with land) with more than 10% unhappy, of all of them.
   const unhappyMonths = new Map<string, [number, number]>()
+  const equipmentMonths = new Map<string, [number, number]>()
+  const equipmentAll = new Map<string, [number, number]>()
   // Of each faction's months over 10% unhappy, those short of food more than of goods, and the rest.
   const unhappyCause = new Map<string, [food: number, goods: number]>()
   const builtAtStart = buildingCounts(state)
@@ -354,6 +373,24 @@ function run(seed: number, years: number): Run {
         })
       }
     }
+    // Printed only, for 18h: each country's equipment and minerals, workshops and guilds, in years 20 and 40.
+    if (day + 1 === 20 * 365 || day + 1 === 40 * 365) {
+      const lines = Object.entries(state.countries).flatMap(([country, here]) => {
+        let workshops = 0
+        let guilds = 0
+        for (const p of ownedBy(state, rules, country)) {
+          const out = provinceOutput(state, rules, p.key)
+          workshops += out.workshops
+          guilds += out.guilds
+        }
+        if (workshops + guilds === 0 && here.stock.equipment === 0) return []
+        const k = (f: number) => `${Math.round(toNumber(f) / 1000)}k`
+        return [
+          `${country} eq ${k(here.stock.equipment)} min ${k(here.stock.minerals)} ws ${workshops} guilds ${guilds}`,
+        ]
+      })
+      console.log(`seed ${seed}: year ${(day + 1) / 365} economy: ${lines.join(', ')}`)
+    }
     if (day + 1 === year20) {
       for (const c of MAJORS) armyYear20.set(c, armyFigures(state, c))
       for (const c of MAJORS) {
@@ -422,6 +459,39 @@ function run(seed: number, years: number): Run {
       if (t.kind !== 'embassy' && t.kind !== 'embargo') treatiesSigned.push(state.day)
     }
     if (fromDayNumber(rules.calendar, state.day).day === 1) {
+      if (state.day - start >= 365) {
+        for (const [country, here] of Object.entries(state.countries)) {
+          if (!(here.lastMonth && here.lastMonth.equipmentWanted > 0)) continue
+          const ok = equipmentMetShare(state, country) >= percent(90) ? 1 : 0
+          const add = (into: Map<string, [number, number]>) => {
+            const [met, counted] = into.get(country) ?? [0, 0]
+            into.set(country, [met + ok, counted + 1])
+          }
+          add(equipmentAll)
+          // With developer approval: only the months it could supply, mining minerals or able to buy its whole
+          // upkeep (its merchants, on routes at full relationship, carry the month's upkeep; and a partner that isn't
+          // its rival has equipment in surplus). A country woken with a bigger army than its merchants can buy for
+          // (seed 3's Muberk Patriarchs: 165 a month, 2 merchants at 75 each) isn't counted.
+          const mines = ownedBy(state, rules, country).some(
+            (p) => provinceOutput(state, rules, p.key).minerals > 0,
+          )
+          const merchantGold = mulWide(
+            rules.trade.merchantGoldPerMonth * merchantsOf(state, rules, country).total,
+            ONE + researchBonus(state, rules, country, 'trade.capacity'),
+          )
+          const buys =
+            merchantGold > 0 &&
+            ratio(merchantGold, rules.trade.values.equipment) >=
+              equipmentUpkeepOf(state, rules, country) &&
+            Object.keys(state.countries).some(
+              (c) =>
+                c !== country &&
+                !rivalOf(state, rules, country, c) &&
+                equipmentInSurplus(state, rules, c),
+            )
+          if (mines || buys) add(equipmentMonths)
+        }
+      }
       for (const country of rules.countries) {
         const faction = factionOf(rules, country)
         const month = state.countries[country]?.lastMonth
@@ -606,6 +676,8 @@ function run(seed: number, years: number): Run {
     classProblems,
     stalled,
     insults,
+    equipmentMonths,
+    equipmentAll,
     built: new Map(
       [...buildingCounts(state)]
         .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
@@ -656,10 +728,12 @@ test.each(SEEDS)(
  * Raised from 6 to 10 with the developer (Phase 18g): with insults the AI fights two to three times as many
  * late-game wars, so Muberk goes back to Repair after each lost war (9 changes in seeds 1 and 3) and Mercia
  * turns Opportunist whenever a mainland power fights (8 in seed 1), most of them years apart. The check still
- * catches flapping: Mercia changed stage more than 20 times a run before 18f.
+ * catches flapping: Mercia changed stage more than 20 times a run before 18f. Raised from 10 to 14 with the
+ * developer (Phase 18h): in seed 3 Muberk fights about 30 wars and goes back to Repair after each of six it loses,
+ * 13 changes, never two within 2 years.
  */
 test.each(SEEDS)(
-  'seed %i: no country changes stage more than 10 times in 50 years',
+  'seed %i: no country changes stage more than 14 times in 50 years',
   (seed) => {
     if (YEARS < 50) return
     const r = soak(seed)
@@ -670,7 +744,7 @@ test.each(SEEDS)(
           .map(([c, ch]) => `${c} ${ch.map((x) => x.to).join('>')}`)
           .join(', '),
     )
-    expect(most).toBeLessThanOrEqual(10)
+    expect(most).toBeLessThanOrEqual(14)
   },
   600_000,
 )
@@ -855,6 +929,24 @@ test.each(SEEDS)(
     expect(wrong).toEqual([])
   },
   600_000,
+)
+
+test.each(SEEDS)(
+  'seed %i: AI armies meet at least 90% of their equipment upkeep in 90% of the months they could supply',
+  (seed) => {
+    const line = (m: Map<string, [number, number]>) =>
+      [...m]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([c, [met, counted]]) => `${c} ${met}/${counted}`)
+        .join(', ')
+    const r = soak(seed)
+    console.log(`seed ${seed}: months with 90% of equipment upkeep met: ${line(r.equipmentAll)}`)
+    console.log(`seed ${seed}: of the months it could supply: ${line(r.equipmentMonths)}`)
+    const months = [...r.equipmentMonths]
+    const short = months.filter(([, [met, counted]]) => met < 0.9 * counted).map(([c]) => c)
+    expect(short).toEqual([])
+  },
+  1_800_000,
 )
 
 test('the same seed gives the same world log', () => {

@@ -215,3 +215,11 @@ Built 2026-12-22 (the [Phase 18d spec](../superpowers/specs/2026-12-22-phase-18d
   holds the clock and says how many workers move and how many become serfs; Esc or "Keep it" backs out. Cancelling
   an integration shares the same pop-up.
 - The AI never demolishes. Cancelling a construction is still not possible.
+
+## As built in Phase 18h
+
+Built 2026-12-23 (see [Resources](04-resources-economy.md#as-built-in-phase-18h)).
+
+- **Mine:** 2 coal a day in a coal province (from 1).
+- **Artisan guild:** stackable; 5 luxuries a day, and 5 more from 5 minerals a day (the `guild` effect), taken
+  after the workshops. Research efficiency scales the extra luxuries, not the minerals.

@@ -45,7 +45,8 @@ A side's **power** is each regiment's stat × its share of a full regiment's sol
 
 then each army's total by its **archers** (on attack, up to 25%), its ruler's
 [traits](wiki:rulers-and-traits), its kingdom's Drill or Formations
-[research](wiki:military-research) (up to 25%) and any [food shortage](wiki:supply-and-attrition), and the side's total by
+[research](wiki:military-research) (up to 25%), any [food shortage](wiki:supply-and-attrition) and, for its
+equipped regiments, any [equipment shortage](wiki:minerals-and-goods) (down to half), and the side's total by
 its best [commander](wiki:commanders) (10% for each point of offense on attack, defense on defense) and the
 die. Under a side's power the battle panel lists each cause; hover its morale lost today to see how much came
 from the enemy's power and how much from its artillery, battlemages and shock cavalry. An army's panel shows

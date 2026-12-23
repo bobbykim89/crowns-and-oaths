@@ -9,7 +9,9 @@ Your middle class, elites and nobles want luxuries: for every 100,000 of them a 
 elites 18.9 and nobles 31.5 (see [Social classes](wiki:social-classes)). Serfs, low-wage workers and slaves
 want none. The top bar shows how much of your people's needs your country meets, up to 100%.
 
-An artisan guild makes 5 luxuries a day. Luxuries aren't stored: each month's are made and enjoyed.
+An artisan guild makes 5 luxuries a day, and 5 more from 5 [minerals](wiki:minerals-and-goods) a day while
+the minerals last; more than one may stand in a province. Luxuries aren't stored: each month's are made and
+enjoyed.
 
 ## What they do
 

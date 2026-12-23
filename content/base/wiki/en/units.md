@@ -20,6 +20,9 @@ unit belongs to a class:
 Base units (militia, conscripts, levy farmers, levies and slave infantry) are raised only for a war: see
 [Recruiting](wiki:recruiting).
 
+Every month a regiment also uses its recruit equipment again as upkeep: auxiliaries 5, heavy infantry 15 and
+heavy cavalry 25. Short of it, they fight weaker, down to half (see [Minerals and goods](wiki:minerals-and-goods)).
+
 Many units differ from their class: a country's special units hit and hold 15% harder and cost 20% more.
 Some answer only to a faction meter: Seirone's Knights of the White Mountain and Dagorian Nomads need
 [Federation Dominance](wiki:federation-dominance) of 30, and Aidmir's Eccitian Legionaries Eccitia's

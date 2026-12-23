@@ -234,3 +234,26 @@ Built 2026-12-20, from [Update 1](20-update-1.md#minerals-and-equipment).
   first-month tax rose most, by about a fifth. At the start the world's goods needs are 53% of the goods made,
   inside the 40-60% target.
 - How the AI values buildings with all this is in [AI](16-ai.md#as-built-in-phase-17c).
+
+## As built in Phase 18h
+
+Built 2026-12-23 (see the [Phase 18h spec](../superpowers/specs/2026-12-23-phase-18h-economy-design.md)), from the
+developer's play-test: coal needed too many mines, while minerals and equipment piled up unused.
+
+- **Equipment upkeep.** Every regiment in an army uses its unit's recruit equipment again each month: auxiliaries
+  5, heavy infantry 15, heavy cavalry 25, with a country's special units 20% more (`equipmentUpkeep` in
+  `units.json`). A thirtieth is taken from the stock each day, after the workshops. Mercenaries, regiments in
+  training and rebels pay none. The ledger books it as equipment's "Upkeep" line, beside what was wanted.
+- **Shortage.** Last month's share met sets how hard equipped regiments fight: attack and defense × (1 − 50% ×
+  the share unmet), so 80% at 60% met and half at none (`military.json` `equipmentShortage`). It multiplies with
+  coal's half attack for Battle Engines; mercenaries are never weakened. The first month counts as met.
+- **Starting stock.** Every country starts with 24 months of its armies' upkeep (`economy.json`
+  `start.equipmentUpkeepMonths`), and so does a country woken by a great revolt, so no army starves from day one.
+- **Artisan guilds** make 5 luxuries a day, and 5 more from 5 minerals a day. Guilds take what the workshops leave,
+  all at the same share, and with none left still make their own 5. More than one may stand in a province. The
+  minerals ledger gains an "Artisan guilds" line.
+- **Coal:** a mine digs 2 coal a day (from 1).
+- **Interface:** the equipment tooltip shows upkeep a month, the share met and, in a shortage, the strength
+  equipped regiments fight at; the Military panel's Costs and each Recruit tooltip show equipment upkeep; a
+  province's luxuries include its guilds' extra at the country's share.
+- How the AI keeps its armies supplied is in [AI](16-ai.md#as-built-in-phase-18h).

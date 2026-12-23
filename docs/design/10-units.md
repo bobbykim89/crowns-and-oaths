@@ -266,3 +266,10 @@ The army panel's regiment rows stay grouped by unit ("Pikemen ×13 · 13,000"), 
 stats: "Attack 5 · Defense 5 · Mobility 5 · Morale 2". Regiments of one unit share their stats, so one line per unit
 says it all, and a large army stays short. The army's Strength section is in
 [Battle and War](11-battle-and-war.md#as-built-in-phase-18a).
+
+## As built in Phase 18h
+
+Built 2026-12-23 (see [Resources](04-resources-economy.md#as-built-in-phase-18h)). Each class has an
+**equipment upkeep** a month, equal to its recruit equipment: auxiliaries 5, heavy infantry 15, heavy cavalry 25,
+the rest 0, with special units 20% more. Short of it, equipped regiments fight at down to half strength. The
+Recruit tooltip shows a unit's equipment upkeep.
