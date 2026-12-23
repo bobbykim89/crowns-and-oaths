@@ -1616,3 +1616,38 @@ test("an infirmary doesn't change a loss that isn't plague", () => {
   }).state
   expect(100_000 - after.provinces.b!.population).toBe(5000)
 })
+
+// Phase 18g: claims the player gains, or that are gained on the player, by card.
+
+test('a claim effect makes one gained card per new claim, none for one already held', () => {
+  const s = normal(newGame(rules, 1, 'north'))
+  const once = apply(s, [{ kind: 'claim', on: 'south' }]).state
+  expect(once.countries.north!.headlines).toEqual([
+    { day: s.day, kind: 'claimGained', country: 'south' },
+  ])
+  const twice = apply(once, [{ kind: 'claim', on: 'south' }]).state
+  expect(twice.countries.north!.headlines).toHaveLength(1)
+})
+
+test("an AI's faction claim covering the player makes one claim-on-us card", () => {
+  // North and east are northerners; south claims every one of them.
+  const r = withFaction(
+    withFaction(withEast(), 'north', 'northerners', []),
+    'east',
+    'northerners',
+    [],
+  )
+  const s = normal(newGame(r, 1, 'north'))
+  const after = applyEffects(
+    s,
+    r,
+    'south',
+    none,
+    [{ kind: 'claim', on: 'northerners', every: true }],
+    source,
+  ).state
+  expect(after.war.claims.map((c) => c.on)).toEqual(['north', 'east'])
+  expect(after.countries.north!.headlines).toEqual([
+    { day: s.day, kind: 'claimOnUs', country: 'south' },
+  ])
+})

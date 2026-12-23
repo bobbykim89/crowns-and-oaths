@@ -31,7 +31,7 @@ import { plotProblem, runPlot } from './plots'
 import { provinceOutput } from './province-output'
 import { fortressIn } from './research'
 import { localStability } from './stability'
-import { leaveFamily, notify } from './succession'
+import { leaveFamily, noteClaim, notify } from './succession'
 import { leaveFederation } from './federation'
 import { formCoalition } from './kush-coalition'
 import { movingSeaRoutes } from './navy'
@@ -754,7 +754,9 @@ export function applyEffects(
             )
         for (const target of on) {
           const claims = s.war.claims.filter((c) => !(c.country === country && c.on === target))
+          const isNew = claims.length === s.war.claims.length
           s = { ...s, war: { ...s.war, claims: [...claims, { country, on: target, until }] } }
+          if (isNew) s = noteClaim(s, country, target, 'gained')
         }
         break
       }

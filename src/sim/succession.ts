@@ -236,6 +236,26 @@ export function headline(state: GameState, h: HeadlineBody): GameState {
 }
 
 /**
+ * The player's headline for `country`'s new claim on `on`: `claimJustified` or `claimGained` (by `how`) when
+ * `country` is the player, `claimOnUs` when `on` is; else `state` unchanged.
+ */
+export function noteClaim(
+  state: GameState,
+  country: string,
+  on: string,
+  how: 'justified' | 'gained',
+): GameState {
+  if (state.player === null) return state
+  if (country === state.player) {
+    return headline(state, {
+      kind: how === 'justified' ? 'claimJustified' : 'claimGained',
+      country: on,
+    })
+  }
+  return on === state.player ? headline(state, { kind: 'claimOnUs', country }) : state
+}
+
+/**
  * `notice` queued for the player at `at` (after anything already waiting, by default), with an instance no
  * other waiting pop-up has; unchanged without a player.
  */

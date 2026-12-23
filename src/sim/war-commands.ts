@@ -2,6 +2,7 @@ import type { Refusal } from './commands'
 import { hasTreaty, isFederation, relationOf, wholePoints, withRelationChange } from './diplomacy'
 import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { headline } from './succession'
 import { ownedBy } from './ownership'
 import {
   isWhitePeace,
@@ -382,7 +383,7 @@ export function applyWarCommand(
   }
   const cost = claimCost(state, rules, country, command.target)
   const here = state.countries[country]!
-  return {
+  const started: GameState = {
     ...state,
     countries: {
       ...state.countries,
@@ -400,4 +401,7 @@ export function applyWarCommand(
       justifying: [...state.war.justifying, { country, on: command.target, daysLeft: cost.days }],
     },
   }
+  return command.target === state.player
+    ? headline(started, { kind: 'justifyingOnUs', country })
+    : started
 }
