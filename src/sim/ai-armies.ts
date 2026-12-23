@@ -1,5 +1,6 @@
 import { neighboursOf, profileOf, rivalOf } from './ai-rules'
 import { regimentStrength, strengthOf } from './ai-strength'
+import { requiredRatio, sideStrengths, warTarget } from './ai-targets'
 import { mayEnter } from './army-paths'
 import { hostile } from './battles'
 import { commanderSalary } from './commanders'
@@ -647,6 +648,21 @@ export function peaceThreat(state: GameState, rules: GameRules, country: string)
   )
 }
 
+/**
+ * The strength `country` recruits up to in peace: with a target (`warTarget`), enough for its side to hold the
+ * lead declaring needs, allies counted as `readyForWar` counts them, and never less than `peaceThreat`; without
+ * one, `peaceThreat`.
+ */
+export function peaceGoal(state: GameState, rules: GameRules, country: string): Fixed {
+  const threat = peaceThreat(state, rules, country)
+  const target = warTarget(state, rules, country)
+  if (target === null) return threat
+  const { ours, theirs } = sideStrengths(state, rules, country, target)
+  const own = strengthOf(state, rules, [country])
+  const lead = mulWide(requiredRatio(state, rules, country, target), theirs) - (ours - own)
+  return Math.max(threat, lead)
+}
+
 /** `country`'s rivals holding land it can reach by land (through anyone's land). */
 function rivalsByLand(state: GameState, rules: GameRules, country: string): string[] {
   const own = ownedBy(state, rules, country).map((p) => p.key)
@@ -696,9 +712,9 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     if (!places.has(unit)) places.set(unit, recruitProvince(planned, rules, country, unit))
     return places.get(unit)!
   }
-  // In peace it recruits to match its strongest rival within reach by land (by sea for an island); at war, up to
-  // its budget.
-  const threat = inAnyWar(state, country) ? Infinity : peaceThreat(state, rules, country)
+  // In peace it recruits toward the lead its target needs, or to match its strongest rival within reach by land
+  // (by sea for an island); at war, up to its budget.
+  const threat = inAnyWar(state, country) ? Infinity : peaceGoal(state, rules, country)
   const full = (unit: string) =>
     regimentStrength(rules, { unit, soldiers: rules.military.regimentSize })
   let mine = strengthOf(state, rules, [country])

@@ -807,3 +807,28 @@ test("a country's only army, small, acts as before", () => {
   const t = addArmy(empty(never), never, 'army-1', 'south', 'c', ['levy'])
   expect(armyOrder(s, rules, army(s, 'army-1'))).toEqual(armyOrder(t, never, army(t, 'army-1')))
 })
+
+test('in peace, with a target, the AI recruits past parity toward the lead it needs to declare', () => {
+  const rich = manned(
+    setStock(earning(empty(), 'south', 10), 'south', 'gold', fixed(1000)),
+    'south',
+  )
+  const recruits = (s: GameState) =>
+    recruitMoves(s, rules, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  // A knight each: south matches north, its rival and target, but declaring needs 1.3 times north's side.
+  const matched = addArmy(
+    addArmy(rich, rules, 'army-1', 'north', 'a', ['knight']),
+    rules,
+    'army-2',
+    'south',
+    'c',
+    ['knight'],
+  )
+  expect(recruits(matched).length).toBeGreaterThan(0)
+  // Under a truce north is no target: south stops at parity.
+  const truce = {
+    ...matched,
+    war: { ...matched.war, truces: [{ a: 'south', b: 'north', until: matched.day + 1000 }] },
+  }
+  expect(recruits(truce)).toEqual([])
+})
