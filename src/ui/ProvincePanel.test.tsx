@@ -395,7 +395,8 @@ test('a province in revolt says so, and has no Produces section', () => {
 })
 
 test("the player's province lists Recruit with each cost on its button; a greyed one says why", () => {
-  const game = newGame(content.rules, 1, 'leon')
+  // Leon with no equipment (it starts with two years of its army's upkeep).
+  const game = setStock(newGame(content.rules, 1, 'leon'), 'leon', 'equipment', 0)
   const commands: Command[] = []
   const recruit = recruitOptions(game, content.rules, 'leon', 'leon', content.text)!
   render(
