@@ -4022,3 +4022,61 @@ test("a Federation request that starts a task can't come back while that task is
     expect(held(apply(helped, task.failure)), id).toEqual(held(start))
   }
 })
+
+test("every faction's stages are the spec's, and each has an English name and description", () => {
+  const { rules, text } = content()
+  const stages = (profile: string) => rules.ai.profiles.find((p) => p.id === profile)!.stages
+  const exits = (profile: string) =>
+    Object.fromEntries(
+      stages(profile).map((s) => [s.id, s.next.map((e) => [e.to, e.months] as const)]),
+    )
+  expect(exits('muberk')).toEqual({
+    repair: [['expand', 24]],
+    expand: [
+      ['repair', 1],
+      ['repair', 6],
+    ],
+  })
+  expect(exits('federation')).toEqual({
+    defensive: [
+      ['assertive', 12],
+      ['assertive', 60],
+    ],
+    assertive: [],
+  })
+  expect(exits('seirone')).toEqual({
+    dominate: [['reclaim', 3]],
+    reclaim: [['restored', 1]],
+    restored: [],
+  })
+  expect(exits('aidmir')).toEqual({ hold: [['pushOutward', 12]], pushOutward: [['hold', 3]] })
+  expect(exits('leon')).toEqual({
+    guard: [
+      ['strikeBack', 3],
+      ['strikeBack', 3],
+    ],
+    strikeBack: [],
+  })
+  expect(exits('mercia')).toEqual({
+    raider: [
+      ['opportunist', 1],
+      ['opportunist', 1],
+      ['opportunist', 1],
+      ['opportunist', 1],
+    ],
+    opportunist: [['raider', 6]],
+  })
+  expect(exits('kush')).toEqual({ temperament: [['unifier', 6]], unifier: [] })
+  const seirone = Object.fromEntries(stages('seirone').map((s) => [s.id, s]))
+  expect(seirone.reclaim!.claims).toEqual(['aravell'])
+  expect(seirone.reclaim!.targets.only).toEqual(['aidmir'])
+  expect(seirone.dominate!.attacks).toBe('never')
+  const mercia = stages('mercia').find((s) => s.id === 'opportunist')!
+  expect(mercia.targets).toEqual({ only: null, busyOnly: true, first: ['leon'] })
+  for (const p of rules.ai.profiles) {
+    for (const s of p.stages) {
+      expect(text.has(`aiStage.${p.id}.${s.id}.name`), `${p.id}.${s.id}`).toBe(true)
+      expect(text.has(`aiStage.${p.id}.${s.id}.description`), `${p.id}.${s.id}`).toBe(true)
+    }
+  }
+})

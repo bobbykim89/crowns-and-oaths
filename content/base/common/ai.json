@@ -97,7 +97,43 @@
         "suppression": {
           "below": 50
         }
-      }
+      },
+      "stages": [
+        {
+          "id": "hold",
+          "attacks": "rivals",
+          "next": [
+            {
+              "to": "pushOutward",
+              "months": 12,
+              "when": [
+                {
+                  "kind": "meter",
+                  "meter": "legitimacy",
+                  "atLeast": 60
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pushOutward",
+          "attacks": "rivalsAndNeighbours",
+          "next": [
+            {
+              "to": "hold",
+              "months": 3,
+              "when": [
+                {
+                  "kind": "meter",
+                  "meter": "legitimacy",
+                  "below": 30
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "seirone",
@@ -127,7 +163,79 @@
         "danger": {
           "below": 30
         }
-      }
+      },
+      "stages": [
+        {
+          "id": "dominate",
+          "attacks": "never",
+          "next": [
+            {
+              "to": "reclaim",
+              "months": 3,
+              "when": [
+                {
+                  "kind": "meter",
+                  "meter": "federationDominance",
+                  "atLeast": 30
+                },
+                {
+                  "kind": "of",
+                  "country": "aidmir",
+                  "conditions": [
+                    {
+                      "kind": "anyOf",
+                      "conditions": [
+                        {
+                          "kind": "atWar",
+                          "is": true
+                        },
+                        {
+                          "kind": "stabilityBelow",
+                          "points": 30
+                        },
+                        {
+                          "kind": "meter",
+                          "meter": "legitimacy",
+                          "below": 30,
+                          "region": "aravell"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "reclaim",
+          "ratio": 1.3,
+          "claims": ["aravell"],
+          "targets": {
+            "only": ["aidmir"]
+          },
+          "next": [
+            {
+              "to": "restored",
+              "months": 1,
+              "when": [
+                {
+                  "kind": "ownsRegions",
+                  "regions": ["aravell"],
+                  "every": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "restored",
+          "rivals": ["aidmir", "mercia"],
+          "attacks": "rivalsAndNeighbours",
+          "ratio": 1.4,
+          "next": []
+        }
+      ]
     },
     {
       "id": "federation",
@@ -148,7 +256,47 @@
       "guardsColonialLanes": false,
       "weights": {
         "meter": 0
-      }
+      },
+      "stages": [
+        {
+          "id": "defensive",
+          "attacks": "never",
+          "next": [
+            {
+              "to": "assertive",
+              "months": 12,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "seirone",
+                  "conditions": [
+                    {
+                      "kind": "meter",
+                      "meter": "federationDominance",
+                      "atLeast": 30
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "to": "assertive",
+              "months": 60,
+              "when": [
+                {
+                  "kind": "federationAtWar",
+                  "is": false
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "assertive",
+          "attacks": "rivals",
+          "next": []
+        }
+      ]
     },
     {
       "id": "leon",
@@ -182,7 +330,49 @@
         "colonizes": {
           "sites": 2
         }
-      }
+      },
+      "stages": [
+        {
+          "id": "guard",
+          "next": [
+            {
+              "to": "strikeBack",
+              "months": 3,
+              "when": [
+                {
+                  "kind": "meter",
+                  "meter": "bond",
+                  "atLeast": 60
+                }
+              ]
+            },
+            {
+              "to": "strikeBack",
+              "months": 3,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "muberk",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "strikeBack",
+          "ratio": 1.6,
+          "targets": {
+            "only": ["muberk"]
+          },
+          "next": []
+        }
+      ]
     },
     {
       "id": "mercia",
@@ -214,7 +404,133 @@
         "id": "councilPower",
         "min": 50,
         "max": 69
-      }
+      },
+      "stages": [
+        {
+          "id": "raider",
+          "next": [
+            {
+              "to": "opportunist",
+              "months": 1,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "aidmir",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "to": "opportunist",
+              "months": 1,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "muberk",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "to": "opportunist",
+              "months": 1,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "leon",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": true
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "to": "opportunist",
+              "months": 1,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "seirone",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": true
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "opportunist",
+          "targets": {
+            "busyOnly": true,
+            "first": ["leon"]
+          },
+          "next": [
+            {
+              "to": "raider",
+              "months": 6,
+              "when": [
+                {
+                  "kind": "of",
+                  "country": "aidmir",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "of",
+                  "country": "muberk",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "of",
+                  "country": "leon",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": false
+                    }
+                  ]
+                },
+                {
+                  "kind": "of",
+                  "country": "seirone",
+                  "conditions": [
+                    {
+                      "kind": "atWar",
+                      "is": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "muberk",
@@ -246,7 +562,63 @@
           "below": 15,
           "above": 85
         }
-      }
+      },
+      "stages": [
+        {
+          "id": "repair",
+          "next": [
+            {
+              "to": "expand",
+              "months": 24,
+              "when": [
+                {
+                  "kind": "stabilityAtLeast",
+                  "points": 50
+                },
+                {
+                  "kind": "goldMonths",
+                  "months": 12
+                },
+                {
+                  "kind": "meter",
+                  "meter": "balanceOfPower",
+                  "atLeast": 15,
+                  "below": 85
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "expand",
+          "friends": [],
+          "rivals": ["aidmir", "leon", "mercia", "eccitia", "kush"],
+          "attacks": "rivalsAndNeighbours",
+          "ratio": 1.3,
+          "next": [
+            {
+              "to": "repair",
+              "months": 1,
+              "when": [
+                {
+                  "kind": "lostWar",
+                  "months": 12
+                }
+              ]
+            },
+            {
+              "to": "repair",
+              "months": 6,
+              "when": [
+                {
+                  "kind": "stabilityBelow",
+                  "points": 20
+                }
+              ]
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "kush",
@@ -310,7 +682,29 @@
             }
           ]
         }
-      }
+      },
+      "stages": [
+        {
+          "id": "temperament",
+          "next": [
+            {
+              "to": "unifier",
+              "months": 6,
+              "when": [
+                {
+                  "kind": "ownsHomeRegion"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "unifier",
+          "rivals": ["kush"],
+          "attacks": "rivalsAndNeighbours",
+          "next": []
+        }
+      ]
     },
     {
       "id": "defensive",
