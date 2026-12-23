@@ -12,6 +12,7 @@ import {
   withClaim,
   withEast,
   withPower,
+  withProvince,
   withRelation,
   withRules,
   withTreaty,
@@ -222,4 +223,17 @@ test('the player hears who joined and who refused', () => {
     defenders: ['south', 'east'],
     refused: [],
   })
+})
+
+test('justifying a claim on the holder of land it held at the start is refused as already claimed', () => {
+  const s = withProvince(ready(), 'a', { owner: 'south' })
+  expect(refusal(s, justify).reason).toBe('ui.war.refusal.claimed')
+})
+
+test('declaring on the holder of land it held at the start costs no no-claim stability', () => {
+  const s = withProvince(armed(), 'a', { owner: 'south' })
+  const result = applyCommand(s, rules, 'north', declare)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  expect(result.state.war.wars[0]!.claimed).toBe(true)
+  expect(result.state.countries.north!.modifiers.some((m) => m.source === 'warNoClaim')).toBe(false)
 })

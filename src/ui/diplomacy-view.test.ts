@@ -11,7 +11,15 @@ import {
 } from '../sim'
 import { claimCost, declareWar, fromDayNumber, monthsToDays, withTruces } from '../sim'
 import { formatGameDate } from '../data/localization'
-import { treaty, withClaim, withPower, withRelation, withTreaty, withWar } from '../sim/test-rules'
+import {
+  treaty,
+  withClaim,
+  withPower,
+  withProvince,
+  withRelation,
+  withTreaty,
+  withWar,
+} from '../sim/test-rules'
 import { diplomacyStat, diplomacyView, relationShades } from './diplomacy-view'
 
 // The base game as Seirone: a Federation member (embassies with its four fellows), friendly with Leon (70),
@@ -330,4 +338,16 @@ test('the selected country lists its treaties with others', () => {
   const name = (c: string) => text.t(`country.${c}.name`)
   expect(view(g, 'leon').selected!.treaties).toEqual([`Alliance with ${name('muberk')}`])
   expect(view(g, 'aidmir').selected!.treaties).toEqual([])
+})
+
+test("the player's old claim reads as one, and a country's old claim on the player has its own line", () => {
+  const g = start()
+  const seirones = Object.entries(rules.start.owners).find(([, o]) => o === player)![0]
+  const aidmirs = Object.entries(rules.start.owners).find(([, o]) => o === 'aidmir')![0]
+  const taken = withProvince(g, seirones, { owner: 'aidmir' })
+  expect(view(taken, 'aidmir').selected!.claim).toBe(text.t('ui.diplomacy.claim.old'))
+  expect(view(taken, 'aidmir').selected!.theirClaim).toBe('')
+  const ours = withProvince(g, aidmirs, { owner: player })
+  expect(view(ours, 'aidmir').selected!.theirClaim).toBe(text.t('ui.diplomacy.claim.oldOnUs'))
+  expect(view(g, 'aidmir').selected!.theirClaim).toBe('')
 })

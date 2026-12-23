@@ -925,6 +925,8 @@ ui:
         other: 'Justifying: {count} months left'
       paused: '{text} (paused: no diplomatic power)'
       historical: Historical claim
+      old: 'Old claim: land we held'
+      oldOnUs: They hold an old claim on us
     # Declare war's tooltip: the sides it would make.
     declare:
       joinsUs: 'Joins us: {countries}'

@@ -6,6 +6,7 @@ import {
   claimCost,
   fromDayNumber,
   hasClaim,
+  oldClaim,
   monthsToDays,
   warSides,
   commandRefusal,
@@ -72,8 +73,10 @@ export interface DiplomacyDetail {
   relation: string
   /** "Drifting back to 70: -1 a month", "Improving: +0.25 a day", or '' at the baseline. */
   drift: string
-  /** "Claim until 12 Mar 154", "Justifying: 4 months left", "Historical claim", or ''. */
+  /** "Claim until 12 Mar 154", "Justifying: 4 months left", "Old claim: land we held", "Historical claim", or ''. */
   claim: string
+  /** "They hold an old claim on us" while the country holds one on the player, or ''. */
+  theirClaim: string
   /** "At war with Aidmir, beside Eccitia", one per war it fights. */
   wars: readonly string[]
   /** "Truce with Leon until 1 March 154", one per truce. */
@@ -394,6 +397,7 @@ function detail(
     country,
     name: styledName(game, text, country),
     claim: claimText(game, rules, player, text, country),
+    theirClaim: oldClaim(game, rules, country, player) ? t(UI_TEXT.diplomacyClaimOldOnUs) : '',
     relation: t(UI_TEXT.diplomacyRelation, {
       value: wholePoints(relation),
       baseline: wholePoints(baseline),
@@ -486,6 +490,11 @@ function claimText(
       ? t(UI_TEXT.diplomacyClaimPaused, { text: left })
       : left
   }
+  // Land the player held at the start reads as an old claim; a region the scenario gave it, as historical.
+  const heldOurs = rules.provinces.some(
+    (p) => game.provinces[p.key]?.owner === country && rules.start.owners[p.key] === player,
+  )
+  if (heldOurs) return t(UI_TEXT.diplomacyClaimOld)
   return hasClaim(game, rules, player, country) ? t(UI_TEXT.diplomacyClaimHistorical) : ''
 }
 
