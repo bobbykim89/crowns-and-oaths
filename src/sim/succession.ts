@@ -15,7 +15,7 @@ import {
 } from './dynasty'
 import type { Sex } from './dynasty-rules'
 import type { ColonyResponse } from './faction-rules'
-import type { CountryState, Headline } from './economy-state'
+import type { CountryState, Headline, HeadlineBody } from './economy-state'
 import type { GameRules, GameState } from './game'
 import { addModifier, monthsToDays } from './modifiers'
 import { endBrokenMarriages } from './diplomacy-day'
@@ -226,12 +226,12 @@ export function snapshot(
 export const HEADLINES_KEPT = 20
 
 /** `h` added to the player's headlines on today's date, the oldest dropped past HEADLINES_KEPT. */
-export function headline(state: GameState, h: Omit<Headline, 'day'>): GameState {
+export function headline(state: GameState, h: HeadlineBody): GameState {
   const player = state.player
   if (player === null) return state
   const here = state.countries[player]
   if (!here) return state
-  const headlines = [...here.headlines, { day: state.day, ...h }].slice(-HEADLINES_KEPT)
+  const headlines = [...here.headlines, { day: state.day, ...h } as Headline].slice(-HEADLINES_KEPT)
   return { ...state, countries: { ...state.countries, [player]: { ...here, headlines } } }
 }
 

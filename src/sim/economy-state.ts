@@ -483,15 +483,28 @@ export interface OpenTask {
 }
 
 /**
- * A province taken that the player hears about as a side card, not a pop-up: `took` and `retook` by the
- * player's side, `lost` from the player to an enemy. `by` is the country that took it.
+ * What the player hears about as a side card, not a pop-up.
+ * - A province taken: `took` and `retook` by the player's side, `lost` from the player to an enemy. `by` is
+ *   the country that took it.
+ * - A claim, naming the other country: the player's own `claimJustified` or `claimGained` on it, or its
+ *   `justifyingOnUs` or `claimOnUs` on the player.
+ * - `insulted`: the country insulted the player, who can't improve relations with it until `until`.
  */
-export interface Headline {
-  day: number
-  kind: 'took' | 'retook' | 'lost'
-  province: string
-  by: string
-}
+export type Headline =
+  | { day: number; kind: 'took' | 'retook' | 'lost'; province: string; by: string }
+  | {
+      day: number
+      kind: 'claimJustified' | 'claimGained' | 'justifyingOnUs' | 'claimOnUs'
+      country: string
+    }
+  | { day: number; kind: 'insulted'; country: string; until: number }
+
+/** A headline without its day, as `headline` takes it. */
+export type HeadlineBody = Headline extends infer H
+  ? H extends Headline
+    ? Omit<H, 'day'>
+    : never
+  : never
 
 export interface CountryState {
   /** Its capital province; null when it has none. */

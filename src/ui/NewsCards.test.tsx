@@ -38,6 +38,7 @@ test('a card shows its news; clicking opens, × closes, hovering reports', () =>
       game={game}
       onOpen={onOpen}
       onShowProvince={() => {}}
+      onShowCountry={() => {}}
       onClose={onClose}
       onHover={onHover}
     />,
@@ -67,6 +68,7 @@ test('the stack drags as one and stays where it was dragged, hidden while empty'
     game,
     onOpen: () => {},
     onShowProvince: () => {},
+    onShowCountry: () => {},
     onClose: () => {},
     onHover: () => {},
   }
@@ -116,6 +118,7 @@ test('clicking a headline card shows its province; a world-news card opens the l
       game={game}
       onOpen={onOpen}
       onShowProvince={onShowProvince}
+      onShowCountry={() => {}}
       onClose={() => {}}
       onHover={() => {}}
     />,
@@ -127,4 +130,30 @@ test('clicking a headline card shows its province; a world-news card opens the l
   expect(onOpen).not.toHaveBeenCalled()
   fireEvent.click(news!)
   expect(onOpen).toHaveBeenCalledWith(1)
+})
+
+test("clicking a country headline's card shows that country", () => {
+  const onShowProvince = vi.fn()
+  const onShowCountry = vi.fn()
+  const cards = withNewCards(
+    [],
+    [{ kind: 'headline', headline: { day: game.day, kind: 'claimOnUs', country: 'aidmir' } }],
+    3,
+  )
+  render(
+    <NewsCards
+      cards={cards}
+      game={game}
+      onOpen={() => {}}
+      onShowProvince={onShowProvince}
+      onShowCountry={onShowCountry}
+      onClose={() => {}}
+      onHover={() => {}}
+    />,
+  )
+  const card = screen.getByTestId('news-card')
+  expect(card.textContent).toContain(`${text.t('country.aidmir.name')} now has a claim on us`)
+  fireEvent.click(card)
+  expect(onShowCountry).toHaveBeenCalledWith(3, 'aidmir')
+  expect(onShowProvince).not.toHaveBeenCalled()
 })

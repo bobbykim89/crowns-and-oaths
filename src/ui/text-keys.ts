@@ -529,6 +529,11 @@ export const UI_TEXT = {
   newsAllyTook: 'ui.news.allyTook',
   newsAllyRetook: 'ui.news.allyRetook',
   newsLost: 'ui.news.lost',
+  newsClaimJustified: 'ui.news.claimJustified',
+  newsClaimGained: 'ui.news.claimGained',
+  newsJustifyingOnUs: 'ui.news.justifyingOnUs',
+  newsClaimOnUs: 'ui.news.claimOnUs',
+  newsInsulted: 'ui.news.insulted',
   // Questions another country puts to the player in a war.
   askCallTitle: 'ui.ask.callToArms.title',
   askCallBody: 'ui.ask.callToArms.body',

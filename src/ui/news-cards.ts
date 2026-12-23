@@ -1,6 +1,7 @@
-import type { Text } from '../data/localization'
+import { formatGameDate, type Text } from '../data/localization'
 import {
   entryCountries,
+  fromDayNumber,
   touchesPlayer,
   type GameRules,
   type GameState,
@@ -66,10 +67,26 @@ export function newHeadlines(game: GameState, before: readonly Headline[]): Head
   return (game.countries[player]?.headlines ?? []).filter((h) => !seen.has(h))
 }
 
+/** The keys of the headlines that name a country, each with `{country}`. */
+const COUNTRY_LINES = {
+  claimJustified: UI_TEXT.newsClaimJustified,
+  claimGained: UI_TEXT.newsClaimGained,
+  justifyingOnUs: UI_TEXT.newsJustifyingOnUs,
+  claimOnUs: UI_TEXT.newsClaimOnUs,
+} as const
+
 /**
- * A headline's line: "We took Valdren", "Aidmir retook Valdren" (an ally), "Valdren was taken by Aidmir".
+ * A headline's line: "We took Valdren", "Aidmir retook Valdren" (an ally), "Valdren was taken by Aidmir";
+ * "Aidmir now has a claim on us", "Aidmir insulted us: we can't improve relations until 1 March 196".
  */
-export function headlineLine(game: GameState, text: Text, h: Headline): string {
+export function headlineLine(game: GameState, rules: GameRules, text: Text, h: Headline): string {
+  if (h.kind === 'insulted') {
+    const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, h.until))
+    return text.t(UI_TEXT.newsInsulted, { country: countryName(game, text, h.country), date })
+  }
+  if ('country' in h) {
+    return text.t(COUNTRY_LINES[h.kind], { country: countryName(game, text, h.country) })
+  }
   const province = textProvinceName(text)(h.province)
   const country = countryName(game, text, h.by)
   if (h.kind === 'lost') return text.t(UI_TEXT.newsLost, { province, country })

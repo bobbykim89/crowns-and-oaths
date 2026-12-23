@@ -24,6 +24,8 @@ interface NewsCardsProps {
   onOpen: (id: number) => void
   /** A headline card was clicked: show its province. */
   onShowProvince: (id: number, province: string) => void
+  /** A headline card naming a country (a claim, an insult) was clicked: show that country. */
+  onShowCountry: (id: number, country: string) => void
   onClose: (id: number) => void
   /** The pointer came over the stack (true) or left it (false): its cards wait meanwhile. */
   onHover: (over: boolean) => void
@@ -38,6 +40,7 @@ export function NewsCards({
   game,
   onOpen,
   onShowProvince,
+  onShowCountry,
   onClose,
   onHover,
 }: NewsCardsProps) {
@@ -59,11 +62,12 @@ export function NewsCards({
           className="panel news-card"
           data-testid="news-card"
           role="button"
-          onClick={() =>
-            card.item.kind === 'headline'
-              ? onShowProvince(card.id, card.item.headline.province)
-              : onOpen(card.id)
-          }
+          onClick={() => {
+            if (card.item.kind === 'log') return onOpen(card.id)
+            const h = card.item.headline
+            if ('province' in h) onShowProvince(card.id, h.province)
+            else onShowCountry(card.id, h.country)
+          }}
         >
           <div className="news-card-head">
             <span className="news-card-date">
@@ -90,7 +94,7 @@ export function NewsCards({
           </div>
           <p className="news-card-line">
             {card.item.kind === 'headline'
-              ? headlineLine(game, text, card.item.headline)
+              ? headlineLine(game, rules, text, card.item.headline)
               : logLine(game, text, card.item.entry)}
           </p>
         </div>
@@ -111,6 +115,8 @@ interface NewsStackProps {
   onOpenLog: () => void
   /** A headline card was clicked: show its province. */
   onShowProvince: (province: string) => void
+  /** A headline card naming a country was clicked: show that country. */
+  onShowCountry: (country: string) => void
 }
 
 /**
@@ -119,7 +125,14 @@ interface NewsStackProps {
  * off the stack. The log and headlines the stack first saw are never news, so a game started or loaded shows
  * none. Its own state, so a tick redraws only the stack.
  */
-export function NewsStack({ game, frames, running, onOpenLog, onShowProvince }: NewsStackProps) {
+export function NewsStack({
+  game,
+  frames,
+  running,
+  onOpenLog,
+  onShowProvince,
+  onShowCountry,
+}: NewsStackProps) {
   const { rules } = useContent()
   const [cards, setCards] = useState<NewsCard[]>([])
   const [hover, setHover] = useState(false)
@@ -172,6 +185,10 @@ export function NewsStack({ game, frames, running, onOpenLog, onShowProvince }: 
       onShowProvince={(id, province) => {
         close(id)
         onShowProvince(province)
+      }}
+      onShowCountry={(id, country) => {
+        close(id)
+        onShowCountry(country)
       }}
       onClose={close}
       onHover={setHover}

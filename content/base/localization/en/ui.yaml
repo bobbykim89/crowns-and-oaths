@@ -610,6 +610,12 @@ ui:
     allyTook: '{country} took {province}'
     allyRetook: '{country} retook {province}'
     lost: '{province} was taken by {country}'
+    # Headline cards naming a country: claims that concern the player, and insults.
+    claimJustified: 'Our claim on {country} is justified'
+    claimGained: 'We gained a claim on {country}'
+    justifyingOnUs: '{country} is justifying a claim on us'
+    claimOnUs: '{country} now has a claim on us'
+    insulted: "{country} insulted us: we can't improve relations until {date}"
   log:
     warDeclared: '{attackers} declared war on {defenders}'
     peaceWon: '{winner} won the war on {loser}'
