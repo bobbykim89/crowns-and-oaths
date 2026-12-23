@@ -1,4 +1,5 @@
 import { z } from '../zod'
+import { conditionSchema } from './event-schemas'
 
 // common/ai.json: the world's rules (the log's length) and the AI's: its goal profiles, which countries use
 // which, and the numbers its turn runs by.
@@ -24,6 +25,44 @@ const temperamentSchema = z.strictObject({
   attacks: z.enum(['never', 'rivals', 'rivalsAndNeighbours']).optional(),
   pactsWithNeighbours: z.boolean().default(false),
   decisions: z.array(z.strictObject({ id, strengthRatio: ratio.optional() })),
+})
+
+const months = z.number().int().min(1)
+
+/** An exit's condition: an event condition, or one of the AI's own kinds. */
+const stageConditionSchema = z.union([
+  conditionSchema,
+  z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('of'),
+      country: id,
+      conditions: z.array(conditionSchema).min(1),
+      ifGone: z.boolean().default(false),
+    }),
+    z.strictObject({ kind: z.literal('goldMonths'), months }),
+    z.strictObject({ kind: z.literal('lostWar'), months }),
+    z.strictObject({ kind: z.literal('federationAtWar'), is: z.boolean() }),
+    z.strictObject({ kind: z.literal('ownsHomeRegion') }),
+  ]),
+])
+
+const stageSchema = z.strictObject({
+  id,
+  friends: z.array(id).optional(),
+  rivals: z.array(id).optional(),
+  attacks: z.enum(['never', 'rivals', 'rivalsAndNeighbours']).optional(),
+  ratio: ratio.optional(),
+  weights: weightsSchema.partial().optional(),
+  /** Regions it holds old claims on while in this stage. */
+  claims: z.array(id).default([]),
+  targets: z
+    .strictObject({
+      only: z.array(id).optional(),
+      busyOnly: z.boolean().default(false),
+      first: z.array(id).default([]),
+    })
+    .default({ busyOnly: false, first: [] }),
+  next: z.array(z.strictObject({ to: id, months, when: z.array(stageConditionSchema).min(1) })),
 })
 
 const profileSchema = z.strictObject({
@@ -64,6 +103,8 @@ const profileSchema = z.strictObject({
       warFrom: z.number().optional(),
     })
     .optional(),
+  /** Its stages, in order; the first is where a country starts. */
+  stages: z.array(stageSchema).default([]),
 })
 
 export const aiSchema = z.strictObject({

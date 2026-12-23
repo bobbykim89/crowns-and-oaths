@@ -1,3 +1,4 @@
+import { stageClaims } from './ai-rules'
 import { relationOf, wholePoints } from './diplomacy'
 import type { Ask } from './economy-state'
 import type { Fixed } from './fixed'
@@ -216,14 +217,16 @@ export function hasClaim(state: GameState, rules: GameRules, country: string, on
 
 /**
  * Whether `country` (still in the game) holds an old claim on `on`: `on` holds a province `country` held at
- * the start, or one in a region of `country`'s historical claims (Muberk's Midland), whoever holds it now.
+ * the start, or one in a region of `country`'s historical claims (Muberk's Midland) or of its AI stage's claims
+ * (Seirone's Aravell while it reclaims it), whoever holds it now.
  * Worked out from the land, so it never lapses and no peace ends it.
  */
 export function oldClaim(state: GameState, rules: GameRules, country: string, on: string): boolean {
   if (country === on || state.countries[country] === undefined) return false
-  const regions = new Set(
-    rules.start.claims.filter((c) => c.country === country).map((c) => c.region),
-  )
+  const regions = new Set([
+    ...rules.start.claims.filter((c) => c.country === country).map((c) => c.region),
+    ...stageClaims(state, rules, country),
+  ])
   return rules.provinces.some(
     (p) =>
       state.provinces[p.key]?.owner === on &&

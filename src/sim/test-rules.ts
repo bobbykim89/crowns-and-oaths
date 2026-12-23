@@ -1531,6 +1531,7 @@ export const testProfile = (id: string, edit: Partial<AiProfile> = {}): AiProfil
   habits: {},
   weights: TEST_WEIGHTS,
   meter: null,
+  stages: [],
   ...edit,
 })
 

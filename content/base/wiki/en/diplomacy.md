@@ -8,7 +8,8 @@ keywords: diplomacy, diplomatic power, power, improve, damage, relations, embass
 Diplomacy is how you deal with every other country: how they feel about you (see
 [Relationships](wiki:relationships)) and the treaties you sign with them (see [Treaties](wiki:treaties)). Open
 the Diplomacy panel ({key:panel.diplomacy}) to see every country, sorted by how it feels about you, and the
-treaties you have with each. Select one to see its actions.
+treaties you have with each. Select one to see its actions, and for a country the AI plays, its aims (see
+[The AI's aims](wiki:ai-aims)).
 
 ## Diplomatic power
 

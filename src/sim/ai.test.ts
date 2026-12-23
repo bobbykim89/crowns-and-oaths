@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { aiCountries, aiDay, thinksToday } from './ai'
-import { isFriend, isRival, profileOf } from './ai-rules'
+import { baseProfileOf, isFriend, isRival } from './ai-rules'
 import { fromDayNumber } from './calendar'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
@@ -186,9 +186,9 @@ test('the game day runs the AI', () => {
 })
 
 test('a profile comes from the countries table, else a dormant country rebel_state, else its faction, else defensive', () => {
-  expect(profileOf(rules, 'north').id).toBe('defensive')
-  expect(profileOf(rules, 'south').id).toBe('southern')
-  const p = profileOf(rules, 'south')
+  expect(baseProfileOf(rules, 'north').id).toBe('defensive')
+  expect(baseProfileOf(rules, 'south').id).toBe('southern')
+  const p = baseProfileOf(rules, 'south')
   expect(isRival(rules, p, 'north')).toBe(true)
   expect(isFriend(rules, p, 'north')).toBe(false)
 })

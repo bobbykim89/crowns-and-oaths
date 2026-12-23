@@ -409,7 +409,7 @@ function suppressionPlace(
   claimed: Map<string, number>,
 ): Place | null {
   const country = army.country
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   const below = profile.habits.suppression?.below
   const meter = profile.meter?.id
   if (below === undefined || meter === undefined || hasSlaveRegiments(rules, army)) return null
@@ -555,7 +555,7 @@ export function upkeepOf(state: GameState, rules: GameRules, country: string): F
  * the debt to pay back; never below 0.
  */
 export function armyBudget(state: GameState, rules: GameRules, country: string): Fixed {
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   const share = inAnyWar(state, country) ? profile.warArmyShare : profile.armyShare
   const income = Math.max(0, incomeOf(state, country))
   const gold = state.countries[country]?.lastMonth?.gold
@@ -710,7 +710,7 @@ function strongest(state: GameState, rules: GameRules, countries: readonly strin
 export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
   if (!here) return []
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   const cap = armyBudget(state, rules, country)
   const moves: Command[] = []
   let upkeep = upkeepOf(state, rules, country)

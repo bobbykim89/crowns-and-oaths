@@ -43,6 +43,15 @@ export type LogEntry =
   | { day: number; kind: 'landSettled'; country: string; province: string }
   /** A committing (once-only) decision `country` took. */
   | { day: number; kind: 'decision'; country: string; decision: string }
+  /** An AI country that moved from one of its stages to another, of its goal profile `profile`. */
+  | {
+      day: number
+      kind: 'stageChanged'
+      country: string
+      profile: string
+      from: string
+      to: string
+    }
 
 /** A log entry before it is dated: `withLog` dates it today. */
 export type NewLogEntry = LogEntry extends infer E
@@ -109,6 +118,7 @@ export function entryCountries(entry: LogEntry): readonly string[] {
     case 'colonySettled':
     case 'landSettled':
     case 'decision':
+    case 'stageChanged':
       return [entry.country]
   }
 }

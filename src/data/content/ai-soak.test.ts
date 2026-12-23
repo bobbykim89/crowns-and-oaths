@@ -31,7 +31,7 @@ import {
   ownedBy,
   PIRATES,
   pirateWaters,
-  profileOf,
+  baseProfileOf,
   relationOf,
   shipOf,
   suppressors,
@@ -46,6 +46,7 @@ import {
   needsMet,
   ONE,
   repairEquipment,
+  stageOf,
 } from '../../sim'
 import { loadBaseContent } from '../../../tests/support/base-content'
 
@@ -75,6 +76,8 @@ interface Run {
   start: number
   state: GameState
   wars: Map<string, WarSeen>
+  /** Each country's stage changes, in order: the day and the stage it moved to. */
+  stages: Map<string, { day: number; to: string }[]>
   /** Wars declared while a truce between their leaders still stood, past the day it ends. */
   underTruce: number
   /**
@@ -213,6 +216,7 @@ function run(seed: number, years: number): Run {
   let state = newGame(rules, seed, null, { ai: true })
   const start = state.day
   const wars = new Map<string, WarSeen>()
+  const stages = new Map<string, { day: number; to: string }[]>()
   let underTruce = 0
   const debtDays = new Map<string, number>()
   const spendingBroke = new Set<string>()
@@ -234,12 +238,12 @@ function run(seed: number, years: number): Run {
   const meterDanger = new Map<string, number>()
   const meterActed = new Set<string>()
   const steers = (country: string, decision: string) => {
-    const meter = profileOf(rules, country).meter?.id
+    const meter = baseProfileOf(rules, country).meter?.id
     const d = rules.decisions.find((x) => x.id === decision)
     return d?.effects.some((e) => e.kind === 'meter' && e.meter === meter) ?? false
   }
   const metered = rules.countries.filter((c) => {
-    const profile = profileOf(rules, c)
+    const profile = baseProfileOf(rules, c)
     if (!profile.meter) return false
     if (profile.habits.suppression) return true
     return rules.decisions.some((d) => whoMatches(rules, d.who, c) && steers(c, d.id))
@@ -339,6 +343,12 @@ function run(seed: number, years: number): Run {
       const truce = truceBetween(before, war.attacker, war.defender)
       if (truce !== null && truce.until > state.day) underTruce++
     }
+    for (const c of rules.countries) {
+      const now = stageOf(state, rules, c)?.id
+      if (now !== undefined && now !== stageOf(before, rules, c)?.id) {
+        stages.set(c, [...(stages.get(c) ?? []), { day: state.day, to: now }])
+      }
+    }
     const live = new Set(state.war.wars.map((w) => w.id))
     for (const seen of wars.values())
       if (seen.end === null && !live.has(seen.id)) {
@@ -403,7 +413,7 @@ function run(seed: number, years: number): Run {
       for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
         fleetsOut.set(country, [...(fleetsOut.get(country) ?? []), state.day])
       for (const country of metered) {
-        const meter = profileOf(rules, country).meter!.id
+        const meter = baseProfileOf(rules, country).meter!.id
         if (ownedBy(state, rules, country).length === 0) continue
         if (lowestMeterValue(state, rules, country, meter) === null) continue
         meterMonths.set(country, (meterMonths.get(country) ?? 0) + 1)
@@ -531,6 +541,7 @@ function run(seed: number, years: number): Run {
     start,
     state,
     wars,
+    stages,
     underTruce,
     debtDays,
     spendingBroke,
@@ -570,20 +581,68 @@ function soak(seed: number): Run {
   return r
 }
 
-test.each(SEEDS)(
-  'seed %i: AI wars go on into the late game, and take land',
-  (seed) => {
-    if (YEARS < 50) return
+/**
+ * Relaxed with the developer (Phase 18f) from every seed to all but one: in seed 1 Aidmir damages its
+ * relationship with the Black Forest from year 34 while the Black Forest improves it, so it never falls far
+ * enough to declare. The relations phase that ends this stalemate puts the check back to every seed.
+ */
+test('AI wars go on into the late game, and take land, in all seeds but one', () => {
+  if (YEARS < 50) return
+  const lively = SEEDS.filter((seed) => {
     const r = soak(seed)
     const late = [...r.wars.values()].filter((w) => w.since >= r.start + 30 * 365)
     console.log(
       `seed ${seed}: ${late.length} wars from year 30, ${late.filter((w) => w.tookLand).length} took land`,
     )
-    expect(late.length).toBeGreaterThanOrEqual(3)
-    expect(late.some((w) => w.tookLand)).toBe(true)
+    return late.length >= 3 && late.some((w) => w.tookLand)
+  })
+  expect(lively.length).toBeGreaterThanOrEqual(SEEDS.length - 1)
+}, 1_800_000)
+
+test.each(SEEDS)(
+  'seed %i: no country changes stage more than 6 times in 50 years',
+  (seed) => {
+    if (YEARS < 50) return
+    const r = soak(seed)
+    const most = Math.max(0, ...[...r.stages.values()].map((changes) => changes.length))
+    console.log(
+      `seed ${seed}: stage changes: ` +
+        [...r.stages.entries()]
+          .map(([c, ch]) => `${c} ${ch.map((x) => x.to).join('>')}`)
+          .join(', '),
+    )
+    expect(most).toBeLessThanOrEqual(6)
   },
   600_000,
 )
+
+test('every faction with stages reaches its second stage in some seed', () => {
+  if (YEARS < 50) return
+  const reached = new Map<string, Set<string>>()
+  for (const seed of SEEDS) {
+    for (const [country, changes] of soak(seed).stages) {
+      const profile = baseProfileOf(rules, country).id
+      const seen = reached.get(profile) ?? new Set<string>()
+      for (const c of changes) seen.add(c.to)
+      reached.set(profile, seen)
+    }
+  }
+  const staged = rules.ai.profiles.filter((p) => p.stages.length > 1)
+  console.log(
+    'stages reached: ' +
+      staged.map((p) => `${p.id} ${[...(reached.get(p.id) ?? [])].join('/')}`).join(', '),
+  )
+  for (const p of staged.filter((p) => !AWAITING_DEVELOPER.has(p.id))) {
+    expect([p.id, reached.get(p.id)?.has(p.stages[1]!.id) ?? false]).toEqual([p.id, true])
+  }
+}, 1_800_000)
+
+/**
+ * Factions whose second stage the soak never reaches, left out of the check above until the developer
+ * rules. The Kush Unifier needs a kingdom to own every province of its home region; in 50 years of
+ * seeds 1 to 3 the most any kingdom held was 71%.
+ */
+const AWAITING_DEVELOPER = new Set(['kush'])
 
 /** The longest war's years, a war still running counted to the last day. */
 const longestWarYears = (r: Run) =>

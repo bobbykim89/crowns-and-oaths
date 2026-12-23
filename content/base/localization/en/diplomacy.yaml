@@ -14,3 +14,57 @@ treaty:
     name: Royal marriage
   embargo:
     name: Embargo
+# The AI's stages: each faction profile's aims, a name and a sentence (aiStage.<profile>.<stage>).
+aiStage:
+  muberk:
+    repair:
+      name: Repairing
+      description: Muberk is mending its realm and fights only its old rivals.
+    expand:
+      name: Expanding
+      description: Muberk is strong again and looking for land.
+  federation:
+    defensive:
+      name: Standing guard
+      description: This member of the Federation fights only when it is attacked or called in.
+    assertive:
+      name: Assertive
+      description: With the Federation secure, this member goes after its rivals.
+  seirone:
+    dominate:
+      name: Leading the Federation
+      description: Seirone is holding the Federation together and waits for Aidmir to falter.
+    reclaim:
+      name: Reclaiming Aravell
+      description: Seirone means to take Aravell back from Aidmir.
+    restored:
+      name: Restored kingdom
+      description: Seirone holds Aravell again and looks to its other neighbours.
+  aidmir:
+    hold:
+      name: Holding the empire
+      description: Aidmir keeps its restless lands in hand and fights only its rivals.
+    pushOutward:
+      name: Pushing outward
+      description: Aidmir's hold is firm, and it looks for land among all its neighbours.
+  leon:
+    guard:
+      name: Guarding the colonies
+      description: Leon guards its colonies and the sea lanes to them.
+    strikeBack:
+      name: Striking back
+      description: Leon means to win back what Muberk took, while Muberk is busy.
+  mercia:
+    raider:
+      name: Raiding
+      description: Mercia raids the shores of its neighbours in the summer months.
+    opportunist:
+      name: Opportunist
+      description: With the mainland at war, Mercia strikes a rival busy elsewhere, Leon first.
+  kush:
+    temperament:
+      name: Watching its neighbours
+      description: This kingdom follows its own temper among the Kush kingdoms.
+    unifier:
+      name: Unifier
+      description: This kingdom holds its whole region and means to unite Kush under it.

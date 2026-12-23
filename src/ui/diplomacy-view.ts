@@ -3,6 +3,7 @@ import {
   atWar,
   acceptance,
   baselineOf,
+  baseProfileOf,
   claimCost,
   fromDayNumber,
   hasClaim,
@@ -17,6 +18,7 @@ import {
   pairKey,
   powerGain,
   relationOf,
+  stageOf,
   toNumber,
   TREATY_KINDS,
   wholePoints,
@@ -77,6 +79,8 @@ export interface DiplomacyDetail {
   claim: string
   /** "They hold an old claim on us" while the country holds one on the player, or ''. */
   theirClaim: string
+  /** "Aims: Expanding" and the stage's sentence, for an AI country whose profile has stages; else null. */
+  stage: { name: string; description: string } | null
   /** "At war with Aidmir, beside Eccitia", one per war it fights. */
   wars: readonly string[]
   /** "Truce with Leon until 1 March 154", one per truce. */
@@ -398,6 +402,7 @@ function detail(
     name: styledName(game, text, country),
     claim: claimText(game, rules, player, text, country),
     theirClaim: oldClaim(game, rules, country, player) ? t(UI_TEXT.diplomacyClaimOldOnUs) : '',
+    stage: stageText(game, rules, text, country),
     relation: t(UI_TEXT.diplomacyRelation, {
       value: wholePoints(relation),
       baseline: wholePoints(baseline),
@@ -549,4 +554,20 @@ function declareLines(
     lines.push(t(UI_TEXT.declareNoClaim, { change }))
   }
   return lines
+}
+
+/** `country`'s aims: its stage's name and sentence; null for a profile without stages. */
+function stageText(
+  game: GameState,
+  rules: GameRules,
+  text: Text,
+  country: string,
+): { name: string; description: string } | null {
+  const stage = stageOf(game, rules, country)
+  if (stage === null) return null
+  const key = `aiStage.${baseProfileOf(rules, country).id}.${stage.id}`
+  return {
+    name: text.t(UI_TEXT.diplomacyStage, { stage: text.t(`${key}.name`) }),
+    description: text.t(`${key}.description`),
+  }
 }

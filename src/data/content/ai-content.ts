@@ -1,5 +1,14 @@
 import { fixed, percent } from '../../sim/fixed'
-import type { AiProfile, AiRules, AiWeights, MeterTarget, Temperament } from '../../sim/ai-rules'
+import type {
+  AiProfile,
+  AiRules,
+  AiStage,
+  AiWeights,
+  MeterTarget,
+  StageCondition,
+  Temperament,
+} from '../../sim/ai-rules'
+import { checkConditions, toCondition, type KnownIds } from './event-content'
 import type { WorldRules } from '../../sim/world-log'
 import type { AiFile } from './ai-schemas'
 
@@ -35,6 +44,7 @@ export function toAiRules(file: AiFile): AiRules {
       habits: toHabits(p.habits),
       weights: toWeights({ ...file.choices.weights, ...p.weights }),
       meter: p.meter ? toMeterTarget(p.meter) : null,
+      stages: p.stages.map(toStage),
     })),
     countries: file.countries,
     armyEveryDays: file.armyEveryDays,
@@ -122,6 +132,52 @@ function toTemperament(
   }
 }
 
+type StageFile = ProfileFile['stages'][number]
+
+function toStageCondition(c: StageFile['next'][number]['when'][number]): StageCondition {
+  switch (c.kind) {
+    case 'of':
+      return {
+        kind: 'of',
+        country: c.country,
+        conditions: c.conditions.map(toCondition),
+        ifGone: c.ifGone,
+      }
+    case 'goldMonths':
+    case 'lostWar':
+      return { kind: c.kind, months: c.months }
+    case 'federationAtWar':
+      return { kind: 'federationAtWar', is: c.is }
+    case 'ownsHomeRegion':
+      return { kind: 'ownsHomeRegion' }
+    default:
+      return toCondition(c)
+  }
+}
+
+function toStage(st: StageFile): AiStage {
+  const w = st.weights
+  return {
+    id: st.id,
+    ...(st.friends && { friends: st.friends }),
+    ...(st.rivals && { rivals: st.rivals }),
+    ...(st.attacks && { attacks: st.attacks }),
+    ...(st.ratio !== undefined && { ratio: fixed(st.ratio) }),
+    ...(w && {
+      weights: Object.fromEntries(
+        Object.entries(w).map(([k, v]) => [k, fixed(v)]),
+      ) as Partial<AiWeights>,
+    }),
+    claims: st.claims,
+    targets: {
+      only: st.targets.only ?? null,
+      busyOnly: st.targets.busyOnly,
+      first: st.targets.first,
+    },
+    next: st.next.map((e) => ({ to: e.to, months: e.months, when: e.when.map(toStageCondition) })),
+  }
+}
+
 function toHabits(h: ProfileFile['habits']): AiProfile['habits'] {
   return {
     ...(h.raids && { raids: { months: h.raids.months } }),
@@ -187,6 +243,28 @@ export function checkAi(
         }
       }
     })
+    const stageIds = new Set(p.stages.map((st) => st.id))
+    p.stages.forEach((st, j) => {
+      if (p.stages.findIndex((other) => other.id === st.id) !== j) {
+        report(AI_FILE, `profiles.${i}.stages.${j}.id`, `duplicate stage "${st.id}"`)
+      }
+      const names = [
+        ...(st.friends ?? []),
+        ...(st.rivals ?? []),
+        ...(st.targets.only ?? []),
+        ...st.targets.first,
+      ]
+      for (const name of names) {
+        if (!countries.has(name) && !factions.has(name)) {
+          report(AI_FILE, `profiles.${i}.stages.${j}`, `unknown country or faction "${name}"`)
+        }
+      }
+      st.next.forEach((e, k) => {
+        if (!stageIds.has(e.to)) {
+          report(AI_FILE, `profiles.${i}.stages.${j}.next.${k}.to`, `unknown stage "${e.to}"`)
+        }
+      })
+    })
     if (p.meter && !known.meters.get(p.id)?.has(p.meter.id)) {
       const message = `"${p.id}" is no faction with the meter "${p.meter.id}"`
       report(AI_FILE, `profiles.${i}.meter.id`, message)
@@ -207,4 +285,41 @@ export function checkAi(
       report(AI_FILE, `countries.${country}`, `unknown profile "${profile}"`)
     }
   }
+}
+
+/**
+ * Every stage's claims are known regions, and its exits' conditions name known ids, as an event's do: an `of`
+ * names a known country, and its conditions are checked like the rest.
+ */
+export function checkAiStages(
+  file: AiFile,
+  known: KnownIds,
+  report: (file: string, field: string | null, message: string) => void,
+): void {
+  file.profiles.forEach((p, i) => {
+    p.stages.forEach((st, j) => {
+      for (const region of st.claims ?? []) {
+        if (!known.regions.has(region)) {
+          report(AI_FILE, `profiles.${i}.stages.${j}.claims`, `unknown region "${region}"`)
+        }
+      }
+      st.next.forEach((e, k) => {
+        const path = `profiles.${i}.stages.${j}.next.${k}.when`
+        for (const c of e.when) {
+          if (c.kind === 'of') {
+            if (!known.countries.has(c.country))
+              report(AI_FILE, path, `unknown country "${c.country}"`)
+            checkConditions(c.conditions, known, AI_FILE, path, report)
+          } else if (
+            c.kind !== 'goldMonths' &&
+            c.kind !== 'lostWar' &&
+            c.kind !== 'federationAtWar' &&
+            c.kind !== 'ownsHomeRegion'
+          ) {
+            checkConditions([c], known, AI_FILE, path, report)
+          }
+        }
+      })
+    })
+  })
 }

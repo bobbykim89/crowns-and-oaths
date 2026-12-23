@@ -1,3 +1,4 @@
+import type { Condition } from './event-rules'
 import { factionOf } from './faction-rules'
 import type { Fixed } from './fixed'
 import type { ResearchCategory } from './research-rules'
@@ -52,6 +53,47 @@ export interface AiProfile {
   weights: AiWeights
   /** The band it steers its faction's meter to, or null. */
   meter: MeterTarget | null
+  /** Its stages, in order, the first where a country starts; empty: none. */
+  stages: readonly AiStage[]
+}
+
+/**
+ * What a stage's exit asks: an event condition (for the country itself, with no province), every listed
+ * condition of another country (`of`; never met by a country gone or holding no land), gold for `months` of
+ * its army's upkeep, a war lost within `months`, any federation member at war (`is`), or every province of the
+ * region its starting capital stands in held.
+ */
+export type StageCondition =
+  | Condition
+  /** `ifGone` is what it reads when the country is gone or holds no land (false when left out). */
+  | { kind: 'of'; country: string; conditions: readonly Condition[]; ifGone?: boolean }
+  | { kind: 'goldMonths'; months: number }
+  | { kind: 'lostWar'; months: number }
+  | { kind: 'federationAtWar'; is: boolean }
+  | { kind: 'ownsHomeRegion' }
+
+/** A way out of a stage: to `to` once every condition has held at `months` monthly thinks running. */
+export interface StageExit {
+  to: string
+  months: number
+  when: readonly StageCondition[]
+}
+
+/**
+ * A step in a faction's aims: what it changes in the profile while a country is in it, the regions it holds
+ * old claims on, whom it may target (`only` these, only `busyOnly` ones fighting another war, `first` these
+ * before the best score), and its ways out.
+ */
+export interface AiStage {
+  id: string
+  friends?: readonly string[]
+  rivals?: readonly string[]
+  attacks?: AiProfile['attacks']
+  ratio?: Fixed
+  weights?: Partial<AiWeights>
+  claims: readonly string[]
+  targets: { only: readonly string[] | null; busyOnly: boolean; first: readonly string[] }
+  next: readonly StageExit[]
 }
 
 /**
@@ -184,7 +226,7 @@ function profileById(rules: GameRules, id: string): AiProfile | undefined {
  * `country`'s goal profile: the countries table's, else `rebel_state` for a dormant country (one that woke),
  * else its faction's, else `defensive`.
  */
-export function profileOf(rules: GameRules, country: string): AiProfile {
+export function baseProfileOf(rules: GameRules, country: string): AiProfile {
   const named = rules.ai.countries[country]
   const faction = factionOf(rules, country)
   const id =
@@ -199,11 +241,56 @@ export function profileOf(rules: GameRules, country: string): AiProfile {
   return found
 }
 
-const names = (rules: GameRules, list: readonly string[], other: string) => {
+/**
+ * The stage `country` is in: the one its faction state records, else (none recorded, or one the profile no
+ * longer has) its profile's first; null for a profile without stages.
+ */
+export function stageOf(state: GameState, rules: GameRules, country: string): AiStage | null {
+  const stages = baseProfileOf(rules, country).stages
+  if (stages.length === 0) return null
+  const id = state.factions[country]?.stage?.id
+  return stages.find((s) => s.id === id) ?? stages[0]!
+}
+
+/** Each stage's profile, built once: the stage's overrides on top of the profile it belongs to. */
+const STAGED = new WeakMap<AiStage, AiProfile>()
+
+/** `country`'s goal profile now: its profile (`baseProfileOf`) with its stage's overrides on top. */
+export function profileOf(state: GameState, rules: GameRules, country: string): AiProfile {
+  const base = baseProfileOf(rules, country)
+  const stage = stageOf(state, rules, country)
+  if (stage === null) return base
+  let found = STAGED.get(stage)
+  if (!found) {
+    found = {
+      ...base,
+      friends: stage.friends ?? base.friends,
+      rivals: stage.rivals ?? base.rivals,
+      attacks: stage.attacks ?? base.attacks,
+      ratio: stage.ratio ?? base.ratio,
+      weights: { ...base.weights, ...stage.weights },
+    }
+    STAGED.set(stage, found)
+  }
+  return found
+}
+
+/** The regions `country` holds old claims on by its stage. */
+export function stageClaims(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+): readonly string[] {
+  return stageOf(state, rules, country)?.claims ?? []
+}
+
+/** Whether `list` names `other`, by its id or its faction's. */
+export function isNamed(rules: GameRules, list: readonly string[], other: string): boolean {
   if (list.includes(other)) return true
   const faction = factionOf(rules, other)
   return faction !== null && list.includes(faction)
 }
+const names = isNamed
 
 /** Whether `other` (by its id or its faction) is one of the profile's friends. */
 export const isFriend = (rules: GameRules, profile: AiProfile, other: string) =>
@@ -224,7 +311,7 @@ export function rivalOf(
   other: string,
 ): boolean {
   if (other === country) return false
-  if (isRival(rules, profileOf(rules, country), other)) return true
+  if (isRival(rules, profileOf(state, rules, country), other)) return true
   const faction = rules.factions.coalition?.faction
   return (
     faction !== undefined &&

@@ -345,6 +345,11 @@ export interface FactionState {
   tally?: { built: number; settled: number }
   /** The AI's character, rolled at the start for a country whose profile has temperaments. */
   temperament?: string
+  /**
+   * The AI stage it is in, and how many monthly thinks running each of the stage's exits has held; absent: its
+   * profile's first stage.
+   */
+  stage?: { id: string; held: readonly number[] }
 }
 
 /** The regions `holds` has land in that `m` covers, in map order. */

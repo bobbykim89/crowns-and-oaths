@@ -75,6 +75,8 @@ faction's character:
   ambitious ones claim the throne once they are much stronger than the other kingdoms, and zealous ones
   fight their neighbors and unite Kush as soon as they can (see [Kush unification](wiki:kush-unification)).
 
+Its aims change as its fortunes do: see [The AI's aims](wiki:ai-aims).
+
 ## Going to war
 
 The AI fights only a rival (or, for some, a neighbor) it can reach by land. A country holding land another

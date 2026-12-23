@@ -50,7 +50,7 @@ type SeaRoute = Extract<Route, { kind: 'international' }>
  */
 export function patrolZones(state: GameState, rules: GameRules, country: string): string[] {
   const zones = new Set(movingSeaRoutes(state, rules, country).flatMap((r) => r.zones))
-  if (profileOf(rules, country).guardsColonialLanes) {
+  if (profileOf(state, rules, country).guardsColonialLanes) {
     for (const lane of rules.start.colonialLanes) zones.add(lane)
   }
   return rules.seas.map((z) => z.key).filter((key) => zones.has(key))
@@ -65,7 +65,7 @@ function homeWaters(state: GameState, rules: GameRules, country: string): Set<st
 
 /** Whether it is one of the months `country`'s profile raids in at peace (Mercia's raiding season). */
 function inRaidSeason(state: GameState, rules: GameRules, country: string): boolean {
-  const months = profileOf(rules, country).habits.raids?.months ?? []
+  const months = profileOf(state, rules, country).habits.raids?.months ?? []
   return months.includes(fromDayNumber(rules.calendar, state.day).month)
 }
 
@@ -247,7 +247,7 @@ export function fleetMoves(state: GameState, rules: GameRules, country: string):
   }
   // A lane guard's job that only the deep sea keeps from a fleet with galleys: its deep-water ships split off,
   // and the next think staffs the job.
-  const guards = profileOf(rules, country).guardsColonialLanes
+  const guards = profileOf(state, rules, country).guardsColonialLanes
   const held = left.find(
     (fleet) =>
       guards &&

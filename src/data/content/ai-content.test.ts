@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
-import { fixed, percent, profileOf } from '../../sim'
+import { baseProfileOf, fixed, percent } from '../../sim'
 import { loadContent } from './load-content'
 import { TEST_AI, testPack } from './test-pack'
 
@@ -17,12 +17,12 @@ test('the base pack loads ai.json: a profile per faction and the generic ones', 
     'defensive',
     'rebel_state',
   ])
-  expect(profileOf(rules, 'himesh').id).toBe('kush')
-  expect(profileOf(rules, 'dagoria').id).toBe('federation')
-  expect(profileOf(rules, 'black_forest').id).toBe('defensive')
-  expect(profileOf(rules, 'eccitia').id).toBe('defensive')
-  expect(profileOf(rules, 'free_aravell').id).toBe('rebel_state')
-  const mercia = profileOf(rules, 'mercia')
+  expect(baseProfileOf(rules, 'himesh').id).toBe('kush')
+  expect(baseProfileOf(rules, 'dagoria').id).toBe('federation')
+  expect(baseProfileOf(rules, 'black_forest').id).toBe('defensive')
+  expect(baseProfileOf(rules, 'eccitia').id).toBe('defensive')
+  expect(baseProfileOf(rules, 'free_aravell').id).toBe('rebel_state')
+  const mercia = baseProfileOf(rules, 'mercia')
   expect(mercia).toMatchObject({ prefers: 'trade', attacks: 'rivals', ratio: fixed(1.3) })
   expect(mercia.armyShare).toBe(percent(40))
   expect(rules.ai).toMatchObject({
@@ -46,6 +46,106 @@ test('ai.json refuses a negative gathering reach', () => {
   ])
 })
 
+test("a stage's claims, conditions and ids are checked like an event's", () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  ;(broken.profiles[0] as Record<string, unknown>).stages = [
+    {
+      id: 'calm',
+      claims: ['atlantis'],
+      next: [
+        {
+          to: 'calm',
+          months: 3,
+          when: [
+            { kind: 'meter', meter: 'legitmacy', atLeast: 50 },
+            { kind: 'of', country: 'nobody', conditions: [{ kind: 'atWar', is: true }] },
+            { kind: 'of', country: 'north', conditions: [{ kind: 'inRegion', in: ['mu'] }] },
+          ],
+        },
+      ],
+    },
+    { id: 'calm', next: [] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  const problems = result.ok ? [] : result.problems
+  expect([...problems].sort()).toEqual(
+    [
+      'common/ai.json: profiles.0.stages.0.claims: unknown region "atlantis"',
+      'common/ai.json: profiles.0.stages.0.next.0.when: unknown meter "legitmacy"',
+      'common/ai.json: profiles.0.stages.0.next.0.when: unknown country "nobody"',
+      'common/ai.json: profiles.0.stages.0.next.0.when: unknown region "mu"',
+      'common/ai.json: profiles.0.stages.1.id: duplicate stage "calm"',
+    ].sort(),
+  )
+})
+
+test('a stage exit to an unknown stage is refused', () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  ;(broken.profiles[0] as Record<string, unknown>).stages = [
+    { id: 'calm', next: [{ to: 'nowhere', months: 3, when: [{ kind: 'atWar', is: false }] }] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: profiles.0.stages.0.next.0.to: unknown stage "nowhere"',
+  ])
+})
+
+test('stage numbers are read as fixed, and what a stage leaves out stays unset', () => {
+  const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  ;(file.profiles[0] as Record<string, unknown>).stages = [
+    { id: 'calm', next: [{ to: 'bold', months: 2, when: [{ kind: 'goldMonths', months: 12 }] }] },
+    {
+      id: 'bold',
+      ratio: 1.2,
+      weights: { land: 9 },
+      claims: ['east'],
+      targets: { busyOnly: true },
+      next: [],
+    },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(file) }))
+  if (!result.ok) throw new Error(result.problems.join('\n'))
+  const [calm, bold] = result.content.rules.ai.profiles[0]!.stages
+  expect(calm).toEqual({
+    id: 'calm',
+    claims: [],
+    targets: { only: null, busyOnly: false, first: [] },
+    next: [{ to: 'bold', months: 2, when: [{ kind: 'goldMonths', months: 12 }] }],
+  })
+  expect(bold).toEqual({
+    id: 'bold',
+    ratio: fixed(1.2),
+    weights: { land: fixed(9) },
+    claims: ['east'],
+    targets: { only: null, busyOnly: true, first: [] },
+    next: [],
+  })
+})
+
+test("an of condition's ifGone is read, false when left out", () => {
+  const file = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  const peace = [{ kind: 'atWar', is: false }]
+  ;(file.profiles[0] as Record<string, unknown>).stages = [
+    {
+      id: 'calm',
+      next: [
+        {
+          to: 'calm',
+          months: 1,
+          when: [
+            { kind: 'of', country: 'north', conditions: peace },
+            { kind: 'of', country: 'north', conditions: peace, ifGone: true },
+          ],
+        },
+      ],
+    },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(file) }))
+  if (!result.ok) throw new Error(result.problems.join('\n'))
+  const when = result.content.rules.ai.profiles[0]!.stages[0]!.next[0]!.when
+  expect(when.map((c) => (c.kind === 'of' ? c.ifGone : null))).toEqual([false, true])
+})
+
 test('ai.json names only known countries, factions and profiles, and has the generic profiles', () => {
   const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
   broken.profiles[0]!.rivals = ['atlantis']
@@ -62,13 +162,13 @@ test('ai.json names only known countries, factions and profiles, and has the gen
 
 test('ai.json gives each profile its trade-mindedness, research, advisors and embargoes', async () => {
   const { rules } = await loadBaseContent()
-  expect(profileOf(rules, 'muberk')).toMatchObject({
+  expect(baseProfileOf(rules, 'muberk')).toMatchObject({
     tradeMinded: true,
     research: ['commerce', 'government', 'production'],
     advisors: ['commerce', 'exterior', 'treasury'],
     embargoRivals: false,
   })
-  expect(profileOf(rules, 'aidmir')).toMatchObject({ tradeMinded: false, embargoRivals: true })
+  expect(baseProfileOf(rules, 'aidmir')).toMatchObject({ tradeMinded: false, embargoRivals: true })
   expect(rules.ai.economy).toEqual({
     tax: {
       high: 'high',
@@ -100,13 +200,13 @@ test('ai.json names only known advisor types and tax levels', () => {
 
 test('ai.json gives each profile its navy share, lanes and habits', async () => {
   const { rules } = await loadBaseContent()
-  expect(profileOf(rules, 'leon')).toMatchObject({
+  expect(baseProfileOf(rules, 'leon')).toMatchObject({
     navyShare: percent(15),
     guardsColonialLanes: true,
     habits: {},
   })
-  expect(profileOf(rules, 'mercia').habits).toEqual({ raids: { months: [4, 5, 6] } })
-  expect(profileOf(rules, 'aidmir')).toMatchObject({
+  expect(baseProfileOf(rules, 'mercia').habits).toEqual({ raids: { months: [4, 5, 6] } })
+  expect(baseProfileOf(rules, 'aidmir')).toMatchObject({
     navyShare: percent(8),
     guardsColonialLanes: false,
   })
@@ -140,7 +240,7 @@ test('ai.json loads weights, meter targets and the Kush temperaments', async () 
     land: fixed(land),
     safety: fixed(safety),
   })
-  const of = (country: string) => profileOf(rules, country)
+  const of = (country: string) => baseProfileOf(rules, country)
   expect(of('himesh').weights).toEqual(weights(3, 1, 1, 0.2, 10, 15))
   expect(of('aidmir').weights).toEqual(weights(3, 1, 2, 0.2, 15, 15))
   expect(of('leon').weights).toEqual(weights(3, 1, 2, 0.2, 10, 15))

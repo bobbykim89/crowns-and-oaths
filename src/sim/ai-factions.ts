@@ -1,6 +1,6 @@
 import { effectsScore } from './ai-choices'
 import { expensesOf } from './ai-economy'
-import { profileOf, type AiProfile, type MeterTarget, type Temperament } from './ai-rules'
+import { profileOf, stageOf, type AiProfile, type MeterTarget, type Temperament } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
 import { decisionProblems, NO_TARGETS } from './decisions'
@@ -30,7 +30,7 @@ export function rollTemperaments(state: GameState, rules: GameRules, seed: numbe
   const factions = { ...state.factions }
   for (const country of rules.countries) {
     if (country === state.player || factions[country] === undefined) continue
-    const kinds = profileOf(rules, country).habits.temperament?.kinds
+    const kinds = profileOf(state, rules, country).habits.temperament?.kinds
     if (!kinds || kinds.length === 0) continue
     const [roll, next] = nextFloat(dice)
     dice = next
@@ -56,16 +56,20 @@ export function temperamentOf(
 ): Temperament | null {
   const id = state.factions[country]?.temperament
   if (id === undefined) return null
-  return profileOf(rules, country).habits.temperament?.kinds.find((k) => k.id === id) ?? null
+  return profileOf(state, rules, country).habits.temperament?.kinds.find((k) => k.id === id) ?? null
 }
 
-/** Whom `country` declares war on: its temperament's rule, else its profile's. */
+/** Whom `country` declares war on: its stage's rule, else its temperament's, else its profile's. */
 export function attacksOf(
   state: GameState,
   rules: GameRules,
   country: string,
 ): AiProfile['attacks'] {
-  return temperamentOf(state, rules, country)?.attacks ?? profileOf(rules, country).attacks
+  return (
+    stageOf(state, rules, country)?.attacks ??
+    temperamentOf(state, rules, country)?.attacks ??
+    profileOf(state, rules, country).attacks
+  )
 }
 
 /** The band `country` steers `target`'s meter to now: its war band while it fights a war, if it has one. */
@@ -115,7 +119,7 @@ export function meterCrisisMove(
   country: string,
 ): Command | null {
   if (!belowMeterTarget(state, rules, country) && !inMeterDanger(state, rules, country)) return null
-  const meter = profileOf(rules, country).meter!.id
+  const meter = profileOf(state, rules, country).meter!.id
   const moves = (decision: Decision) =>
     effectsScore(
       state,
@@ -141,7 +145,7 @@ function bestDecision(
   fits: (decision: Decision) => boolean = () => true,
 ): Command | null {
   const named = new Set(
-    (profileOf(rules, country).habits.temperament?.kinds ?? []).flatMap((k) =>
+    (profileOf(state, rules, country).habits.temperament?.kinds ?? []).flatMap((k) =>
       k.decisions.map((d) => d.id),
     ),
   )
@@ -193,7 +197,7 @@ function strongEnough(state: GameState, rules: GameRules, country: string, ratio
  * any region for a regional meter.
  */
 export function inMeterDanger(state: GameState, rules: GameRules, country: string): boolean {
-  const danger = profileOf(rules, country).meter?.danger
+  const danger = profileOf(state, rules, country).meter?.danger
   if (!danger) return false
   return steeredValues(state, rules, country).some(
     (v) =>
@@ -207,7 +211,7 @@ export function inMeterDanger(state: GameState, rules: GameRules, country: strin
  * regional meter.
  */
 export function belowMeterTarget(state: GameState, rules: GameRules, country: string): boolean {
-  const target = profileOf(rules, country).meter
+  const target = profileOf(state, rules, country).meter
   if (!target) return false
   const { min } = meterTargetOf(state, country, target)
   return steeredValues(state, rules, country).some((v) => v < min)
@@ -215,7 +219,7 @@ export function belowMeterTarget(state: GameState, rules: GameRules, country: st
 
 /** The values of `country`'s steered meter: one for a country meter, one per region for a regional one. */
 function steeredValues(state: GameState, rules: GameRules, country: string): Fixed[] {
-  const target = profileOf(rules, country).meter
+  const target = profileOf(state, rules, country).meter
   if (!target) return []
   const regions = meterRegions(state, rules, country, target.id)
   return (regions.length > 0 ? regions : [null])

@@ -5,6 +5,7 @@ import type { DiplomacyView } from './diplomacy-view'
 import { GameButton } from './GameButton'
 import { HeritageSection } from './HeritageSection'
 import { panelTitleKey } from './text-keys'
+import { Tooltip } from './Tooltip'
 import { WikiLink } from './wiki-link'
 
 interface DiplomacyPanelProps {
@@ -87,6 +88,14 @@ export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: Diplomacy
           {selected.claim !== '' && (
             <p data-testid="diplomacy-claim">
               {selected.claim} <WikiLink article="claims" />
+            </p>
+          )}
+          {selected.stage !== null && (
+            <p data-testid="diplomacy-stage">
+              <Tooltip content={selected.stage.description}>
+                <span>{selected.stage.name}</span>
+              </Tooltip>{' '}
+              <WikiLink article="ai-aims" />
             </p>
           )}
           {selected.theirClaim !== '' && (

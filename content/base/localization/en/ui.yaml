@@ -625,6 +625,7 @@ ui:
     colonySettled: '{country} settled {province}'
     landSettled: '{country} settled {province}'
     decision: '{country} decided: {decision}'
+    stageChanged: '{country} sets new aims: {stage}'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us
@@ -927,6 +928,8 @@ ui:
       historical: Historical claim
       old: 'Old claim: land we held'
       oldOnUs: They hold an old claim on us
+    # An AI country's stage (its aims), with its sentence in the tooltip.
+    stage: 'Aims: {stage}'
     # Declare war's tooltip: the sides it would make.
     declare:
       joinsUs: 'Joins us: {countries}'

@@ -221,7 +221,7 @@ test('the controls, time, world, economy, government, diplomacy, trade, army, na
       'settling',
       'heritage',
     ],
-    ['diplomacy', 'relationships', 'treaties', 'federation', 'the-ai'],
+    ['diplomacy', 'relationships', 'treaties', 'federation', 'the-ai', 'ai-aims'],
     ['trade', 'trade-routes', 'merchants'],
     [
       'armies',
@@ -4020,5 +4020,74 @@ test("a Federation request that starts a task can't come back while that task is
     // Met or failed, the task's end lets it come again.
     expect(held(apply(helped, task.success)), id).toEqual(held(start))
     expect(held(apply(helped, task.failure)), id).toEqual(held(start))
+  }
+})
+
+test("every faction's stages are the spec's, and each has an English name and description", () => {
+  const { rules, text } = content()
+  const stages = (profile: string) => rules.ai.profiles.find((p) => p.id === profile)!.stages
+  const exits = (profile: string) =>
+    Object.fromEntries(
+      stages(profile).map((s) => [s.id, s.next.map((e) => [e.to, e.months] as const)]),
+    )
+  expect(exits('muberk')).toEqual({
+    repair: [['expand', 24]],
+    expand: [
+      ['repair', 1],
+      ['repair', 6],
+    ],
+  })
+  expect(exits('federation')).toEqual({
+    defensive: [
+      ['assertive', 12],
+      ['assertive', 60],
+    ],
+    assertive: [],
+  })
+  expect(exits('seirone')).toEqual({
+    dominate: [['reclaim', 3]],
+    reclaim: [['restored', 1]],
+    restored: [],
+  })
+  expect(exits('aidmir')).toEqual({ hold: [['pushOutward', 6]], pushOutward: [['hold', 12]] })
+  expect(exits('leon')).toEqual({
+    guard: [
+      ['strikeBack', 3],
+      ['strikeBack', 3],
+    ],
+    strikeBack: [],
+  })
+  expect(exits('mercia')).toEqual({
+    raider: [
+      ['opportunist', 6],
+      ['opportunist', 6],
+      ['opportunist', 6],
+      ['opportunist', 6],
+    ],
+    opportunist: [['raider', 24]],
+  })
+  expect(exits('kush')).toEqual({ temperament: [['unifier', 6]], unifier: [] })
+  const aidmir = stages('aidmir').find((s) => s.id === 'hold')!.next[0]!.when
+  expect(aidmir).toEqual([{ kind: 'meter', meter: 'legitimacy', atLeast: fixed(45) }])
+  // A mainland power that is gone counts as at peace, so Mercia can still go back to raiding.
+  const back = stages('mercia').find((s) => s.id === 'opportunist')!.next[0]!.when
+  expect(back.map((c) => (c.kind === 'of' ? c.ifGone : null))).toEqual([true, true, true, true])
+  const muberk = stages('muberk').find((s) => s.id === 'repair')!.next[0]!.when
+  expect(muberk).toContainEqual({ kind: 'goldMonths', months: 6 })
+  const seirone = Object.fromEntries(stages('seirone').map((s) => [s.id, s]))
+  expect(seirone.reclaim!.claims).toEqual(['aravell'])
+  expect(seirone.reclaim!.targets.only).toEqual(['aidmir'])
+  expect(seirone.dominate!.attacks).toBe('never')
+  const mercia = stages('mercia').find((s) => s.id === 'opportunist')!
+  expect(mercia.targets).toEqual({ only: null, busyOnly: true, first: ['leon'] })
+  // A mainland war of Mercia's own doesn't make it an opportunist: each exit asks Mercia to be at peace.
+  for (const exit of stages('mercia').find((s) => s.id === 'raider')!.next) {
+    expect(exit.when).toContainEqual({ kind: 'atWar', is: false })
+  }
+  for (const p of rules.ai.profiles) {
+    for (const s of p.stages) {
+      expect(text.has(`aiStage.${p.id}.${s.id}.name`), `${p.id}.${s.id}`).toBe(true)
+      expect(text.has(`aiStage.${p.id}.${s.id}.description`), `${p.id}.${s.id}`).toBe(true)
+    }
   }
 })

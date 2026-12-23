@@ -33,7 +33,7 @@ export function treatyWants(
   country: string,
   target: () => string | null = () => warTarget(state, rules, country),
 ): TreatyWant[] {
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   const open = (c: string) =>
     c !== country &&
     state.countries[c] !== undefined &&
@@ -100,7 +100,7 @@ export function diplomacyMove(state: GameState, rules: GameRules, country: strin
 
 /** With a profile that embargoes its rivals, the first rival in the countries' order it may embargo now. */
 export function embargoMove(state: GameState, rules: GameRules, country: string): Command | null {
-  if (!profileOf(rules, country).embargoRivals) return null
+  if (!profileOf(state, rules, country).embargoRivals) return null
   for (const c of rules.countries) {
     if (!rivalOf(state, rules, country, c)) continue
     const command: Command = { type: 'embargo', target: c, on: true }

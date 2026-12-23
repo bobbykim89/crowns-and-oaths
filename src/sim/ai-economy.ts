@@ -35,7 +35,7 @@ function researchCategories(
   rules: GameRules,
   country: string,
 ): ResearchCategory[] {
-  const wanted = new Set(profileOf(rules, country).research)
+  const wanted = new Set(profileOf(state, rules, country).research)
   if (rivalThreat(state, rules, country) > strengthOf(state, rules, [country]))
     wanted.add('military')
   return RESEARCH_CATEGORIES.filter((c) => wanted.has(c))
@@ -269,7 +269,7 @@ export function projectValue(
   }
   if (effects.growth > 0)
     value += 30 * mul(now.tax + now.corruption, effects.growth * rules.ai.economy.growthYears)
-  if (effects.merchants > 0 && profileOf(rules, country).tradeMinded) {
+  if (effects.merchants > 0 && profileOf(state, rules, country).tradeMinded) {
     const { merchantGoldPerMonth, relationship } = rules.trade
     value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
   }
@@ -331,7 +331,7 @@ export function advisorMove(state: GameState, rules: GameRules, country: string)
   const here = state.countries[country]
   if (!here?.lastMonth) return null
   const rise = ledgerChange(here.lastMonth, 'gold')
-  for (const type of profileOf(rules, country).advisors) {
+  for (const type of profileOf(state, rules, country).advisors) {
     if (here.advisors[type]) continue
     let best: { id: string; stat: number } | null = null
     for (const c of here.candidates[type] ?? []) {

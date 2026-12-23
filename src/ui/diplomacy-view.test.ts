@@ -351,3 +351,23 @@ test("the player's old claim reads as one, and a country's old claim on the play
   expect(view(ours, 'aidmir').selected!.theirClaim).toBe(text.t('ui.diplomacy.claim.oldOnUs'))
   expect(view(g, 'aidmir').selected!.theirClaim).toBe('')
 })
+
+test("an AI country's aims show its stage, described in the tooltip", () => {
+  const g = start()
+  expect(view(g, 'muberk').selected!.stage).toEqual({
+    name: 'Aims: Repairing',
+    description: 'Muberk is mending its realm and fights only its old rivals.',
+  })
+  const expanding = {
+    ...g,
+    factions: {
+      ...g.factions,
+      muberk: { ...g.factions.muberk!, stage: { id: 'expand', held: [] } },
+    },
+  }
+  expect(view(expanding, 'muberk').selected!.stage!.name).toBe('Aims: Expanding')
+})
+
+test('a country whose profile has no stages shows no aims', () => {
+  expect(view(start(), 'black_forest').selected!.stage).toBeNull()
+})
