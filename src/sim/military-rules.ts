@@ -38,6 +38,8 @@ export interface UnitRules {
   gold: Fixed
   equipment: Fixed
   upkeepPerMonth: Fixed
+  /** The equipment a regiment of it uses a month (not a mercenary). */
+  equipmentUpkeepPerMonth: Fixed
   trainDays: number
   elite: boolean
   strongAgainst: readonly string[]

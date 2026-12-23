@@ -1,6 +1,7 @@
 import { dailySalaries } from './advisors'
 import { coalWanted } from './coal'
 import type { StockId } from './economy-rules'
+import { equipmentWantedToday } from './equipment'
 import {
   foodDemand,
   outsideEconomy,
@@ -25,6 +26,7 @@ import { serveNeeds } from './needs'
 export function runEconomyDay(state: GameState, rules: GameRules): GameState {
   const provinces: Record<string, ProvinceState> = { ...state.provinces }
   const countries: Record<string, CountryState> = { ...state.countries }
+  const equipmentWants = equipmentWantedToday(state, rules)
   for (const id of rules.countries) {
     const country = countries[id]!
     const stock: Record<StockId, Fixed> = { ...country.stock }
@@ -88,6 +90,15 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.minerals.workshops -= used
     month.goods.workshops += goods
     month.equipment.workshops += equipment
+
+    // Equipment upkeep: the regiments take what the stock holds, up to the day's want; the want is booked either way.
+    const upkeepWant = equipmentWants.get(id) ?? 0
+    if (upkeepWant > 0) {
+      const taken = Math.min(Math.max(0, stock.equipment), upkeepWant)
+      stock.equipment -= taken
+      month.equipment.upkeep -= taken
+      month.equipmentWanted += upkeepWant
+    }
 
     // Needs: the people's goods from what the stock holds after the day's goods, the markets' claims first.
     const served = serveNeeds(stock.goods, goodsFirstWanted, goodsWanted - goodsFirstWanted)
@@ -162,6 +173,7 @@ function structuredLedger(l: Ledger): Ledger {
     minerals: { ...l.minerals },
     coal: { ...l.coal },
     coalWanted: l.coalWanted,
+    equipmentWanted: l.equipmentWanted,
     needs: { ...l.needs },
     goods: { ...l.goods },
     equipment: { ...l.equipment },

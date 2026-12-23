@@ -140,3 +140,28 @@ test('a save state with no diplomacy is reported as damaged, not thrown', () => 
     refusal: { kind: 'damaged' },
   })
 })
+
+test('a save from before equipment upkeep (Phase 18h) loads with its ledger lines at 0, and a day runs', () => {
+  const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
+  const older = (l: GameState['countries'][string]['month']) => {
+    const copy = JSON.parse(JSON.stringify(l))
+    delete copy.equipment.upkeep
+    delete copy.equipmentWanted
+    return copy
+  }
+  const countries = Object.fromEntries(
+    Object.entries(game.countries).map(([id, c]) => [
+      id,
+      { ...c, month: older(c.month), lastMonth: c.lastMonth && older(c.lastMonth) },
+    ]),
+  )
+  const header = newSaveHeader(game, stamp, 'manual', 'An 18g save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  const next = advanceDay(loaded.game, rules)
+  for (const c of Object.values(next.countries)) {
+    expect(Number.isFinite(c.month.equipment.upkeep)).toBe(true)
+    expect(Number.isFinite(c.month.equipmentWanted)).toBe(true)
+    expect(Number.isFinite(c.stock.equipment)).toBe(true)
+  }
+})

@@ -45,6 +45,8 @@ const statsSchema = z.strictObject({
   morale: amount,
   gold: amount,
   equipment: amount,
+  /** Equipment a regiment uses a month. */
+  equipmentUpkeep: amount,
   upkeep: amount,
   trainMonths: months,
 })
@@ -581,6 +583,7 @@ function toUnitRules(file: UnitsFile, unit: UnitsFile['units'][number]): UnitRul
     gold: stat('gold', (v) => raise(v, file.special.costPercent)),
     equipment: stat('equipment', (v) => raise(v, file.special.costPercent)),
     upkeepPerMonth: stat('upkeep', (v) => raise(v, file.special.costPercent)),
+    equipmentUpkeepPerMonth: stat('equipmentUpkeep', (v) => raise(v, file.special.costPercent)),
     trainDays: (own.trainMonths ?? base.trainMonths) * DAYS_PER_MONTH,
     elite: unit.elite ?? (special || HEAVY_CLASSES.includes(unit.class)),
     strongAgainst: unit.strongAgainst ?? [],

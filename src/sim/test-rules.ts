@@ -807,6 +807,7 @@ function testUnit(
     gold: fixed(costs[0]),
     equipment: fixed(costs[1]),
     upkeepPerMonth: fixed(costs[2]),
+    equipmentUpkeepPerMonth: fixed(costs[1]),
     trainDays: costs[3],
     elite: cls === 'heavyInfantry' || cls === 'heavyCavalry',
     strongAgainst: [],

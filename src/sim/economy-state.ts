@@ -112,7 +112,7 @@ export interface Ledger {
   }
   /**
    * Shipbuilding is what galleys and replacements paid at their order; refits what refits paid; repairs
-   * what docked ships paid to mend their hulls (all ≤ 0).
+   * what docked ships paid to mend their hulls; upkeep what the regiments used (all ≤ 0).
    */
   equipment: {
     workshops: Fixed
@@ -125,7 +125,10 @@ export interface Ledger {
     pirates: Fixed
     /** What events and decisions gave or took. */
     events: Fixed
+    upkeep: Fixed
   }
+  /** The equipment the country's regiments wanted as upkeep this month (≥ 0): with upkeep, its met share. Not a stock. */
+  equipmentWanted: Fixed
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
    * refilling regiments took (≤ 0), what disbanded regiments gave back (≥ 0) and what a lower maximum
@@ -267,7 +270,9 @@ export function emptyLedger(): Ledger {
       repairs: 0,
       pirates: 0,
       events: 0,
+      upkeep: 0,
     },
+    equipmentWanted: 0,
     manpower: {
       refill: 0,
       recruiting: 0,

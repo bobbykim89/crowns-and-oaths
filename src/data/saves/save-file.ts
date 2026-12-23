@@ -1,6 +1,6 @@
 // What a save means: its header, whether this build may load it, and the game state it holds. The main
 // process stores the files (src/app/main/save-store.ts); this side decides what they say.
-import type { GameState } from '../../sim'
+import type { GameState, Ledger } from '../../sim'
 import { z } from '../zod'
 
 /** A named save, the one quick save, or one of the yearly autosaves. */
@@ -149,5 +149,23 @@ function withFieldsAdded(game: GameState): GameState {
   }
   // Phase 18g added insults.
   if (!Array.isArray(g.diplomacy.insults)) g = { ...g, diplomacy: { ...g.diplomacy, insults: [] } }
+  // Phase 18h added equipment upkeep to the ledgers.
+  if (!Object.values(g.countries).every((c) => typeof c.month.equipmentWanted === 'number')) {
+    const upgraded = <L extends Ledger | null>(l: L): L =>
+      l === null
+        ? l
+        : {
+            ...l,
+            equipment: { ...l.equipment, upkeep: l.equipment.upkeep ?? 0 },
+            equipmentWanted: l.equipmentWanted ?? 0,
+          }
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        { ...c, month: upgraded(c.month), lastMonth: upgraded(c.lastMonth) },
+      ]),
+    )
+    g = { ...g, countries }
+  }
   return g
 }

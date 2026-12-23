@@ -1505,10 +1505,10 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
   const aidmir = start.countries.aidmir!
   let s: GameState = {
     ...start,
-    // Equipment to refill the knights with.
+    // Equipment to refill the knights with, and for a year of their upkeep.
     countries: {
       ...start.countries,
-      aidmir: { ...aidmir, stock: { ...aidmir.stock, equipment: fixed(500) } },
+      aidmir: { ...aidmir, stock: { ...aidmir.stock, equipment: fixed(100_000) } },
     },
     military: {
       ...start.military,
@@ -4096,4 +4096,13 @@ test("every faction's stages are the spec's, and each has an English name and de
       expect(text.has(`aiStage.${p.id}.${s.id}.description`), `${p.id}.${s.id}`).toBe(true)
     }
   }
+})
+
+test("equipment upkeep is each class's recruit equipment, with the special markup for a special unit", () => {
+  const { rules } = content()
+  expect(unitOf(rules, 'legionary').equipmentUpkeepPerMonth).toBe(fixed(15))
+  expect(unitOf(rules, 'heavy_pikemen').equipmentUpkeepPerMonth).toBe(fixed(15))
+  expect(unitOf(rules, 'rangers').equipmentUpkeepPerMonth).toBe(0)
+  // Battle Engines: heavy cavalry's 25, +20% as a special unit.
+  expect(unitOf(rules, 'battle_engines').equipmentUpkeepPerMonth).toBe(fixed(30))
 })
