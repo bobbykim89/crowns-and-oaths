@@ -2,7 +2,7 @@
 title: Diplomacy
 topic: diplomacy
 order: 1
-keywords: diplomacy, diplomatic power, power, improve, damage, relations, embassy, panel, chief of exterior, negotiator
+keywords: diplomacy, diplomatic power, power, improve, damage, insult, relations, embassy, panel, chief of exterior, negotiator
 ---
 
 Diplomacy is how you deal with every other country: how they feel about you (see
@@ -36,6 +36,9 @@ damaging". It runs until you stop it, until you can't pay a day's cost, or until
 
 While it runs, that pair doesn't drift back toward its baseline (see [Relationships](wiki:relationships)), and
 its row in the panel shows an arrow: ▲ improving, ▼ damaging.
+
+When the other side improves while you damage, the two cancel out. **Insult** them to drop the relationship by
+20 at once and stop them making up for 6 months (see [Relationships](wiki:relationships)).
 
 ## One-time actions
 

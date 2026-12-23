@@ -2,7 +2,7 @@
 title: Relationships
 topic: diplomacy
 order: 2
-keywords: relationship, relations, opinion, friendly, hostile, neutral, baseline, drift, attitude, federation, kush, map mode
+keywords: relationship, relations, opinion, friendly, hostile, neutral, baseline, drift, attitude, federation, kush, map mode, insult, insulted
 ---
 
 Every two countries share one **relationship**, from 0 to 100: how well they get on. It is the same from
@@ -30,6 +30,20 @@ back toward its baseline, unless someone is improving or damaging it (see [Diplo
 relationship you raised slowly falls back once you stop; one you damaged slowly heals.
 
 A royal marriage raises the pair's baseline by 15 while it lasts.
+
+## Insults
+
+When one side improves a relationship and the other damages it, the two cancel out and the relationship stays
+where it is. An **insult** breaks that. **Insult** in the Diplomacy panel:
+
+- Costs **20** diplomatic power, and the relationship drops by **20** at once.
+- For **6 months**, the country you insulted can't improve its relationship with you. Any improve it had
+  running stops. You may still improve it yourself.
+- You can't insult the same country again for **12 months**, so it always gets a while to make up.
+- It needs no embassy, breaks no treaty and gives no claim, and you can't insult a country you are at war with.
+
+When a country insults you, a card at the lower right says so, and Improve stays greyed until the date it
+gives. The AI insults the country it means to go to war with (see [The AI](wiki:the-ai)).
 
 ## Treaties and relationships
 

@@ -131,6 +131,15 @@ interface Run {
   classProblems: string[]
   /** How many more of each building stand in the world at the end than at the start. */
   built: Map<string, number>
+  /**
+   * For each pair an AI damaged toward a claim ("from>to"), the longest run of 1sts of the month, while the damage
+   * ran and the relationship was still at or above the claim line, that it stayed within 2 points of where the
+   * run began: a stalemate with an improve beside it. (Damage that runs on below the line, once a claim is open,
+   * isn't toward one.)
+   */
+  stalled: Map<string, number>
+  /** How many insults each country made. */
+  insults: Map<string, number>
 }
 
 /** How many of each building stand in the world. */
@@ -276,9 +285,39 @@ function run(seed: number, years: number): Run {
   const smallArmies = new Map<string, { years: number; small: number; all: number }[]>(
     greatFactions.map((f) => [f, []]),
   )
+  const stalled = new Map<string, number>()
+  // Each running damage's current run: the relationship it started from and the months it has stayed near it.
+  const stalling = new Map<string, { from: number; months: number }>()
+  const insults = new Map<string, number>()
+  const claimLine = fixed(
+    Math.min(rules.military.war.claims.below, rules.military.war.declare.below),
+  )
   for (let day = 0; day < years * 365; day++) {
     const before = state
     state = advanceDay(state, rules)
+    if (state.diplomacy.insults !== before.diplomacy.insults) {
+      const old = new Set(before.diplomacy.insults)
+      for (const i of state.diplomacy.insults) {
+        if (!old.has(i)) insults.set(i.from, (insults.get(i.from) ?? 0) + 1)
+      }
+    }
+    if (fromDayNumber(rules.calendar, state.day).day === 1) {
+      const damaging = new Set<string>()
+      for (const a of state.diplomacy.actions) {
+        const now = relationOf(state, a.from, a.to)
+        if (a.kind !== 'damage' || now < claimLine) continue
+        const key = `${a.from}>${a.to}`
+        damaging.add(key)
+        const run = stalling.get(key)
+        if (run && Math.abs(now - run.from) <= fixed(2)) {
+          run.months++
+          stalled.set(key, Math.max(stalled.get(key) ?? 0, run.months))
+        } else {
+          stalling.set(key, { from: now, months: 0 })
+        }
+      }
+      for (const key of [...stalling.keys()]) if (!damaging.has(key)) stalling.delete(key)
+    }
     if ((day + 1) % 365 === 0) {
       for (const key of Object.keys(state.provinces)) {
         const problem = classProblem(state, key)
@@ -565,6 +604,8 @@ function run(seed: number, years: number): Run {
     aidmirConquered,
     aidmirLostToSlaves,
     classProblems,
+    stalled,
+    insults,
     built: new Map(
       [...buildingCounts(state)]
         .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
@@ -581,12 +622,7 @@ function soak(seed: number): Run {
   return r
 }
 
-/**
- * Relaxed with the developer (Phase 18f) from every seed to all but one: in seed 1 Aidmir damages its
- * relationship with the Black Forest from year 34 while the Black Forest improves it, so it never falls far
- * enough to declare. The relations phase that ends this stalemate puts the check back to every seed.
- */
-test('AI wars go on into the late game, and take land, in all seeds but one', () => {
+test('AI wars go on into the late game, and take land, in every seed', () => {
   if (YEARS < 50) return
   const lively = SEEDS.filter((seed) => {
     const r = soak(seed)
@@ -596,11 +632,34 @@ test('AI wars go on into the late game, and take land, in all seeds but one', ()
     )
     return late.length >= 3 && late.some((w) => w.tookLand)
   })
-  expect(lively.length).toBeGreaterThanOrEqual(SEEDS.length - 1)
+  expect(lively).toEqual(SEEDS)
 }, 1_800_000)
 
 test.each(SEEDS)(
-  'seed %i: no country changes stage more than 6 times in 50 years',
+  'seed %i: a relationship an AI damages toward a claim never sits still for 12 months',
+  (seed) => {
+    const r = soak(seed)
+    const longest = [...r.stalled.entries()].sort((a, b) => b[1] - a[1])
+    console.log(
+      `seed ${seed}: insults: ${[...r.insults.entries()].map(([c, n]) => `${c} ${n}`).join(', ') || 'none'}; ` +
+        `longest damage stalls: ${longest
+          .slice(0, 3)
+          .map(([k, n]) => `${k} ${n}`)
+          .join(', ')}`,
+    )
+    expect(longest.filter(([, months]) => months >= 12)).toEqual([])
+  },
+  1_800_000,
+)
+
+/**
+ * Raised from 6 to 10 with the developer (Phase 18g): with insults the AI fights two to three times as many
+ * late-game wars, so Muberk goes back to Repair after each lost war (9 changes in seeds 1 and 3) and Mercia
+ * turns Opportunist whenever a mainland power fights (8 in seed 1), most of them years apart. The check still
+ * catches flapping: Mercia changed stage more than 20 times a run before 18f.
+ */
+test.each(SEEDS)(
+  'seed %i: no country changes stage more than 10 times in 50 years',
   (seed) => {
     if (YEARS < 50) return
     const r = soak(seed)
@@ -611,7 +670,7 @@ test.each(SEEDS)(
           .map(([c, ch]) => `${c} ${ch.map((x) => x.to).join('>')}`)
           .join(', '),
     )
-    expect(most).toBeLessThanOrEqual(6)
+    expect(most).toBeLessThanOrEqual(10)
   },
   600_000,
 )

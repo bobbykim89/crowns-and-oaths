@@ -2,7 +2,7 @@
 title: Claims
 topic: army
 order: 5
-keywords: claim, claims, justify, justify a claim, justification, historical claim, old claim, lost land, casus belli, 5 years
+keywords: claim, claims, justify, justify a claim, justification, historical claim, old claim, lost land, casus belli, 5 years, claim on us, card
 ---
 
 A claim on a country lets you declare [war](wiki:war) on it without the stability penalty. Justify one from
@@ -35,3 +35,11 @@ page says "They hold an old claim on us".
 Old claims never lapse, and no peace ends them: they last while the land is held by another. Land taken during
 the game gives none, so losing a conquest again leaves no claim behind. The AI goes after its old claims too
 (see [The AI's aims](wiki:ai-aims)).
+
+## Hearing of claims
+
+A card at the lower right tells you of every claim that concerns you, without stopping the clock: when your
+justification finishes, when an event or a decision gives you a claim, when a country starts justifying a claim
+on you, and when a country gets one on you (justified, from an event, or from aims that now cover your land).
+Click the card to open that country in the Diplomacy panel. Its page shows their claim on you: "Claim on us
+until …", "Justifying a claim on us", or an old claim.

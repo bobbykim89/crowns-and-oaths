@@ -161,6 +161,38 @@ or neither. It breaks one only when it could declare at once (power, relationshi
 once the break has cost it standing with everyone, its allies included.
 Alliances, defensive pacts and pacts with non-rivals still hold.
 
+## As built in Phase 18g
+
+Built 2026-12-23, from the developer's play-test as Seirone (see the
+[Phase 18g spec](../superpowers/specs/2026-12-23-phase-18g-relations-design.md)). An improve and a damage
+running on the same pair cancelled exactly, and the drift is off while either runs, so a relationship one side
+was souring could stay put for years.
+
+- **Insult** is a command (`insult` in `common/diplomacy.json`):
+  - It costs **20** diplomatic power, with no embassy discount, and the relationship drops by **20** at once,
+    never below 0.
+  - For **6 months** the insulted country can't improve with the insulter. Its running improve stops, and a new
+    one is refused: "They insulted us: we can't make up until …". Damaging, treaties and embargoes are
+    unaffected, and the insulter may still improve.
+  - The insulter waits **12 months** to insult the same country again. The wait is at least the block (the
+    content check refuses a shorter one), so the insulted side always gets a window to make up.
+  - It is refused at war, at 0 and without the power. It needs no embassy or threshold, breaks no treaty and
+    gives no claim.
+  - The diplomacy state keeps each pair's latest insult (insulter, insulted, day) until its wait has passed.
+- **The AI** insults its war target while souring (see [AI](16-ai.md#as-built-in-phase-18g)).
+- **Cards:** the player hears by lower-right card, without the clock stopping:
+  - their justification finishing;
+  - a claim given by an event, a decision or a great revolt (one they didn't already hold);
+  - another country starting to justify a claim on them;
+  - another country getting a claim on them (justified, from an event, or from an AI stage whose claims now
+    cover their land);
+  - an insult.
+
+  Clicking one opens that country in the Diplomacy panel.
+- **The Diplomacy panel** has Insult beside Improve and Damage, a line while the player's insult blocks the
+  selected country, and the country's claim on the player with its date ("Claim on us until …", "Justifying
+  a claim on us", or the old claim).
+
 ## Faction diplomacy notes
 
 - **Mercia's Merchant Council** may force the Duke to declare war, leave a war, or embargo a country (see
