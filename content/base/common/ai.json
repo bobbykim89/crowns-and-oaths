@@ -105,12 +105,12 @@
           "next": [
             {
               "to": "pushOutward",
-              "months": 12,
+              "months": 6,
               "when": [
                 {
                   "kind": "meter",
                   "meter": "legitimacy",
-                  "atLeast": 60
+                  "atLeast": 45
                 }
               ]
             }
@@ -122,7 +122,7 @@
           "next": [
             {
               "to": "hold",
-              "months": 3,
+              "months": 12,
               "when": [
                 {
                   "kind": "meter",
@@ -411,8 +411,12 @@
           "next": [
             {
               "to": "opportunist",
-              "months": 1,
+              "months": 6,
               "when": [
+                {
+                  "kind": "atWar",
+                  "is": false
+                },
                 {
                   "kind": "of",
                   "country": "aidmir",
@@ -427,8 +431,12 @@
             },
             {
               "to": "opportunist",
-              "months": 1,
+              "months": 6,
               "when": [
+                {
+                  "kind": "atWar",
+                  "is": false
+                },
                 {
                   "kind": "of",
                   "country": "muberk",
@@ -443,8 +451,12 @@
             },
             {
               "to": "opportunist",
-              "months": 1,
+              "months": 6,
               "when": [
+                {
+                  "kind": "atWar",
+                  "is": false
+                },
                 {
                   "kind": "of",
                   "country": "leon",
@@ -459,8 +471,12 @@
             },
             {
               "to": "opportunist",
-              "months": 1,
+              "months": 6,
               "when": [
+                {
+                  "kind": "atWar",
+                  "is": false
+                },
                 {
                   "kind": "of",
                   "country": "seirone",
@@ -484,7 +500,7 @@
           "next": [
             {
               "to": "raider",
-              "months": 6,
+              "months": 24,
               "when": [
                 {
                   "kind": "of",
@@ -577,7 +593,7 @@
                 },
                 {
                   "kind": "goldMonths",
-                  "months": 12
+                  "months": 6
                 },
                 {
                   "kind": "meter",

@@ -4049,7 +4049,7 @@ test("every faction's stages are the spec's, and each has an English name and de
     reclaim: [['restored', 1]],
     restored: [],
   })
-  expect(exits('aidmir')).toEqual({ hold: [['pushOutward', 12]], pushOutward: [['hold', 3]] })
+  expect(exits('aidmir')).toEqual({ hold: [['pushOutward', 6]], pushOutward: [['hold', 12]] })
   expect(exits('leon')).toEqual({
     guard: [
       ['strikeBack', 3],
@@ -4059,20 +4059,28 @@ test("every faction's stages are the spec's, and each has an English name and de
   })
   expect(exits('mercia')).toEqual({
     raider: [
-      ['opportunist', 1],
-      ['opportunist', 1],
-      ['opportunist', 1],
-      ['opportunist', 1],
+      ['opportunist', 6],
+      ['opportunist', 6],
+      ['opportunist', 6],
+      ['opportunist', 6],
     ],
-    opportunist: [['raider', 6]],
+    opportunist: [['raider', 24]],
   })
   expect(exits('kush')).toEqual({ temperament: [['unifier', 6]], unifier: [] })
+  const aidmir = stages('aidmir').find((s) => s.id === 'hold')!.next[0]!.when
+  expect(aidmir).toEqual([{ kind: 'meter', meter: 'legitimacy', atLeast: fixed(45) }])
+  const muberk = stages('muberk').find((s) => s.id === 'repair')!.next[0]!.when
+  expect(muberk).toContainEqual({ kind: 'goldMonths', months: 6 })
   const seirone = Object.fromEntries(stages('seirone').map((s) => [s.id, s]))
   expect(seirone.reclaim!.claims).toEqual(['aravell'])
   expect(seirone.reclaim!.targets.only).toEqual(['aidmir'])
   expect(seirone.dominate!.attacks).toBe('never')
   const mercia = stages('mercia').find((s) => s.id === 'opportunist')!
   expect(mercia.targets).toEqual({ only: null, busyOnly: true, first: ['leon'] })
+  // A mainland war of Mercia's own doesn't make it an opportunist: each exit asks Mercia to be at peace.
+  for (const exit of stages('mercia').find((s) => s.id === 'raider')!.next) {
+    expect(exit.when).toContainEqual({ kind: 'atWar', is: false })
+  }
   for (const p of rules.ai.profiles) {
     for (const s of p.stages) {
       expect(text.has(`aiStage.${p.id}.${s.id}.name`), `${p.id}.${s.id}`).toBe(true)
