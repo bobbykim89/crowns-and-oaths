@@ -1,7 +1,8 @@
 import { lowestMeterValue } from './meters'
 import { isFriend, profileOf, rivalOf } from './ai-rules'
 import type { Command } from './commands'
-import { hasTreaty, relationOf, wholePoints } from './diplomacy'
+import { hasTreaty, improveBlockedUntil, relationOf, wholePoints } from './diplomacy'
+import { diplomacyRefusal } from './diplomacy-commands'
 import { fixed, mulWide } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armyUpkeep } from './military'
@@ -66,10 +67,11 @@ const souredBelow = (rules: GameRules) =>
 
 /**
  * `country`'s moves toward war this think, in order. Power refills for one running action at a time, so: a
- * damage action on anyone but the target stops; the target is damaged while the relationship is too high
- * for a claim (an improve running beside it stops), else a claim is justified (none held, none being
- * justified; skipped by a profile that declares without one), else war is declared when ready. With no
- * damage running, the lowest friend below 70 is improved, and an improve that reached 70 stops.
+ * damage action on anyone but the target stops; the target is insulted (when it may be) and damaged while
+ * the relationship is too high for a claim (an improve running beside it stops), else a claim is justified
+ * (none held, none being justified; skipped by a profile that declares without one), else war is declared
+ * when ready. With no damage running, the lowest friend below 70 is improved (never one whose insult blocks
+ * it), and an improve that reached 70 stops.
  */
 export function warMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const profile = profileOf(state, rules, country)
@@ -94,6 +96,8 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   }
   const kept = running.filter((a) => !moves.some((m) => 'target' in m && m.target === a.to))
   if (souring) {
+    const insult: Command = { type: 'insult', target: target! }
+    if (diplomacyRefusal(state, rules, country, insult) === null) moves.push(insult)
     if (!kept.some((a) => a.kind === 'damage')) {
       moves.push({ type: 'relationAction', target: target!, action: 'damage' })
     }
@@ -123,7 +127,10 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   return moves
 }
 
-/** `country`'s treaty wants whose acceptance falls short of 0, the relationship below 100, closest to 0 first. */
+/**
+ * `country`'s treaty wants whose acceptance falls short of 0, the relationship below 100 and the partner's insult
+ * not blocking an improve, closest to 0 first.
+ */
 function shortWants(
   state: GameState,
   rules: GameRules,
@@ -132,6 +139,7 @@ function shortWants(
 ) {
   return treatyWants(state, rules, country, target)
     .filter((w) => wholePoints(relationOf(state, country, w.partner)) < 100)
+    .filter((w) => improveBlockedUntil(state, rules, country, w.partner) === null)
     .map((w) => ({ ...w, total: acceptance(state, rules, country, w.partner, w.treaty).total }))
     .filter((w) => w.total < 0)
     .sort((a, b) => b.total - a.total)
@@ -140,7 +148,7 @@ function shortWants(
 /**
  * Whom `country` improves its relationship with: the partner of the treaty it wants that falls shortest of
  * acceptance, closest to 0 (ties to the first wanted); else the friend it stands lowest with, below 70, neither
- * at war with it nor its rival (ties to the first listed).
+ * at war with it, its rival, nor blocking it with an insult (ties to the first listed).
  */
 function improveTarget(
   state: GameState,
@@ -154,6 +162,7 @@ function improveTarget(
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined || !isFriend(rules, profile, c)) continue
     if (atWar(state, country, c) || rivalOf(state, rules, country, c)) continue
+    if (improveBlockedUntil(state, rules, country, c) !== null) continue
     const points = wholePoints(relationOf(state, country, c))
     if (points >= FRIENDLY) continue
     if (best === null || points < best.points) best = { c, points }

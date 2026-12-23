@@ -532,3 +532,72 @@ test("Aidmir declares no war below its legitimacy's warFrom", () => {
     readyForWar(withRegionValue(s, 'north', 'grip', 'r1', fixed(35)), r, 'north', 'south'),
   ).toBe(false)
 })
+
+/** `s` with `from`'s insult of `to` made `monthsAgo` months back. */
+const insulted = (s: GameState, from: string, to: string, monthsAgo: number): GameState => ({
+  ...s,
+  diplomacy: {
+    ...s.diplomacy,
+    insults: [...s.diplomacy.insults, { from, to, day: s.day - monthsToDays(rules, monthsAgo) }],
+  },
+})
+
+test('a souring AI insults its war target, then damages it', () => {
+  const moves = movesAt(50)
+  const insult = moves.findIndex((m) => m.type === 'insult' && m.target === 'north')
+  const damage = moves.findIndex(
+    (m) => m.type === 'relationAction' && m.target === 'north' && m.action === 'damage',
+  )
+  expect(insult).toBeGreaterThanOrEqual(0)
+  expect(damage).toBeGreaterThan(insult)
+  // Not souring: no insult.
+  expect(movesAt(25).some((m) => m.type === 'insult')).toBe(false)
+})
+
+test("a souring AI doesn't insult within 12 months of its last insult", () => {
+  const moves = movesAt(50, {}, insulted(ready(), 'south', 'north', 7))
+  expect(moves.some((m) => m.type === 'insult')).toBe(false)
+  expect(moves).toContainEqual({ type: 'relationAction', target: 'north', action: 'damage' })
+})
+
+test('a souring AI without the power for an insult still damages', () => {
+  const moves = movesAt(50, {}, withPower(ready(), 'south', 15))
+  expect(moves.some((m) => m.type === 'insult')).toBe(false)
+  expect(moves).toContainEqual({ type: 'relationAction', target: 'north', action: 'damage' })
+})
+
+test('an AI blocked by an insult improves someone else', () => {
+  // The friend below 70 insulted it: no improve.
+  const southern = testProfile('southern', {
+    rivals: ['north'],
+    friends: ['east'],
+    attacks: 'rivalsAndNeighbours',
+  })
+  const r = aiWith(withEast(), [southern])
+  const s = withRelation(withRelation(ready(r), 'south', 'east', 60), 'south', 'north', 20)
+  const blocked = insulted(s, 'east', 'south', 1)
+  expect(warMoves(blocked, r, 'south').some((m) => m.type === 'relationAction')).toBe(false)
+  // Past the 6 months' block it improves again.
+  expect(warMoves(insulted(s, 'east', 'south', 7), r, 'south')).toContainEqual({
+    type: 'relationAction',
+    target: 'east',
+    action: 'improve',
+  })
+  // The partner of a wanted treaty that insulted it is skipped too.
+  const wants = aiWith(
+    withEast((x) => {
+      x.dynasty.realms.east = { government: 'kingdom', culture: 'test' }
+      x.start.owners.d = 'east'
+      x.start.relations.attitude[pairKey('south', 'east')] = 'neutral'
+    }),
+    [
+      testProfile('southern', { friends: ['east'], rivals: ['north'], attacks: 'never' }),
+      testProfile('eastern', { rivals: ['north'] }),
+    ],
+    { east: 'eastern' },
+  )
+  const w = insulted(withRelation(ready(wants), 'south', 'east', 75), 'east', 'south', 1)
+  expect(
+    warMoves(w, wants, 'south').some((m) => m.type === 'relationAction' && m.target === 'east'),
+  ).toBe(false)
+})
