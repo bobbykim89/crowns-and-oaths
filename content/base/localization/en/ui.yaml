@@ -934,6 +934,8 @@ ui:
       historical: Historical claim
       old: 'Old claim: land we held'
       oldOnUs: They hold an old claim on us
+      onUsUntil: 'Claim on us until {date}'
+      justifyingOnUs: Justifying a claim on us
     # An AI country's stage (its aims), with its sentence in the tooltip.
     stage: 'Aims: {stage}'
     # Declare war's tooltip: the sides it would make.
@@ -986,6 +988,9 @@ ui:
     atLimit: The relationship is at its limit
     insultedUs: "They insulted us: we can't make up until {date}"
     insultedRecently: 'We insulted them recently: again from {date}'
+    insult: Insult
+    insultEffect: "Relationship -{points}; they can't improve with us for {months} months"
+    insultBlocks: "Insulted: they can't make up until {date}"
     federation: Comes with the Federation
     atWar: At war
     already: Already signed

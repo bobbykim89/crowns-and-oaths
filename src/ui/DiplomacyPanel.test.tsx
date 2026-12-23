@@ -132,3 +132,33 @@ test("the selected country's heritage shows after its relationship; none without
   renderPanel('ipiron')
   expect(screen.queryByTestId('diplomacy-heritage')).toBeNull()
 })
+
+test('Insult sits beside Improve and Damage, and beside Stop while one runs; the insulted line shows', () => {
+  const { commands } = renderPanel('leon')
+  const ids = screen.getAllByRole('button').map((b) => b.getAttribute('data-testid'))
+  expect(ids.indexOf('diplomacy-insult')).toBe(ids.indexOf('diplomacy-damage') + 1)
+  fireEvent.click(screen.getByTestId('diplomacy-insult'))
+  expect(commands).toEqual([{ type: 'insult', target: 'leon' }])
+  cleanup()
+  const running = {
+    ...game,
+    diplomacy: {
+      ...game.diplomacy,
+      actions: [{ from: 'seirone', to: 'leon', kind: 'improve' as const }],
+      insults: [{ from: 'seirone', to: 'leon', day: game.day }],
+    },
+  }
+  render(
+    <DiplomacyPanel
+      view={diplomacyView(running, content.rules, 'seirone', content.text, 'leon')}
+      onSelect={() => {}}
+      onCommand={() => {}}
+      onClose={() => {}}
+    />,
+  )
+  const after = screen.getAllByRole('button').map((b) => b.getAttribute('data-testid'))
+  expect(after.indexOf('diplomacy-insult')).toBe(after.indexOf('diplomacy-stop') + 1)
+  expect(screen.getByTestId('diplomacy-insulted').textContent).toMatch(
+    /^Insulted: they can't make up until /,
+  )
+})

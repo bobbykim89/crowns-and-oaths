@@ -70,6 +70,7 @@ test('the selected country shows its relationship, drift and actions', () => {
   expect(leon.actions.map((a) => a.testId)).toEqual([
     'diplomacy-improve',
     'diplomacy-damage',
+    'diplomacy-insult',
     'diplomacy-propose-embassy',
     'diplomacy-propose-nonAggression',
     'diplomacy-propose-defensivePact',
@@ -80,7 +81,7 @@ test('the selected country shows its relationship, drift and actions', () => {
     'diplomacy-justify-claim',
     'diplomacy-declare-war',
   ])
-  expect(leon.actions[2]!.label).toBe('Propose an embassy')
+  expect(leon.actions[3]!.label).toBe('Propose an embassy')
 
   let improving = act(g, { type: 'relationAction', target: 'leon', action: 'improve' })
   for (let i = 0; i < 4; i++) improving = diplomacyDay(improving, rules)
@@ -92,7 +93,8 @@ test('the selected country shows its relationship, drift and actions', () => {
     label: 'Stop improving',
     disabled: null,
   })
-  expect(after.selected!.actions[1]!.testId).toBe('diplomacy-propose-embassy')
+  expect(after.selected!.actions[1]!.testId).toBe('diplomacy-insult')
+  expect(after.selected!.actions[2]!.testId).toBe('diplomacy-propose-embassy')
   expect(after.rows.find((r) => r.country === 'leon')!.arrow).toBe('up')
 
   const above = withRelationChange(g, player, 'leon', fixed(2))
@@ -102,6 +104,7 @@ test('the selected country shows its relationship, drift and actions', () => {
   expect(view(g, 'dagoria').selected!.actions.map((a) => a.testId)).toEqual([
     'diplomacy-improve',
     'diplomacy-damage',
+    'diplomacy-insult',
     'diplomacy-break-embassy',
     'diplomacy-propose-nonAggression',
     'diplomacy-propose-alliance',
@@ -110,7 +113,7 @@ test('the selected country shows its relationship, drift and actions', () => {
     'diplomacy-justify-claim',
     'diplomacy-declare-war',
   ])
-  expect(view(g, 'dagoria').selected!.actions[2]!.label).toBe('Close the embassy')
+  expect(view(g, 'dagoria').selected!.actions[3]!.label).toBe('Close the embassy')
   expect(view(g, null).selected).toBeNull()
 })
 
@@ -370,4 +373,67 @@ test("an AI country's aims show its stage, described in the tooltip", () => {
 
 test('a country whose profile has no stages shows no aims', () => {
   expect(view(start(), 'black_forest').selected!.stage).toBeNull()
+})
+
+// Phase 18g: insults and claims on the player.
+const dateOf = (day: number) =>
+  formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, day))
+const insultOf = (g: GameState, country: string) =>
+  view(g, country).selected!.actions.find((a) => a.testId === 'diplomacy-insult')!
+
+test('the insult action costs 20 and says what it does', () => {
+  const insult = insultOf(start(), 'leon')
+  expect(insult.label).toBe('Insult')
+  expect(insult.disabled).toBeNull()
+  expect(insult.tooltip).toBe(
+    "Costs 20 diplomatic power\nRelationship -20; they can't improve with us for 6 months",
+  )
+  expect(insult.command).toEqual({ type: 'insult', target: 'leon' })
+})
+
+test("after an insult, it is greyed with the wait's date, and a line says how long they can't make up", () => {
+  const g = start()
+  expect(view(g, 'leon').selected!.insulted).toBe('')
+  const s = act(g, { type: 'insult', target: 'leon' })
+  const again = s.day + monthsToDays(rules, 12)
+  expect(insultOf(s, 'leon').disabled).toBe(
+    `We insulted them recently: again from ${dateOf(again)}`,
+  )
+  const until = s.day + monthsToDays(rules, 6)
+  expect(view(s, 'leon').selected!.insulted).toBe(
+    `Insulted: they can't make up until ${dateOf(until)}`,
+  )
+  expect(view({ ...s, day: until }, 'leon').selected!.insulted).toBe('')
+})
+
+test('improve is greyed with the block’s date when they insulted us', () => {
+  const g = start()
+  const s: GameState = {
+    ...g,
+    diplomacy: { ...g.diplomacy, insults: [{ from: 'leon', to: player, day: g.day }] },
+  }
+  const improve = view(s, 'leon').selected!.actions.find((a) => a.testId === 'diplomacy-improve')!
+  const until = g.day + monthsToDays(rules, 6)
+  expect(improve.disabled).toBe(`They insulted us: we can't make up until ${dateOf(until)}`)
+})
+
+test("theirClaim shows their standing claim's date, then justifying, then an old claim", () => {
+  const g = start()
+  const until = g.day + 1000
+  const claimed: GameState = {
+    ...g,
+    war: { ...g.war, claims: [{ country: 'aidmir', on: player, until }] },
+  }
+  expect(view(claimed, 'aidmir').selected!.theirClaim).toBe(`Claim on us until ${dateOf(until)}`)
+  const justifying: GameState = {
+    ...g,
+    war: { ...g.war, justifying: [{ country: 'aidmir', on: player, daysLeft: 40 }] },
+  }
+  expect(view(justifying, 'aidmir').selected!.theirClaim).toBe('Justifying a claim on us')
+  const aidmirs = Object.entries(rules.start.owners).find(([, o]) => o === 'aidmir')![0]
+  const old = withProvince(claimed, aidmirs, { owner: player })
+  expect(view(old, 'aidmir').selected!.theirClaim).toBe(`Claim on us until ${dateOf(until)}`)
+  expect(view(withProvince(g, aidmirs, { owner: player }), 'aidmir').selected!.theirClaim).toBe(
+    text.t('ui.diplomacy.claim.oldOnUs'),
+  )
 })

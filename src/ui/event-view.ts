@@ -176,16 +176,16 @@ export function refusalText(text: Text, refusal: Refusal, calendar?: Calendar): 
   if (refusal.reason === PLOT_COOLDOWN) {
     return text.plural(refusal.reason, Number(refusal.params.years), {})
   }
+  const params = { ...refusal.params }
   if (refusal.reason.startsWith(WAR_REFUSAL)) {
-    const params = { ...refusal.params }
     if (params.province !== undefined) params.province = textProvinceName(text)(params.province)
     if (params.treaty !== undefined) params.treaty = text.t(`treaty.${params.treaty}.name`)
-    if (params.date !== undefined && calendar !== undefined) {
-      params.date = formatGameDate(text, calendar, fromDayNumber(calendar, Number(params.date)))
-    }
-    return text.t(refusal.reason, params)
   }
-  return text.t(refusal.reason, refusal.params)
+  // A date is a day number: a war refusal's, or an insult's block and wait.
+  if (params.date !== undefined && calendar !== undefined) {
+    params.date = formatGameDate(text, calendar, fromDayNumber(calendar, Number(params.date)))
+  }
+  return text.t(refusal.reason, params)
 }
 
 const WAR_REFUSAL = 'ui.war.refusal.'

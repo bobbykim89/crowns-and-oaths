@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest'
 import { withFatigueModifiers } from '../sim/war-fatigue'
 import { loadBaseContent } from '../../tests/support/base-content'
+import { formatGameDate } from '../data/localization'
 import {
   applyCommand,
+  fromDayNumber,
   eatenBy,
   fireEvent,
   crown,
@@ -1550,4 +1552,16 @@ test('the going-home notice counts the levy regiments sent home', () => {
   expect(popup(12).title).toBe('Our levies go home')
   expect(popup(12).body).toBe('12 levy regiments went home: we have no war left to fight.')
   expect(popup(1).body).toBe('1 levy regiment went home: we have no war left to fight.')
+})
+
+test("a diplomacy refusal's date reads as a game date", () => {
+  const day = 54_000
+  const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, day))
+  expect(
+    refusalText(
+      text,
+      { reason: 'ui.diplomacy.insultedUs', params: { date: String(day) } },
+      rules.calendar,
+    ),
+  ).toBe(`They insulted us: we can't make up until ${date}`)
 })
