@@ -166,6 +166,14 @@ export interface AiEconomyRules {
   equipmentShortWeight: Fixed
   /** Minerals are worth nothing while the stock is above this many years of the workshops' use. */
   mineralsYears: number
+  /** Months of its regiments' equipment upkeep the AI wants in stock, beside its repairs and refills. */
+  equipmentUpkeepMonths: number
+  /** Equipment is worth nothing while the stock is above this many years of upkeep plus `equipmentFloor`. */
+  equipmentSurplusYears: number
+  /** Equipment kept on top of the surplus's years, so a country with no equipped regiments can save to recruit. */
+  equipmentFloor: Fixed
+  /** Recruiting may draw the stock above `equipmentUpkeepMonths` of upkeep down over this many months. */
+  equipmentDrawdownMonths: number
 }
 
 export interface AiRules {

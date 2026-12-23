@@ -308,10 +308,19 @@ test("equipment wanted is its damaged ships' repairs and its regiments' refills"
       },
     },
   }
+  // Beside the refill, 12 months of the first knight's upkeep (15 a month); the mercenary pays none.
+  const upkeep = 12 * fixed(15)
   expect(equipmentWanted(halved, rules, 'north')).toBe(
-    mul(fixed(15), ratio(rules.military.regimentSize - half, rules.military.regimentSize)),
+    mul(fixed(15), ratio(rules.military.regimentSize - half, rules.military.regimentSize)) + upkeep,
   )
-  expect(equipmentWanted(halved, rules, 'north')).toBe(fixed(7.5))
+  expect(equipmentWanted(halved, rules, 'north')).toBe(fixed(7.5) + upkeep)
+})
+
+test('a month of upkeep counts toward the equipment the AI wants', () => {
+  // Two knights at full strength, 15 equipment a month each: 12 months of it.
+  expect(rules.ai.economy.equipmentUpkeepMonths).toBe(12)
+  const s = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight', 'knight'])
+  expect(equipmentWanted(s, rules, 'north')).toBe(12 * fixed(30))
 })
 
 test("equipment counts equipmentShortWeight times while the stock is below what's wanted", () => {
@@ -330,9 +339,11 @@ test("equipment counts equipmentShortWeight times while the stock is below what'
   }
   const { equipment } = rules.trade.values
   expect(rules.ai.economy.equipmentShortWeight).toBe(fixed(3))
-  const short = projectValue(waiting, rules, 'north', workshop)
+  // Minerals enough for the workshop; the knight waits on 15 to refill and 180 (12 months) of upkeep.
+  const mined = setStock(waiting, 'north', 'minerals', fixed(10_000))
+  const short = projectValue(mined, rules, 'north', workshop)
   const stocked = projectValue(
-    setStock(waiting, 'north', 'equipment', fixed(15)),
+    setStock(mined, 'north', 'equipment', fixed(195)),
     rules,
     'north',
     workshop,
@@ -341,10 +352,96 @@ test("equipment counts equipmentShortWeight times while the stock is below what'
   expect(short - stocked).toBe(
     30 * (mul(mul(fixed(5), equipment), fixed(3)) - mul(fixed(5), equipment)),
   )
-  // Nothing waiting: no equipment is no shortage.
-  expect(projectValue(s, rules, 'north', workshop)).toBe(
-    projectValue(setStock(s, 'north', 'equipment', fixed(15)), rules, 'north', workshop),
+  // Only the knight's upkeep waiting: 180 in stock is no shortage, nor is it a surplus.
+  const kept = setStock(
+    setStock(s, 'north', 'minerals', fixed(10_000)),
+    'north',
+    'equipment',
+    fixed(180),
   )
+  expect(projectValue(kept, rules, 'north', workshop)).toBe(
+    projectValue(setStock(kept, 'north', 'equipment', fixed(200)), rules, 'north', workshop),
+  )
+})
+
+test("a workshop's equipment is worth nothing while the stock is in surplus", () => {
+  // A knight uses 15 a month: 3 years of it is 540, and the floor 500 more.
+  const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
+  const s = setStock(
+    addArmy(game(), rules, 'army-1', 'north', 'a', ['knight']),
+    'north',
+    'minerals',
+    fixed(10_000),
+  )
+  expect(rules.ai.economy.equipmentSurplusYears).toBe(3)
+  expect(rules.ai.economy.equipmentFloor).toBe(fixed(500))
+  const at = (stock: number) =>
+    projectValue(setStock(s, 'north', 'equipment', stock), rules, 'north', workshop)
+  // The workshop makes 5 equipment a day.
+  expect(at(fixed(1040)) - at(fixed(1040) + 1)).toBe(
+    30 * mul(fixed(5), rules.trade.values.equipment),
+  )
+})
+
+test('a country with no equipped regiments still values equipment below the floor', () => {
+  const workshop: BuildCommand = { type: 'build', province: 'a', building: 'workshop' }
+  const s = setStock(game(), 'north', 'minerals', fixed(10_000))
+  const at = (stock: number) =>
+    projectValue(setStock(s, 'north', 'equipment', stock), rules, 'north', workshop)
+  expect(at(fixed(500))).toBe(at(0))
+  expect(at(fixed(500)) - at(fixed(500) + 1)).toBe(30 * mul(fixed(5), rules.trade.values.equipment))
+})
+
+test('a workshop with no minerals to work is worth nothing', () => {
+  // South mines none; its knight waits on equipment, so equipment is short and weighs threefold.
+  const workshop: BuildCommand = { type: 'build', province: 'c', building: 'workshop' }
+  const s = addArmy(game(), rules, 'army-1', 'south', 'c', ['knight'])
+  expect(projectValue(s, rules, 'south', workshop)).toBeLessThanOrEqual(0)
+  // With two years of its use in stock, it is worth building.
+  expect(
+    projectValue(setStock(s, 'south', 'minerals', 730 * fixed(5)), rules, 'south', workshop),
+  ).toBeGreaterThan(0)
+  // With half that, its output counts at half.
+  const { goods, equipment } = rules.trade.values
+  const half = projectValue(
+    setStock(s, 'south', 'minerals', 365 * fixed(5)),
+    rules,
+    'south',
+    workshop,
+  )
+  const all = projectValue(
+    setStock(s, 'south', 'minerals', 730 * fixed(5)),
+    rules,
+    'south',
+    workshop,
+  )
+  // Half the output (5 goods and 5 equipment threefold a day); with no workshop yet, its stock is a surplus,
+  // so the minerals it uses cost nothing.
+  expect(all - half).toBe(30 * (mul(fixed(2.5), goods) + mul(mul(fixed(2.5), equipment), fixed(3))))
+})
+
+/** `s` with `country`'s last month: 30 days, its people wanting `wanted` luxuries a day and getting `got`. */
+function luxuriesLastMonth(s: GameState, country: string, wanted: number, got: number): GameState {
+  const ledger = emptyLedger()
+  const lastMonth = {
+    ...ledger,
+    days: 30,
+    luxuriesWanted: 30 * fixed(wanted),
+    luxuriesMade: 30 * fixed(got),
+  }
+  return { ...s, countries: { ...s.countries, [country]: { ...s.countries[country]!, lastMonth } } }
+}
+
+test("a guild's luxuries count only up to the people's unmet want", () => {
+  const guild: BuildCommand = { type: 'build', province: 'a', building: 'artisan_guild' }
+  const s = setStock(game(), 'north', 'minerals', fixed(10_000))
+  const { luxuries } = rules.trade.values
+  const at = (wanted: number, got: number) =>
+    projectValue(luxuriesLastMonth(s, 'north', wanted, got), rules, 'north', guild)
+  // Met last month: its luxuries are worth nothing. 3 a day unmet: 3 of its 10 count.
+  expect(at(20, 17) - at(20, 20)).toBe(30 * mul(fixed(3), luxuries))
+  // 30 a day unmet: all 10 count (its 5, and 5 more from minerals).
+  expect(at(40, 10) - at(20, 20)).toBe(30 * mul(fixed(10), luxuries))
 })
 
 test("minerals are worth nothing above two years of the workshops' use", () => {

@@ -77,6 +77,10 @@ export function toAiRules(file: AiFile): AiRules {
       growthYears: file.economy.growthYears,
       equipmentShortWeight: fixed(file.economy.equipmentShortWeight),
       mineralsYears: file.economy.mineralsYears,
+      equipmentUpkeepMonths: file.economy.equipmentUpkeepMonths,
+      equipmentSurplusYears: file.economy.equipmentSurplusYears,
+      equipmentFloor: fixed(file.economy.equipmentFloor),
+      equipmentDrawdownMonths: file.economy.equipmentDrawdownMonths,
     },
     navy: { ready: percent(file.navy.readyPercent), splitFrom: file.navy.splitFrom },
     choices: {

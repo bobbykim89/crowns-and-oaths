@@ -1619,6 +1619,10 @@ export const TEST_AI_RULES: AiRules = {
     growthYears: 20,
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
+    equipmentUpkeepMonths: 12,
+    equipmentSurplusYears: 3,
+    equipmentFloor: fixed(500),
+    equipmentDrawdownMonths: 24,
   },
   navy: { ready: percent(50), splitFrom: 6 },
   choices: {

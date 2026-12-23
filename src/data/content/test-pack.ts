@@ -1304,6 +1304,10 @@ export const TEST_AI = {
     growthYears: 20,
     equipmentShortWeight: 3,
     mineralsYears: 2,
+    equipmentUpkeepMonths: 12,
+    equipmentSurplusYears: 3,
+    equipmentFloor: 500,
+    equipmentDrawdownMonths: 24,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
   choices: {

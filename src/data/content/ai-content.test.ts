@@ -184,6 +184,10 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     growthYears: 40,
     equipmentShortWeight: fixed(3),
     mineralsYears: 2,
+    equipmentUpkeepMonths: 12,
+    equipmentSurplusYears: 3,
+    equipmentFloor: fixed(500),
+    equipmentDrawdownMonths: 24,
   })
 })
 
