@@ -91,7 +91,8 @@ held at the start counts as that one's rival too: an [old claim](wiki:claims) ne
 back for its lost land as you can. It aims only at a target **within reach**: one its side matches, or holds at
 least three quarters of the strength it needs against. It keeps the target it holds or is justifying a claim on,
 and otherwise picks the best one within reach; with none, it plans no war. First it **insults** the target
-(when it may) and **damages its relationship** with it until a [claim](wiki:claims) is possible, then **justifies a claim** (unless it
+(when it may) and **damages its relationship** with it until a [claim](wiki:claims) is possible (while the target
+improves back and only diplomatic power holds the insult up, it stops the damage and saves for the insult), then **justifies a claim** (unless it
 holds one), and then **declares war** when all of these hold:
 
 - its side (with the allies who would join) is at least about **1.3** times as strong as the target's (each
