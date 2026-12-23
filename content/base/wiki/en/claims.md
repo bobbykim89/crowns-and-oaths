@@ -33,4 +33,5 @@ stability penalty; the page shows "Old claim: land we held". When a country hold
 page says "They hold an old claim on us".
 
 Old claims never lapse, and no peace ends them: they last while the land is held by another. Land taken during
-the game gives none, so losing a conquest again leaves no claim behind.
+the game gives none, so losing a conquest again leaves no claim behind. The AI goes after its old claims too
+(see [The AI's aims](wiki:ai-aims)).

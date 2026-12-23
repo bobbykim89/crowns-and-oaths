@@ -20,6 +20,7 @@ test('the Diplomacy panel lists the neighbours and opens an embassy', async () =
   await expect(page.getByTestId('diplomacy-panel')).toBeVisible()
   await page.getByTestId('diplomacy-row-leon').click()
   await expect(page.getByTestId('diplomacy-relation')).toContainText('Relationship 70')
+  await expect(page.getByTestId('diplomacy-stage')).toContainText('Aims: Guarding the colonies')
   await expect(page.getByTestId('diplomacy-detail')).toContainText('Will accept (+30)')
   await page.getByTestId('diplomacy-propose-embassy').click()
   await expect(page.getByTestId('diplomacy-row-leon')).toContainText('Embassy')

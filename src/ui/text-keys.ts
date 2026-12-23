@@ -920,6 +920,7 @@ export const UI_TEXT = {
   diplomacyClaimPaused: 'ui.diplomacy.claim.paused',
   diplomacyClaimHistorical: 'ui.diplomacy.claim.historical',
   diplomacyClaimOld: 'ui.diplomacy.claim.old',
+  diplomacyStage: 'ui.diplomacy.stage',
   diplomacyClaimOldOnUs: 'ui.diplomacy.claim.oldOnUs',
   declareJoinsUs: 'ui.diplomacy.declare.joinsUs',
   declareJoinsThem: 'ui.diplomacy.declare.joinsThem',

@@ -928,6 +928,8 @@ ui:
       historical: Historical claim
       old: 'Old claim: land we held'
       oldOnUs: They hold an old claim on us
+    # An AI country's stage (its aims), with its sentence in the tooltip.
+    stage: 'Aims: {stage}'
     # Declare war's tooltip: the sides it would make.
     declare:
       joinsUs: 'Joins us: {countries}'
