@@ -485,6 +485,22 @@ test('merchants count for a trade-minded profile only', () => {
   )
 })
 
+test('short of equipment with no merchants, an AI values merchants as a trade-minded one does: it can buy equipment', () => {
+  const guild: BuildCommand = { type: 'build', province: 'a', building: 'merchant_guild' }
+  const short = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight'])
+  expect(
+    projectValue(short, rules, 'north', guild) - projectValue(game(), rules, 'north', guild),
+  ).toBe(2 * fixed(3))
+  // With merchants of its own already (a guild at its capital), no more than usual.
+  const trading = (t: GameState) => {
+    const guilded = withBuildings(t, 'a', [...t.provinces.a!.buildings, 'merchant_guild'])
+    return withProvince(guilded, 'a', fullyStaffed(rules, guilded.provinces.a!))
+  }
+  expect(projectValue(trading(short), rules, 'north', guild)).toBe(
+    projectValue(trading(game()), rules, 'north', guild),
+  )
+})
+
 test("a fortress is worth fortressGoldPerMonth on a rival's border, nothing elsewhere", () => {
   const s = game()
   const fortress: BuildCommand = { type: 'build', province: 'c', building: 'fortress' }
@@ -512,6 +528,20 @@ test("the AI builds nothing while its gold doesn't cover 6 months of expenses pl
   const enough = 6 * fixed(3) + cost
   expect(buildMove(setStock(s, 'south', 'gold', enough - 1), rules, 'south')).toBeNull()
   expect(buildMove(setStock(s, 'south', 'gold', enough + 1), rules, 'south')).toEqual(best)
+})
+
+test('while equipment is short, a workshop needs only its cost, not the reserve', () => {
+  // South: a knight waiting on equipment, minerals to work, and gold for a workshop but not the reserve too.
+  let s = setStock(billed(game(), 'south'), 'south', 'goods', fixed(10000))
+  s = addArmy(s, rules, 'army-1', 'south', 'c', ['knight'])
+  s = setStock(s, 'south', 'minerals', fixed(10_000))
+  const workshop: BuildCommand = { type: 'build', province: 'c', building: 'workshop' }
+  const cost = commandCost(s, rules, workshop).gold
+  expect(buildMove(setStock(s, 'south', 'gold', cost), rules, 'south')).toEqual(workshop)
+  expect(buildMove(setStock(s, 'south', 'gold', cost - 1), rules, 'south')).toBeNull()
+  // With its equipment stocked, the reserve holds again.
+  const stocked = setStock(setStock(s, 'south', 'gold', cost), 'south', 'equipment', fixed(1000))
+  expect(buildMove(stocked, rules, 'south')).toBeNull()
 })
 
 test('the think starts the best-paying project, one a month', () => {

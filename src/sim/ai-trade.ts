@@ -1,7 +1,8 @@
-import { shortOfFood } from './ai-economy'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './ai-economy'
 import { rivalOf } from './ai-rules'
 import { applyCommand, type Command } from './commands'
 import { foodDemand, outsideEconomy } from './economy-state'
+import { equipmentUpkeepOf } from './equipment'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { cargoNeed, cargoOf, routeNeed } from './navy'
@@ -11,7 +12,7 @@ import { EMPTY_MONTH, merchantsOf, monthlyCapacity, routePath, type Route } from
 import { tradeRefusal, type TradeCommand } from './trade-commands'
 import type { TradeGood } from './trade-rules'
 
-// The AI's trade: the route it opens at its think, one a month, and the food it buys in a crisis.
+// The AI's trade: the route it opens at its think, one a month, and the food and equipment it buys in a crisis.
 
 export type OpenCommand = Extract<TradeCommand, { type: 'openRoute' | 'openDomesticRoute' }>
 type OpenRoute = Extract<TradeCommand, { type: 'openRoute' }>
@@ -80,7 +81,8 @@ function unmetOf(state: GameState, rules: GameRules, partner: string, good: Trad
  * 30 days; nothing while the province is occupied or in revolt, when it pays no tax. Selling: the route's
  * capacity or the value of the spare or of the partner's unmet want, whichever is least, plus the tariff; only
  * food and luxuries. Buying food, while short: `foodShortWeight` × the capacity, from
- * a partner with food to spare; buying anything else is worth nothing. A sea route's is cut to its share of
+ * a partner with food to spare; buying equipment, while short: `equipmentShortWeight` × the capacity, from a
+ * partner whose equipment is in surplus; buying anything else is worth nothing. A sea route's is cut to its share of
  * cargo ships.
  */
 export function routeValue(
@@ -92,13 +94,14 @@ export function routeValue(
   return valueOf(state, rules, country, command, newMemo())
 }
 
-/** What one think's weighing of routes works out once: each partner's path and whether food is short. */
+/** What one think's weighing of routes works out once: each partner's path, whether food and equipment are short. */
 interface Memo {
   paths: Map<string, 'land' | 'sea' | null>
   short: boolean | undefined
+  equipmentShort: boolean | undefined
 }
 
-const newMemo = (): Memo => ({ paths: new Map(), short: undefined })
+const newMemo = (): Memo => ({ paths: new Map(), short: undefined, equipmentShort: undefined })
 
 /** `routeValue`, the cheap checks first and the path (a search of the map) last, once a partner. */
 function valueOf(
@@ -118,11 +121,13 @@ function valueOf(
   if (command.direction === 'sell') {
     if (unmetOf(state, rules, partner, good) <= 0) return 0
     if (spareOf(state, rules, country, good) <= 0) return 0
-  } else {
-    if (good !== 'food') return 0
+  } else if (good === 'food') {
     memo.short ??= shortOfFood(state, rules, country)
     if (!memo.short || spareFood(state, rules, partner) <= 0) return 0
-  }
+  } else if (good === 'equipment') {
+    memo.equipmentShort ??= shortOfEquipment(state, rules, country)
+    if (!memo.equipmentShort || !equipmentInSurplus(state, rules, partner)) return 0
+  } else return 0
   let path = memo.paths.get(partner)
   if (path === undefined) {
     path = routePath(state, rules, country, partner)
@@ -143,7 +148,12 @@ function valueOf(
           ),
           ONE + rules.trade.tariff,
         )
-      : mul(capacity, rules.ai.economy.foodShortWeight)
+      : mul(
+          capacity,
+          good === 'food'
+            ? rules.ai.economy.foodShortWeight
+            : rules.ai.economy.equipmentShortWeight,
+        )
   return path === 'sea' ? mul(value, cargoCut(state, rules, country, route)) : value
 }
 
@@ -214,17 +224,25 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
   return bestOf(state, rules, country, candidates)
 }
 
+/** Whether `r` is one of `country`'s routes buying `good` abroad. */
+const buyingRoute = (r: Route, country: string, good: TradeGood) =>
+  r.owner === country && r.kind === 'international' && r.good === good && r.direction === 'buy'
+
 /**
- * What `country` does in a crisis, while its food is short: it opens a route buying food from the best partner.
- * With every merchant at work it first closes a route to free one: its route selling food, else the one that
- * earned least last month (ties to the first opened), never a route already buying food. It closes nothing when no partner would sell it food.
+ * A crisis route: `country` opens a route buying `good` from the best partner. With every merchant at work it first
+ * closes a route to free one: its route selling `good`, else the one that earned least last month (ties to the first
+ * opened), never a route already buying food or `good`. It closes nothing when no partner would sell it `good`.
  */
-export function foodRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
-  if (!state.countries[country] || !shortOfFood(state, rules, country)) return []
+function crisisRoute(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: 'food' | 'equipment',
+): Command[] {
   const buying = partners(state, rules, country).map((partner): OpenCommand => ({
     type: 'openRoute',
     partner,
-    good: 'food',
+    good,
     direction: 'buy',
   }))
   if (hasFreeMerchant(state, rules, country)) {
@@ -233,25 +251,53 @@ export function foodRouteMove(state: GameState, rules: GameRules, country: strin
   }
   const memo = newMemo()
   if (!buying.some((c) => valueOf(state, rules, country, c, memo) > 0)) return []
-  // A route already buying food is what the crisis wants: never one to close.
+  // A route already buying what a crisis wants is never one to close.
   const mine = state.trade.routes.filter(
     (r) =>
-      r.owner === country &&
-      !(r.kind === 'international' && r.good === 'food' && r.direction === 'buy'),
+      r.owner === country && !buyingRoute(r, country, 'food') && !buyingRoute(r, country, good),
   )
-  const sellingFood = mine.find(
-    (r) => r.kind === 'international' && r.good === 'food' && r.direction === 'sell',
+  const selling = mine.find(
+    (r) => r.kind === 'international' && r.good === good && r.direction === 'sell',
   )
   const earned = (r: Route) => r.lastMonth?.gold ?? 0
   const least = mine.reduce<Route | null>(
     (low, r) => (low === null || earned(r) < earned(low) ? r : low),
     null,
   )
-  const closing = sellingFood ?? least
+  const closing = selling ?? least
   if (closing === null) return []
   const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
   const closed = applyCommand(state, rules, country, close)
   if (!closed.ok) return []
   const open = bestOf(closed.state, rules, country, buying)
   return open === null ? [] : [close, open]
+}
+
+/**
+ * What `country` does in a crisis, while its food is short: it opens a route buying food from the best partner
+ * (`crisisRoute`).
+ */
+export function foodRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
+  if (!state.countries[country] || !shortOfFood(state, rules, country)) return []
+  return crisisRoute(state, rules, country, 'food')
+}
+
+/**
+ * What `country` does for its equipment at its think. With a route buying equipment, it closes it once its stock is
+ * in surplus, or once it isn't short and its workshops made its month's upkeep last month. Without one, while
+ * short, it opens one from the best partner whose equipment is in surplus (`crisisRoute`).
+ */
+export function equipmentRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
+  const here = state.countries[country]
+  if (!here) return []
+  const short = shortOfEquipment(state, rules, country)
+  const route = state.trade.routes.find((r) => buyingRoute(r, country, 'equipment'))
+  if (route) {
+    const made = here.lastMonth?.equipment.workshops ?? 0
+    const supplied = !short && made >= equipmentUpkeepOf(state, rules, country)
+    return equipmentInSurplus(state, rules, country) || supplied
+      ? [{ type: 'routeAction', route: route.id, action: 'close' }]
+      : []
+  }
+  return short ? crisisRoute(state, rules, country, 'equipment') : []
 }

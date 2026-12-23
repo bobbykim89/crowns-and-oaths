@@ -17,6 +17,7 @@ import { provinceOutput, type ProvinceOutput } from './province-output'
 import { effectsIn } from './research'
 import { projectState } from './research-commands'
 import { RESEARCH_CATEGORIES, type ResearchCategory } from './research-rules'
+import { merchantsOf } from './trade'
 
 // The AI's economy: the settings it keeps (tax level, research) and, one a think, what it builds, hires and
 // trades.
@@ -111,6 +112,22 @@ export function equipmentWanted(state: GameState, rules: GameRules, country: str
   return wanted + rules.ai.economy.equipmentUpkeepMonths * equipmentUpkeepOf(state, rules, country)
 }
 
+/** Whether `country`'s equipment stock is below what it wants (`equipmentWanted`). */
+export function shortOfEquipment(state: GameState, rules: GameRules, country: string): boolean {
+  return (state.countries[country]?.stock.equipment ?? 0) < equipmentWanted(state, rules, country)
+}
+
+/**
+ * Whether `country`'s equipment stock is in surplus: above `equipmentSurplusYears` of its regiments' upkeep plus
+ * `equipmentFloor`.
+ */
+export function equipmentInSurplus(state: GameState, rules: GameRules, country: string): boolean {
+  const { equipmentSurplusYears, equipmentFloor } = rules.ai.economy
+  const above =
+    equipmentSurplusYears * 12 * equipmentUpkeepOf(state, rules, country) + equipmentFloor
+  return (state.countries[country]?.stock.equipment ?? 0) > above
+}
+
 /**
  * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
  * commanders and reparations paid; 0 before the first month ends.
@@ -179,13 +196,10 @@ export function economyOutlook(
     workshops += out.workshop.minerals
     guilds += out.guild.minerals
   }
-  const { mineralsYears, equipmentSurplusYears, equipmentFloor } = rules.ai.economy
+  const { mineralsYears } = rules.ai.economy
   const minerals = here?.stock.minerals ?? 0
-  const equipment = here?.stock.equipment ?? 0
   const forWorkshops =
     mined + (mineralsYears > 0 ? roundDiv(minerals, mineralsYears * 365) : 0) - workshops
-  const surplusAt =
-    equipmentSurplusYears * 12 * equipmentUpkeepOf(state, rules, country) + equipmentFloor
   let luxuriesUnmet: Fixed | null = null
   if (last && last.days > 0) {
     const got = last.luxuriesMade - last.luxuriesSold + mul(last.luxuriesBought, foreignWeight)
@@ -193,8 +207,8 @@ export function economyOutlook(
   }
   return {
     foodShort: shortOfFood(state, rules, country),
-    equipmentShort: equipment < equipmentWanted(state, rules, country),
-    equipmentSurplus: equipment > surplusAt,
+    equipmentShort: shortOfEquipment(state, rules, country),
+    equipmentSurplus: equipmentInSurplus(state, rules, country),
     mineralsSurplus: minerals > (workshops + guilds) * mineralsYears * 365,
     mineralsForWorkshops: forWorkshops,
     mineralsSpare: forWorkshops - guilds,
@@ -312,7 +326,7 @@ function onRivalBorder(state: GameState, rules: GameRules, country: string, key:
  * trade values (as `dayWorth` values it, its new workers' tax and needs included, and its new workshops and
  * guilds as `asCounted` counts them), less its upkeep; with an
  * infirmary's growth at `growthYears` of its province's tax, its merchants at a new route's gold for a
- * trade-minded profile, and `fortressGoldPerMonth` for a fortress on a rival's border.
+ * trade-minded profile (or one short of equipment with no merchants, which could buy it), and `fortressGoldPerMonth` for a fortress on a rival's border.
  */
 export function projectValue(
   state: GameState,
@@ -350,7 +364,9 @@ export function projectValue(
   }
   if (effects.growth > 0)
     value += 30 * mul(now.tax + now.corruption, effects.growth * rules.ai.economy.growthYears)
-  if (effects.merchants > 0 && profileOf(state, rules, country).tradeMinded) {
+  const buysEquipment = () =>
+    outlook.equipmentShort && merchantsOf(state, rules, country).total === 0
+  if (effects.merchants > 0 && (profileOf(state, rules, country).tradeMinded || buysEquipment())) {
     const { merchantGoldPerMonth, relationship } = rules.trade
     value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
   }
@@ -363,23 +379,26 @@ export function projectValue(
  * The project `country` starts at its think: of every building and infrastructure level it may start in its
  * land, the best payback (value ÷ gold and goods at trade value) above 0, ties by province, then building, then
  * infrastructure. None while its gold doesn't cover `reserveMonths` of expenses plus that project's gold: it
- * saves for it.
+ * saves for it. But while its equipment is short, the best-paying workshop making equipment needs only its gold.
  */
 export function buildMove(state: GameState, rules: GameRules, country: string): Command | null {
   const here = state.countries[country]
   if (!here) return null
   const reserve = rules.ai.reserveMonths * expensesOf(state, country)
+  const short = shortOfEquipment(state, rules, country)
   // Too poor for the cheapest project: nothing to weigh.
   const cheapest = Math.min(
     rules.infrastructure.goldPerLevel,
     ...rules.buildings.map((b) => b.cost.gold),
   )
-  if (here.stock.gold < reserve + cheapest) return null
+  if (here.stock.gold < (short ? 0 : reserve) + cheapest) return null
   // Every province's output today: the outlook's workshops and each project's "before".
   const owned = ownedBy(state, rules, country)
   const outputs = new Map(owned.map((p) => [p.key, provinceOutput(state, rules, p.key)]))
   const outlook = economyOutlook(state, rules, country, outputs)
   let best: { command: BuildCommand; payback: number } | null = null
+  // While short, the best workshop making equipment, which skips the reserve.
+  let supply: { command: BuildCommand; payback: number } | null = null
   for (const province of owned) {
     const options: BuildCommand[] = [
       ...rules.buildings.map((b): BuildCommand => ({
@@ -396,12 +415,29 @@ export function buildMove(state: GameState, rules: GameRules, country: string): 
       const price = cost.gold + mul(cost.goods, rules.trade.values.goods)
       if (price <= 0) continue
       const payback = projectValue(state, rules, country, command, before, outlook) / price
-      if (payback > 0 && (best === null || payback > best.payback)) best = { command, payback }
+      if (payback <= 0) continue
+      if (best === null || payback > best.payback) best = { command, payback }
+      if (
+        short &&
+        makesEquipment(state, rules, command) &&
+        (supply === null || payback > supply.payback)
+      )
+        supply = { command, payback }
     }
   }
-  if (best === null) return null
-  const cost = commandCost(state, rules, best.command).gold
-  return here.stock.gold < reserve + cost ? null : best.command
+  if (best !== null && here.stock.gold >= reserve + commandCost(state, rules, best.command).gold)
+    return best.command
+  if (supply !== null && here.stock.gold >= commandCost(state, rules, supply.command).gold)
+    return supply.command
+  return null
+}
+
+/** Whether `command` builds a workshop that makes equipment. */
+function makesEquipment(state: GameState, rules: GameRules, command: BuildCommand): boolean {
+  if (command.type !== 'build') return false
+  const building = rules.buildings.find((b) => b.id === command.building)!
+  const province = rules.provinces.find((p) => p.key === command.province)!
+  return (effectsIn(state, rules, building, province).workshop?.equipmentPerDay ?? 0) > 0
 }
 
 /**

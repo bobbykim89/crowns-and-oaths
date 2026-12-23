@@ -8,7 +8,7 @@ import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
-import { foodRouteMove, routeMove } from './ai-trade'
+import { equipmentRouteMove, foodRouteMove, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -177,6 +177,7 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   const crisisDecision = meterCrisisMove(s, rules, country)
   if (crisisDecision !== null) s = tryCommand(s, rules, country, crisisDecision).state
   s = tryAll(s, rules, country, foodRouteMove(s, rules, country)).state
+  s = tryAll(s, rules, country, equipmentRouteMove(s, rules, country)).state
   for (const command of [
     ...settingMoves(s, rules, country),
     ...navySettingMoves(s, rules, country),
