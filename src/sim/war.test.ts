@@ -15,9 +15,18 @@ import {
   withRules,
   withWar,
 } from './test-rules'
-import { atWar, claimCost, hasClaim, onSameSide, warBetween, warById, warDay } from './war'
+import {
+  atWar,
+  claimCost,
+  hasClaim,
+  oldClaim,
+  onSameSide,
+  warBetween,
+  warById,
+  warDay,
+} from './war'
 import { warPoints } from './war-points'
-import { endWar } from './peace'
+import { endWar, makePeace } from './peace'
 
 const rules = testRules()
 const start = () => newGame(rules, 1, 'north')
@@ -149,4 +158,59 @@ test('an occupation stays while its occupier and owner are at war in any war', (
   expect(after.war.wars.map((w) => w.id)).toEqual(['war-1'])
   expect(after.provinces.b!.occupier).toBe('south')
   expect(after.provinces.e!.occupier).toBeNull()
+})
+
+test('a country holds an old claim on whoever holds land it held at the start, until it is back', () => {
+  let s = start()
+  expect(oldClaim(s, rules, 'south', 'north')).toBe(false)
+  s = withProvince(s, 'c', { owner: 'north' })
+  expect(oldClaim(s, rules, 'south', 'north')).toBe(true)
+  expect(hasClaim(s, rules, 'south', 'north')).toBe(true)
+  expect(oldClaim(s, rules, 'north', 'south')).toBe(false)
+  s = withProvince(s, 'c', { owner: 'south' })
+  expect(oldClaim(s, rules, 'south', 'north')).toBe(false)
+  expect(hasClaim(s, rules, 'south', 'north')).toBe(false)
+})
+
+test("a scenario claim's region is claimed from whoever holds it, not only the country first named", () => {
+  const r = withEast((x) => {
+    x.start.claims = [{ country: 'south', on: 'north', region: 'west' }]
+  })
+  let s = newGame(r, 1, 'north')
+  s = withProvince(
+    withProvince(withProvince(s, 'a', { owner: 'east' }), 'b', { owner: 'east' }),
+    'e',
+    {
+      owner: 'east',
+    },
+  )
+  expect(hasClaim(s, r, 'south', 'east')).toBe(true)
+  // North holds none of the region now: no claim on it from the scenario (it has no land of south's either).
+  expect(hasClaim(s, r, 'south', 'north')).toBe(false)
+})
+
+test('land a country took during the game gives it no old claim once lost', () => {
+  const r = withEast()
+  let s = newGame(r, 1, 'north')
+  s = withProvince(s, 'a', { owner: 'south' })
+  s = withProvince(s, 'a', { owner: 'east' })
+  expect(oldClaim(s, r, 'south', 'east')).toBe(false)
+  expect(oldClaim(s, r, 'north', 'east')).toBe(true)
+})
+
+test('a country that no longer exists holds no old claim', () => {
+  const s = withProvince(start(), 'c', { owner: 'north' })
+  const countries = { ...s.countries }
+  delete countries.south
+  expect(oldClaim({ ...s, countries }, rules, 'south', 'north')).toBe(false)
+})
+
+test('a peace wipes justified claims but not old claims', () => {
+  let s = withProvince(start(), 'c', { owner: 'north' })
+  s = withClaim(s, 'south', 'north', s.day + 1000)
+  s = withWar(s, ['south'], ['north'])
+  const war = s.war.wars[0]!
+  const after = makePeace(s, rules, 'south', { war: war.id, provinces: [], terms: [] })
+  expect(after.war.claims.some((c) => c.country === 'south')).toBe(false)
+  expect(hasClaim(after, rules, 'south', 'north')).toBe(true)
 })

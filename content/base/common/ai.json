@@ -12,6 +12,12 @@
   "reserveMonths": 6,
   "minStability": 30,
   "warManpowerPercent": 50,
+  "reachShare": 0.75,
+  "busyRatio": 0.75,
+  "idleGold": {
+    "months": 24,
+    "drawdownMonths": 60
+  },
   "peace": {
     "demandAt": 50,
     "whiteAt": -50,

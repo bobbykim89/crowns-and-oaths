@@ -1,114 +1,25 @@
-import { attacksOf } from './ai-factions'
 import { lowestMeterValue } from './meters'
 import { isFriend, profileOf, rivalOf } from './ai-rules'
-import { neighboursOf } from './ai-armies'
-import { strengthOf } from './ai-strength'
 import type { Command } from './commands'
-import { hasTreaty, isFederation, relationOf, wholePoints } from './diplomacy'
-import { nextFloat } from './dice'
+import { hasTreaty, relationOf, wholePoints } from './diplomacy'
 import { fixed, mulWide } from './fixed'
 import type { GameRules, GameState } from './game'
 import { armyUpkeep } from './military'
-import { mayEnter } from './army-paths'
 import { ownedBy, provinceWeight } from './ownership'
 import { leaderOf, otherSideOf, pointsFor, takeable, type PeaceOffer } from './peace'
-import {
-  atWar,
-  hasClaim,
-  onSameSide,
-  sideIn,
-  truceBetween,
-  warsOf,
-  type PeaceTermId,
-  type War,
-} from './war'
+import { atWar, hasClaim, sideIn, warsOf, type PeaceTermId, type War } from './war'
 import { treatyWants } from './ai-diplomacy'
+import { landNeighbours, requiredRatio, sideStrengths, warTarget } from './ai-targets'
 import { acceptance, breakTreaty } from './treaties'
 import { warCommandRefusal } from './war-commands'
-import { BLOCKING_TREATIES, warSides, wouldJoin } from './war-sides'
+
+export { landNeighbours, warTarget } from './ai-targets'
 
 // The AI's road to war at its think: it sours its relationship with the country it means to take land from,
 // improves it with its friends, justifies a claim, and declares when its side is strong enough.
 
 /** The relationship a friend is improved up to. */
 const FRIENDLY = 70
-
-/** The countries holding a province on `country`'s land border. */
-export function landNeighbours(state: GameState, rules: GameRules, country: string): Set<string> {
-  const mine = new Set(ownedBy(state, rules, country).map((p) => p.key))
-  const found = new Set<string>()
-  for (const p of rules.provinces) {
-    if (!mine.has(p.key)) continue
-    for (const n of p.neighbors) {
-      const owner = state.provinces[n]?.owner
-      if (owner && owner !== country) found.add(owner)
-    }
-  }
-  return found
-}
-
-/**
- * Whether `country`'s armies could march by land from one of its provinces into one of `target`'s, through
- * land they may enter once at war with `target`.
- */
-function landPath(state: GameState, rules: GameRules, country: string, target: string): boolean {
-  const neighbours = neighboursOf(rules)
-  const open = (key: string) =>
-    state.provinces[key]?.owner === target || mayEnter(state, rules, country, key)
-  const queue = ownedBy(state, rules, country).map((p) => p.key)
-  const seen = new Set(queue)
-  for (let i = 0; i < queue.length; i++) {
-    const at = queue[i]!
-    if (state.provinces[at]?.owner === target) return true
-    for (const next of neighbours.get(at) ?? []) {
-      if (seen.has(next) || !open(next)) continue
-      seen.add(next)
-      queue.push(next)
-    }
-  }
-  return false
-}
-
-/** Σ war-point weight of `target`'s provinces bordering `country`'s. */
-function borderWeight(state: GameState, rules: GameRules, country: string, target: string): number {
-  const mine = new Set(ownedBy(state, rules, country).map((p) => p.key))
-  return ownedBy(state, rules, target)
-    .filter((p) => p.neighbors.some((n) => mine.has(n)))
-    .reduce((sum, p) => sum + provinceWeight(state, rules, p.key), 0)
-}
-
-/**
- * The country `country` means to take land from, or null: among its rivals (and, for `rivalsAndNeighbours`,
- * its land neighbours) holding land, not under truce, at war or fighting beside it, not a treaty partner or
- * federation fellow, and reachable by land; the most border weight wins, a rival's counted twice. Ties go to
- * the dice, read without rolling them (a think is a pure choice; the next roll is the same).
- */
-export function warTarget(state: GameState, rules: GameRules, country: string): string | null {
-  const attacks = attacksOf(state, rules, country)
-  if (attacks === 'never') return null
-  const neighbours =
-    attacks === 'rivalsAndNeighbours' ? landNeighbours(state, rules, country) : new Set()
-  const scored: { target: string; score: number }[] = []
-  for (const c of rules.countries) {
-    if (c === country || state.countries[c] === undefined) continue
-    const rival = rivalOf(state, rules, country, c)
-    if (!rival && !neighbours.has(c)) continue
-    if (ownedBy(state, rules, c).length === 0) continue
-    if (truceBetween(state, country, c) !== null || atWar(state, country, c)) continue
-    if (onSameSide(state, country, c) || isFederation(state, country, c)) continue
-    // A rival's non-aggression pact is broken to declare; any other binding treaty holds.
-    const binding = BLOCKING_TREATIES.filter((t) => !(rival && t === 'nonAggression'))
-    if (binding.some((t) => hasTreaty(state, rules, t, country, c))) continue
-    if (!landPath(state, rules, country, c)) continue
-    const score = borderWeight(state, rules, country, c) * (rival ? 2 : 1)
-    scored.push({ target: c, score })
-  }
-  if (scored.length === 0) return null
-  const best = Math.max(...scored.map((s) => s.score))
-  const tied = scored.filter((s) => s.score === best)
-  const [roll] = nextFloat(state.dice)
-  return tied[Math.floor(roll * tied.length)]!.target
-}
 
 /**
  * Whether `country` is ready to declare on `target`: its steered meter at or above its `warFrom` (its lowest
@@ -141,17 +52,9 @@ export function readyForWar(
   for (const war of warsOf(state, country)) {
     if (pointsFor(state, rules, war, sideIn(war, country)!) < 0) return false
   }
-  const sides = warSides(state, rules, country, target)
   // The player, asked rather than placed, counts where the joining rule says it would go.
-  const asked = (side: readonly string[], other: readonly string[]) =>
-    sides.asked
-      .filter((a) => side.includes(a.caller) && wouldJoin(state, rules, a.country, a.caller, other))
-      .map((a) => a.country)
-  const attackers = [...sides.attackers, ...asked(sides.attackers, sides.defenders)]
-  const defenders = [...sides.defenders, ...asked(sides.defenders, sides.attackers)]
-  const ours = strengthOf(state, rules, attackers)
-  const theirs = strengthOf(state, rules, defenders)
-  return ours > 0 && ours >= mulWide(profileOf(rules, country).ratio, theirs)
+  const { ours, theirs } = sideStrengths(state, rules, country, target)
+  return ours > 0 && ours >= mulWide(requiredRatio(state, rules, country, target), theirs)
 }
 
 /**

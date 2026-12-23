@@ -66,6 +66,8 @@ interface WarSeen {
   end: number | null
   /** It ended on a 1st that took a leader's war support to 0: a capitulation (or, both at 0, a white peace). */
   capitulated: boolean
+  /** Its peace gave land. */
+  tookLand: boolean
 }
 
 interface Run {
@@ -331,6 +333,7 @@ function run(seed: number, years: number): Run {
         since: war.since,
         end: null,
         capitulated: false,
+        tookLand: false,
       })
       // A truce ends on its `until` day: a war declared that day breaks none.
       const truce = truceBetween(before, war.attacker, war.defender)
@@ -350,6 +353,14 @@ function run(seed: number, years: number): Run {
           return was + last.time + last.casualties + last.occupation + last.battles <= 0
         }
         seen.capitulated = spent(seen.attacker) || spent(seen.defender)
+        seen.tookLand = state.log.some(
+          (e) =>
+            e.kind === 'peace' &&
+            e.day === state.day &&
+            e.war.attacker === seen.attacker &&
+            e.war.defender === seen.defender &&
+            e.provinces.length > 0,
+        )
       }
     for (const route of state.trade.routes) {
       const faction = factionOf(rules, route.owner)
@@ -558,6 +569,21 @@ function soak(seed: number): Run {
   if (!r) runs.set(seed, (r = run(seed, YEARS)))
   return r
 }
+
+test.each(SEEDS)(
+  'seed %i: AI wars go on into the late game, and take land',
+  (seed) => {
+    if (YEARS < 50) return
+    const r = soak(seed)
+    const late = [...r.wars.values()].filter((w) => w.since >= r.start + 30 * 365)
+    console.log(
+      `seed ${seed}: ${late.length} wars from year 30, ${late.filter((w) => w.tookLand).length} took land`,
+    )
+    expect(late.length).toBeGreaterThanOrEqual(3)
+    expect(late.some((w) => w.tookLand)).toBe(true)
+  },
+  600_000,
+)
 
 /** The longest war's years, a war still running counted to the last day. */
 const longestWarYears = (r: Run) =>

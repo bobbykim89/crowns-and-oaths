@@ -1244,7 +1244,7 @@ export const TEST_DYNASTY_RULES: DynastyRules = {
   ],
 }
 
-type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] }
+export type Mutable<T> = { -readonly [K in keyof T]: T[K] extends object ? Mutable<T[K]> : T[K] }
 
 /** The test rules with one-off changes. */
 export function withRules(edit: (rules: Mutable<GameRules>) => void): GameRules {
@@ -1580,6 +1580,10 @@ export const TEST_AI_RULES: AiRules = {
   reserveMonths: 6,
   minStability: fixed(30),
   warManpower: percent(50),
+  reachShare: fixed(0.75),
+  busyRatio: fixed(0.75),
+  // Off in the tests unless one turns it on: their gold is often far above their bills.
+  idleGold: null,
   peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   economy: {
     tax: {

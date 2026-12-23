@@ -1,5 +1,6 @@
-import { profileOf, rivalOf } from './ai-rules'
+import { neighboursOf, profileOf, rivalOf } from './ai-rules'
 import { regimentStrength, strengthOf } from './ai-strength'
+import { requiredRatio, sideStrengths, warTarget } from './ai-targets'
 import { mayEnter } from './army-paths'
 import { hostile } from './battles'
 import { commanderSalary } from './commanders'
@@ -62,16 +63,7 @@ export function hostileStrengths(
   return found
 }
 
-/** Each province's land neighbours, built once per map. */
-const NEIGHBOURS = new WeakMap<GameRules['provinces'], Map<string, readonly string[]>>()
-export function neighboursOf(rules: GameRules): Map<string, readonly string[]> {
-  let found = NEIGHBOURS.get(rules.provinces)
-  if (!found) {
-    found = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
-    NEIGHBOURS.set(rules.provinces, found)
-  }
-  return found
-}
+export { neighboursOf } from './ai-rules'
 
 /** Each province's place in the map's list, built once per map. */
 const MAP_ORDER = new WeakMap<GameRules['provinces'], Map<string, number>>()
@@ -577,7 +569,28 @@ export function armyBudget(state: GameState, rules: GameRules, country: string):
     : 0
   const debt = Math.min(0, state.countries[country]?.stock.gold ?? 0)
   const left = income + bills + Math.trunc(debt / rules.ai.reserveMonths)
-  return Math.max(0, Math.min(mul(share, income), left))
+  return (
+    Math.max(0, Math.min(mul(share, income), left)) + idleDrawdown(state, rules, country, bills)
+  )
+}
+
+/**
+ * The monthly upkeep `country` may pay from gold that has piled up: a `drawdownMonths`th of what its gold holds
+ * above `idleGold.months` of its monthly bills (its army's upkeep and `otherBills`, last month's other running
+ * costs, ≤ 0); 0 below that, in debt, and when the rules draw nothing down.
+ */
+function idleDrawdown(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  otherBills: Fixed,
+): Fixed {
+  const idle = rules.ai.idleGold
+  if (idle === null) return 0
+  const gold = state.countries[country]?.stock.gold ?? 0
+  const monthly = upkeepOf(state, rules, country) - otherBills
+  const excess = gold - idle.months * monthly
+  return excess > 0 ? Math.trunc(excess / idle.drawdownMonths) : 0
 }
 
 /** `country`'s income last month: taxes, tariffs and trade, less corruption; 0 before the first month ends. */
@@ -656,6 +669,21 @@ export function peaceThreat(state: GameState, rules: GameRules, country: string)
   )
 }
 
+/**
+ * The strength `country` recruits up to in peace: with a target (`warTarget`), enough for its side to hold the
+ * lead declaring needs, allies counted as `readyForWar` counts them, and never less than `peaceThreat`; without
+ * one, `peaceThreat`.
+ */
+export function peaceGoal(state: GameState, rules: GameRules, country: string): Fixed {
+  const threat = peaceThreat(state, rules, country)
+  const target = warTarget(state, rules, country)
+  if (target === null) return threat
+  const { ours, theirs } = sideStrengths(state, rules, country, target)
+  const own = strengthOf(state, rules, [country])
+  const lead = mulWide(requiredRatio(state, rules, country, target), theirs) - (ours - own)
+  return Math.max(threat, lead)
+}
+
 /** `country`'s rivals holding land it can reach by land (through anyone's land). */
 function rivalsByLand(state: GameState, rules: GameRules, country: string): string[] {
   const own = ownedBy(state, rules, country).map((p) => p.key)
@@ -705,9 +733,9 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     if (!places.has(unit)) places.set(unit, recruitProvince(planned, rules, country, unit))
     return places.get(unit)!
   }
-  // In peace it recruits to match its strongest rival within reach by land (by sea for an island); at war, up to
-  // its budget.
-  const threat = inAnyWar(state, country) ? Infinity : peaceThreat(state, rules, country)
+  // In peace it recruits toward the lead its target needs, or to match its strongest rival within reach by land
+  // (by sea for an island); at war, up to its budget.
+  const threat = inAnyWar(state, country) ? Infinity : peaceGoal(state, rules, country)
   const full = (unit: string) =>
     regimentStrength(rules, { unit, soldiers: rules.military.regimentSize })
   let mine = strengthOf(state, rules, [country])

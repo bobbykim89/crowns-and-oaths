@@ -208,14 +208,26 @@ export function guaranteedTrade(state: GameState, owner: string, partner: string
   )
 }
 
-/** A standing claim, or a historical one (Muberk on Aidmir while Aidmir owns a Midland province). */
+/** A claim justified and standing, or an old one (`oldClaim`). */
 export function hasClaim(state: GameState, rules: GameRules, country: string, on: string): boolean {
   if (state.war.claims.some((c) => c.country === country && c.on === on)) return true
-  return rules.start.claims.some(
-    (c) =>
-      c.country === country &&
-      c.on === on &&
-      rules.provinces.some((p) => p.region === c.region && state.provinces[p.key]?.owner === on),
+  return oldClaim(state, rules, country, on)
+}
+
+/**
+ * Whether `country` (still in the game) holds an old claim on `on`: `on` holds a province `country` held at
+ * the start, or one in a region of `country`'s historical claims (Muberk's Midland), whoever holds it now.
+ * Worked out from the land, so it never lapses and no peace ends it.
+ */
+export function oldClaim(state: GameState, rules: GameRules, country: string, on: string): boolean {
+  if (country === on || state.countries[country] === undefined) return false
+  const regions = new Set(
+    rules.start.claims.filter((c) => c.country === country).map((c) => c.region),
+  )
+  return rules.provinces.some(
+    (p) =>
+      state.provinces[p.key]?.owner === on &&
+      (rules.start.owners[p.key] === country || regions.has(p.region)),
   )
 }
 
