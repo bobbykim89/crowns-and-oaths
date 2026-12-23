@@ -1276,6 +1276,8 @@ export const TEST_AI = {
   reserveMonths: 6,
   minStability: 30,
   warManpowerPercent: 50,
+  reachShare: 0.75,
+  busyRatio: 0.75,
   peace: { demandAt: 50, whiteAt: -50, whiteStability: 20 },
   economy: {
     tax: { high: 'high', moderate: 'moderate', low: 'low', highFrom: 60, lowBelow: 30 },

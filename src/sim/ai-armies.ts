@@ -1,4 +1,4 @@
-import { profileOf, rivalOf } from './ai-rules'
+import { neighboursOf, profileOf, rivalOf } from './ai-rules'
 import { regimentStrength, strengthOf } from './ai-strength'
 import { mayEnter } from './army-paths'
 import { hostile } from './battles'
@@ -62,16 +62,7 @@ export function hostileStrengths(
   return found
 }
 
-/** Each province's land neighbours, built once per map. */
-const NEIGHBOURS = new WeakMap<GameRules['provinces'], Map<string, readonly string[]>>()
-export function neighboursOf(rules: GameRules): Map<string, readonly string[]> {
-  let found = NEIGHBOURS.get(rules.provinces)
-  if (!found) {
-    found = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
-    NEIGHBOURS.set(rules.provinces, found)
-  }
-  return found
-}
+export { neighboursOf } from './ai-rules'
 
 /** Each province's place in the map's list, built once per map. */
 const MAP_ORDER = new WeakMap<GameRules['provinces'], Map<string, number>>()

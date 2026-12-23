@@ -44,6 +44,8 @@ export function toAiRules(file: AiFile): AiRules {
     reserveMonths: file.reserveMonths,
     minStability: fixed(file.minStability),
     warManpower: percent(file.warManpowerPercent),
+    reachShare: fixed(file.reachShare),
+    busyRatio: fixed(file.busyRatio),
     peace: {
       demandAt: fixed(file.peace.demandAt),
       whiteAt: fixed(file.peace.whiteAt),

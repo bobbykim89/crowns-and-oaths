@@ -80,6 +80,9 @@ export const aiSchema = z.strictObject({
   reserveMonths: z.number().int().min(0),
   minStability: z.number(),
   warManpowerPercent: z.number().min(0).max(100),
+  // Shares of a lead: within reach at this share of what declaring needs; a busy target needs this share of the ratio.
+  reachShare: z.number().gt(0).max(1),
+  busyRatio: z.number().gt(0).max(1),
   peace: z.strictObject({
     demandAt: z.number(),
     whiteAt: z.number(),

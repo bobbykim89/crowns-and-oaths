@@ -164,7 +164,9 @@ test('a bordering rival counts double: it outscores a neighbour holding as much 
   const northern = testProfile('northern', { rivals: ['east'], attacks: 'rivalsAndNeighbours' })
   const r = aiWith(map, [northern], { north: 'northern' })
   for (let seed = 1; seed <= 12; seed++) {
-    expect(warTarget(newGame(r, seed, null), r, 'north')).toBe('east')
+    // Armies enough to put both within reach.
+    const s = addArmy(onlyArmies(newGame(r, seed, null), []), r, 'army-9', 'north', 'a', ['knight'])
+    expect(warTarget(s, r, 'north')).toBe('east')
   }
 })
 

@@ -147,6 +147,10 @@ export interface AiRules {
   minStability: Fixed
   /** The share of its maximum manpower its pool must hold to declare war. */
   warManpower: Fixed
+  /** A target is within reach while its side holds this share of the strength needed to declare on it. */
+  reachShare: Fixed
+  /** A target fighting another war needs only this share of the usual ratio. */
+  busyRatio: Fixed
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed
@@ -222,4 +226,15 @@ export function rivalOf(
     factionOf(rules, country) === faction &&
     state.factions[other]?.coalition === true
   )
+}
+
+/** Each province's land neighbours, built once per map. */
+const NEIGHBOURS = new WeakMap<GameRules['provinces'], Map<string, readonly string[]>>()
+export function neighboursOf(rules: GameRules): Map<string, readonly string[]> {
+  let found = NEIGHBOURS.get(rules.provinces)
+  if (!found) {
+    found = new Map(rules.provinces.map((p) => [p.key, p.neighbors]))
+    NEIGHBOURS.set(rules.provinces, found)
+  }
+  return found
 }

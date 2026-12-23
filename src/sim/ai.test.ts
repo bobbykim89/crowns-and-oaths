@@ -194,7 +194,9 @@ test('a profile comes from the countries table, else a dormant country rebel_sta
 })
 
 test('a think takes the war moves: south starts souring its relationship with north, its rival', () => {
-  const s = withRelation(withPower(onlyArmies(game(), []), 'south', 50), 'south', 'north', 50)
+  // An army of its own puts north within reach.
+  const armed = addArmy(onlyArmies(game(), []), rules, 'army-9', 'south', 'c', ['knight'])
+  const s = withRelation(withPower(armed, 'south', 50), 'south', 'north', 50)
   const after = aiDay({ ...eveOfSouth(s), day: eveOfSouth(s).day + 1 }, rules)
   expect(after.diplomacy.actions).toContainEqual({ from: 'south', to: 'north', kind: 'damage' })
 })

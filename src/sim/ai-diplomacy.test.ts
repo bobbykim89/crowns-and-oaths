@@ -91,7 +91,16 @@ test('a neighbour it can beat, or one it means to fight, gets no pact', () => {
     treatyWants(s, r, 'south').filter((w) => w.treaty === 'nonAggression')
   expect(pacts(strong, peaceful)).toEqual([])
   const fighter = aiWith(testRules(), [testProfile('southern', { attacks: 'rivalsAndNeighbours' })])
-  expect(pacts(bordered(fighter, 10), fighter)).toEqual([])
+  // Strong enough that north is within reach: a target, not a pact partner.
+  const meansToFight = addArmy(
+    bordered(fighter, 10),
+    fighter,
+    'army-2',
+    'south',
+    'c',
+    Array<string>(10).fill('knight'),
+  )
+  expect(pacts(meansToFight, fighter)).toEqual([])
 })
 
 /** East (a kingdom, holding d) and south both count north a rival; east is south's friend. */
