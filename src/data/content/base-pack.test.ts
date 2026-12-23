@@ -4121,3 +4121,13 @@ test("Aidmir, Muberk and Leon start with two years of their armies' equipment up
   }
   expect(g.countries.seirone!.stock.equipment).toBe(rules.economy.start.equipment)
 })
+
+test('a mine in a coal province digs 2 coal a day', () => {
+  const { rules } = content()
+  const mine = rules.buildings.find((b) => b.id === 'mine')!
+  expect(mine.effects.coalPerDay).toBe(fixed(2))
+  // Seirone's mine in Kaskimaa (coal, no minerals), at the start's stability and coal bonus: about 2.
+  const dug = provinceOutput(newGame(rules, 1), rules, 'kaskimaa').coal
+  expect(dug).toBeGreaterThanOrEqual(fixed(1.8))
+  expect(dug).toBeLessThanOrEqual(fixed(2.4))
+})
