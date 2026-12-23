@@ -98,6 +98,7 @@ function powerLines(text: Text, p: PowerBreakdown, faction: string): string[] {
     [p.faction, (change) => t(UI_TEXT.factionLine, { name: faction, change })],
     [p.fortress, (percent) => t(UI_TEXT.battleCauseFortress, { percent })],
     [p.food, (percent) => t(UI_TEXT.battleCauseFood, { percent })],
+    [p.equipment ?? 0, (percent) => t(UI_TEXT.battleCauseEquipment, { percent })],
   ]
   for (const [value, line] of percents) {
     if (value !== 0) lines.push(line(signedPercent(text, value)))

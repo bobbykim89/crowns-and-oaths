@@ -1204,6 +1204,7 @@ export const UI_TEXT = {
   factionStatProduction: 'ui.faction.stat.production',
   battleCauseFortress: 'ui.battle.cause.fortress',
   battleCauseFood: 'ui.battle.cause.food',
+  battleCauseEquipment: 'ui.battle.cause.equipment',
   battleCoalShort: 'ui.battle.cause.coalShort',
   battleCauseCommander: 'ui.battle.cause.commander',
   battleCauseDice: 'ui.battle.cause.dice',

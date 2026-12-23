@@ -1,4 +1,4 @@
-import { ONE, ratio, roundDiv, type Fixed } from './fixed'
+import { mul, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { REBELS, unitOf, type Regiment } from './military'
 
@@ -44,4 +44,13 @@ export function equipmentMetShare(state: GameState, country: string): Fixed {
   const last = state.countries[country]?.lastMonth
   if (!last || !(last.equipmentWanted > 0)) return ONE
   return Math.min(ONE, Math.max(0, ratio(-(last.equipment.upkeep ?? 0), last.equipmentWanted)))
+}
+
+/**
+ * How strongly `country`'s equipped regiments fight: ONE less the shortage's loss at none met, scaled by the
+ * share unmet: ONE when met, 80% at 60% met, 50% at none (with the base game's 50%).
+ */
+export function equipmentStrength(state: GameState, rules: GameRules, country: string): Fixed {
+  const unmet = ONE - equipmentMetShare(state, country)
+  return ONE - mul(rules.military.equipmentShortage.strengthAtNone, unmet)
 }

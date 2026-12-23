@@ -108,6 +108,11 @@ export interface PowerBreakdown {
   landing: Fixed
   /** Whether a coal shortage halved a Battle Engine's attack on this side. */
   coalShort: boolean
+  /**
+   * The share of the side's units' strength an equipment shortage took (≤ 0). Absent from a battle saved
+   * before Phase 18h.
+   */
+  equipment: Fixed
   /** Multipliers. */
   commander: Fixed
   dice: Fixed

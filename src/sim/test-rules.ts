@@ -909,6 +909,7 @@ export const TEST_MILITARY_RULES: MilitaryRules = {
   attrition: { perTenPercentOver: percent(1), desert: percent(1), perTenPercentShort: percent(1) },
   food: { perSoldiers: 5000, perDay: fixed(0.15) },
   shortage: { perTenPercent: percent(5) },
+  equipmentShortage: { strengthAtNone: percent(50) },
   refillPerMonth: percent(10),
   moraleRecovery: { friendly: percent(10), elsewhere: percent(5) },
   moraleScale: fixed(10),

@@ -3,6 +3,7 @@ import { runEconomyDay } from './economy-day'
 import { emptyLedger, type Ledger } from './economy-state'
 import {
   equipmentMetShare,
+  equipmentStrength,
   equipmentUpkeepOf,
   equipmentWantedToday,
   regimentEquipmentUpkeep,
@@ -83,4 +84,12 @@ test("workshops make the day's equipment before the armies take it", () => {
   const north = runEconomyDay(g, rules).countries.north!
   expect(north.month.equipment.upkeep).toBe(-fixed(1))
   expect(north.stock.equipment).toBe(north.month.equipment.workshops - fixed(1))
+})
+
+test('equipped regiments fight at 80% with 60% met, 50% with none, in full when met', () => {
+  const g = game([['knight']])
+  expect(equipmentStrength(lastMonth(g, 0.6, 1), rules, 'north')).toBe(percent(80))
+  expect(equipmentStrength(lastMonth(g, 0, 1), rules, 'north')).toBe(percent(50))
+  expect(equipmentStrength(lastMonth(g, 1, 1), rules, 'north')).toBe(ONE)
+  expect(equipmentStrength(g, rules, 'north')).toBe(ONE)
 })

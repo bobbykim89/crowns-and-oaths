@@ -232,6 +232,8 @@ export const militarySchema = z.strictObject({
   }),
   food: z.strictObject({ perSoldiers: z.number().int().min(1), perDay: amount }),
   shortage: z.strictObject({ percentPerTen: share }),
+  /** Equipped regiments' strength lost with none of their equipment upkeep met. */
+  equipmentShortage: z.strictObject({ strengthAtNonePercent: share }),
   refillPercentPerMonth: share,
   moraleRecovery: z.strictObject({ friendlyPercent: share, elsewherePercent: share }),
   moraleScale: amount,
@@ -650,6 +652,7 @@ export function toMilitaryRules(
     },
     food: { perSoldiers: m.food.perSoldiers, perDay: fixed(m.food.perDay) },
     shortage: { perTenPercent: percent(m.shortage.percentPerTen) },
+    equipmentShortage: { strengthAtNone: percent(m.equipmentShortage.strengthAtNonePercent) },
     refillPerMonth: percent(m.refillPercentPerMonth),
     moraleRecovery: {
       friendly: percent(m.moraleRecovery.friendlyPercent),

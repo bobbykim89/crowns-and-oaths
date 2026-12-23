@@ -34,6 +34,9 @@
   "shortage": {
     "percentPerTen": 5
   },
+  "equipmentShortage": {
+    "strengthAtNonePercent": 50
+  },
   "refillPercentPerMonth": 10,
   "moraleRecovery": {
     "friendlyPercent": 10,

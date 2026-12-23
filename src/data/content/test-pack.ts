@@ -334,6 +334,7 @@ export const TEST_MILITARY = {
   attrition: { percentPerTenOver: 1, desertPercent: 1, percentPerTenShort: 1 },
   food: { perSoldiers: 5000, perDay: 0.15 },
   shortage: { percentPerTen: 5 },
+  equipmentShortage: { strengthAtNonePercent: 50 },
   refillPercentPerMonth: 10,
   moraleRecovery: { friendlyPercent: 10, elsewherePercent: 5 },
   moraleScale: 10,
