@@ -133,14 +133,17 @@ test('a target being damaged stays the target while within reach, and the damage
 })
 
 /** `rivalsOfBoth` with a second stage, recorded for south, that has these targets. */
-function targeting(targets: { only?: string[]; busyOnly?: boolean; first?: string[] }) {
+function targeting(
+  targets: { only?: string[]; busyOnly?: boolean; first?: string[] },
+  claims: string[] = [],
+) {
   const profile = {
     ...rivalsOfBoth,
     stages: [
       { id: 'first', claims: [], targets: { only: null, busyOnly: false, first: [] }, next: [] },
       {
         id: 'aimed',
-        claims: [],
+        claims,
         targets: {
           only: targets.only ?? null,
           busyOnly: targets.busyOnly ?? false,
@@ -169,6 +172,21 @@ function targeting(targets: { only?: string[]; busyOnly?: boolean; first?: strin
 test('a stage’s only names the one target it may pick', () => {
   const { r, s } = targeting({ only: ['east'] })
   expect(warTarget(s, r, 'south')).toBe('east')
+})
+
+test('a stage’s only also takes whoever holds land in its claimed regions', () => {
+  // North holds d in the claimed east, and d scores better than east's f.
+  const { r, s } = targeting({ only: ['east'] }, ['east'])
+  expect(warTarget(s, r, 'south')).toBe('north')
+})
+
+test('a stage’s only naming no country that holds land leaves the usual targets', () => {
+  const { r, s: before } = targeting({ only: ['east'] })
+  const s = {
+    ...before,
+    provinces: { ...before.provinces, f: { ...before.provinces.f!, owner: 'south' } },
+  }
+  expect(warTarget(s, r, 'south')).toBe('north')
 })
 
 test('busyOnly passes over a rival at peace and takes one at war elsewhere', () => {

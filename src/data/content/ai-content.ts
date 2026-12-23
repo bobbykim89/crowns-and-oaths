@@ -8,7 +8,7 @@ import type {
   StageCondition,
   Temperament,
 } from '../../sim/ai-rules'
-import { toCondition } from './event-content'
+import { checkConditions, toCondition, type KnownIds } from './event-content'
 import type { WorldRules } from '../../sim/world-log'
 import type { AiFile } from './ai-schemas'
 
@@ -240,6 +240,9 @@ export function checkAi(
     })
     const stageIds = new Set(p.stages.map((st) => st.id))
     p.stages.forEach((st, j) => {
+      if (p.stages.findIndex((other) => other.id === st.id) !== j) {
+        report(AI_FILE, `profiles.${i}.stages.${j}.id`, `duplicate stage "${st.id}"`)
+      }
       const names = [
         ...(st.friends ?? []),
         ...(st.rivals ?? []),
@@ -277,4 +280,41 @@ export function checkAi(
       report(AI_FILE, `countries.${country}`, `unknown profile "${profile}"`)
     }
   }
+}
+
+/**
+ * Every stage's claims are known regions, and its exits' conditions name known ids, as an event's do: an `of`
+ * names a known country, and its conditions are checked like the rest.
+ */
+export function checkAiStages(
+  file: AiFile,
+  known: KnownIds,
+  report: (file: string, field: string | null, message: string) => void,
+): void {
+  file.profiles.forEach((p, i) => {
+    p.stages.forEach((st, j) => {
+      for (const region of st.claims ?? []) {
+        if (!known.regions.has(region)) {
+          report(AI_FILE, `profiles.${i}.stages.${j}.claims`, `unknown region "${region}"`)
+        }
+      }
+      st.next.forEach((e, k) => {
+        const path = `profiles.${i}.stages.${j}.next.${k}.when`
+        for (const c of e.when) {
+          if (c.kind === 'of') {
+            if (!known.countries.has(c.country))
+              report(AI_FILE, path, `unknown country "${c.country}"`)
+            checkConditions(c.conditions, known, AI_FILE, path, report)
+          } else if (
+            c.kind !== 'goldMonths' &&
+            c.kind !== 'lostWar' &&
+            c.kind !== 'federationAtWar' &&
+            c.kind !== 'ownsHomeRegion'
+          ) {
+            checkConditions([c], known, AI_FILE, path, report)
+          }
+        }
+      })
+    })
+  })
 }

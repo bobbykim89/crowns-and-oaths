@@ -1,4 +1,4 @@
-import { AI_FILE, checkAi, toAiRules, toWorldRules } from './ai-content'
+import { AI_FILE, checkAi, checkAiStages, toAiRules, toWorldRules } from './ai-content'
 import { aiSchema } from './ai-schemas'
 import type { GameRules, ProvinceRules, SeaZoneRules } from '../../sim'
 import { percent } from '../../sim/fixed'
@@ -440,6 +440,7 @@ export function loadContent(
     }
     if (decisionsFile) checkDecisions(decisionsFile, known, report)
     if (tasksFile) checkTasks(tasksFile, known, report)
+    if (aiFile) checkAiStages(aiFile, known, report)
   }
   if (countries && factionsFile && scenario) {
     // An event file that failed to load would hide its events: the triggers' events wait for it.

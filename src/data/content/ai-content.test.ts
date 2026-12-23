@@ -46,6 +46,39 @@ test('ai.json refuses a negative gathering reach', () => {
   ])
 })
 
+test("a stage's claims, conditions and ids are checked like an event's", () => {
+  const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
+  ;(broken.profiles[0] as Record<string, unknown>).stages = [
+    {
+      id: 'calm',
+      claims: ['atlantis'],
+      next: [
+        {
+          to: 'calm',
+          months: 3,
+          when: [
+            { kind: 'meter', meter: 'legitmacy', atLeast: 50 },
+            { kind: 'of', country: 'nobody', conditions: [{ kind: 'atWar', is: true }] },
+            { kind: 'of', country: 'north', conditions: [{ kind: 'inRegion', in: ['mu'] }] },
+          ],
+        },
+      ],
+    },
+    { id: 'calm', next: [] },
+  ]
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  const problems = result.ok ? [] : result.problems
+  expect([...problems].sort()).toEqual(
+    [
+      'common/ai.json: profiles.0.stages.0.claims: unknown region "atlantis"',
+      'common/ai.json: profiles.0.stages.0.next.0.when: unknown meter "legitmacy"',
+      'common/ai.json: profiles.0.stages.0.next.0.when: unknown country "nobody"',
+      'common/ai.json: profiles.0.stages.0.next.0.when: unknown region "mu"',
+      'common/ai.json: profiles.0.stages.1.id: duplicate stage "calm"',
+    ].sort(),
+  )
+})
+
 test('a stage exit to an unknown stage is refused', () => {
   const broken = structuredClone(TEST_AI) as typeof TEST_AI & Record<string, unknown>
   ;(broken.profiles[0] as Record<string, unknown>).stages = [

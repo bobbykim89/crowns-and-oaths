@@ -275,7 +275,7 @@ export interface KnownIds {
   matches: number
 }
 
-function checkConditions(
+export function checkConditions(
   conditions: readonly ConditionFile[],
   known: KnownIds,
   file: string,

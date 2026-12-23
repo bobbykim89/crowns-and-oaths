@@ -124,7 +124,8 @@ export function rivalForWar(
 /**
  * The country `country` means to take land from, or null. Eligible: its rivals, the holders of land it holds an
  * old claim on, and (for `rivalsAndNeighbours`) its land neighbours, holding land, not under truce, at war or
- * fighting beside it, not a treaty partner or federation fellow, and reachable by land. Each is scored by
+ * fighting beside it, not a treaty partner or federation fellow, and reachable by land. A stage's `only` narrows
+ * them to the countries it names and the holders of land in its claimed regions, while a country it names holds land. Each is scored by
  * border weight, a rival's (or old claim's holder's) counted twice, and only those within reach are kept: first
  * those it holds a claim on, is justifying one on or is damaging relations with, else any; the best score wins. Ties go to the dice, read
  * without rolling them (a think is a pure choice; the next roll is the same).
@@ -134,11 +135,24 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
   if (attacks === 'never') return null
   const neighbours =
     attacks === 'rivalsAndNeighbours' ? landNeighbours(state, rules, country) : new Set()
-  const targets = stageOf(state, rules, country)?.targets
+  const stage = stageOf(state, rules, country)
+  const targets = stage?.targets
+  const holdsLand = (c: string) =>
+    state.countries[c] !== undefined && ownedBy(state, rules, c).length > 0
+  // A stage's `only` also takes whoever holds land in its claimed regions, and lapses once no country it names
+  // holds land, so a stage never leaves a country with nothing it may ever attack.
+  const only =
+    targets?.only &&
+    rules.countries.some((c) => c !== country && isNamed(rules, targets.only!, c) && holdsLand(c))
+      ? targets.only
+      : null
+  const claimed = new Set(stage?.claims ?? [])
+  const holdsClaimed = (c: string) =>
+    claimed.size > 0 && ownedBy(state, rules, c).some((p) => claimed.has(p.region))
   const scored: { target: string; score: number; claimed: boolean }[] = []
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined) continue
-    if (targets?.only && !isNamed(rules, targets.only, c)) continue
+    if (only && !isNamed(rules, only, c) && !holdsClaimed(c)) continue
     if (targets?.busyOnly && !busy(state, c)) continue
     const rival = rivalForWar(state, rules, country, c)
     if (!rival && !neighbours.has(c)) continue
