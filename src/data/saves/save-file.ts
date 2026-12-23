@@ -64,6 +64,7 @@ const stateSchema = z
     countries: z.record(z.string(), z.object({}).passthrough()),
     records: z.record(z.string(), z.unknown()),
     campaign: z.object({}).passthrough(),
+    diplomacy: z.object({}).passthrough(),
   })
   .passthrough()
 

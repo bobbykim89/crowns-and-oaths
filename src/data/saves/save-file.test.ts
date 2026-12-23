@@ -129,3 +129,14 @@ test('a save from before insults (Phase 18g) loads with none, and a day runs', (
   expect(loaded.game.diplomacy.insults).toEqual([])
   expect(advanceDay(loaded.game, rules).day).toBe(game.day + 1)
 })
+
+test('a save state with no diplomacy is reported as damaged, not thrown', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const broken: Partial<GameState> = { ...game }
+  delete broken.diplomacy
+  const header = newSaveHeader(game, stamp, 'manual', 'A broken save', 1_000)
+  expect(decodeSave(header, JSON.stringify(broken), stamp)).toEqual({
+    ok: false,
+    refusal: { kind: 'damaged' },
+  })
+})
