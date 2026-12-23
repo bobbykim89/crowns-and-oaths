@@ -103,6 +103,17 @@ test('a neighbour it can beat, or one it means to fight, gets no pact', () => {
   expect(pacts(meansToFight, fighter)).toEqual([])
 })
 
+test('the holder of land it held at the start gets no pact, as a pact with it would be broken to declare', () => {
+  const rules0 = testRules()
+  const claims = aiWith(
+    { ...rules0, start: { ...rules0.start, owners: { ...rules0.start.owners, d: 'south' } } },
+    [testProfile('southern', { rivals: [], attacks: 'rivals' })],
+  )
+  // North holds d and is far too strong to reach: no target, so a pact would be asked for today.
+  const s = bordered(claims, 10)
+  expect(treatyWants(s, claims, 'south').filter((w) => w.treaty === 'nonAggression')).toEqual([])
+})
+
 /** East (a kingdom, holding d) and south both count north a rival; east is south's friend. */
 const allies = aiWith(
   withEast((x) => {

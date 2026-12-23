@@ -107,12 +107,22 @@ export function withinReach(
   return ours > 0 && ours >= mulWide(rules.ai.reachShare, needed)
 }
 
+/** Whether `country` treats `other` as a rival for war: one of its rivals, or the holder of land it holds an old claim on. */
+export function rivalForWar(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  other: string,
+): boolean {
+  return rivalOf(state, rules, country, other) || oldClaim(state, rules, country, other)
+}
+
 /**
  * The country `country` means to take land from, or null. Eligible: its rivals, the holders of land it holds an
  * old claim on, and (for `rivalsAndNeighbours`) its land neighbours, holding land, not under truce, at war or
  * fighting beside it, not a treaty partner or federation fellow, and reachable by land. Each is scored by
  * border weight, a rival's (or old claim's holder's) counted twice, and only those within reach are kept: first
- * those it holds a claim on or is justifying one on, else any; the best score wins. Ties go to the dice, read
+ * those it holds a claim on, is justifying one on or is damaging relations with, else any; the best score wins. Ties go to the dice, read
  * without rolling them (a think is a pure choice; the next roll is the same).
  */
 export function warTarget(state: GameState, rules: GameRules, country: string): string | null {
@@ -123,7 +133,7 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
   const scored: { target: string; score: number; claimed: boolean }[] = []
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined) continue
-    const rival = rivalOf(state, rules, country, c) || oldClaim(state, rules, country, c)
+    const rival = rivalForWar(state, rules, country, c)
     if (!rival && !neighbours.has(c)) continue
     if (ownedBy(state, rules, c).length === 0) continue
     if (truceBetween(state, country, c) !== null || atWar(state, country, c)) continue
@@ -135,7 +145,8 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
     if (!withinReach(state, rules, country, c)) continue
     const claimed =
       hasClaim(state, rules, country, c) ||
-      state.war.justifying.some((j) => j.country === country && j.on === c)
+      state.war.justifying.some((j) => j.country === country && j.on === c) ||
+      state.diplomacy.actions.some((a) => a.from === country && a.to === c && a.kind === 'damage')
     scored.push({
       target: c,
       score: borderWeight(state, rules, country, c) * (rival ? 2 : 1),

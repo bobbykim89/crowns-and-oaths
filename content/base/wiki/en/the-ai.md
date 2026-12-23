@@ -152,7 +152,8 @@ Each month a country may propose one treaty, by the same rules and at the same c
 
 - An **alliance** with a friend who shares one of its rivals, or a **defensive pact** when the alliance
   wouldn't be accepted.
-- A **non-aggression pact** with a neighbor it isn't strong enough to fight and doesn't mean to.
+- A **non-aggression pact** with a neighbor it isn't strong enough to fight and doesn't mean to, unless that
+  neighbor holds land it held at the start.
 - A **customs union** with a country it trades with.
 - An **embassy** first, where the treaty needs one.
 

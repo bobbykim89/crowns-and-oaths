@@ -109,6 +109,29 @@ test('a target with a claim being justified stays the target while within reach,
   expect(warTarget(justifying, r, 'south')).toBe('east')
 })
 
+test('a target being damaged stays the target while within reach, and the damage is kept', () => {
+  const r = aiWith(twoRivalsRules(), [rivalsOfBoth])
+  const s = world(r, [
+    { country: 'south', province: 'c', units: ['knight', 'knight', 'knight'] },
+    { country: 'north', province: 'a', units: ['levy'] },
+    { country: 'east', province: 'f', units: ['levy'] },
+  ])
+  expect(warTarget(s, r, 'south')).toBe('north')
+  const damaging = {
+    ...s,
+    diplomacy: {
+      ...s.diplomacy,
+      actions: [{ from: 'south', to: 'east', kind: 'damage' as const }],
+    },
+  }
+  expect(warTarget(damaging, r, 'south')).toBe('east')
+  expect(
+    warMoves(damaging, r, 'south').some(
+      (m) => m.type === 'relationAction' && m.action === 'stop' && m.target === 'east',
+    ),
+  ).toBe(false)
+})
+
 test('no target within reach: no target, and no relation damage or claim starts', () => {
   const r = aiWith(testRules(), [testProfile('southern', { rivals: ['north'], attacks: 'rivals' })])
   const s = world(r, [
