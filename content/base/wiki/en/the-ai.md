@@ -79,8 +79,8 @@ faction's character:
 
 The AI fights only a rival (or, for some, a neighbor) it can reach by land. A country holding land another
 held at the start counts as that one's rival too: an [old claim](wiki:claims) never lapses, and the AI goes
-back for its lost land as you can. It aims only at a target **within reach**: one its side holds at least
-three quarters of the strength it needs against. It keeps the target it holds or is justifying a claim on,
+back for its lost land as you can. It aims only at a target **within reach**: one its side matches, or holds at
+least three quarters of the strength it needs against. It keeps the target it holds or is justifying a claim on,
 and otherwise picks the best one within reach; with none, it plans no war. First it **damages its
 relationship** with the target until a [claim](wiki:claims) is possible, then **justifies a claim** (unless it
 holds one), and then **declares war** when all of these hold:

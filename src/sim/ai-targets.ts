@@ -95,7 +95,10 @@ export function requiredRatio(
   return busy(state, target) ? mulWide(ratio, rules.ai.busyRatio) : ratio
 }
 
-/** Whether `country`'s side holds at least `reachShare` of the strength it needs to declare on `target`. */
+/**
+ * Whether `country`'s side holds at least `reachShare` of the strength it needs to declare on `target`, or is at
+ * least as strong as `target`'s side.
+ */
 export function withinReach(
   state: GameState,
   rules: GameRules,
@@ -104,7 +107,8 @@ export function withinReach(
 ): boolean {
   const { ours, theirs } = sideStrengths(state, rules, country, target)
   const needed = mulWide(requiredRatio(state, rules, country, target), theirs)
-  return ours > 0 && ours >= mulWide(rules.ai.reachShare, needed)
+  // At parity or better it is always within reach, so recruiting can carry it from there to the lead.
+  return ours > 0 && (ours >= theirs || ours >= mulWide(rules.ai.reachShare, needed))
 }
 
 /** Whether `country` treats `other` as a rival for war: one of its rivals, or the holder of land it holds an old claim on. */

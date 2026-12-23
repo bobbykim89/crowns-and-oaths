@@ -170,6 +170,25 @@ test('within reach is a share of the lead needed: just under it out, just over i
   expect(withinReach(s, at(share + 0.01), 'south', 'north')).toBe(false)
 })
 
+test('a side as strong as the target side is within reach whatever its ratio', () => {
+  // A ratio of 1.6: three quarters of the lead it needs is 1.2 times north, above parity.
+  const r = aiWith(testRules(), [
+    testProfile('southern', { rivals: ['north'], attacks: 'rivals', ratio: fixed(1.6) }),
+  ])
+  const s = world(r, [
+    { country: 'south', province: 'c', units: ['knight'] },
+    { country: 'north', province: 'a', units: ['knight'] },
+  ])
+  expect(withinReach(s, r, 'south', 'north')).toBe(true)
+  expect(warTarget(s, r, 'south')).toBe('north')
+  expect(readyForWar(s, r, 'south', 'north')).toBe(false)
+  const weaker = world(r, [
+    { country: 'south', province: 'c', units: ['levy'] },
+    { country: 'north', province: 'a', units: ['knight'] },
+  ])
+  expect(withinReach(weaker, r, 'south', 'north')).toBe(false)
+})
+
 test('a target at war with someone else needs the busy share of the usual lead to declare on', () => {
   const r0 = withEast()
   const probe = world(
