@@ -984,6 +984,8 @@ ui:
     notRunning: Nothing is running with them
     alreadyRunning: Already running
     atLimit: The relationship is at its limit
+    insultedUs: "They insulted us: we can't make up until {date}"
+    insultedRecently: 'We insulted them recently: again from {date}'
     federation: Comes with the Federation
     atWar: At war
     already: Already signed

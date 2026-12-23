@@ -946,6 +946,8 @@ export const UI_TEXT = {
   diplomacyNotRunning: 'ui.diplomacy.notRunning',
   diplomacyAlreadyRunning: 'ui.diplomacy.alreadyRunning',
   diplomacyAtLimit: 'ui.diplomacy.atLimit',
+  diplomacyInsultedUs: 'ui.diplomacy.insultedUs',
+  diplomacyInsultedRecently: 'ui.diplomacy.insultedRecently',
   diplomacyFederation: 'ui.diplomacy.federation',
   diplomacyAtWar: 'ui.diplomacy.atWar',
   diplomacyAlready: 'ui.diplomacy.already',

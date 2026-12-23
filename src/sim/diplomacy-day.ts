@@ -12,6 +12,7 @@ import {
 import { pairKey } from './diplomacy-rules'
 import type { CountryState } from './economy-state'
 import type { GameRules, GameState } from './game'
+import { monthsToDays } from './modifiers'
 import { notify } from './succession'
 import { atWar } from './war'
 
@@ -32,8 +33,17 @@ export function diplomacyDay(state: GameState, rules: GameRules): GameState {
       (t) => t.kind === 'customsUnion' && wholePoints(relationOf(s, t.from, t.to)) < below,
     )
     s = drift(s, rules)
+    s = withOldInsultsDropped(s, rules)
   }
   return s
+}
+
+/** The insults whose insulter may insult again dropped: they block and bar nothing any more. */
+function withOldInsultsDropped(state: GameState, rules: GameRules): GameState {
+  const wait = monthsToDays(rules, rules.diplomacy.insult.againMonths)
+  const insults = state.diplomacy.insults.filter((i) => state.day < i.day + wait)
+  if (insults.length === state.diplomacy.insults.length) return state
+  return { ...state, diplomacy: { ...state.diplomacy, insults } }
 }
 
 /** The royal marriages whose rulers no longer both reign, ended with their notices. */

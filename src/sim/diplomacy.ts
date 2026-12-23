@@ -3,6 +3,7 @@ import { pairKey, type PairKey, type TreatyKind } from './diplomacy-rules'
 import { rulerEffects } from './dynasty'
 import { mul, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
+import { monthsToDays } from './modifiers'
 
 // Where countries stand with each other: every pair's relationship, the treaties, the improve and damage
 // actions running, and each country's diplomatic power refill. All plain data.
@@ -25,6 +26,13 @@ export interface RelationAction {
   kind: 'improve' | 'damage'
 }
 
+/** `from` insulted `to` on `day`: the block and the wait are worked out from it. */
+export interface Insult {
+  from: string
+  to: string
+  day: number
+}
+
 export interface DiplomacyState {
   relations: Readonly<Record<PairKey, Fixed>>
   treaties: readonly Treaty[]
@@ -33,6 +41,8 @@ export interface DiplomacyState {
   federation: readonly string[]
   /** The day each country last proposed each treaty to the player: `${from}:${treaty}` → day. */
   proposedToPlayer: Readonly<Record<string, number>>
+  /** Each pair's latest insult, kept until the insulter's wait to insult again has passed. */
+  insults: readonly Insult[]
 }
 
 const HUNDRED = 100_000_000
@@ -51,7 +61,39 @@ export function startingDiplomacy(rules: GameRules, day: number): DiplomacyState
     actions: [],
     federation: [...members],
     proposedToPlayer: {},
+    insults: [],
   }
+}
+
+/** `from`'s latest standing insult of `to`, if any. */
+function insultOf(state: GameState, from: string, to: string): Insult | undefined {
+  return state.diplomacy.insults.find((i) => i.from === from && i.to === to)
+}
+
+/** The day `country` may improve with `other` again, while `other`'s insult blocks it; else null. */
+export function improveBlockedUntil(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  other: string,
+): number | null {
+  const insult = insultOf(state, other, country)
+  if (!insult) return null
+  const until = insult.day + monthsToDays(rules, rules.diplomacy.insult.blockMonths)
+  return state.day < until ? until : null
+}
+
+/** The day `country` may insult `target` again, within the wait since its last insult; else null. */
+export function insultAgainOn(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  target: string,
+): number | null {
+  const insult = insultOf(state, country, target)
+  if (!insult) return null
+  const again = insult.day + monthsToDays(rules, rules.diplomacy.insult.againMonths)
+  return state.day < again ? again : null
 }
 
 export function relationOf(state: GameState, a: string, b: string): Fixed {

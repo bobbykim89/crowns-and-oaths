@@ -54,6 +54,12 @@ export function toDiplomacyRules(file: DiplomacyFile): DiplomacyRules {
     customsUnionBreaksBelow: file.customsUnionBreaksBelow,
     royalMarriageBaseline: fixed(file.royalMarriageBaseline),
     embargo: { cost: fixed(file.embargo.cost), below: file.embargo.below },
+    insult: {
+      cost: fixed(file.insult.cost),
+      points: fixed(file.insult.points),
+      blockMonths: file.insult.blockMonths,
+      againMonths: file.insult.againMonths,
+    },
     breaking: {
       partner: fixed(file.breaking.partner),
       others: fixed(file.breaking.others),

@@ -46,6 +46,11 @@ export interface DiplomacyRules {
   /** An embargo needs the relationship's whole points below `below`. */
   embargo: { cost: Fixed; below: number }
   /**
+   * An insult: `cost` power for `points` off the relationship at once; the insulted country can't improve
+   * with the insulter for `blockMonths`, and the insulter can't insult it again for `againMonths`.
+   */
+  insult: { cost: Fixed; points: Fixed; blockMonths: number; againMonths: number }
+  /**
    * Relationship changes for breaking a treaty: with the partner, and with every other country; a country in
    * `byCountry` pays its own price with the partner.
    */
