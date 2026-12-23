@@ -94,6 +94,11 @@ export function logLine(game: GameState, text: Text, entry: LogEntry): string {
         country: name(entry.country),
         decision: t(`decision.${entry.decision}.name`),
       })
+    case 'stageChanged':
+      return t(UI_TEXT.logStageChanged, {
+        country: name(entry.country),
+        stage: t(`aiStage.${entry.profile}.${entry.to}.name`),
+      })
   }
 }
 

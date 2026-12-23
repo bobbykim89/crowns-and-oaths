@@ -177,3 +177,24 @@ test('a raid reads "Mercia raided the shores of Muberk off <zone>"', () => {
     [`${name('mercia')} raided the shores of ${name('muberk')} off Saltmere`, 'mercia'],
   ])
 })
+
+test('a stage change reads "<country> sets new aims: <stage>"', () => {
+  const g = newGame(rules, 1, player)
+  const s: GameState = {
+    ...g,
+    log: [
+      {
+        day: g.day,
+        kind: 'stageChanged',
+        country: 'muberk',
+        profile: 'muberk',
+        from: 'repair',
+        to: 'expand',
+      },
+    ],
+  }
+  const rows = worldLogView(s, rules, text, player, false).rows
+  expect(rows.map((r) => [r.text, r.country])).toEqual([
+    [`${name('muberk')} sets new aims: Expanding`, 'muberk'],
+  ])
+})

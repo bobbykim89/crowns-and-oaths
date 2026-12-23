@@ -625,6 +625,7 @@ ui:
     colonySettled: '{country} settled {province}'
     landSettled: '{country} settled {province}'
     decision: '{country} decided: {decision}'
+    stageChanged: '{country} sets new aims: {stage}'
     treatySigned: '{a} and {b} signed a treaty: {treaty}'
     treatyBroken: '{breaker} broke its treaty with {partner}: {treaty}'
     onlyTouching: Only what touches us

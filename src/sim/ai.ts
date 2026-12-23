@@ -1,3 +1,4 @@
+import { stageStep } from './ai-stages'
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { colonyMove, settleMove } from './ai-colonies'
@@ -168,7 +169,7 @@ const ONE_EACH: readonly OneStep[] = [
  * issued, then its fleets' jobs, then each one-a-think step once.
  */
 export function think(state: GameState, rules: GameRules, country: string): GameState {
-  let s = state
+  let s = stageStep(state, rules, country)
   for (const command of crisisMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
   for (const command of navyCrisisMoves(s, rules, country))

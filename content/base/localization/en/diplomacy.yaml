@@ -14,3 +14,9 @@ treaty:
     name: Royal marriage
   embargo:
     name: Embargo
+# The AI's stages: each faction profile's aims, a name and a sentence (aiStage.<profile>.<stage>).
+aiStage:
+  muberk:
+    expand:
+      name: Expanding
+      description: Muberk is strong again and looking for land.

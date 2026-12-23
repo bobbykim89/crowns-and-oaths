@@ -516,6 +516,7 @@ export const UI_TEXT = {
   logColonySettled: 'ui.log.colonySettled',
   logLandSettled: 'ui.log.landSettled',
   logDecision: 'ui.log.decision',
+  logStageChanged: 'ui.log.stageChanged',
   logTreatySigned: 'ui.log.treatySigned',
   logTreatyBroken: 'ui.log.treatyBroken',
   logOnlyTouching: 'ui.log.onlyTouching',
