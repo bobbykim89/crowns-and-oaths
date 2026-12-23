@@ -247,6 +247,7 @@ export function MilitaryPanel({
           {t(UI_TEXT.militaryCostsHeading)} <WikiLink article="supply-and-attrition" />
         </h3>
         <p>{view.costs.upkeepText}</p>
+        <p>{view.costs.equipmentText}</p>
         <p>{view.costs.foodText}</p>
         <p>{view.costs.manpowerText}</p>
       </section>

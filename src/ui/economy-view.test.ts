@@ -20,6 +20,7 @@ import {
   type GameState,
 } from '../sim'
 import {
+  addArmy,
   normal,
   runDays,
   setRevolt,
@@ -1408,4 +1409,66 @@ test("the Demolish pop-up's sentence is put together by the language's text, not
   expect(confirm).toMatch(
     /\? It is free, and nothing is refunded\. \[300 workers move to other jobs here \/ 700 become serfs\]$/,
   )
+})
+
+/** North with two knights (15 equipment a month each) and `lastMonth` edited by `edit`, if given. */
+function knighted(edit?: (l: ReturnType<typeof emptyLedger>) => ReturnType<typeof emptyLedger>) {
+  const g = addArmy(newGame(testRules(), 1), testRules(), 'army-1', 'north', 'a', [
+    'knight',
+    'knight',
+  ])
+  if (!edit) return g
+  const north = g.countries.north!
+  return {
+    ...g,
+    countries: { ...g.countries, north: { ...north, lastMonth: edit(emptyLedger()) } },
+  }
+}
+
+test('the equipment tooltip shows upkeep a month and the share met', () => {
+  const notes = stat(knighted(), 'equipment').breakdown!.notes
+  expect(notes).toContain('Upkeep 30 a month')
+  expect(notes).toContain('Met 100% last month')
+  expect(notes.some((n) => n.startsWith('Equipment shortage'))).toBe(false)
+})
+
+test("the equipment tooltip names a shortage's strength", () => {
+  // 18 of 30 taken: 60% met, so equipped regiments fight at 100% − 50% × 40% = 80%.
+  const g = knighted((l) => ({
+    ...l,
+    equipmentWanted: fixed(30),
+    equipment: { ...l.equipment, upkeep: -fixed(18) },
+  }))
+  const notes = stat(g, 'equipment').breakdown!.notes
+  expect(notes).toContain('Met 60% last month')
+  expect(notes).toContain('Equipment shortage: equipped regiments at 80%')
+})
+
+test("the ledger shows equipment upkeep and guilds' minerals", () => {
+  const g = knighted((l) => ({
+    ...l,
+    minerals: { ...l.minerals, mined: fixed(20), guilds: -fixed(5) },
+    equipment: { ...l.equipment, workshops: fixed(40), upkeep: -fixed(30) },
+    equipmentWanted: fixed(30),
+  }))
+  const labels = (id: StatView['id']) => stat(g, id).breakdown!.rows.map((r) => r.label)
+  expect(labels('equipment')).toEqual(['Workshops', 'Upkeep'])
+  expect(labels('minerals')).toEqual(['Mined', 'Artisan guilds'])
+})
+
+test("a province's luxuries include its guilds' extra at the country's share", () => {
+  const r = testRules()
+  const g = withWorkingBuildings(normal(newGame(r, 1)), r, 'b', ['artisan_guild'])
+  const at = (share: number) => {
+    const north = { ...g.countries.north!, guildShare: percent(share) }
+    const s = { ...g, countries: { ...g.countries, north } }
+    return province(s, 'b')!.produces.find((p) => p.id === 'luxuries')!.text
+  }
+  const o = provinceOutput(g, r, 'b')
+  expect(o.guild.luxuries).toBeGreaterThan(0)
+  const month = (perDay: number) =>
+    text.number(toNumber(perDay * 30), { decimals: 1, signed: true })
+  expect(at(100)).toBe(month(o.luxuries + o.guild.luxuries))
+  expect(at(50)).toBe(month(o.luxuries + o.guild.luxuries / 2))
+  expect(at(0)).toBe(month(o.luxuries))
 })

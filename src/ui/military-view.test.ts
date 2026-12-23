@@ -671,3 +671,20 @@ test("another country's army names its own faction's line", () => {
   expect(view.strength.attack.lines).toContain('Balance of Power +5%')
   expect(view.strength.attack.lines.every((l) => !l.startsWith(' '))).toBe(true)
 })
+
+test("a recruit option's tooltip shows its equipment upkeep", () => {
+  const options = recruitOptions(start(), rules, 'leon', player, text)!
+  const lines = (unit: string) => options.find((o) => o.unit === unit)!.tooltip.split('\n')
+  const knights = rules.military.units.find((u) => u.id === 'knights_of_the_realm')!
+  expect(knights.equipmentUpkeepPerMonth).toBe(fixed(25))
+  expect(lines('knights_of_the_realm')).toContain('Upkeep 25 equipment a month')
+  // Pikemen, light infantry, use none.
+  expect(lines('pikemen').some((l) => l.includes('equipment a month'))).toBe(false)
+})
+
+test("the costs section shows the armies' equipment upkeep", () => {
+  // Leon's two Knights of the Realm, 25 each.
+  expect(militaryPanelView(start(), rules, player, text).costs.equipmentText).toBe(
+    'Equipment upkeep 50 a month',
+  )
+})
