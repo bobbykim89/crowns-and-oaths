@@ -1582,6 +1582,8 @@ export const TEST_AI_RULES: AiRules = {
   warManpower: percent(50),
   reachShare: fixed(0.75),
   busyRatio: fixed(0.75),
+  // Off in the tests unless one turns it on: their gold is often far above their bills.
+  idleGold: null,
   peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   economy: {
     tax: {

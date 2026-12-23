@@ -151,6 +151,11 @@ export interface AiRules {
   reachShare: Fixed
   /** A target fighting another war needs only this share of the usual ratio. */
   busyRatio: Fixed
+  /**
+   * Gold piled up past `months` of the country's monthly bills goes to the army: a `drawdownMonths`th of the
+   * excess is added to the monthly army budget. Null: none is drawn down.
+   */
+  idleGold: { months: number; drawdownMonths: number } | null
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed

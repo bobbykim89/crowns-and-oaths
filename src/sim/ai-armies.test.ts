@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { armyBudget, armyDue, armyOrder, recruitMoves } from './ai-armies'
+import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
 import { aiDay } from './ai'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
@@ -831,4 +831,43 @@ test('in peace, with a target, the AI recruits past parity toward the lead it ne
     war: { ...matched.war, truces: [{ a: 'south', b: 'north', until: matched.day + 1000 }] },
   }
   expect(recruits(truce)).toEqual([])
+})
+
+/** The test rules with piled-up gold drawn down: above 24 months of army upkeep, a 60th a month. */
+const idle: GameRules = {
+  ...rules,
+  ai: { ...rules.ai, idleGold: { months: 24, drawdownMonths: 60 } },
+}
+
+test('gold above 24 months of army upkeep raises the army budget by a 60th of the excess', () => {
+  const armed = earning(
+    addArmy(empty(), rules, 'army-2', 'south', 'c', ['knight', 'knight']),
+    'south',
+    10,
+  )
+  const upkeep = upkeepOf(armed, rules, 'south')
+  expect(upkeep).toBeGreaterThan(0)
+  const at = (gold: number) => armyBudget(setStock(armed, 'south', 'gold', gold), idle, 'south')
+  const floor = 24 * upkeep
+  // At 24 months of upkeep exactly, nothing is drawn down; 600 gold above it adds 10 a month.
+  expect(at(floor + fixed(600)) - at(floor)).toBe(fixed(10))
+  expect(at(floor)).toBe(at(floor - fixed(50)))
+})
+
+test('debt draws nothing down: the budget is as before', () => {
+  const owing = setStock(earning(empty(), 'south', 10, 2), 'south', 'gold', -fixed(30))
+  expect(armyBudget(owing, idle, 'south')).toBe(fixed(3))
+})
+
+test('a rich AI whose upkeep fills its income share still recruits once its stockpile is drawn down', () => {
+  // Income 1: a 0.4 share, which two knights' upkeep already passes; north is stronger, so south wants more.
+  let s = addArmy(empty(), rules, 'army-2', 'south', 'c', ['knight', 'knight'])
+  s = addArmy(s, rules, 'army-1', 'north', 'a', Array<string>(6).fill('knight'))
+  s = manned(earning(s, 'south', 1), 'south')
+  const recruits = (gold: number) =>
+    recruitMoves(setStock(s, 'south', 'gold', fixed(gold)), idle, 'south').filter(
+      (m) => m.type === 'recruit',
+    )
+  expect(recruits(10)).toEqual([])
+  expect(recruits(5000).length).toBeGreaterThan(0)
 })

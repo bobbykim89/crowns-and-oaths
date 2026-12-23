@@ -569,7 +569,28 @@ export function armyBudget(state: GameState, rules: GameRules, country: string):
     : 0
   const debt = Math.min(0, state.countries[country]?.stock.gold ?? 0)
   const left = income + bills + Math.trunc(debt / rules.ai.reserveMonths)
-  return Math.max(0, Math.min(mul(share, income), left))
+  return (
+    Math.max(0, Math.min(mul(share, income), left)) + idleDrawdown(state, rules, country, bills)
+  )
+}
+
+/**
+ * The monthly upkeep `country` may pay from gold that has piled up: a `drawdownMonths`th of what its gold holds
+ * above `idleGold.months` of its monthly bills (its army's upkeep and `otherBills`, last month's other running
+ * costs, ≤ 0); 0 below that, in debt, and when the rules draw nothing down.
+ */
+function idleDrawdown(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  otherBills: Fixed,
+): Fixed {
+  const idle = rules.ai.idleGold
+  if (idle === null) return 0
+  const gold = state.countries[country]?.stock.gold ?? 0
+  const monthly = upkeepOf(state, rules, country) - otherBills
+  const excess = gold - idle.months * monthly
+  return excess > 0 ? Math.trunc(excess / idle.drawdownMonths) : 0
 }
 
 /** `country`'s income last month: taxes, tariffs and trade, less corruption; 0 before the first month ends. */
