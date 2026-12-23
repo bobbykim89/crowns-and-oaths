@@ -283,11 +283,13 @@ export function stageClaims(
   return stageOf(state, rules, country)?.claims ?? []
 }
 
-const names = (rules: GameRules, list: readonly string[], other: string) => {
+/** Whether `list` names `other`, by its id or its faction's. */
+export function isNamed(rules: GameRules, list: readonly string[], other: string): boolean {
   if (list.includes(other)) return true
   const faction = factionOf(rules, other)
   return faction !== null && list.includes(faction)
 }
+const names = isNamed
 
 /** Whether `other` (by its id or its faction) is one of the profile's friends. */
 export const isFriend = (rules: GameRules, profile: AiProfile, other: string) =>

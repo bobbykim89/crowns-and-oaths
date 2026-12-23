@@ -132,6 +132,57 @@ test('a target being damaged stays the target while within reach, and the damage
   ).toBe(false)
 })
 
+/** `rivalsOfBoth` with a second stage, recorded for south, that has these targets. */
+function targeting(targets: { only?: string[]; busyOnly?: boolean; first?: string[] }) {
+  const profile = {
+    ...rivalsOfBoth,
+    stages: [
+      { id: 'first', claims: [], targets: { only: null, busyOnly: false, first: [] }, next: [] },
+      {
+        id: 'aimed',
+        claims: [],
+        targets: {
+          only: targets.only ?? null,
+          busyOnly: targets.busyOnly ?? false,
+          first: targets.first ?? [],
+        },
+        next: [],
+      },
+    ],
+  }
+  const r = aiWith(twoRivalsRules(), [profile])
+  const s0 = world(r, [
+    { country: 'south', province: 'c', units: ['knight', 'knight', 'knight'] },
+    { country: 'north', province: 'a', units: ['levy'] },
+    { country: 'east', province: 'f', units: ['levy'] },
+  ])
+  const s = {
+    ...s0,
+    factions: {
+      ...s0.factions,
+      south: { ...s0.factions.south!, stage: { id: 'aimed', held: [] } },
+    },
+  }
+  return { r, s }
+}
+
+test('a stage’s only names the one target it may pick', () => {
+  const { r, s } = targeting({ only: ['east'] })
+  expect(warTarget(s, r, 'south')).toBe('east')
+})
+
+test('busyOnly passes over a rival at peace and takes one at war elsewhere', () => {
+  const { r, s } = targeting({ busyOnly: true })
+  expect(warTarget(s, r, 'south')).toBeNull()
+  // Both busy with each other: the better score wins among them.
+  expect(warTarget(withWar(s, ['east'], ['north']), r, 'south')).toBe('north')
+})
+
+test('first wins over a better score', () => {
+  const { r, s } = targeting({ first: ['east'] })
+  expect(warTarget(s, r, 'south')).toBe('east')
+})
+
 test('no target within reach: no target, and no relation damage or claim starts', () => {
   const r = aiWith(testRules(), [testProfile('southern', { rivals: ['north'], attacks: 'rivals' })])
   const s = world(r, [

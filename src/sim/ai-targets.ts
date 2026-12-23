@@ -1,5 +1,5 @@
 import { attacksOf } from './ai-factions'
-import { neighboursOf, profileOf, rivalOf } from './ai-rules'
+import { isNamed, neighboursOf, profileOf, rivalOf, stageOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { hasTreaty, isFederation } from './diplomacy'
 import { nextFloat } from './dice'
@@ -134,9 +134,12 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
   if (attacks === 'never') return null
   const neighbours =
     attacks === 'rivalsAndNeighbours' ? landNeighbours(state, rules, country) : new Set()
+  const targets = stageOf(state, rules, country)?.targets
   const scored: { target: string; score: number; claimed: boolean }[] = []
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined) continue
+    if (targets?.only && !isNamed(rules, targets.only, c)) continue
+    if (targets?.busyOnly && !busy(state, c)) continue
     const rival = rivalForWar(state, rules, country, c)
     if (!rival && !neighbours.has(c)) continue
     if (ownedBy(state, rules, c).length === 0) continue
@@ -157,7 +160,12 @@ export function warTarget(state: GameState, rules: GameRules, country: string): 
       claimed,
     })
   }
-  const preferred = scored.some((s) => s.claimed) ? scored.filter((s) => s.claimed) : scored
+  const claimedFirst = scored.some((s) => s.claimed) ? scored.filter((s) => s.claimed) : scored
+  // A stage's `first` win over the best score among those.
+  const named = claimedFirst.filter(
+    (s) => targets?.first.length && isNamed(rules, targets.first, s.target),
+  )
+  const preferred = named.length > 0 ? named : claimedFirst
   if (preferred.length === 0) return null
   const best = Math.max(...preferred.map((s) => s.score))
   const tied = preferred.filter((s) => s.score === best)

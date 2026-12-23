@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { fixed } from './fixed'
-import { newGame, type GameState } from './game'
+import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { cedeProvince } from './ownership'
 import { applyCommand } from './commands'
@@ -170,6 +170,37 @@ test('a country holds an old claim on whoever holds land it held at the start, u
   s = withProvince(s, 'c', { owner: 'south' })
   expect(oldClaim(s, rules, 'south', 'north')).toBe(false)
   expect(hasClaim(s, rules, 'south', 'north')).toBe(false)
+})
+
+test('a stage’s claims give an old claim on the holder of land in those regions, only while in that stage', () => {
+  const stage = (id: string, claims: readonly string[]) => ({
+    id,
+    claims,
+    targets: { only: null, busyOnly: false, first: [] },
+    next: [],
+  })
+  const staged: GameRules = {
+    ...rules,
+    ai: {
+      ...rules.ai,
+      profiles: rules.ai.profiles.map((p) =>
+        p.id === 'southern'
+          ? { ...p, stages: [stage('first', []), stage('reclaim', ['east'])] }
+          : p,
+      ),
+    },
+  }
+  // North holds d, in the east, which south never held.
+  const s = withProvince(start(), 'd', { owner: 'north' })
+  expect(oldClaim(s, staged, 'south', 'north')).toBe(false)
+  const reclaiming = {
+    ...s,
+    factions: {
+      ...s.factions,
+      south: { ...s.factions.south!, stage: { id: 'reclaim', held: [] } },
+    },
+  }
+  expect(oldClaim(reclaiming, staged, 'south', 'north')).toBe(true)
 })
 
 test("a scenario claim's region is claimed from whoever holds it, not only the country first named", () => {
