@@ -25,7 +25,7 @@ import { nearestFriendlyPort } from './sea-paths'
 
 /** What `country` may spend on its navy a month: its profile's navy share of last month's income. */
 export function navyBudget(state: GameState, rules: GameRules, country: string): Fixed {
-  return mul(profileOf(rules, country).navyShare, incomeOf(state, country))
+  return mul(profileOf(state, rules, country).navyShare, incomeOf(state, country))
 }
 
 /**

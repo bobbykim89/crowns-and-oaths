@@ -181,7 +181,7 @@ export function think(state: GameState, rules: GameRules, country: string): Game
     ...navySettingMoves(s, rules, country),
   ])
     s = tryCommand(s, rules, country, command).state
-  let left = profileOf(rules, country).actionsPerMonth
+  let left = profileOf(state, rules, country).actionsPerMonth
   goals: for (const step of STEPS) {
     const commands = step(s, rules, country)
     for (let i = 0; i < commands.length;) {

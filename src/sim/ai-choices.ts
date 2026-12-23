@@ -75,7 +75,7 @@ function effectScore(
   effect: Effect,
   targets: EventTargets,
 ): number {
-  const { weights } = profileOf(rules, country)
+  const { weights } = profileOf(state, rules, country)
   const { choices } = rules.ai
   const n = toNumber
   const plain = (effects: readonly PlainEffect[]) =>
@@ -215,7 +215,7 @@ function exposedScore(
   relation: Fixed,
   claimBelow: Fixed,
 ): number {
-  const { weights } = profileOf(rules, country)
+  const { weights } = profileOf(state, rules, country)
   const claim = relationOf(state, country, other) + relation < claimBelow
   return (
     toNumber(relation) * toNumber(weights.relations) * standing(state, rules, country, other) -
@@ -230,7 +230,7 @@ function exposedScore(
  */
 function goldScore(state: GameState, rules: GameRules, country: string, gold: Fixed): number {
   const month = Math.max(1, toNumber(monthOfTax(state, rules, country)))
-  return (toNumber(gold) / month) * toNumber(profileOf(rules, country).weights.gold)
+  return (toNumber(gold) / month) * toNumber(profileOf(state, rules, country).weights.gold)
 }
 
 /**
@@ -245,7 +245,7 @@ function meterScore(
   effect: Extract<PlainEffect, { kind: 'meter' }>,
   targets: EventTargets,
 ): number {
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   const target = profile.meter
   const m = metersOf(rules, country).find((x) => x.id === effect.meter)
   if (!target || target.id !== effect.meter || !m) return 0
@@ -266,7 +266,7 @@ function meterScore(
 
 /** +1 for a friend or federation fellow, −1 for a rival, 0 otherwise: by country, or by faction. */
 function standing(state: GameState, rules: GameRules, country: string, other: string): number {
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   if (rules.countries.includes(other)) {
     if (rivalOf(state, rules, country, other)) return -1
     if (isFriend(rules, profile, other) || isFederation(state, country, other)) return 1
@@ -281,7 +281,7 @@ function standing(state: GameState, rules: GameRules, country: string, other: st
  * attack by its attacks rule; minus its safety weight when the claim is on itself.
  */
 function claimScore(state: GameState, rules: GameRules, country: string, on: string): number {
-  const { weights } = profileOf(rules, country)
+  const { weights } = profileOf(state, rules, country)
   if (on === country) return -toNumber(weights.safety)
   const attacks = attacksOf(state, rules, country)
   if (attacks === 'never') return 0

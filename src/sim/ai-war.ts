@@ -39,7 +39,7 @@ export function readyForWar(
   const { reserveMonths, minStability } = rules.ai
   if (here.stability < minStability) return false
   // A profile that holds its meter first declares nothing while it is below `warFrom` (anywhere).
-  const meter = profileOf(rules, country).meter
+  const meter = profileOf(state, rules, country).meter
   if (meter?.warFrom !== undefined) {
     const lowest = lowestMeterValue(state, rules, country, meter.id)
     if (lowest !== null && lowest < meter.warFrom) return false
@@ -72,7 +72,7 @@ const souredBelow = (rules: GameRules) =>
  * damage running, the lowest friend below 70 is improved, and an improve that reached 70 stops.
  */
 export function warMoves(state: GameState, rules: GameRules, country: string): Command[] {
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   const target = warTarget(state, rules, country)
   const running = state.diplomacy.actions.filter((a) => a.from === country)
   const moves: Command[] = []
@@ -149,7 +149,7 @@ function improveTarget(
   short: ReturnType<typeof shortWants>,
 ): string | null {
   if (short.length > 0) return short[0]!.partner
-  const profile = profileOf(rules, country)
+  const profile = profileOf(state, rules, country)
   let best: { c: string; points: number } | null = null
   for (const c of rules.countries) {
     if (c === country || state.countries[c] === undefined || !isFriend(rules, profile, c)) continue
@@ -187,7 +187,9 @@ export function peaceDemand(
   const lands: Item[] = provinces.map((province) => ({ province }))
   const terms: Item[] = TRADE_TERMS.map((term) => ({ term }))
   const items =
-    profileOf(rules, country).prefers === 'trade' ? [...terms, ...lands] : [...lands, ...terms]
+    profileOf(state, rules, country).prefers === 'trade'
+      ? [...terms, ...lands]
+      : [...lands, ...terms]
   let offer: PeaceOffer = { war: war.id, provinces: [], terms: [] }
   for (const item of items) {
     const next: PeaceOffer =

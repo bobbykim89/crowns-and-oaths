@@ -21,7 +21,7 @@ const SHORT_OF = new Set(['ui.event.needGold', 'ui.event.needFood', 'ui.colony.n
  * doesn't count toward `sites`.
  */
 export function colonyMove(state: GameState, rules: GameRules, country: string): Command | null {
-  const sites = profileOf(rules, country).habits.colonizes?.sites
+  const sites = profileOf(state, rules, country).habits.colonizes?.sites
   const here = state.countries[country]
   if (sites === undefined || !here || !rules.factions.colonization) return null
   const floor = rules.ai.reserveMonths * expensesOf(state, country)

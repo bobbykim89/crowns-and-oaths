@@ -91,7 +91,7 @@ export function requiredRatio(
   country: string,
   target: string,
 ): Fixed {
-  const ratio = profileOf(rules, country).ratio
+  const ratio = profileOf(state, rules, country).ratio
   return busy(state, target) ? mulWide(ratio, rules.ai.busyRatio) : ratio
 }
 

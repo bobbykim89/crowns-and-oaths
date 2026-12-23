@@ -31,7 +31,7 @@ import {
   ownedBy,
   PIRATES,
   pirateWaters,
-  profileOf,
+  baseProfileOf,
   relationOf,
   shipOf,
   suppressors,
@@ -234,12 +234,12 @@ function run(seed: number, years: number): Run {
   const meterDanger = new Map<string, number>()
   const meterActed = new Set<string>()
   const steers = (country: string, decision: string) => {
-    const meter = profileOf(rules, country).meter?.id
+    const meter = baseProfileOf(rules, country).meter?.id
     const d = rules.decisions.find((x) => x.id === decision)
     return d?.effects.some((e) => e.kind === 'meter' && e.meter === meter) ?? false
   }
   const metered = rules.countries.filter((c) => {
-    const profile = profileOf(rules, c)
+    const profile = baseProfileOf(rules, c)
     if (!profile.meter) return false
     if (profile.habits.suppression) return true
     return rules.decisions.some((d) => whoMatches(rules, d.who, c) && steers(c, d.id))
@@ -403,7 +403,7 @@ function run(seed: number, years: number): Run {
       for (const country of new Set(fleets.filter((f) => !f.docked).map((f) => f.country)))
         fleetsOut.set(country, [...(fleetsOut.get(country) ?? []), state.day])
       for (const country of metered) {
-        const meter = profileOf(rules, country).meter!.id
+        const meter = baseProfileOf(rules, country).meter!.id
         if (ownedBy(state, rules, country).length === 0) continue
         if (lowestMeterValue(state, rules, country, meter) === null) continue
         meterMonths.set(country, (meterMonths.get(country) ?? 0) + 1)

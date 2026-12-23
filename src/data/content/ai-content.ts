@@ -1,5 +1,14 @@
 import { fixed, percent } from '../../sim/fixed'
-import type { AiProfile, AiRules, AiWeights, MeterTarget, Temperament } from '../../sim/ai-rules'
+import type {
+  AiProfile,
+  AiRules,
+  AiStage,
+  AiWeights,
+  MeterTarget,
+  StageCondition,
+  Temperament,
+} from '../../sim/ai-rules'
+import { toCondition } from './event-content'
 import type { WorldRules } from '../../sim/world-log'
 import type { AiFile } from './ai-schemas'
 
@@ -35,6 +44,7 @@ export function toAiRules(file: AiFile): AiRules {
       habits: toHabits(p.habits),
       weights: toWeights({ ...file.choices.weights, ...p.weights }),
       meter: p.meter ? toMeterTarget(p.meter) : null,
+      stages: p.stages.map(toStage),
     })),
     countries: file.countries,
     armyEveryDays: file.armyEveryDays,
@@ -122,6 +132,47 @@ function toTemperament(
   }
 }
 
+type StageFile = ProfileFile['stages'][number]
+
+function toStageCondition(c: StageFile['next'][number]['when'][number]): StageCondition {
+  switch (c.kind) {
+    case 'of':
+      return { kind: 'of', country: c.country, conditions: c.conditions.map(toCondition) }
+    case 'goldMonths':
+    case 'lostWar':
+      return { kind: c.kind, months: c.months }
+    case 'federationAtWar':
+      return { kind: 'federationAtWar', is: c.is }
+    case 'ownsHomeRegion':
+      return { kind: 'ownsHomeRegion' }
+    default:
+      return toCondition(c)
+  }
+}
+
+function toStage(st: StageFile): AiStage {
+  const w = st.weights
+  return {
+    id: st.id,
+    ...(st.friends && { friends: st.friends }),
+    ...(st.rivals && { rivals: st.rivals }),
+    ...(st.attacks && { attacks: st.attacks }),
+    ...(st.ratio !== undefined && { ratio: fixed(st.ratio) }),
+    ...(w && {
+      weights: Object.fromEntries(
+        Object.entries(w).map(([k, v]) => [k, fixed(v)]),
+      ) as Partial<AiWeights>,
+    }),
+    claims: st.claims,
+    targets: {
+      only: st.targets.only ?? null,
+      busyOnly: st.targets.busyOnly,
+      first: st.targets.first,
+    },
+    next: st.next.map((e) => ({ to: e.to, months: e.months, when: e.when.map(toStageCondition) })),
+  }
+}
+
 function toHabits(h: ProfileFile['habits']): AiProfile['habits'] {
   return {
     ...(h.raids && { raids: { months: h.raids.months } }),
@@ -186,6 +237,25 @@ export function checkAi(
           report(AI_FILE, field, `unknown decision "${d.id}"`)
         }
       }
+    })
+    const stageIds = new Set(p.stages.map((st) => st.id))
+    p.stages.forEach((st, j) => {
+      const names = [
+        ...(st.friends ?? []),
+        ...(st.rivals ?? []),
+        ...(st.targets.only ?? []),
+        ...st.targets.first,
+      ]
+      for (const name of names) {
+        if (!countries.has(name) && !factions.has(name)) {
+          report(AI_FILE, `profiles.${i}.stages.${j}`, `unknown country or faction "${name}"`)
+        }
+      }
+      st.next.forEach((e, k) => {
+        if (!stageIds.has(e.to)) {
+          report(AI_FILE, `profiles.${i}.stages.${j}.next.${k}.to`, `unknown stage "${e.to}"`)
+        }
+      })
     })
     if (p.meter && !known.meters.get(p.id)?.has(p.meter.id)) {
       const message = `"${p.id}" is no faction with the meter "${p.meter.id}"`
