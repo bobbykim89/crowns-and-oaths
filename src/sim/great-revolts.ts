@@ -1,3 +1,4 @@
+import { withUpkeepStock } from './equipment'
 import { relationOf, withRelationChange } from './diplomacy'
 import { recordColonyLost, recordGreatRevolt } from './records'
 import {
@@ -342,6 +343,8 @@ export function wake(
     delete joined.rose
     s = { ...s, military: { ...s.military, armies: { ...s.military.armies, [army.id]: joined } } }
   }
+  // Months of the equipment upkeep of the armies it wakes with, as a country starts with.
+  s = withUpkeepStock(s, rules, country)
   const here = s.countries[country]
   if (here && (here.capital === null || s.provinces[here.capital]?.owner !== country)) {
     const capital = newCapital(s, rules, country)

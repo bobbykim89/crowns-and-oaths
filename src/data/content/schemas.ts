@@ -267,6 +267,8 @@ export const economySchema = z.strictObject({
     goods: amount,
     minerals: amount,
     equipment: amount,
+    /** Months of its armies' equipment upkeep a country starts, or wakes, with, beside `equipment`. */
+    equipmentUpkeepMonths: whole.min(0),
     foodDays: whole.min(0),
   }),
 })

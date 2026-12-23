@@ -153,7 +153,14 @@ export const TEST_ECONOMY = {
   minerals: { perInfrastructure: 1 },
   goods: { perInfrastructure: 1 },
   population: { growthPercent: 1, surplusBonusPercent: 0.5, moveAwayPercent: 2, deathsPercent: 2 },
-  start: { gold: 100, goods: 100, minerals: 0, equipment: 0, foodDays: 90 },
+  start: {
+    gold: 100,
+    goods: 100,
+    minerals: 0,
+    equipment: 0,
+    equipmentUpkeepMonths: 0,
+    foodDays: 90,
+  },
 }
 
 export const TEST_BUILDINGS = {

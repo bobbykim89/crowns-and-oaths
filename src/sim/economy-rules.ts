@@ -49,7 +49,15 @@ export interface EconomyRules {
   goods: { perInfrastructure: Fixed }
   /** Yearly rates. */
   population: { growth: Fixed; surplusBonus: Fixed; moveAway: Fixed; deaths: Fixed }
-  start: { gold: Fixed; goods: Fixed; minerals: Fixed; equipment: Fixed; foodDays: number }
+  /** `equipmentUpkeepMonths`: months of its armies' equipment upkeep a country starts, or wakes, with. */
+  start: {
+    gold: Fixed
+    goods: Fixed
+    minerals: Fixed
+    equipment: Fixed
+    equipmentUpkeepMonths: number
+    foodDays: number
+  }
   /**
    * Classes: nobles are `noblesShare` of the free people; each class pays `tax[class]` gold a month for every
    * `perPopulation` people; each building fills `hiring[job]` of its jobs a month.

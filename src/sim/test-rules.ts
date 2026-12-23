@@ -516,7 +516,14 @@ export function testRules(): GameRules {
         moveAway: percent(2),
         deaths: percent(2),
       },
-      start: { gold: fixed(100), goods: fixed(100), minerals: 0, equipment: 0, foodDays: 90 },
+      start: {
+        gold: fixed(100),
+        goods: fixed(100),
+        minerals: 0,
+        equipment: 0,
+        equipmentUpkeepMonths: 0,
+        foodDays: 90,
+      },
       classes: {
         noblesShare: percent(3),
         perPopulation: 1000,

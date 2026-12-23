@@ -229,6 +229,20 @@ test('wake hands provinces to a country and sets its relation with the old owner
   expect(relationOf(s, 'north', 'rebelland')).toBe(fixed(20))
 })
 
+test('a woken country gets equipmentUpkeepMonths of the upkeep of the armies it wakes with', () => {
+  const rules = { ...revoltRules() }
+  const months = 24
+  const r: GameRules = {
+    ...rules,
+    economy: { ...rules.economy, start: { ...rules.economy.start, equipmentUpkeepMonths: months } },
+  }
+  const s = addArmy(start(r), r, 'army-9', REBELS, 'e', ['knight', 'knight', 'levy'])
+  const before = s.countries.rebelland!.stock.equipment
+  const woken = wake(s, r, 'rebelland', ['e'], 'north')
+  expect(woken.military.armies['army-9']!.country).toBe('rebelland')
+  expect(woken.countries.rebelland!.stock.equipment).toBe(before + fixed(30) * months)
+})
+
 test("a great revolt's provinces stay risen on the 1st, whatever their stability", () => {
   const rules = revoltRules()
   const s = startGreatRevolt(start(rules), rules, 'north', 'uprising', ['b'])

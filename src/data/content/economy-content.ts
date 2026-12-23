@@ -97,6 +97,7 @@ export function toEconomyRules(file: EconomyFile): EconomyRules {
       goods: fixed(file.start.goods),
       minerals: fixed(file.start.minerals),
       equipment: fixed(file.start.equipment),
+      equipmentUpkeepMonths: file.start.equipmentUpkeepMonths,
       foodDays: file.start.foodDays,
     },
   }

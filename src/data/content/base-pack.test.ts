@@ -22,6 +22,7 @@ import {
   landingPath,
   nearestFriendlyPort,
   newGame,
+  equipmentUpkeepOf,
   pairKey,
   percent,
   coalMetShare,
@@ -4105,4 +4106,15 @@ test("equipment upkeep is each class's recruit equipment, with the special marku
   expect(unitOf(rules, 'rangers').equipmentUpkeepPerMonth).toBe(0)
   // Battle Engines: heavy cavalry's 25, +20% as a special unit.
   expect(unitOf(rules, 'battle_engines').equipmentUpkeepPerMonth).toBe(fixed(30))
+})
+
+test("Aidmir, Muberk and Leon start with two years of their armies' equipment upkeep", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, null)
+  for (const id of ['aidmir', 'muberk', 'leon']) {
+    const upkeep = equipmentUpkeepOf(g, rules, id)
+    expect(upkeep, id).toBeGreaterThan(0)
+    expect(g.countries[id]!.stock.equipment, id).toBe(rules.economy.start.equipment + upkeep * 24)
+  }
+  expect(g.countries.seirone!.stock.equipment).toBe(rules.economy.start.equipment)
 })
