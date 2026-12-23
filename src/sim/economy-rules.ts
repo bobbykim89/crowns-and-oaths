@@ -89,6 +89,8 @@ export interface BuildingEffects {
   /** Research points it gives its country a day. */
   researchPerDay: Fixed
   workshop: { mineralsPerDay: Fixed; goodsPerDay: Fixed; equipmentPerDay: Fixed } | null
+  /** An artisan guild's minerals a day, for these luxuries on top of its own. */
+  guild: { mineralsPerDay: Fixed; luxuriesPerDay: Fixed } | null
   /** Merchants it gives its country. */
   merchants: number
   /** Added to its country's tariff bonus and to its routes' growth, as ratios: +20% is 200_000. */

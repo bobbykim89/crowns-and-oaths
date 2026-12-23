@@ -18,6 +18,7 @@ const effects = {
   localStability: 0,
   researchPerDay: 0,
   workshop: null,
+  guild: null,
   merchants: 0,
   tariffBonus: 0,
   growthBonus: 0,

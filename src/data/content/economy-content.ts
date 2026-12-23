@@ -143,6 +143,12 @@ function toPartialEffects(file: EffectsFile): Partial<BuildingEffects> {
   if (file.marketSharePercent !== undefined) out.marketShare = percent(file.marketSharePercent)
   if (file.plagueCutPercent !== undefined) out.plagueCut = percent(file.plagueCutPercent)
   if (file.growthPercentPerYear !== undefined) out.growth = percent(file.growthPercentPerYear)
+  if (file.guild !== undefined) {
+    out.guild = {
+      mineralsPerDay: fixed(file.guild.mineralsPerDay),
+      luxuriesPerDay: fixed(file.guild.luxuriesPerDay),
+    }
+  }
   if (file.workshop !== undefined) {
     out.workshop = {
       mineralsPerDay: fixed(file.workshop.mineralsPerDay),
@@ -165,6 +171,7 @@ const NO_EFFECTS: BuildingEffects = {
   localStability: 0,
   researchPerDay: 0,
   workshop: null,
+  guild: null,
   merchants: 0,
   tariffBonus: 0,
   growthBonus: 0,

@@ -93,7 +93,8 @@ export interface Ledger {
     colonies: Fixed
   }
   /** Pirates: lost with cargo ships pirates sank (≤ 0), in each stock a route sells. */
-  minerals: { mined: Fixed; workshops: Fixed; trade: Fixed; pirates: Fixed }
+  /** Guilds: what artisan guilds turned into luxuries (≤ 0). */
+  minerals: { mined: Fixed; workshops: Fixed; guilds: Fixed; trade: Fixed; pirates: Fixed }
   /** Burned is what the country's regiments burned (≤ 0). */
   coal: { mined: Fixed; trade: Fixed; pirates: Fixed; burned: Fixed }
   /** The coal the country's regiments wanted this month (≥ 0): with burned, its met share. Not a stock. */
@@ -247,7 +248,7 @@ export function emptyLedger(): Ledger {
       pirates: 0,
       colonies: 0,
     },
-    minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
+    minerals: { mined: 0, workshops: 0, guilds: 0, trade: 0, pirates: 0 },
     coal: { mined: 0, trade: 0, pirates: 0, burned: 0 },
     coalWanted: 0,
     goods: {
@@ -523,6 +524,8 @@ export interface CountryState {
   lastMonth: Ledger | null
   /** The share of workshop demand met on the last day; ONE at the start. */
   workshopShare: Fixed
+  /** The share of artisan guilds' mineral demand met on the last day, after the workshops'; ONE at the start. */
+  guildShare: Fixed
   /** National stability in points, 0-100. */
   stability: Fixed
   /** The tax level's ID. */
@@ -666,6 +669,7 @@ export function startingCountries(
         month: emptyLedger(),
         lastMonth: null,
         workshopShare: ONE,
+        guildShare: ONE,
         stability: rules.government.stability.base,
         taxLevel: rules.government.startTaxLevel,
         lastStability: null,

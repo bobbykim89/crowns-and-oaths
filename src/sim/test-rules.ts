@@ -54,6 +54,7 @@ const NONE: BuildingEffects = {
   localStability: 0,
   researchPerDay: 0,
   workshop: null,
+  guild: null,
   merchants: 0,
   tariffBonus: 0,
   growthBonus: 0,
@@ -143,7 +144,14 @@ export const TEST_BUILDINGS: readonly BuildingRules[] = [
     },
     cost: [80, 60, 180],
   }),
-  building('artisan_guild', { effects: { luxuriesPerDay: fixed(5) }, cost: [100, 60, 240] }),
+  building('artisan_guild', {
+    stackable: true,
+    effects: {
+      luxuriesPerDay: fixed(5),
+      guild: { mineralsPerDay: fixed(5), luxuriesPerDay: fixed(5) },
+    },
+    cost: [100, 60, 240],
+  }),
   building('university', {
     effects: { researchPerDay: fixed(5) },
     cost: [150, 75, 365],

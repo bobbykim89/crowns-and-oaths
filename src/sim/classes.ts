@@ -92,6 +92,10 @@ export function staffedEffects(effects: BuildingEffects, staffing: Fixed): Build
       goodsPerDay: s(effects.workshop.goodsPerDay),
       equipmentPerDay: s(effects.workshop.equipmentPerDay),
     },
+    guild: effects.guild && {
+      mineralsPerDay: s(effects.guild.mineralsPerDay),
+      luxuriesPerDay: s(effects.guild.luxuriesPerDay),
+    },
     // Rounded up: a port that loses a few workers keeps its merchant, and its routes stay open.
     merchants: Math.ceil((effects.merchants * Math.max(0, staffing)) / ONE),
     tariffBonus: s(effects.tariffBonus),

@@ -64,7 +64,8 @@
     {
       "id": "artisan_guild",
       "jobs": { "middle": 4000 },
-      "effects": { "luxuriesPerDay": 5 },
+      "stackable": true,
+      "effects": { "luxuriesPerDay": 5, "guild": { "mineralsPerDay": 5, "luxuriesPerDay": 5 } },
       "cost": { "gold": 100, "goods": 60, "days": 240 }
     },
     {
