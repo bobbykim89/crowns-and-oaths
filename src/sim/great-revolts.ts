@@ -14,7 +14,7 @@ import { freeArmyNumber, inBattle, maxMorale, REBELS, type Army } from './milita
 import { monthsToDays } from './modifiers'
 import { cedeProvince, newCapital } from './ownership'
 import { raiseRebels } from './rebels'
-import { foundDynasty, notify, type Notice } from './succession'
+import { foundDynasty, noteClaim, notify, type Notice } from './succession'
 import { withLog, withNews } from './world-log'
 
 // Great revolts: several of the player's provinces rising together under one cause. Beaten, it ends;
@@ -354,5 +354,5 @@ export function wake(
     ...s.war.claims.filter((c) => !(c.country === from && c.on === country)),
     { country: from, on: country, until },
   ]
-  return { ...s, war: { ...s.war, claims } }
+  return noteClaim({ ...s, war: { ...s.war, claims } }, from, country, 'gained')
 }

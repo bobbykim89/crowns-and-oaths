@@ -175,3 +175,35 @@ test('the player’s country never changes stage', () => {
   for (let i = 0; i < 120; i++) s = aiDay({ ...s, day: s.day + 1 }, r)
   expect(stageOf(s, r, 'south')!.id).toBe('calm')
 })
+
+// Phase 18g: an AI entering a stage whose claims cover the player's land makes the claim-on-us card.
+const claiming = (calmClaims: readonly string[]) =>
+  aiWith([
+    testProfile('southern', {
+      stages: [
+        stage('calm', {
+          claims: calmClaims,
+          next: [
+            { to: 'bold', months: 1, when: [{ kind: 'stabilityAtLeast', points: fixed(50) }] },
+          ],
+        }),
+        stage('bold', { claims: ['west'] }),
+      ],
+    }),
+  ])
+
+test("an AI entering a stage whose claims cover the player's land makes the claim-on-us card", () => {
+  const rules = claiming([])
+  const s = stageStep(setStability(newGame(rules, 1, 'north'), 'south', fixed(80)), rules, 'south')
+  expect(stageOf(s, rules, 'south')!.id).toBe('bold')
+  expect(s.countries.north!.headlines).toEqual([
+    { day: s.day, kind: 'claimOnUs', country: 'south' },
+  ])
+})
+
+test('an AI already holding an old claim on the player makes none', () => {
+  const rules = claiming(['west'])
+  const s = stageStep(setStability(newGame(rules, 1, 'north'), 'south', fixed(80)), rules, 'south')
+  expect(stageOf(s, rules, 'south')!.id).toBe('bold')
+  expect(s.countries.north!.headlines).toEqual([])
+})

@@ -1163,6 +1163,12 @@ test('diplomacy has the spec values', () => {
   expect(diplomacy.driftPerMonth).toBe(fixed(1))
   expect(diplomacy.action).toEqual({ powerPerDay: fixed(0.5), pointsPerDay: fixed(0.25) })
   expect(diplomacy.embassyDiscount).toBe(percent(25))
+  expect(diplomacy.insult).toEqual({
+    cost: fixed(20),
+    points: fixed(20),
+    blockMonths: 6,
+    againMonths: 12,
+  })
   const t = diplomacy.treaties
   expect(
     TREATY_KINDS.map((k) => [

@@ -64,6 +64,7 @@ const stateSchema = z
     countries: z.record(z.string(), z.object({}).passthrough()),
     records: z.record(z.string(), z.unknown()),
     campaign: z.object({}).passthrough(),
+    diplomacy: z.object({}).passthrough(),
   })
   .passthrough()
 
@@ -135,13 +136,18 @@ export function decodeSave(
  * build (they all stamp "test"), so this is what keeps a play-test's saves playing across phases.
  */
 function withFieldsAdded(game: GameState): GameState {
+  let g = game
   // Phase 18a gave every country its headlines (provinces taken); a day that takes one fails without them.
-  if (Object.values(game.countries).every((c) => Array.isArray(c.headlines))) return game
-  const countries = Object.fromEntries(
-    Object.entries(game.countries).map(([id, c]) => [
-      id,
-      Array.isArray(c.headlines) ? c : { ...c, headlines: [] },
-    ]),
-  )
-  return { ...game, countries }
+  if (!Object.values(g.countries).every((c) => Array.isArray(c.headlines))) {
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        Array.isArray(c.headlines) ? c : { ...c, headlines: [] },
+      ]),
+    )
+    g = { ...g, countries }
+  }
+  // Phase 18g added insults.
+  if (!Array.isArray(g.diplomacy.insults)) g = { ...g, diplomacy: { ...g.diplomacy, insults: [] } }
+  return g
 }

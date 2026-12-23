@@ -245,3 +245,23 @@ test('a peace wipes justified claims but not old claims', () => {
   expect(after.war.claims.some((c) => c.country === 'south')).toBe(false)
   expect(hasClaim(after, rules, 'south', 'north')).toBe(true)
 })
+
+// Phase 18g: the player hears of claims by card.
+const headlinesOf = (s: GameState, c = 'north') => s.countries[c]!.headlines
+
+test("the player's finished justification makes the justified card", () => {
+  const done = warDay(justifying(withPower(start(), 'north', 10), 1), rules)
+  expect(headlinesOf(done)).toEqual([{ day: done.day, kind: 'claimJustified', country: 'south' }])
+})
+
+test("an AI's finished justification on the player makes the claim-on-us card; one between AI countries none", () => {
+  const s = withPower(start(), 'south', 10)
+  const onUs = {
+    ...s,
+    war: { ...s.war, justifying: [{ country: 'south', on: 'north', daysLeft: 1 }] },
+  }
+  const done = warDay(onUs, rules)
+  expect(headlinesOf(done)).toEqual([{ day: done.day, kind: 'claimOnUs', country: 'south' }])
+  const ai = withPower(newGame(rules, 1, null), 'north', 10)
+  expect(warDay(justifying(ai, 1), rules).countries.north!.headlines).toEqual([])
+})

@@ -198,7 +198,7 @@ test('two sieges won on one day add two headlines, and only the newest 20 are ke
   const kept = after.countries.north!.headlines
   expect(kept).toHaveLength(20)
   expect(kept[0]!.day).toBe(1)
-  expect(kept.slice(-2).map((h) => [h.kind, h.province])).toEqual([
+  expect(kept.slice(-2).map((h) => [h.kind, 'province' in h ? h.province : null])).toEqual([
     ['lost', 'b'],
     ['took', 'c'],
   ])

@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../tests/support/base-content'
+import { formatGameDate } from '../data/localization'
 import {
+  fromDayNumber,
   newGame,
   notify,
   touchesPlayer,
@@ -105,11 +107,34 @@ test('new headlines become cards beside world news, newest first', () => {
 test("a headline's line names the taker: we, an ally or the enemy", () => {
   const province = text.t('province.koskenmaa.name')
   const aidmir = text.t('country.aidmir.name')
-  const line = (kind: Headline['kind'], by: string) =>
-    headlineLine(g, text, { day: g.day, kind, province: 'koskenmaa', by })
+  const line = (kind: 'took' | 'retook' | 'lost', by: string) =>
+    headlineLine(g, rules, text, { day: g.day, kind, province: 'koskenmaa', by })
   expect(line('took', player)).toBe(`We took ${province}`)
   expect(line('retook', player)).toBe(`We retook ${province}`)
   expect(line('took', 'aidmir')).toBe(`${aidmir} took ${province}`)
   expect(line('retook', 'aidmir')).toBe(`${aidmir} retook ${province}`)
   expect(line('lost', 'aidmir')).toBe(`${province} was taken by ${aidmir}`)
+})
+
+test("a country headline's line names the country", () => {
+  const aidmir = text.t('country.aidmir.name')
+  const line = (h: Headline) => headlineLine(g, rules, text, h)
+  const day = g.day
+  expect(line({ day, kind: 'claimJustified', country: 'aidmir' })).toBe(
+    `Our claim on ${aidmir} is justified`,
+  )
+  expect(line({ day, kind: 'claimGained', country: 'aidmir' })).toBe(
+    `We gained a claim on ${aidmir}`,
+  )
+  expect(line({ day, kind: 'justifyingOnUs', country: 'aidmir' })).toBe(
+    `${aidmir} is justifying a claim on us`,
+  )
+  expect(line({ day, kind: 'claimOnUs', country: 'aidmir' })).toBe(
+    `${aidmir} now has a claim on us`,
+  )
+  const until = day + 180
+  const date = formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, until))
+  expect(line({ day, kind: 'insulted', country: 'aidmir', until })).toBe(
+    `${aidmir} insulted us: we can't improve relations until ${date}`,
+  )
 })

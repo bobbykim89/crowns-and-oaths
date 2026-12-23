@@ -350,3 +350,11 @@ test('a great revolt counts as faced when it rises and survived when beaten, not
   const away = greatRevoltDay({ ...risen, day: risen.day + monthsToDays(rules, 6) }, rules)
   expect(away.records.north!.greatRevolts).toEqual({ faced: 1, survived: 0 })
 })
+
+test('the player whose land a revolt took gains a claim card on the country it woke', () => {
+  const rules = revoltRules()
+  const s = wake(start(rules), rules, 'rebelland', ['e'], 'north')
+  expect(s.countries.north!.headlines).toEqual([
+    { day: s.day, kind: 'claimGained', country: 'rebelland' },
+  ])
+})

@@ -29,6 +29,18 @@ export const diplomacySchema = z.strictObject({
   }),
   driftPerMonth: points,
   relationAction: z.strictObject({ powerPerDay: points, pointsPerDay: points }),
+  // The wait between insults is at least the block, so no one is kept blocked for good.
+  insult: z
+    .strictObject({
+      cost: points,
+      points: points,
+      blockMonths: z.number().int().min(1),
+      againMonths: z.number().int().min(1),
+    })
+    .refine((i) => i.againMonths >= i.blockMonths, {
+      message: 'againMonths must be at least blockMonths',
+      path: ['againMonths'],
+    }),
   embassyDiscountPercent: percent,
   treaties: z.strictObject({
     embassy: treaty,

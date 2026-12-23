@@ -2,6 +2,7 @@
   "power": { "cap": 100, "start": 50, "perDay": 0.5, "embassyPercent": 5 },
   "driftPerMonth": 1,
   "relationAction": { "powerPerDay": 0.5, "pointsPerDay": 0.25 },
+  "insult": { "cost": 20, "points": 20, "blockMonths": 6, "againMonths": 12 },
   "embassyDiscountPercent": 25,
   "treaties": {
     "embassy": { "cost": 30, "threshold": 50 },

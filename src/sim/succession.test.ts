@@ -6,7 +6,7 @@ import { fixed, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { stabilityTarget } from './stability'
-import { crown, leaveFamily, notify, snapshot } from './succession'
+import { crown, headline, leaveFamily, notify, snapshot } from './succession'
 import { editDynasty, testRules, withRules } from './test-rules'
 
 const rules = testRules()
@@ -212,4 +212,14 @@ test('notices never share an instance, even after one is dismissed', () => {
   }
   const instances = notify(dismissed, birth).countries.north!.pending.map((p) => p.instance)
   expect(new Set(instances).size).toBe(2)
+})
+
+test('headline keeps a country headline', () => {
+  const state = newGame(testRules(), 1, 'north')
+  const after = headline(state, { kind: 'claimOnUs', country: 'south' })
+  expect(after.countries.north!.headlines.at(-1)).toEqual({
+    day: state.day,
+    kind: 'claimOnUs',
+    country: 'south',
+  })
 })

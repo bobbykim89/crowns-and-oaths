@@ -1160,6 +1160,7 @@ export function App({
                   if (stateRef.current.openPanel !== 'worldLog') handleAction('panel.worldLog')
                 }}
                 onShowProvince={showProvince}
+                onShowCountry={openDiplomacyOn}
               />
             </main>
             <BottomBar state={state} regionalMeter={regionalMeter} onAction={handleAction} />

@@ -5,6 +5,7 @@ import type { Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import type { Commander } from './military'
 import { addModifier, monthsToDays } from './modifiers'
+import { noteClaim } from './succession'
 import { withCalm } from './war-points'
 
 // War: the claims countries hold and justify, the wars running (any number, between any countries, two
@@ -261,6 +262,7 @@ export function warDay(state: GameState, rules: GameRules): GameState {
   const truces = state.war.truces.filter((t) => t.until > state.day)
   let countries = state.countries
   const justifying: Justification[] = []
+  const justified: Justification[] = []
   for (const j of state.war.justifying) {
     const here = countries[j.country]
     if (!here || here.diplomaticPower < rule.powerPerDay) {
@@ -274,6 +276,7 @@ export function warDay(state: GameState, rules: GameRules): GameState {
     if (j.daysLeft <= 1) {
       const until = state.day + monthsToDays(rules, rule.years * 12)
       claims = [...claims, { country: j.country, on: j.on, until }]
+      justified.push(j)
     } else {
       justifying.push({ ...j, daysLeft: j.daysLeft - 1 })
     }
@@ -284,9 +287,10 @@ export function warDay(state: GameState, rules: GameRules): GameState {
     countries !== state.countries ||
     justifying.length !== state.war.justifying.length ||
     justifying.some((j, i) => j !== state.war.justifying[i])
-  const s = changed
+  let s = changed
     ? { ...state, countries, war: { ...state.war, claims, justifying, truces } }
     : state
+  for (const j of justified) s = noteClaim(s, j.country, j.on, 'justified')
   return withCalm(s, rules)
 }
 

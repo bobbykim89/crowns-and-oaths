@@ -4,7 +4,8 @@ import { conditionHolds } from './event-effects'
 import type { GameRules, GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { ownedBy } from './ownership'
-import { inAnyWar } from './war'
+import { headline } from './succession'
+import { inAnyWar, oldClaim } from './war'
 import { withNews } from './world-log'
 
 // The AI's stages: at each monthly think, every exit of a country's stage counts the thinks running its
@@ -87,5 +88,13 @@ export function stageStep(state: GameState, rules: GameRules, country: string): 
   }
   const profile = baseProfileOf(rules, country).id
   const entry = { kind: 'stageChanged', country, profile, from: stage.id, to } as const
-  return withNews(moved, rules, entry, [country])
+  const player = state.player
+  // The new stage's claims may cover the player's land: the player hears of a claim it didn't hold before.
+  const claimsUs =
+    player !== null &&
+    player !== country &&
+    !oldClaim(state, rules, country, player) &&
+    oldClaim(moved, rules, country, player)
+  const told = claimsUs ? headline(moved, { kind: 'claimOnUs', country }) : moved
+  return withNews(told, rules, entry, [country])
 }

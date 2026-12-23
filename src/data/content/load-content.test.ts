@@ -2719,3 +2719,12 @@ test('the test pack gives south its heritage; a region-limited heritage loads', 
   })
   expect(content.rules.heritage.of['north']).toBeUndefined()
 })
+
+test("an insult's wait shorter than its block is reported", () => {
+  const diplomacy = JSON.parse(testPack()['common/diplomacy.json'] as string)
+  diplomacy.insult.againMonths = 3
+  const pack = testPack({ 'common/diplomacy.json': JSON.stringify(diplomacy) })
+  expect(problems(loadContent(pack))).toContain(
+    'common/diplomacy.json: insult.againMonths: againMonths must be at least blockMonths',
+  )
+})

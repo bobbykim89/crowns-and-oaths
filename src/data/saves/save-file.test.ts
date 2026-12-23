@@ -118,3 +118,25 @@ test('a save from before headlines (Phase 18a) loads with none, and the next tak
   const taken = headline(loaded.game, { kind: 'took', province: 'koskenmaa', by: 'seirone' })
   expect(taken.countries.seirone!.headlines).toHaveLength(1)
 })
+
+test('a save from before insults (Phase 18g) loads with none, and a day runs', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const diplomacy: Partial<GameState['diplomacy']> = { ...game.diplomacy }
+  delete diplomacy.insults
+  const header = newSaveHeader(game, stamp, 'manual', 'An 18f save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, diplomacy }), stamp)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  expect(loaded.game.diplomacy.insults).toEqual([])
+  expect(advanceDay(loaded.game, rules).day).toBe(game.day + 1)
+})
+
+test('a save state with no diplomacy is reported as damaged, not thrown', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const broken: Partial<GameState> = { ...game }
+  delete broken.diplomacy
+  const header = newSaveHeader(game, stamp, 'manual', 'A broken save', 1_000)
+  expect(decodeSave(header, JSON.stringify(broken), stamp)).toEqual({
+    ok: false,
+    refusal: { kind: 'damaged' },
+  })
+})

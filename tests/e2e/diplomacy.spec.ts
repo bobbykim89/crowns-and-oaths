@@ -28,6 +28,18 @@ test('the Diplomacy panel lists the neighbours and opens an embassy', async () =
   await expect(page.getByTestId('stat-diplomacy')).toHaveText('Diplomacy 20/100')
 })
 
+test('insulting a country drops the relationship by 20', async () => {
+  await page.keyboard.press('f')
+  await page.getByTestId('diplomacy-row-leon').click()
+  await expect(page.getByTestId('diplomacy-relation')).toContainText('Relationship 70')
+  await page.getByTestId('diplomacy-insult').click()
+  await expect(page.getByTestId('diplomacy-relation')).toContainText('Relationship 50')
+  await expect(page.getByTestId('stat-diplomacy')).toHaveText('Diplomacy 30/100')
+  await expect(page.getByTestId('diplomacy-insulted')).toContainText(
+    "Insulted: they can't make up until",
+  )
+})
+
 test('improving a relationship raises it as the days pass', async () => {
   await page.keyboard.press('f')
   await page.getByTestId('diplomacy-row-leon').click()

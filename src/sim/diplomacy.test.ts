@@ -1,10 +1,19 @@
 import { expect, test } from 'vitest'
 import { daysInYear } from './calendar'
 import { applyCommand, type Command } from './commands'
-import { hasTreaty, isFederation, powerGain, relationOf, withRelationChange } from './diplomacy'
+import {
+  hasTreaty,
+  improveBlockedUntil,
+  insultAgainOn,
+  isFederation,
+  powerGain,
+  relationOf,
+  withRelationChange,
+} from './diplomacy'
 import { diplomacyDay } from './diplomacy-day'
 import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
+import { monthsToDays } from './modifiers'
 import {
   withWar,
   withRelation,
@@ -220,4 +229,101 @@ test("relationships between enemies don't drift during the war", () => {
   expect(relationOf(diplomacyDay(onNextFirst(s), rules), 'north', 'south')).toBeGreaterThan(0)
   const war = withWar(s, ['north'], ['south'])
   expect(relationOf(diplomacyDay(onNextFirst(war), rules), 'north', 'south')).toBe(0)
+})
+
+// Insults: 20 power for -20 at once; the insulted can't improve with the insulter for 6 months, and the
+// insulter waits 12 months to insult them again.
+const insult = (target = 'south'): Command => ({ type: 'insult', target })
+const as = (state: GameState, country: string, command: Command) => {
+  const result = applyCommand(state, rules, country, command)
+  if (!result.ok) throw new Error(result.refusal.reason)
+  return result.state
+}
+const refusalOf = (state: GameState, country: string, command: Command) => {
+  const result = applyCommand(state, rules, country, command)
+  return result.ok ? null : result.refusal
+}
+const later = (state: GameState, days: number): GameState => ({ ...state, day: state.day + days })
+
+test('an insult costs 20 power and drops the relationship by 20, never below 0', () => {
+  const s = act(pious(), insult())
+  expect(relationOf(s, 'north', 'south')).toBe(fixed(30))
+  expect(s.countries.north!.diplomaticPower).toBe(fixed(30))
+  const low = act(withRelationChange(pious(), 'north', 'south', fixed(-38)), insult())
+  expect(relationOf(low, 'north', 'south')).toBe(0)
+})
+
+test("an insult stops the target's improve toward the insulter, and the target can't improve for 6 months", () => {
+  const improving = as(pious(), 'south', {
+    type: 'relationAction',
+    target: 'north',
+    action: 'improve',
+  })
+  const s = act(improving, insult())
+  expect(s.diplomacy.actions).toEqual([])
+  const until = s.day + monthsToDays(rules, 6)
+  expect(improveBlockedUntil(s, rules, 'south', 'north')).toBe(until)
+  const back: Command = { type: 'relationAction', target: 'north', action: 'improve' }
+  expect(refusalOf(s, 'south', back)).toEqual({
+    reason: 'ui.diplomacy.insultedUs',
+    params: { date: String(until) },
+  })
+  expect(refusalOf(later(s, until - s.day - 1), 'south', back)?.reason).toBe(
+    'ui.diplomacy.insultedUs',
+  )
+  expect(refusalOf(later(s, until - s.day), 'south', back)).toBeNull()
+  expect(improveBlockedUntil(later(s, until - s.day), rules, 'south', 'north')).toBeNull()
+  // The insulter may still improve, and the insulted may improve with anyone else.
+  expect(refusalOf(s, 'north', improve)).toBeNull()
+  expect(improveBlockedUntil(s, rules, 'north', 'south')).toBeNull()
+  const east = withEast()
+  const e = act(game(east), insult(), east)
+  const toEast: Command = { type: 'relationAction', target: 'east', action: 'improve' }
+  expect(applyCommand(e, east, 'south', toEast).ok).toBe(true)
+})
+
+test('insulting the same country again waits 12 months, after the block has ended', () => {
+  const s = act(withPower(pious(), 'north', 100), insult())
+  const again = s.day + monthsToDays(rules, 12)
+  expect(insultAgainOn(s, rules, 'north', 'south')).toBe(again)
+  const seven = later(s, monthsToDays(rules, 7))
+  expect(refusalOf(seven, 'north', insult())).toEqual({
+    reason: 'ui.diplomacy.insultedRecently',
+    params: { date: String(again) },
+  })
+  expect(refusalOf(later(s, again - s.day), 'north', insult())).toBeNull()
+  // Another target is free.
+  expect(insultAgainOn(s, rules, 'south', 'north')).toBeNull()
+})
+
+test('an insult is refused at war, at 0, and without the power', () => {
+  expect(refusalOf(withWar(pious(), ['north'], ['south']), 'north', insult())?.reason).toBe(
+    'ui.diplomacy.atWar',
+  )
+  const zero = withRelationChange(pious(), 'north', 'south', fixed(-50))
+  expect(refusalOf(zero, 'north', insult())?.reason).toBe('ui.diplomacy.atLimit')
+  expect(refusalOf(withPower(pious(), 'north', 19), 'north', insult())?.reason).toBe(
+    'ui.diplomacy.notEnoughPower',
+  )
+  expect(refusalOf(pious(), 'north', insult('north'))?.reason).toBe('ui.diplomacy.self')
+})
+
+test('insulting the player gives them the insulted headline', () => {
+  const s = as(pious(), 'south', insult('north'))
+  expect(s.countries.north!.headlines.at(-1)).toEqual({
+    day: s.day,
+    kind: 'insulted',
+    country: 'south',
+    until: s.day + monthsToDays(rules, 6),
+  })
+  expect(act(pious(), insult()).countries.north!.headlines).toEqual([])
+})
+
+test('insults whose wait has passed are dropped on the 1st', () => {
+  const s = act(pious(), insult())
+  expect(s.diplomacy.insults).toEqual([{ from: 'north', to: 'south', day: s.day }])
+  const kept = diplomacyDay(onNextFirst(later(s, monthsToDays(rules, 10))), rules)
+  expect(kept.diplomacy.insults).toHaveLength(1)
+  const gone = diplomacyDay(onNextFirst(later(s, monthsToDays(rules, 12))), rules)
+  expect(gone.diplomacy.insults).toEqual([])
 })

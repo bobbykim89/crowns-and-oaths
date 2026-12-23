@@ -7,6 +7,7 @@ import {
   claimCost,
   fromDayNumber,
   hasClaim,
+  improveBlockedUntil,
   oldClaim,
   monthsToDays,
   warSides,
@@ -77,8 +78,13 @@ export interface DiplomacyDetail {
   drift: string
   /** "Claim until 12 Mar 154", "Justifying: 4 months left", "Old claim: land we held", "Historical claim", or ''. */
   claim: string
-  /** "They hold an old claim on us" while the country holds one on the player, or ''. */
+  /**
+   * The country's claim on the player: "Claim on us until 12 Mar 199", "Justifying a claim on us", "They hold an
+   * old claim on us", or ''.
+   */
   theirClaim: string
+  /** "Insulted: they can't make up until 1 Mar 196" while the player's insult blocks them, or ''. */
+  insulted: string
   /** "Aims: Expanding" and the stage's sentence, for an AI country whose profile has stages; else null. */
   stage: { name: string; description: string } | null
   /** "At war with Aidmir, beside Eccitia", one per war it fights. */
@@ -327,6 +333,16 @@ function detail(
   } else {
     actions.push(relationAction('improve'), relationAction('damage'))
   }
+  const { cost: insultCost, points: insultPoints, blockMonths } = rules.diplomacy.insult
+  actions.push(
+    action(t(UI_TEXT.diplomacyInsult), { type: 'insult', target: country }, 'diplomacy-insult', [
+      t(UI_TEXT.diplomacyCost, { cost: amount(text, insultCost) }),
+      t(UI_TEXT.diplomacyInsultEffect, {
+        points: wholePoints(insultPoints),
+        months: blockMonths,
+      }),
+    ]),
+  )
 
   for (const kind of TREATY_KINDS) {
     if (comesWithFederation(game, player, country, kind)) continue
@@ -401,7 +417,8 @@ function detail(
     country,
     name: styledName(game, text, country),
     claim: claimText(game, rules, player, text, country),
-    theirClaim: oldClaim(game, rules, country, player) ? t(UI_TEXT.diplomacyClaimOldOnUs) : '',
+    theirClaim: theirClaimText(game, rules, player, text, country),
+    insulted: insultedText(game, rules, player, text, country),
     stage: stageText(game, rules, text, country),
     relation: t(UI_TEXT.diplomacyRelation, {
       value: wholePoints(relation),
@@ -471,6 +488,41 @@ function proposalLines(
 }
 
 /** The player's claim on `country`, standing, being justified (paused without power) or historical. */
+const dateText = (text: Text, rules: GameRules, day: number) =>
+  formatGameDate(text, rules.calendar, fromDayNumber(rules.calendar, day))
+
+/** `country`'s claim on the player: a standing one with its date, one being justified, or an old one. */
+function theirClaimText(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+  country: string,
+): string {
+  const { t } = text
+  const standing = game.war.claims.find((c) => c.country === country && c.on === player)
+  if (standing)
+    return t(UI_TEXT.diplomacyClaimOnUsUntil, { date: dateText(text, rules, standing.until) })
+  if (game.war.justifying.some((j) => j.country === country && j.on === player)) {
+    return t(UI_TEXT.diplomacyClaimJustifyingOnUs)
+  }
+  return oldClaim(game, rules, country, player) ? t(UI_TEXT.diplomacyClaimOldOnUs) : ''
+}
+
+/** While the player's insult blocks `country` from improving with it: until when. */
+function insultedText(
+  game: GameState,
+  rules: GameRules,
+  player: string,
+  text: Text,
+  country: string,
+): string {
+  const until = improveBlockedUntil(game, rules, country, player)
+  return until === null
+    ? ''
+    : text.t(UI_TEXT.diplomacyInsultBlocks, { date: dateText(text, rules, until) })
+}
+
 function claimText(
   game: GameState,
   rules: GameRules,

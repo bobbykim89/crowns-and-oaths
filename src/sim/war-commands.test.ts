@@ -237,3 +237,15 @@ test('declaring on the holder of land it held at the start costs no no-claim sta
   expect(result.state.war.wars[0]!.claimed).toBe(true)
   expect(result.state.countries.north!.modifiers.some((m) => m.source === 'warNoClaim')).toBe(false)
 })
+
+test('an AI starting to justify on the player makes the justifying card; the player starting makes none', () => {
+  const s = setStock(withRelation(ready(), 'south', 'north', 20), 'south', 'gold', fixed(500))
+  const theirs = applyCommand(s, rules, 'south', { type: 'justifyClaim', target: 'north' })
+  if (!theirs.ok) throw new Error(theirs.refusal.reason)
+  expect(theirs.state.countries.north!.headlines).toEqual([
+    { day: s.day, kind: 'justifyingOnUs', country: 'south' },
+  ])
+  const ours = applyCommand(ready(), rules, 'north', justify)
+  if (!ours.ok) throw new Error(ours.refusal.reason)
+  expect(ours.state.countries.north!.headlines).toEqual([])
+})

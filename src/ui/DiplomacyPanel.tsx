@@ -103,6 +103,11 @@ export function DiplomacyPanel({ view, onSelect, onCommand, onClose }: Diplomacy
               {selected.theirClaim} <WikiLink article="claims" />
             </p>
           )}
+          {selected.insulted !== '' && (
+            <p className="muted" data-testid="diplomacy-insulted">
+              {selected.insulted} <WikiLink article="relationships" />
+            </p>
+          )}
           <ul className="diplomacy-actions">
             {selected.actions.map((action) => {
               const note = action.disabled ?? action.verdict
