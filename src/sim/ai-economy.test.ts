@@ -485,12 +485,14 @@ test('merchants count for a trade-minded profile only', () => {
   )
 })
 
-test('short of equipment with no merchants, an AI values merchants as a trade-minded one does: it can buy equipment', () => {
+test('short of equipment with no merchants, an AI values merchants as a trade-minded one does, and the upkeep they could buy', () => {
   const guild: BuildCommand = { type: 'build', province: 'a', building: 'merchant_guild' }
   const short = addArmy(game(), rules, 'army-1', 'north', 'a', ['knight'])
+  // A new route's gold, and the knight's 15 equipment a month at 0.2, weighted threefold.
+  const buying = mul(mul(fixed(15), rules.trade.values.equipment), fixed(3))
   expect(
     projectValue(short, rules, 'north', guild) - projectValue(game(), rules, 'north', guild),
-  ).toBe(2 * fixed(3))
+  ).toBe(2 * fixed(3) + buying)
   // With merchants of its own already (a guild at its capital), no more than usual.
   const trading = (t: GameState) => {
     const guilded = withBuildings(t, 'a', [...t.provinces.a!.buildings, 'merchant_guild'])
@@ -499,6 +501,55 @@ test('short of equipment with no merchants, an AI values merchants as a trade-mi
   expect(projectValue(trading(short), rules, 'north', guild)).toBe(
     projectValue(trading(game()), rules, 'north', guild),
   )
+})
+
+test('equipped, with no minerals and no merchants, an AI values merchants before it runs short', () => {
+  const guild = (key: string): BuildCommand => ({
+    type: 'build',
+    province: key,
+    building: 'merchant_guild',
+  })
+  // South mines no minerals: with a knight stocked for years, a merchant guild is still worth a trade-minded one's,
+  // and the knight's upkeep it could buy.
+  const buying = mul(mul(fixed(15), rules.trade.values.equipment), fixed(3))
+  const knight = setStock(
+    addArmy(game(), rules, 'army-1', 'south', 'c', ['knight']),
+    'south',
+    'equipment',
+    fixed(1000),
+  )
+  expect(
+    projectValue(knight, rules, 'south', guild('c')) -
+      projectValue(game(), rules, 'south', guild('c')),
+  ).toBe(2 * fixed(3) + buying)
+  // North mines minerals in b: stocked, it values merchants as usual.
+  const north = setStock(
+    addArmy(game(), rules, 'army-1', 'north', 'a', ['knight']),
+    'north',
+    'equipment',
+    fixed(1000),
+  )
+  expect(projectValue(north, rules, 'north', guild('a'))).toBe(
+    projectValue(game(), rules, 'north', guild('a')),
+  )
+})
+
+test("goods are worth nothing while the stock holds 3 years of its people's needs plus the floor", () => {
+  const raise: BuildCommand = { type: 'raiseInfrastructure', province: 'a' }
+  const s = game()
+  expect(rules.ai.economy.goodsSurplusYears).toBe(3)
+  expect(rules.ai.economy.goodsFloor).toBe(fixed(1000))
+  const wanted = ['a', 'b', 'e'].reduce(
+    (sum, k) => sum + provinceOutput(s, rules, k).goodsWanted,
+    0,
+  )
+  const line = 3 * 365 * wanted + fixed(1000)
+  const raised = withProvince(s, 'a', { infrastructure: s.provinces.a!.infrastructure + 1 })
+  const made = provinceOutput(raised, rules, 'a').goods - provinceOutput(s, rules, 'a').goods
+  expect(made).toBeGreaterThan(0)
+  const at = (stock: number) =>
+    projectValue(setStock(s, 'north', 'goods', stock), rules, 'north', raise)
+  expect(at(line) - at(line + 1)).toBe(30 * mul(made, rules.trade.values.goods))
 })
 
 test("a fortress is worth fortressGoldPerMonth on a rival's border, nothing elsewhere", () => {

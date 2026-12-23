@@ -188,6 +188,8 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     equipmentSurplusYears: 3,
     equipmentFloor: fixed(500),
     equipmentDrawdownMonths: 24,
+    goodsSurplusYears: 3,
+    goodsFloor: fixed(1000),
   })
 })
 

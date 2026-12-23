@@ -1308,6 +1308,8 @@ export const TEST_AI = {
     equipmentSurplusYears: 3,
     equipmentFloor: 500,
     equipmentDrawdownMonths: 24,
+    goodsSurplusYears: 3,
+    goodsFloor: 1000,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
   choices: {

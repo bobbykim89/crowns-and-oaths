@@ -174,6 +174,10 @@ export interface AiEconomyRules {
   equipmentFloor: Fixed
   /** Recruiting may draw the stock above `equipmentUpkeepMonths` of upkeep down over this many months. */
   equipmentDrawdownMonths: number
+  /** Goods are worth nothing while the stock is above this many years of its people's goods needs plus `goodsFloor`. */
+  goodsSurplusYears: number
+  /** Goods kept on top of the surplus's years, for building. */
+  goodsFloor: Fixed
 }
 
 export interface AiRules {

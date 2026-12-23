@@ -157,7 +157,11 @@ export interface EconomyOutlook {
   equipmentShort: boolean
   /** Above `equipmentSurplusYears` of its regiments' upkeep plus `equipmentFloor`. */
   equipmentSurplus: boolean
+  /** Above `goodsSurplusYears` of its people's goods needs today plus `goodsFloor`. */
+  goodsSurplus: boolean
   mineralsSurplus: boolean
+  /** A day's minerals mined in its land. */
+  mineralsMined: Fixed
   /**
    * The minerals a day a new workshop would find (it works before the guilds): a day's mined, plus the stock
    * spread over `mineralsYears`, less what its workshops use at a full share. Below 0 when they're short.
@@ -189,14 +193,16 @@ export function economyOutlook(
   let mined = 0
   let workshops = 0
   let guilds = 0
+  let goodsWanted = 0
   for (const p of ownedBy(state, rules, country)) {
     if (outsideEconomy(state.provinces[p.key]!)) continue
     const out = outputs?.get(p.key) ?? provinceOutput(state, rules, p.key)
     mined += out.minerals
+    goodsWanted += out.goodsWanted
     workshops += out.workshop.minerals
     guilds += out.guild.minerals
   }
-  const { mineralsYears } = rules.ai.economy
+  const { mineralsYears, goodsSurplusYears, goodsFloor } = rules.ai.economy
   const minerals = here?.stock.minerals ?? 0
   const forWorkshops =
     mined + (mineralsYears > 0 ? roundDiv(minerals, mineralsYears * 365) : 0) - workshops
@@ -209,6 +215,8 @@ export function economyOutlook(
     foodShort: shortOfFood(state, rules, country),
     equipmentShort: shortOfEquipment(state, rules, country),
     equipmentSurplus: equipmentInSurplus(state, rules, country),
+    goodsSurplus: (here?.stock.goods ?? 0) > goodsSurplusYears * 365 * goodsWanted + goodsFloor,
+    mineralsMined: mined,
     mineralsSurplus: minerals > (workshops + guilds) * mineralsYears * 365,
     mineralsForWorkshops: forWorkshops,
     mineralsSpare: forWorkshops - guilds,
@@ -219,9 +227,9 @@ export function economyOutlook(
 }
 
 /**
- * What a province makes in a day, valued at trade values (food and equipment weighted while short, equipment
- * worth nothing in surplus, minerals nothing in surplus), less what its people need at trade values, and with
- * its markets' gold on what they'd consume at market values.
+ * What a province makes in a day, valued at trade values (food and equipment weighted while short; equipment,
+ * goods and minerals worth nothing in surplus), less what its people need at trade values (goods nothing in
+ * surplus, when the pile meets them), and with its markets' gold on what they'd consume at market values.
  */
 function dayWorth(rules: GameRules, out: ProvinceOutput, outlook: EconomyOutlook): Fixed {
   const v = rules.trade.values
@@ -248,14 +256,13 @@ function dayWorth(rules: GameRules, out: ProvinceOutput, outlook: EconomyOutlook
       ? 0
       : mul(out.minerals - out.workshop.minerals - out.guild.minerals, v.minerals)) +
     mul(out.coal, v.coal) +
-    mul(out.goods + out.workshop.goods, v.goods) +
+    (outlook.goodsSurplus ? 0 : mul(out.goods + out.workshop.goods - out.goodsWanted, v.goods)) +
     (outlook.equipmentShort
       ? mul(equipment, equipmentShortWeight)
       : outlook.equipmentSurplus
         ? 0
         : equipment) +
     mul(out.luxuries + out.guild.luxuries, v.luxuries) -
-    mul(out.goodsWanted, v.goods) -
     mul(out.luxuriesWanted, v.luxuries) +
     market
   )
@@ -326,7 +333,8 @@ function onRivalBorder(state: GameState, rules: GameRules, country: string, key:
  * trade values (as `dayWorth` values it, its new workers' tax and needs included, and its new workshops and
  * guilds as `asCounted` counts them), less its upkeep; with an
  * infirmary's growth at `growthYears` of its province's tax, its merchants at a new route's gold for a
- * trade-minded profile (or one short of equipment with no merchants, which could buy it), and `fortressGoldPerMonth` for a fortress on a rival's border.
+ * trade-minded profile (or, with no merchants, one short of equipment or with equipped regiments and no minerals,
+ * which could buy it: then also its month's equipment upkeep at `equipmentShortWeight`), and `fortressGoldPerMonth` for a fortress on a rival's border.
  */
 export function projectValue(
   state: GameState,
@@ -364,11 +372,22 @@ export function projectValue(
   }
   if (effects.growth > 0)
     value += 30 * mul(now.tax + now.corruption, effects.growth * rules.ai.economy.growthYears)
+  // Short of equipment, or with equipped regiments and no minerals to make it, it would buy equipment.
   const buysEquipment = () =>
-    outlook.equipmentShort && merchantsOf(state, rules, country).total === 0
-  if (effects.merchants > 0 && (profileOf(state, rules, country).tradeMinded || buysEquipment())) {
-    const { merchantGoldPerMonth, relationship } = rules.trade
-    value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
+    (outlook.equipmentShort ||
+      (outlook.mineralsMined === 0 && equipmentUpkeepOf(state, rules, country) > 0)) &&
+    merchantsOf(state, rules, country).total === 0
+  if (effects.merchants > 0) {
+    const buys = buysEquipment()
+    if (profileOf(state, rules, country).tradeMinded || buys) {
+      const { merchantGoldPerMonth, relationship } = rules.trade
+      value += mulWide(merchantGoldPerMonth * effects.merchants, roundDiv(relationship.start, 100))
+    }
+    // And the month's equipment upkeep they could buy, weighted as a shortage.
+    if (buys) {
+      const upkeep = mul(equipmentUpkeepOf(state, rules, country), rules.trade.values.equipment)
+      value += mul(upkeep, rules.ai.economy.equipmentShortWeight)
+    }
   }
   if (effects.fortress !== null && onRivalBorder(state, rules, country, command.province))
     value += rules.ai.economy.fortressGoldPerMonth

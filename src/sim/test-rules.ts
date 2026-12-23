@@ -1623,6 +1623,8 @@ export const TEST_AI_RULES: AiRules = {
     equipmentSurplusYears: 3,
     equipmentFloor: fixed(500),
     equipmentDrawdownMonths: 24,
+    goodsSurplusYears: 3,
+    goodsFloor: fixed(1000),
   },
   navy: { ready: percent(50), splitFrom: 6 },
   choices: {
