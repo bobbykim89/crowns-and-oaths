@@ -303,6 +303,7 @@ export function tradeView(
       [
         ...rules.buildings.map((b) => merchantsStat(b.id)),
         'trade.capacity',
+        'trade.domesticCapacity',
         'trade.tariffs',
         'seaTrade.tariffs',
         'seaTrade.growth',

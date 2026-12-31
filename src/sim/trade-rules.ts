@@ -11,7 +11,7 @@ export type StockGood = Exclude<TradeGood, 'luxuries'>
 export interface TradeRules {
   /** Gold per unit of each good. */
   values: Readonly<Record<TradeGood, Fixed>>
-  /** Gold's worth a merchant moves in a month at trade relationship 100. */
+  /** Gold's worth, at the goods' values, a merchant moves abroad in a month at trade relationship 100. */
   merchantGoldPerMonth: Fixed
   /** Each side's tariff on a route's value, as a ratio: 10% is 100_000. */
   tariff: Fixed
@@ -66,6 +66,6 @@ export interface TradeRules {
     /** For each foreign country bought from: points to the stability target and a ratio to the luxury tax bonus. */
     variety: { stability: Fixed; tax: Fixed }
   }
-  /** A domestic route's tax bonus in its province, as a ratio. */
-  domestic: { tax: Fixed }
+  /** A domestic route's tax bonus in its province, as a ratio, and its own gold's worth a merchant a month. */
+  domestic: { tax: Fixed; merchantGoldPerMonth: Fixed }
 }

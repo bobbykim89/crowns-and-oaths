@@ -213,6 +213,10 @@
       "effects": [
         {
           "stat": "trade.capacity",
+          "percent": 30
+        },
+        {
+          "stat": "trade.domesticCapacity",
           "percent": 10
         }
       ],

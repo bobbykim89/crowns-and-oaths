@@ -1079,7 +1079,7 @@ export const TEST_TRADE_RULES: TradeRules = {
   },
   reserveMonthsOfTax: 1,
   luxuries: { foreignWeight: fixed(1.5), variety: { stability: fixed(1), tax: percent(1) } },
-  domestic: { tax: percent(5) },
+  domestic: { tax: percent(5), merchantGoldPerMonth: fixed(15) },
 }
 
 /** The base game's diplomacy values. */

@@ -487,7 +487,7 @@ export const TEST_TRADE = {
   },
   reserveMonthsOfTax: 1,
   luxuries: { foreignWeight: 1.5, variety: { stability: 1, taxPercent: 1 } },
-  domestic: { taxPercent: 5 },
+  domestic: { taxPercent: 5, merchantGoldPerMonth: 15 },
 }
 
 export const TEST_GOVERNMENT = {

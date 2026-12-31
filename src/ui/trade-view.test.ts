@@ -59,7 +59,7 @@ test('a route row says what it moves, its relationship and why it moved less', (
     name: text.t('country.leon.name'),
     what: 'Buy luxuries',
     merchants: '1 merchant',
-    relationship: 'Trade relationship 20 → 3 gold a month',
+    relationship: 'Trade relationship 20 → 6 gold a month',
     lastMonth: '',
     note: null,
   })
@@ -307,12 +307,12 @@ test('the Trade panel names its research', () => {
   const and = text.t('ui.list.separator')
   expect(view(g).research).toEqual([
     'Merchant Charters III: Merchant guild merchants +3',
-    'Trade Contracts III: Trade capacity +30%',
+    `Trade Contracts III: Trade capacity +90%${and}Domestic route capacity +30%`,
     `Harbor Expansion I: Sea route tariffs +5%${and}Sea route growth +5%`,
     'Customs Houses: Tariffs +10%',
   ])
-  // The route's capacity counts Trade Contracts: 3 gold × 1.3.
-  expect(view(g).routes[0]!.relationship).toBe('Trade relationship 20 → 4 gold a month')
+  // The route's capacity counts Trade Contracts: 6 gold × 1.9.
+  expect(view(g).routes[0]!.relationship).toBe('Trade relationship 20 → 11 gold a month')
 })
 
 test("the Trade panel names the Merchant Council's hold on its income", () => {

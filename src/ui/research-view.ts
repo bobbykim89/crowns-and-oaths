@@ -51,6 +51,7 @@ const STAT_TEXT: Readonly<Record<string, string>> = {
   'warship.upkeep': UI_TEXT.researchStatWarshipUpkeep,
   'refit.equipment': UI_TEXT.researchStatRefitEquipment,
   'trade.capacity': UI_TEXT.researchStatTradeCapacity,
+  'trade.domesticCapacity': UI_TEXT.researchStatDomesticCapacity,
   'trade.tariffs': UI_TEXT.researchStatTariffs,
   'seaTrade.tariffs': UI_TEXT.researchStatSeaTariffs,
   'seaTrade.growth': UI_TEXT.researchStatSeaGrowth,

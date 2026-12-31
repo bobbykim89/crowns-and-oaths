@@ -3,7 +3,7 @@ import type { GameRules, GameState } from './game'
 import type { BattleSideId, Commander } from './military'
 import { cargoIn, shipOf, SHIP_TYPES, type CargoFleet, type ShipType } from './navy-rules'
 import { goldReceived, type CountryState } from './economy-state'
-import { isActive, monthlyCapacity, routePath, type Route } from './trade'
+import { baseCapacity, isActive, routePath, type Route } from './trade'
 import { workingBuildings, worksAs } from './classes'
 import { isFriendlyLand } from './army-paths'
 import { hasTreaty } from './diplomacy'
@@ -448,14 +448,14 @@ export function movingSeaRoutes(
 }
 
 /**
- * Cargo ships one route needs: none unless it is abroad, running and by sea; then its month's capacity ÷ the
- * gold one cargo ship carries, rounded up, at least 1. Every country's routes need them.
+ * Cargo ships one route needs: none unless it is abroad, running and by sea; then its month's capacity before
+ * Trade Contracts ÷ the gold one cargo ship carries, rounded up, at least 1. Every country's routes need them.
  */
 export function routeNeed(state: GameState, rules: GameRules, route: Route): number {
   if (route.kind !== 'international') return 0
   if (!isActive(state, rules, route)) return 0
   if (routePath(state, rules, route.owner, route.partner) !== 'sea') return 0
-  const ships = Math.ceil(monthlyCapacity(state, rules, route) / rules.navy.cargoPerGold)
+  const ships = Math.ceil(baseCapacity(rules, route) / rules.navy.cargoPerGold)
   return Math.max(1, ships)
 }
 

@@ -47,6 +47,7 @@ import {
   mul,
   ONE,
   toNumber,
+  ratio,
   TREATY_KINDS,
   meterValue,
   recruitCost,
@@ -68,6 +69,7 @@ import { projectValue } from '../../sim/ai-economy'
 import { readPackFiles } from '../../app/main/pack-reader'
 import { applyEffects } from '../../sim/event-effects'
 import { NO_TARGETS } from '../../sim/decisions'
+import { baseCapacity, monthlyCapacity, type Route } from '../../sim/trade'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
 import { researchPanelView } from '../../ui/research-view'
@@ -1310,7 +1312,7 @@ test('trade has the spec values', () => {
     goods: fixed(1),
     coal: fixed(0.2),
   })
-  expect(trade.merchantGoldPerMonth).toBe(fixed(15))
+  expect(trade.merchantGoldPerMonth).toBe(fixed(30))
   expect(trade.tariff).toBe(percent(10))
   expect(trade.open).toEqual({
     monthsOfTax: 1,
@@ -1321,7 +1323,7 @@ test('trade has the spec values', () => {
   expect(trade.relationship.start).toBe(fixed(20))
   expect(trade.acceptBelow).toBe(30)
   expect(trade.luxuries.foreignWeight).toBe(fixed(1.5))
-  expect(trade.domestic.tax).toBe(percent(5))
+  expect(trade.domestic).toEqual({ tax: percent(5), merchantGoldPerMonth: fixed(15) })
   const guild = buildings.find((b) => b.id === 'merchant_guild')!
   expect(guild.where.capital).toBe(true)
   expect(guild.effects.merchants).toBe(2)
@@ -1967,6 +1969,53 @@ test("the three ships carry the spec's values", () => {
   expect(rules.navy.carrackRule.extraDamage).toBe(percent(50))
 })
 
+/** One merchant's route of Leon's at `relationship`, with `level` Trade Contracts. */
+function contractedRoute(kind: Route['kind'], relationship: number, level: number) {
+  const { rules } = content()
+  const done = [1, 2, 3].slice(0, level).map((n) => `trade_contracts_${n}`)
+  const state = withFinishedResearch(newGame(rules, 1, 'leon'), rules, 'leon', done)
+  const month = { moved: 0, gold: 0, tariff: 0 }
+  const shared = {
+    id: 'route-1',
+    owner: 'leon',
+    merchants: 1,
+    relationship: fixed(relationship),
+    stopped: false,
+    since: 0,
+    month,
+    lastMonth: null,
+    limit: null,
+  }
+  const route: Route =
+    kind === 'domestic'
+      ? { ...shared, kind, province: 'x' }
+      : { ...shared, kind, partner: 'mercia', good: 'minerals', direction: 'buy' }
+  return { rules, state, route, capacity: monthlyCapacity(state, rules, route) }
+}
+
+test('a merchant carries 300 minerals a month at a full relationship, 570 with every Trade Contract', () => {
+  const units = (level: number) => {
+    const { rules, capacity } = contractedRoute('international', 100, level)
+    return ratio(capacity, rules.trade.values.minerals)
+  }
+  expect([0, 1, 2, 3].map(units)).toEqual([300, 390, 480, 570].map((n) => fixed(n)))
+})
+
+test("a domestic route's capacity is what it was before Phase 20a", () => {
+  const at = (level: number) => contractedRoute('domestic', 100, level).capacity
+  expect([0, 1, 2, 3].map(at)).toEqual([15, 16.5, 18, 19.5].map((n) => fixed(n)))
+})
+
+test('a sea route needs no more cargo ships than before Phase 20a', () => {
+  for (const level of [0, 1, 2, 3])
+    for (let relationship = 20; relationship <= 100; relationship++) {
+      const { rules, route } = contractedRoute('international', relationship, level)
+      const ships = Math.max(1, Math.ceil(baseCapacity(rules, route) / rules.navy.cargoPerGold))
+      const before = Math.ceil((15 * (relationship / 100) * (1 + 0.1 * level)) / 5 - 1e-9)
+      expect(ships).toBeLessThanOrEqual(Math.max(1, before))
+    }
+})
+
 test('the navy values', () => {
   const { navy } = content().rules
   expect(navy.movement).toBe(50)
@@ -1974,7 +2023,7 @@ test('the navy values', () => {
   expect(navy.repair.perMonth).toBe(percent(10))
   expect(navy.moraleRecovery).toEqual({ port: percent(10), sea: percent(5) })
   expect(navy.refitDays).toBe(30)
-  expect(navy.cargoPerGold).toBe(fixed(5))
+  expect(navy.cargoPerGold).toBe(fixed(10))
   expect(navy.startingCargo).toEqual({ caravel: 4, carrack: 0 })
   expect(navy.portCapacity).toBe(25)
   expect(navy.admirals).toEqual({

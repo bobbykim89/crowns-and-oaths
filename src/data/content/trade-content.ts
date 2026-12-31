@@ -64,7 +64,7 @@ export const tradeSchema = z.strictObject({
     foreignWeight: amount,
     variety: z.strictObject({ stability: amount, taxPercent: percentage }),
   }),
-  domestic: z.strictObject({ taxPercent: percentage }),
+  domestic: z.strictObject({ taxPercent: percentage, merchantGoldPerMonth: amount }),
 })
 export type TradeFile = z.infer<typeof tradeSchema>
 
@@ -120,7 +120,10 @@ export function toTradeRules(file: TradeFile): TradeRules {
         tax: percent(file.luxuries.variety.taxPercent),
       },
     },
-    domestic: { tax: percent(file.domestic.taxPercent) },
+    domestic: {
+      tax: percent(file.domestic.taxPercent),
+      merchantGoldPerMonth: fixed(file.domestic.merchantGoldPerMonth),
+    },
   }
 }
 

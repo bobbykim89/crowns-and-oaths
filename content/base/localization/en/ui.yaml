@@ -1524,6 +1524,7 @@ ui:
       refitEquipment: 'Refit equipment {amount}'
       merchants: '{building} merchants {amount}'
       tradeCapacity: 'Trade capacity {amount}'
+      domesticCapacity: 'Domestic route capacity {amount}'
       tariffs: 'Tariffs {amount}'
       seaTariffs: 'Sea route tariffs {amount}'
       seaGrowth: 'Sea route growth {amount}'

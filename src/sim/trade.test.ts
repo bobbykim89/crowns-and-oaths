@@ -23,6 +23,7 @@ import {
   fitMerchants,
   merchantsOf,
   editCost,
+  baseCapacity,
   monthlyCapacity,
   openingCost,
   routeBlock,
@@ -402,6 +403,24 @@ test("Trade Contracts raise a route's capacity", () => {
   // The partner's research doesn't count.
   const theirs = withResearchBonuses(g, 'south', { 'trade.capacity': percent(10) })
   expect(monthlyCapacity(theirs, rules, route)).toBe(monthlyCapacity(g, rules, route))
+})
+
+test('a domestic route has its own capacity and its own share of Trade Contracts', () => {
+  const r = withRules((x) => {
+    x.trade.merchantGoldPerMonth = fixed(30)
+    x.trade.domestic.merchantGoldPerMonth = fixed(15)
+  })
+  const g = withResearchBonuses(ok(guilded(r), sellFood, r), 'north', {
+    'trade.capacity': percent(30),
+    'trade.domesticCapacity': percent(10),
+  })
+  const abroad: Route = { ...routes(g)[0]!, relationship: fixed(100) }
+  const { id, owner, merchants, relationship, stopped, since, month, lastMonth, limit } = abroad
+  const shared = { id, owner, merchants, relationship, stopped, since, month, lastMonth, limit }
+  const home: Route = { ...shared, kind: 'domestic', province: 'a' }
+  expect(monthlyCapacity(g, r, abroad)).toBe(fixed(39))
+  expect(monthlyCapacity(g, r, home)).toBe(fixed(16.5))
+  expect([baseCapacity(r, abroad), baseCapacity(r, home)]).toEqual([fixed(30), fixed(15)])
 })
 
 test("a merchant guild's merchants scale with its staff, rounded up", () => {

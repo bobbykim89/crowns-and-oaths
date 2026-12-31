@@ -762,6 +762,7 @@ export const UI_TEXT = {
   researchStatRefitEquipment: 'ui.research.stat.refitEquipment',
   researchStatMerchants: 'ui.research.stat.merchants',
   researchStatTradeCapacity: 'ui.research.stat.tradeCapacity',
+  researchStatDomesticCapacity: 'ui.research.stat.domesticCapacity',
   researchStatTariffs: 'ui.research.stat.tariffs',
   researchStatSeaTariffs: 'ui.research.stat.seaTariffs',
   researchStatSeaGrowth: 'ui.research.stat.seaGrowth',
