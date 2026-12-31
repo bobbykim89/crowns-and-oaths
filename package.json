@@ -20,6 +20,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint .",
     "test:e2e": "playwright test",
+    "test:e2e:hidden": "env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 xvfb-run --auto-servernum --server-args=\"-screen 0 1920x1080x24\" playwright test",
     "test:soak": "SOAK=1 vitest run src/data/content/ai-soak.test.ts",
     "package:linux": "electron-vite build && electron-builder --publish never --linux",
     "package:win": "electron-vite build && electron-builder --publish never --win",
