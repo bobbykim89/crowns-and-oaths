@@ -202,3 +202,11 @@ test('the paused first day already has the deals of the next', () => {
       expect([good, direction, at(g) > 0]).toEqual([good, direction, at(next) > 0])
     }
 })
+
+test('coal is a deal to buy only for a country that burns it', () => {
+  const coal: DealFilter = { good: 'coal', direction: 'buy' }
+  const deals = (id: string) => dealRows(newGame(rules, 1, id), rules, id, text, coal)
+  expect(deals('leon')).toEqual([])
+  expect(deals('muberk')).toEqual([])
+  expect(deals('seirone').length).toBeGreaterThan(0)
+})

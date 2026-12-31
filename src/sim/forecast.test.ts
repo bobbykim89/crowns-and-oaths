@@ -142,7 +142,7 @@ test('a partner that wants none, or a seller with none to spare, forecasts 0', (
 
 test('buying costs gold, has no payback, and is worth its units at our own price', () => {
   let s = market(world(), 'south', {}, { minerals: 0.5 })
-  s = market(setStock(s, 'south', 'minerals', 1e12), 'north', {}, { minerals: 2 })
+  s = market(setStock(s, 'south', 'minerals', 1e12), 'north', { minerals: [0, 1] }, { minerals: 2 })
   const f = routeForecast(s, rules, 'north', buy('minerals'))!
   expect(f.first).toEqual({ units: fixed(60), gold: -fixed(3), tariff: fixed(0.3) })
   expect(f.grown).toEqual({ units: fixed(300), gold: -fixed(15), tariff: fixed(1.5) })
@@ -290,4 +290,19 @@ test('food and luxuries we could not use are worth nothing to us', () => {
   expect(f.ownWorth).toBe(mul(fixed(30), rules.trade.values.food))
   const stuffed = setStock(s, 'north', 'food', 2 * want)
   expect(routeForecast(stuffed, rules, 'north', buy('food'))!.ownWorth).toBe(0)
+})
+
+test('a good that keeps is worth nothing to a country with no use for it', () => {
+  const s = setStock(setStock(world(), 'south', 'coal', 1e12), 'south', 'minerals', 1e12)
+  // North burns no coal and has nothing that works minerals.
+  for (const good of ['coal', 'minerals'] as const) {
+    expect(stockLevels(s, rules, 'north', good).want).toBe(0)
+    const f = routeForecast(s, rules, 'north', buy(good))!
+    expect(f.grown.units).toBeGreaterThan(0)
+    expect(f.ownWorth).toBe(0)
+  }
+  // With a use it keeps for later, so all of it counts, even past the want.
+  const using = setStock(market(s, 'north', { minerals: [0, 1] }), 'north', 'minerals', fixed(500))
+  const f = routeForecast(using, rules, 'north', buy('minerals'))!
+  expect(f.ownWorth).toBe(mul(f.grown.units, using.countries.north!.prices!.minerals))
 })

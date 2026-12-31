@@ -36,7 +36,10 @@ export interface RouteForecast {
   opening: Fixed
   /** The months until a sale has paid back its opening; null for a purchase, or past `PAYBACK_MONTHS`. */
   paybackMonths: number | null
-  /** `grown`'s units at the owner's own price: of food and luxuries, which don't keep, only those it can use. */
+  /**
+   * `grown`'s units at the owner's own price: of food and luxuries, which don't keep, only those it can use, and
+   * none of a good it has no use for.
+   */
   ownWorth: Fixed
 }
 
@@ -269,9 +272,14 @@ export function routeForecast(
   const first = month(Math.min(carried(route.relationship), limit(1)))
   const grown = month(Math.min(full, lastingLimit))
   let used = grown.units
-  if (!sells && (good === 'food' || good === 'luxuries')) {
-    const wanted = wantOf(state, rules, country, good, withLuxuries(state, rules, country))
-    used = Math.min(used, monthNeed(state, rules, country, good, route, wanted))
+  if (!sells) {
+    if (good === 'food' || good === 'luxuries') {
+      const wanted = wantOf(state, rules, country, good, withLuxuries(state, rules, country))
+      used = Math.min(used, monthNeed(state, rules, country, good, route, wanted))
+    } else if (stockLevels(state, rules, country, good).want <= 0) {
+      // It has no use for it: coal it doesn't burn, or minerals with nothing to work them.
+      used = 0
+    }
   }
 
   const opening = openingCost(state, rules, country, 'international')

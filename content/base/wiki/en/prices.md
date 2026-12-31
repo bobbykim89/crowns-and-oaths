@@ -45,8 +45,9 @@ at 0.75 times or less, and **fair** between.
 
 The Trade panel lists the best deals open to you: up to 12, best first, for every good or the one you pick. A sale
 ranks by its gold once grown, a purchase by what its goods are worth to you at your own price, less their cost; one
-that costs more than it is worth is left out. Food and luxuries don't keep, so only what you can use of them counts.
-Each shows the partner's price and your gold in the first month and once the route has grown, its
+that costs more than it is worth is left out. Food and luxuries don't keep, so only what you can use of them counts, and
+a good you have no use for counts for nothing: coal if your armies burn none, or minerals before you have a workshop
+or guild to work them. Each deal shows the partner's price and your gold in the first month and once the route has grown, its
 [tariff](wiki:trade) included. Choose one to fill in the new route's form, which shows its whole forecast: the
 units it would move, what a purchase is worth at your own price, the cost of opening it and the months until a
 sale has paid that back.
