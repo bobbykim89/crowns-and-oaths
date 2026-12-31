@@ -135,8 +135,9 @@ so they judge by the same figures. For a partner, good and direction it gives:
 
 - the partner's price and its scarcity factor;
 - the units and gold **in the first month,** at the starting relationship;
-- the units and gold a month **once grown,** at a full relationship. Here a partner buys no more than it uses in a month
-  beyond what it makes, because its stock is full by then;
+- the units and gold a month **once grown,** at a full relationship. Here a partner buys what it uses in a month beyond
+  what it makes, plus a twelfth of the gap in its stock, because a gap is filled only once. What a seller can spare is
+  counted the same way;
 - the tariff, the cost of opening the route, and the months until it has paid that back.
 
 Each figure is limited as the route itself would be: by capacity, cargo ships, want, spare, and the gold the buyer may
@@ -185,16 +186,20 @@ a kingdom that loses its last buyer for equipment stops buying ore.
 its routes earned by selling last month (`ai.json`). It is checked each day, not only when a route opens, because a
 route's cost grows with its relationship. Food and equipment bought in a crisis aren't limited by it.
 
-**Where a merchant goes.** A free merchant goes where it brings most: a new route, or one more merchant on a route whose
-partner still has want or spare that its merchants can't carry.
+**Where a merchant goes.** A free merchant goes where it brings most: a new route, or one more merchant on a route
+whose partner still has want or spare that its merchants can't carry. The AI doesn't open a route to sell that would
+take over 60 months to pay back its opening. With no merchant free, it closes a domestic route for a route abroad worth
+at least 1.5 times as much. Without that few would ever trade abroad, because domestic routes take every free merchant
+within months.
 
 **Merchant buildings.** A country with a want it can't meet at home, or a spare a partner wants, and no free merchant,
 values a merchant guild or trading port at the forecast of the best route it could open. Today only trade-minded
 countries do, and those that must buy equipment.
 
 **Workshops and guilds.** The minerals a new one would find include what the country's routes brought last month. A
-country with a free merchant and a partner with minerals to spare also counts one merchant's load at a full
-relationship. Without that, a country with no ore would never build its first workshop.
+country with a merchant free or on a domestic route, and a partner with minerals to spare, also counts one merchant's
+load at a full relationship, unless a workshop or guild is already being built. Without that, a country with no ore
+would never build its first workshop.
 
 **Research.** While its workshops and guilds want more minerals than it mines, a country also researches commerce, as
 it researches military while a rival is stronger. It takes the cheapest project first, as today.
