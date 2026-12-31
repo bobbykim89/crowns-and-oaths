@@ -79,17 +79,8 @@ function outputWorth(
   return best
 }
 
-/**
- * The gold a unit of bought minerals would make `country`: by its workshops' recipe while its mines give them less
- * than they use, else by its guilds'; 0 with neither.
- */
-export function mineralWorth(
-  state: GameState,
-  rules: GameRules,
-  country: string,
-  memo: RouteMemo = newRouteMemo(),
-): Fixed {
-  if (memo.mineralWorth !== undefined) return memo.mineralWorth
+/** What `country`'s provinces mine a day, and what its workshops and guilds use and make at full work. */
+function oreUse(state: GameState, rules: GameRules, country: string) {
   let mined = 0
   const workshop = { minerals: 0, goods: 0, equipment: 0 }
   const guild = { minerals: 0, luxuries: 0 }
@@ -103,6 +94,27 @@ export function mineralWorth(
     guild.minerals += out.guild.minerals
     guild.luxuries += out.guild.luxuries
   }
+  return { mined, workshop, guild }
+}
+
+/** Whether `country`'s workshops would use more minerals than it mines, so what it buys goes to them. */
+export function workshopsNeedOre(state: GameState, rules: GameRules, country: string): boolean {
+  const { mined, workshop } = oreUse(state, rules, country)
+  return mined < workshop.minerals
+}
+
+/**
+ * The gold a unit of bought minerals would make `country`: by its workshops' recipe while its mines give them less
+ * than they use, else by its guilds'; 0 with neither.
+ */
+export function mineralWorth(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  memo: RouteMemo = newRouteMemo(),
+): Fixed {
+  if (memo.mineralWorth !== undefined) return memo.mineralWorth
+  const { mined, workshop, guild } = oreUse(state, rules, country)
   const made = (units: Fixed, good: TradeGood) =>
     units <= 0 ? 0 : mulWide(units, outputWorth(state, rules, country, good, memo))
   if (mined < workshop.minerals)

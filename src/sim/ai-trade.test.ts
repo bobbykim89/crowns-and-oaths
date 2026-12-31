@@ -655,3 +655,23 @@ test('short of equipment, the AI opens no route with the gold a workshop needs',
     { type: 'routeAction', route: opened.trade.routes[0]!.id, action: 'addMerchant' },
   ])
 })
+
+test('short of equipment, with workshops short of ore, the AI buys the ore first', () => {
+  const buyOre = { type: 'openRoute', partner: 'east', good: 'minerals', direction: 'buy' }
+  const short = (building: string) => {
+    let s = setStock(markets(wide, [building]), 'east', 'minerals', fixed(1_000_000))
+    s = withMarket(s, wide, 'south', { minerals: [0, 5] })
+    const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0 }
+    s = {
+      ...s,
+      countries: { ...s.countries, south: { ...s.countries.south!, luxuriesToday: today } },
+    }
+    s = addArmy(s, wide, 'army-1', 'south', 'c', ['knight'])
+    return setStock(s, 'south', 'gold', openingCost(s, wide, 'south', 'international'))
+  }
+  expect(routeMove(short('workshop'), wide, 'south')).toEqual([buyOre])
+  // A guild makes no equipment: its ore waits for a workshop's gold.
+  expect(routeMove(short('artisan_guild'), wide, 'south')).toEqual([])
+  const rich = setStock(short('artisan_guild'), 'south', 'gold', fixed(1_000_000))
+  expect(routeMove(rich, wide, 'south')).toEqual([buyOre])
+})

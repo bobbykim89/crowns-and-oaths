@@ -218,7 +218,7 @@ month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/a
 A **free merchant** takes the best of these above 0. Never with a rival; ties go abroad first, then by partner, then by
 good. With **none free**, it closes its first route abroad that moved nothing all last month; else its least domestic
 route gives way to one abroad worth at least `swapPercent` (150%) as much. While its equipment is short, it opens
-no route that would leave less gold than the cheapest workshop costs.
+no route that would leave less gold than the cheapest workshop costs, except to buy the ore its own workshops wait for.
 
 **Short of food**, its crisis opens the best route buying food first, before the rest of its think. With every merchant
 at work, it first closes a route to free one: its route selling food, else the one that earned least last month (ties

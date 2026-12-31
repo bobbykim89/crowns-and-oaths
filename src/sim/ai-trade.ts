@@ -6,6 +6,7 @@ import {
   offerWorth,
   partners,
   routeValue,
+  workshopsNeedOre,
   type OpenCommand,
   type RouteMemo,
 } from './ai-route-value'
@@ -27,20 +28,31 @@ interface Candidate {
   worth: Fixed
 }
 
-/** The best of `candidates` by worth above 0 that `country` may do and still `keep` that much gold; the first on a tie. */
+/** Gold a country won't open a route with, except one buying ore its workshops wait for (`forOre`). */
+interface Kept {
+  gold: Fixed
+  forOre: boolean
+}
+
+const NOTHING_KEPT: Kept = { gold: 0, forOre: true }
+
+/** The best of `candidates` by worth above 0 that `country` may do with the gold it hasn't `kept`; the first on a tie. */
 function bestOf(
   state: GameState,
   rules: GameRules,
   country: string,
   candidates: readonly Candidate[],
-  keep: Fixed = 0,
+  kept: Kept = NOTHING_KEPT,
 ): Command | null {
   const gold = state.countries[country]!.stock.gold
   const keeps = (command: Command) => {
-    if (keep <= 0) return true
+    if (kept.gold <= 0) return true
     if (command.type !== 'openRoute' && command.type !== 'openDomesticRoute') return true
+    const ore =
+      command.type === 'openRoute' && command.good === 'minerals' && command.direction === 'buy'
+    if (ore && kept.forOre) return true
     const kind = command.type === 'openRoute' ? 'international' : 'domestic'
-    return gold - openingCost(state, rules, country, kind) >= keep
+    return gold - openingCost(state, rules, country, kind) >= kept.gold
   }
   // Stable: a tie keeps the candidates' order. Only the winners need the (costlier) refusal check.
   const sorted = candidates.filter((c) => c.worth > 0).sort((a, b) => b.worth - a.worth)
@@ -95,14 +107,15 @@ function moreMerchants(
 
 /**
  * The gold `country` keeps for a workshop while its equipment is short, whatever route it might open: the cheapest
- * that makes any. 0 when it isn't short.
+ * that makes any. None when it isn't short. The workshops it has come first: ore they wait for may take that gold.
  */
-function workshopGold(state: GameState, rules: GameRules, country: string): Fixed {
-  if (!shortOfEquipment(state, rules, country)) return 0
+function workshopGold(state: GameState, rules: GameRules, country: string): Kept {
+  if (!shortOfEquipment(state, rules, country)) return NOTHING_KEPT
   const costs = rules.buildings
     .filter((b) => (b.effects.workshop?.equipmentPerDay ?? 0) > 0)
     .map((b) => b.cost.gold)
-  return costs.length === 0 ? 0 : Math.min(...costs)
+  const gold = costs.length === 0 ? 0 : Math.min(...costs)
+  return { gold, forOre: workshopsNeedOre(state, rules, country) }
 }
 
 /**
@@ -110,12 +123,13 @@ function workshopGold(state: GameState, rules: GameRules, country: string): Fixe
  * more merchant on a route it has, and a domestic route in each of its provinces, what is worth most. Ties go
  * abroad first, then by partner, then by good. With no merchant free, it closes the first route abroad that moved
  * nothing all last month. Else its domestic route worth least gives way to the best abroad, when that is
- * worth at least `swap` times as much. While its equipment is short, it opens none with the gold for a workshop.
+ * worth at least `swap` times as much. While its equipment is short, it opens none with the gold for a workshop, but
+ * to buy the ore its workshops wait for.
  */
 export function routeMove(state: GameState, rules: GameRules, country: string): Command[] {
   if (!state.countries[country]) return []
   const memo = newRouteMemo()
-  const keep = workshopGold(state, rules, country)
+  const kept = workshopGold(state, rules, country)
   const abroad = () => [
     ...valued(state, rules, country, offersAbroad(state, rules, country, memo), memo),
     ...moreMerchants(state, rules, country, memo),
@@ -126,7 +140,7 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
       province: p.key,
     }))
     const all = [...abroad(), ...valued(state, rules, country, home, memo)]
-    const best = bestOf(state, rules, country, all, keep)
+    const best = bestOf(state, rules, country, all, kept)
     return best === null ? [] : [best]
   }
   const mine = state.trade.routes.filter((r) => r.owner === country)
@@ -149,7 +163,7 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
   const close = closeRoute(least.route)
   const closed = applyCommand(state, rules, country, close)
   if (!closed.ok) return []
-  const best = bestOf(closed.state, rules, country, better, keep)
+  const best = bestOf(closed.state, rules, country, better, kept)
   return best === null ? [] : [close, best]
 }
 

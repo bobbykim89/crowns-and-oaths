@@ -64,7 +64,8 @@ trades with a rival.
 - **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
 - **With every merchant busy**, it closes a route abroad that moved nothing last month, or gives up its poorest route
   at home for one abroad worth at least half as much again.
-- **Short of equipment**, it opens no route that would cost it the gold for a workshop.
+- **Short of equipment**, it opens no route that would cost it the gold for a workshop, unless it
+  buys the minerals its own workshops wait for.
 
 It sells you only the goods you accept (see [Prices](wiki:prices)).
 
