@@ -21,6 +21,8 @@ TypeScript, PixiJS and React. The human developer reviews every PR and play-test
 Use pnpm; scripts are in `package.json`. CI's required `check` job runs `format:check`, `lint`,
 `typecheck`, `test`, `build`, `build:e2e` and `test:e2e`, so a change is ready when all of them pass.
 `pnpm test:e2e` runs against `out/` as built by `pnpm build:e2e`; build that first.
+On Linux, `pnpm test:e2e:hidden` runs the same tests on a virtual screen (needs `xvfb`), so their windows don't open
+over the developer's work: use it for every local run.
 
 ## Rules
 
