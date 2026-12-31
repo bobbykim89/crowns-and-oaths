@@ -57,18 +57,14 @@ export function partners(state: GameState, rules: GameRules, country: string): s
 const partnersOf = (state: GameState, rules: GameRules, country: string, memo: RouteMemo) =>
   (memo.partners ??= partners(state, rules, country))
 
-/**
- * What a unit more of `good` is worth to `country`: its value while the country wants some itself, else the best
- * price among the partners it can sell to that want some, else nothing.
- */
-function outputWorth(
+/** The best price of `good` among the partners `country` can sell to that want some; 0 with none. */
+function buyersPrice(
   state: GameState,
   rules: GameRules,
   country: string,
   good: TradeGood,
   memo: RouteMemo,
 ): Fixed {
-  if (wantOf(state, rules, country, good) > 0) return rules.trade.values[good]
   let best = 0
   for (const partner of partnersOf(state, rules, country, memo)) {
     const price = priceOf(state, rules, partner, good)
@@ -79,22 +75,57 @@ function outputWorth(
   return best
 }
 
+/** What a unit more of `good` is worth to `country`: its value while it wants some itself, else a buyer's price. */
+const outputWorth = (
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: 'goods' | 'equipment',
+  memo: RouteMemo,
+): Fixed =>
+  wantOf(state, rules, country, good) > 0
+    ? rules.trade.values[good]
+    : buyersPrice(state, rules, country, good, memo)
+
+/**
+ * What the `made` luxuries a day `country`'s guilds make of minerals are worth: at their value as far as its people
+ * would lack them if the guilds had none (`own` being what its provinces make without), the rest at a buyer's price.
+ */
+function guildLuxuriesWorth(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  made: Fixed,
+  own: Fixed,
+  memo: RouteMemo,
+): Fixed {
+  const { sold, bought, wanted } = state.countries[country]!.luxuriesToday
+  const got = own - sold + mul(bought, rules.trade.luxuries.foreignWeight)
+  const lacked = Math.min(made, Math.max(0, wanted - got))
+  const home = mulWide(lacked, rules.trade.values.luxuries)
+  if (lacked === made) return home
+  return home + mulWide(made - lacked, buyersPrice(state, rules, country, 'luxuries', memo))
+}
+
 /** What `country`'s provinces mine a day, and what its workshops and guilds use and make at full work. */
 function oreUse(state: GameState, rules: GameRules, country: string) {
   let mined = 0
+  /** The luxuries its provinces make without minerals. */
+  let luxuries = 0
   const workshop = { minerals: 0, goods: 0, equipment: 0 }
   const guild = { minerals: 0, luxuries: 0 }
   for (const p of ownedBy(state, rules, country)) {
     if (outsideEconomy(state.provinces[p.key]!)) continue
     const out = provinceOutput(state, rules, p.key)
     mined += out.minerals
+    luxuries += out.luxuries
     workshop.minerals += out.workshop.minerals
     workshop.goods += out.workshop.goods
     workshop.equipment += out.workshop.equipment
     guild.minerals += out.guild.minerals
     guild.luxuries += out.guild.luxuries
   }
-  return { mined, workshop, guild }
+  return { mined, luxuries, workshop, guild }
 }
 
 /** Whether `country`'s workshops would use more minerals than it mines, so what it buys goes to them. */
@@ -114,8 +145,8 @@ export function mineralWorth(
   memo: RouteMemo = newRouteMemo(),
 ): Fixed {
   if (memo.mineralWorth !== undefined) return memo.mineralWorth
-  const { mined, workshop, guild } = oreUse(state, rules, country)
-  const made = (units: Fixed, good: TradeGood) =>
+  const { mined, luxuries, workshop, guild } = oreUse(state, rules, country)
+  const made = (units: Fixed, good: 'goods' | 'equipment') =>
     units <= 0 ? 0 : mulWide(units, outputWorth(state, rules, country, good, memo))
   if (mined < workshop.minerals)
     memo.mineralWorth = ratio(
@@ -124,7 +155,12 @@ export function mineralWorth(
     )
   else
     memo.mineralWorth =
-      guild.minerals > 0 ? ratio(made(guild.luxuries, 'luxuries'), guild.minerals) : 0
+      guild.minerals > 0
+        ? ratio(
+            guildLuxuriesWorth(state, rules, country, guild.luxuries, luxuries, memo),
+            guild.minerals,
+          )
+        : 0
   return memo.mineralWorth
 }
 

@@ -208,8 +208,9 @@ month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/a
   Nothing when the opening takes over `routePaybackMonths` (60) to pay back, or the player doesn't accept the good.
 - **Buying minerals** is worth what they'd make less their price: by the workshops' recipe while its mines give them
   less than they use, else by the guilds'. Each product counts at its value while the country wants some, else at the
-  best price among the partners it can sell to that want some, else nothing. It closes routes buying minerals once a
-  unit makes less than its price less the tariff.
+  best price among the partners it can sell to that want some, else nothing. A guild's luxuries can't be stored, so
+  they are split: only as many as its people would lack without that ore count at their value, the rest at the buyer's
+  price. It closes routes buying minerals once a unit makes less than its price less the tariff.
 - **Buying goods and coal** only below `importBelowPercent` (33%) of its want: their worth at home less their price.
 - **Buying food and equipment** only when short of them: the good's shortage weight (3) × the capacity, less the cost.
 - **Domestic:** 30 days of the province's tax × 5%; nothing while it is occupied or in revolt.

@@ -4,6 +4,8 @@ import { fixed, mul, mulWide, percent, ratio } from './fixed'
 import { routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
 import { priceOf, stockLevels } from './market'
+import { ownedBy } from './ownership'
+import { provinceOutput } from './province-output'
 import {
   setStock,
   withBuildings,
@@ -176,6 +178,40 @@ test('a guild on bought ore is worth it at the base price, by its tariff', () =>
   const dear = (factor: number) => withMarket(s, rules, 'east', {}, { minerals: factor })
   expect(value(dear(1.05), buy)).toBeGreaterThan(0)
   expect(value(dear(1.15), buy)).toBe(0)
+})
+
+test("a guild's luxuries count at home only up to what its people lack, the rest at the best buyer's price", () => {
+  const value = rules.trade.values.luxuries
+  let s = setStock(world(rules, ['artisan_guild']), 'east', 'minerals', fixed(1_000_000))
+  s = withMarket(s, rules, 'south', { minerals: [0, 5] })
+  // What its provinces make without ore; 5 minerals make 5 more.
+  const own = ownedBy(s, rules, 'south').reduce(
+    (sum, p) => sum + provinceOutput(s, rules, p.key).luxuries,
+    0,
+  )
+  const people = (g: GameState, id: string, made: number, wanted: number) => ({
+    ...g,
+    countries: {
+      ...g.countries,
+      [id]: { ...g.countries[id]!, luxuriesToday: { made, wanted, sold: 0, bought: 0 } },
+    },
+  })
+  for (const id of ['north', 'east']) s = people(s, id, 0, 0)
+  // One of the five is wanted, and nobody buys the other four.
+  const one = people(s, 'south', own, own + fixed(1))
+  expect(mineralWorth(one, rules, 'south')).toBe(value / 5)
+  // North lacks luxuries, and pays 1.5 times their value.
+  const buyer = withMarket(
+    people(one, 'north', 0, fixed(50)),
+    rules,
+    'north',
+    {},
+    { luxuries: 1.5 },
+  )
+  expect(mineralWorth(buyer, rules, 'south')).toBe((value + 4 * 1.5 * value) / 5)
+  // Ore already at work meets the whole want: without it they'd lack all five, so it is still worth buying.
+  const met = people(s, 'south', own + fixed(5), own + fixed(5))
+  expect(mineralWorth(met, rules, 'south')).toBe(value)
 })
 
 test("minerals beyond what the mines give the workshops are the guilds' to use", () => {
