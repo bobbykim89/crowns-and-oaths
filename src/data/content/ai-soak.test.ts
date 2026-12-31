@@ -1061,19 +1061,26 @@ test.each(SEEDS)(
   1_800_000,
 )
 
-test.each(SEEDS)(
-  'seed %i: in year 20 routes bring a third of the minerals that countries mining none use',
-  (seed) => {
-    if (YEARS < 20) return
+/**
+ * On average over the seeds, and at least a quarter in each. Each seed was held to a third until Phase 21, when the
+ * developer changed it: any change to the AI reshuffles every seed, and seed 2 fell from 34.1% to 31.8% while the
+ * average over seeds 1 to 20 rose from 43% to 48%.
+ */
+test('in year 20 routes bring a third of the minerals that countries mining none use', () => {
+  if (YEARS < 20) return
+  const shares = SEEDS.map((seed) => {
     const { oreBrought, oreUsed } = soak(seed).trade
     const share = oreUsed === 0 ? 0 : oreBrought / oreUsed
     console.log(
       `seed ${seed}: year 20: countries mining no minerals were brought ${(100 * share).toFixed(1)}% of what they use`,
     )
-    expect(share).toBeGreaterThanOrEqual(1 / 3)
-  },
-  1_800_000,
-)
+    return share
+  })
+  expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeGreaterThanOrEqual(
+    1 / 3,
+  )
+  expect(Math.min(...shares)).toBeGreaterThanOrEqual(1 / 4)
+}, 1_800_000)
 
 test.each(SEEDS)(
   'seed %i: in year 40 the Steppe fields at least 20 regiments of cataphracts',

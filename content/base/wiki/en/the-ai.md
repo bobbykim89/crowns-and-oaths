@@ -149,12 +149,12 @@ when their pay fits in that share too. An equipped unit's equipment upkeep must 
 workshops made last month, plus a twenty-fourth of its stock above a year of upkeep.
 
 A country buys the most strength it can for its gold, which usually means light infantry. A **rich** one, with
-more gold than two years of its bills, arms differently:
+more gold than two years of its bills (counting the army its income usually keeps), arms differently:
 
 - it trains its **best** [units](wiki:units), whatever they cost;
 - in peace it also arms up to the strength of its strongest neighbor by land, even one it has no quarrel with;
 - with nothing left to recruit in peace, it sends its weakest regiment home and trains a better one in its
-  place, about one a month, with few in training at a time.
+  place: one at a time, or up to a tenth of a large army, so few are missing while they train.
 
 Better troops cost more to keep, so its gold falls. Once it isn't rich any more it keeps its army and goes back to
 buying the most strength for its gold.

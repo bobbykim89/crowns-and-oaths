@@ -964,9 +964,9 @@ const wealthy = (s: GameState, country: string, gold = 10_000): GameState =>
   )
 
 test('a country is rich above 24 months of its bills, not at them', () => {
-  // Two knights' upkeep and 2 gold a month of warships.
+  // Four knights' upkeep, over the 40% share of its income, and 2 gold a month of warships.
   const armed = earning(
-    addArmy(empty(), rules, 'army-2', 'south', 'c', ['knight', 'knight']),
+    addArmy(empty(), rules, 'army-2', 'south', 'c', Array<string>(4).fill('knight')),
     'south',
     10,
     2,
@@ -974,6 +974,15 @@ test('a country is rich above 24 months of its bills, not at them', () => {
   const line = 24 * (upkeepOf(armed, rules, 'south') + fixed(2))
   expect(isRich(setStock(armed, 'south', 'gold', line), idle, 'south')).toBe(false)
   expect(isRich(setStock(armed, 'south', 'gold', line + 1), idle, 'south')).toBe(true)
+})
+
+test('a country that lost its army is no richer for it', () => {
+  // No army to pay, but its income of 100 keeps one of 40 a month: the line is 24 × 40 = 960.
+  const beaten = withWar(empty(), ['north'], ['south'])
+  expect(isRich(wealthy(beaten, 'south', 960), idle, 'south')).toBe(false)
+  expect(isRich(wealthy(beaten, 'south', 961), idle, 'south')).toBe(true)
+  // At war with 500 gold it raises spears, trained in 3 months, not knights in 8.
+  expect(recruited(wealthy(beaten, 'south', 500), idle, 'south')[0]).toBe('spear')
 })
 
 test('nobody is rich before the first month closes, nor when the rules draw nothing down', () => {
@@ -990,7 +999,7 @@ test('a rich AI recruits its best unit, a poor one its best value', () => {
   expect(recruited(wealthy(s, 'south'), idle, 'south')[0]).toBe('knight')
   // The same country while nothing counts as rich.
   expect(recruited(wealthy(s, 'south'), rules, 'south')[0]).toBe('spear')
-  // Its gold just under two years of its bills: four spears' 2 a month and 20 for warships, so 528.
+  // Four spears and 20 a month of warships: 520 gold is under two years of its bills.
   const poor = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(4).fill('spear'))
   const billed = setStock(
     setStock(manned(earning(poor, 'south', 100, 20), 'south'), 'south', 'gold', fixed(520)),

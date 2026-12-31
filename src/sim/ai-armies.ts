@@ -597,12 +597,15 @@ function idleExcess(state: GameState, rules: GameRules, country: string): Fixed 
 }
 
 /**
- * Whether `country` is rich: its gold is above `idleGold.months` of its monthly bills, the line above which its
- * army budget draws gold down. Never before its first month ends, when its bills aren't known yet.
+ * Whether `country` is rich: its gold is above `idleGold.months` of its monthly bills, its army counted at no
+ * less than its profile's peacetime share of its income, so a country isn't rich for having lost its army. Never
+ * before its first month ends, when its bills aren't known yet.
  */
 export function isRich(state: GameState, rules: GameRules, country: string): boolean {
-  if (!state.countries[country]?.lastMonth) return false
-  return idleExcess(state, rules, country) > 0
+  if (!state.countries[country]?.lastMonth || rules.ai.idleGold === null) return false
+  const usual = mul(profileOf(state, rules, country).armyShare, incomeOf(state, country))
+  const missing = Math.max(0, usual - upkeepOf(state, rules, country))
+  return idleExcess(state, rules, country) > rules.ai.idleGold.months * missing
 }
 
 /**

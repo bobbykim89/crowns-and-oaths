@@ -58,7 +58,8 @@ unchanged.
 
 **Rich.** A country is rich while its gold is above `idleGold.months` (24) of its monthly bills. That is the line
 above which it already draws gold down for its army, so no new number is needed. Buying and keeping better units raises
-its bills and lowers its gold, so it stops being rich before the gold runs out.
+its bills and lowers its gold, so it stops being rich before the gold runs out. (Built: its army counts at no less than
+its usual share of its income, or a country that just lost its army would have almost no bills and count as rich.)
 
 **1. Better units.** While rich, it picks the **best** unit it may recruit instead of the best value: the most attack
 and defense, and on a tie the dearer one. So the Black Forest trains Forest Rangers rather than spearmen, which have
@@ -70,7 +71,8 @@ not, where that is more than it would arm to today, and never past it. Two rich 
 stop. (Built: were each to go even one regiment past the other, neighbors with different units would arm until
 supply stopped them.)
 
-**3. Swaps.** While rich, in peace, with nothing else to recruit, it replaces one regiment a month:
+**3. Swaps.** While rich, in peace, with nothing else to recruit, it replaces one regiment a
+month at most:
 
 - it disbands its weakest regiment that is worse than its best unit, then recruits that unit, both or neither. The
   old regiment's men come back first, so a small country with no men to spare can still swap;
