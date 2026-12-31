@@ -2,7 +2,7 @@ import type { GameRules, GameState } from './game'
 import { hasBuilding, mayDock, type Fleet } from './navy'
 import { shipOf, type SeaZoneRules } from './navy-rules'
 import { ownedBy } from './ownership'
-import { routePath } from './trade'
+import { landingPorts, routePath } from './trade'
 
 // How fleets get about: their speed, the days a zone takes, and paths over sea zones to a zone or a port.
 
@@ -126,23 +126,42 @@ function tradingPorts(state: GameState, rules: GameRules, country: string): stri
 }
 
 /**
- * The zones a sea route between `owner` and `partner` sails, fewest first (ties in map order), and the
- * trading port provinces at its ends; null when the route doesn't go by sea.
+ * The zones a sea route between `owner` and `partner` sails, fewest first (ties in map order), and the trading port
+ * provinces at its ends; null when the route doesn't go by sea. `to` is the partner's port, or, `overland`, the
+ * nearest friendly port its goods land at to go on over land.
  */
 export function seaRouteZones(
   state: GameState,
   rules: GameRules,
   owner: string,
   partner: string,
-): { from: string; zones: string[]; to: string } | null {
+): { from: string; zones: string[]; to: string; overland: boolean } | null {
   if (routePath(state, rules, owner, partner) !== 'sea') return null
+  const fromPorts = tradingPorts(state, rules, owner)
+  const landings = landingPorts(state, rules, owner, partner)
+  if (landings.length === 0) {
+    const sea = sail(rules, fromPorts, tradingPorts(state, rules, partner))
+    return sea && { ...sea, overland: false }
+  }
+  let nearest: ReturnType<typeof sail> = null
+  for (const port of landings) {
+    const sea = sail(rules, fromPorts, [port])
+    if (sea && (nearest === null || sea.zones.length < nearest.zones.length)) nearest = sea
+  }
+  return nearest && { ...nearest, overland: true }
+}
+
+/** The fewest zones from one of `fromPorts` to one of `toPorts` (ties in map order), and the ports at the ends. */
+function sail(
+  rules: GameRules,
+  fromPorts: readonly string[],
+  toPorts: readonly string[],
+): { from: string; zones: string[]; to: string } | null {
   const order = new Map(rules.seas.map((z, i) => [z.key, i]))
   const zonesOf = (ports: readonly string[]) =>
     [...new Set(ports.flatMap((p) => rules.provinces.find((q) => q.key === p)?.seaZones ?? []))]
       .filter((z) => order.has(z))
       .sort((a, b) => order.get(a)! - order.get(b)!)
-  const fromPorts = tradingPorts(state, rules, owner)
-  const toPorts = tradingPorts(state, rules, partner)
   const goals = new Set(zonesOf(toPorts))
   const back = new Map<string, string | null>()
   const queue: string[] = []

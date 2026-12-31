@@ -279,7 +279,7 @@ test("a sea route's line runs port to port through its zones", () => {
   expect(route).toEqual({
     partner: 'dagoria',
     active: true,
-    sea: { from: 'torvik', zones: ['grey_reach'], to: 'dagor' },
+    sea: { from: 'torvik', zones: ['grey_reach'], to: 'dagor', overland: false },
   })
   const centre = (key: string) => ({ x: key.length, y: key.charCodeAt(0) })
   expect(tradeLinePoints(g, player, route!, centre)).toEqual(

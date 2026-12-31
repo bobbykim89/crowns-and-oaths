@@ -70,7 +70,13 @@ import { readPackFiles } from '../../app/main/pack-reader'
 import { applyEffects } from '../../sim/event-effects'
 import { NO_TARGETS } from '../../sim/decisions'
 import { tradeDay } from '../../sim/trade-day'
-import { baseCapacity, monthlyCapacity, type Route } from '../../sim/trade'
+import {
+  baseCapacity,
+  landingPorts,
+  monthlyCapacity,
+  routeBlock,
+  type Route,
+} from '../../sim/trade'
 import { onlyArmies, setStock, withFinishedResearch, withWar } from '../../sim/test-rules'
 import { withPirates } from '../../ui/e2e-hook'
 import { researchPanelView } from '../../ui/research-view'
@@ -1392,6 +1398,24 @@ test('trade has the spec values', () => {
   expect(port.effects.merchants).toBe(1)
   expect(port.effects.port).toBe(true)
   expect(port.cost).toEqual({ gold: fixed(80), goods: fixed(40), days: 150 })
+})
+
+test('at the start Mercia can trade with 15 countries', () => {
+  const { rules } = content()
+  const s = newGame(rules, 1, 'mercia')
+  const open = rules.countries.filter(
+    (c) => c !== 'mercia' && routeBlock(s, rules, 'mercia', c) === null,
+  )
+  const byLanding = open.filter((c) => landingPorts(s, rules, 'mercia', c).length > 0)
+  expect(open).toHaveLength(15)
+  expect(byLanding.sort()).toEqual([
+    'black_forest',
+    'himesh',
+    'madhyavar',
+    'shvetapur',
+    'steppe',
+    'tavrakand',
+  ])
 })
 
 test('Aidmir, Muberk and Leon start large, and nobody else', () => {

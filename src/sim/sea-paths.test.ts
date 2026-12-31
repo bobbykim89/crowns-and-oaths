@@ -15,6 +15,7 @@ import {
   testRules,
   treaty,
   withHarbour,
+  withLanding,
   withMilitaryPort,
   withRules,
   withSeaLane,
@@ -105,6 +106,7 @@ test('a sea route sails the fewest zones between the two trading ports', () => {
     from: 'e',
     zones: ['north_sea', 'north_deep', 'south_sea'],
     to: 'c',
+    overland: false,
   })
 })
 
@@ -119,5 +121,37 @@ test('ports on one zone sail just that zone', () => {
     from: 'e',
     zones: ['north_sea'],
     to: 'f',
+    overland: false,
+  })
+})
+
+/** `withLanding`, with d another port of east's, on `zone`. */
+const twoPorts = (zone: string) =>
+  withLanding((r) => {
+    const d = r.provinces.find((p) => p.key === 'd')!
+    d.features = ['shore']
+    d.waters = ['north_sea']
+    d.seaZones = [zone]
+    r.seas.find((s) => s.key === zone)!.touches.push('d')
+    r.start.owners.d = 'east'
+    r.start.buildings.d = ['trading_port']
+  })
+
+test('the route sails to the nearest landing port', () => {
+  // d comes first on the map, but lies two zones further on.
+  const far = twoPorts('south_sea')
+  expect(seaRouteZones(newGame(far, 1, 'north'), far, 'north', 'south')).toEqual({
+    from: 'e',
+    zones: ['north_sea'],
+    to: 'f',
+    overland: true,
+  })
+  // As near as each other: the first on the map.
+  const near = twoPorts('north_sea')
+  expect(seaRouteZones(newGame(near, 1, 'north'), near, 'north', 'south')).toEqual({
+    from: 'e',
+    zones: ['north_sea'],
+    to: 'd',
+    overland: true,
   })
 })

@@ -1344,6 +1344,20 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
 }
 
 /**
+ * `withHarbour`, but north reaches south only through east: a no longer touches d, and f, east's port on north's
+ * water, does (f–d–c, d unowned). South has no port.
+ */
+export function withLanding(edit: (rules: Mutable<GameRules>) => void = () => {}): GameRules {
+  return withHarbour((r) => {
+    const at = (key: string) => r.provinces.find((p) => p.key === key)!
+    at('a').neighbors = ['b']
+    at('d').neighbors = ['c', 'f']
+    at('f').neighbors = ['d']
+    edit(r)
+  })
+}
+
+/**
  * The test rules where c, south's capital, is a shore on the north sea's south_sea zone with a trading port,
  * a shipyard and a military port.
  */
