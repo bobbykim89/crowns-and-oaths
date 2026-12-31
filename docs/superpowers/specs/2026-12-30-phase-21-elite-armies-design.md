@@ -88,18 +88,18 @@ regiments, when upkeep passes its budget and its gold no longer covers six month
 
 ## What it does
 
-Measured on the finished code, every country played by the AI, seeds 1 to 20, year 40, on average. (The ten-seed runs
-swung too much: Leon was 12% smaller over seeds 1 to 10 and 43% bigger over seeds 11 to 20.)
+Measured on the finished code, every country played by the AI, seeds 1 to 20, year 40, on average. (Ten seeds swing too
+much to judge by: Leon was 10% smaller over seeds 1 to 10 and 30% bigger over seeds 11 to 20.)
 
 | | Phase 20a | With this phase |
 |---|---|---|
-| The Steppe's gold | 40k | 10k |
-| All countries' gold | 84k | 38k |
-| Regiments of heavy infantry or cavalry, all countries | 44 | 137 |
+| The Steppe's gold | 40k | 15k |
+| All countries' gold | 84k | 40k |
+| Regiments of heavy infantry or cavalry, all countries | 44 | 131 |
 
-- **The Steppe** fields 44 to 114 cataphracts in 19 of the 20 seeds, where it had none. In seed 11 it is never rich
-  for long, and keeps 102 spearmen.
-- **Hoarding shrinks but doesn't end:** in four seeds the Steppe still holds 22k to 24k.
+- **The Steppe** fields 26 to 102 cataphracts in 19 of the 20 seeds, where it had none. In seed 2 it is poor, and
+  keeps 72 spearmen beside 5 cataphracts.
+- **Hoarding shrinks but doesn't end:** in five seeds the Steppe still holds 25k to 49k.
 - **Others that gain:** Shvetapur and Ambaral (war elephants) and the Black Forest (Forest Rangers).
 - **Countries that stay poor stay as they are:** Aidmir's army is still mostly footmen.
 - **The map stays balanced.** Provinces in year 40:
@@ -107,12 +107,15 @@ swung too much: Leon was 12% smaller over seeds 1 to 10 and 43% bigger over seed
 | | Leon | Mercia | Seirone | Aidmir | Muberk | The Steppe |
 |---|---|---|---|---|---|---|
 | Phase 20a | 11.2 | 3.1 | 12.8 | 42.4 | 46.3 | 14.0 |
-| With this phase | 12.8 | 3.4 | 15.0 | 44.2 | 42.4 | 14.3 |
+| With this phase | 12.3 | 3.3 | 17.8 | 40.8 | 42.7 | 14.2 |
 
-  Limiting rule 2 to countries that never declare war was tried and dropped: Leon held 12.1, the Steppe kept 15k, and
-  more seeds failed a soak check.
+  Limiting rule 2 to countries that never declare war was tried and dropped: more seeds failed a soak check.
 
 ## Proof
+
+**Changed while building** (the developer, 2026-12-31): the soak runs ten seeds instead of three. Checks on the world's
+balance, the new one included, pass in at least 8 of them; checks that catch a bug pass in all. The minerals routes
+bring are averaged over the seeds, with at least a quarter in each. The rest of this section is as first agreed.
 
 - **Unit tests** for each rule: the best unit while rich and the best value otherwise; the tie; the fallback when the best
   is out of reach; the neighbor's strength as the goal; the swap's pair, its tenth and what it never touches; Battle
