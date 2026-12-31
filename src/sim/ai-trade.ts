@@ -231,7 +231,8 @@ const buyingRoute = (r: Route, country: string, good: TradeGood) =>
 /**
  * A crisis route: `country` opens a route buying `good` from the best partner. With every merchant at work it first
  * closes a route to free one: its route selling `good`, else the one that earned least last month (ties to the first
- * opened), never a route already buying food or `good`. It closes nothing when no partner would sell it `good`.
+ * opened) with one buying equipment last, never a route already buying food or `good`. It closes nothing when no
+ * partner would sell it `good`.
  */
 function crisisRoute(
   state: GameState,
@@ -260,11 +261,15 @@ function crisisRoute(
     (r) => r.kind === 'international' && r.good === good && r.direction === 'sell',
   )
   const earned = (r: Route) => r.lastMonth?.gold ?? 0
-  const least = mine.reduce<Route | null>(
-    (low, r) => (low === null || earned(r) < earned(low) ? r : low),
-    null,
-  )
-  const closing = selling ?? least
+  const least = (routes: readonly Route[]) =>
+    routes.reduce<Route | null>(
+      (low, r) => (low === null || earned(r) < earned(low) ? r : low),
+      null,
+    )
+  // A route buying equipment only costs gold, so it would always be the least: it goes last, or the equipment
+  // crisis would take another merchant to open it again, every think.
+  const closing =
+    selling ?? least(mine.filter((r) => !buyingRoute(r, country, 'equipment'))) ?? least(mine)
   if (closing === null) return []
   const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
   const closed = applyCommand(state, rules, country, close)

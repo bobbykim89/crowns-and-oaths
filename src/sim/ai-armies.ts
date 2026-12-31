@@ -15,6 +15,7 @@ import {
   armySoldiers,
   armyUpkeep,
   inBattle,
+  mercenaryFor,
   recruitCost,
   unitUpkeep,
   recruitProblem,
@@ -720,7 +721,7 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
   // Equipment upkeep counts regiments in training, as gold upkeep does.
   let equipment = equipmentUpkeepOf(state, rules, country)
   for (const t of state.military.training)
-    if (t.country === country) equipment += unitEquipmentUpkeep(rules, t.unit)
+    if (t.country === country) equipment += unitEquipmentUpkeep(rules, country, t.unit)
   const supply = equipmentSupply(here, rules, equipment)
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   // Below its meter's band it raises nothing that lowers the meter (Aidmir's Slave Infantry).
@@ -754,8 +755,8 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
           upkeep + unitUpkeep(rules, country, u.id) <= cap &&
           gold - recruitCost(rules, country, u.id).gold >=
             rules.ai.reserveMonths * (upkeep + unitUpkeep(rules, country, u.id)) &&
-          (unitEquipmentUpkeep(rules, u.id) === 0 ||
-            equipment + unitEquipmentUpkeep(rules, u.id) <= supply),
+          (unitEquipmentUpkeep(rules, country, u.id) === 0 ||
+            equipment + unitEquipmentUpkeep(rules, country, u.id) <= supply),
       )
       .map((u) => ({ u, province: placeOf(u.id) }))
       .find(({ province }) => province !== null)
@@ -765,17 +766,17 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     planned = applyMilitaryCommand(planned, rules, country, move)
     places.clear()
     upkeep += unitUpkeep(rules, country, pick.u.id)
-    equipment += unitEquipmentUpkeep(rules, pick.u.id)
+    equipment += unitEquipmentUpkeep(rules, country, pick.u.id)
     gold -= recruitCost(rules, country, pick.u.id).gold
     mine += full(pick.u.id)
   }
   return [...moves, ...commanderMoves(state, rules, country, gold, upkeep, cap)]
 }
 
-/** The equipment a regiment of `unit` uses a month: none for a mercenary, who brings its own gear. */
-function unitEquipmentUpkeep(rules: GameRules, unit: string): Fixed {
+/** The equipment `country`'s regiment of `unit` uses a month: none for a mercenary, who brings its own gear. */
+function unitEquipmentUpkeep(rules: GameRules, country: string, unit: string): Fixed {
   const u = unitOf(rules, unit)
-  return u.mercenary ? 0 : u.equipmentUpkeepPerMonth
+  return mercenaryFor(country, u) ? 0 : u.equipmentUpkeepPerMonth
 }
 
 /**

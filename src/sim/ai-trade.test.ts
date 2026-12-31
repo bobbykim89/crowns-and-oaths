@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { aiDay } from './ai'
-import { applyCommand } from './commands'
+import { applyCommand, type Command } from './commands'
 import { equipmentRouteMove, foodRouteMove, routeMove, routeValue } from './ai-trade'
 import { fromDayNumber } from './calendar'
 import { emptyLedger, foodDemand } from './economy-state'
@@ -306,6 +306,59 @@ test('short of equipment with every merchant at work, the crisis closes a route 
   expect(equipmentRouteMove(s, east, 'south')).toEqual([
     { type: 'routeAction', route: domestic, action: 'close' },
     buyEquipment,
+  ])
+})
+
+const buyFood = { type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' } as const
+
+/** `s` after south's `commands`, each of which must go through. */
+function applied(s: GameState, commands: readonly Command[]): GameState {
+  for (const command of commands) {
+    const done = applyCommand(s, east, 'south', command)
+    if (!done.ok) throw new Error(`refused: ${command.type}`)
+    s = done.state
+  }
+  return s
+}
+
+test('short of food and equipment at once, the food crisis leaves the route buying equipment running', () => {
+  // Both merchants at work: a domestic route earning 2, and one buying equipment, which only ever costs gold.
+  const opened = applied(shortOfEquipment(1000), [
+    { type: 'openDomesticRoute', province: 'c' },
+    buyEquipment,
+  ])
+  const domestic = routeId(opened, (r) => r.kind === 'domestic')
+  const buying = routeId(opened, (r) => r.kind === 'international')
+  let s: GameState = {
+    ...setStock(opened, 'south', 'food', 0),
+    trade: {
+      ...opened.trade,
+      routes: opened.trade.routes.map((r) => ({
+        ...r,
+        lastMonth: { moved: 0, gold: fixed(r.kind === 'domestic' ? 2 : -1), tariff: 0 },
+      })),
+    },
+  }
+  expect(foodRouteMove(s, east, 'south')).toEqual([
+    { type: 'routeAction', route: domestic, action: 'close' },
+    buyFood,
+  ])
+  // Think after think, both crises keep the routes they have.
+  for (let think = 0; think < 3; think++) {
+    s = applied(s, foodRouteMove(s, east, 'south'))
+    s = applied(s, equipmentRouteMove(s, east, 'south'))
+  }
+  expect(s.trade.routes.filter((r) => r.owner === 'south').map((r) => r.id)).toContain(buying)
+  expect(s.trade.routes.some((r) => buyingFrom(r, 'east', 'food'))).toBe(true)
+})
+
+test('with every merchant buying equipment, the food crisis closes that route: food comes first', () => {
+  const opened = applied(shortOfEquipment(1000), [buyEquipment])
+  const buying = routeId(opened, (r) => r.kind === 'international')
+  const s = applied(opened, [{ type: 'routeAction', route: buying, action: 'addMerchant' }])
+  expect(foodRouteMove(setStock(s, 'south', 'food', 0), east, 'south')).toEqual([
+    { type: 'routeAction', route: buying, action: 'close' },
+    buyFood,
   ])
 })
 

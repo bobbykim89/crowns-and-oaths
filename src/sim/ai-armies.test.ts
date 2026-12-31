@@ -921,6 +921,25 @@ test('the AI recruits an equipped unit only while its workshops and stock cover 
   expect(units(trained)).not.toContain('knight')
 })
 
+test('a mercenary unit at home uses equipment, so the AI recruits it only within its supply', () => {
+  // The knight as the Eccitian Legionary is: a contract for others, an ordinary regiment for its home.
+  const atHome = withRules((r) => {
+    r.military.units = r.military.units.map((u) =>
+      u.id === 'knight'
+        ? { ...u, gold: fixed(10), home: ['south'], mercenary: { days: 360, maxDays: 1080 } }
+        : u,
+    )
+  })
+  const units = (made: number) =>
+    recruitMoves(armingSouth(atHome, made, 60), atHome, 'south').flatMap((m) =>
+      m.type === 'recruit' ? [m.unit] : [],
+    )
+  // Equipment to raise one, none to keep it.
+  expect(units(0)).not.toContain('knight')
+  // Its workshops made 15 last month: one knight's upkeep.
+  expect(units(15).filter((u) => u === 'knight')).toHaveLength(1)
+})
+
 test('a unit with no equipment upkeep is not held back by equipment', () => {
   // No workshops, and equipment enough for one knight's recruiting but none to keep it: the knights are out,
   // the spears (no equipment upkeep) are raised.
