@@ -1,5 +1,5 @@
 import { effectsScore } from './ai-choices'
-import { expensesOf } from './ai-economy'
+import { expensesOf } from './economy-state'
 import { profileOf, stageOf, type AiProfile, type MeterTarget, type Temperament } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import type { Command } from './commands'

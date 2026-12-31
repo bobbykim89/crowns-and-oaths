@@ -7,7 +7,7 @@ import { fromDayNumber } from './calendar'
 import { emptyLedger, foodDemand } from './economy-state'
 import { fixed, mul, percent } from './fixed'
 import { routeForecast } from './forecast'
-import { newGame, type GameRules, type GameState } from './game'
+import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import { openingCost, type Route } from './trade'
 import {
@@ -680,4 +680,66 @@ test('short of food, the AI leaves the food route to its crisis, with no more me
   let s = setStock(setStock(markets(), 'east', 'food', fixed(1_000_000)), 'south', 'food', 0)
   s = issue(s, wide, [{ type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' }])
   expect(routeMove(s, wide, 'south')).toEqual([{ type: 'openDomesticRoute', province: 'c' }])
+})
+
+/** North, an AI with a shipyard at e, its one merchant selling food to hungry east by sea, with no ships. */
+function voyage(gold = 1000) {
+  const r = withHarbour((x) => {
+    x.start.buildings.e = ['trading_port', 'shipyard']
+  })
+  let s = newGame(r, 1, 'south', { ai: true })
+  s = { ...s, navy: { ...s.navy, merchant: {} } }
+  s = withRich(s, gold)
+  return { r, s }
+}
+/** North with plenty of food and goods and `gold`, and east hungry and rich. */
+const withRich = (s: GameState, gold: number): GameState => {
+  for (const [id, good, units] of [
+    ['north', 'food', 1_000_000],
+    ['north', 'goods', 1000],
+    ['north', 'gold', gold],
+    ['east', 'food', 0],
+    ['east', 'gold', 100_000],
+  ] as const)
+    s = setStock(s, id, good, fixed(units))
+  return s
+}
+const overseas = (s: GameState) =>
+  s.trade.routes.filter((x) => x.owner === 'north' && x.kind === 'international')
+
+test('an idle sea route stays open while its ships are being built, and closes when none are', () => {
+  const { r, s: start } = voyage()
+  const done = applyCommand(start, r, 'north', sell('east', 'food'))
+  if (!done.ok) throw new Error('not opened')
+  let s = done.state
+  const ordered = applyCommand(s, r, 'north', { type: 'buildShip', province: 'e', ship: 'caravel' })
+  if (!ordered.ok) throw new Error('not ordered')
+  /** Every day until the ship is built, with nobody thinking, and what north would then do each day. */
+  const closes = (from: GameState, days: number) => {
+    let x = { ...from, ai: false }
+    let closed = false
+    for (let i = 0; i < days; i++) {
+      x = advanceDay(withRich(x, 1000), r)
+      if (routeMove(x, r, 'north').some((m) => m.type === 'routeAction' && m.action === 'close'))
+        closed = true
+    }
+    return { closed, x }
+  }
+  const waited = closes(ordered.state, 95)
+  expect(waited.closed).toBe(false)
+  expect(overseas(waited.x)[0]!.month.moved).toBeGreaterThan(0)
+  s = done.state
+  expect(closes(s, 95).closed).toBe(true)
+})
+
+test('a country that can never build a ship does not open the same sea route again and again', () => {
+  // The gold to open a route, never enough for a ship too.
+  const { r, s: start } = voyage(15)
+  let s = start
+  const opened = new Set<string>()
+  for (let i = 0; i < 24 * 31; i++) {
+    s = advanceDay(withRich(s, 15), r)
+    for (const route of overseas(s)) opened.add(route.id)
+  }
+  expect(opened.size).toBeLessThanOrEqual(1)
 })

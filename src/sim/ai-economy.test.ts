@@ -3,7 +3,6 @@ import {
   advisorMove,
   buildMove,
   economyOutlook,
-  expensesOf,
   projectValue,
   settingMoves,
   wantedTaxLevel,
@@ -17,7 +16,7 @@ import {
   type BuildCommand,
   type Command,
 } from './commands'
-import { emptyLedger, fullyStaffed } from './economy-state'
+import { emptyLedger, expensesOf, fullyStaffed } from './economy-state'
 import { aiDay } from './ai'
 import { fromDayNumber } from './calendar'
 import { fixed, mul, ONE, percent, ratio } from './fixed'

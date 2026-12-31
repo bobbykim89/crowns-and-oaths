@@ -6,7 +6,7 @@ import { bestRouteValues, partners } from './ai-route-value'
 import { profileOf, rivalOf } from './ai-rules'
 import { strengthOf } from './ai-strength'
 import { commandCost, commandRefusal, type BuildCommand, type Command } from './commands'
-import { ledgerChange, outsideEconomy } from './economy-state'
+import { expensesOf, ledgerChange, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { fixed, mul, mulWide, ONE, ratio, roundDiv, type Fixed } from './fixed'
 import { needsMet } from './needs'
@@ -84,25 +84,6 @@ export function settingMoves(state: GameState, rules: GameRules, country: string
     }
   }
   return moves
-}
-
-/**
- * `country`'s running bills last month (≥ 0): buildings, advisors, navy, admirals, merchant fleet, armies,
- * commanders and reparations paid; 0 before the first month ends.
- */
-export function expensesOf(state: GameState, country: string): Fixed {
-  const gold = state.countries[country]?.lastMonth?.gold
-  if (!gold) return 0
-  const bills =
-    gold.upkeep +
-    gold.advisors +
-    gold.navy +
-    gold.admirals +
-    gold.merchantFleet +
-    gold.armies +
-    gold.commanders +
-    Math.min(0, gold.reparations)
-  return Math.max(0, -bills)
 }
 
 /**

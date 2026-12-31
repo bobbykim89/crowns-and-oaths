@@ -431,6 +431,13 @@ export function cargoOf(state: GameState, rules: GameRules, country: string): nu
   return fleet ? cargoIn(rules, fleet) : 0
 }
 
+/** The cargo `country`'s merchant ships being built will carry. */
+export function cargoOnOrder(state: GameState, rules: GameRules, country: string): number {
+  return state.navy.orders
+    .filter((o) => o.country === country && !o.replacement)
+    .reduce((sum, o) => sum + shipOf(rules, o.type).cargo, 0)
+}
+
 /** `country`'s running sea routes that move something, with their zones. */
 export function movingSeaRoutes(
   state: GameState,

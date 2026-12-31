@@ -368,3 +368,18 @@ test('rare luxuries bought are worth 1.5 times our own price, as far as we want 
   // The 300 a month that meet our want do the work of 450.
   expect(f.ownWorth).toBe(mul(fixed(450), rules.trade.values.luxuries))
 })
+
+test("the player's forecast still counts the player's own ships", () => {
+  const harbour = withHarbour()
+  let s = newGame(harbour, 1, 'north')
+  s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
+  s = { ...setStock(s, 'east', 'gold', fixed(100_000)), navy: { ...s.navy, merchant: {} } }
+  const offer = sell('food', 'east')
+  expect(routeForecast(s, harbour, 'north', offer)!.grown.units).toBe(0)
+  // With the ships it would need, the same route moves its all.
+  const needed = routeForecast(s, harbour, 'north', offer, undefined, 1, 'needed')!
+  const merchant = { north: { caravel: 3, carrack: 0, galleon: 0 } }
+  const shipped = { ...s, navy: { ...s.navy, merchant } }
+  expect(needed.grown.units).toBeGreaterThan(0)
+  expect(needed.grown).toEqual(routeForecast(shipped, harbour, 'north', offer)!.grown)
+})

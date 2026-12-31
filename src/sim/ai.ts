@@ -1,3 +1,4 @@
+import { cargoMoves } from './ai-cargo'
 import { stageStep } from './ai-stages'
 import { regimentStrength } from './ai-strength'
 import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
@@ -205,6 +206,8 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   }
   oneEach(BEFORE_TRADE)
   s = tryAll(s, rules, country, routeMove(s, rules, country)).state
+  for (const command of cargoMoves(s, rules, country))
+    s = tryCommand(s, rules, country, command).state
   oneEach(AFTER_TRADE)
   return s
 }

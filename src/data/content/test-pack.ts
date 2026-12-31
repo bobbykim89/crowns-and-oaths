@@ -1349,6 +1349,8 @@ export const TEST_AI = {
     swapPercent: 150,
     goodsSurplusYears: 3,
     goodsFloor: 1000,
+    shipMonths: 24,
+    shipsPerThink: 2,
   },
   navy: { readyPercent: 50, splitFrom: 6 },
   choices: {

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
-import { bestRouteValues, mineralWorth, routeValue } from './ai-route-value'
+import { bestRouteValues, mineralWorth, routeValue, shipsMonthly } from './ai-route-value'
 import { fixed, mul, mulWide, percent, ratio } from './fixed'
-import { routeForecast, type RouteOffer } from './forecast'
+import { newRoute, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
 import { priceOf, stockLevels } from './market'
 import { ownedBy } from './ownership'
@@ -10,6 +10,7 @@ import {
   setStock,
   withBuildings,
   withEast,
+  withHarbour,
   withMarket,
   withProvince,
   withWorkingBuildings,
@@ -269,4 +270,57 @@ test('the best routes abroad come best first, with or without a merchant free', 
   expect(bestRouteValues(s, rules, 'south', 1)).toEqual(values.slice(0, 1))
   const without = withBuildings(s, 'c', ['royal_palace'])
   expect(bestRouteValues(without, rules, 'south', 3)).toEqual(values)
+})
+
+/** North, an AI with a shipyard at e and `caravels`, reaching hungry east by sea with food to spare. */
+function overseas(caravels: number, buildings = ['trading_port', 'shipyard'], gold = 1000) {
+  const r = withHarbour((x) => {
+    x.start.buildings.e = buildings
+    // Hungry enough for all a merchant carries.
+    x.start.population.f = 1_000_000
+  })
+  let s = newGame(r, 1, 'south', { ai: true })
+  s = setStock(setStock(s, 'north', 'food', fixed(1_000_000)), 'east', 'food', 0)
+  s = setStock(setStock(s, 'north', 'gold', fixed(gold)), 'north', 'goods', fixed(1000))
+  s = setStock(s, 'east', 'gold', fixed(1_000_000))
+  s = {
+    ...s,
+    navy: { ...s.navy, merchant: { north: { caravel: caravels, carrack: 0, galleon: 0 } } },
+  }
+  const o = offer('sell', 'food')
+  const { grown } = routeForecast(s, r, 'north', o, undefined, 1, 'needed')!
+  const full = { ...newRoute(s, r, 'north', o), relationship: fixed(100) }
+  return {
+    whole: grown.gold + grown.tariff,
+    worth: routeValue(s, r, 'north', o),
+    ships: shipsMonthly(s, r, full),
+    // A caravel: 20 gold and 10 goods, over 24 months.
+    ship: (fixed(20) + 10 * r.trade.values.goods) / 24,
+  }
+}
+
+test('with a shipyard and no ships, a sea route is worth its trade less the ships', () => {
+  // 15 gold a merchant, 5 a ship: three.
+  const { whole, worth, ships, ship } = overseas(0)
+  expect(whole).toBeGreaterThan(0)
+  expect(ships).toBe(Math.floor(3 * ship))
+  expect(worth).toBe(whole - ships)
+})
+
+test('ships it already has to spare cost nothing', () => {
+  const some = overseas(2)
+  expect(some.ships).toBe(Math.floor(some.ship))
+  expect(some.worth).toBe(some.whole - some.ships)
+  const all = overseas(3)
+  expect(all.ships).toBe(0)
+  expect(all.worth).toBe(all.whole)
+})
+
+test('with no shipyard and no ships, or no gold to build one, a sea route is worth nothing', () => {
+  expect(overseas(0, ['trading_port']).worth).toBe(0)
+  expect(overseas(0, undefined, 25).worth).toBe(0)
+  // With no shipyard it judges by the ships it has.
+  const { whole, worth } = overseas(1, ['trading_port'])
+  expect(worth).toBeGreaterThan(0)
+  expect(worth).toBeLessThan(whole)
 })

@@ -52,7 +52,7 @@ export interface ForecastMemo {
 }
 export const newForecastMemo = (): ForecastMemo => ({ paths: new Map(), tariffs: new Map() })
 
-type Abroad = Extract<Route, { kind: 'international' }>
+export type Abroad = Extract<Route, { kind: 'international' }>
 
 const FULL = fixed(100)
 const DAYS = 30
@@ -91,12 +91,18 @@ const sameOffer = (r: Route, country: string, offer: RouteOffer) =>
   r.good === offer.good &&
   r.direction === offer.direction
 
-/** The share of `route`'s trade its owner's cargo ships would carry by sea, with its other routes. */
-export function cargoCut(state: GameState, rules: GameRules, route: Abroad): Fixed {
-  let need = routeNeed(state, rules, route)
+/** The cargo ships its owner's other routes than `route` need. */
+export function otherNeed(state: GameState, rules: GameRules, route: Abroad): number {
+  let need = 0
   for (const r of state.trade.routes)
     if (r.owner === route.owner && !sameOffer(r, route.owner, route))
       need += routeNeed(state, rules, r)
+  return need
+}
+
+/** The share of `route`'s trade its owner's cargo ships would carry by sea, with its other routes. */
+export function cargoCut(state: GameState, rules: GameRules, route: Abroad): Fixed {
+  const need = routeNeed(state, rules, route) + otherNeed(state, rules, route)
   const cargo = cargoOf(state, rules, route.owner)
   return need === 0 || cargo >= need ? ONE : ratio(cargo, need)
 }
@@ -223,7 +229,8 @@ export function pathOf(
 
 /**
  * What a route for `offer` with `merchants` would bring `country`, at this month's prices; null when the partner has
- * no land, is dormant or at war with it, or can't be reached. A partner that refuses trade still has one.
+ * no land, is dormant or at war with it, or can't be reached. A partner that refuses trade still has one. By sea it
+ * carries what `country`'s own cargo ships allow or, with the `fleet` it needed, its all.
  */
 export function routeForecast(
   state: GameState,
@@ -232,6 +239,7 @@ export function routeForecast(
   offer: RouteOffer,
   memo: ForecastMemo = newForecastMemo(),
   merchants = 1,
+  fleet: 'own' | 'needed' = 'own',
 ): RouteForecast | null {
   const { partner, good } = offer
   const owner = state.countries[country]
@@ -242,6 +250,7 @@ export function routeForecast(
   const path = pathOf(state, rules, country, partner, memo)
   if (path === null) return null
   const sea = path === 'sea'
+  const cut = sea && fleet === 'own'
 
   const route = newRoute(state, rules, country, offer, merchants)
   const sells = offer.direction === 'sell'
@@ -259,7 +268,7 @@ export function routeForecast(
   const carried = (relationship: Fixed) => {
     const at = { ...route, relationship }
     const gold = monthlyCapacity(state, rules, at)
-    return ratio(sea ? mulWide(gold, cargoCut(state, rules, at)) : gold, value)
+    return ratio(cut ? mulWide(gold, cargoCut(state, rules, at)) : gold, value)
   }
 
   const spare = sellable(state, rules, route, withLuxuries(state, rules, sellerId))
