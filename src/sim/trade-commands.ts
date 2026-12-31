@@ -4,6 +4,7 @@ import type { GameRules, GameState } from './game'
 import {
   editCost,
   EMPTY_MONTH,
+  importsRefused,
   merchantsOf,
   openingCost,
   routeBlock,
@@ -21,6 +22,8 @@ export type TradeCommand =
   | { type: 'openDomesticRoute'; province: string }
   /** Changes an international route's good or direction, keeping its merchants and relationship. */
   | { type: 'editRoute'; route: string; good: TradeGood; direction: 'buy' | 'sell' }
+  /** Lets others' routes sell the player `good`, or not. */
+  | { type: 'acceptImports'; good: TradeGood; accept: boolean }
   | {
       type: 'routeAction'
       route: string
@@ -31,6 +34,7 @@ export const TRADE_COMMANDS: readonly TradeCommand['type'][] = [
   'openRoute',
   'openDomesticRoute',
   'editRoute',
+  'acceptImports',
   'routeAction',
 ]
 
@@ -67,6 +71,15 @@ export function tradeRefusal(
 ): Refusal | null {
   const here = state.countries[country]
   if (!here) return refuse('ui.build.notYours')
+  if (command.type === 'acceptImports') {
+    if (country !== state.player) return refuse('ui.build.notYours')
+    if (!(TRADE_GOODS as readonly string[]).includes(command.good)) {
+      return refuse('ui.trade.unknownGood')
+    }
+    return state.trade.imports[command.good] === command.accept
+      ? refuse('ui.trade.unchanged')
+      : null
+  }
   const mine = state.trade.routes.filter((r) => r.owner === country)
   if (command.type === 'openRoute') {
     const target = targetProblem(state, rules, country, command.partner)
@@ -82,6 +95,9 @@ export function tradeRefusal(
         r.direction === command.direction,
     )
     if (open) return refuse('ui.trade.alreadyOpen')
+    if (importsRefused(state, country, command.partner, command.good, command.direction)) {
+      return refuse('ui.trade.importsOff', { country: command.partner })
+    }
     if (!hasFreeMerchant(state, rules, country)) return refuse('ui.trade.noMerchant')
     const block = routeBlock(state, rules, country, command.partner)
     if (block !== null) return blockRefusal(rules, block, command.partner)
@@ -144,6 +160,10 @@ export function applyTradeCommand(
   command: TradeCommand,
 ): GameState {
   const { trade } = state
+  if (command.type === 'acceptImports') {
+    const imports = { ...trade.imports, [command.good]: command.accept }
+    return { ...state, trade: { ...trade, imports } }
+  }
   if (command.type === 'editRoute') {
     // Its merchants, relationship and month stay; the limit is worked out again tomorrow.
     const routes = trade.routes.map((r) =>
@@ -194,7 +214,7 @@ export function applyTradeCommand(
       : { ...base, kind: 'domestic', province: command.province }
   return {
     ...pay(state, country, openingCost(state, rules, country, route.kind)),
-    trade: { routes: [...trade.routes, route], next: trade.next + 1 },
+    trade: { ...trade, routes: [...trade.routes, route], next: trade.next + 1 },
   }
 }
 

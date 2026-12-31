@@ -32,7 +32,8 @@ import {
   tradeDay,
 } from './trade-day'
 import { priceOf } from './market'
-import { routePath, type Route } from './trade'
+import { routePath, type Route, type TradeState } from './trade'
+import { TRADE_GOODS } from './trade-rules'
 
 const rules = testRules()
 const YEAR = daysInYear(rules.calendar)
@@ -445,6 +446,9 @@ const grown = (command: Command, player: 'north' | 'south' = 'north'): GameState
   const base = newGame(rules, 1, player)
   let s = withBuildings(base, 'a', ['royal_palace', 'merchant_guild'])
   s = { ...s, military: { ...s.military, armies: {} } }
+  // The player accepts every import, so its switches stop none of these routes.
+  const every = Object.fromEntries(TRADE_GOODS.map((g) => [g, true])) as TradeState['imports']
+  s = { ...s, trade: { ...s.trade, imports: every } }
   for (const id of ['north', 'south']) s = using(setStock(s, id, 'gold', fixed(10_000)), id, {})
   s = open(s, command)
   const routes = s.trade.routes.map((x) => ({ ...x, relationship: fixed(100) }))

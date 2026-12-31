@@ -1026,6 +1026,7 @@ export const UI_TEXT = {
   tradeNotStopped: 'ui.trade.notStopped',
   tradeLastMerchant: 'ui.trade.lastMerchant',
   tradeEditDomestic: 'ui.trade.editDomestic',
+  tradeImportsOff: 'ui.trade.importsOff',
   tradeUnchanged: 'ui.trade.unchanged',
   // Refusals of the military commands.
   militaryNotOwned: 'ui.military.refusal.notOwned',

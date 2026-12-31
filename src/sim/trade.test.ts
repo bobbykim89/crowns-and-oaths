@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyCommand, type Command } from './commands'
+import { applyCommand, commandRefusal, type Command } from './commands'
 import { withRelationChange } from './diplomacy'
 import { monthOfTax } from './event-effects'
 import { fixed, mul, percent } from './fixed'
@@ -21,6 +21,7 @@ import {
 } from './test-rules'
 import {
   fitMerchants,
+  isActive,
   merchantsOf,
   editCost,
   baseCapacity,
@@ -30,6 +31,8 @@ import {
   routePath,
   type Route,
 } from './trade'
+import { closeTrade } from './trade-day'
+import type { TradeGood } from './trade-rules'
 
 const rules = testRules()
 const game = (r: GameRules = rules) => newGame(r, 1, 'north')
@@ -455,4 +458,69 @@ test('a port that loses a few of its workers keeps its merchants and its routes'
   )
   expect(merchantsOf(plague, r, 'north').total).toBe(3)
   expect(routes(fitMerchants(plague, r))).toHaveLength(3)
+})
+
+// What the player lets others sell it.
+
+/** South, an AI, with a merchant guild, selling north `good`. */
+const importing = (good: TradeGood, player: string | null = 'north') => {
+  const s = withBuildings(newGame(rules, 1, player), 'c', ['royal_palace', 'merchant_guild'])
+  const command = { type: 'openRoute', partner: 'north', good, direction: 'sell' } as const
+  return { s, command }
+}
+const accept = (s: GameState, good: TradeGood, on: boolean) =>
+  ok(s, { type: 'acceptImports', good, accept: on })
+
+test('the player starts by accepting food and luxuries only', () => {
+  expect(game().trade.imports).toEqual({
+    food: true,
+    luxuries: true,
+    goods: false,
+    minerals: false,
+    equipment: false,
+    coal: false,
+  })
+})
+
+test('an AI may not open a route selling the player a good whose switch is off', () => {
+  const { s, command } = importing('minerals')
+  expect(commandRefusal(s, rules, 'south', command)).toEqual({
+    reason: 'ui.trade.importsOff',
+    params: { country: 'north' },
+  })
+  expect(commandRefusal(accept(s, 'minerals', true), rules, 'south', command)).toBeNull()
+  expect(commandRefusal(s, rules, 'south', importing('food').command)).toBeNull()
+})
+
+test('a running route selling the player that good stops when the switch goes off, and runs again', () => {
+  const { s, command } = importing('food')
+  const open = ok(s, command, rules, 'south')
+  const route = routes(open)[0]!
+  expect(isActive(open, rules, route)).toBe(true)
+  const off = accept(open, 'food', false)
+  expect(isActive(off, rules, route)).toBe(false)
+  // Its trade relationship declines, like a blocked route's.
+  expect(routes(closeTrade(off, rules))[0]!.relationship).toBeLessThan(route.relationship)
+  expect(isActive(accept(off, 'food', true), rules, route)).toBe(true)
+})
+
+test("the player's own routes, what others buy, and routes between AIs ignore the switches", () => {
+  const { s, command } = importing('minerals')
+  expect(commandRefusal(s, rules, 'south', { ...command, direction: 'buy' })).toBeNull()
+  expect(commandRefusal({ ...s, player: null }, rules, 'south', command)).toBeNull()
+  const mine = ok(guilded(), { ...command, partner: 'south', direction: 'buy' })
+  expect(isActive(mine, rules, routes(mine)[0]!)).toBe(true)
+})
+
+test('switching an import to what it already is, or an unknown good, is refused', () => {
+  const set = (good: string, on: boolean) =>
+    commandRefusal(game(), rules, 'north', {
+      type: 'acceptImports',
+      good: good as TradeGood,
+      accept: on,
+    })?.reason
+  expect(set('food', true)).toBe('ui.trade.unchanged')
+  expect(set('coal', false)).toBe('ui.trade.unchanged')
+  expect(set('gems', true)).toBe('ui.trade.unknownGood')
+  expect(set('coal', true)).toBeUndefined()
 })

@@ -15,7 +15,6 @@ import type { TradeGood } from './trade-rules'
 // The AI's trade: the route it opens at its think, one a month, and the food and equipment it buys in a crisis.
 
 export type OpenCommand = Extract<TradeCommand, { type: 'openRoute' | 'openDomesticRoute' }>
-type OpenRoute = Extract<TradeCommand, { type: 'openRoute' }>
 
 /** Food `country` has above `spareAboveDays` of its demand (≥ 0). */
 function spareFood(state: GameState, rules: GameRules, country: string): Fixed {

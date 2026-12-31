@@ -155,6 +155,20 @@ test('a save from before trade by need (Phase 20a) loads with no flows or prices
   }
 })
 
+test('a save from before the import switches (Phase 20a) accepts food and luxuries only', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const trade: Partial<GameState['trade']> = { ...game.trade }
+  delete trade.imports
+  const header = newSaveHeader(game, stamp, 'manual', 'An 18h save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, trade }), stamp)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  expect(loaded.game.trade.imports).toEqual(game.trade.imports)
+  expect(Object.entries(game.trade.imports).flatMap(([g, on]) => (on ? [g] : []))).toEqual([
+    'food',
+    'luxuries',
+  ])
+})
+
 test('a save state with no diplomacy is reported as damaged, not thrown', () => {
   const game = newGame(rules, 3, 'seirone')
   const broken: Partial<GameState> = { ...game }

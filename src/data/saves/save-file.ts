@@ -1,6 +1,6 @@
 // What a save means: its header, whether this build may load it, and the game state it holds. The main
 // process stores the files (src/app/main/save-store.ts); this side decides what they say.
-import type { GameState, Ledger } from '../../sim'
+import { STARTING_IMPORTS, type GameState, type Ledger } from '../../sim'
 import { z } from '../zod'
 
 /** A named save, the one quick save, or one of the yearly autosaves. */
@@ -159,6 +159,8 @@ function withFieldsAdded(game: GameState): GameState {
     )
     g = { ...g, countries }
   }
+  // Phase 20a added the player's import switches.
+  if (g.trade.imports === undefined) g = { ...g, trade: { ...g.trade, imports: STARTING_IMPORTS } }
   // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.
   const current = (c: GameState['countries'][string]) =>
     typeof c.month.equipmentWanted === 'number' &&

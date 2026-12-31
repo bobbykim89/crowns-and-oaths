@@ -1090,6 +1090,7 @@ ui:
     notStopped: Not stopped
     lastMerchant: A route needs a merchant; close it instead
     editDomestic: A domestic route trades no good
+    importsOff: '{country} accepts no imports of it'
     unchanged: No change
   military:
     # The rebels' armies, as a side's name and on their counters.
