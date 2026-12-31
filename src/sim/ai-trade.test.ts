@@ -16,6 +16,7 @@ import {
   withEast,
   withHarbour,
   withProvince,
+  withWar,
 } from './test-rules'
 
 const rules = testRules()
@@ -414,6 +415,63 @@ test('with none free, the AI closes a route to add its merchant, never one buyin
     addTo(s),
   ])
   expect(equipmentRouteMove(importing(6, [buyFood]), east, 'south')).toEqual([])
+})
+
+/** `withEast` with north no rival of south's: a second seller, by land. */
+const twoSellers = withEast((x) => {
+  x.ai = {
+    ...x.ai,
+    profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, rivals: [] } : p)),
+  }
+})
+
+/** `importing` for a knight (15 a month), its route having moved `moved` last month and east's stock gone;
+ * north holds `spare`. */
+function runDry(moved: number, spare: number, limit: Route['limit'] = 'spare'): GameState {
+  const s = setStock(
+    setStock(importing(1), 'east', 'equipment', 0),
+    'north',
+    'equipment',
+    fixed(spare),
+  )
+  const lastMonth = { moved: fixed(moved), gold: -fixed(moved * 0.2), tariff: 0 }
+  return {
+    ...s,
+    trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, limit, lastMonth })) },
+  }
+}
+
+const fromNorth = { ...buyEquipment, partner: 'north' } as const
+
+test('its seller run dry, the AI buys from another beside it, keeping what the first still sells', () => {
+  // East makes 5 a month and has no more: north, in surplus, sells the rest.
+  expect(equipmentRouteMove(runDry(5, 100_000), twoSellers, 'south')).toEqual([fromNorth])
+  // What it still sells covers the knight's 15: nothing to do.
+  expect(equipmentRouteMove(runDry(15, 100_000), twoSellers, 'south')).toEqual([])
+  // No other partner in surplus: it keeps what it has.
+  expect(equipmentRouteMove(runDry(5, 0), twoSellers, 'south')).toEqual([])
+})
+
+test('a route buying equipment that can move nothing is closed for another seller, and only then', () => {
+  const close = (s: GameState) =>
+    ({ type: 'routeAction', route: equipmentRoute(s), action: 'close' }) as const
+  // East sold nothing all last month.
+  const dry = runDry(0, 100_000)
+  expect(equipmentRouteMove(dry, twoSellers, 'south')).toEqual([close(dry), fromNorth])
+  // At war with east, the route is blocked, whatever it moved before.
+  const blocked = withWar(runDry(15, 100_000, null), ['south'], ['east'])
+  expect(equipmentRouteMove(blocked, twoSellers, 'south')).toEqual([close(blocked), fromNorth])
+  expect(equipmentRouteMove(runDry(0, 0), twoSellers, 'south')).toEqual([])
+})
+
+test('in surplus, the AI closes every route buying equipment', () => {
+  const dry = runDry(5, 100_000)
+  const done = applyCommand(dry, twoSellers, 'south', fromNorth)
+  if (!done.ok) throw new Error('not opened')
+  const s = setStock(done.state, 'south', 'equipment', fixed(1041))
+  expect(equipmentRouteMove(s, twoSellers, 'south')).toEqual(
+    s.trade.routes.map((r) => ({ type: 'routeAction', route: r.id, action: 'close' })),
+  )
 })
 
 test('short of equipment, the think opens a route buying it, beyond the month’s limits', () => {

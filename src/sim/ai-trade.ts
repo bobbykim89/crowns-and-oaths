@@ -293,49 +293,77 @@ export function foodRouteMove(state: GameState, rules: GameRules, country: strin
 }
 
 /**
- * One more merchant for `route`, on which `country`, still short, buys equipment: while its merchants, at a full
- * relationship, couldn't carry the upkeep beyond what the workshops `made` last month. With none free it first
- * closes a route (`leastRoute`). None for a route that isn't running, or that gold, the seller's stock or a lack
- * of cargo ships holds back: more merchants would move no more.
+ * One more merchant for `route`, which `country` buys equipment on. With none free it first closes a route
+ * (`leastRoute`). None while gold or a lack of cargo ships holds the route back: more merchants would move no more.
  */
 function addMerchantMove(
   state: GameState,
   rules: GameRules,
   country: string,
   route: Route,
-  made: Fixed,
 ): Command[] {
-  if (route.limit !== null || !isActive(state, rules, route)) return []
-  const gold = monthlyCapacity(state, rules, { ...route, relationship: fixed(100) })
-  const carried = ratio(gold, rules.trade.values.equipment)
-  if (made + carried >= equipmentUpkeepOf(state, rules, country)) return []
+  if (route.limit !== null) return []
   const add: Command = { type: 'routeAction', route: route.id, action: 'addMerchant' }
   if (hasFreeMerchant(state, rules, country)) return [add]
   const closing = leastRoute(state, country, 'equipment')
   if (closing === null) return []
-  const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
+  const close = closeRoute(closing)
   const closed = applyCommand(state, rules, country, close)
   return closed.ok && hasFreeMerchant(closed.state, rules, country) ? [close, add] : []
 }
 
+const closeRoute = (route: Route): Command => ({
+  type: 'routeAction',
+  route: route.id,
+  action: 'close',
+})
+
+/** Its seller has no more to sell than it makes. */
+const dry = (route: Route) => route.limit === 'spare'
+
 /**
- * What `country` does for its equipment at its think. With a route buying equipment, it closes it once its stock is
- * in surplus, or once it isn't short and its workshops made its month's upkeep last month; still short, it adds a
- * merchant to it when it needs more (`addMerchantMove`). Without one, while short, it opens one from the best
- * partner whose equipment is in surplus (`crisisRoute`).
+ * The equipment a month `route` can bring: at a full relationship what its merchants carry, or, its seller run
+ * dry, what it moved last month.
+ */
+function equipmentCarried(state: GameState, rules: GameRules, route: Route): Fixed {
+  if (dry(route)) return route.lastMonth?.moved ?? 0
+  const gold = monthlyCapacity(state, rules, { ...route, relationship: fixed(100) })
+  return ratio(gold, rules.trade.values.equipment)
+}
+
+/**
+ * What `country` does for its equipment at its think. Once its stock is in surplus, or once it isn't short and its
+ * workshops made its month's upkeep last month, it closes its routes buying equipment. While short, when those
+ * routes can't bring what its workshops don't make (`equipmentCarried`), it adds a merchant to one whose seller has
+ * more (`addMerchantMove`); with none, it opens one from the best partner whose equipment is in surplus
+ * (`crisisRoute`), closing those that can't run or whose dry seller sold nothing all last month.
  */
 export function equipmentRouteMove(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
   if (!here) return []
   const short = shortOfEquipment(state, rules, country)
-  const route = state.trade.routes.find((r) => buyingRoute(r, country, 'equipment'))
-  if (route) {
-    const made = here.lastMonth?.equipment.workshops ?? 0
-    const supplied = !short && made >= equipmentUpkeepOf(state, rules, country)
-    if (equipmentInSurplus(state, rules, country) || supplied) {
-      return [{ type: 'routeAction', route: route.id, action: 'close' }]
-    }
-    return short ? addMerchantMove(state, rules, country, route, made) : []
+  const routes = state.trade.routes.filter((r) => buyingRoute(r, country, 'equipment'))
+  const made = here.lastMonth?.equipment.workshops ?? 0
+  const upkeep = equipmentUpkeepOf(state, rules, country)
+  if (equipmentInSurplus(state, rules, country) || (!short && made >= upkeep)) {
+    return routes.map(closeRoute)
   }
-  return short ? crisisRoute(state, rules, country, 'equipment') : []
+  if (!short) return []
+  const dead = routes.filter(
+    (r) => !isActive(state, rules, r) || (dry(r) && r.lastMonth?.moved === 0),
+  )
+  const live = routes.filter((r) => !dead.includes(r))
+  const carried = live.reduce((sum, r) => sum + equipmentCarried(state, rules, r), 0)
+  if (live.length > 0 && made + carried >= upkeep) return []
+  const growing = live.find((r) => !dry(r))
+  if (growing) return addMerchantMove(state, rules, country, growing)
+  const closes = dead.map(closeRoute)
+  let s = state
+  for (const close of closes) {
+    const done = applyCommand(s, rules, country, close)
+    if (!done.ok) return []
+    s = done.state
+  }
+  const open = crisisRoute(s, rules, country, 'equipment')
+  return open.length > 0 ? [...closes, ...open] : []
 }
