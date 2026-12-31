@@ -136,6 +136,52 @@ test('a guild makes its 5 luxuries, and its recipe asks 5 minerals for 5 more', 
   expect(provinceOutput(start(), testRules(), 'b').guild).toEqual({ minerals: 0, luxuries: 0 })
 })
 
+/** The test rules with a's own luxury: spices. */
+const spiceRules = withRules((r) => {
+  r.provinces[0]!.luxury = 'spices'
+})
+const spiced = (buildings: string[]) =>
+  withBuildings(normal(newGame(spiceRules, 1)), 'a', buildings)
+
+test('a guild on a luxury province makes 15 a day of its kind', () => {
+  const o = provinceOutput(spiced(['artisan_guild']), spiceRules, 'a')
+  expect(o.luxuries).toBe(fixed(15))
+  expect(o.ownLuxury).toEqual({ kind: 'spices', made: fixed(15) })
+  // What it makes of minerals stays as it was, and is plain.
+  expect(o.guild).toEqual({ minerals: fixed(5), luxuries: fixed(5) })
+})
+
+test('only the first guild there makes the luxury', () => {
+  const o = provinceOutput(spiced(['artisan_guild', 'artisan_guild']), spiceRules, 'a')
+  expect(o.luxuries).toBe(fixed(20))
+  expect(o.ownLuxury).toEqual({ kind: 'spices', made: fixed(15) })
+})
+
+test('a half-staffed guild makes half of it', () => {
+  const { buildings } = withJobs({ artisan_guild: { middle: 1000 } })
+  const rules = { ...spiceRules, buildings }
+  const g = withStaffed(spiced([]), 'a', ['artisan_guild'], [{ middle: 500 }])
+  const o = provinceOutput(g, rules, 'a')
+  expect(o.luxuries).toBe(fixed(7.5))
+  expect(o.ownLuxury).toEqual({ kind: 'spices', made: fixed(7.5) })
+})
+
+test("research and stability raise a province's luxury as they do plain ones", () => {
+  const g = withResearchBonuses(spiced(['artisan_guild']), 'north', {
+    'building.artisan_guild.efficiency': percent(10),
+  })
+  expect(provinceOutput(g, spiceRules, 'a').ownLuxury!.made).toBe(fixed(16.5))
+  const high = setStability(spiced(['artisan_guild']), 'north', fixed(100))
+  expect(provinceOutput(high, spiceRules, 'a').ownLuxury!.made).toBe(fixed(18))
+})
+
+test('a luxury province with no guild makes none, and a guild elsewhere is plain', () => {
+  expect(provinceOutput(spiced([]), spiceRules, 'a').ownLuxury).toBeNull()
+  const elsewhere = withBuildings(spiced([]), 'b', ['artisan_guild'])
+  const o = provinceOutput(elsewhere, spiceRules, 'b')
+  expect([o.luxuries, o.ownLuxury]).toEqual([fixed(5), null])
+})
+
 test('two guilds may stand in one province, each with its recipe', () => {
   const g = withBuildings(start(), 'b', ['artisan_guild', 'artisan_guild'])
   const o = provinceOutput(g, testRules(), 'b')

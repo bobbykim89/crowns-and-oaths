@@ -406,9 +406,9 @@ export const TEST_NAVY_RULES: NavyRules = {
 
 const province = (
   key: string,
-  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters' | 'seaZones'> &
-    Partial<Pick<ProvinceRules, 'neighbors' | 'waters' | 'seaZones'>>,
-): ProvinceRules => ({ key, neighbors: [], waters: [], seaZones: [], ...p })
+  p: Omit<ProvinceRules, 'key' | 'neighbors' | 'waters' | 'seaZones' | 'luxury'> &
+    Partial<Pick<ProvinceRules, 'neighbors' | 'waters' | 'seaZones' | 'luxury'>>,
+): ProvinceRules => ({ key, neighbors: [], waters: [], seaZones: [], luxury: null, ...p })
 
 /**
  * Two countries and five land provinces: north holds a (plains capital), b (hills with minerals) and
@@ -752,6 +752,7 @@ export function testRules(): GameRules {
     dynasty: TEST_DYNASTY_RULES,
     diplomacy: TEST_DIPLOMACY_RULES,
     trade: TEST_TRADE_RULES,
+    luxuries: { guildPerDay: fixed(15), kinds: ['spices', 'furs'] },
     military: TEST_MILITARY_RULES,
     navy: TEST_NAVY_RULES,
     research: TEST_RESEARCH_RULES,
@@ -1323,6 +1324,7 @@ export function withHarbour(edit: (rules: Mutable<GameRules>) => void = () => {}
       neighbors: [],
       waters: ['north_sea'],
       seaZones: ['north_sea'],
+      luxury: null,
     })
     r.seas.find((s) => s.key === 'north_sea')!.touches.push('f')
     r.start.owners.f = 'east'
@@ -2313,6 +2315,7 @@ export function kushRules(): GameRules {
       neighbors: ['c'],
       waters: [],
       seaZones: [],
+      luxury: null,
     })
     x.provinces.find((p) => p.key === 'c')!.neighbors.push('f')
     x.start.owners.f = 'east'
@@ -2382,6 +2385,7 @@ export function withColonies(edit: (rules: Mutable<GameRules>) => void = () => {
       neighbors: ['d'],
       waters: [],
       seaZones: [],
+      luxury: null,
     })
     r.provinces.find((p) => p.key === 'd')!.neighbors.push('g')
     r.start.owners.d = 'north'

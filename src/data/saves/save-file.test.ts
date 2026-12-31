@@ -249,6 +249,41 @@ test('a save from before guilds used minerals (Phase 18h) loads with guildShare 
     expect(Number.isFinite(c.stock.minerals)).toBe(true)
 })
 
+test('a save from before luxury provinces (Phase 20b) loads with no kinds, and its next day runs', () => {
+  const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
+  const older = (l: GameState['countries'][string]['month']) => {
+    const copy = JSON.parse(JSON.stringify(l))
+    delete copy.luxuriesOwn
+    return copy
+  }
+  const countries = Object.fromEntries(
+    Object.entries(game.countries).map(([id, c]) => {
+      const today: Partial<typeof c.luxuriesToday> = { ...c.luxuriesToday }
+      delete today.kinds
+      const month = older(c.month)
+      return [
+        id,
+        { ...c, month, lastMonth: c.lastMonth && older(c.lastMonth), luxuriesToday: today },
+      ]
+    }),
+  )
+  const header = newSaveHeader(game, stamp, 'manual', 'A Phase 21 save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  for (const c of Object.values(loaded.game.countries)) {
+    expect(c.luxuriesToday.kinds).toEqual({})
+    expect(c.month.luxuriesOwn).toBe(0)
+    expect(c.lastMonth!.luxuriesOwn).toBe(0)
+  }
+  const next = advanceDay(loaded.game, rules)
+  for (const c of Object.values(next.countries)) {
+    expect(Number.isFinite(c.month.luxuriesOwn)).toBe(true)
+    expect(Number.isFinite(c.stock.gold)).toBe(true)
+  }
+  // Aidmir starts with a guild on its silk.
+  expect(next.countries.aidmir!.luxuriesToday.kinds.silk).toBeGreaterThan(0)
+})
+
 test('a save made before a project’s effects changed counts its finished projects as the rules have them now', () => {
   const game = newGame(rules, 3, 'seirone')
   const here = game.research.seirone!

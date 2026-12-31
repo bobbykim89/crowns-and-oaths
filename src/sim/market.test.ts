@@ -129,7 +129,13 @@ test('food and luxuries keep their rules', () => {
   // 15 wanted, 4 bought abroad count as 6: 9 more, which 6 foreign ones meet.
   const day = (made: number, sold: number) =>
     edit(s, 'north', {
-      luxuriesToday: { made: fixed(made), wanted: fixed(15), sold: fixed(sold), bought: fixed(4) },
+      luxuriesToday: {
+        made: fixed(made),
+        wanted: fixed(15),
+        sold: fixed(sold),
+        bought: fixed(4),
+        kinds: {},
+      },
     })
   expect(wantOf(day(0, 0), rules, 'north', 'luxuries')).toBe(ratio(fixed(9), fixed(1.5)))
   expect(spareOf(day(0, 0), rules, 'north', 'luxuries')).toBe(0)

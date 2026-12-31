@@ -268,7 +268,7 @@ test('what a month makes and uses counts, not only the stock today', () => {
 test('before the first day, luxuries are worked out from the provinces', () => {
   const r = plain()
   const s = withBuildings(world(r), 'c', ['artisan_guild'])
-  const today = { made: 0, wanted: 0, sold: 0, bought: 0 }
+  const today = { made: 0, wanted: 0, sold: 0, bought: 0, kinds: {} }
   const fresh: GameState = {
     ...s,
     countries: Object.fromEntries(

@@ -126,6 +126,59 @@ test("the base pack's goals: the six playable factions have one, and no other fa
   })
 })
 
+/** The luxury provinces by their owner at the start (Phase 20b's spec), `none` for unowned land. */
+const LUXURY_SITES: Record<string, Record<string, string>> = {
+  mercia: { mercia: 'wool', wrenford: 'fine_woods', eye_of_duchess: 'whale_meat' },
+  tavrakand: { tavrakand: 'spices', ratnagar: 'dyes' },
+  himesh: { himeshpur: 'dyes', vanagiri: 'exotic_animals' },
+  shvetapur: { kamalvan: 'dyes' },
+  ambaral: { ambaral: 'dyes' },
+  kanthira: { kanthira: 'spices' },
+  madhyavar: { madhyavar: 'dyes', gandharvi: 'exotic_animals' },
+  rajavanti: { rajavanti: 'exotic_animals', swarnadi: 'spices' },
+  devakshi: { devakshi: 'spices', manikdhar: 'dyes' },
+  paschimar: { paschimar: 'spices', gajavan: 'exotic_animals' },
+  gorvana: { gorvana: 'dyes', simhakund: 'exotic_animals' },
+  dakshavan: { dakshavan: 'spices', bhavaghat: 'exotic_animals' },
+  taluvar: { taluvar: 'exotic_animals', nandavar: 'spices' },
+  aidmir: { aidmir: 'silk', jinvalis: 'tea', kerameia: 'ceramics' },
+  leon: { torrealta: 'silver', villa_ventura: 'coffee', santa_rosalba: 'chocolate' },
+  muberk: { bolganiye: 'glassware', altinsel: 'wine', kumhisar: 'date_palm' },
+  seirone: { koskenmaa: 'jewelry', rautala: 'clockworks', sniegowo: 'furs' },
+  dagoria: { udrak: 'furs', burgal: 'wool' },
+  ipiron: { ipiron: 'furs', lomsala: 'whale_meat' },
+  sarga: { norvala: 'whale_meat' },
+  eccitia: { brennoc: 'wool', durnovac: 'whale_meat' },
+  archipelago_natives: { kaivoro: 'exotic_animals', teverai: 'dyes' },
+  none: { zelkoa: 'chocolate', malatze: 'exotic_animals', saruki: 'coffee', wekkara: 'spices' },
+}
+
+test("the luxury provinces are the spec's 49", () => {
+  const { rules, map } = content()
+  const sites: Record<string, Record<string, string>> = {}
+  for (const p of rules.provinces) {
+    if (p.luxury === null) continue
+    const owner = rules.start.owners[p.key] ?? 'none'
+    sites[owner] = { ...sites[owner], [p.key]: p.luxury }
+  }
+  expect(sites).toEqual(LUXURY_SITES)
+  expect(Object.values(sites).flatMap((s) => Object.keys(s))).toHaveLength(49)
+  // The map has them too, for its map mode.
+  expect(map.provinces.filter((p) => p.luxury !== null)).toHaveLength(49)
+})
+
+test("there are 18 kinds of luxury, each with a name and a color, and a guild makes 15 of its province's", () => {
+  const { rules, map } = content()
+  expect(rules.luxuries.guildPerDay).toBe(fixed(15))
+  expect(rules.luxuries.kinds).toHaveLength(18)
+  expect(map.luxuries.map((l) => l.id)).toEqual(rules.luxuries.kinds)
+  expect(map.luxuries.find((l) => l.id === 'fine_woods')!.name).toBe('Fine woods')
+  expect(new Set(map.luxuries.map((l) => l.color)).size).toBe(18)
+  // Every kind has a home.
+  const homes = new Set(rules.provinces.map((p) => p.luxury))
+  expect(rules.luxuries.kinds.filter((k) => !homes.has(k))).toEqual([])
+})
+
 test('the record counts plague and pirate landings, and no other event', () => {
   const marked = content()
     .rules.events.events.filter((e) => e.records !== undefined)

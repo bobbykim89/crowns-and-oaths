@@ -165,6 +165,8 @@ export interface Ledger {
   /** Not stock changes: food demand that wasn't met, and luxuries made and wanted. */
   foodUnmet: Fixed
   luxuriesMade: Fixed
+  /** Of those made, the units of its provinces' own kinds; the rest are plain. */
+  luxuriesOwn: Fixed
   luxuriesWanted: Fixed
   /** Luxuries bought abroad and sold abroad on trade routes (units, not yet weighted). */
   luxuriesBought: Fixed
@@ -294,6 +296,7 @@ export function emptyLedger(): Ledger {
     goldIn: 0,
     foodUnmet: 0,
     luxuriesMade: 0,
+    luxuriesOwn: 0,
     luxuriesWanted: 0,
     luxuriesBought: 0,
     luxuriesSold: 0,
@@ -519,6 +522,16 @@ export type DayFlows = Readonly<Record<StockGood, { made: Fixed; used: Fixed }>>
 /** A country's own price for each good, in gold a unit. */
 export type Prices = Readonly<Record<TradeGood, Fixed>>
 
+/** One day's luxuries in a country. */
+export interface LuxuriesToday {
+  made: Fixed
+  wanted: Fixed
+  sold: Fixed
+  bought: Fixed
+  /** Of those made, the units of each of its provinces' own kinds, by the kind's ID. The rest are plain. */
+  kinds: Readonly<Record<string, Fixed>>
+}
+
 export interface CountryState {
   /** Its capital province; null when it has none. */
   capital: string | null
@@ -579,7 +592,7 @@ export interface CountryState {
   /** What the last day made and would have used at full work; null before a day has run. */
   flows: DayFlows | null
   /** Today's luxuries: made and wanted (set by the day's economy), then sold and bought on routes. */
-  luxuriesToday: { made: Fixed; wanted: Fixed; sold: Fixed; bought: Fixed }
+  luxuriesToday: LuxuriesToday
 }
 
 /** One province's daily food demand. */
@@ -706,7 +719,7 @@ export function startingCountries(
         diplomaticPower: rules.diplomacy.power.start,
         flows: null,
         prices: null,
-        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0 },
+        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0, kinds: {} },
       },
     ]),
   )

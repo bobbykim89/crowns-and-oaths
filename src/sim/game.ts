@@ -50,6 +50,7 @@ import type {
   ConstructionRules,
   EconomyRules,
   InfrastructureRules,
+  LuxuryRules,
   ProvinceRules,
 } from './economy-rules'
 import {
@@ -100,6 +101,7 @@ export interface GameRules {
   dynasty: DynastyRules
   diplomacy: DiplomacyRules
   trade: TradeRules
+  luxuries: LuxuryRules
   military: MilitaryRules
   navy: NavyRules
   research: ResearchRules

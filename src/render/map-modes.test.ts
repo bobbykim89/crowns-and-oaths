@@ -30,6 +30,7 @@ const land = (p: Partial<Province>): Province => ({
   terrain: 'forest',
   features: [],
   region: 'r',
+  luxury: null,
   owner: 'A',
   pieces: [],
   neighbors: [],

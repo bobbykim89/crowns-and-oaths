@@ -59,6 +59,7 @@ const province = (p: Partial<ProvinceRules>): ProvinceRules => ({
   neighbors: [],
   waters: [],
   seaZones: [],
+  luxury: null,
   ...p,
 })
 

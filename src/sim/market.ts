@@ -15,7 +15,7 @@ import { repairEquipment } from './navy-day'
 import { shipOf } from './navy-rules'
 import { ownedBy } from './ownership'
 import { perState } from './per-state'
-import { provinceOutput } from './province-output'
+import { addKind, provinceOutput } from './province-output'
 import { TRADE_GOODS, type StockGood, type TradeGood } from './trade-rules'
 
 // What each country wants and can spare of each good, and its own price for it, for every route that trades with it.
@@ -48,7 +48,8 @@ const firstDay = perState((state, rules, country) => {
   let equipment = 0
   const workshop = { minerals: 0, goods: 0 }
   const guild = { minerals: 0, luxuries: 0 }
-  const luxuries = { made: 0, wanted: 0, sold: 0, bought: 0 }
+  const kinds: Record<string, Fixed> = {}
+  const luxuries = { made: 0, wanted: 0, sold: 0, bought: 0, kinds }
   for (const p of ownedBy(state, rules, country)) {
     if (outsideEconomy(state.provinces[p.key]!)) continue
     const o = provinceOutput(state, rules, p.key)
@@ -64,6 +65,7 @@ const firstDay = perState((state, rules, country) => {
     guild.minerals += o.guild.minerals
     guild.luxuries += o.guild.luxuries
     luxuries.made += o.luxuries
+    addKind(kinds, o.ownLuxury)
     luxuries.wanted += o.luxuriesWanted
   }
   const stock = here.stock.minerals + made.minerals

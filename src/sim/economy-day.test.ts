@@ -4,6 +4,7 @@ import { STOCK_IDS } from './economy-rules'
 import { ledgerChange } from './economy-state'
 import { fixed, percent } from './fixed'
 import { advanceDay, currentDate, newGame, type GameState } from './game'
+import { withLuxuries } from './market'
 import { provinceOutput } from './province-output'
 import { applyCommand } from './commands'
 import { declareWar } from './war-sides'
@@ -246,6 +247,49 @@ test('a guild with full minerals makes 10 luxuries a day', () => {
   expect(n.guildShare).toBe(fixed(1))
   expect(n.month.luxuriesMade).toBe(fixed(10))
   expect(n.stock.minerals).toBe(fixed(1000 + 1 - 5 - 5))
+})
+
+/** a's own luxury is spices; b has no minerals, so its guild makes plain luxuries only. */
+const spiceRules = withRules((r) => {
+  r.provinces[0]!.luxury = 'spices'
+  r.provinces[1]!.features = []
+})
+const spiceGuilds = () =>
+  withBuildings(withBuildings(normal(newGame(spiceRules, 1)), 'a', ['artisan_guild']), 'b', [
+    'artisan_guild',
+  ])
+
+test("the day's luxuries keep their kinds, and the month counts its own", () => {
+  const n = runEconomyDay(setStock(spiceGuilds(), 'north', 'minerals', 0), spiceRules).countries
+    .north!
+  expect(n.luxuriesToday.made).toBe(fixed(20))
+  expect(n.luxuriesToday.kinds).toEqual({ spices: fixed(15) })
+  expect(n.month.luxuriesMade).toBe(fixed(20))
+  expect(n.month.luxuriesOwn).toBe(fixed(15))
+  const again = runEconomyDay(
+    { ...spiceGuilds(), countries: { ...spiceGuilds().countries, north: n } },
+    spiceRules,
+  ).countries.north!
+  expect(again.month.luxuriesOwn).toBe(fixed(30))
+  expect(again.luxuriesToday.kinds).toEqual({ spices: fixed(15) })
+})
+
+test('two provinces with the same luxury make one kind, and none makes no kinds', () => {
+  const rules = withRules((r) => {
+    r.provinces[0]!.luxury = 'spices'
+    r.provinces[1]!.luxury = 'spices'
+  })
+  const n = runEconomyDay(spiceGuilds(), rules).countries.north!
+  expect(n.luxuriesToday.kinds).toEqual({ spices: fixed(30) })
+  expect(runEconomyDay(spiceGuilds(), testRules()).countries.north!.luxuriesToday.kinds).toEqual({})
+})
+
+test('before a day has run, the first day gives the same kinds', () => {
+  const g = spiceGuilds()
+  const before = withLuxuries(g, spiceRules, 'north').luxuriesToday
+  expect(before.kinds).toEqual({ spices: fixed(15) })
+  const after = runEconomyDay(g, spiceRules).countries.north!.luxuriesToday
+  expect(before).toEqual(after)
 })
 
 test('a tax office costs 0.5 gold a month, taken daily', () => {

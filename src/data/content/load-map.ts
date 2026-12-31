@@ -1,3 +1,4 @@
+import type { LuxuriesFile } from './luxury-content'
 import { labelPixels } from '../map/labels'
 import type { ProvinceImage } from '../map/png'
 import { traceProvinces, type Traced } from '../map/trace'
@@ -33,6 +34,7 @@ export function checkProvinceList(
   list: ProvincesFile['provinces'],
   terrain: TerrainFile | undefined,
   regions: RegionsFile | undefined,
+  luxuries: LuxuriesFile | undefined,
   report: Report,
 ): void {
   const file = MAP_FILES.provinces
@@ -42,6 +44,7 @@ export function checkProvinceList(
   const terrainIds = new Set(terrain?.terrains.map((t) => t.id))
   const featureIds = new Set(terrain?.features.map((f) => f.id))
   const regionIds = new Set(regions?.regions.map((r) => r.id))
+  const luxuryIds = new Set(luxuries?.kinds.map((k) => k.id))
 
   list.forEach((p, i) => {
     if (ids.has(p.id)) report(file, at(i, 'id'), `duplicate province "${p.id}"`)
@@ -71,6 +74,13 @@ export function checkProvinceList(
       report(file, at(i, 'region'), 'only land provinces have a region')
     } else if (p.region !== null && regions && !regionIds.has(p.region)) {
       report(file, at(i, 'region'), `unknown region "${p.region}"`)
+    }
+
+    if (p.luxury === undefined) return
+    if (p.kind !== 'land') {
+      report(file, at(i, 'luxury'), 'only land provinces have a luxury')
+    } else if (luxuries && !luxuryIds.has(p.luxury)) {
+      report(file, at(i, 'luxury'), `unknown luxury "${p.luxury}"`)
     }
   })
 }

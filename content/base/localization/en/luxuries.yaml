@@ -1,0 +1,20 @@
+# The kinds of luxury a province may have of its own.
+luxury:
+  wool: { name: Wool }
+  fine_woods: { name: Fine woods }
+  whale_meat: { name: Whale meat }
+  spices: { name: Spices }
+  dyes: { name: Dyes }
+  exotic_animals: { name: Exotic animals }
+  silk: { name: Silk }
+  tea: { name: Tea }
+  ceramics: { name: Ceramics }
+  silver: { name: Silver }
+  coffee: { name: Coffee }
+  chocolate: { name: Chocolate }
+  glassware: { name: Glassware }
+  wine: { name: Wine }
+  date_palm: { name: Date palm }
+  jewelry: { name: Jewelry }
+  clockworks: { name: Clockworks }
+  furs: { name: Furs }

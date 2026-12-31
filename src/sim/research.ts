@@ -127,14 +127,18 @@ export function withEfficiency(effects: BuildingEffects, efficiency: Fixed): Bui
   return scaled
 }
 
-/** `building`'s effects in `province`: its terrain's overlay, then its owner's efficiency for it. */
+/**
+ * `building`'s effects in `province`: its terrain's overlay, then `instead` (a luxury province's guild), then its
+ * owner's efficiency for it.
+ */
 export function effectsIn(
   state: GameState,
   rules: GameRules,
   building: BuildingRules,
   province: ProvinceRules,
+  instead: Partial<BuildingEffects> = {},
 ): BuildingEffects {
-  const effects = { ...building.effects, ...building.inTerrain[province.terrain] }
+  const effects = { ...building.effects, ...building.inTerrain[province.terrain], ...instead }
   const owner = state.provinces[province.key]?.owner ?? null
   return withEfficiency(effects, researchBonus(state, rules, owner, efficiencyStat(building.id)))
 }

@@ -1,0 +1,23 @@
+{
+  "guildPerDay": 15,
+  "kinds": [
+    { "id": "wool", "color": "#e8e0c8" },
+    { "id": "fine_woods", "color": "#8a5a2b" },
+    { "id": "whale_meat", "color": "#4f7fa8" },
+    { "id": "spices", "color": "#d9622b" },
+    { "id": "dyes", "color": "#8e44ad" },
+    { "id": "exotic_animals", "color": "#e0a030" },
+    { "id": "silk", "color": "#e88fb4" },
+    { "id": "tea", "color": "#5f9e4a" },
+    { "id": "ceramics", "color": "#3fa7a0" },
+    { "id": "silver", "color": "#b8c0cc" },
+    { "id": "coffee", "color": "#5a3a22" },
+    { "id": "chocolate", "color": "#7d3f3f" },
+    { "id": "glassware", "color": "#8fd3e8" },
+    { "id": "wine", "color": "#a01f45" },
+    { "id": "date_palm", "color": "#b5b13a" },
+    { "id": "jewelry", "color": "#f2cf3b" },
+    { "id": "clockworks", "color": "#5d6470" },
+    { "id": "furs", "color": "#b08a68" }
+  ]
+}

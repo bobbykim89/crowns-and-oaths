@@ -79,6 +79,7 @@ test("luxuries sold leave the seller's supply; a partner buys only what it lacks
     wanted: fixed(wanted),
     sold: 0,
     bought: 0,
+    kinds: {},
   })
   const at = (south: { made: number; wanted: number }) => ({
     ...g,

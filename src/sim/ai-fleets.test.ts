@@ -210,6 +210,7 @@ const season = withFaction(
       neighbors: [],
       waters: ['north_sea'],
       seaZones: ['south_sea'],
+      luxury: null,
     })
     r.seas.find((z) => z.key === 'south_sea')!.touches.push('f')
     r.start.owners.f = 'east'

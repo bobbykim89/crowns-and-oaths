@@ -204,5 +204,22 @@ function withFieldsAdded(game: GameState): GameState {
     )
     g = { ...g, countries }
   }
+  // Phase 20b gave provinces luxuries of their own: the next day counts their kinds.
+  if (!Object.values(g.countries).every((c) => c.luxuriesToday.kinds !== undefined)) {
+    const upgraded = <L extends Ledger | null>(l: L): L =>
+      l === null ? l : { ...l, luxuriesOwn: l.luxuriesOwn ?? 0 }
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        {
+          ...c,
+          month: upgraded(c.month),
+          lastMonth: upgraded(c.lastMonth),
+          luxuriesToday: { ...c.luxuriesToday, kinds: c.luxuriesToday.kinds ?? {} },
+        },
+      ]),
+    )
+    g = { ...g, countries }
+  }
   return g
 }

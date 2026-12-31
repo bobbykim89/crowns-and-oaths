@@ -67,6 +67,7 @@ const land: Province = {
   terrain: 'plains',
   features: [],
   region: 'aravell',
+  luxury: null,
   owner: 'A',
   pieces: [],
   neighbors: [],
@@ -145,6 +146,7 @@ test('wasteland shows only its name, ID and Wasteland', () => {
     terrain: 'mountains',
     owner: null,
     region: null,
+    luxury: null,
   }
   const { container } = render(
     <ProvincePanel

@@ -661,7 +661,7 @@ test('short of equipment, with workshops short of ore, the AI buys the ore first
   const short = (building: string) => {
     let s = setStock(markets(wide, [building]), 'east', 'minerals', fixed(1_000_000))
     s = withMarket(s, wide, 'south', { minerals: [0, 5] })
-    const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0 }
+    const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, kinds: {} }
     s = {
       ...s,
       countries: { ...s.countries, south: { ...s.countries.south!, luxuriesToday: today } },
