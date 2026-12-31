@@ -675,3 +675,9 @@ test('short of equipment, with workshops short of ore, the AI buys the ore first
   const rich = setStock(short('artisan_guild'), 'south', 'gold', fixed(1_000_000))
   expect(routeMove(rich, wide, 'south')).toEqual([buyOre])
 })
+
+test('short of food, the AI leaves the food route to its crisis, with no more merchants', () => {
+  let s = setStock(setStock(markets(), 'east', 'food', fixed(1_000_000)), 'south', 'food', 0)
+  s = issue(s, wide, [{ type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' }])
+  expect(routeMove(s, wide, 'south')).toEqual([{ type: 'openDomesticRoute', province: 'c' }])
+})

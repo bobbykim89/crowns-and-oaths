@@ -13,6 +13,7 @@ import { unitOf } from './military'
 import { repairEquipment } from './navy-day'
 import { shipOf } from './navy-rules'
 import { ownedBy } from './ownership'
+import { perState } from './per-state'
 import { provinceOutput } from './province-output'
 import { TRADE_GOODS, type StockGood, type TradeGood } from './trade-rules'
 
@@ -23,13 +24,29 @@ import { TRADE_GOODS, type StockGood, type TradeGood } from './trade-rules'
  * provinces as the first day will.
  */
 export function dayFlows(state: GameState, rules: GameRules, country: string): DayFlows {
+  return state.countries[country]!.flows ?? firstDay(state, rules, country).flows
+}
+
+/**
+ * `country` with the luxuries its last day made and wanted; before a day has run, those its first day will, so a
+ * new game's forecasts have them.
+ */
+export function withLuxuries(state: GameState, rules: GameRules, country: string): CountryState {
   const here = state.countries[country]!
-  if (here.flows !== null) return here.flows
+  const { made, wanted } = here.luxuriesToday
+  if (here.flows !== null || made > 0 || wanted > 0) return here
+  return { ...here, luxuriesToday: firstDay(state, rules, country).luxuries }
+}
+
+/** What `country`'s first day will make, use and want, from its provinces as they stand. */
+const firstDay = perState((state, rules, country) => {
+  const here = state.countries[country]!
   const made = { food: 0, goods: 0, minerals: 0, equipment: 0, coal: 0 }
   let goodsUsed = 0
   let equipment = 0
   const workshop = { minerals: 0, goods: 0 }
-  let guilds = 0
+  const guild = { minerals: 0, luxuries: 0 }
+  const luxuries = { made: 0, wanted: 0, sold: 0, bought: 0 }
   for (const p of ownedBy(state, rules, country)) {
     if (outsideEconomy(state.provinces[p.key]!)) continue
     const o = provinceOutput(state, rules, p.key)
@@ -41,23 +58,30 @@ export function dayFlows(state: GameState, rules: GameRules, country: string): D
     workshop.minerals += o.workshop.minerals
     workshop.goods += o.workshop.goods
     equipment += o.workshop.equipment
-    guilds += o.guild.minerals
+    guild.minerals += o.guild.minerals
+    guild.luxuries += o.guild.luxuries
+    luxuries.made += o.luxuries
+    luxuries.wanted += o.luxuriesWanted
   }
   const stock = here.stock.minerals + made.minerals
   const share = workshop.minerals > stock ? ratio(Math.max(0, stock), workshop.minerals) : ONE
   made.goods += mul(workshop.goods, share)
   made.equipment = mul(equipment, share)
-  return {
+  // Guilds share what the workshops leave.
+  const left = Math.max(0, stock - mul(workshop.minerals, share))
+  luxuries.made += mul(guild.luxuries, left >= guild.minerals ? ONE : ratio(left, guild.minerals))
+  const flows: DayFlows = {
     food: { made: made.food, used: foodDemand(state, rules, country) },
     goods: { made: made.goods, used: goodsUsed },
-    minerals: { made: made.minerals, used: workshop.minerals + guilds },
+    minerals: { made: made.minerals, used: workshop.minerals + guild.minerals },
     equipment: {
       made: made.equipment,
       used: roundDiv(equipmentUpkeepOf(state, rules, country), 30),
     },
     coal: { made: made.coal, used: coalWanted(state, rules, country) },
   }
-}
+  return { flows, luxuries }
+})
 
 /** Whether `country`'s food stock is below `foodShortDays` of what its people eat. */
 export function shortOfFood(state: GameState, rules: GameRules, country: string): boolean {
@@ -240,8 +264,11 @@ export function priceOf(
   country: string,
   good: TradeGood,
 ): Fixed {
-  return (state.countries[country]!.prices ?? monthPrices(state, rules, country))[good]
+  return (state.countries[country]!.prices ?? firstPrices(state, rules, country))[good]
 }
+
+/** `monthPrices` while a country has none yet. */
+const firstPrices = perState(monthPrices)
 
 /** `state` with every country's prices set for the month, or (`missing`) only those never worked out. */
 export function withMonthPrices(state: GameState, rules: GameRules, missing = false): GameState {

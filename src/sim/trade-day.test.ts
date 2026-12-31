@@ -31,7 +31,7 @@ import {
   tradeBonus,
   tradeDay,
 } from './trade-day'
-import { priceOf } from './market'
+import { priceOf, stockLevels } from './market'
 import { routePath, type Route, type TradeState } from './trade'
 import { TRADE_GOODS } from './trade-rules'
 
@@ -525,12 +525,21 @@ test('the player may buy past its want, an AI stops at it', () => {
   expect(at('south')).toBe(0)
 })
 
-test('an AI buying equipment or food in a crisis fills past its want', () => {
-  for (const good of ['equipment', 'food'] as const) {
-    const s = setStock(grown(buy('south', good), 'south'), 'south', good, 1e12)
-    const after = tradeDay(setStock(s, 'north', good, 1e11), rules)
-    expect(route(after).month.moved).toBeGreaterThan(0)
-  }
+test('an AI buying equipment in a crisis fills past its want', () => {
+  const s = setStock(grown(buy('south', 'equipment'), 'south'), 'south', 'equipment', 1e12)
+  const after = tradeDay(setStock(s, 'north', 'equipment', 1e11), rules)
+  expect(route(after).month.moved).toBeGreaterThan(0)
+})
+
+test('an AI buying food stops at its want, so none it paid for rots', () => {
+  const s = setStock(grown(buy('south', 'food'), 'south'), 'south', 'food', 1e12)
+  const { want } = stockLevels(s, rules, 'north', 'food')
+  const full = tradeDay(setStock(s, 'north', 'food', want), rules)
+  expect(route(full).month.moved).toBe(0)
+  expect(route(full).limit).toBe('wants')
+  // The next day's meals leave room, and the route fills it.
+  const eaten = tradeDay(setStock(s, 'north', 'food', want - fixed(1)), rules)
+  expect(route(eaten).month.moved).toBe(fixed(1))
 })
 
 test("a route pays the partner's price, and both tariffs follow it", () => {

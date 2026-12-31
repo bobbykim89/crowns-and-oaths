@@ -82,8 +82,8 @@ const hasFreeMerchant = (state: GameState, rules: GameRules, country: string) =>
 
 /**
  * One more merchant on each of `country`'s routes abroad that carried its all on its last day, worth what the route
- * would bring with one more less what it would as it is. None on a route buying equipment, which its own crisis
- * looks after.
+ * would bring with one more less what it would as it is. None on a route buying food or equipment, which their own
+ * crises look after.
  */
 function moreMerchants(
   state: GameState,
@@ -93,7 +93,8 @@ function moreMerchants(
 ): Candidate[] {
   return state.trade.routes.flatMap((r) => {
     if (r.owner !== country || r.kind !== 'international' || r.limit !== null) return []
-    if (buyingRoute(r, country, 'equipment') || !isActive(state, rules, r)) return []
+    if (buyingRoute(r, country, 'food') || buyingRoute(r, country, 'equipment')) return []
+    if (!isActive(state, rules, r)) return []
     const worth = (merchants: number) =>
       offerWorth(state, rules, country, r, memo, merchants, false)
     return [

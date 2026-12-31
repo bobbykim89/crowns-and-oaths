@@ -390,3 +390,14 @@ test("the new route shows the draft's forecast; a domestic one has none", () => 
   expect(forecast.at(-1)).toBe("Estimates at this month's prices")
   expect(view(start(), { kind: 'domestic', province: 'seirone' }).newRoute.forecast).toEqual([])
 })
+
+test('the panel redraws quickly before the first month closes', () => {
+  // Leon reaches the most partners. With no month closed, each country's tax is worked out from its provinces.
+  const first = newGame(rules, 1, 'leon')
+  let later = first
+  for (let day = 0; day < 5; day++) later = advanceDay(later, rules)
+  const from = performance.now()
+  for (const g of [first, later])
+    for (let i = 0; i < 20; i++) tradeView(g, rules, 'leon', text, buyLuxuries)
+  expect(performance.now() - from).toBeLessThan(1000)
+})

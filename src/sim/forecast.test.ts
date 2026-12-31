@@ -1,8 +1,9 @@
 import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
-import { fixed, percent, type Fixed } from './fixed'
+import { fixed, mul, percent, type Fixed } from './fixed'
 import { monthNeed, monthSurplus, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
+import { stockLevels } from './market'
 import {
   setStock,
   testRules,
@@ -127,7 +128,7 @@ test('what other routes already bring a partner is wanted no more', () => {
 
 test('a partner that wants none, or a seller with none to spare, forecasts 0', () => {
   const none = { units: 0, gold: 0, tariff: 0 }
-  const full = setStock(wanting(), 'south', 'minerals', fixed(9000))
+  const full = setStock(wanting(), 'south', 'minerals', fixed(90_000))
   for (const [s, offer] of [
     [full, sell('minerals')],
     [setStock(wanting(), 'north', 'minerals', 0), sell('minerals')],
@@ -239,4 +240,54 @@ test('a forecast before the first day has real numbers', () => {
         expect(Number.isSafeInteger(n)).toBe(true)
       expect(f.factor).toBeGreaterThanOrEqual(percent(50))
     }
+})
+
+test('what a month makes and uses counts, not only the stock today', () => {
+  // South mines 10 a day into an empty store and uses none; north, with its want in stock, uses 3 a day.
+  let s = market(world(), 'south', { minerals: [10, 0] })
+  s = setStock(market(s, 'north', { minerals: [0, 3] }), 'south', 'minerals', 0)
+  const from = routeForecast(s, rules, 'north', buy('minerals'))!
+  expect([from.first.units, from.grown.units]).toEqual([fixed(60), fixed(300)])
+  // A partner stocked to its want of 270 wants the 90 a month it uses.
+  s = setStock(market(world(), 'south', { minerals: [0, 3] }), 'south', 'minerals', fixed(270))
+  s = setStock(s, 'north', 'minerals', 1e12)
+  const to = routeForecast(s, rules, 'north', sell('minerals'))!
+  expect([to.first.units, to.grown.units]).toEqual([fixed(60), fixed(90)])
+  // 60 above its want: 30 of the month's use are its own, and over a year a twelfth of the 60.
+  const above = routeForecast(
+    setStock(s, 'south', 'minerals', fixed(330)),
+    rules,
+    'north',
+    sell('minerals'),
+  )!
+  expect([above.first.units, above.grown.units]).toEqual([fixed(30), fixed(85)])
+})
+
+test('before the first day, luxuries are worked out from the provinces', () => {
+  const r = plain()
+  const s = withBuildings(world(r), 'c', ['artisan_guild'])
+  const today = { made: 0, wanted: 0, sold: 0, bought: 0 }
+  const fresh: GameState = {
+    ...s,
+    countries: Object.fromEntries(
+      Object.entries(s.countries).map(([id, c]) => [
+        id,
+        { ...c, flows: null, luxuriesToday: today },
+      ]),
+    ),
+  }
+  const f = routeForecast(fresh, r, 'north', buy('luxuries'))!
+  expect(f.first.units).toBeGreaterThan(0)
+})
+
+test('food and luxuries we could not use are worth nothing to us', () => {
+  let s = setStock(world(), 'south', 'food', 1e12)
+  s = market(s, 'north', { food: [0, 1] })
+  const { want } = stockLevels(s, rules, 'north', 'food')
+  // With all it wants in stock, only the 30 it eats in a month count.
+  const f = routeForecast(setStock(s, 'north', 'food', want), rules, 'north', buy('food'))!
+  expect(f.grown.units).toBeGreaterThan(fixed(30))
+  expect(f.ownWorth).toBe(mul(fixed(30), rules.trade.values.food))
+  const stuffed = setStock(s, 'north', 'food', 2 * want)
+  expect(routeForecast(stuffed, rules, 'north', buy('food'))!.ownWorth).toBe(0)
 })

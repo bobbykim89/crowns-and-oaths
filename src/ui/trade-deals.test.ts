@@ -55,7 +55,7 @@ test('deals come best first, sales and purchases together, 12 at most', () => {
         const offer = { partner, good, direction }
         const f = routeForecast(rich, rules, player, offer)
         const open = f !== null && routeBlock(rich, rules, player, partner) === null
-        return open && f.grown.units > 0 ? [worth(rich, offer)] : []
+        return open && f.grown.units > 0 && worth(rich, offer) > 0 ? [worth(rich, offer)] : []
       }),
     ),
   )
@@ -123,7 +123,9 @@ test('the forecast shows both months, the opening cost and its payback, and for 
   const b = routeForecast(rich, rules, player, purchase!.offer)!
   const lines = forecastLines(rich, rules, player, text, purchase!.offer)
   expect(b.grown.gold).toBeLessThan(0)
-  expect(lines[3]).toBe(`Worth ${n(b.ownWorth, true)} gold a month at our own price`)
+  expect(lines[3]).toBe(
+    `What we can use of it is worth ${n(b.ownWorth, true)} gold a month at our own price`,
+  )
   expect(lines[4]).toBe(`Opening costs ${cost} gold`)
   // A sale that never pays back says so.
   const dear = {
@@ -176,4 +178,27 @@ test("a deal's row shows the price there and its gold in both months, tariff inc
   // The next day's prices are kept, not worked out again.
   const next = advanceDay(rich, rules)
   expect(next.countries.leon!.prices!.food).toBe(priceOf(next, rules, 'leon', 'food'))
+})
+
+test('no deal buys what costs more than it is worth to us', () => {
+  // Two months in, Mercia lacks no luxuries.
+  for (const country of ['mercia', 'seirone', 'leon']) {
+    let g = newGame(rules, 1, country, { ai: true })
+    for (let day = 0; day < 60; day++) g = advanceDay(g, rules)
+    const buys = dealRows(g, rules, country, text, { good: null, direction: 'buy' })
+    for (const { offer } of buys) {
+      const f = routeForecast(g, rules, country, offer)!
+      expect(f.ownWorth + f.grown.gold + f.grown.tariff).toBeGreaterThan(0)
+    }
+  }
+})
+
+test('the paused first day already has the deals of the next', () => {
+  const g = newGame(rules, 1, 'leon')
+  const next = advanceDay(g, rules)
+  for (const good of ['minerals', 'luxuries'] as const)
+    for (const direction of ['buy', 'sell'] as const) {
+      const at = (s: GameState) => dealRows(s, rules, 'leon', text, { good, direction }).length
+      expect([good, direction, at(g) > 0]).toEqual([good, direction, at(next) > 0])
+    }
 })

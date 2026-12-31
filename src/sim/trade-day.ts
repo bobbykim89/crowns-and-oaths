@@ -153,6 +153,10 @@ export function payableBy(
   return Math.min(gold, Math.max(0, importBudget(state, rules, route.owner) - paid))
 }
 
+/** Whether `route`'s seller sells its whole stock: the player, on its own route, of all but food and luxuries. */
+export const sellsWholeStock = (state: GameState, { owner, direction, good }: Abroad): boolean =>
+  direction === 'sell' && owner === state.player && good !== 'food' && good !== 'luxuries'
+
 /**
  * What `route`'s seller will sell (≥ 0), `here` as for `payableBy`: its spare; but the player, on its own route,
  * the whole stock of anything except food and luxuries.
@@ -165,14 +169,14 @@ export function sellable(
 ): Fixed {
   const { good } = route
   const seller = route.direction === 'sell' ? route.owner : route.partner
-  if (seller === route.owner && seller === state.player && good !== 'food' && good !== 'luxuries')
-    return Math.max(0, here.stock[good])
+  if (sellsWholeStock(state, route) && good !== 'luxuries') return Math.max(0, here.stock[good])
   return spareOf(state, rules, seller, good, here)
 }
 
 /**
  * What `route`'s buyer still wants, `here` as for `payableBy`, or null when it takes all it is brought: the
- * player on its own route, and an AI on one buying food or equipment, which it opened in a crisis.
+ * player on its own route, and an AI on one buying equipment, which it opened in a crisis. Food past an AI's want
+ * would only rot.
  */
 export function buyable(
   state: GameState,
@@ -181,7 +185,8 @@ export function buyable(
   here: CountryState,
 ): Fixed | null {
   if (route.direction === 'sell') return wantOf(state, rules, route.partner, route.good, here)
-  return budgeted(state, route) ? wantOf(state, rules, route.owner, route.good, here) : null
+  if (route.owner === state.player || route.good === 'equipment') return null
+  return wantOf(state, rules, route.owner, route.good, here)
 }
 
 /** One route's day: how many units move and the first limit that bit. `paid` is as for `payableBy`. */

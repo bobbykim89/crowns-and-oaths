@@ -60,7 +60,8 @@ trades with a rival.
   pay; with no buyer left, it stops buying. It buys consumer goods and coal once its stock falls below a third of what
   it wants.
 - **It keeps to a budget.** Minerals, consumer goods and coal together cost it at most half a month's tax, plus what
-  its routes earned by selling last month. Food and equipment it is short of aren't limited.
+  its routes earned by selling last month. Food and equipment it is short of aren't limited, but it
+  stops buying food at 90 days of what its people eat.
 - **One more merchant** goes on a route that is carrying all it can, when that is worth more than a new one.
 - **With every merchant busy**, it closes a route abroad that moved nothing last month, or gives up its poorest route
   at home for one abroad worth at least half as much again.

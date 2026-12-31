@@ -63,7 +63,8 @@ const worthOf = (offer: RouteOffer, f: RouteForecast): Fixed =>
 
 /**
  * The deals open to `player`, best first, `MOST` at most: every good, bought or sold, with every partner that would
- * accept a route now, but those it already has and those that would move nothing.
+ * accept a route now, but those it already has, those that would move nothing, and purchases worth less to us than
+ * they cost.
  */
 export function dealRows(
   game: GameState,
@@ -92,7 +93,8 @@ export function dealRows(
         const offer = { partner, good, direction }
         const forecast = routeForecast(game, rules, player, offer, memo)
         if (forecast === null || forecast.grown.units <= 0) continue
-        deals.push({ offer, forecast, worth: worthOf(offer, forecast) })
+        const worth = worthOf(offer, forecast)
+        if (worth > 0) deals.push({ offer, forecast, worth })
       }
     }
   }

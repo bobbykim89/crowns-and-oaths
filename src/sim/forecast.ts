@@ -1,11 +1,11 @@
 import { isDormant } from './faction-rules'
 import { fixed, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { dayFlows, priceOf, spareOf, wantOf } from './market'
+import { dayFlows, priceOf, spareOf, stockLevels, wantOf, withLuxuries } from './market'
 import { cargoOf, routeNeed } from './navy'
 import { ownedBy } from './ownership'
 import { EMPTY_MONTH, monthlyCapacity, openingCost, routePath, type Route } from './trade'
-import { buyable, payableBy, routeGrowth, sellable, tradeBonus } from './trade-day'
+import { buyable, payableBy, routeGrowth, sellable, sellsWholeStock, tradeBonus } from './trade-day'
 import type { TradeGood } from './trade-rules'
 import { atWar } from './war'
 
@@ -36,7 +36,7 @@ export interface RouteForecast {
   opening: Fixed
   /** The months until a sale has paid back its opening; null for a purchase, or past `PAYBACK_MONTHS`. */
   paybackMonths: number | null
-  /** `grown`'s units at the owner's own price. */
+  /** `grown`'s units at the owner's own price: of food and luxuries, which don't keep, only those it can use. */
   ownWorth: Fixed
 }
 
@@ -123,10 +123,25 @@ function monthBalance(state: GameState, rules: GameRules, country: string, good:
   return DAYS * (made - used)
 }
 
+/** `amount` (≥ 0), or, at 0, how far `country`'s stock of `good` stands past `level` the other way (≤ 0). */
+function gap(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  good: TradeGood,
+  level: 'want' | 'spare',
+  amount: Fixed,
+): Fixed {
+  if (amount > 0 || good === 'luxuries') return amount
+  const over =
+    state.countries[country]!.stock[good] - stockLevels(state, rules, country, good)[level]
+  return Math.min(0, level === 'want' ? 0 - over : over)
+}
+
 /**
- * The units of `good` a month `country` goes on wanting from abroad: what it uses beyond what it makes and other
- * routes (than `except`) bring, and a twelfth of `want`, the gap in its stock, which fills only once. Luxuries:
- * 30 of today's.
+ * The units of `good` a month `country` wants from abroad, over the next `months`: what it uses beyond what it
+ * makes and other routes (than `except`) bring, and its share of `want`, the gap in its stock, which fills only
+ * once. A stock above its want is used up first. Luxuries: 30 of today's.
  */
 export function monthNeed(
   state: GameState,
@@ -135,16 +150,18 @@ export function monthNeed(
   good: TradeGood,
   except: Abroad | null = null,
   want: Fixed = wantOf(state, rules, country, good),
+  months = YEAR_MONTHS,
 ): Fixed {
   if (good === 'luxuries') return DAYS * want
   const short = -monthBalance(state, rules, country, good)
   const lasting = Math.max(0, short - traded(state, country, good, 'in', except))
-  return lasting + Math.floor(want / YEAR_MONTHS)
+  return Math.max(0, lasting + Math.floor(gap(state, rules, country, good, 'want', want) / months))
 }
 
 /**
- * The units of `good` a month `country` can go on sparing: what it makes beyond what it uses and other routes (than
- * `except`) take, and a twelfth of `spare`, its stock's. Luxuries: 30 of today's.
+ * The units of `good` a month `country` can spare, over the next `months`: what it makes beyond what it uses and
+ * other routes (than `except`) take, and its share of `spare`, its stock's. A stock below what it keeps fills
+ * first, unless it sells its `whole` stock. Luxuries: 30 of today's.
  */
 export function monthSurplus(
   state: GameState,
@@ -153,11 +170,14 @@ export function monthSurplus(
   good: TradeGood,
   except: Abroad | null = null,
   spare: Fixed = spareOf(state, rules, country, good),
+  months = YEAR_MONTHS,
+  whole = false,
 ): Fixed {
   if (good === 'luxuries') return DAYS * spare
-  const over = monthBalance(state, rules, country, good)
-  const lasting = Math.max(0, over - traded(state, country, good, 'out', except))
-  return lasting + Math.floor(spare / YEAR_MONTHS)
+  const beyond = monthBalance(state, rules, country, good)
+  const lasting = Math.max(0, beyond - traded(state, country, good, 'out', except))
+  const over = whole ? spare : gap(state, rules, country, good, 'spare', spare)
+  return Math.max(0, lasting + Math.floor(over / months))
 }
 
 /** The share of a route's gold `country` earns as its tariff, by land or `sea`. */
@@ -217,7 +237,6 @@ export function routeForecast(
   const route = newRoute(state, rules, country, offer, merchants)
   const sells = offer.direction === 'sell'
   const [sellerId, buyerId] = sells ? [country, partner] : [partner, country]
-  const seller = sells ? owner : there
   const buyer = sells ? there : owner
   const price = priceOf(state, rules, partner, good)
   const value = rules.trade.values[good]
@@ -234,20 +253,26 @@ export function routeForecast(
     return ratio(sea ? mulWide(gold, cargoCut(state, rules, at)) : gold, value)
   }
 
-  const spare = sellable(state, rules, route, seller)
-  const want = buyable(state, rules, route, buyer)
+  const spare = sellable(state, rules, route, withLuxuries(state, rules, sellerId))
+  const want = buyable(state, rules, route, withLuxuries(state, rules, buyerId))
   const affordable = ratio(payableBy(state, rules, route, buyer), price)
-  const days = good === 'luxuries' ? DAYS : 1
-  const trades = spare > 0 && want !== 0
-  const firstLimit = Math.min(spare * days, want === null ? Infinity : want * days, affordable)
-  const lastingLimit = Math.min(
-    monthSurplus(state, rules, sellerId, good, route, spare),
-    want === null ? Infinity : monthNeed(state, rules, buyerId, good, route, want),
-    affordable,
-  )
+  const whole = sellsWholeStock(state, route)
+  /** The most the two sides and the buyer's gold allow a month, over the next `months`. */
+  const limit = (months: number) =>
+    Math.min(
+      monthSurplus(state, rules, sellerId, good, route, spare, months, whole),
+      want === null ? Infinity : monthNeed(state, rules, buyerId, good, route, want, months),
+      affordable,
+    )
+  const lastingLimit = limit(YEAR_MONTHS)
   const full = carried(FULL)
-  const first = month(trades ? Math.min(carried(route.relationship), firstLimit) : 0)
-  const grown = month(trades ? Math.min(full, lastingLimit) : 0)
+  const first = month(Math.min(carried(route.relationship), limit(1)))
+  const grown = month(Math.min(full, lastingLimit))
+  let used = grown.units
+  if (!sells && (good === 'food' || good === 'luxuries')) {
+    const wanted = wantOf(state, rules, country, good, withLuxuries(state, rules, country))
+    used = Math.min(used, monthNeed(state, rules, country, good, route, wanted))
+  }
 
   const opening = openingCost(state, rules, country, 'international')
   let paybackMonths: number | null = null
@@ -273,6 +298,6 @@ export function routeForecast(
     grown,
     opening,
     paybackMonths,
-    ownWorth: mulWide(grown.units, priceOf(state, rules, country, good)),
+    ownWorth: mulWide(used, priceOf(state, rules, country, good)),
   }
 }

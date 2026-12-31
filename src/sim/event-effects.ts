@@ -28,6 +28,7 @@ import { isActive } from './trade'
 import { inAnyWar, onSameSide, sideIn, truceBetween, warBetween, warsOf } from './war'
 import { BLOCKING_TREATIES, declareWar } from './war-sides'
 import { plotProblem, runPlot } from './plots'
+import { perState } from './per-state'
 import { provinceOutput } from './province-output'
 import { fortressIn } from './research'
 import { localStability } from './stability'
@@ -50,19 +51,20 @@ const HUNDRED = 100 * ONE
  */
 export function monthOfTax(state: GameState, rules: GameRules, country: string): Fixed {
   const last = state.countries[country]!.lastMonth
-  let tax = 0
-  if (last !== null) {
-    tax = last.gold.tax
-  } else {
-    for (const p of rules.provinces) {
-      const here = state.provinces[p.key]!
-      if (here.owner !== country || outsideEconomy(here)) continue
-      tax += provinceOutput(state, rules, p.key).tax
-    }
-    tax *= monthsToDays(rules, 1)
-  }
+  const tax = last !== null ? last.gold.tax : firstMonthOfTax(state, rules, country)
   return Math.max(tax, rules.events.minMonthOfTax)
 }
+
+/** A full month of `country`'s tax at today's rate, its provinces in revolt or occupied left out. */
+const firstMonthOfTax = perState((state, rules, country) => {
+  let tax = 0
+  for (const p of rules.provinces) {
+    const here = state.provinces[p.key]!
+    if (here.owner !== country || outsideEconomy(here)) continue
+    tax += provinceOutput(state, rules, p.key).tax
+  }
+  return tax * monthsToDays(rules, 1)
+})
 
 /** The region `province` lies in; null for none or no province. */
 function regionOf(rules: GameRules, province: string | null): string | null {

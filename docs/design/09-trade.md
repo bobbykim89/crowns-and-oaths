@@ -173,8 +173,9 @@ prices that follow scarcity. It replaces 8b's limits, values and capacity above.
 | Coal | 90 days of what its armies burn | 180 days of it |
 
 - The **partner** always keeps to the table. The **player**, on their own route, buys without limit and sells their
-  whole stock of anything but food and luxuries. An **AI** on its own route keeps to the table, except buying food or
-  equipment in a crisis.
+  whole stock of anything but food and luxuries. An **AI** on its own route keeps to the table, except buying
+  equipment in a crisis. Food past its want would only rot (the whole-branch review found Muberk paying 90 gold a month
+  for it).
 - A partner pays from gold above **3 months** of its tax, 1 month for food.
 
 **Prices.** A country's price is the good's value × a factor set by its stock: 2 when empty, 1 at its want, 0.75 at the
@@ -188,10 +189,12 @@ equipment); a domestic route's stays 15. Trade Contracts add 30% a level abroad,
 gold, counted before Trade Contracts.
 
 **The forecast** (`src/sim/forecast.ts`), one for the player and the AI: the partner's price; units, gold and tariff in
-the first month and once grown (relationship 100, a gap in a stock spread over 12 months); the opening cost and the
+the first month and once grown (relationship 100, a gap in a stock spread over 12 months), counting what each side makes
+and uses meanwhile; the opening cost and the
 months to pay it back. The day's own limits bound it.
 
-**The Trade panel** gains **Best deals** (up to 12, by gold once grown, for every good or one), the forecast under the
+**The Trade panel** gains **Best deals** (up to 12, for every good or one: sales by gold once grown, purchases by their
+worth at our own price less their cost, counting only the food and luxuries we can use), the forecast under the
 new route's form, each route's price, and **Accept imports**: a switch for each good others may sell the player, on at
 first for food and luxuries. While it is off, no AI opens or runs such a route.
 
@@ -209,7 +212,8 @@ month; `src/sim/ai-trade.ts` chooses. Tuning values under `economy` in `common/a
 - **Buying goods and coal** only below `importBelowPercent` (33%) of its want: their worth at home less their price.
 - **Buying food and equipment** only when short of them: the good's shortage weight (3) × the capacity, less the cost.
 - **Domestic:** 30 days of the province's tax × 5%; nothing while it is occupied or in revolt.
-- **One more merchant** on a route abroad that carried all it could yesterday: what the route brings with it less
+- **One more merchant** on a route abroad that carried all it could yesterday (not one buying food or equipment, which
+  their crises look after): what the route brings with it less
   what it brings without.
 - **By sea,** cut to the share of the need its cargo ships cover, counting the new route.
 - **Budget:** its routes buying minerals, goods and coal pay at most `importBudgetPercent` (50%) of a month's tax a

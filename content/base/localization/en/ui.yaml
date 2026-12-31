@@ -1033,7 +1033,9 @@ ui:
     # The routes we could open, best first. Gold is a month's, with its tariff.
     deals:
       title: Best deals
-      note: Gold a month, tariff included. Choose one to fill in the form below.
+      note: >-
+        Gold a month, tariff included. A purchase ranks by what it is worth to us, less its cost. Choose one to fill
+        in the form below.
       none: No deals open to us now
       allGoods: All goods
       deal: Deal
@@ -1051,7 +1053,7 @@ ui:
       price: 'Price there: {price}'
       firstMonth: 'First month: {good} {units}, Gold {gold}, Tariff {tariff}'
       onceGrown: 'Once grown, a month: {good} {units}, Gold {gold}, Tariff {tariff}'
-      ownWorth: 'Worth {gold} gold a month at our own price'
+      ownWorth: 'What we can use of it is worth {gold} gold a month at our own price'
       opening: 'Opening costs {cost} gold'
       payback:
         one: 'Opening costs {cost} gold, paid back in {count} month'
