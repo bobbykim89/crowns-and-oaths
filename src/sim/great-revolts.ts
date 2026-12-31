@@ -1,4 +1,4 @@
-import { withUpkeepStock } from './equipment'
+import { equipmentUpkeepOf, withUpkeepStock } from './equipment'
 import { relationOf, withRelationChange } from './diplomacy'
 import { recordColonyLost, recordGreatRevolt } from './records'
 import {
@@ -337,6 +337,8 @@ export function wake(
 ): GameState {
   let s = state
   for (const p of provinces) s = cedeProvince(s, rules, p, country)
+  // A second revolt can join a country already awake: the armies it has got their stock when they joined.
+  const already = equipmentUpkeepOf(s, rules, country)
   for (const army of Object.values(s.military.armies)) {
     if (army.country !== REBELS || !provinces.includes(army.province)) continue
     const joined: Army = { ...army, country, number: freeArmyNumber(s, country) }
@@ -344,7 +346,7 @@ export function wake(
     s = { ...s, military: { ...s.military, armies: { ...s.military.armies, [army.id]: joined } } }
   }
   // Months of the equipment upkeep of the armies it wakes with, as a country starts with.
-  s = withUpkeepStock(s, rules, country)
+  s = withUpkeepStock(s, rules, country, already)
   const here = s.countries[country]
   if (here && (here.capital === null || s.provinces[here.capital]?.owner !== country)) {
     const capital = newCapital(s, rules, country)

@@ -55,12 +55,20 @@ export function equipmentStrength(state: GameState, rules: GameRules, country: s
   return ONE - mul(rules.military.equipmentShortage.strengthAtNone, unmet)
 }
 
-/** `state` with `country`'s stock given `start.equipmentUpkeepMonths` of its armies' equipment upkeep. */
-export function withUpkeepStock(state: GameState, rules: GameRules, country: string): GameState {
+/**
+ * `state` with `country`'s stock given `start.equipmentUpkeepMonths` of its armies' equipment upkeep, beyond the
+ * upkeep a month `already` provided for (armies it had before these joined).
+ */
+export function withUpkeepStock(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  already: Fixed = 0,
+): GameState {
   const here = state.countries[country]
   const months = rules.economy.start.equipmentUpkeepMonths
   if (!here || months === 0) return state
-  const added = equipmentUpkeepOf(state, rules, country) * months
+  const added = (equipmentUpkeepOf(state, rules, country) - already) * months
   if (added === 0) return state
   return {
     ...state,
