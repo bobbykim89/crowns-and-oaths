@@ -1,6 +1,15 @@
 import { expect, test } from 'vitest'
 import { loadBaseContent } from '../../../tests/support/base-content'
-import { advanceDay, fireEvent, headline, newGame, type GameState } from '../../sim'
+import {
+  advanceDay,
+  bonusesOf,
+  fireEvent,
+  headline,
+  newGame,
+  ONE,
+  researchBonus,
+  type GameState,
+} from '../../sim'
 import {
   decodeSave,
   encodeState,
@@ -22,7 +31,7 @@ function days(state: GameState, n: number): GameState {
 /** `game` saved and loaded again, through the header and the state text. */
 function roundTrip(game: GameState): GameState {
   const header = newSaveHeader(game, stamp, 'manual', 'A save', 1_000)
-  const loaded = decodeSave(JSON.parse(JSON.stringify(header)), encodeState(game), stamp)
+  const loaded = decodeSave(JSON.parse(JSON.stringify(header)), encodeState(game), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   return loaded.game
 }
@@ -91,14 +100,16 @@ test('a damaged header or state is reported, not thrown', () => {
     expect(saveRefusal(bad, stamp)).toEqual({ kind: 'damaged' })
   }
   const damaged = { ok: false, refusal: { kind: 'damaged' } }
-  expect(decodeSave(header, '{"day":', stamp)).toEqual(damaged)
-  expect(decodeSave(header, '[]', stamp)).toEqual(damaged)
+  expect(decodeSave(header, '{"day":', stamp, rules)).toEqual(damaged)
+  expect(decodeSave(header, '[]', stamp, rules)).toEqual(damaged)
   // The state's player must be the header's country.
-  expect(decodeSave({ ...header, country: 'leon' }, encodeState(game), stamp)).toEqual(damaged)
+  expect(decodeSave({ ...header, country: 'leon' }, encodeState(game), stamp, rules)).toEqual(
+    damaged,
+  )
   // A country that isn't an object.
   for (const country of [null, 3, 'leon']) {
     const broken = JSON.stringify({ ...game, countries: { ...game.countries, aidmir: country } })
-    expect(decodeSave(header, broken, stamp)).toEqual(damaged)
+    expect(decodeSave(header, broken, stamp, rules)).toEqual(damaged)
   }
 })
 
@@ -112,7 +123,7 @@ test('a save from before headlines (Phase 18a) loads with none, and the next tak
     }),
   )
   const header = newSaveHeader(game, stamp, 'manual', 'An old save', 1_000)
-  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   for (const c of Object.values(loaded.game.countries)) expect(c.headlines).toEqual([])
   const taken = headline(loaded.game, { kind: 'took', province: 'koskenmaa', by: 'seirone' })
@@ -124,7 +135,7 @@ test('a save from before insults (Phase 18g) loads with none, and a day runs', (
   const diplomacy: Partial<GameState['diplomacy']> = { ...game.diplomacy }
   delete diplomacy.insults
   const header = newSaveHeader(game, stamp, 'manual', 'An 18f save', 1_000)
-  const loaded = decodeSave(header, JSON.stringify({ ...game, diplomacy }), stamp)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, diplomacy }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   expect(loaded.game.diplomacy.insults).toEqual([])
   expect(advanceDay(loaded.game, rules).day).toBe(game.day + 1)
@@ -141,7 +152,7 @@ test('a save from before trade by need (Phase 20a) loads with no flows or prices
     }),
   )
   const header = newSaveHeader(game, stamp, 'manual', 'An 18h save', 1_000)
-  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   for (const c of Object.values(loaded.game.countries)) {
     expect(c.flows).toBeNull()
@@ -160,7 +171,7 @@ test('a save from before the import switches (Phase 20a) accepts food and luxuri
   const trade: Partial<GameState['trade']> = { ...game.trade }
   delete trade.imports
   const header = newSaveHeader(game, stamp, 'manual', 'An 18h save', 1_000)
-  const loaded = decodeSave(header, JSON.stringify({ ...game, trade }), stamp)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, trade }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   expect(loaded.game.trade.imports).toEqual(game.trade.imports)
   expect(Object.entries(game.trade.imports).flatMap(([g, on]) => (on ? [g] : []))).toEqual([
@@ -169,16 +180,19 @@ test('a save from before the import switches (Phase 20a) accepts food and luxuri
   ])
 })
 
-test('a save state with no diplomacy is reported as damaged, not thrown', () => {
-  const game = newGame(rules, 3, 'seirone')
-  const broken: Partial<GameState> = { ...game }
-  delete broken.diplomacy
-  const header = newSaveHeader(game, stamp, 'manual', 'A broken save', 1_000)
-  expect(decodeSave(header, JSON.stringify(broken), stamp)).toEqual({
-    ok: false,
-    refusal: { kind: 'damaged' },
-  })
-})
+test.each(['diplomacy', 'research'] as const)(
+  'a save state with no %s is reported as damaged, not thrown',
+  (part) => {
+    const game = newGame(rules, 3, 'seirone')
+    const broken: Partial<GameState> = { ...game }
+    delete broken[part]
+    const header = newSaveHeader(game, stamp, 'manual', 'A broken save', 1_000)
+    expect(decodeSave(header, JSON.stringify(broken), stamp, rules)).toEqual({
+      ok: false,
+      refusal: { kind: 'damaged' },
+    })
+  },
+)
 
 test('a save from before equipment upkeep (Phase 18h) loads with its ledger lines at 0, and a day runs', () => {
   const game = days(newGame(rules, 3, 'seirone', { ai: true }), 40)
@@ -195,7 +209,7 @@ test('a save from before equipment upkeep (Phase 18h) loads with its ledger line
     ]),
   )
   const header = newSaveHeader(game, stamp, 'manual', 'An 18g save', 1_000)
-  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   const next = advanceDay(loaded.game, rules)
   for (const c of Object.values(next.countries)) {
@@ -224,7 +238,7 @@ test('a save from before guilds used minerals (Phase 18h) loads with guildShare 
     }),
   )
   const header = newSaveHeader(game, stamp, 'manual', 'An 18g save', 1_000)
-  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, countries }), stamp, rules)
   if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
   for (const c of Object.values(loaded.game.countries)) {
     expect(c.guildShare).toBe(1_000_000)
@@ -233,4 +247,20 @@ test('a save from before guilds used minerals (Phase 18h) loads with guildShare 
   const next = advanceDay(loaded.game, rules)
   for (const c of Object.values(next.countries))
     expect(Number.isFinite(c.stock.minerals)).toBe(true)
+})
+
+test('a save made before a project’s effects changed counts its finished projects as the rules have them now', () => {
+  const game = newGame(rules, 3, 'seirone')
+  const here = game.research.seirone!
+  const finished = [...here.finished, 'trade_contracts_1', 'trade_contracts_2']
+  // Until Phase 20a, Trade Contracts gave every route 10% a tier, all of it in one total.
+  const { bonuses } = bonusesOf(rules, finished)
+  bonuses['trade.capacity'] = 0.2 * ONE
+  delete bonuses['trade.domesticCapacity']
+  const research = { ...game.research, seirone: { ...here, finished, bonuses } }
+  const header = newSaveHeader(game, stamp, 'manual', 'An 18h save', 1_000)
+  const loaded = decodeSave(header, JSON.stringify({ ...game, research }), stamp, rules)
+  if (!loaded.ok) throw new Error(`refused: ${loaded.refusal.kind}`)
+  expect(researchBonus(loaded.game, rules, 'seirone', 'trade.capacity')).toBe(0.6 * ONE)
+  expect(researchBonus(loaded.game, rules, 'seirone', 'trade.domesticCapacity')).toBe(0.2 * ONE)
 })
