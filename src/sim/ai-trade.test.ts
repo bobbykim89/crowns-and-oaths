@@ -9,7 +9,7 @@ import { fixed, mul, percent } from './fixed'
 import { routeForecast } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
 import { provinceOutput } from './province-output'
-import type { Route } from './trade'
+import { openingCost, type Route } from './trade'
 import {
   addArmy,
   setStock,
@@ -633,5 +633,25 @@ test('the AI never offers the player a good whose switch is off', () => {
   const accepted = { ...s, trade: { ...s.trade, imports: { ...s.trade.imports, equipment: true } } }
   expect(routeMove(accepted, wide, 'south')).toEqual([
     { type: 'openRoute', partner: 'north', good: 'equipment', direction: 'sell' },
+  ])
+})
+
+test('short of equipment, the AI opens no route with the gold a workshop needs', () => {
+  // A workshop costs 80 gold, a route abroad 10 at least. The knight needs 180 equipment in stock.
+  let s = setStock(markets(), 'south', 'minerals', fixed(1_000_000))
+  s = withMarket(s, wide, 'east', { minerals: [0, 100] }, { minerals: 1.5 })
+  s = addArmy(s, wide, 'army-1', 'south', 'c', ['knight'])
+  const cost = openingCost(s, wide, 'south', 'international')
+  const sellOre = { type: 'openRoute', partner: 'east', good: 'minerals', direction: 'sell' }
+  const at = (gold: number) => routeMove(setStock(s, 'south', 'gold', gold), wide, 'south')
+  expect(at(cost + fixed(80))).toEqual([sellOre])
+  expect(at(cost + fixed(80) - 1)).not.toContainEqual(sellOre)
+  // With equipment enough, it opens one with the gold it has.
+  const stocked = setStock(setStock(s, 'south', 'equipment', fixed(300)), 'south', 'gold', cost)
+  expect(routeMove(stocked, wide, 'south')).toEqual([sellOre])
+  // One more merchant costs nothing.
+  const opened = issue(s, wide, [sellOre as Command])
+  expect(routeMove(setStock(opened, 'south', 'gold', 0), wide, 'south')).toEqual([
+    { type: 'routeAction', route: opened.trade.routes[0]!.id, action: 'addMerchant' },
   ])
 })

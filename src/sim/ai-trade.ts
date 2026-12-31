@@ -15,7 +15,7 @@ import { fixed, mulWide, ONE, ratio, type Fixed } from './fixed'
 import { tariffShare } from './forecast'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
-import { isActive, merchantsOf, monthlyCapacity, routePath, type Route } from './trade'
+import { isActive, merchantsOf, monthlyCapacity, openingCost, routePath, type Route } from './trade'
 import { isTradeCommand, tradeRefusal } from './trade-commands'
 import type { TradeGood } from './trade-rules'
 
@@ -27,17 +27,29 @@ interface Candidate {
   worth: Fixed
 }
 
-/** The best of `candidates` by worth above 0 that `country` may do; the first on a tie. */
+/** The best of `candidates` by worth above 0 that `country` may do and still `keep` that much gold; the first on a tie. */
 function bestOf(
   state: GameState,
   rules: GameRules,
   country: string,
   candidates: readonly Candidate[],
+  keep: Fixed = 0,
 ): Command | null {
+  const gold = state.countries[country]!.stock.gold
+  const keeps = (command: Command) => {
+    if (keep <= 0) return true
+    if (command.type !== 'openRoute' && command.type !== 'openDomesticRoute') return true
+    const kind = command.type === 'openRoute' ? 'international' : 'domestic'
+    return gold - openingCost(state, rules, country, kind) >= keep
+  }
   // Stable: a tie keeps the candidates' order. Only the winners need the (costlier) refusal check.
   const sorted = candidates.filter((c) => c.worth > 0).sort((a, b) => b.worth - a.worth)
   for (const { command } of sorted)
-    if (isTradeCommand(command) && tradeRefusal(state, rules, country, command) === null)
+    if (
+      isTradeCommand(command) &&
+      keeps(command) &&
+      tradeRefusal(state, rules, country, command) === null
+    )
       return command
   return null
 }
@@ -82,15 +94,28 @@ function moreMerchants(
 }
 
 /**
+ * The gold `country` keeps for a workshop while its equipment is short, whatever route it might open: the cheapest
+ * that makes any. 0 when it isn't short.
+ */
+function workshopGold(state: GameState, rules: GameRules, country: string): Fixed {
+  if (!shortOfEquipment(state, rules, country)) return 0
+  const costs = rules.buildings
+    .filter((b) => (b.effects.workshop?.equipmentPerDay ?? 0) > 0)
+    .map((b) => b.cost.gold)
+  return costs.length === 0 ? 0 : Math.min(...costs)
+}
+
+/**
  * Where a merchant of `country` goes at its think: of every route abroad with a partner that isn't a rival, one
  * more merchant on a route it has, and a domestic route in each of its provinces, what is worth most. Ties go
  * abroad first, then by partner, then by good. With no merchant free, it closes the first route abroad that moved
  * nothing all last month. Else its domestic route worth least gives way to the best abroad, when that is
- * worth at least `swap` times as much.
+ * worth at least `swap` times as much. While its equipment is short, it opens none with the gold for a workshop.
  */
 export function routeMove(state: GameState, rules: GameRules, country: string): Command[] {
   if (!state.countries[country]) return []
   const memo = newRouteMemo()
+  const keep = workshopGold(state, rules, country)
   const abroad = () => [
     ...valued(state, rules, country, offersAbroad(state, rules, country, memo), memo),
     ...moreMerchants(state, rules, country, memo),
@@ -100,10 +125,8 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
       type: 'openDomesticRoute',
       province: p.key,
     }))
-    const best = bestOf(state, rules, country, [
-      ...abroad(),
-      ...valued(state, rules, country, home, memo),
-    ])
+    const all = [...abroad(), ...valued(state, rules, country, home, memo)]
+    const best = bestOf(state, rules, country, all, keep)
     return best === null ? [] : [best]
   }
   const mine = state.trade.routes.filter((r) => r.owner === country)
@@ -126,7 +149,7 @@ export function routeMove(state: GameState, rules: GameRules, country: string): 
   const close = closeRoute(least.route)
   const closed = applyCommand(state, rules, country, close)
   if (!closed.ok) return []
-  const best = bestOf(closed.state, rules, country, better)
+  const best = bestOf(closed.state, rules, country, better, keep)
   return best === null ? [] : [close, best]
 }
 
