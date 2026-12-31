@@ -212,6 +212,11 @@ export interface AiRules {
    * excess is added to the monthly army budget. Null: none is drawn down.
    */
   idleGold: { months: number; drawdownMonths: number } | null
+  /**
+   * A rich country swaps its weakest regiment for a better one only while fewer than this share of its regiments
+   * (at least one) are in training.
+   */
+  swapShare: Fixed
   peace: {
     /** The war points at which a leader demands what it holds. */
     demandAt: Fixed

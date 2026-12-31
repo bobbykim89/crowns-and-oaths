@@ -128,6 +128,7 @@ export const aiSchema = z.strictObject({
     months: z.number().int().min(0),
     drawdownMonths: z.number().int().min(1),
   }),
+  swapSharePercent: z.number().gt(0).max(100),
   peace: z.strictObject({
     demandAt: z.number(),
     whiteAt: z.number(),

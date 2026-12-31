@@ -34,7 +34,16 @@ test('the base pack loads ai.json: a profile per faction and the generic ones', 
     warManpower: percent(50),
     peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
     gather: { percent: 25, within: 3 },
+    swapShare: percent(10),
   })
+})
+
+test('ai.json refuses a swap share of nothing', () => {
+  const broken = { ...structuredClone(TEST_AI), swapSharePercent: 0 }
+  const result = loadContent(testPack({ 'common/ai.json': JSON.stringify(broken) }))
+  expect(result.ok ? [] : result.problems).toEqual([
+    'common/ai.json: swapSharePercent: Too small: expected number to be >0',
+  ])
 })
 
 test('ai.json refuses a negative gathering reach', () => {

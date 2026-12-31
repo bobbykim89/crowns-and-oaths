@@ -18,6 +18,7 @@
     "months": 24,
     "drawdownMonths": 60
   },
+  "swapSharePercent": 10,
   "peace": {
     "demandAt": 50,
     "whiteAt": -50,

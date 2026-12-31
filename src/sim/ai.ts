@@ -116,13 +116,15 @@ function crisisMoves(state: GameState, rules: GameRules, country: string): Comma
 
 /**
  * The commands at `i` issued as one: a pact broken and war declared on the same target go together, so a pact
- * is never broken for a war that doesn't follow; anything else alone.
+ * is never broken for a war that doesn't follow; so do a regiment sent home and the one recruited in its place,
+ * so a swap never leaves an army weaker; anything else alone.
  */
 function unitAt(commands: readonly Command[], i: number): readonly Command[] {
   const [first, next] = [commands[i]!, commands[i + 1]]
-  return first.type === 'breakTreaty' && next?.type === 'declareWar' && next.target === first.target
-    ? [first, next]
-    : [first]
+  const war =
+    first.type === 'breakTreaty' && next?.type === 'declareWar' && next.target === first.target
+  const swap = first.type === 'disbandRegiment' && next?.type === 'recruit'
+  return next && (war || swap) ? [first, next] : [first]
 }
 
 /** `commands` applied for `country` in order if every one is allowed; otherwise `state` unchanged. */

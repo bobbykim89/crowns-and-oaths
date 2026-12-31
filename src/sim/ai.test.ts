@@ -3,7 +3,7 @@ import { aiCountries, aiDay, thinksToday } from './ai'
 import { baseProfileOf, isFriend, isRival } from './ai-rules'
 import { fromDayNumber } from './calendar'
 import { emptyLedger } from './economy-state'
-import { fixed } from './fixed'
+import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
 import { monthsToDays } from './modifiers'
 import { REBELS } from './military'
@@ -250,4 +250,37 @@ test('a think in debt runs the navy crisis first: the warships go', () => {
   s = aiDay({ ...s, day }, r)
   expect(s.navy.merchant.south).toMatchObject({ carrack: 1 })
   expect(Object.values(s.navy.fleets).filter((f) => f.country === 'south')).toEqual([])
+})
+
+test('a swap happens whole or not at all', () => {
+  // South rich at peace with two spears, allowed `actions` commands a month.
+  const after = (actions: number) => {
+    const r = withRules((x) => {
+      x.ai = {
+        ...x.ai,
+        idleGold: { months: 24, drawdownMonths: 60 },
+        swapShare: percent(10),
+        // No rival or target, so nothing else uses its actions.
+        countries: {},
+        profiles: x.ai.profiles.map((p) => ({ ...p, actionsPerMonth: actions })),
+      }
+    })
+    let s = onlyArmies(newGame(r, 1, 'north', { ai: true }), [])
+    s = addArmy(s, r, 'army-1', 'south', 'c', ['spear', 'spear'])
+    s = setStock(
+      setStock(earning(s, 'south', 100), 'south', 'gold', fixed(10_000)),
+      'south',
+      'equipment',
+      fixed(20_000),
+    )
+    const eve = eveOfSouth(s)
+    const { military } = aiDay({ ...eve, day: eve.day + 1 }, r)
+    return [
+      Object.values(military.armies).flatMap((a) => a.regiments.map((x) => x.unit)),
+      military.training.map((t) => t.unit),
+    ]
+  }
+  expect(after(2)).toEqual([['spear'], ['knight']])
+  // One action isn't enough for both: it keeps its spears.
+  expect(after(1)).toEqual([['spear', 'spear'], []])
 })

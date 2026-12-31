@@ -1308,6 +1308,7 @@ export const TEST_AI = {
   reachShare: 0.75,
   busyRatio: 0.75,
   idleGold: { months: 24, drawdownMonths: 60 },
+  swapSharePercent: 10,
   peace: { demandAt: 50, whiteAt: -50, whiteStability: 20 },
   economy: {
     tax: { high: 'high', moderate: 'moderate', low: 'low', highFrom: 60, lowBelow: 30 },

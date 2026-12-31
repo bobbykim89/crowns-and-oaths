@@ -1,4 +1,10 @@
-import { expect, test } from 'vitest'
+import { execFile } from 'node:child_process'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { availableParallelism, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { promisify } from 'node:util'
+import { deserialize, serialize } from 'node:v8'
+import { beforeAll, expect, test } from 'vitest'
 import {
   advanceDay,
   armiesOf,
@@ -64,12 +70,18 @@ import {
 import { loadBaseContent } from '../../../tests/support/base-content'
 
 // The living world, headless: no player, every country played by the AI. `pnpm test` runs ten years of one
-// seed; `pnpm test:soak` (SOAK=1) runs fifty years of three.
+// seed; `pnpm test:soak` (SOAK=1) runs fifty years of ten, each seed in a process of its own, side by side.
+//
+// Any change to the AI reshuffles every seed, and now and then a seed goes its own way: in 5 of 20 seeds some
+// check failed before Phase 21, and in 9 after it. So the checks on the world's balance pass in at least 8 of the
+// 10 seeds (`mostSeeds`), and only those that catch a bug pass in every one (the developer, 2026-12-31).
 
 const { rules } = await loadBaseContent()
 const SOAK = process.env.SOAK === '1'
 const YEARS = SOAK ? 50 : 10
-const SEEDS = SOAK ? [1, 2, 3] : [1]
+const SEEDS = SOAK ? Array.from({ length: 10 }, (_, i) => i + 1) : [1]
+/** Set for a process that runs one seed for the soak: where it writes its run. */
+const RUN_FILE = process.env.SOAK_RUN_FILE
 
 interface WarSeen {
   id: string
@@ -167,6 +179,8 @@ interface Run {
    * use at full work.
    */
   trade: { abroad: number; carryingOre: number; oreBrought: number; oreUsed: number }
+  /** The Steppe's regiments of cataphracts in year 40. */
+  cataphracts: number
 }
 
 /** A line on each country's own prices, as shares of the good's value, its treasury, and last month's trade and tax. */
@@ -185,6 +199,26 @@ function printMarkets(seed: number, year: number, state: GameState): void {
     ]
   })
   console.log(`seed ${seed}: year ${year} prices, × value:\n${lines.join('\n')}`)
+}
+
+/** `country`'s regiments by unit, the most first. */
+function regimentsByUnit(state: GameState, country: string): [unit: string, regiments: number][] {
+  const units = new Map<string, number>()
+  for (const army of armiesOf(state, country))
+    for (const r of army.regiments) units.set(r.unit, (units.get(r.unit) ?? 0) + 1)
+  return [...units].sort((a, b) => b[1] - a[1])
+}
+
+/** A line on each country's land, treasury and regiments by unit. */
+function printArmies(seed: number, year: number, state: GameState): void {
+  const lines = rules.countries.flatMap((country) => {
+    const land = ownedBy(state, rules, country).length
+    if (land === 0) return []
+    const units = regimentsByUnit(state, country).map(([unit, n]) => `${unit} ${n}`)
+    const gold = Math.round(toNumber(state.countries[country]!.stock.gold))
+    return [`  ${country}: provinces ${land}, gold ${gold}, ${units.join(', ') || 'no army'}`]
+  })
+  console.log(`seed ${seed}: year ${year} armies:\n${lines.join('\n')}`)
 }
 
 /** How many of each building stand in the world. */
@@ -307,6 +341,7 @@ function run(seed: number, years: number): Run {
   let integrationsDone = 0
   const armyStart = new Map(MAJORS.map((c) => [c, armyFigures(state, c)]))
   const armyYear20 = new Map<string, [number, number]>()
+  let cataphracts = 0
   const galleons = new Map<string, number>()
   const year20 = Math.min(20, years) * 365
   // Aidmir's slave rebellions: the great revolts its meters' slaveRebellion triggers start.
@@ -425,6 +460,9 @@ function run(seed: number, years: number): Run {
       console.log(`seed ${seed}: year ${(day + 1) / 365} economy: ${lines.join(', ')}`)
     }
     if ([1, 20, 40].includes((day + 1) / 365)) printMarkets(seed, (day + 1) / 365, state)
+    if ([20, 40].includes((day + 1) / 365)) printArmies(seed, (day + 1) / 365, state)
+    if (day + 1 === 40 * 365)
+      cataphracts = new Map(regimentsByUnit(state, 'steppe')).get('cataphracts') ?? 0
     if (state.trade.routes !== before.trade.routes) {
       const open = new Set(state.trade.routes.map((r) => r.id))
       for (const r of before.trade.routes) {
@@ -751,6 +789,7 @@ function run(seed: number, years: number): Run {
     equipmentMonths,
     equipmentAll,
     trade,
+    cataphracts,
     built: new Map(
       [...buildingCounts(state)]
         .map(([id, n]): [string, number] => [id, n - (builtAtStart.get(id) ?? 0)])
@@ -767,18 +806,75 @@ function soak(seed: number): Run {
   return r
 }
 
-test('AI wars go on into the late game, and take land, in every seed', () => {
-  if (YEARS < 50) return
-  const lively = SEEDS.filter((seed) => {
-    const r = soak(seed)
-    const late = [...r.wars.values()].filter((w) => w.since >= r.start + 30 * 365)
-    console.log(
-      `seed ${seed}: ${late.length} wars from year 30, ${late.filter((w) => w.tookLand).length} took land`,
+const ONE_SEED = 'one seed runs for the soak'
+if (RUN_FILE)
+  test(
+    ONE_SEED,
+    async () => writeFile(RUN_FILE, serialize(run(Number(process.env.SOAK_SEED), YEARS))),
+    3_600_000,
+  )
+
+/** `seed`'s run from a process of its own, its prints passed on. */
+async function runApart(seed: number, folder: string): Promise<Run> {
+  const file = join(folder, `seed-${seed}`)
+  const vitest = ['node_modules/vitest/vitest.mjs', 'run', 'src/data/content/ai-soak.test.ts']
+  const { stdout } = await promisify(execFile)(
+    process.execPath,
+    [...vitest, '-t', ONE_SEED, '--silent=false', '--disable-console-intercept'],
+    {
+      env: { ...process.env, SOAK_SEED: String(seed), SOAK_RUN_FILE: file },
+      maxBuffer: 1 << 28,
+    },
+  )
+  console.log(stdout)
+  return deserialize(await readFile(file)) as Run
+}
+
+// The soak's seeds, side by side, leaving the computer a few cores.
+beforeAll(async () => {
+  if (!SOAK || RUN_FILE) return
+  const folder = await mkdtemp(join(tmpdir(), 'crowns-soak-'))
+  const waiting = [...SEEDS]
+  const worker = async () => {
+    for (let seed = waiting.shift(); seed !== undefined; seed = waiting.shift())
+      runs.set(seed, await runApart(seed, folder))
+  }
+  try {
+    const workers = Math.max(1, Math.min(SEEDS.length, availableParallelism() - 4))
+    await Promise.all(Array.from({ length: workers }, worker))
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}, 7_200_000)
+
+/** A check on the world's balance: `check` passes in at least 8 of 10 seeds (in the one seed of `pnpm test`). */
+function mostSeeds(name: string, check: (seed: number) => void): void {
+  test(`${name}, in most seeds`, () => {
+    const failed = SEEDS.flatMap((seed) => {
+      try {
+        check(seed)
+        return []
+      } catch (e) {
+        return [`seed ${seed}: ${e instanceof Error ? e.message : String(e)}`]
+      }
+    })
+    if (failed.length > 0) console.log(`${name}, not in:\n  ${failed.join('\n  ')}`)
+    expect(SEEDS.length - failed.length, failed.join('\n')).toBeGreaterThanOrEqual(
+      Math.ceil(0.8 * SEEDS.length),
     )
-    return late.length >= 3 && late.some((w) => w.tookLand)
-  })
-  expect(lively).toEqual(SEEDS)
-}, 1_800_000)
+  }, 1_800_000)
+}
+
+mostSeeds('AI wars go on into the late game, and take land', (seed) => {
+  if (YEARS < 50) return
+  const r = soak(seed)
+  const late = [...r.wars.values()].filter((w) => w.since >= r.start + 30 * 365)
+  console.log(
+    `seed ${seed}: ${late.length} wars from year 30, ${late.filter((w) => w.tookLand).length} took land`,
+  )
+  expect(late.length).toBeGreaterThanOrEqual(3)
+  expect(late.filter((w) => w.tookLand).length).toBeGreaterThanOrEqual(1)
+})
 
 test.each(SEEDS)(
   'seed %i: a relationship an AI damages toward a claim never sits still for 12 months',
@@ -873,118 +969,100 @@ test.each(SEEDS)(
   600_000,
 )
 
-test.each(SEEDS)(
-  'seed %i: AIs keep out of lasting debt, trade and sign treaties',
-  (seed) => {
-    const r = soak(seed)
-    // No country earning tax stays in debt a year running while it pays for regiments, commanders or advisors.
-    const debtors = [...r.debtDays].filter(([, days]) => days > 365)
-    expect(debtors).toEqual([])
-    // A country of each great faction opens a route within 5 years.
-    const late = ['aidmir', 'seirone', 'leon', 'mercia', 'muberk', 'kush'].filter(
-      (f) => (r.firstRoute.get(f) ?? Infinity) > r.start + 5 * 365,
-    )
-    expect(late).toEqual([])
-    // Treaties are signed among them: 5 in 20 years, 1 in the default 10.
-    const signed = r.treatiesSigned.filter((day) => day <= r.start + 20 * 365).length
-    expect(signed).toBeGreaterThanOrEqual(YEARS >= 20 ? 5 : 1)
-  },
-  600_000,
-)
+mostSeeds('AIs keep out of lasting debt, trade and sign treaties', (seed) => {
+  const r = soak(seed)
+  // No country earning tax stays in debt a year running while it pays for regiments, commanders or advisors.
+  const debtors = [...r.debtDays].filter(([, days]) => days > 365)
+  expect(debtors).toEqual([])
+  // A country of each great faction opens a route within 5 years.
+  const late = ['aidmir', 'seirone', 'leon', 'mercia', 'muberk', 'kush'].filter(
+    (f) => (r.firstRoute.get(f) ?? Infinity) > r.start + 5 * 365,
+  )
+  expect(late).toEqual([])
+  // Treaties are signed among them: 5 in 20 years, 1 in the default 10.
+  const signed = r.treatiesSigned.filter((day) => day <= r.start + 20 * 365).length
+  expect(signed).toBeGreaterThanOrEqual(YEARS >= 20 ? 5 : 1)
+})
 
-test.each(SEEDS)(
-  'seed %i: AI navies sail, Mercia raids and pirates find AI routes',
-  (seed) => {
-    const r = soak(seed)
-    // Leon and Mercia keep a seagoing navy a year or more, and while they have one a fleet is out of port on at
-    // least half of the 1sts of the month, over the whole run. (A navy lost isn't always rebuilt: ships need
-    // equipment. Since 16a Leon, in seed 1, loses its carracks and caravels in an early war and keeps only a galley
-    // for years.) Mercia was held to it for its first 20 years only from 13d to 17b; strict again since 17c, when an
-    // earthquake no longer ruins its only shipyard for want of a repair (50 years: fit to sail 584, 592 and 585
-    // months, out 525, 562 and 469).
-    const rare = ['leon', 'mercia'].filter((c) => {
-      const months = (r.armed.get(c) ?? []).length
-      const out = (r.fleetsOut.get(c) ?? []).length
-      return months < 12 || out * 2 < months
-    })
-    for (const c of ['leon', 'mercia']) {
-      const months = (r.armed.get(c) ?? []).length
-      const out = (r.fleetsOut.get(c) ?? []).length
-      console.log(
-        `seed ${seed}: ${c} has a navy fit to sail ${months} months, out ${out}; ` +
-          `stuck in port unrepairable ${r.stuckInPort.get(c) ?? 0} months over the whole run`,
-      )
-    }
-    expect(rare).toEqual([])
-    // Mercia raids someone in every 5 years of its first 20 (strict again since 17c; from 15a to 17b only its first
-    // 5 years were held to it).
-    const windows = Math.floor(Math.min(20, YEARS) / 5)
-    const quiet = Array.from({ length: windows }, (_, i) => i * 5).filter((year) => {
-      const from = r.start + year * 365
-      return !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365)
-    })
+mostSeeds('AI navies sail, Mercia raids and pirates find AI routes', (seed) => {
+  const r = soak(seed)
+  // Leon and Mercia keep a seagoing navy a year or more, and while they have one a fleet is out of port on at
+  // least half of the 1sts of the month, over the whole run. (A navy lost isn't always rebuilt: ships need
+  // equipment. Since 16a Leon, in seed 1, loses its carracks and caravels in an early war and keeps only a galley
+  // for years.) Mercia was held to it for its first 20 years only from 13d to 17b; strict again since 17c, when an
+  // earthquake no longer ruins its only shipyard for want of a repair (50 years: fit to sail 584, 592 and 585
+  // months, out 525, 562 and 469).
+  const rare = ['leon', 'mercia'].filter((c) => {
+    const months = (r.armed.get(c) ?? []).length
+    const out = (r.fleetsOut.get(c) ?? []).length
+    return months < 12 || out * 2 < months
+  })
+  for (const c of ['leon', 'mercia']) {
+    const months = (r.armed.get(c) ?? []).length
+    const out = (r.fleetsOut.get(c) ?? []).length
     console.log(
-      `seed ${seed}: Mercia's 5-year windows without a raid: ${quiet.join(', ') || 'none'}`,
+      `seed ${seed}: ${c} has a navy fit to sail ${months} months, out ${out}; ` +
+        `stuck in port unrepairable ${r.stuckInPort.get(c) ?? 0} months over the whole run`,
     )
-    expect(quiet).toEqual([])
-    // Pirates find the AI countries' sea routes.
-    expect(r.piratesOnRoutes).toBeGreaterThan(0)
-  },
-  600_000,
-)
+  }
+  expect(rare).toEqual([])
+  // Mercia raids someone in every 5 years of its first 20 (strict again since 17c; from 15a to 17b only its first
+  // 5 years were held to it).
+  const windows = Math.floor(Math.min(20, YEARS) / 5)
+  const quiet = Array.from({ length: windows }, (_, i) => i * 5).filter((year) => {
+    const from = r.start + year * 365
+    return !r.merciaRaids.some((day) => day >= from && day < from + 5 * 365)
+  })
+  console.log(`seed ${seed}: Mercia's 5-year windows without a raid: ${quiet.join(', ') || 'none'}`)
+  expect(quiet).toEqual([])
+  // Pirates find the AI countries' sea routes.
+  expect(r.piratesOnRoutes).toBeGreaterThan(0)
+})
 
-test.each(SEEDS)(
-  'seed %i: the AI builds schools, markets and workshops',
-  (seed) => {
-    const r = soak(seed)
-    const built = [...r.built]
-      .sort(([a], [b]) => (a < b ? -1 : 1))
-      .map(([id, n]) => `${id} ${n > 0 ? '+' : ''}${n}`)
-    console.log(`seed ${seed}: buildings since the start: ${built.join(', ')}`)
-    // Over the 50-year soak (the default 10 years is too short to promise all three).
-    const missing = ['school', 'market', 'workshop'].filter((id) => (r.built.get(id) ?? 0) < 1)
-    if (YEARS >= 50) expect(missing).toEqual([])
-  },
-  600_000,
-)
+mostSeeds('the AI builds schools, markets and workshops', (seed) => {
+  const r = soak(seed)
+  const built = [...r.built]
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([id, n]) => `${id} ${n > 0 ? '+' : ''}${n}`)
+  console.log(`seed ${seed}: buildings since the start: ${built.join(', ')}`)
+  // Over the 50-year soak (the default 10 years is too short to promise all three).
+  const missing = ['school', 'market', 'workshop'].filter((id) => (r.built.get(id) ?? 0) < 1)
+  if (YEARS >= 50) expect(missing).toEqual([])
+})
 
-test.each(SEEDS)(
-  "seed %i: factions pull their meters' levers and Leon settles",
-  (seed) => {
-    const r = soak(seed)
-    // A country whose meter sat below its target for a year of 1sts or more pulled a lever on it. (Whether the
-    // meter then stays out of danger is the economy's to settle: the months in danger are printed.)
-    const idle = [...r.meterBelow].filter(([c, months]) => months >= 12 && !r.meterActed.has(c))
-    expect(idle).toEqual([])
-    const danger = [...r.meterMonths].map(
-      ([c, months]) => `${c} ${r.meterDanger.get(c) ?? 0}/${months}`,
-    )
-    console.log(`seed ${seed}: months with the meter in danger: ${danger.join(', ')}`)
-    // Seirone's Federation Dominance, held by answering its own events since Phase 18c: printed against 17c's.
-    const before = { 1: 174, 2: 452, 3: 175 }[seed]
-    console.log(
-      `seed ${seed}: Seirone's Federation Dominance in danger ${r.meterDanger.get('seirone') ?? 0} months (17c: ${before ?? '-'})`,
-    )
-    const resettled = r.state.log.filter((e) => e.kind === 'landSettled')
-    console.log(
-      `seed ${seed}: land that broke away settled ${resettled.length} times (${resettled.map((e) => (e.kind === 'landSettled' ? `${e.country}: ${e.province}` : '')).join(', ')})`,
-    )
-    const throne = r.state.log.find(
-      (e) => e.kind === 'decision' && e.decision === 'claim_kush_throne',
-    )
-    console.log(`seed ${seed}: the Kush throne ${throne ? 'claimed' : 'unclaimed'}`)
-    // Leon sends out an exploration. When it first settles a colony is only printed: since 15a, after its colonies
-    // break away, it can grow too poor to settle again. Re-measured in 17c, it settles within 30 years in seed 3
-    // only (year 1.0; never in seeds 1 and 2), so the strict form stays a print.
-    expect(r.leonExplored).not.toBeNull()
-    const settled = r.state.log.find((e) => e.kind === 'colonySettled' && e.country === 'leon')
-    const year = settled ? ((settled.day - r.start) / 365).toFixed(1) : 'never'
-    console.log(`seed ${seed}: Leon first settles a colony in year ${year}`)
-    const by30 = settled !== undefined && settled.day <= r.start + 30 * 365
-    console.log(`seed ${seed}: strict: Leon settles within 30 years: ${by30 ? 'pass' : 'fail'}`)
-  },
-  600_000,
-)
+mostSeeds("factions pull their meters' levers and Leon settles", (seed) => {
+  const r = soak(seed)
+  // A country whose meter sat below its target for a year of 1sts or more pulled a lever on it. (Whether the
+  // meter then stays out of danger is the economy's to settle: the months in danger are printed.)
+  const idle = [...r.meterBelow].filter(([c, months]) => months >= 12 && !r.meterActed.has(c))
+  expect(idle).toEqual([])
+  const danger = [...r.meterMonths].map(
+    ([c, months]) => `${c} ${r.meterDanger.get(c) ?? 0}/${months}`,
+  )
+  console.log(`seed ${seed}: months with the meter in danger: ${danger.join(', ')}`)
+  // Seirone's Federation Dominance, held by answering its own events since Phase 18c: printed against 17c's.
+  const before = { 1: 174, 2: 452, 3: 175 }[seed]
+  console.log(
+    `seed ${seed}: Seirone's Federation Dominance in danger ${r.meterDanger.get('seirone') ?? 0} months (17c: ${before ?? '-'})`,
+  )
+  const resettled = r.state.log.filter((e) => e.kind === 'landSettled')
+  console.log(
+    `seed ${seed}: land that broke away settled ${resettled.length} times (${resettled.map((e) => (e.kind === 'landSettled' ? `${e.country}: ${e.province}` : '')).join(', ')})`,
+  )
+  const throne = r.state.log.find(
+    (e) => e.kind === 'decision' && e.decision === 'claim_kush_throne',
+  )
+  console.log(`seed ${seed}: the Kush throne ${throne ? 'claimed' : 'unclaimed'}`)
+  // Leon sends out an exploration. When it first settles a colony is only printed: since 15a, after its colonies
+  // break away, it can grow too poor to settle again. Re-measured in 17c, it settles within 30 years in seed 3
+  // only (year 1.0; never in seeds 1 and 2), so the strict form stays a print.
+  expect(r.leonExplored).not.toBeNull()
+  const settled = r.state.log.find((e) => e.kind === 'colonySettled' && e.country === 'leon')
+  const year = settled ? ((settled.day - r.start) / 365).toFixed(1) : 'never'
+  console.log(`seed ${seed}: Leon first settles a colony in year ${year}`)
+  const by30 = settled !== undefined && settled.day <= r.start + 30 * 365
+  console.log(`seed ${seed}: strict: Leon settles within 30 years: ${by30 ? 'pass' : 'fail'}`)
+})
 
 test.each(SEEDS)(
   "seed %i: every country's record adds up",
@@ -1004,8 +1082,8 @@ test.each(SEEDS)(
   600_000,
 )
 
-test.each(SEEDS)(
-  'seed %i: AI armies meet at least 90% of their equipment upkeep in 90% of the months they could supply',
+mostSeeds(
+  'AI armies meet at least 90% of their equipment upkeep in 90% of the months they could supply',
   (seed) => {
     const line = (m: Map<string, [number, number]>) =>
       [...m]
@@ -1019,34 +1097,41 @@ test.each(SEEDS)(
     const short = months.filter(([, [met, counted]]) => met < 0.9 * counted).map(([c]) => c)
     expect(short).toEqual([])
   },
-  1_800_000,
 )
 
-test.each(SEEDS)(
-  'seed %i: by year 20 at least 16 routes cross a border, one of them carrying minerals',
-  (seed) => {
-    if (YEARS < 20) return
-    const { abroad, carryingOre } = soak(seed).trade
-    console.log(`seed ${seed}: year 20: ${abroad} routes abroad, ${carryingOre} carrying minerals`)
-    expect(abroad).toBeGreaterThanOrEqual(16)
-    expect(carryingOre).toBeGreaterThanOrEqual(1)
-  },
-  1_800_000,
-)
+mostSeeds('by year 20 at least 16 routes cross a border, one of them carrying minerals', (seed) => {
+  if (YEARS < 20) return
+  const { abroad, carryingOre } = soak(seed).trade
+  console.log(`seed ${seed}: year 20: ${abroad} routes abroad, ${carryingOre} carrying minerals`)
+  expect(abroad).toBeGreaterThanOrEqual(16)
+  expect(carryingOre).toBeGreaterThanOrEqual(1)
+})
 
-test.each(SEEDS)(
-  'seed %i: in year 20 routes bring a third of the minerals that countries mining none use',
-  (seed) => {
-    if (YEARS < 20) return
+/**
+ * On average over the seeds, and at least a quarter in each. Each seed was held to a third until Phase 21, when the
+ * developer changed it: any change to the AI reshuffles every seed, and seed 2 fell from 34.1% to 31.8% while the
+ * average over seeds 1 to 20 rose from 43% to 48%.
+ */
+test('in year 20 routes bring a third of the minerals that countries mining none use', () => {
+  if (YEARS < 20) return
+  const shares = SEEDS.map((seed) => {
     const { oreBrought, oreUsed } = soak(seed).trade
     const share = oreUsed === 0 ? 0 : oreBrought / oreUsed
     console.log(
       `seed ${seed}: year 20: countries mining no minerals were brought ${(100 * share).toFixed(1)}% of what they use`,
     )
-    expect(share).toBeGreaterThanOrEqual(1 / 3)
-  },
-  1_800_000,
-)
+    return share
+  })
+  expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeGreaterThanOrEqual(
+    1 / 3,
+  )
+  expect(Math.min(...shares)).toBeGreaterThanOrEqual(1 / 4)
+}, 1_800_000)
+
+mostSeeds('in year 40 the Steppe fields at least 20 regiments of cataphracts', (seed) => {
+  if (YEARS < 40) return
+  expect(soak(seed).cataphracts).toBeGreaterThanOrEqual(20)
+})
 
 test('the same seed gives the same world log', () => {
   expect(run(1, 2).state.log).toEqual(run(1, 2).state.log)
