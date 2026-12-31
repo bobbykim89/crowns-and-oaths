@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { armyBudget, armyDue, armyOrder, recruitMoves, upkeepOf } from './ai-armies'
+import { armyBudget, armyDue, armyOrder, isRich, recruitMoves, upkeepOf } from './ai-armies'
 import { aiDay } from './ai'
 import { emptyLedger } from './economy-state'
 import { fixed } from './fixed'
@@ -11,6 +11,7 @@ import {
   addBattle,
   mastersAiRules,
   onlyArmies,
+  seironeRules,
   setStock,
   testRules,
   withRegionValue,
@@ -948,4 +949,95 @@ test('a unit with no equipment upkeep is not held back by equipment', () => {
   )
   expect(units).not.toContain('knight')
   expect(units).toContain('spear')
+})
+
+/** The units `country` recruits at its think. */
+const recruited = (s: GameState, r: GameRules, country: string) =>
+  recruitMoves(s, r, country).flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+/** `country` manned, earning 100 a month, with `gold` and equipment enough for any regiment. */
+const wealthy = (s: GameState, country: string, gold = 10_000): GameState =>
+  setStock(
+    manned(setStock(earning(s, country, 100), country, 'gold', fixed(gold)), country),
+    country,
+    'equipment',
+    fixed(20_000),
+  )
+
+test('a country is rich above 24 months of its bills, not at them', () => {
+  // Two knights' upkeep and 2 gold a month of warships.
+  const armed = earning(
+    addArmy(empty(), rules, 'army-2', 'south', 'c', ['knight', 'knight']),
+    'south',
+    10,
+    2,
+  )
+  const line = 24 * (upkeepOf(armed, rules, 'south') + fixed(2))
+  expect(isRich(setStock(armed, 'south', 'gold', line), idle, 'south')).toBe(false)
+  expect(isRich(setStock(armed, 'south', 'gold', line + 1), idle, 'south')).toBe(true)
+})
+
+test('nobody is rich before the first month closes, nor when the rules draw nothing down', () => {
+  const fresh = setStock(empty(), 'south', 'gold', fixed(100_000))
+  expect(fresh.countries.south!.lastMonth).toBeNull()
+  expect(isRich(fresh, idle, 'south')).toBe(false)
+  expect(isRich(earning(fresh, 'south', 10), idle, 'south')).toBe(true)
+  expect(isRich(earning(fresh, 'south', 10), rules, 'south')).toBe(false)
+})
+
+test('a rich AI recruits its best unit, a poor one its best value', () => {
+  const s = menaced(empty())
+  // Knights have 17 attack and defense for 60 gold, spears 10 for 20.
+  expect(recruited(wealthy(s, 'south'), idle, 'south')[0]).toBe('knight')
+  // The same country while nothing counts as rich.
+  expect(recruited(wealthy(s, 'south'), rules, 'south')[0]).toBe('spear')
+  // Its gold just under two years of its bills: four spears' 2 a month and 20 for warships, so 528.
+  const poor = addArmy(s, rules, 'army-1', 'south', 'c', Array<string>(4).fill('spear'))
+  const billed = setStock(
+    setStock(manned(earning(poor, 'south', 100, 20), 'south'), 'south', 'gold', fixed(520)),
+    'south',
+    'equipment',
+    fixed(20_000),
+  )
+  expect(isRich(billed, idle, 'south')).toBe(false)
+  expect(recruited(billed, idle, 'south')[0]).toBe('spear')
+})
+
+/** Mages as strong as knights (17) and dearer, though listed after them. */
+const dearMages = withRules((r) => {
+  r.ai.idleGold = { months: 24, drawdownMonths: 60 }
+  r.military.units = r.military.units.map((u) =>
+    u.id === 'mage' ? { ...u, attack: fixed(9), defense: fixed(8), gold: fixed(80) } : u,
+  )
+})
+
+test('of two equally strong units a rich AI recruits the dearer', () => {
+  expect(recruited(wealthy(menaced(empty(dearMages)), 'south'), dearMages, 'south')[0]).toBe('mage')
+})
+
+test('a rich AI takes the next best unit when it cannot keep the best one supplied', () => {
+  // Workshops made 10 last month and 10 are in stock: a mage's upkeep, not a knight's 15.
+  expect(recruited(armingSouth(idle, 10, 10), idle, 'south')[0]).toBe('mage')
+})
+
+test('a rich AI passes over units that need coal while its coal is short', () => {
+  // North burns coal, and a shortage weakens its knights as it does Seirone's Battle Engines.
+  const base = seironeRules()
+  const burning: GameRules = {
+    ...base,
+    ai: idle.ai,
+    factions: { ...base.factions, coal: { ...base.factions.coal, weakUnits: ['knight'] } },
+  }
+  const best = (burned: number) => {
+    const s = wealthy(withWar(empty(burning), ['north'], ['south']), 'north')
+    const here = s.countries.north!
+    const lastMonth = {
+      ...here.lastMonth!,
+      coalWanted: fixed(10),
+      coal: { ...here.lastMonth!.coal, burned: -fixed(burned) },
+    }
+    const north = { ...here, lastMonth }
+    return recruited({ ...s, countries: { ...s.countries, north } }, burning, 'north')[0]
+  }
+  expect(best(10)).toBe('knight')
+  expect(best(0)).toBe('mage')
 })

@@ -3,6 +3,7 @@ import { regimentStrength, strengthOf } from './ai-strength'
 import { requiredRatio, sideStrengths, warTarget } from './ai-targets'
 import { mayEnter } from './army-paths'
 import { hostile } from './battles'
+import { coalShort } from './coal'
 import { commanderSalary } from './commanders'
 import type { Command } from './commands'
 import type { CountryState } from './economy-state'
@@ -25,6 +26,7 @@ import {
   type Commander,
 } from './military'
 import { applyMilitaryCommand } from './military-commands'
+import type { UnitRules } from './military-rules'
 import { cargoOf } from './navy'
 import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
 import { siegeDays } from './sieges'
@@ -561,39 +563,55 @@ export function armyBudget(state: GameState, rules: GameRules, country: string):
   const profile = profileOf(state, rules, country)
   const share = inAnyWar(state, country) ? profile.warArmyShare : profile.armyShare
   const income = Math.max(0, incomeOf(state, country))
-  const gold = state.countries[country]?.lastMonth?.gold
-  const bills = gold
-    ? gold.upkeep +
-      gold.advisors +
-      gold.navy +
-      gold.admirals +
-      gold.merchantFleet +
-      Math.min(0, gold.reparations)
-    : 0
   const debt = Math.min(0, state.countries[country]?.stock.gold ?? 0)
-  const left = income + bills + Math.trunc(debt / rules.ai.reserveMonths)
+  const left = income + otherBills(state, country) + Math.trunc(debt / rules.ai.reserveMonths)
+  return Math.max(0, Math.min(mul(share, income), left)) + idleDrawdown(state, rules, country)
+}
+
+/**
+ * Last month's running costs of `country` other than its army (buildings, advisors, warships, admirals, cargo
+ * ships, reparations paid), ≤ 0; 0 before the first month ends.
+ */
+function otherBills(state: GameState, country: string): Fixed {
+  const gold = state.countries[country]?.lastMonth?.gold
+  if (!gold) return 0
   return (
-    Math.max(0, Math.min(mul(share, income), left)) + idleDrawdown(state, rules, country, bills)
+    gold.upkeep +
+    gold.advisors +
+    gold.navy +
+    gold.admirals +
+    gold.merchantFleet +
+    Math.min(0, gold.reparations)
   )
 }
 
 /**
- * The monthly upkeep `country` may pay from gold that has piled up: a `drawdownMonths`th of what its gold holds
- * above `idleGold.months` of its monthly bills (its army's upkeep and `otherBills`, last month's other running
- * costs, ≤ 0); 0 below that, in debt, and when the rules draw nothing down.
+ * What `country`'s gold holds above `idleGold.months` of its monthly bills (its army's upkeep and
+ * `otherBills`); 0 or less when it holds no more, and 0 when the rules draw nothing down.
  */
-function idleDrawdown(
-  state: GameState,
-  rules: GameRules,
-  country: string,
-  otherBills: Fixed,
-): Fixed {
+function idleExcess(state: GameState, rules: GameRules, country: string): Fixed {
   const idle = rules.ai.idleGold
   if (idle === null) return 0
   const gold = state.countries[country]?.stock.gold ?? 0
-  const monthly = upkeepOf(state, rules, country) - otherBills
-  const excess = gold - idle.months * monthly
-  return excess > 0 ? Math.trunc(excess / idle.drawdownMonths) : 0
+  return gold - idle.months * (upkeepOf(state, rules, country) - otherBills(state, country))
+}
+
+/**
+ * Whether `country` is rich: its gold is above `idleGold.months` of its monthly bills, the line above which its
+ * army budget draws gold down. Never before its first month ends, when its bills aren't known yet.
+ */
+export function isRich(state: GameState, rules: GameRules, country: string): boolean {
+  if (!state.countries[country]?.lastMonth) return false
+  return idleExcess(state, rules, country) > 0
+}
+
+/**
+ * The monthly upkeep `country` may pay from gold that has piled up: a `drawdownMonths`th of `idleExcess`; 0
+ * when it has none.
+ */
+function idleDrawdown(state: GameState, rules: GameRules, country: string): Fixed {
+  const excess = idleExcess(state, rules, country)
+  return excess > 0 ? Math.trunc(excess / rules.ai.idleGold!.drawdownMonths) : 0
 }
 
 /** `country`'s income last month: taxes, tariffs and trade, less corruption; 0 before the first month ends. */
@@ -703,12 +721,21 @@ function strongest(state: GameState, rules: GameRules, countries: readonly strin
   return countries.reduce((most, c) => Math.max(most, strengthOf(state, rules, [c])), 0)
 }
 
+/** Sorts units the best first: the most attack and defense, then the dearer. */
+const byBest = (a: UnitRules, b: UnitRules) =>
+  b.attack + b.defense - (a.attack + a.defense) || b.gold - a.gold
+
+/** Sorts units the best value first: the most attack and defense for their gold. */
+const byValue = (a: UnitRules, b: UnitRules) =>
+  (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold
+
 /**
  * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget, its
  * gold stays above `reserveMonths` of upkeep after the cost, and its equipment upkeep stays within its supply
- * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit; then the best candidate commander, by offense and
- * defense, hired for its largest army without one while the upkeep (salaries included) stays within the share
- * and its gold covers the reserve. Upkeep here counts commanders' salaries.
+ * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit, or while
+ * it is rich (`isRich`) the best one; then the best candidate commander, by offense and defense, hired for its
+ * largest army without one while the upkeep (salaries included) stays within the share and its gold covers the
+ * reserve. Upkeep here counts commanders' salaries.
  */
 export function recruitMoves(state: GameState, rules: GameRules, country: string): Command[] {
   const here = state.countries[country]
@@ -728,11 +755,15 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
   const meter = profile.meter
   const lowest = meter === null ? null : lowestMeterValue(state, rules, country, meter.id)
   const low = meter !== null && lowest !== null && lowest < meter.min
+  const rich = isRich(state, rules, country)
+  // While rich it raises nothing its coal shortage would weaken (Seirone's Battle Engines).
+  const weak = rich && coalShort(state, rules, country) ? rules.factions.coal.weakUnits : []
   const choices = roster
     .map((id) => unitOf(rules, id))
     .filter((u) => u.gold > 0)
     .filter((u) => !(low && u.onRecruit?.meter === meter.id && u.onRecruit.amount < 0))
-    .sort((a, b) => (b.attack + b.defense) / b.gold - (a.attack + a.defense) / a.gold)
+    .filter((u) => !weak.includes(u.id))
+    .sort(rich ? byBest : byValue)
   // Each recruit is planned against the state with the ones before it applied, so the gold, equipment,
   // manpower and slaves they used up are gone; where each unit would be raised is kept until the next.
   let planned = state
