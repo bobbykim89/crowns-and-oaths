@@ -93,7 +93,8 @@ export interface Ledger {
     colonies: Fixed
   }
   /** Pirates: lost with cargo ships pirates sank (≤ 0), in each stock a route sells. */
-  minerals: { mined: Fixed; workshops: Fixed; trade: Fixed; pirates: Fixed }
+  /** Guilds: what artisan guilds turned into luxuries (≤ 0). */
+  minerals: { mined: Fixed; workshops: Fixed; guilds: Fixed; trade: Fixed; pirates: Fixed }
   /** Burned is what the country's regiments burned (≤ 0). */
   coal: { mined: Fixed; trade: Fixed; pirates: Fixed; burned: Fixed }
   /** The coal the country's regiments wanted this month (≥ 0): with burned, its met share. Not a stock. */
@@ -112,7 +113,7 @@ export interface Ledger {
   }
   /**
    * Shipbuilding is what galleys and replacements paid at their order; refits what refits paid; repairs
-   * what docked ships paid to mend their hulls (all ≤ 0).
+   * what docked ships paid to mend their hulls; upkeep what the regiments used (all ≤ 0).
    */
   equipment: {
     workshops: Fixed
@@ -125,7 +126,10 @@ export interface Ledger {
     pirates: Fixed
     /** What events and decisions gave or took. */
     events: Fixed
+    upkeep: Fixed
   }
+  /** The equipment the country's regiments wanted as upkeep this month (≥ 0): with upkeep, its met share. Not a stock. */
+  equipmentWanted: Fixed
   /**
    * The manpower pool's month, in soldiers: the 1st's refill (≥ 0), what recruiting took (≤ 0), what
    * refilling regiments took (≤ 0), what disbanded regiments gave back (≥ 0) and what a lower maximum
@@ -244,7 +248,7 @@ export function emptyLedger(): Ledger {
       pirates: 0,
       colonies: 0,
     },
-    minerals: { mined: 0, workshops: 0, trade: 0, pirates: 0 },
+    minerals: { mined: 0, workshops: 0, guilds: 0, trade: 0, pirates: 0 },
     coal: { mined: 0, trade: 0, pirates: 0, burned: 0 },
     coalWanted: 0,
     goods: {
@@ -267,7 +271,9 @@ export function emptyLedger(): Ledger {
       repairs: 0,
       pirates: 0,
       events: 0,
+      upkeep: 0,
     },
+    equipmentWanted: 0,
     manpower: {
       refill: 0,
       recruiting: 0,
@@ -518,6 +524,8 @@ export interface CountryState {
   lastMonth: Ledger | null
   /** The share of workshop demand met on the last day; ONE at the start. */
   workshopShare: Fixed
+  /** The share of artisan guilds' mineral demand met on the last day, after the workshops'; ONE at the start. */
+  guildShare: Fixed
   /** National stability in points, 0-100. */
   stability: Fixed
   /** The tax level's ID. */
@@ -661,6 +669,7 @@ export function startingCountries(
         month: emptyLedger(),
         lastMonth: null,
         workshopShare: ONE,
+        guildShare: ONE,
         stability: rules.government.stability.base,
         taxLevel: rules.government.startTaxLevel,
         lastStability: null,

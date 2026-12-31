@@ -1,6 +1,7 @@
 import { dailySalaries } from './advisors'
 import { coalWanted } from './coal'
 import type { StockId } from './economy-rules'
+import { equipmentWantedToday } from './equipment'
 import {
   foodDemand,
   outsideEconomy,
@@ -25,6 +26,7 @@ import { serveNeeds } from './needs'
 export function runEconomyDay(state: GameState, rules: GameRules): GameState {
   const provinces: Record<string, ProvinceState> = { ...state.provinces }
   const countries: Record<string, CountryState> = { ...state.countries }
+  const equipmentWants = equipmentWantedToday(state, rules)
   for (const id of rules.countries) {
     const country = countries[id]!
     const stock: Record<StockId, Fixed> = { ...country.stock }
@@ -36,6 +38,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     let goodsWanted = 0
     let goodsFirstWanted = 0
     const workshop = { minerals: 0, goods: 0, equipment: 0 }
+    const guild = { minerals: 0, luxuries: 0 }
 
     for (const p of ownedBy(state, rules, id)) {
       const owned = state.provinces[p.key]!
@@ -64,6 +67,8 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       workshop.minerals += o.workshop.minerals
       workshop.goods += o.workshop.goods
       workshop.equipment += o.workshop.equipment
+      guild.minerals += o.guild.minerals
+      guild.luxuries += o.guild.luxuries
       const here = provinces[p.key]!
       provinces[p.key] = {
         ...here,
@@ -88,6 +93,28 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
     month.minerals.workshops -= used
     month.goods.workshops += goods
     month.equipment.workshops += equipment
+
+    // Artisan guilds share the minerals the workshops left, for luxuries on top of their own.
+    let guildShare = ONE
+    if (guild.minerals > 0) {
+      const left = Math.max(0, stock.minerals)
+      guildShare = left >= guild.minerals ? ONE : roundDiv(left * ONE, guild.minerals)
+    }
+    const guildMinerals = mul(guild.minerals, guildShare)
+    const guildLuxuries = mul(guild.luxuries, guildShare)
+    stock.minerals -= guildMinerals
+    month.minerals.guilds -= guildMinerals
+    month.luxuriesMade += guildLuxuries
+    luxuriesMade += guildLuxuries
+
+    // Equipment upkeep: the regiments take what the stock holds, up to the day's want; the want is booked either way.
+    const upkeepWant = equipmentWants.get(id) ?? 0
+    if (upkeepWant > 0) {
+      const taken = Math.min(Math.max(0, stock.equipment), upkeepWant)
+      stock.equipment -= taken
+      month.equipment.upkeep -= taken
+      month.equipmentWanted += upkeepWant
+    }
 
     // Needs: the people's goods from what the stock holds after the day's goods, the markets' claims first.
     const served = serveNeeds(stock.goods, goodsFirstWanted, goodsWanted - goodsFirstWanted)
@@ -148,6 +175,7 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
       stock,
       month,
       workshopShare: share,
+      guildShare,
       luxuriesToday: { made: luxuriesMade, wanted: luxuriesWanted, sold: 0, bought: 0 },
     }
   }
@@ -162,6 +190,7 @@ function structuredLedger(l: Ledger): Ledger {
     minerals: { ...l.minerals },
     coal: { ...l.coal },
     coalWanted: l.coalWanted,
+    equipmentWanted: l.equipmentWanted,
     needs: { ...l.needs },
     goods: { ...l.goods },
     equipment: { ...l.equipment },

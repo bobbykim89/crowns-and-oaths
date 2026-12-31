@@ -29,6 +29,9 @@ const { rules } = await loadBaseContent()
 const start: GameState = (() => {
   let s = newGame(rules, 1, null, { ai: true })
   for (let i = 0; i < 32; i++) s = advanceDay(s, rules)
+  // No equipment, as before countries started with their armies' upkeep: Leon's expedition (10 equipment)
+  // stays out of the gold tests.
+  for (const id of rules.countries) s = setStock(s, id, 'equipment', 0)
   return s
 })()
 

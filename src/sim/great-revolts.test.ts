@@ -229,6 +229,42 @@ test('wake hands provinces to a country and sets its relation with the old owner
   expect(relationOf(s, 'north', 'rebelland')).toBe(fixed(20))
 })
 
+test('a woken country gets equipmentUpkeepMonths of the upkeep of the armies it wakes with', () => {
+  const rules = { ...revoltRules() }
+  const months = 24
+  const r: GameRules = {
+    ...rules,
+    economy: { ...rules.economy, start: { ...rules.economy.start, equipmentUpkeepMonths: months } },
+  }
+  const s = addArmy(start(r), r, 'army-9', REBELS, 'e', ['knight', 'knight', 'levy'])
+  const before = s.countries.rebelland!.stock.equipment
+  const woken = wake(s, r, 'rebelland', ['e'], 'north')
+  expect(woken.military.armies['army-9']!.country).toBe('rebelland')
+  expect(woken.countries.rebelland!.stock.equipment).toBe(before + fixed(30) * months)
+})
+
+test('a later revolt joining a country gives equipment for its own regiments only, not the armies already there', () => {
+  const base = revoltRules()
+  const r: GameRules = {
+    ...base,
+    economy: { ...base.economy, start: { ...base.economy.start, equipmentUpkeepMonths: 24 } },
+  }
+  const stock = (s: GameState) => s.countries.rebelland!.stock.equipment
+  const first = wake(
+    addArmy(start(r), r, 'army-8', REBELS, 'e', ['knight']),
+    r,
+    'rebelland',
+    ['e'],
+    'north',
+  )
+  // Levies use no equipment: the knight already there earns nothing more.
+  const levies = addArmy(first, r, 'army-9', REBELS, 'b', ['levy'])
+  expect(stock(wake(levies, r, 'rebelland', ['b'], 'north'))).toBe(stock(first))
+  // A knight that joins brings 24 months of its own 15.
+  const knight = addArmy(first, r, 'army-9', REBELS, 'b', ['knight'])
+  expect(stock(wake(knight, r, 'rebelland', ['b'], 'north'))).toBe(stock(first) + fixed(15) * 24)
+})
+
 test("a great revolt's provinces stay risen on the 1st, whatever their stability", () => {
   const rules = revoltRules()
   const s = startGreatRevolt(start(rules), rules, 'north', 'uprising', ['b'])

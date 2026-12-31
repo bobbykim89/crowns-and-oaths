@@ -5,6 +5,8 @@ import { mayEnter } from './army-paths'
 import { hostile } from './battles'
 import { commanderSalary } from './commanders'
 import type { Command } from './commands'
+import type { CountryState } from './economy-state'
+import { equipmentUpkeepOf } from './equipment'
 import { mul, mulWide, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { landingOrder } from './ai-landings'
@@ -13,6 +15,7 @@ import {
   armySoldiers,
   armyUpkeep,
   inBattle,
+  mercenaryFor,
   recruitCost,
   unitUpkeep,
   recruitProblem,
@@ -701,9 +704,9 @@ function strongest(state: GameState, rules: GameRules, countries: readonly strin
 }
 
 /**
- * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget and its
- * gold stays above `reserveMonths` of upkeep after the cost, the unit giving the most attack and defense for
- * its gold that it may recruit; then the best candidate commander, by offense and
+ * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget, its
+ * gold stays above `reserveMonths` of upkeep after the cost, and its equipment upkeep stays within its supply
+ * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit; then the best candidate commander, by offense and
  * defense, hired for its largest army without one while the upkeep (salaries included) stays within the share
  * and its gold covers the reserve. Upkeep here counts commanders' salaries.
  */
@@ -715,6 +718,11 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
   const moves: Command[] = []
   let upkeep = upkeepOf(state, rules, country)
   let gold = here.stock.gold
+  // Equipment upkeep counts regiments in training, as gold upkeep does.
+  let equipment = equipmentUpkeepOf(state, rules, country)
+  for (const t of state.military.training)
+    if (t.country === country) equipment += unitEquipmentUpkeep(rules, country, t.unit)
+  const supply = equipmentSupply(here, rules, equipment)
   const roster = rules.military.rosters[rules.military.countryRoster[country] ?? ''] ?? []
   // Below its meter's band it raises nothing that lowers the meter (Aidmir's Slave Infantry).
   const meter = profile.meter
@@ -746,7 +754,9 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
         (u) =>
           upkeep + unitUpkeep(rules, country, u.id) <= cap &&
           gold - recruitCost(rules, country, u.id).gold >=
-            rules.ai.reserveMonths * (upkeep + unitUpkeep(rules, country, u.id)),
+            rules.ai.reserveMonths * (upkeep + unitUpkeep(rules, country, u.id)) &&
+          (unitEquipmentUpkeep(rules, country, u.id) === 0 ||
+            equipment + unitEquipmentUpkeep(rules, country, u.id) <= supply),
       )
       .map((u) => ({ u, province: placeOf(u.id) }))
       .find(({ province }) => province !== null)
@@ -756,10 +766,28 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     planned = applyMilitaryCommand(planned, rules, country, move)
     places.clear()
     upkeep += unitUpkeep(rules, country, pick.u.id)
+    equipment += unitEquipmentUpkeep(rules, country, pick.u.id)
     gold -= recruitCost(rules, country, pick.u.id).gold
     mine += full(pick.u.id)
   }
   return [...moves, ...commanderMoves(state, rules, country, gold, upkeep, cap)]
+}
+
+/** The equipment `country`'s regiment of `unit` uses a month: none for a mercenary, who brings its own gear. */
+function unitEquipmentUpkeep(rules: GameRules, country: string, unit: string): Fixed {
+  const u = unitOf(rules, unit)
+  return mercenaryFor(country, u) ? 0 : u.equipmentUpkeepPerMonth
+}
+
+/**
+ * The equipment upkeep a month `here` can keep up: what its workshops made last month, plus its stock above
+ * `equipmentUpkeepMonths` of `upkeep` (its current equipment upkeep) drawn down over `equipmentDrawdownMonths`.
+ */
+function equipmentSupply(here: CountryState, rules: GameRules, upkeep: Fixed): Fixed {
+  const { equipmentUpkeepMonths, equipmentDrawdownMonths } = rules.ai.economy
+  const made = Math.max(0, here.lastMonth?.equipment.workshops ?? 0)
+  const above = here.stock.equipment - equipmentUpkeepMonths * upkeep
+  return made + Math.max(0, Math.trunc(above / equipmentDrawdownMonths))
 }
 
 /**

@@ -490,6 +490,73 @@ test('Battle Engines fight at half attack in a coal shortage', () => {
   expect(defending.coalShort).toBe(false)
 })
 
+/** North's last month: `taken` of 1 equipment upkeep. */
+const equipped =
+  (taken: number) =>
+  (s: GameState): GameState => {
+    const north = s.countries.north!
+    const ledger = emptyLedger()
+    const lastMonth = {
+      ...(north.lastMonth ?? ledger),
+      equipment: { ...ledger.equipment, upkeep: -fixed(taken) },
+      equipmentWanted: fixed(1),
+    }
+    return { ...s, countries: { ...s.countries, north: { ...north, lastMonth } } }
+  }
+
+test("an equipment shortage weakens equipped regiments' attack and defense, not levies or mercenaries", () => {
+  const met = fight(['knight', 'levy'], ['rebels'], rules, equipped(1))
+  const none = fight(['knight', 'levy'], ['rebels'], rules, equipped(0))
+  const full = sidePower(met, rules, battle(met), 'attacker', 3)
+  const short = sidePower(none, rules, battle(none), 'attacker', 3)
+  expect(full.equipment).toBe(0)
+  // The knight's 10 attack falls to 5; the levy's 2 stands: 12 becomes 7.
+  expect(full.units).toBe(fixed(12))
+  expect(short.units).toBe(fixed(7))
+  expect(short.equipment).toBe(-Math.round((fixed(5) * 1e6) / fixed(12)))
+  // Defending, the knight's 7 defense falls to 3.5 as well.
+  const defend = (s: GameState) => {
+    const d = addBattle(s, ['army-2'], ['army-1'], { day: 1 })
+    return sidePower(d, rules, d.military.battles['battle-2'] ?? battle(d), 'defender', 3)
+  }
+  expect(defend(none).units).toBe(defend(met).units - fixed(3.5))
+  // A mercenary knight brings its own gear.
+  const hired = (s: GameState): GameState => {
+    const army = s.military.armies['army-1']!
+    const regiments = army.regiments.map((r) => ({
+      ...r,
+      mercenary: { ends: 999_999, totalDays: 0 },
+    }))
+    return {
+      ...s,
+      military: {
+        ...s.military,
+        armies: { ...s.military.armies, 'army-1': { ...army, regiments } },
+      },
+    }
+  }
+  const mercenary = fight(['knight'], ['rebels'], rules, (s) => hired(equipped(0)(s)))
+  expect(sidePower(mercenary, rules, battle(mercenary), 'attacker', 3).units).toBe(fixed(10))
+})
+
+test('a Battle Engine short of coal and of equipment attacks at a quarter', () => {
+  const seirone = seironeRules()
+  const coal = (s: GameState): GameState => {
+    const north = s.countries.north!
+    const lastMonth = {
+      ...(north.lastMonth ?? emptyLedger()),
+      coal: { ...emptyLedger().coal, burned: 0 },
+      coalWanted: fixed(1),
+    }
+    return { ...s, countries: { ...s.countries, north: { ...north, lastMonth } } }
+  }
+  const s = fight(['engineer'], ['rebels'], seirone, (x) => equipped(0)(coal(x)))
+  const power = sidePower(s, seirone, battle(s), 'attacker', 3)
+  expect(power.coalShort).toBe(true)
+  // The engineer's 2 attack: halved by coal, then halved again by the equipment.
+  expect(power.units).toBe(fixed(0.5))
+})
+
 // The army heritages.
 
 const effect = (stat: string, amount: number) => ({ stat, amount, regions: null })

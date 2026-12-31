@@ -267,6 +267,8 @@ export const economySchema = z.strictObject({
     goods: amount,
     minerals: amount,
     equipment: amount,
+    /** Months of its armies' equipment upkeep a country starts, or wakes, with, beside `equipment`. */
+    equipmentUpkeepMonths: whole.min(0),
     foodDays: whole.min(0),
   }),
 })
@@ -286,6 +288,8 @@ const effectsSchema = z.strictObject({
   workshop: z
     .strictObject({ mineralsPerDay: amount, goodsPerDay: amount, equipmentPerDay: amount })
     .optional(),
+  /** An artisan guild's minerals: with them, it makes these luxuries on top of its own. */
+  guild: z.strictObject({ mineralsPerDay: amount, luxuriesPerDay: amount }).optional(),
   /** Merchants it gives its country. */
   merchants: z.number().int().min(0).optional(),
   tariffPercent: percent.optional(),

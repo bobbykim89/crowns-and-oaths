@@ -9,6 +9,7 @@ import {
   commanderSalary,
   daysToArrive,
   daysToLand,
+  equipmentUpkeepOf,
   landingOf,
   maxMorale,
   mercenaryCost,
@@ -174,7 +175,7 @@ export interface MilitaryPanelView {
   /** Null for a roster without any. */
   mercenaries: { unit: string; name: string; costText: string; refusal: string | null }[] | null
   contracts: { regiment: string; text: string; extendRefusal: string | null }[]
-  costs: { upkeepText: string; foodText: string; manpowerText: string }
+  costs: { upkeepText: string; equipmentText: string; foodText: string; manpowerText: string }
   /** The wars the player fights and its truces. */
   war: WarSectionView
 }
@@ -738,6 +739,9 @@ export function militaryPanelView(
             ),
         ),
       }),
+      equipmentText: t(UI_TEXT.militaryCostsEquipment, {
+        equipment: whole(text, equipmentUpkeepOf(game, rules, player)),
+      }),
       foodText: t(UI_TEXT.militaryCostsFood, {
         food: short(text, toNumber(soldierFood(game, rules, player) * MONTH_DAYS)),
       }),
@@ -781,6 +785,13 @@ export function recruitOptions(
         }),
         ...(u.shape === null ? [] : [t(unitShapeNameKey(u.shape))]),
         text.plural(MILITARY_TRAINS_IN, trainingDays(game, rules, key, u.id)),
+        ...(u.equipmentUpkeepPerMonth > 0
+          ? [
+              t(UI_TEXT.militaryRecruitUpkeepEquipment, {
+                equipment: short(text, toNumber(u.equipmentUpkeepPerMonth)),
+              }),
+            ]
+          : []),
       ]
       if (u.strongAgainst.length > 0) {
         lines.push(t(UI_TEXT.militaryStrongAgainst, { list: tags(u.strongAgainst) }))

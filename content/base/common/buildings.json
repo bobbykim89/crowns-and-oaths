@@ -50,7 +50,7 @@
       "jobs": { "lowWage": 10000 },
       "where": { "anyFeatures": ["minerals", "coal"] },
       "stackable": true,
-      "effects": { "mineralsPerDay": 3, "mineralsPercent": 50, "coalPerDay": 1 },
+      "effects": { "mineralsPerDay": 3, "mineralsPercent": 50, "coalPerDay": 2 },
       "inTerrain": { "mountains": { "mineralsPercent": 70 } },
       "cost": { "gold": 60, "goods": 40, "days": 150 }
     },
@@ -64,7 +64,8 @@
     {
       "id": "artisan_guild",
       "jobs": { "middle": 4000 },
-      "effects": { "luxuriesPerDay": 5 },
+      "stackable": true,
+      "effects": { "luxuriesPerDay": 5, "guild": { "mineralsPerDay": 5, "luxuriesPerDay": 5 } },
       "cost": { "gold": 100, "goods": 60, "days": 240 }
     },
     {

@@ -1,5 +1,6 @@
 import { rulerEffects } from './dynasty'
 import { coalShort } from './coal'
+import { equipmentStrength, regimentEquipmentUpkeep } from './equipment'
 import { mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import {
@@ -158,6 +159,8 @@ interface ArmySums {
   faction: Fixed
   food: Fixed
   coalHalved: boolean
+  /** The units' strength an equipment shortage took from its paying regiments (≥ 0). */
+  equipmentLost: Fixed
   total: Fixed
 }
 
@@ -185,8 +188,11 @@ function armySums(
   let inner = 0
   let archers = 0
   let coalHalved = false
+  let equipmentLost = 0
   // A burner short of coal: its weak units (Battle Engines) attack at half.
   const coalOut = attacking && army.country !== REBELS && coalShort(state, rules, army.country)
+  // Short of equipment upkeep: the regiments that pay it fight weaker, on attack and defense alike.
+  const equipped = army.country === REBELS ? ONE : equipmentStrength(state, rules, army.country)
   // The army's heritage: its terrain penalties cut, its tags' and the ground's bonuses.
   const owner = army.country === REBELS ? null : army.country
   const penaltyFactor = ONE + heritageBonus(rules, owner, 'army.terrainPenalty')
@@ -199,7 +205,10 @@ function armySums(
     const halved = coalOut && rules.factions.coal.weakUnits.includes(unit.id)
     if (halved) coalHalved = true
     const full = mul(unit[stat], ratio(r.soldiers, regimentSize))
-    const strength = halved ? Math.floor(full / 2) : full
+    const fueled = halved ? Math.floor(full / 2) : full
+    const strength =
+      equipped < ONE && regimentEquipmentUpkeep(rules, r) > 0 ? mul(fueled, equipped) : fueled
+    equipmentLost += fueled - strength
     let terrain = 0
     for (const place of ground.places) {
       const effect = unit.terrain[place]?.[stat] ?? 0
@@ -244,6 +253,7 @@ function armySums(
     faction: mulWide(inner, faction),
     food: mulWide(inner, food),
     coalHalved,
+    equipmentLost,
     total: mulWide(
       mulWide(inner, Math.max(0, ONE + archerBonus + trait + research + faction + ground.fortress)),
       ONE + food,
@@ -303,6 +313,7 @@ export function sidePower(
     research: weighted(sum('research'), inner),
     faction: weighted(sum('faction'), inner),
     food: weighted(sum('food'), inner),
+    equipment: 0 - weighted(sum('equipmentLost'), units + sum('equipmentLost')),
     fortress,
     coalShort: sums.some((x) => x.coalHalved),
     commander,
@@ -325,6 +336,8 @@ export interface ArmyPower {
   food: Fixed
   /** Whether a coal shortage halved a Battle Engine's attack. */
   coalShort: boolean
+  /** The share of its units' strength an equipment shortage took (≤ 0). */
+  equipment: Fixed
   /** Its own commander's bonus, a multiplier. */
   commander: Fixed
   total: Fixed
@@ -355,6 +368,7 @@ export function armyPower(
     faction: weighted(s.faction, s.inner),
     food: weighted(s.food, s.inner),
     coalShort: s.coalHalved,
+    equipment: 0 - weighted(s.equipmentLost, s.units + s.equipmentLost),
     commander,
     total: mulWide(s.total, commander),
   }

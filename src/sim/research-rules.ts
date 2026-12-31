@@ -61,6 +61,7 @@ export const EFFICIENCY_EFFECTS = [
   'localStability',
   'researchPerDay',
   'workshop',
+  'guild',
   'fortress',
 ] as const satisfies readonly (keyof BuildingEffects)[]
 

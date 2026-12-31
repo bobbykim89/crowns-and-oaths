@@ -46,6 +46,10 @@ import {
   coalProduction,
   coalShort,
   difficultyProduction,
+  equipmentMetShare,
+  equipmentStrength,
+  equipmentUpkeepOf,
+  ONE,
   CLASS_IDS,
   classesOf,
   classTaxParts,
@@ -205,6 +209,7 @@ export function topBarView(
         return [
           [t(UI_TEXT.econMined), l.minerals.mined],
           [t(UI_TEXT.econWorkshops), l.minerals.workshops],
+          [t(UI_TEXT.econGuilds), l.minerals.guilds],
           [t(UI_TEXT.econTrade), l.minerals.trade],
           [t(UI_TEXT.econPirates), l.minerals.pirates],
         ]
@@ -235,6 +240,7 @@ export function topBarView(
           [t(UI_TEXT.econShipbuilding), l.equipment.shipbuilding],
           [t(UI_TEXT.econRefits), l.equipment.refits],
           [t(UI_TEXT.econRepairs), l.equipment.repairs],
+          [t(UI_TEXT.econUpkeepEquipment), l.equipment.upkeep],
           [t(UI_TEXT.econPirates), l.equipment.pirates],
           [t(UI_TEXT.econEvents), l.equipment.events],
         ]
@@ -278,6 +284,20 @@ export function topBarView(
               }),
             ]
       return [t(UI_TEXT.econCoalMet, { percent: met }), ...moves, ...short]
+    }
+    if (id === 'equipment') {
+      // Only for a country whose regiments use equipment, now or last month.
+      const upkeep = equipmentUpkeepOf(game, rules, country)
+      if (upkeep === 0 && !((state.lastMonth?.equipmentWanted ?? 0) > 0)) return []
+      const percent = (f: Fixed) => text.number(toNumber(f) * 100, { decimals: 0 })
+      const strength = equipmentStrength(game, rules, country)
+      return [
+        t(UI_TEXT.econEquipmentUpkeep, {
+          amount: text.number(toNumber(upkeep), { decimals: 0 }),
+        }),
+        t(UI_TEXT.econEquipmentMet, { percent: percent(equipmentMetShare(game, country)) }),
+        ...(strength < ONE ? [t(UI_TEXT.econEquipmentShort, { percent: percent(strength) })] : []),
+      ]
     }
     if (id !== 'food') return []
     const max = foodDemand(game, rules, country) * rules.economy.food.storeDays
@@ -838,11 +858,13 @@ export function provinceEconomyView(
       text: signed(monthly(goods)),
       breakdown: outputNotes('goods', goods, ['workshop']),
     })
-    if (o.luxuries > 0) {
+    // Guilds make their extra at the country's share of the minerals they need.
+    const luxuries = o.luxuries + mul(o.guild.luxuries, owner.guildShare)
+    if (luxuries > 0) {
       produces.push({
         id: 'luxuries',
-        text: signed(monthly(o.luxuries)),
-        breakdown: outputNotes('luxuries', o.luxuries, ['luxuriesPerDay']),
+        text: signed(monthly(luxuries)),
+        breakdown: outputNotes('luxuries', luxuries, ['luxuriesPerDay', 'guild']),
       })
     }
   }

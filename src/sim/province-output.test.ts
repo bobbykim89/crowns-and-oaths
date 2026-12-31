@@ -127,6 +127,23 @@ test('artisan guilds make luxuries and workshops are counted', () => {
   expect([o.luxuries, o.workshops]).toEqual([fixed(5), 2])
 })
 
+test('a guild makes its 5 luxuries, and its recipe asks 5 minerals for 5 more', () => {
+  const o = provinceOutput(withBuildings(start(), 'b', ['artisan_guild']), testRules(), 'b')
+  expect(o.luxuries).toBe(fixed(5))
+  expect(o.guilds).toBe(1)
+  expect(o.guild).toEqual({ minerals: fixed(5), luxuries: fixed(5) })
+  // No guild, no recipe.
+  expect(provinceOutput(start(), testRules(), 'b').guild).toEqual({ minerals: 0, luxuries: 0 })
+})
+
+test('two guilds may stand in one province, each with its recipe', () => {
+  const g = withBuildings(start(), 'b', ['artisan_guild', 'artisan_guild'])
+  const o = provinceOutput(g, testRules(), 'b')
+  expect(o.guilds).toBe(2)
+  expect(o.luxuries).toBe(fixed(10))
+  expect(o.guild).toEqual({ minerals: fixed(10), luxuries: fixed(10) })
+})
+
 test('farming parts add up to farming', () => {
   const g = withBuildings(withHarvest(start(), 'north', 'poor'), 'e', ['fishing_port'])
   for (const key of ['a', 'b', 'e', 'c', 'd']) {

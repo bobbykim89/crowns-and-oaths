@@ -1,20 +1,22 @@
 import { expect, test } from 'vitest'
 import { aiDay } from './ai'
-import { applyCommand } from './commands'
-import { foodRouteMove, routeMove, routeValue } from './ai-trade'
+import { applyCommand, type Command } from './commands'
+import { equipmentRouteMove, foodRouteMove, routeMove, routeValue } from './ai-trade'
 import { fromDayNumber } from './calendar'
-import { foodDemand } from './economy-state'
+import { emptyLedger, foodDemand } from './economy-state'
 import { fixed, mul, percent } from './fixed'
 import { newGame, type GameRules, type GameState } from './game'
 import { provinceOutput } from './province-output'
 import type { Route } from './trade'
 import {
+  addArmy,
   setStock,
   testRules,
   withBuildings,
   withEast,
   withHarbour,
   withProvince,
+  withWar,
 } from './test-rules'
 
 const rules = testRules()
@@ -245,3 +247,250 @@ test('with every merchant at work, the AI closes a route abroad that moved nothi
   expect(routeMove(lastly(s, 1), east, 'south')).toBeNull()
   expect(routeMove(s, east, 'south')).toBeNull()
 })
+
+/** `withEastLand` with south's knight (15 equipment a month) and no equipment, east holding `spare`. */
+function shortOfEquipment(spare: number, s: GameState = withEastLand()): GameState {
+  const armed = addArmy(s, east, 'army-1', 'south', 'c', ['knight'])
+  return setStock(setStock(armed, 'south', 'equipment', 0), 'east', 'equipment', fixed(spare))
+}
+
+const buyEquipment = {
+  type: 'openRoute',
+  partner: 'east',
+  good: 'equipment',
+  direction: 'buy',
+} as const
+
+test('short of equipment, the crisis opens a route buying it from a partner with equipment in surplus', () => {
+  expect(equipmentRouteMove(shortOfEquipment(1000), east, 'south')).toEqual([buyEquipment])
+  // East, with no equipped regiments, keeps 500: no surplus to sell.
+  expect(equipmentRouteMove(shortOfEquipment(500), east, 'south')).toEqual([])
+  // South holding 12 months of the knight's upkeep (180) is not short.
+  const stocked = setStock(shortOfEquipment(1000), 'south', 'equipment', fixed(180))
+  expect(equipmentRouteMove(stocked, east, 'south')).toEqual([])
+})
+
+test("an AI keeps its route buying equipment until its stock is in surplus, or it's stocked and its workshops cover its upkeep", () => {
+  const done = applyCommand(shortOfEquipment(1000), east, 'south', buyEquipment)
+  if (!done.ok) throw new Error('not opened')
+  const s = done.state
+  const route = routeId(s, (r) => r.kind === 'international' && r.good === 'equipment')
+  const close = [{ type: 'routeAction', route, action: 'close' }]
+  // Short, it keeps it and opens no second.
+  expect(equipmentRouteMove(s, east, 'south')).toEqual([])
+  // Stocked, with no workshops: it keeps buying.
+  const stocked = setStock(s, 'south', 'equipment', fixed(200))
+  expect(equipmentRouteMove(stocked, east, 'south')).toEqual([])
+  // In surplus (3 years of 15, and the floor of 500: above 1,040), it closes it.
+  expect(equipmentRouteMove(setStock(s, 'south', 'equipment', fixed(1041)), east, 'south')).toEqual(
+    close,
+  )
+  // Stocked, with its workshops making its 15 a month: it closes it.
+  const here = stocked.countries.south!
+  const ledger = here.lastMonth ?? emptyLedger()
+  const supplied: GameState = {
+    ...stocked,
+    countries: {
+      ...stocked.countries,
+      south: {
+        ...here,
+        lastMonth: { ...ledger, equipment: { ...ledger.equipment, workshops: fixed(15) } },
+      },
+    },
+  }
+  expect(equipmentRouteMove(supplied, east, 'south')).toEqual(close)
+})
+
+test('short of equipment with every merchant at work, the crisis closes a route to buy it, never one buying food', () => {
+  const s = shortOfEquipment(1000, busy('buying food'))
+  const domestic = routeId(s, (r) => r.kind === 'domestic')
+  expect(equipmentRouteMove(s, east, 'south')).toEqual([
+    { type: 'routeAction', route: domestic, action: 'close' },
+    buyEquipment,
+  ])
+})
+
+const buyFood = { type: 'openRoute', partner: 'east', good: 'food', direction: 'buy' } as const
+
+/** `s` after south's `commands`, each of which must go through. */
+function applied(s: GameState, commands: readonly Command[]): GameState {
+  for (const command of commands) {
+    const done = applyCommand(s, east, 'south', command)
+    if (!done.ok) throw new Error(`refused: ${command.type}`)
+    s = done.state
+  }
+  return s
+}
+
+test('short of food and equipment at once, the food crisis leaves the route buying equipment running', () => {
+  // Both merchants at work: a domestic route earning 2, and one buying equipment, which only ever costs gold.
+  const opened = applied(shortOfEquipment(1000), [
+    { type: 'openDomesticRoute', province: 'c' },
+    buyEquipment,
+  ])
+  const domestic = routeId(opened, (r) => r.kind === 'domestic')
+  const buying = routeId(opened, (r) => r.kind === 'international')
+  let s: GameState = {
+    ...setStock(opened, 'south', 'food', 0),
+    trade: {
+      ...opened.trade,
+      routes: opened.trade.routes.map((r) => ({
+        ...r,
+        lastMonth: { moved: 0, gold: fixed(r.kind === 'domestic' ? 2 : -1), tariff: 0 },
+      })),
+    },
+  }
+  expect(foodRouteMove(s, east, 'south')).toEqual([
+    { type: 'routeAction', route: domestic, action: 'close' },
+    buyFood,
+  ])
+  // Think after think, both crises keep the routes they have.
+  for (let think = 0; think < 3; think++) {
+    s = applied(s, foodRouteMove(s, east, 'south'))
+    s = applied(s, equipmentRouteMove(s, east, 'south'))
+  }
+  expect(s.trade.routes.filter((r) => r.owner === 'south').map((r) => r.id)).toContain(buying)
+  expect(s.trade.routes.some((r) => buyingFrom(r, 'east', 'food'))).toBe(true)
+})
+
+test('with every merchant buying equipment, the food crisis closes that route: food comes first', () => {
+  const opened = applied(shortOfEquipment(1000), [buyEquipment])
+  const buying = routeId(opened, (r) => r.kind === 'international')
+  const s = applied(opened, [{ type: 'routeAction', route: buying, action: 'addMerchant' }])
+  expect(foodRouteMove(setStock(s, 'south', 'food', 0), east, 'south')).toEqual([
+    { type: 'routeAction', route: buying, action: 'close' },
+    buyFood,
+  ])
+})
+
+/** South short of equipment for `knights` knights (15 a month each), its route buying it from east open. */
+function importing(knights: number, first: readonly Command[] = []): GameState {
+  const s = addArmy(
+    setStock(withEastLand(), 'east', 'equipment', fixed(100_000)),
+    east,
+    'army-1',
+    'south',
+    'c',
+    Array.from({ length: knights }, () => 'knight'),
+  )
+  return applied(setStock(s, 'south', 'equipment', 0), [...first, buyEquipment])
+}
+
+const equipmentRoute = (s: GameState) => routeId(s, (r) => buyingFrom(r, 'east', 'equipment'))
+
+const addTo = (s: GameState) =>
+  ({ type: 'routeAction', route: equipmentRoute(s), action: 'addMerchant' }) as const
+
+test('still short, the AI adds merchants to its equipment route until it could cover the upkeep', () => {
+  // A merchant buys 75 a month at a full relationship: 15 gold at 0.2 each. Six knights use 90.
+  const s = importing(6)
+  expect(equipmentRouteMove(s, east, 'south')).toEqual([addTo(s)])
+  // With two it could buy 150: no third, though the route has yet to grow.
+  expect(equipmentRouteMove(applied(s, [addTo(s)]), east, 'south')).toEqual([])
+  // Five knights use 75, which one merchant covers.
+  expect(equipmentRouteMove(importing(5), east, 'south')).toEqual([])
+  // Its workshops made 15 of the 90 last month: one merchant covers the rest.
+  const here = s.countries.south!
+  const ledger = here.lastMonth ?? emptyLedger()
+  const lastMonth = { ...ledger, equipment: { ...ledger.equipment, workshops: fixed(15) } }
+  const making = { ...s, countries: { ...s.countries, south: { ...here, lastMonth } } }
+  expect(equipmentRouteMove(making, east, 'south')).toEqual([])
+})
+
+test('the AI adds no merchant to an equipment route held back by gold, stock or ships', () => {
+  const s = importing(6)
+  for (const limit of ['gold', 'spare', 'cargo'] as const) {
+    const held: GameState = {
+      ...s,
+      trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, limit })) },
+    }
+    expect(equipmentRouteMove(held, east, 'south')).toEqual([])
+  }
+})
+
+test('with none free, the AI closes a route to add its merchant, never one buying food', () => {
+  const s = importing(6, [{ type: 'openDomesticRoute', province: 'c' }])
+  expect(equipmentRouteMove(s, east, 'south')).toEqual([
+    { type: 'routeAction', route: routeId(s, (r) => r.kind === 'domestic'), action: 'close' },
+    addTo(s),
+  ])
+  expect(equipmentRouteMove(importing(6, [buyFood]), east, 'south')).toEqual([])
+})
+
+/** `withEast` with north no rival of south's: a second seller, by land. */
+const twoSellers = withEast((x) => {
+  x.ai = {
+    ...x.ai,
+    profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, rivals: [] } : p)),
+  }
+})
+
+/** `importing` for a knight (15 a month), its route having moved `moved` last month and east's stock gone;
+ * north holds `spare`. */
+function runDry(moved: number, spare: number, limit: Route['limit'] = 'spare'): GameState {
+  const s = setStock(
+    setStock(importing(1), 'east', 'equipment', 0),
+    'north',
+    'equipment',
+    fixed(spare),
+  )
+  const lastMonth = { moved: fixed(moved), gold: -fixed(moved * 0.2), tariff: 0 }
+  return {
+    ...s,
+    trade: { ...s.trade, routes: s.trade.routes.map((r) => ({ ...r, limit, lastMonth })) },
+  }
+}
+
+const fromNorth = { ...buyEquipment, partner: 'north' } as const
+
+test('its seller run dry, the AI buys from another beside it, keeping what the first still sells', () => {
+  // East makes 5 a month and has no more: north, in surplus, sells the rest.
+  expect(equipmentRouteMove(runDry(5, 100_000), twoSellers, 'south')).toEqual([fromNorth])
+  // What it still sells covers the knight's 15: nothing to do.
+  expect(equipmentRouteMove(runDry(15, 100_000), twoSellers, 'south')).toEqual([])
+  // No other partner in surplus: it keeps what it has.
+  expect(equipmentRouteMove(runDry(5, 0), twoSellers, 'south')).toEqual([])
+})
+
+test('a route buying equipment that can move nothing is closed for another seller, and only then', () => {
+  const close = (s: GameState) =>
+    ({ type: 'routeAction', route: equipmentRoute(s), action: 'close' }) as const
+  // East sold nothing all last month.
+  const dry = runDry(0, 100_000)
+  expect(equipmentRouteMove(dry, twoSellers, 'south')).toEqual([close(dry), fromNorth])
+  // At war with east, the route is blocked, whatever it moved before.
+  const blocked = withWar(runDry(15, 100_000, null), ['south'], ['east'])
+  expect(equipmentRouteMove(blocked, twoSellers, 'south')).toEqual([close(blocked), fromNorth])
+  expect(equipmentRouteMove(runDry(0, 0), twoSellers, 'south')).toEqual([])
+})
+
+test('in surplus, the AI closes every route buying equipment', () => {
+  const dry = runDry(5, 100_000)
+  const done = applyCommand(dry, twoSellers, 'south', fromNorth)
+  if (!done.ok) throw new Error('not opened')
+  const s = setStock(done.state, 'south', 'equipment', fixed(1041))
+  expect(equipmentRouteMove(s, twoSellers, 'south')).toEqual(
+    s.trade.routes.map((r) => ({ type: 'routeAction', route: r.id, action: 'close' })),
+  )
+})
+
+test('short of equipment, the think opens a route buying it, beyond the month’s limits', () => {
+  const idle = withEast((x) => {
+    x.ai = {
+      ...x.ai,
+      profiles: x.ai.profiles.map((p) => (p.id === 'southern' ? { ...p, actionsPerMonth: 0 } : p)),
+    }
+  })
+  const s = shortOfEquipment(1000, withProvince(trader(idle), 'd', { owner: 'east' }))
+  let day = s.day + 1
+  while (fromDayNumber(idle.calendar, day).day !== 2) day++
+  const after = aiDay({ ...s, day }, idle)
+  expect(after.trade.routes.some((r) => buyingFrom(r, 'east', 'equipment'))).toBe(true)
+})
+
+const buyingFrom = (r: Route, partner: string, good: string) =>
+  r.owner === 'south' &&
+  r.kind === 'international' &&
+  r.partner === partner &&
+  r.good === good &&
+  r.direction === 'buy'

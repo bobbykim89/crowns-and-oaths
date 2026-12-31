@@ -871,3 +871,81 @@ test('a rich AI whose upkeep fills its income share still recruits once its stoc
   expect(recruits(10)).toEqual([])
   expect(recruits(5000).length).toBeGreaterThan(0)
 })
+
+/** The test rules with knights as cheap in gold as levies, so they give the most strength for it. */
+const cheapKnights = withRules((r) => {
+  r.military.units = r.military.units.map((u) =>
+    u.id === 'knight' ? { ...u, gold: fixed(10) } : u,
+  )
+})
+
+/** South at war with north, rich and manned, its last month's workshops making `made` equipment. */
+function armingSouth(r: GameRules, made: number, equipment: number): GameState {
+  let s = manned(setStock(earning(empty(r), 'south', 100), 'south', 'gold', fixed(10_000)), 'south')
+  s = setStock(withWar(s, ['south'], ['north']), 'south', 'equipment', fixed(equipment))
+  const here = s.countries.south!
+  const lastMonth = {
+    ...here.lastMonth!,
+    equipment: { ...here.lastMonth!.equipment, workshops: fixed(made) },
+  }
+  return { ...s, countries: { ...s.countries, south: { ...here, lastMonth } } }
+}
+
+test('the AI recruits an equipped unit only while its workshops and stock cover the upkeep', () => {
+  const units = (s: GameState) =>
+    recruitMoves(s, cheapKnights, 'south').flatMap((m) => (m.type === 'recruit' ? [m.unit] : []))
+  // A knight uses 15 equipment a month. South has a knight (12 months of its upkeep is 180) and no workshops:
+  // its 180 in stock leaves nothing to draw down, so it raises no knight.
+  const armed = (made: number, equipment: number) =>
+    addArmy(armingSouth(cheapKnights, made, equipment), cheapKnights, 'army-1', 'south', 'c', [
+      'knight',
+    ])
+  expect(units(armed(0, 180))).not.toContain('knight')
+  // Its workshops made 30 last month: one more knight fits, 15 + 15 = 30.
+  expect(units(armed(30, 180)).filter((u) => u === 'knight')).toHaveLength(1)
+  // No workshops, but 720 in stock above the 12 months kept: 720 ÷ 24 months = 30 a month, one knight more.
+  expect(units(armed(0, 180 + 720)).filter((u) => u === 'knight')).toHaveLength(1)
+  // 360 above it is 15 a month: the first knight's upkeep already takes it.
+  expect(units(armed(0, 180 + 360))).not.toContain('knight')
+  // A knight in training counts toward the upkeep: with it, none more fits.
+  const training = armed(30, 180)
+  const trained: GameState = {
+    ...training,
+    military: {
+      ...training.military,
+      training: [
+        { id: 'training-1', country: 'south', province: 'c', unit: 'knight', daysLeft: 30 },
+      ],
+    },
+  }
+  expect(units(trained)).not.toContain('knight')
+})
+
+test('a mercenary unit at home uses equipment, so the AI recruits it only within its supply', () => {
+  // The knight as the Eccitian Legionary is: a contract for others, an ordinary regiment for its home.
+  const atHome = withRules((r) => {
+    r.military.units = r.military.units.map((u) =>
+      u.id === 'knight'
+        ? { ...u, gold: fixed(10), home: ['south'], mercenary: { days: 360, maxDays: 1080 } }
+        : u,
+    )
+  })
+  const units = (made: number) =>
+    recruitMoves(armingSouth(atHome, made, 60), atHome, 'south').flatMap((m) =>
+      m.type === 'recruit' ? [m.unit] : [],
+    )
+  // Equipment to raise one, none to keep it.
+  expect(units(0)).not.toContain('knight')
+  // Its workshops made 15 last month: one knight's upkeep.
+  expect(units(15).filter((u) => u === 'knight')).toHaveLength(1)
+})
+
+test('a unit with no equipment upkeep is not held back by equipment', () => {
+  // No workshops, and equipment enough for one knight's recruiting but none to keep it: the knights are out,
+  // the spears (no equipment upkeep) are raised.
+  const units = recruitMoves(armingSouth(cheapKnights, 0, 15), cheapKnights, 'south').flatMap(
+    (m) => (m.type === 'recruit' ? [m.unit] : []),
+  )
+  expect(units).not.toContain('knight')
+  expect(units).toContain('spear')
+})

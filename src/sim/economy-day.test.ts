@@ -77,7 +77,8 @@ test('minerals, goods and luxuries are made and recorded', () => {
   const n = runEconomyDay(g0, testRules()).countries.north!
   expect(n.month.minerals.mined).toBe(fixed(1))
   expect(n.month.goods.made).toBe(fixed(5 + 1 + 1))
-  expect(n.month.luxuriesMade).toBe(fixed(5))
+  // The guild's 5, and 1 more from the 1 mineral b mined (its recipe: 5 more for 5 minerals).
+  expect(n.month.luxuriesMade).toBe(fixed(5 + 1))
   // The nobles' wants: 4,500, 3,000 and 3,150 of them at 0.33 per 1,000 a day.
   expect(n.month.luxuriesWanted).toBe(fixed(1.485 + 0.99 + 1.0395))
 })
@@ -204,6 +205,47 @@ test('every building with a workshop recipe works by its own, sharing minerals a
   expect(n.workshopShare).toBe(333_333)
   expect(n.month.goods.workshops).toBe(2_333_331) // (5 + 2) × 0.333333
   expect(n.month.equipment.workshops).toBe(2_333_331)
+})
+
+// Province b mines 1 mineral a day. A workshop takes 5; a guild 5, for 5 more luxuries.
+const guilded = (minerals: number) =>
+  setStock(
+    withBuildings(start(), 'b', ['workshop', 'artisan_guild']),
+    'north',
+    'minerals',
+    fixed(minerals),
+  )
+
+test('guilds share the minerals the workshops leave, workshops first', () => {
+  // 6 in stock and 1 mined: the workshop takes its 5, the guild gets 2 of its 5.
+  const n = runEconomyDay(guilded(6), testRules()).countries.north!
+  expect(n.workshopShare).toBe(fixed(1))
+  expect(n.guildShare).toBe(percent(40))
+  expect(n.month.minerals.workshops).toBe(-fixed(5))
+  expect(n.month.minerals.guilds).toBe(-fixed(2))
+  expect(n.stock.minerals).toBe(0)
+  expect(n.month.luxuriesMade).toBe(fixed(5 + 2))
+  expect(n.luxuriesToday.made).toBe(fixed(5 + 2))
+})
+
+test('a guild with no minerals makes its 5 luxuries and nothing more', () => {
+  const g = setStock(withBuildings(start(), 'a', ['artisan_guild']), 'north', 'minerals', 0)
+  const n = runEconomyDay(g, testRules()).countries.north!
+  // Province a mines nothing; b's 1 a day is all there is: a fifth of the guild's 5.
+  expect(n.guildShare).toBe(percent(20))
+  expect(n.month.luxuriesMade).toBe(fixed(5 + 1))
+  const none = runEconomyDay(guilded(0), testRules()).countries.north!
+  // The workshop takes b's 1: the guild gets none.
+  expect(none.guildShare).toBe(0)
+  expect(none.month.minerals.guilds).toBe(0)
+  expect(none.month.luxuriesMade).toBe(fixed(5))
+})
+
+test('a guild with full minerals makes 10 luxuries a day', () => {
+  const n = runEconomyDay(guilded(1000), testRules()).countries.north!
+  expect(n.guildShare).toBe(fixed(1))
+  expect(n.month.luxuriesMade).toBe(fixed(10))
+  expect(n.stock.minerals).toBe(fixed(1000 + 1 - 5 - 5))
 })
 
 test('a tax office costs 0.5 gold a month, taken daily', () => {

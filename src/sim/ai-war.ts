@@ -1,7 +1,7 @@
 import { lowestMeterValue } from './meters'
 import { isFriend, profileOf, rivalOf } from './ai-rules'
 import type { Command } from './commands'
-import { hasTreaty, improveBlockedUntil, relationOf, wholePoints } from './diplomacy'
+import { hasTreaty, improveBlockedUntil, insultAgainOn, relationOf, wholePoints } from './diplomacy'
 import { diplomacyRefusal } from './diplomacy-commands'
 import { fixed, mulWide } from './fixed'
 import type { GameRules, GameState } from './game'
@@ -66,9 +66,28 @@ const souredBelow = (rules: GameRules) =>
   Math.min(rules.military.war.claims.below, rules.military.war.declare.below)
 
 /**
+ * Whether `country` should hold its damage on `target` to save for an insult: the target is improving toward
+ * it (so damage only cancels that improve), and only power keeps the insult back (its wait since the last
+ * insult has passed).
+ */
+function savingForInsult(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  target: string,
+): boolean {
+  if (insultAgainOn(state, rules, country, target) !== null) return false
+  if (state.countries[country]!.diplomaticPower >= rules.diplomacy.insult.cost) return false
+  return state.diplomacy.actions.some(
+    (a) => a.from === target && a.to === country && a.kind === 'improve',
+  )
+}
+
+/**
  * `country`'s moves toward war this think, in order. Power refills for one running action at a time, so: a
  * damage action on anyone but the target stops; the target is insulted (when it may be) and damaged while
- * the relationship is too high for a claim (an improve running beside it stops), else a claim is justified
+ * the relationship is too high for a claim (an improve running beside it stops), the damage held while it
+ * saves for an insult the target's improve makes worth more (see `savingForInsult`), else a claim is justified
  * (none held, none being justified; skipped by a profile that declares without one), else war is declared
  * when ready. With no damage running, the lowest friend below 70 is improved (never one whose insult blocks
  * it), and an improve that reached 70 stops.
@@ -98,6 +117,11 @@ export function warMoves(state: GameState, rules: GameRules, country: string): C
   if (souring) {
     const insult: Command = { type: 'insult', target: target! }
     if (diplomacyRefusal(state, rules, country, insult) === null) moves.push(insult)
+    else if (savingForInsult(state, rules, country, target!)) {
+      // The target's improve cancels any damage: the power goes to the insult instead.
+      if (kept.some((a) => a.kind === 'damage')) stop(target!)
+      return moves
+    }
     if (!kept.some((a) => a.kind === 'damage')) {
       moves.push({ type: 'relationAction', target: target!, action: 'damage' })
     }

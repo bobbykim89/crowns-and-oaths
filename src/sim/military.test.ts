@@ -659,7 +659,9 @@ test('refill restores 10% a month at home, paid from the pool and equipment', ()
   expect(north(after).month.manpower.refilling).toBe(-3_333_333)
   expect(north(after).month.equipment.refilling).toBe(-50_000)
   expect(north(after).stock.equipment - equipment).toBe(
-    north(after).month.equipment.workshops + north(after).month.equipment.refilling,
+    north(after).month.equipment.workshops +
+      north(after).month.equipment.refilling +
+      north(after).month.equipment.upkeep,
   )
   // Abroad, or a mercenary: no refill.
   const abroad = withArmy(g, 'army-1', [], 'd', { regiments: [half('knight')] })
@@ -680,8 +682,9 @@ test('refill stops at what the pool and equipment can pay', () => {
   const a = runDays(onePerson, 1)
   expect(armyIn(a, 'army-1').regiments[0]!.soldiers).toBe(fixed(501))
   expect(north(a).manpowerPool).toBe(0)
-  // North has no workshop. A hundredth of equipment buys 1000 × 0.01 ÷ 15 soldiers, no more.
-  const scarce = runDays(army(setStock(rich(), 'north', 'equipment', 10_000)), 1)
+  // North has no workshop. The knight's day of upkeep (0.5) goes first; the hundredth of equipment left buys
+  // 1000 × 0.01 ÷ 15 soldiers, no more.
+  const scarce = runDays(army(setStock(rich(), 'north', 'equipment', 510_000)), 1)
   expect(armyIn(scarce, 'army-1').regiments[0]!.soldiers).toBe(fixed(500) + 666_666)
   expect(north(scarce).stock.equipment).toBe(0)
   const none = army(setStock(rich(), 'north', 'equipment', 0))

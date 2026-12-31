@@ -21,6 +21,7 @@ import {
   addBattle,
   addCommander,
   onlyArmies,
+  setStock,
   withPower,
   withProvince,
   withFinishedResearch,
@@ -230,7 +231,8 @@ test('a mercenary contract shows its days left and why it cannot be extended', (
 })
 
 test('Recruit lists the roster with costs; a greyed unit says why', () => {
-  const g = start()
+  // Leon with no equipment (it starts with two years of its army's upkeep).
+  const g = setStock(start(), 'leon', 'equipment', 0)
   const options = recruitOptions(g, rules, 'leon', player, text)!
   // The whole roster but its mercenaries, in roster order.
   expect(options.map((o) => o.unit)).toEqual(rules.military.rosters.leon)
@@ -248,7 +250,7 @@ test('Recruit lists the roster with costs; a greyed unit says why', () => {
     /Attack [\d.]+ · Defense [\d.]+ · Mobility [\d.]+ · Morale [\d.]+/,
   )
   expect(pikemen.tooltip).toMatch(/Trains in \d+ days here/)
-  // Leon starts with no equipment: a unit that needs some is greyed and says why.
+  // With no equipment, a unit that needs some is greyed and says why.
   const knights = options.find((o) => o.unit === 'knights_of_the_realm')!
   expect(knights.refusal).toBe('Not enough equipment')
 
@@ -668,4 +670,21 @@ test("another country's army names its own faction's line", () => {
   const view = armyView(g, rules, muberk.id, text, player)!
   expect(view.strength.attack.lines).toContain('Balance of Power +5%')
   expect(view.strength.attack.lines.every((l) => !l.startsWith(' '))).toBe(true)
+})
+
+test("a recruit option's tooltip shows its equipment upkeep", () => {
+  const options = recruitOptions(start(), rules, 'leon', player, text)!
+  const lines = (unit: string) => options.find((o) => o.unit === unit)!.tooltip.split('\n')
+  const knights = rules.military.units.find((u) => u.id === 'knights_of_the_realm')!
+  expect(knights.equipmentUpkeepPerMonth).toBe(fixed(25))
+  expect(lines('knights_of_the_realm')).toContain('Upkeep 25 equipment a month')
+  // Pikemen, light infantry, use none.
+  expect(lines('pikemen').some((l) => l.includes('equipment a month'))).toBe(false)
+})
+
+test("the costs section shows the armies' equipment upkeep", () => {
+  // Leon's two Knights of the Realm, 25 each.
+  expect(militaryPanelView(start(), rules, player, text).costs.equipmentText).toBe(
+    'Equipment upkeep 50 a month',
+  )
 })

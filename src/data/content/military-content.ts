@@ -45,6 +45,8 @@ const statsSchema = z.strictObject({
   morale: amount,
   gold: amount,
   equipment: amount,
+  /** Equipment a regiment uses a month. */
+  equipmentUpkeep: amount,
   upkeep: amount,
   trainMonths: months,
 })
@@ -230,6 +232,8 @@ export const militarySchema = z.strictObject({
   }),
   food: z.strictObject({ perSoldiers: z.number().int().min(1), perDay: amount }),
   shortage: z.strictObject({ percentPerTen: share }),
+  /** Equipped regiments' strength lost with none of their equipment upkeep met. */
+  equipmentShortage: z.strictObject({ strengthAtNonePercent: share }),
   refillPercentPerMonth: share,
   moraleRecovery: z.strictObject({ friendlyPercent: share, elsewherePercent: share }),
   moraleScale: amount,
@@ -581,6 +585,7 @@ function toUnitRules(file: UnitsFile, unit: UnitsFile['units'][number]): UnitRul
     gold: stat('gold', (v) => raise(v, file.special.costPercent)),
     equipment: stat('equipment', (v) => raise(v, file.special.costPercent)),
     upkeepPerMonth: stat('upkeep', (v) => raise(v, file.special.costPercent)),
+    equipmentUpkeepPerMonth: stat('equipmentUpkeep', (v) => raise(v, file.special.costPercent)),
     trainDays: (own.trainMonths ?? base.trainMonths) * DAYS_PER_MONTH,
     elite: unit.elite ?? (special || HEAVY_CLASSES.includes(unit.class)),
     strongAgainst: unit.strongAgainst ?? [],
@@ -647,6 +652,7 @@ export function toMilitaryRules(
     },
     food: { perSoldiers: m.food.perSoldiers, perDay: fixed(m.food.perDay) },
     shortage: { perTenPercent: percent(m.shortage.percentPerTen) },
+    equipmentShortage: { strengthAtNone: percent(m.equipmentShortage.strengthAtNonePercent) },
     refillPerMonth: percent(m.refillPercentPerMonth),
     moraleRecovery: {
       friendly: percent(m.moraleRecovery.friendlyPercent),

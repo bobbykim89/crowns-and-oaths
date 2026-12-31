@@ -104,3 +104,14 @@ test("a province ceded mid-month pays serfs' and nobles' tax that day and rehire
   expect(s.provinces.b!.owner).toBe('south')
   expect(s.provinces.b!.staff.at(-1)!.lowWage).toBe(2500)
 })
+
+test("each country starts with equipmentUpkeepMonths of its standing armies' upkeep", () => {
+  const rules = withRules((x) => {
+    x.start.armies.push({ country: 'north', province: 'a', regiments: { knight: 2, levy: 1 } })
+    x.economy.start.equipmentUpkeepMonths = 24
+  })
+  const g = newGame(rules, 1)
+  // Two knights use 15 a month each.
+  expect(g.countries.north!.stock.equipment).toBe(rules.economy.start.equipment + fixed(30) * 24)
+  expect(g.countries.south!.stock.equipment).toBe(rules.economy.start.equipment)
+})

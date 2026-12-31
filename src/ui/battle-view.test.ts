@@ -32,6 +32,7 @@ const power = (extra: Partial<PowerBreakdown> = {}): PowerBreakdown => ({
   heritage: 0,
   fortress: 0,
   food: 0,
+  equipment: 0,
   coalShort: false,
   commander: ONE,
   dice: ONE,
@@ -152,6 +153,25 @@ test("the power lines lists each cause that isn't zero, ending in the total", ()
     'Coal shortage: Battle Engines at half attack',
     '= 4',
   ])
+})
+
+test('the breakdown names an equipment shortage, and a battle saved before it shows none', () => {
+  const { g: before, mine } = facing()
+  const g = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: day({ equipment: percent(-25) }), defender: day() },
+  })
+  const view = battleView(g, rules, 'battle-1', text)!
+  expect(view.attacker.powerLines).toContain('Equipment shortage -25%')
+  // A side recorded before Phase 18h has no equipment field.
+  const older = { ...day().power } as Partial<PowerBreakdown>
+  delete older.equipment
+  const saved = addBattle(before, [mine], ['army-90'], {
+    day: 1,
+    last: { attacker: { ...day(), power: older as PowerBreakdown }, defender: day() },
+  })
+  const lines = battleView(saved, rules, 'battle-1', text)!.attacker.powerLines
+  expect(lines.some((l) => l.includes('NaN') || l.includes('Equipment'))).toBe(false)
 })
 
 test('the rebels are named "Rebels"', () => {

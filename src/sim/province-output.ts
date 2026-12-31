@@ -37,6 +37,10 @@ export interface ProvinceOutput {
   workshops: number
   /** What its workshops need and make in a day at full share, each by its own (terrain) recipe. */
   workshop: { minerals: Fixed; goods: Fixed; equipment: Fixed }
+  /** Artisan guild buildings here. */
+  guilds: number
+  /** What its guilds need and make in a day at full share: minerals for luxuries on top of their own. */
+  guild: { minerals: Fixed; luxuries: Fixed }
   luxuries: Fixed
   /** Its people's needs a day. */
   luxuriesWanted: Fixed
@@ -123,8 +127,10 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
   let coalPerDay = 0
   let luxuries = 0
   let workshops = 0
+  let guilds = 0
   let upkeepPerMonth = 0
   const workshop = { minerals: 0, goods: 0, equipment: 0 }
+  const guild = { minerals: 0, luxuries: 0 }
   const cuts: Fixed[] = []
   for (const id of here.buildings) {
     upkeepPerMonth += rules.buildings.find((b) => b.id === id)?.upkeepPerMonth ?? 0
@@ -138,6 +144,11 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
     mineralsPerDay += e.mineralsPerDay
     coalPerDay += e.coalPerDay
     luxuries += e.luxuriesPerDay
+    if (e.guild) {
+      guilds++
+      guild.minerals += e.guild.mineralsPerDay
+      guild.luxuries += e.guild.luxuriesPerDay
+    }
     if (e.workshop) {
       workshops++
       workshop.minerals += e.workshop.mineralsPerDay
@@ -236,6 +247,11 @@ export function provinceOutput(state: GameState, rules: GameRules, key: string):
       minerals: throughput(workshop.minerals),
       goods: worked(workshop.goods),
       equipment: worked(workshop.equipment),
+    },
+    guilds,
+    guild: {
+      minerals: throughput(guild.minerals),
+      luxuries: mul(worked(guild.luxuries), ONE + factionLuxuries),
     },
     luxuries: mul(worked(luxuries), ONE + factionLuxuries),
     luxuriesWanted: needs.luxuries,

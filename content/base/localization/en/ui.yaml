@@ -34,6 +34,13 @@ ui:
     coalMobility: 'Army mobility {percent}%'
     coalShort: 'Coal shortage: production {percent}%, Battle Engines at half attack'
     workshops: Workshops
+    # Equipment's ledger line for what the regiments used, and the guilds' line under minerals.
+    upkeepEquipment: Upkeep
+    guilds: Artisan guilds
+    # Equipment's top-bar tooltip, for a country whose regiments use it.
+    equipmentUpkeep: 'Upkeep {amount} a month'
+    equipmentMet: 'Met {percent}% last month'
+    equipmentShort: 'Equipment shortage: equipped regiments at {percent}%'
     made: Made
     luxuriesMade: Made
     needs: "People's needs"
@@ -1192,10 +1199,12 @@ ui:
         other: '{unit} · {army} · {count} days left'
     costs:
       upkeep: 'Upkeep and salaries {gold} gold a month'
+      equipment: 'Equipment upkeep {equipment} a month'
       food: 'Soldiers eat {food} food a month'
       manpower: 'Manpower {pool} / {max}'
     recruit:
       cost: '{gold} gold · {equipment} eq.'
+      upkeepEquipment: 'Upkeep {equipment} equipment a month'
       costGold: '{gold} gold'
       costSlaves: '{gold} gold · {slaves} slaves'
       stats: 'Attack {attack} · Defense {defense} · Mobility {mobility} · Morale {morale}'
@@ -1345,6 +1354,7 @@ ui:
       research: 'Research {percent}'
       fortress: 'Fortress {percent}'
       food: 'Food shortage {percent}'
+      equipment: 'Equipment shortage {percent}'
       coalShort: 'Coal shortage: Battle Engines at half attack'
       commander: 'Commander ×{factor}'
       dice: 'Dice ×{factor}'

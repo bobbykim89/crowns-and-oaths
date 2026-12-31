@@ -1,6 +1,6 @@
 // What a save means: its header, whether this build may load it, and the game state it holds. The main
 // process stores the files (src/app/main/save-store.ts); this side decides what they say.
-import type { GameState } from '../../sim'
+import type { GameState, Ledger } from '../../sim'
 import { z } from '../zod'
 
 /** A named save, the one quick save, or one of the yearly autosaves. */
@@ -149,5 +149,33 @@ function withFieldsAdded(game: GameState): GameState {
   }
   // Phase 18g added insults.
   if (!Array.isArray(g.diplomacy.insults)) g = { ...g, diplomacy: { ...g.diplomacy, insults: [] } }
+  // Phase 18h added equipment upkeep and guilds' minerals to the ledgers, and the guilds' share.
+  const current = (c: GameState['countries'][string]) =>
+    typeof c.month.equipmentWanted === 'number' &&
+    typeof c.month.minerals.guilds === 'number' &&
+    typeof c.guildShare === 'number'
+  if (!Object.values(g.countries).every(current)) {
+    const upgraded = <L extends Ledger | null>(l: L): L =>
+      l === null
+        ? l
+        : {
+            ...l,
+            minerals: { ...l.minerals, guilds: l.minerals.guilds ?? 0 },
+            equipment: { ...l.equipment, upkeep: l.equipment.upkeep ?? 0 },
+            equipmentWanted: l.equipmentWanted ?? 0,
+          }
+    const countries = Object.fromEntries(
+      Object.entries(g.countries).map(([id, c]) => [
+        id,
+        {
+          ...c,
+          month: upgraded(c.month),
+          lastMonth: upgraded(c.lastMonth),
+          guildShare: c.guildShare ?? 1_000_000,
+        },
+      ]),
+    )
+    g = { ...g, countries }
+  }
   return g
 }

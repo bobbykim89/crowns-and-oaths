@@ -102,18 +102,21 @@ export function hasUnlock(state: GameState, country: string, unlock: string): bo
 
 /**
  * `effects` with every number efficiency scales raised by `efficiency`: the workshop's goods and equipment
- * but not the minerals it uses, and a corruption cut no more than all of it.
+ * and the guild's luxuries but not the minerals they use, and a corruption cut no more than all of it.
  */
 export function withEfficiency(effects: BuildingEffects, efficiency: Fixed): BuildingEffects {
   if (efficiency === 0) return effects
   const up = (n: Fixed) => mul(n, ONE + efficiency)
   const scaled: BuildingEffects = { ...effects }
   for (const kind of EFFICIENCY_EFFECTS) {
-    if (kind === 'workshop' || kind === 'fortress') continue
+    if (kind === 'workshop' || kind === 'guild' || kind === 'fortress') continue
     scaled[kind] = up(effects[kind])
   }
   if (effects.fortress) scaled.fortress = { defense: up(effects.fortress.defense) }
   scaled.corruptionCut = Math.min(scaled.corruptionCut, ONE)
+  if (effects.guild) {
+    scaled.guild = { ...effects.guild, luxuriesPerDay: up(effects.guild.luxuriesPerDay) }
+  }
   if (effects.workshop) {
     scaled.workshop = {
       ...effects.workshop,

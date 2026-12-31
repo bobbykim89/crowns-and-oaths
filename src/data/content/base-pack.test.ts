@@ -22,6 +22,7 @@ import {
   landingPath,
   nearestFriendlyPort,
   newGame,
+  equipmentUpkeepOf,
   pairKey,
   percent,
   coalMetShare,
@@ -1505,10 +1506,10 @@ test("Aidmir's whole army runs a year without overflow, every line adding up", (
   const aidmir = start.countries.aidmir!
   let s: GameState = {
     ...start,
-    // Equipment to refill the knights with.
+    // Equipment to refill the knights with, and for a year of their upkeep.
     countries: {
       ...start.countries,
-      aidmir: { ...aidmir, stock: { ...aidmir.stock, equipment: fixed(500) } },
+      aidmir: { ...aidmir, stock: { ...aidmir.stock, equipment: fixed(100_000) } },
     },
     military: {
       ...start.military,
@@ -3769,19 +3770,22 @@ const LUXURY_DEMAND_AT_START = 418_934_565
 
 /**
  * Each playable country's first-month stability target at the start: the ±2 points target's base. Measured after
- * Phase 17c's populations; the largest move from before Phase 17b's needs is Mercia's, −1.0.
+ * Phase 17c's populations; the largest move from before Phase 17b's needs is Mercia's, −1.0. Re-measured in Phase
+ * 18h: guilds turn mined minerals into luxuries from the first day, which raises the countries that start with
+ * both by up to 4.4 points (Mercia 55.6 → 60; Kanthira +2.6, Shvetapur +1.7, Leon +1.0, Muberk, Ambaral +0.9,
+ * Aidmir +0.7).
  */
 const STABILITY_TARGET_AT_START: Record<string, number> = {
   seirone: 55_000_000,
-  aidmir: 40_706_020,
-  leon: 56_013_810,
-  mercia: 55_628_730,
-  muberk: 60_918_890,
+  aidmir: 41_412_050,
+  leon: 57_027_610,
+  mercia: 60_000_000,
+  muberk: 61_837_790,
   tavrakand: 48_756_590,
   himesh: 67_136_220,
-  shvetapur: 69_113_410,
-  ambaral: 68_337_840,
-  kanthira: 55_298_020,
+  shvetapur: 70_853_960,
+  ambaral: 69_256_190,
+  kanthira: 57_912_810,
   madhyavar: 65_036_990,
   rajavanti: 56_271_670,
   devakshi: 66_160_330,
@@ -4096,4 +4100,34 @@ test("every faction's stages are the spec's, and each has an English name and de
       expect(text.has(`aiStage.${p.id}.${s.id}.description`), `${p.id}.${s.id}`).toBe(true)
     }
   }
+})
+
+test("equipment upkeep is each class's recruit equipment, with the special markup for a special unit", () => {
+  const { rules } = content()
+  expect(unitOf(rules, 'legionary').equipmentUpkeepPerMonth).toBe(fixed(15))
+  expect(unitOf(rules, 'heavy_pikemen').equipmentUpkeepPerMonth).toBe(fixed(15))
+  expect(unitOf(rules, 'rangers').equipmentUpkeepPerMonth).toBe(0)
+  // Battle Engines: heavy cavalry's 25, +20% as a special unit.
+  expect(unitOf(rules, 'battle_engines').equipmentUpkeepPerMonth).toBe(fixed(30))
+})
+
+test("Aidmir, Muberk and Leon start with two years of their armies' equipment upkeep", () => {
+  const { rules } = content()
+  const g = newGame(rules, 1, null)
+  for (const id of ['aidmir', 'muberk', 'leon']) {
+    const upkeep = equipmentUpkeepOf(g, rules, id)
+    expect(upkeep, id).toBeGreaterThan(0)
+    expect(g.countries[id]!.stock.equipment, id).toBe(rules.economy.start.equipment + upkeep * 24)
+  }
+  expect(g.countries.seirone!.stock.equipment).toBe(rules.economy.start.equipment)
+})
+
+test('a mine in a coal province digs 2 coal a day', () => {
+  const { rules } = content()
+  const mine = rules.buildings.find((b) => b.id === 'mine')!
+  expect(mine.effects.coalPerDay).toBe(fixed(2))
+  // Seirone's mine in Kaskimaa (coal, no minerals), at the start's stability and coal bonus: about 2.
+  const dug = provinceOutput(newGame(rules, 1), rules, 'kaskimaa').coal
+  expect(dug).toBeGreaterThanOrEqual(fixed(1.8))
+  expect(dug).toBeLessThanOrEqual(fixed(2.4))
 })

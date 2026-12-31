@@ -38,6 +38,8 @@ export interface UnitRules {
   gold: Fixed
   equipment: Fixed
   upkeepPerMonth: Fixed
+  /** The equipment a regiment of it uses a month (not a mercenary). */
+  equipmentUpkeepPerMonth: Fixed
   trainDays: number
   elite: boolean
   strongAgainst: readonly string[]
@@ -124,6 +126,8 @@ export interface MilitaryRules {
   food: { perSoldiers: number; perDay: Fixed }
   /** Attack, defense and mobility lost for each 10% of the food an army lacked. */
   shortage: { perTenPercent: Fixed }
+  /** The share of equipped regiments' attack and defense lost with none of their equipment upkeep met. */
+  equipmentShortage: { strengthAtNone: Fixed }
   /** Each month a regiment refills by this share of full strength. */
   refillPerMonth: Fixed
   /** Morale regained a day, as shares of the army's maximum. */

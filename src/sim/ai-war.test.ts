@@ -566,6 +566,49 @@ test('a souring AI without the power for an insult still damages', () => {
   expect(moves).toContainEqual({ type: 'relationAction', target: 'north', action: 'damage' })
 })
 
+/** `s` with `from` running `kind` toward `to`. */
+const running = (
+  s: GameState,
+  from: string,
+  to: string,
+  kind: 'improve' | 'damage',
+): GameState => ({
+  ...s,
+  diplomacy: { ...s.diplomacy, actions: [...s.diplomacy.actions, { from, to, kind }] },
+})
+
+test('a souring AI saves for its insult while the target improves back, stopping its damage', () => {
+  // North improves back: south's damage only cancels it, and burns the power the insult needs.
+  const s = running(
+    running(withPower(ready(), 'south', 15), 'north', 'south', 'improve'),
+    'south',
+    'north',
+    'damage',
+  )
+  const moves = movesAt(50, {}, s)
+  expect(moves.some((m) => m.type === 'insult')).toBe(false)
+  expect(moves).toContainEqual({ type: 'relationAction', target: 'north', action: 'stop' })
+  // Not yet damaging: it doesn't start.
+  const idle = movesAt(
+    50,
+    {},
+    running(withPower(ready(), 'south', 15), 'north', 'south', 'improve'),
+  )
+  expect(idle.some((m) => m.type === 'relationAction' && m.action === 'damage')).toBe(false)
+  // Waiting out the 12 months since its last insult, power isn't what holds it back: it damages on.
+  const waiting = insulted(
+    running(withPower(ready(), 'south', 15), 'north', 'south', 'improve'),
+    'south',
+    'north',
+    7,
+  )
+  expect(movesAt(50, {}, waiting)).toContainEqual({
+    type: 'relationAction',
+    target: 'north',
+    action: 'damage',
+  })
+})
+
 test('an AI blocked by an insult improves someone else', () => {
   // The friend below 70 insulted it: no improve.
   const southern = testProfile('southern', {

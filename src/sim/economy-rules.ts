@@ -49,7 +49,15 @@ export interface EconomyRules {
   goods: { perInfrastructure: Fixed }
   /** Yearly rates. */
   population: { growth: Fixed; surplusBonus: Fixed; moveAway: Fixed; deaths: Fixed }
-  start: { gold: Fixed; goods: Fixed; minerals: Fixed; equipment: Fixed; foodDays: number }
+  /** `equipmentUpkeepMonths`: months of its armies' equipment upkeep a country starts, or wakes, with. */
+  start: {
+    gold: Fixed
+    goods: Fixed
+    minerals: Fixed
+    equipment: Fixed
+    equipmentUpkeepMonths: number
+    foodDays: number
+  }
   /**
    * Classes: nobles are `noblesShare` of the free people; each class pays `tax[class]` gold a month for every
    * `perPopulation` people; each building fills `hiring[job]` of its jobs a month.
@@ -81,6 +89,8 @@ export interface BuildingEffects {
   /** Research points it gives its country a day. */
   researchPerDay: Fixed
   workshop: { mineralsPerDay: Fixed; goodsPerDay: Fixed; equipmentPerDay: Fixed } | null
+  /** An artisan guild's minerals a day, for these luxuries on top of its own. */
+  guild: { mineralsPerDay: Fixed; luxuriesPerDay: Fixed } | null
   /** Merchants it gives its country. */
   merchants: number
   /** Added to its country's tariff bonus and to its routes' growth, as ratios: +20% is 200_000. */

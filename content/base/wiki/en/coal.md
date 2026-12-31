@@ -6,7 +6,7 @@ keywords: coal, mine, coal mine, fuel, seirone, battle engines
 ---
 
 **Coal** is dug where the ground holds it: a province with coal shows it on the province panel. Each
-[mine](wiki:buildings) in such a province digs **1 coal a day**, raised by Deep Mining's mine efficiency and,
+[mine](wiki:buildings) in such a province digs **2 coal a day**, raised by Deep Mining's mine efficiency and,
 like every product, by the province's [stability](wiki:stability). In a province that has coal but no
 minerals, a mine digs only coal.
 

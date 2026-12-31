@@ -16,7 +16,10 @@ actions at a time. Its crisis: its armies and commanders cost more than its shar
 can't carry them for 6 months (in debt it never can). Then it cuts them back to its share at once: commanders
 leading no army go first, then mercenaries, then its weakest regiments. In debt, it also fires its costliest
 advisor and dismisses every commander leading no army. Short of food, it opens a route buying food from a country with food to spare, closing one of its
-routes first if every merchant is at work.
+routes first if every merchant is at work. Short of equipment (below a year of its armies' upkeep, with its
+repairs and refills), it opens a route buying equipment the same way, from a country with more than three years
+of its own, and adds merchants to it while one can't carry enough, or buys from another country too when the seller runs dry; it closes it once its own stock reaches that, or once it is stocked and its workshops make its
+upkeep.
 
 ## Its economy
 
@@ -30,9 +33,13 @@ Each month, besides its other actions, a country:
   the building makes, the tax of the workers its province can hire for it, less the goods and luxuries those
   workers will want. It values a market by the gold its province's shoppers bring, an infirmary by the people it
   adds over the years, and a school by the workers it hires sooner where jobs wait. It favors farms when its
-  food runs short, workshops when its repairs and refills wait on equipment, merchant buildings if it lives by
-  trade, and fortresses on a rival's border; it stops wanting mines once it holds two years of its workshops'
-  minerals. It waits until its gold covers 6 months of expenses plus the cost.
+  food runs short, workshops when its armies' upkeep, repairs and refills wait on equipment, merchant buildings
+  if it lives by trade or needs them to buy equipment it can't make, and fortresses on a rival's border.
+  A new workshop or artisan guild counts only what the minerals it would get can make, a workshop's equipment
+  counts nothing while the stock holds three years of upkeep, goods count nothing while it holds three years of
+  its people's needs, and a guild's luxuries count only up to what its people went without. It stops wanting mines once it holds two years of its workshops' and guilds' minerals.
+  It waits until its gold covers 6 months of expenses plus the cost, but short of equipment a workshop needs
+  only its cost.
 - **Hires one advisor** of a kind its character wants, the best it can pay while its gold keeps rising.
 - **Settles land beside it** that broke away, one province at a time, while its gold covers 6 months of
   expenses plus the cost (see [Settling](wiki:settling)).
@@ -84,7 +91,8 @@ held at the start counts as that one's rival too: an [old claim](wiki:claims) ne
 back for its lost land as you can. It aims only at a target **within reach**: one its side matches, or holds at
 least three quarters of the strength it needs against. It keeps the target it holds or is justifying a claim on,
 and otherwise picks the best one within reach; with none, it plans no war. First it **insults** the target
-(when it may) and **damages its relationship** with it until a [claim](wiki:claims) is possible, then **justifies a claim** (unless it
+(when it may) and **damages its relationship** with it until a [claim](wiki:claims) is possible (while the target
+improves back and only diplomatic power holds the insult up, it stops the damage and saves for the insult), then **justifies a claim** (unless it
 holds one), and then **declares war** when all of these hold:
 
 - its side (with the allies who would join) is at least about **1.3** times as strong as the target's (each
@@ -114,7 +122,8 @@ they join it instead of standing apart, and raises none its land can't feed. In 
 match its strongest rival within reach by land or, with a target, toward the lead it needs to declare; at war it
 recruits as it can. Either way its upkeep, commanders' pay included, stays under its share of its income
 (plus a little of any gold piled up past two years of its bills), and it hires commanders for its largest armies
-when their pay fits in that share too.
+when their pay fits in that share too. An equipped unit's equipment upkeep must fit too: within what its
+workshops made last month, plus a twenty-fourth of its stock above a year of upkeep.
 
 At war with nothing it can besiege by land, an army crosses the sea: it marches to its country's nearest shore
 and [lands](wiki:landings) on the enemy's best shore province, if its merchant fleet can carry it (an army too

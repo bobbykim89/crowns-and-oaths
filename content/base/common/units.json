@@ -8,6 +8,7 @@
       "gold": 10,
       "equipment": 0,
       "upkeep": 0.2,
+      "equipmentUpkeep": 0,
       "trainMonths": 1
     },
     "lightInfantry": {
@@ -18,6 +19,7 @@
       "gold": 20,
       "equipment": 0,
       "upkeep": 0.5,
+      "equipmentUpkeep": 0,
       "trainMonths": 3
     },
     "auxiliary": {
@@ -28,6 +30,7 @@
       "gold": 25,
       "equipment": 5,
       "upkeep": 0.6,
+      "equipmentUpkeep": 5,
       "trainMonths": 3
     },
     "heavyInfantry": {
@@ -38,6 +41,7 @@
       "gold": 40,
       "equipment": 15,
       "upkeep": 1,
+      "equipmentUpkeep": 15,
       "trainMonths": 6
     },
     "lightCavalry": {
@@ -48,6 +52,7 @@
       "gold": 35,
       "equipment": 0,
       "upkeep": 0.8,
+      "equipmentUpkeep": 0,
       "trainMonths": 4
     },
     "heavyCavalry": {
@@ -58,6 +63,7 @@
       "gold": 60,
       "equipment": 25,
       "upkeep": 1.5,
+      "equipmentUpkeep": 25,
       "trainMonths": 8
     }
   },

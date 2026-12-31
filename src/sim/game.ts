@@ -1,3 +1,4 @@
+import { withUpkeepStock } from './equipment'
 import { emigrationYear } from './emigration'
 import { fromDayNumber, toDayNumber, type Calendar, type GameDate } from './calendar'
 import type { AdvisorRules } from './advisor-rules'
@@ -232,11 +233,13 @@ export function newGame(
   for (const id of rules.countries) {
     full[id] = { ...full[id]!, manpowerPool: fixed(full[id]!.manpower) }
   }
+  // Every country starts with months of its standing armies' equipment upkeep.
+  const armed = rules.countries.reduce(
+    (s, id) => withUpkeepStock(s, rules, id),
+    withStandingArmies({ ...manned, countries: full }, rules),
+  )
   const commanders = rollCommanders(
-    withStandingFleets(
-      withStartingCargo(withStandingArmies({ ...manned, countries: full }, rules), rules),
-      rules,
-    ),
+    withStandingFleets(withStartingCargo(armed, rules), rules),
     rules,
   )
   const started = rollTemperaments(rollAdmirals(commanders, rules), rules, seed)

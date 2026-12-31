@@ -507,6 +507,7 @@ test('the economy loads into the rules as millionths', () => {
     goods: 100_000_000,
     minerals: 0,
     equipment: 0,
+    equipmentUpkeepMonths: 0,
     foodDays: 90,
   })
   expect(rules.farming.hills).toBe(-150_000)
