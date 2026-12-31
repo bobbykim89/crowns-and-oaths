@@ -1,0 +1,265 @@
+import { expect, test } from 'vitest'
+import { applyCommand, type Command } from './commands'
+import type { CountryState, DayFlows } from './economy-state'
+import { fixed, mul, percent, type Fixed } from './fixed'
+import { monthNeed, monthSurplus, routeForecast, type RouteOffer } from './forecast'
+import { newGame, type GameRules, type GameState } from './game'
+import {
+  setStock,
+  testRules,
+  treaty,
+  withBuildings,
+  withHarbour,
+  withRules,
+  withTreaty,
+  withWar,
+} from './test-rules'
+import { tradeDay } from './trade-day'
+import type { StockGood, TradeGood } from './trade-rules'
+
+/** The base game's 30 gold a merchant, and a guild that only gives merchants: no bonus to growth or tariffs. */
+const plain = (edit: (r: Parameters<Parameters<typeof withRules>[0]>[0]) => void = () => {}) =>
+  withRules((r) => {
+    r.trade.merchantGoldPerMonth = fixed(30)
+    r.buildings = r.buildings.map((b) =>
+      b.id === 'merchant_guild'
+        ? { ...b, effects: { ...b.effects, tariffBonus: 0, growthBonus: 0 } }
+        : b,
+    )
+    edit(r)
+  })
+const rules = plain()
+
+const edit = (s: GameState, id: string, change: Partial<CountryState>): GameState => ({
+  ...s,
+  countries: { ...s.countries, [id]: { ...s.countries[id]!, ...change } },
+})
+type Flows = Partial<Record<StockGood, [made: number, used: number]>>
+/** `id` making and using `flows` a day, with its prices at `factors` of the goods' values. */
+const market = (
+  s: GameState,
+  id: string,
+  flows: Flows = {},
+  factors: Partial<Record<TradeGood, number>> = {},
+  r: GameRules = rules,
+): GameState => {
+  const goods = ['food', 'goods', 'minerals', 'equipment', 'coal'] as const
+  const day = Object.fromEntries(
+    goods.map((g) => {
+      const [made, used] = flows[g] ?? [0, 0]
+      return [g, { made: fixed(made), used: fixed(used) }]
+    }),
+  ) as DayFlows
+  const prices = { ...r.trade.values }
+  for (const [g, f] of Object.entries(factors) as [TradeGood, number][])
+    prices[g] = mul(prices[g], fixed(f))
+  return edit(s, id, { flows: day, prices })
+}
+/** North, with a merchant guild, and south: rich, with no armies. */
+const world = (r: GameRules = rules, player = 'north'): GameState => {
+  let s = withBuildings(newGame(r, 1, player), 'a', ['royal_palace', 'merchant_guild'])
+  s = { ...s, military: { ...s.military, armies: {} } }
+  for (const id of ['north', 'south'])
+    s = market(setStock(s, id, 'gold', fixed(100_000)), id, {}, {}, r)
+  return s
+}
+const sell = (good: TradeGood, partner = 'south'): RouteOffer => ({
+  partner,
+  good,
+  direction: 'sell',
+})
+const buy = (good: TradeGood, partner = 'south'): RouteOffer => ({
+  partner,
+  good,
+  direction: 'buy',
+})
+/** South short of minerals, wanting far more than a merchant carries; north with plenty. */
+const wanting = (factor = 1.8, r: GameRules = rules) => {
+  const s = market(world(r), 'south', { minerals: [0, 100] }, { minerals: factor }, r)
+  return setStock(setStock(s, 'north', 'minerals', 1e12), 'south', 'minerals', 0)
+}
+
+test('a route to a partner in need: the first month, and once grown', () => {
+  const f = routeForecast(wanting(), rules, 'north', sell('minerals'))!
+  expect(f.price).toBe(fixed(0.18))
+  expect(f.factor).toBe(fixed(1.8))
+  // 6 gold of minerals at their value, then 30, at 1.8 times it; the tariff a tenth.
+  expect(f.first).toEqual({ units: fixed(60), gold: fixed(10.8), tariff: fixed(1.08) })
+  expect(f.grown).toEqual({ units: fixed(300), gold: fixed(54), tariff: fixed(5.4) })
+})
+
+test("the first month's figures match what the opened route then moves", () => {
+  const s = wanting()
+  const f = routeForecast(s, rules, 'north', sell('minerals'))!
+  const command = { type: 'openRoute', ...sell('minerals') } as Command
+  const opened = applyCommand(s, rules, 'north', command)
+  if (!opened.ok) throw new Error(opened.refusal.reason)
+  let g = opened.state
+  for (let i = 0; i < 31; i++) g = tradeDay(g, rules)
+  const { moved, gold, tariff } = g.trade.routes[0]!.month
+  for (const [real, said] of [
+    [moved, f.first.units],
+    [gold, f.first.gold],
+    [tariff, f.first.tariff],
+  ] as const)
+    expect(Math.abs(real - said) / said).toBeLessThan(0.01)
+})
+
+test('a gap is filled once: a partner that makes what it uses buys a twelfth of it a month', () => {
+  // South uses 1 a day and makes it: 90 wanted, none in stock.
+  const s = setStock(market(wanting(), 'south', { minerals: [1, 1] }), 'south', 'minerals', 0)
+  const f = routeForecast(s, rules, 'north', sell('minerals'))!
+  expect(f.first.units).toBe(fixed(60))
+  expect(f.grown.units).toBe(fixed(7.5))
+  expect(monthNeed(s, rules, 'south', 'minerals')).toBe(fixed(7.5))
+  // Using 3 a day and making 1, it goes on wanting 60 a month besides.
+  const more = market(s, 'south', { minerals: [1, 3] })
+  expect(monthNeed(more, rules, 'south', 'minerals')).toBe(fixed(60 + 270 / 12))
+  // A seller's spare is spread the same way: 1,200 above what it keeps, and 30 a month beyond its use.
+  const seller = setStock(
+    market(s, 'north', { minerals: [2, 1] }),
+    'north',
+    'minerals',
+    fixed(1380),
+  )
+  expect(monthSurplus(seller, rules, 'north', 'minerals')).toBe(fixed(130))
+})
+
+test('what other routes already bring a partner is wanted no more', () => {
+  const s = market(wanting(), 'south', { minerals: [0, 10] })
+  const other = applyCommand(s, rules, 'north', {
+    type: 'openRoute',
+    ...sell('minerals'),
+  } as Command)
+  if (!other.ok) throw new Error(other.refusal.reason)
+  const month = { moved: fixed(200), gold: 0, tariff: 0 }
+  const by = (owner: string) => ({
+    ...s,
+    trade: {
+      ...s.trade,
+      routes: other.state.trade.routes.map((r) => ({ ...r, owner, lastMonth: month })),
+    },
+  })
+  const grown = (g: GameState) => routeForecast(g, rules, 'north', sell('minerals'))!.grown.units
+  // 300 a month and a twelfth of 900.
+  expect(grown(s)).toBe(fixed(300))
+  expect(grown(by('east'))).toBe(fixed(100 + 75))
+  // Its own route for the same offer is the one being weighed.
+  expect(grown(by('north'))).toBe(fixed(300))
+})
+
+test('a partner that wants none, or a seller with none to spare, forecasts 0', () => {
+  const none = { units: 0, gold: 0, tariff: 0 }
+  const full = setStock(wanting(), 'south', 'minerals', fixed(9000))
+  for (const [s, offer] of [
+    [full, sell('minerals')],
+    [setStock(wanting(), 'north', 'minerals', 0), sell('minerals')],
+    [wanting(), buy('minerals')],
+  ] as const) {
+    const f = routeForecast(s, rules, 'north', offer)!
+    expect([f.first, f.grown]).toEqual([none, none])
+    expect(f.paybackMonths).toBeNull()
+  }
+})
+
+test('buying costs gold, has no payback, and is worth its units at our own price', () => {
+  let s = market(world(), 'south', {}, { minerals: 0.5 })
+  s = market(setStock(s, 'south', 'minerals', 1e12), 'north', {}, { minerals: 2 })
+  const f = routeForecast(s, rules, 'north', buy('minerals'))!
+  expect(f.first).toEqual({ units: fixed(60), gold: -fixed(3), tariff: fixed(0.3) })
+  expect(f.grown).toEqual({ units: fixed(300), gold: -fixed(15), tariff: fixed(1.5) })
+  expect(f.ownWorth).toBe(fixed(60))
+  expect(f.paybackMonths).toBeNull()
+})
+
+test('the buyer pays only from the gold it may spend', () => {
+  const poor = setStock(wanting(1), 'south', 'gold', 0)
+  expect(routeForecast(poor, rules, 'north', sell('minerals'))!.first.units).toBe(0)
+  // An AI's imports are held to its budget: 30% of its month of tax.
+  let s = market(world(rules, 'south'), 'north', { minerals: [0, 1000] })
+  s = setStock(setStock(s, 'south', 'minerals', 1e12), 'north', 'minerals', 0)
+  const ai = routeForecast(s, rules, 'north', buy('minerals'))!
+  const mine = routeForecast({ ...s, player: 'north' }, rules, 'north', buy('minerals'))!
+  expect(-ai.grown.gold).toBeLessThan(-mine.grown.gold)
+  expect(-ai.grown.gold).toBeGreaterThan(0)
+})
+
+test('payback counts the relationship growing', () => {
+  // 6 gold the first month and 0.3 more each month: 54 after 9 months would be flat; it is 64.8.
+  const r = plain((x) => {
+    x.trade.tariff = 0
+    x.trade.open = { ...x.trade.open, monthsOfTax: 0, minGold: fixed(57) }
+  })
+  const f = routeForecast(wanting(1, r), r, 'north', sell('minerals'))!
+  expect(f.opening).toBe(fixed(57))
+  expect(f.paybackMonths).toBe(9)
+  const never = plain((x) => {
+    x.trade.open = { ...x.trade.open, monthsOfTax: 0, minGold: fixed(1_000_000) }
+  })
+  expect(
+    routeForecast(wanting(1, never), never, 'north', sell('minerals'))!.paybackMonths,
+  ).toBeNull()
+})
+
+test('two merchants carry twice as much', () => {
+  const f = routeForecast(wanting(1), rules, 'north', sell('minerals'), undefined, 2)!
+  expect(f.first.units).toBe(fixed(120))
+  expect(f.grown.units).toBe(fixed(600))
+})
+
+test('too few cargo ships cut a sea route', () => {
+  const r = withHarbour((x) => {
+    x.trade.merchantGoldPerMonth = fixed(30)
+  })
+  let s = newGame(r, 1, 'north')
+  s = market(setStock(s, 'east', 'gold', fixed(100_000)), 'east', { minerals: [0, 100] }, {}, r)
+  s = setStock(setStock(s, 'north', 'minerals', 1e12), 'east', 'minerals', 0)
+  const with_ = (caravel: number): Fixed => {
+    const merchant = { ...s.navy.merchant, north: { caravel, carrack: 0, galleon: 0 } }
+    const g = { ...s, navy: { ...s.navy, merchant } }
+    return routeForecast(g, r, 'north', sell('minerals', 'east'))!.grown.units
+  }
+  // 30 gold a month at 5 a ship: 6.
+  expect(with_(6)).toBe(fixed(300))
+  expect(with_(3)).toBe(fixed(150))
+  expect(with_(0)).toBe(0)
+})
+
+test('no forecast for a partner at war, without land or out of reach; one that refuses still has it', () => {
+  const s = wanting()
+  expect(
+    routeForecast(withWar(s, ['north'], ['south']), rules, 'north', sell('minerals')),
+  ).toBeNull()
+  expect(routeForecast(s, rules, 'north', sell('minerals', 'nowhere'))).toBeNull()
+  expect(routeForecast(s, rules, 'north', sell('minerals', 'north'))).toBeNull()
+  const landless = {
+    ...s,
+    provinces: Object.fromEntries(
+      Object.entries(s.provinces).map(([k, p]) => [
+        k,
+        p.owner === 'south' ? { ...p, owner: null } : p,
+      ]),
+    ),
+  }
+  expect(routeForecast(landless, rules, 'north', sell('minerals'))).toBeNull()
+  const embargo = withTreaty(s, treaty('embargo', 'south', 'north', s.day))
+  expect(routeForecast(embargo, rules, 'north', sell('minerals'))).not.toBeNull()
+})
+
+test('a forecast before the first day has real numbers', () => {
+  const s = newGame(testRules(), 1, 'north')
+  for (const good of ['food', 'goods', 'minerals', 'equipment', 'luxuries', 'coal'] as const)
+    for (const offer of [sell(good), buy(good)]) {
+      const f = routeForecast(s, testRules(), 'north', offer)!
+      for (const n of [
+        f.price,
+        f.factor,
+        f.opening,
+        f.ownWorth,
+        ...Object.values(f.first),
+        ...Object.values(f.grown),
+      ])
+        expect(Number.isSafeInteger(n)).toBe(true)
+      expect(f.factor).toBeGreaterThanOrEqual(percent(50))
+    }
+})

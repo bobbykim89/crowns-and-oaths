@@ -1,14 +1,14 @@
 import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import { rivalOf } from './ai-rules'
 import { applyCommand, type Command } from './commands'
+import { cargoCut, newRoute } from './forecast'
 import { foodDemand, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
 import { fixed, mul, mulWide, ONE, ratio, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
-import { cargoNeed, cargoOf, routeNeed } from './navy'
 import { ownedBy } from './ownership'
 import { provinceOutput } from './province-output'
-import { EMPTY_MONTH, isActive, merchantsOf, monthlyCapacity, routePath, type Route } from './trade'
+import { isActive, merchantsOf, monthlyCapacity, routePath, type Route } from './trade'
 import { tradeRefusal, type TradeCommand } from './trade-commands'
 import type { TradeGood } from './trade-rules'
 
@@ -16,32 +16,6 @@ import type { TradeGood } from './trade-rules'
 
 export type OpenCommand = Extract<TradeCommand, { type: 'openRoute' | 'openDomesticRoute' }>
 type OpenRoute = Extract<TradeCommand, { type: 'openRoute' }>
-
-/** The route `command` would open: one merchant at the starting relationship. */
-function newRoute(state: GameState, rules: GameRules, country: string, command: OpenRoute): Route {
-  return {
-    id: 'route-new',
-    owner: country,
-    merchants: 1,
-    relationship: rules.trade.relationship.start,
-    stopped: false,
-    since: state.day,
-    month: EMPTY_MONTH,
-    lastMonth: null,
-    limit: null,
-    kind: 'international',
-    partner: command.partner,
-    good: command.good,
-    direction: command.direction,
-  }
-}
-
-/** The share of a new sea route's trade `country`'s cargo ships would carry, with its other routes. */
-function cargoCut(state: GameState, rules: GameRules, country: string, route: Route): Fixed {
-  const need = cargoNeed(state, rules, country) + routeNeed(state, rules, route)
-  const cargo = cargoOf(state, rules, country)
-  return need === 0 || cargo >= need ? ONE : ratio(cargo, need)
-}
 
 /** Food `country` has above `spareAboveDays` of its demand (≥ 0). */
 function spareFood(state: GameState, rules: GameRules, country: string): Fixed {
@@ -154,7 +128,7 @@ function valueOf(
             ? rules.ai.economy.foodShortWeight
             : rules.ai.economy.equipmentShortWeight,
         )
-  return path === 'sea' ? mul(value, cargoCut(state, rules, country, route)) : value
+  return path === 'sea' ? mul(value, cargoCut(state, rules, route)) : value
 }
 
 /** The best of `candidates` by value above 0 that `country` may open; the first on a tie. */
