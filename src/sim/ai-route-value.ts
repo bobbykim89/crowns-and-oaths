@@ -11,9 +11,9 @@ import {
   type RouteOffer,
 } from './forecast'
 import type { GameRules, GameState } from './game'
+import { dealPrice } from './deals'
 import {
   equipmentInSurplus,
-  priceOf,
   shortOfEquipment,
   shortOfFood,
   spareOf,
@@ -67,7 +67,7 @@ function buyersPrice(
 ): Fixed {
   let best = 0
   for (const partner of partnersOf(state, rules, country, memo)) {
-    const price = priceOf(state, rules, partner, good)
+    const price = dealPrice(state, rules, country, partner, good, partner)
     if (price <= best || wantOf(state, rules, partner, good) <= 0) continue
     if (importsRefused(state, country, partner, good, 'sell')) continue
     if (routeBlock(state, rules, country, partner) === null) best = price
@@ -99,8 +99,8 @@ function guildLuxuriesWorth(
   own: Fixed,
   memo: RouteMemo,
 ): Fixed {
-  const { sold, bought, wanted } = state.countries[country]!.luxuriesToday
-  const got = own - sold + mul(bought, rules.trade.luxuries.foreignWeight)
+  const { sold, worth, wanted } = state.countries[country]!.luxuriesToday
+  const got = own - sold + worth
   const lacked = Math.min(made, Math.max(0, wanted - got))
   const home = mulWide(lacked, rules.trade.values.luxuries)
   if (lacked === made) return home
@@ -207,7 +207,10 @@ function crisisWorth(
   const carried = monthlyCapacity(state, rules, route)
   const capacity = path === 'sea' ? mulWide(carried, cargoCut(state, rules, route)) : carried
   const weight = good === 'food' ? foodShortWeight : equipmentShortWeight
-  const cost = ratio(priceOf(state, rules, partner, good), rules.trade.values[good])
+  const cost = ratio(
+    dealPrice(state, rules, partner, country, good, partner),
+    rules.trade.values[good],
+  )
   return Math.max(0, mulWide(capacity, weight - cost))
 }
 

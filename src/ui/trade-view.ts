@@ -14,7 +14,7 @@ import {
   monthlyCapacity,
   mulWide,
   openingCost,
-  priceOf,
+  routePrice,
   ratio,
   routeNeed,
   seaRouteZones,
@@ -220,7 +220,7 @@ export function tradeView(
   const goldCapacity = (r: Route): Fixed => {
     const capacity = monthlyCapacity(game, rules, r)
     if (r.kind === 'domestic') return capacity
-    const price = priceOf(game, rules, r.partner, r.good)
+    const price = routePrice(game, rules, r)
     return mulWide(capacity, ratio(price, rules.trade.values[r.good]))
   }
 
@@ -239,7 +239,7 @@ export function tradeView(
         r.kind === 'domestic'
           ? null
           : t(UI_TEXT.tradeRoutePrice, {
-              price: priceText(rules, text, r.good, priceOf(game, rules, r.partner, r.good)),
+              price: priceText(rules, text, r.good, routePrice(game, rules, r)),
             }),
       lastMonth: lastMonth(r),
       note: note(r),

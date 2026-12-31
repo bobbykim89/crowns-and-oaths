@@ -11,7 +11,8 @@ import { staffedEffects, workingBuildings } from './classes'
 import { cargoShare } from './navy'
 import { factionBonus } from './meters'
 import { researchBonus } from './research'
-import { priceOf, spareOf, wantOf, withMonthPrices } from './market'
+import { dealPrice, luxuryWorth, rareKinds } from './deals'
+import { spareOf, wantOf, withMonthPrices } from './market'
 import type { TradeGood } from './trade-rules'
 import {
   EMPTY_MONTH,
@@ -184,9 +185,22 @@ export function buyable(
   route: Abroad,
   here: CountryState,
 ): Fixed | null {
-  if (route.direction === 'sell') return wantOf(state, rules, route.partner, route.good, here)
+  if (route.direction === 'sell')
+    return wantOf(state, rules, route.partner, route.good, here, route.owner)
   if (route.owner === state.player || route.good === 'equipment') return null
-  return wantOf(state, rules, route.owner, route.good, here)
+  return wantOf(state, rules, route.owner, route.good, here, route.partner)
+}
+
+/** The country selling on `route` and the one buying. */
+const sidesOf = (route: Abroad): { seller: string; buyer: string } =>
+  route.direction === 'sell'
+    ? { seller: route.owner, buyer: route.partner }
+    : { seller: route.partner, buyer: route.owner }
+
+/** The gold a unit of its good costs on `route` this month. */
+export function routePrice(state: GameState, rules: GameRules, route: Abroad): Fixed {
+  const { seller, buyer } = sidesOf(route)
+  return dealPrice(state, rules, seller, buyer, route.good, route.partner)
 }
 
 /** One route's day: how many units move and the first limit that bit. `paid` is as for `payableBy`. */
@@ -217,7 +231,7 @@ function routeDay(
     units = wants
     limit = 'wants'
   }
-  const price = priceOf(state, rules, route.partner, route.good)
+  const price = routePrice(state, rules, route)
   const payable = payableBy(state, rules, route, buyer, paid)
   let cost = mul(units, price)
   if (cost > payable) {
@@ -228,7 +242,10 @@ function routeDay(
   return { units, cost, limit }
 }
 
-/** A country's ledger and stocks after a route's day, as the seller or the buyer. */
+/**
+ * A country's ledger and stocks after a route's day, as the seller or the buyer. `rare` is, for luxuries, what a
+ * unit counts for to the buyer and the kinds rare to it.
+ */
 function settle(
   country: CountryState,
   route: Abroad,
@@ -236,7 +253,7 @@ function settle(
   units: Fixed,
   cost: Fixed,
   tariff: Fixed,
-  from: string,
+  rare: { worth: Fixed; kinds: readonly string[] },
 ): CountryState {
   const sign = side === 'seller' ? -1 : 1
   const stock = { ...country.stock, gold: country.stock.gold - sign * cost + tariff }
@@ -247,11 +264,15 @@ function settle(
       month.luxuriesSold += units
       luxuriesToday = { ...luxuriesToday, sold: luxuriesToday.sold + units }
     } else {
+      const worth = mul(units, rare.worth)
       month.luxuriesBought += units
-      if (units > 0 && !month.luxuriesFrom.includes(from)) {
-        month.luxuriesFrom = [...month.luxuriesFrom, from]
+      month.luxuriesWorth += worth
+      if (units > 0) month.luxuryKinds = [...new Set([...month.luxuryKinds, ...rare.kinds])]
+      luxuriesToday = {
+        ...luxuriesToday,
+        bought: luxuriesToday.bought + units,
+        worth: luxuriesToday.worth + worth,
       }
-      luxuriesToday = { ...luxuriesToday, bought: luxuriesToday.bought + units }
     }
   } else {
     const good = route.good
@@ -265,6 +286,8 @@ function settle(
   }
   return { ...country, stock, month, luxuriesToday }
 }
+
+const NOT_RARE = { worth: ONE, kinds: [] }
 
 /** Every route's day, in opening order, after `fitMerchants`. Domestic routes move nothing. */
 export function tradeDay(state: GameState, rules: GameRules): GameState {
@@ -295,8 +318,14 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
     const { units, cost, limit } = routeDay(countries, fitted, rules, route, cargo, paid)
     if (budgeted(fitted, route)) spent.set(route.owner, paid + cost)
     const sells = route.direction === 'sell'
-    const sellerId = sells ? route.owner : route.partner
-    const buyerId = sells ? route.partner : route.owner
+    const { seller: sellerId, buyer: buyerId } = sidesOf(route)
+    const rare =
+      route.good === 'luxuries'
+        ? {
+            worth: luxuryWorth(fitted, rules, sellerId, buyerId),
+            kinds: rareKinds(fitted, rules, sellerId, buyerId),
+          }
+        : NOT_RARE
     const tariffOf = (country: string) =>
       mul(cost, mul(rules.trade.tariff, ONE + tradeBonus(fitted, rules, country, sea).total))
     const sellerTariff = tariffOf(sellerId)
@@ -308,17 +337,9 @@ export function tradeDay(state: GameState, rules: GameRules): GameState {
       units,
       cost,
       sellerTariff,
-      buyerId,
+      rare,
     )
-    countries[buyerId] = settle(
-      countries[buyerId]!,
-      route,
-      'buyer',
-      units,
-      cost,
-      buyerTariff,
-      sellerId,
-    )
+    countries[buyerId] = settle(countries[buyerId]!, route, 'buyer', units, cost, buyerTariff, rare)
     const month = {
       moved: route.month.moved + units,
       gold: route.month.gold + (sells ? cost : -cost),

@@ -1,5 +1,6 @@
 import { addBuilding, fitStaff, fullStaff, hiredIn, hiringFactor } from './classes'
-import { dayFlows, equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf } from './market'
+import { dayFlows } from './first-day'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood, spareOf } from './market'
 import { neighboursOf, rivalThreat } from './ai-armies'
 import { bestRouteValues, partners } from './ai-route-value'
 import { profileOf, rivalOf } from './ai-rules'
@@ -187,9 +188,8 @@ export function economyOutlook(
   outputs?: ReadonlyMap<string, ProvinceOutput>,
 ): EconomyOutlook {
   const here = state.countries[country]
-  const { foreignWeight } = rules.trade.luxuries
   const last = here?.lastMonth ?? null
-  const met = needsMet(last, foreignWeight)
+  const met = needsMet(last)
   let mined = 0
   let workshops = 0
   let guilds = 0
@@ -215,7 +215,7 @@ export function economyOutlook(
   const crew = merchantsOf(state, rules, country)
   let luxuriesUnmet: Fixed | null = null
   if (last && last.days > 0) {
-    const got = last.luxuriesMade - last.luxuriesSold + mul(last.luxuriesBought, foreignWeight)
+    const got = last.luxuriesMade - last.luxuriesSold + last.luxuriesWorth
     luxuriesUnmet = Math.max(0, roundDiv(last.luxuriesWanted - got, last.days))
   }
   return {

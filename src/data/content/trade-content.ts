@@ -61,7 +61,8 @@ export const tradeSchema = z.strictObject({
   }),
   reserveMonthsOfTax: z.number().int().min(0),
   luxuries: z.strictObject({
-    foreignWeight: amount,
+    rareWeight: z.number().min(1),
+    rarePricePercent: percentage,
     variety: z.strictObject({ stability: amount, taxPercent: percentage }),
   }),
   domestic: z.strictObject({ taxPercent: percentage, merchantGoldPerMonth: amount }),
@@ -114,7 +115,8 @@ export function toTradeRules(file: TradeFile): TradeRules {
     },
     reserveMonthsOfTax: file.reserveMonthsOfTax,
     luxuries: {
-      foreignWeight: fixed(file.luxuries.foreignWeight),
+      rareWeight: fixed(file.luxuries.rareWeight),
+      rarePrice: percent(file.luxuries.rarePricePercent),
       variety: {
         stability: fixed(file.luxuries.variety.stability),
         tax: percent(file.luxuries.variety.taxPercent),

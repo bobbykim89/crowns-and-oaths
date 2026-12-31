@@ -10,7 +10,7 @@ import { needsMet } from './needs'
 /** A month's market gold: `goldShare` × the value of the goods and luxuries its markets' claims consumed. */
 export function marketGold(rules: GameRules, ledger: Ledger): Fixed {
   const { goldShare, goodsValue, luxuriesValue } = rules.economy.market
-  const luxuries = needsMet(ledger, rules.trade.luxuries.foreignWeight).luxuriesFirstMet
+  const luxuries = needsMet(ledger).luxuriesFirstMet
   return mul(goldShare, mul(ledger.needs.goodsFirstMet, goodsValue) + mul(luxuries, luxuriesValue))
 }
 

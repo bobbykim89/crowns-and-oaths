@@ -505,7 +505,7 @@ export const TEST_TRADE = {
     luxuriesGlut: 2,
   },
   reserveMonthsOfTax: 1,
-  luxuries: { foreignWeight: 1.5, variety: { stability: 1, taxPercent: 1 } },
+  luxuries: { rareWeight: 1.5, rarePricePercent: 50, variety: { stability: 1, taxPercent: 1 } },
   domestic: { taxPercent: 5, merchantGoldPerMonth: 15 },
 }
 

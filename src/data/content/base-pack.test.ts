@@ -1377,7 +1377,8 @@ test('trade has the spec values', () => {
   expect(trade.acceptBelow).toBe(30)
   expect(trade.reserveMonthsOfTax).toBe(3)
   expect(trade.food).toEqual({ spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 })
-  expect(trade.luxuries.foreignWeight).toBe(fixed(1.5))
+  expect(trade.luxuries.rareWeight).toBe(fixed(1.5))
+  expect(trade.luxuries.rarePrice).toBe(percent(50))
   expect(trade.domestic).toEqual({ tax: percent(5), merchantGoldPerMonth: fixed(15) })
   const guild = buildings.find((b) => b.id === 'merchant_guild')!
   expect(guild.where.capital).toBe(true)

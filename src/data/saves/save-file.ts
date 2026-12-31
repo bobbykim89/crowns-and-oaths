@@ -1,6 +1,14 @@
 // What a save means: its header, whether this build may load it, and the game state it holds. The main
 // process stores the files (src/app/main/save-store.ts); this side decides what they say.
-import { bonusesOf, STARTING_IMPORTS, type GameRules, type GameState, type Ledger } from '../../sim'
+import {
+  bonusesOf,
+  mul,
+  STARTING_IMPORTS,
+  type Fixed,
+  type GameRules,
+  type GameState,
+  type Ledger,
+} from '../../sim'
 import { z } from '../zod'
 
 /** A named save, the one quick save, or one of the yearly autosaves. */
@@ -204,10 +212,22 @@ function withFieldsAdded(game: GameState): GameState {
     )
     g = { ...g, countries }
   }
-  // Phase 20b gave provinces luxuries of their own: the next day counts their kinds.
-  if (!Object.values(g.countries).every((c) => c.luxuriesToday.kinds !== undefined)) {
-    const upgraded = <L extends Ledger | null>(l: L): L =>
-      l === null ? l : { ...l, luxuriesOwn: l.luxuriesOwn ?? 0 }
+  // Phase 20b gave provinces luxuries of their own: the next day counts their kinds. Until then every foreign
+  // luxury counted 1.5 times, and variety counted the countries bought from.
+  const { luxuriesToday: day } = Object.values(g.countries)[0] ?? {}
+  if (day && (day.kinds === undefined || day.worth === undefined)) {
+    const old = (bought: Fixed) => mul(bought, 1_500_000)
+    const upgraded = <L extends Ledger | null>(l: L): L => {
+      if (l === null) return l
+      const next: L & { luxuriesFrom?: unknown } = {
+        ...l,
+        luxuriesOwn: l.luxuriesOwn ?? 0,
+        luxuriesWorth: l.luxuriesWorth ?? old(l.luxuriesBought),
+        luxuryKinds: l.luxuryKinds ?? [],
+      }
+      delete next.luxuriesFrom
+      return next
+    }
     const countries = Object.fromEntries(
       Object.entries(g.countries).map(([id, c]) => [
         id,
@@ -215,7 +235,11 @@ function withFieldsAdded(game: GameState): GameState {
           ...c,
           month: upgraded(c.month),
           lastMonth: upgraded(c.lastMonth),
-          luxuriesToday: { ...c.luxuriesToday, kinds: c.luxuriesToday.kinds ?? {} },
+          luxuriesToday: {
+            ...c.luxuriesToday,
+            worth: c.luxuriesToday.worth ?? old(c.luxuriesToday.bought),
+            kinds: c.luxuriesToday.kinds ?? {},
+          },
         },
       ]),
     )

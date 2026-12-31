@@ -1,4 +1,5 @@
-import { equipmentInSurplus, priceOf, shortOfEquipment, shortOfFood } from './market'
+import { dealPrice } from './deals'
+import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
 import {
   mineralWorth,
   newRouteMemo,
@@ -181,7 +182,7 @@ export function importStops(state: GameState, rules: GameRules, country: string)
       const partner = r.kind === 'international' ? r.partner : country
       const sea = routePath(state, rules, country, partner) === 'sea'
       const cost = mulWide(
-        priceOf(state, rules, partner, 'minerals'),
+        dealPrice(state, rules, partner, country, 'minerals', partner),
         ONE - tariffShare(state, rules, country, sea),
       )
       return worth < cost

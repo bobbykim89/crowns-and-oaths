@@ -396,8 +396,8 @@ ui:
     ruler: 'Ruler: {trait} {change}'
     regency: 'Regency {change}'
     variety:
-      one: 'Foreign luxuries from {count} country: {change}'
-      other: 'Foreign luxuries from {count} countries: {change}'
+      one: 'Rare luxuries, {count} kind: {change}'
+      other: 'Rare luxuries, {count} kinds: {change}'
     noMonthYet: No month has ended yet.
     moved: Moved toward target
     harvest: Harvest

@@ -225,7 +225,8 @@ test('the gold tooltip shows routes opened, trade and tariffs', () => {
 test('the luxuries tooltip shows bought and sold', () => {
   const g = advanceDay(opened(), rules)
   const luxuries = topBarView(g, rules, player, text).find((s) => s.id === 'luxuries')!
-  expect(luxuries.breakdown!.rows.map((r) => r.label)).toContain('Bought abroad (counts 1.5x)')
+  // Leon's starting guild makes plain ones.
+  expect(luxuries.breakdown!.rows.map((r) => r.label)).toContain('Bought abroad (counts 1.0x)')
 })
 
 test('the stability tooltip shows variety', () => {
@@ -233,8 +234,9 @@ test('the stability tooltip shows variety', () => {
   const month = {
     ...emptyLedger(),
     luxuriesBought: fixed(1000),
+    luxuriesWorth: fixed(1500),
     luxuriesWanted: fixed(10),
-    luxuriesFrom: ['leon', 'aidmir'],
+    luxuryKinds: ['silver', 'silk'],
     days: 1,
   }
   const varied = {
@@ -242,7 +244,7 @@ test('the stability tooltip shows variety', () => {
     countries: { ...g.countries, [player]: { ...g.countries[player]!, month } },
   }
   expect(stabilityView(varied, rules, player, text).breakdown.notes).toContain(
-    'Foreign luxuries from 2 countries: +2',
+    'Rare luxuries, 2 kinds: +2',
   )
 })
 

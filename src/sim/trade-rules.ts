@@ -64,9 +64,11 @@ export interface TradeRules {
   /** A partner keeps this many months of its tax and pays only from gold above it (food has its own). */
   reserveMonthsOfTax: number
   luxuries: {
-    /** How much a bought luxury counts toward demand: 1.5x is 1_500_000. */
-    foreignWeight: Fixed
-    /** For each foreign country bought from: points to the stability target and a ratio to the luxury tax bonus. */
+    /** How much a luxury of a kind the buyer doesn't make counts toward its demand: 1.5x is 1_500_000. */
+    rareWeight: Fixed
+    /** How much dearer such a luxury is, as a ratio of the price. */
+    rarePrice: Fixed
+    /** For each rare kind bought: points to the stability target and a ratio to the luxury tax bonus. */
     variety: { stability: Fixed; tax: Fixed }
   }
   /** A domestic route's tax bonus in its province, as a ratio, and its own gold's worth a merchant a month. */

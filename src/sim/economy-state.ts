@@ -171,8 +171,10 @@ export interface Ledger {
   /** Luxuries bought abroad and sold abroad on trade routes (units, not yet weighted). */
   luxuriesBought: Fixed
   luxuriesSold: Fixed
-  /** The countries luxuries were bought from this month, once each, in the order first bought from. */
-  luxuriesFrom: readonly string[]
+  /** What those bought counted for toward the people's want: a rare one more than a unit. */
+  luxuriesWorth: Fixed
+  /** The rare kinds bought this month, once each, in the order first bought. */
+  luxuryKinds: readonly string[]
   /** Each day's tax-level stability change, summed, and the days counted: their average is a cause. */
   taxStability: Fixed
   days: number
@@ -300,7 +302,8 @@ export function emptyLedger(): Ledger {
     luxuriesWanted: 0,
     luxuriesBought: 0,
     luxuriesSold: 0,
-    luxuriesFrom: [],
+    luxuriesWorth: 0,
+    luxuryKinds: [],
     taxStability: 0,
     days: 0,
     stabilityEvents: 0,
@@ -528,6 +531,8 @@ export interface LuxuriesToday {
   wanted: Fixed
   sold: Fixed
   bought: Fixed
+  /** What those bought count for toward the want: a rare one more than a unit. */
+  worth: Fixed
   /** Of those made, the units of each of its provinces' own kinds, by the kind's ID. The rest are plain. */
   kinds: Readonly<Record<string, Fixed>>
 }
@@ -719,7 +724,7 @@ export function startingCountries(
         diplomaticPower: rules.diplomacy.power.start,
         flows: null,
         prices: null,
-        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0, kinds: {} },
+        luxuriesToday: { made: 0, wanted: 0, sold: 0, bought: 0, worth: 0, kinds: {} },
       },
     ]),
   )

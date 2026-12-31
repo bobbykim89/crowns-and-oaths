@@ -344,22 +344,17 @@ export function topBarView(
 
   const luxuries = (): StatView => {
     const { luxuriesMade: made, luxuriesWanted: wanted, luxuriesBought: bought } = ledger
-    const { foreignWeight } = rules.trade.luxuries
     // Nothing wanted yet (no day has run): only luxuries actually made count as met. Otherwise the share
-    // stability and tax use, foreign luxuries counting `foreignWeight` times.
+    // stability and tax use, bought ones counting for what they are worth here.
     const share =
-      wanted === 0
-        ? made + bought > 0
-          ? 100
-          : 0
-        : toNumber(luxuriesShare(ledger, foreignWeight)) * 100
+      wanted === 0 ? (made + bought > 0 ? 100 : 0) : toNumber(luxuriesShare(ledger)) * 100
     const value = text.number(share, { decimals: 0 })
     const plain = (f: Fixed) => text.number(toNumber(f), { decimals: 1 })
     const traded: TooltipRow[] = []
     if (bought !== 0) {
       traded.push({
         label: t(UI_TEXT.econLuxuriesBought, {
-          weight: text.number(toNumber(foreignWeight), { decimals: 1 }),
+          weight: text.number(ledger.luxuriesWorth / bought, { decimals: 1 }),
         }),
         value: plain(bought),
       })

@@ -34,23 +34,23 @@ export function stabilityModifier(rules: GameRules, stability: Fixed): Fixed {
 }
 
 /**
- * Last month's share of luxury demand met, 0..ONE: (made − sold + foreignWeight × bought) ÷ wanted; 0 with
- * no record or no demand.
+ * Last month's share of luxury demand met, 0..ONE: (made − sold + what those bought count for) ÷
+ * wanted; 0 with no record or no demand.
  */
-export function luxuriesShare(ledger: Ledger | null, foreignWeight: Fixed): Fixed {
+export function luxuriesShare(ledger: Ledger | null): Fixed {
   if (!ledger || ledger.luxuriesWanted <= 0) return 0
-  const met = ledger.luxuriesMade - ledger.luxuriesSold + mul(ledger.luxuriesBought, foreignWeight)
+  const met = ledger.luxuriesMade - ledger.luxuriesSold + ledger.luxuriesWorth
   return Math.min(ONE, ratio(Math.max(0, met), ledger.luxuriesWanted))
 }
 
-/** The foreign countries luxuries were bought from in `ledger`'s month. */
+/** How many rare kinds of luxury were bought in `ledger`'s month. */
 export function luxuryVariety(ledger: Ledger | null): number {
-  return ledger?.luxuriesFrom.length ?? 0
+  return ledger?.luxuryKinds.length ?? 0
 }
 
 /** The variety part of the tax bonus: variety × the luxury share met (happy classes pay their own bonus). */
 export function varietyTaxBonus(rules: GameRules, ledger: Ledger | null): Fixed {
-  const share = luxuriesShare(ledger, rules.trade.luxuries.foreignWeight)
+  const share = luxuriesShare(ledger)
   const variety = rules.trade.luxuries.variety.tax * luxuryVariety(ledger)
   return mul(variety, share)
 }
@@ -73,7 +73,7 @@ export function stabilityTarget(
     ledger && ledger.days > 0
       ? roundDiv(ledger.taxStability, ledger.days)
       : taxLevelOf(rules.government, here.taxLevel).stability
-  const share = luxuriesShare(ledger, rules.trade.luxuries.foreignWeight)
+  const share = luxuriesShare(ledger)
   const mood = countryContentment(state, rules, country, ledger)
   const { contentment } = rules.government
   const causes = {

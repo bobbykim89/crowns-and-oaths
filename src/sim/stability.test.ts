@@ -48,7 +48,6 @@ import { contentmentPoints, countryContentment, provinceMood } from './needs'
 
 // North owns a, b and e; south owns c (a desert: it farms nothing); d is unowned.
 /** How much a bought luxury counts: the base game's 1.5x. */
-const WEIGHT = fixed(1.5)
 const g = () => normal(newGame(testRules(), 1))
 
 test('every country starts at its target, 50, and so does local stability', () => {
@@ -157,20 +156,18 @@ test("local stability adds the patrol office and the province's own food shortfa
 
 test('the luxuries share and a negative treasury move the target', () => {
   const guild = runDays(withBuildings(g(), 'a', ['royal_palace', 'artisan_guild']), 31)
-  const share = luxuriesShare(guild.countries.north!.lastMonth, WEIGHT)
+  const share = luxuriesShare(guild.countries.north!.lastMonth)
   expect(share).toBeGreaterThan(0)
   // Goods and food met: the luxury share met is the share of nobles happy.
   expect(guild.countries.north!.lastStability!.causes.happy).toBe(mul(fixed(10), share))
   expect(
-    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(3), luxuriesWanted: fixed(4) }, WEIGHT),
+    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(3), luxuriesWanted: fixed(4) }),
   ).toBe(750_000)
   expect(
-    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: fixed(4) }, WEIGHT),
+    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: fixed(4) }),
   ).toBe(ONE)
-  expect(
-    luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: 0 }, WEIGHT),
-  ).toBe(0)
-  expect(luxuriesShare(null, WEIGHT)).toBe(0)
+  expect(luxuriesShare({ ...emptyLedger(), luxuriesMade: fixed(5), luxuriesWanted: 0 })).toBe(0)
+  expect(luxuriesShare(null)).toBe(0)
   const broke = runDays(setStock(g(), 'north', 'gold', -fixed(1000)), 31)
   expect(broke.countries.north!.lastStability!.causes.treasury).toBe(-fixed(10))
   expect(guild.countries.north!.lastStability!.causes.treasury).toBe(0)
@@ -481,14 +478,14 @@ test('a colony below bond 20 adds (20 − bond) × 0.5% to its revolt risk; the 
 /** A month with goods and luxuries met as given, and food unmet. */
 function needsMonth(
   goods: { wanted: number; met: number; firstWanted?: number; firstMet?: number },
-  luxuries: { made: number; wanted: number; from?: string[] },
+  luxuries: { made: number; wanted: number; kinds?: string[] },
 ): Ledger {
   const l = emptyLedger()
   return {
     ...l,
     luxuriesMade: fixed(luxuries.made),
     luxuriesWanted: fixed(luxuries.wanted),
-    luxuriesFrom: luxuries.from ?? [],
+    luxuryKinds: luxuries.kinds ?? [],
     needs: {
       ...l.needs,
       goodsWanted: fixed(goods.wanted),
@@ -528,7 +525,10 @@ test('a province with a market whose needs are met is more stable than its count
 })
 
 test('variety still counts, × the luxury share', () => {
-  const ledger = needsMonth({ wanted: 0, met: 0 }, { made: 5, wanted: 10, from: ['south', 'east'] })
+  const ledger = needsMonth(
+    { wanted: 0, met: 0 },
+    { made: 5, wanted: 10, kinds: ['spices', 'furs'] },
+  )
   // Two countries' luxuries at 1 point each, × the half met.
   expect(stabilityTarget(g(), testRules(), 'north', ledger).causes.variety).toBe(fixed(1))
 })

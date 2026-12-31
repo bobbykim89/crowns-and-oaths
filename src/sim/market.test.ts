@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { emptyLedger, foodDemand, type CountryState, type DayFlows } from './economy-state'
-import { fixed, mul, ratio } from './fixed'
+import { fixed, mul } from './fixed'
 import { advanceDay, newGame, type GameState } from './game'
+import { dayFlows } from './first-day'
 import {
-  dayFlows,
   shortOfEquipment,
   spareOf,
   stockLevels,
@@ -20,6 +20,7 @@ import {
   setStock,
   testRules,
   withHarbour,
+  withLuxuriesToday,
   withProvince,
   withWorkingBuildings,
 } from './test-rules'
@@ -126,7 +127,7 @@ test('food and luxuries keep their rules', () => {
   const fed = setStock(s, 'north', 'food', 70 * demand)
   expect(wantOf(fed, rules, 'north', 'food')).toBe(20 * demand)
   expect(spareOf(fed, rules, 'north', 'food')).toBe(10 * demand)
-  // 15 wanted, 4 bought abroad count as 6: 9 more, which 6 foreign ones meet.
+  // 15 wanted, 4 bought abroad count as 6: 9 more.
   const day = (made: number, sold: number) =>
     edit(s, 'north', {
       luxuriesToday: {
@@ -134,10 +135,14 @@ test('food and luxuries keep their rules', () => {
         wanted: fixed(15),
         sold: fixed(sold),
         bought: fixed(4),
+        worth: fixed(6),
         kinds: {},
       },
     })
-  expect(wantOf(day(0, 0), rules, 'north', 'luxuries')).toBe(ratio(fixed(9), fixed(1.5)))
+  expect(wantOf(day(0, 0), rules, 'north', 'luxuries')).toBe(fixed(9))
+  // All of what south makes is rare here: 6 of them do.
+  const spiced = withLuxuriesToday(day(0, 0), 'south', { made: 1, kinds: { spices: 1 } })
+  expect(wantOf(spiced, rules, 'north', 'luxuries', undefined, 'south')).toBe(fixed(6))
   expect(spareOf(day(0, 0), rules, 'north', 'luxuries')).toBe(0)
   expect(spareOf(day(20, 5), rules, 'north', 'luxuries')).toBe(fixed(15))
 })
@@ -213,21 +218,22 @@ test('want and spare at one level leave no gap to divide by', () => {
 })
 
 test('luxuries are dear when none of the want was met and cheap when twice it was made', () => {
-  const month = (made: number, sold: number, bought: number, wanted = 100) => {
+  const month = (made: number, sold: number, worth: number, wanted = 100) => {
     const l = emptyLedger()
     const lastMonth = {
       ...l,
       luxuriesMade: fixed(made),
       luxuriesSold: fixed(sold),
-      luxuriesBought: fixed(bought),
+      luxuriesBought: fixed(worth),
+      luxuriesWorth: fixed(worth),
       luxuriesWanted: fixed(wanted),
     }
     return monthPrices(edit(game(), 'north', { lastMonth }), rules, 'north').luxuries
   }
   expect(month(0, 0, 0)).toBe(fixed(0.2))
   expect(month(50, 0, 0)).toBe(fixed(0.15))
-  // 40 foreign ones count as 60.
-  expect(month(0, 0, 40)).toBe(fixed(0.14))
+  // Foreign ones that count as 60.
+  expect(month(0, 0, 60)).toBe(fixed(0.14))
   expect(month(100, 0, 0)).toBe(fixed(0.1))
   // Imports past the want make nothing cheaper: only what is made at home does.
   expect(month(100, 0, 100)).toBe(fixed(0.1))

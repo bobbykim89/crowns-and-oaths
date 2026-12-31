@@ -1080,7 +1080,11 @@ export const TEST_TRADE_RULES: TradeRules = {
     luxuriesGlut: fixed(2),
   },
   reserveMonthsOfTax: 1,
-  luxuries: { foreignWeight: fixed(1.5), variety: { stability: fixed(1), tax: percent(1) } },
+  luxuries: {
+    rareWeight: fixed(1.5),
+    rarePrice: percent(50),
+    variety: { stability: fixed(1), tax: percent(1) },
+  },
   domestic: { tax: percent(5), merchantGoldPerMonth: fixed(15) },
 }
 
@@ -1480,6 +1484,27 @@ export function withMarket(
   for (const [g, f] of Object.entries(factors) as [TradeGood, number][])
     prices[g] = mul(prices[g], fixed(f))
   return editCountry(state, country, { flows: day, prices })
+}
+
+/** `country`'s luxuries today: what it made (units of its own kinds among them) and wanted, nothing traded yet. */
+export function withLuxuriesToday(
+  state: GameState,
+  country: string,
+  day: { made?: number; wanted?: number; kinds?: Readonly<Record<string, number>> },
+): GameState {
+  const kinds = Object.fromEntries(
+    Object.entries(day.kinds ?? {}).map(([kind, units]) => [kind, fixed(units)]),
+  )
+  return editCountry(state, country, {
+    luxuriesToday: {
+      made: fixed(day.made ?? 0),
+      wanted: fixed(day.wanted ?? 0),
+      sold: 0,
+      bought: 0,
+      worth: 0,
+      kinds,
+    },
+  })
 }
 
 /** `days` days later, with the given rules. */

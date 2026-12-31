@@ -192,7 +192,14 @@ export function runEconomyDay(state: GameState, rules: GameRules): GameState {
         equipment: { made: equipment, used: upkeepWant },
         coal: { made: dug, used: coalWant },
       },
-      luxuriesToday: { made: luxuriesMade, wanted: luxuriesWanted, sold: 0, bought: 0, kinds },
+      luxuriesToday: {
+        made: luxuriesMade,
+        wanted: luxuriesWanted,
+        sold: 0,
+        bought: 0,
+        worth: 0,
+        kinds,
+      },
     }
   }
   return { ...state, provinces, countries }
@@ -218,7 +225,8 @@ function structuredLedger(l: Ledger): Ledger {
     luxuriesWanted: l.luxuriesWanted,
     luxuriesBought: l.luxuriesBought,
     luxuriesSold: l.luxuriesSold,
-    luxuriesFrom: l.luxuriesFrom,
+    luxuriesWorth: l.luxuriesWorth,
+    luxuryKinds: l.luxuryKinds,
     taxStability: l.taxStability,
     days: l.days,
     stabilityEvents: l.stabilityEvents,

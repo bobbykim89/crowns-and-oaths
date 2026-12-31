@@ -1889,7 +1889,8 @@ test('the rules carry trade', () => {
   expect(trade.food).toEqual({ spareAboveDays: 60, wantedUpToDays: 90, reserveMonthsOfTax: 1 })
   expect(trade.reserveMonthsOfTax).toBe(1)
   expect(trade.luxuries).toEqual({
-    foreignWeight: fixed(1.5),
+    rareWeight: fixed(1.5),
+    rarePrice: percent(50),
     variety: { stability: fixed(1), tax: percent(1) },
   })
   expect(trade.domestic.tax).toBe(percent(5))

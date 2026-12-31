@@ -165,7 +165,7 @@ test('a guild on bought ore is worth it at the base price, by its tariff', () =>
   s = withMarket(s, rules, 'south', { minerals: [0, 5] })
   const buy = offer('buy', 'minerals')
   // Its people lack luxuries: 5 minerals make 5, each worth what a mineral costs.
-  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, kinds: {} }
+  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, worth: 0, kinds: {} }
   s = {
     ...s,
     countries: { ...s.countries, south: { ...s.countries.south!, luxuriesToday: today } },
@@ -193,7 +193,10 @@ test("a guild's luxuries count at home only up to what its people lack, the rest
     ...g,
     countries: {
       ...g.countries,
-      [id]: { ...g.countries[id]!, luxuriesToday: { made, wanted, sold: 0, bought: 0, kinds: {} } },
+      [id]: {
+        ...g.countries[id]!,
+        luxuriesToday: { made, wanted, sold: 0, bought: 0, worth: 0, kinds: {} },
+      },
     },
   })
   for (const id of ['north', 'east']) s = people(s, id, 0, 0)
@@ -222,7 +225,7 @@ test("minerals beyond what the mines give the workshops are the guilds' to use",
   })
   let s = world(mining, ['workshop', 'artisan_guild', 'mine', 'mine'])
   s = withMarket(s, mining, 'south', { minerals: [10, 10] })
-  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, kinds: {} }
+  const today = { made: 0, wanted: fixed(50), sold: 0, bought: 0, worth: 0, kinds: {} }
   s = {
     ...s,
     countries: { ...s.countries, south: { ...s.countries.south!, luxuriesToday: today } },

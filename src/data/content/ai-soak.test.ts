@@ -605,7 +605,7 @@ function run(seed: number, years: number): Run {
         unhappyMonths.set(faction, [over + (unhappy > fixed(0.1) ? 1 : 0), total + 1])
         if (unhappy > fixed(0.1)) {
           const food = ONE - foodUnmetShare(month)
-          const goods = needsMet(month, rules.trade.luxuries.foreignWeight).goodsRest
+          const goods = needsMet(month).goodsRest
           const [byFood, byGoods] = unhappyCause.get(faction) ?? [0, 0]
           unhappyCause.set(faction, food < goods ? [byFood + 1, byGoods] : [byFood, byGoods + 1])
         }
