@@ -11,6 +11,7 @@ import {
   withBuildings,
   withEast,
   withHarbour,
+  withLuxuriesToday,
   withMarket,
   withProvince,
   withWorkingBuildings,
@@ -323,4 +324,45 @@ test('with no shipyard and no ships, or no gold to build one, a sea route is wor
   const { whole, worth } = overseas(1, ['trading_port'])
   expect(worth).toBeGreaterThan(0)
   expect(worth).toBeLessThan(whole)
+})
+
+/** `rules` with a luxuries budget that never binds. */
+const spending = open((r) => {
+  r.ai = { ...r.ai, economy: { ...r.ai.economy, luxuryBudget: fixed(100) } }
+})
+const buying = offer('buy', 'luxuries')
+const buyingWorth = (s: GameState) => value(s, buying, spending)
+
+/** South lacking `lacks` luxuries a day beside an east that makes `made`, some of its own `kinds`. */
+function luxuryMarket(lacks: number, made: number, kinds = {}, east = 0.8, south = 1.2) {
+  let s = withLuxuriesToday(world(spending), 'south', { made: 5, wanted: 5 + lacks })
+  s = withLuxuriesToday(s, 'east', { made, kinds })
+  s = withMarket(s, spending, 'east', {}, { luxuries: east })
+  return withMarket(s, spending, 'south', {}, { luxuries: south })
+}
+
+test('buying luxuries is worth what its people lack, at its own price, less what they cost', () => {
+  const s = luxuryMarket(4, 100)
+  const { grown } = forecast(s, buying, spending)
+  // 4 a day, 30 days: 120 a month, at 1.2 of their value for 0.8 of it, and a tariff on that.
+  expect(grown.units).toBe(fixed(120))
+  const own = mulWide(fixed(120), priceOf(s, spending, 'south', 'luxuries'))
+  expect(buyingWorth(s)).toBe(own + grown.gold + grown.tariff)
+  expect(buyingWorth(s)).toBeGreaterThan(0)
+})
+
+test('a rare kind is worth half as much again', () => {
+  // Spices from east, which south doesn't make: at one price and half again dearer, 1.5 to its people.
+  const s = luxuryMarket(6, 100, { spices: 100 })
+  const { grown } = forecast(s, buying, spending)
+  // 4 of them fill a lack of 6.
+  expect(grown.units).toBe(fixed(120))
+  const own = mulWide(mulWide(fixed(120), priceOf(s, spending, 'south', 'luxuries')), fixed(1.5))
+  expect(buyingWorth(s)).toBe(own + grown.gold + grown.tariff)
+})
+
+test('it buys none when its people have all they want, or when they are dearer there than here', () => {
+  expect(buyingWorth(luxuryMarket(0, 100))).toBe(0)
+  expect(buyingWorth(luxuryMarket(4, 0))).toBe(0)
+  expect(buyingWorth(luxuryMarket(4, 100, {}, 1.6, 1.2))).toBe(0)
 })

@@ -13,6 +13,7 @@ import {
   type ForecastMemo,
   type RouteOffer,
 } from './forecast'
+import { withLuxuries } from './first-day'
 import type { GameRules, GameState } from './game'
 import { dealPrice } from './deals'
 import {
@@ -261,7 +262,8 @@ function crisisWorth(
 /**
  * Gold a month a route for `offer` with `merchants` would bring `country` once grown, its tariff included. Selling:
  * its forecast; for a new route, nothing when its opening takes over `routePaybackMonths` to pay back. Buying
- * minerals: what they'd make less their price. Goods and coal: their worth at home less their price, while the
+ * minerals: what they'd make less their price. Luxuries: what its people lack, at its own price and by what they
+ * count for (`luxuryWorth`), less their price. Goods and coal: their worth at home less their price, while the
  * stock is below `importBelow` of the want. Food and equipment: only in a crisis. By sea, a country that can build
  * ships counts on those the route needs and pays for them (`shipsMonthly`). The cheap checks come first.
  */
@@ -299,7 +301,15 @@ export function offerWorth(
   }
   if (good === 'food' || good === 'equipment')
     return crisisWorth(state, rules, country, offer, memo, merchants, isNew)
-  if (good === 'luxuries') return 0
+  if (good === 'luxuries') {
+    const today = withLuxuries(state, rules, country)
+    if (wantOf(state, rules, country, good, today, partner) <= 0) return 0
+    if (spareOf(state, rules, partner, good, withLuxuries(state, rules, partner)) <= 0) return 0
+    const found = shipped()
+    if (found === null) return 0
+    const { f, ships } = found
+    return Math.max(0, f.ownWorth + f.grown.gold + f.grown.tariff - ships)
+  }
   if (good === 'minerals') {
     if (wantOf(state, rules, country, good) <= 0) return 0
     if (mineralWorth(state, rules, country, memo) <= 0) return 0

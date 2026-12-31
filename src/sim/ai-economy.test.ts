@@ -39,6 +39,7 @@ import {
   withEast,
   withProvince,
   withInfirmary,
+  withLuxuriesToday,
   withMarket,
   withNeeds,
   withRules,
@@ -802,4 +803,49 @@ test('a country short of ore researches commerce', () => {
   }
   expect(picked(5, 5)).not.toContain('contracts')
   expect(picked(5, 6)).toContain('contracts')
+})
+
+test('a guild on a luxury province is worth three plain ones', () => {
+  // Guilds that make nothing more of minerals: 5 a day, or 15 of the province's own.
+  const of = (luxury: string | null) =>
+    withRules((r) => {
+      r.provinces.find((p) => p.key === 'a')!.luxury = luxury
+      r.buildings = r.buildings.map((b) =>
+        b.id === 'artisan_guild' ? { ...b, effects: { ...b.effects, guild: null } } : b,
+      )
+    })
+  const guild: BuildCommand = { type: 'build', province: 'a', building: 'artisan_guild' }
+  /** What its luxuries are worth: with its people wanting all of them, over none. */
+  const luxuries = (r: typeof rules) => {
+    const s = newGame(r, 1, 'north', { ai: true })
+    const at = (got: number) =>
+      projectValue(luxuriesLastMonth(s, 'north', 40, got), r, 'north', guild)
+    return at(0) - at(40)
+  }
+  expect(luxuries(of('spices'))).toBe(3 * luxuries(of(null)))
+  expect(luxuries(of('spices'))).toBe(30 * mul(fixed(15), rules.trade.values.luxuries))
+})
+
+/** South, with a merchant guild's two merchants, its people wanting and getting these luxuries a day last month. */
+const sellingLuxuries = (got: number, eastWants: number, buildings = ['merchant_guild']) => {
+  const s = luxuriesLastMonth(oreless(0, buildings), 'south', 20, got)
+  return withLuxuriesToday(withLuxuriesToday(s, 'north', {}), 'east', { wanted: eastWants })
+}
+
+test('luxuries past its own want count up to what its merchants can carry', () => {
+  // 10 a day each, two merchants.
+  expect(outlookOf(sellingLuxuries(20, 50)).luxuriesRoom).toBe(fixed(20))
+  // 4 a day over already: 16 more.
+  expect(outlookOf(sellingLuxuries(24, 50)).luxuriesRoom).toBe(fixed(16))
+  expect(outlookOf(sellingLuxuries(50, 50)).luxuriesRoom).toBe(0)
+  // Short of them itself, the larger of the two.
+  expect(outlookOf(sellingLuxuries(17, 50)).luxuriesRoom).toBe(fixed(20))
+})
+
+test('with no merchant, or no partner that wants any, only its own lack counts', () => {
+  expect(outlookOf(sellingLuxuries(17, 50, [])).luxuriesRoom).toBe(fixed(3))
+  expect(outlookOf(sellingLuxuries(24, 50, [])).luxuriesRoom).toBe(0)
+  expect(outlookOf(sellingLuxuries(17, 0)).luxuriesRoom).toBe(fixed(3))
+  // Before a month has closed there is nothing to go by.
+  expect(outlookOf(oreless(0, ['merchant_guild'])).luxuriesRoom).toBeNull()
 })

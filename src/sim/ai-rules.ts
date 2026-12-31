@@ -184,6 +184,8 @@ export interface AiEconomyRules {
   shipMonths: number
   /** The most cargo ships the AI orders a think. */
   shipsPerThink: number
+  /** The share of a month's tax the AI may spend a month on luxuries from abroad. */
+  luxuryBudget: Fixed
 }
 
 export interface AiRules {
