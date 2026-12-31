@@ -57,6 +57,7 @@ export function toAiRules(file: AiFile): AiRules {
     reachShare: fixed(file.reachShare),
     busyRatio: fixed(file.busyRatio),
     idleGold: { months: file.idleGold.months, drawdownMonths: file.idleGold.drawdownMonths },
+    swapShare: percent(file.swapSharePercent),
     peace: {
       demandAt: fixed(file.peace.demandAt),
       whiteAt: fixed(file.peace.whiteAt),

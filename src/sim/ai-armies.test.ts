@@ -1,17 +1,8 @@
 import { expect, test } from 'vitest'
-import {
-  armyBudget,
-  armyDue,
-  armyOrder,
-  isRich,
-  peaceGoal,
-  recruitMoves,
-  upkeepOf,
-} from './ai-armies'
+import { armyBudget, armyDue, armyOrder, isRich, recruitMoves, upkeepOf } from './ai-armies'
 import { aiDay } from './ai'
-import { strengthOf } from './ai-strength'
 import { emptyLedger } from './economy-state'
-import { fixed } from './fixed'
+import { fixed, percent } from './fixed'
 import { advanceDay, newGame, type GameRules, type GameState } from './game'
 import { placeRegiment, REBELS, supplyLimit } from './military'
 import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
@@ -1069,12 +1060,21 @@ test('a rich AI does not arm against a country it shares no border with', () => 
   expect(recruited(wealthy(guarded(), 'north'), idle, 'north')).toEqual([])
 })
 
-test('a rich AI with a target still arms to the lead it needs when that is more', () => {
+test('a rich AI with a target still arms past its neighbor, to the lead it needs', () => {
   let s = addArmy(bordering(empty()), rules, 'army-1', 'north', 'a', ['knight', 'knight'])
   s = wealthy(addArmy(s, rules, 'army-2', 'south', 'c', ['knight', 'knight']), 'south')
-  // Declaring on north needs 1.3 times its strength, more than matching it.
-  expect(peaceGoal(s, idle, 'south')).toBe(peaceGoal(s, rules, 'south'))
-  expect(peaceGoal(s, idle, 'south')).toBeGreaterThan(strengthOf(s, rules, ['north']))
+  // South matches north, but declaring on it needs 1.3 times its strength.
+  expect(recruited(s, idle, 'south')).toEqual(['knight'])
+})
+
+test('a rich AI never arms past its neighbor', () => {
+  // South's five spears are 25 to north's two knights' 17: one more knight, 8.5, would pass them.
+  let s = addArmy(bordering(empty()), idle, 'army-1', 'south', 'c', Array<string>(5).fill('spear'))
+  s = wealthy(addArmy(s, idle, 'army-2', 'north', 'a', ['knight', 'knight']), 'north')
+  expect(recruited(s, idle, 'north')).toEqual([])
+  // Six spears, 30: one knight fits under them, two don't.
+  s = addArmy(s, idle, 'army-1', 'south', 'c', Array<string>(6).fill('spear'))
+  expect(recruited(s, idle, 'north')).toEqual(['knight'])
 })
 
 /**
@@ -1124,4 +1124,131 @@ test('two rich neighbors match each other and stop', () => {
   expect(units('north')).toEqual(Array(4).fill('knight'))
   expect(units('south')).toEqual(Array(4).fill('knight'))
   expect(supplyLimit(end!, idle, 'south', 'c')).toBeGreaterThan(4)
+})
+
+/** The regiments sent home and the units recruited, in the order `south` names them. */
+const swapped = (s: GameState, r: GameRules = idle) =>
+  recruitMoves(s, r, 'south').flatMap((m) =>
+    m.type === 'recruit' ? [m.unit] : m.type === 'disbandRegiment' ? [m.regiment] : [],
+  )
+/** South rich in c with one army of `units`, north without any: nothing for it to recruit in peace. */
+const settledSouth = (units: readonly string[], r: GameRules = idle) =>
+  wealthy(addArmy(empty(r), r, 'army-1', 'south', 'c', units), 'south')
+/** `s` with `n` of south's knights in training. */
+const training = (s: GameState, n: number): GameState => ({
+  ...s,
+  military: {
+    ...s.military,
+    training: Array.from({ length: n }, (_, i) => ({
+      id: `training-${i}`,
+      country: 'south',
+      province: 'c',
+      unit: 'knight',
+      daysLeft: 30,
+    })),
+  },
+})
+
+test('a rich AI at peace swaps its weakest regiment for its best unit, one a month', () => {
+  expect(swapped(settledSouth(['mage', 'spear', 'spear', 'mage']))).toEqual(['army-1-r1', 'knight'])
+  // Only its best unit left: nothing to swap.
+  expect(swapped(settledSouth(['knight', 'knight']))).toEqual([])
+})
+
+test('it swaps for a dearer unit of the same strength, and never back', () => {
+  expect(swapped(settledSouth(['knight'], dearMages), dearMages)).toEqual(['army-1-r0', 'mage'])
+  expect(swapped(settledSouth(['mage'], dearMages), dearMages)).toEqual([])
+})
+
+test('it swaps only while under a tenth of its regiments, at least one, are in training', () => {
+  const three = settledSouth(['spear', 'spear', 'spear'])
+  expect(swapped(training(three, 0))).toHaveLength(2)
+  expect(swapped(training(three, 1))).toEqual([])
+  const half: GameRules = { ...idle, ai: { ...idle.ai, swapShare: percent(50) } }
+  const four = settledSouth(['spear', 'spear', 'spear', 'spear'], half)
+  expect(swapped(training(four, 1), half)).toHaveLength(2)
+  expect(swapped(training(four, 2), half)).toEqual([])
+})
+
+test('it does not swap while poor, at war, or with something to recruit', () => {
+  const s = settledSouth(['spear', 'spear'])
+  expect(swapped(s, rules)).toEqual([])
+  expect(swapped(withWar(s, ['south'], ['north']))).not.toContain('army-1-r0')
+  expect(swapped(menaced(s))).not.toContain('army-1-r0')
+})
+
+test('a swap passes over mercenaries, and regiments in battle, retreating or on foreign land', () => {
+  // Each time army-1's spear can't go: alone nothing is swapped, beside a mage in army-2 the mage is.
+  const cases: ((s: GameState) => GameState)[] = [
+    (s) => {
+      const a = army(s, 'army-1')
+      const hired = { ends: s.day + 300, totalDays: 0 }
+      const regiments = a.regiments.map((x) => ({ ...x, mercenary: hired }))
+      return {
+        ...s,
+        military: { ...s.military, armies: { ...s.military.armies, [a.id]: { ...a, regiments } } },
+      }
+    },
+    (s) => addBattle(addArmy(s, idle, 'army-3', REBELS, 'c', ['levy']), ['army-1'], ['army-3']),
+    (s) => addArmy(s, idle, 'army-1', 'south', 'c', ['spear'], { retreating: true }),
+    (s) => addArmy(s, idle, 'army-1', 'south', 'd', ['spear']),
+  ]
+  for (const stuck of cases) {
+    const alone = stuck(settledSouth(['spear']))
+    expect(swapped(alone)).toEqual([])
+    expect(swapped(addArmy(alone, idle, 'army-2', 'south', 'c', ['mage']))).toEqual([
+      'army-2-r0',
+      'knight',
+    ])
+  }
+})
+
+test('with no men to spare, the old regiment makes the new one', () => {
+  const drained = (soldiers: number): GameState => {
+    const s = settledSouth(['spear'])
+    const a = army(s, 'army-1')
+    const regiments = a.regiments.map((x) => ({ ...x, soldiers: fixed(soldiers) }))
+    return {
+      ...s,
+      countries: { ...s.countries, south: { ...s.countries.south!, manpowerPool: 0 } },
+      military: { ...s.military, armies: { ...s.military.armies, [a.id]: { ...a, regiments } } },
+    }
+  }
+  expect(swapped(drained(1000))).toEqual(['army-1-r0', 'knight'])
+  // Too few come back to fill the new one: the old one stays.
+  expect(swapped(drained(400))).toEqual([])
+})
+
+test('it keeps its old regiment when no better one can be kept', () => {
+  expect(swapped(setStock(settledSouth(['spear']), 'south', 'equipment', 0))).toEqual([])
+})
+
+test('no commander is sent to an army its swap emptied', () => {
+  // army-1's spear outnumbers army-2's worn mages, so its commander would have gone there.
+  let s = addArmy(settledSouth(['spear']), idle, 'army-2', 'south', 'c', ['mage'])
+  const worn = army(s, 'army-2')
+  const regiments = worn.regiments.map((x) => ({ ...x, soldiers: fixed(500) }))
+  const armies = { ...s.military.armies, 'army-2': { ...worn, regiments } }
+  s = withCommanders({ ...s, military: { ...s.military, armies } }, 'south', [[1, 1]])
+  expect(recruitMoves(s, idle, 'south')).toEqual([
+    { type: 'disbandRegiment', regiment: 'army-1-r0' },
+    { type: 'recruit', province: 'c', unit: 'knight' },
+    { type: 'assignCommander', commander: 'commander-x0', army: 'army-2' },
+  ])
+})
+
+test('two rich neighbors that swap still come to a standstill', () => {
+  // Neither has a rival, so only the neighbor rule and swaps arm them.
+  const calm: GameRules = { ...idle, ai: { ...idle.ai, countries: {} } }
+  let s = addArmy(bordering(empty(calm)), calm, 'army-1', 'south', 'c', ['spear', 'spear', 'mage'])
+  s = addArmy(s, calm, 'army-2', 'north', 'a', ['spear', 'spear', 'spear', 'spear'])
+  const end = standstill(s, calm)
+  expect(end).not.toBeNull()
+  const units = (country: string) =>
+    Object.values(end!.military.armies)
+      .filter((a) => a.country === country)
+      .flatMap((a) => a.regiments.map((x) => x.unit))
+  // As many regiments as the bigger army had at the start, all knights now.
+  expect(units('north')).toEqual(Array(4).fill('knight'))
+  expect(units('south')).toEqual(Array(4).fill('knight'))
 })

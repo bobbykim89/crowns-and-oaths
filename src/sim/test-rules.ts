@@ -1639,6 +1639,7 @@ export const TEST_AI_RULES: AiRules = {
   busyRatio: fixed(0.75),
   // Off in the tests unless one turns it on: their gold is often far above their bills.
   idleGold: null,
+  swapShare: percent(10),
   peace: { demandAt: fixed(50), whiteAt: fixed(-50), whiteStability: fixed(20) },
   economy: {
     tax: {

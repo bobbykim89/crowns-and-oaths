@@ -8,7 +8,7 @@ import { commanderSalary } from './commanders'
 import type { Command } from './commands'
 import type { CountryState } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
-import { mul, mulWide, type Fixed } from './fixed'
+import { mul, mulWide, ONE, type Fixed } from './fixed'
 import type { GameRules, GameState } from './game'
 import { landingOrder } from './ai-landings'
 import { cargoNeeded, landingOf } from './landings'
@@ -25,7 +25,7 @@ import {
   type Army,
   type Commander,
 } from './military'
-import { applyMilitaryCommand } from './military-commands'
+import { applyMilitaryCommand, militaryCommandRefusal } from './military-commands'
 import type { UnitRules } from './military-rules'
 import { cargoOf } from './navy'
 import { capitalOf, controllerOf, isCapital, ownedBy, provinceWeight } from './ownership'
@@ -693,15 +693,10 @@ export function peaceThreat(state: GameState, rules: GameRules, country: string)
 /**
  * The strength `country` recruits up to in peace: with a target (`warTarget`), enough for its side to hold the
  * lead declaring needs, allies counted as `readyForWar` counts them, and never less than `peaceThreat`; without
- * one, `peaceThreat`. While rich (`isRich`), never less than its strongest land neighbour, rival or not: two
- * rich neighbours match each other and stop.
+ * one, `peaceThreat`.
  */
 export function peaceGoal(state: GameState, rules: GameRules, country: string): Fixed {
-  const neighbours = isRich(state, rules, country) ? landNeighbours(state, rules, country) : []
-  const threat = Math.max(
-    peaceThreat(state, rules, country),
-    strongest(state, rules, [...neighbours]),
-  )
+  const threat = peaceThreat(state, rules, country)
   const target = warTarget(state, rules, country)
   if (target === null) return threat
   const { ours, theirs } = sideStrengths(state, rules, country, target)
@@ -738,7 +733,8 @@ const byValue = (a: UnitRules, b: UnitRules) =>
  * What `country` recruits at its think: while a unit's upkeep keeps its upkeep within its army budget, its
  * gold stays above `reserveMonths` of upkeep after the cost, and its equipment upkeep stays within its supply
  * (`equipmentSupply`), the unit giving the most attack and defense for its gold that it may recruit, or while
- * it is rich (`isRich`) the best one; then the best candidate commander, by offense and defense, hired for its
+ * it is rich (`isRich`) the best one, and with none to recruit in peace a swap (`swapFor`); then the best
+ * candidate commander, by offense and defense, hired for its
  * largest army without one while the upkeep (salaries included) stays within the share and its gold covers the
  * reserve. Upkeep here counts commanders' salaries.
  */
@@ -780,23 +776,34 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
   // In peace it recruits toward the lead its target needs, or to match its strongest rival within reach by land
   // (by sea for an island); at war, up to its budget.
   const threat = inAnyWar(state, country) ? Infinity : peaceGoal(state, rules, country)
+  // While rich it also arms up to its strongest land neighbour, rival or not, but never past it: two rich
+  // neighbours that each went a regiment past the other would arm without end.
+  const neighbour =
+    rich && threat !== Infinity
+      ? strongest(state, rules, [...landNeighbours(state, rules, country)])
+      : 0
   const full = (unit: string) =>
     regimentStrength(rules, { unit, soldiers: rules.military.regimentSize })
   let mine = strengthOf(state, rules, [country])
   for (const t of state.military.training) if (t.country === country) mine += full(t.unit)
-  while (moves.length < profile.actionsPerMonth && mine < threat) {
+  // Whether it can keep a regiment of `u`, once the one it replaces (null for none) is gone.
+  const keeps = (u: UnitRules, old: UnitRules | null) => {
+    const pay =
+      upkeep + unitUpkeep(rules, country, u.id) - (old ? unitUpkeep(rules, country, old.id) : 0)
+    const gear = unitEquipmentUpkeep(rules, country, u.id)
+    const freed = old ? unitEquipmentUpkeep(rules, country, old.id) : 0
+    return (
+      pay <= cap &&
+      gold - recruitCost(rules, country, u.id).gold >= rules.ai.reserveMonths * pay &&
+      (gear === 0 || equipment + gear - freed <= supply)
+    )
+  }
+  while (moves.length < profile.actionsPerMonth && (mine < threat || mine < neighbour)) {
     const pick = choices
-      .filter(
-        (u) =>
-          upkeep + unitUpkeep(rules, country, u.id) <= cap &&
-          gold - recruitCost(rules, country, u.id).gold >=
-            rules.ai.reserveMonths * (upkeep + unitUpkeep(rules, country, u.id)) &&
-          (unitEquipmentUpkeep(rules, country, u.id) === 0 ||
-            equipment + unitEquipmentUpkeep(rules, country, u.id) <= supply),
-      )
+      .filter((u) => keeps(u, null))
       .map((u) => ({ u, province: placeOf(u.id) }))
       .find(({ province }) => province !== null)
-    if (!pick) break
+    if (!pick || (mine >= threat && mine + full(pick.u.id) > neighbour)) break
     const move = { type: 'recruit', province: pick.province!, unit: pick.u.id } as const
     moves.push(move)
     planned = applyMilitaryCommand(planned, rules, country, move)
@@ -806,7 +813,58 @@ export function recruitMoves(state: GameState, rules: GameRules, country: string
     gold -= recruitCost(rules, country, pick.u.id).gold
     mine += full(pick.u.id)
   }
-  return [...moves, ...commanderMoves(state, rules, country, gold, upkeep, cap)]
+  if (rich && moves.length === 0 && !inAnyWar(state, country)) {
+    const swap = swapFor(state, rules, country, choices, keeps)
+    if (swap) {
+      moves.push(swap.disband, swap.recruit)
+      upkeep += unitUpkeep(rules, country, swap.recruit.unit) - unitUpkeep(rules, country, swap.old)
+      gold -= recruitCost(rules, country, swap.recruit.unit).gold
+      planned = applyMilitaryCommand(planned, rules, country, swap.disband)
+    }
+  }
+  // An army whose last regiment a swap sends home is gone when the commanders are given out.
+  return [...moves, ...commanderMoves(planned, rules, country, gold, upkeep, cap)]
+}
+
+/**
+ * The swap `country` makes in peace while rich: its weakest regiment sent home and a better unit recruited, the
+ * first of `choices` (the best first) that it `keeps` and that a province of its own takes once the old
+ * regiment's men are back. Null while `swapShare` of its regiments (at least one) are in training, and when no
+ * better unit can take the place of its weakest. Mercenaries, and regiments abroad or that can't be disbanded
+ * now (in a battle, retreating, at sea), are passed over.
+ */
+function swapFor(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  choices: readonly UnitRules[],
+  keeps: (unit: UnitRules, old: UnitRules) => boolean,
+) {
+  const armies = Object.values(state.military.armies).filter((a) => a.country === country)
+  const standing = armies.reduce((n, a) => n + a.regiments.length, 0)
+  const inTraining = state.military.training.filter((t) => t.country === country).length
+  if (inTraining >= Math.max(1, Math.floor((standing * rules.ai.swapShare) / ONE))) return null
+  const weakest = armies
+    .filter(
+      (a) =>
+        state.provinces[a.province]?.owner === country &&
+        militaryCommandRefusal(state, rules, country, { type: 'disbandArmy', army: a.id }) === null,
+    )
+    .flatMap((a) => a.regiments.filter((r) => r.mercenary === null))
+    .map((r) => ({ id: r.id, unit: unitOf(rules, r.unit) }))
+    .sort((a, b) => byBest(b.unit, a.unit))[0]
+  if (!weakest) return null
+  const better = choices.filter((u) => byBest(u, weakest.unit) < 0 && keeps(u, weakest.unit))
+  if (better.length === 0) return null
+  const disband = { type: 'disbandRegiment', regiment: weakest.id } as const
+  const after = applyMilitaryCommand(state, rules, country, disband)
+  for (const u of better) {
+    const province = recruitProvince(after, rules, country, u.id)
+    if (province === null) continue
+    const recruit = { type: 'recruit', province, unit: u.id } as const
+    return { old: weakest.unit.id, disband, recruit }
+  }
+  return null
 }
 
 /** The equipment `country`'s regiment of `unit` uses a month: none for a mercenary, who brings its own gear. */
