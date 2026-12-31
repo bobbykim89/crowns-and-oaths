@@ -1,7 +1,6 @@
 import { expect, test } from 'vitest'
 import { applyCommand, type Command } from './commands'
-import type { CountryState, DayFlows } from './economy-state'
-import { fixed, mul, percent, type Fixed } from './fixed'
+import { fixed, percent, type Fixed } from './fixed'
 import { monthNeed, monthSurplus, routeForecast, type RouteOffer } from './forecast'
 import { newGame, type GameRules, type GameState } from './game'
 import {
@@ -10,12 +9,13 @@ import {
   treaty,
   withBuildings,
   withHarbour,
+  withMarket,
   withRules,
   withTreaty,
   withWar,
 } from './test-rules'
 import { tradeDay } from './trade-day'
-import type { StockGood, TradeGood } from './trade-rules'
+import type { TradeGood } from './trade-rules'
 
 /** The base game's 30 gold a merchant, and a guild that only gives merchants: no bonus to growth or tariffs. */
 const plain = (edit: (r: Parameters<Parameters<typeof withRules>[0]>[0]) => void = () => {}) =>
@@ -30,31 +30,8 @@ const plain = (edit: (r: Parameters<Parameters<typeof withRules>[0]>[0]) => void
   })
 const rules = plain()
 
-const edit = (s: GameState, id: string, change: Partial<CountryState>): GameState => ({
-  ...s,
-  countries: { ...s.countries, [id]: { ...s.countries[id]!, ...change } },
-})
-type Flows = Partial<Record<StockGood, [made: number, used: number]>>
-/** `id` making and using `flows` a day, with its prices at `factors` of the goods' values. */
-const market = (
-  s: GameState,
-  id: string,
-  flows: Flows = {},
-  factors: Partial<Record<TradeGood, number>> = {},
-  r: GameRules = rules,
-): GameState => {
-  const goods = ['food', 'goods', 'minerals', 'equipment', 'coal'] as const
-  const day = Object.fromEntries(
-    goods.map((g) => {
-      const [made, used] = flows[g] ?? [0, 0]
-      return [g, { made: fixed(made), used: fixed(used) }]
-    }),
-  ) as DayFlows
-  const prices = { ...r.trade.values }
-  for (const [g, f] of Object.entries(factors) as [TradeGood, number][])
-    prices[g] = mul(prices[g], fixed(f))
-  return edit(s, id, { flows: day, prices })
-}
+const market = (s: GameState, id: string, flows = {}, factors = {}, r: GameRules = rules) =>
+  withMarket(s, r, id, flows, factors)
 /** North, with a merchant guild, and south: rich, with no armies. */
 const world = (r: GameRules = rules, player = 'north'): GameState => {
   let s = withBuildings(newGame(r, 1, player), 'a', ['royal_palace', 'merchant_guild'])

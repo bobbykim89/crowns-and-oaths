@@ -1,200 +1,154 @@
-import { equipmentInSurplus, shortOfEquipment, shortOfFood } from './market'
-import { rivalOf } from './ai-rules'
+import { equipmentInSurplus, priceOf, shortOfEquipment, shortOfFood } from './market'
+import {
+  mineralWorth,
+  newRouteMemo,
+  offersAbroad,
+  offerWorth,
+  partners,
+  routeValue,
+  type OpenCommand,
+  type RouteMemo,
+} from './ai-route-value'
 import { applyCommand, type Command } from './commands'
-import { cargoCut, newRoute } from './forecast'
-import { foodDemand, outsideEconomy } from './economy-state'
 import { equipmentUpkeepOf } from './equipment'
-import { fixed, mul, mulWide, ONE, ratio, type Fixed } from './fixed'
+import { fixed, mulWide, ONE, ratio, type Fixed } from './fixed'
+import { tariffShare } from './forecast'
 import type { GameRules, GameState } from './game'
 import { ownedBy } from './ownership'
-import { provinceOutput } from './province-output'
 import { isActive, merchantsOf, monthlyCapacity, routePath, type Route } from './trade'
-import { tradeRefusal, type TradeCommand } from './trade-commands'
+import { isTradeCommand, tradeRefusal } from './trade-commands'
 import type { TradeGood } from './trade-rules'
 
-// The AI's trade: the route it opens at its think, one a month, and the food and equipment it buys in a crisis.
+// The AI's trade: where its merchants go at its think, the ore it stops buying, and the food and equipment it buys in
+// a crisis.
 
-export type OpenCommand = Extract<TradeCommand, { type: 'openRoute' | 'openDomesticRoute' }>
-
-/** Food `country` has above `spareAboveDays` of its demand (≥ 0). */
-function spareFood(state: GameState, rules: GameRules, country: string): Fixed {
-  const food = state.countries[country]!.stock.food
-  return Math.max(0, food - foodDemand(state, rules, country) * rules.trade.food.spareAboveDays)
+interface Candidate {
+  command: Command
+  worth: Fixed
 }
 
-/** What `country` could sell of food or luxuries (≥ 0): food above its reserve, a month of today's spare luxuries. */
-function spareOf(state: GameState, rules: GameRules, country: string, good: TradeGood): Fixed {
-  if (good === 'food') return spareFood(state, rules, country)
-  const today = state.countries[country]!.luxuriesToday
-  return Math.max(0, 30 * (today.made - today.sold))
-}
-
-/**
- * What `partner` still wants of `good` from abroad (≥ 0): food up to its wanted days of demand, a month of today's
- * luxuries short of its wants. Never any other good: a partner would buy those unasked, without limit, so the
- * AI doesn't sell them.
- */
-function unmetOf(state: GameState, rules: GameRules, partner: string, good: TradeGood): Fixed {
-  const there = state.countries[partner]!
-  if (good === 'food')
-    return Math.max(
-      0,
-      foodDemand(state, rules, partner) * rules.trade.food.wantedUpToDays - there.stock.food,
-    )
-  if (good === 'luxuries') {
-    const t = there.luxuriesToday
-    const had = t.made - t.sold + mul(t.bought, rules.trade.luxuries.foreignWeight)
-    return Math.max(0, 30 * (t.wanted - had))
-  }
-  return 0
-}
-
-/**
- * Gold a month `command`'s new route would bring `country`. Domestic: its province's tax × the domestic bonus,
- * 30 days; nothing while the province is occupied or in revolt, when it pays no tax. Selling: the route's
- * capacity or the value of the spare or of the partner's unmet want, whichever is least, plus the tariff; only
- * food and luxuries. Buying food, while short: `foodShortWeight` × the capacity, from
- * a partner with food to spare; buying equipment, while short: `equipmentShortWeight` × the capacity, from a
- * partner whose equipment is in surplus; buying anything else is worth nothing. A sea route's is cut to its share of
- * cargo ships.
- */
-export function routeValue(
-  state: GameState,
-  rules: GameRules,
-  country: string,
-  command: OpenCommand,
-): Fixed {
-  return valueOf(state, rules, country, command, newMemo())
-}
-
-/** What one think's weighing of routes works out once: each partner's path, whether food and equipment are short. */
-interface Memo {
-  paths: Map<string, 'land' | 'sea' | null>
-  short: boolean | undefined
-  equipmentShort: boolean | undefined
-}
-
-const newMemo = (): Memo => ({ paths: new Map(), short: undefined, equipmentShort: undefined })
-
-/** `routeValue`, the cheap checks first and the path (a search of the map) last, once a partner. */
-function valueOf(
-  state: GameState,
-  rules: GameRules,
-  country: string,
-  command: OpenCommand,
-  memo: Memo,
-): Fixed {
-  if (command.type === 'openDomesticRoute') {
-    // Occupied or in revolt, the province pays no tax, so neither does its route.
-    if (outsideEconomy(state.provinces[command.province]!)) return 0
-    return 30 * mul(provinceOutput(state, rules, command.province).tax, rules.trade.domestic.tax)
-  }
-  const { partner, good } = command
-  if (!state.countries[partner]) return 0
-  if (command.direction === 'sell') {
-    if (unmetOf(state, rules, partner, good) <= 0) return 0
-    if (spareOf(state, rules, country, good) <= 0) return 0
-  } else if (good === 'food') {
-    memo.short ??= shortOfFood(state, rules, country)
-    if (!memo.short || spareFood(state, rules, partner) <= 0) return 0
-  } else if (good === 'equipment') {
-    memo.equipmentShort ??= shortOfEquipment(state, rules, country)
-    if (!memo.equipmentShort || !equipmentInSurplus(state, rules, partner)) return 0
-  } else return 0
-  let path = memo.paths.get(partner)
-  if (path === undefined) {
-    path = routePath(state, rules, country, partner)
-    memo.paths.set(partner, path)
-  }
-  if (path === null) return 0
-  const route = newRoute(state, rules, country, command)
-  const capacity = monthlyCapacity(state, rules, route)
-  const value =
-    command.direction === 'sell'
-      ? mul(
-          Math.min(
-            capacity,
-            mulWide(
-              Math.min(spareOf(state, rules, country, good), unmetOf(state, rules, partner, good)),
-              rules.trade.values[good],
-            ),
-          ),
-          ONE + rules.trade.tariff,
-        )
-      : mul(
-          capacity,
-          good === 'food'
-            ? rules.ai.economy.foodShortWeight
-            : rules.ai.economy.equipmentShortWeight,
-        )
-  return path === 'sea' ? mul(value, cargoCut(state, rules, route)) : value
-}
-
-/** The best of `candidates` by value above 0 that `country` may open; the first on a tie. */
+/** The best of `candidates` by worth above 0 that `country` may do; the first on a tie. */
 function bestOf(
   state: GameState,
   rules: GameRules,
   country: string,
-  candidates: readonly OpenCommand[],
+  candidates: readonly Candidate[],
 ): Command | null {
-  const memo = newMemo()
-  const valued = candidates
-    .map((command) => ({ command, value: valueOf(state, rules, country, command, memo) }))
-    .filter((c) => c.value > 0)
   // Stable: a tie keeps the candidates' order. Only the winners need the (costlier) refusal check.
-  valued.sort((a, b) => b.value - a.value)
-  for (const { command } of valued)
-    if (tradeRefusal(state, rules, country, command) === null) return command
+  const sorted = candidates.filter((c) => c.worth > 0).sort((a, b) => b.worth - a.worth)
+  for (const { command } of sorted)
+    if (isTradeCommand(command) && tradeRefusal(state, rules, country, command) === null)
+      return command
   return null
 }
+
+const valued = (
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  commands: readonly OpenCommand[],
+  memo: RouteMemo = newRouteMemo(),
+): Candidate[] =>
+  commands.map((command) => ({ command, worth: routeValue(state, rules, country, command, memo) }))
 
 const hasFreeMerchant = (state: GameState, rules: GameRules, country: string) => {
   const { total, working } = merchantsOf(state, rules, country)
   return working < total
 }
 
-/** The partners `country` would trade with: every other country with land that isn't its rival. */
-function partners(state: GameState, rules: GameRules, country: string): string[] {
-  return rules.countries.filter(
-    (c) =>
-      c !== country &&
-      state.countries[c] !== undefined &&
-      !rivalOf(state, rules, country, c) &&
-      ownedBy(state, rules, c).length > 0,
-  )
+/**
+ * One more merchant on each of `country`'s routes abroad that carried its all on its last day, worth what the route
+ * would bring with one more less what it would as it is. None on a route buying equipment, which its own crisis
+ * looks after.
+ */
+function moreMerchants(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  memo: RouteMemo,
+): Candidate[] {
+  return state.trade.routes.flatMap((r) => {
+    if (r.owner !== country || r.kind !== 'international' || r.limit !== null) return []
+    if (buyingRoute(r, country, 'equipment') || !isActive(state, rules, r)) return []
+    const worth = (merchants: number) =>
+      offerWorth(state, rules, country, r, memo, merchants, false)
+    return [
+      {
+        command: { type: 'routeAction', route: r.id, action: 'addMerchant' } as const,
+        worth: worth(r.merchants + 1) - worth(r.merchants),
+      },
+    ]
+  })
 }
 
-/** The goods the AI sells: those a partner buys only up to its wants. */
-const SOLD = ['food', 'luxuries'] as const
+/**
+ * Where a merchant of `country` goes at its think: of every route abroad with a partner that isn't a rival, one
+ * more merchant on a route it has, and a domestic route in each of its provinces, what is worth most. Ties go
+ * abroad first, then by partner, then by good. With no merchant free, it closes the first route abroad that moved
+ * nothing all last month. Else its domestic route worth least gives way to the best abroad, when that is
+ * worth at least `swap` times as much.
+ */
+export function routeMove(state: GameState, rules: GameRules, country: string): Command[] {
+  if (!state.countries[country]) return []
+  const memo = newRouteMemo()
+  const abroad = () => [
+    ...valued(state, rules, country, offersAbroad(state, rules, country, memo), memo),
+    ...moreMerchants(state, rules, country, memo),
+  ]
+  if (hasFreeMerchant(state, rules, country)) {
+    const home = ownedBy(state, rules, country).map((p): OpenCommand => ({
+      type: 'openDomesticRoute',
+      province: p.key,
+    }))
+    const best = bestOf(state, rules, country, [
+      ...abroad(),
+      ...valued(state, rules, country, home, memo),
+    ])
+    return best === null ? [] : [best]
+  }
+  const mine = state.trade.routes.filter((r) => r.owner === country)
+  // A route abroad that moved nothing all last month frees its merchant for a better one.
+  const idle = mine.find(
+    (r) => r.kind === 'international' && r.lastMonth !== null && r.lastMonth.moved === 0,
+  )
+  if (idle) return [closeRoute(idle)]
+  let least: { route: Route; worth: Fixed } | null = null
+  for (const route of mine) {
+    if (route.kind !== 'domestic') continue
+    const open: OpenCommand = { type: 'openDomesticRoute', province: route.province }
+    const worth = routeValue(state, rules, country, open, memo)
+    if (least === null || worth < least.worth) least = { route, worth }
+  }
+  if (least === null) return []
+  const enough = mulWide(least.worth, rules.ai.economy.swap)
+  const better = abroad().filter((c) => c.worth >= enough)
+  if (better.length === 0) return []
+  const close = closeRoute(least.route)
+  const closed = applyCommand(state, rules, country, close)
+  if (!closed.ok) return []
+  const best = bestOf(closed.state, rules, country, better)
+  return best === null ? [] : [close, best]
+}
 
 /**
- * With every merchant at work, the first of `country`'s routes abroad that moved nothing last month, closed.
- * Else the route `country` opens at its think, with a free merchant: of selling food and luxuries to every partner that
- * isn't a rival, buying food while short, and a domestic route in each of its provinces, the one worth most.
- * Ties go abroad first, then by partner, then by good.
+ * `country`'s routes buying minerals, closed once what a unit makes (`mineralWorth`) is below its price less the
+ * tariff on it: when nobody wants its equipment any more, it stops buying the ore.
  */
-export function routeMove(state: GameState, rules: GameRules, country: string): Command | null {
-  if (!state.countries[country]) return null
-  if (!hasFreeMerchant(state, rules, country)) {
-    // A route abroad that moved nothing all last month frees its merchant for a better one.
-    const idle = state.trade.routes.find(
-      (r) =>
-        r.owner === country &&
-        r.kind === 'international' &&
-        r.lastMonth !== null &&
-        r.lastMonth.moved === 0,
-    )
-    return idle ? { type: 'routeAction', route: idle.id, action: 'close' } : null
-  }
-  const candidates: OpenCommand[] = []
-  for (const partner of partners(state, rules, country)) {
-    for (const good of SOLD)
-      candidates.push({ type: 'openRoute', partner, good, direction: 'sell' })
-    candidates.push({ type: 'openRoute', partner, good: 'food', direction: 'buy' })
-  }
-  for (const p of ownedBy(state, rules, country))
-    candidates.push({ type: 'openDomesticRoute', province: p.key })
-  return bestOf(state, rules, country, candidates)
+export function importStops(state: GameState, rules: GameRules, country: string): Command[] {
+  const routes = state.trade.routes.filter((r) => buyingRoute(r, country, 'minerals'))
+  if (routes.length === 0) return []
+  const worth = mineralWorth(state, rules, country)
+  return routes
+    .filter((r) => {
+      const partner = r.kind === 'international' ? r.partner : country
+      const sea = routePath(state, rules, country, partner) === 'sea'
+      const cost = mulWide(
+        priceOf(state, rules, partner, 'minerals'),
+        ONE - tariffShare(state, rules, country, sea),
+      )
+      return worth < cost
+    })
+    .map(closeRoute)
 }
 
 /** Whether `r` is one of `country`'s routes buying `good` abroad. */
@@ -242,17 +196,16 @@ function crisisRoute(
     direction: 'buy',
   }))
   if (hasFreeMerchant(state, rules, country)) {
-    const open = bestOf(state, rules, country, buying)
+    const open = bestOf(state, rules, country, valued(state, rules, country, buying))
     return open === null ? [] : [open]
   }
-  const memo = newMemo()
-  if (!buying.some((c) => valueOf(state, rules, country, c, memo) > 0)) return []
+  if (!valued(state, rules, country, buying).some((c) => c.worth > 0)) return []
   const closing = leastRoute(state, country, good)
   if (closing === null) return []
   const close: Command = { type: 'routeAction', route: closing.id, action: 'close' }
   const closed = applyCommand(state, rules, country, close)
   if (!closed.ok) return []
-  const open = bestOf(closed.state, rules, country, buying)
+  const open = bestOf(closed.state, rules, country, valued(closed.state, rules, country, buying))
   return open === null ? [] : [close, open]
 }
 

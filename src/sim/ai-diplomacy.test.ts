@@ -178,7 +178,11 @@ test('a trade partner not a rival is offered a customs union', () => {
   s = withPower(s, 'south', 100)
   s = {
     ...s,
-    trade: { routes: [routeTo('east'), { ...routeTo('north'), id: 'route-2' }], next: 3 },
+    trade: {
+      ...s.trade,
+      routes: [routeTo('east'), { ...routeTo('north'), id: 'route-2' }],
+      next: 3,
+    },
   }
   expect(treatyWants(s, r, 'south')).toEqual([{ partner: 'east', treaty: 'customsUnion' }])
   expect(diplomacyMove(s, r, 'south')).toEqual({
@@ -192,7 +196,7 @@ test('it never proposes to a rival or a country it is at war with', () => {
   // North, south's rival, is a strong neighbour and a trade partner: no pact, no union.
   const rival = aiWith(testRules(), [testProfile('southern', { rivals: ['north'] })])
   let s = bordered(rival, 10)
-  s = { ...s, trade: { routes: [routeTo('north')], next: 2 } }
+  s = { ...s, trade: { ...s.trade, routes: [routeTo('north')], next: 2 } }
   expect(treatyWants(s, rival, 'south')).toEqual([])
   // East, a friend sharing the rival, at war with south: no alliance.
   const fighting = withWar(friendsAt(85), ['south'], ['east'])

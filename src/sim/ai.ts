@@ -8,7 +8,7 @@ import { decisionMove, meterCrisisMove } from './ai-factions'
 import { fleetMoves } from './ai-fleets'
 import { advisorMove, buildMove, settingMoves } from './ai-economy'
 import { admiralMove, navyCrisisMoves, navySettingMoves, portMove, shipMove } from './ai-navy'
-import { equipmentRouteMove, foodRouteMove, routeMove } from './ai-trade'
+import { equipmentRouteMove, foodRouteMove, importStops, routeMove } from './ai-trade'
 import { peaceMoves, warMoves } from './ai-war'
 import { profileOf } from './ai-rules'
 import { fromDayNumber } from './calendar'
@@ -149,19 +149,15 @@ const STEPS: readonly Step[] = [peaceMoves, warMoves, recruitMoves]
 /** A step that issues at most one command a think, outside `actionsPerMonth`. */
 type OneStep = (state: GameState, rules: GameRules, country: string) => Command | null
 
-const ONE_EACH: readonly OneStep[] = [
+/** One command each a think, in this order: the route it opens (`routeMove`) comes between the two lists. */
+const BEFORE_TRADE: readonly OneStep[] = [
   diplomacyMove,
   decisionMove,
   colonyMove,
   settleMove,
   integrationMove,
-  routeMove,
-  portMove,
-  buildMove,
-  advisorMove,
-  shipMove,
-  admiralMove,
 ]
+const AFTER_TRADE: readonly OneStep[] = [portMove, buildMove, advisorMove, shipMove, admiralMove]
 
 /**
  * One think of `country`: the crisis first, all of it (the army's, the navy's, then its meter's decision), then
@@ -178,6 +174,7 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   if (crisisDecision !== null) s = tryCommand(s, rules, country, crisisDecision).state
   s = tryAll(s, rules, country, foodRouteMove(s, rules, country)).state
   s = tryAll(s, rules, country, equipmentRouteMove(s, rules, country)).state
+  s = tryAll(s, rules, country, importStops(s, rules, country)).state
   for (const command of [
     ...settingMoves(s, rules, country),
     ...navySettingMoves(s, rules, country),
@@ -198,10 +195,15 @@ export function think(state: GameState, rules: GameRules, country: string): Game
   }
   for (const command of fleetMoves(s, rules, country))
     s = tryCommand(s, rules, country, command).state
-  for (const step of ONE_EACH) {
-    const command = step(s, rules, country)
-    if (command !== null) s = tryCommand(s, rules, country, command).state
+  const oneEach = (steps: readonly OneStep[]) => {
+    for (const step of steps) {
+      const command = step(s, rules, country)
+      if (command !== null) s = tryCommand(s, rules, country, command).state
+    }
   }
+  oneEach(BEFORE_TRADE)
+  s = tryAll(s, rules, country, routeMove(s, rules, country)).state
+  oneEach(AFTER_TRADE)
   return s
 }
 

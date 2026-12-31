@@ -17,6 +17,7 @@ import type {
   Modifier,
   PendingEvent,
   ProvinceState,
+  DayFlows,
 } from './economy-state'
 import { fullyStaffed } from './economy-state'
 import type { Treaty } from './diplomacy'
@@ -24,12 +25,12 @@ import { pairKey, type DiplomacyRules } from './diplomacy-rules'
 import type { DynastyRules } from './dynasty-rules'
 import { bonusesOf } from './research'
 import type { ResearchCategory, ResearchProject, ResearchRules } from './research-rules'
-import type { TradeRules } from './trade-rules'
+import type { StockGood, TradeGood, TradeRules } from './trade-rules'
 import type { MilitaryRules, UnitRules } from './military-rules'
 import { shipOf, type NavyRules, type ShipType } from './navy-rules'
 import { maxFleetMorale, type Fleet } from './navy'
 import type { Dynasty } from './dynasty'
-import { fixed, ONE, percent, type Fixed } from './fixed'
+import { fixed, mul, ONE, percent, type Fixed } from './fixed'
 import { emptyFactionRules, type GreatRevoltRules, type MeterRules } from './faction-rules'
 import { emptyHeritageRules, type HeritageEffect } from './heritage-rules'
 import { advanceDay, type GameRules, type GameState } from './game'
@@ -1458,6 +1459,27 @@ export function setStock(
   return editCountry(state, country, { stock: { ...current.stock, [stock]: value } })
 }
 
+/** `country` making and using `flows` a day, with its prices at `factors` of the goods' values (1 when not given). */
+export function withMarket(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  flows: Partial<Record<StockGood, [made: number, used: number]>> = {},
+  factors: Partial<Record<TradeGood, number>> = {},
+): GameState {
+  const goods = ['food', 'goods', 'minerals', 'equipment', 'coal'] as const
+  const day = Object.fromEntries(
+    goods.map((g) => {
+      const [made, used] = flows[g] ?? [0, 0]
+      return [g, { made: fixed(made), used: fixed(used) }]
+    }),
+  ) as DayFlows
+  const prices = { ...rules.trade.values }
+  for (const [g, f] of Object.entries(factors) as [TradeGood, number][])
+    prices[g] = mul(prices[g], fixed(f))
+  return editCountry(state, country, { flows: day, prices })
+}
+
 /** `days` days later, with the given rules. */
 export function runDays(state: GameState, days: number, rules: GameRules = testRules()): GameState {
   let s = state
@@ -1635,6 +1657,9 @@ export const TEST_AI_RULES: AiRules = {
     mineralsYears: 2,
     equipmentDrawdownMonths: 24,
     importBudget: percent(30),
+    importBelow: percent(33),
+    routePaybackMonths: 60,
+    swap: percent(150),
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
   },

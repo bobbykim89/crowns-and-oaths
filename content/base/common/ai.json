@@ -40,6 +40,9 @@
     "mineralsYears": 2,
     "equipmentDrawdownMonths": 24,
     "importBudgetPercent": 30,
+    "importBelowPercent": 33,
+    "routePaybackMonths": 60,
+    "swapPercent": 150,
     "goodsSurplusYears": 3,
     "goodsFloor": 1000
   },

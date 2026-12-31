@@ -160,6 +160,38 @@ export function monthSurplus(
   return lasting + Math.floor(spare / YEAR_MONTHS)
 }
 
+/** The share of a route's gold `country` earns as its tariff, by land or `sea`. */
+export function tariffShare(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  sea: boolean,
+  memo: ForecastMemo = newForecastMemo(),
+): Fixed {
+  let share = memo.tariffs.get(sea)
+  if (share === undefined) {
+    share = mulWide(rules.trade.tariff, ONE + tradeBonus(state, rules, country, sea).total)
+    memo.tariffs.set(sea, share)
+  }
+  return share
+}
+
+/** How `country` reaches `partner`, looked up once a memo. */
+export function pathOf(
+  state: GameState,
+  rules: GameRules,
+  country: string,
+  partner: string,
+  memo: ForecastMemo,
+): 'land' | 'sea' | null {
+  let path = memo.paths.get(partner)
+  if (path === undefined) {
+    path = routePath(state, rules, country, partner)
+    memo.paths.set(partner, path)
+  }
+  return path
+}
+
 /**
  * What a route for `offer` with `merchants` would bring `country`, at this month's prices; null when the partner has
  * no land, is dormant or at war with it, or can't be reached. A partner that refuses trade still has one.
@@ -178,11 +210,7 @@ export function routeForecast(
   if (!owner || !there || partner === country) return null
   if (ownedBy(state, rules, partner).length === 0 || isDormant(state, rules, partner)) return null
   if (atWar(state, country, partner)) return null
-  let path = memo.paths.get(partner)
-  if (path === undefined) {
-    path = routePath(state, rules, country, partner)
-    memo.paths.set(partner, path)
-  }
+  const path = pathOf(state, rules, country, partner, memo)
   if (path === null) return null
   const sea = path === 'sea'
 
@@ -194,12 +222,7 @@ export function routeForecast(
   const price = priceOf(state, rules, partner, good)
   const value = rules.trade.values[good]
 
-  let tariff = memo.tariffs.get(sea)
-  if (tariff === undefined) {
-    tariff = mulWide(rules.trade.tariff, ONE + tradeBonus(state, rules, country, sea).total)
-    memo.tariffs.set(sea, tariff)
-  }
-  const share = tariff
+  const share = tariffShare(state, rules, country, sea, memo)
   const month = (units: Fixed): MonthFigures => {
     const paid = mulWide(units, price)
     return { units, gold: sells ? paid : 0 - paid, tariff: mulWide(paid, share) }

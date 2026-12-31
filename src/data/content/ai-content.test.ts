@@ -186,6 +186,9 @@ test('ai.json gives each profile its trade-mindedness, research, advisors and em
     mineralsYears: 2,
     equipmentDrawdownMonths: 24,
     importBudget: percent(30),
+    importBelow: percent(33),
+    routePaybackMonths: 60,
+    swap: percent(150),
     goodsSurplusYears: 3,
     goodsFloor: fixed(1000),
   })
